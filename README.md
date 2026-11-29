@@ -1,0 +1,62 @@
+# DeFiGents
+
+Piattaforma crypto self-hosted: portfolio multi-chain, airdrop e point farming, posizioni DeFi, automazione e un radar di opportunità. Nasce come strumento personale, pronta a diventare un SaaS multi-utente.
+
+- **Visione e requisiti:** [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md)
+- **Decisioni architetturali:** [docs/adr/](docs/adr/README.md)
+- **Ricerca sui fornitori di dati (con test reali):** [docs/research/01-provider-dati-ed-esecuzione.md](docs/research/01-provider-dati-ed-esecuzione.md)
+
+## Stato
+| Fase | Contenuto | Stato |
+|---|---|---|
+| Ricerca | Spike sui fornitori di dati (`spikes/providers/`) | ✅ fatto |
+| 0a | Monorepo, tooling, CI, infrastruttura locale | ✅ fatto |
+| 0b | Database, multi-tenancy con RLS, audit log | ✅ fatto |
+| 0c | Accesso con passkey, API e interfaccia base | ✅ fatto |
+| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | in corso: blocco 1a |
+
+## Requisiti
+- **Node 24** (vedi `.node-version`)
+- **pnpm 10**: `npm i -g pnpm@10` oppure `corepack enable` (su Windows richiede un terminale da amministratore)
+- **Docker Desktop**, per Postgres e Valkey in locale
+- **Chrome, Edge o Firefox** per lo sviluppo: Safari non accetta cookie sicuri su `http://localhost`
+
+## Primo avvio
+```bash
+pnpm install
+cp .env.example .env      # poi compila .env: mai committarlo
+pnpm infra:up             # Postgres + TimescaleDB e Valkey, solo su 127.0.0.1
+pnpm db:migrate           # crea tabelle, ruoli e regole di isolamento
+pnpm db:setup-app-role    # abilita il login del ruolo applicativo (password da .env)
+pnpm check                # lint, typecheck, test, formattazione (i test del DB usano Docker)
+pnpm dev                  # API su :3001 e web su http://localhost:3000
+pnpm setup-link           # in un altro terminale: stampa il link di primo accesso
+```
+Apri il link (vale 30 minuti, una sola volta), scegli nome e workspace e crea la passkey con Windows Hello, impronta o telefono. **Salva i 10 codici di recupero**: ti servono solo se perdi tutte le passkey.
+
+## Comandi
+| Comando | Cosa fa |
+|---|---|
+| `pnpm check` | tutti i controlli: va tenuto verde |
+| `pnpm dev` · `pnpm build` | sviluppo (API + web) · build di produzione del web |
+| `pnpm setup-link` | link monouso per creare il primo utente e il suo workspace |
+| `pnpm lint` · `pnpm typecheck` · `pnpm test` | singoli controlli, con cache Turborepo |
+| `pnpm format` | formatta il codice con Prettier |
+| `pnpm infra:up` · `pnpm infra:down` | avvia o ferma l'infrastruttura locale |
+| `pnpm db:generate` | genera una migrazione SQL dopo una modifica allo schema Drizzle |
+| `pnpm db:migrate` · `pnpm db:setup-app-role` | applica le migrazioni · abilita il ruolo applicativo |
+
+## Struttura
+```
+apps/
+  api/           API Fastify: accesso con passkey, sessioni, sicurezza, registro
+  web/           interfaccia Next.js: login, primo accesso, sicurezza, registro
+packages/
+  api-contract/  contratto HTTP (schemi Zod) condiviso da API e web
+  config/        tsconfig, ESLint, Prettier condivisi
+  core/          modello di dominio: identificativi CAIP, importi esatti, errori tipizzati
+  db/            schema Drizzle, migrazioni, isolamento tra tenant (RLS + viste protette), audit log
+docs/            brief, ADR, ricerca
+spikes/          prototipi usa e getta, fuori dal workspace
+compose.dev.yaml infrastruttura locale
+```

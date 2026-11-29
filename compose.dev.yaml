@@ -1,0 +1,74 @@
+# Local development infrastructure. The apps run on the host (`pnpm dev`), only data services run here.
+# Ports are bound to 127.0.0.1: nothing is reachable from the network.
+# Resource limits mirror the VPS rule: the app must never starve the other services on the host.
+name: defigents-dev
+
+services:
+  postgres:
+    image: timescale/timescaledb:2.32.1-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-defigents_owner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?imposta POSTGRES_PASSWORD nel file .env}
+      POSTGRES_DB: ${POSTGRES_DB:-defigents}
+      TIMESCALEDB_TELEMETRY: 'off'
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - max_connections=50
+      - -c
+      - timescaledb.telemetry_level=off
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1g
+    networks: [defigents]
+
+  # Valkey: BSD-licensed Redis fork, fully compatible with BullMQ.
+  valkey:
+    image: valkey/valkey:9.2.1-alpine
+    restart: unless-stopped
+    command:
+      - valkey-server
+      - --appendonly
+      - 'yes'
+      - --maxmemory
+      - 256mb
+      # BullMQ requires noeviction: evicting keys would silently lose jobs.
+      - --maxmemory-policy
+      - noeviction
+    ports:
+      - '127.0.0.1:${VALKEY_PORT:-6379}:6379'
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 320m
+    networks: [defigents]
+
+volumes:
+  postgres-data:
+  valkey-data:
+
+networks:
+  defigents:
+    name: defigents-dev

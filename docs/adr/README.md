@@ -1,0 +1,16 @@
+# Architecture Decision Records
+
+Ogni scelta architetturale importante ha un ADR: contesto, decisione, alternative scartate, conseguenze e **quando rivederla**.
+Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive uno nuovo che lo sostituisce.
+
+| # | Titolo | Stato |
+|---|---|---|
+| [0001](0001-monorepo-e-tooling.md) | Monorepo e tooling | Accettato |
+| [0002](0002-capacita-e-registro-fornitori.md) | Capacità e registro dei fornitori | Accettato |
+| [0003](0003-identificativi-e-importi.md) | Identificativi CAIP e importi | Accettato |
+| [0004](0004-multi-tenancy-rls.md) | Multi-tenancy con Row Level Security | Accettato |
+| [0005](0005-fornitori-dati-v1.md) | Fornitori di dati, prima scelta | Accettato |
+| [0006](0006-autenticazione-passkey.md) | Autenticazione con passkey e sessioni server-side | Accettato |
+| [0007](0007-esecuzione-ibrida.md) | Esecuzione delle operazioni: modello ibrido | Accettato |
+
+Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

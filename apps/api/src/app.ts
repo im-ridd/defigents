@@ -1,0 +1,98 @@
+import cookie from '@fastify/cookie';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
+import type { Database } from '@defigents/db';
+import Fastify, { type FastifyInstance } from 'fastify';
+import {
+  jsonSchemaTransform,
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
+import type { Redis } from 'ioredis';
+import { z } from 'zod';
+import { AccountRepository } from './account/account-repository.ts';
+import { AccountService } from './account/account-service.ts';
+import { AuthService } from './auth/auth-service.ts';
+import { CredentialService } from './auth/credential-service.ts';
+import type { FlowStore } from './auth/flows.ts';
+import { AuthRepository } from './auth/repository.ts';
+import { WebAuthn } from './auth/webauthn.ts';
+import type { ApiConfig } from './config.ts';
+import { registerErrorHandling } from './http/errors.ts';
+import { registerOriginGuard, registerSessionResolution } from './http/session.ts';
+import { accountRoutes } from './routes/account-routes.ts';
+import { authRoutes } from './routes/auth-routes.ts';
+
+export interface AppDeps {
+  config: ApiConfig;
+  db: Database;
+  flows: FlowStore;
+  /** Shared rate-limit counters across instances; in-memory when absent. */
+  redis?: Redis;
+  /** Clock override for tests. */
+  now?: () => Date;
+}
+
+const BODY_LIMIT = 64 * 1024;
+
+/** Builds the HTTP API with every dependency injected (no I/O happens here). */
+export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
+  const { config } = deps;
+  const app = Fastify({
+    logger: {
+      level: config.logLevel,
+      redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
+    },
+    trustProxy: config.trustProxy,
+    bodyLimit: BODY_LIMIT,
+  }).withTypeProvider<ZodTypeProvider>();
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+  // JSON only: a cross-site HTML form cannot produce it, which closes classic CSRF.
+  app.removeContentTypeParser('text/plain');
+
+  await app.register(helmet, {
+    contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+  });
+  await app.register(cookie);
+  await app.register(rateLimit, {
+    max: 300,
+    timeWindow: '1 minute',
+    ...(deps.redis ? { redis: deps.redis, nameSpace: 'ratelimit:' } : {}),
+  });
+  if (config.exposeOpenApi) {
+    await app.register(swagger, {
+      openapi: { info: { title: 'DeFiGents API', version: '0.0.0' } },
+      transform: jsonSchemaTransform,
+    });
+  }
+
+  const authDeps = {
+    repo: new AuthRepository(deps.db),
+    flows: deps.flows,
+    webauthn: new WebAuthn({ ...config.relyingParty, origin: config.webOrigin }),
+    policy: config.session,
+    ...(deps.now ? { now: deps.now } : {}),
+  };
+  const auth = new AuthService(authDeps);
+  const credentials = new CredentialService(authDeps);
+  const account = new AccountService(new AccountRepository(deps.db));
+
+  registerErrorHandling(app);
+  registerOriginGuard(app, config.webOrigin);
+  registerSessionResolution(app, auth);
+
+  await app.register(authRoutes(auth, config.authRateLimitPerMinute), { prefix: '/api' });
+  await app.register(accountRoutes({ auth, credentials, account }), { prefix: '/api' });
+  app.get(
+    '/api/health',
+    { config: { rateLimit: false }, schema: { response: { 200: z.object({ status: z.literal('ok') }) } } },
+    () => ({ status: 'ok' as const }),
+  );
+  if (config.exposeOpenApi) app.get('/api/openapi.json', { schema: { hide: true } }, () => app.swagger());
+
+  return app;
+}

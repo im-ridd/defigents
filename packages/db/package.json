@@ -1,0 +1,34 @@
+{
+  "name": "@defigents/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Database schema (Drizzle), migrations, tenant context (RLS) and audit log.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file=../../.env src/cli/migrate.ts",
+    "db:setup-app-role": "node --env-file=../../.env src/cli/setup-app-role.ts"
+  },
+  "dependencies": {
+    "@defigents/core": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@defigents/config": "workspace:*",
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
+    "drizzle-kit": "0.31.11",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}

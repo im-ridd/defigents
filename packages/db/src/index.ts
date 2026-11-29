@@ -1,0 +1,21 @@
+export {
+  consumeBootstrapToken,
+  createBootstrapToken,
+  isBootstrapTokenValid,
+  redeemRecoveryCode,
+  resolveSession,
+  type ResolvedSession,
+} from './auth-lookups.ts';
+export { recordAudit, verifyAuditChain, type AuditEvent, type AuditRecord } from './audit.ts';
+export {
+  createDatabase,
+  type Database,
+  type DatabaseHandle,
+  type DatabaseOptions,
+  type Transaction,
+} from './client.ts';
+export { InvalidContextError, withTenant, withUser, type TenantContext } from './context.ts';
+export { databaseError, type DatabaseErrorInfo } from './errors.ts';
+export { enableAppLogin, MIGRATIONS_FOLDER, runMigrations } from './migrate.ts';
+export * as schema from './schema/index.ts';
+export { tenantBalanceSnapshots } from './views.ts';

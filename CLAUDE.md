@@ -1,0 +1,53 @@
+# CLAUDE.md — convenzioni del progetto DeFiGents
+
+Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQube, verifica). Riferimenti:
+[brief](docs/PROJECT_BRIEF.md) · [ADR](docs/adr/README.md) · [ricerca fornitori](docs/research/01-provider-dati-ed-esecuzione.md) · **piano della fase in corso: [docs/piani/fase-1.md](docs/piani/fase-1.md)**.
+
+## Lingua
+- Codice, nomi, commenti e messaggi di commit: **inglese**.
+- Documentazione (`docs/`, README) e comunicazione con l'utente: **italiano**.
+- Messaggi d'errore mostrati all'utente: italiano.
+
+## Comandi
+- `pnpm install` — dipendenze (pnpm 10 via `packageManager`; Node 24, vedi `.node-version`).
+- `pnpm check` — lint + typecheck + test + formattazione su tutto il monorepo. **Deve passare prima di dichiarare finito un lavoro.**
+- `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm format`.
+- `pnpm infra:up` / `pnpm infra:down` — Postgres + TimescaleDB e Valkey in Docker (serve Docker Desktop avviato).
+- `pnpm dev` — API (porta 3001) e web (porta 3000) in sviluppo; `pnpm build` — build di produzione del web.
+- `pnpm setup-link` — link monouso di primo accesso (usa la connessione owner).
+
+## Struttura
+- `apps/` — servizi (web, api, worker, signer). `packages/` — librerie condivise. `packages/core` non dipende da I/O, rete o UI.
+- `spikes/` — prototipi usa e getta, **fuori dal workspace** e fuori dalle regole di qualità. Non importare mai codice da lì: si riscrive pulito.
+- Un pacchetto per famiglia di chain e per gruppo di adapter, così ogni servizio importa solo ciò che usa (il signer deve restare minimo).
+
+## Regole di architettura
+- **Capacità, non fornitori** (ADR 0002): il codice chiede una capacità a un registro; ogni fornitore è un adapter con contract test. Mai chiamare un'API esterna fuori dal suo adapter.
+- **Identificativi CAIP e importi `bigint` + decimali** (ADR 0003). Mai `number` per importi, mai `float` per prezzi o valori.
+- **La chain è la verità**: dati critici letti o ricostruiti via RPC.
+- **Multi-tenancy con RLS** (ADR 0004): ogni accesso ai dati del tenant passa da `withTenant`.
+  - Nuova tabella con `tenant_id` → `ENABLE` + `FORCE ROW LEVEL SECURITY` e policy nella migrazione (i test guardia falliscono altrimenti).
+  - Nuova **hypertable** → niente RLS, nessun permesso a `defigents_app`, vista `tenant_<nome>` con `security_barrier` e `WITH CASCADED CHECK OPTION`; handle Drizzle in `packages/db/src/views.ts` (fuori da `schema/`).
+  - Migrazioni: `pnpm db:generate` per le tabelle; SQL a mano (`drizzle-kit generate --custom`) per ruoli, policy, grant, trigger.
+  - Errori del database: usare `databaseError()` per leggere SQLSTATE e messaggio originale (Drizzle li incapsula in `cause`).
+  - Tabelle dell'**utente** (autenticazione): RLS su `app.current_user_id()` e accesso con `withUser`. Le ricerche prima del login passano solo da funzioni `SECURITY DEFINER` di proprietà di `defigents_auth` (ADR 0006, i test guardia lo verificano).
+- **API** (ADR 0006): il contratto HTTP sta in `packages/api-contract` (Zod), condiviso da API e web. Errori sempre `{ error: { code, message } }`. Le azioni sensibili chiamano `requireRecentReauth`; quelle che riducono il rischio no.
+- **Web**: Next.js 16 ha API diverse dalle versioni precedenti: leggere la guida in `node_modules/next/dist/docs/` prima di scrivere codice.
+- Gli adapter non firmano mai: producono al massimo transazioni non firmate per il signer.
+- Validazione con Zod a ogni confine (input API, risposte dei fornitori, config).
+- Errori tipizzati (sottoclassi di `DomainError` con `code` stabile), niente `any`, niente `!` fuori dai test.
+- Complessità cognitiva ≤ 15 (ESLint `sonarjs/cognitive-complexity` come errore).
+- Import relativi con estensione `.ts`; solo ESM; niente `enum` né parameter properties (`erasableSyntaxOnly`).
+
+## Segreti e dati personali
+- **Mai leggere `.env`** né stampare chiavi: si verificano solo per nome e lunghezza. I log passano da una funzione di redazione.
+- L'utente tende a compilare direttamente i file `*.example`: dopo ogni sua modifica controllare che i template siano vuoti e che `git status` non includa `.env` o `wallets.yaml`.
+- Mai committare segreti, chiavi, seed o indirizzi personali. Gli indirizzi pubblici dei wallet sono comunque dati privati dell'utente.
+- Dipendenze: versioni esatte, pubblicate da **almeno 7 giorni** (`minimumReleaseAge` in `pnpm-workspace.yaml`). Le eccezioni temporanee vanno in `overrides`, con l'impegno di toglierle.
+
+## Modo di lavorare
+- Una fase alla volta; prima di ogni fase un piano breve da far confermare.
+- Ogni scelta architetturale importante → ADR in `docs/adr/` (template: contesto, decisione, alternative, conseguenze, quando rivederla).
+- Se una richiesta o una scelta del brief sembra sbagliata o rischiosa, dirlo e proporre un'alternativa.
+- Test per ogni adapter con fixture registrate, mai chiamate live in CI.
+- A fine fase: `pnpm check` verde, README aggiornato, riepilogo di cosa è fatto, cosa resta e cosa non si è potuto verificare.

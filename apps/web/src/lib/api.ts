@@ -1,0 +1,93 @@
+import {
+  auditResponse,
+  ceremonyStart,
+  errorBody,
+  meResponse,
+  passkeySummary,
+  reauthResponse,
+  recoveryCodesResponse,
+  securityResponse,
+  type AuditResponse,
+  type CeremonyStart,
+  type MeResponse,
+  type PasskeySummary,
+  type SecurityResponse,
+} from '@defigents/api-contract';
+import { z } from 'zod';
+
+/** Error returned by the API, with its stable `code` and a message ready for the user. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+type Method = 'GET' | 'POST' | 'DELETE';
+
+const ok = z.object({ ok: z.literal(true) });
+
+async function request<T extends z.ZodType>(
+  method: Method,
+  path: string,
+  schema: T,
+  body?: unknown,
+): Promise<z.infer<T>> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      credentials: 'same-origin',
+      ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK', 'Server non raggiungibile: controlla la connessione');
+  }
+  const json: unknown = await response.json().catch(() => undefined);
+  if (!response.ok) {
+    const parsed = errorBody.safeParse(json);
+    if (parsed.success) throw new ApiError(response.status, parsed.data.error.code, parsed.data.error.message);
+    throw new ApiError(response.status, 'UNKNOWN', 'Risposta inattesa dal server');
+  }
+  // The server is trusted, but a mismatch here means client and API are out of sync.
+  return schema.parse(json);
+}
+
+/** Typed client of the DeFiGents API (same origin, session cookie). */
+export const api = {
+  me: (): Promise<MeResponse> => request('GET', '/me', meResponse),
+  security: (): Promise<SecurityResponse> => request('GET', '/security', securityResponse),
+  audit: (tenantId: string, before?: string): Promise<AuditResponse> => {
+    const query = before === undefined ? '' : '?' + new URLSearchParams({ before }).toString();
+    return request('GET', `/tenants/${tenantId}/audit${query}`, auditResponse);
+  },
+
+  setupOptions: (input: { token: string; displayName: string; workspaceName: string }): Promise<CeremonyStart> =>
+    request('POST', '/auth/setup/options', ceremonyStart, input),
+  setupVerify: (flowId: string, credential: unknown): Promise<string[]> =>
+    request('POST', '/auth/setup/verify', recoveryCodesResponse, { flowId, credential }).then((r) => r.recoveryCodes),
+
+  loginOptions: (): Promise<CeremonyStart> => request('POST', '/auth/login/options', ceremonyStart),
+  loginVerify: (flowId: string, credential: unknown): Promise<unknown> =>
+    request('POST', '/auth/login/verify', ok, { flowId, credential }),
+  recoveryLogin: (code: string): Promise<unknown> => request('POST', '/auth/recovery', ok, { code }),
+  logout: (): Promise<unknown> => request('POST', '/auth/logout', ok),
+
+  reauthOptions: (): Promise<CeremonyStart> => request('POST', '/auth/reauth/options', ceremonyStart),
+  reauthVerify: (flowId: string, credential: unknown): Promise<string> =>
+    request('POST', '/auth/reauth/verify', reauthResponse, { flowId, credential }).then((r) => r.reauthUntil),
+
+  addPasskeyOptions: (): Promise<CeremonyStart> => request('POST', '/security/passkeys/options', ceremonyStart),
+  addPasskeyVerify: (flowId: string, name: string, credential: unknown): Promise<PasskeySummary> =>
+    request('POST', '/security/passkeys/verify', passkeySummary, { flowId, name, credential }),
+  removePasskey: (id: string): Promise<unknown> =>
+    request('DELETE', `/security/passkeys/${encodeURIComponent(id)}`, ok),
+  regenerateRecoveryCodes: (): Promise<string[]> =>
+    request('POST', '/security/recovery-codes', recoveryCodesResponse).then((r) => r.recoveryCodes),
+  revokeSession: (id: string): Promise<unknown> => request('DELETE', `/security/sessions/${id}`, ok),
+};

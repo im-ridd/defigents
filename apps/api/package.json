@@ -1,0 +1,38 @@
+{
+  "name": "@defigents/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "HTTP API (Fastify): authentication with passkeys, account, tenants, audit log.",
+  "scripts": {
+    "dev": "node --env-file=../../.env --watch src/main.ts",
+    "start": "node src/main.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "bootstrap-link": "node --env-file=../../.env src/cli/bootstrap-link.ts"
+  },
+  "dependencies": {
+    "@defigents/api-contract": "workspace:*",
+    "@defigents/core": "workspace:*",
+    "@defigents/db": "workspace:*",
+    "@fastify/cookie": "11.1.5",
+    "@fastify/helmet": "13.2.0",
+    "@fastify/rate-limit": "11.3.0",
+    "@fastify/swagger": "9.9.5",
+    "@simplewebauthn/server": "14.1.0",
+    "drizzle-orm": "0.45.4",
+    "fastify": "5.12.8",
+    "fastify-type-provider-zod": "7.0.0",
+    "ioredis": "6.0.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@defigents/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "testcontainers": "12.2.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}

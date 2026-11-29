@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+# spikes/ is intentionally outside the workspace: throwaway code with its own npm lockfile.
+
+# Supply-chain guard: never install a package version published less than 7 days ago
+# (most malicious releases are detected and pulled within hours or days).
+minimumReleaseAge: 10080
+
+# Transitive packages whose newest release is younger than the age above and that pnpm
+# does not downgrade by itself. Remove each entry once the newer release has matured.
+overrides:
+  vite: 8.3.8
+  '@types/node': 24.19.2

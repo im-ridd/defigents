@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { auditQuery, authenticationCredential, setupOptionsBody } from './index.ts';
+
+describe('API contract', () => {
+  it('coerces and bounds audit pagination', () => {
+    expect(auditQuery.parse({})).toEqual({ limit: 50 });
+    expect(auditQuery.parse({ before: '12', limit: '10' })).toEqual({ before: 12, limit: 10 });
+    expect(auditQuery.safeParse({ limit: '1000' }).success).toBe(false);
+  });
+
+  it('trims labels and refuses empty ones', () => {
+    const body = { token: 'x'.repeat(43), displayName: '  Ale  ', workspaceName: 'Personale' };
+    expect(setupOptionsBody.parse(body).displayName).toBe('Ale');
+    expect(setupOptionsBody.safeParse({ ...body, displayName: '   ' }).success).toBe(false);
+  });
+
+  it('accepts only base64url in WebAuthn payloads', () => {
+    const credential = {
+      id: 'abc_-',
+      rawId: 'abc_-',
+      type: 'public-key',
+      response: { clientDataJSON: 'e30', authenticatorData: 'AA', signature: 'AA' },
+    };
+    expect(authenticationCredential.safeParse(credential).success).toBe(true);
+    const tampered = { ...credential, response: { ...credential.response, signature: 'AA==' } };
+    expect(authenticationCredential.safeParse(tampered).success).toBe(false);
+  });
+});

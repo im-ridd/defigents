@@ -1,0 +1,95 @@
+# =============================================================================
+# Wallet e venue da usare nello spike dei provider
+#
+# 1. Copia questo file in `wallets.yaml` (stessa cartella). `wallets.yaml` è escluso da git.
+# 2. Inserisci SOLO indirizzi pubblici. Mai chiavi private o seed phrase.
+# 3. Cancella le voci di esempio che non ti servono.
+# =============================================================================
+
+wallets:
+  # --- EVM -------------------------------------------------------------------
+  - label: "Hardware principale"        # nome libero
+    family: evm                         # evm | solana | steem | hive
+    address: "0x0000000000000000000000000000000000000000"
+    # Chain dove sai di essere attivo. Lascia [] per far cercare allo spike su tutte.
+    # Esempi di id: ethereum, arbitrum, base, optimism, bnb, polygon, avalanche,
+    # linea, scroll, zksync, mantle, sonic, berachain, hyperevm, unichain, blast
+    chains: []
+    tags: [hardware, main]              # liberi: hardware, hot, farming, cold, test...
+    # normal   = può essere inviato agli aggregatori (Zerion, Alchemy, Blockscout...)
+    # rpc-only = solo letture dirette on-chain, non lo mandiamo a servizi terzi
+    privacy: normal
+
+  - label: "Hot wallet farming"
+    family: evm
+    address: "0x0000000000000000000000000000000000000000"
+    chains: []
+    tags: [hot, farming]
+    privacy: normal
+
+  # --- Solana ----------------------------------------------------------------
+  - label: "Phantom"
+    family: solana
+    address: "IndirizzoSolanaBase58QuiXXXXXXXXXXXXXXXXXXXX"
+    tags: [hot]
+    privacy: normal
+
+  # --- Steem / Hive (si usa il nome account, senza @) -------------------------
+  - label: "Account witness"
+    family: steem
+    address: "nomeaccount"
+    tags: []
+    privacy: normal
+
+  - label: "Account Hive"
+    family: hive
+    address: "nomeaccount"
+    tags: []
+    privacy: normal
+
+
+# =============================================================================
+# Perp DEX
+#
+# Per ogni venue che usi indica gli indirizzi (master account, non agent/API wallet).
+# Lascia `addresses: []` per le venue che non usi.
+#   use: trading | farming | both  → ci aiuta a capire cosa misurare (PnL o costo per punto)
+# =============================================================================
+perp_venues:
+  hyperliquid:          # include i mercati HIP-3 (es. trade.xyz) — lettura senza chiave
+    addresses: []
+    use: both
+  lighter:              # lettura dall'indirizzo L1, senza chiave
+    addresses: []
+    use: both
+  aster:                # richiede ASTER_API_KEY in sola lettura nel .env
+    addresses: []
+    use: both
+  edgex:                # richiede EDGEX_* nel .env
+    addresses: []
+    use: both
+  variational:          # niente API: CSV in imports/variational/
+    addresses: []
+    use: both
+  gmx:                  # on-chain, Arbitrum / Avalanche
+    addresses: []
+    use: trading
+
+
+# =============================================================================
+# Cosa usi oggi (testo libero, serve a scegliere i primi adapter)
+# =============================================================================
+
+# Protocolli DeFi con posizioni aperte o usati spesso.
+# Esempi: aave-v3, morpho, spark, compound-v3, euler, uniswap-v3, uniswap-v4,
+# aerodrome, pendle, ethena, lido, eigenlayer, kamino, jupiter, marginfi
+protocols_in_use: []
+
+# Programmi a punti / airdrop che stai seguendo (nome + link facoltativo).
+points_programs: []
+#  - name: "Esempio"
+#    url: "https://..."
+#    wallets: ["Hot wallet farming"]   # label dei wallet sopra
+
+# Exchange centralizzati (per ora solo da segnare, nessuna chiave in questa fase).
+cex_accounts: [htx]

@@ -1,0 +1,4 @@
+{
+  "extends": "@defigents/config/tsconfig.base.json",
+  "include": ["src"]
+}

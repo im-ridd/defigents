@@ -1,0 +1,24 @@
+{
+  "name": "@defigents/spike-providers",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway spike: compare data providers against on-chain truth.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "history": "node src/history-main.ts",
+    "receipts": "node src/receipts-main.ts"
+  },
+  "dependencies": {
+    "viem": "^2.58.8",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
+  }
+}

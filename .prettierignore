@@ -1,0 +1,8 @@
+# Hand-written prose: formatting tables automatically creates noisy diffs.
+*.md
+spikes/
+pnpm-lock.yaml
+**/dist/
+**/.next/
+**/.turbo/
+**/coverage/

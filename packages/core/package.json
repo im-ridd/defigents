@@ -1,0 +1,21 @@
+{
+  "name": "@defigents/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Domain model, identifiers, amounts and interfaces. No I/O, no UI, no network.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@defigents/config": "workspace:*",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}

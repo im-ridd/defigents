@@ -1,0 +1,59 @@
+import type { ErrorBody } from '@defigents/api-contract';
+import { DomainError } from '@defigents/core';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
+
+/** HTTP status of each domain error code; unknown codes are client errors (400). */
+const STATUS_BY_CODE: Readonly<Record<string, number>> = {
+  AUTH_REQUIRED: 401,
+  PASSKEY_REJECTED: 401,
+  INVALID_RECOVERY_CODE: 401,
+  REAUTH_REQUIRED: 403,
+  FORBIDDEN: 403,
+  ORIGIN_REJECTED: 403,
+  NOT_FOUND: 404,
+  LAST_PASSKEY: 409,
+  INVALID_FLOW: 400,
+  INVALID_BOOTSTRAP_LINK: 400,
+};
+
+/** Generic messages for framework errors: never echo internals to the client. */
+const MESSAGE_BY_STATUS: Readonly<Record<number, { code: string; message: string }>> = {
+  404: { code: 'NOT_FOUND', message: 'Risorsa non trovata' },
+  413: { code: 'PAYLOAD_TOO_LARGE', message: 'Richiesta troppo grande' },
+  415: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Formato della richiesta non supportato' },
+  429: { code: 'RATE_LIMITED', message: 'Troppe richieste: riprova tra poco' },
+};
+
+export function errorBody(code: string, message: string): ErrorBody {
+  return { error: { code, message } };
+}
+
+function clientStatus(error: unknown): number | undefined {
+  if (typeof error !== 'object' || error === null || !('statusCode' in error)) return undefined;
+  const { statusCode } = error;
+  return typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500 ? statusCode : undefined;
+}
+
+function sendDomainError(error: DomainError, request: FastifyRequest, reply: FastifyReply): FastifyReply {
+  if (error.cause !== undefined) request.log.info({ code: error.code, cause: error.cause }, 'request refused');
+  return reply.code(STATUS_BY_CODE[error.code] ?? 400).send(errorBody(error.code, error.message));
+}
+
+/** Uniform `{ error: { code, message } }` bodies; 5xx details only go to the log. */
+export function registerErrorHandling(app: FastifyInstance): void {
+  app.setErrorHandler((error: unknown, request, reply) => {
+    if (error instanceof DomainError) return sendDomainError(error, request, reply);
+    if (hasZodFastifySchemaValidationErrors(error)) {
+      return reply.code(400).send(errorBody('INVALID_INPUT', 'Richiesta non valida'));
+    }
+    const status = clientStatus(error);
+    if (status !== undefined) {
+      const known = MESSAGE_BY_STATUS[status] ?? { code: 'BAD_REQUEST', message: 'Richiesta non valida' };
+      return reply.code(status).send(errorBody(known.code, known.message));
+    }
+    request.log.error({ err: error }, 'unhandled error');
+    return reply.code(500).send(errorBody('INTERNAL', 'Errore interno: riprova più tardi'));
+  });
+  app.setNotFoundHandler((_request, reply) => reply.code(404).send(errorBody('NOT_FOUND', 'Risorsa non trovata')));
+}

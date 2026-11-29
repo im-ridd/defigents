@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { ConfigError, loadConfig } from './config.ts';
+
+const base = { APP_DATABASE_URL: 'postgres://app:secret-password@127.0.0.1:5432/defigents' };
+
+describe('loadConfig', () => {
+  it('derives the relying party from the web origin and applies safe defaults', () => {
+    const config = loadConfig({ ...base, WEB_ORIGIN: 'https://app.example.com/' });
+    expect(config.webOrigin).toBe('https://app.example.com');
+    expect(config.relyingParty).toEqual({ id: 'app.example.com', name: 'DeFiGents' });
+    expect(config.session).toEqual({ idleSeconds: 1800, maxSeconds: 43_200, reauthSeconds: 300 });
+    expect(config.host).toBe('127.0.0.1');
+    expect(config.valkeyUrl).toBeUndefined();
+  });
+
+  it('hides the OpenAPI document in production', () => {
+    expect(loadConfig({ ...base, NODE_ENV: 'production' }).exposeOpenApi).toBe(false);
+  });
+
+  it('names the problem without echoing secret values', () => {
+    const attempt = (): unknown => loadConfig({ SESSION_IDLE_MINUTES: '1', APP_DATABASE_URL: '' });
+    expect(attempt).toThrow(ConfigError);
+    expect(attempt).toThrow(/APP_DATABASE_URL/);
+    expect(attempt).toThrow(/SESSION_IDLE_MINUTES/);
+    try {
+      loadConfig({ ...base, WEB_ORIGIN: 'not a url secret-password' });
+    } catch (error) {
+      expect(String(error)).not.toContain('secret-password');
+    }
+  });
+});
