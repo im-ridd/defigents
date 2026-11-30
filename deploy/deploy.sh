@@ -1,33 +1,13 @@
 #!/usr/bin/env bash
-# Builds and (re)starts DeFiGents on the VPS (ADR 0013). Run as root from /opt/defigents/app:
-#   bash deploy/deploy.sh
-# Idempotent: the first deploy and every update use the same steps.
+# Manual fallback (ADR 0013): builds the images on the VPS and (re)starts DeFiGents. Run as root:
+#   bash /opt/defigents/app/deploy/deploy.sh
+# The usual path is the GitHub Actions deploy (ci-deploy.sh), which builds off the VPS.
 set -euo pipefail
+source "$(dirname "$0")/lib.sh"
+require_env_file
 
-cd "$(dirname "$0")/.."
-ENV_FILE=/opt/defigents/.env
-
-compose() { docker compose -p defigents -f compose.prod.yaml --env-file "$ENV_FILE" "$@"; }
-
-if [[ ! -f "$ENV_FILE" ]]; then
-  echo "Manca $ENV_FILE: copialo dal PC (deploy/.env.production) prima del deploy." >&2
-  exit 1
-fi
-chmod 600 "$ENV_FILE"
-
-echo "== Build delle immagini"
+echo "== Building the images (a few minutes of CPU)"
 compose --profile tools build
 
-echo "== Database e Valkey"
-compose up -d --wait postgres valkey
-
-echo "== Migrazioni e ruolo applicativo"
-compose run --rm tools node packages/db/src/cli/migrate.ts
-compose run --rm tools node packages/db/src/cli/setup-app-role.ts
-
-echo "== API, worker e web"
-compose up -d --wait api worker web
-
-docker image prune -f >/dev/null
-compose ps
-echo "Deploy completato."
+migrate_and_start
+echo "Deploy done."

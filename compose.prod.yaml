@@ -1,4 +1,4 @@
-# Production on the shared VPS (ADR 0013). Run through deploy/deploy.sh, which passes the secrets
+# Production on the shared VPS (ADR 0013). Run through deploy/ci-deploy.sh or deploy.sh, which pass the secrets
 # file (/opt/defigents/.env) for interpolation. Each service receives only the variables it needs.
 #
 # - Only web and API are published, and only on 127.0.0.1: the host nginx proxies defigents.example.com.

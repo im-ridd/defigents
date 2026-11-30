@@ -2,7 +2,8 @@
 # DeFiGents images (ADR 0013). Two targets:
 # - node-app: API, worker and the database tools; TypeScript runs as is (Node type stripping).
 # - web: the Next.js standalone server.
-# Built on the VPS by deploy/deploy.sh; secrets are never part of an image (.dockerignore).
+# Built by GitHub Actions (deploy.yml) or, as a fallback, on the VPS by deploy/deploy.sh.
+# Secrets are never part of an image (.dockerignore).
 
 ARG NODE_IMAGE=node:24.13.1-bookworm-slim
 

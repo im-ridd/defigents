@@ -13,7 +13,7 @@ Piattaforma crypto self-hosted: portfolio multi-chain, airdrop e point farming, 
 | 0a | Monorepo, tooling, CI, infrastruttura locale | ✅ fatto |
 | 0b | Database, multi-tenancy con RLS, audit log | ✅ fatto |
 | 0c | Accesso con passkey, API e interfaccia base | ✅ fatto |
-| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | in corso: 1a, 1b e 1c fatti (portafoglio multi-chain e interfaccia); 1d (deploy, [procedura](docs/deploy.md)) pronto da eseguire sul VPS |
+| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | in corso: 1a, 1b e 1c fatti (portafoglio multi-chain e interfaccia); 1d (deploy con GitHub Actions, [procedura](docs/deploy.md)) pronto da eseguire sul VPS |
 
 ## Requisiti
 - **Node 24** (vedi `.node-version`)
@@ -68,7 +68,7 @@ packages/
   solana/        Solana: identificativi, letture via RPC (SOL e token SPL, importi esatti oltre 2^53)
   ton/           TON: TON e jetton via TonAPI, indirizzi normalizzati in un'unica forma
   tron/          Tron: TRX (anche in stake) e token TRC-20 via TronGrid
-deploy/          produzione: script di deploy, nginx, backup cifrati ([procedura](docs/deploy.md))
+deploy/          produzione: script di deploy (anche quello chiamato da GitHub Actions), nginx, backup cifrati ([procedura](docs/deploy.md))
 docs/            brief, ADR, ricerca, procedura di deploy
 spikes/          prototipi usa e getta, fuori dal workspace
 compose.dev.yaml infrastruttura locale
