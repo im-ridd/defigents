@@ -1,7 +1,7 @@
 import { schema, withTenant, type Database, type TenantContext } from '@defigents/db';
 import { and, desc, eq, inArray, isNotNull, lt, or, sql, type SQL } from 'drizzle-orm';
 
-const { assets, chains, historySync, walletMovements, walletTransactions, wallets } = schema;
+const { assets, chains, historySync, prices, walletMovements, walletTransactions, wallets } = schema;
 
 export interface ActivityFilter {
   readonly walletId?: string | undefined;
@@ -41,6 +41,8 @@ export interface AssetMetaRow {
   decimals: number | null;
   logoUrl: string | null;
   spam: boolean | null;
+  /** A price provider knows the token: real tokens have prices, fake lookalikes do not. */
+  priced: boolean;
 }
 
 /**
@@ -51,9 +53,12 @@ export interface AssetMetaRow {
 function onlySpam(): SQL {
   const sameTx = sql`m.wallet_id = ${walletTransactions.walletId} and m.chain_id = ${walletTransactions.chainId}
     and m.hash = ${walletTransactions.hash}`;
+  // Trusted: the native coin, or a token not flagged as spam that a price provider knows.
+  const trusted = sql`(m.asset_id like '%/slip44:%'
+    or (coalesce(a.spam, false) = false and exists (select 1 from ${prices} p where p.asset_id = m.asset_id)))`;
   return sql`(${walletTransactions.fee} is null
     and not exists (select 1 from ${walletMovements} m left join ${assets} a on a.id = m.asset_id
-                    where ${sameTx} and coalesce(a.spam, false) = false))`;
+                    where ${sameTx} and ${trusted}))`;
 }
 
 /** Reads of the transaction history (ADR 0017). Every query runs under RLS (`withTenant`). */
@@ -131,6 +136,7 @@ export class ActivityRepository {
         decimals: assets.decimals,
         logoUrl: assets.logoUrl,
         spam: assets.spam,
+        priced: sql<boolean>`exists (select 1 from ${prices} p where p.asset_id = ${assets.id})`,
       })
       .from(assets)
       .where(inArray(assets.id, [...ids]));

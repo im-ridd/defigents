@@ -90,9 +90,18 @@ export function toActivityItem(
   };
 }
 
-/** Sent by someone else and moved only spam: an airdrop of scam tokens or an address-poisoning trick. */
-export function isNoise(item: ActivityItem): boolean {
-  return item.fee === null && item.movements.every((m) => m.spam);
+/**
+ * Sent by someone else and moved nothing trusted: scam airdrops, unknown tokens nobody prices,
+ * address-poisoning tricks (fake transfers of lookalike tokens).
+ */
+export function isNoise(item: ActivityItem, meta: ReadonlyMap<string, AssetMetaRow>): boolean {
+  return item.fee === null && item.movements.every((m) => !trusted(m, meta.get(m.assetId)));
+}
+
+/** The native coin, or a token not judged spam that a price provider knows (fake lookalikes are unpriced). */
+function trusted(movement: ActivityMovement, asset: AssetMetaRow | undefined): boolean {
+  if (movement.assetId.includes('/slip44:')) return true;
+  return !movement.spam && asset?.priced === true;
 }
 
 /** Transaction history of a workspace or of one wallet (Fase 4, ADR 0017). Read-only, any member. */
@@ -126,7 +135,7 @@ export class ActivityService {
     const items = page.map((row) => toActivityItem(row, movements, meta));
     return {
       // Assets nobody judged yet are checked here too; the cursor still follows the rows read.
-      items: options.includeSpam ? items : items.filter((item) => !isNoise(item)),
+      items: options.includeSpam ? items : items.filter((item) => !isNoise(item, meta)),
       next: rows.length > options.limit && last ? encodeCursor(last) : null,
       syncing: await repo.syncing(ctx, options.walletId),
     };

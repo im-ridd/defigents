@@ -9,6 +9,8 @@ const ETHEREUM = 'eip155:1';
 const ETH = 'eip155:1/slip44:60';
 const USDC = 'eip155:1/erc20:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
 const SPAM = 'eip155:1/erc20:0x000000000000000000000000000000000000dead';
+/** A token nobody flagged and nobody prices: a fake lookalike of a real one. */
+const UNKNOWN = 'eip155:1/erc20:0x00000000000000000000000000000000000000bb';
 
 let t: TestApp;
 let alice: Account;
@@ -64,6 +66,9 @@ beforeAll(async () => {
   ]);
   await transaction('0x02', '2026-02-01T00:00:00Z', null, [[USDC, '2000000']]);
   await transaction('0x01', '2026-01-01T00:00:00Z', null, [[SPAM, '1000000000000000000000']]);
+  await transaction('0x00', '2025-12-01T00:00:00Z', null, [[UNKNOWN, '71000000']]);
+  // Real tokens have prices; the lookalike does not.
+  await queryAsOwner(owner, `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, now(), '1', 'test')`, [USDC]);
 });
 
 afterAll(async () => {
@@ -87,9 +92,9 @@ describe('activity', () => {
     expect(next).toBeNull();
   });
 
-  it('hides transactions that only brought spam in, unless asked', async () => {
+  it('hides transactions from others that brought only spam or unknown unpriced tokens, unless asked', async () => {
     const all = await activity('?includeSpam=true');
-    expect(all.items.map((i) => i.hash)).toEqual(['0x03', '0x02', '0x01']);
+    expect(all.items.map((i) => i.hash)).toEqual(['0x03', '0x02', '0x01', '0x00']);
     expect(all.items[2]?.movements[0]?.spam).toBe(true);
   });
 
