@@ -23,6 +23,24 @@ describe('walletAddress', () => {
     expect(walletAddress('solana', mint)).toEqual({ namespace: 'solana', address: mint });
   });
 
+  it('accepts Bitcoin addresses and extended public keys, bech32 in lowercase', () => {
+    expect(walletAddress('bip122', 'BC1QCR8TE4KR609GCAWUTMRZA0J4XV80JY8Z306FYU').address).toBe(
+      'bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu',
+    );
+    expect(walletAddress('bip122', '37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf').address).toBe(
+      '37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf',
+    );
+    const zpub =
+      'zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs';
+    expect(walletAddress('bip122', zpub).address).toBe(zpub);
+  });
+
+  it('accepts Tron base58 addresses', () => {
+    expect(walletAddress('tron', 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t').address).toBe(
+      'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
+    );
+  });
+
   it('knows which chains belong to the family', () => {
     const wallet = walletAddress('eip155', VITALIK);
     expect(walletCovers(wallet, evmChainId(1))).toBe(true);
@@ -40,6 +58,12 @@ describe('walletAddress', () => {
     ['solana', '0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl'],
     ['steem', 'ab'],
     ['hive', '1startswithdigit'],
+    ['bip122', 'bc1notvalid!'],
+    [
+      'bip122',
+      'tpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZY',
+    ],
+    ['tron', '0x742d35cc6634c0532925a3b844bc454e4438f44e'],
   ])('rejects %s:%s', (namespace, address) => {
     expect(() => walletAddress(namespace, address)).toThrow(InvalidIdentifierError);
   });

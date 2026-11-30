@@ -16,6 +16,14 @@ import {
   EvmRpcBalances,
   type RpcUrlResolver,
 } from '@defigents/evm';
+import {
+  BITCOIN_MAINNET,
+  BLOCKSTREAM_API,
+  EsploraActivity,
+  EsploraBalances,
+  MEMPOOL_SPACE_API,
+  ScanMemo,
+} from '@defigents/bitcoin';
 import { GrapheneActivity, GrapheneBalances, GrapheneNode, HIVE, STEEM, type GrapheneChain } from '@defigents/graphene';
 import {
   ActivityRouter,
@@ -39,6 +47,7 @@ import {
   SolanaRpcActivity,
   SolanaRpcBalances,
 } from '@defigents/solana';
+import { TRON_MAINNET, TRONGRID_GATE, TronGridActivity, TronGridBalances } from '@defigents/tron';
 import type { WorkerConfig } from './config.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
 
@@ -56,8 +65,21 @@ export const BALANCE_ORDER = [
   'solana-rpc',
   'steem-nodes',
   'hive-nodes',
+  'blockstream',
+  'mempool-space',
+  'trongrid',
 ];
-export const ACTIVITY_ORDER = ['alchemy-rpc', 'drpc', 'helius-rpc', 'solana-rpc', 'steem-nodes', 'hive-nodes'];
+export const ACTIVITY_ORDER = [
+  'alchemy-rpc',
+  'drpc',
+  'helius-rpc',
+  'solana-rpc',
+  'steem-nodes',
+  'hive-nodes',
+  'blockstream',
+  'mempool-space',
+  'trongrid',
+];
 export const PRICE_ORDER = ['defillama', 'coingecko'];
 
 const PRICE_TTL_MS = 5 * 60_000;
@@ -100,6 +122,10 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     // Helius free tier: 10 requests/s; the public Solana RPC: 100 requests per 10 s per IP.
     helius: { ...DEFAULT_GATE_POLICY, minIntervalMs: 150 },
     'solana-public': { ...DEFAULT_GATE_POLICY, minIntervalMs: 250 },
+    // Measured 2026-11-30: mempool.space answers 429 after ~25 quick calls; Blockstream is more tolerant.
+    blockstream: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
+    'mempool-space': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
+    trongrid: { ...DEFAULT_GATE_POLICY, ...TRONGRID_GATE },
     defillama: { ...DEFAULT_GATE_POLICY, minIntervalMs: 200 },
     coingecko: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2100, quota: { perMonth: config.coingeckoCallsPerMonth } },
   };
@@ -163,6 +189,26 @@ function grapheneAdapters(ctx: BuildContext): FamilyAdapters {
   return out;
 }
 
+/** Esplora operators, Blockstream first; balances and activity of one operator share their scans. */
+function bitcoinAdapters(ctx: BuildContext): FamilyAdapters {
+  const operators = [
+    { id: 'blockstream', baseUrl: BLOCKSTREAM_API },
+    { id: 'mempool-space', baseUrl: MEMPOOL_SPACE_API },
+  ];
+  const out: FamilyAdapters = { balances: [], activity: [] };
+  for (const operator of operators) {
+    const options = { ...operator, http: ctx.http(operator.id), memo: new ScanMemo(), clock: ctx.clock };
+    out.balances.push(new EsploraBalances(options));
+    out.activity.push(new EsploraActivity(options));
+  }
+  return out;
+}
+
+function tronAdapters(ctx: BuildContext): FamilyAdapters {
+  const options = { apiKey: ctx.config.keys.trongrid, http: ctx.http('trongrid', { precise: true }), clock: ctx.clock };
+  return { balances: [new TronGridBalances(options)], activity: [new TronGridActivity(options)] };
+}
+
 function priceAdapters(ctx: BuildContext): PriceProvider[] {
   const adapters: PriceProvider[] = [new DefiLlamaPrices({ http: ctx.http('defillama'), clock: ctx.clock })];
   const key = ctx.config.keys.coingecko;
@@ -180,6 +226,8 @@ const FAMILY_CHAINS: Readonly<Record<string, readonly ChainId[]>> = {
   solana: [SOLANA_MAINNET],
   steem: [STEEM.chainId],
   hive: [HIVE.chainId],
+  bip122: [BITCOIN_MAINNET],
+  tron: [TRON_MAINNET],
 };
 
 /** Every chain the worker can read, all families together (they must exist in the `chains` table). */
@@ -200,7 +248,13 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       }),
     tokenHints: (_wallet, chain) => deps.knownTokens(chain),
   };
-  const families = [evmAdapters(ctx), solanaAdapters(ctx), grapheneAdapters(ctx)];
+  const families = [
+    evmAdapters(ctx),
+    solanaAdapters(ctx),
+    grapheneAdapters(ctx),
+    bitcoinAdapters(ctx),
+    tronAdapters(ctx),
+  ];
   const balances = families.flatMap((f) => f.balances);
   const activity = families.flatMap((f) => f.activity);
   const prices = priceAdapters(ctx);

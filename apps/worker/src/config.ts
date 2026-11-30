@@ -21,6 +21,8 @@ const envSchema = z.object({
   ZERION_API_KEY: optionalKey,
   COINGECKO_DEMO_API_KEY: optionalKey,
   HELIUS_API_KEY: optionalKey,
+  /** Optional: TronGrid also works without a key, at 300 credits/s. */
+  TRONGRID_API_KEY: optionalKey,
   /** The user's own Steem/Hive nodes, asked before the public ones. */
   STEEM_NODE_URL: optionalKey.pipe(z.url().optional()),
   HIVE_NODE_URL: optionalKey.pipe(z.url().optional()),
@@ -41,6 +43,7 @@ export interface ProviderKeys {
   zerion: string | undefined;
   coingecko: string | undefined;
   helius: string | undefined;
+  trongrid: string | undefined;
 }
 
 /** Own nodes of chains without API keys (Steem, Hive). */
@@ -81,6 +84,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
       zerion: e.ZERION_API_KEY,
       coingecko: e.COINGECKO_DEMO_API_KEY,
       helius: e.HELIUS_API_KEY,
+      trongrid: e.TRONGRID_API_KEY,
     },
     nodes: { steem: e.STEEM_NODE_URL, hive: e.HIVE_NODE_URL },
     snapshotIntervalMs: e.SNAPSHOT_INTERVAL_MINUTES * 60_000,

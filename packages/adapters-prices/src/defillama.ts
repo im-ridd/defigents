@@ -72,7 +72,9 @@ export function llamaKey(asset: AssetId): string | undefined {
   if (coin !== undefined) return `coingecko:${coin}`;
   const parts = parseAssetId(asset);
   const platform = TOKEN_PLATFORMS[parts.chainId];
-  if (platform) return parts.assetNamespace === 'token' ? `${platform.llama}:${parts.assetReference}` : undefined;
+  if (platform) {
+    return parts.assetNamespace === platform.namespace ? `${platform.llama}:${parts.assetReference}` : undefined;
+  }
   const spec = chainSpec(parts.chainId);
   if (!spec) return undefined;
   if (parts.assetNamespace === 'slip44') return `coingecko:${spec.native}`;

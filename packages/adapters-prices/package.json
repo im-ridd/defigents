@@ -14,11 +14,13 @@
     "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts"
   },
   "dependencies": {
+    "@defigents/bitcoin": "workspace:*",
     "@defigents/core": "workspace:*",
     "@defigents/evm": "workspace:*",
     "@defigents/graphene": "workspace:*",
     "@defigents/providers": "workspace:*",
     "@defigents/solana": "workspace:*",
+    "@defigents/tron": "workspace:*",
     "zod": "4.6.7"
   },
   "devDependencies": {

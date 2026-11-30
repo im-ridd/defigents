@@ -56,7 +56,7 @@ function classify(asset: AssetId, platforms: ReadonlyMap<number, Platform>): Tar
   const parts = parseAssetId(asset);
   const nonEvm = TOKEN_PLATFORMS[parts.chainId];
   if (nonEvm) {
-    return parts.assetNamespace === 'token'
+    return parts.assetNamespace === nonEvm.namespace
       ? { kind: 'token', platform: nonEvm.coingecko, address: parts.assetReference }
       : undefined;
   }

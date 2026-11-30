@@ -57,6 +57,13 @@
       "when": 1795998812056,
       "tag": "0007_graphene_chains",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796001202450,
+      "tag": "0008_bitcoin_tron_chains",
+      "breakpoints": true
     }
   ]
 }

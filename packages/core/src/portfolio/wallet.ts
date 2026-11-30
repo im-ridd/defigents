@@ -21,6 +21,21 @@ const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 /** Steem/Hive account names: 3-16 characters, lowercase letters, digits, dots and dashes. */
 const GRAPHENE_ACCOUNT = /^[a-z][a-z0-9.-]{2,15}$/;
+/** Bitcoin base58 addresses: legacy (1...) and P2SH (3...). */
+const BITCOIN_BASE58 = /^[13][1-9A-HJ-NP-Za-km-z]{24,33}$/;
+/** Bitcoin bech32/bech32m addresses (bc1q... SegWit, bc1p... Taproot), case-insensitive. */
+const BITCOIN_BECH32 = /^bc1[02-9ac-hj-np-z]{8,87}$/;
+/** Extended public keys: xpub (legacy), ypub (nested SegWit), zpub (native SegWit). Private data. */
+const BITCOIN_EXTENDED = /^[xyz]pub[1-9A-HJ-NP-Za-km-z]{107}$/;
+/** Tron: base58check, "T" plus 33 characters (CAIP-10 tron namespace). */
+const TRON_ADDRESS = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+
+/** Checksums need hashing and live in the family packages; here only the shape is checked. */
+function bitcoin(address: string): string | undefined {
+  const lower = address.toLowerCase();
+  if (BITCOIN_BECH32.test(lower)) return lower;
+  return BITCOIN_BASE58.test(address) || BITCOIN_EXTENDED.test(address) ? address : undefined;
+}
 
 /** Family-specific rules: normalised address, or undefined when invalid. */
 const FAMILY_RULES: Readonly<Record<string, (address: string) => string | undefined>> = {
@@ -28,6 +43,8 @@ const FAMILY_RULES: Readonly<Record<string, (address: string) => string | undefi
   solana: (a) => (SOLANA_ADDRESS.test(a) ? a : undefined),
   steem: (a) => (GRAPHENE_ACCOUNT.test(a.toLowerCase()) ? a.toLowerCase() : undefined),
   hive: (a) => (GRAPHENE_ACCOUNT.test(a.toLowerCase()) ? a.toLowerCase() : undefined),
+  bip122: bitcoin,
+  tron: (a) => (TRON_ADDRESS.test(a) ? a : undefined),
 };
 
 function ensure(condition: boolean, message: string): void {

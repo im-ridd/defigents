@@ -30,7 +30,14 @@ function fixture(pkg: string, name: string): RecordedExchange[] {
 const CONFIG: WorkerConfig = {
   databaseUrl: 'unused',
   valkeyUrl: 'unused',
-  keys: { alchemy: 'test-key', drpc: undefined, zerion: 'test-key', coingecko: undefined, helius: undefined },
+  keys: {
+    alchemy: 'test-key',
+    drpc: undefined,
+    zerion: 'test-key',
+    coingecko: undefined,
+    helius: undefined,
+    trongrid: undefined,
+  },
   nodes: { steem: undefined, hive: undefined },
   snapshotIntervalMs: 3_600_000,
   pricesIntervalMs: 900_000,

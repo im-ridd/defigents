@@ -1,0 +1,4318 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu",
+        "chain_stats": {
+          "funded_txo_count": 90,
+          "funded_txo_sum": 4083249,
+          "spent_txo_count": 90,
+          "spent_txo_sum": 4083249,
+          "tx_count": 180
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g",
+        "chain_stats": {
+          "funded_txo_count": 4,
+          "funded_txo_sum": 101720,
+          "spent_txo_count": 4,
+          "spent_txo_sum": 101720,
+          "tx_count": 8
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qp59yckz4ae5c4efgw2s5wfyvrz0ala7rgvuz8z"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qp59yckz4ae5c4efgw2s5wfyvrz0ala7rgvuz8z",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 2000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 2000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qgl5vlg0zdl7yvprgxj9fevsc6q6x5dmcyk3cn3"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qgl5vlg0zdl7yvprgxj9fevsc6q6x5dmcyk3cn3",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 2000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 2000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qm97vqzgj934vnaq9s53ynkyf9dgr05rargr04n"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qm97vqzgj934vnaq9s53ynkyf9dgr05rargr04n",
+        "chain_stats": {
+          "funded_txo_count": 3,
+          "funded_txo_sum": 14292,
+          "spent_txo_count": 3,
+          "spent_txo_sum": 14292,
+          "tx_count": 5
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qnpzzqjzet8gd5gl8l6gzhuc4s9xv0djt0rlu7a"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qnpzzqjzet8gd5gl8l6gzhuc4s9xv0djt0rlu7a",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 2000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 2000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qtet8q6cd5vqm0zjfcfm8mfsydju0a29ggqrmu9"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qtet8q6cd5vqm0zjfcfm8mfsydju0a29ggqrmu9",
+        "chain_stats": {
+          "funded_txo_count": 3,
+          "funded_txo_sum": 114961,
+          "spent_txo_count": 3,
+          "spent_txo_sum": 114961,
+          "tx_count": 6
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qhxgzmkmwvrlwvlfn4qe57lx2qdfg8phycnsarn"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qhxgzmkmwvrlwvlfn4qe57lx2qdfg8phycnsarn",
+        "chain_stats": {
+          "funded_txo_count": 2,
+          "funded_txo_sum": 20000,
+          "spent_txo_count": 2,
+          "spent_txo_sum": 20000,
+          "tx_count": 4
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qncdts3qm2guw3hjstun7dd6t3689qg4230jh2n"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qncdts3qm2guw3hjstun7dd6t3689qg4230jh2n",
+        "chain_stats": {
+          "funded_txo_count": 6,
+          "funded_txo_sum": 3886803,
+          "spent_txo_count": 6,
+          "spent_txo_sum": 3886803,
+          "tx_count": 9
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qgswpjzsqgrm2qkfkf9kzqpw6642ptrgzapvh9y"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qgswpjzsqgrm2qkfkf9kzqpw6642ptrgzapvh9y",
+        "chain_stats": {
+          "funded_txo_count": 2,
+          "funded_txo_sum": 206170,
+          "spent_txo_count": 2,
+          "spent_txo_sum": 206170,
+          "tx_count": 4
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qd30z5a5e50jtgx28rvt64483tq65r9pkj623wh"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qd30z5a5e50jtgx28rvt64483tq65r9pkj623wh",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 20000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 20000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qxr4fjkvnxjqphuyaw5a08za9g6qqh65t8qwgum"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qxr4fjkvnxjqphuyaw5a08za9g6qqh65t8qwgum",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 157168,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 157168,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q8txvqq8kr0nhkatkrmeg7zaj45zpsef2ylc9pq"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q8txvqq8kr0nhkatkrmeg7zaj45zpsef2ylc9pq",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 11630,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 11630,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qgr7f3jfuzhpe45h3dnqxxjr3ml0de4ad2w3ysd"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qgr7f3jfuzhpe45h3dnqxxjr3ml0de4ad2w3ysd",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 45664,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 45664,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q4fxs7lhw70m7nn7u6hqsa0glyt045ls5vdl6hs"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q4fxs7lhw70m7nn7u6hqsa0glyt045ls5vdl6hs",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 18738,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 18738,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qgtus5u58avcs5ehpqvcllv5f66dneznw3upy2v"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qgtus5u58avcs5ehpqvcllv5f66dneznw3upy2v",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 1000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 1000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q7kv2wwzgh2zej88ywrjvnpvmqy2emefc8ar3za"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q7kv2wwzgh2zej88ywrjvnpvmqy2emefc8ar3za",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 1000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 1000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qrz46a4gt0sghvvyt4gy5kp2rswmhtufv6sdq9v"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qrz46a4gt0sghvvyt4gy5kp2rswmhtufv6sdq9v",
+        "chain_stats": {
+          "funded_txo_count": 2,
+          "funded_txo_sum": 532417,
+          "spent_txo_count": 2,
+          "spent_txo_sum": 532417,
+          "tx_count": 4
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qf60uv69k0prrdxkpmh94u9cwmkpkl0t0r02hgh"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qf60uv69k0prrdxkpmh94u9cwmkpkl0t0r02hgh",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 23266,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 23266,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q27yd7vz8m5kz230wuyncfe3pyazez6ah58yzy0"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q27yd7vz8m5kz230wuyncfe3pyazez6ah58yzy0",
+        "chain_stats": {
+          "funded_txo_count": 2,
+          "funded_txo_sum": 1883760,
+          "spent_txo_count": 2,
+          "spent_txo_sum": 1883760,
+          "tx_count": 4
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qy62dyq937vfjr5e8tj3ltx7zc6fw958tmvqa5l"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qy62dyq937vfjr5e8tj3ltx7zc6fw958tmvqa5l",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 30000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 30000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q7ynxq7vj5uevr243zalsyguttmn636wh7dkml0"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q7ynxq7vj5uevr243zalsyguttmn636wh7dkml0",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 1667,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 1667,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q22mq4ml9m8y5hptn4qmcj3r9aywgzkspvu0ygc"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q22mq4ml9m8y5hptn4qmcj3r9aywgzkspvu0ygc",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 1666,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 1666,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qut5hjrs2l8lxk5rrmt9a0s0z9237h44szk0fyr"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qut5hjrs2l8lxk5rrmt9a0s0z9237h44szk0fyr",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 35857,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 35857,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qrmxgay29sg36z4fjkgzqfjtar0xuztpnkatckh"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qrmxgay29sg36z4fjkgzqfjtar0xuztpnkatckh",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 725,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 725,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qerhm9gq6e8gfespketn85mynlp5hzdsuqqal0d"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qerhm9gq6e8gfespketn85mynlp5hzdsuqqal0d",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 7954,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 7954,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qkhslxah97xmmckp2qj3re0z8sry4pagm08s56x"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qkhslxah97xmmckp2qj3re0z8sry4pagm08s56x",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 24590,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 24590,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q990czzvkezpdypzzdfukw00dlm8rayerq67dd0"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q990czzvkezpdypzzdfukw00dlm8rayerq67dd0",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 9309,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 9309,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qk8cu7d03c2t4n4lknpvzkxkdufwf8k8e7amuj8"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qk8cu7d03c2t4n4lknpvzkxkdufwf8k8e7amuj8",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qcfrs9uhv094cjpxtxa5adk30ywm0mpupn4t52f"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qcfrs9uhv094cjpxtxa5adk30ywm0mpupn4t52f",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qvy9t2k673tsp6wdwpym3m29sz829nuac9jccc9"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qvy9t2k673tsp6wdwpym3m29sz829nuac9jccc9",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qa47zdjm62q238yed4q5wugtrxl08xy6h73axwn"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qa47zdjm62q238yed4q5wugtrxl08xy6h73axwn",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 8000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 8000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q2q04566wllnzvl73x2a3dwdk8ga2xukc6ez47h"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q2q04566wllnzvl73x2a3dwdk8ga2xukc6ez47h",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 15379,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 15379,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qzsyz2kyt838yc0f8j9j6evrdufu09ze3gjypxk"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qzsyz2kyt838yc0f8j9j6evrdufu09ze3gjypxk",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 800,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 800,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qzlf4ug5zas4ywhdfy2acjd5fqp98gwy7eupkus"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qzlf4ug5zas4ywhdfy2acjd5fqp98gwy7eupkus",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 688,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 688,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qa7h7t5pls8m5s6jx50kz8ear6qv6vgmekfvqd4"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qa7h7t5pls8m5s6jx50kz8ear6qv6vgmekfvqd4",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 787,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 787,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qyz8kumx7yr33tfymev6f0ttgrncvmpxtqgr7z0"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qyz8kumx7yr33tfymev6f0ttgrncvmpxtqgr7z0",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 14110,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 14110,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q5nlgay52lh6segw8cmsxu2x0kgfphf57a00fd9"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q5nlgay52lh6segw8cmsxu2x0kgfphf57a00fd9",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 7770,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 7770,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qgpwuwm334d2qlt2rr5nrc0van2lt6ax7h3r3km"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qgpwuwm334d2qlt2rr5nrc0van2lt6ax7h3r3km",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 6605,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 6605,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qfp32zz2wenptc9nvu7v9qedhf8vdkufljq8qzx"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qfp32zz2wenptc9nvu7v9qedhf8vdkufljq8qzx",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 4000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 4000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q0tdmtp8kf2hk6hfh2xxd2e276tzur85pgps9au"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q0tdmtp8kf2hk6hfh2xxd2e276tzur85pgps9au",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 3107,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 3107,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q8jkgp7wyyc47h5fj83y3pc5r2n24u6thcdxe04"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q8jkgp7wyyc47h5fj83y3pc5r2n24u6thcdxe04",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 2000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 2000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qg6sjfylq0sdj258ghvch4quz9379ajqvqnjtux"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qg6sjfylq0sdj258ghvch4quz9379ajqvqnjtux",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qa3w5eljjp5ehlmqqj2975nvmnz29q2qprlegd0"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qa3w5eljjp5ehlmqqj2975nvmnz29q2qprlegd0",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qyxzd5whpsnlu3m64uhus6yf6e7sy3gx4qp8zpl"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qyxzd5whpsnlu3m64uhus6yf6e7sy3gx4qp8zpl",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qjdgksgwe7r69rgzrk2ewe2qw602vurcvrvmgxj"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qjdgksgwe7r69rgzrk2ewe2qw602vurcvrvmgxj",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qmdy8zg0rt6x6x9vw5l466wqww27w30cmjvu4th"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qmdy8zg0rt6x6x9vw5l466wqww27w30cmjvu4th",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q939y03pa0tua8pw3w4lfqacl3wtl6rnw863tgf"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q939y03pa0tua8pw3w4lfqacl3wtl6rnw863tgf",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qzedul03knkz7ud6ya83msy7pka4hkky8uru002"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qzedul03knkz7ud6ya83msy7pka4hkky8uru002",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q6375y5tj90k7y3sf4ur4dzmtgee5w48ss5g6w3"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q6375y5tj90k7y3sf4ur4dzmtgee5w48ss5g6w3",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qchgdrk3x7hyxeqc2xknqdd2kfh29sflzy3c2y4"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qchgdrk3x7hyxeqc2xknqdd2kfh29sflzy3c2y4",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qv5nrkkzcr7hr99ed8749hus5e7ety9daruv5qn"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qv5nrkkzcr7hr99ed8749hus5e7ety9daruv5qn",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qva0lxwqzqr65uq7cxutacy8k6zwcrgjk5v5maz"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qva0lxwqzqr65uq7cxutacy8k6zwcrgjk5v5maz",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q3agzjg7lruv29s5chlddew9mscf52dmz36g2ww"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q3agzjg7lruv29s5chlddew9mscf52dmz36g2ww",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qsv9wq6q0w3df8e94cff2tknkksxq24zltsexjt"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qsv9wq6q0w3df8e94cff2tknkksxq24zltsexjt",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qtydvsqqc7hhp2e62rsdt5rna7slacpe6n6s453"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qtydvsqqc7hhp2e62rsdt5rna7slacpe6n6s453",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1quf2kp4pzpshz9c2r8hglsw2qlp9jemxsewlgrc"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1quf2kp4pzpshz9c2r8hglsw2qlp9jemxsewlgrc",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qaqz0j7vzmwtuzr2wezqsd8hq37xxrhsava0pdd"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qaqz0j7vzmwtuzr2wezqsd8hq37xxrhsava0pdd",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qpm3v22t93yskwswpnfyudwhgx5l05rry77x2gc"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qpm3v22t93yskwswpnfyudwhgx5l05rry77x2gc",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qxdzaz40f3np9ua5jewvwqc0al46msdrxa6r2vf"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qxdzaz40f3np9ua5jewvwqc0al46msdrxa6r2vf",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qu3he5wmjz30wgqputvf5qdcjf6xn004etvluuh"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qu3he5wmjz30wgqputvf5qdcjf6xn004etvluuh",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qfuk6cdm39a5kwu9lmszpc33g0tx89h6ua2a8vz"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qfuk6cdm39a5kwu9lmszpc33g0tx89h6ua2a8vz",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 20672,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 20672,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qggnasd834t54yulsep6fta8lpjekv4zj6gv5rf"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qggnasd834t54yulsep6fta8lpjekv4zj6gv5rf",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qn8alfh45rlsj44pcdt0f2cadtztgnz4gq3h3uf"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qn8alfh45rlsj44pcdt0f2cadtztgnz4gq3h3uf",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qv6vaedpeke2lxr3q0wek8dd7nzhut9w0eqkz9z"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qv6vaedpeke2lxr3q0wek8dd7nzhut9w0eqkz9z",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qetrkzfslk0d4kqjnu29fdh04tkav9vj3k36vuh"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qetrkzfslk0d4kqjnu29fdh04tkav9vj3k36vuh",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qu3936zt3c42xdz94752q07jg8656gfeh3agj6j"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qu3936zt3c42xdz94752q07jg8656gfeh3agj6j",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qlxcpfk4f2h3v8m3vpfewpz7a95l24wq5wavz6j"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qlxcpfk4f2h3v8m3vpfewpz7a95l24wq5wavz6j",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qschdw5sgdyyamnwgphy5yand4kdemhaj05tjl3"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qschdw5sgdyyamnwgphy5yand4kdemhaj05tjl3",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qzlxde5yq9lgpf2szqtgx3hgmtg4wlkplz00f52"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qzlxde5yq9lgpf2szqtgx3hgmtg4wlkplz00f52",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qwmrhe0ry500ptrhfwcvntglk8y0affaauvcp46"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qwmrhe0ry500ptrhfwcvntglk8y0affaauvcp46",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qjgpsrnh45alwg8s5257qsf382ftflgkt524fc0"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qjgpsrnh45alwg8s5257qsf382ftflgkt524fc0",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q6j7mrxrc83v26axwc4c7xuylf6mx9kdeljlmp2"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q6j7mrxrc83v26axwc4c7xuylf6mx9kdeljlmp2",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q6z5ez2gjuj8xe9jr86u3w3dk086fhgznrx3pzr"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q6z5ez2gjuj8xe9jr86u3w3dk086fhgznrx3pzr",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q9dnujves0jygscwr5fknqwd6lcsq27mt4d78j9"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q9dnujves0jygscwr5fknqwd6lcsq27mt4d78j9",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q62h3h7kpgyn5r5x6wl8tnt2mxad9qw08kkr6su"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q62h3h7kpgyn5r5x6wl8tnt2mxad9qw08kkr6su",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q3u7mahn3a9mvl5f4wahqhnr77tygpelyhdxqec"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q3u7mahn3a9mvl5f4wahqhnr77tygpelyhdxqec",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q64traftpkyg7wc7egks3ktq3mfvqfajcr8q70y"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q64traftpkyg7wc7egks3ktq3mfvqfajcr8q70y",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q8p7zxw75vgv536k3u56f2j0yxlxgfgpe689ph0"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q8p7zxw75vgv536k3u56f2j0yxlxgfgpe689ph0",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qr6z9va0798efd6q7q3nhd698twrp3c0v4u0nl5"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qr6z9va0798efd6q7q3nhd698twrp3c0v4u0nl5",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q5w6rj60jh35g859xfq4harfxf6ta3mq6nxekfl"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q5w6rj60jh35g859xfq4harfxf6ta3mq6nxekfl",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qtwzctyjdc3zstm2qmzsj0eujlf8x3jla2v4zwm"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qtwzctyjdc3zstm2qmzsj0eujlf8x3jla2v4zwm",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu",
+        "chain_stats": {
+          "funded_txo_count": 90,
+          "funded_txo_sum": 4083249,
+          "spent_txo_count": 90,
+          "spent_txo_sum": 4083249,
+          "tx_count": 180
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g",
+        "chain_stats": {
+          "funded_txo_count": 4,
+          "funded_txo_sum": 101720,
+          "spent_txo_count": 4,
+          "spent_txo_sum": 101720,
+          "tx_count": 8
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qp59yckz4ae5c4efgw2s5wfyvrz0ala7rgvuz8z"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qp59yckz4ae5c4efgw2s5wfyvrz0ala7rgvuz8z",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 2000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 2000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qgl5vlg0zdl7yvprgxj9fevsc6q6x5dmcyk3cn3"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qgl5vlg0zdl7yvprgxj9fevsc6q6x5dmcyk3cn3",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 2000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 2000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qm97vqzgj934vnaq9s53ynkyf9dgr05rargr04n"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qm97vqzgj934vnaq9s53ynkyf9dgr05rargr04n",
+        "chain_stats": {
+          "funded_txo_count": 3,
+          "funded_txo_sum": 14292,
+          "spent_txo_count": 3,
+          "spent_txo_sum": 14292,
+          "tx_count": 5
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qnpzzqjzet8gd5gl8l6gzhuc4s9xv0djt0rlu7a"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qnpzzqjzet8gd5gl8l6gzhuc4s9xv0djt0rlu7a",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 2000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 2000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qtet8q6cd5vqm0zjfcfm8mfsydju0a29ggqrmu9"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qtet8q6cd5vqm0zjfcfm8mfsydju0a29ggqrmu9",
+        "chain_stats": {
+          "funded_txo_count": 3,
+          "funded_txo_sum": 114961,
+          "spent_txo_count": 3,
+          "spent_txo_sum": 114961,
+          "tx_count": 6
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qhxgzmkmwvrlwvlfn4qe57lx2qdfg8phycnsarn"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qhxgzmkmwvrlwvlfn4qe57lx2qdfg8phycnsarn",
+        "chain_stats": {
+          "funded_txo_count": 2,
+          "funded_txo_sum": 20000,
+          "spent_txo_count": 2,
+          "spent_txo_sum": 20000,
+          "tx_count": 4
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qncdts3qm2guw3hjstun7dd6t3689qg4230jh2n"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qncdts3qm2guw3hjstun7dd6t3689qg4230jh2n",
+        "chain_stats": {
+          "funded_txo_count": 6,
+          "funded_txo_sum": 3886803,
+          "spent_txo_count": 6,
+          "spent_txo_sum": 3886803,
+          "tx_count": 9
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qgswpjzsqgrm2qkfkf9kzqpw6642ptrgzapvh9y"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qgswpjzsqgrm2qkfkf9kzqpw6642ptrgzapvh9y",
+        "chain_stats": {
+          "funded_txo_count": 2,
+          "funded_txo_sum": 206170,
+          "spent_txo_count": 2,
+          "spent_txo_sum": 206170,
+          "tx_count": 4
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qd30z5a5e50jtgx28rvt64483tq65r9pkj623wh"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qd30z5a5e50jtgx28rvt64483tq65r9pkj623wh",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 20000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 20000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qxr4fjkvnxjqphuyaw5a08za9g6qqh65t8qwgum"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qxr4fjkvnxjqphuyaw5a08za9g6qqh65t8qwgum",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 157168,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 157168,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q8txvqq8kr0nhkatkrmeg7zaj45zpsef2ylc9pq"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q8txvqq8kr0nhkatkrmeg7zaj45zpsef2ylc9pq",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 11630,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 11630,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qgr7f3jfuzhpe45h3dnqxxjr3ml0de4ad2w3ysd"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qgr7f3jfuzhpe45h3dnqxxjr3ml0de4ad2w3ysd",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 45664,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 45664,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q4fxs7lhw70m7nn7u6hqsa0glyt045ls5vdl6hs"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q4fxs7lhw70m7nn7u6hqsa0glyt045ls5vdl6hs",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 18738,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 18738,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qgtus5u58avcs5ehpqvcllv5f66dneznw3upy2v"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qgtus5u58avcs5ehpqvcllv5f66dneznw3upy2v",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 1000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 1000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q7kv2wwzgh2zej88ywrjvnpvmqy2emefc8ar3za"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q7kv2wwzgh2zej88ywrjvnpvmqy2emefc8ar3za",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 1000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 1000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qrz46a4gt0sghvvyt4gy5kp2rswmhtufv6sdq9v"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qrz46a4gt0sghvvyt4gy5kp2rswmhtufv6sdq9v",
+        "chain_stats": {
+          "funded_txo_count": 2,
+          "funded_txo_sum": 532417,
+          "spent_txo_count": 2,
+          "spent_txo_sum": 532417,
+          "tx_count": 4
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qf60uv69k0prrdxkpmh94u9cwmkpkl0t0r02hgh"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qf60uv69k0prrdxkpmh94u9cwmkpkl0t0r02hgh",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 23266,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 23266,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q27yd7vz8m5kz230wuyncfe3pyazez6ah58yzy0"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q27yd7vz8m5kz230wuyncfe3pyazez6ah58yzy0",
+        "chain_stats": {
+          "funded_txo_count": 2,
+          "funded_txo_sum": 1883760,
+          "spent_txo_count": 2,
+          "spent_txo_sum": 1883760,
+          "tx_count": 4
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qy62dyq937vfjr5e8tj3ltx7zc6fw958tmvqa5l"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qy62dyq937vfjr5e8tj3ltx7zc6fw958tmvqa5l",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 30000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 30000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q7ynxq7vj5uevr243zalsyguttmn636wh7dkml0"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q7ynxq7vj5uevr243zalsyguttmn636wh7dkml0",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 1667,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 1667,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q22mq4ml9m8y5hptn4qmcj3r9aywgzkspvu0ygc"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q22mq4ml9m8y5hptn4qmcj3r9aywgzkspvu0ygc",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 1666,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 1666,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qut5hjrs2l8lxk5rrmt9a0s0z9237h44szk0fyr"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qut5hjrs2l8lxk5rrmt9a0s0z9237h44szk0fyr",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 35857,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 35857,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qrmxgay29sg36z4fjkgzqfjtar0xuztpnkatckh"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qrmxgay29sg36z4fjkgzqfjtar0xuztpnkatckh",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 725,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 725,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qerhm9gq6e8gfespketn85mynlp5hzdsuqqal0d"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qerhm9gq6e8gfespketn85mynlp5hzdsuqqal0d",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 7954,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 7954,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qkhslxah97xmmckp2qj3re0z8sry4pagm08s56x"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qkhslxah97xmmckp2qj3re0z8sry4pagm08s56x",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 24590,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 24590,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q990czzvkezpdypzzdfukw00dlm8rayerq67dd0"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q990czzvkezpdypzzdfukw00dlm8rayerq67dd0",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 9309,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 9309,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qk8cu7d03c2t4n4lknpvzkxkdufwf8k8e7amuj8"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qk8cu7d03c2t4n4lknpvzkxkdufwf8k8e7amuj8",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qcfrs9uhv094cjpxtxa5adk30ywm0mpupn4t52f"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qcfrs9uhv094cjpxtxa5adk30ywm0mpupn4t52f",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qvy9t2k673tsp6wdwpym3m29sz829nuac9jccc9"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qvy9t2k673tsp6wdwpym3m29sz829nuac9jccc9",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qa47zdjm62q238yed4q5wugtrxl08xy6h73axwn"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qa47zdjm62q238yed4q5wugtrxl08xy6h73axwn",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 8000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 8000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q2q04566wllnzvl73x2a3dwdk8ga2xukc6ez47h"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q2q04566wllnzvl73x2a3dwdk8ga2xukc6ez47h",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 15379,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 15379,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qzsyz2kyt838yc0f8j9j6evrdufu09ze3gjypxk"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qzsyz2kyt838yc0f8j9j6evrdufu09ze3gjypxk",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 800,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 800,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qzlf4ug5zas4ywhdfy2acjd5fqp98gwy7eupkus"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qzlf4ug5zas4ywhdfy2acjd5fqp98gwy7eupkus",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 688,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 688,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qa7h7t5pls8m5s6jx50kz8ear6qv6vgmekfvqd4"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qa7h7t5pls8m5s6jx50kz8ear6qv6vgmekfvqd4",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 787,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 787,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qyz8kumx7yr33tfymev6f0ttgrncvmpxtqgr7z0"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qyz8kumx7yr33tfymev6f0ttgrncvmpxtqgr7z0",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 14110,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 14110,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q5nlgay52lh6segw8cmsxu2x0kgfphf57a00fd9"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q5nlgay52lh6segw8cmsxu2x0kgfphf57a00fd9",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 7770,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 7770,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qgpwuwm334d2qlt2rr5nrc0van2lt6ax7h3r3km"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qgpwuwm334d2qlt2rr5nrc0van2lt6ax7h3r3km",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 6605,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 6605,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qfp32zz2wenptc9nvu7v9qedhf8vdkufljq8qzx"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qfp32zz2wenptc9nvu7v9qedhf8vdkufljq8qzx",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 4000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 4000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q0tdmtp8kf2hk6hfh2xxd2e276tzur85pgps9au"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q0tdmtp8kf2hk6hfh2xxd2e276tzur85pgps9au",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 3107,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 3107,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q8jkgp7wyyc47h5fj83y3pc5r2n24u6thcdxe04"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q8jkgp7wyyc47h5fj83y3pc5r2n24u6thcdxe04",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 2000,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 2000,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qg6sjfylq0sdj258ghvch4quz9379ajqvqnjtux"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qg6sjfylq0sdj258ghvch4quz9379ajqvqnjtux",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qa3w5eljjp5ehlmqqj2975nvmnz29q2qprlegd0"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qa3w5eljjp5ehlmqqj2975nvmnz29q2qprlegd0",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qyxzd5whpsnlu3m64uhus6yf6e7sy3gx4qp8zpl"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qyxzd5whpsnlu3m64uhus6yf6e7sy3gx4qp8zpl",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qjdgksgwe7r69rgzrk2ewe2qw602vurcvrvmgxj"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qjdgksgwe7r69rgzrk2ewe2qw602vurcvrvmgxj",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qmdy8zg0rt6x6x9vw5l466wqww27w30cmjvu4th"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qmdy8zg0rt6x6x9vw5l466wqww27w30cmjvu4th",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q939y03pa0tua8pw3w4lfqacl3wtl6rnw863tgf"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q939y03pa0tua8pw3w4lfqacl3wtl6rnw863tgf",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qzedul03knkz7ud6ya83msy7pka4hkky8uru002"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qzedul03knkz7ud6ya83msy7pka4hkky8uru002",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q6375y5tj90k7y3sf4ur4dzmtgee5w48ss5g6w3"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q6375y5tj90k7y3sf4ur4dzmtgee5w48ss5g6w3",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qchgdrk3x7hyxeqc2xknqdd2kfh29sflzy3c2y4"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qchgdrk3x7hyxeqc2xknqdd2kfh29sflzy3c2y4",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qv5nrkkzcr7hr99ed8749hus5e7ety9daruv5qn"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qv5nrkkzcr7hr99ed8749hus5e7ety9daruv5qn",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qva0lxwqzqr65uq7cxutacy8k6zwcrgjk5v5maz"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qva0lxwqzqr65uq7cxutacy8k6zwcrgjk5v5maz",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q3agzjg7lruv29s5chlddew9mscf52dmz36g2ww"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q3agzjg7lruv29s5chlddew9mscf52dmz36g2ww",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qsv9wq6q0w3df8e94cff2tknkksxq24zltsexjt"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qsv9wq6q0w3df8e94cff2tknkksxq24zltsexjt",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qtydvsqqc7hhp2e62rsdt5rna7slacpe6n6s453"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qtydvsqqc7hhp2e62rsdt5rna7slacpe6n6s453",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1quf2kp4pzpshz9c2r8hglsw2qlp9jemxsewlgrc"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1quf2kp4pzpshz9c2r8hglsw2qlp9jemxsewlgrc",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qaqz0j7vzmwtuzr2wezqsd8hq37xxrhsava0pdd"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qaqz0j7vzmwtuzr2wezqsd8hq37xxrhsava0pdd",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qpm3v22t93yskwswpnfyudwhgx5l05rry77x2gc"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qpm3v22t93yskwswpnfyudwhgx5l05rry77x2gc",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qxdzaz40f3np9ua5jewvwqc0al46msdrxa6r2vf"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qxdzaz40f3np9ua5jewvwqc0al46msdrxa6r2vf",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qu3he5wmjz30wgqputvf5qdcjf6xn004etvluuh"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qu3he5wmjz30wgqputvf5qdcjf6xn004etvluuh",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qfuk6cdm39a5kwu9lmszpc33g0tx89h6ua2a8vz"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qfuk6cdm39a5kwu9lmszpc33g0tx89h6ua2a8vz",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el",
+        "chain_stats": {
+          "funded_txo_count": 1,
+          "funded_txo_sum": 20672,
+          "spent_txo_count": 1,
+          "spent_txo_sum": 20672,
+          "tx_count": 2
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qggnasd834t54yulsep6fta8lpjekv4zj6gv5rf"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qggnasd834t54yulsep6fta8lpjekv4zj6gv5rf",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qn8alfh45rlsj44pcdt0f2cadtztgnz4gq3h3uf"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qn8alfh45rlsj44pcdt0f2cadtztgnz4gq3h3uf",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qv6vaedpeke2lxr3q0wek8dd7nzhut9w0eqkz9z"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qv6vaedpeke2lxr3q0wek8dd7nzhut9w0eqkz9z",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qetrkzfslk0d4kqjnu29fdh04tkav9vj3k36vuh"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qetrkzfslk0d4kqjnu29fdh04tkav9vj3k36vuh",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qu3936zt3c42xdz94752q07jg8656gfeh3agj6j"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qu3936zt3c42xdz94752q07jg8656gfeh3agj6j",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qlxcpfk4f2h3v8m3vpfewpz7a95l24wq5wavz6j"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qlxcpfk4f2h3v8m3vpfewpz7a95l24wq5wavz6j",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qschdw5sgdyyamnwgphy5yand4kdemhaj05tjl3"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qschdw5sgdyyamnwgphy5yand4kdemhaj05tjl3",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qzlxde5yq9lgpf2szqtgx3hgmtg4wlkplz00f52"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qzlxde5yq9lgpf2szqtgx3hgmtg4wlkplz00f52",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qwmrhe0ry500ptrhfwcvntglk8y0affaauvcp46"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qwmrhe0ry500ptrhfwcvntglk8y0affaauvcp46",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qjgpsrnh45alwg8s5257qsf382ftflgkt524fc0"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qjgpsrnh45alwg8s5257qsf382ftflgkt524fc0",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q6j7mrxrc83v26axwc4c7xuylf6mx9kdeljlmp2"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q6j7mrxrc83v26axwc4c7xuylf6mx9kdeljlmp2",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q6z5ez2gjuj8xe9jr86u3w3dk086fhgznrx3pzr"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q6z5ez2gjuj8xe9jr86u3w3dk086fhgznrx3pzr",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q9dnujves0jygscwr5fknqwd6lcsq27mt4d78j9"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q9dnujves0jygscwr5fknqwd6lcsq27mt4d78j9",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q62h3h7kpgyn5r5x6wl8tnt2mxad9qw08kkr6su"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q62h3h7kpgyn5r5x6wl8tnt2mxad9qw08kkr6su",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q3u7mahn3a9mvl5f4wahqhnr77tygpelyhdxqec"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q3u7mahn3a9mvl5f4wahqhnr77tygpelyhdxqec",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q64traftpkyg7wc7egks3ktq3mfvqfajcr8q70y"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q64traftpkyg7wc7egks3ktq3mfvqfajcr8q70y",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q8p7zxw75vgv536k3u56f2j0yxlxgfgpe689ph0"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q8p7zxw75vgv536k3u56f2j0yxlxgfgpe689ph0",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qr6z9va0798efd6q7q3nhd698twrp3c0v4u0nl5"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qr6z9va0798efd6q7q3nhd698twrp3c0v4u0nl5",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1q5w6rj60jh35g859xfq4harfxf6ta3mq6nxekfl"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1q5w6rj60jh35g859xfq4harfxf6ta3mq6nxekfl",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://blockstream.info/api/address/bc1qtwzctyjdc3zstm2qmzsj0eujlf8x3jla2v4zwm"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "bc1qtwzctyjdc3zstm2qmzsj0eujlf8x3jla2v4zwm",
+        "chain_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,126 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { evmChainId, walletAddress } from '@defigents/core';
+import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
+import {
+  describeActivityProviderContract,
+  describeBalanceProviderContract,
+  jsonResponse,
+  ManualClock,
+  parsePreciseJson,
+  replayFetch,
+  type RecordedExchange,
+} from '@defigents/providers/testing';
+import { describe, expect, it } from 'vitest';
+import { TRON_MAINNET, TRONGRID_GATE, trc20Token, TRX } from './chain.ts';
+import { BLACK_HOLE } from './test-wallets.ts';
+import { ownedSun, TronGridActivity, TronGridBalances } from './trongrid.ts';
+
+function fixture(name: string): RecordedExchange[] {
+  return parsePreciseJson(
+    readFileSync(resolve(import.meta.dirname, '../fixtures', name), 'utf8'),
+  ) as RecordedExchange[];
+}
+
+const http = (fetch: FetchFn, clock: Clock): HttpClient =>
+  new HttpClient(new ProviderGate('trongrid', { ...DEFAULT_GATE_POLICY, ...TRONGRID_GATE }, { clock }), {
+    fetch,
+    preciseIntegers: true,
+  });
+
+const wallet = walletAddress('tron', BLACK_HOLE);
+const recorded = fixture('trongrid-black-hole.json');
+const RATE_LIMIT = { Error: 'request credit rate exceeded the allowed_credit(300 credits/s)' };
+
+describeBalanceProviderContract('TronGridBalances', {
+  create: (fetch, clock) => new TronGridBalances({ http: http(fetch, clock), clock }),
+  unsupportedChain: evmChainId(1),
+  cases: [{ name: 'TRX and TRC-20 tokens of a public address', wallet, chains: [TRON_MAINNET], fixtures: recorded }],
+});
+
+describeActivityProviderContract('TronGridActivity', {
+  create: (fetch, clock) => new TronGridActivity({ http: http(fetch, clock), clock }),
+  unsupportedChain: evmChainId(1),
+  cases: [
+    {
+      name: 'an activated address',
+      wallet,
+      chains: [TRON_MAINNET],
+      fixtures: recorded,
+      expectedActive: [TRON_MAINNET],
+    },
+  ],
+});
+
+describe('TronGridBalances', () => {
+  it('reads the recorded TRX and tokens with decimals read on chain', async () => {
+    const report = await new TronGridBalances({ http: http(replayFetch(recorded), new ManualClock()) }).getBalances({
+      wallet,
+      chains: [TRON_MAINNET],
+    });
+    expect(report.covered).toEqual([TRON_MAINNET]);
+    expect(report.balances.find((b) => b.assetId === TRX)?.amount.raw).toBeGreaterThan(0n);
+    expect(report.balances.length).toBeGreaterThan(1);
+  });
+
+  it('counts staked and unstaking TRX as owned', () => {
+    const sun = ownedSun({
+      balance: 1_000_000,
+      frozenV2: [{ amount: 5_000_000 }, {}],
+      unfrozenV2: [{ unfreeze_amount: 2_000_000 }],
+      frozen: [{ frozen_balance: 1n }],
+      account_resource: { frozen_balance_for_energy: { frozen_balance: 3 } },
+    });
+    expect(sun).toBe(8_000_004n);
+  });
+
+  it('reports the chain as failed (not as a partial snapshot) while decimals are missing', async () => {
+    const token = 'TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf';
+    const fetch: FetchFn = (url) =>
+      Promise.resolve(
+        url.includes('/v1/accounts/')
+          ? jsonResponse(200, { data: [{ balance: 1, trc20: [{ [token]: '5' }] }], success: true })
+          : jsonResponse(200, { constant_result: [] }),
+      );
+    const report = await new TronGridBalances({ http: http(fetch, new ManualClock()) }).getBalances({
+      wallet,
+      chains: [TRON_MAINNET],
+    });
+    expect(report.covered).toEqual([]);
+    expect(report.failed[0]?.reason).toMatch(/decimali ancora da leggere per 1 token/);
+  });
+
+  it('knows the decimals of USDT without a contract call', async () => {
+    const usdt = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+    let calls = 0;
+    const fetch: FetchFn = () => {
+      calls += 1;
+      return Promise.resolve(jsonResponse(200, { data: [{ balance: 0, trc20: [{ [usdt]: '2500000' }] }] }));
+    };
+    const report = await new TronGridBalances({ http: http(fetch, new ManualClock()) }).getBalances({
+      wallet,
+      chains: [TRON_MAINNET],
+    });
+    expect(calls).toBe(1);
+    expect(report.balances).toEqual([
+      expect.objectContaining({ assetId: trc20Token(usdt), amount: { raw: 2_500_000n, decimals: 6 } }),
+    ]);
+  });
+
+  it('waits out the 5-second suspension instead of giving up at once', async () => {
+    const clock = new ManualClock();
+    let calls = 0;
+    const fetch: FetchFn = () => {
+      calls += 1;
+      return Promise.resolve(
+        calls === 1 ? jsonResponse(429, RATE_LIMIT) : jsonResponse(200, { data: [], success: true }),
+      );
+    };
+    const report = await new TronGridActivity({ http: http(fetch, clock), clock }).getActivity({
+      wallet,
+      chains: [TRON_MAINNET],
+    });
+    expect(report.checked).toEqual([TRON_MAINNET]);
+    expect(clock.sleeps).toContain(6000);
+  });
+});

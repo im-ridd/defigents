@@ -11,7 +11,9 @@ import {
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import { HIVE, STEEM } from '@defigents/graphene';
+import { BTC } from '@defigents/bitcoin';
 import { SOL, splToken } from '@defigents/solana';
+import { trc20Token, TRX } from '@defigents/tron';
 import { CoinGeckoPrices } from './coingecko.ts';
 import { DefiLlamaPrices, llamaKey } from './defillama.ts';
 import { PRICE_ASSETS, UNKNOWN_TOKEN } from './test-assets.ts';
@@ -76,6 +78,12 @@ describe('DefiLlamaPrices', () => {
       'coingecko:hive',
       'coingecko:hive_dollar',
     ]);
+  });
+
+  it('builds keys for Bitcoin and Tron assets', () => {
+    expect(llamaKey(BTC)).toBe('coingecko:bitcoin');
+    expect(llamaKey(TRX)).toBe('coingecko:tron');
+    expect(llamaKey(trc20Token('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'))).toBe('tron:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t');
   });
 });
 

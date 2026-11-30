@@ -14,5 +14,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0007](0007-esecuzione-ibrida.md) | Esecuzione delle operazioni: modello ibrido | Accettato |
 | [0008](0008-wallet-per-famiglia-worker-e-code.md) | Wallet per famiglia di reti, scoperta delle chain, worker e code | Accettato |
 | [0009](0009-solana-steem-hive.md) | Solana, Steem e Hive: identificativi, verità e precisione | Accettato |
+| [0010](0010-bitcoin-tron.md) | Bitcoin e Tron (e perché TON aspetta) | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

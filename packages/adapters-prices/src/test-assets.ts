@@ -1,6 +1,8 @@
 import { assetId, evmChainId, nativeAssetId, type AssetId } from '@defigents/core';
 import { HIVE, STEEM } from '@defigents/graphene';
+import { BTC } from '@defigents/bitcoin';
 import { SOL, splToken } from '@defigents/solana';
+import { trc20Token, TRX } from '@defigents/tron';
 
 /**
  * Assets priced by the recorded fixtures (shared by scripts/record-fixtures.ts and the tests):
@@ -23,5 +25,9 @@ export const PRICE_ASSETS: readonly AssetId[] = [
   STEEM.dollar,
   HIVE.native,
   HIVE.dollar,
+  BTC,
+  TRX,
+  // USDT on Tron.
+  trc20Token('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'),
   UNKNOWN_TOKEN,
 ];
