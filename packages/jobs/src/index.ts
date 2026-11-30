@@ -48,3 +48,26 @@ export type AccountsExistData = z.infer<typeof accountsExistData>;
 /** Per family (`steem`, `hive`): whether the account exists; `null` when no node answered. */
 export const accountsExistResult = z.object({ exists: z.record(z.string(), z.boolean().nullable()) });
 export type AccountsExistResult = z.infer<typeof accountsExistResult>;
+
+/**
+ * Transaction history (Fase 4, ADR 0017): its own queue, so long backfills never delay snapshots.
+ * `plan-history` runs on a schedule; each `sync-history` is one bounded step for a wallet and chain.
+ */
+export const HISTORY_QUEUE = 'history';
+
+export const HISTORY_JOB = {
+  plan: 'plan-history',
+  sync: 'sync-history',
+} as const;
+
+export const historyRefSchema = z.object({
+  tenantId: z.uuid(),
+  walletId: z.uuid(),
+  chainId: z.string().min(3).max(80),
+});
+export type HistoryJobData = z.infer<typeof historyRefSchema>;
+
+/** One pending step per wallet and chain (BullMQ ids cannot contain ":", CAIP-2 ids do). */
+export function historyJobId(data: HistoryJobData): string {
+  return `history-${data.walletId}-${data.chainId.replaceAll(':', '_')}`;
+}

@@ -1,4 +1,6 @@
 import {
+  activityQuery,
+  activityResponse,
   addWalletBody,
   detectWalletBody,
   detectWalletResponse,
@@ -16,6 +18,7 @@ import {
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { requireSession } from '../http/session.ts';
+import type { ActivityService } from '../portfolio/activity-service.ts';
 import type { PortfolioService } from '../portfolio/portfolio-service.ts';
 import type { WalletRow } from '../portfolio/wallet-repository.ts';
 
@@ -30,9 +33,22 @@ function toSummary(row: WalletRow): WalletSummary {
   };
 }
 
-/** Wallets of a workspace and its portfolio views (block 1c). */
-export function portfolioRoutes(portfolio: PortfolioService): FastifyPluginCallbackZod {
+/** Wallets of a workspace, its portfolio views (block 1c) and its transaction history (Fase 4). */
+export function portfolioRoutes(portfolio: PortfolioService, activity: ActivityService): FastifyPluginCallbackZod {
   return (app, _options, done) => {
+    app.get(
+      '/tenants/:tenantId/activity',
+      {
+        schema: {
+          tags: ['portfolio'],
+          params: tenantParams,
+          querystring: activityQuery,
+          response: { 200: activityResponse },
+        },
+      },
+      async (request) => activity.list(requireSession(request), request.params.tenantId, request.query),
+    );
+
     app.get(
       '/tenants/:tenantId/wallets',
       { schema: { tags: ['wallets'], params: tenantParams, response: { 200: walletListResponse } } },

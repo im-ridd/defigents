@@ -12,6 +12,14 @@ describe('looksLikeSpam', () => {
     { symbol: 'app.uniswap.cab', name: 'UNI' },
     { symbol: 'sandbox.claims', name: 'Sandbox.claims' },
     { symbol: 'wRDNT', name: '# RADIANTCAPITAL.US' },
+    // Address-poisoning lookalikes seen live (2026-11-30).
+    { symbol: 'EꓔH.', name: null },
+    { symbol: 'U⁯S⁯DΤ', name: null },
+    { symbol: 'ሀ‌‍S‌‍Ꭰ‍Τ', name: null },
+    { symbol: 'USḌ₮0', name: null },
+    { symbol: 'EṬH', name: null },
+    { symbol: 'ÚSDС', name: null },
+    { symbol: 'ꓴꓢꓓ⊤', name: null },
   ])('flags $symbol', (token) => {
     expect(looksLikeSpam(token)).toBe(true);
   });
@@ -26,6 +34,10 @@ describe('looksLikeSpam', () => {
     { symbol: 'CHIP', name: 'USD.AI' },
     { symbol: 'variableDebtArbWBTC', name: 'Aave Arbitrum Variable Debt WBTC' },
     { symbol: '中国制造', name: '中国制造' },
+    // The real Tether on Arbitrum and other plain or non-Latin tickers.
+    { symbol: 'USD₮0', name: 'USD₮0' },
+    { symbol: 'POL', name: 'Pokémon Coin' },
+    { symbol: 'СБЕР', name: null },
     {},
   ])('keeps $symbol', (token) => {
     expect(looksLikeSpam(token)).toBe(false);

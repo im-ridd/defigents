@@ -6,11 +6,13 @@ import type {
   BalanceProvider,
   ChainActivityProvider,
   ChainId,
+  HistoryProvider,
   NameResolver,
   PriceProvider,
   WalletAddress,
 } from '@defigents/core';
 import {
+  AlchemyHistory,
   alchemyRpcUrl,
   drpcUrl,
   EnsResolver,
@@ -140,6 +142,8 @@ interface FamilyAdapters {
 /** Everything the worker serves: the portfolio jobs and the lookups asked by the API. */
 export interface WorkerServices extends PortfolioServices {
   readonly lookups: LookupServices;
+  /** Transaction history, in order of preference (ADR 0017). */
+  readonly history: readonly HistoryProvider[];
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -280,6 +284,20 @@ function nameResolvers(ctx: BuildContext): NameResolver[] {
   return resolvers;
 }
 
+/** Transaction history: Alchemy for the EVM chains it serves (Transfers API + receipts). */
+function historyAdapters(ctx: BuildContext): HistoryProvider[] {
+  const key = ctx.config.keys.alchemy;
+  if (!key) return [];
+  return [
+    new AlchemyHistory({
+      id: 'alchemy-history',
+      http: ctx.http('alchemy', { rpc: true }),
+      url: alchemyRpcUrl(key),
+      clock: ctx.clock,
+    }),
+  ];
+}
+
 function priceAdapters(ctx: BuildContext): PriceProvider[] {
   const adapters: PriceProvider[] = [
     new DefiLlamaPrices({ http: ctx.http('defillama'), clock: ctx.clock }),
@@ -352,5 +370,6 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       clock,
     }),
     lookups: { names: nameResolvers(ctx), directories: families.flatMap((f) => f.directories ?? []) },
+    history: historyAdapters(ctx),
   };
 }

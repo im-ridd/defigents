@@ -54,10 +54,31 @@ export interface TokenLabel {
 }
 
 function suspicious(text: string): boolean {
-  return LINK.test(text) || hasDomain(text) || CALL_TO_ACTION.test(text) || PICTOGRAPH.test(text);
+  return (
+    LINK.test(text) || hasDomain(text) || CALL_TO_ACTION.test(text) || PICTOGRAPH.test(text) || INVISIBLE.test(text)
+  );
 }
 
-/** True when the symbol or the name looks like a scam advertisement. */
+/** Invisible and formatting characters (zero-width joiners...): used to fake real tickers. */
+const INVISIBLE = /\p{Cf}/u;
+const LATIN = /\p{Script=Latin}/u;
+/** Letters of scripts used for lookalikes of Latin capitals (Lisu "ꓔ", Cyrillic "С", Greek "Τ"...). */
+const NON_LATIN_LOOKALIKE = /[\p{Script=Lisu}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Cherokee}]/u;
+const COMBINING = /\p{M}/u;
+
+/**
+ * Address-poisoning tokens copy a real ticker with lookalike characters: Latin mixed with Lisu,
+ * Cyrillic or Greek letters ("EꓔH", "ÚSDС"), Lisu alone ("ꓴꓢꓓ"), or Latin letters with accents
+ * ("USḌ₮0" instead of "USD₮0"). Real tickers are plain.
+ */
+function lookalikeTicker(symbol: string): boolean {
+  if (/\p{Script=Lisu}/u.test(symbol)) return true;
+  if (LATIN.test(symbol) && NON_LATIN_LOOKALIKE.test(symbol)) return true;
+  return LATIN.test(symbol) && COMBINING.test(symbol.normalize('NFD'));
+}
+
+/** True when the symbol or the name looks like a scam advertisement or a lookalike of a real ticker. */
 export function looksLikeSpam(token: TokenLabel): boolean {
+  if (typeof token.symbol === 'string' && lookalikeTicker(token.symbol)) return true;
   return [token.symbol, token.name].some((text) => typeof text === 'string' && suspicious(text));
 }

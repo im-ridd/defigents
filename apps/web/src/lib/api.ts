@@ -1,5 +1,8 @@
 import {
+  activityResponse,
   detectWalletResponse,
+  type ActivityQuery,
+  type ActivityResponse,
   historyResponse,
   portfolioResponse,
   walletListResponse,
@@ -78,6 +81,13 @@ async function request<T extends z.ZodType>(
   return schema.parse(json);
 }
 
+/** Query values as strings, dropping the undefined ones. */
+function toStrings(query: Readonly<Record<string, unknown>>): Record<string, string | undefined> {
+  return Object.fromEntries(
+    Object.entries(query).map(([k, v]) => [k, typeof v === 'string' || typeof v === 'number' ? String(v) : undefined]),
+  );
+}
+
 /** Query string of the defined values only. */
 function queryString(query: Readonly<Record<string, string | undefined>>): string {
   const defined = Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined);
@@ -128,6 +138,9 @@ export const api = {
   createInvite: (note: string): Promise<CreateInviteResponse> =>
     request('POST', '/invites', createInviteResponse, note === '' ? {} : { note }),
   revokeInvite: (id: string): Promise<unknown> => request('DELETE', `/invites/${id}`, ok),
+
+  activity: (tenantId: string, query: ActivityQuery): Promise<ActivityResponse> =>
+    request('GET', `/tenants/${tenantId}/activity?${queryString(toStrings(query))}`, activityResponse),
 
   wallets: (tenantId: string): Promise<WalletListResponse> =>
     request('GET', `/tenants/${tenantId}/wallets`, walletListResponse),

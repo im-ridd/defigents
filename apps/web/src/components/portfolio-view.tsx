@@ -11,6 +11,7 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import { useFlagPreference } from '@/lib/preferences.ts';
 import { useApiData } from '@/lib/use-api-data.ts';
 import { walletHref } from '@/lib/wallet-scope.ts';
+import { ActivityList } from './activity-list.tsx';
 import { TokenLogo } from './token-logo.tsx';
 
 const RANGES: { value: HistoryRange; label: string }[] = [
@@ -188,6 +189,31 @@ function WalletsCard({ portfolio }: Readonly<{ portfolio: PortfolioResponse }>):
       }
     >
       <BarList rows={rows} />
+    </Card>
+  );
+}
+
+/** Transactions shown on the home page; the Activity page has them all. */
+const RECENT_ACTIVITY = 6;
+
+function RecentActivityCard({ tenantId, walletId }: Readonly<{ tenantId: string; walletId: string | undefined }>) {
+  const load = useCallback(() => api.activity(tenantId, { walletId, limit: RECENT_ACTIVITY }), [tenantId, walletId]);
+  const { data, error } = useApiData(load);
+  const href =
+    walletId === undefined ? '/activity' : `/activity?${new URLSearchParams({ wallet: walletId }).toString()}`;
+  return (
+    <Card
+      title="Recent activity"
+      actions={
+        <Link href={href} className="text-sm text-zinc-400 hover:text-zinc-100">
+          See all
+        </Link>
+      }
+    >
+      {error !== undefined ? <p className="text-sm text-zinc-500">{errorMessage(error)}</p> : null}
+      {data ? <ActivityList items={data.items} showWallet={walletId === undefined} /> : null}
+      {data?.syncing ? <p className="mt-3 text-xs text-zinc-500">Older transactions are still being read.</p> : null}
+      {data === undefined && error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
     </Card>
   );
 }
@@ -385,6 +411,7 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
           />
           <div className="space-y-6 lg:hidden">{side}</div>
           <AssetsCard data={data} includeHidden={includeHidden} onToggle={setIncludeHidden} />
+          <RecentActivityCard tenantId={tenantId} walletId={walletId} />
         </div>
         <div className="min-w-0 space-y-6 self-start lg:sticky lg:top-20">
           <div className="hidden space-y-6 lg:block">{side}</div>

@@ -1,0 +1,156 @@
+import { schema, withTenant, type Database, type TenantContext } from '@defigents/db';
+import { and, desc, eq, inArray, isNotNull, lt, or, sql, type SQL } from 'drizzle-orm';
+
+const { assets, chains, historySync, walletMovements, walletTransactions, wallets } = schema;
+
+export interface ActivityFilter {
+  readonly walletId?: string | undefined;
+  readonly chainId?: string | undefined;
+  /** Rows strictly older than this (ts, then hash) position. */
+  readonly before?: { ts: Date; hash: string } | undefined;
+  readonly limit: number;
+  readonly includeSpam: boolean;
+}
+
+export interface ActivityRow {
+  walletId: string;
+  walletLabel: string;
+  chainId: string;
+  chainName: string;
+  hash: string;
+  ts: Date;
+  kind: string;
+  fee: string | null;
+  feeAssetId: string;
+  counterparty: string | null;
+  complete: boolean;
+}
+
+export interface MovementRow {
+  walletId: string;
+  chainId: string;
+  hash: string;
+  assetId: string;
+  delta: string;
+}
+
+export interface AssetMetaRow {
+  id: string;
+  symbol: string | null;
+  name: string | null;
+  decimals: number | null;
+  logoUrl: string | null;
+  spam: boolean | null;
+}
+
+/**
+ * Noise: someone else sent the transaction (no fee for the wallet) and it moved nothing the
+ * wallet cares about: only assets flagged as spam, or no fungible asset at all (NFT airdrops,
+ * fake "transfers" of address-poisoning contracts).
+ */
+function onlySpam(): SQL {
+  const sameTx = sql`m.wallet_id = ${walletTransactions.walletId} and m.chain_id = ${walletTransactions.chainId}
+    and m.hash = ${walletTransactions.hash}`;
+  return sql`(${walletTransactions.fee} is null
+    and not exists (select 1 from ${walletMovements} m left join ${assets} a on a.id = m.asset_id
+                    where ${sameTx} and coalesce(a.spam, false) = false))`;
+}
+
+/** Reads of the transaction history (ADR 0017). Every query runs under RLS (`withTenant`). */
+export class ActivityRepository {
+  readonly #db: Database;
+
+  constructor(db: Database) {
+    this.#db = db;
+  }
+
+  page(ctx: TenantContext, filter: ActivityFilter): Promise<ActivityRow[]> {
+    const conditions: SQL[] = [];
+    if (filter.walletId) conditions.push(eq(walletTransactions.walletId, filter.walletId));
+    if (filter.chainId) conditions.push(eq(walletTransactions.chainId, filter.chainId));
+    if (filter.before) {
+      const { ts, hash } = filter.before;
+      const older = or(
+        lt(walletTransactions.ts, ts),
+        and(eq(walletTransactions.ts, ts), lt(walletTransactions.hash, hash)),
+      );
+      if (older) conditions.push(older);
+    }
+    if (!filter.includeSpam) conditions.push(sql`not ${onlySpam()}`);
+    return withTenant(this.#db, ctx, (tx) =>
+      tx
+        .select({
+          walletId: walletTransactions.walletId,
+          walletLabel: wallets.label,
+          chainId: walletTransactions.chainId,
+          chainName: chains.name,
+          hash: walletTransactions.hash,
+          ts: walletTransactions.ts,
+          kind: walletTransactions.kind,
+          fee: walletTransactions.fee,
+          feeAssetId: walletTransactions.feeAssetId,
+          counterparty: walletTransactions.counterparty,
+          complete: walletTransactions.complete,
+        })
+        .from(walletTransactions)
+        .innerJoin(wallets, eq(wallets.id, walletTransactions.walletId))
+        .innerJoin(chains, eq(chains.id, walletTransactions.chainId))
+        .where(and(...conditions))
+        .orderBy(desc(walletTransactions.ts), desc(walletTransactions.hash))
+        .limit(filter.limit),
+    );
+  }
+
+  movements(
+    ctx: TenantContext,
+    rows: readonly { walletId: string; chainId: string; hash: string }[],
+  ): Promise<MovementRow[]> {
+    if (rows.length === 0) return Promise.resolve([]);
+    const hashes = [...new Set(rows.map((r) => r.hash))];
+    return withTenant(this.#db, ctx, (tx) =>
+      tx
+        .select({
+          walletId: walletMovements.walletId,
+          chainId: walletMovements.chainId,
+          hash: walletMovements.hash,
+          assetId: walletMovements.assetId,
+          delta: walletMovements.delta,
+        })
+        .from(walletMovements)
+        .where(inArray(walletMovements.hash, hashes)),
+    );
+  }
+
+  async assetMeta(ids: readonly string[]): Promise<AssetMetaRow[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.#db
+      .select({
+        id: assets.id,
+        symbol: assets.symbol,
+        name: assets.name,
+        decimals: assets.decimals,
+        logoUrl: assets.logoUrl,
+        spam: assets.spam,
+      })
+      .from(assets)
+      .where(inArray(assets.id, [...ids]));
+    return rows;
+  }
+
+  /** Whether older history is still being read for the wallets (or wallet) in view. */
+  async syncing(ctx: TenantContext, walletId: string | undefined): Promise<boolean> {
+    const [row] = await withTenant(this.#db, ctx, (tx) =>
+      tx
+        .select({ id: historySync.walletId })
+        .from(historySync)
+        .where(
+          and(
+            eq(historySync.complete, false),
+            walletId ? eq(historySync.walletId, walletId) : isNotNull(historySync.walletId),
+          ),
+        )
+        .limit(1),
+    );
+    return row !== undefined;
+  }
+}

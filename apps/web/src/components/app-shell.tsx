@@ -10,7 +10,10 @@ import { cn } from './ui.tsx';
 import { WalletSwitcher } from './wallet-switcher.tsx';
 
 /** Main sections. DeFi positions and airdrops join here in the next phases. */
-const NAV = [{ href: '/', label: 'Portfolio' }] as const;
+const NAV = [
+  { href: '/', label: 'Portfolio' },
+  { href: '/activity', label: 'Activity' },
+] as const;
 
 /** Account and settings pages: secondary, so they live in the account menu. */
 const ACCOUNT_LINKS = [

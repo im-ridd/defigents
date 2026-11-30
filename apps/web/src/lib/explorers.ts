@@ -1,0 +1,24 @@
+/** Block explorers per chain, to open a transaction (display only). */
+const TX_URL: Readonly<Record<string, string>> = {
+  'eip155:1': 'https://etherscan.io/tx/',
+  'eip155:42161': 'https://arbiscan.io/tx/',
+  'eip155:8453': 'https://basescan.org/tx/',
+  'eip155:10': 'https://optimistic.etherscan.io/tx/',
+  'eip155:56': 'https://bscscan.com/tx/',
+  'eip155:137': 'https://polygonscan.com/tx/',
+  'eip155:43114': 'https://snowtrace.io/tx/',
+  'eip155:59144': 'https://lineascan.build/tx/',
+  'eip155:534352': 'https://scrollscan.com/tx/',
+  'eip155:324': 'https://explorer.zksync.io/tx/',
+  'eip155:146': 'https://sonicscan.org/tx/',
+  'eip155:80094': 'https://berascan.com/tx/',
+  'eip155:999': 'https://hyperevmscan.io/tx/',
+  'eip155:130': 'https://uniscan.xyz/tx/',
+  'eip155:81457': 'https://blastscan.io/tx/',
+  'eip155:100': 'https://gnosisscan.io/tx/',
+};
+
+export function explorerTxUrl(chainId: string, hash: string): string | undefined {
+  const base = TX_URL[chainId];
+  return base === undefined ? undefined : `${base}${hash}`;
+}

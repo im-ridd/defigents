@@ -8,7 +8,7 @@ import {
   withTenant,
   type Database,
 } from '@defigents/db';
-import { and, eq, gte, like, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, like, sql } from 'drizzle-orm';
 import type { PortfolioStore, Snapshot, WalletRecord, WalletRef } from './store.ts';
 
 const ROWS_PER_INSERT = 500;
@@ -146,6 +146,21 @@ export class PostgresPortfolioStore implements PortfolioStore {
       source: a.provenance.source,
     }));
     for (const part of chunk(records, ROWS_PER_INSERT)) await upsertAssets(this.#db, part);
+  }
+
+  async unjudgedAssets(limit: number): Promise<AssetInfo[]> {
+    const rows = await this.#db
+      .select({ id: schema.assets.id, symbol: schema.assets.symbol, name: schema.assets.name })
+      .from(schema.assets)
+      .where(isNull(schema.assets.spam))
+      .limit(limit);
+    const fetchedAt = new Date();
+    return rows.map((r) => ({
+      assetId: r.id as AssetId,
+      symbol: r.symbol ?? undefined,
+      name: r.name ?? undefined,
+      provenance: { source: 'spam-heuristic', fetchedAt },
+    }));
   }
 
   async assetsToPrice(since: Date): Promise<AssetId[]> {

@@ -2,6 +2,7 @@
 
 import type { WalletSummary } from '@defigents/api-contract';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useCallback, useState, type JSX } from 'react';
 import { api } from '@/lib/api.ts';
 import { familyLabel, formatUsd, shortAddress } from '@/lib/format.ts';
@@ -77,6 +78,7 @@ export function WalletSwitcher(): JSX.Element | null {
   const { tenant } = useSession();
   const tenantId = tenant?.id;
   const selected = useSelectedWallet();
+  const pathname = usePathname();
   const loadWallets = useCallback(() => (tenantId ? api.wallets(tenantId) : Promise.resolve(undefined)), [tenantId]);
   const { data, reload } = useApiData(loadWallets);
   const [values, setValues] = useState<{ total: string; byWallet: Map<string, string> } | undefined>();
@@ -117,7 +119,7 @@ export function WalletSwitcher(): JSX.Element | null {
       {(close) => (
         <div>
           <Row
-            href={walletHref(undefined)}
+            href={walletHref(undefined, pathname)}
             selected={current === undefined}
             onPick={close}
             avatar={<Avatar text="All" all />}
@@ -130,7 +132,7 @@ export function WalletSwitcher(): JSX.Element | null {
             {wallets.map((wallet) => (
               <Row
                 key={wallet.id}
-                href={walletHref(wallet.id)}
+                href={walletHref(wallet.id, pathname)}
                 selected={wallet.id === current?.id}
                 onPick={close}
                 avatar={<Avatar text={wallet.label} />}

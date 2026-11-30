@@ -24,6 +24,8 @@ import { WebAuthn } from './auth/webauthn.ts';
 import type { ApiConfig } from './config.ts';
 import { registerErrorHandling } from './http/errors.ts';
 import { registerOriginGuard, registerSessionResolution } from './http/session.ts';
+import { ActivityRepository } from './portfolio/activity-repository.ts';
+import { ActivityService } from './portfolio/activity-service.ts';
 import { PortfolioRepository } from './portfolio/portfolio-repository.ts';
 import { PortfolioService } from './portfolio/portfolio-service.ts';
 import { noSnapshotTrigger, type SnapshotTrigger } from './portfolio/snapshot-trigger.ts';
@@ -95,9 +97,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const deviceLinks = new DeviceLinkService({ ...authDeps, webOrigin: config.webOrigin });
   const accountRepository = new AccountRepository(deps.db);
   const account = new AccountService(accountRepository);
+  const portfolioRepository = new PortfolioRepository(deps.db);
+  const activity = new ActivityService({
+    activity: new ActivityRepository(deps.db),
+    membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
+    walletLabels: (ctx) => portfolioRepository.walletLabels(ctx),
+  });
   const portfolio = new PortfolioService({
     wallets: new WalletRepository(deps.db),
-    portfolio: new PortfolioRepository(deps.db),
+    portfolio: portfolioRepository,
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     trigger: deps.snapshotTrigger ?? noSnapshotTrigger,
     lookups: deps.walletLookups ?? noWalletLookups,
@@ -111,7 +119,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
   await app.register(accountRoutes({ auth, credentials, account, invites, deviceLinks }), { prefix: '/api' });
-  await app.register(portfolioRoutes(portfolio), { prefix: '/api' });
+  await app.register(portfolioRoutes(portfolio, activity), { prefix: '/api' });
   app.get(
     '/api/health',
     { config: { rateLimit: false }, schema: { response: { 200: z.object({ status: z.literal('ok') }) } } },

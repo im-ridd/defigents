@@ -114,7 +114,21 @@ export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Pro
 }
 
 /** Prices every non-spam asset seen recently and stores names and logos found on the way. */
+/** Assets judged by the heuristic per price round: bounded, the sweep catches up over a few rounds. */
+const SPAM_SWEEP_LIMIT = 2000;
+
+/**
+ * Applies the spam heuristic to assets nobody judged yet: rules improve over time (lookalike
+ * tickers, ADR 0017), and tokens no longer held are otherwise never described again.
+ */
+export async function sweepSpam(store: Pick<PortfolioStore, 'unjudgedAssets' | 'saveAssets'>): Promise<number> {
+  const flagged = describeAssets(await store.unjudgedAssets(SPAM_SWEEP_LIMIT)).filter((a) => a.spam === true);
+  if (flagged.length > 0) await store.saveAssets(flagged);
+  return flagged.length;
+}
+
 export async function refreshPrices(deps: Pick<JobDependencies, 'store' | 'services' | 'clock'>): Promise<number> {
+  await sweepSpam(deps.store);
   const since = new Date(deps.clock.now() - PRICE_LOOKBACK_MS);
   const assets = await deps.store.assetsToPrice(since);
   if (assets.length === 0) return 0;

@@ -12,9 +12,12 @@ import { z } from 'zod';
 import { findEvmChain, type EvmChain } from '../chains.ts';
 import type { RpcUrlResolver } from '../rpc.ts';
 import { rebuildTransaction, type RawEvmReceipt, type RawEvmTransaction } from './rebuild.ts';
+import { scanSentTransactions, type BlockWithTransactions, type SenderScanRpc } from './sender-scan.ts';
 
 /** Transfers per side and per query: bounds the work (and the RPC calls) of one step. */
 export const HISTORY_PAGE = 50;
+/** Sent transactions located by nonce per step (each costs a binary search of about 25 calls). */
+export const SENDER_SCAN_PER_STEP = 5;
 
 type Side = 'fromAddress' | 'toAddress';
 const SIDES: readonly Side[] = ['fromAddress', 'toAddress'];
@@ -38,6 +41,7 @@ const TxSchema = z.object({
   to: z.string().nullable(),
   value: Hex,
   blockNumber: Hex,
+  nonce: Hex,
 });
 const ReceiptSchema = z.object({
   status: Hex,
@@ -47,6 +51,11 @@ const ReceiptSchema = z.object({
   logs: z.array(z.object({ address: z.string(), topics: z.array(z.string()), data: z.string() })),
 });
 const BlockSchema = z.object({ timestamp: Hex });
+const FullBlockSchema = z.object({
+  number: Hex,
+  timestamp: Hex,
+  transactions: z.array(z.object({ hash: z.string(), from: z.string(), nonce: Hex })),
+});
 
 /** Progress of one wallet on one chain: the window being filled backwards and the newest block covered. */
 const StateSchema = z.object({
@@ -59,6 +68,8 @@ const StateSchema = z.object({
     fromDone: z.boolean(),
     toDone: z.boolean(),
   }),
+  /** Sent transactions located by nonce (nonce → block) and the first nonce not verified yet. */
+  sent: z.object({ nonces: z.record(z.string(), z.string()), scanned: z.number().int().min(0) }).optional(),
 });
 type SyncState = z.infer<typeof StateSchema>;
 
@@ -67,6 +78,8 @@ interface Discovered {
   timestamp: Date | undefined;
   /** A native coin moved (external or internal transfer): the balance change is measured. */
   native: boolean;
+  /** Other transactions of the wallet in the same block (known from the block itself). */
+  sameBlock?: number;
 }
 
 export interface AlchemyHistoryOptions {
@@ -135,16 +148,83 @@ export class AlchemyHistory implements HistoryProvider {
     };
     const head = await this.#catchUp(chain, url, owner, BigInt(state.head), latest, collect);
     const back = await this.#backfill(chain, url, owner, state, collect);
-    const known = await request.known([...found.keys()]);
-    const transactions: LedgerTransaction[] = [];
-    for (const [hash, entry] of found) {
-      if (!known.has(hash)) transactions.push(await this.#rebuild(chain, url, owner, hash, entry, found));
+    const nonces: Record<string, string> = { ...state.sent?.nonces };
+    const transactions = await this.#rebuildAll(chain, url, owner, found, request, nonces);
+    let sent = { nonces, scanned: state.sent?.scanned ?? 0 };
+    let scanDone = false;
+    if (back.fromDone && back.toDone) {
+      const scan = await this.#scanSent(chain, url, owner, sent, head, request);
+      transactions.push(...scan.transactions);
+      sent = scan.sent;
+      scanDone = scan.done;
     }
     return {
       transactions,
       assets: [...assets.values()],
-      state: JSON.stringify({ ...state, head: head.toString(), back }),
-      complete: back.fromDone && back.toDone,
+      state: JSON.stringify({ ...state, head: head.toString(), back, sent }),
+      complete: back.fromDone && back.toDone && scanDone,
+    };
+  }
+
+  async #rebuildAll(
+    chain: EvmChain,
+    url: string,
+    owner: string,
+    found: ReadonlyMap<string, Discovered>,
+    request: HistoryRequest,
+    nonces: Record<string, string>,
+  ): Promise<LedgerTransaction[]> {
+    const known = await request.known([...found.keys()]);
+    const transactions: LedgerTransaction[] = [];
+    for (const [hash, entry] of found) {
+      if (!known.has(hash)) transactions.push(await this.#rebuild(chain, url, owner, hash, entry, found, nonces));
+    }
+    return transactions;
+  }
+
+  /**
+   * Sent transactions that moved no token (approvals, failed calls): located by nonce, a few per
+   * step, once the transfers have been read (ADR 0017).
+   */
+  async #scanSent(
+    chain: EvmChain,
+    url: string,
+    owner: string,
+    sent: { nonces: Record<string, string>; scanned: number },
+    head: bigint,
+    request: HistoryRequest,
+  ): Promise<{
+    transactions: LedgerTransaction[];
+    sent: { nonces: Record<string, string>; scanned: number };
+    done: boolean;
+  }> {
+    const total = BigInt(await this.#call(url, 'eth_getTransactionCount', [owner, hex(head)], Hex));
+    const rpc: SenderScanRpc = {
+      sentUpTo: async (block) => BigInt(await this.#call(url, 'eth_getTransactionCount', [owner, hex(block)], Hex)),
+      block: (block) => this.#fullBlock(url, block),
+    };
+    const scan = await scanSentTransactions(rpc, owner, sent, total, head, SENDER_SCAN_PER_STEP);
+    const known = await request.known(scan.found.map((f) => f.hash));
+    const nonces = { ...scan.state.nonces };
+    const found = new Map<string, Discovered>(
+      scan.found.map((f) => [
+        f.hash,
+        { block: f.block.number, timestamp: f.block.timestamp, native: true, sameBlock: f.sameBlock },
+      ]),
+    );
+    const transactions: LedgerTransaction[] = [];
+    for (const [hash, entry] of found) {
+      if (!known.has(hash)) transactions.push(await this.#rebuild(chain, url, owner, hash, entry, found, nonces));
+    }
+    return { transactions, sent: { nonces, scanned: scan.state.scanned }, done: BigInt(scan.state.scanned) >= total };
+  }
+
+  async #fullBlock(url: string, block: bigint): Promise<BlockWithTransactions> {
+    const raw = await this.#call(url, 'eth_getBlockByNumber', [hex(block), true], FullBlockSchema);
+    return {
+      number: BigInt(raw.number),
+      timestamp: new Date(Number(BigInt(raw.timestamp)) * 1000),
+      transactions: raw.transactions.map((t) => ({ hash: t.hash, from: t.from, nonce: BigInt(t.nonce) })),
     };
   }
 
@@ -259,8 +339,12 @@ export class AlchemyHistory implements HistoryProvider {
     hash: string,
     entry: Discovered,
     found: ReadonlyMap<string, Discovered>,
+    nonces: Record<string, string>,
   ): Promise<LedgerTransaction> {
     const rawTx = await this.#call(url, 'eth_getTransactionByHash', [hash], TxSchema);
+    // Sent transactions found by their transfers count as located for the nonce scan.
+    if (rawTx.from.toLowerCase() === owner)
+      nonces[BigInt(rawTx.nonce).toString()] = BigInt(rawTx.blockNumber).toString();
     const rawReceipt = await this.#call(url, 'eth_getTransactionReceipt', [hash], ReceiptSchema);
     const tx: RawEvmTransaction = {
       hash: rawTx.hash,
@@ -304,7 +388,8 @@ export class AlchemyHistory implements HistoryProvider {
     needed: boolean,
   ): Promise<{ delta: bigint | undefined; exact: boolean }> {
     if (!needed || chain.nativeViaLogs) return { delta: undefined, exact: true };
-    const shared = [...found].some(([other, e]) => other !== hash && e.block === entry.block);
+    const shared =
+      (entry.sameBlock ?? 1) > 1 || [...found].some(([other, e]) => other !== hash && e.block === entry.block);
     if (shared) return { delta: undefined, exact: false };
     const after = await this.#call(url, 'eth_getBalance', [owner, hex(entry.block)], Hex);
     const before = await this.#call(url, 'eth_getBalance', [owner, hex(entry.block - 1n)], Hex);

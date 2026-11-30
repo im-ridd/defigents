@@ -1,0 +1,59 @@
+import { z } from 'zod';
+import { isoDate, uuid } from './common.ts';
+
+/** Transaction history of the workspace or of one wallet (Fase 4, ADR 0017), newest first. */
+export const activityQuery = z.object({
+  walletId: uuid.optional(),
+  chainId: z.string().min(3).max(80).optional(),
+  /** Opaque cursor from the previous page. */
+  before: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  /** Also list transactions that only brought spam tokens in. */
+  includeSpam: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+});
+export type ActivityQuery = z.input<typeof activityQuery>;
+
+export const activityMovement = z.object({
+  assetId: z.string(),
+  symbol: z.string().nullable(),
+  name: z.string().nullable(),
+  logoUrl: z.string().nullable(),
+  /** Signed exact decimal (`-12.5` left the wallet); null when the asset's decimals are unknown. */
+  amount: z.string().nullable(),
+  /** Signed base units, always exact. */
+  raw: z.string(),
+  spam: z.boolean(),
+});
+export type ActivityMovement = z.infer<typeof activityMovement>;
+
+export const activityKind = z.enum(['send', 'receive', 'swap', 'contract', 'failed']);
+export type ActivityKind = z.infer<typeof activityKind>;
+
+export const activityItem = z.object({
+  walletId: uuid,
+  walletLabel: z.string(),
+  chainId: z.string(),
+  chainName: z.string(),
+  hash: z.string(),
+  ts: isoDate,
+  kind: activityKind,
+  /** Fee paid by the wallet, exact decimal of the native coin; null when someone else paid it. */
+  fee: z.object({ amount: z.string(), symbol: z.string().nullable() }).nullable(),
+  counterparty: z.string().nullable(),
+  /** False when native movements may be missing. */
+  complete: z.boolean(),
+  movements: z.array(activityMovement),
+});
+export type ActivityItem = z.infer<typeof activityItem>;
+
+export const activityResponse = z.object({
+  items: z.array(activityItem),
+  /** Cursor of the next (older) page; null at the end. */
+  next: z.string().nullable(),
+  /** Older history is still being read for some wallet or network in view. */
+  syncing: z.boolean(),
+});
+export type ActivityResponse = z.infer<typeof activityResponse>;

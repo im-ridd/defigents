@@ -34,6 +34,8 @@ export interface PortfolioStore {
   saveSnapshot(ref: WalletRef, snapshot: Snapshot): Promise<void>;
   /** Global: merges metadata from any provider. */
   saveAssets(assets: readonly AssetInfo[]): Promise<void>;
+  /** Global: assets nobody judged yet (spam unknown), for the heuristic sweep. */
+  unjudgedAssets(limit: number): Promise<AssetInfo[]>;
   /** Global: non-spam assets seen since `since`, to be priced. */
   assetsToPrice(since: Date): Promise<AssetId[]>;
   /** Global: non-spam ERC-20 tokens known on a chain, read by the RPC fallback. */

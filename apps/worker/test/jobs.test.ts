@@ -61,6 +61,7 @@ class MemoryStore implements PortfolioStore {
     this.assets.push(...assets);
     return Promise.resolve();
   };
+  unjudgedAssets = (): Promise<AssetInfo[]> => Promise.resolve([]);
   assetsToPrice = (): Promise<AssetId[]> => Promise.resolve(this.toPrice);
   knownTokens = (): Promise<AssetId[]> => Promise.resolve([]);
   savePrices = (prices: readonly Price[]) => {

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { assetId, evmChainId, walletAddress, type HistoryStep } from '@defigents/core';
+import { assetId, evmChainId, walletAddress, type HistoryRequest, type HistoryStep } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, isJsonRpcRateLimit, ProviderGate } from '@defigents/providers';
 import { replayFetch, type RecordedExchange } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
@@ -144,7 +144,7 @@ describe('AlchemyHistory (recorded on Ethereum)', () => {
   });
   const wallet = walletAddress('eip155', HISTORY_FIXTURE.wallet);
   const none = (): Promise<ReadonlySet<string>> => Promise.resolve(new Set<string>());
-  const step = (state?: string, known = none): Promise<HistoryStep> =>
+  const step = (state?: string, known: HistoryRequest['known'] = none): Promise<HistoryStep> =>
     history.syncStep({ wallet, chain: ETHEREUM.chainId, known, ...(state ? { state } : {}) });
 
   function expectWellFormed(result: HistoryStep): void {

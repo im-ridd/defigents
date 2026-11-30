@@ -1,0 +1,114 @@
+import type { AssetId, AssetInfo, ChainId, HistoryProvider, HistoryStep } from '@defigents/core';
+import { HISTORY_JOB, historyJobId, historyRefSchema, type HistoryJobData } from '@defigents/jobs';
+import type { Job, Queue } from 'bullmq';
+import type { HistoryStore } from '../history-store.ts';
+import { errorText, log } from '../log.ts';
+import type { PortfolioStore, WalletRef } from '../store.ts';
+import { describeAssets } from './portfolio-jobs.ts';
+
+/** A history that is still being filled continues shortly after each step; complete ones only catch up. */
+const NEXT_STEP_DELAY_MS = 15_000;
+
+export interface HistoryDependencies {
+  readonly store: Pick<PortfolioStore, 'listWalletRefs' | 'loadWallet' | 'activeChains' | 'saveAssets'>;
+  readonly history: HistoryStore;
+  /** In order of preference: the first one that supports a chain reads it. */
+  readonly providers: readonly HistoryProvider[];
+}
+
+export interface HistoryStepSummary {
+  readonly status: 'saved' | 'missing-wallet' | 'unsupported';
+  readonly transactions: number;
+  readonly complete: boolean;
+}
+
+function providerFor(deps: HistoryDependencies, chain: ChainId): HistoryProvider | undefined {
+  return deps.providers.find((p) => p.supportsChain(chain));
+}
+
+/** Every asset moved gets a row (with the provider's data when it has some), so the UI can format it. */
+function assetsOf(step: HistoryStep, source: string): AssetInfo[] {
+  const described = new Set<AssetId>(step.assets.map((a) => a.assetId));
+  const stubs: AssetInfo[] = [];
+  for (const t of step.transactions) {
+    for (const id of [t.feeAsset, ...t.movements.map((m) => m.assetId)]) {
+      if (described.has(id)) continue;
+      described.add(id);
+      stubs.push({ assetId: id, provenance: { source, fetchedAt: new Date() } });
+    }
+  }
+  return describeAssets([...step.assets, ...stubs]);
+}
+
+/** One bounded step of the history of a wallet on a chain (ADR 0017). */
+export async function syncHistory(data: HistoryJobData, deps: HistoryDependencies): Promise<HistoryStepSummary> {
+  const ref: WalletRef = { tenantId: data.tenantId, walletId: data.walletId };
+  const chain = data.chainId as ChainId;
+  const provider = providerFor(deps, chain);
+  if (!provider) return { status: 'unsupported', transactions: 0, complete: false };
+  const record = await deps.store.loadWallet(ref);
+  if (!record) return { status: 'missing-wallet', transactions: 0, complete: false };
+  const sync = await deps.history.loadSync(ref, chain);
+  try {
+    const step = await provider.syncStep({
+      wallet: record.wallet,
+      chain,
+      state: sync?.source === provider.id && sync.state !== '' ? sync.state : undefined,
+      known: (hashes) => deps.history.knownHashes(ref, chain, hashes),
+    });
+    await deps.store.saveAssets(assetsOf(step, provider.id));
+    await deps.history.saveStep(ref, chain, { ...step, source: provider.id });
+    return { status: 'saved', transactions: step.transactions.length, complete: step.complete };
+  } catch (error) {
+    await deps.history.saveError(ref, chain, provider.id, errorText(error));
+    throw error;
+  }
+}
+
+/** Plans one step for every wallet and active chain a provider can read; already queued ones are skipped. */
+export async function planHistory(queue: Queue, deps: HistoryDependencies): Promise<number> {
+  const jobs: {
+    name: string;
+    data: HistoryJobData;
+    opts: { jobId: string; removeOnComplete: true; removeOnFail: number };
+  }[] = [];
+  for (const ref of await deps.store.listWalletRefs()) {
+    for (const chainId of await deps.store.activeChains(ref)) {
+      if (!providerFor(deps, chainId)) continue;
+      const data = { ...ref, chainId };
+      jobs.push({
+        name: HISTORY_JOB.sync,
+        data,
+        opts: { jobId: historyJobId(data), removeOnComplete: true, removeOnFail: 100 },
+      });
+    }
+  }
+  if (jobs.length > 0) await queue.addBulk(jobs);
+  return jobs.length;
+}
+
+/** BullMQ processor of the history queue: validates job data at the boundary. */
+export function createHistoryProcessor(queue: Queue, deps: HistoryDependencies): (job: Job) => Promise<unknown> {
+  return async (job) => {
+    if (job.name === HISTORY_JOB.plan) {
+      const planned = await planHistory(queue, deps);
+      log.info('history planned', { steps: planned });
+      return planned;
+    }
+    if (job.name !== HISTORY_JOB.sync) throw new Error(`unknown history job: ${job.name}`);
+    const data = historyRefSchema.parse(job.data);
+    const summary = await syncHistory(data, deps);
+    log.info('history step', { walletId: data.walletId, chainId: data.chainId, ...summary });
+    if (summary.status === 'saved' && !summary.complete) {
+      // The job running now still holds its id until it completes: alternate between two ids.
+      const plain = historyJobId(data);
+      await queue.add(HISTORY_JOB.sync, data, {
+        jobId: job.id === plain ? `${plain}-next` : plain,
+        delay: NEXT_STEP_DELAY_MS,
+        removeOnComplete: true,
+        removeOnFail: 100,
+      });
+    }
+    return summary;
+  };
+}

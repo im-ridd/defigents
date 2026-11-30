@@ -23,6 +23,8 @@ stesso storico e arrivano dopo.
 ## Blocchi
 
 ### 4a — Modello e reti EVM
+**Prima parte fatta il 2026-11-30** ([ADR 0017](../adr/0017-storico-transazioni.md)): modello, Alchemy + receipt, pagina Activity e sezione in home. Le transazioni inviate senza trasferimenti si trovano col nonce. Manca il controllo automatico contro gli snapshot (con il blocco 4d).
+
 - **Core:** capacità `HistoryProvider` (scoperta degli hash, a pagine), `TxDataSource` (tx e receipt) e modello
   `LedgerEvent` (movimenti in entrata e in uscita per asset, fee, tipo, protocollo, provenienza).
 - **Database:** transazioni e movimenti per tenant (hypertable con vista protetta, ADR 0004), più lo stato del
