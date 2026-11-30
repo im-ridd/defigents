@@ -2,7 +2,7 @@
 
 import type { AuditEntry, AuditResponse } from '@defigents/api-contract';
 import { useCallback, useState, type JSX } from 'react';
-import { Alert, Badge, Button, Card } from '@/components/ui.tsx';
+import { Alert, Badge, Button, Card, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { eventLabel, formatDateTime } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -80,15 +80,12 @@ export default function AuditPage(): JSX.Element {
 
   const shownError = error === undefined ? olderError : errorMessage(error);
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Activity log</h1>
-        {data ? <ChainBadge chain={data.chain} /> : null}
-      </div>
-      <p className="text-sm text-zinc-400">
-        Every important action in the workspace is recorded permanently. Each entry contains the hash of the previous
-        one: any change or deletion would be flagged above.
-      </p>
+    <Page
+      title="Activity log"
+      width="wide"
+      description="Every important action in the workspace is recorded permanently. Each entry contains the hash of the previous one: any change or deletion would be flagged here."
+      actions={data ? <ChainBadge chain={data.chain} /> : null}
+    >
       {shownError ? <Alert tone="error">{shownError}</Alert> : null}
       <Card>
         <AuditTable entries={entries} />
@@ -98,6 +95,6 @@ export default function AuditPage(): JSX.Element {
           </Button>
         ) : null}
       </Card>
-    </div>
+    </Page>
   );
 }

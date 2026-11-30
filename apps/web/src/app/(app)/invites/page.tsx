@@ -2,7 +2,7 @@
 
 import type { CreateInviteResponse, InviteStatus, InviteSummary } from '@defigents/api-contract';
 import { useState, type JSX, type SubmitEvent } from 'react';
-import { Alert, Badge, Button, Card, Field, type BadgeProps } from '@/components/ui.tsx';
+import { Alert, Badge, type BadgeProps, Button, Card, Field, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDateTime } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
@@ -124,8 +124,10 @@ export default function InvitesPage(): JSX.Element {
   const pending = data.invites.filter((invite) => invite.status === 'pending').length;
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Invite people</h1>
+    <Page
+      title="Invite people"
+      description="Each invite link creates a new, separate account: invited people add their own wallets."
+    >
       {error ? <Alert tone="error">{error}</Alert> : null}
       {data.allowed ? (
         <Card
@@ -175,6 +177,6 @@ export default function InvitesPage(): JSX.Element {
           </ul>
         </Card>
       ) : null}
-    </div>
+    </Page>
   );
 }

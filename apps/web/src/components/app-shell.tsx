@@ -77,7 +77,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.E
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950/80 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-x-4 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center gap-x-4 px-4 py-3">
           <Link href="/" className="font-semibold tracking-tight text-zinc-100">
             DeFi<span className="text-emerald-400">Gents</span>
           </Link>
@@ -103,7 +103,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.E
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">{children}</main>
     </div>
   );
 }

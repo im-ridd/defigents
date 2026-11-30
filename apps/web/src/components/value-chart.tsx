@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, type JSX, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useState, type JSX, type KeyboardEvent, type PointerEvent } from 'react';
+import { cn } from '@/components/ui.tsx';
 import { formatDay, formatUsd } from '@/lib/format.ts';
 
 /**
@@ -15,7 +16,7 @@ export interface ChartPoint {
 }
 
 const HEIGHT = 240;
-const PAD = { top: 16, right: 72, bottom: 28, left: 56 };
+const PAD = { top: 16, right: 84, bottom: 28, left: 72 };
 const SERIES = '#10b981';
 const SURFACE = '#141416';
 const GRID = '#27272a';
@@ -37,6 +38,14 @@ function niceStep(range: number): number {
   return unit <= 5 ? 5 * power : 10 * power;
 }
 
+/** Compact tick labels ("$1.8K"), or full ones when compact labels would repeat (a flat period). */
+function tickLabels(ticks: number[]): string[] {
+  const compact = ticks.map((tick) => formatUsd(String(tick), true));
+  if (new Set(compact).size === compact.length) return compact;
+  const whole = ticks.map((tick) => formatUsd(String(Math.round(tick))));
+  return new Set(whole).size === whole.length ? whole : ticks.map((tick) => formatUsd(String(tick)));
+}
+
 function buildScale(values: number[], width: number): Scale {
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -54,11 +63,13 @@ function buildScale(values: number[], width: number): Scale {
   };
 }
 
-function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
-  const ref = useRef<HTMLDivElement>(null);
+/**
+ * Width of the chart container, followed with a ResizeObserver. A callback ref, because the
+ * container appears only once there are points to draw: the first render may be the empty state.
+ */
+function useWidth(): [(element: HTMLDivElement | null) => (() => void) | undefined, number] {
   const [width, setWidth] = useState(640);
-  useEffect(() => {
-    const element = ref.current;
+  const ref = useCallback((element: HTMLDivElement | null) => {
     if (!element) return undefined;
     const observer = new ResizeObserver(([entry]) => {
       if (entry) setWidth(Math.max(280, Math.round(entry.contentRect.width)));
@@ -130,6 +141,7 @@ export function ValueChart({ points, busy }: Readonly<{ points: ChartPoint[]; bu
   // Display only: the chart needs numbers; the exact values stay in tooltip, labels and table.
   const values = points.map((p) => Number(p.totalUsd));
   const scale = buildScale(values, width);
+  const labels = tickLabels(scale.ticks);
   const path = values
     .map((v, i) => `${i === 0 ? 'M' : 'L'}${scale.x(i).toFixed(1)},${scale.y(v).toFixed(1)}`)
     .join(' ');
@@ -151,7 +163,7 @@ export function ValueChart({ points, busy }: Readonly<{ points: ChartPoint[]; bu
   };
 
   return (
-    <div ref={ref} className={busy ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+    <div ref={ref} className={cn('w-full min-w-0', busy ? 'opacity-60 transition-opacity' : 'transition-opacity')}>
       <div className="relative">
         <svg
           width={width}
@@ -170,7 +182,7 @@ export function ValueChart({ points, busy }: Readonly<{ points: ChartPoint[]; bu
             setActive(null);
           }}
         >
-          {scale.ticks.map((tick) => (
+          {scale.ticks.map((tick, index) => (
             <g key={tick}>
               <line
                 x1={PAD.left}
@@ -187,7 +199,7 @@ export function ValueChart({ points, busy }: Readonly<{ points: ChartPoint[]; bu
                 textAnchor="end"
                 className="fill-zinc-500 text-[11px] tabular-nums"
               >
-                {formatUsd(String(tick), true)}
+                {labels[index]}
               </text>
             </g>
           ))}
@@ -217,7 +229,7 @@ export function ValueChart({ points, busy }: Readonly<{ points: ChartPoint[]; bu
             dy="0.32em"
             className="fill-zinc-200 text-xs font-medium"
           >
-            {formatUsd(points[lastIndex]?.totalUsd ?? '0', true)}
+            {formatUsd(points[lastIndex]?.totalUsd ?? '0')}
           </text>
           {active === null ? null : (
             <g>

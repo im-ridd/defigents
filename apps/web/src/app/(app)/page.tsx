@@ -23,7 +23,7 @@ function EmptyState(): JSX.Element {
 }
 
 /** The selected wallet: name, network family, full address with copy, freshness. */
-function WalletHeader({ wallet }: Readonly<{ wallet: WalletSummary }>): JSX.Element {
+function WalletCard({ wallet }: Readonly<{ wallet: WalletSummary }>): JSX.Element {
   const [copied, setCopied] = useState(false);
   const copy = (): void => {
     navigator.clipboard.writeText(wallet.address).then(
@@ -36,9 +36,15 @@ function WalletHeader({ wallet }: Readonly<{ wallet: WalletSummary }>): JSX.Elem
     );
   };
   return (
-    <header className="space-y-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-semibold tracking-tight">{wallet.label}</h1>
+    <Card
+      title={wallet.label}
+      actions={
+        <Link href="/" className="text-sm text-zinc-400 hover:text-zinc-100">
+          All wallets
+        </Link>
+      }
+    >
+      <div className="flex flex-wrap gap-2">
         <Badge>{familyLabel(wallet.family)}</Badge>
         {wallet.tags.map((tag) => (
           <Badge key={tag} tone="good">
@@ -46,18 +52,18 @@ function WalletHeader({ wallet }: Readonly<{ wallet: WalletSummary }>): JSX.Elem
           </Badge>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <code className="break-all font-mono text-xs text-zinc-400">{wallet.address}</code>
-        <Button variant="ghost" className="px-2 py-0.5 text-xs" onClick={copy}>
+      <div className="mt-3 flex items-start gap-2">
+        <code className="min-w-0 flex-1 break-all font-mono text-xs text-zinc-400">{wallet.address}</code>
+        <Button variant="ghost" className="shrink-0 px-2 py-0.5 text-xs" onClick={copy}>
           {copied ? 'Copied' : 'Copy'}
         </Button>
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className="mt-3 text-xs text-zinc-500">
         {wallet.lastSnapshotAt === null
           ? 'First check in progress…'
-          : `Last snapshot ${formatDateTime(wallet.lastSnapshotAt)} · active networks: ${String(wallet.activeChains.length)}`}
+          : `Checked ${formatDateTime(wallet.lastSnapshotAt)} · ${String(wallet.activeChains.length)} active networks`}
       </p>
-    </header>
+    </Card>
   );
 }
 
@@ -85,16 +91,14 @@ function Home(): JSX.Element {
   }
   if (wallet) {
     return (
-      <div className="space-y-6">
-        <WalletHeader wallet={wallet} />
-        <PortfolioView
-          key={wallet.id}
-          tenantId={tenantId}
-          walletId={wallet.id}
-          totalLabel="Wallet value"
-          pending={wallet.lastSnapshotAt === null}
-        />
-      </div>
+      <PortfolioView
+        key={wallet.id}
+        tenantId={tenantId}
+        walletId={wallet.id}
+        totalLabel={`${wallet.label} · value`}
+        pending={wallet.lastSnapshotAt === null}
+        aside={<WalletCard wallet={wallet} />}
+      />
     );
   }
   return (

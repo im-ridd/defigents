@@ -57,10 +57,12 @@ Il VPS è condiviso con altri servizi: i dettagli stanno nelle note di sessione,
 - **Backup cifrati del database copiati fuori dal server**, obbligatori perché il disco del VPS è un RAID0 senza ridondanza. Ripristino provato.
 
 ## Richieste dell'utente rimandate (dopo 1d)
+- **Backup:** rimandati dall'utente il 2026-11-30 (wallet in sola lettura, poco spazio sul PC). Il VPS ha un RAID0: se si rompe un disco si rifanno account e wallet da capo. Restano un criterio di completamento della fase.
+- **Ordine deciso il 2026-11-30:** disposizione dei dati e name service, poi lo storico delle transazioni, poi la Fase 2 (airdrop).
 - **Fatto il 2026-11-30, su richiesta dell'utente dopo il deploy: inviti dal sito** ([ADR 0014](../adr/0014-inviti.md)). Account separati, niente registrazione aperta.
 - **Fatto il 2026-11-30: aggiungere un dispositivo con un QR** ([ADR 0015](../adr/0015-aggiungere-un-dispositivo.md)), per usare il sito dal telefono con impronta o PIN.
 - **Storico:** storico delle transazioni come funzione, e da lì i saldi precedenti all'aggiunta del wallet. Stima di costi e limiti delle API data all'utente il 2026-11-30.
-- **Disposizione dei dati:** card e informazioni da riorganizzare per usare meglio lo spazio, meno liste, disposizione uniforme fra le pagine. La home oggi è troppo dispersiva.
+- **Disposizione dei dati — fatto il 2026-11-30:** home a due colonne (riepilogo con grafico e asset a sinistra, wallet e reti a destra; una colonna sul telefono), primi 10 asset e prime 6 reti con "mostra tutto", righe degli asset senza scorrimento orizzontale; pagine di gestione con la stessa intestazione e colonna centrale. Verificato con screenshot da desktop e da telefono.
 - **Name service:** risolvere i nomi (ENS, SNS, TON DNS…) invece di rifiutarli, e controllare che un account Steem/Hive esista prima di proporlo.
 
 ## Regole che valgono per tutta la fase

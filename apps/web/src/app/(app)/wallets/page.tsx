@@ -3,7 +3,7 @@
 import type { DetectWalletResponse, WalletFamily, WalletSummary } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, useState, type JSX, type SubmitEvent } from 'react';
-import { Alert, Badge, Button, Card, Field, cn } from '@/components/ui.tsx';
+import { Alert, Badge, Button, Card, cn, Field, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { familyLabel, formatDateTime, shortAddress } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
@@ -258,12 +258,10 @@ export default function WalletsPage(): JSX.Element {
   const canEdit = tenant?.role === 'owner' || tenant?.role === 'admin';
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Manage wallets</h1>
-      <p className="text-sm text-zinc-400">
-        One EVM address covers every EVM network: the app finds the ones where it is active. Addresses stay private to
-        your workspace. To see one wallet on its own, pick it from the selector at the top right.
-      </p>
+    <Page
+      title="Manage wallets"
+      description="One EVM address covers every EVM network: the app finds the ones where it is active. Addresses stay private to your workspace. To see one wallet on its own, pick it from the selector at the top right."
+    >
       {error ? <Alert tone="error">{errorMessage(error)}</Alert> : null}
       {tenantId && canEdit ? <AddWallet tenantId={tenantId} onAdded={reload} /> : null}
       <Card title="Your wallets">
@@ -274,6 +272,6 @@ export default function WalletsPage(): JSX.Element {
           )}
         </ul>
       </Card>
-    </div>
+    </Page>
   );
 }
