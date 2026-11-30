@@ -72,6 +72,13 @@ export class OriginRejectedError extends DomainError {
   }
 }
 
+export class InviteLimitError extends DomainError {
+  readonly code = 'INVITE_LIMIT';
+  constructor(message = 'Too many open invites: revoke one or wait until one is used') {
+    super(message);
+  }
+}
+
 export class WalletExistsError extends DomainError {
   readonly code = 'WALLET_EXISTS';
   constructor(message = 'This wallet is already in the workspace') {

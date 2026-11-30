@@ -41,6 +41,8 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   'wallet.added': 'Wallet added',
   'wallet.updated': 'Wallet updated',
   'wallet.removed': 'Wallet removed',
+  'invite.created': 'Invite created',
+  'invite.revoked': 'Invite revoked',
 };
 
 export function eventLabel(type: string): string {

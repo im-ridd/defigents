@@ -1,18 +1,30 @@
 import {
   consumeBootstrapToken,
+  createInvite,
+  databaseError,
+  inviteAllowed,
   isBootstrapTokenValid,
+  listInvites,
   recordAudit,
   redeemRecoveryCode,
   resolveSession,
+  revokeInvite,
   schema,
   withTenant,
   withUser,
   type Database,
+  type InviteRecord,
   type ResolvedSession,
   type Transaction,
 } from '@defigents/db';
 import { and, count, desc, eq, gt, isNull } from 'drizzle-orm';
-import { InvalidBootstrapLinkError, LastPasskeyError, NotFoundError } from '../errors.ts';
+import {
+  ForbiddenError,
+  InviteLimitError,
+  InvalidBootstrapLinkError,
+  LastPasskeyError,
+  NotFoundError,
+} from '../errors.ts';
 import type { CredentialRef, StoredPasskey, VerifiedPasskey } from './webauthn.ts';
 
 const { authEvents, memberships, passkeys, recoveryCodes, sessions, tenants, users } = schema;
@@ -75,6 +87,10 @@ export interface SecurityOverview {
 }
 
 const EVENTS_SHOWN = 20;
+
+/** SQLSTATE raised by app.invite_create (migration 0012). */
+const INSUFFICIENT_PRIVILEGE = '42501';
+const PROGRAM_LIMIT_EXCEEDED = '54000';
 
 async function insertEvent(tx: Transaction, userId: string, client: ClientInfo, event: SecurityEvent): Promise<void> {
   await tx.insert(authEvents).values({
@@ -297,6 +313,44 @@ export class AuthRepository {
         sessions: sessionRows,
         events,
       };
+    });
+  }
+
+  /** Invites of the user (ADR 0014) and whether they may create more. */
+  invites(userId: string): Promise<{ allowed: boolean; invites: InviteRecord[] }> {
+    return withUser(this.#db, userId, async (tx) => ({
+      allowed: await inviteAllowed(tx),
+      invites: await listInvites(tx),
+    }));
+  }
+
+  /** Stores an invite by token hash and logs the event; returns the stored invite. */
+  async createInvite(
+    userId: string,
+    tokenHash: string,
+    note: string | null,
+    client: ClientInfo,
+  ): Promise<InviteRecord> {
+    try {
+      return await withUser(this.#db, userId, async (tx) => {
+        const id = await createInvite(tx, tokenHash, note);
+        await insertEvent(tx, userId, client, { type: 'invite.created', data: { inviteId: id } });
+        const created = (await listInvites(tx)).find((invite) => invite.id === id);
+        if (!created) throw new Error('created invite not listed');
+        return created;
+      });
+    } catch (error) {
+      const code = databaseError(error)?.code;
+      if (code === INSUFFICIENT_PRIVILEGE) throw new ForbiddenError('This account cannot invite other people');
+      if (code === PROGRAM_LIMIT_EXCEEDED) throw new InviteLimitError();
+      throw error;
+    }
+  }
+
+  async revokeInvite(userId: string, inviteId: string, client: ClientInfo): Promise<void> {
+    await withUser(this.#db, userId, async (tx) => {
+      if (!(await revokeInvite(tx, inviteId))) throw new NotFoundError('Invite not found or no longer open');
+      await insertEvent(tx, userId, client, { type: 'invite.revoked', data: { inviteId } });
     });
   }
 }

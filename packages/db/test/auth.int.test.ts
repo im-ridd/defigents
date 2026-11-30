@@ -12,6 +12,7 @@ import {
 } from '../src/auth-lookups.ts';
 import type { DatabaseHandle } from '../src/client.ts';
 import { withUser } from '../src/context.ts';
+import { createInvite, inviteAllowed, listInvites, MAX_PENDING_INVITES, revokeInvite } from '../src/invites.ts';
 import { authEvents, passkeys, recoveryCodes, sessions } from '../src/schema/index.ts';
 import { appDatabase, createWorkspace, expectDbRefusal, ownerClient, type Workspace } from './helpers.ts';
 
@@ -172,5 +173,75 @@ describe('bootstrap tokens', () => {
 
   it('the table itself is not readable by the application role', async () => {
     await expectDbRefusal(app.db.execute(sql`select * from bootstrap_tokens`), /permission denied/, '42501');
+  });
+});
+
+describe('invites', () => {
+  const allowed = (userId: string): Promise<boolean> => withUser(app.db, userId, (tx) => inviteAllowed(tx));
+  const invite = (userId: string, note: string | null = null): Promise<{ id: string; tokenHash: string }> => {
+    const tokenHash = hash(secret());
+    return withUser(app.db, userId, async (tx) => ({ id: await createInvite(tx, tokenHash, note), tokenHash }));
+  };
+  const list = (userId: string) => withUser(app.db, userId, (tx) => listInvites(tx));
+  const revoke = (userId: string, id: string): Promise<boolean> =>
+    withUser(app.db, userId, (tx) => revokeInvite(tx, id));
+
+  /** A user whose account came from a CLI link, like the first user of a deployment. */
+  async function cliUser(name: string): Promise<Workspace> {
+    const ws = await createWorkspace(app.db, name);
+    const tokenHash = hash(secret());
+    await createBootstrapToken(inject('ownerUrl'), tokenHash, new Date(Date.now() + 600_000));
+    expect(await consumeBootstrapToken(app.db, tokenHash, ws.userId)).toBe(true);
+    return ws;
+  }
+
+  it('only users who joined from a CLI link may invite', async () => {
+    const plain = await createWorkspace(app.db, 'plain');
+    expect(await allowed(plain.userId)).toBe(false);
+    await expectDbRefusal(invite(plain.userId), /not allowed/, '42501');
+    const carol = await cliUser('carol');
+    expect(await allowed(carol.userId)).toBe(true);
+  });
+
+  it('an invite opens one account, which cannot invite in turn', async () => {
+    const carol = await cliUser('carol2');
+    const { id, tokenHash } = await invite(carol.userId, '  Dave  ');
+    const [listed] = await list(carol.userId);
+    expect(listed).toMatchObject({ id, note: 'Dave', usedAt: null, revokedAt: null });
+    const days = ((listed?.expiresAt.getTime() ?? 0) - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(6.9);
+    expect(days).toBeLessThanOrEqual(7);
+
+    const dave = await createWorkspace(app.db, 'dave');
+    expect(await isBootstrapTokenValid(app.db, tokenHash)).toBe(true);
+    expect(await consumeBootstrapToken(app.db, tokenHash, dave.userId)).toBe(true);
+    expect((await list(carol.userId))[0]?.usedAt).toBeInstanceOf(Date);
+    expect(await allowed(dave.userId)).toBe(false);
+    await expectDbRefusal(invite(dave.userId), /not allowed/, '42501');
+    expect(await revoke(carol.userId, id)).toBe(false);
+  });
+
+  it('caps pending invites; revoking frees a slot and kills the link', async () => {
+    const erin = await cliUser('erin');
+    const created = [];
+    for (let i = 0; i < MAX_PENDING_INVITES; i++) created.push(await invite(erin.userId));
+    await expectDbRefusal(invite(erin.userId), /too many pending/, '54000');
+
+    const first = created[0];
+    if (!first) throw new Error('no invite');
+    expect(await revoke(erin.userId, first.id)).toBe(true);
+    expect(await revoke(erin.userId, first.id)).toBe(false);
+    expect(await isBootstrapTokenValid(app.db, first.tokenHash)).toBe(false);
+    expect(await consumeBootstrapToken(app.db, first.tokenHash, alice.userId)).toBe(false);
+    await invite(erin.userId);
+  });
+
+  it('users only see and revoke their own invites', async () => {
+    const frank = await cliUser('frank');
+    const grace = await cliUser('grace');
+    const { id } = await invite(frank.userId);
+    expect(await list(grace.userId)).toEqual([]);
+    expect(await revoke(grace.userId, id)).toBe(false);
+    expect(await list(frank.userId)).toHaveLength(1);
   });
 });

@@ -78,6 +78,20 @@
       "when": 1796034068481,
       "tag": "0010_asset_logo_fill_gaps",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796061035479,
+      "tag": "0011_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796061040883,
+      "tag": "0012_invite_functions",
+      "breakpoints": true
     }
   ]
 }

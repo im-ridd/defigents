@@ -16,6 +16,14 @@ export {
 } from './client.ts';
 export { InvalidContextError, withTenant, withUser, type TenantContext } from './context.ts';
 export { databaseError, type DatabaseErrorInfo } from './errors.ts';
+export {
+  createInvite,
+  inviteAllowed,
+  listInvites,
+  MAX_PENDING_INVITES,
+  revokeInvite,
+  type InviteRecord,
+} from './invites.ts';
 export { enableAppLogin, MIGRATIONS_FOLDER, runMigrations } from './migrate.ts';
 export {
   listWalletRefs,

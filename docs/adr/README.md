@@ -18,5 +18,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0011](0011-ton.md) | TON: identificativi e fornitore | Accettato |
 | [0012](0012-viste-portafoglio.md) | Viste del portafoglio: valori, storico e interfaccia | Accettato |
 | [0013](0013-deploy-vps-e-backup.md) | Deploy sul VPS condiviso e backup | Accettato |
+| [0014](0014-inviti.md) | Inviti dal sito | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

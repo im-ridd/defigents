@@ -1,0 +1,180 @@
+'use client';
+
+import type { CreateInviteResponse, InviteStatus, InviteSummary } from '@defigents/api-contract';
+import { useState, type JSX, type SubmitEvent } from 'react';
+import { Alert, Badge, Button, Card, Field, type BadgeProps } from '@/components/ui.tsx';
+import { api } from '@/lib/api.ts';
+import { formatDateTime } from '@/lib/format.ts';
+import { errorMessage, withReauth } from '@/lib/passkeys.ts';
+import { useApiData } from '@/lib/use-api-data.ts';
+
+const STATUS: Readonly<Record<InviteStatus, { label: string; tone: NonNullable<BadgeProps['tone']> }>> = {
+  pending: { label: 'Waiting', tone: 'neutral' },
+  used: { label: 'Joined', tone: 'good' },
+  expired: { label: 'Expired', tone: 'neutral' },
+  revoked: { label: 'Revoked', tone: 'bad' },
+};
+
+/** The link of a new invite, shown once: the server keeps only its hash. */
+function NewInviteLink({ created, onDone }: Readonly<{ created: CreateInviteResponse; onDone: () => void }>) {
+  const [copied, setCopied] = useState(false);
+  const copy = (): void => {
+    navigator.clipboard.writeText(created.url).then(
+      () => {
+        setCopied(true);
+      },
+      () => undefined,
+    );
+  };
+
+  return (
+    <div className="space-y-3">
+      <Alert tone="warning">
+        Send this link to {created.invite.note ?? 'the person you are inviting'}. It works once, until{' '}
+        {formatDateTime(created.invite.expiresAt)}. <strong>It will not be shown again.</strong>
+      </Alert>
+      <p className="rounded-md bg-zinc-950 px-3 py-2 font-mono text-xs break-all text-zinc-100">{created.url}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={copy}>{copied ? 'Copied' : 'Copy link'}</Button>
+        <Button variant="secondary" onClick={onDone}>
+          Done
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function InviteRow({
+  invite,
+  busy,
+  onRevoke,
+}: Readonly<{ invite: InviteSummary; busy: boolean; onRevoke: (invite: InviteSummary) => void }>): JSX.Element {
+  const status = STATUS[invite.status];
+  const when =
+    invite.status === 'used' && invite.usedAt !== null
+      ? `joined ${formatDateTime(invite.usedAt)}`
+      : `created ${formatDateTime(invite.createdAt)} · expires ${formatDateTime(invite.expiresAt)}`;
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 py-3">
+      <div>
+        <p className="flex items-center gap-2 font-medium text-zinc-100">
+          {invite.note ?? 'Invite'}
+          <Badge tone={status.tone}>{status.label}</Badge>
+        </p>
+        <p className="text-xs text-zinc-500">{when}</p>
+      </div>
+      {invite.status === 'pending' ? (
+        <Button
+          variant="danger"
+          busy={busy}
+          onClick={() => {
+            onRevoke(invite);
+          }}
+        >
+          Revoke
+        </Button>
+      ) : null}
+    </li>
+  );
+}
+
+export default function InvitesPage(): JSX.Element {
+  const { data, error: loadError, reload } = useApiData(api.invites);
+  const [note, setNote] = useState('');
+  const [created, setCreated] = useState<CreateInviteResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const run = (key: string, action: () => Promise<unknown>): void => {
+    setBusy(key);
+    setError(null);
+    action()
+      .catch((failure: unknown) => {
+        setError(errorMessage(failure));
+      })
+      .finally(() => {
+        setBusy(null);
+        void reload();
+      });
+  };
+
+  const create = (event: SubmitEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    run('create', async () => {
+      setCreated(await withReauth(() => api.createInvite(note.trim())));
+      setNote('');
+    });
+  };
+
+  const revoke = (invite: InviteSummary): void => {
+    const whom = invite.note === null ? '' : ' for ' + invite.note;
+    if (window.confirm(`Revoke the invite${whom}? The link will stop working.`)) {
+      run(`revoke:${invite.id}`, () => api.revokeInvite(invite.id));
+    }
+  };
+
+  if (!data) {
+    return loadError === undefined ? (
+      <p className="text-sm text-zinc-500">Loading…</p>
+    ) : (
+      <Alert tone="error">{errorMessage(loadError)}</Alert>
+    );
+  }
+
+  const pending = data.invites.filter((invite) => invite.status === 'pending').length;
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-semibold tracking-tight">Invite people</h1>
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      {data.allowed ? (
+        <Card
+          title="New invite"
+          description="The link creates a separate account with its own wallets: they will not see yours, and you will not see theirs."
+        >
+          {created ? (
+            <NewInviteLink
+              created={created}
+              onDone={() => {
+                setCreated(null);
+              }}
+            />
+          ) : (
+            <form onSubmit={create} className="flex flex-wrap items-end gap-3">
+              <div className="min-w-56 flex-1">
+                <Field
+                  label="Who is it for? (optional)"
+                  placeholder="e.g. Marco"
+                  value={note}
+                  onChange={(event) => {
+                    setNote(event.target.value);
+                  }}
+                  maxLength={60}
+                />
+              </div>
+              <Button type="submit" busy={busy === 'create'} disabled={pending >= data.maxPending}>
+                Create invite link
+              </Button>
+            </form>
+          )}
+          {pending >= data.maxPending && !created ? (
+            <p className="mt-3 text-xs text-zinc-500">
+              {String(data.maxPending)} invites are waiting: revoke one to create another.
+            </p>
+          ) : null}
+        </Card>
+      ) : (
+        <Alert tone="info">Only the account that set up this site can invite people.</Alert>
+      )}
+      {data.invites.length > 0 ? (
+        <Card title="Your invites">
+          <ul className="divide-y divide-zinc-800">
+            {data.invites.map((invite) => (
+              <InviteRow key={invite.id} invite={invite} busy={busy === `revoke:${invite.id}`} onRevoke={revoke} />
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+    </div>
+  );
+}

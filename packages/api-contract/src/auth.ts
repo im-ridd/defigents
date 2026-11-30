@@ -40,6 +40,8 @@ export type MembershipRole = z.infer<typeof membershipRole>;
 
 export const meResponse = z.object({
   user: z.object({ id: uuid, displayName: z.string() }),
+  /** Whether this account may invite other people (ADR 0014). */
+  canInvite: z.boolean(),
   session: z.object({
     id: uuid,
     method: z.string(),

@@ -19,9 +19,12 @@ const ACCOUNT_LINKS = [
   { href: '/audit', label: 'Activity log' },
 ] as const;
 
+const INVITE_LINK = { href: '/invites', label: 'Invite people' } as const;
+
 function AccountMenu(): JSX.Element {
   const { me, tenant } = useSession();
   const router = useRouter();
+  const links = me.canInvite ? [...ACCOUNT_LINKS, INVITE_LINK] : ACCOUNT_LINKS;
 
   const logout = (): void => {
     api
@@ -44,7 +47,7 @@ function AccountMenu(): JSX.Element {
             {me.user.displayName}
             {tenant ? ` · ${tenant.name}` : ''}
           </p>
-          {ACCOUNT_LINKS.map((link) => (
+          {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}

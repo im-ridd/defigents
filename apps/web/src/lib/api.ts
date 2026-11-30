@@ -15,6 +15,10 @@ import {
   type WalletSummary,
   auditResponse,
   ceremonyStart,
+  createInviteResponse,
+  invitesResponse,
+  type CreateInviteResponse,
+  type InvitesResponse,
   errorBody,
   meResponse,
   passkeySummary,
@@ -110,6 +114,11 @@ export const api = {
   regenerateRecoveryCodes: (): Promise<string[]> =>
     request('POST', '/security/recovery-codes', recoveryCodesResponse).then((r) => r.recoveryCodes),
   revokeSession: (id: string): Promise<unknown> => request('DELETE', `/security/sessions/${id}`, ok),
+
+  invites: (): Promise<InvitesResponse> => request('GET', '/invites', invitesResponse),
+  createInvite: (note: string): Promise<CreateInviteResponse> =>
+    request('POST', '/invites', createInviteResponse, note === '' ? {} : { note }),
+  revokeInvite: (id: string): Promise<unknown> => request('DELETE', `/invites/${id}`, ok),
 
   wallets: (tenantId: string): Promise<WalletListResponse> =>
     request('GET', `/tenants/${tenantId}/wallets`, walletListResponse),

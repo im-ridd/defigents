@@ -96,14 +96,25 @@ export const authEvents = pgTable(
 );
 
 /**
- * GLOBAL table: one-time links that create a new user and workspace (the first user, for now).
- * Written by the owner from the CLI; the app role has no privileges and only calls the
- * check/consume functions.
+ * GLOBAL table: one-time links that create a new user and their own workspace.
+ * - From the CLI (`created_by` null): written by the owner connection.
+ * - Invites from the site (`created_by` = inviter): written by the invite functions.
+ * The app role has no privileges and only calls the SECURITY DEFINER functions.
  */
-export const bootstrapTokens = pgTable('bootstrap_tokens', {
-  tokenHash: text('token_hash').primaryKey(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-  usedAt: timestamp('used_at', { withTimezone: true }),
-  usedBy: uuid('used_by'),
-});
+export const bootstrapTokens = pgTable(
+  'bootstrap_tokens',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    /** Public handle of an invite, to list and revoke it without exposing the hash. */
+    id: uuid('id').notNull().unique().defaultRandom(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    usedBy: uuid('used_by'),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'cascade' }),
+    /** Who the invite is for, written by the inviter (e.g. a first name). */
+    note: text('note'),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (t) => [index('bootstrap_tokens_created_by_idx').on(t.createdBy)],
+);

@@ -1,11 +1,12 @@
 import type { MembershipRole } from '@defigents/api-contract';
-import { schema, verifyAuditChain, withTenant, withUser, type Database } from '@defigents/db';
+import { inviteAllowed, schema, verifyAuditChain, withTenant, withUser, type Database } from '@defigents/db';
 import { and, desc, eq, lt } from 'drizzle-orm';
 
 const { auditLog, memberships, tenants, users } = schema;
 
 export interface Profile {
   user: { id: string; displayName: string };
+  canInvite: boolean;
   tenants: { id: string; name: string; role: MembershipRole }[];
 }
 
@@ -44,7 +45,7 @@ export class AccountRepository {
         .innerJoin(tenants, eq(tenants.id, memberships.tenantId))
         .where(eq(memberships.userId, userId))
         .orderBy(tenants.createdAt);
-      return { user, tenants: rows };
+      return { user, canInvite: await inviteAllowed(tx), tenants: rows };
     });
   }
 

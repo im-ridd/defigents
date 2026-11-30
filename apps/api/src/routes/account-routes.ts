@@ -4,7 +4,10 @@ import {
   auditQuery,
   auditResponse,
   ceremonyStart,
+  createInviteBody,
+  createInviteResponse,
   idParam,
+  invitesResponse,
   meResponse,
   passkeySummary,
   recoveryCodesResponse,
@@ -15,6 +18,7 @@ import { z } from 'zod';
 import type { AccountService } from '../account/account-service.ts';
 import type { AuthService } from '../auth/auth-service.ts';
 import type { CredentialService } from '../auth/credential-service.ts';
+import type { InviteService } from '../auth/invite-service.ts';
 import { clientInfo, requireSession } from '../http/session.ts';
 
 const ok = z.object({ ok: z.literal(true) });
@@ -26,10 +30,11 @@ export interface AccountRouteDeps {
   auth: AuthService;
   credentials: CredentialService;
   account: AccountService;
+  invites: InviteService;
 }
 
-/** Profile, security settings (passkeys, recovery codes, sessions) and the workspace audit log. */
-export function accountRoutes({ auth, credentials, account }: AccountRouteDeps): FastifyPluginCallbackZod {
+/** Profile, security settings (passkeys, recovery codes, sessions), invites and the workspace audit log. */
+export function accountRoutes({ auth, credentials, account, invites }: AccountRouteDeps): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get('/me', { schema: { tags: ['account'], response: { 200: meResponse } } }, async (request) => {
       const ctx = requireSession(request);
@@ -99,6 +104,25 @@ export function accountRoutes({ auth, credentials, account }: AccountRouteDeps):
       { schema: { tags: ['security'], params: z.object({ id: z.uuid() }), response: { 200: ok } } },
       async (request) => {
         await auth.revokeSession(requireSession(request), request.params.id, clientInfo(request));
+        return { ok: true as const };
+      },
+    );
+
+    app.get('/invites', { schema: { tags: ['invites'], response: { 200: invitesResponse } } }, async (request) =>
+      invites.list(requireSession(request)),
+    );
+
+    app.post(
+      '/invites',
+      { schema: { tags: ['invites'], body: createInviteBody, response: { 200: createInviteResponse } } },
+      async (request) => invites.create(requireSession(request), request.body.note, clientInfo(request)),
+    );
+
+    app.delete(
+      '/invites/:id',
+      { schema: { tags: ['invites'], params: z.object({ id: z.uuid() }), response: { 200: ok } } },
+      async (request) => {
+        await invites.revoke(requireSession(request), request.params.id, clientInfo(request));
         return { ok: true as const };
       },
     );

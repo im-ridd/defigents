@@ -57,6 +57,7 @@ Il VPS è condiviso con altri servizi: i dettagli stanno nelle note di sessione,
 - **Backup cifrati del database copiati fuori dal server**, obbligatori perché il disco del VPS è un RAID0 senza ridondanza. Ripristino provato.
 
 ## Richieste dell'utente rimandate (dopo 1d)
+- **Fatto il 2026-11-30, su richiesta dell'utente dopo il deploy: inviti dal sito** ([ADR 0014](../adr/0014-inviti.md)). Account separati, niente registrazione aperta.
 - **Storico:** storico delle transazioni come funzione, e da lì i saldi precedenti all'aggiunta del wallet. Stima di costi e limiti delle API data all'utente il 2026-11-30.
 - **Disposizione dei dati:** card e informazioni da riorganizzare per usare meglio lo spazio, meno liste, disposizione uniforme fra le pagine. La home oggi è troppo dispersiva.
 - **Name service:** risolvere i nomi (ENS, SNS, TON DNS…) invece di rifiutarli, e controllare che un account Steem/Hive esista prima di proporlo.
