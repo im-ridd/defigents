@@ -17,7 +17,7 @@ rm deploy/.env.production                           # i segreti restano solo sul
 
 ssh-keygen -t ed25519 -f ~/.ssh/defigents_deploy -N "" -C defigents-deploy
 ssh root@<IP-VPS> 'cat >> /root/.ssh/authorized_keys' < ~/.ssh/defigents_deploy.pub
-echo "<IP-VPS> $(ssh root@<IP-VPS> cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"   # riga per SSH_KNOWN_HOSTS
+echo "<IP-VPS> $(ssh root@<IP-VPS> "cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub")"   # riga per SSH_KNOWN_HOSTS
 ```
 Se nei secret delle altre app usi già una chiave che hai ancora, puoi riusare quella e saltare `ssh-keygen`.
 
