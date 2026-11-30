@@ -33,12 +33,24 @@ importers:
       '@defigents/api-contract':
         specifier: workspace:*
         version: link:../../packages/api-contract
+      '@defigents/bitcoin':
+        specifier: workspace:*
+        version: link:../../packages/bitcoin
       '@defigents/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@defigents/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@defigents/jobs':
+        specifier: workspace:*
+        version: link:../../packages/jobs
+      '@defigents/solana':
+        specifier: workspace:*
+        version: link:../../packages/solana
+      '@defigents/tron':
+        specifier: workspace:*
+        version: link:../../packages/tron
       '@fastify/cookie':
         specifier: 11.1.5
         version: 11.1.5
@@ -54,6 +66,9 @@ importers:
       '@simplewebauthn/server':
         specifier: 14.1.0
         version: 14.1.0
+      bullmq:
+        specifier: 6.7.8
+        version: 6.7.8(ioredis@6.0.0)(pg@8.23.1)
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
@@ -170,6 +185,9 @@ importers:
       '@defigents/graphene':
         specifier: workspace:*
         version: link:../../packages/graphene
+      '@defigents/jobs':
+        specifier: workspace:*
+        version: link:../../packages/jobs
       '@defigents/providers':
         specifier: workspace:*
         version: link:../../packages/providers
@@ -482,6 +500,22 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/jobs:
+    dependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@defigents/config':
+        specifier: workspace:*
+        version: link:../config
+      eslint:
+        specifier: 10.15.0
+        version: 10.15.0(jiti@2.7.0)
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
   packages/providers:
     dependencies:
       '@defigents/core':
@@ -512,6 +546,9 @@ importers:
       '@defigents/providers':
         specifier: workspace:*
         version: link:../providers
+      '@scure/base':
+        specifier: 1.2.6
+        version: 1.2.6
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -568,6 +605,12 @@ importers:
       '@defigents/providers':
         specifier: workspace:*
         version: link:../providers
+      '@noble/hashes':
+        specifier: 1.8.0
+        version: 1.8.0
+      '@scure/base':
+        specifier: 1.2.6
+        version: 1.2.6
       zod:
         specifier: 4.6.7
         version: 4.6.7

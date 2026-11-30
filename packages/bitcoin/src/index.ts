@@ -3,6 +3,8 @@ export {
   addressFor,
   InvalidExtendedKeyError,
   isExtendedKey,
+  isValidBitcoinAddress,
+  isValidBitcoinWallet,
   parseExtendedKey,
   type AccountKey,
   type ScriptType,

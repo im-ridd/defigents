@@ -1,0 +1,185 @@
+import type { AssetHolding, PortfolioResponse } from '@defigents/api-contract';
+import {
+  amount,
+  compareDecimals,
+  decimal,
+  formatUnits,
+  roundDecimal,
+  sumDecimals,
+  valueOf,
+  type DecimalString,
+} from '@defigents/core';
+
+/**
+ * Valuation of a workspace's holdings (pure: no I/O). Amounts and values stay exact decimals
+ * (ADR 0003); only totals shown to the user are rounded to cents.
+ */
+export interface Holding {
+  readonly walletId: string;
+  readonly chainId: string;
+  readonly assetId: string;
+  readonly raw: bigint;
+  readonly decimals: number;
+  readonly ts: Date;
+}
+
+export interface AssetMeta {
+  readonly symbol: string | null;
+  readonly name: string | null;
+  readonly logoUrl: string | null;
+  readonly spam: boolean | null;
+}
+
+export interface ValuationInput {
+  readonly holdings: readonly Holding[];
+  readonly prices: ReadonlyMap<string, DecimalString>;
+  readonly meta: ReadonlyMap<string, AssetMeta>;
+  readonly chainNames: ReadonlyMap<string, string>;
+  readonly wallets: ReadonlyMap<string, string>;
+  readonly includeSpam: boolean;
+}
+
+const CENTS = 2;
+const NO_META: AssetMeta = { symbol: null, name: null, logoUrl: null, spam: null };
+
+interface AssetGroup {
+  readonly assetId: string;
+  readonly chainId: string;
+  raw: bigint;
+  readonly decimals: number;
+  readonly perWallet: Map<string, bigint>;
+}
+
+function groupByAsset(holdings: readonly Holding[]): AssetGroup[] {
+  const groups = new Map<string, AssetGroup>();
+  for (const h of holdings) {
+    const group = groups.get(h.assetId) ?? {
+      assetId: h.assetId,
+      chainId: h.chainId,
+      raw: 0n,
+      decimals: h.decimals,
+      perWallet: new Map<string, bigint>(),
+    };
+    group.raw += h.raw;
+    group.perWallet.set(h.walletId, (group.perWallet.get(h.walletId) ?? 0n) + h.raw);
+    groups.set(h.assetId, group);
+  }
+  return [...groups.values()];
+}
+
+function priced(raw: bigint, decimals: number, price: DecimalString | undefined): DecimalString | null {
+  return price === undefined ? null : valueOf(amount(raw, decimals), price);
+}
+
+function toHolding(group: AssetGroup, meta: AssetMeta, price: DecimalString | undefined): AssetHolding {
+  return {
+    assetId: group.assetId,
+    chainId: group.chainId,
+    ...meta,
+    amount: formatUnits(amount(group.raw, group.decimals)),
+    priceUsd: price ?? null,
+    valueUsd: priced(group.raw, group.decimals, price),
+    wallets: [...group.perWallet].map(([walletId, raw]) => ({
+      walletId,
+      amount: formatUnits(amount(raw, group.decimals)),
+      valueUsd: priced(raw, group.decimals, price),
+    })),
+  };
+}
+
+function addTo(totals: Map<string, DecimalString[]>, key: string, value: DecimalString): void {
+  totals.set(key, [...(totals.get(key) ?? []), value]);
+}
+
+const ZERO = decimal('0');
+
+/** Highest value first; unpriced assets last. Exact comparison, no floats. */
+function byValueDesc<T extends { valueUsd: string | null }>(a: T, b: T): number {
+  return compareDecimals(decimal(b.valueUsd ?? ZERO), decimal(a.valueUsd ?? ZERO));
+}
+
+/** Totals per chain and wallet, assets sorted by value; spam excluded unless asked. */
+export function valuePortfolio(input: ValuationInput): Omit<PortfolioResponse, 'asOf'> {
+  const assets: AssetHolding[] = [];
+  const byChain = new Map<string, DecimalString[]>();
+  const byWallet = new Map<string, DecimalString[]>();
+  let hiddenSpam = 0;
+  for (const group of groupByAsset(input.holdings)) {
+    const meta = input.meta.get(group.assetId) ?? NO_META;
+    if (meta.spam === true && !input.includeSpam) {
+      hiddenSpam += 1;
+      continue;
+    }
+    const price = input.prices.get(group.assetId);
+    assets.push(toHolding(group, meta, price));
+    if (price === undefined) continue;
+    addTo(byChain, group.chainId, valueOf(amount(group.raw, group.decimals), price));
+    for (const [walletId, raw] of group.perWallet)
+      addTo(byWallet, walletId, valueOf(amount(raw, group.decimals), price));
+  }
+  const cents = (values: DecimalString[]): DecimalString => roundDecimal(sumDecimals(values), CENTS);
+  return {
+    totalUsd: cents([...byChain.values()].flat()),
+    byChain: [...byChain]
+      .map(([chainId, values]) => ({
+        chainId,
+        name: input.chainNames.get(chainId) ?? chainId,
+        valueUsd: cents(values),
+      }))
+      .sort(byValueDesc),
+    byWallet: [...input.wallets]
+      .map(([walletId, label]) => ({ walletId, label, valueUsd: cents(byWallet.get(walletId) ?? []) }))
+      .sort(byValueDesc),
+    assets: assets.toSorted(byValueDesc),
+    unpriced: assets.filter((a) => a.valueUsd === null).length,
+    hiddenSpam,
+  };
+}
+
+/** One state per (wallet, chain): what was held at the latest covered snapshot. */
+export interface ChainState {
+  readonly walletId: string;
+  readonly chainId: string;
+  readonly bucket: number;
+  readonly balances: readonly { assetId: string; raw: bigint; decimals: number }[];
+}
+
+export interface HistoryInput {
+  /** Bucket start times, ascending. */
+  readonly buckets: readonly Date[];
+  /** States per bucket index (-1 = carried in from before the range). */
+  readonly states: readonly ChainState[];
+  /** Prices per asset and bucket index (-1 = carried in). */
+  readonly prices: readonly { assetId: string; bucket: number; usd: DecimalString }[];
+  readonly spam: ReadonlySet<string>;
+}
+
+/**
+ * Total value at each bucket: every (wallet, chain) keeps its last known state and every asset its
+ * last known price (carry forward), so a provider gap never looks like a drop to zero.
+ * Buckets before the first known state are left out.
+ */
+export function valueHistory(input: HistoryInput): { index: number; totalUsd: DecimalString }[] {
+  const states = new Map<string, ChainState>();
+  const prices = new Map<string, DecimalString>();
+  const statesAt = (i: number) => input.states.filter((s) => s.bucket === i);
+  const pricesAt = (i: number) => input.prices.filter((p) => p.bucket === i);
+  const apply = (i: number): void => {
+    for (const s of statesAt(i)) states.set(`${s.walletId}|${s.chainId}`, s);
+    for (const p of pricesAt(i)) prices.set(p.assetId, p.usd);
+  };
+  apply(-1);
+  const points: { index: number; totalUsd: DecimalString }[] = [];
+  for (let i = 0; i < input.buckets.length; i++) {
+    apply(i);
+    if (states.size === 0) continue;
+    const values = [...states.values()].flatMap((s) =>
+      s.balances.flatMap((b) => {
+        const price = prices.get(b.assetId);
+        return input.spam.has(b.assetId) || price === undefined ? [] : [valueOf(amount(b.raw, b.decimals), price)];
+      }),
+    );
+    points.push({ index: i, totalUsd: roundDecimal(sumDecimals(values), CENTS) });
+  }
+  return points;
+}

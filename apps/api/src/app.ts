@@ -22,8 +22,13 @@ import { WebAuthn } from './auth/webauthn.ts';
 import type { ApiConfig } from './config.ts';
 import { registerErrorHandling } from './http/errors.ts';
 import { registerOriginGuard, registerSessionResolution } from './http/session.ts';
+import { PortfolioRepository } from './portfolio/portfolio-repository.ts';
+import { PortfolioService } from './portfolio/portfolio-service.ts';
+import { noSnapshotTrigger, type SnapshotTrigger } from './portfolio/snapshot-trigger.ts';
+import { WalletRepository } from './portfolio/wallet-repository.ts';
 import { accountRoutes } from './routes/account-routes.ts';
 import { authRoutes } from './routes/auth-routes.ts';
+import { portfolioRoutes } from './routes/portfolio-routes.ts';
 
 export interface AppDeps {
   config: ApiConfig;
@@ -31,6 +36,8 @@ export interface AppDeps {
   flows: FlowStore;
   /** Shared rate-limit counters across instances; in-memory when absent. */
   redis?: Redis;
+  /** Asks the worker for an immediate snapshot of new wallets; absent = next scheduled round. */
+  snapshotTrigger?: SnapshotTrigger;
   /** Clock override for tests. */
   now?: () => Date;
 }
@@ -79,7 +86,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
   const auth = new AuthService(authDeps);
   const credentials = new CredentialService(authDeps);
-  const account = new AccountService(new AccountRepository(deps.db));
+  const accountRepository = new AccountRepository(deps.db);
+  const account = new AccountService(accountRepository);
+  const portfolio = new PortfolioService({
+    wallets: new WalletRepository(deps.db),
+    portfolio: new PortfolioRepository(deps.db),
+    membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
+    trigger: deps.snapshotTrigger ?? noSnapshotTrigger,
+    policy: config.session,
+    ...(deps.now ? { now: deps.now } : {}),
+  });
 
   registerErrorHandling(app);
   registerOriginGuard(app, config.webOrigin);
@@ -87,6 +103,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   await app.register(authRoutes(auth, config.authRateLimitPerMinute), { prefix: '/api' });
   await app.register(accountRoutes({ auth, credentials, account }), { prefix: '/api' });
+  await app.register(portfolioRoutes(portfolio), { prefix: '/api' });
   app.get(
     '/api/health',
     { config: { rateLimit: false }, schema: { response: { 200: z.object({ status: z.literal('ok') }) } } },

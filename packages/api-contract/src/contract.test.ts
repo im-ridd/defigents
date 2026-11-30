@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { auditQuery, authenticationCredential, setupOptionsBody } from './index.ts';
+import {
+  addWalletBody,
+  auditQuery,
+  authenticationCredential,
+  historyQuery,
+  portfolioQuery,
+  setupOptionsBody,
+  updateWalletBody,
+} from './index.ts';
 
 describe('API contract', () => {
   it('coerces and bounds audit pagination', () => {
@@ -24,5 +32,26 @@ describe('API contract', () => {
     expect(authenticationCredential.safeParse(credential).success).toBe(true);
     const tampered = { ...credential, response: { ...credential.response, signature: 'AA==' } };
     expect(authenticationCredential.safeParse(tampered).success).toBe(false);
+  });
+
+  it('parses portfolio and history queries with safe defaults', () => {
+    expect(portfolioQuery.parse({})).toEqual({ includeSpam: false });
+    expect(portfolioQuery.parse({ includeSpam: 'true' })).toEqual({ includeSpam: true });
+    expect(historyQuery.parse({})).toEqual({ range: '30d' });
+    expect(historyQuery.safeParse({ range: '5y' }).success).toBe(false);
+  });
+
+  it('validates wallet bodies', () => {
+    expect(addWalletBody.parse({ family: 'eip155', address: ' 0xabc ', label: ' Hot ' })).toEqual({
+      family: 'eip155',
+      address: '0xabc',
+      label: 'Hot',
+      tags: [],
+    });
+    expect(addWalletBody.safeParse({ family: 'dogecoin', address: 'x', label: 'x' }).success).toBe(false);
+    expect(updateWalletBody.safeParse({}).success).toBe(false);
+    expect(updateWalletBody.safeParse({ tags: Array.from({ length: 11 }, (_, i) => `t${String(i)}`) }).success).toBe(
+      false,
+    );
   });
 });

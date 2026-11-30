@@ -1,0 +1,202 @@
+import type {
+  DetectWalletResponse,
+  HistoryResponse,
+  PortfolioResponse,
+  WalletListResponse,
+  WalletSummary,
+} from '@defigents/api-contract';
+import type { WalletJobData } from '@defigents/jobs';
+import { queryAsOwner } from '@defigents/db/testing';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import {
+  errorCode,
+  loginWithPasskey,
+  reauthenticate,
+  setupAccount,
+  startApp,
+  type Account,
+  type TestApp,
+} from './support/harness.ts';
+
+/** Public, well-known addresses only (never the user's wallets). */
+const VITALIK = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
+const ETH = 'eip155:1/slip44:60';
+const ETH_ARB = 'eip155:42161/slip44:60';
+const SCAM = 'eip155:1/erc20:0x000000000000000000000000000000000000dead';
+
+const requested: WalletJobData[] = [];
+let t: TestApp;
+let alice: Account;
+let tenant: string;
+
+beforeAll(async () => {
+  const trigger = {
+    request: (ref: WalletJobData): Promise<void> => {
+      requested.push(ref);
+      return Promise.resolve();
+    },
+  };
+  t = await startApp({}, { snapshotTrigger: trigger });
+  alice = await setupAccount(t.app, 'Alice portfolio');
+  tenant = alice.me.tenants[0]?.id ?? '';
+});
+
+afterAll(async () => {
+  await t.close();
+});
+
+const base = (): string => `/api/tenants/${tenant}`;
+
+async function addWallet(address: string, family: string, label: string): Promise<WalletSummary> {
+  const response = await alice.client.post(`${base()}/wallets`, { family, address, label, tags: ['test', 'test'] });
+  expect(response.status, JSON.stringify(response.body)).toBe(201);
+  return response.body as WalletSummary;
+}
+
+/** Writes a snapshot as the worker would (owner connection, test only). */
+async function snapshot(
+  walletId: string,
+  ts: string,
+  covered: string[],
+  balances: [string, string, number][],
+): Promise<void> {
+  const owner = inject('ownerUrl');
+  await queryAsOwner(
+    owner,
+    `INSERT INTO balance_snapshot_runs (tenant_id, wallet_id, ts, covered) VALUES ($1, $2, $3, $4)`,
+    [tenant, walletId, ts, covered],
+  );
+  for (const [assetId, raw, decimals] of balances) {
+    await queryAsOwner(
+      owner,
+      `INSERT INTO balance_snapshots (tenant_id, wallet_id, asset_id, ts, raw, decimals, source) VALUES ($1, $2, $3, $4, $5, $6, 'test')`,
+      [tenant, walletId, assetId, ts, raw, decimals],
+    );
+  }
+}
+
+describe('wallets', () => {
+  it('recognises the family of a pasted address', async () => {
+    const response = await alice.client.post(`${base()}/wallets/detect`, { address: VITALIK });
+    expect(response.status).toBe(200);
+    expect((response.body as DetectWalletResponse).candidates).toEqual([
+      { family: 'eip155', address: VITALIK.toLowerCase() },
+    ]);
+  });
+
+  it('adds a wallet once, normalised, and asks the worker for a snapshot right away', async () => {
+    const wallet = await addWallet(VITALIK, 'eip155', 'Pubblico');
+    expect(wallet).toMatchObject({
+      family: 'eip155',
+      address: VITALIK.toLowerCase(),
+      tags: ['test'],
+      activeChains: [],
+    });
+    expect(requested).toContainEqual({ tenantId: tenant, walletId: wallet.id });
+    const again = await alice.client.post(`${base()}/wallets`, { family: 'eip155', address: VITALIK, label: 'x' });
+    expect(again.status).toBe(409);
+    expect(errorCode(again)).toBe('WALLET_EXISTS');
+  });
+
+  it('refuses an address that does not belong to the chosen family', async () => {
+    const response = await alice.client.post(`${base()}/wallets`, { family: 'solana', address: VITALIK, label: 'x' });
+    expect(errorCode(response)).toBe('INVALID_WALLET');
+  });
+
+  it('renames and retags a wallet', async () => {
+    const wallet = await addWallet('steemit', 'steem', 'Steem');
+    const response = await alice.client.patch(`${base()}/wallets/${wallet.id}`, {
+      label: 'Fondazione',
+      tags: ['steem'],
+    });
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ label: 'Fondazione', tags: ['steem'] });
+  });
+
+  it('asks for a passkey confirmation before deleting a wallet and its history', async () => {
+    const wallet = await addWallet('hiveio', 'hive', 'Hive');
+    const client = await loginWithPasskey(t.app, alice.authenticator);
+    const refused = await client.delete(`${base()}/wallets/${wallet.id}`);
+    expect(errorCode(refused)).toBe('REAUTH_REQUIRED');
+    expect((await reauthenticate(client, alice.authenticator)).status).toBe(200);
+    expect((await client.delete(`${base()}/wallets/${wallet.id}`)).status).toBe(200);
+    const list = (await client.get(`${base()}/wallets`)).body as WalletListResponse;
+    expect(list.wallets.map((w) => w.id)).not.toContain(wallet.id);
+  });
+
+  it('hides another workspace entirely', async () => {
+    const bob = await setupAccount(t.app, 'Bob portfolio');
+    const response = await bob.client.get(`${base()}/wallets`);
+    expect(response.status).toBe(404);
+  });
+});
+
+describe('portfolio', () => {
+  it('values the latest covered snapshot of each chain, keeps failed chains at their last values and hides spam', async () => {
+    const wallet = (await alice.client.get(`${base()}/wallets`)).body as WalletListResponse;
+    const vitalik = wallet.wallets.find((w) => w.family === 'eip155');
+    if (!vitalik) throw new Error('wallet missing');
+    const owner = inject('ownerUrl');
+    await queryAsOwner(
+      owner,
+      `INSERT INTO assets (id, chain_id, symbol, decimals, spam, source) VALUES ($1, 'eip155:1', 'SCAM', 18, true, 'test') ON CONFLICT (id) DO UPDATE SET spam = true`,
+      [SCAM],
+    );
+    const now = Date.now();
+    const day = (d: number): string => new Date(now - d * 86_400_000).toISOString();
+    for (const [asset, usd] of [
+      [ETH, '2000'],
+      [ETH_ARB, '2000'],
+      [SCAM, '1000'],
+    ] as const) {
+      await queryAsOwner(owner, `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, $2, $3, 'test')`, [
+        asset,
+        day(3),
+        usd,
+      ]);
+    }
+    await queryAsOwner(owner, `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, $2, '3000', 'test')`, [
+      ETH,
+      day(0.5),
+    ]);
+    // Day 3: both chains covered. Day 1: Arbitrum failed (not covered), Ethereum covered.
+    await snapshot(
+      vitalik.id,
+      day(3),
+      ['eip155:1', 'eip155:42161'],
+      [
+        [ETH, '1000000000000000000', 18],
+        [ETH_ARB, '500000000000000000', 18],
+      ],
+    );
+    await snapshot(
+      vitalik.id,
+      day(1),
+      ['eip155:1'],
+      [
+        [ETH, '2000000000000000000', 18],
+        [SCAM, '1000000000000000000', 18],
+      ],
+    );
+
+    const response = await alice.client.get(`${base()}/portfolio`);
+    expect(response.status).toBe(200);
+    const portfolio = response.body as PortfolioResponse;
+    // 2 ETH × 3000 + 0.5 ETH (Arbitrum, carried) × 2000 = 7000; the scam token is hidden.
+    expect(portfolio.totalUsd).toBe('7000');
+    expect(portfolio.hiddenSpam).toBe(1);
+    expect(portfolio.byChain.map((c) => [c.name, c.valueUsd])).toEqual([
+      ['Ethereum', '6000'],
+      ['Arbitrum One', '1000'],
+    ]);
+    expect(new Date(portfolio.asOf ?? 0).toISOString()).toBe(day(3));
+
+    const withSpam = (await alice.client.get(`${base()}/portfolio?includeSpam=true`)).body as PortfolioResponse;
+    expect(withSpam.totalUsd).toBe('8000');
+
+    const history = (await alice.client.get(`${base()}/portfolio/history?range=7d`)).body as HistoryResponse;
+    expect(history.points.length).toBeGreaterThan(10);
+    expect(history.points.at(-1)?.totalUsd).toBe('7000');
+    expect(history.points[0]?.totalUsd).toBe('3000');
+  });
+});

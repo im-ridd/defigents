@@ -9,3 +9,4 @@ export {
   TOKEN_PROGRAMS,
 } from './chain.ts';
 export { SolanaRpcActivity, SolanaRpcBalances, type SolanaRpcOptions } from './rpc-adapters.ts';
+export { isValidSolanaAddress } from './address.ts';

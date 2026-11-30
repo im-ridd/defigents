@@ -1,7 +1,7 @@
 import { DomainError } from '@defigents/core';
 import { ripemd160 } from '@noble/hashes/legacy';
 import { sha256 } from '@noble/hashes/sha2';
-import { bech32, createBase58check } from '@scure/base';
+import { bech32, bech32m, createBase58check } from '@scure/base';
 import { HDKey } from '@scure/bip32';
 
 /**
@@ -84,4 +84,38 @@ export function parseExtendedKey(text: string): AccountKey {
       return addressFor(publicKey, spec.script);
     },
   };
+}
+
+/** True when `text` is a mainnet Bitcoin address with a valid checksum (base58check, bech32 or bech32m). */
+export function isValidBitcoinAddress(text: string): boolean {
+  try {
+    if (/^[13]/.test(text)) {
+      const payload = base58check.decode(text);
+      return payload.length === 21 && (payload[0] === P2PKH_VERSION || payload[0] === P2SH_VERSION);
+    }
+    const lower = text.toLowerCase() as `${string}1${string}`;
+    // SegWit v0 uses bech32, Taproot (v1) uses bech32m: the checksum differs.
+    if (lower.startsWith('bc1q')) {
+      const decoded = bech32.decode(lower);
+      return decoded.prefix === 'bc' && decoded.words[0] === 0;
+    }
+    if (lower.startsWith('bc1p')) {
+      const decoded = bech32m.decode(lower);
+      return decoded.prefix === 'bc' && decoded.words[0] === 1;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/** A Bitcoin wallet as the user may paste it: an address or a supported extended public key. */
+export function isValidBitcoinWallet(text: string): boolean {
+  if (!isExtendedKey(text)) return isValidBitcoinAddress(text);
+  try {
+    parseExtendedKey(text);
+    return true;
+  } catch {
+    return false;
+  }
 }

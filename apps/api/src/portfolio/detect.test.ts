@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { detectWalletFamilies } from './detect.ts';
+
+/** Public, well-known addresses only (never the user's wallets). */
+describe('detectWalletFamilies', () => {
+  it.each([
+    ['0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045', 'eip155', '0xd8da6bf26964af9d7eed9e03e53415d37aa96045'],
+    ['1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', 'bip122', '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa'],
+    ['BC1QCR8TE4KR609GCAWUTMRZA0J4XV80JY8Z306FYU', 'bip122', 'bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu'],
+    ['TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', 'tron', 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'],
+    ['EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'solana', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'],
+    [
+      'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N',
+      'ton',
+      '0.83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8',
+    ],
+  ])('recognises %s as %s', (input, family, address) => {
+    expect(detectWalletFamilies(input)).toEqual([{ family, address }]);
+  });
+
+  it('recognises extended public keys as Bitcoin', () => {
+    const zpub =
+      'zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs';
+    expect(detectWalletFamilies(zpub).map((c) => c.family)).toEqual(['bip122']);
+  });
+
+  it('offers both Steem and Hive for an account name', () => {
+    expect(detectWalletFamilies('@SteemIt')).toEqual([
+      { family: 'steem', address: 'steemit' },
+      { family: 'hive', address: 'steemit' },
+    ]);
+  });
+
+  it.each(['', 'hello world', '0x1234', '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb'])('finds nothing in "%s"', (input) => {
+    expect(detectWalletFamilies(input)).toEqual([]);
+  });
+});

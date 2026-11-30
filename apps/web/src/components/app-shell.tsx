@@ -8,7 +8,8 @@ import { useSession } from '@/lib/session.tsx';
 import { Button, cn } from './ui.tsx';
 
 const NAV = [
-  { href: '/', label: 'Panoramica' },
+  { href: '/', label: 'Portafoglio' },
+  { href: '/wallets', label: 'Wallet' },
   { href: '/security', label: 'Sicurezza' },
   { href: '/audit', label: 'Registro' },
 ] as const;

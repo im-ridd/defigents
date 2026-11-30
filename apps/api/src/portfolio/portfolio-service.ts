@@ -1,0 +1,154 @@
+import type {
+  HistoryRange,
+  HistoryResponse,
+  MembershipRole,
+  PortfolioResponse,
+  WalletFamily,
+} from '@defigents/api-contract';
+import type { TenantContext } from '@defigents/db';
+import type { SessionPolicy } from '../config.ts';
+import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
+import { ForbiddenError, InvalidWalletError, NotFoundError } from '../errors.ts';
+import { detectWalletFamilies, type WalletCandidate } from './detect.ts';
+import type { PortfolioRepository } from './portfolio-repository.ts';
+import type { SnapshotTrigger } from './snapshot-trigger.ts';
+import { valueHistory, valuePortfolio } from './valuation.ts';
+import type { WalletRepository, WalletRow } from './wallet-repository.ts';
+
+/** Who may change wallets; viewers only read (brief §7, RBAC). */
+const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+/** Window and bucket of each chart range: about 60-120 points each. */
+const RANGES: Readonly<Record<HistoryRange, { span: number; stepMs: number; step: string }>> = {
+  '7d': { span: 7 * DAY, stepMs: 2 * HOUR, step: '2 hours' },
+  '30d': { span: 30 * DAY, stepMs: 12 * HOUR, step: '12 hours' },
+  '90d': { span: 90 * DAY, stepMs: DAY, step: '1 day' },
+  '1y': { span: 365 * DAY, stepMs: 3 * DAY, step: '3 days' },
+};
+const ORIGIN = new Date(0);
+
+export interface PortfolioServiceDeps {
+  wallets: WalletRepository;
+  portfolio: PortfolioRepository;
+  membershipRole: (userId: string, tenantId: string) => Promise<MembershipRole | undefined>;
+  trigger: SnapshotTrigger;
+  policy: SessionPolicy;
+  now?: () => Date;
+}
+
+/** Wallets and portfolio views of a workspace, with role checks. */
+export class PortfolioService {
+  readonly #deps: PortfolioServiceDeps;
+  readonly #now: () => Date;
+
+  constructor(deps: PortfolioServiceDeps) {
+    this.#deps = deps;
+    this.#now = deps.now ?? (() => new Date());
+  }
+
+  async #access(session: SessionContext, tenantId: string, write: boolean): Promise<TenantContext> {
+    const role = await this.#deps.membershipRole(session.userId, tenantId);
+    // Not a member: answer as if the workspace did not exist.
+    if (role === undefined) throw new NotFoundError('Workspace non trovato');
+    if (write && !WRITERS.has(role)) throw new ForbiddenError('Solo owner e admin possono modificare i wallet');
+    return { tenantId, userId: session.userId };
+  }
+
+  async detect(session: SessionContext, tenantId: string, text: string): Promise<WalletCandidate[]> {
+    await this.#access(session, tenantId, false);
+    return detectWalletFamilies(text);
+  }
+
+  async listWallets(session: SessionContext, tenantId: string): Promise<WalletRow[]> {
+    return this.#deps.wallets.list(await this.#access(session, tenantId, false));
+  }
+
+  async addWallet(
+    session: SessionContext,
+    tenantId: string,
+    input: { family: WalletFamily; address: string; label: string; tags: string[] },
+  ): Promise<WalletRow> {
+    const ctx = await this.#access(session, tenantId, true);
+    // Same rules as detection: shape, checksum and normalised form.
+    const candidate = detectWalletFamilies(input.address).find((c) => c.family === input.family);
+    if (!candidate) throw new InvalidWalletError();
+    const tags = [...new Set(input.tags)];
+    const wallet = await this.#deps.wallets.add(ctx, { ...input, address: candidate.address, tags });
+    // Best effort: if the queue is unreachable, the next scheduled round snapshots the wallet anyway.
+    await this.#deps.trigger.request({ tenantId, walletId: wallet.id }).catch(() => undefined);
+    return wallet;
+  }
+
+  async updateWallet(
+    session: SessionContext,
+    tenantId: string,
+    walletId: string,
+    patch: { label?: string | undefined; tags?: string[] | undefined },
+  ): Promise<WalletRow> {
+    const ctx = await this.#access(session, tenantId, true);
+    await this.#deps.wallets.update(ctx, walletId, {
+      ...patch,
+      ...(patch.tags === undefined ? {} : { tags: [...new Set(patch.tags)] }),
+    });
+    const updated = (await this.#deps.wallets.list(ctx)).find((w) => w.id === walletId);
+    if (!updated) throw new NotFoundError('Wallet non trovato');
+    return updated;
+  }
+
+  /** Deleting a wallet also deletes its whole history: it needs a recent passkey confirmation. */
+  async removeWallet(session: SessionContext, tenantId: string, walletId: string): Promise<void> {
+    const ctx = await this.#access(session, tenantId, true);
+    requireRecentReauth(session, this.#deps.policy, this.#now());
+    await this.#deps.wallets.remove(ctx, walletId);
+  }
+
+  async portfolio(session: SessionContext, tenantId: string, includeSpam: boolean): Promise<PortfolioResponse> {
+    const ctx = await this.#access(session, tenantId, false);
+    const repo = this.#deps.portfolio;
+    const { holdings, asOf } = await repo.current(ctx);
+    const assetIds = [...new Set(holdings.map((h) => h.assetId))];
+    const [prices, meta, chainNames, wallets] = await Promise.all([
+      repo.latestPrices(assetIds),
+      repo.assetMeta(assetIds),
+      repo.chainNames(),
+      repo.walletLabels(ctx),
+    ]);
+    const valued = valuePortfolio({ holdings, prices, meta, chainNames, wallets, includeSpam });
+    return { ...valued, asOf: asOf?.toISOString() ?? null };
+  }
+
+  async history(session: SessionContext, tenantId: string, range: HistoryRange): Promise<HistoryResponse> {
+    const ctx = await this.#access(session, tenantId, false);
+    const spec = RANGES[range];
+    const to = this.#now();
+    const first = Math.floor((to.getTime() - spec.span) / spec.stepMs) * spec.stepMs;
+    const buckets = Array.from(
+      { length: Math.floor((to.getTime() - first) / spec.stepMs) + 1 },
+      (_, i) => new Date(first + i * spec.stepMs),
+    );
+    const window = { from: new Date(first), to, step: spec.step, origin: ORIGIN };
+    const { states } = await this.#deps.portfolio.history(ctx, window);
+    const assetIds = [...new Set(states.flatMap((s) => s.balances.map((b) => b.assetId)))];
+    const [prices, meta] = await Promise.all([
+      this.#deps.portfolio.priceHistory(assetIds, window),
+      this.#deps.portfolio.assetMeta(assetIds),
+    ]);
+    const index = (start: Date | null): number =>
+      start === null ? -1 : Math.round((start.getTime() - first) / spec.stepMs);
+    const points = valueHistory({
+      buckets,
+      states: states.map((s) => ({ ...s, bucket: index(s.bucketStart) })),
+      prices: prices.map((p) => ({ assetId: p.assetId, usd: p.usd, bucket: index(p.bucketStart) })),
+      spam: new Set([...meta].filter(([, m]) => m.spam === true).map(([id]) => id)),
+    });
+    return {
+      range,
+      points: points.map((p) => ({
+        ts: new Date(Math.min(first + (p.index + 1) * spec.stepMs, to.getTime())).toISOString(),
+        totalUsd: p.totalUsd,
+      })),
+    };
+  }
+}

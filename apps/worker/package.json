@@ -19,6 +19,7 @@
     "@defigents/db": "workspace:*",
     "@defigents/evm": "workspace:*",
     "@defigents/graphene": "workspace:*",
+    "@defigents/jobs": "workspace:*",
     "@defigents/providers": "workspace:*",
     "@defigents/solana": "workspace:*",
     "@defigents/ton": "workspace:*",

@@ -13,7 +13,7 @@ Piattaforma crypto self-hosted: portfolio multi-chain, airdrop e point farming, 
 | 0a | Monorepo, tooling, CI, infrastruttura locale | ✅ fatto |
 | 0b | Database, multi-tenancy con RLS, audit log | ✅ fatto |
 | 0c | Accesso con passkey, API e interfaccia base | ✅ fatto |
-| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | in corso: 1a e 1b fatti (EVM, Solana, Steem/Hive, Bitcoin, Tron, TON), prossimo 1c |
+| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | in corso: 1a, 1b e 1c fatti (portafoglio multi-chain e interfaccia), prossimo 1d (deploy) |
 
 ## Requisiti
 - **Node 24** (vedi `.node-version`)
@@ -50,8 +50,8 @@ Apri il link (vale 30 minuti, una sola volta), scegli nome e workspace e crea la
 ## Struttura
 ```
 apps/
-  api/           API Fastify: accesso con passkey, sessioni, sicurezza, registro
-  web/           interfaccia Next.js: login, primo accesso, sicurezza, registro
+  api/           API Fastify: accesso con passkey, sessioni, sicurezza, registro, wallet e portafoglio
+  web/           interfaccia Next.js (installabile come app): portafoglio, wallet, sicurezza, registro
   worker/        job BullMQ su Valkey: scoperta delle chain, snapshot dei saldi, prezzi
 packages/
   adapters-portfolio/  saldi da Alchemy Portfolio, Helius DAS e Zerion
@@ -63,6 +63,7 @@ packages/
   db/            schema Drizzle, migrazioni, isolamento tra tenant (RLS + viste protette), audit log
   evm/           catalogo delle reti EVM, letture on-chain (saldi via Multicall3, attività)
   graphene/      Steem e Hive: saldi (con lo Steem/Hive Power) e controllo di concordanza tra nodi
+  jobs/          contratto delle code tra API e worker (nomi e dati dei job)
   providers/     registro e router dei fornitori: fallback, rate limit, quote, circuit breaker, contract test
   solana/        Solana: identificativi, letture via RPC (SOL e token SPL, importi esatti oltre 2^53)
   ton/           TON: TON e jetton via TonAPI, indirizzi normalizzati in un'unica forma

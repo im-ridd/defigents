@@ -1,0 +1,105 @@
+import { z } from 'zod';
+import { isoDate, label, uuid } from './common.ts';
+
+/** Families of chains a wallet can belong to (CAIP-2 namespaces, ADR 0008). */
+export const walletFamily = z.enum(['eip155', 'solana', 'steem', 'hive', 'bip122', 'tron', 'ton']);
+export type WalletFamily = z.infer<typeof walletFamily>;
+
+/** Exact decimal as a string (ADR 0003): amounts and USD values never travel as JSON numbers. */
+export const decimalString = z.string().regex(/^-?\d+(?:\.\d+)?$/);
+
+export const tenantParams = z.object({ tenantId: uuid });
+export const walletParams = z.object({ tenantId: uuid, walletId: uuid });
+
+const tag = z.string().trim().min(1).max(32);
+export const walletTags = z.array(tag).max(10);
+
+export const detectWalletBody = z.object({ address: z.string().trim().min(1).max(200) });
+
+export const walletCandidate = z.object({
+  family: walletFamily,
+  /** The address as it will be stored (normalised: EVM lowercase, TON raw form...). */
+  address: z.string(),
+});
+export const detectWalletResponse = z.object({ candidates: z.array(walletCandidate) });
+export type DetectWalletResponse = z.infer<typeof detectWalletResponse>;
+
+export const addWalletBody = z.object({
+  family: walletFamily,
+  address: z.string().trim().min(1).max(200),
+  label,
+  tags: walletTags.default([]),
+});
+export type AddWalletBody = z.input<typeof addWalletBody>;
+
+export const updateWalletBody = z
+  .object({ label: label.optional(), tags: walletTags.optional() })
+  .refine((body) => body.label !== undefined || body.tags !== undefined, { message: 'niente da modificare' });
+export type UpdateWalletBody = z.input<typeof updateWalletBody>;
+
+export const walletSummary = z.object({
+  id: uuid,
+  family: walletFamily,
+  address: z.string(),
+  label: z.string(),
+  tags: z.array(z.string()),
+  createdAt: isoDate,
+  /** Last automatic discovery of the active chains; null until the first one. */
+  chainsCheckedAt: isoDate.nullable(),
+  activeChains: z.array(z.string()),
+  /** Last balance snapshot; null while the first one is pending. */
+  lastSnapshotAt: isoDate.nullable(),
+});
+export type WalletSummary = z.infer<typeof walletSummary>;
+
+export const walletListResponse = z.object({ wallets: z.array(walletSummary) });
+export type WalletListResponse = z.infer<typeof walletListResponse>;
+
+export const portfolioQuery = z.object({
+  includeSpam: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+});
+
+export const assetHolding = z.object({
+  assetId: z.string(),
+  chainId: z.string(),
+  symbol: z.string().nullable(),
+  name: z.string().nullable(),
+  logoUrl: z.string().nullable(),
+  /** null = no provider has an opinion. */
+  spam: z.boolean().nullable(),
+  amount: decimalString,
+  priceUsd: decimalString.nullable(),
+  /** null when the asset has no price yet. */
+  valueUsd: decimalString.nullable(),
+  /** Value per wallet holding the asset. */
+  wallets: z.array(z.object({ walletId: uuid, amount: decimalString, valueUsd: decimalString.nullable() })),
+});
+export type AssetHolding = z.infer<typeof assetHolding>;
+
+export const portfolioResponse = z.object({
+  totalUsd: decimalString,
+  /** Oldest snapshot used for the total: the figure is at least this fresh. */
+  asOf: isoDate.nullable(),
+  byChain: z.array(z.object({ chainId: z.string(), name: z.string(), valueUsd: decimalString })),
+  byWallet: z.array(z.object({ walletId: uuid, label: z.string(), valueUsd: decimalString })),
+  assets: z.array(assetHolding),
+  /** Assets held but not priced (not counted in the total). */
+  unpriced: z.number().int().nonnegative(),
+  /** Number of assets flagged as spam and left out (shown with `includeSpam`). */
+  hiddenSpam: z.number().int().nonnegative(),
+});
+export type PortfolioResponse = z.infer<typeof portfolioResponse>;
+
+export const historyRange = z.enum(['7d', '30d', '90d', '1y']);
+export type HistoryRange = z.infer<typeof historyRange>;
+
+export const historyQuery = z.object({ range: historyRange.default('30d') });
+
+export const historyResponse = z.object({
+  range: historyRange,
+  points: z.array(z.object({ ts: isoDate, totalUsd: decimalString })),
+});
+export type HistoryResponse = z.infer<typeof historyResponse>;

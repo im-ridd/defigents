@@ -3,3 +3,4 @@ export * from './auth.ts';
 export * from './common.ts';
 export * from './security.ts';
 export * from './webauthn.ts';
+export * from './portfolio.ts';

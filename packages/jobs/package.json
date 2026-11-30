@@ -1,0 +1,22 @@
+{
+  "name": "@defigents/jobs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Background job contract shared by the API (producer) and the worker (consumer): queue and job names, job data schemas.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@defigents/config": "workspace:*",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3"
+  }
+}

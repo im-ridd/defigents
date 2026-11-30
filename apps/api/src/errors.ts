@@ -71,3 +71,17 @@ export class OriginRejectedError extends DomainError {
     super(message);
   }
 }
+
+export class WalletExistsError extends DomainError {
+  readonly code = 'WALLET_EXISTS';
+  constructor(message = 'Questo wallet è già nel workspace') {
+    super(message);
+  }
+}
+
+export class InvalidWalletError extends DomainError {
+  readonly code = 'INVALID_WALLET';
+  constructor(message = 'Indirizzo non valido per la rete scelta') {
+    super(message);
+  }
+}

@@ -2,7 +2,7 @@ import type { CeremonyStart, MeResponse } from '@defigents/api-contract';
 import { createBootstrapToken, createDatabase, type DatabaseHandle } from '@defigents/db';
 import type { FastifyInstance, InjectOptions } from 'fastify';
 import { expect, inject } from 'vitest';
-import { buildApp } from '../../src/app.ts';
+import { buildApp, type AppDeps } from '../../src/app.ts';
 import { randomToken, sha256Hex } from '../../src/auth/crypto.ts';
 import { MemoryFlowStore } from '../../src/auth/flows.ts';
 import type { ApiConfig } from '../../src/config.ts';
@@ -36,10 +36,13 @@ export interface TestApp {
   close: () => Promise<void>;
 }
 
-export async function startApp(overrides: Partial<ApiConfig> = {}): Promise<TestApp> {
+export async function startApp(
+  overrides: Partial<ApiConfig> = {},
+  deps: Pick<AppDeps, 'snapshotTrigger'> = {},
+): Promise<TestApp> {
   const config = testConfig(overrides);
   const database = createDatabase({ connectionString: config.databaseUrl, maxConnections: 5 });
-  const app = await buildApp({ config, db: database.db, flows: new MemoryFlowStore() });
+  const app = await buildApp({ config, db: database.db, flows: new MemoryFlowStore(), ...deps });
   return {
     app,
     database,
@@ -67,7 +70,7 @@ export class TestClient {
   }
 
   async request(
-    method: 'GET' | 'POST' | 'DELETE',
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
     url: string,
     body?: Payload,
     headers: Record<string, string> = {},
@@ -89,6 +92,10 @@ export class TestClient {
 
   post(url: string, body?: Payload): Promise<ApiResponse> {
     return this.request('POST', url, body);
+  }
+
+  patch(url: string, body: Payload): Promise<ApiResponse> {
+    return this.request('PATCH', url, body);
   }
 
   get(url: string): Promise<ApiResponse> {

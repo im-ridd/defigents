@@ -1,7 +1,12 @@
 import { mnemonicToSeedSync } from '@scure/bip39';
 import { HDKey } from '@scure/bip32';
 import { describe, expect, it } from 'vitest';
-import { InvalidExtendedKeyError, parseExtendedKey } from './derivation.ts';
+import {
+  InvalidExtendedKeyError,
+  isValidBitcoinAddress,
+  isValidBitcoinWallet,
+  parseExtendedKey,
+} from './derivation.ts';
 
 /**
  * Official test vectors of BIP44/49/84 (public mnemonic "abandon ... about", never a real wallet).
@@ -39,6 +44,25 @@ describe('extended public keys', () => {
 
   it('derives the first change address of BIP84', () => {
     expect(parseExtendedKey(ZPUB).address(1, 0)).toBe('bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el');
+  });
+
+  it.each([
+    ['1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', true],
+    ['37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf', true],
+    ['bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu', true],
+    ['BC1QCR8TE4KR609GCAWUTMRZA0J4XV80JY8Z306FYU', true],
+    // BIP86 test vector (Taproot, bech32m).
+    ['bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr', true],
+    ['1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb', false],
+    ['bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyv', false],
+    ['TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', false],
+  ])('checks the checksum of %s', (address, valid) => {
+    expect(isValidBitcoinAddress(address)).toBe(valid);
+  });
+
+  it('accepts extended keys as wallets', () => {
+    expect(isValidBitcoinWallet(ZPUB)).toBe(true);
+    expect(isValidBitcoinWallet(`${ZPUB.slice(0, -1)}t`)).toBe(false);
   });
 
   it('refuses keys with a wrong checksum or an unsupported prefix', () => {

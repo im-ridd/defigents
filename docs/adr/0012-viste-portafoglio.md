@@ -1,0 +1,54 @@
+# 0012 — Viste del portafoglio: valori, storico e interfaccia
+
+- **Stato:** Accettato
+- **Data:** 2026-11-30
+- **Base:** [piano della Fase 1, blocco 1c](../piani/fase-1.md) · [ADR 0003](0003-identificativi-e-importi.md) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md)
+
+## Contesto
+Il blocco 1c mostra all'utente patrimonio totale, storico e suddivisioni, e gli fa gestire i wallet. Le domande aperte erano tre:
+- come combinare snapshot presi in momenti diversi, da fornitori che a volte falliscono;
+- come restare esatti fino allo schermo;
+- quanto proteggere le azioni sui wallet.
+
+## Decisione
+
+### Valori
+- **Per ogni coppia (wallet, chain) vale l'ultimo snapshot che ha davvero coperto quella chain** (`balance_snapshot_runs.covered`, ADR 0008). Una chain fallita nell'ultimo giro mantiene i valori precedenti; una chain coperta senza saldi vale zero.
+- **Prezzo:** l'ultimo noto per ogni asset. Gli asset senza prezzo restano visibili ma non entrano nel totale, e la pagina dice quanti sono.
+- **Calcolo esatto in tutta la catena:** quantità × prezzo e somme in `bigint` più scala (`valueOf`, `sumDecimals` nel core). L'API restituisce stringhe decimali; solo i totali sono arrotondati ai centesimi. Il browser converte in numero all'ultimo passo, per la formattazione e per disegnare il grafico.
+- **`asOf`:** il più vecchio degli snapshot usati, cioè la garanzia minima di freschezza del totale.
+- **Spam:** gli asset segnalati come spam (Zerion, TonAPI) sono esclusi dal totale e nascosti. La pagina dice quanti sono e li mostra su richiesta.
+
+### Storico
+- **Intervalli e granularità:** 7 giorni a blocchi di 2 ore, 30 giorni a 12 ore, 90 giorni a 1 giorno, 1 anno a 3 giorni. Sono 60–120 punti per grafico.
+- **Per ogni blocco:** l'ultimo snapshot coperto di ogni (wallet, chain) e l'ultimo prezzo di ogni asset (`date_bin` in SQL), più lo stato precedente all'inizio della finestra.
+- **Riporto in avanti:** il valore si porta avanti blocco per blocco, quindi un buco del fornitore non appare come un crollo a zero.
+- **Limite noto:** le query leggono le tabelle grezze. Basta per l'uso personale; con molti utenti serviranno continuous aggregate di TimescaleDB.
+
+### Wallet
+- **Aggiunta:** si incolla l'indirizzo e l'API riconosce la famiglia con forma e checksum (Bitcoin base58check/bech32/bech32m, Tron base58check, Solana chiave di 32 byte, TON CRC16). Un nome account vale sia per Steem sia per Hive, quindi in quel caso sceglie l'utente.
+- **Normalizzazione:** l'indirizzo salvato è sempre quello normalizzato dal server, non quello digitato.
+- **Snapshot immediato:** l'API mette in coda uno snapshot del nuovo wallet (pacchetto `@defigents/jobs`, stessa coda BullMQ del worker), senza aspettare il giro programmato. Senza Valkey ci pensa il giro programmato. Dopo la prima scoperta il worker aggiorna subito anche i prezzi.
+- **Eliminazione:** cancella anche lo storico del wallet, quindi richiede una conferma recente con passkey (`requireRecentReauth`). Aggiunta e modifica di nome e tag no.
+- **Ruoli e registro:** solo owner e admin modificano, i viewer leggono. Il registro attività riceve `wallet.added`, `wallet.updated` e `wallet.removed` con l'id e la famiglia, **mai l'indirizzo**: il registro è permanente e l'indirizzo è un dato privato.
+
+### Interfaccia
+- **Grafico SVG scritto a mano, senza librerie,** secondo le regole di data visualization adottate:
+  - una sola serie, quindi nessuna legenda;
+  - linea di 2 px e griglia sottile;
+  - valore all'estremità della linea;
+  - mirino con tooltip sia da mouse sia da tastiera;
+  - tabella dei dati sempre disponibile.
+- **Colore della serie:** `#10b981`, verificato con lo script di validazione sul fondo scuro. Il verde più chiaro usato nell'interfaccia era fuori dalla banda di luminosità.
+- **PWA:** il manifest e le icone (192, 512, Apple) sono generati da Next al momento della build. **Nessun service worker**: l'installazione non lo richiede e i dati devono essere sempre aggiornati.
+- **Privacy, limite noto:** i loghi dei token si caricano direttamente dai server dei fornitori (CoinGecko, TonAPI, Alchemy), che vedono l'indirizzo IP di chi apre la pagina. Una cache o un proxy dei loghi si può aggiungere in seguito.
+
+## Alternative scartate
+- **Totale dall'ultimo snapshot di ogni wallet, ignorando le chain fallite:** un fornitore giù farebbe sparire interi patrimoni.
+- **Libreria di grafici:** più dipendenze e più peso per un solo grafico a linea.
+- **Conferma con passkey anche per l'aggiunta:** aggiungere un wallet in sola lettura non espone niente.
+
+## Quando rivederla
+- Con più utenti o anni di storico: continuous aggregate al posto delle query su `date_bin`.
+- Se servono più grafici o grafici interattivi complessi: valutare una libreria.
+- Se la privacy dei loghi diventa un requisito: proxy con cache lato server.

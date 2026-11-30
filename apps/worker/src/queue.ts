@@ -1,17 +1,12 @@
 import type { Job, Queue } from 'bullmq';
-import { z } from 'zod';
+import { JOB, snapshotJobId, walletRefSchema } from '@defigents/jobs';
 import { refreshPrices, snapshotWallet, spreadDelays, type JobDependencies } from './jobs/portfolio-jobs.ts';
 import { log } from './log.ts';
 
-export const QUEUE_NAME = 'portfolio';
+export { PORTFOLIO_QUEUE as QUEUE_NAME } from '@defigents/jobs';
 
-export const JOB = {
-  planSnapshots: 'plan-snapshots',
-  snapshotWallet: 'snapshot-wallet',
-  refreshPrices: 'refresh-prices',
-} as const;
-
-const WalletRefSchema = z.object({ tenantId: z.uuid(), walletId: z.uuid() });
+/** One pending "prices now" job at a time, whatever the number of wallets discovered together. */
+const PRICES_AFTER_DISCOVERY = 'refresh-prices-after-discovery';
 
 /** Snapshots are retried a few times: a provider outage usually lasts minutes. */
 const SNAPSHOT_JOB_OPTIONS = {
@@ -51,7 +46,7 @@ async function planSnapshots(queue: Queue, deps: JobDependencies, intervalMs: nu
     refs.map((ref, i) => ({
       name: JOB.snapshotWallet,
       data: ref,
-      opts: { ...SNAPSHOT_JOB_OPTIONS, delay: delays[i] ?? 0, jobId: `snapshot-${ref.walletId}` },
+      opts: { ...SNAPSHOT_JOB_OPTIONS, delay: delays[i] ?? 0, jobId: snapshotJobId(ref.walletId) },
     })),
   );
   return refs.length;
@@ -71,9 +66,17 @@ export function createProcessor(
         return planned;
       }
       case JOB.snapshotWallet: {
-        const ref = WalletRefSchema.parse(job.data);
+        const ref = walletRefSchema.parse(job.data);
         const summary = await snapshotWallet(ref, deps);
         log.info('snapshot salvato', { walletId: ref.walletId, ...summary });
+        // A freshly discovered wallet brings new assets: price them now, not at the next round.
+        if (summary.discovered) {
+          await queue.add(
+            JOB.refreshPrices,
+            {},
+            { jobId: PRICES_AFTER_DISCOVERY, removeOnComplete: true, removeOnFail: 50 },
+          );
+        }
         return summary;
       }
       case JOB.refreshPrices: {

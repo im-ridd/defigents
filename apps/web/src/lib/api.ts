@@ -1,4 +1,17 @@
 import {
+  detectWalletResponse,
+  historyResponse,
+  portfolioResponse,
+  walletListResponse,
+  walletSummary,
+  type AddWalletBody,
+  type DetectWalletResponse,
+  type HistoryRange,
+  type HistoryResponse,
+  type PortfolioResponse,
+  type UpdateWalletBody,
+  type WalletListResponse,
+  type WalletSummary,
   auditResponse,
   ceremonyStart,
   errorBody,
@@ -28,7 +41,7 @@ export class ApiError extends Error {
   }
 }
 
-type Method = 'GET' | 'POST' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
 const ok = z.object({ ok: z.literal(true) });
 
@@ -90,4 +103,19 @@ export const api = {
   regenerateRecoveryCodes: (): Promise<string[]> =>
     request('POST', '/security/recovery-codes', recoveryCodesResponse).then((r) => r.recoveryCodes),
   revokeSession: (id: string): Promise<unknown> => request('DELETE', `/security/sessions/${id}`, ok),
+
+  wallets: (tenantId: string): Promise<WalletListResponse> =>
+    request('GET', `/tenants/${tenantId}/wallets`, walletListResponse),
+  detectWallet: (tenantId: string, address: string): Promise<DetectWalletResponse> =>
+    request('POST', `/tenants/${tenantId}/wallets/detect`, detectWalletResponse, { address }),
+  addWallet: (tenantId: string, body: AddWalletBody): Promise<WalletSummary> =>
+    request('POST', `/tenants/${tenantId}/wallets`, walletSummary, body),
+  updateWallet: (tenantId: string, walletId: string, body: UpdateWalletBody): Promise<WalletSummary> =>
+    request('PATCH', `/tenants/${tenantId}/wallets/${walletId}`, walletSummary, body),
+  removeWallet: (tenantId: string, walletId: string): Promise<unknown> =>
+    request('DELETE', `/tenants/${tenantId}/wallets/${walletId}`, ok),
+  portfolio: (tenantId: string, includeSpam: boolean): Promise<PortfolioResponse> =>
+    request('GET', `/tenants/${tenantId}/portfolio?includeSpam=${String(includeSpam)}`, portfolioResponse),
+  history: (tenantId: string, range: HistoryRange): Promise<HistoryResponse> =>
+    request('GET', `/tenants/${tenantId}/portfolio/history?range=${range}`, historyResponse),
 };
