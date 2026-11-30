@@ -164,9 +164,15 @@ importers:
       '@defigents/evm':
         specifier: workspace:*
         version: link:../../packages/evm
+      '@defigents/graphene':
+        specifier: workspace:*
+        version: link:../../packages/graphene
       '@defigents/providers':
         specifier: workspace:*
         version: link:../../packages/providers
+      '@defigents/solana':
+        specifier: workspace:*
+        version: link:../../packages/solana
       bullmq:
         specifier: 6.7.8
         version: 6.7.8(ioredis@6.0.0)(pg@8.23.1)
@@ -210,6 +216,9 @@ importers:
       '@defigents/providers':
         specifier: workspace:*
         version: link:../providers
+      '@defigents/solana':
+        specifier: workspace:*
+        version: link:../solana
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -238,9 +247,15 @@ importers:
       '@defigents/evm':
         specifier: workspace:*
         version: link:../evm
+      '@defigents/graphene':
+        specifier: workspace:*
+        version: link:../graphene
       '@defigents/providers':
         specifier: workspace:*
         version: link:../providers
+      '@defigents/solana':
+        specifier: workspace:*
+        version: link:../solana
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -381,11 +396,67 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/graphene:
+    dependencies:
+      '@defigents/core':
+        specifier: workspace:*
+        version: link:../core
+      '@defigents/providers':
+        specifier: workspace:*
+        version: link:../providers
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@defigents/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: 24.19.2
+        version: 24.19.2
+      eslint:
+        specifier: 10.15.0
+        version: 10.15.0(jiti@2.7.0)
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/providers:
     dependencies:
       '@defigents/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      '@defigents/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: 24.19.2
+        version: 24.19.2
+      eslint:
+        specifier: 10.15.0
+        version: 10.15.0(jiti@2.7.0)
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/solana:
+    dependencies:
+      '@defigents/core':
+        specifier: workspace:*
+        version: link:../core
+      '@defigents/providers':
+        specifier: workspace:*
+        version: link:../providers
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@defigents/config':
         specifier: workspace:*

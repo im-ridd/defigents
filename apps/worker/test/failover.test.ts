@@ -2,9 +2,17 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { evmChainId, walletAddress } from '@defigents/core';
 import { MemoryQuotaStore, type FetchFn } from '@defigents/providers';
-import { jsonResponse, ManualClock, replayFetch, type RecordedExchange } from '@defigents/providers/testing';
+import {
+  jsonResponse,
+  ManualClock,
+  parsePreciseJson,
+  replayFetch,
+  TEST_API_KEY,
+  type RecordedExchange,
+} from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import type { WorkerConfig } from '../src/config.ts';
+import { heliusRpcUrl, SOLANA_MAINNET, SOLANA_PUBLIC_RPC } from '@defigents/solana';
 import { buildServices } from '../src/services.ts';
 
 /**
@@ -16,13 +24,14 @@ const CHAINS = [evmChainId(1), evmChainId(42161), evmChainId(8453)];
 
 function fixture(pkg: string, name: string): RecordedExchange[] {
   const path = resolve(import.meta.dirname, '../../../packages', pkg, 'fixtures', name);
-  return JSON.parse(readFileSync(path, 'utf8')) as RecordedExchange[];
+  return parsePreciseJson(readFileSync(path, 'utf8')) as RecordedExchange[];
 }
 
 const CONFIG: WorkerConfig = {
   databaseUrl: 'unused',
   valkeyUrl: 'unused',
-  keys: { alchemy: 'test-key', drpc: undefined, zerion: 'test-key', coingecko: undefined },
+  keys: { alchemy: 'test-key', drpc: undefined, zerion: 'test-key', coingecko: undefined, helius: undefined },
+  nodes: { steem: undefined, hive: undefined },
   snapshotIntervalMs: 3_600_000,
   pricesIntervalMs: 900_000,
   discoveryIntervalMs: 86_400_000,
@@ -80,5 +89,29 @@ describe('provider failover', () => {
     const report = await services.balances.getBalances(PUBLIC_WALLET, CHAINS);
     expect(alchemyCalls()).toBe(beforeOpen);
     expect(report.failed).toEqual([]);
+  });
+});
+
+describe('Solana failover', () => {
+  it('reads SOL and tokens from the public RPC when Helius is down', async () => {
+    const clock = new ManualClock();
+    // The public RPC answers like Helius RPC did when the fixtures were recorded.
+    const recorded = replayFetch(fixture('solana', 'helius-rpc-balances.json'));
+    let heliusCalls = 0;
+    const fetch: FetchFn = (url, init) => {
+      if (url === SOLANA_PUBLIC_RPC) return recorded(heliusRpcUrl(TEST_API_KEY), init);
+      heliusCalls += 1;
+      return Promise.resolve(jsonResponse(503, { error: 'unavailable' }));
+    };
+    const services = buildServices(
+      { ...CONFIG, keys: { ...CONFIG.keys, zerion: undefined, helius: 'test-key' } },
+      { quotaStore: new MemoryQuotaStore(clock), knownTokens: () => Promise.resolve([]), clock, fetch },
+    );
+    const wallet = walletAddress('solana', '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM');
+    const report = await services.balances.getBalances(wallet, [SOLANA_MAINNET]);
+    expect(heliusCalls).toBeGreaterThan(0);
+    expect(report.failed).toEqual([]);
+    expect(report.sources).toEqual({ [SOLANA_MAINNET]: 'solana-rpc' });
+    expect(report.balances.length).toBeGreaterThan(1);
   });
 });

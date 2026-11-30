@@ -16,6 +16,8 @@ export {
   constantFetch,
   jsonResponse,
   ManualClock,
+  parsePreciseJson,
+  preciseJson,
   recordingFetch,
   replayFetch,
   TEST_API_KEY,

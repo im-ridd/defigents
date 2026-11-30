@@ -1,4 +1,4 @@
-import { AlchemyPortfolioBalances, ZerionBalances } from '@defigents/adapters-portfolio';
+import { AlchemyPortfolioBalances, HeliusDasBalances, ZerionBalances } from '@defigents/adapters-portfolio';
 import { CoinGeckoPrices, DefiLlamaPrices } from '@defigents/adapters-prices';
 import type {
   AssetId,
@@ -16,6 +16,7 @@ import {
   EvmRpcBalances,
   type RpcUrlResolver,
 } from '@defigents/evm';
+import { GrapheneActivity, GrapheneBalances, GrapheneNode, HIVE, STEEM, type GrapheneChain } from '@defigents/graphene';
 import {
   ActivityRouter,
   BalanceRouter,
@@ -31,12 +32,32 @@ import {
   type GatePolicy,
   type QuotaStore,
 } from '@defigents/providers';
+import {
+  heliusRpcUrl,
+  SOLANA_MAINNET,
+  SOLANA_PUBLIC_RPC,
+  SolanaRpcActivity,
+  SolanaRpcBalances,
+} from '@defigents/solana';
 import type { WorkerConfig } from './config.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
 
-/** Registry order per capability (ADR 0005). Adapters without a key are simply absent. */
-export const BALANCE_ORDER = ['alchemy-portfolio', 'zerion', 'alchemy-rpc', 'drpc'];
-export const ACTIVITY_ORDER = ['alchemy-rpc', 'drpc'];
+/**
+ * Registry order per capability (ADR 0005). Each chain gets the first adapters in this order that
+ * support it; adapters without a key are simply absent.
+ */
+export const BALANCE_ORDER = [
+  'alchemy-portfolio',
+  'helius-das',
+  'zerion',
+  'alchemy-rpc',
+  'drpc',
+  'helius-rpc',
+  'solana-rpc',
+  'steem-nodes',
+  'hive-nodes',
+];
+export const ACTIVITY_ORDER = ['alchemy-rpc', 'drpc', 'helius-rpc', 'solana-rpc', 'steem-nodes', 'hive-nodes'];
 export const PRICE_ORDER = ['defillama', 'coingecko'];
 
 const PRICE_TTL_MS = 5 * 60_000;
@@ -52,14 +73,101 @@ export interface ServiceDependencies {
   readonly fetch?: FetchFn | undefined;
 }
 
+interface HttpOptions {
+  /** JSON-RPC: recognise rate limits delivered with HTTP 200. */
+  readonly rpc?: boolean;
+  /** Amounts sent as JSON numbers beyond 2^53 (Solana). */
+  readonly precise?: boolean;
+}
+
+interface BuildContext {
+  readonly config: WorkerConfig;
+  readonly clock: Clock;
+  readonly http: (service: string, options?: HttpOptions) => HttpClient;
+  readonly tokenHints: (wallet: WalletAddress, chain: ChainId) => Promise<readonly AssetId[]>;
+}
+
+interface FamilyAdapters {
+  balances: BalanceProvider[];
+  activity: ChainActivityProvider[];
+}
+
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
   return {
     alchemy: { ...DEFAULT_GATE_POLICY, minIntervalMs: config.alchemyMinIntervalMs },
     drpc: { ...DEFAULT_GATE_POLICY, minIntervalMs: 100 },
     zerion: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100, quota: { perDay: config.zerionCallsPerDay } },
+    // Helius free tier: 10 requests/s; the public Solana RPC: 100 requests per 10 s per IP.
+    helius: { ...DEFAULT_GATE_POLICY, minIntervalMs: 150 },
+    'solana-public': { ...DEFAULT_GATE_POLICY, minIntervalMs: 250 },
     defillama: { ...DEFAULT_GATE_POLICY, minIntervalMs: 200 },
     coingecko: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2100, quota: { perMonth: config.coingeckoCallsPerMonth } },
   };
+}
+
+function evmAdapters(ctx: BuildContext): FamilyAdapters {
+  const { keys } = ctx.config;
+  const rpc: { id: string; service: string; url: RpcUrlResolver }[] = [];
+  if (keys.alchemy) rpc.push({ id: 'alchemy-rpc', service: 'alchemy', url: alchemyRpcUrl(keys.alchemy) });
+  if (keys.drpc) rpc.push({ id: 'drpc', service: 'drpc', url: drpcUrl(keys.drpc) });
+  const options = (r: (typeof rpc)[number]) => ({
+    id: r.id,
+    http: ctx.http(r.service, { rpc: true }),
+    url: r.url,
+    clock: ctx.clock,
+  });
+  const balances: BalanceProvider[] = rpc.map((r) => new EvmRpcBalances({ ...options(r), tokenHints: ctx.tokenHints }));
+  if (keys.alchemy) {
+    balances.push(new AlchemyPortfolioBalances({ apiKey: keys.alchemy, http: ctx.http('alchemy'), clock: ctx.clock }));
+  }
+  if (keys.zerion) {
+    balances.push(new ZerionBalances({ apiKey: keys.zerion, http: ctx.http('zerion'), clock: ctx.clock }));
+  }
+  return { balances, activity: rpc.map((r) => new EvmRpcActivity(options(r))) };
+}
+
+function solanaAdapters(ctx: BuildContext): FamilyAdapters {
+  const key = ctx.config.keys.helius;
+  const rpc = [{ id: 'solana-rpc', service: 'solana-public', url: SOLANA_PUBLIC_RPC }];
+  if (key) rpc.unshift({ id: 'helius-rpc', service: 'helius', url: heliusRpcUrl(key) });
+  const options = (r: (typeof rpc)[number]) => ({
+    id: r.id,
+    http: ctx.http(r.service, { rpc: true, precise: true }),
+    url: r.url,
+    clock: ctx.clock,
+  });
+  const balances: BalanceProvider[] = rpc.map((r) => new SolanaRpcBalances(options(r)));
+  if (key) {
+    balances.push(
+      new HeliusDasBalances({ apiKey: key, http: ctx.http('helius', { rpc: true, precise: true }), clock: ctx.clock }),
+    );
+  }
+  return { balances, activity: rpc.map((r) => new SolanaRpcActivity(options(r))) };
+}
+
+/** The user's own node first (if configured), then the public ones; one gate per node. */
+function grapheneAdapters(ctx: BuildContext): FamilyAdapters {
+  const own: Record<string, string | undefined> = { steem: ctx.config.nodes.steem, hive: ctx.config.nodes.hive };
+  const out: FamilyAdapters = { balances: [], activity: [] };
+  const build = (chain: GrapheneChain): void => {
+    const urls = [own[chain.family], ...chain.publicNodes].filter((u): u is string => u !== undefined);
+    const nodes = [...new Set(urls)].map(
+      (url) => new GrapheneNode(ctx.http(`node:${new URL(url).hostname}`, { rpc: true }), url),
+    );
+    const options = { id: `${chain.family}-nodes`, chain, nodes, clock: ctx.clock };
+    out.balances.push(new GrapheneBalances(options));
+    out.activity.push(new GrapheneActivity(options));
+  };
+  build(STEEM);
+  build(HIVE);
+  return out;
+}
+
+function priceAdapters(ctx: BuildContext): PriceProvider[] {
+  const adapters: PriceProvider[] = [new DefiLlamaPrices({ http: ctx.http('defillama'), clock: ctx.clock })];
+  const key = ctx.config.keys.coingecko;
+  if (key) adapters.push(new CoinGeckoPrices({ apiKey: key, http: ctx.http('coingecko'), clock: ctx.clock }));
+  return adapters;
 }
 
 function only(order: readonly string[], adapters: readonly { id: string }[]): string[] {
@@ -67,51 +175,43 @@ function only(order: readonly string[], adapters: readonly { id: string }[]): st
   return order.filter((id) => available.has(id));
 }
 
+const FAMILY_CHAINS: Readonly<Record<string, readonly ChainId[]>> = {
+  eip155: EVM_CHAINS.map((c) => c.chainId),
+  solana: [SOLANA_MAINNET],
+  steem: [STEEM.chainId],
+  hive: [HIVE.chainId],
+};
+
+/** Every chain the worker can read, all families together (they must exist in the `chains` table). */
+export const ALL_CHAINS: readonly ChainId[] = Object.values(FAMILY_CHAINS).flat();
+
 /** Composition root of the capability routers: the only place that knows concrete adapters. */
 export function buildServices(config: WorkerConfig, deps: ServiceDependencies): PortfolioServices {
   const clock = deps.clock ?? systemClock;
   const gates = new GateRegistry(gatePolicies(config), { clock, quotaStore: deps.quotaStore });
-  const http = (service: string, rpc = false): HttpClient =>
-    new HttpClient(gates.gate(service), { fetch: deps.fetch, detectRateLimit: rpc ? isJsonRpcRateLimit : undefined });
-  const tokenHints = (_wallet: WalletAddress, chain: ChainId) => deps.knownTokens(chain);
-
-  const rpc: { id: string; service: string; url: RpcUrlResolver }[] = [];
-  if (config.keys.alchemy) rpc.push({ id: 'alchemy-rpc', service: 'alchemy', url: alchemyRpcUrl(config.keys.alchemy) });
-  if (config.keys.drpc) rpc.push({ id: 'drpc', service: 'drpc', url: drpcUrl(config.keys.drpc) });
-
-  const balanceAdapters: BalanceProvider[] = rpc.map(
-    (r) => new EvmRpcBalances({ id: r.id, http: http(r.service, true), url: r.url, tokenHints, clock }),
-  );
-  if (config.keys.alchemy) {
-    balanceAdapters.push(new AlchemyPortfolioBalances({ apiKey: config.keys.alchemy, http: http('alchemy'), clock }));
-  }
-  if (config.keys.zerion) {
-    balanceAdapters.push(new ZerionBalances({ apiKey: config.keys.zerion, http: http('zerion'), clock }));
-  }
-  const activityAdapters: ChainActivityProvider[] = rpc.map(
-    (r) => new EvmRpcActivity({ id: r.id, http: http(r.service, true), url: r.url, clock }),
-  );
-  const priceAdapters: PriceProvider[] = [new DefiLlamaPrices({ http: http('defillama'), clock })];
-  if (config.keys.coingecko) {
-    priceAdapters.push(new CoinGeckoPrices({ apiKey: config.keys.coingecko, http: http('coingecko'), clock }));
-  }
-
-  const evmChains = EVM_CHAINS.map((c) => c.chainId);
+  const ctx: BuildContext = {
+    config,
+    clock,
+    http: (service, options = {}) =>
+      new HttpClient(gates.gate(service), {
+        fetch: deps.fetch,
+        detectRateLimit: options.rpc === true ? isJsonRpcRateLimit : undefined,
+        preciseIntegers: options.precise === true,
+      }),
+    tokenHints: (_wallet, chain) => deps.knownTokens(chain),
+  };
+  const families = [evmAdapters(ctx), solanaAdapters(ctx), grapheneAdapters(ctx)];
+  const balances = families.flatMap((f) => f.balances);
+  const activity = families.flatMap((f) => f.activity);
+  const prices = priceAdapters(ctx);
   return {
-    familyChains: (namespace) => (namespace === 'eip155' ? evmChains : []),
-    balances: new BalanceRouter(
-      new ProviderRegistry('balances', balanceAdapters, { order: only(BALANCE_ORDER, balanceAdapters) }),
-    ),
-    activity: new ActivityRouter(
-      new ProviderRegistry('activity', activityAdapters, { order: only(ACTIVITY_ORDER, activityAdapters) }),
-    ),
-    prices: new PriceRouter(
-      new ProviderRegistry('prices', priceAdapters, { order: only(PRICE_ORDER, priceAdapters) }),
-      {
-        ttlMs: PRICE_TTL_MS,
-        missTtlMs: PRICE_MISS_TTL_MS,
-        clock,
-      },
-    ),
+    familyChains: (namespace) => FAMILY_CHAINS[namespace] ?? [],
+    balances: new BalanceRouter(new ProviderRegistry('balances', balances, { order: only(BALANCE_ORDER, balances) })),
+    activity: new ActivityRouter(new ProviderRegistry('activity', activity, { order: only(ACTIVITY_ORDER, activity) })),
+    prices: new PriceRouter(new ProviderRegistry('prices', prices, { order: only(PRICE_ORDER, prices) }), {
+      ttlMs: PRICE_TTL_MS,
+      missTtlMs: PRICE_MISS_TTL_MS,
+      clock,
+    }),
   };
 }

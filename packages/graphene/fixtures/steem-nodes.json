@@ -1,0 +1,486 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.steemit.com",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "condenser_api.get_accounts",
+        "params": [["steemit"]]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": [
+          {
+            "active": {
+              "account_auths": [],
+              "key_auths": [["STM8mXPsLVsWBeYNun45r3pHGq3iyASN6FS27mXXjXdjrVEW5f4Ad", 1]],
+              "weight_threshold": 1
+            },
+            "balance": "398420.141 STEEM",
+            "can_vote": true,
+            "comment_count": 0,
+            "created": "2016-03-24T17:00:21",
+            "curation_rewards": 2812964,
+            "delegated_vesting_shares": "0.000000 VESTS",
+            "downvote_manabar": {
+              "current_mana": "1410116855268",
+              "last_update_time": 1699768485
+            },
+            "guest_bloggers": [],
+            "id": 28,
+            "json_metadata": "",
+            "last_account_recovery": "1970-01-01T00:00:00",
+            "last_account_update": "2020-03-21T11:53:12",
+            "last_owner_update": "2020-03-21T11:53:12",
+            "last_post": "2016-03-30T18:30:18",
+            "last_root_post": "2016-03-30T18:30:18",
+            "last_vote_time": "2020-03-27T08:46:24",
+            "lifetime_vote_count": 0,
+            "market_history": [],
+            "memo_key": "STM8bYJg6FVsNrxLPRpzJf2KPh32ZSjTNJyAgEbgZHsMiWczNcoNi",
+            "mined": true,
+            "name": "steemit",
+            "next_vesting_withdrawal": "1969-12-31T23:59:59",
+            "other_history": [],
+            "owner": {
+              "account_auths": [],
+              "key_auths": [["STM5nqRQyxpAy1NzMk6Ho5cjZbZ2kUV3WTg4ckMSNR7VacHib6nAm", 1]],
+              "weight_threshold": 1
+            },
+            "pending_claimed_accounts": 0,
+            "post_bandwidth": 0,
+            "post_count": 1,
+            "post_history": [],
+            "posting": {
+              "account_auths": [],
+              "key_auths": [["STM6P961NP2LyqMhUyi1XraJ4gsEGwkwWy3x4oH74H4y9aC1KLEbC", 1]],
+              "weight_threshold": 1
+            },
+            "posting_json_metadata": "",
+            "posting_rewards": 3548,
+            "proxied_vsf_votes": ["452574069424", 0, 0, 0],
+            "proxy": "dev365",
+            "received_vesting_shares": "0.000000 VESTS",
+            "recovery_account": "steem",
+            "reputation": "12944616889",
+            "reset_account": "null",
+            "reward_sbd_balance": "0.000 SBD",
+            "reward_steem_balance": "0.000 STEEM",
+            "reward_vesting_balance": "0.000000 VESTS",
+            "reward_vesting_steem": "0.000 STEEM",
+            "savings_balance": "0.000 STEEM",
+            "savings_sbd_balance": "0.000 SBD",
+            "savings_sbd_last_interest_payment": "1970-01-01T00:00:00",
+            "savings_sbd_seconds": "0",
+            "savings_sbd_seconds_last_update": "1970-01-01T00:00:00",
+            "savings_withdraw_requests": 0,
+            "sbd_balance": "153099.071 SBD",
+            "sbd_last_interest_payment": "2023-11-12T05:54:45",
+            "sbd_seconds": "15326354649",
+            "sbd_seconds_last_update": "2023-11-13T03:39:12",
+            "tags_usage": [],
+            "to_withdraw": "57269412490896164",
+            "transfer_history": [],
+            "vesting_balance": "0.000 STEEM",
+            "vesting_shares": "5640467.421072 VESTS",
+            "vesting_withdraw_rate": "0.000000 VESTS",
+            "vote_history": [],
+            "voting_manabar": {
+              "current_mana": "5640467421072",
+              "last_update_time": 1699768485
+            },
+            "voting_power": 0,
+            "withdraw_routes": 0,
+            "withdrawn": "57269412490896164",
+            "witness_votes": [],
+            "witnesses_voted_for": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.justyy.com",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "condenser_api.get_accounts",
+        "params": [["steemit"]]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "result": [
+          {
+            "id": 28,
+            "name": "steemit",
+            "owner": {
+              "weight_threshold": 1,
+              "account_auths": [],
+              "key_auths": [["STM5nqRQyxpAy1NzMk6Ho5cjZbZ2kUV3WTg4ckMSNR7VacHib6nAm", 1]]
+            },
+            "active": {
+              "weight_threshold": 1,
+              "account_auths": [],
+              "key_auths": [["STM8mXPsLVsWBeYNun45r3pHGq3iyASN6FS27mXXjXdjrVEW5f4Ad", 1]]
+            },
+            "posting": {
+              "weight_threshold": 1,
+              "account_auths": [],
+              "key_auths": [["STM6P961NP2LyqMhUyi1XraJ4gsEGwkwWy3x4oH74H4y9aC1KLEbC", 1]]
+            },
+            "memo_key": "STM8bYJg6FVsNrxLPRpzJf2KPh32ZSjTNJyAgEbgZHsMiWczNcoNi",
+            "json_metadata": "",
+            "posting_json_metadata": "",
+            "proxy": "dev365",
+            "last_owner_update": "2020-03-21T11:53:12",
+            "last_account_update": "2020-03-21T11:53:12",
+            "created": "2016-03-24T17:00:21",
+            "mined": true,
+            "recovery_account": "steem",
+            "last_account_recovery": "1970-01-01T00:00:00",
+            "reset_account": "null",
+            "comment_count": 0,
+            "lifetime_vote_count": 0,
+            "post_count": 1,
+            "can_vote": true,
+            "voting_manabar": {
+              "current_mana": "5640467421072",
+              "last_update_time": 1699768485
+            },
+            "downvote_manabar": {
+              "current_mana": "1410116855268",
+              "last_update_time": 1699768485
+            },
+            "voting_power": 0,
+            "balance": "398420.141 STEEM",
+            "savings_balance": "0.000 STEEM",
+            "sbd_balance": "153099.071 SBD",
+            "sbd_seconds": "15326354649",
+            "sbd_seconds_last_update": "2023-11-13T03:39:12",
+            "sbd_last_interest_payment": "2023-11-12T05:54:45",
+            "savings_sbd_balance": "0.000 SBD",
+            "savings_sbd_seconds": "0",
+            "savings_sbd_seconds_last_update": "1970-01-01T00:00:00",
+            "savings_sbd_last_interest_payment": "1970-01-01T00:00:00",
+            "savings_withdraw_requests": 0,
+            "reward_sbd_balance": "0.000 SBD",
+            "reward_steem_balance": "0.000 STEEM",
+            "reward_vesting_balance": "0.000000 VESTS",
+            "reward_vesting_steem": "0.000 STEEM",
+            "vesting_shares": "5640467.421072 VESTS",
+            "delegated_vesting_shares": "0.000000 VESTS",
+            "received_vesting_shares": "0.000000 VESTS",
+            "vesting_withdraw_rate": "0.000000 VESTS",
+            "next_vesting_withdrawal": "1969-12-31T23:59:59",
+            "withdrawn": "57269412490896164",
+            "to_withdraw": "57269412490896164",
+            "withdraw_routes": 0,
+            "curation_rewards": 2812964,
+            "posting_rewards": 3548,
+            "proxied_vsf_votes": ["452574069424", 0, 0, 0],
+            "witnesses_voted_for": 0,
+            "last_post": "2016-03-30T18:30:18",
+            "last_root_post": "2016-03-30T18:30:18",
+            "last_vote_time": "2020-03-27T08:46:24",
+            "post_bandwidth": 0,
+            "pending_claimed_accounts": 0,
+            "vesting_balance": "0.000 STEEM",
+            "reputation": "12944616889",
+            "transfer_history": [],
+            "market_history": [],
+            "post_history": [],
+            "vote_history": [],
+            "other_history": [],
+            "witness_votes": [],
+            "tags_usage": [],
+            "guest_bloggers": []
+          }
+        ],
+        "id": 1
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.steemit.com",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "condenser_api.get_dynamic_global_properties",
+        "params": []
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "available_account_subsidies": 20824373,
+          "confidential_sbd_supply": "0.000 SBD",
+          "confidential_supply": "0.000 STEEM",
+          "content_reward_percent": 6500,
+          "current_aslot": 112387733,
+          "current_sbd_supply": "6524927.580 SBD",
+          "current_supply": "564357473.893 STEEM",
+          "current_witness": "justyy",
+          "delegation_return_period": 432000,
+          "downvote_pool_percent": 2500,
+          "head_block_id": "06a959f1c5e0d5188ef143b18be8433d3858a7f5",
+          "head_block_number": 111761905,
+          "init_sbd_supply": "0.000 SBD",
+          "last_budget_time": "2026-11-29T23:55:57",
+          "last_irreversible_block_num": 111761887,
+          "maximum_block_size": 65536,
+          "next_maintenance_time": "2026-11-30T00:55:57",
+          "num_pow_witnesses": 172,
+          "participation_count": 127,
+          "pending_rewarded_vesting_shares": "1255599026.304223 VESTS",
+          "pending_rewarded_vesting_steem": "718646.447 STEEM",
+          "recent_slots_filled": "340282366918462583384803846881969963007",
+          "required_actions_partition_percent": 0,
+          "reverse_auction_seconds": 300,
+          "sbd_interest_rate": 0,
+          "sbd_print_rate": 0,
+          "sbd_start_percent": 900,
+          "sbd_stop_percent": 1000,
+          "sps_fund_percent": 1000,
+          "sps_interval_ledger": "19.456 SBD",
+          "time": "2026-11-30T00:26:39",
+          "total_pow": 514415,
+          "total_reward_fund_steem": "0.000 STEEM",
+          "total_reward_shares2": "0",
+          "total_vesting_fund_steem": "202578474.568 STEEM",
+          "total_vesting_shares": "325554483099.909109 VESTS",
+          "vesting_reward_percent": 1500,
+          "virtual_supply": "627063898.928 STEEM",
+          "vote_power_reserve_rate": 10
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.steemit.com",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "condenser_api.get_accounts",
+        "params": [["steemit"]]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": [
+          {
+            "active": {
+              "account_auths": [],
+              "key_auths": [["STM8mXPsLVsWBeYNun45r3pHGq3iyASN6FS27mXXjXdjrVEW5f4Ad", 1]],
+              "weight_threshold": 1
+            },
+            "balance": "398420.141 STEEM",
+            "can_vote": true,
+            "comment_count": 0,
+            "created": "2016-03-24T17:00:21",
+            "curation_rewards": 2812964,
+            "delegated_vesting_shares": "0.000000 VESTS",
+            "downvote_manabar": {
+              "current_mana": "1410116855268",
+              "last_update_time": 1699768485
+            },
+            "guest_bloggers": [],
+            "id": 28,
+            "json_metadata": "",
+            "last_account_recovery": "1970-01-01T00:00:00",
+            "last_account_update": "2020-03-21T11:53:12",
+            "last_owner_update": "2020-03-21T11:53:12",
+            "last_post": "2016-03-30T18:30:18",
+            "last_root_post": "2016-03-30T18:30:18",
+            "last_vote_time": "2020-03-27T08:46:24",
+            "lifetime_vote_count": 0,
+            "market_history": [],
+            "memo_key": "STM8bYJg6FVsNrxLPRpzJf2KPh32ZSjTNJyAgEbgZHsMiWczNcoNi",
+            "mined": true,
+            "name": "steemit",
+            "next_vesting_withdrawal": "1969-12-31T23:59:59",
+            "other_history": [],
+            "owner": {
+              "account_auths": [],
+              "key_auths": [["STM5nqRQyxpAy1NzMk6Ho5cjZbZ2kUV3WTg4ckMSNR7VacHib6nAm", 1]],
+              "weight_threshold": 1
+            },
+            "pending_claimed_accounts": 0,
+            "post_bandwidth": 0,
+            "post_count": 1,
+            "post_history": [],
+            "posting": {
+              "account_auths": [],
+              "key_auths": [["STM6P961NP2LyqMhUyi1XraJ4gsEGwkwWy3x4oH74H4y9aC1KLEbC", 1]],
+              "weight_threshold": 1
+            },
+            "posting_json_metadata": "",
+            "posting_rewards": 3548,
+            "proxied_vsf_votes": ["452574069424", 0, 0, 0],
+            "proxy": "dev365",
+            "received_vesting_shares": "0.000000 VESTS",
+            "recovery_account": "steem",
+            "reputation": "12944616889",
+            "reset_account": "null",
+            "reward_sbd_balance": "0.000 SBD",
+            "reward_steem_balance": "0.000 STEEM",
+            "reward_vesting_balance": "0.000000 VESTS",
+            "reward_vesting_steem": "0.000 STEEM",
+            "savings_balance": "0.000 STEEM",
+            "savings_sbd_balance": "0.000 SBD",
+            "savings_sbd_last_interest_payment": "1970-01-01T00:00:00",
+            "savings_sbd_seconds": "0",
+            "savings_sbd_seconds_last_update": "1970-01-01T00:00:00",
+            "savings_withdraw_requests": 0,
+            "sbd_balance": "153099.071 SBD",
+            "sbd_last_interest_payment": "2023-11-12T05:54:45",
+            "sbd_seconds": "15326354649",
+            "sbd_seconds_last_update": "2023-11-13T03:39:12",
+            "tags_usage": [],
+            "to_withdraw": "57269412490896164",
+            "transfer_history": [],
+            "vesting_balance": "0.000 STEEM",
+            "vesting_shares": "5640467.421072 VESTS",
+            "vesting_withdraw_rate": "0.000000 VESTS",
+            "vote_history": [],
+            "voting_manabar": {
+              "current_mana": "5640467421072",
+              "last_update_time": 1699768485
+            },
+            "voting_power": 0,
+            "withdraw_routes": 0,
+            "withdrawn": "57269412490896164",
+            "witness_votes": [],
+            "witnesses_voted_for": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.justyy.com",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "condenser_api.get_accounts",
+        "params": [["steemit"]]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": [
+          {
+            "id": 28,
+            "name": "steemit",
+            "owner": {
+              "weight_threshold": 1,
+              "account_auths": [],
+              "key_auths": [["STM5nqRQyxpAy1NzMk6Ho5cjZbZ2kUV3WTg4ckMSNR7VacHib6nAm", 1]]
+            },
+            "active": {
+              "weight_threshold": 1,
+              "account_auths": [],
+              "key_auths": [["STM8mXPsLVsWBeYNun45r3pHGq3iyASN6FS27mXXjXdjrVEW5f4Ad", 1]]
+            },
+            "posting": {
+              "weight_threshold": 1,
+              "account_auths": [],
+              "key_auths": [["STM6P961NP2LyqMhUyi1XraJ4gsEGwkwWy3x4oH74H4y9aC1KLEbC", 1]]
+            },
+            "memo_key": "STM8bYJg6FVsNrxLPRpzJf2KPh32ZSjTNJyAgEbgZHsMiWczNcoNi",
+            "json_metadata": "",
+            "posting_json_metadata": "",
+            "proxy": "dev365",
+            "last_owner_update": "2020-03-21T11:53:12",
+            "last_account_update": "2020-03-21T11:53:12",
+            "created": "2016-03-24T17:00:21",
+            "mined": true,
+            "recovery_account": "steem",
+            "last_account_recovery": "1970-01-01T00:00:00",
+            "reset_account": "null",
+            "comment_count": 0,
+            "lifetime_vote_count": 0,
+            "post_count": 1,
+            "can_vote": true,
+            "voting_manabar": {
+              "current_mana": "5640467421072",
+              "last_update_time": 1699768485
+            },
+            "downvote_manabar": {
+              "current_mana": "1410116855268",
+              "last_update_time": 1699768485
+            },
+            "voting_power": 0,
+            "balance": "398420.141 STEEM",
+            "savings_balance": "0.000 STEEM",
+            "sbd_balance": "153099.071 SBD",
+            "sbd_seconds": "15326354649",
+            "sbd_seconds_last_update": "2023-11-13T03:39:12",
+            "sbd_last_interest_payment": "2023-11-12T05:54:45",
+            "savings_sbd_balance": "0.000 SBD",
+            "savings_sbd_seconds": "0",
+            "savings_sbd_seconds_last_update": "1970-01-01T00:00:00",
+            "savings_sbd_last_interest_payment": "1970-01-01T00:00:00",
+            "savings_withdraw_requests": 0,
+            "reward_sbd_balance": "0.000 SBD",
+            "reward_steem_balance": "0.000 STEEM",
+            "reward_vesting_balance": "0.000000 VESTS",
+            "reward_vesting_steem": "0.000 STEEM",
+            "vesting_shares": "5640467.421072 VESTS",
+            "delegated_vesting_shares": "0.000000 VESTS",
+            "received_vesting_shares": "0.000000 VESTS",
+            "vesting_withdraw_rate": "0.000000 VESTS",
+            "next_vesting_withdrawal": "1969-12-31T23:59:59",
+            "withdrawn": "57269412490896164",
+            "to_withdraw": "57269412490896164",
+            "withdraw_routes": 0,
+            "curation_rewards": 2812964,
+            "posting_rewards": 3548,
+            "proxied_vsf_votes": ["452574069424", 0, 0, 0],
+            "witnesses_voted_for": 0,
+            "last_post": "2016-03-30T18:30:18",
+            "last_root_post": "2016-03-30T18:30:18",
+            "last_vote_time": "2020-03-27T08:46:24",
+            "post_bandwidth": 0,
+            "pending_claimed_accounts": 0,
+            "vesting_balance": "0.000 STEEM",
+            "reputation": "12944616889",
+            "transfer_history": [],
+            "market_history": [],
+            "post_history": [],
+            "vote_history": [],
+            "other_history": [],
+            "witness_votes": [],
+            "tags_usage": [],
+            "guest_bloggers": []
+          }
+        ]
+      }
+    }
+  }
+]

@@ -17,6 +17,20 @@ export interface HttpClientOptions {
   readonly timeoutMs?: number | undefined;
   /** Recognises "rate limit" errors that the provider returns with HTTP 200. */
   readonly detectRateLimit?: ((body: unknown) => boolean) | undefined;
+  /**
+   * Integers beyond 2^53 arrive as `bigint` (read from the response text) instead of a rounded
+   * number. For providers that send amounts as JSON numbers (Solana lamports).
+   */
+  readonly preciseIntegers?: boolean | undefined;
+}
+
+const INTEGER_TEXT = /^-?\d+$/;
+
+/** JSON.parse reviver (with source access, Node 21+): unsafe integers become exact bigints. */
+export function preciseReviver(_key: string, value: unknown, context?: { source?: string }): unknown {
+  if (typeof value !== 'number' || Number.isSafeInteger(value)) return value;
+  const source = context?.source;
+  return source !== undefined && INTEGER_TEXT.test(source) ? BigInt(source) : value;
 }
 
 const DEFAULT_TIMEOUT_MS = 25_000;
@@ -57,12 +71,14 @@ export class HttpClient {
   readonly #fetch: FetchFn;
   readonly #timeoutMs: number;
   readonly #detectRateLimit: ((body: unknown) => boolean) | undefined;
+  readonly #preciseIntegers: boolean;
 
   constructor(gate: ProviderGate, options: HttpClientOptions = {}) {
     this.#gate = gate;
     this.#fetch = options.fetch ?? ((url, init) => fetch(url, init));
     this.#timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.#detectRateLimit = options.detectRateLimit;
+    this.#preciseIntegers = options.preciseIntegers ?? false;
   }
 
   get service(): string {
@@ -108,7 +124,7 @@ export class HttpClient {
     }
     if (text.length === 0) return null;
     try {
-      return JSON.parse(text);
+      return this.#preciseIntegers ? (JSON.parse(text, preciseReviver) as unknown) : (JSON.parse(text) as unknown);
     } catch (error) {
       throw new ProviderError(this.#gate.service, 'invalid-response', 'risposta non JSON', { cause: error });
     }

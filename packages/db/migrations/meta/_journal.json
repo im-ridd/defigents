@@ -50,6 +50,13 @@
       "when": 1795995513566,
       "tag": "0006_portfolio_security",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795998812056,
+      "tag": "0007_graphene_chains",
+      "breakpoints": true
     }
   ]
 }

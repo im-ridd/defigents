@@ -8,10 +8,13 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { evmChainId, walletAddress } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate } from '@defigents/providers';
-import { recordingFetch, type RecordedExchange } from '@defigents/providers/testing';
-import { AlchemyPortfolioBalances, ZerionBalances } from '../src/index.ts';
+import { preciseJson, recordingFetch, type RecordedExchange } from '@defigents/providers/testing';
+import { SOLANA_MAINNET } from '@defigents/solana';
+import { AlchemyPortfolioBalances, HeliusDasBalances, ZerionBalances } from '../src/index.ts';
 
 const PUBLIC_WALLET = walletAddress('eip155', '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045');
+/** Public exchange hot wallet, the same as in packages/solana. */
+const PUBLIC_SOLANA_WALLET = walletAddress('solana', '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM');
 const CHAINS = [evmChainId(1), evmChainId(42161), evmChainId(8453)];
 const MAX_TOKENS = 25;
 
@@ -24,7 +27,7 @@ function requireKey(name: string): string {
 function save(file: string, data: unknown): void {
   const dir = resolve(import.meta.dirname, '../fixtures');
   mkdirSync(dir, { recursive: true });
-  writeFileSync(resolve(dir, file), `${JSON.stringify(data, null, 2)}\n`);
+  writeFileSync(resolve(dir, file), `${preciseJson(data, 2)}\n`);
   console.warn(`salvato fixtures/${file}`);
 }
 
@@ -90,6 +93,60 @@ save(
       if (!e.request.url.includes('/positions/')) return false;
       const later = positionsSeen;
       positionsSeen = true;
+      return later;
+    },
+  ),
+);
+
+// Solana: Helius DAS (first page only, cut) and Zerion on the same public wallet.
+const heliusKey = requireKey('HELIUS_API_KEY');
+const helius = recordingFetch([heliusKey, encodeURIComponent(heliusKey)]);
+const heliusReport = await new HeliusDasBalances({
+  apiKey: heliusKey,
+  http: new HttpClient(new ProviderGate('helius', DEFAULT_GATE_POLICY), { fetch: helius.fetch, preciseIntegers: true }),
+}).getBalances({ wallet: PUBLIC_SOLANA_WALLET, chains: [SOLANA_MAINNET] });
+console.warn(`helius: saldi ${heliusReport.balances.length}, chain fallite ${heliusReport.failed.length}`);
+save(
+  'helius-das.json',
+  shorten(
+    helius.exchanges,
+    (body) => {
+      const json = body as Json;
+      const result = json.result as Json;
+      return { ...json, result: { ...result, items: (result.items as unknown[]).slice(0, MAX_TOKENS) } };
+    },
+    (e) => (e.request.body as { params?: { page?: number } } | undefined)?.params?.page !== 1,
+  ),
+);
+
+const zerionSolana = recordingFetch([zerionKey]);
+const zerionSolanaReport = await new ZerionBalances({
+  apiKey: zerionKey,
+  http: new HttpClient(new ProviderGate('zerion', { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100 }), {
+    fetch: zerionSolana.fetch,
+  }),
+}).getBalances({ wallet: PUBLIC_SOLANA_WALLET, chains: [SOLANA_MAINNET] });
+console.warn(
+  `zerion solana: saldi ${zerionSolanaReport.balances.length}, chain fallite ${zerionSolanaReport.failed.length}`,
+);
+let solanaPositionsSeen = false;
+save(
+  'zerion-solana.json',
+  shorten(
+    zerionSolana.exchanges,
+    (body, exchange) => {
+      const json = body as Json;
+      if (!exchange.request.url.includes('/positions/')) return json;
+      return {
+        ...json,
+        data: (json.data as unknown[]).slice(0, MAX_TOKENS * 2),
+        links: { ...(json.links as Json), next: null },
+      };
+    },
+    (e) => {
+      if (!e.request.url.includes('/positions/')) return false;
+      const later = solanaPositionsSeen;
+      solanaPositionsSeen = true;
       return later;
     },
   ),

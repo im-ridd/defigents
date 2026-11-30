@@ -1,0 +1,525 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.hive.blog",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "condenser_api.get_accounts",
+        "params": [["hiveio"]]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "result": [
+          {
+            "id": 1370484,
+            "name": "hiveio",
+            "owner": {
+              "weight_threshold": 1,
+              "account_auths": [],
+              "key_auths": [["STM65PUAPA4yC4RgPtGgsPupxT6yJtMhmT5JHFdsT3uoCbR8WJ25s", 1]]
+            },
+            "active": {
+              "weight_threshold": 1,
+              "account_auths": [["pettycash", 1]],
+              "key_auths": [["STM69zfrFGnZtU3gWFWpQJ6GhND1nz7TJsKBTjcWfebS1JzBEweQy", 1]]
+            },
+            "posting": {
+              "weight_threshold": 1,
+              "account_auths": [
+                ["threespeak", 1],
+                ["vimm.app", 1]
+              ],
+              "key_auths": [["STM6vJmrwaX5TjgTS9dPH8KsArso5m91fVodJvv91j7G765wqcNM9", 1]]
+            },
+            "memo_key": "STM7wrsg1BZogeK7X3eG4ivxmLaH69FomR8rLkBbepb3z3hm5SbXu",
+            "json_metadata": "",
+            "posting_json_metadata": "{\"profile\":{\"pinned\":\"none\",\"version\":2,\"website\":\"hive.io\",\"profile_image\":\"https://files.peakd.com/file/peakd-hive/hiveio/Jp2YHc6Q-hive-logo.png\",\"cover_image\":\"https://files.peakd.com/file/peakd-hive/hiveio/Xe1TcEBi-hive-banner.png\"}}",
+            "proxy": "",
+            "previous_owner_update": "1970-01-01T00:00:00",
+            "last_owner_update": "1970-01-01T00:00:00",
+            "last_account_update": "2021-11-09T21:56:27",
+            "created": "2020-03-06T12:22:51",
+            "mined": false,
+            "recovery_account": "steempeak",
+            "last_account_recovery": "1970-01-01T00:00:00",
+            "reset_account": "null",
+            "comment_count": 0,
+            "lifetime_vote_count": 0,
+            "post_count": 82,
+            "can_vote": true,
+            "voting_manabar": {
+              "current_mana": 309461246488,
+              "last_update_time": 1792790025
+            },
+            "downvote_manabar": {
+              "current_mana": 78944195532,
+              "last_update_time": 1792790025
+            },
+            "voting_power": 9799,
+            "balance": "283.442 HIVE",
+            "savings_balance": "0.000 HIVE",
+            "hbd_balance": "50.494 HBD",
+            "hbd_seconds": "0",
+            "hbd_seconds_last_update": "2020-10-21T02:45:12",
+            "hbd_last_interest_payment": "2020-10-21T02:45:12",
+            "savings_hbd_balance": "0.000 HBD",
+            "savings_hbd_seconds": "0",
+            "savings_hbd_seconds_last_update": "1970-01-01T00:00:00",
+            "savings_hbd_last_interest_payment": "1970-01-01T00:00:00",
+            "savings_withdraw_requests": 0,
+            "reward_hbd_balance": "0.000 HBD",
+            "reward_hive_balance": "0.347 HIVE",
+            "reward_vesting_balance": "563.426167 VESTS",
+            "reward_vesting_hive": "0.351 HIVE",
+            "vesting_shares": "315776.782131 VESTS",
+            "delegated_vesting_shares": "0.000000 VESTS",
+            "received_vesting_shares": "0.000000 VESTS",
+            "vesting_withdraw_rate": "0.000000 VESTS",
+            "post_voting_power": "315776.782131 VESTS",
+            "next_vesting_withdrawal": "1969-12-31T23:59:59",
+            "withdrawn": 0,
+            "to_withdraw": 0,
+            "withdraw_routes": 0,
+            "pending_transfers": 0,
+            "curation_rewards": 24,
+            "posting_rewards": 1919844,
+            "proxied_vsf_votes": [0, 0, 0, 0],
+            "witnesses_voted_for": 0,
+            "last_post": "2026-10-23T20:44:48",
+            "last_root_post": "2026-10-23T20:44:48",
+            "last_vote_time": "2026-10-23T21:13:45",
+            "post_bandwidth": 0,
+            "pending_claimed_accounts": 0,
+            "governance_vote_expiration_ts": "1969-12-31T23:59:59",
+            "delayed_votes": [],
+            "open_recurrent_transfers": 0,
+            "vesting_balance": "0.000 HIVE",
+            "reputation": 0,
+            "transfer_history": [],
+            "market_history": [],
+            "post_history": [],
+            "vote_history": [],
+            "other_history": [],
+            "witness_votes": [],
+            "tags_usage": [],
+            "guest_bloggers": []
+          }
+        ],
+        "id": 1
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.deathwing.me",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "condenser_api.get_accounts",
+        "params": [["hiveio"]]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": [
+          {
+            "active": {
+              "account_auths": [["pettycash", 1]],
+              "key_auths": [["STM69zfrFGnZtU3gWFWpQJ6GhND1nz7TJsKBTjcWfebS1JzBEweQy", 1]],
+              "weight_threshold": 1
+            },
+            "balance": "283.442 HIVE",
+            "can_vote": true,
+            "comment_count": 0,
+            "created": "2020-03-06T12:22:51",
+            "curation_rewards": 24,
+            "delayed_votes": [],
+            "delegated_vesting_shares": "0.000000 VESTS",
+            "downvote_manabar": {
+              "current_mana": 78944195532,
+              "last_update_time": 1792790025
+            },
+            "governance_vote_expiration_ts": "1969-12-31T23:59:59",
+            "guest_bloggers": [],
+            "hbd_balance": "50.494 HBD",
+            "hbd_last_interest_payment": "2020-10-21T02:45:12",
+            "hbd_seconds": "0",
+            "hbd_seconds_last_update": "2020-10-21T02:45:12",
+            "id": 1370484,
+            "json_metadata": "",
+            "last_account_recovery": "1970-01-01T00:00:00",
+            "last_account_update": "2021-11-09T21:56:27",
+            "last_owner_update": "1970-01-01T00:00:00",
+            "last_post": "2026-10-23T20:44:48",
+            "last_root_post": "2026-10-23T20:44:48",
+            "last_vote_time": "2026-10-23T21:13:45",
+            "lifetime_vote_count": 0,
+            "market_history": [],
+            "memo_key": "STM7wrsg1BZogeK7X3eG4ivxmLaH69FomR8rLkBbepb3z3hm5SbXu",
+            "mined": false,
+            "name": "hiveio",
+            "next_vesting_withdrawal": "1969-12-31T23:59:59",
+            "open_recurrent_transfers": 0,
+            "other_history": [],
+            "owner": {
+              "account_auths": [],
+              "key_auths": [["STM65PUAPA4yC4RgPtGgsPupxT6yJtMhmT5JHFdsT3uoCbR8WJ25s", 1]],
+              "weight_threshold": 1
+            },
+            "pending_claimed_accounts": 0,
+            "pending_transfers": 0,
+            "post_bandwidth": 0,
+            "post_count": 82,
+            "post_history": [],
+            "post_voting_power": "315776.782131 VESTS",
+            "posting": {
+              "account_auths": [
+                ["threespeak", 1],
+                ["vimm.app", 1]
+              ],
+              "key_auths": [["STM6vJmrwaX5TjgTS9dPH8KsArso5m91fVodJvv91j7G765wqcNM9", 1]],
+              "weight_threshold": 1
+            },
+            "posting_json_metadata": "{\"profile\":{\"pinned\":\"none\",\"version\":2,\"website\":\"hive.io\",\"profile_image\":\"https://files.peakd.com/file/peakd-hive/hiveio/Jp2YHc6Q-hive-logo.png\",\"cover_image\":\"https://files.peakd.com/file/peakd-hive/hiveio/Xe1TcEBi-hive-banner.png\"}}",
+            "posting_rewards": 1919844,
+            "previous_owner_update": "1970-01-01T00:00:00",
+            "proxied_vsf_votes": [0, 0, 0, 0],
+            "proxy": "",
+            "received_vesting_shares": "0.000000 VESTS",
+            "recovery_account": "steempeak",
+            "reputation": 0,
+            "reset_account": "null",
+            "reward_hbd_balance": "0.000 HBD",
+            "reward_hive_balance": "0.347 HIVE",
+            "reward_vesting_balance": "563.426167 VESTS",
+            "reward_vesting_hive": "0.351 HIVE",
+            "savings_balance": "0.000 HIVE",
+            "savings_hbd_balance": "0.000 HBD",
+            "savings_hbd_last_interest_payment": "1970-01-01T00:00:00",
+            "savings_hbd_seconds": "0",
+            "savings_hbd_seconds_last_update": "1970-01-01T00:00:00",
+            "savings_withdraw_requests": 0,
+            "tags_usage": [],
+            "to_withdraw": 0,
+            "transfer_history": [],
+            "vesting_balance": "0.000 HIVE",
+            "vesting_shares": "315776.782131 VESTS",
+            "vesting_withdraw_rate": "0.000000 VESTS",
+            "vote_history": [],
+            "voting_manabar": {
+              "current_mana": 309461246488,
+              "last_update_time": 1792790025
+            },
+            "voting_power": 9799,
+            "withdraw_routes": 0,
+            "withdrawn": 0,
+            "witness_votes": [],
+            "witnesses_voted_for": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.hive.blog",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "condenser_api.get_dynamic_global_properties",
+        "params": []
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "result": {
+          "head_block_number": 112100355,
+          "head_block_id": "06ae84036e5827025fa87b6559eee491e3ee14b2",
+          "time": "2026-11-30T00:26:42",
+          "current_witness": "good-karma",
+          "total_pow": 514415,
+          "num_pow_witnesses": 172,
+          "virtual_supply": "1485704455.699 HIVE",
+          "current_supply": "600313495.338 HIVE",
+          "init_hbd_supply": "0.000 HBD",
+          "current_hbd_supply": "31874074.573 HBD",
+          "total_vesting_fund_hive": "219905148.114 HIVE",
+          "total_vesting_shares": "352048280233.845727 VESTS",
+          "pending_rewarded_vesting_shares": "1517670318.851186 VESTS",
+          "pending_rewarded_vesting_hive": "866288.221 HIVE",
+          "hbd_interest_rate": 800,
+          "hbd_print_rate": 0,
+          "maximum_block_size": 65536,
+          "current_aslot": 112387734,
+          "recent_slots_filled": "340282366920938463463374607431768211455",
+          "participation_count": 128,
+          "last_irreversible_block_num": 112100354,
+          "vote_power_reserve_rate": 10,
+          "delegation_return_period": 432000,
+          "reverse_auction_seconds": 0,
+          "available_account_subsidies": 15931026,
+          "hbd_stop_percent": 2000,
+          "hbd_start_percent": 2000,
+          "next_maintenance_time": "2026-11-30T00:38:24",
+          "last_budget_time": "2026-11-29T23:38:24",
+          "next_daily_maintenance_time": "2026-11-30T19:31:33",
+          "content_reward_percent": 6500,
+          "vesting_reward_percent": 1500,
+          "proposal_fund_percent": 1000,
+          "dhf_interval_ledger": "14.460 HBD",
+          "downvote_pool_percent": 2500,
+          "current_remove_threshold": 200,
+          "early_voting_seconds": 86400,
+          "mid_voting_seconds": 172800,
+          "max_consecutive_recurrent_transfer_failures": 10,
+          "max_recurrent_transfer_end_date": 730,
+          "min_recurrent_transfers_recurrence": 24,
+          "max_open_recurrent_transfers": 255
+        },
+        "id": 1
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.hive.blog",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "condenser_api.get_accounts",
+        "params": [["hiveio"]]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "result": [
+          {
+            "id": 1370484,
+            "name": "hiveio",
+            "owner": {
+              "weight_threshold": 1,
+              "account_auths": [],
+              "key_auths": [["STM65PUAPA4yC4RgPtGgsPupxT6yJtMhmT5JHFdsT3uoCbR8WJ25s", 1]]
+            },
+            "active": {
+              "weight_threshold": 1,
+              "account_auths": [["pettycash", 1]],
+              "key_auths": [["STM69zfrFGnZtU3gWFWpQJ6GhND1nz7TJsKBTjcWfebS1JzBEweQy", 1]]
+            },
+            "posting": {
+              "weight_threshold": 1,
+              "account_auths": [
+                ["threespeak", 1],
+                ["vimm.app", 1]
+              ],
+              "key_auths": [["STM6vJmrwaX5TjgTS9dPH8KsArso5m91fVodJvv91j7G765wqcNM9", 1]]
+            },
+            "memo_key": "STM7wrsg1BZogeK7X3eG4ivxmLaH69FomR8rLkBbepb3z3hm5SbXu",
+            "json_metadata": "",
+            "posting_json_metadata": "{\"profile\":{\"pinned\":\"none\",\"version\":2,\"website\":\"hive.io\",\"profile_image\":\"https://files.peakd.com/file/peakd-hive/hiveio/Jp2YHc6Q-hive-logo.png\",\"cover_image\":\"https://files.peakd.com/file/peakd-hive/hiveio/Xe1TcEBi-hive-banner.png\"}}",
+            "proxy": "",
+            "previous_owner_update": "1970-01-01T00:00:00",
+            "last_owner_update": "1970-01-01T00:00:00",
+            "last_account_update": "2021-11-09T21:56:27",
+            "created": "2020-03-06T12:22:51",
+            "mined": false,
+            "recovery_account": "steempeak",
+            "last_account_recovery": "1970-01-01T00:00:00",
+            "reset_account": "null",
+            "comment_count": 0,
+            "lifetime_vote_count": 0,
+            "post_count": 82,
+            "can_vote": true,
+            "voting_manabar": {
+              "current_mana": 309461246488,
+              "last_update_time": 1792790025
+            },
+            "downvote_manabar": {
+              "current_mana": 78944195532,
+              "last_update_time": 1792790025
+            },
+            "voting_power": 9799,
+            "balance": "283.442 HIVE",
+            "savings_balance": "0.000 HIVE",
+            "hbd_balance": "50.494 HBD",
+            "hbd_seconds": "0",
+            "hbd_seconds_last_update": "2020-10-21T02:45:12",
+            "hbd_last_interest_payment": "2020-10-21T02:45:12",
+            "savings_hbd_balance": "0.000 HBD",
+            "savings_hbd_seconds": "0",
+            "savings_hbd_seconds_last_update": "1970-01-01T00:00:00",
+            "savings_hbd_last_interest_payment": "1970-01-01T00:00:00",
+            "savings_withdraw_requests": 0,
+            "reward_hbd_balance": "0.000 HBD",
+            "reward_hive_balance": "0.347 HIVE",
+            "reward_vesting_balance": "563.426167 VESTS",
+            "reward_vesting_hive": "0.351 HIVE",
+            "vesting_shares": "315776.782131 VESTS",
+            "delegated_vesting_shares": "0.000000 VESTS",
+            "received_vesting_shares": "0.000000 VESTS",
+            "vesting_withdraw_rate": "0.000000 VESTS",
+            "post_voting_power": "315776.782131 VESTS",
+            "next_vesting_withdrawal": "1969-12-31T23:59:59",
+            "withdrawn": 0,
+            "to_withdraw": 0,
+            "withdraw_routes": 0,
+            "pending_transfers": 0,
+            "curation_rewards": 24,
+            "posting_rewards": 1919844,
+            "proxied_vsf_votes": [0, 0, 0, 0],
+            "witnesses_voted_for": 0,
+            "last_post": "2026-10-23T20:44:48",
+            "last_root_post": "2026-10-23T20:44:48",
+            "last_vote_time": "2026-10-23T21:13:45",
+            "post_bandwidth": 0,
+            "pending_claimed_accounts": 0,
+            "governance_vote_expiration_ts": "1969-12-31T23:59:59",
+            "delayed_votes": [],
+            "open_recurrent_transfers": 0,
+            "vesting_balance": "0.000 HIVE",
+            "reputation": 0,
+            "transfer_history": [],
+            "market_history": [],
+            "post_history": [],
+            "vote_history": [],
+            "other_history": [],
+            "witness_votes": [],
+            "tags_usage": [],
+            "guest_bloggers": []
+          }
+        ],
+        "id": 1
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.deathwing.me",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "condenser_api.get_accounts",
+        "params": [["hiveio"]]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": [
+          {
+            "active": {
+              "account_auths": [["pettycash", 1]],
+              "key_auths": [["STM69zfrFGnZtU3gWFWpQJ6GhND1nz7TJsKBTjcWfebS1JzBEweQy", 1]],
+              "weight_threshold": 1
+            },
+            "balance": "283.442 HIVE",
+            "can_vote": true,
+            "comment_count": 0,
+            "created": "2020-03-06T12:22:51",
+            "curation_rewards": 24,
+            "delayed_votes": [],
+            "delegated_vesting_shares": "0.000000 VESTS",
+            "downvote_manabar": {
+              "current_mana": 78944195532,
+              "last_update_time": 1792790025
+            },
+            "governance_vote_expiration_ts": "1969-12-31T23:59:59",
+            "guest_bloggers": [],
+            "hbd_balance": "50.494 HBD",
+            "hbd_last_interest_payment": "2020-10-21T02:45:12",
+            "hbd_seconds": "0",
+            "hbd_seconds_last_update": "2020-10-21T02:45:12",
+            "id": 1370484,
+            "json_metadata": "",
+            "last_account_recovery": "1970-01-01T00:00:00",
+            "last_account_update": "2021-11-09T21:56:27",
+            "last_owner_update": "1970-01-01T00:00:00",
+            "last_post": "2026-10-23T20:44:48",
+            "last_root_post": "2026-10-23T20:44:48",
+            "last_vote_time": "2026-10-23T21:13:45",
+            "lifetime_vote_count": 0,
+            "market_history": [],
+            "memo_key": "STM7wrsg1BZogeK7X3eG4ivxmLaH69FomR8rLkBbepb3z3hm5SbXu",
+            "mined": false,
+            "name": "hiveio",
+            "next_vesting_withdrawal": "1969-12-31T23:59:59",
+            "open_recurrent_transfers": 0,
+            "other_history": [],
+            "owner": {
+              "account_auths": [],
+              "key_auths": [["STM65PUAPA4yC4RgPtGgsPupxT6yJtMhmT5JHFdsT3uoCbR8WJ25s", 1]],
+              "weight_threshold": 1
+            },
+            "pending_claimed_accounts": 0,
+            "pending_transfers": 0,
+            "post_bandwidth": 0,
+            "post_count": 82,
+            "post_history": [],
+            "post_voting_power": "315776.782131 VESTS",
+            "posting": {
+              "account_auths": [
+                ["threespeak", 1],
+                ["vimm.app", 1]
+              ],
+              "key_auths": [["STM6vJmrwaX5TjgTS9dPH8KsArso5m91fVodJvv91j7G765wqcNM9", 1]],
+              "weight_threshold": 1
+            },
+            "posting_json_metadata": "{\"profile\":{\"pinned\":\"none\",\"version\":2,\"website\":\"hive.io\",\"profile_image\":\"https://files.peakd.com/file/peakd-hive/hiveio/Jp2YHc6Q-hive-logo.png\",\"cover_image\":\"https://files.peakd.com/file/peakd-hive/hiveio/Xe1TcEBi-hive-banner.png\"}}",
+            "posting_rewards": 1919844,
+            "previous_owner_update": "1970-01-01T00:00:00",
+            "proxied_vsf_votes": [0, 0, 0, 0],
+            "proxy": "",
+            "received_vesting_shares": "0.000000 VESTS",
+            "recovery_account": "steempeak",
+            "reputation": 0,
+            "reset_account": "null",
+            "reward_hbd_balance": "0.000 HBD",
+            "reward_hive_balance": "0.347 HIVE",
+            "reward_vesting_balance": "563.426167 VESTS",
+            "reward_vesting_hive": "0.351 HIVE",
+            "savings_balance": "0.000 HIVE",
+            "savings_hbd_balance": "0.000 HBD",
+            "savings_hbd_last_interest_payment": "1970-01-01T00:00:00",
+            "savings_hbd_seconds": "0",
+            "savings_hbd_seconds_last_update": "1970-01-01T00:00:00",
+            "savings_withdraw_requests": 0,
+            "tags_usage": [],
+            "to_withdraw": 0,
+            "transfer_history": [],
+            "vesting_balance": "0.000 HIVE",
+            "vesting_shares": "315776.782131 VESTS",
+            "vesting_withdraw_rate": "0.000000 VESTS",
+            "vote_history": [],
+            "voting_manabar": {
+              "current_mana": 309461246488,
+              "last_update_time": 1792790025
+            },
+            "voting_power": 9799,
+            "withdraw_routes": 0,
+            "withdrawn": 0,
+            "witness_votes": [],
+            "witnesses_voted_for": 0
+          }
+        ]
+      }
+    }
+  }
+]

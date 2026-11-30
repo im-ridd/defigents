@@ -13,7 +13,7 @@ Piattaforma crypto self-hosted: portfolio multi-chain, airdrop e point farming, 
 | 0a | Monorepo, tooling, CI, infrastruttura locale | ✅ fatto |
 | 0b | Database, multi-tenancy con RLS, audit log | ✅ fatto |
 | 0c | Accesso con passkey, API e interfaccia base | ✅ fatto |
-| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | in corso: 1a fatto, prossimo 1b |
+| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | in corso: 1a e 1b (Solana, Steem/Hive) fatti, prossimo 1c |
 
 ## Requisiti
 - **Node 24** (vedi `.node-version`)
@@ -54,14 +54,16 @@ apps/
   web/           interfaccia Next.js: login, primo accesso, sicurezza, registro
   worker/        job BullMQ su Valkey: scoperta delle chain, snapshot dei saldi, prezzi
 packages/
-  adapters-portfolio/  saldi da Alchemy Portfolio e Zerion
+  adapters-portfolio/  saldi da Alchemy Portfolio, Helius DAS e Zerion
   adapters-prices/     prezzi e metadati da DefiLlama e CoinGecko
   api-contract/  contratto HTTP (schemi Zod) condiviso da API e web
   config/        tsconfig, ESLint, Prettier condivisi
   core/          modello di dominio: identificativi CAIP, importi e decimali esatti, wallet, porte per capacità
   db/            schema Drizzle, migrazioni, isolamento tra tenant (RLS + viste protette), audit log
   evm/           catalogo delle reti EVM, letture on-chain (saldi via Multicall3, attività)
+  graphene/      Steem e Hive: saldi (con lo Steem/Hive Power) e controllo di concordanza tra nodi
   providers/     registro e router dei fornitori: fallback, rate limit, quote, circuit breaker, contract test
+  solana/        Solana: identificativi, letture via RPC (SOL e token SPL, importi esatti oltre 2^53)
 docs/            brief, ADR, ricerca
 spikes/          prototipi usa e getta, fuori dal workspace
 compose.dev.yaml infrastruttura locale

@@ -13,8 +13,14 @@ describe('walletAddress', () => {
     expect(walletAccount(wallet, evmChainId(8453))).toBe(`eip155:8453:${VITALIK.toLowerCase()}`);
   });
 
-  it('keeps other families as written', () => {
-    expect(walletAddress('steem', ' steemit ')).toEqual({ namespace: 'steem', address: 'steemit' });
+  it('normalises Steem and Hive account names (lowercase, without @)', () => {
+    expect(walletAddress('steem', ' @SteemIt ')).toEqual({ namespace: 'steem', address: 'steemit' });
+    expect(walletAddress('hive', 'hiveio')).toEqual({ namespace: 'hive', address: 'hiveio' });
+  });
+
+  it('keeps Solana addresses exactly as written (base58 is case-sensitive)', () => {
+    const mint = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+    expect(walletAddress('solana', mint)).toEqual({ namespace: 'solana', address: mint });
   });
 
   it('knows which chains belong to the family', () => {
@@ -31,6 +37,9 @@ describe('walletAddress', () => {
     ['EIP155', VITALIK],
     ['eip155', ''],
     ['solana', 'not valid!'],
+    ['solana', '0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl'],
+    ['steem', 'ab'],
+    ['hive', '1startswithdigit'],
   ])('rejects %s:%s', (namespace, address) => {
     expect(() => walletAddress(namespace, address)).toThrow(InvalidIdentifierError);
   });

@@ -141,6 +141,23 @@ describe('HttpClient', () => {
     expect(sent).toEqual({ jsonrpc: '2.0', id: 1, method: 'eth_getBalance', params: ['0xabc', 'latest'] });
   });
 
+  it('keeps integers beyond 2^53 exact when asked to', async () => {
+    const text = '{"jsonrpc":"2.0","id":1,"result":{"value":9300003431660336,"price":1.5}}';
+    const make = (preciseIntegers: boolean): HttpClient =>
+      new HttpClient(new ProviderGate('svc', POLICY, { clock }), {
+        fetch: () => Promise.resolve(new Response(text, { status: 200 })),
+        preciseIntegers,
+      });
+    await expect(jsonRpc(make(true), 'https://rpc.test', 'getBalance', [])).resolves.toEqual({
+      value: 9_300_003_431_660_336n,
+      price: 1.5,
+    });
+    await expect(jsonRpc(make(false), 'https://rpc.test', 'getBalance', [])).resolves.toEqual({
+      value: 9_300_003_431_660_336,
+      price: 1.5,
+    });
+  });
+
   it('reports other JSON-RPC errors as rejected requests', async () => {
     const http = new HttpClient(new ProviderGate('svc', POLICY, { clock }), {
       fetch: constantFetch(200, { jsonrpc: '2.0', id: 1, error: { code: 3, message: 'execution reverted' } }),

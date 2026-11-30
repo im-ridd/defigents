@@ -13,6 +13,7 @@ import {
 import { findEvmChain } from '@defigents/evm';
 import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
+import { COINGECKO_COIN_IDS, NON_EVM_CHAINS, TOKEN_PLATFORMS } from './non-evm.ts';
 
 export const DEFILLAMA_BASE_URL = 'https://coins.llama.fi';
 const KEYS_PER_REQUEST = 40;
@@ -62,9 +63,16 @@ function chainSpec(chain: ChainId): { llama: string; native: string } | undefine
   return evm ? CHAINS[evm.evmId] : undefined;
 }
 
-/** DefiLlama key of an asset: `coingecko:<id>` for native coins, `<chain>:<contract>` for tokens. */
+/**
+ * DefiLlama key of an asset: `coingecko:<id>` for native coins and assets known by coin id,
+ * `<chain>:<contract or mint>` for tokens.
+ */
 export function llamaKey(asset: AssetId): string | undefined {
+  const coin = COINGECKO_COIN_IDS[asset];
+  if (coin !== undefined) return `coingecko:${coin}`;
   const parts = parseAssetId(asset);
+  const platform = TOKEN_PLATFORMS[parts.chainId];
+  if (platform) return parts.assetNamespace === 'token' ? `${platform.llama}:${parts.assetReference}` : undefined;
   const spec = chainSpec(parts.chainId);
   if (!spec) return undefined;
   if (parts.assetNamespace === 'slip44') return `coingecko:${spec.native}`;
@@ -88,7 +96,7 @@ export class DefiLlamaPrices implements PriceProvider {
   }
 
   supportsChain(chain: ChainId): boolean {
-    return chainSpec(chain) !== undefined;
+    return chainSpec(chain) !== undefined || NON_EVM_CHAINS.has(chain);
   }
 
   async getPrices(request: PriceRequest): Promise<PriceReport> {

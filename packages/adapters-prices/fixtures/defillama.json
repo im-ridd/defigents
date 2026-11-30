@@ -2,51 +2,88 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://coins.llama.fi/prices/current/coingecko:ethereum,coingecko:binancecoin,ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48,arbitrum:0xaf88d065e77c8cc2239327c5edb3a432268e5831,arbitrum:0x82af49447d8a07e3bd95bd0d56f35241523fbab1,base:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913,ethereum:0x000000000000000000000000000000000000dead"
+      "url": "https://coins.llama.fi/prices/current/coingecko:ethereum,coingecko:binancecoin,ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48,arbitrum:0xaf88d065e77c8cc2239327c5edb3a432268e5831,arbitrum:0x82af49447d8a07e3bd95bd0d56f35241523fbab1,base:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913,coingecko:solana,solana:epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v,coingecko:steem,coingecko:steem-dollars,coingecko:hive,coingecko:hive_dollar,ethereum:0x000000000000000000000000000000000000dead"
     },
     "response": {
       "status": 200,
       "body": {
         "coins": {
           "coingecko:ethereum": {
-            "price": 1643.97377595,
+            "price": 1653.9018548000001,
             "symbol": "ETH",
-            "timestamp": 1795995252,
+            "timestamp": 1795998714,
             "confidence": 0.999
           },
           "coingecko:binancecoin": {
-            "price": 551.52752395,
+            "price": 553.7956294,
             "symbol": "BNB",
-            "timestamp": 1795995252,
+            "timestamp": 1795998714,
             "confidence": 0.999
           },
           "ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
             "decimals": 6,
             "symbol": "USDC",
-            "price": 0.99985,
-            "timestamp": 1795995252,
+            "price": 0.9998994708,
+            "timestamp": 1795998714,
             "confidence": 0.999
           },
           "arbitrum:0xaf88d065e77c8cc2239327c5edb3a432268e5831": {
             "decimals": 6,
             "symbol": "USDC",
-            "price": 0.99985,
-            "timestamp": 1795995252,
+            "price": 0.9998994708,
+            "timestamp": 1795998714,
             "confidence": 0.999
           },
           "arbitrum:0x82af49447d8a07e3bd95bd0d56f35241523fbab1": {
             "decimals": 18,
             "symbol": "WETH",
-            "price": 1630.2484597694963,
-            "timestamp": 1795994808,
+            "price": 1654.6069904211702,
+            "timestamp": 1795998422,
             "confidence": 0.99
           },
           "base:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913": {
             "decimals": 6,
             "symbol": "USDC",
-            "price": 0.99985,
-            "timestamp": 1795995252,
+            "price": 0.9998994708,
+            "timestamp": 1795998714,
             "confidence": 0.999
+          },
+          "coingecko:solana": {
+            "price": 71.2130068,
+            "symbol": "SOL",
+            "timestamp": 1795998714,
+            "confidence": 0.999
+          },
+          "solana:epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v": {
+            "decimals": 6,
+            "symbol": "USDC",
+            "price": 0.9998994708,
+            "timestamp": 1795998714,
+            "confidence": 0.999
+          },
+          "coingecko:steem": {
+            "price": 0.04296526884651957,
+            "symbol": "STEEM",
+            "timestamp": 1795998186,
+            "confidence": 0.99
+          },
+          "coingecko:steem-dollars": {
+            "price": 0.4388877256038383,
+            "symbol": "SBD",
+            "timestamp": 1795998186,
+            "confidence": 0.99
+          },
+          "coingecko:hive": {
+            "price": 0.033663604,
+            "symbol": "HIVE",
+            "timestamp": 1795998714,
+            "confidence": 0.999
+          },
+          "coingecko:hive_dollar": {
+            "price": 1.0079591718708552,
+            "symbol": "HBD",
+            "timestamp": 1795997281,
+            "confidence": 0.99
           }
         }
       }

@@ -3573,11 +3573,11 @@
                 "float": 1000000000,
                 "numeric": "1000000000.000000000000000000"
               },
-              "value": 5603248.737364553,
-              "price": 0.005603248737364553,
+              "value": 5688021.692252492,
+              "price": 0.005688021692252492,
               "changes": {
-                "absolute_1d": -46211.72409310192,
-                "percent_1d": -0.8179847333806833
+                "absolute_1d": 59179.82484083157,
+                "percent_1d": 1.0513676922326631
               },
               "fungible_info": {
                 "name": "Polkadot Token (Relay Chain)",
@@ -3658,11 +3658,11 @@
                 "float": 1000000000,
                 "numeric": "1000000000.000000000000000000"
               },
-              "value": 5603248.737364553,
-              "price": 0.005603248737364553,
+              "value": 5688021.692252492,
+              "price": 0.005688021692252492,
               "changes": {
-                "absolute_1d": -46211.72409310192,
-                "percent_1d": -0.8179847333806833
+                "absolute_1d": 59179.82484083157,
+                "percent_1d": 1.0513676922326631
               },
               "fungible_info": {
                 "name": "Polkadot Token (Relay Chain)",
@@ -3743,11 +3743,11 @@
                 "float": 6000000,
                 "numeric": "6000000.00000000"
               },
-              "value": 1153925.4409768688,
-              "price": 0.19232090682947814,
+              "value": 1170961.4690438472,
+              "price": 0.19516024484064118,
               "changes": {
-                "absolute_1d": -8596.559770015068,
-                "percent_1d": -0.7394750176333842
+                "absolute_1d": 12204.34050520556,
+                "percent_1d": 1.0532267896894876
               },
               "fungible_info": {
                 "name": "Ethereum Games",
@@ -3806,11 +3806,11 @@
                 "float": 10000000000,
                 "numeric": "10000000000.000000000000000000"
               },
-              "value": 315514.0442,
-              "price": 0.00003155140442,
+              "value": 315462.76200000005,
+              "price": 0.000031546276200000004,
               "changes": {
-                "absolute_1d": 12449.854999999981,
-                "percent_1d": 4.107992776336888
+                "absolute_1d": 12290.520400000096,
+                "percent_1d": 4.053972862138222
               },
               "fungible_info": {
                 "name": "WhiteRock (Wormhole)",
@@ -3876,11 +3876,11 @@
                 "float": 9900000,
                 "numeric": "9900000.000000000"
               },
-              "value": 199561.0264170566,
-              "price": 0.020157679436066323,
+              "value": 202528.02046253625,
+              "price": 0.02045737580429659,
               "changes": {
-                "absolute_1d": -1125.445443663135,
-                "percent_1d": -0.5607978620722487
+                "absolute_1d": 2131.3971386833,
+                "percent_1d": 1.0635893476302893
               },
               "fungible_info": {
                 "name": "ETHEREUM 2.0",
@@ -3939,11 +3939,11 @@
                 "float": 40000000,
                 "numeric": "40000000.000000000000000000"
               },
-              "value": 147016.8,
-              "price": 0.0036754199999999996,
+              "value": 149916.64799999996,
+              "price": 0.003747916199999999,
               "changes": {
-                "absolute_1d": -4397.72000000003,
-                "percent_1d": -2.9044242256290986
+                "absolute_1d": -1685.8800000000338,
+                "percent_1d": -1.1120395037212183
               },
               "fungible_info": {
                 "name": "SNOWMOON",
@@ -4002,11 +4002,11 @@
                 "float": 27213,
                 "numeric": "27213.000000000000000000"
               },
-              "value": 75892.7151059814,
-              "price": 2.7888404478,
+              "value": 77423.51852213609,
+              "price": 2.8450930996999997,
               "changes": {
-                "absolute_1d": 6485.379154129798,
-                "percent_1d": 9.343939030636129
+                "absolute_1d": 8122.154139545688,
+                "percent_1d": 11.720049398603338
               },
               "fungible_info": {
                 "name": "Lighter",
@@ -4072,11 +4072,11 @@
                 "float": 900000000,
                 "numeric": "900000000.000000000000000000"
               },
-              "value": 64005.40166059582,
-              "price": 0.00007111711295621757,
+              "value": 64988.975530800875,
+              "price": 0.00007220997281200097,
               "changes": {
-                "absolute_1d": -469.2972437136632,
-                "percent_1d": -0.7278781470700157
+                "absolute_1d": 668.5331363412333,
+                "percent_1d": 1.0393789461852654
               },
               "fungible_info": {
                 "name": "The ETH Bull",
@@ -4135,11 +4135,11 @@
                 "float": 700008.531373792,
                 "numeric": "700008.531373791941118514"
               },
-              "value": 63245.764649547025,
-              "price": 0.0903499912,
+              "value": 64389.70767138499,
+              "price": 0.0919841756,
               "changes": {
-                "absolute_1d": -1639.4395807163091,
-                "percent_1d": -2.5266770755599355
+                "absolute_1d": -294.8259531996591,
+                "percent_1d": -0.4557904906770549
               },
               "fungible_info": {
                 "name": "Kyber Network Crystal",
@@ -4205,11 +4205,11 @@
                 "float": 30002309255.968834,
                 "numeric": "30002309255.968834506"
               },
-              "value": 53948.08774516016,
-              "price": 0.00000179813118,
+              "value": 54562.39762814601,
+              "price": 0.0000018186066,
               "changes": {
-                "absolute_1d": -1830.9506269409176,
-                "percent_1d": -3.2825066196492614
+                "absolute_1d": -1013.066374983624,
+                "percent_1d": -1.8228662471024504
               },
               "fungible_info": {
                 "name": "MOO DENG",
@@ -4270,11 +4270,11 @@
                 "float": 304990621.9289716,
                 "numeric": "304990621.928971572679085479"
               },
-              "value": 35202.36961323858,
-              "price": 0.00011542115423285625,
+              "value": 35734.95508838835,
+              "price": 0.00011716738981144988,
               "changes": {
-                "absolute_1d": -290.3248219452653,
-                "percent_1d": -0.8179847333806944
+                "absolute_1d": 371.79682097666955,
+                "percent_1d": 1.0513676922326631
               },
               "fungible_info": {
                 "name": "Ten Commandments",
@@ -4333,11 +4333,11 @@
                 "float": 500000000,
                 "numeric": "500000000.000000000000000000"
               },
-              "value": 17470.813738521665,
-              "price": 0.00003494162747704333,
+              "value": 17732.31123834221,
+              "price": 0.00003546462247668442,
               "changes": {
-                "absolute_1d": -131.4439375376096,
-                "percent_1d": -0.7467447639764146
+                "absolute_1d": 184.4921011003862,
+                "percent_1d": 1.0513676922326853
               },
               "fungible_info": {
                 "name": "veridiacoin",
@@ -4398,11 +4398,11 @@
                 "float": 5.801590281237778,
                 "numeric": "5.801590281237777884"
               },
-              "value": 9475.505342734414,
-              "price": 1633.2600000000002,
+              "value": 9617.876368235986,
+              "price": 1657.8,
               "changes": {
-                "absolute_1d": -78.14742108827159,
-                "percent_1d": -0.8179847333806833
+                "absolute_1d": 99.09116200354038,
+                "percent_1d": 1.041006387439647
               },
               "fungible_info": {
                 "name": "Ethereum",
@@ -4628,11 +4628,11 @@
                 "float": 21065354666.37805,
                 "numeric": "21065354666.378053628"
               },
-              "value": 9043.012339664292,
-              "price": 4.2928364999700886e-7,
+              "value": 9187.653599039544,
+              "price": 4.3614996018575254e-7,
               "changes": {
-                "absolute_1d": 480.58614515091176,
-                "percent_1d": 5.612733286493743
+                "absolute_1d": 535.3953476755341,
+                "percent_1d": 6.187926112713171
               },
               "fungible_info": {
                 "name": "Moonkin",
@@ -4693,11 +4693,11 @@
                 "float": 252414000000,
                 "numeric": "252414000000.000000000"
               },
-              "value": 8298.05746227869,
-              "price": 3.287479086848864e-8,
+              "value": 8415.526296770573,
+              "price": 3.3340172481599966e-8,
               "changes": {
-                "absolute_1d": -1066.8090460469903,
-                "percent_1d": -11.391609747971977
+                "absolute_1d": -915.4704732930204,
+                "percent_1d": -9.811068376211441
               },
               "fungible_info": {
                 "name": "V GOD",
@@ -4756,11 +4756,11 @@
                 "float": 100000000010000,
                 "numeric": "100000000010000.000000000"
               },
-              "value": 8262.17610561641,
-              "price": 8.262176104790192e-11,
+              "value": 8409.578014923616,
+              "price": 8.409578014082659e-11,
               "changes": {
-                "absolute_1d": -44.11049424030898,
-                "percent_1d": -0.531049509429038
+                "absolute_1d": 86.2981410879147,
+                "percent_1d": 1.036828538701351
               },
               "fungible_info": {
                 "name": " MarsVolunteer",
@@ -4819,11 +4819,11 @@
                 "float": 600000000,
                 "numeric": "600000000.000000000000000000"
               },
-              "value": 7446.998676374631,
-              "price": 0.000012411664460624386,
+              "value": 7560.428362867483,
+              "price": 0.000012600713938112472,
               "changes": {
-                "absolute_1d": -54.305712104263876,
-                "percent_1d": -0.7239502530742681
+                "absolute_1d": 79.48369288162758,
+                "percent_1d": 1.0624820311868177
               },
               "fungible_info": {
                 "name": "wildebeest",
@@ -4870,71 +4870,6 @@
           },
           {
             "type": "positions",
-            "id": "0xe172e9b6cfbeeb5593bdce3f077356fdb33af904-ethereum-asset-asset",
-            "attributes": {
-              "parent": null,
-              "protocol": null,
-              "name": "Asset",
-              "position_type": "wallet",
-              "quantity": {
-                "int": "240000000000000000000000",
-                "decimals": 18,
-                "float": 240000,
-                "numeric": "240000.000000000000000000"
-              },
-              "value": 6467.709600000001,
-              "price": 0.026948790000000004,
-              "changes": {
-                "absolute_1d": -326.03968799999893,
-                "percent_1d": -4.799112745827882
-              },
-              "fungible_info": {
-                "name": "Interfold",
-                "symbol": "FOLD",
-                "icon": {
-                  "url": "https://cdn.zerion.io/d100942c-86a9-4db4-b86c-14eded675379.png"
-                },
-                "flags": {
-                  "verified": false
-                },
-                "implementations": [
-                  {
-                    "chain_id": "ethereum",
-                    "address": "0xe172e9b6cfbeeb5593bdce3f077356fdb33af904",
-                    "decimals": 18
-                  }
-                ]
-              },
-              "flags": {
-                "displayable": true,
-                "is_trash": false
-              },
-              "updated_at": "2026-08-17T01:48:47Z",
-              "updated_at_block": 25771615
-            },
-            "relationships": {
-              "chain": {
-                "links": {
-                  "related": "https://api.zerion.io/v1/chains/ethereum"
-                },
-                "data": {
-                  "type": "chains",
-                  "id": "ethereum"
-                }
-              },
-              "fungible": {
-                "links": {
-                  "related": "https://api.zerion.io/v1/fungibles/d100942c-86a9-4db4-b86c-14eded675379?currency=usd"
-                },
-                "data": {
-                  "type": "fungibles",
-                  "id": "d100942c-86a9-4db4-b86c-14eded675379"
-                }
-              }
-            }
-          },
-          {
-            "type": "positions",
             "id": "0x9ef9ddb221f4aae3d234a94c80c7b23aa69ef415-ethereum-asset-asset",
             "attributes": {
               "parent": null,
@@ -4947,11 +4882,11 @@
                 "float": 700000000,
                 "numeric": "700000000.000000000"
               },
-              "value": 6416.84532142595,
-              "price": 0.000009166921887751357,
+              "value": 6511.91396848915,
+              "price": 0.000009302734240698786,
               "changes": {
-                "absolute_1d": -50.253505819559905,
-                "percent_1d": -0.7770641389898802
+                "absolute_1d": 63.48431813620482,
+                "percent_1d": 0.9844926839316592
               },
               "fungible_info": {
                 "name": "The Ethereum Bull",
@@ -5000,6 +4935,71 @@
           },
           {
             "type": "positions",
+            "id": "0xe172e9b6cfbeeb5593bdce3f077356fdb33af904-ethereum-asset-asset",
+            "attributes": {
+              "parent": null,
+              "protocol": null,
+              "name": "Asset",
+              "position_type": "wallet",
+              "quantity": {
+                "int": "240000000000000000000000",
+                "decimals": 18,
+                "float": 240000,
+                "numeric": "240000.000000000000000000"
+              },
+              "value": 6489.957768,
+              "price": 0.0270414907,
+              "changes": {
+                "absolute_1d": -275.05893600000036,
+                "percent_1d": -4.065901800912986
+              },
+              "fungible_info": {
+                "name": "Interfold",
+                "symbol": "FOLD",
+                "icon": {
+                  "url": "https://cdn.zerion.io/d100942c-86a9-4db4-b86c-14eded675379.png"
+                },
+                "flags": {
+                  "verified": false
+                },
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0xe172e9b6cfbeeb5593bdce3f077356fdb33af904",
+                    "decimals": 18
+                  }
+                ]
+              },
+              "flags": {
+                "displayable": true,
+                "is_trash": false
+              },
+              "updated_at": "2026-08-17T01:48:47Z",
+              "updated_at_block": 25771615
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              },
+              "fungible": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/fungibles/d100942c-86a9-4db4-b86c-14eded675379?currency=usd"
+                },
+                "data": {
+                  "type": "fungibles",
+                  "id": "d100942c-86a9-4db4-b86c-14eded675379"
+                }
+              }
+            }
+          },
+          {
+            "type": "positions",
             "id": "0x691feff7882a743e421ad283ef6669af9b51a1fd-ethereum-asset-asset",
             "attributes": {
               "parent": null,
@@ -5012,11 +5012,11 @@
                 "float": 500000000,
                 "numeric": "500000000.000000000000000000"
               },
-              "value": 6310.993057762533,
-              "price": 0.000012621986115525066,
+              "value": 6405.1015592417825,
+              "price": 0.000012810203118483565,
               "changes": {
-                "absolute_1d": -40.04047707319114,
-                "percent_1d": -0.630456080157149
+                "absolute_1d": 62.377331291570954,
+                "percent_1d": 0.9834470024204345
               },
               "fungible_info": {
                 "name": "Snezhok",
@@ -5077,11 +5077,11 @@
                 "float": 3.1290081903643068,
                 "numeric": "3.129008190364306792"
               },
-              "value": 5110.483916994408,
-              "price": 1633.2600000000002,
+              "value": 5187.269777985947,
+              "price": 1657.8,
               "changes": {
-                "absolute_1d": -42.1477403242061,
-                "percent_1d": -0.8179847333806833
+                "absolute_1d": 53.4434598914213,
+                "percent_1d": 1.041006387439647
               },
               "fungible_info": {
                 "name": "Ethereum",
@@ -5307,11 +5307,11 @@
                 "float": 294483000000,
                 "numeric": "294483000000.000000000"
               },
-              "value": 4853.052781363286,
-              "price": 1.6479908114775e-8,
+              "value": 4924.953090462211,
+              "price": 1.6724065872944144e-8,
               "changes": {
-                "absolute_1d": -158.24946942868883,
-                "percent_1d": -3.1578512232759426
+                "absolute_1d": 48.01311723615072,
+                "percent_1d": 0.9844926839316814
               },
               "fungible_info": {
                 "name": "MICHAEL NGUYEN",
@@ -5370,11 +5370,11 @@
                 "float": 123647.03042853207,
                 "numeric": "123647.030428532080615067"
               },
-              "value": 4653.616830234985,
-              "price": 0.037636300799999994,
+              "value": 4690.470173865895,
+              "price": 0.0379343536,
               "changes": {
-                "absolute_1d": -98.0969419077619,
-                "percent_1d": -2.064453934133459
+                "absolute_1d": -40.46185856693501,
+                "percent_1d": -0.8552618868660433
               },
               "fungible_info": {
                 "name": "OMG Network",
@@ -5435,11 +5435,11 @@
                 "float": 1144.0360760636715,
                 "numeric": "1144.036076063671431479"
               },
-              "value": 3747.891441847969,
-              "price": 3.2760255732000005,
+              "value": 3808.0352245707923,
+              "price": 3.328597152,
               "changes": {
-                "absolute_1d": -84.77124975721608,
-                "percent_1d": -2.211810863055952
+                "absolute_1d": -13.51143764122935,
+                "percent_1d": -0.3535594050134816
               },
               "fungible_info": {
                 "name": "Ethereum Name Service",
@@ -5500,11 +5500,11 @@
                 "float": 252000041.4,
                 "numeric": "252000041.400000000"
               },
-              "value": 2701.045980141393,
-              "price": 0.000010718434668246817,
+              "value": 2741.063274329572,
+              "price": 0.000010877233428619476,
               "changes": {
-                "absolute_1d": -19.804475883863233,
-                "percent_1d": -0.7278781470700268
+                "absolute_1d": 27.301064885880805,
+                "percent_1d": 1.0060227381336162
               },
               "fungible_info": {
                 "name": "The White Bull",
@@ -5563,11 +5563,11 @@
                 "float": 80000000,
                 "numeric": "80000000"
               },
-              "value": 2498.7628735999997,
-              "price": 0.000031234535919999994,
+              "value": 2536.1635496,
+              "price": 0.00003170204437,
               "changes": {
-                "absolute_1d": -18.799767200000588,
-                "percent_1d": -0.7467447639764258
+                "absolute_1d": 26.386979999999767,
+                "percent_1d": 1.0513676922326631
               },
               "fungible_info": {
                 "name": "VNDC",
@@ -5626,11 +5626,11 @@
                 "float": 1.468927766030343,
                 "numeric": "1.468927766030343079"
               },
-              "value": 2397.2340779263905,
-              "price": 1631.9618522868002,
+              "value": 2435.675488215208,
+              "price": 1658.13156,
               "changes": {
-                "absolute_1d": -21.807031817503685,
-                "percent_1d": -0.9014742134668574
+                "absolute_1d": 24.49659950830528,
+                "percent_1d": 1.0159594388885251
               },
               "fungible_info": {
                 "name": "Wrapped Ether",
@@ -5911,11 +5911,11 @@
                 "float": 150039.999661,
                 "numeric": "150039.999661000000000000"
               },
-              "value": 2294.0736647047756,
-              "price": 0.015289747199999999,
+              "value": 2316.531276754035,
+              "price": 0.0154394247,
               "changes": {
-                "absolute_1d": 111.14765122087283,
-                "percent_1d": 5.091682014613208
+                "absolute_1d": 140.35640307887934,
+                "percent_1d": 6.449684020192881
               },
               "fungible_info": {
                 "name": "IAGON",
@@ -5976,11 +5976,11 @@
                 "float": 1e35,
                 "numeric": "100000000000000000000000000000000000"
               },
-              "value": 2075.452168272388,
-              "price": 2.075452168272388e-32,
+              "value": 2104.841012731284,
+              "price": 2.104841012731284e-32,
               "changes": {
-                "absolute_1d": -52.49633750405383,
-                "percent_1d": -2.4669928506986682
+                "absolute_1d": -17.732228233597198,
+                "percent_1d": -0.8354118431049606
               },
               "fungible_info": {
                 "name": "Lulu",
@@ -6039,11 +6039,11 @@
                 "float": 3000574.185146692,
                 "numeric": "3000574.185146692290319902"
               },
-              "value": 1967.4977114009675,
-              "price": 0.0006557070713800001,
+              "value": 1969.634423338796,
+              "price": 0.0006564191724,
               "changes": {
-                "absolute_1d": 35.039370978802935,
-                "percent_1d": 1.8132018810376183
+                "absolute_1d": 40.08856456452895,
+                "percent_1d": 2.077616573984664
               },
               "fungible_info": {
                 "name": "Degen",
@@ -6117,6 +6117,66 @@
           },
           {
             "type": "positions",
+            "id": "0x715bf9f70eaad2df07ae9f45e4c9806aa2cb7777-binance-smart-chain-asset-asset",
+            "attributes": {
+              "parent": null,
+              "protocol": null,
+              "name": "Asset",
+              "position_type": "wallet",
+              "quantity": {
+                "int": "10000000000000000000000000",
+                "decimals": 18,
+                "float": 10000000,
+                "numeric": "10000000.000000000000000000"
+              },
+              "value": 1927.5936296902973,
+              "price": 0.00019275936296902973,
+              "changes": null,
+              "fungible_info": {
+                "name": "MOODENG",
+                "symbol": "MOODENG",
+                "icon": null,
+                "flags": {
+                  "verified": false
+                },
+                "implementations": [
+                  {
+                    "chain_id": "binance-smart-chain",
+                    "address": "0x715bf9f70eaad2df07ae9f45e4c9806aa2cb7777",
+                    "decimals": 18
+                  }
+                ]
+              },
+              "flags": {
+                "displayable": true,
+                "is_trash": false
+              },
+              "updated_at": "2026-11-29T12:35:10Z",
+              "updated_at_block": 136423378
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/binance-smart-chain"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "binance-smart-chain"
+                }
+              },
+              "fungible": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/fungibles/2183f62f-d14e-4872-b993-fcaeab3c6a7e?currency=usd"
+                },
+                "data": {
+                  "type": "fungibles",
+                  "id": "2183f62f-d14e-4872-b993-fcaeab3c6a7e"
+                }
+              }
+            }
+          },
+          {
+            "type": "positions",
             "id": "0x051fb509e4a775fabd257611eea1efaed8f91359-ethereum-asset-asset",
             "attributes": {
               "parent": null,
@@ -6129,11 +6189,11 @@
                 "float": 32500665303.82593,
                 "numeric": "32500665303.825930320"
               },
-              "value": 1677.8940691266866,
-              "price": 5.1626452979999994e-8,
+              "value": 1695.6351169442364,
+              "price": 5.217232019999999e-8,
               "changes": {
-                "absolute_1d": -21.467273795139363,
-                "percent_1d": -1.2632553920656542
+                "absolute_1d": 9.994613694419058,
+                "percent_1d": 0.5929267643456582
               },
               "fungible_info": {
                 "name": "CateCoin",
@@ -6204,11 +6264,11 @@
                 "float": 15000000000,
                 "numeric": "15000000000.000000"
               },
-              "value": 1638.7833394469415,
-              "price": 1.092522226297961e-7,
+              "value": 1667.6943449246082,
+              "price": 1.1117962299497388e-7,
               "changes": {
-                "absolute_1d": -8.68432922814236,
-                "percent_1d": -0.5271319973839894
+                "absolute_1d": 17.04715009196866,
+                "percent_1d": 1.032755524338258
               },
               "fungible_info": {
                 "name": "Path of Exile 2",
@@ -6267,11 +6327,11 @@
                 "float": 167146371,
                 "numeric": "167146371.000000000"
               },
-              "value": 1575.537594338904,
-              "price": 0.000009426095133940443,
+              "value": 1599.3478250641822,
+              "price": 0.000009568546511034824,
               "changes": {
-                "absolute_1d": -8.8854103363999,
-                "percent_1d": -0.5607978620722487
+                "absolute_1d": 16.58411928922078,
+                "percent_1d": 1.0477950201101427
               },
               "fungible_info": {
                 "name": "Meh",
@@ -6332,11 +6392,11 @@
                 "float": 1669864.2613844094,
                 "numeric": "1669864.261384409407550177"
               },
-              "value": 1438.444290411794,
-              "price": 0.0008614139027199999,
+              "value": 1450.5789221453729,
+              "price": 0.0008686807399199999,
               "changes": {
-                "absolute_1d": 0.01689101097645107,
-                "percent_1d": 0.001174269273751527
+                "absolute_1d": 14.408326392871459,
+                "percent_1d": 1.003246162780691
               },
               "fungible_info": {
                 "name": "KelVPN token",
@@ -6402,11 +6462,11 @@
                 "float": 1669864.2613844094,
                 "numeric": "1669864.261384409407550177"
               },
-              "value": 1438.444290411794,
-              "price": 0.0008614139027199999,
+              "value": 1449.700241791952,
+              "price": 0.00086815454125,
               "changes": {
-                "absolute_1d": 0.0004013351765479456,
-                "percent_1d": 0.00002790064872471021
+                "absolute_1d": 13.321422782939635,
+                "percent_1d": 0.9274310235325212
               },
               "fungible_info": {
                 "name": "KelVPN token",
@@ -6470,11 +6530,11 @@
                 "float": 1225.4710015589123,
                 "numeric": "1225.471001558912395507"
               },
-              "value": 1224.724689718963,
-              "price": 0.999391,
+              "value": 1224.7332680159739,
+              "price": 0.999398,
               "changes": {
-                "absolute_1d": 0.007352826009537239,
-                "percent_1d": 0.0006003692270883931
+                "absolute_1d": 0.07230278909196386,
+                "percent_1d": 0.005903902479542644
               },
               "fungible_info": {
                 "name": "Tether USD",
@@ -6690,11 +6750,11 @@
                 "float": 2.8659402866501394e34,
                 "numeric": "28659402866501395172155176153840467"
               },
-              "value": 1174.4827021498843,
-              "price": 4.098071085502905e-32,
+              "value": 1191.8511710465834,
+              "price": 4.158674123806261e-32,
               "changes": {
-                "absolute_1d": -209.13688181061525,
-                "percent_1d": -15.115201044782689
+                "absolute_1d": -189.59905884390264,
+                "percent_1d": -13.724639132235183
               },
               "fungible_info": {
                 "name": "Monkey",
@@ -6741,66 +6801,6 @@
           },
           {
             "type": "positions",
-            "id": "0x715bf9f70eaad2df07ae9f45e4c9806aa2cb7777-binance-smart-chain-asset-asset",
-            "attributes": {
-              "parent": null,
-              "protocol": null,
-              "name": "Asset",
-              "position_type": "wallet",
-              "quantity": {
-                "int": "10000000000000000000000000",
-                "decimals": 18,
-                "float": 10000000,
-                "numeric": "10000000.000000000000000000"
-              },
-              "value": 1139.9691613777218,
-              "price": 0.00011399691613777218,
-              "changes": null,
-              "fungible_info": {
-                "name": "MOODENG",
-                "symbol": "MOODENG",
-                "icon": null,
-                "flags": {
-                  "verified": false
-                },
-                "implementations": [
-                  {
-                    "chain_id": "binance-smart-chain",
-                    "address": "0x715bf9f70eaad2df07ae9f45e4c9806aa2cb7777",
-                    "decimals": 18
-                  }
-                ]
-              },
-              "flags": {
-                "displayable": true,
-                "is_trash": false
-              },
-              "updated_at": "2026-11-29T12:35:10Z",
-              "updated_at_block": 136423378
-            },
-            "relationships": {
-              "chain": {
-                "links": {
-                  "related": "https://api.zerion.io/v1/chains/binance-smart-chain"
-                },
-                "data": {
-                  "type": "chains",
-                  "id": "binance-smart-chain"
-                }
-              },
-              "fungible": {
-                "links": {
-                  "related": "https://api.zerion.io/v1/fungibles/2183f62f-d14e-4872-b993-fcaeab3c6a7e?currency=usd"
-                },
-                "data": {
-                  "type": "fungibles",
-                  "id": "2183f62f-d14e-4872-b993-fcaeab3c6a7e"
-                }
-              }
-            }
-          },
-          {
-            "type": "positions",
             "id": "0x4e67db19044549ff420860834c91b45bad298722-ethereum-asset-asset",
             "attributes": {
               "parent": null,
@@ -6813,11 +6813,11 @@
                 "float": 40420022.43736653,
                 "numeric": "40420022.437366533223263279"
               },
-              "value": 1068.475528618372,
-              "price": 0.0000264343131,
+              "value": 1085.9810664507877,
+              "price": 0.000026867403849999996,
               "changes": {
-                "absolute_1d": -120.2349334904427,
-                "percent_1d": -10.114736710329076
+                "absolute_1d": -98.72259965803323,
+                "percent_1d": -8.333104934357905
               },
               "fungible_info": {
                 "name": "zipcoin",
@@ -6878,11 +6878,11 @@
                 "float": 269000666,
                 "numeric": "269000666.000000"
               },
-              "value": 1007.5030842236616,
-              "price": 0.000003745355352479542,
+              "value": 1007.4879630885935,
+              "price": 0.0000037452991402206917,
               "changes": {
-                "absolute_1d": 0.12399330755829396,
-                "percent_1d": 0.012308505177083262
+                "absolute_1d": 0.016129210739109112,
+                "percent_1d": 0.0016009589744125918
               },
               "fungible_info": {
                 "name": "CXDAO",
@@ -6941,11 +6941,11 @@
                 "float": 0.001,
                 "numeric": "0.001000000000000000"
               },
-              "value": 888.359242142961,
-              "price": 888359.2421429609,
+              "value": 901.3661015825068,
+              "price": 901366.1015825068,
               "changes": {
-                "absolute_1d": -4.892810288787814,
-                "percent_1d": -0.547752482120567
+                "absolute_1d": 9.638687048686506,
+                "percent_1d": 1.0809006083686956
               },
               "fungible_info": {
                 "name": "Seed Of The Universe",
@@ -7004,11 +7004,11 @@
                 "float": 0.540502668644875,
                 "numeric": "0.540502668644874853"
               },
-              "value": 882.7813885909284,
-              "price": 1633.2600000000002,
+              "value": 896.0453240794735,
+              "price": 1657.8,
               "changes": {
-                "absolute_1d": -7.280570946646321,
-                "percent_1d": -0.8179847333806833
+                "absolute_1d": 9.231785580454357,
+                "percent_1d": 1.041006387439647
               },
               "fungible_info": {
                 "name": "Ethereum",
@@ -7234,11 +7234,11 @@
                 "float": 242.9157908070309,
                 "numeric": "242.915790807030888470"
               },
-              "value": 870.2990521609225,
-              "price": 3.582719136,
+              "value": 876.1803297812032,
+              "price": 3.6069303146999996,
               "changes": {
-                "absolute_1d": -31.9426604075951,
-                "percent_1d": -3.54036617489788
+                "absolute_1d": 9.44683601893405,
+                "percent_1d": 1.0899354976958042
               },
               "fungible_info": {
                 "name": "Tornado Cash",
@@ -7304,11 +7304,11 @@
                 "float": 100000000,
                 "numeric": "100000000.000000000000000000"
               },
-              "value": 829.3824845959995,
-              "price": 0.000008293824845959994,
+              "value": 842.6733070501974,
+              "price": 0.000008426733070501975,
               "changes": {
-                "absolute_1d": -4.463456268460391,
-                "percent_1d": -0.5352854825716458
+                "absolute_1d": 9.935458484129072,
+                "percent_1d": 1.1931075909708433
               },
               "fungible_info": {
                 "name": "SPACEDOGE",
@@ -7369,11 +7369,11 @@
                 "float": 21034500000,
                 "numeric": "21034500000.000000000"
               },
-              "value": 808.9109928959799,
-              "price": 3.8456392730798444e-8,
+              "value": 821.2691466839126,
+              "price": 3.904391103586549e-8,
               "changes": {
-                "absolute_1d": -6.026257375143473,
-                "percent_1d": -0.7394750176333953
+                "absolute_1d": 8.648130620271672,
+                "percent_1d": 1.0642267981405995
               },
               "fungible_info": {
                 "name": "Martians",
@@ -7432,11 +7432,11 @@
                 "float": 100000000,
                 "numeric": "100000000.000000000"
               },
-              "value": 710.7951481479002,
-              "price": 0.000007107951481479002,
+              "value": 721.4062946372203,
+              "price": 0.0000072140629463722025,
               "changes": {
-                "absolute_1d": -5.295310041970424,
-                "percent_1d": -0.7394750176333731
+                "absolute_1d": 7.35112593050826,
+                "percent_1d": 1.0294899123582502
               },
               "fungible_info": {
                 "name": "ETHARDIO",
@@ -7495,11 +7495,11 @@
                 "float": 15555555.555555,
                 "numeric": "15555555.555555000000000000"
               },
-              "value": 688.578061579758,
-              "price": 0.000044265732530128885,
+              "value": 700.7134525442957,
+              "price": 0.00004504586480642062,
               "changes": {
-                "absolute_1d": -2.910021693273734,
-                "percent_1d": -0.4208346844532307
+                "absolute_1d": 7.663732470578793,
+                "percent_1d": 1.1057983646200142
               },
               "fungible_info": {
                 "name": "bee",
@@ -7558,11 +7558,11 @@
                 "float": 85703301.6779715,
                 "numeric": "85703301.677971497098519422"
               },
-              "value": 646.3235625001932,
-              "price": 0.000007541407971990876,
+              "value": 655.930262202373,
+              "price": 0.000007653500499514223,
               "changes": {
-                "absolute_1d": -21.202105484899448,
-                "percent_1d": -3.176223252792265
+                "absolute_1d": -9.530947765060091,
+                "percent_1d": -1.4322319050762644
               },
               "fungible_info": {
                 "name": "VeridiaLive",
@@ -7623,11 +7623,11 @@
                 "float": 1777819000000.1777,
                 "numeric": "1777819000000.177781900000000000"
               },
-              "value": 623.8064897744158,
-              "price": 3.508830143981775e-10,
+              "value": 633.128678082286,
+              "price": 3.561266237351624e-10,
               "changes": {
-                "absolute_1d": -5.748909870692273,
-                "percent_1d": -0.913169813797654
+                "absolute_1d": 5.701510333498732,
+                "percent_1d": 0.9087126963207126
               },
               "fungible_info": {
                 "name": "Foxe",
@@ -7686,11 +7686,11 @@
                 "float": 9701897717.046932,
                 "numeric": "9701897717.046932333"
               },
-              "value": 549.2534064766246,
-              "price": 5.6612986705842806e-8,
+              "value": 557.5539702853484,
+              "price": 5.746854755082462e-8,
               "changes": {
-                "absolute_1d": -4.091849932404216,
-                "percent_1d": -0.7394750176333842
+                "absolute_1d": 5.7814450418375145,
+                "percent_1d": 1.0477950201101427
               },
               "fungible_info": {
                 "name": "MOOSE",

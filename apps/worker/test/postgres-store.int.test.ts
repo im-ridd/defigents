@@ -3,6 +3,7 @@ import { amount, assetId, decimal, evmChainId, nativeAssetId, type AssetId } fro
 import { createDatabase, schema, tenantBalanceSnapshots, withTenant, type DatabaseHandle } from '@defigents/db';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PostgresPortfolioStore } from '../src/postgres-store.ts';
+import { ALL_CHAINS } from '../src/services.ts';
 import type { WalletRef } from '../src/store.ts';
 
 const ARBITRUM = evmChainId(42161);
@@ -42,6 +43,12 @@ afterAll(async () => {
 });
 
 describe('PostgresPortfolioStore', () => {
+  it('knows every chain the worker can read (foreign keys of assets and active chains)', async () => {
+    const rows = await handle.db.select({ id: schema.chains.id }).from(schema.chains);
+    const known = new Set(rows.map((r) => r.id));
+    expect(ALL_CHAINS.filter((c) => !known.has(c))).toEqual([]);
+  });
+
   it('lists the wallet and loads it inside its tenant', async () => {
     expect(await store.listWalletRefs()).toContainEqual(ref);
     expect(await store.loadWallet(ref)).toEqual({

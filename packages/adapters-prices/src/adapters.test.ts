@@ -10,6 +10,8 @@ import {
   type RecordedExchange,
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
+import { HIVE, STEEM } from '@defigents/graphene';
+import { SOL, splToken } from '@defigents/solana';
 import { CoinGeckoPrices } from './coingecko.ts';
 import { DefiLlamaPrices, llamaKey } from './defillama.ts';
 import { PRICE_ASSETS, UNKNOWN_TOKEN } from './test-assets.ts';
@@ -61,6 +63,19 @@ describe('DefiLlamaPrices', () => {
     expect(llamaKey(ETH_ARBITRUM)).toBe('coingecko:ethereum');
     expect(llamaKey(USDC_BASE)).toBe('base:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913');
     expect(llamaKey(nativeAssetId(evmChainId(424_242), 60))).toBeUndefined();
+  });
+
+  it('builds keys for Solana, Steem and Hive assets', () => {
+    expect(llamaKey(SOL)).toBe('coingecko:solana');
+    expect(llamaKey(splToken('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'))).toBe(
+      'solana:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+    );
+    expect([STEEM.native, STEEM.dollar, HIVE.native, HIVE.dollar].map(llamaKey)).toEqual([
+      'coingecko:steem',
+      'coingecko:steem-dollars',
+      'coingecko:hive',
+      'coingecko:hive_dollar',
+    ]);
   });
 });
 

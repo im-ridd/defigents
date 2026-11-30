@@ -5,24 +5,31 @@ import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn
 import {
   describeBalanceProviderContract,
   ManualClock,
+  parsePreciseJson,
   replayFetch,
   TEST_API_KEY,
   type RecordedExchange,
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
+import { SOL, SOLANA_MAINNET } from '@defigents/solana';
 import { AlchemyPortfolioBalances } from './alchemy-portfolio.ts';
+import { HeliusDasBalances } from './helius-das.ts';
 import { ZerionBalances } from './zerion.ts';
 
 /** Public, well-known address (never the user's): fixtures recorded by scripts/record-fixtures.ts. */
 const PUBLIC_WALLET = walletAddress('eip155', '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045');
 const CHAINS = [evmChainId(1), evmChainId(42161), evmChainId(8453)];
+/** Public exchange hot wallet (the same as in packages/solana). */
+const PUBLIC_SOLANA_WALLET = walletAddress('solana', '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM');
 
 function fixture(name: string): RecordedExchange[] {
-  return JSON.parse(readFileSync(resolve(import.meta.dirname, '../fixtures', name), 'utf8')) as RecordedExchange[];
+  return parsePreciseJson(
+    readFileSync(resolve(import.meta.dirname, '../fixtures', name), 'utf8'),
+  ) as RecordedExchange[];
 }
 
 function http(service: string, fetch: FetchFn, clock: Clock): HttpClient {
-  return new HttpClient(new ProviderGate(service, DEFAULT_GATE_POLICY, { clock }), { fetch });
+  return new HttpClient(new ProviderGate(service, DEFAULT_GATE_POLICY, { clock }), { fetch, preciseIntegers: true });
 }
 
 const alchemy = (fetch: FetchFn, clock: Clock): AlchemyPortfolioBalances =>
@@ -50,6 +57,70 @@ describeBalanceProviderContract('ZerionBalances', {
   cases: [
     { name: 'public wallet on three chains', wallet: PUBLIC_WALLET, chains: CHAINS, fixtures: fixture('zerion.json') },
   ],
+});
+
+describeBalanceProviderContract('ZerionBalances (Solana)', {
+  create: zerion,
+  unsupportedChain: evmChainId(424_242),
+  cases: [
+    {
+      name: 'public Solana wallet',
+      wallet: PUBLIC_SOLANA_WALLET,
+      chains: [SOLANA_MAINNET],
+      fixtures: fixture('zerion-solana.json'),
+    },
+  ],
+});
+
+const helius = (fetch: FetchFn, clock: Clock): HeliusDasBalances =>
+  new HeliusDasBalances({ apiKey: TEST_API_KEY, http: http('helius', fetch, clock), clock });
+
+describeBalanceProviderContract('HeliusDasBalances', {
+  create: helius,
+  unsupportedChain: evmChainId(1),
+  rateLimitBody: { jsonrpc: '2.0', id: 1, error: { code: 429, message: 'Too many requests' } },
+  cases: [
+    {
+      name: 'SOL and fungible tokens of a public wallet',
+      wallet: PUBLIC_SOLANA_WALLET,
+      chains: [SOLANA_MAINNET],
+      fixtures: fixture('helius-das.json'),
+    },
+  ],
+});
+
+describe('HeliusDasBalances', () => {
+  it('reads SOL exactly beyond 2^53 lamports, and token metadata', async () => {
+    const report = await helius(replayFetch(fixture('helius-das.json')), new ManualClock()).getBalances({
+      wallet: PUBLIC_SOLANA_WALLET,
+      chains: [SOLANA_MAINNET],
+    });
+    const sol = report.balances.find((b) => b.assetId === SOL);
+    expect(sol?.amount.raw).toBeGreaterThan(BigInt(Number.MAX_SAFE_INTEGER));
+    expect(report.balances.length).toBeGreaterThan(1);
+    expect(report.assets.some((a) => a.logoUrl !== undefined && a.name !== undefined)).toBe(true);
+  });
+});
+
+describe('ZerionBalances on Solana', () => {
+  it('maps Solana positions to SOL and SPL tokens only', async () => {
+    const report = await zerion(replayFetch(fixture('zerion-solana.json')), new ManualClock()).getBalances({
+      wallet: PUBLIC_SOLANA_WALLET,
+      chains: [SOLANA_MAINNET],
+    });
+    expect(report.covered).toEqual([SOLANA_MAINNET]);
+    expect(report.balances.every((b) => b.assetId === SOL || b.assetId.startsWith(`${SOLANA_MAINNET}/token:`))).toBe(
+      true,
+    );
+  });
+
+  it('does not read EVM chains for a Solana wallet', async () => {
+    const report = await zerion(replayFetch(fixture('zerion-solana.json')), new ManualClock()).getBalances({
+      wallet: PUBLIC_SOLANA_WALLET,
+      chains: [evmChainId(1)],
+    });
+    expect(report.covered).toEqual([]);
+  });
 });
 
 describe('AlchemyPortfolioBalances', () => {

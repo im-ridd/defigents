@@ -26,6 +26,14 @@ describe('worker config', () => {
     expect(config.keys.zerion).toBe('k');
   });
 
+  it('accepts own Steem/Hive nodes and refuses invalid URLs', () => {
+    expect(loadConfig({ ...BASE, STEEM_NODE_URL: 'https://steem.example.test', HIVE_NODE_URL: '' }).nodes).toEqual({
+      steem: 'https://steem.example.test',
+      hive: undefined,
+    });
+    expect(() => loadConfig({ ...BASE, STEEM_NODE_URL: 'not a url' })).toThrow(/STEEM_NODE_URL/);
+  });
+
   it('names invalid settings without printing values', () => {
     const attempt = () => loadConfig({ ...BASE, VALKEY_URL: '', SNAPSHOT_INTERVAL_MINUTES: '1' });
     expect(attempt).toThrow(ConfigError);

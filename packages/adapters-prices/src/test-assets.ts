@@ -1,4 +1,6 @@
 import { assetId, evmChainId, nativeAssetId, type AssetId } from '@defigents/core';
+import { HIVE, STEEM } from '@defigents/graphene';
+import { SOL, splToken } from '@defigents/solana';
 
 /**
  * Assets priced by the recorded fixtures (shared by scripts/record-fixtures.ts and the tests):
@@ -14,5 +16,12 @@ export const PRICE_ASSETS: readonly AssetId[] = [
   assetId(evmChainId(42161), 'erc20', '0xaf88d065e77c8cc2239327c5edb3a432268e5831'),
   assetId(evmChainId(42161), 'erc20', '0x82af49447d8a07e3bd95bd0d56f35241523fbab1'),
   assetId(evmChainId(8453), 'erc20', '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'),
+  SOL,
+  // USDC on Solana.
+  splToken('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'),
+  STEEM.native,
+  STEEM.dollar,
+  HIVE.native,
+  HIVE.dollar,
   UNKNOWN_TOKEN,
 ];

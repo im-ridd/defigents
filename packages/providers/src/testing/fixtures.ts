@@ -1,5 +1,5 @@
 import type { Clock } from '../clock.ts';
-import type { FetchFn } from '../http.ts';
+import { preciseReviver, type FetchFn } from '../http.ts';
 
 /**
  * A request/response pair recorded from the real provider (see each adapter package's
@@ -34,8 +34,28 @@ function bodyOf(init: RequestInit): unknown {
   return typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
 }
 
+declare global {
+  interface JSON {
+    rawJSON(text: string): unknown;
+  }
+}
+
+/** JSON text where bigints are written as plain integers (exact), as providers send them. */
+export function preciseJson(value: unknown, space?: number): string {
+  return JSON.stringify(
+    value,
+    (_key, inner: unknown) => (typeof inner === 'bigint' ? JSON.rawJSON(inner.toString()) : inner),
+    space,
+  );
+}
+
+/** Parses fixture text keeping integers beyond 2^53 exact (as bigint). */
+export function parsePreciseJson(text: string): unknown {
+  return JSON.parse(text, preciseReviver);
+}
+
 export function jsonResponse(status: number, body: unknown, headers: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
+  return new Response(preciseJson(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 }
 
 /**
@@ -74,7 +94,7 @@ export function recordingFetch(secrets: readonly string[]): { fetch: FetchFn; ex
         url: scrub(url, secrets),
         ...(body === undefined ? {} : { body: JSON.parse(scrub(JSON.stringify(body), secrets)) as unknown }),
       },
-      response: { status: response.status, body: text.length > 0 ? (JSON.parse(text) as unknown) : null },
+      response: { status: response.status, body: text.length > 0 ? parsePreciseJson(text) : null },
     });
     return new Response(text, { status: response.status, headers: response.headers });
   };

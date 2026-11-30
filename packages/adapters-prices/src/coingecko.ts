@@ -13,6 +13,7 @@ import {
 import { findEvmChain } from '@defigents/evm';
 import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
+import { COINGECKO_COIN_IDS, NON_EVM_CHAINS, TOKEN_PLATFORMS } from './non-evm.ts';
 
 export const COINGECKO_DEMO_BASE_URL = 'https://api.coingecko.com/api/v3';
 /** Small budget (30 calls/min, 10k/month on Demo): tokens are asked one by one, so cap a run. */
@@ -46,6 +47,28 @@ interface Platform {
   nativeCoinId: string | undefined;
 }
 
+type Target = { kind: 'coin'; id: string } | { kind: 'token'; platform: string; address: string };
+
+/** How CoinGecko knows an asset: by coin id (natives, Steem/Hive) or by platform and contract. */
+function classify(asset: AssetId, platforms: ReadonlyMap<number, Platform>): Target | undefined {
+  const coin = COINGECKO_COIN_IDS[asset];
+  if (coin !== undefined) return { kind: 'coin', id: coin };
+  const parts = parseAssetId(asset);
+  const nonEvm = TOKEN_PLATFORMS[parts.chainId];
+  if (nonEvm) {
+    return parts.assetNamespace === 'token'
+      ? { kind: 'token', platform: nonEvm.coingecko, address: parts.assetReference }
+      : undefined;
+  }
+  const evm = findEvmChain(parts.chainId);
+  const platform = evm ? platforms.get(evm.evmId) : undefined;
+  if (!platform) return undefined;
+  if (parts.assetNamespace === 'slip44' && platform.nativeCoinId) return { kind: 'coin', id: platform.nativeCoinId };
+  return parts.assetNamespace === 'erc20'
+    ? { kind: 'token', platform: platform.id, address: parts.assetReference }
+    : undefined;
+}
+
 export interface CoinGeckoOptions {
   readonly apiKey: string;
   readonly http: HttpClient;
@@ -68,7 +91,7 @@ export class CoinGeckoPrices implements PriceProvider {
   }
 
   supportsChain(chain: ChainId): boolean {
-    return findEvmChain(chain) !== undefined;
+    return findEvmChain(chain) !== undefined || NON_EVM_CHAINS.has(chain);
   }
 
   async getPrices(request: PriceRequest): Promise<PriceReport> {
@@ -77,15 +100,9 @@ export class CoinGeckoPrices implements PriceProvider {
     const natives = new Map<string, AssetId[]>();
     const tokens: { asset: AssetId; platform: string; address: string }[] = [];
     for (const asset of new Set(request.assets)) {
-      const parts = parseAssetId(asset);
-      const evm = findEvmChain(parts.chainId);
-      const platform = evm ? platforms.get(evm.evmId) : undefined;
-      if (!platform) continue;
-      if (parts.assetNamespace === 'slip44' && platform.nativeCoinId) {
-        natives.set(platform.nativeCoinId, [...(natives.get(platform.nativeCoinId) ?? []), asset]);
-      } else if (parts.assetNamespace === 'erc20') {
-        tokens.push({ asset, platform: platform.id, address: parts.assetReference });
-      }
+      const target = classify(asset, platforms);
+      if (target?.kind === 'coin') natives.set(target.id, [...(natives.get(target.id) ?? []), asset]);
+      if (target?.kind === 'token') tokens.push({ asset, platform: target.platform, address: target.address });
     }
     await this.#readNatives(natives, report);
     await this.#readTokens(tokens.slice(0, MAX_TOKENS_PER_RUN), report);

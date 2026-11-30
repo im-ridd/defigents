@@ -11,6 +11,7 @@ import {
   type Provenance,
 } from '@defigents/core';
 import { evmChainByEvmId, findEvmChain, isNativeAlias, type EvmChain } from '@defigents/evm';
+import { isSolanaNativeAlias, SOL, SOLANA_MAINNET, splToken } from '@defigents/solana';
 import { failureReason, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
 import { toBigInt } from './util.ts';
@@ -47,6 +48,37 @@ const PositionsSchema = z.object({
 
 type Position = z.infer<typeof PositionSchema>;
 
+/** A chain as Zerion sees it, whatever its family. */
+interface ZerionChain {
+  readonly chainId: ChainId;
+  readonly namespace: string;
+  readonly nativeAsset: AssetId;
+  readonly nativeSymbol: string;
+  isNative(address: string): boolean;
+  token(address: string): AssetId;
+}
+
+function evmTarget(chain: EvmChain): ZerionChain {
+  return {
+    chainId: chain.chainId,
+    namespace: 'eip155',
+    nativeAsset: chain.nativeAsset,
+    nativeSymbol: chain.nativeSymbol,
+    isNative: (address) => isNativeAlias(chain, address),
+    token: (address) => assetId(chain.chainId, 'erc20', address),
+  };
+}
+
+/** Zerion calls Solana `solana`; it publishes no numeric id for it. */
+const SOLANA_TARGET: ZerionChain = {
+  chainId: SOLANA_MAINNET,
+  namespace: 'solana',
+  nativeAsset: SOL,
+  nativeSymbol: 'SOL',
+  isNative: isSolanaNativeAlias,
+  token: splToken,
+};
+
 export interface ZerionOptions {
   readonly apiKey: string;
   readonly http: HttpClient;
@@ -54,14 +86,14 @@ export interface ZerionOptions {
 }
 
 /**
- * EVM balances from Zerion's wallet positions (backup of Alchemy, ADR 0005). One call returns
- * every chain; Zerion also flags spam tokens. Solana comes in block 1b.
+ * EVM and Solana balances from Zerion's wallet positions (backup of Alchemy and Helius, ADR 0005).
+ * One call returns every chain of the wallet's family; Zerion also flags spam tokens.
  */
 export class ZerionBalances implements BalanceProvider {
   readonly id = 'zerion';
   readonly #options: ZerionOptions;
   readonly #clock: Clock;
-  #chains: Promise<Map<string, EvmChain>> | undefined;
+  #chains: Promise<Map<string, ZerionChain>> | undefined;
 
   constructor(options: ZerionOptions) {
     this.#options = options;
@@ -69,17 +101,17 @@ export class ZerionBalances implements BalanceProvider {
   }
 
   supportsChain(chain: ChainId): boolean {
-    return findEvmChain(chain) !== undefined;
+    return chain === SOLANA_MAINNET || findEvmChain(chain) !== undefined;
   }
 
   async getBalances(request: BalanceRequest): Promise<BalanceReport> {
-    if (request.wallet.namespace !== 'eip155') {
+    if (request.wallet.namespace !== 'eip155' && request.wallet.namespace !== 'solana') {
       return this.#allFailed(request.chains, `${this.id}: wallet non supportato`);
     }
     try {
       const chains = await this.#chainMap();
       const positions = await this.#positions(request.wallet.address);
-      return this.#report(request.chains, chains, positions);
+      return this.#report(request.wallet.namespace, request.chains, chains, positions);
     } catch (error) {
       return this.#allFailed(request.chains, failureReason(error));
     }
@@ -95,7 +127,7 @@ export class ZerionBalances implements BalanceProvider {
   }
 
   /** Zerion chain id -> catalog chain, through the EIP-155 id Zerion publishes (cached per process). */
-  #chainMap(): Promise<Map<string, EvmChain>> {
+  #chainMap(): Promise<Map<string, ZerionChain>> {
     this.#chains ??= this.#loadChainMap().catch((error: unknown) => {
       this.#chains = undefined;
       throw error;
@@ -103,16 +135,16 @@ export class ZerionBalances implements BalanceProvider {
     return this.#chains;
   }
 
-  async #loadChainMap(): Promise<Map<string, EvmChain>> {
+  async #loadChainMap(): Promise<Map<string, ZerionChain>> {
     const raw = await this.#options.http.json({ url: `${ZERION_BASE_URL}/chains/`, headers: this.#headers() });
     const parsed = ChainsSchema.safeParse(raw);
     if (!parsed.success)
       throw new ProviderError(this.#options.http.service, 'invalid-response', 'elenco chain non valido');
-    const map = new Map<string, EvmChain>();
+    const map = new Map<string, ZerionChain>([['solana', SOLANA_TARGET]]);
     for (const item of parsed.data.data) {
       const evmId = item.attributes.external_id ? Number.parseInt(item.attributes.external_id, 16) : Number.NaN;
       const chain = Number.isSafeInteger(evmId) ? evmChainByEvmId(evmId) : undefined;
-      if (chain) map.set(item.id, chain);
+      if (chain) map.set(item.id, evmTarget(chain));
     }
     return map;
   }
@@ -138,8 +170,13 @@ export class ZerionBalances implements BalanceProvider {
     return positions.flat();
   }
 
-  #report(requested: readonly ChainId[], chains: Map<string, EvmChain>, positions: Position[]): BalanceReport {
-    const supported = new Set([...chains.values()].map((c) => c.chainId));
+  #report(
+    namespace: string,
+    requested: readonly ChainId[],
+    chains: Map<string, ZerionChain>,
+    positions: Position[],
+  ): BalanceReport {
+    const supported = new Set([...chains.values()].filter((c) => c.namespace === namespace).map((c) => c.chainId));
     const wanted = new Set(requested.filter((c) => supported.has(c)));
     const provenance: Provenance = { source: this.id, fetchedAt: new Date(this.#clock.now()) };
     const balances = new Map<string, Balance>();
@@ -169,7 +206,7 @@ export class ZerionBalances implements BalanceProvider {
   #holding(
     position: Position,
     zerionChain: string,
-    chain: EvmChain,
+    chain: ZerionChain,
     provenance: Provenance,
   ): { balance: Balance; info: AssetInfo } | undefined {
     const attributes = position.attributes;
@@ -181,8 +218,8 @@ export class ZerionBalances implements BalanceProvider {
     // than to mistake it for the native coin.
     if (!implementation) return undefined;
     const address = implementation.address ?? undefined;
-    const native = address === undefined || isNativeAlias(chain, address);
-    const id = native ? chain.nativeAsset : assetId(chain.chainId, 'erc20', address);
+    const native = address === undefined || chain.isNative(address);
+    const id = native ? chain.nativeAsset : chain.token(address);
     const decimals = attributes.quantity.decimals;
     return {
       balance: { chainId: chain.chainId, assetId: id, amount: amount(raw, decimals), provenance },

@@ -20,6 +20,10 @@ const envSchema = z.object({
   DRPC_API_KEY: optionalKey,
   ZERION_API_KEY: optionalKey,
   COINGECKO_DEMO_API_KEY: optionalKey,
+  HELIUS_API_KEY: optionalKey,
+  /** The user's own Steem/Hive nodes, asked before the public ones. */
+  STEEM_NODE_URL: optionalKey.pipe(z.url().optional()),
+  HIVE_NODE_URL: optionalKey.pipe(z.url().optional()),
   SNAPSHOT_INTERVAL_MINUTES: integer(5, 24 * 60, 60),
   PRICES_INTERVAL_MINUTES: integer(1, 24 * 60, 15),
   DISCOVERY_INTERVAL_HOURS: integer(1, 30 * 24, 24),
@@ -36,12 +40,20 @@ export interface ProviderKeys {
   drpc: string | undefined;
   zerion: string | undefined;
   coingecko: string | undefined;
+  helius: string | undefined;
+}
+
+/** Own nodes of chains without API keys (Steem, Hive). */
+export interface OwnNodes {
+  steem: string | undefined;
+  hive: string | undefined;
 }
 
 export interface WorkerConfig {
   databaseUrl: string;
   valkeyUrl: string;
   keys: ProviderKeys;
+  nodes: OwnNodes;
   snapshotIntervalMs: number;
   pricesIntervalMs: number;
   discoveryIntervalMs: number;
@@ -68,7 +80,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
       drpc: e.DRPC_API_KEY,
       zerion: e.ZERION_API_KEY,
       coingecko: e.COINGECKO_DEMO_API_KEY,
+      helius: e.HELIUS_API_KEY,
     },
+    nodes: { steem: e.STEEM_NODE_URL, hive: e.HIVE_NODE_URL },
     snapshotIntervalMs: e.SNAPSHOT_INTERVAL_MINUTES * 60_000,
     pricesIntervalMs: e.PRICES_INTERVAL_MINUTES * 60_000,
     discoveryIntervalMs: e.DISCOVERY_INTERVAL_HOURS * 3_600_000,

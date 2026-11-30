@@ -1,0 +1,33 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://mainnet.helius-rpc.com/?api-key=test-key",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "getBalance",
+        "params": [
+          "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+          {
+            "commitment": "confirmed"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "result": {
+          "context": {
+            "slot": 475558903,
+            "apiVersion": "4.3.0-alpha.2"
+          },
+          "value": 9300003431660337
+        },
+        "id": 1
+      }
+    }
+  }
+]

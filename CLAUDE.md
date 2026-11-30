@@ -19,7 +19,7 @@ Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQub
 ## Struttura
 - `apps/` — servizi (web, api, worker, signer). `packages/` — librerie condivise. `packages/core` non dipende da I/O, rete o UI.
 - `spikes/` — prototipi usa e getta, **fuori dal workspace** e fuori dalle regole di qualità. Non importare mai codice da lì: si riscrive pulito.
-- Un pacchetto per famiglia di chain e per gruppo di adapter, così ogni servizio importa solo ciò che usa (il signer deve restare minimo): `providers` (registro, router, contract test), `evm` (catalogo + RPC), `adapters-portfolio`, `adapters-prices`. Le scelte concrete dei fornitori stanno solo in `apps/worker/src/services.ts`.
+- Un pacchetto per famiglia di chain e per gruppo di adapter, così ogni servizio importa solo ciò che usa (il signer deve restare minimo): `providers` (registro, router, contract test), `evm` (catalogo + RPC), `solana`, `graphene` (Steem/Hive), `adapters-portfolio`, `adapters-prices`. Le scelte concrete dei fornitori stanno solo in `apps/worker/src/services.ts`.
 
 ## Regole di architettura
 - **Capacità, non fornitori** (ADR 0002): il codice chiede una capacità a un registro; ogni fornitore è un adapter con contract test. Mai chiamare un'API esterna fuori dal suo adapter.
@@ -37,6 +37,7 @@ Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQub
 - **Web**: Next.js 16 ha API diverse dalle versioni precedenti: leggere la guida in `node_modules/next/dist/docs/` prima di scrivere codice.
 - Gli adapter non firmano mai: producono al massimo transazioni non firmate per il signer.
 - Validazione con Zod a ogni confine (input API, risposte dei fornitori, config).
+- Fornitori che mandano importi come numeri JSON (Solana, Helius) → `HttpClient` con `preciseIntegers: true` e schemi che rifiutano numeri non esatti (ADR 0009). Le fixture si salvano con `preciseJson` e si leggono con `parsePreciseJson`.
 - Errori tipizzati (sottoclassi di `DomainError` con `code` stabile), niente `any`, niente `!` fuori dai test.
 - Complessità cognitiva ≤ 15 (ESLint `sonarjs/cognitive-complexity` come errore).
 - Import relativi con estensione `.ts`; solo ESM; niente `enum` né parameter properties (`erasableSyntaxOnly`).
