@@ -10,6 +10,7 @@ import { DEFAULT_GATE_POLICY, HttpClient, isJsonRpcRateLimit, ProviderGate } fro
 import { preciseJson, recordingFetch } from '@defigents/providers/testing';
 import { GrapheneActivity, GrapheneBalances, GrapheneNode, HIVE, STEEM, type GrapheneChain } from '../src/index.ts';
 import { PUBLIC_ACCOUNTS } from '../src/test-accounts.ts';
+import { trimExchange } from './trim.ts';
 
 function save(file: string, data: unknown): void {
   const dir = resolve(import.meta.dirname, '../fixtures');
@@ -37,7 +38,7 @@ async function record(chain: GrapheneChain): Promise<void> {
   console.warn(
     `${chain.family}: saldi ${report.balances.length}, fallite ${report.failed.map((f) => f.reason).join('; ')}, attiva ${activity.active.length}`,
   );
-  save(`${chain.family}-nodes.json`, recorder.exchanges);
+  save(`${chain.family}-nodes.json`, recorder.exchanges.map(trimExchange));
 }
 
 await record(STEEM);

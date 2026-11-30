@@ -8,6 +8,7 @@ import { DEFAULT_GATE_POLICY, HttpClient, isJsonRpcRateLimit, ProviderGate } fro
 import { preciseJson, recordingFetch } from '@defigents/providers/testing';
 import { GrapheneDirectory, GrapheneNode, HIVE, STEEM } from '../src/index.ts';
 import { MISSING_ACCOUNT, PUBLIC_ACCOUNTS } from '../src/test-accounts.ts';
+import { trimExchange } from './trim.ts';
 
 const recorder = recordingFetch([]);
 for (const chain of [STEEM, HIVE]) {
@@ -27,5 +28,5 @@ for (const chain of [STEEM, HIVE]) {
 }
 const dir = resolve(import.meta.dirname, '../fixtures');
 mkdirSync(dir, { recursive: true });
-writeFileSync(resolve(dir, 'graphene-directory.json'), `${preciseJson(recorder.exchanges, 2)}\n`);
+writeFileSync(resolve(dir, 'graphene-directory.json'), `${preciseJson(recorder.exchanges.map(trimExchange), 2)}\n`);
 console.warn('saved fixtures/graphene-directory.json');

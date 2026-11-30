@@ -17,11 +17,6 @@
         "jsonrpc": "2.0",
         "result": [
           {
-            "active": {
-              "account_auths": [],
-              "key_auths": [["STM8mXPsLVsWBeYNun45r3pHGq3iyASN6FS27mXXjXdjrVEW5f4Ad", 1]],
-              "weight_threshold": 1
-            },
             "balance": "398420.141 STEEM",
             "can_vote": true,
             "comment_count": 0,
@@ -34,7 +29,6 @@
             },
             "guest_bloggers": [],
             "id": 28,
-            "json_metadata": "",
             "last_account_recovery": "1970-01-01T00:00:00",
             "last_account_update": "2020-03-21T11:53:12",
             "last_owner_update": "2020-03-21T11:53:12",
@@ -43,26 +37,14 @@
             "last_vote_time": "2020-03-27T08:46:24",
             "lifetime_vote_count": 0,
             "market_history": [],
-            "memo_key": "STM8bYJg6FVsNrxLPRpzJf2KPh32ZSjTNJyAgEbgZHsMiWczNcoNi",
             "mined": true,
             "name": "steemit",
             "next_vesting_withdrawal": "1969-12-31T23:59:59",
             "other_history": [],
-            "owner": {
-              "account_auths": [],
-              "key_auths": [["STM5nqRQyxpAy1NzMk6Ho5cjZbZ2kUV3WTg4ckMSNR7VacHib6nAm", 1]],
-              "weight_threshold": 1
-            },
             "pending_claimed_accounts": 0,
             "post_bandwidth": 0,
             "post_count": 1,
             "post_history": [],
-            "posting": {
-              "account_auths": [],
-              "key_auths": [["STM6P961NP2LyqMhUyi1XraJ4gsEGwkwWy3x4oH74H4y9aC1KLEbC", 1]],
-              "weight_threshold": 1
-            },
-            "posting_json_metadata": "",
             "posting_rewards": 3548,
             "proxied_vsf_votes": ["452574069424", 0, 0, 0],
             "proxy": "dev365",
@@ -124,24 +106,6 @@
           {
             "id": 28,
             "name": "steemit",
-            "owner": {
-              "weight_threshold": 1,
-              "account_auths": [],
-              "key_auths": [["STM5nqRQyxpAy1NzMk6Ho5cjZbZ2kUV3WTg4ckMSNR7VacHib6nAm", 1]]
-            },
-            "active": {
-              "weight_threshold": 1,
-              "account_auths": [],
-              "key_auths": [["STM8mXPsLVsWBeYNun45r3pHGq3iyASN6FS27mXXjXdjrVEW5f4Ad", 1]]
-            },
-            "posting": {
-              "weight_threshold": 1,
-              "account_auths": [],
-              "key_auths": [["STM6P961NP2LyqMhUyi1XraJ4gsEGwkwWy3x4oH74H4y9aC1KLEbC", 1]]
-            },
-            "memo_key": "STM8bYJg6FVsNrxLPRpzJf2KPh32ZSjTNJyAgEbgZHsMiWczNcoNi",
-            "json_metadata": "",
-            "posting_json_metadata": "",
             "proxy": "dev365",
             "last_owner_update": "2020-03-21T11:53:12",
             "last_account_update": "2020-03-21T11:53:12",
@@ -289,11 +253,6 @@
         "jsonrpc": "2.0",
         "result": [
           {
-            "active": {
-              "account_auths": [],
-              "key_auths": [["STM8mXPsLVsWBeYNun45r3pHGq3iyASN6FS27mXXjXdjrVEW5f4Ad", 1]],
-              "weight_threshold": 1
-            },
             "balance": "398420.141 STEEM",
             "can_vote": true,
             "comment_count": 0,
@@ -306,7 +265,6 @@
             },
             "guest_bloggers": [],
             "id": 28,
-            "json_metadata": "",
             "last_account_recovery": "1970-01-01T00:00:00",
             "last_account_update": "2020-03-21T11:53:12",
             "last_owner_update": "2020-03-21T11:53:12",
@@ -315,26 +273,14 @@
             "last_vote_time": "2020-03-27T08:46:24",
             "lifetime_vote_count": 0,
             "market_history": [],
-            "memo_key": "STM8bYJg6FVsNrxLPRpzJf2KPh32ZSjTNJyAgEbgZHsMiWczNcoNi",
             "mined": true,
             "name": "steemit",
             "next_vesting_withdrawal": "1969-12-31T23:59:59",
             "other_history": [],
-            "owner": {
-              "account_auths": [],
-              "key_auths": [["STM5nqRQyxpAy1NzMk6Ho5cjZbZ2kUV3WTg4ckMSNR7VacHib6nAm", 1]],
-              "weight_threshold": 1
-            },
             "pending_claimed_accounts": 0,
             "post_bandwidth": 0,
             "post_count": 1,
             "post_history": [],
-            "posting": {
-              "account_auths": [],
-              "key_auths": [["STM6P961NP2LyqMhUyi1XraJ4gsEGwkwWy3x4oH74H4y9aC1KLEbC", 1]],
-              "weight_threshold": 1
-            },
-            "posting_json_metadata": "",
             "posting_rewards": 3548,
             "proxied_vsf_votes": ["452574069424", 0, 0, 0],
             "proxy": "dev365",
@@ -397,24 +343,6 @@
           {
             "id": 28,
             "name": "steemit",
-            "owner": {
-              "weight_threshold": 1,
-              "account_auths": [],
-              "key_auths": [["STM5nqRQyxpAy1NzMk6Ho5cjZbZ2kUV3WTg4ckMSNR7VacHib6nAm", 1]]
-            },
-            "active": {
-              "weight_threshold": 1,
-              "account_auths": [],
-              "key_auths": [["STM8mXPsLVsWBeYNun45r3pHGq3iyASN6FS27mXXjXdjrVEW5f4Ad", 1]]
-            },
-            "posting": {
-              "weight_threshold": 1,
-              "account_auths": [],
-              "key_auths": [["STM6P961NP2LyqMhUyi1XraJ4gsEGwkwWy3x4oH74H4y9aC1KLEbC", 1]]
-            },
-            "memo_key": "STM8bYJg6FVsNrxLPRpzJf2KPh32ZSjTNJyAgEbgZHsMiWczNcoNi",
-            "json_metadata": "",
-            "posting_json_metadata": "",
             "proxy": "dev365",
             "last_owner_update": "2020-03-21T11:53:12",
             "last_account_update": "2020-03-21T11:53:12",
