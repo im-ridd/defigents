@@ -57,7 +57,11 @@ function classify(asset: AssetId, platforms: ReadonlyMap<number, Platform>): Tar
   const nonEvm = TOKEN_PLATFORMS[parts.chainId];
   if (nonEvm) {
     return parts.assetNamespace === nonEvm.namespace
-      ? { kind: 'token', platform: nonEvm.coingecko, address: parts.assetReference }
+      ? {
+          kind: 'token',
+          platform: nonEvm.coingecko,
+          address: nonEvm.coingeckoAddress?.(parts.assetReference) ?? parts.assetReference,
+        }
       : undefined;
   }
   const evm = findEvmChain(parts.chainId);

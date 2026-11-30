@@ -13,7 +13,7 @@ Piattaforma crypto self-hosted: portfolio multi-chain, airdrop e point farming, 
 | 0a | Monorepo, tooling, CI, infrastruttura locale | ✅ fatto |
 | 0b | Database, multi-tenancy con RLS, audit log | ✅ fatto |
 | 0c | Accesso con passkey, API e interfaccia base | ✅ fatto |
-| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | in corso: 1a e 1b (EVM, Solana, Steem/Hive, Bitcoin, Tron) fatti, prossimo 1c |
+| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | in corso: 1a e 1b fatti (EVM, Solana, Steem/Hive, Bitcoin, Tron, TON), prossimo 1c |
 
 ## Requisiti
 - **Node 24** (vedi `.node-version`)
@@ -65,6 +65,7 @@ packages/
   graphene/      Steem e Hive: saldi (con lo Steem/Hive Power) e controllo di concordanza tra nodi
   providers/     registro e router dei fornitori: fallback, rate limit, quote, circuit breaker, contract test
   solana/        Solana: identificativi, letture via RPC (SOL e token SPL, importi esatti oltre 2^53)
+  ton/           TON: TON e jetton via TonAPI, indirizzi normalizzati in un'unica forma
   tron/          Tron: TRX (anche in stake) e token TRC-20 via TronGrid
 docs/            brief, ADR, ricerca
 spikes/          prototipi usa e getta, fuori dal workspace

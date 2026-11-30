@@ -1,7 +1,8 @@
-import type { AssetId, ChainId } from '@defigents/core';
+import { tonFriendlyAddress, type AssetId, type ChainId } from '@defigents/core';
 import { HIVE, STEEM } from '@defigents/graphene';
 import { BITCOIN_MAINNET, BTC } from '@defigents/bitcoin';
 import { SOL, SOLANA_MAINNET } from '@defigents/solana';
+import { TON, TON_MAINNET, tonRawAddress } from '@defigents/ton';
 import { TRON_MAINNET, TRX } from '@defigents/tron';
 
 /**
@@ -14,18 +15,34 @@ export const COINGECKO_COIN_IDS: Readonly<Partial<Record<AssetId, string>>> = {
   [SOL]: 'solana',
   [BTC]: 'bitcoin',
   [TRX]: 'tron',
+  [TON]: 'the-open-network',
   [STEEM.native]: 'steem',
   [STEEM.dollar]: 'steem-dollars',
   [HIVE.native]: 'hive',
   [HIVE.dollar]: 'hive_dollar',
 };
 
-/** Token platforms of non-EVM chains: CAIP-19 token namespace, DefiLlama chain slug, CoinGecko platform id. */
-export const TOKEN_PLATFORMS: Readonly<
-  Partial<Record<ChainId, { namespace: string; llama: string; coingecko: string }>>
-> = {
+export interface TokenPlatform {
+  /** CAIP-19 asset namespace of the chain's tokens. */
+  readonly namespace: string;
+  readonly llama: string;
+  readonly coingecko: string;
+  /** Token address as each provider wants it (default: the CAIP-19 reference as is). */
+  readonly llamaAddress?: (reference: string) => string;
+  readonly coingeckoAddress?: (reference: string) => string;
+}
+
+/** Token platforms of non-EVM chains. TON: DefiLlama takes the raw form, CoinGecko only `EQ…` (checked live). */
+export const TOKEN_PLATFORMS: Readonly<Partial<Record<ChainId, TokenPlatform>>> = {
   [SOLANA_MAINNET]: { namespace: 'token', llama: 'solana', coingecko: 'solana' },
   [TRON_MAINNET]: { namespace: 'trc20', llama: 'tron', coingecko: 'tron' },
+  [TON_MAINNET]: {
+    namespace: 'jetton',
+    llama: 'ton',
+    coingecko: 'the-open-network',
+    llamaAddress: tonRawAddress,
+    coingeckoAddress: (reference) => tonFriendlyAddress(reference),
+  },
 };
 
 /** Chains whose assets these tables can price. */
@@ -35,4 +52,5 @@ export const NON_EVM_CHAINS: ReadonlySet<ChainId> = new Set([
   HIVE.chainId,
   BITCOIN_MAINNET,
   TRON_MAINNET,
+  TON_MAINNET,
 ]);

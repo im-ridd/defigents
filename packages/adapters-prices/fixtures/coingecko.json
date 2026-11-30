@@ -205,7 +205,7 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=ethereum%2Cbinancecoin%2Csolana%2Csteem%2Csteem-dollars%2Chive%2Chive_dollar%2Cbitcoin%2Ctron"
+      "url": "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=ethereum%2Cbinancecoin%2Csolana%2Csteem%2Csteem-dollars%2Chive%2Chive_dollar%2Cbitcoin%2Ctron%2Cthe-open-network"
     },
     "response": {
       "status": 200,
@@ -215,260 +215,288 @@
           "symbol": "btc",
           "name": "Bitcoin",
           "image": "https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png?1696501400",
-          "current_price": 60119,
-          "market_cap": 1209476996793,
+          "current_price": 59995,
+          "market_cap": 1206972699527,
           "market_cap_rank": 1,
-          "fully_diluted_valuation": 1209476996793,
-          "total_volume": 23583143380,
+          "fully_diluted_valuation": 1206972699527,
+          "total_volume": 23901225670,
           "high_24h": 60870,
           "low_24h": 58319,
-          "price_change_24h": 938.44,
-          "price_change_percentage_24h": 1.58292,
-          "market_cap_change_24h": 18879430010,
-          "market_cap_change_percentage_24h": 1.58571,
+          "price_change_24h": 825.11,
+          "price_change_percentage_24h": 1.39447,
+          "market_cap_change_24h": 16598747095,
+          "market_cap_change_percentage_24h": 1.39441,
           "circulating_supply": 20117925,
           "total_supply": 20117925,
           "max_supply": 21000000,
           "ath": 126080,
-          "ath_change_percentage": -52.31645,
+          "ath_change_percentage": -52.41515,
           "ath_date": "2025-10-06T10:57:42.000Z",
           "atl": 67.81,
-          "atl_change_percentage": 88559.86963,
+          "atl_change_percentage": 88376.34232,
           "atl_date": "2013-07-05T16:00:00.000Z",
           "roi": null,
-          "last_updated": "2026-11-30T01:11:51.000Z"
+          "last_updated": "2026-11-30T01:32:56.000Z"
         },
         {
           "id": "ethereum",
           "symbol": "eth",
           "name": "Ethereum",
           "image": "https://coin-images.coingecko.com/coins/images/279/large/ethereum.png?1696501628",
-          "current_price": 1660.61,
-          "market_cap": 203030042458,
+          "current_price": 1655.64,
+          "market_cap": 202422269001,
           "market_cap_rank": 2,
-          "fully_diluted_valuation": 203030042458,
-          "total_volume": 8272861823,
+          "fully_diluted_valuation": 202422269001,
+          "total_volume": 8423606341,
           "high_24h": 1674.29,
           "low_24h": 1605.39,
-          "price_change_24h": 20.7,
-          "price_change_percentage_24h": 1.23349,
-          "market_cap_change_24h": 2535214389,
-          "market_cap_change_percentage_24h": 1.26448,
+          "price_change_24h": 15.37,
+          "price_change_percentage_24h": 0.9371,
+          "market_cap_change_24h": 1884190042,
+          "market_cap_change_percentage_24h": 0.93957,
           "circulating_supply": 122262572.01725654,
           "total_supply": 122262572.01725654,
           "max_supply": null,
           "ath": 4946.05,
-          "ath_change_percentage": -66.42557,
+          "ath_change_percentage": -66.52607,
           "ath_date": "2025-08-24T11:21:03.000Z",
           "atl": 0.432979,
-          "atl_change_percentage": 383430.88875,
+          "atl_change_percentage": 382282.78039,
           "atl_date": "2015-10-19T16:00:00.000Z",
           "roi": {
             "times": 43.309089628863546,
             "currency": "btc",
             "percentage": 4330.908962886355
           },
-          "last_updated": "2026-11-30T01:11:51.000Z"
+          "last_updated": "2026-11-30T01:32:56.000Z"
         },
         {
           "id": "binancecoin",
           "symbol": "bnb",
           "name": "BNB",
           "image": "https://coin-images.coingecko.com/coins/images/825/large/bnb-icon2_2x.png?1696501970",
-          "current_price": 555.71,
-          "market_cap": 73081629315,
+          "current_price": 554.71,
+          "market_cap": 72950235630,
           "market_cap_rank": 4,
-          "fully_diluted_valuation": 73081629315,
-          "total_volume": 562151037,
+          "fully_diluted_valuation": 72950235630,
+          "total_volume": 572583647,
           "high_24h": 561.11,
           "low_24h": 540.67,
-          "price_change_24h": 4.98,
-          "price_change_percentage_24h": 0.87608,
-          "market_cap_change_24h": 655064609,
-          "market_cap_change_percentage_24h": 0.90445,
+          "price_change_24h": 4.1,
+          "price_change_percentage_24h": 0.74401,
+          "market_cap_change_24h": 538772759,
+          "market_cap_change_percentage_24h": 0.74404,
           "circulating_supply": 131509726.2,
           "total_supply": 131509726.2,
           "max_supply": 200000000,
           "ath": 1369.99,
-          "ath_change_percentage": -59.43678,
+          "ath_change_percentage": -59.50974,
           "ath_date": "2025-10-13T00:41:24.000Z",
           "atl": 0.0398177,
-          "atl_change_percentage": 1395542.57073,
+          "atl_change_percentage": 1393032.21215,
           "atl_date": "2017-10-18T16:00:00.000Z",
           "roi": null,
-          "last_updated": "2026-11-30T01:11:51.000Z"
+          "last_updated": "2026-11-30T01:32:56.000Z"
         },
         {
           "id": "solana",
           "symbol": "sol",
           "name": "Solana",
           "image": "https://coin-images.coingecko.com/coins/images/4128/large/solana.png?1718769756",
-          "current_price": 71.53,
-          "market_cap": 42381197879,
+          "current_price": 71.25,
+          "market_cap": 42214444837,
           "market_cap_rank": 7,
-          "fully_diluted_valuation": 45666038126,
-          "total_volume": 2214715313,
+          "fully_diluted_valuation": 45486360554,
+          "total_volume": 2174568719,
           "high_24h": 72.63,
           "low_24h": 69.18,
-          "price_change_24h": 1.32,
-          "price_change_percentage_24h": 1.87955,
-          "market_cap_change_24h": 788532287,
-          "market_cap_change_percentage_24h": 1.89584,
+          "price_change_24h": 0.842321,
+          "price_change_percentage_24h": 1.19635,
+          "market_cap_change_24h": 502948360,
+          "market_cap_change_percentage_24h": 1.20578,
           "circulating_supply": 592485310.2137382,
           "total_supply": 638407079.5453095,
           "max_supply": null,
           "ath": 293.31,
-          "ath_change_percentage": -75.61256,
+          "ath_change_percentage": -75.70852,
           "ath_date": "2025-01-19T03:15:27.000Z",
           "atl": 0.500801,
-          "atl_change_percentage": 14183.36999,
+          "atl_change_percentage": 14127.16685,
           "atl_date": "2020-05-11T11:35:23.000Z",
           "roi": null,
-          "last_updated": "2026-11-30T01:11:51.000Z"
+          "last_updated": "2026-11-30T01:32:56.000Z"
         },
         {
           "id": "tron",
           "symbol": "trx",
           "name": "TRON",
           "image": "https://coin-images.coingecko.com/coins/images/1094/large/photo_2026-04-13_09-59-16.png?1776048311",
-          "current_price": 0.298066,
-          "market_cap": 28335776088,
+          "current_price": 0.297926,
+          "market_cap": 28322379712,
           "market_cap_rank": 9,
-          "fully_diluted_valuation": 28335883555,
-          "total_volume": 302672962,
+          "fully_diluted_valuation": 28322487128,
+          "total_volume": 303598990,
           "high_24h": 0.300857,
           "low_24h": 0.296735,
-          "price_change_24h": -0.001097356176860631,
-          "price_change_percentage_24h": -0.36612,
-          "market_cap_change_24h": -103528154.15490723,
-          "market_cap_change_percentage_24h": -0.36403,
+          "price_change_24h": -0.001136627198630946,
+          "price_change_percentage_24h": -0.38006,
+          "market_cap_change_24h": -107261734.19637299,
+          "market_cap_change_percentage_24h": -0.37729,
           "circulating_supply": 95065283930.33006,
           "total_supply": 95065644474.87405,
           "max_supply": null,
           "ath": 0.431288,
-          "ath_change_percentage": -30.88928,
+          "ath_change_percentage": -30.92195,
           "ath_date": "2024-12-03T16:10:40.000Z",
           "atl": 0.00180434,
-          "atl_change_percentage": 16419.40467,
+          "atl_change_percentage": 16411.59475,
           "atl_date": "2017-11-11T16:00:00.000Z",
           "roi": {
             "times": 175.85388089843906,
             "currency": "usd",
             "percentage": 17585.388089843906
           },
-          "last_updated": "2026-11-30T01:11:51.000Z"
+          "last_updated": "2026-11-30T01:32:56.000Z"
+        },
+        {
+          "id": "the-open-network",
+          "symbol": "gram",
+          "name": "Gram (prev. Toncoin)",
+          "image": "https://coin-images.coingecko.com/coins/images/17980/large/Gram_Circular_Badge.png?1781524778",
+          "current_price": 0.979587,
+          "market_cap": 2841583529,
+          "market_cap_rank": 28,
+          "fully_diluted_valuation": 5184487129,
+          "total_volume": 34448196,
+          "high_24h": 0.986815,
+          "low_24h": 0.932731,
+          "price_change_24h": 0.02188438,
+          "price_change_percentage_24h": 2.28509,
+          "market_cap_change_24h": 64033867,
+          "market_cap_change_percentage_24h": 2.30541,
+          "circulating_supply": 2900797304.294995,
+          "total_supply": 5292523037.591178,
+          "max_supply": null,
+          "ath": 8.25,
+          "ath_change_percentage": -88.13141,
+          "ath_date": "2024-06-14T16:36:51.000Z",
+          "atl": 0.519364,
+          "atl_change_percentage": 88.61277,
+          "atl_date": "2021-09-20T16:33:11.000Z",
+          "roi": null,
+          "last_updated": "2026-11-30T01:32:56.000Z"
         },
         {
           "id": "steem",
           "symbol": "steem",
           "name": "Steem",
           "image": "https://coin-images.coingecko.com/coins/images/398/large/steem.png?1696501691",
-          "current_price": 0.0432638,
-          "market_cap": 24415615,
-          "market_cap_rank": 651,
-          "fully_diluted_valuation": 24416078,
-          "total_volume": 2305217,
+          "current_price": 0.04338316,
+          "market_cap": 24482978,
+          "market_cap_rank": 647,
+          "fully_diluted_valuation": 24483442,
+          "total_volume": 2313596,
           "high_24h": 0.04397603,
           "low_24h": 0.04189163,
-          "price_change_24h": -0.000291798722491472,
-          "price_change_percentage_24h": -0.66361,
-          "market_cap_change_24h": -160698.39464911446,
-          "market_cap_change_percentage_24h": -0.65388,
+          "price_change_24h": -0.000378447298564434,
+          "price_change_percentage_24h": -0.86479,
+          "market_cap_change_24h": -209579.09524627775,
+          "market_cap_change_percentage_24h": -0.84875,
           "circulating_supply": 564342884.494,
           "total_supply": 564353569.911,
           "max_supply": null,
           "ath": 8.19,
-          "ath_change_percentage": -99.47184,
+          "ath_change_percentage": -99.47039,
           "ath_date": "2018-01-02T16:00:00.000Z",
           "atl": 0.03415218,
-          "atl_change_percentage": 26.67947,
+          "atl_change_percentage": 27.02898,
           "atl_date": "2026-08-18T03:15:00.000Z",
           "roi": null,
-          "last_updated": "2026-11-30T01:11:51.000Z"
+          "last_updated": "2026-11-30T01:32:56.000Z"
         },
         {
           "id": "hive",
           "symbol": "hive",
           "name": "Hive",
           "image": "https://coin-images.coingecko.com/coins/images/10840/large/logo_transparent_4x.png?1696510797",
-          "current_price": 0.03385685,
-          "market_cap": 18626021,
-          "market_cap_rank": 774,
-          "fully_diluted_valuation": 37867032,
-          "total_volume": 202621,
+          "current_price": 0.03393314,
+          "market_cap": 18667992,
+          "market_cap_rank": 771,
+          "fully_diluted_valuation": 37952359,
+          "total_volume": 201296,
           "high_24h": 0.03447459,
           "low_24h": 0.03294615,
-          "price_change_24h": 0.00024371,
-          "price_change_percentage_24h": 0.5936,
-          "market_cap_change_24h": 134075,
-          "market_cap_change_percentage_24h": 0.72504,
+          "price_change_24h": 0.00011226,
+          "price_change_percentage_24h": 0.33194,
+          "market_cap_change_24h": 61761,
+          "market_cap_change_percentage_24h": 0.33194,
           "circulating_supply": 550140465,
           "total_supply": 1118445313,
           "max_supply": null,
           "ath": 3.41,
-          "ath_change_percentage": -99.00649,
+          "ath_change_percentage": -99.00425,
           "ath_date": "2021-11-25T17:46:11.000Z",
           "atl": 0.03254201,
-          "atl_change_percentage": 4.04043,
+          "atl_change_percentage": 4.27487,
           "atl_date": "2026-11-21T06:16:00.000Z",
           "roi": null,
-          "last_updated": "2026-11-30T01:11:51.000Z"
+          "last_updated": "2026-11-30T01:32:56.000Z"
         },
         {
           "id": "steem-dollars",
           "symbol": "sbd",
           "name": "Steem Dollars",
           "image": "https://coin-images.coingecko.com/coins/images/652/large/steem_dollars.png?1696501846",
-          "current_price": 0.439091,
-          "market_cap": 4303812,
+          "current_price": 0.439185,
+          "market_cap": 4304740,
           "market_cap_rank": 1619,
-          "fully_diluted_valuation": 4303812,
-          "total_volume": 1480142,
+          "fully_diluted_valuation": 4304740,
+          "total_volume": 1504351,
           "high_24h": 0.4468,
           "low_24h": 0.438762,
-          "price_change_24h": -0.000019433593298868,
-          "price_change_percentage_24h": -0.09791,
-          "market_cap_change_24h": -190.48128247912973,
-          "market_cap_change_percentage_24h": -0.00443,
+          "price_change_24h": 0.00016064,
+          "price_change_percentage_24h": 0.03659,
+          "market_cap_change_24h": 1574.5,
+          "market_cap_change_percentage_24h": 0.03659,
           "circulating_supply": 9801650.14,
           "total_supply": 9801650.14,
           "max_supply": null,
           "ath": 19.02,
-          "ath_change_percentage": -97.6914,
+          "ath_change_percentage": -97.6909,
           "ath_date": "2021-05-19T17:55:02.000Z",
           "atl": 0.23394,
-          "atl_change_percentage": 87.69334,
+          "atl_change_percentage": 87.73383,
           "atl_date": "2020-10-18T12:36:48.000Z",
           "roi": null,
-          "last_updated": "2026-11-30T01:11:51.000Z"
+          "last_updated": "2026-11-30T01:32:56.000Z"
         },
         {
           "id": "hive_dollar",
           "symbol": "hbd",
           "name": "Hive Dollar",
           "image": "https://coin-images.coingecko.com/coins/images/10855/large/w_q7vezk_400x400.jpg?1696510810",
-          "current_price": 1.087,
+          "current_price": 1.052,
           "market_cap": 0,
           "market_cap_rank": null,
-          "fully_diluted_valuation": 35877792,
-          "total_volume": 107845,
+          "fully_diluted_valuation": 34737988,
+          "total_volume": 105803,
           "high_24h": 1.18,
           "low_24h": 0.993428,
-          "price_change_24h": 0.04262671,
-          "price_change_percentage_24h": 4.0841,
+          "price_change_24h": 0.01425707,
+          "price_change_percentage_24h": 1.37322,
           "market_cap_change_24h": null,
           "market_cap_change_percentage_24h": null,
           "circulating_supply": 0,
           "total_supply": 33005960.574,
           "max_supply": null,
           "ath": 4.43,
-          "ath_change_percentage": -75.45903,
+          "ath_change_percentage": -76.23868,
           "ath_date": "2026-10-17T04:18:50.000Z",
           "atl": 0.424305,
-          "atl_change_percentage": 156.18571,
+          "atl_change_percentage": 148.04693,
           "atl_date": "2020-04-06T00:34:42.000Z",
           "roi": null,
-          "last_updated": "2026-11-30T01:11:51.000Z"
+          "last_updated": "2026-11-30T01:32:56.000Z"
         }
       ]
     }
@@ -669,7 +697,7 @@
         },
         "market_data": {
           "current_price": {
-            "usd": 0.99961
+            "usd": 0.999601
           }
         }
       }
@@ -871,7 +899,7 @@
         },
         "market_data": {
           "current_price": {
-            "usd": 0.99961
+            "usd": 0.999607
           }
         }
       }
@@ -901,7 +929,7 @@
         },
         "market_data": {
           "current_price": {
-            "usd": 1660.62
+            "usd": 1654.71
           }
         }
       }
@@ -1103,7 +1131,7 @@
         },
         "market_data": {
           "current_price": {
-            "usd": 0.99961
+            "usd": 0.999601
           }
         }
       }
@@ -1305,7 +1333,7 @@
         },
         "market_data": {
           "current_price": {
-            "usd": 0.99961
+            "usd": 0.999607
           }
         }
       }
@@ -1384,7 +1412,86 @@
         },
         "market_data": {
           "current_price": {
-            "usd": 0.99935
+            "usd": 0.999345
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.coingecko.com/api/v3/coins/the-open-network/contract/EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "symbol": "usdt",
+        "name": "Tether",
+        "image": {
+          "thumb": "https://coin-images.coingecko.com/coins/images/325/thumb/Tether.png?1696501661",
+          "small": "https://coin-images.coingecko.com/coins/images/325/small/Tether.png?1696501661",
+          "large": "https://coin-images.coingecko.com/coins/images/325/large/Tether.png?1696501661"
+        },
+        "detail_platforms": {
+          "ethereum": {
+            "decimal_place": 6,
+            "contract_address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+            "geckoterminal_url": "https://www.geckoterminal.com/eth/tokens/0xdac17f958d2ee523a2206206994597c13d831ec7"
+          },
+          "klay-token": {
+            "decimal_place": 6,
+            "contract_address": "0xd077a400968890eacc75cdc901f0356c943e4fdb",
+            "geckoterminal_url": "https://www.geckoterminal.com/kaia/tokens/0xd077a400968890eacc75cdc901f0356c943e4fdb"
+          },
+          "tezos": {
+            "decimal_place": null,
+            "contract_address": "KT1XnTn74bUtxHfDtBmm2bGZAQfhPbvKWR8o"
+          },
+          "tron": {
+            "decimal_place": 6,
+            "contract_address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+            "geckoterminal_url": "https://www.geckoterminal.com/tron/tokens/TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+          },
+          "solana": {
+            "decimal_place": 6,
+            "contract_address": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+            "geckoterminal_url": "https://www.geckoterminal.com/solana/tokens/Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+          },
+          "near-protocol": {
+            "decimal_place": 6,
+            "contract_address": "usdt.tether-token.near",
+            "geckoterminal_url": "https://www.geckoterminal.com/near/tokens/usdt.tether-token.near"
+          },
+          "kava": {
+            "decimal_place": 6,
+            "contract_address": "0x919c1c267bc06a7039e03fcc2ef738525769109c",
+            "geckoterminal_url": "https://www.geckoterminal.com/kava/tokens/0x919c1c267bc06a7039e03fcc2ef738525769109c"
+          },
+          "celo": {
+            "decimal_place": 6,
+            "contract_address": "0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e",
+            "geckoterminal_url": "https://www.geckoterminal.com/celo/tokens/0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e"
+          },
+          "the-open-network": {
+            "decimal_place": 6,
+            "contract_address": "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs",
+            "geckoterminal_url": "https://www.geckoterminal.com/ton/tokens/EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs"
+          },
+          "aptos": {
+            "decimal_place": 6,
+            "contract_address": "0x357b0b74bc833e95a115ad22604854d6b0fca151cecd94111770e5d6ffc9dc2b",
+            "geckoterminal_url": "https://www.geckoterminal.com/aptos/tokens/0x357b0b74bc833e95a115ad22604854d6b0fca151cecd94111770e5d6ffc9dc2b"
+          },
+          "avalanche": {
+            "decimal_place": 6,
+            "contract_address": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+            "geckoterminal_url": "https://www.geckoterminal.com/avax/tokens/0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7"
+          }
+        },
+        "market_data": {
+          "current_price": {
+            "usd": 0.999345
           }
         }
       }

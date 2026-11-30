@@ -176,6 +176,9 @@ importers:
       '@defigents/solana':
         specifier: workspace:*
         version: link:../../packages/solana
+      '@defigents/ton':
+        specifier: workspace:*
+        version: link:../../packages/ton
       '@defigents/tron':
         specifier: workspace:*
         version: link:../../packages/tron
@@ -265,6 +268,9 @@ importers:
       '@defigents/solana':
         specifier: workspace:*
         version: link:../solana
+      '@defigents/ton':
+        specifier: workspace:*
+        version: link:../ton
       '@defigents/tron':
         specifier: workspace:*
         version: link:../tron
@@ -499,6 +505,34 @@ importers:
         version: 5.1.1(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/solana:
+    dependencies:
+      '@defigents/core':
+        specifier: workspace:*
+        version: link:../core
+      '@defigents/providers':
+        specifier: workspace:*
+        version: link:../providers
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@defigents/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: 24.19.2
+        version: 24.19.2
+      eslint:
+        specifier: 10.15.0
+        version: 10.15.0(jiti@2.7.0)
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/ton:
     dependencies:
       '@defigents/core':
         specifier: workspace:*

@@ -16,6 +16,7 @@ export {
   type ChainId,
   type ChainIdParts,
 } from './ids/caip.ts';
+export { normalizeTonAddress, tonFriendlyAddress } from './ids/ton-address.ts';
 export { addAmounts, amount, formatUnits, isZero, parseUnits, subtractAmounts, type Amount } from './amount.ts';
 export { decimal, decimalFromNumber, type DecimalString } from './decimal.ts';
 export type { AssetInfo, Balance, ChainFailure, Price, Provenance } from './portfolio/model.ts';

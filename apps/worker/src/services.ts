@@ -47,6 +47,7 @@ import {
   SolanaRpcActivity,
   SolanaRpcBalances,
 } from '@defigents/solana';
+import { TON_MAINNET, TonApiActivity, TonApiBalances } from '@defigents/ton';
 import { TRON_MAINNET, TRONGRID_GATE, TronGridActivity, TronGridBalances } from '@defigents/tron';
 import type { WorkerConfig } from './config.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
@@ -68,6 +69,7 @@ export const BALANCE_ORDER = [
   'blockstream',
   'mempool-space',
   'trongrid',
+  'tonapi',
 ];
 export const ACTIVITY_ORDER = [
   'alchemy-rpc',
@@ -79,6 +81,7 @@ export const ACTIVITY_ORDER = [
   'blockstream',
   'mempool-space',
   'trongrid',
+  'tonapi',
 ];
 export const PRICE_ORDER = ['defillama', 'coingecko'];
 
@@ -126,6 +129,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     blockstream: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     'mempool-space': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     trongrid: { ...DEFAULT_GATE_POLICY, ...TRONGRID_GATE },
+    // TonAPI without a key: 1 request/s.
+    tonapi: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100 },
     defillama: { ...DEFAULT_GATE_POLICY, minIntervalMs: 200 },
     coingecko: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2100, quota: { perMonth: config.coingeckoCallsPerMonth } },
   };
@@ -209,6 +214,11 @@ function tronAdapters(ctx: BuildContext): FamilyAdapters {
   return { balances: [new TronGridBalances(options)], activity: [new TronGridActivity(options)] };
 }
 
+function tonAdapters(ctx: BuildContext): FamilyAdapters {
+  const options = { apiKey: ctx.config.keys.tonapi, http: ctx.http('tonapi', { precise: true }), clock: ctx.clock };
+  return { balances: [new TonApiBalances(options)], activity: [new TonApiActivity(options)] };
+}
+
 function priceAdapters(ctx: BuildContext): PriceProvider[] {
   const adapters: PriceProvider[] = [new DefiLlamaPrices({ http: ctx.http('defillama'), clock: ctx.clock })];
   const key = ctx.config.keys.coingecko;
@@ -228,6 +238,7 @@ const FAMILY_CHAINS: Readonly<Record<string, readonly ChainId[]>> = {
   hive: [HIVE.chainId],
   bip122: [BITCOIN_MAINNET],
   tron: [TRON_MAINNET],
+  ton: [TON_MAINNET],
 };
 
 /** Every chain the worker can read, all families together (they must exist in the `chains` table). */
@@ -254,6 +265,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     grapheneAdapters(ctx),
     bitcoinAdapters(ctx),
     tronAdapters(ctx),
+    tonAdapters(ctx),
   ];
   const balances = families.flatMap((f) => f.balances);
   const activity = families.flatMap((f) => f.activity);

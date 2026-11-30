@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { HIVE, STEEM } from '@defigents/graphene';
 import { BTC } from '@defigents/bitcoin';
 import { SOL, splToken } from '@defigents/solana';
+import { jettonToken, TON } from '@defigents/ton';
 import { trc20Token, TRX } from '@defigents/tron';
 import { CoinGeckoPrices } from './coingecko.ts';
 import { DefiLlamaPrices, llamaKey } from './defillama.ts';
@@ -78,6 +79,12 @@ describe('DefiLlamaPrices', () => {
       'coingecko:hive',
       'coingecko:hive_dollar',
     ]);
+  });
+
+  it('builds keys for TON and jettons (raw address for DefiLlama)', () => {
+    expect(llamaKey(TON)).toBe('coingecko:the-open-network');
+    const usdt = jettonToken('EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs');
+    expect(usdt && llamaKey(usdt)).toBe('ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe');
   });
 
   it('builds keys for Bitcoin and Tron assets', () => {

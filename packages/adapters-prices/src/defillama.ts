@@ -73,7 +73,8 @@ export function llamaKey(asset: AssetId): string | undefined {
   const parts = parseAssetId(asset);
   const platform = TOKEN_PLATFORMS[parts.chainId];
   if (platform) {
-    return parts.assetNamespace === platform.namespace ? `${platform.llama}:${parts.assetReference}` : undefined;
+    if (parts.assetNamespace !== platform.namespace) return undefined;
+    return `${platform.llama}:${platform.llamaAddress?.(parts.assetReference) ?? parts.assetReference}`;
   }
   const spec = chainSpec(parts.chainId);
   if (!spec) return undefined;

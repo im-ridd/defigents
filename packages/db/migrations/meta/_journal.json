@@ -64,6 +64,13 @@
       "when": 1796001202450,
       "tag": "0008_bitcoin_tron_chains",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796002504584,
+      "tag": "0009_ton_chain",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@ import { assetId, evmChainId, nativeAssetId, type AssetId } from '@defigents/cor
 import { HIVE, STEEM } from '@defigents/graphene';
 import { BTC } from '@defigents/bitcoin';
 import { SOL, splToken } from '@defigents/solana';
+import { TON, TON_MAINNET } from '@defigents/ton';
 import { trc20Token, TRX } from '@defigents/tron';
 
 /**
@@ -29,5 +30,8 @@ export const PRICE_ASSETS: readonly AssetId[] = [
   TRX,
   // USDT on Tron.
   trc20Token('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'),
+  TON,
+  // USDT on TON.
+  assetId(TON_MAINNET, 'jetton', '0.b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe'),
   UNKNOWN_TOKEN,
 ];

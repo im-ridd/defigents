@@ -1,12 +1,14 @@
 import { InvalidIdentifierError } from '../errors.ts';
 import { accountId, parseChainId, type AccountId, type ChainId } from '../ids/caip.ts';
+import { normalizeTonAddress } from '../ids/ton-address.ts';
 
 /**
  * A wallet is an address within a FAMILY of chains (ADR 0008), not a CAIP-10 account on one chain:
  * the same EVM address is the same wallet on Ethereum, Arbitrum, Base... The chains where it is
  * active are discovered and stored separately.
  *
- * `namespace` is the CAIP-2 namespace of the family (`eip155`, `solana`, `steem`, `hive`, `bip122`).
+ * `namespace` is the CAIP-2 namespace of the family (`eip155`, `solana`, `steem`, `hive`, `bip122`,
+ * `tron`, `ton`).
  * `address` is the address, the account name (Steem/Hive) or, for Bitcoin, an extended public key.
  */
 export interface WalletAddress {
@@ -45,6 +47,7 @@ const FAMILY_RULES: Readonly<Record<string, (address: string) => string | undefi
   hive: (a) => (GRAPHENE_ACCOUNT.test(a.toLowerCase()) ? a.toLowerCase() : undefined),
   bip122: bitcoin,
   tron: (a) => (TRON_ADDRESS.test(a) ? a : undefined),
+  ton: normalizeTonAddress,
 };
 
 function ensure(condition: boolean, message: string): void {
@@ -54,11 +57,11 @@ function ensure(condition: boolean, message: string): void {
 export function walletAddress(namespace: string, address: string): WalletAddress {
   ensure(NAMESPACE.test(namespace), `famiglia di reti non valida: "${namespace}"`);
   const trimmed = address.trim().replace(/^@/, '');
-  ensure(ADDRESS.test(trimmed), `indirizzo non valido: "${address}"`);
   const rule = FAMILY_RULES[namespace];
-  if (!rule) return { namespace, address: trimmed };
-  const normalized = rule(trimmed);
+  // Family rules run first: they may turn other encodings (e.g. TON base64url) into a CAIP-safe form.
+  const normalized = rule ? rule(trimmed) : trimmed;
   ensure(normalized !== undefined, `indirizzo non valido per ${namespace}: "${address}"`);
+  ensure(ADDRESS.test(normalized ?? ''), `indirizzo non valido: "${address}"`);
   return { namespace, address: normalized ?? trimmed };
 }
 
