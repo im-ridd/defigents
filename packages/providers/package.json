@@ -1,0 +1,26 @@
+{
+  "name": "@defigents/providers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Provider registry and router (ADR 0002): fallback, rate limits, quotas, circuit breaker, retries, cache, HTTP client and capability contract tests.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@defigents/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@defigents/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}

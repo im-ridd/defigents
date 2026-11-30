@@ -1,0 +1,112 @@
+import type { AssetId, AssetInfo, ChainId, Price, WalletAddress } from '@defigents/core';
+import type { Clock, RoutedBalanceReport } from '@defigents/providers';
+import type { PortfolioStore, WalletRecord, WalletRef } from '../store.ts';
+
+/** The capability routers the jobs use (built in services.ts). */
+export interface PortfolioServices {
+  /** Every chain of a family the app can read, e.g. the EVM catalog for `eip155`. */
+  familyChains(namespace: string): readonly ChainId[];
+  balances: { getBalances(wallet: WalletAddress, chains: readonly ChainId[]): Promise<RoutedBalanceReport> };
+  activity: {
+    getActivity(wallet: WalletAddress, chains: readonly ChainId[]): Promise<{ active: readonly ChainId[] }>;
+  };
+  prices: {
+    getPrices(assets: readonly AssetId[]): Promise<{ prices: readonly Price[]; assets: readonly AssetInfo[] }>;
+  };
+}
+
+export interface JobDependencies {
+  readonly store: PortfolioStore;
+  readonly services: PortfolioServices;
+  readonly clock: Clock;
+  readonly discoveryIntervalMs: number;
+}
+
+export interface SnapshotSummary {
+  readonly status: 'done' | 'missing-wallet';
+  readonly discovered: boolean;
+  readonly covered: number;
+  readonly failed: number;
+  readonly balances: number;
+}
+
+const PRICE_LOOKBACK_MS = 30 * 24 * 3_600_000;
+
+function isDiscoveryDue(record: WalletRecord, now: number, intervalMs: number): boolean {
+  return record.chainsCheckedAt === undefined || now - record.chainsCheckedAt.getTime() >= intervalMs;
+}
+
+/**
+ * Finds the chains where the wallet is active: RPC activity (nonce or native coin) plus any chain
+ * where a balance provider sees holdings (airdropped tokens leave no nonce). The broad balance
+ * scan is returned so that the snapshot can reuse it instead of calling providers twice.
+ */
+async function discover(record: WalletRecord, deps: JobDependencies): Promise<RoutedBalanceReport> {
+  const candidates = deps.services.familyChains(record.wallet.namespace);
+  const [activity, scan] = await Promise.all([
+    deps.services.activity.getActivity(record.wallet, candidates),
+    deps.services.balances.getBalances(record.wallet, candidates),
+  ]);
+  const found = new Map<ChainId, string>();
+  for (const chain of activity.active) found.set(chain, 'rpc-activity');
+  for (const balance of scan.balances) {
+    if (!found.has(balance.chainId)) found.set(balance.chainId, balance.provenance.source);
+  }
+  const active = [...found].map(([chainId, source]) => ({ chainId, source }));
+  await deps.store.saveDiscovery(record.ref, active, new Date(deps.clock.now()));
+  return scan;
+}
+
+/** One balance snapshot of one wallet, discovering its chains first when due (ADR 0008). */
+export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Promise<SnapshotSummary> {
+  const record = await deps.store.loadWallet(ref);
+  if (!record) return { status: 'missing-wallet', discovered: false, covered: 0, failed: 0, balances: 0 };
+  const now = deps.clock.now();
+  const discovered = isDiscoveryDue(record, now, deps.discoveryIntervalMs);
+  let report: RoutedBalanceReport;
+  if (discovered) {
+    report = await discover(record, deps);
+  } else {
+    const chains = await deps.store.activeChains(ref);
+    report =
+      chains.length > 0
+        ? await deps.services.balances.getBalances(record.wallet, chains)
+        : { balances: [], assets: [], covered: [], failed: [], sources: {} };
+  }
+  await deps.store.saveAssets(report.assets);
+  await deps.store.saveSnapshot(ref, {
+    ts: new Date(now),
+    balances: report.balances,
+    covered: report.covered,
+    failed: report.failed,
+    sources: report.sources,
+  });
+  return {
+    status: 'done',
+    discovered,
+    covered: report.covered.length,
+    failed: report.failed.length,
+    balances: report.balances.length,
+  };
+}
+
+/** Prices every non-spam asset seen recently and stores names and logos found on the way. */
+export async function refreshPrices(deps: Pick<JobDependencies, 'store' | 'services' | 'clock'>): Promise<number> {
+  const since = new Date(deps.clock.now() - PRICE_LOOKBACK_MS);
+  const assets = await deps.store.assetsToPrice(since);
+  if (assets.length === 0) return 0;
+  const routed = await deps.services.prices.getPrices(assets);
+  await deps.store.saveAssets(routed.assets);
+  await deps.store.savePrices(routed.prices);
+  return routed.prices.length;
+}
+
+/**
+ * Delays that spread `count` jobs evenly over `windowMs`, so that snapshots never hit providers
+ * in a burst (Alchemy throughput warnings in the spikes).
+ */
+export function spreadDelays(count: number, windowMs: number): number[] {
+  if (count <= 0) return [];
+  const step = Math.floor(windowMs / count);
+  return Array.from({ length: count }, (_, i) => i * step);
+}

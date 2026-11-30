@@ -1,0 +1,162 @@
+import { eq, sql } from 'drizzle-orm';
+import type pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { DatabaseHandle } from '../src/client.ts';
+import { withTenant } from '../src/context.ts';
+import { listWalletRefs, recordPrices, upsertAssets } from '../src/reference-data.ts';
+import { assets, balanceSnapshotRuns, prices, walletChains, wallets } from '../src/schema/index.ts';
+import {
+  addWallet,
+  appDatabase,
+  createWorkspace,
+  expectDbRefusal,
+  ownerClient,
+  randomAddress,
+  type Workspace,
+} from './helpers.ts';
+
+const INSUFFICIENT_PRIVILEGE = '42501';
+const ARBITRUM = 'eip155:42161';
+const USDC = `${ARBITRUM}/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831`;
+
+let handle: DatabaseHandle;
+let owner: pg.Client;
+let alice: Workspace;
+let bob: Workspace;
+let aliceWallet: string;
+let bobWallet: string;
+
+beforeAll(async () => {
+  handle = appDatabase();
+  owner = await ownerClient();
+  alice = await createWorkspace(handle.db, 'Alice portfolio');
+  bob = await createWorkspace(handle.db, 'Bob portfolio');
+  aliceWallet = await addWallet(handle.db, alice, randomAddress());
+  bobWallet = await addWallet(handle.db, bob, randomAddress());
+});
+
+afterAll(async () => {
+  await handle.close();
+  await owner.end();
+});
+
+describe('wallets per chain family (ADR 0008)', () => {
+  it('rejects the same address twice in the same family of a tenant', async () => {
+    const address = randomAddress();
+    await addWallet(handle.db, alice, address);
+    await expectDbRefusal(addWallet(handle.db, alice, address), /wallets_tenant_address_unique/);
+  });
+
+  it('converts old CAIP-10 account ids into family and address', async () => {
+    const { rows } = await owner.query<{ namespace: string; address: string }>(
+      `SELECT split_part($1, ':', 1) AS namespace, regexp_replace($1, '^.*:', '') AS address`,
+      ['eip155:42161:0xabc0000000000000000000000000000000000def'],
+    );
+    expect(rows[0]).toEqual({ namespace: 'eip155', address: '0xabc0000000000000000000000000000000000def' });
+  });
+
+  it('keeps the active chains and the snapshot runs of each tenant apart', async () => {
+    await withTenant(handle.db, alice, async (tx) => {
+      await tx
+        .insert(walletChains)
+        .values({ tenantId: alice.tenantId, walletId: aliceWallet, chainId: ARBITRUM, source: 'test' });
+      await tx.insert(balanceSnapshotRuns).values({
+        tenantId: alice.tenantId,
+        walletId: aliceWallet,
+        ts: new Date(),
+        covered: [ARBITRUM],
+        failed: [{ chainId: 'eip155:1', reason: 'test' }],
+        sources: { [ARBITRUM]: 'test' },
+      });
+    });
+    const bobView = await withTenant(handle.db, bob, async (tx) => ({
+      chains: await tx.select().from(walletChains),
+      runs: await tx.select().from(balanceSnapshotRuns),
+    }));
+    expect(bobView).toEqual({ chains: [], runs: [] });
+    const write = withTenant(handle.db, bob, (tx) =>
+      tx
+        .insert(walletChains)
+        .values({ tenantId: alice.tenantId, walletId: aliceWallet, chainId: 'eip155:1', source: 'x' }),
+    );
+    await expectDbRefusal(write, /row-level security/);
+  });
+});
+
+describe('reference data (assets, prices)', () => {
+  it('the application role cannot write global tables directly', async () => {
+    await expectDbRefusal(
+      handle.db.insert(assets).values({ id: USDC, chainId: ARBITRUM, source: 'x' }),
+      /permission denied/,
+      INSUFFICIENT_PRIVILEGE,
+    );
+    await expectDbRefusal(
+      handle.db.insert(prices).values({ assetId: USDC, ts: new Date(), usd: '1', source: 'x' }),
+      /permission denied/,
+      INSUFFICIENT_PRIVILEGE,
+    );
+  });
+
+  it('merges asset metadata without erasing known values or changing decimals', async () => {
+    await upsertAssets(handle.db, [
+      { id: USDC, chainId: ARBITRUM, symbol: 'USDC', decimals: 6, source: 'alchemy-portfolio' },
+    ]);
+    await upsertAssets(handle.db, [
+      {
+        id: USDC,
+        chainId: ARBITRUM,
+        decimals: 18,
+        logoUrl: 'https://example.test/usdc.png',
+        spam: false,
+        source: 'coingecko',
+      },
+    ]);
+    const [row] = await handle.db.select().from(assets).where(eq(assets.id, USDC));
+    expect(row).toMatchObject({
+      symbol: 'USDC',
+      decimals: 6,
+      logoUrl: 'https://example.test/usdc.png',
+      spam: false,
+      source: 'coingecko',
+    });
+  });
+
+  it('ignores assets whose id does not belong to the declared chain', async () => {
+    const written = await upsertAssets(handle.db, [
+      { id: `eip155:1/erc20:${randomAddress()}`, chainId: ARBITRUM, source: 'x' },
+    ]);
+    expect(written).toBe(0);
+  });
+
+  it('stores exact prices, keeps the first value for an instant and refuses negative ones', async () => {
+    const ts = new Date('2026-11-30T12:00:00Z');
+    const tiny = '0.000000000000001234';
+    expect(await recordPrices(handle.db, [{ assetId: USDC, ts, usd: tiny, source: 'defillama' }])).toBe(1);
+    expect(await recordPrices(handle.db, [{ assetId: USDC, ts, usd: '2', source: 'coingecko' }])).toBe(0);
+    expect(await recordPrices(handle.db, [{ assetId: USDC, ts: new Date(), usd: '-1', source: 'x' }])).toBe(0);
+    const rows = await handle.db.select().from(prices).where(eq(prices.assetId, USDC));
+    expect(rows).toEqual([{ assetId: USDC, ts, usd: tiny, source: 'defillama' }]);
+  });
+
+  it('prices are a hypertable readable by the application role', async () => {
+    const { rows } = await owner.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM timescaledb_information.hypertables WHERE hypertable_name = 'prices'`,
+    );
+    expect(rows[0]?.n).toBe(1);
+    await expect(handle.db.execute(sql`select count(*) from prices`)).resolves.toBeDefined();
+  });
+});
+
+describe('scheduler', () => {
+  it('lists wallet ids of every tenant, without addresses', async () => {
+    const refs = await listWalletRefs(handle.db);
+    expect(refs).toEqual(
+      expect.arrayContaining([
+        { tenantId: alice.tenantId, walletId: aliceWallet },
+        { tenantId: bob.tenantId, walletId: bobWallet },
+      ]),
+    );
+    // Without a tenant context the application role still sees no wallet row.
+    expect(await handle.db.select().from(wallets)).toEqual([]);
+  });
+});

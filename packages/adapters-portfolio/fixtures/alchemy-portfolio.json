@@ -1,0 +1,330 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.g.alchemy.com/data/v1/test-key/assets/tokens/by-address",
+      "body": {
+        "addresses": [
+          {
+            "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+            "networks": ["eth-mainnet", "arb-mainnet", "base-mainnet"]
+          }
+        ],
+        "withMetadata": true,
+        "withPrices": false,
+        "includeNativeTokens": true,
+        "includeErc20Tokens": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "tokens": [
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": null,
+              "tokenBalance": "0x0000000000000000000000000000000000000000000000005083639f65894ddc",
+              "tokenMetadata": {
+                "symbol": null,
+                "decimals": null,
+                "name": null,
+                "logo": null
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "arb-mainnet",
+              "tokenAddress": null,
+              "tokenBalance": "0x00000000000000000000000000000000000000000000000002365826e5ef57f9",
+              "tokenMetadata": {
+                "symbol": null,
+                "decimals": null,
+                "name": null,
+                "logo": null
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "base-mainnet",
+              "tokenAddress": null,
+              "tokenBalance": "0x0000000000000000000000000000000000000000000000002b6c785ef5f3cd68",
+              "tokenMetadata": {
+                "symbol": null,
+                "decimals": null,
+                "name": null,
+                "logo": null
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x000000000000e63d2c9c29d3edf6efb99071f92c",
+              "tokenBalance": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "tokenMetadata": {
+                "decimals": 18,
+                "logo": null,
+                "name": "Holy Trinity",
+                "symbol": "HOLY"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x00000000002514bf58ae82408e1e217f16a1dfa0",
+              "tokenBalance": "0x000000000000000000000000000000000000000000002a5a058fc295ed000000",
+              "tokenMetadata": {
+                "decimals": 18,
+                "logo": null,
+                "name": "Anonymous AI",
+                "symbol": "ANON"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x000000000072cd55f05d07ec75f33390fb0eaa97",
+              "tokenBalance": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "tokenMetadata": {
+                "decimals": 18,
+                "logo": null,
+                "name": "Lyra",
+                "symbol": "LYRA"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x0000000000c39a0f674c12a5e63eb8031b550b6f",
+              "tokenBalance": "0x000000000000000000000000000000000000000000000001bc16d674ec800000",
+              "tokenMetadata": {
+                "decimals": 18,
+                "logo": null,
+                "name": "Namefi Service Credit",
+                "symbol": "NFSC"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x0000000000c5dc95539589fbd24be07c6c14eca4",
+              "tokenBalance": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "tokenMetadata": {
+                "decimals": 18,
+                "logo": null,
+                "name": "Milady Cult Coin",
+                "symbol": "CULT"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "base-mainnet",
+              "tokenAddress": "0x0000000000dd2df17f17d075628c2c7bb430813d",
+              "tokenBalance": "0x0000000000000000000000000000000000000000033b190f9d089ef1f1800000",
+              "tokenMetadata": {
+                "decimals": 18,
+                "logo": null,
+                "name": "REPUT.ETH",
+                "symbol": "RPT"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x0000000000dec1295e1663e7e1916d0e80905d9d",
+              "tokenBalance": "0x0000000000000000000000000000000000000000000000878678326eac900000",
+              "tokenMetadata": {
+                "decimals": 18,
+                "logo": null,
+                "name": "01",
+                "symbol": "01"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x0000000000f593134dcf221a84c2fa0fc5c75bfc",
+              "tokenBalance": "0x00000000000000000000000000000000000000000000152d02c7e14af6800000",
+              "tokenMetadata": {
+                "decimals": 18,
+                "logo": null,
+                "name": "Anonymous AI",
+                "symbol": "ANON"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x00000000366b8a1ec86d6c8e00c861bf2245d946",
+              "tokenBalance": "0x000000000000000000000000000000000000000000000000000aa87bee538000",
+              "tokenMetadata": {
+                "decimals": 9,
+                "logo": null,
+                "name": "iPhone 15",
+                "symbol": "iPhone15"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x000000004bb4e57ca59cf7cfea73d57a34bf0776",
+              "tokenBalance": "0x00000000000000000000000000000000000000000000152d02c7e14af6800000",
+              "tokenMetadata": {
+                "decimals": 18,
+                "logo": null,
+                "name": "MUSHY",
+                "symbol": "MUSHY"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x00000000f9fd50c832d79facfe6f4e8ce90a5efb",
+              "tokenBalance": "0x0000000000000000000000000000000000000000014adf4b7320334b90000000",
+              "tokenMetadata": {
+                "decimals": 18,
+                "logo": null,
+                "name": "Polygon Token",
+                "symbol": "POL"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x0000003ceede5c40e5187784d3e8dd5b43dc85f6",
+              "tokenBalance": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "tokenMetadata": {
+                "decimals": 9,
+                "logo": null,
+                "name": "Cultel",
+                "symbol": "CULTEL"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x000000980d0be42ce4354a67458805f50578fa00",
+              "tokenBalance": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "tokenMetadata": {
+                "decimals": 18,
+                "logo": null,
+                "name": "ETH GUY",
+                "symbol": "ETHGUY"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x000000a1a6cb569ee64e1f8c3529390113e34cf8",
+              "tokenBalance": "0x000000000000000000000000000000000000000078b2ef682a5071579d3e6b16",
+              "tokenMetadata": {
+                "decimals": 18,
+                "logo": null,
+                "name": "OG",
+                "symbol": "OG"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x000000add4658d83e7994e3ff7b4641d0e473e84",
+              "tokenBalance": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "tokenMetadata": {
+                "decimals": 9,
+                "logo": null,
+                "name": "ETHEREUM IS DEAD",
+                "symbol": "DETH"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x000000ddaab05b16aaab8d73e402f936d7dbaf73",
+              "tokenBalance": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "tokenMetadata": {
+                "decimals": 9,
+                "logo": null,
+                "name": "The Protocol",
+                "symbol": "THE"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x000000de5c8fb9f731da20747f41fdff64c96dcf",
+              "tokenBalance": "0x0000000000000000000000000000000000000000002116545850052128000000",
+              "tokenMetadata": {
+                "decimals": 18,
+                "logo": null,
+                "name": "zkCredits",
+                "symbol": "ZKC"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x00000cc55035a11eec4ce5549d4aeb6c89f6c2a6",
+              "tokenBalance": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "tokenMetadata": {
+                "decimals": 9,
+                "logo": null,
+                "name": "Vit Guy",
+                "symbol": "VITGUY"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x000025b3816630ad283267d4eb3a5fc8b0200000",
+              "tokenBalance": "0x00000000000000000000000000000000000000000000000000000000000075d0",
+              "tokenMetadata": {
+                "decimals": 6,
+                "logo": null,
+                "name": "Matrix",
+                "symbol": "MTX"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x00004963714f66aae8d08a744dcbd1f027cdc4de",
+              "tokenBalance": "0x000000000000000000000000000000000000000000000000058d15e176280000",
+              "tokenMetadata": {
+                "decimals": 9,
+                "logo": null,
+                "name": "Wally2.0",
+                "symbol": "WALLY2.0"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x0000bdaa645097ef80f9d475f341d0d107a45b3a",
+              "tokenBalance": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "tokenMetadata": {
+                "decimals": 18,
+                "logo": null,
+                "name": "Brainlet",
+                "symbol": "BRAINLET"
+              }
+            },
+            {
+              "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "network": "eth-mainnet",
+              "tokenAddress": "0x0000cdb43f47fe3fac3979594443d058be6fcde0",
+              "tokenBalance": "0x00000000000000000000000000000000000000000000000123e98e4deff44000",
+              "tokenMetadata": {
+                "decimals": 9,
+                "logo": null,
+                "name": "Act I:The AI Prophecy",
+                "symbol": "ACT"
+              }
+            }
+          ],
+          "pageKey": null
+        }
+      }
+    }
+  }
+]

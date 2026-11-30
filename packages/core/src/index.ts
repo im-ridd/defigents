@@ -17,3 +17,19 @@ export {
   type ChainIdParts,
 } from './ids/caip.ts';
 export { addAmounts, amount, formatUnits, isZero, parseUnits, subtractAmounts, type Amount } from './amount.ts';
+export { decimal, decimalFromNumber, type DecimalString } from './decimal.ts';
+export type { AssetInfo, Balance, ChainFailure, Price, Provenance } from './portfolio/model.ts';
+export type {
+  ActivityReport,
+  ActivityRequest,
+  BalanceProvider,
+  BalanceReport,
+  BalanceRequest,
+  ChainActivityProvider,
+  ChainScopedProvider,
+  PriceProvider,
+  PriceReport,
+  PriceRequest,
+  Provider,
+} from './portfolio/ports.ts';
+export { walletAccount, walletAddress, walletCovers, type WalletAddress } from './portfolio/wallet.ts';

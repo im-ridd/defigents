@@ -1,0 +1,246 @@
+import {
+  parseAssetId,
+  type AssetId,
+  type BalanceProvider,
+  type ChainActivityProvider,
+  type ChainId,
+  type PriceProvider,
+  type WalletAddress,
+} from '@defigents/core';
+import { describe, expect, it } from 'vitest';
+import type { Clock } from '../clock.ts';
+import { ProviderError, type ProviderFailureKind } from '../errors.ts';
+import type { FetchFn } from '../http.ts';
+import { constantFetch, ManualClock, replayFetch, type RecordedExchange } from './fixtures.ts';
+
+/**
+ * Capability contract tests (ADR 0002): one suite per capability that EVERY adapter must pass,
+ * on recorded fixtures. A new provider is a drop-in replacement when it passes the same suite.
+ */
+
+/** Builds the adapter under test with an injected fetch and clock (no live calls, no waiting). */
+export type AdapterFactory<P> = (fetch: FetchFn, clock: Clock) => P;
+
+interface FailureScenario {
+  readonly name: string;
+  readonly fetch: FetchFn;
+  readonly kinds: readonly ProviderFailureKind[];
+}
+
+function failureScenarios(rateLimitBody: unknown): FailureScenario[] {
+  const scenarios: FailureScenario[] = [
+    { name: 'HTTP 429', fetch: constantFetch(429, { error: 'too many requests' }), kinds: ['rate-limited'] },
+    { name: 'HTTP 503', fetch: constantFetch(503, { error: 'unavailable' }), kinds: ['transient'] },
+    { name: 'HTTP 401', fetch: constantFetch(401, { error: 'unauthorized' }), kinds: ['auth'] },
+    {
+      name: 'malformed body',
+      fetch: constantFetch(200, { unexpected: true }),
+      kinds: ['invalid-response', 'rejected'],
+    },
+  ];
+  if (rateLimitBody !== undefined) {
+    scenarios.push({
+      name: 'rate limit in HTTP 200',
+      fetch: constantFetch(200, rateLimitBody),
+      kinds: ['rate-limited'],
+    });
+  }
+  return scenarios;
+}
+
+/**
+ * A failing provider must either reject with a classified ProviderError or report every requested
+ * item as failed: both let the router move on to the next adapter.
+ */
+async function expectCleanFailure(
+  run: () => Promise<{ failedCount: number; requested: number }>,
+  kinds: readonly ProviderFailureKind[],
+): Promise<void> {
+  try {
+    const { failedCount, requested } = await run();
+    expect(failedCount, 'ogni elemento richiesto deve risultare fallito').toBe(requested);
+  } catch (error) {
+    expect(error).toBeInstanceOf(ProviderError);
+    expect(kinds).toContain((error as ProviderError).kind);
+  }
+}
+
+export interface BalanceCase {
+  readonly name: string;
+  readonly wallet: WalletAddress;
+  readonly chains: readonly ChainId[];
+  readonly fixtures: readonly RecordedExchange[];
+  /** Balances that must be present, as recorded. */
+  readonly expected?: readonly { chainId: ChainId; assetId: AssetId; raw: bigint }[];
+}
+
+export interface BalanceContract {
+  readonly create: AdapterFactory<BalanceProvider>;
+  readonly cases: readonly BalanceCase[];
+  readonly unsupportedChain: ChainId;
+  /** The provider's "rate limited" answer delivered with HTTP 200, when it has one. */
+  readonly rateLimitBody?: unknown;
+}
+
+function sorted(list: readonly string[]): string[] {
+  return [...list].sort((a, b) => a.localeCompare(b));
+}
+
+function expectPartition(requested: readonly ChainId[], covered: readonly ChainId[], failed: readonly ChainId[]): void {
+  expect(sorted([...covered, ...failed]), 'ogni chain richiesta è coperta o fallita, una volta sola').toEqual(
+    sorted(requested),
+  );
+}
+
+export function describeBalanceProviderContract(name: string, contract: BalanceContract): void {
+  describe(`BalanceProvider contract: ${name}`, () => {
+    it.each(contract.cases.map((c) => [c.name, c] as const))('%s', async (_label, testCase) => {
+      const provider = contract.create(replayFetch(testCase.fixtures), new ManualClock());
+      const report = await provider.getBalances({ wallet: testCase.wallet, chains: testCase.chains });
+      expectPartition(
+        testCase.chains,
+        report.covered,
+        report.failed.map((f) => f.chainId),
+      );
+      const covered = new Set(report.covered);
+      for (const balance of report.balances) {
+        expect(covered.has(balance.chainId), `saldo su chain non coperta: ${balance.chainId}`).toBe(true);
+        expect(parseAssetId(balance.assetId).chainId).toBe(balance.chainId);
+        expect(balance.amount.raw >= 0n).toBe(true);
+        expect(balance.provenance.source).toBe(provider.id);
+      }
+      for (const asset of report.assets) {
+        if (asset.decimals !== undefined) expect(Number.isInteger(asset.decimals)).toBe(true);
+        expect(covered.has(parseAssetId(asset.assetId).chainId), `asset su chain non coperta: ${asset.assetId}`).toBe(
+          true,
+        );
+      }
+      for (const want of testCase.expected ?? []) {
+        const found = report.balances.find((b) => b.chainId === want.chainId && b.assetId === want.assetId);
+        expect(found?.amount.raw, want.assetId).toBe(want.raw);
+      }
+    });
+
+    it('does not claim chains it cannot read', () => {
+      const provider = contract.create(constantFetch(500, {}), new ManualClock());
+      expect(provider.supportsChain(contract.unsupportedChain)).toBe(false);
+    });
+
+    const sample = contract.cases[0];
+    if (!sample) return;
+    it.each(failureScenarios(contract.rateLimitBody).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s',
+      async (_label, scenario) => {
+        const provider = contract.create(scenario.fetch, new ManualClock());
+        await expectCleanFailure(async () => {
+          const report = await provider.getBalances({ wallet: sample.wallet, chains: sample.chains });
+          expect(report.balances).toEqual([]);
+          return { failedCount: report.failed.length, requested: sample.chains.length };
+        }, scenario.kinds);
+      },
+    );
+  });
+}
+
+export interface ActivityCase {
+  readonly name: string;
+  readonly wallet: WalletAddress;
+  readonly chains: readonly ChainId[];
+  readonly fixtures: readonly RecordedExchange[];
+  readonly expectedActive?: readonly ChainId[];
+}
+
+export interface ActivityContract {
+  readonly create: AdapterFactory<ChainActivityProvider>;
+  readonly cases: readonly ActivityCase[];
+  readonly unsupportedChain: ChainId;
+  readonly rateLimitBody?: unknown;
+}
+
+export function describeActivityProviderContract(name: string, contract: ActivityContract): void {
+  describe(`ChainActivityProvider contract: ${name}`, () => {
+    it.each(contract.cases.map((c) => [c.name, c] as const))('%s', async (_label, testCase) => {
+      const provider = contract.create(replayFetch(testCase.fixtures), new ManualClock());
+      const report = await provider.getActivity({ wallet: testCase.wallet, chains: testCase.chains });
+      expectPartition(
+        testCase.chains,
+        report.checked,
+        report.failed.map((f) => f.chainId),
+      );
+      const checked = new Set(report.checked);
+      for (const chain of report.active) expect(checked.has(chain)).toBe(true);
+      if (testCase.expectedActive) expect(sorted(report.active)).toEqual(sorted(testCase.expectedActive));
+    });
+
+    it('does not claim chains it cannot read', () => {
+      const provider = contract.create(constantFetch(500, {}), new ManualClock());
+      expect(provider.supportsChain(contract.unsupportedChain)).toBe(false);
+    });
+
+    const sample = contract.cases[0];
+    if (!sample) return;
+    it.each(failureScenarios(contract.rateLimitBody).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s',
+      async (_label, scenario) => {
+        const provider = contract.create(scenario.fetch, new ManualClock());
+        await expectCleanFailure(async () => {
+          const report = await provider.getActivity({ wallet: sample.wallet, chains: sample.chains });
+          expect(report.active).toEqual([]);
+          return { failedCount: report.failed.length, requested: sample.chains.length };
+        }, scenario.kinds);
+      },
+    );
+  });
+}
+
+export interface PriceCase {
+  readonly name: string;
+  readonly assets: readonly AssetId[];
+  readonly fixtures: readonly RecordedExchange[];
+  /** Assets that must be priced in this recording. */
+  readonly expectPriced?: readonly AssetId[];
+}
+
+export interface PriceContract {
+  readonly create: AdapterFactory<PriceProvider>;
+  readonly cases: readonly PriceCase[];
+  readonly unsupportedChain: ChainId;
+  readonly rateLimitBody?: unknown;
+}
+
+export function describePriceProviderContract(name: string, contract: PriceContract): void {
+  describe(`PriceProvider contract: ${name}`, () => {
+    it.each(contract.cases.map((c) => [c.name, c] as const))('%s', async (_label, testCase) => {
+      const provider = contract.create(replayFetch(testCase.fixtures), new ManualClock());
+      const report = await provider.getPrices({ assets: testCase.assets });
+      const requested = new Set(testCase.assets);
+      for (const price of report.prices) {
+        expect(requested.has(price.assetId), `prezzo non richiesto: ${price.assetId}`).toBe(true);
+        expect(price.usd).toMatch(/^\d+(?:\.\d+)?$/);
+        expect(price.provenance.source).toBe(provider.id);
+      }
+      expect(new Set(report.prices.map((p) => p.assetId)).size, 'un prezzo per asset').toBe(report.prices.length);
+      const priced = new Set(report.prices.map((p) => p.assetId));
+      for (const asset of testCase.expectPriced ?? []) expect(priced.has(asset), asset).toBe(true);
+    });
+
+    it('does not claim chains it cannot price', () => {
+      const provider = contract.create(constantFetch(500, {}), new ManualClock());
+      expect(provider.supportsChain(contract.unsupportedChain)).toBe(false);
+    });
+
+    const sample = contract.cases[0];
+    if (!sample) return;
+    it.each(failureScenarios(contract.rateLimitBody).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s',
+      async (_label, scenario) => {
+        const provider = contract.create(scenario.fetch, new ManualClock());
+        await expectCleanFailure(async () => {
+          const report = await provider.getPrices({ assets: sample.assets });
+          // For prices, "every item failed" means no price at all.
+          return { failedCount: sample.assets.length - report.prices.length, requested: sample.assets.length };
+        }, scenario.kinds);
+      },
+    );
+  });
+}

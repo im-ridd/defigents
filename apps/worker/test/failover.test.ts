@@ -1,0 +1,84 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { evmChainId, walletAddress } from '@defigents/core';
+import { MemoryQuotaStore, type FetchFn } from '@defigents/providers';
+import { jsonResponse, ManualClock, replayFetch, type RecordedExchange } from '@defigents/providers/testing';
+import { describe, expect, it } from 'vitest';
+import type { WorkerConfig } from '../src/config.ts';
+import { buildServices } from '../src/services.ts';
+
+/**
+ * Phase 1 completion criterion: when a provider goes down, the backup answers and the user sees
+ * no error. Uses the fixtures recorded for the adapters (public address, keys replaced).
+ */
+const PUBLIC_WALLET = walletAddress('eip155', '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045');
+const CHAINS = [evmChainId(1), evmChainId(42161), evmChainId(8453)];
+
+function fixture(pkg: string, name: string): RecordedExchange[] {
+  const path = resolve(import.meta.dirname, '../../../packages', pkg, 'fixtures', name);
+  return JSON.parse(readFileSync(path, 'utf8')) as RecordedExchange[];
+}
+
+const CONFIG: WorkerConfig = {
+  databaseUrl: 'unused',
+  valkeyUrl: 'unused',
+  keys: { alchemy: 'test-key', drpc: undefined, zerion: 'test-key', coingecko: undefined },
+  snapshotIntervalMs: 3_600_000,
+  pricesIntervalMs: 900_000,
+  discoveryIntervalMs: 86_400_000,
+  zerionCallsPerDay: 250,
+  coingeckoCallsPerMonth: 9000,
+  alchemyMinIntervalMs: 0,
+};
+
+/** Alchemy (Portfolio and RPC) is down; Zerion answers from its recorded fixtures. */
+function alchemyDown(): { fetch: FetchFn; alchemyCalls: () => number } {
+  const zerion = replayFetch(fixture('adapters-portfolio', 'zerion.json'));
+  let alchemyCalls = 0;
+  const fetch: FetchFn = (url, init) => {
+    if (new URL(url).hostname.endsWith('alchemy.com')) {
+      alchemyCalls += 1;
+      return Promise.resolve(jsonResponse(503, { error: 'service unavailable' }));
+    }
+    return zerion(url, init);
+  };
+  return { fetch, alchemyCalls: () => alchemyCalls };
+}
+
+describe('provider failover', () => {
+  it('serves balances from Zerion when Alchemy is down, without reporting failures', async () => {
+    const clock = new ManualClock();
+    const { fetch, alchemyCalls } = alchemyDown();
+    const services = buildServices(CONFIG, {
+      quotaStore: new MemoryQuotaStore(clock),
+      knownTokens: () => Promise.resolve([]),
+      clock,
+      fetch,
+    });
+    const report = await services.balances.getBalances(PUBLIC_WALLET, CHAINS);
+    expect(alchemyCalls()).toBeGreaterThan(0);
+    expect(report.failed).toEqual([]);
+    expect(report.covered).toHaveLength(CHAINS.length);
+    expect(new Set(Object.values(report.sources))).toEqual(new Set(['zerion']));
+    expect(report.balances.length).toBeGreaterThan(0);
+  });
+
+  it('stops calling a provider whose circuit is open', async () => {
+    const clock = new ManualClock();
+    const { fetch, alchemyCalls } = alchemyDown();
+    const services = buildServices(CONFIG, {
+      quotaStore: new MemoryQuotaStore(clock),
+      knownTokens: () => Promise.resolve([]),
+      clock,
+      fetch,
+    });
+    // Two runs with retries reach the breaker threshold (5 consecutive failures)...
+    await services.balances.getBalances(PUBLIC_WALLET, CHAINS);
+    await services.balances.getBalances(PUBLIC_WALLET, CHAINS);
+    const beforeOpen = alchemyCalls();
+    // ...then, within the cooldown, Alchemy is skipped and Zerion still answers.
+    const report = await services.balances.getBalances(PUBLIC_WALLET, CHAINS);
+    expect(alchemyCalls()).toBe(beforeOpen);
+    expect(report.failed).toEqual([]);
+  });
+});

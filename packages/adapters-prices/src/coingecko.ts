@@ -1,0 +1,205 @@
+import {
+  decimalFromNumber,
+  parseAssetId,
+  type AssetId,
+  type AssetInfo,
+  type ChainId,
+  type Price,
+  type PriceProvider,
+  type PriceReport,
+  type PriceRequest,
+  type Provenance,
+} from '@defigents/core';
+import { findEvmChain } from '@defigents/evm';
+import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
+import { z } from 'zod';
+
+export const COINGECKO_DEMO_BASE_URL = 'https://api.coingecko.com/api/v3';
+/** Small budget (30 calls/min, 10k/month on Demo): tokens are asked one by one, so cap a run. */
+const MAX_TOKENS_PER_RUN = 25;
+const MAX_IDS_PER_REQUEST = 100;
+
+const PlatformsSchema = z.array(
+  z.object({ id: z.string(), chain_identifier: z.number().nullish(), native_coin_id: z.string().nullish() }),
+);
+
+const MarketsSchema = z.array(
+  z.object({
+    id: z.string(),
+    symbol: z.string().nullish(),
+    name: z.string().nullish(),
+    image: z.string().nullish(),
+    current_price: z.number().nonnegative().nullish(),
+  }),
+);
+
+const ContractSchema = z.object({
+  symbol: z.string().nullish(),
+  name: z.string().nullish(),
+  image: z.object({ large: z.string().nullish(), small: z.string().nullish() }).nullish(),
+  detail_platforms: z.record(z.string(), z.object({ decimal_place: z.number().nullish() }).nullish()).nullish(),
+  market_data: z.object({ current_price: z.object({ usd: z.number().nonnegative().nullish() }).nullish() }).nullish(),
+});
+
+interface Platform {
+  id: string;
+  nativeCoinId: string | undefined;
+}
+
+export interface CoinGeckoOptions {
+  readonly apiKey: string;
+  readonly http: HttpClient;
+  readonly clock?: Clock | undefined;
+}
+
+/**
+ * CoinGecko Demo: backup for prices and source of descriptive metadata (names, logos), ADR 0005.
+ * Platforms are mapped through their EIP-155 id (`/asset_platforms`, cached per process).
+ */
+export class CoinGeckoPrices implements PriceProvider {
+  readonly id = 'coingecko';
+  readonly #options: CoinGeckoOptions;
+  readonly #clock: Clock;
+  #platforms: Promise<Map<number, Platform>> | undefined;
+
+  constructor(options: CoinGeckoOptions) {
+    this.#options = options;
+    this.#clock = options.clock ?? systemClock;
+  }
+
+  supportsChain(chain: ChainId): boolean {
+    return findEvmChain(chain) !== undefined;
+  }
+
+  async getPrices(request: PriceRequest): Promise<PriceReport> {
+    const platforms = await this.#platformMap();
+    const report: { prices: Price[]; assets: AssetInfo[] } = { prices: [], assets: [] };
+    const natives = new Map<string, AssetId[]>();
+    const tokens: { asset: AssetId; platform: string; address: string }[] = [];
+    for (const asset of new Set(request.assets)) {
+      const parts = parseAssetId(asset);
+      const evm = findEvmChain(parts.chainId);
+      const platform = evm ? platforms.get(evm.evmId) : undefined;
+      if (!platform) continue;
+      if (parts.assetNamespace === 'slip44' && platform.nativeCoinId) {
+        natives.set(platform.nativeCoinId, [...(natives.get(platform.nativeCoinId) ?? []), asset]);
+      } else if (parts.assetNamespace === 'erc20') {
+        tokens.push({ asset, platform: platform.id, address: parts.assetReference });
+      }
+    }
+    await this.#readNatives(natives, report);
+    await this.#readTokens(tokens.slice(0, MAX_TOKENS_PER_RUN), report);
+    return report;
+  }
+
+  #headers(): Record<string, string> {
+    return { 'x-cg-demo-api-key': this.#options.apiKey };
+  }
+
+  #provenance(): Provenance {
+    return { source: this.id, fetchedAt: new Date(this.#clock.now()) };
+  }
+
+  #invalid(what: string): ProviderError {
+    return new ProviderError(this.#options.http.service, 'invalid-response', `${what} non validi`);
+  }
+
+  #platformMap(): Promise<Map<number, Platform>> {
+    this.#platforms ??= this.#loadPlatforms().catch((error: unknown) => {
+      this.#platforms = undefined;
+      throw error;
+    });
+    return this.#platforms;
+  }
+
+  async #loadPlatforms(): Promise<Map<number, Platform>> {
+    const raw = await this.#options.http.json({
+      url: `${COINGECKO_DEMO_BASE_URL}/asset_platforms`,
+      headers: this.#headers(),
+    });
+    const parsed = PlatformsSchema.safeParse(raw);
+    if (!parsed.success) throw this.#invalid('dati delle piattaforme');
+    const map = new Map<number, Platform>();
+    for (const p of parsed.data) {
+      if (typeof p.chain_identifier === 'number') {
+        map.set(p.chain_identifier, { id: p.id, nativeCoinId: p.native_coin_id ?? undefined });
+      }
+    }
+    return map;
+  }
+
+  /** Native coins in batches through `/coins/markets` (price, name and logo in one call). */
+  async #readNatives(natives: Map<string, AssetId[]>, report: { prices: Price[]; assets: AssetInfo[] }): Promise<void> {
+    const ids = [...natives.keys()];
+    for (let i = 0; i < ids.length; i += MAX_IDS_PER_REQUEST) {
+      const query = new URLSearchParams({ vs_currency: 'usd', ids: ids.slice(i, i + MAX_IDS_PER_REQUEST).join(',') });
+      const raw = await this.#options.http.json({
+        url: `${COINGECKO_DEMO_BASE_URL}/coins/markets?${query.toString()}`,
+        headers: this.#headers(),
+      });
+      const parsed = MarketsSchema.safeParse(raw);
+      if (!parsed.success) throw this.#invalid('dati di mercato');
+      const provenance = this.#provenance();
+      for (const coin of parsed.data) {
+        for (const asset of natives.get(coin.id) ?? []) {
+          if (coin.current_price !== null && coin.current_price !== undefined) {
+            report.prices.push({ assetId: asset, usd: decimalFromNumber(coin.current_price), provenance });
+          }
+          report.assets.push({
+            assetId: asset,
+            name: coin.name ?? undefined,
+            logoUrl: coin.image ?? undefined,
+            provenance,
+          });
+        }
+      }
+    }
+  }
+
+  /**
+   * Tokens one by one (`/coins/{platform}/contract/{address}`). A token CoinGecko does not know (404)
+   * is skipped; any other failure stops the run and keeps what was already read.
+   */
+  async #readTokens(
+    tokens: readonly { asset: AssetId; platform: string; address: string }[],
+    report: { prices: Price[]; assets: AssetInfo[] },
+  ): Promise<void> {
+    const query = 'localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false';
+    for (const token of tokens) {
+      let raw: unknown;
+      try {
+        raw = await this.#options.http.json({
+          url: `${COINGECKO_DEMO_BASE_URL}/coins/${token.platform}/contract/${token.address}?${query}`,
+          headers: this.#headers(),
+        });
+      } catch (error) {
+        if (error instanceof ProviderError && error.kind === 'rejected') continue;
+        if (report.prices.length === 0 && report.assets.length === 0) throw error;
+        return;
+      }
+      this.#addToken(token, raw, report);
+    }
+  }
+
+  #addToken(
+    token: { asset: AssetId; platform: string },
+    raw: unknown,
+    report: { prices: Price[]; assets: AssetInfo[] },
+  ): void {
+    const parsed = ContractSchema.safeParse(raw);
+    if (!parsed.success) throw this.#invalid('dati del token');
+    const coin = parsed.data;
+    const provenance = this.#provenance();
+    const usd = coin.market_data?.current_price?.usd;
+    if (usd !== null && usd !== undefined)
+      report.prices.push({ assetId: token.asset, usd: decimalFromNumber(usd), provenance });
+    report.assets.push({
+      assetId: token.asset,
+      decimals: coin.detail_platforms?.[token.platform]?.decimal_place ?? undefined,
+      symbol: coin.symbol?.toUpperCase(),
+      name: coin.name ?? undefined,
+      logoUrl: coin.image?.large ?? coin.image?.small ?? undefined,
+      provenance,
+    });
+  }
+}

@@ -1,0 +1,79 @@
+import { z } from 'zod';
+
+const optionalKey = z
+  .string()
+  .optional()
+  .transform((value) => (value === undefined || value.trim() === '' ? undefined : value.trim()));
+
+/** Integer setting; an empty value (as in .env.example) means "use the default". */
+const integer = (min: number, max: number, fallback: number) =>
+  z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.coerce.number().int().min(min).max(max).default(fallback),
+  );
+
+/** Environment of the worker, validated at startup (fail fast, never print values). */
+const envSchema = z.object({
+  APP_DATABASE_URL: z.string().min(1, 'obbligatoria'),
+  VALKEY_URL: z.string().min(1, 'obbligatoria: il worker usa le code BullMQ'),
+  ALCHEMY_API_KEY: optionalKey,
+  DRPC_API_KEY: optionalKey,
+  ZERION_API_KEY: optionalKey,
+  COINGECKO_DEMO_API_KEY: optionalKey,
+  SNAPSHOT_INTERVAL_MINUTES: integer(5, 24 * 60, 60),
+  PRICES_INTERVAL_MINUTES: integer(1, 24 * 60, 15),
+  DISCOVERY_INTERVAL_HOURS: integer(1, 30 * 24, 24),
+  /** Below the ~300 calls/day of Zerion's free tier, leaving room for manual use. */
+  ZERION_CALLS_PER_DAY: integer(0, 100_000, 250),
+  /** CoinGecko Demo allows 10k calls/month. */
+  COINGECKO_CALLS_PER_MONTH: integer(0, 10_000_000, 9000),
+  /** Spacing between Alchemy calls: bursts triggered throughput warnings in the spikes. */
+  ALCHEMY_MIN_INTERVAL_MS: integer(0, 10_000, 250),
+});
+
+export interface ProviderKeys {
+  alchemy: string | undefined;
+  drpc: string | undefined;
+  zerion: string | undefined;
+  coingecko: string | undefined;
+}
+
+export interface WorkerConfig {
+  databaseUrl: string;
+  valkeyUrl: string;
+  keys: ProviderKeys;
+  snapshotIntervalMs: number;
+  pricesIntervalMs: number;
+  discoveryIntervalMs: number;
+  zerionCallsPerDay: number;
+  coingeckoCallsPerMonth: number;
+  alchemyMinIntervalMs: number;
+}
+
+export class ConfigError extends Error {}
+
+export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
+  const parsed = envSchema.safeParse(env);
+  if (!parsed.success) {
+    // Names and reasons only: values may be secrets.
+    const problems = parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
+    throw new ConfigError(`configurazione del worker non valida (vedi .env.example): ${problems.join('; ')}`);
+  }
+  const e = parsed.data;
+  return {
+    databaseUrl: e.APP_DATABASE_URL,
+    valkeyUrl: e.VALKEY_URL,
+    keys: {
+      alchemy: e.ALCHEMY_API_KEY,
+      drpc: e.DRPC_API_KEY,
+      zerion: e.ZERION_API_KEY,
+      coingecko: e.COINGECKO_DEMO_API_KEY,
+    },
+    snapshotIntervalMs: e.SNAPSHOT_INTERVAL_MINUTES * 60_000,
+    pricesIntervalMs: e.PRICES_INTERVAL_MINUTES * 60_000,
+    discoveryIntervalMs: e.DISCOVERY_INTERVAL_HOURS * 3_600_000,
+    zerionCallsPerDay: e.ZERION_CALLS_PER_DAY,
+    coingeckoCallsPerMonth: e.COINGECKO_CALLS_PER_MONTH,
+    alchemyMinIntervalMs: e.ALCHEMY_MIN_INTERVAL_MS,
+  };
+}

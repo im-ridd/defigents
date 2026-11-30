@@ -1,0 +1,101 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { evmChainId, walletAddress } from '@defigents/core';
+import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
+import {
+  describeBalanceProviderContract,
+  ManualClock,
+  replayFetch,
+  TEST_API_KEY,
+  type RecordedExchange,
+} from '@defigents/providers/testing';
+import { describe, expect, it } from 'vitest';
+import { AlchemyPortfolioBalances } from './alchemy-portfolio.ts';
+import { ZerionBalances } from './zerion.ts';
+
+/** Public, well-known address (never the user's): fixtures recorded by scripts/record-fixtures.ts. */
+const PUBLIC_WALLET = walletAddress('eip155', '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045');
+const CHAINS = [evmChainId(1), evmChainId(42161), evmChainId(8453)];
+
+function fixture(name: string): RecordedExchange[] {
+  return JSON.parse(readFileSync(resolve(import.meta.dirname, '../fixtures', name), 'utf8')) as RecordedExchange[];
+}
+
+function http(service: string, fetch: FetchFn, clock: Clock): HttpClient {
+  return new HttpClient(new ProviderGate(service, DEFAULT_GATE_POLICY, { clock }), { fetch });
+}
+
+const alchemy = (fetch: FetchFn, clock: Clock): AlchemyPortfolioBalances =>
+  new AlchemyPortfolioBalances({ apiKey: TEST_API_KEY, http: http('alchemy', fetch, clock), clock });
+
+const zerion = (fetch: FetchFn, clock: Clock): ZerionBalances =>
+  new ZerionBalances({ apiKey: TEST_API_KEY, http: http('zerion', fetch, clock), clock });
+
+describeBalanceProviderContract('AlchemyPortfolioBalances', {
+  create: alchemy,
+  unsupportedChain: evmChainId(100),
+  cases: [
+    {
+      name: 'public wallet on three chains',
+      wallet: PUBLIC_WALLET,
+      chains: CHAINS,
+      fixtures: fixture('alchemy-portfolio.json'),
+    },
+  ],
+});
+
+describeBalanceProviderContract('ZerionBalances', {
+  create: zerion,
+  unsupportedChain: evmChainId(424_242),
+  cases: [
+    { name: 'public wallet on three chains', wallet: PUBLIC_WALLET, chains: CHAINS, fixtures: fixture('zerion.json') },
+  ],
+});
+
+describe('AlchemyPortfolioBalances', () => {
+  it('reads native coin and tokens with metadata', async () => {
+    const report = await alchemy(replayFetch(fixture('alchemy-portfolio.json')), new ManualClock()).getBalances({
+      wallet: PUBLIC_WALLET,
+      chains: CHAINS,
+    });
+    expect(report.covered).toEqual(CHAINS);
+    expect(report.balances.length).toBeGreaterThan(0);
+    expect(report.balances.some((b) => b.assetId === 'eip155:1/slip44:60')).toBe(true);
+    for (const balance of report.balances) {
+      const info = report.assets.find((a) => a.assetId === balance.assetId);
+      expect(info?.decimals).toBe(balance.amount.decimals);
+    }
+  });
+
+  it('hands chains to the next adapter when the wallet has too many pages of tokens', async () => {
+    let page = 0;
+    const endless: FetchFn = () =>
+      Promise.resolve(
+        new Response(JSON.stringify({ data: { tokens: [], pageKey: `page-${page++}` } }), { status: 200 }),
+      );
+    const report = await alchemy(endless, new ManualClock()).getBalances({ wallet: PUBLIC_WALLET, chains: CHAINS });
+    expect(report.covered).toEqual([]);
+    expect(report.failed.map((f) => f.chainId)).toEqual(CHAINS);
+  });
+});
+
+describe('ZerionBalances', () => {
+  it('maps Zerion chains through their EIP-155 id and keeps the spam flag', async () => {
+    const report = await zerion(replayFetch(fixture('zerion.json')), new ManualClock()).getBalances({
+      wallet: PUBLIC_WALLET,
+      chains: CHAINS,
+    });
+    expect(report.covered).toEqual(CHAINS);
+    expect(report.balances.length).toBeGreaterThan(0);
+    expect(report.assets.every((a) => typeof a.spam === 'boolean')).toBe(true);
+    expect(new Set(report.balances.map((b) => b.assetId)).size).toBe(report.balances.length);
+  });
+
+  it('never sends non-EVM wallets to the API', async () => {
+    const report = await zerion(() => Promise.reject(new Error('no call expected')), new ManualClock()).getBalances({
+      wallet: walletAddress('steem', 'steemit'),
+      chains: [evmChainId(1)],
+    });
+    expect(report.failed).toHaveLength(1);
+  });
+});

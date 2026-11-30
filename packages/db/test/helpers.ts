@@ -38,7 +38,7 @@ export async function addWallet(db: Database, ws: Workspace, address: string): P
   return withTenant(db, ws, async (tx) => {
     const [row] = await tx
       .insert(wallets)
-      .values({ tenantId: ws.tenantId, accountId: `eip155:42161:${address}`, label: 'test' })
+      .values({ tenantId: ws.tenantId, namespace: 'eip155', address, label: 'test' })
       .returning({ id: wallets.id });
     if (!row) throw new Error('wallet not inserted');
     return row.id;

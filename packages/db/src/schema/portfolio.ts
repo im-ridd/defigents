@@ -1,5 +1,18 @@
 import { sql } from 'drizzle-orm';
-import { index, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  index,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { chains } from './global.ts';
 import { tenants } from './tenancy.ts';
 
 /** TENANT tables: `tenant_id` + forced RLS (security migration). */
@@ -13,8 +26,15 @@ export const wallets = pgTable(
     tenantId: uuid('tenant_id')
       .notNull()
       .references(() => tenants.id, { onDelete: 'cascade' }),
-    /** CAIP-10 account id, e.g. `eip155:42161:0xabc…` (ADR 0003). */
-    accountId: text('account_id').notNull(),
+    /**
+     * A wallet is an address within a chain FAMILY (ADR 0008): CAIP-2 namespace (`eip155`, `solana`,
+     * `steem`...) plus the address, account name or, for Bitcoin, extended public key.
+     * EVM addresses are lowercase.
+     */
+    namespace: text('namespace').notNull(),
+    address: text('address').notNull(),
+    /** Last automatic discovery of the chains where the wallet is active (`wallet_chains`). */
+    chainsCheckedAt: timestamp('chains_checked_at', { withTimezone: true }),
     label: text('label').notNull(),
     kind: walletKind('kind').notNull().default('read-only'),
     tags: text('tags')
@@ -23,7 +43,63 @@ export const wallets = pgTable(
       .default(sql`'{}'::text[]`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [unique('wallets_tenant_account_unique').on(t.tenantId, t.accountId)],
+  (t) => [unique('wallets_tenant_address_unique').on(t.tenantId, t.namespace, t.address)],
+);
+
+/** Chains of the wallet's family where it was found active (automatic discovery, ADR 0008). */
+export const walletChains = pgTable(
+  'wallet_chains',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    walletId: uuid('wallet_id')
+      .notNull()
+      .references(() => wallets.id, { onDelete: 'cascade' }),
+    chainId: text('chain_id')
+      .notNull()
+      .references(() => chains.id),
+    /** Provider that detected the activity. */
+    source: text('source').notNull(),
+    detectedAt: timestamp('detected_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.walletId, t.chainId] }), index('wallet_chains_tenant_idx').on(t.tenantId)],
+);
+
+/**
+ * One row per balance snapshot of a wallet. Balances absent from `balance_snapshots` at `ts` are
+ * zero ONLY on the chains listed in `covered`: chains in `failed` keep their previous values.
+ */
+export const balanceSnapshotRuns = pgTable(
+  'balance_snapshot_runs',
+  {
+    id: bigint('id', { mode: 'bigint' }).primaryKey().generatedAlwaysAsIdentity(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    walletId: uuid('wallet_id')
+      .notNull()
+      .references(() => wallets.id, { onDelete: 'cascade' }),
+    ts: timestamp('ts', { withTimezone: true }).notNull(),
+    covered: text('covered')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** `[{ chainId, reason }]`: reasons are safe to show (no keys, no URLs). */
+    failed: jsonb('failed')
+      .$type<{ chainId: string; reason: string }[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    /** Providers that answered, per chain: `{ "eip155:1": "alchemy-portfolio" }`. */
+    sources: jsonb('sources')
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+  },
+  (t) => [
+    unique('balance_snapshot_runs_wallet_ts_unique').on(t.walletId, t.ts),
+    index('balance_snapshot_runs_tenant_idx').on(t.tenantId),
+  ],
 );
 
 /**

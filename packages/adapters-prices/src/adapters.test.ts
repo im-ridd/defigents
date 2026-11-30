@@ -1,0 +1,77 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { assetId, evmChainId, nativeAssetId } from '@defigents/core';
+import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
+import {
+  describePriceProviderContract,
+  ManualClock,
+  replayFetch,
+  TEST_API_KEY,
+  type RecordedExchange,
+} from '@defigents/providers/testing';
+import { describe, expect, it } from 'vitest';
+import { CoinGeckoPrices } from './coingecko.ts';
+import { DefiLlamaPrices, llamaKey } from './defillama.ts';
+import { PRICE_ASSETS, UNKNOWN_TOKEN } from './test-assets.ts';
+
+const KNOWN = PRICE_ASSETS.filter((a) => a !== UNKNOWN_TOKEN);
+const ETH_ARBITRUM = nativeAssetId(evmChainId(42161), 60);
+const USDC_BASE = assetId(evmChainId(8453), 'erc20', '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913');
+
+function fixture(name: string): RecordedExchange[] {
+  return JSON.parse(readFileSync(resolve(import.meta.dirname, '../fixtures', name), 'utf8')) as RecordedExchange[];
+}
+
+function http(service: string, fetch: FetchFn, clock: Clock): HttpClient {
+  return new HttpClient(new ProviderGate(service, DEFAULT_GATE_POLICY, { clock }), { fetch });
+}
+
+const llama = (fetch: FetchFn, clock: Clock): DefiLlamaPrices =>
+  new DefiLlamaPrices({ http: http('defillama', fetch, clock), clock });
+const gecko = (fetch: FetchFn, clock: Clock): CoinGeckoPrices =>
+  new CoinGeckoPrices({ apiKey: TEST_API_KEY, http: http('coingecko', fetch, clock), clock });
+
+describePriceProviderContract('DefiLlamaPrices', {
+  create: llama,
+  unsupportedChain: evmChainId(424_242),
+  cases: [
+    { name: 'natives and tokens', assets: PRICE_ASSETS, fixtures: fixture('defillama.json'), expectPriced: KNOWN },
+  ],
+});
+
+describePriceProviderContract('CoinGeckoPrices', {
+  create: gecko,
+  unsupportedChain: evmChainId(424_242),
+  cases: [
+    { name: 'natives and tokens', assets: PRICE_ASSETS, fixtures: fixture('coingecko.json'), expectPriced: KNOWN },
+  ],
+});
+
+describe('DefiLlamaPrices', () => {
+  it('prices the same native coin once per chain and leaves unknown tokens to the next provider', async () => {
+    const report = await llama(replayFetch(fixture('defillama.json')), new ManualClock()).getPrices({
+      assets: PRICE_ASSETS,
+    });
+    const usd = new Map(report.prices.map((p) => [p.assetId, p.usd]));
+    expect(usd.get(ETH_ARBITRUM)).toBe(usd.get(nativeAssetId(evmChainId(1), 60)));
+    expect(usd.has(UNKNOWN_TOKEN)).toBe(false);
+  });
+
+  it('builds DefiLlama keys from CAIP-19 ids', () => {
+    expect(llamaKey(ETH_ARBITRUM)).toBe('coingecko:ethereum');
+    expect(llamaKey(USDC_BASE)).toBe('base:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913');
+    expect(llamaKey(nativeAssetId(evmChainId(424_242), 60))).toBeUndefined();
+  });
+});
+
+describe('CoinGeckoPrices', () => {
+  it('returns names and logos along with prices', async () => {
+    const report = await gecko(replayFetch(fixture('coingecko.json')), new ManualClock()).getPrices({
+      assets: PRICE_ASSETS,
+    });
+    const usdc = report.assets.find((a) => a.assetId === USDC_BASE);
+    expect(usdc).toMatchObject({ symbol: 'USDC', decimals: 6 });
+    expect(usdc?.logoUrl).toMatch(/^https:\/\//);
+    expect(report.assets.find((a) => a.assetId === ETH_ARBITRUM)?.logoUrl).toMatch(/^https:\/\//);
+  });
+});

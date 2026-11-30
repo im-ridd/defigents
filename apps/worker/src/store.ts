@@ -1,0 +1,42 @@
+import type { AssetId, AssetInfo, Balance, ChainFailure, ChainId, Price, WalletAddress } from '@defigents/core';
+import type { WalletRef } from '@defigents/db';
+
+export type { WalletRef } from '@defigents/db';
+
+export interface WalletRecord {
+  readonly ref: WalletRef;
+  readonly wallet: WalletAddress;
+  readonly chainsCheckedAt: Date | undefined;
+}
+
+export interface Snapshot {
+  readonly ts: Date;
+  readonly balances: readonly Balance[];
+  readonly covered: readonly ChainId[];
+  readonly failed: readonly ChainFailure[];
+  readonly sources: Readonly<Partial<Record<ChainId, string>>>;
+}
+
+/**
+ * What the jobs need from storage. The Postgres implementation runs every tenant access inside
+ * `withTenant` (ADR 0004); tests use an in-memory one.
+ */
+export interface PortfolioStore {
+  listWalletRefs(): Promise<WalletRef[]>;
+  loadWallet(ref: WalletRef): Promise<WalletRecord | undefined>;
+  activeChains(ref: WalletRef): Promise<ChainId[]>;
+  /** Adds newly active chains (never removes: a chain once used stays relevant) and stamps the check. */
+  saveDiscovery(
+    ref: WalletRef,
+    active: readonly { chainId: ChainId; source: string }[],
+    checkedAt: Date,
+  ): Promise<void>;
+  saveSnapshot(ref: WalletRef, snapshot: Snapshot): Promise<void>;
+  /** Global: merges metadata from any provider. */
+  saveAssets(assets: readonly AssetInfo[]): Promise<void>;
+  /** Global: non-spam assets seen since `since`, to be priced. */
+  assetsToPrice(since: Date): Promise<AssetId[]>;
+  /** Global: non-spam ERC-20 tokens known on a chain, read by the RPC fallback. */
+  knownTokens(chain: ChainId, limit: number): Promise<AssetId[]>;
+  savePrices(prices: readonly Price[]): Promise<void>;
+}

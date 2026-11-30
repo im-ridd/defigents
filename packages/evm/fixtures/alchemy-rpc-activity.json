@@ -1,0 +1,62 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://eth-mainnet.g.alchemy.com/v2/test-key",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "eth_getTransactionCount",
+        "params": ["0xd8da6bf26964af9d7eed9e03e53415d37aa96045", "latest"]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 1,
+        "result": "0x1757",
+        "jsonrpc": "2.0"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://arb-mainnet.g.alchemy.com/v2/test-key",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "eth_getTransactionCount",
+        "params": ["0xd8da6bf26964af9d7eed9e03e53415d37aa96045", "latest"]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 1,
+        "result": "0xe",
+        "jsonrpc": "2.0"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://base-mainnet.g.alchemy.com/v2/test-key",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "eth_getTransactionCount",
+        "params": ["0xd8da6bf26964af9d7eed9e03e53415d37aa96045", "latest"]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 1,
+        "result": "0x46",
+        "jsonrpc": "2.0"
+      }
+    }
+  }
+]

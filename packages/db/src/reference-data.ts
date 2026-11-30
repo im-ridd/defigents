@@ -1,0 +1,67 @@
+import { sql } from 'drizzle-orm';
+import type { Database, Transaction } from './client.ts';
+
+/**
+ * Typed wrappers around the SECURITY DEFINER functions of migration 0006 (ADR 0008): the app role
+ * cannot write global tables, it can only call these narrow functions.
+ */
+type Executor = Database | Transaction;
+
+export interface AssetRecord {
+  id: string;
+  chainId: string;
+  symbol?: string | undefined;
+  name?: string | undefined;
+  decimals?: number | undefined;
+  logoUrl?: string | undefined;
+  spam?: boolean | undefined;
+  source: string;
+}
+
+export interface PriceRecord {
+  assetId: string;
+  ts: Date;
+  /** Exact decimal string (ADR 0003). */
+  usd: string;
+  source: string;
+}
+
+export interface WalletRef {
+  tenantId: string;
+  walletId: string;
+}
+
+/** Merges asset metadata (a missing field never erases a known one). Returns rows written. */
+export async function upsertAssets(db: Executor, assets: readonly AssetRecord[]): Promise<number> {
+  if (assets.length === 0) return 0;
+  const payload = assets.map((a) => ({
+    id: a.id,
+    chain_id: a.chainId,
+    symbol: a.symbol ?? null,
+    name: a.name ?? null,
+    decimals: a.decimals ?? null,
+    logo_url: a.logoUrl ?? null,
+    spam: a.spam ?? null,
+    source: a.source,
+  }));
+  const result = await db.execute<{ written: number }>(
+    sql`select app.upsert_assets(${JSON.stringify(payload)}::jsonb) as written`,
+  );
+  return result.rows[0]?.written ?? 0;
+}
+
+/** Appends prices; a price already stored for the same asset and instant is kept. */
+export async function recordPrices(db: Executor, prices: readonly PriceRecord[]): Promise<number> {
+  if (prices.length === 0) return 0;
+  const payload = prices.map((p) => ({ asset_id: p.assetId, ts: p.ts.toISOString(), usd: p.usd, source: p.source }));
+  const result = await db.execute<{ written: number }>(
+    sql`select app.record_prices(${JSON.stringify(payload)}::jsonb) as written`,
+  );
+  return result.rows[0]?.written ?? 0;
+}
+
+/** Ids of every wallet of every tenant, for the scheduler. No address or label leaves the function. */
+export async function listWalletRefs(db: Executor): Promise<WalletRef[]> {
+  const result = await db.execute<{ tenant_id: string; wallet_id: string }>(sql`select * from app.wallet_refs()`);
+  return result.rows.map((r) => ({ tenantId: r.tenant_id, walletId: r.wallet_id }));
+}

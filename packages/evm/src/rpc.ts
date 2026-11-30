@@ -1,0 +1,125 @@
+import { jsonRpc, ProviderError, type HttpClient } from '@defigents/providers';
+import { decodeFunctionResult, encodeFunctionData, parseAbi, type Hex } from 'viem';
+import { z } from 'zod';
+import type { EvmChain } from './chains.ts';
+
+/** Where an RPC adapter sends the calls for a chain; `undefined` = chain not available there. */
+export type RpcUrlResolver = (chain: EvmChain) => string | undefined;
+
+export function alchemyRpcUrl(apiKey: string): RpcUrlResolver {
+  return (chain) => (chain.alchemy ? `https://${chain.alchemy}.g.alchemy.com/v2/${apiKey}` : undefined);
+}
+
+export function drpcUrl(apiKey: string): RpcUrlResolver {
+  return (chain) =>
+    chain.drpc ? `https://lb.drpc.org/ogrpc?network=${encodeURIComponent(chain.drpc)}&dkey=${apiKey}` : undefined;
+}
+
+const MULTICALL_ABI = parseAbi([
+  'struct Call3 { address target; bool allowFailure; bytes callData; }',
+  'struct Result { bool success; bytes returnData; }',
+  'function aggregate3(Call3[] calls) payable returns (Result[] returnData)',
+]);
+
+const ERC20_ABI = parseAbi([
+  'function balanceOf(address owner) view returns (uint256)',
+  'function decimals() view returns (uint8)',
+  'function symbol() view returns (string)',
+]);
+
+const HexQuantity = z.string().regex(/^0x[0-9a-fA-F]+$/);
+const HexData = z.string().regex(/^0x[0-9a-fA-F]*$/);
+
+function quantity(service: string, value: unknown): bigint {
+  const parsed = HexQuantity.safeParse(value);
+  if (!parsed.success) throw new ProviderError(service, 'invalid-response', 'quantità esadecimale non valida');
+  return BigInt(parsed.data);
+}
+
+/** Minimal EVM JSON-RPC client over the gated HttpClient. */
+export class EvmRpc {
+  readonly #http: HttpClient;
+  readonly #url: string;
+
+  constructor(http: HttpClient, url: string) {
+    this.#http = http;
+    this.#url = url;
+  }
+
+  async nativeBalance(owner: string): Promise<bigint> {
+    return quantity(this.#http.service, await jsonRpc(this.#http, this.#url, 'eth_getBalance', [owner, 'latest']));
+  }
+
+  async transactionCount(owner: string): Promise<bigint> {
+    return quantity(
+      this.#http.service,
+      await jsonRpc(this.#http, this.#url, 'eth_getTransactionCount', [owner, 'latest']),
+    );
+  }
+
+  /** Many read-only calls in one eth_call through Multicall3; each call may fail on its own. */
+  async aggregate3(
+    multicall: Hex,
+    calls: readonly { target: Hex; callData: Hex }[],
+  ): Promise<readonly { success: boolean; returnData: Hex }[]> {
+    if (calls.length === 0) return [];
+    const data = encodeFunctionData({
+      abi: MULTICALL_ABI,
+      functionName: 'aggregate3',
+      args: [calls.map((c) => ({ ...c, allowFailure: true }))],
+    });
+    const raw = HexData.safeParse(
+      await jsonRpc(this.#http, this.#url, 'eth_call', [{ to: multicall, data }, 'latest']),
+    );
+    if (!raw.success) throw new ProviderError(this.#http.service, 'invalid-response', 'eth_call senza dati');
+    try {
+      return decodeFunctionResult({ abi: MULTICALL_ABI, functionName: 'aggregate3', data: raw.data as Hex });
+    } catch (error) {
+      throw new ProviderError(this.#http.service, 'invalid-response', 'risposta Multicall3 non decodificabile', {
+        cause: error,
+      });
+    }
+  }
+}
+
+export interface Erc20Reading {
+  readonly balance: bigint | undefined;
+  readonly decimals: number | undefined;
+  readonly symbol: string | undefined;
+}
+
+export function erc20Calls(token: Hex, owner: Hex): { target: Hex; callData: Hex }[] {
+  return [
+    { target: token, callData: encodeFunctionData({ abi: ERC20_ABI, functionName: 'balanceOf', args: [owner] }) },
+    { target: token, callData: encodeFunctionData({ abi: ERC20_ABI, functionName: 'decimals' }) },
+    { target: token, callData: encodeFunctionData({ abi: ERC20_ABI, functionName: 'symbol' }) },
+  ];
+}
+
+function decodeOrUndefined<T>(decode: () => T): T | undefined {
+  try {
+    return decode();
+  } catch {
+    // Non-standard tokens (e.g. bytes32 symbols) simply leave the field empty.
+    return undefined;
+  }
+}
+
+function usable(result: { success: boolean; returnData: Hex } | undefined): Hex | undefined {
+  return result?.success === true && result.returnData !== '0x' ? result.returnData : undefined;
+}
+
+/** Decodes the three results produced by `erc20Calls` for one token. */
+export function decodeErc20(results: readonly ({ success: boolean; returnData: Hex } | undefined)[]): Erc20Reading {
+  const [balance, decimals, symbol] = results.map(usable);
+  return {
+    balance:
+      balance &&
+      decodeOrUndefined(() => decodeFunctionResult({ abi: ERC20_ABI, functionName: 'balanceOf', data: balance })),
+    decimals:
+      decimals &&
+      decodeOrUndefined(() => decodeFunctionResult({ abi: ERC20_ABI, functionName: 'decimals', data: decimals })),
+    symbol:
+      symbol && decodeOrUndefined(() => decodeFunctionResult({ abi: ERC20_ABI, functionName: 'symbol', data: symbol })),
+  };
+}

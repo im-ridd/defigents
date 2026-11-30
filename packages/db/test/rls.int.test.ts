@@ -47,7 +47,7 @@ describe('tenant isolation (RLS)', () => {
 
   it('refuses to write rows for another tenant', async () => {
     const attempt = withTenant(handle.db, alice, (tx) =>
-      tx.insert(wallets).values({ tenantId: bob.tenantId, accountId: `eip155:1:${randomAddress()}`, label: 'x' }),
+      tx.insert(wallets).values({ tenantId: bob.tenantId, namespace: 'eip155', address: randomAddress(), label: 'x' }),
     );
     await expectDbRefusal(attempt, /row-level security/, INSUFFICIENT_PRIVILEGE);
   });

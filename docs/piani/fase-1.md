@@ -1,6 +1,6 @@
 # Fase 1 — Portfolio in sola lettura e primo deploy
 
-- **Stato:** approvata il 2026-11-29; si parte dal blocco 1a.
+- **Stato:** approvata il 2026-11-29. Blocco 1a fatto il 2026-11-30 ([ADR 0008](../adr/0008-wallet-per-famiglia-worker-e-code.md)); prossimo: 1b.
 - **Riferimenti:** [brief §8.1–8.2 e §9](../PROJECT_BRIEF.md) · [ADR 0002](../adr/0002-capacita-e-registro-fornitori.md) (capacità e registro) · [ADR 0003](../adr/0003-identificativi-e-importi.md) (CAIP e importi) · [ADR 0004](../adr/0004-multi-tenancy-rls.md) (RLS e hypertable) · [ADR 0005](../adr/0005-fornitori-dati-v1.md) (fornitori scelti) · [ADR 0007](../adr/0007-esecuzione-ibrida.md) (esecuzione)
 
 ## Obiettivo

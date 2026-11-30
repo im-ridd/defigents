@@ -13,7 +13,7 @@ Piattaforma crypto self-hosted: portfolio multi-chain, airdrop e point farming, 
 | 0a | Monorepo, tooling, CI, infrastruttura locale | ✅ fatto |
 | 0b | Database, multi-tenancy con RLS, audit log | ✅ fatto |
 | 0c | Accesso con passkey, API e interfaccia base | ✅ fatto |
-| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | in corso: blocco 1a |
+| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | in corso: 1a fatto, prossimo 1b |
 
 ## Requisiti
 - **Node 24** (vedi `.node-version`)
@@ -29,7 +29,7 @@ pnpm infra:up             # Postgres + TimescaleDB e Valkey, solo su 127.0.0.1
 pnpm db:migrate           # crea tabelle, ruoli e regole di isolamento
 pnpm db:setup-app-role    # abilita il login del ruolo applicativo (password da .env)
 pnpm check                # lint, typecheck, test, formattazione (i test del DB usano Docker)
-pnpm dev                  # API su :3001 e web su http://localhost:3000
+pnpm dev                  # API su :3001, web su http://localhost:3000 e worker (snapshot e prezzi)
 pnpm setup-link           # in un altro terminale: stampa il link di primo accesso
 ```
 Apri il link (vale 30 minuti, una sola volta), scegli nome e workspace e crea la passkey con Windows Hello, impronta o telefono. **Salva i 10 codici di recupero**: ti servono solo se perdi tutte le passkey.
@@ -38,7 +38,8 @@ Apri il link (vale 30 minuti, una sola volta), scegli nome e workspace e crea la
 | Comando | Cosa fa |
 |---|---|
 | `pnpm check` | tutti i controlli: va tenuto verde |
-| `pnpm dev` · `pnpm build` | sviluppo (API + web) · build di produzione del web |
+| `pnpm dev` · `pnpm build` | sviluppo (API, web e worker) · build di produzione del web |
+| `pnpm --filter <pacchetto> record-fixtures` | riregistra dal vivo le fixture di un gruppo di adapter (usa le chiavi in `.env`, solo indirizzi pubblici) |
 | `pnpm setup-link` | link monouso per creare il primo utente e il suo workspace |
 | `pnpm lint` · `pnpm typecheck` · `pnpm test` | singoli controlli, con cache Turborepo |
 | `pnpm format` | formatta il codice con Prettier |
@@ -51,11 +52,16 @@ Apri il link (vale 30 minuti, una sola volta), scegli nome e workspace e crea la
 apps/
   api/           API Fastify: accesso con passkey, sessioni, sicurezza, registro
   web/           interfaccia Next.js: login, primo accesso, sicurezza, registro
+  worker/        job BullMQ su Valkey: scoperta delle chain, snapshot dei saldi, prezzi
 packages/
+  adapters-portfolio/  saldi da Alchemy Portfolio e Zerion
+  adapters-prices/     prezzi e metadati da DefiLlama e CoinGecko
   api-contract/  contratto HTTP (schemi Zod) condiviso da API e web
   config/        tsconfig, ESLint, Prettier condivisi
-  core/          modello di dominio: identificativi CAIP, importi esatti, errori tipizzati
+  core/          modello di dominio: identificativi CAIP, importi e decimali esatti, wallet, porte per capacità
   db/            schema Drizzle, migrazioni, isolamento tra tenant (RLS + viste protette), audit log
+  evm/           catalogo delle reti EVM, letture on-chain (saldi via Multicall3, attività)
+  providers/     registro e router dei fornitori: fallback, rate limit, quote, circuit breaker, contract test
 docs/            brief, ADR, ricerca
 spikes/          prototipi usa e getta, fuori dal workspace
 compose.dev.yaml infrastruttura locale

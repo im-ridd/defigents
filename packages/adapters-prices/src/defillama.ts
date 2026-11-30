@@ -1,0 +1,131 @@
+import {
+  decimalFromNumber,
+  parseAssetId,
+  type AssetId,
+  type AssetInfo,
+  type ChainId,
+  type Price,
+  type PriceProvider,
+  type PriceReport,
+  type PriceRequest,
+  type Provenance,
+} from '@defigents/core';
+import { findEvmChain } from '@defigents/evm';
+import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
+import { z } from 'zod';
+
+export const DEFILLAMA_BASE_URL = 'https://coins.llama.fi';
+const KEYS_PER_REQUEST = 40;
+/** DefiLlama's own confidence in a derived price; below this the next provider is asked. */
+const MIN_CONFIDENCE = 0.5;
+
+/** DefiLlama chain slugs and the CoinGecko id it uses for each native coin (verified in the spikes). */
+const CHAINS: Readonly<Record<number, { llama: string; native: string }>> = {
+  1: { llama: 'ethereum', native: 'ethereum' },
+  42161: { llama: 'arbitrum', native: 'ethereum' },
+  8453: { llama: 'base', native: 'ethereum' },
+  10: { llama: 'optimism', native: 'ethereum' },
+  56: { llama: 'bsc', native: 'binancecoin' },
+  137: { llama: 'polygon', native: 'polygon-ecosystem-token' },
+  43114: { llama: 'avax', native: 'avalanche-2' },
+  59144: { llama: 'linea', native: 'ethereum' },
+  534352: { llama: 'scroll', native: 'ethereum' },
+  324: { llama: 'era', native: 'ethereum' },
+  146: { llama: 'sonic', native: 'sonic-3' },
+  80094: { llama: 'berachain', native: 'berachain-bera' },
+  999: { llama: 'hyperliquid', native: 'hyperliquid' },
+  130: { llama: 'unichain', native: 'ethereum' },
+  81457: { llama: 'blast', native: 'ethereum' },
+  100: { llama: 'xdai', native: 'xdai' },
+};
+
+const ResponseSchema = z.object({
+  coins: z.record(
+    z.string(),
+    z.object({
+      price: z.number().nonnegative(),
+      symbol: z.string().nullish(),
+      decimals: z.number().int().min(0).max(255).nullish(),
+      confidence: z.number().nullish(),
+    }),
+  ),
+});
+
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
+
+function chainSpec(chain: ChainId): { llama: string; native: string } | undefined {
+  const evm = findEvmChain(chain);
+  return evm ? CHAINS[evm.evmId] : undefined;
+}
+
+/** DefiLlama key of an asset: `coingecko:<id>` for native coins, `<chain>:<contract>` for tokens. */
+export function llamaKey(asset: AssetId): string | undefined {
+  const parts = parseAssetId(asset);
+  const spec = chainSpec(parts.chainId);
+  if (!spec) return undefined;
+  if (parts.assetNamespace === 'slip44') return `coingecko:${spec.native}`;
+  return parts.assetNamespace === 'erc20' ? `${spec.llama}:${parts.assetReference}` : undefined;
+}
+
+export interface DefiLlamaOptions {
+  readonly http: HttpClient;
+  readonly clock?: Clock | undefined;
+}
+
+/** Current USD prices from DefiLlama Coins (free, no key). First choice for prices (ADR 0005). */
+export class DefiLlamaPrices implements PriceProvider {
+  readonly id = 'defillama';
+  readonly #options: DefiLlamaOptions;
+  readonly #clock: Clock;
+
+  constructor(options: DefiLlamaOptions) {
+    this.#options = options;
+    this.#clock = options.clock ?? systemClock;
+  }
+
+  supportsChain(chain: ChainId): boolean {
+    return chainSpec(chain) !== undefined;
+  }
+
+  async getPrices(request: PriceRequest): Promise<PriceReport> {
+    const byKey = new Map<string, AssetId[]>();
+    for (const asset of new Set(request.assets)) {
+      const key = llamaKey(asset)?.toLowerCase();
+      if (key !== undefined) byKey.set(key, [...(byKey.get(key) ?? []), asset]);
+    }
+    const report: { prices: Price[]; assets: AssetInfo[] } = { prices: [], assets: [] };
+    for (const keys of chunk([...byKey.keys()], KEYS_PER_REQUEST)) {
+      await this.#readKeys(keys, byKey, report);
+    }
+    return report;
+  }
+
+  async #readKeys(
+    keys: readonly string[],
+    byKey: ReadonlyMap<string, AssetId[]>,
+    report: { prices: Price[]; assets: AssetInfo[] },
+  ): Promise<void> {
+    const provenance: Provenance = { source: this.id, fetchedAt: new Date(this.#clock.now()) };
+    const raw = await this.#options.http.json({ url: `${DEFILLAMA_BASE_URL}/prices/current/${keys.join(',')}` });
+    const parsed = ResponseSchema.safeParse(raw);
+    if (!parsed.success) throw new ProviderError(this.#options.http.service, 'invalid-response', 'prezzi non validi');
+    for (const [key, coin] of Object.entries(parsed.data.coins)) {
+      if ((coin.confidence ?? 1) < MIN_CONFIDENCE) continue;
+      const native = key.startsWith('coingecko:');
+      for (const asset of byKey.get(key.toLowerCase()) ?? []) {
+        report.prices.push({ assetId: asset, usd: decimalFromNumber(coin.price), provenance });
+        if (native) continue;
+        report.assets.push({
+          assetId: asset,
+          decimals: coin.decimals ?? undefined,
+          symbol: coin.symbol ?? undefined,
+          provenance,
+        });
+      }
+    }
+  }
+}

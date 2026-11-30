@@ -17,5 +17,13 @@ export {
 export { InvalidContextError, withTenant, withUser, type TenantContext } from './context.ts';
 export { databaseError, type DatabaseErrorInfo } from './errors.ts';
 export { enableAppLogin, MIGRATIONS_FOLDER, runMigrations } from './migrate.ts';
+export {
+  listWalletRefs,
+  recordPrices,
+  upsertAssets,
+  type AssetRecord,
+  type PriceRecord,
+  type WalletRef,
+} from './reference-data.ts';
 export * as schema from './schema/index.ts';
 export { tenantBalanceSnapshots } from './views.ts';

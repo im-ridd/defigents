@@ -29,6 +29,27 @@
       "when": 1795960974151,
       "tag": "0003_auth_security",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795995445765,
+      "tag": "0004_wallet_family_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795995460757,
+      "tag": "0005_drop_wallet_account_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795995513566,
+      "tag": "0006_portfolio_security",
+      "breakpoints": true
     }
   ]
 }

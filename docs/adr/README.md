@@ -12,5 +12,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0005](0005-fornitori-dati-v1.md) | Fornitori di dati, prima scelta | Accettato |
 | [0006](0006-autenticazione-passkey.md) | Autenticazione con passkey e sessioni server-side | Accettato |
 | [0007](0007-esecuzione-ibrida.md) | Esecuzione delle operazioni: modello ibrido | Accettato |
+| [0008](0008-wallet-per-famiglia-worker-e-code.md) | Wallet per famiglia di reti, scoperta delle chain, worker e code | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

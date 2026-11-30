@@ -1,0 +1,182 @@
+import {
+  amount,
+  assetId,
+  decimal,
+  evmChainId,
+  walletAddress,
+  type AssetId,
+  type AssetInfo,
+  type ChainId,
+  type Price,
+} from '@defigents/core';
+import type { RoutedBalanceReport } from '@defigents/providers';
+import { ManualClock } from '@defigents/providers/testing';
+import { describe, expect, it } from 'vitest';
+import { refreshPrices, snapshotWallet, spreadDelays, type PortfolioServices } from '../src/jobs/portfolio-jobs.ts';
+import { mergeAssetInfo } from '../src/postgres-store.ts';
+import type { PortfolioStore, Snapshot, WalletRecord, WalletRef } from '../src/store.ts';
+
+const ETHEREUM = evmChainId(1);
+const ARBITRUM = evmChainId(42161);
+const BASE = evmChainId(8453);
+const DAY = 24 * 3_600_000;
+const REF: WalletRef = {
+  tenantId: '00000000-0000-4000-8000-000000000001',
+  walletId: '00000000-0000-4000-8000-000000000002',
+};
+const WALLET = walletAddress('eip155', '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045');
+const USDC_BASE = assetId(BASE, 'erc20', '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913');
+
+class MemoryStore implements PortfolioStore {
+  record: WalletRecord | undefined;
+  active: { chainId: ChainId; source: string }[] = [];
+  snapshots: Snapshot[] = [];
+  assets: AssetInfo[] = [];
+  prices: Price[] = [];
+  toPrice: AssetId[] = [];
+
+  constructor(checkedAt: Date | undefined) {
+    this.record = { ref: REF, wallet: WALLET, chainsCheckedAt: checkedAt };
+  }
+
+  listWalletRefs = (): Promise<WalletRef[]> => Promise.resolve([REF]);
+  loadWallet = (): Promise<WalletRecord | undefined> => Promise.resolve(this.record);
+  activeChains = (): Promise<ChainId[]> => Promise.resolve(this.active.map((a) => a.chainId));
+  saveDiscovery = (_ref: WalletRef, active: readonly { chainId: ChainId; source: string }[], checkedAt: Date) => {
+    this.active.push(...active);
+    if (this.record) this.record = { ...this.record, chainsCheckedAt: checkedAt };
+    return Promise.resolve();
+  };
+  saveSnapshot = (_ref: WalletRef, snapshot: Snapshot) => {
+    this.snapshots.push(snapshot);
+    return Promise.resolve();
+  };
+  saveAssets = (assets: readonly AssetInfo[]) => {
+    this.assets.push(...assets);
+    return Promise.resolve();
+  };
+  assetsToPrice = (): Promise<AssetId[]> => Promise.resolve(this.toPrice);
+  knownTokens = (): Promise<AssetId[]> => Promise.resolve([]);
+  savePrices = (prices: readonly Price[]) => {
+    this.prices.push(...prices);
+    return Promise.resolve();
+  };
+}
+
+function fakeServices(clock: ManualClock) {
+  const balanceCalls: ChainId[][] = [];
+  const provenance = { source: 'zerion', fetchedAt: new Date(clock.now()) };
+  const services: PortfolioServices = {
+    familyChains: () => [ETHEREUM, ARBITRUM, BASE],
+    activity: { getActivity: () => Promise.resolve({ active: [ARBITRUM] }) },
+    balances: {
+      getBalances: (_wallet, chains): Promise<RoutedBalanceReport> => {
+        balanceCalls.push([...chains]);
+        // Base holds an airdropped token although the wallet never sent a transaction there.
+        const balances = chains.includes(BASE)
+          ? [{ chainId: BASE, assetId: USDC_BASE, amount: amount(5_000_000n, 6), provenance }]
+          : [];
+        return Promise.resolve({
+          balances,
+          assets: balances.map((b) => ({ assetId: b.assetId, decimals: 6, symbol: 'USDC', provenance })),
+          covered: chains.filter((c) => c !== ETHEREUM),
+          failed: chains.filter((c) => c === ETHEREUM).map((chainId) => ({ chainId, reason: 'zerion: HTTP 503' })),
+          sources: Object.fromEntries(chains.filter((c) => c !== ETHEREUM).map((c) => [c, 'zerion'])),
+        });
+      },
+    },
+    prices: {
+      getPrices: (assets) =>
+        Promise.resolve({
+          prices: assets.map((a) => ({ assetId: a, usd: decimal('0.9998'), provenance })),
+          assets: assets.map((a) => ({ assetId: a, logoUrl: 'https://example.test/logo.png', provenance })),
+        }),
+    },
+  };
+  return { services, balanceCalls };
+}
+
+describe('snapshotWallet', () => {
+  it('discovers chains on first run, from activity and from holdings, and reuses the scan as snapshot', async () => {
+    const clock = new ManualClock();
+    const store = new MemoryStore(undefined);
+    const { services, balanceCalls } = fakeServices(clock);
+    const summary = await snapshotWallet(REF, { store, services, clock, discoveryIntervalMs: DAY });
+    expect(summary).toMatchObject({ status: 'done', discovered: true, balances: 1, failed: 1 });
+    expect(store.active).toEqual([
+      { chainId: ARBITRUM, source: 'rpc-activity' },
+      { chainId: BASE, source: 'zerion' },
+    ]);
+    expect(balanceCalls).toEqual([[ETHEREUM, ARBITRUM, BASE]]);
+    expect(store.snapshots[0]).toMatchObject({
+      covered: [ARBITRUM, BASE],
+      failed: [{ chainId: ETHEREUM, reason: 'zerion: HTTP 503' }],
+      sources: { [ARBITRUM]: 'zerion', [BASE]: 'zerion' },
+    });
+    expect(store.assets.map((a) => a.assetId)).toEqual([USDC_BASE]);
+  });
+
+  it('afterwards reads only the active chains until discovery is due again', async () => {
+    const clock = new ManualClock();
+    const store = new MemoryStore(undefined);
+    const { services, balanceCalls } = fakeServices(clock);
+    const deps = { store, services, clock, discoveryIntervalMs: DAY };
+    await snapshotWallet(REF, deps);
+    clock.advance(3_600_000);
+    expect((await snapshotWallet(REF, deps)).discovered).toBe(false);
+    expect(balanceCalls[1]).toEqual([ARBITRUM, BASE]);
+    clock.advance(DAY);
+    expect((await snapshotWallet(REF, deps)).discovered).toBe(true);
+  });
+
+  it('skips wallets deleted in the meantime', async () => {
+    const clock = new ManualClock();
+    const store = new MemoryStore(undefined);
+    store.record = undefined;
+    const summary = await snapshotWallet(REF, {
+      store,
+      services: fakeServices(clock).services,
+      clock,
+      discoveryIntervalMs: DAY,
+    });
+    expect(summary.status).toBe('missing-wallet');
+    expect(store.snapshots).toEqual([]);
+  });
+});
+
+describe('refreshPrices', () => {
+  it('stores prices and the metadata found with them', async () => {
+    const clock = new ManualClock();
+    const store = new MemoryStore(undefined);
+    store.toPrice = [USDC_BASE];
+    expect(await refreshPrices({ store, services: fakeServices(clock).services, clock })).toBe(1);
+    expect(store.prices.map((p) => [p.assetId, p.usd])).toEqual([[USDC_BASE, '0.9998']]);
+    expect(store.assets[0]?.logoUrl).toBe('https://example.test/logo.png');
+  });
+});
+
+describe('helpers', () => {
+  it('spreads jobs evenly over the interval', () => {
+    expect(spreadDelays(4, 60_000)).toEqual([0, 15_000, 30_000, 45_000]);
+    expect(spreadDelays(0, 60_000)).toEqual([]);
+  });
+
+  it('merges asset metadata from several providers without losing fields', () => {
+    const provenance = { source: 'a', fetchedAt: new Date(0) };
+    const merged = mergeAssetInfo([
+      { assetId: USDC_BASE, decimals: 6, symbol: 'USDC', provenance },
+      { assetId: USDC_BASE, symbol: 'USD Coin?', logoUrl: 'https://example.test/usdc.png', spam: false, provenance },
+    ]);
+    expect(merged).toEqual([
+      {
+        assetId: USDC_BASE,
+        decimals: 6,
+        symbol: 'USDC',
+        name: undefined,
+        logoUrl: 'https://example.test/usdc.png',
+        spam: false,
+        provenance,
+      },
+    ]);
+  });
+});

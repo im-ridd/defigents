@@ -1,0 +1,184 @@
+import { parseAssetId, walletAddress, type AssetId, type AssetInfo, type ChainId, type Price } from '@defigents/core';
+import {
+  listWalletRefs,
+  recordPrices,
+  schema,
+  tenantBalanceSnapshots,
+  upsertAssets,
+  withTenant,
+  type Database,
+} from '@defigents/db';
+import { and, eq, gte, like, sql } from 'drizzle-orm';
+import type { PortfolioStore, Snapshot, WalletRecord, WalletRef } from './store.ts';
+
+const ROWS_PER_INSERT = 500;
+
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
+
+/** Several providers may describe the same asset: earlier values win, later ones fill the gaps. */
+export function mergeAssetInfo(assets: readonly AssetInfo[]): AssetInfo[] {
+  const merged = new Map<AssetId, AssetInfo>();
+  for (const asset of assets) {
+    const known = merged.get(asset.assetId);
+    merged.set(
+      asset.assetId,
+      known
+        ? {
+            ...known,
+            decimals: known.decimals ?? asset.decimals,
+            symbol: known.symbol ?? asset.symbol,
+            name: known.name ?? asset.name,
+            logoUrl: known.logoUrl ?? asset.logoUrl,
+            spam: known.spam ?? asset.spam,
+          }
+        : asset,
+    );
+  }
+  return [...merged.values()];
+}
+
+/** PortfolioStore on Postgres: tenant data always inside `withTenant`, global data through definer functions. */
+export class PostgresPortfolioStore implements PortfolioStore {
+  readonly #db: Database;
+
+  constructor(db: Database) {
+    this.#db = db;
+  }
+
+  listWalletRefs(): Promise<WalletRef[]> {
+    return listWalletRefs(this.#db);
+  }
+
+  async loadWallet(ref: WalletRef): Promise<WalletRecord | undefined> {
+    const [row] = await withTenant(this.#db, { tenantId: ref.tenantId }, (tx) =>
+      tx
+        .select({
+          namespace: schema.wallets.namespace,
+          address: schema.wallets.address,
+          chainsCheckedAt: schema.wallets.chainsCheckedAt,
+        })
+        .from(schema.wallets)
+        .where(eq(schema.wallets.id, ref.walletId)),
+    );
+    if (!row) return undefined;
+    return {
+      ref,
+      wallet: walletAddress(row.namespace, row.address),
+      chainsCheckedAt: row.chainsCheckedAt ?? undefined,
+    };
+  }
+
+  async activeChains(ref: WalletRef): Promise<ChainId[]> {
+    const rows = await withTenant(this.#db, { tenantId: ref.tenantId }, (tx) =>
+      tx
+        .select({ chainId: schema.walletChains.chainId })
+        .from(schema.walletChains)
+        .where(eq(schema.walletChains.walletId, ref.walletId)),
+    );
+    return rows.map((r) => r.chainId as ChainId);
+  }
+
+  async saveDiscovery(
+    ref: WalletRef,
+    active: readonly { chainId: ChainId; source: string }[],
+    checkedAt: Date,
+  ): Promise<void> {
+    await withTenant(this.#db, { tenantId: ref.tenantId }, async (tx) => {
+      if (active.length > 0) {
+        await tx
+          .insert(schema.walletChains)
+          .values(
+            active.map((a) => ({
+              tenantId: ref.tenantId,
+              walletId: ref.walletId,
+              chainId: a.chainId,
+              source: a.source,
+            })),
+          )
+          .onConflictDoNothing();
+      }
+      await tx.update(schema.wallets).set({ chainsCheckedAt: checkedAt }).where(eq(schema.wallets.id, ref.walletId));
+    });
+  }
+
+  async saveSnapshot(ref: WalletRef, snapshot: Snapshot): Promise<void> {
+    const seen = new Set<AssetId>();
+    const rows = snapshot.balances
+      .filter((b) => !seen.has(b.assetId) && seen.add(b.assetId))
+      .map((b) => ({
+        tenantId: ref.tenantId,
+        walletId: ref.walletId,
+        assetId: b.assetId,
+        ts: snapshot.ts,
+        raw: b.amount.raw.toString(),
+        decimals: String(b.amount.decimals),
+        source: b.provenance.source,
+      }));
+    await withTenant(this.#db, { tenantId: ref.tenantId }, async (tx) => {
+      for (const part of chunk(rows, ROWS_PER_INSERT)) await tx.insert(tenantBalanceSnapshots).values(part);
+      await tx.insert(schema.balanceSnapshotRuns).values({
+        tenantId: ref.tenantId,
+        walletId: ref.walletId,
+        ts: snapshot.ts,
+        covered: [...snapshot.covered],
+        failed: snapshot.failed.map((f) => ({ chainId: f.chainId, reason: f.reason })),
+        sources: Object.fromEntries(Object.entries(snapshot.sources).filter(([, v]) => v !== undefined)) as Record<
+          string,
+          string
+        >,
+      });
+    });
+  }
+
+  async saveAssets(assets: readonly AssetInfo[]): Promise<void> {
+    const records = mergeAssetInfo(assets).map((a) => ({
+      id: a.assetId,
+      chainId: parseAssetId(a.assetId).chainId,
+      symbol: a.symbol,
+      name: a.name,
+      decimals: a.decimals,
+      logoUrl: a.logoUrl,
+      spam: a.spam,
+      source: a.provenance.source,
+    }));
+    for (const part of chunk(records, ROWS_PER_INSERT)) await upsertAssets(this.#db, part);
+  }
+
+  async assetsToPrice(since: Date): Promise<AssetId[]> {
+    const rows = await this.#db
+      .select({ id: schema.assets.id })
+      .from(schema.assets)
+      .where(and(sql`${schema.assets.spam} IS DISTINCT FROM true`, gte(schema.assets.updatedAt, since)));
+    return rows.map((r) => r.id as AssetId);
+  }
+
+  async knownTokens(chain: ChainId, limit: number): Promise<AssetId[]> {
+    const rows = await this.#db
+      .select({ id: schema.assets.id })
+      .from(schema.assets)
+      .where(
+        and(
+          eq(schema.assets.chainId, chain),
+          like(schema.assets.id, `${chain}/erc20:%`),
+          sql`${schema.assets.spam} IS DISTINCT FROM true`,
+        ),
+      )
+      .orderBy(sql`${schema.assets.updatedAt} DESC`)
+      .limit(limit);
+    return rows.map((r) => r.id as AssetId);
+  }
+
+  async savePrices(prices: readonly Price[]): Promise<void> {
+    const records = prices.map((p) => ({
+      assetId: p.assetId,
+      ts: p.provenance.fetchedAt,
+      usd: p.usd,
+      source: p.provenance.source,
+    }));
+    for (const part of chunk(records, ROWS_PER_INSERT)) await recordPrices(this.#db, part);
+  }
+}

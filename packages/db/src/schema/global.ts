@@ -1,8 +1,9 @@
-import { boolean, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, numeric, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 
 /**
  * GLOBAL tables (ADR 0004): reference data shared by every tenant, no `tenant_id`, no RLS.
- * The application role can only read them; they are written by migrations and, later, by the worker.
+ * The application role can only read them. `assets` and `prices` are written by the worker through
+ * narrow SECURITY DEFINER functions owned by `defigents_refdata` (ADR 0008).
  */
 export const chains = pgTable('chains', {
   /** CAIP-2 chain id, e.g. `eip155:42161`. */
@@ -13,3 +14,41 @@ export const chains = pgTable('chains', {
   enabled: boolean('enabled').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Descriptive data of assets (CAIP-19), merged from several providers. */
+export const assets = pgTable(
+  'assets',
+  {
+    /** CAIP-19 asset id, e.g. `eip155:42161/erc20:0xaf88…5831`. */
+    id: text('id').primaryKey(),
+    chainId: text('chain_id')
+      .notNull()
+      .references(() => chains.id),
+    symbol: text('symbol'),
+    name: text('name'),
+    decimals: integer('decimals'),
+    logoUrl: text('logo_url'),
+    /** NULL = no provider has an opinion yet. */
+    spam: boolean('spam'),
+    /** Provider of the latest update (provenance, ADR 0002). */
+    source: text('source').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('assets_chain_idx').on(t.chainId)],
+);
+
+/**
+ * USD price history: a GLOBAL TimescaleDB hypertable on `ts` (security migration). Read-only for
+ * the application role; no tenant data, so no guarded view is needed.
+ */
+export const prices = pgTable(
+  'prices',
+  {
+    assetId: text('asset_id').notNull(),
+    ts: timestamp('ts', { withTimezone: true }).notNull(),
+    /** Exact decimal of any scale (ADR 0003): memecoins can cost 1e-12 USD. */
+    usd: numeric('usd').notNull(),
+    source: text('source').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.assetId, t.ts] })],
+);

@@ -19,7 +19,7 @@ Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQub
 ## Struttura
 - `apps/` — servizi (web, api, worker, signer). `packages/` — librerie condivise. `packages/core` non dipende da I/O, rete o UI.
 - `spikes/` — prototipi usa e getta, **fuori dal workspace** e fuori dalle regole di qualità. Non importare mai codice da lì: si riscrive pulito.
-- Un pacchetto per famiglia di chain e per gruppo di adapter, così ogni servizio importa solo ciò che usa (il signer deve restare minimo).
+- Un pacchetto per famiglia di chain e per gruppo di adapter, così ogni servizio importa solo ciò che usa (il signer deve restare minimo): `providers` (registro, router, contract test), `evm` (catalogo + RPC), `adapters-portfolio`, `adapters-prices`. Le scelte concrete dei fornitori stanno solo in `apps/worker/src/services.ts`.
 
 ## Regole di architettura
 - **Capacità, non fornitori** (ADR 0002): il codice chiede una capacità a un registro; ogni fornitore è un adapter con contract test. Mai chiamare un'API esterna fuori dal suo adapter.
@@ -27,7 +27,9 @@ Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQub
 - **La chain è la verità**: dati critici letti o ricostruiti via RPC.
 - **Multi-tenancy con RLS** (ADR 0004): ogni accesso ai dati del tenant passa da `withTenant`.
   - Nuova tabella con `tenant_id` → `ENABLE` + `FORCE ROW LEVEL SECURITY` e policy nella migrazione (i test guardia falliscono altrimenti).
-  - Nuova **hypertable** → niente RLS, nessun permesso a `defigents_app`, vista `tenant_<nome>` con `security_barrier` e `WITH CASCADED CHECK OPTION`; handle Drizzle in `packages/db/src/views.ts` (fuori da `schema/`).
+  - Nuova **hypertable del tenant** → niente RLS, nessun permesso a `defigents_app`, vista `tenant_<nome>` con `security_barrier` e `WITH CASCADED CHECK OPTION`; handle Drizzle in `packages/db/src/views.ts` (fuori da `schema/`).
+  - Nuova **tabella o hypertable globale** (senza `tenant_id`, es. `assets`, `prices`) → `defigents_app` solo `SELECT`; si scrive tramite funzioni `SECURITY DEFINER` di un ruolo dedicato `NOLOGIN` (ADR 0008). Aggiungerla a `GLOBAL_TABLES` / `GLOBAL_HYPERTABLES` nei test guardia.
+  - Ogni funzione `SECURITY DEFINER` → `search_path` fissato, `EXECUTE` tolto a `PUBLIC`, proprietario registrato in `DEFINER_OWNERS` dei test guardia.
   - Migrazioni: `pnpm db:generate` per le tabelle; SQL a mano (`drizzle-kit generate --custom`) per ruoli, policy, grant, trigger.
   - Errori del database: usare `databaseError()` per leggere SQLSTATE e messaggio originale (Drizzle li incapsula in `cause`).
   - Tabelle dell'**utente** (autenticazione): RLS su `app.current_user_id()` e accesso con `withUser`. Le ricerche prima del login passano solo da funzioni `SECURITY DEFINER` di proprietà di `defigents_auth` (ADR 0006, i test guardia lo verificano).
@@ -49,5 +51,5 @@ Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQub
 - Una fase alla volta; prima di ogni fase un piano breve da far confermare.
 - Ogni scelta architetturale importante → ADR in `docs/adr/` (template: contesto, decisione, alternative, conseguenze, quando rivederla).
 - Se una richiesta o una scelta del brief sembra sbagliata o rischiosa, dirlo e proporre un'alternativa.
-- Test per ogni adapter con fixture registrate, mai chiamate live in CI.
+- Test per ogni adapter con fixture registrate, mai chiamate live in CI: ogni adapter passa la suite di `@defigents/providers/testing` per la sua capacità. Le fixture si registrano con `pnpm --filter <pacchetto> record-fixtures`, solo su indirizzi pubblici noti; dopo la registrazione verificare che nessuna chiave sia finita nei file.
 - A fine fase: `pnpm check` verde, README aggiornato, riepilogo di cosa è fatto, cosa resta e cosa non si è potuto verificare.

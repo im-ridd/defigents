@@ -1,0 +1,116 @@
+import { ProviderError } from './errors.ts';
+import type { ProviderGate } from './gate.ts';
+
+export type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
+
+export interface HttpRequest {
+  readonly url: string;
+  readonly method?: 'GET' | 'POST';
+  readonly headers?: Readonly<Record<string, string>>;
+  /** Sent as JSON. */
+  readonly body?: unknown;
+}
+
+export interface HttpClientOptions {
+  /** Injected in tests (recorded fixtures); defaults to the global fetch. */
+  readonly fetch?: FetchFn | undefined;
+  readonly timeoutMs?: number | undefined;
+  /** Recognises "rate limit" errors that the provider returns with HTTP 200. */
+  readonly detectRateLimit?: ((body: unknown) => boolean) | undefined;
+}
+
+const DEFAULT_TIMEOUT_MS = 25_000;
+const AUTH_STATUSES = new Set([401, 403]);
+
+function retryAfterMs(headers: Headers): number | undefined {
+  const value = headers.get('retry-after');
+  if (value === null) return undefined;
+  const seconds = Number.parseFloat(value);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const date = Date.parse(value);
+  return Number.isNaN(date) ? undefined : Math.max(0, date - Date.now());
+}
+
+function statusError(service: string, response: Response): ProviderError {
+  const status = response.status;
+  if (status === 429) {
+    return new ProviderError(service, 'rate-limited', 'HTTP 429', { retryAfterMs: retryAfterMs(response.headers) });
+  }
+  if (status >= 500) return new ProviderError(service, 'transient', `HTTP ${status}`);
+  if (AUTH_STATUSES.has(status)) return new ProviderError(service, 'auth', `HTTP ${status}: credenziali rifiutate`);
+  return new ProviderError(service, 'rejected', `HTTP ${status}`);
+}
+
+function networkError(service: string, error: unknown): ProviderError {
+  const name = error instanceof Error ? error.name : '';
+  const message = name === 'TimeoutError' ? 'timeout' : 'errore di rete';
+  // The cause is kept for debugging but never printed with the message: it may contain the URL.
+  return new ProviderError(service, 'transient', message, { cause: error });
+}
+
+/**
+ * JSON over HTTP for one external service, always through its gate. Errors are classified
+ * (see ProviderError) and their messages never include URLs (keys live in some URLs), headers or bodies.
+ */
+export class HttpClient {
+  readonly #gate: ProviderGate;
+  readonly #fetch: FetchFn;
+  readonly #timeoutMs: number;
+  readonly #detectRateLimit: ((body: unknown) => boolean) | undefined;
+
+  constructor(gate: ProviderGate, options: HttpClientOptions = {}) {
+    this.#gate = gate;
+    this.#fetch = options.fetch ?? ((url, init) => fetch(url, init));
+    this.#timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.#detectRateLimit = options.detectRateLimit;
+  }
+
+  get service(): string {
+    return this.#gate.service;
+  }
+
+  json(request: HttpRequest): Promise<unknown> {
+    return this.#gate.run(() => this.#once(request));
+  }
+
+  async #once(request: HttpRequest): Promise<unknown> {
+    const service = this.#gate.service;
+    const headers: Record<string, string> = { accept: 'application/json', ...request.headers };
+    const init: RequestInit = {
+      method: request.method ?? 'GET',
+      headers,
+      signal: AbortSignal.timeout(this.#timeoutMs),
+    };
+    if (request.body !== undefined) {
+      headers['content-type'] = 'application/json';
+      init.body = JSON.stringify(request.body);
+    }
+    let response: Response;
+    try {
+      response = await this.#fetch(request.url, init);
+    } catch (error) {
+      throw networkError(service, error);
+    }
+    if (!response.ok) throw statusError(service, response);
+    const body = await this.#parse(response);
+    if (this.#detectRateLimit?.(body) === true) {
+      throw new ProviderError(service, 'rate-limited', 'limite di richieste (risposta HTTP 200)');
+    }
+    return body;
+  }
+
+  async #parse(response: Response): Promise<unknown> {
+    let text: string;
+    try {
+      text = await response.text();
+    } catch (error) {
+      throw networkError(this.#gate.service, error);
+    }
+    if (text.length === 0) return null;
+    try {
+      return JSON.parse(text);
+    } catch (error) {
+      throw new ProviderError(this.#gate.service, 'invalid-response', 'risposta non JSON', { cause: error });
+    }
+  }
+}

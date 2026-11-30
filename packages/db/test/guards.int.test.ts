@@ -7,7 +7,19 @@ import { ownerClient } from './helpers.ts';
  * e.g. a new tenant table without forced RLS.
  */
 /** Reference data shared by every tenant (ADR 0004): no RLS, never writable by the app role. */
-const GLOBAL_TABLES = new Set(['chains', 'bootstrap_tokens']);
+const GLOBAL_TABLES = new Set(['chains', 'bootstrap_tokens', 'assets']);
+/** Global hypertables (no tenant data): readable by the app role, never writable. */
+const GLOBAL_HYPERTABLES = new Set(['prices']);
+/** Every SECURITY DEFINER function and the narrow role that must own it. */
+const DEFINER_OWNERS: Record<string, string> = {
+  bootstrap_token_check: 'defigents_auth',
+  bootstrap_token_consume: 'defigents_auth',
+  record_prices: 'defigents_refdata',
+  recovery_code_redeem: 'defigents_auth',
+  session_resolve: 'defigents_auth',
+  upsert_assets: 'defigents_refdata',
+  wallet_refs: 'defigents_scheduler',
+};
 
 let owner: pg.Client;
 
@@ -37,7 +49,17 @@ describe('security guards', () => {
         AND c.relname NOT IN (SELECT hypertable_name FROM timescaledb_information.hypertables)
       ORDER BY c.relname`);
     expect(rows.map((r) => r.table)).toEqual(
-      expect.arrayContaining(['audit_log', 'memberships', 'passkeys', 'sessions', 'tenants', 'users', 'wallets']),
+      expect.arrayContaining([
+        'audit_log',
+        'balance_snapshot_runs',
+        'memberships',
+        'passkeys',
+        'sessions',
+        'tenants',
+        'users',
+        'wallet_chains',
+        'wallets',
+      ]),
     );
     const unprotected = rows
       .filter((r) => !GLOBAL_TABLES.has(r.table))
@@ -53,12 +75,12 @@ describe('security guards', () => {
              has_table_privilege('defigents_app', t, 'INSERT') OR has_table_privilege('defigents_app', t, 'UPDATE')
              OR has_table_privilege('defigents_app', t, 'DELETE') AS writable
       FROM unnest($1::text[]) AS t`,
-      [[...GLOBAL_TABLES]],
+      [[...GLOBAL_TABLES, ...GLOBAL_HYPERTABLES]],
     );
     expect(rows.filter((r) => r.writable)).toEqual([]);
   });
 
-  it('pre-authentication lookups are narrow definer functions owned by a role without bypass', async () => {
+  it('definer functions are narrow, owned by a dedicated role without bypass, never public', async () => {
     const { rows } = await owner.query<{ fn: string; owner: string; pinned_path: boolean; public_exec: boolean }>(`
       SELECT p.proname AS fn, pg_get_userbyid(p.proowner) AS owner,
              coalesce(array_to_string(p.proconfig, ',') LIKE '%search_path=%', false) AS pinned_path,
@@ -66,28 +88,41 @@ describe('security guards', () => {
       FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
       WHERE p.prosecdef AND n.nspname IN ('public', 'app')
       ORDER BY p.proname`);
-    expect(rows.map((r) => r.fn)).toEqual([
-      'bootstrap_token_check',
-      'bootstrap_token_consume',
-      'recovery_code_redeem',
-      'session_resolve',
-    ]);
+    expect(rows.map((r) => r.fn)).toEqual(Object.keys(DEFINER_OWNERS));
     for (const row of rows) {
-      expect(row, row.fn).toEqual({ fn: row.fn, owner: 'defigents_auth', pinned_path: true, public_exec: false });
+      expect(row, row.fn).toEqual({ fn: row.fn, owner: DEFINER_OWNERS[row.fn], pinned_path: true, public_exec: false });
     }
-    const { rows: roles } = await owner.query<{ rolsuper: boolean; rolbypassrls: boolean; app_member: boolean }>(`
-      SELECT rolsuper, rolbypassrls, pg_has_role('defigents_app', 'defigents_auth', 'USAGE') AS app_member
-      FROM pg_roles WHERE rolname = 'defigents_auth'`);
-    expect(roles[0]).toEqual({ rolsuper: false, rolbypassrls: false, app_member: false });
+    const { rows: roles } = await owner.query<{
+      rolname: string;
+      rolsuper: boolean;
+      rolbypassrls: boolean;
+      rolcanlogin: boolean;
+      app_member: boolean;
+    }>(
+      `SELECT rolname, rolsuper, rolbypassrls, rolcanlogin, pg_has_role('defigents_app', oid, 'USAGE') AS app_member
+       FROM pg_roles WHERE rolname = ANY($1::text[]) ORDER BY rolname`,
+      [[...new Set(Object.values(DEFINER_OWNERS))]],
+    );
+    expect(roles).toHaveLength(3);
+    for (const role of roles) {
+      expect(role, role.rolname).toEqual({
+        rolname: role.rolname,
+        rolsuper: false,
+        rolbypassrls: false,
+        rolcanlogin: false,
+        app_member: false,
+      });
+    }
   });
 
-  it('every hypertable is unreachable by the application role and exposed only through a guarded view', async () => {
+  it('every tenant hypertable is unreachable by the application role and exposed only through a guarded view', async () => {
     const { rows } = await owner.query<{
       hypertable: string;
       direct: boolean;
       view_barrier: boolean | null;
       check_option: string | null;
-    }>(`
+    }>(
+      `
       SELECT h.hypertable_name AS hypertable,
              (has_table_privilege('defigents_app', format('public.%I', h.hypertable_name), 'SELECT')
               OR has_table_privilege('defigents_app', format('public.%I', h.hypertable_name), 'INSERT')
@@ -98,7 +133,9 @@ describe('security guards', () => {
              (SELECT v.check_option FROM information_schema.views v
                WHERE v.table_schema = 'public' AND v.table_name = 'tenant_' || h.hypertable_name) AS check_option
       FROM timescaledb_information.hypertables h
-      WHERE h.hypertable_schema = 'public'`);
+      WHERE h.hypertable_schema = 'public' AND NOT (h.hypertable_name = ANY($1::text[]))`,
+      [[...GLOBAL_HYPERTABLES]],
+    );
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
       expect(row, row.hypertable).toEqual({
@@ -107,6 +144,21 @@ describe('security guards', () => {
         view_barrier: true,
         check_option: 'CASCADED',
       });
+    }
+  });
+
+  it('global hypertables hold no tenant data and are read-only for the application role', async () => {
+    const { rows } = await owner.query<{ hypertable: string; has_tenant: boolean; can_read: boolean }>(
+      `
+      SELECT t AS hypertable,
+             EXISTS (SELECT 1 FROM information_schema.columns c
+                      WHERE c.table_schema = 'public' AND c.table_name = t AND c.column_name = 'tenant_id') AS has_tenant,
+             has_table_privilege('defigents_app', format('public.%I', t), 'SELECT') AS can_read
+      FROM unnest($1::text[]) AS t`,
+      [[...GLOBAL_HYPERTABLES]],
+    );
+    for (const row of rows) {
+      expect(row, row.hypertable).toEqual({ hypertable: row.hypertable, has_tenant: false, can_read: true });
     }
   });
 
