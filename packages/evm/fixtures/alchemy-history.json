@@ -60,9 +60,6 @@
                 "from": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "to": "0x0000000000000000000000000000000000000000",
                 "value": null,
-                "erc721TokenId": "0xbe8c632240f060f699023ecae9195412602ce25a5a39587c9edaf0d39a341598",
-                "erc1155Metadata": [],
-                "tokenId": "0xbe8c632240f060f699023ecae9195412602ce25a5a39587c9edaf0d39a341598",
                 "asset": null,
                 "category": "erc721",
                 "rawContract": {
@@ -81,9 +78,6 @@
                 "from": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "to": "0x0000000000000000000000000000000000000000",
                 "value": null,
-                "erc721TokenId": "0xd9331c1549862eec1b62dd7f60f5a07d6bdc44af588cc217239f854893da2666",
-                "erc1155Metadata": [],
-                "tokenId": "0xd9331c1549862eec1b62dd7f60f5a07d6bdc44af588cc217239f854893da2666",
                 "asset": null,
                 "category": "erc721",
                 "rawContract": {
@@ -102,9 +96,6 @@
                 "from": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "to": "0x0000000000000000000000000000000000000000",
                 "value": null,
-                "erc721TokenId": "0x8eac57fd9b0ba2cdd8304084c6bfc8ba4c99369f174e05e36f1af09d43014b46",
-                "erc1155Metadata": [],
-                "tokenId": "0x8eac57fd9b0ba2cdd8304084c6bfc8ba4c99369f174e05e36f1af09d43014b46",
                 "asset": null,
                 "category": "erc721",
                 "rawContract": {
@@ -158,9 +149,6 @@
                 "from": "0xf561ac5e912f249873918c5d18f9290e7bc27a5f",
                 "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "value": 200000000,
-                "erc721TokenId": null,
-                "erc1155Metadata": [],
-                "tokenId": null,
                 "asset": "GLAMSTERDAM",
                 "category": "erc20",
                 "rawContract": {
@@ -179,9 +167,6 @@
                 "from": "0x0000000000000000000000000000000000000000",
                 "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "value": 10000000,
-                "erc721TokenId": null,
-                "erc1155Metadata": [],
-                "tokenId": null,
                 "asset": "SHADOWCOW",
                 "category": "erc20",
                 "rawContract": {
@@ -200,9 +185,6 @@
                 "from": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
                 "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "value": 14167948654.828148,
-                "erc721TokenId": null,
-                "erc1155Metadata": [],
-                "tokenId": null,
                 "asset": "zc",
                 "category": "erc20",
                 "rawContract": {
@@ -746,9 +728,6 @@
                 "from": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "to": "0x0000000000000000000000000000000000000000",
                 "value": null,
-                "erc721TokenId": "0x2d2064017507d88c07ad404f9729644998f7d72bc03c004e71827850b3f8db43",
-                "erc1155Metadata": null,
-                "tokenId": "0x2d2064017507d88c07ad404f9729644998f7d72bc03c004e71827850b3f8db43",
                 "asset": null,
                 "category": "erc721",
                 "rawContract": {
@@ -767,9 +746,6 @@
                 "from": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "to": "0x0000000000000000000000000000000000000000",
                 "value": null,
-                "erc721TokenId": "0x4ecd95d14c54a018bfa84bb25a5f34e10e76b0e0bb0dfeb5b6c05c421cf4c9a2",
-                "erc1155Metadata": [],
-                "tokenId": "0x4ecd95d14c54a018bfa84bb25a5f34e10e76b0e0bb0dfeb5b6c05c421cf4c9a2",
                 "asset": null,
                 "category": "erc721",
                 "rawContract": {
@@ -788,9 +764,6 @@
                 "from": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "to": "0x0000000000000000000000000000000000000000",
                 "value": null,
-                "erc721TokenId": "0xd33d3408f62ce6b9b05044f91e588d06a1a4f43030a76645d1c6c76eedd20525",
-                "erc1155Metadata": [],
-                "tokenId": "0xd33d3408f62ce6b9b05044f91e588d06a1a4f43030a76645d1c6c76eedd20525",
                 "asset": null,
                 "category": "erc721",
                 "rawContract": {
@@ -845,9 +818,6 @@
                 "from": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
                 "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "value": 9731395992.076326,
-                "erc721TokenId": null,
-                "erc1155Metadata": null,
-                "tokenId": null,
                 "asset": "zc",
                 "category": "erc20",
                 "rawContract": {
@@ -866,9 +836,6 @@
                 "from": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
                 "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "value": 477874928028973.4,
-                "erc721TokenId": null,
-                "erc1155Metadata": [],
-                "tokenId": null,
                 "asset": "vc",
                 "category": "erc20",
                 "rawContract": {
@@ -887,9 +854,6 @@
                 "from": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
                 "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "value": 904392600418536.9,
-                "erc721TokenId": null,
-                "erc1155Metadata": [],
-                "tokenId": null,
                 "asset": "vc",
                 "category": "erc20",
                 "rawContract": {
@@ -1543,9 +1507,6 @@
                 "from": "0xf561ac5e912f249873918c5d18f9290e7bc27a5f",
                 "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "value": 200000000,
-                "erc721TokenId": null,
-                "erc1155Metadata": [],
-                "tokenId": null,
                 "asset": "GLAMSTERDAM",
                 "category": "erc20",
                 "rawContract": {
@@ -1599,9 +1560,6 @@
                 "from": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "to": "0x0000000000000000000000000000000000000000",
                 "value": null,
-                "erc721TokenId": "0x2d2064017507d88c07ad404f9729644998f7d72bc03c004e71827850b3f8db43",
-                "erc1155Metadata": null,
-                "tokenId": "0x2d2064017507d88c07ad404f9729644998f7d72bc03c004e71827850b3f8db43",
                 "asset": null,
                 "category": "erc721",
                 "rawContract": {
@@ -1620,9 +1578,6 @@
                 "from": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "to": "0x0000000000000000000000000000000000000000",
                 "value": null,
-                "erc721TokenId": "0x4ecd95d14c54a018bfa84bb25a5f34e10e76b0e0bb0dfeb5b6c05c421cf4c9a2",
-                "erc1155Metadata": [],
-                "tokenId": "0x4ecd95d14c54a018bfa84bb25a5f34e10e76b0e0bb0dfeb5b6c05c421cf4c9a2",
                 "asset": null,
                 "category": "erc721",
                 "rawContract": {
@@ -1641,9 +1596,6 @@
                 "from": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "to": "0x0000000000000000000000000000000000000000",
                 "value": null,
-                "erc721TokenId": "0xd33d3408f62ce6b9b05044f91e588d06a1a4f43030a76645d1c6c76eedd20525",
-                "erc1155Metadata": [],
-                "tokenId": "0xd33d3408f62ce6b9b05044f91e588d06a1a4f43030a76645d1c6c76eedd20525",
                 "asset": null,
                 "category": "erc721",
                 "rawContract": {
@@ -1698,9 +1650,6 @@
                 "from": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
                 "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "value": 9731395992.076326,
-                "erc721TokenId": null,
-                "erc1155Metadata": null,
-                "tokenId": null,
                 "asset": "zc",
                 "category": "erc20",
                 "rawContract": {
@@ -1719,9 +1668,6 @@
                 "from": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
                 "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "value": 477874928028973.4,
-                "erc721TokenId": null,
-                "erc1155Metadata": [],
-                "tokenId": null,
                 "asset": "vc",
                 "category": "erc20",
                 "rawContract": {
@@ -1740,9 +1686,6 @@
                 "from": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
                 "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
                 "value": 904392600418536.9,
-                "erc721TokenId": null,
-                "erc1155Metadata": [],
-                "tokenId": null,
                 "asset": "vc",
                 "category": "erc20",
                 "rawContract": {

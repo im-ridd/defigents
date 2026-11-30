@@ -61,6 +61,14 @@ type Json = Record<string, unknown>;
 function trim(exchange: RecordedExchange): RecordedExchange {
   const body = exchange.response.body as Json;
   const result = body.result as Json | null | undefined;
+  // NFT token ids are never read, and long hex values make secret scanners flag the fixture.
+  if (result && Array.isArray(result.transfers)) {
+    const dropped = new Set(['erc721TokenId', 'tokenId', 'erc1155Metadata']);
+    const transfers = (result.transfers as Json[]).map((t) =>
+      Object.fromEntries(Object.entries(t).filter(([key]) => !dropped.has(key))),
+    );
+    return { ...exchange, response: { ...exchange.response, body: { ...body, result: { ...result, transfers } } } };
+  }
   // Call data of transactions is never read.
   if (result && typeof result.input === 'string') {
     return { ...exchange, response: { ...exchange.response, body: { ...body, result: { ...result, input: '0x' } } } };
