@@ -27,6 +27,15 @@ const TLDS = new Set([
   'pro',
   'info',
   'live',
+  // Seen in live scam tokens.
+  'cab',
+  'cfd',
+  'claims',
+  'events',
+  'farm',
+  'gifts',
+  'promo',
+  'us',
 ]);
 
 function hasDomain(text: string): boolean {

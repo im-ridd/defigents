@@ -9,6 +9,9 @@ describe('looksLikeSpam', () => {
     { symbol: 'MetaMoon', name: 'MetaMoon.io' },
     { symbol: 'GIFT', name: 'Visit www.example.org' },
     { symbol: '🎁', name: 'Free' },
+    { symbol: 'app.uniswap.cab', name: 'UNI' },
+    { symbol: 'sandbox.claims', name: 'Sandbox.claims' },
+    { symbol: 'wRDNT', name: '# RADIANTCAPITAL.US' },
   ])('flags $symbol', (token) => {
     expect(looksLikeSpam(token)).toBe(true);
   });
@@ -20,6 +23,8 @@ describe('looksLikeSpam', () => {
     { symbol: 'id', name: 'SPACE ID' },
     { symbol: 'ETH', name: null },
     { symbol: 'RDNT', name: 'Radiant Capital' },
+    { symbol: 'CHIP', name: 'USD.AI' },
+    { symbol: 'variableDebtArbWBTC', name: 'Aave Arbitrum Variable Debt WBTC' },
     { symbol: '中国制造', name: '中国制造' },
     {},
   ])('keeps $symbol', (token) => {
