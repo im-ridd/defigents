@@ -46,6 +46,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version
+          # The audit installs nothing: with the automatic pnpm cache, the post step fails when the
+          # store directory does not exist (first run after a lockfile change).
+          package-manager-cache: false
       - run: pnpm audit --audit-level high
 
   secrets:
