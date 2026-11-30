@@ -1,7 +1,8 @@
 'use client';
 
-import type { SecurityResponse } from '@defigents/api-contract';
+import type { DeviceLinkResponse, SecurityResponse } from '@defigents/api-contract';
 import { useState, type JSX, type SubmitEvent } from 'react';
+import { QrCode } from '@/components/qr-code.tsx';
 import { RecoveryCodesPanel } from '@/components/recovery-codes.tsx';
 import { Alert, Badge, Button, Card, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
@@ -81,6 +82,74 @@ function PasskeysCard({
           Add passkey
         </Button>
       </form>
+    </Card>
+  );
+}
+
+function AddDeviceCard({ busy, act }: Readonly<{ busy: string | null; act: Act }>): JSX.Element {
+  const [link, setLink] = useState<DeviceLinkResponse | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const show = (): void => {
+    act('device-link', async () => {
+      setCopied(false);
+      setLink(await withReauth(() => api.createDeviceLink()));
+    });
+  };
+
+  const copy = (url: string): void => {
+    navigator.clipboard.writeText(url).then(
+      () => {
+        setCopied(true);
+      },
+      () => undefined,
+    );
+  };
+
+  return (
+    <Card
+      title="Add a device"
+      description="Use DeFiGents on your phone too, with your fingerprint or PIN: scan the code with the phone's camera."
+      actions={
+        link ? null : (
+          <Button variant="secondary" busy={busy === 'device-link'} onClick={show}>
+            Show QR code
+          </Button>
+        )
+      }
+    >
+      {link ? (
+        <div className="flex flex-wrap items-center gap-6">
+          <QrCode value={link.url} label="QR code to add a device" />
+          <div className="min-w-56 flex-1 space-y-3 text-sm text-zinc-300">
+            <p>
+              Open the camera on your phone and point it at the code, then follow the link. It works once, until{' '}
+              {formatDateTime(link.expiresAt)}.
+            </p>
+            <p className="text-xs text-zinc-500">
+              Adding a computer from your phone? Copy the link and open it on the computer.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  copy(link.url);
+                }}
+              >
+                {copied ? 'Copied' : 'Copy link'}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setLink(null);
+                }}
+              >
+                Done
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </Card>
   );
 }
@@ -215,6 +284,7 @@ export default function SecurityPage(): JSX.Element {
         <Alert tone="warning">You signed in with a recovery code: add a new passkey now.</Alert>
       ) : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
+      <AddDeviceCard busy={busy} act={act} />
       <PasskeysCard data={data} busy={busy} act={act} />
       <RecoveryCard remaining={data.recoveryCodesRemaining} busy={busy} act={act} />
       <SessionsCard data={data} busy={busy} act={act} />

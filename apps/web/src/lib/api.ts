@@ -16,6 +16,8 @@ import {
   auditResponse,
   ceremonyStart,
   createInviteResponse,
+  deviceLinkResponse,
+  type DeviceLinkResponse,
   invitesResponse,
   type CreateInviteResponse,
   type InvitesResponse,
@@ -96,6 +98,11 @@ export const api = {
   setupVerify: (flowId: string, credential: unknown): Promise<string[]> =>
     request('POST', '/auth/setup/verify', recoveryCodesResponse, { flowId, credential }).then((r) => r.recoveryCodes),
 
+  deviceLinkOptions: (token: string): Promise<CeremonyStart> =>
+    request('POST', '/auth/device-link/options', ceremonyStart, { token }),
+  deviceLinkVerify: (flowId: string, name: string, credential: unknown): Promise<unknown> =>
+    request('POST', '/auth/device-link/verify', ok, { flowId, name, credential }),
+
   loginOptions: (): Promise<CeremonyStart> => request('POST', '/auth/login/options', ceremonyStart),
   loginVerify: (flowId: string, credential: unknown): Promise<unknown> =>
     request('POST', '/auth/login/verify', ok, { flowId, credential }),
@@ -114,6 +121,8 @@ export const api = {
   regenerateRecoveryCodes: (): Promise<string[]> =>
     request('POST', '/security/recovery-codes', recoveryCodesResponse).then((r) => r.recoveryCodes),
   revokeSession: (id: string): Promise<unknown> => request('DELETE', `/security/sessions/${id}`, ok),
+
+  createDeviceLink: (): Promise<DeviceLinkResponse> => request('POST', '/security/device-links', deviceLinkResponse),
 
   invites: (): Promise<InvitesResponse> => request('GET', '/invites', invitesResponse),
   createInvite: (note: string): Promise<CreateInviteResponse> =>

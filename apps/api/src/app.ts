@@ -16,6 +16,7 @@ import { AccountRepository } from './account/account-repository.ts';
 import { AccountService } from './account/account-service.ts';
 import { AuthService } from './auth/auth-service.ts';
 import { CredentialService } from './auth/credential-service.ts';
+import { DeviceLinkService } from './auth/device-link-service.ts';
 import { InviteService } from './auth/invite-service.ts';
 import type { FlowStore } from './auth/flows.ts';
 import { AuthRepository } from './auth/repository.ts';
@@ -88,6 +89,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const auth = new AuthService(authDeps);
   const credentials = new CredentialService(authDeps);
   const invites = new InviteService({ ...authDeps, webOrigin: config.webOrigin });
+  const deviceLinks = new DeviceLinkService({ ...authDeps, webOrigin: config.webOrigin });
   const accountRepository = new AccountRepository(deps.db);
   const account = new AccountService(accountRepository);
   const portfolio = new PortfolioService({
@@ -103,8 +105,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerOriginGuard(app, config.webOrigin);
   registerSessionResolution(app, auth);
 
-  await app.register(authRoutes(auth, config.authRateLimitPerMinute), { prefix: '/api' });
-  await app.register(accountRoutes({ auth, credentials, account, invites }), { prefix: '/api' });
+  await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
+  await app.register(accountRoutes({ auth, credentials, account, invites, deviceLinks }), { prefix: '/api' });
   await app.register(portfolioRoutes(portfolio), { prefix: '/api' });
   app.get(
     '/api/health',

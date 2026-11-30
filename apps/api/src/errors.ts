@@ -37,6 +37,15 @@ export class InvalidBootstrapLinkError extends DomainError {
   }
 }
 
+export class InvalidDeviceLinkError extends DomainError {
+  readonly code = 'INVALID_DEVICE_LINK';
+  constructor(
+    message = 'This link is invalid, already used or expired: create a new one on a device where you are signed in',
+  ) {
+    super(message);
+  }
+}
+
 export class InvalidRecoveryCodeError extends DomainError {
   readonly code = 'INVALID_RECOVERY_CODE';
   constructor(message = 'Recovery code invalid or already used') {

@@ -17,6 +17,7 @@ const STATUS_BY_CODE: Readonly<Record<string, number>> = {
   INVITE_LIMIT: 409,
   INVALID_FLOW: 400,
   INVALID_BOOTSTRAP_LINK: 400,
+  INVALID_DEVICE_LINK: 400,
 };
 
 /** Generic messages for framework errors: never echo internals to the client. */

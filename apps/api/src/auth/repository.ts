@@ -1,7 +1,9 @@
 import {
   consumeBootstrapToken,
+  consumeDeviceLink,
   createInvite,
   databaseError,
+  deviceLinkOwner,
   inviteAllowed,
   isBootstrapTokenValid,
   listInvites,
@@ -22,12 +24,13 @@ import {
   ForbiddenError,
   InviteLimitError,
   InvalidBootstrapLinkError,
+  InvalidDeviceLinkError,
   LastPasskeyError,
   NotFoundError,
 } from '../errors.ts';
 import type { CredentialRef, StoredPasskey, VerifiedPasskey } from './webauthn.ts';
 
-const { authEvents, memberships, passkeys, recoveryCodes, sessions, tenants, users } = schema;
+const { authEvents, deviceLinks, memberships, passkeys, recoveryCodes, sessions, tenants, users } = schema;
 
 /** Where a request comes from, recorded with sessions and security events. */
 export interface ClientInfo {
@@ -35,7 +38,7 @@ export interface ClientInfo {
   userAgent: string | null;
 }
 
-export type SessionMethod = 'passkey' | 'recovery' | 'setup';
+export type SessionMethod = 'passkey' | 'recovery' | 'setup' | 'device-link';
 
 export interface NewSession {
   tokenHash: string;
@@ -156,6 +159,38 @@ export class AuthRepository {
       const sessionId = await insertSession(tx, input.userId, client, input.session);
       await insertEvent(tx, input.userId, client, { type: 'account.created' });
       await recordAudit(tx, ctx, { action: 'workspace.created', target: input.tenantId });
+      return sessionId;
+    });
+  }
+
+  /** Replaces the user's unused device links with a new one (ADR 0015). */
+  createDeviceLink(userId: string, tokenHash: string, expiresAt: Date, client: ClientInfo): Promise<void> {
+    return withUser(this.#db, userId, async (tx) => {
+      await tx.delete(deviceLinks).where(isNull(deviceLinks.usedAt));
+      await tx.insert(deviceLinks).values({ userId, tokenHash, expiresAt });
+      await insertEvent(tx, userId, client, { type: 'device_link.created' });
+    });
+  }
+
+  /** Owner of a valid device link, read before sign-in. */
+  deviceLinkOwner(tokenHash: string): Promise<string | undefined> {
+    return deviceLinkOwner(this.#db, tokenHash);
+  }
+
+  /** Consumes the link, adds the new device's passkey and signs that device in, atomically. */
+  async addDeviceFromLink(
+    input: { tokenHash: string; userId: string; passkey: NamedPasskey; session: NewSession },
+    client: ClientInfo,
+  ): Promise<string> {
+    return withUser(this.#db, input.userId, async (tx) => {
+      if ((await consumeDeviceLink(tx, input.tokenHash)) !== input.userId) throw new InvalidDeviceLinkError();
+      await tx.insert(passkeys).values(passkeyRow(input.userId, input.passkey));
+      await insertEvent(tx, input.userId, client, {
+        type: 'passkey.added',
+        data: { name: input.passkey.name, via: 'device-link' },
+      });
+      const sessionId = await insertSession(tx, input.userId, client, input.session);
+      await insertEvent(tx, input.userId, client, { type: 'login.device-link' });
       return sessionId;
     });
   }

@@ -6,6 +6,7 @@ import {
   ceremonyStart,
   createInviteBody,
   createInviteResponse,
+  deviceLinkResponse,
   idParam,
   invitesResponse,
   meResponse,
@@ -18,6 +19,7 @@ import { z } from 'zod';
 import type { AccountService } from '../account/account-service.ts';
 import type { AuthService } from '../auth/auth-service.ts';
 import type { CredentialService } from '../auth/credential-service.ts';
+import type { DeviceLinkService } from '../auth/device-link-service.ts';
 import type { InviteService } from '../auth/invite-service.ts';
 import { clientInfo, requireSession } from '../http/session.ts';
 
@@ -31,10 +33,17 @@ export interface AccountRouteDeps {
   credentials: CredentialService;
   account: AccountService;
   invites: InviteService;
+  deviceLinks: DeviceLinkService;
 }
 
 /** Profile, security settings (passkeys, recovery codes, sessions), invites and the workspace audit log. */
-export function accountRoutes({ auth, credentials, account, invites }: AccountRouteDeps): FastifyPluginCallbackZod {
+export function accountRoutes({
+  auth,
+  credentials,
+  account,
+  invites,
+  deviceLinks,
+}: AccountRouteDeps): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get('/me', { schema: { tags: ['account'], response: { 200: meResponse } } }, async (request) => {
       const ctx = requireSession(request);
@@ -106,6 +115,12 @@ export function accountRoutes({ auth, credentials, account, invites }: AccountRo
         await auth.revokeSession(requireSession(request), request.params.id, clientInfo(request));
         return { ok: true as const };
       },
+    );
+
+    app.post(
+      '/security/device-links',
+      { schema: { tags: ['security'], response: { 200: deviceLinkResponse } } },
+      async (request) => deviceLinks.create(requireSession(request), clientInfo(request)),
     );
 
     app.get('/invites', { schema: { tags: ['invites'], response: { 200: invitesResponse } } }, async (request) =>

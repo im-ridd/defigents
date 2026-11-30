@@ -4,7 +4,9 @@ import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import {
   consumeBootstrapToken,
+  consumeDeviceLink,
   createBootstrapToken,
+  deviceLinkOwner,
   isBootstrapTokenValid,
   redeemRecoveryCode,
   resolveSession,
@@ -13,7 +15,7 @@ import {
 import type { DatabaseHandle } from '../src/client.ts';
 import { withUser } from '../src/context.ts';
 import { createInvite, inviteAllowed, listInvites, MAX_PENDING_INVITES, revokeInvite } from '../src/invites.ts';
-import { authEvents, passkeys, recoveryCodes, sessions } from '../src/schema/index.ts';
+import { authEvents, deviceLinks, passkeys, recoveryCodes, sessions } from '../src/schema/index.ts';
 import { appDatabase, createWorkspace, expectDbRefusal, ownerClient, type Workspace } from './helpers.ts';
 
 let app: DatabaseHandle;
@@ -243,5 +245,43 @@ describe('invites', () => {
     expect(await list(grace.userId)).toEqual([]);
     expect(await revoke(grace.userId, id)).toBe(false);
     expect(await list(frank.userId)).toHaveLength(1);
+  });
+});
+
+describe('device links', () => {
+  const create = async (userId: string, validMs = 600_000): Promise<string> => {
+    const tokenHash = hash(secret());
+    await withUser(app.db, userId, (tx) =>
+      tx.insert(deviceLinks).values({ userId, tokenHash, expiresAt: new Date(Date.now() + validMs) }),
+    );
+    return tokenHash;
+  };
+
+  it('resolve to their owner and work exactly once', async () => {
+    const tokenHash = await create(alice.userId);
+    expect(await deviceLinkOwner(app.db, tokenHash)).toBe(alice.userId);
+    expect(await consumeDeviceLink(app.db, tokenHash)).toBe(alice.userId);
+    expect(await deviceLinkOwner(app.db, tokenHash)).toBeUndefined();
+    expect(await consumeDeviceLink(app.db, tokenHash)).toBeUndefined();
+  });
+
+  it('expired links and unknown hashes resolve to nobody', async () => {
+    const tokenHash = await create(alice.userId, -1000);
+    expect(await deviceLinkOwner(app.db, tokenHash)).toBeUndefined();
+    expect(await consumeDeviceLink(app.db, tokenHash)).toBeUndefined();
+    expect(await deviceLinkOwner(app.db, hash(secret()))).toBeUndefined();
+  });
+
+  it('a user only sees and creates their own links', async () => {
+    await create(alice.userId);
+    const bobSees = await withUser(app.db, bob.userId, (tx) => tx.select().from(deviceLinks));
+    expect(bobSees.every((row) => row.userId === bob.userId)).toBe(true);
+    await expectDbRefusal(
+      withUser(app.db, bob.userId, (tx) =>
+        tx.insert(deviceLinks).values({ userId: alice.userId, tokenHash: hash(secret()), expiresAt: new Date() }),
+      ),
+      /row-level security/,
+      '42501',
+    );
   });
 });

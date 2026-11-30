@@ -14,6 +14,17 @@ export const setupVerifyBody = z.object({
   credential: registrationCredential,
 });
 
+/** Adding a device from a link created on a signed-in device (ADR 0015). */
+export const deviceLinkOptionsBody = z.object({
+  token: z.string().min(20).max(200),
+});
+
+export const deviceLinkVerifyBody = z.object({
+  flowId: z.string().max(100),
+  name: label,
+  credential: registrationCredential,
+});
+
 export const loginVerifyBody = z.object({
   flowId: z.string().max(100),
   credential: authenticationCredential,

@@ -68,6 +68,22 @@ export async function consumeBootstrapToken(db: Executor, tokenHash: string, use
   return result.rows[0]?.ok === true;
 }
 
+/** Owner of a valid (unused, unexpired) device link, or `undefined` (ADR 0015). */
+export async function deviceLinkOwner(db: Executor, tokenHash: string): Promise<string | undefined> {
+  const result = await db.execute<{ user_id: string | null }>(
+    sql`select app.device_link_check(${tokenHash}) as user_id`,
+  );
+  return result.rows[0]?.user_id ?? undefined;
+}
+
+/** Atomically consumes a device link and returns its owner; `undefined` if already used or expired. */
+export async function consumeDeviceLink(db: Executor, tokenHash: string): Promise<string | undefined> {
+  const result = await db.execute<{ user_id: string | null }>(
+    sql`select app.device_link_consume(${tokenHash}) as user_id`,
+  );
+  return result.rows[0]?.user_id ?? undefined;
+}
+
 /** Stores a new bootstrap link. Owner connection only (CLI): the app role cannot write this table. */
 export async function createBootstrapToken(
   ownerConnectionString: string,

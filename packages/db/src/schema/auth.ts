@@ -96,6 +96,25 @@ export const authEvents = pgTable(
 );
 
 /**
+ * One-time links that add a new device (passkey) to an existing user, e.g. their phone (ADR 0015).
+ * Created by the signed-in user under RLS; used before sign-in through the lookup functions.
+ */
+export const deviceLinks = pgTable(
+  'device_links',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+  },
+  (t) => [index('device_links_user_idx').on(t.userId)],
+);
+
+/**
  * GLOBAL table: one-time links that create a new user and their own workspace.
  * - From the CLI (`created_by` null): written by the owner connection.
  * - Invites from the site (`created_by` = inviter): written by the invite functions.

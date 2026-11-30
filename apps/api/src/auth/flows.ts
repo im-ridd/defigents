@@ -15,6 +15,7 @@ export const flowSchema = z.discriminatedUnion('kind', [
     workspaceName: z.string(),
   }),
   z.object({ kind: z.literal('login'), challenge }),
+  z.object({ kind: z.literal('device-link'), challenge, userId: z.uuid(), tokenHash: z.string() }),
   z.object({ kind: z.literal('reauth'), challenge, userId: z.uuid(), sessionId: z.uuid() }),
   z.object({ kind: z.literal('add-passkey'), challenge, userId: z.uuid(), sessionId: z.uuid() }),
 ]);

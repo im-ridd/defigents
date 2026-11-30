@@ -45,4 +45,11 @@ export const addPasskeyVerifyBody = z.object({
   credential: registrationCredential,
 });
 
+/** A one-time link (shown as a QR code) that adds another device to the account (ADR 0015). */
+export const deviceLinkResponse = z.object({
+  url: z.url(),
+  expiresAt: isoDate,
+});
+export type DeviceLinkResponse = z.infer<typeof deviceLinkResponse>;
+
 export const idParam = z.object({ id: z.string().min(1).max(1024) });

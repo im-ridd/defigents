@@ -92,6 +92,20 @@
       "when": 1796061040883,
       "tag": "0012_invite_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796062289823,
+      "tag": "0013_device_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796062296171,
+      "tag": "0014_device_link_security",
+      "breakpoints": true
     }
   ]
 }

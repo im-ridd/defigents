@@ -14,6 +14,8 @@ const GLOBAL_HYPERTABLES = new Set(['prices']);
 const DEFINER_OWNERS: Record<string, string> = {
   bootstrap_token_check: 'defigents_auth',
   bootstrap_token_consume: 'defigents_auth',
+  device_link_check: 'defigents_auth',
+  device_link_consume: 'defigents_auth',
   invite_allowed: 'defigents_auth',
   invite_create: 'defigents_auth',
   invite_revoke: 'defigents_auth',

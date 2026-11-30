@@ -42,6 +42,8 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   'wallet.updated': 'Wallet updated',
   'wallet.removed': 'Wallet removed',
   'invite.created': 'Invite created',
+  'device_link.created': 'Device link created',
+  'login.device-link': 'Signed in on a new device',
   'invite.revoked': 'Invite revoked',
 };
 
@@ -57,6 +59,8 @@ export function sessionMethodLabel(method: string): string {
       return 'recovery code';
     case 'setup':
       return 'first sign-in';
+    case 'device-link':
+      return 'device link';
     default:
       return method;
   }

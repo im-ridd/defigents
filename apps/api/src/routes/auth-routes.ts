@@ -1,5 +1,7 @@
 import {
   ceremonyStart,
+  deviceLinkOptionsBody,
+  deviceLinkVerifyBody,
   loginVerifyBody,
   reauthResponse,
   reauthVerifyBody,
@@ -11,11 +13,17 @@ import {
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { AuthService } from '../auth/auth-service.ts';
+import type { DeviceLinkService } from '../auth/device-link-service.ts';
 import { clearSessionCookie, clientInfo, requireSession, setSessionCookie } from '../http/session.ts';
 
 const ok = z.object({ ok: z.literal(true) });
 
-export function authRoutes(auth: AuthService, perMinute: number): FastifyPluginCallbackZod {
+export interface AuthRouteDeps {
+  auth: AuthService;
+  deviceLinks: DeviceLinkService;
+}
+
+export function authRoutes({ auth, deviceLinks }: AuthRouteDeps, perMinute: number): FastifyPluginCallbackZod {
   /** Sign-in endpoints are rate limited per IP much more strictly than the rest of the API. */
   const strict = { rateLimit: { max: perMinute, timeWindow: '1 minute' } };
   return (app, _options, done) => {
@@ -32,6 +40,23 @@ export function authRoutes(auth: AuthService, perMinute: number): FastifyPluginC
         const result = await auth.finishSetup(request.body.flowId, request.body.credential, clientInfo(request));
         setSessionCookie(reply, result.session);
         return { recoveryCodes: result.recoveryCodes };
+      },
+    );
+
+    app.post(
+      '/auth/device-link/options',
+      { config: strict, schema: { tags: ['auth'], body: deviceLinkOptionsBody, response: { 200: ceremonyStart } } },
+      async (request) => deviceLinks.start(request.body.token),
+    );
+
+    app.post(
+      '/auth/device-link/verify',
+      { config: strict, schema: { tags: ['auth'], body: deviceLinkVerifyBody, response: { 200: ok } } },
+      async (request, reply) => {
+        const { flowId, name, credential } = request.body;
+        const session = await deviceLinks.finish(flowId, name, credential, clientInfo(request));
+        setSessionCookie(reply, session);
+        return { ok: true as const };
       },
     );
 

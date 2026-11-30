@@ -1,6 +1,8 @@
 export {
   consumeBootstrapToken,
+  consumeDeviceLink,
   createBootstrapToken,
+  deviceLinkOwner,
   isBootstrapTokenValid,
   redeemRecoveryCode,
   resolveSession,
