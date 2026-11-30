@@ -13,7 +13,7 @@ Piattaforma crypto self-hosted: portfolio multi-chain, airdrop e point farming, 
 | 0a | Monorepo, tooling, CI, infrastruttura locale | ✅ fatto |
 | 0b | Database, multi-tenancy con RLS, audit log | ✅ fatto |
 | 0c | Accesso con passkey, API e interfaccia base | ✅ fatto |
-| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | in corso: 1a, 1b e 1c fatti (portafoglio multi-chain e interfaccia), prossimo 1d (deploy) |
+| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | in corso: 1a, 1b e 1c fatti (portafoglio multi-chain e interfaccia); 1d (deploy, [procedura](docs/deploy.md)) pronto da eseguire sul VPS |
 
 ## Requisiti
 - **Node 24** (vedi `.node-version`)
@@ -55,7 +55,7 @@ apps/
   worker/        job BullMQ su Valkey: scoperta delle chain, snapshot dei saldi, prezzi
 packages/
   adapters-portfolio/  saldi da Alchemy Portfolio, Helius DAS e Zerion
-  adapters-prices/     prezzi e metadati da DefiLlama e CoinGecko
+  adapters-prices/     prezzi e metadati da DefiLlama, Jupiter (Solana) e CoinGecko
   api-contract/  contratto HTTP (schemi Zod) condiviso da API e web
   bitcoin/       Bitcoin: indirizzi e xpub/ypub/zpub con derivazione locale e gap limit (API Esplora)
   config/        tsconfig, ESLint, Prettier condivisi
@@ -68,7 +68,9 @@ packages/
   solana/        Solana: identificativi, letture via RPC (SOL e token SPL, importi esatti oltre 2^53)
   ton/           TON: TON e jetton via TonAPI, indirizzi normalizzati in un'unica forma
   tron/          Tron: TRX (anche in stake) e token TRC-20 via TronGrid
-docs/            brief, ADR, ricerca
+deploy/          produzione: script di deploy, nginx, backup cifrati ([procedura](docs/deploy.md))
+docs/            brief, ADR, ricerca, procedura di deploy
 spikes/          prototipi usa e getta, fuori dal workspace
 compose.dev.yaml infrastruttura locale
+compose.prod.yaml + Dockerfile  produzione sul VPS (ADR 0013)
 ```

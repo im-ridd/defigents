@@ -1,0 +1,14 @@
+# Never in an image: secrets, local state, throwaway code.
+.env
+.env.*
+!.env.example
+**/.env
+deploy/.env.production
+spikes
+.git
+**/node_modules
+**/.next
+**/.turbo
+**/coverage
+**/fixtures
+*.log

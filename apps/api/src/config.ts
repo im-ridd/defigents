@@ -23,7 +23,7 @@ const envSchema = z.object({
   REAUTH_MINUTES: z.coerce.number().int().min(1).max(60).default(5),
   /** Sign-in attempts per minute and IP, for each authentication endpoint. */
   AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1000).default(10),
-  /** Which proxies may set X-Forwarded-For (Caddy in production, the Next.js dev server locally). */
+  /** Which proxies may set X-Forwarded-For (nginx through the Docker bridge in production, the Next.js dev server locally). */
   TRUST_PROXY: z.string().default('loopback'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),

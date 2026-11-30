@@ -17,5 +17,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0010](0010-bitcoin-tron.md) | Bitcoin e Tron (e perché TON aspetta) | Accettato |
 | [0011](0011-ton.md) | TON: identificativi e fornitore | Accettato |
 | [0012](0012-viste-portafoglio.md) | Viste del portafoglio: valori, storico e interfaccia | Accettato |
+| [0013](0013-deploy-vps-e-backup.md) | Deploy sul VPS condiviso e backup | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

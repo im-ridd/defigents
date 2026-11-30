@@ -1,0 +1,165 @@
+# Production on the shared VPS (ADR 0013). Run through deploy/deploy.sh, which passes the secrets
+# file (/opt/defigents/.env) for interpolation. Each service receives only the variables it needs.
+#
+# - Only web and API are published, and only on 127.0.0.1: the host nginx proxies defigents.example.com.
+#   Ports 3310/3311 avoid the ones already used on the VPS.
+# - Postgres and Valkey have no published port at all.
+# - CPU and memory limits, low CPU priority: the other services on the same host always come first.
+name: defigents
+
+x-defaults: &defaults
+  restart: unless-stopped
+  networks: [defigents]
+  cpu_shares: 512
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+services:
+  postgres:
+    <<: *defaults
+    image: timescale/timescaledb:2.32.1-pg17
+    environment:
+      POSTGRES_USER: defigents_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing in /opt/defigents/.env}
+      POSTGRES_DB: defigents
+      TIMESCALEDB_TELEMETRY: 'off'
+    command: [postgres, -c, shared_buffers=512MB, -c, max_connections=50, -c, timescaledb.telemetry_level=off]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U defigents_owner -d defigents']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    deploy:
+      resources:
+        limits: { cpus: '1.5', memory: 2g }
+
+  valkey:
+    <<: *defaults
+    image: valkey/valkey:9.2.1-alpine
+    # BullMQ requires noeviction: evicting keys would silently lose jobs.
+    command:
+      - valkey-server
+      - --appendonly
+      - 'yes'
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+      - --requirepass
+      - ${VALKEY_PASSWORD:?missing in /opt/defigents/.env}
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'valkey-cli -a "$$VALKEY_PASSWORD" --no-auth-warning ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+    deploy:
+      resources:
+        limits: { cpus: '0.25', memory: 320m }
+
+  # One-off database tasks (migrations, app role, first-access link): the only service with the
+  # owner connection. Started by deploy/deploy.sh with `run --rm`, never kept running.
+  tools:
+    <<: *defaults
+    restart: 'no'
+    build: { context: ., target: node-app }
+    image: defigents/node-app:latest
+    profiles: [tools]
+    environment:
+      DATABASE_URL: postgres://defigents_owner:${POSTGRES_PASSWORD}@postgres:5432/defigents
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?missing in /opt/defigents/.env}
+      WEB_ORIGIN: https://defigents.example.com
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *defaults
+    image: defigents/node-app:latest
+    command: [node, apps/api/src/main.ts]
+    environment:
+      NODE_ENV: production
+      APP_DATABASE_URL: postgres://defigents_app:${APP_DB_PASSWORD}@postgres:5432/defigents
+      VALKEY_URL: redis://:${VALKEY_PASSWORD}@valkey:6379
+      WEB_ORIGIN: https://defigents.example.com
+      API_HOST: 0.0.0.0
+      API_PORT: '3001'
+      # nginx runs on the host and reaches the container through the Docker bridge gateway.
+      TRUST_PROXY: 172.16.0.0/12,192.168.0.0/16,10.0.0.0/8
+    ports:
+      - '127.0.0.1:3311:3001'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: '0.5', memory: 512m }
+
+  worker:
+    <<: *defaults
+    image: defigents/node-app:latest
+    command: [node, apps/worker/src/main.ts]
+    environment:
+      NODE_ENV: production
+      APP_DATABASE_URL: postgres://defigents_app:${APP_DB_PASSWORD}@postgres:5432/defigents
+      VALKEY_URL: redis://:${VALKEY_PASSWORD}@valkey:6379
+      ALCHEMY_API_KEY: ${ALCHEMY_API_KEY:-}
+      DRPC_API_KEY: ${DRPC_API_KEY:-}
+      ZERION_API_KEY: ${ZERION_API_KEY:-}
+      COINGECKO_DEMO_API_KEY: ${COINGECKO_DEMO_API_KEY:-}
+      HELIUS_API_KEY: ${HELIUS_API_KEY:-}
+      TRONGRID_API_KEY: ${TRONGRID_API_KEY:-}
+      TONAPI_API_KEY: ${TONAPI_API_KEY:-}
+      STEEM_NODE_URL: ${STEEM_NODE_URL:-}
+      HIVE_NODE_URL: ${HIVE_NODE_URL:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: '0.5', memory: 512m }
+
+  web:
+    <<: *defaults
+    build: { context: ., target: web }
+    image: defigents/web:latest
+    ports:
+      - '127.0.0.1:3310:3000'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      api: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: '0.5', memory: 512m }
+
+volumes:
+  postgres-data:
+  valkey-data:
+
+networks:
+  defigents:
+    name: defigents-prod

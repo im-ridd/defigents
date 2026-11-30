@@ -1,8 +1,9 @@
+import { resolve } from 'node:path';
 import type { NextConfig } from 'next';
 
 /**
  * The browser only ever talks to this origin: `/api/*` is proxied to the Fastify API, so the
- * session cookie stays first-party with SameSite=Strict. In production Caddy routes `/api` directly.
+ * session cookie stays first-party with SameSite=Strict. In production nginx routes `/api` straight to the API container.
  */
 const apiOrigin = process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:3001';
 
@@ -17,8 +18,12 @@ const securityHeaders = [
   },
 ];
 
+/** Docker image (ADR 0013): a self-contained server traced from the monorepo root (build runs in apps/web). */
+const standalone = process.env.NEXT_STANDALONE === '1';
+
 const config: NextConfig = {
   reactStrictMode: true,
+  ...(standalone ? { output: 'standalone', outputFileTracingRoot: resolve(process.cwd(), '../..') } : {}),
   poweredByHeader: false,
   transpilePackages: ['@defigents/api-contract'],
   rewrites() {
