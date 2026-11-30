@@ -119,6 +119,12 @@ describe('reference data (assets, prices)', () => {
       spam: false,
       source: 'coingecko',
     });
+    // A logo fills a gap but never replaces the one already known.
+    await upsertAssets(handle.db, [
+      { id: USDC, chainId: ARBITRUM, logoUrl: 'https://example.test/generic.webp', source: 'defillama' },
+    ]);
+    const [after] = await handle.db.select().from(assets).where(eq(assets.id, USDC));
+    expect(after?.logoUrl).toBe('https://example.test/usdc.png');
   });
 
   it('ignores assets whose id does not belong to the declared chain', async () => {

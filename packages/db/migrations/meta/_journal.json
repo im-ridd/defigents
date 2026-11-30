@@ -71,6 +71,13 @@
       "when": 1796002504584,
       "tag": "0009_ton_chain",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796034068481,
+      "tag": "0010_asset_logo_fill_gaps",
+      "breakpoints": true
     }
   ]
 }

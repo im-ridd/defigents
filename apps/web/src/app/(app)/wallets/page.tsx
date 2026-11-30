@@ -9,6 +9,7 @@ import { familyLabel, formatDateTime, shortAddress } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { useApiData } from '@/lib/use-api-data.ts';
+import { walletHref } from '@/lib/wallet-scope.ts';
 
 type Candidate = DetectWalletResponse['candidates'][number];
 
@@ -183,7 +184,7 @@ function WalletRow({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              href={`/wallets/${wallet.id}`}
+              href={walletHref(wallet.id)}
               className="font-medium text-zinc-100 hover:text-emerald-300 hover:underline"
             >
               {wallet.label}
@@ -254,10 +255,10 @@ export default function WalletsPage(): JSX.Element {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Wallets</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Manage wallets</h1>
       <p className="text-sm text-zinc-400">
         One EVM address covers every EVM network: the app finds the ones where it is active. Addresses stay private to
-        your workspace. Open a wallet to see its own value and history.
+        your workspace. To see one wallet on its own, pick it from the selector at the top right.
       </p>
       {error ? <Alert tone="error">{errorMessage(error)}</Alert> : null}
       {tenantId && canEdit ? <AddWallet tenantId={tenantId} onAdded={reload} /> : null}

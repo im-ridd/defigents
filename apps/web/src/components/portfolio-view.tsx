@@ -9,6 +9,8 @@ import { api } from '@/lib/api.ts';
 import { formatAmount, formatDateTime, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useApiData } from '@/lib/use-api-data.ts';
+import { walletHref } from '@/lib/wallet-scope.ts';
+import { TokenLogo } from './token-logo.tsx';
 
 const RANGES: { value: HistoryRange; label: string }[] = [
   { value: '7d', label: '7 days' },
@@ -97,21 +99,21 @@ function BarList({ rows }: Readonly<{ rows: BarRow[] }>): JSX.Element {
   );
 }
 
+/** Logo, name and ticker: the name first (what people recognize), the ticker under it. */
 function AssetName({ asset }: Readonly<{ asset: AssetHolding }>): JSX.Element {
+  const symbol = asset.symbol ?? '?';
+  const name = asset.name && asset.name.toLowerCase() !== symbol.toLowerCase() ? asset.name : null;
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      {asset.logoUrl && !asset.spam ? (
-        // Remote logos from the providers; blocked or broken images simply disappear.
-        // eslint-disable-next-line @next/next/no-img-element -- arbitrary remote hosts, not worth next/image config
-        <img src={asset.logoUrl} alt="" width={20} height={20} className="size-5 rounded-full" loading="lazy" />
-      ) : (
-        <span className="size-5 shrink-0 rounded-full bg-zinc-800" />
-      )}
-      <span className="truncate font-medium text-zinc-100" title={asset.name ?? undefined}>
-        {asset.symbol ?? '?'}
-      </span>
-      {asset.spam ? <Badge tone="bad">spam</Badge> : null}
-      {!asset.spam && asset.valueUsd === null ? <Badge>no price</Badge> : null}
+    <div className="flex min-w-0 items-center gap-3">
+      <TokenLogo url={asset.logoUrl} symbol={asset.symbol} load={!asset.spam} />
+      <div className="min-w-0">
+        <div className="flex items-center gap-2">
+          <span className="truncate font-medium text-zinc-100">{name ?? symbol}</span>
+          {asset.spam ? <Badge tone="bad">spam</Badge> : null}
+          {!asset.spam && asset.valueUsd === null ? <Badge>no price</Badge> : null}
+        </div>
+        {name ? <div className="truncate text-xs text-zinc-500">{symbol}</div> : null}
+      </div>
     </div>
   );
 }
@@ -209,7 +211,7 @@ function Breakdown({ portfolio, perWallet }: Readonly<{ portfolio: PortfolioResp
     key: w.walletId,
     label: w.label,
     valueUsd: w.valueUsd,
-    href: `/wallets/${w.walletId}`,
+    href: walletHref(w.walletId),
   }));
   return (
     <div className="grid gap-4 md:grid-cols-2">

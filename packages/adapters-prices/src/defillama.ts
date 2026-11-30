@@ -79,6 +79,19 @@ export function llamaKey(asset: AssetId): string | undefined {
   return parts.assetNamespace === 'erc20' ? `${spec.llama}:${parts.assetReference}` : undefined;
 }
 
+const TOKEN_ICONS_URL = 'https://token-icons.llamao.fi/icons/tokens';
+
+/**
+ * DefiLlama's icon of an EVM token (checked live: 20 of the 21 priced tokens that had no logo had
+ * one). A missing icon answers 404 and the interface falls back to the token's initials.
+ */
+export function llamaTokenIcon(asset: AssetId): string | undefined {
+  const parts = parseAssetId(asset);
+  const evm = findEvmChain(parts.chainId);
+  if (!evm || parts.assetNamespace !== 'erc20') return undefined;
+  return `${TOKEN_ICONS_URL}/${String(evm.evmId)}/${parts.assetReference}?h=64&w=64`;
+}
+
 export interface DefiLlamaOptions {
   readonly http: HttpClient;
   readonly clock?: Clock | undefined;
@@ -135,12 +148,12 @@ export class DefiLlamaPrices implements PriceProvider {
       for (const asset of byKey.get(key.toLowerCase()) ?? []) {
         report.prices.push({ assetId: asset, usd: decimalFromNumber(coin.price), provenance });
         // A `coingecko:` coin is the same on every chain: its symbol applies, its decimals do not.
-        report.assets.push({
-          assetId: asset,
-          decimals: native ? undefined : (coin.decimals ?? undefined),
-          symbol: coin.symbol ?? undefined,
-          provenance,
-        });
+        // Token symbols are left to the balance providers (DefiLlama often sends them lowercase).
+        report.assets.push(
+          native
+            ? { assetId: asset, symbol: coin.symbol ?? undefined, provenance }
+            : { assetId: asset, decimals: coin.decimals ?? undefined, logoUrl: llamaTokenIcon(asset), provenance },
+        );
       }
     }
   }

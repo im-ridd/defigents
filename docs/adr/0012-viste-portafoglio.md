@@ -35,7 +35,8 @@ Il blocco 1c mostra all'utente patrimonio totale, storico e suddivisioni, e gli 
 
 ### Vista del singolo wallet
 - `GET /portfolio` e `GET /portfolio/history` accettano `walletId`: stessa valutazione, ristretta a un wallet. Un wallet di un altro workspace risulta inesistente (404), come per il resto dell'API.
-- Pagina `/wallets/[walletId]` con valore, grafico, suddivisione per rete e asset del wallet; ci si arriva dall'elenco dei wallet e dalla suddivisione per wallet.
+- **Selettore in alto a destra**, sull'esempio di CoinStats: "All wallets" oppure un wallet, ciascuno col suo valore. La scelta sta nell'URL della home (`/?wallet=<id>`), quindi funzionano link condivisi e tasto indietro. Non c'è una pagina separata per wallet: la home mostra tutto, e in seguito ospiterà anche DeFi e airdrop.
+- **Gestione separata dalla consultazione:** aggiunta, modifica ed eliminazione dei wallet, sicurezza e registro stanno nel menu dell'account; la navigazione principale contiene solo le sezioni da consultare.
 
 ### Interfaccia
 - **Grafico SVG scritto a mano, senza librerie,** secondo le regole di data visualization adottate:
@@ -45,6 +46,8 @@ Il blocco 1c mostra all'utente patrimonio totale, storico e suddivisioni, e gli 
   - mirino con tooltip sia da mouse sia da tastiera;
   - tabella dei dati sempre disponibile.
 - **Colore della serie:** `#10b981`, verificato con lo script di validazione sul fondo scuro. Il verde più chiaro usato nell'interfaccia era fuori dalla banda di luminosità.
+- **Asset:** nome per esteso e ticker sotto. Il logo, se manca o non si carica (gateway IPFS morti, icone inesistenti), lascia il posto alle iniziali del ticker.
+- **Loghi, fonti e precedenza:** prima quelli dei fornitori di saldi, poi l'icona di DefiLlama per i token EVM che prezza (verificato dal vivo: 20 su 21 token senza logo ne avevano una). Un logo riempie un vuoto e non sostituisce mai quello già noto (migrazione 0010). DefiLlama non fornisce più i ticker dei token, che spesso manda in minuscolo.
 - **Lingua:** interfaccia e messaggi d'errore dell'API interamente in inglese, formati `en-US` (aggiornamento del 2026-11-30).
 - **Conferma con passkey prima dell'azione:** il browser conosce la scadenza dell'ultima conferma (`reauthUntil`) e chiede la passkey prima di inviare un'azione sensibile, invece di farsi rifiutare la prima richiesta con un 403.
 - **PWA:** il manifest e le icone (192, 512, Apple) sono generati da Next al momento della build. **Nessun service worker**: l'installazione non lo richiede e i dati devono essere sempre aggiornati.

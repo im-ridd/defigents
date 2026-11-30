@@ -62,7 +62,15 @@ describe('DefiLlamaPrices', () => {
     expect(usd.get(ETH_ARBITRUM)).toBe(usd.get(nativeAssetId(evmChainId(1), 60)));
     expect(usd.has(UNKNOWN_TOKEN)).toBe(false);
     // Native coins get their symbol (Helius, for one, does not describe SOL), never decimals.
-    expect(report.assets.find((a) => a.assetId === SOL)).toMatchObject({ symbol: 'SOL', decimals: undefined });
+    expect(report.assets.find((a) => a.assetId === SOL)).toEqual(expect.objectContaining({ symbol: 'SOL' }));
+    expect(report.assets.find((a) => a.assetId === SOL)?.decimals).toBeUndefined();
+    // Tokens get decimals and DefiLlama's icon, never its (often lowercase) symbol.
+    const usdc = report.assets.find((a) => a.assetId === USDC_BASE);
+    expect(usdc?.symbol).toBeUndefined();
+    expect(usdc).toMatchObject({
+      decimals: 6,
+      logoUrl: 'https://token-icons.llamao.fi/icons/tokens/8453/0x833589fcd6edb6e08f4c7c32d4f71b54bda02913?h=64&w=64',
+    });
   });
 
   it('skips a malformed coin instead of losing the whole batch (negative price seen live)', async () => {
