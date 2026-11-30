@@ -1,5 +1,6 @@
-# Production deploy (ADR 0013): after a green CI run on main, build both images, push them to GHCR,
-# then ask the VPS to deploy that commit. The SSH key can only run deploy/ci-deploy.sh on the server.
+# Production deploy (ADR 0013), like the other apps on the VPS: SSH as root with a key from the secrets.
+# After a green CI run on main, build both images on GitHub and push them to GHCR, so the VPS never
+# compiles next to the other services; then copy compose and scripts of the commit and run ci-deploy.sh.
 # Manual run (Actions > Deploy > Run workflow): redeploy a branch, or roll back to an older commit.
 name: Deploy
 
@@ -84,27 +85,41 @@ jobs:
     needs: images
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Secrets live in this environment; add "Required reviewers" there to approve each deploy by hand.
     environment: production
     permissions:
+      contents: read
       packages: read
     steps:
-      - name: Run ci-deploy.sh on the VPS
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.images.outputs.commit }}
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387 # v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+      - name: Copy compose file and scripts, then deploy
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SERVER: root@${{ secrets.SERVER_HOST }}
+          KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           COMMIT: ${{ needs.images.outputs.commit }}
+          IMAGE_REPO: ghcr.io/${{ github.repository }}
         run: |
-          if [[ -z $DEPLOY_HOST || -z $DEPLOY_SSH_KEY || -z $DEPLOY_KNOWN_HOSTS ]]; then
-            echo "::error::Missing secrets in the production environment (see docs/deploy.md, section 1)."
+          if [[ -z ${KNOWN_HOSTS} || $SERVER == 'root@' ]]; then
+            echo "::error::Missing SERVER_HOST, SSH_PRIVATE_KEY or SSH_KNOWN_HOSTS (docs/deploy.md, section 1)."
             exit 1
           fi
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
-          chmod 600 ~/.ssh/deploy
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          # stdin carries the registry login (user, then token) for the pull; the token expires with this job.
+          mkdir -p ~/.ssh
+          echo "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          ssh "$SERVER" 'mkdir -p /opt/defigents/app'
+          scp -rq compose.prod.yaml deploy "$SERVER:/opt/defigents/app/"
+          # stdin carries the registry login (user, then token); the token expires with this job.
           printf '%s\n%s\n' "$GITHUB_ACTOR" "$REGISTRY_TOKEN" |
-            ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes "root@$DEPLOY_HOST" "deploy $COMMIT"
+            ssh "$SERVER" "bash /opt/defigents/app/deploy/ci-deploy.sh $COMMIT $IMAGE_REPO"
+      - name: Check the public site
+        run: |
+          if curl -fsS https://defigents.example.com/api/health; then
+            echo "### Deployed ${{ needs.images.outputs.commit }} to https://defigents.example.com" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::https://defigents.example.com/api/health does not answer (nginx and certbot set up?)"
+          fi

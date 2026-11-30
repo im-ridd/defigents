@@ -22,11 +22,10 @@ DeFiGents va online su `https://defigents.example.com`, sullo stesso VPS di altr
   - il VPS non compila mai, quindi niente picchi di CPU accanto agli altri servizi;
   - nessun segreto entra in un'immagine (`.dockerignore`);
   - il rollback è un'esecuzione manuale del workflow con un commit precedente.
-- **Deploy via SSH con una chiave vincolata a un solo comando** (`restrict,command=` in `authorized_keys`), che esegue `deploy/ci-deploy.sh`:
-  - la chiave può solo chiedere `deploy <commit>`: niente shell, niente altri comandi, niente nomi di immagine scelti da fuori (il repository delle immagini sta in `/opt/defigents/ci.conf`);
+- **Deploy via SSH come root, come le altre app sul VPS** (stessi nomi dei secret: `SERVER_HOST`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`):
+  - il job copia `compose.prod.yaml` e `deploy/` del commit in `/opt/defigents/app`, poi esegue `deploy/ci-deploy.sh`, che scarica le immagini, applica le migrazioni e riavvia;
   - il login a GHCR usa il `GITHUB_TOKEN` del job, passato sullo standard input: scade con il job e non resta sul server;
-  - **compose e script sono le copie installate a mano in `/opt/defigents/app`**, non quelle del commit. La CI porta codice applicativo, che gira nei container, ma non può cambiare come girano (volumi, privilegi, porte). Se un commit cambia compose o script, il deploy si ferma e chiede l'aggiornamento manuale;
-  - i segreti di GitHub (host, chiave, `known_hosts`) stanno nell'environment `production`, dove si può aggiungere l'approvazione manuale di ogni deploy.
+  - la chiave dell'host è verificata (`SSH_KNOWN_HOSTS`), non accettata alla cieca.
 - **`deploy/deploy.sh` resta come ripiego**: build sul VPS, stessi passi finali (`deploy/lib.sh`).
 - **`compose.prod.yaml`, progetto `defigents`, rete dedicata:**
   - Postgres (TimescaleDB) e Valkey (con password) senza porte pubblicate;
@@ -61,8 +60,7 @@ DeFiGents va online su `https://defigents.example.com`, sullo stesso VPS di altr
 ## Alternative scartate
 - **Caddy:** nginx occupa già 80/443 e gestisce gli altri sottodomini.
 - **Build sul VPS a ogni aggiornamento** (la prima versione di questo ADR): qualche minuto di CPU accanto agli altri servizi a ogni deploy. Resta solo come ripiego.
-- **Chiave SSH di root senza vincoli, o la password, nei segreti di GitHub:** chi compromette l'account GitHub avrebbe una shell sul server condiviso.
-- **Compose e script presi dal commit a ogni deploy:** più comodo, ma la CI potrebbe montare il disco dell'host o chiedere container privilegiati.
+- **Chiave vincolata a un solo comando, con compose e script installati a mano sul VPS** (provata il 2026-11-30): impediva a chi ruba l'account GitHub di avere una shell sul server. Le altre app sullo stesso VPS però si deployano già con accesso root da GitHub, quindi il confine non proteggeva quasi nulla e costava passaggi manuali a ogni modifica di compose o script. Va ripresa se il VPS ospita solo DeFiGents o per il signer.
 - **Token GHCR di lunga durata salvato sul VPS:** il token del job basta e scade da solo.
 - **`pnpm deploy`:** copia i pacchetti del workspace dentro `node_modules`, dove Node non esegue TypeScript.
 - **Backup su un servizio cloud:** richiede un account e una chiave in più. Il PC basta, e la cartella dei backup può stare in OneDrive, tanto i file sono già cifrati.
@@ -70,11 +68,11 @@ DeFiGents va online su `https://defigents.example.com`, sullo stesso VPS di altr
 
 ## Conseguenze
 - **Ogni push su `main` con CI verde va in produzione.** Per un controllo in più basta l'approvazione manuale nell'environment `production`.
-- **Le modifiche a compose o agli script di `deploy/` richiedono un passaggio a mano sul VPS.** Succede di rado, ed è il prezzo del confine tra CI e host.
+- **Chi controlla l'account GitHub controlla il VPS**, come già per le altre app: protezione dell'account (2FA) obbligatoria.
 - **La build su GitHub consuma minuti di Actions** (qualche minuto per deploy, con la cache): ben dentro la quota gratuita dei repository privati.
 - **I backup arrivano sul PC solo quando è acceso.** Il VPS ne tiene 14 giorni, quindi basta accenderlo almeno una volta ogni due settimane.
 - **Senza la chiave age privata i backup sono illeggibili:** va conservata anche fuori dal PC, per esempio in un password manager.
 
 ## Quando rivederla
 - Con altri utenti (SaaS): backup anche su object storage e monitoraggio con avvisi.
-- Per il signer della Fase 6: VPS separato o SSH solo a chiave (ADR 0007).
+- Per il signer della Fase 6: VPS separato o SSH solo a chiave (ADR 0007), e deploy con chiave vincolata.

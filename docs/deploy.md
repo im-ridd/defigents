@@ -5,58 +5,36 @@ I comandi "sul PC" vanno in **Git Bash** nella cartella del progetto, salvo dove
 
 ## 1. Primo deploy
 
-Le immagini le costruisce GitHub Actions dopo ogni CI verde su `main` e il VPS le scarica: non compila mai.
-Sul VPS restano a mano i segreti (`/opt/defigents/.env`) e una copia di compose e script (`/opt/defigents/app`),
-che la CI non può modificare.
+Funziona come le altre app sul VPS: GitHub Actions entra via SSH come root con una chiave salvata nei secret.
+In più costruisce le immagini su GitHub, così il VPS non compila mai accanto agli altri servizi: le scarica e basta.
 
-### File sul VPS: dal PC
+### Una volta sola: segreti e chiave (dal PC, Git Bash)
 ```bash
+ssh root@<IP-VPS> 'mkdir -p /opt/defigents'
 node --env-file=.env deploy/make-prod-env.mjs       # crea deploy/.env.production (password nuove + chiavi)
-git archive --format=tar.gz -o defigents.tar.gz HEAD
-scp defigents.tar.gz deploy/.env.production root@<IP-VPS>:/root/
-rm defigents.tar.gz deploy/.env.production          # i segreti restano solo sul server
-```
+scp deploy/.env.production root@<IP-VPS>:/opt/defigents/.env
+rm deploy/.env.production                           # i segreti restano solo sul server
 
-### File sul VPS: sul server (root)
-```bash
-dig +short defigents.example.com                            # deve rispondere con l'IP del VPS
-ss -ltnp | grep -E ':(3310|3311)\b' || echo "porte 3310 e 3311 libere"
-
-mkdir -p /opt/defigents/app
-tar -xzf /root/defigents.tar.gz -C /opt/defigents/app
-install -m 600 /root/.env.production /opt/defigents/.env
-rm /root/defigents.tar.gz /root/.env.production
-echo 'IMAGE_REPO=ghcr.io/<utente-github>/defigents' > /opt/defigents/ci.conf
-```
-
-### Chiave di deploy per GitHub (una volta)
-Sul PC crea una chiave usata solo da GitHub:
-```bash
 ssh-keygen -t ed25519 -f ~/.ssh/defigents_deploy -N "" -C defigents-deploy
-cat ~/.ssh/defigents_deploy.pub                     # da incollare sul VPS
+ssh root@<IP-VPS> 'cat >> /root/.ssh/authorized_keys' < ~/.ssh/defigents_deploy.pub
+echo "<IP-VPS> $(ssh root@<IP-VPS> cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"   # riga per SSH_KNOWN_HOSTS
 ```
-Sul VPS autorizzala **solo** a lanciare il deploy, e prendi la riga `known_hosts` dal server stesso:
-```bash
-echo 'restrict,command="bash /opt/defigents/app/deploy/ci-deploy.sh" ssh-ed25519 AAAA...LA-CHIAVE defigents-deploy' \
-  >> /root/.ssh/authorized_keys
-echo "<IP-VPS> $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"   # riga per DEPLOY_KNOWN_HOSTS
-```
-Su GitHub, nel repository: **Settings → Environments → New environment** `production`.
-- **Deployment branches and tags:** "Selected branches", solo `main`.
-- **Required reviewers** (facoltativo): ogni deploy aspetta il tuo clic.
-- **Environment secrets**, tre:
-  - `DEPLOY_HOST`: l'IP del VPS;
-  - `DEPLOY_SSH_KEY`: tutto il contenuto di `~/.ssh/defigents_deploy` (la chiave **privata**);
-  - `DEPLOY_KNOWN_HOSTS`: la riga stampata sopra.
+Se nei secret delle altre app usi già una chiave che hai ancora, puoi riusare quella e saltare `ssh-keygen`.
 
-Poi cancella la chiave privata dal PC (`rm ~/.ssh/defigents_deploy`): serve solo a GitHub.
+Su GitHub, nel repository: **Settings → Secrets and variables → Actions → New repository secret**, tre secret
+con gli stessi nomi delle altre app:
+- `SERVER_HOST`: l'IP del VPS;
+- `SSH_PRIVATE_KEY`: tutto il contenuto di `~/.ssh/defigents_deploy` (la chiave **privata**);
+- `SSH_KNOWN_HOSTS`: la riga stampata sopra.
 
 ### Primo deploy
-Su GitHub: **Actions → Deploy → Run workflow** (branch `main`). Dura qualche minuto. Alla fine il log
-del job "Deploy to the VPS" mostra i servizi: `api`, `web`, `postgres` e `valkey` devono essere `healthy`, `worker` `Up`.
+Su GitHub: **Actions → Deploy → Run workflow** (branch `main`), oppure **Re-run jobs** su un'esecuzione fallita.
+Dura qualche minuto. Il job copia `compose.prod.yaml` e `deploy/` in `/opt/defigents/app` e alla fine mostra i
+servizi: `api`, `web`, `postgres` e `valkey` devono essere `healthy`, `worker` `Up`.
 
 ### HTTPS con nginx e certbot (VPS)
 ```bash
+dig +short defigents.example.com                            # deve rispondere con l'IP del VPS
 cp /opt/defigents/app/deploy/nginx/defigents.example.com.conf /etc/nginx/sites-available/defigents.example.com
 ln -s /etc/nginx/sites-available/defigents.example.com /etc/nginx/sites-enabled/defigents.example.com
 nginx -t && systemctl reload nginx
@@ -71,21 +49,13 @@ bash /opt/defigents/app/deploy/setup-link.sh
 Apri il link entro 30 minuti, dal PC o dal telefono, e crea la passkey. Le passkey di `localhost` non valgono su `defigents.example.com`: l'account di produzione è nuovo, quindi i wallet vanno aggiunti di nuovo.
 
 ## 2. Aggiornamenti
-**Di solito basta `git push` su `main`.** Se la CI è verde, il workflow Deploy parte da solo.
+**Basta `git push` su `main`.** Se la CI è verde, il workflow Deploy parte da solo.
 - **Rollback:** Actions → Deploy → Run workflow, con il commit da rimettere nel campo "commit".
 - **Commit deployato:** `cat /opt/defigents/deployed-commit` sul VPS.
+- **Ripiego senza GitHub:** `bash /opt/defigents/app/deploy/deploy.sh` costruisce le immagini sul VPS
+  (qualche minuto di CPU: meglio in un momento tranquillo per gli altri servizi).
 
-**Se il deploy si ferma con "Stopped: this commit changes compose.prod.yaml or the deploy scripts"**, il commit
-ha cambiato file che sul VPS si aggiornano solo a mano. Rileggi la modifica, poi dal PC `git archive` e `scp`
-come sopra, **senza** `make-prod-env` e senza `.env.production`, e sul VPS:
-```bash
-rm -rf /opt/defigents/app && mkdir -p /opt/defigents/app
-tar -xzf /root/defigents.tar.gz -C /opt/defigents/app && rm /root/defigents.tar.gz
-```
-Poi rilancia il job su GitHub (**Re-run jobs**). I dati restano nei volumi Docker; `/opt/defigents/.env` non si tocca.
-
-**Ripiego senza GitHub:** `bash /opt/defigents/app/deploy/deploy.sh` costruisce le immagini sul VPS
-(qualche minuto di CPU: meglio in un momento tranquillo per gli altri servizi).
+I dati restano nei volumi Docker; `/opt/defigents/.env` non si tocca.
 
 ## 3. Backup sul PC
 
