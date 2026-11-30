@@ -1,4 +1,5 @@
 import type { AssetId, ChainId } from '../ids/caip.ts';
+import type { LedgerTransaction } from '../ledger/model.ts';
 import type { AssetInfo, Balance, ChainFailure, Price } from './model.ts';
 import type { WalletAddress } from './wallet.ts';
 
@@ -83,4 +84,32 @@ export interface NameResolver extends Provider {
 export interface AccountDirectory extends Provider {
   readonly namespace: string;
   exists(name: string): Promise<boolean>;
+}
+
+export interface HistoryRequest {
+  readonly wallet: WalletAddress;
+  readonly chain: ChainId;
+  /** What the adapter returned last time for this wallet and chain; undefined on the first step. */
+  readonly state?: string | undefined;
+  /** Of the given hashes, those already stored: the adapter does not rebuild them again. */
+  readonly known: (hashes: readonly string[]) => Promise<ReadonlySet<string>>;
+}
+
+export interface HistoryStep {
+  readonly transactions: readonly LedgerTransaction[];
+  /** Descriptive data of the assets moved, when the provider has it. */
+  readonly assets: readonly AssetInfo[];
+  /** Opaque progress to store and pass back at the next step (adapter-specific). */
+  readonly state: string;
+  /** True once the history has been read down to the wallet's first transaction. */
+  readonly complete: boolean;
+}
+
+/**
+ * Transaction history of a wallet on one chain (Fase 4, ADR 0017), read in bounded steps: new
+ * transactions first, then further back, so a long history fills in gradually within the
+ * providers' free limits.
+ */
+export interface HistoryProvider extends ChainScopedProvider {
+  syncStep(request: HistoryRequest): Promise<HistoryStep>;
 }

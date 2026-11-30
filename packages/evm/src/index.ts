@@ -10,3 +10,11 @@ export {
   type RpcUrlResolver,
 } from './rpc.ts';
 export { ENS_REGISTRY, EnsResolver, type EnsResolverOptions } from './ens.ts';
+export { AlchemyHistory, HISTORY_PAGE, type AlchemyHistoryOptions } from './history/alchemy-history.ts';
+export {
+  rebuildTransaction,
+  type RawEvmReceipt,
+  type RawEvmTransaction,
+  type RawLog,
+  type RebuildInput,
+} from './history/rebuild.ts';

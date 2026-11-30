@@ -19,11 +19,20 @@ export interface EvmChain {
   readonly drpc?: string | undefined;
   /** Contract addresses some providers use for the native coin (lowercase). */
   readonly nativeAliases: readonly string[];
+  /** Wrapped native token (WETH...): its Deposit/Withdrawal events move value without a Transfer. */
+  readonly wrappedNative?: string | undefined;
+  /**
+   * zkSync moves the native coin through a system contract that emits Transfer events, and the
+   * fee goes to the bootloader as such a transfer (research §8).
+   */
+  readonly nativeViaLogs?: { readonly token: string; readonly feeCollector: string } | undefined;
 }
 
 const MULTICALL3 = '0xca11bde05977b3631167028862be2a173976ca11';
 const ZKSYNC_MULTICALL3 = '0xf9cda624fbc7e059355ce98a31693d299facd963';
 const ETH = 60;
+/** WETH predeploy of the OP Stack chains. */
+const OP_WETH = '0x4200000000000000000000000000000000000006';
 
 interface ChainSpec {
   name: string;
@@ -33,6 +42,8 @@ interface ChainSpec {
   drpc?: string;
   multicall3?: `0x${string}`;
   nativeAliases?: string[];
+  wrappedNative?: string;
+  nativeViaLogs?: { token: string; feeCollector: string };
 }
 
 function defineChain(evmId: number, spec: ChainSpec): EvmChain {
@@ -47,15 +58,52 @@ function defineChain(evmId: number, spec: ChainSpec): EvmChain {
     alchemy: spec.alchemy,
     drpc: spec.drpc,
     nativeAliases: spec.nativeAliases ?? [],
+    wrappedNative: spec.wrappedNative,
+    nativeViaLogs: spec.nativeViaLogs,
   };
 }
 
 export const EVM_CHAINS: readonly EvmChain[] = [
-  defineChain(1, { name: 'Ethereum', symbol: 'ETH', slip44: ETH, alchemy: 'eth-mainnet', drpc: 'ethereum' }),
-  defineChain(42161, { name: 'Arbitrum One', symbol: 'ETH', slip44: ETH, alchemy: 'arb-mainnet', drpc: 'arbitrum' }),
-  defineChain(8453, { name: 'Base', symbol: 'ETH', slip44: ETH, alchemy: 'base-mainnet', drpc: 'base' }),
-  defineChain(10, { name: 'OP Mainnet', symbol: 'ETH', slip44: ETH, alchemy: 'opt-mainnet', drpc: 'optimism' }),
-  defineChain(56, { name: 'BNB Smart Chain', symbol: 'BNB', slip44: 714, alchemy: 'bnb-mainnet', drpc: 'bsc' }),
+  defineChain(1, {
+    name: 'Ethereum',
+    symbol: 'ETH',
+    slip44: ETH,
+    alchemy: 'eth-mainnet',
+    drpc: 'ethereum',
+    wrappedNative: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+  }),
+  defineChain(42161, {
+    name: 'Arbitrum One',
+    symbol: 'ETH',
+    slip44: ETH,
+    alchemy: 'arb-mainnet',
+    drpc: 'arbitrum',
+    wrappedNative: '0x82af49447d8a07e3bd95bd0d56f35241523fbab1',
+  }),
+  defineChain(8453, {
+    name: 'Base',
+    symbol: 'ETH',
+    slip44: ETH,
+    alchemy: 'base-mainnet',
+    drpc: 'base',
+    wrappedNative: OP_WETH,
+  }),
+  defineChain(10, {
+    name: 'OP Mainnet',
+    symbol: 'ETH',
+    slip44: ETH,
+    alchemy: 'opt-mainnet',
+    drpc: 'optimism',
+    wrappedNative: OP_WETH,
+  }),
+  defineChain(56, {
+    name: 'BNB Smart Chain',
+    symbol: 'BNB',
+    slip44: 714,
+    alchemy: 'bnb-mainnet',
+    drpc: 'bsc',
+    wrappedNative: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c',
+  }),
   defineChain(137, {
     name: 'Polygon',
     symbol: 'POL',
@@ -63,6 +111,7 @@ export const EVM_CHAINS: readonly EvmChain[] = [
     alchemy: 'polygon-mainnet',
     drpc: 'polygon',
     nativeAliases: ['0x0000000000000000000000000000000000001010'],
+    wrappedNative: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270',
   }),
   defineChain(43114, {
     name: 'Avalanche C-Chain',
@@ -70,9 +119,17 @@ export const EVM_CHAINS: readonly EvmChain[] = [
     slip44: 9000,
     alchemy: 'avax-mainnet',
     drpc: 'avalanche',
+    wrappedNative: '0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7',
   }),
   defineChain(59144, { name: 'Linea', symbol: 'ETH', slip44: ETH, alchemy: 'linea-mainnet', drpc: 'linea' }),
-  defineChain(534352, { name: 'Scroll', symbol: 'ETH', slip44: ETH, alchemy: 'scroll-mainnet', drpc: 'scroll' }),
+  defineChain(534352, {
+    name: 'Scroll',
+    symbol: 'ETH',
+    slip44: ETH,
+    alchemy: 'scroll-mainnet',
+    drpc: 'scroll',
+    wrappedNative: '0x5300000000000000000000000000000000000004',
+  }),
   defineChain(324, {
     name: 'zkSync Era',
     symbol: 'ETH',
@@ -81,6 +138,11 @@ export const EVM_CHAINS: readonly EvmChain[] = [
     drpc: 'zksync',
     multicall3: ZKSYNC_MULTICALL3,
     nativeAliases: ['0x000000000000000000000000000000000000800a'],
+    wrappedNative: '0x5aea5775959fbc2557cc8789bc1bf90a239d9a91',
+    nativeViaLogs: {
+      token: '0x000000000000000000000000000000000000800a',
+      feeCollector: '0x0000000000000000000000000000000000008001',
+    },
   }),
   defineChain(146, { name: 'Sonic', symbol: 'S', slip44: 10007, alchemy: 'sonic-mainnet', drpc: 'sonic' }),
   defineChain(80094, {
@@ -97,8 +159,21 @@ export const EVM_CHAINS: readonly EvmChain[] = [
     alchemy: 'hyperliquid-mainnet',
     drpc: 'hyperliquid',
   }),
-  defineChain(130, { name: 'Unichain', symbol: 'ETH', slip44: ETH, alchemy: 'unichain-mainnet', drpc: 'unichain' }),
-  defineChain(81457, { name: 'Blast', symbol: 'ETH', slip44: ETH, drpc: 'blast' }),
+  defineChain(130, {
+    name: 'Unichain',
+    symbol: 'ETH',
+    slip44: ETH,
+    alchemy: 'unichain-mainnet',
+    drpc: 'unichain',
+    wrappedNative: OP_WETH,
+  }),
+  defineChain(81457, {
+    name: 'Blast',
+    symbol: 'ETH',
+    slip44: ETH,
+    drpc: 'blast',
+    wrappedNative: '0x4300000000000000000000000000000000000004',
+  }),
   defineChain(100, { name: 'Gnosis', symbol: 'XDAI', slip44: 700, drpc: 'gnosis' }),
 ];
 

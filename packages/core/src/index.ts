@@ -30,11 +30,22 @@ export type {
   BalanceRequest,
   ChainActivityProvider,
   ChainScopedProvider,
+  HistoryProvider,
+  HistoryRequest,
+  HistoryStep,
   NameResolver,
   PriceProvider,
   PriceReport,
   PriceRequest,
   Provider,
 } from './portfolio/ports.ts';
+export {
+  classifyTransaction,
+  netMovements,
+  type LedgerKind,
+  type LedgerMovement,
+  type LedgerStatus,
+  type LedgerTransaction,
+} from './ledger/model.ts';
 export { looksLikeSpam, type TokenLabel } from './portfolio/spam.ts';
 export { walletAccount, walletAddress, walletCovers, type WalletAddress } from './portfolio/wallet.ts';
