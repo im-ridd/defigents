@@ -16,6 +16,7 @@ const TX_URL: Readonly<Record<string, string>> = {
   'eip155:130': 'https://uniscan.xyz/tx/',
   'eip155:81457': 'https://blastscan.io/tx/',
   'eip155:100': 'https://gnosisscan.io/tx/',
+  'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp': 'https://solscan.io/tx/',
 };
 
 export function explorerTxUrl(chainId: string, hash: string): string | undefined {

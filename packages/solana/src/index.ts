@@ -11,3 +11,10 @@ export {
 export { SolanaRpcActivity, SolanaRpcBalances, type SolanaRpcOptions } from './rpc-adapters.ts';
 export { isValidSolanaAddress } from './address.ts';
 export { SnsResolver, snsDomainAccount, type SnsResolverOptions } from './sns.ts';
+export {
+  SOLANA_HISTORY_PAGE,
+  SolanaHistory,
+  solanaMovements,
+  type SolanaHistoryOptions,
+  type SolanaTransaction,
+} from './history.ts';

@@ -45,6 +45,14 @@ confrontata con lo snapshot dei saldi:
     compaiono nella Transfers API, quindi le loro fee mancano;
   - i depositi dei bridge verso le L2 sono transazioni di tipo speciale che non sempre compaiono.
 
+## Solana (aggiunto il 2026-12-01)
+- **`SolanaHistory`:** firme del wallet con `getSignaturesForAddress`, poi ogni transazione con `getTransaction`.
+- **Movimenti esatti per costruzione:** il runtime registra i saldi di ogni account prima e dopo (SOL e token).
+  - Il movimento è la differenza, per gli account del wallet.
+  - La fee è del primo firmatario e si tiene a parte.
+  - L'affitto (rent) dei nuovi account token risulta come uscita di SOL.
+- **Fornitore:** Helius se configurato, altrimenti l'RPC pubblica (con il suo limite di frequenza).
+
 ## Alternative scartate
 - **Solo i dati della Transfers API, senza receipt:** gli importi del nativo mosso dai contratti e le fee mancherebbero.
 - **Zerion come scoperta principale:** circa 300 chiamate al giorno, troppo poche per riempire tutto lo storico.

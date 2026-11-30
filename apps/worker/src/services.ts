@@ -60,6 +60,7 @@ import {
   SOLANA_MAINNET,
   SOLANA_PUBLIC_RPC,
   SnsResolver,
+  SolanaHistory,
   SolanaRpcActivity,
   SolanaRpcBalances,
 } from '@defigents/solana';
@@ -284,18 +285,37 @@ function nameResolvers(ctx: BuildContext): NameResolver[] {
   return resolvers;
 }
 
-/** Transaction history: Alchemy for the EVM chains it serves (Transfers API + receipts). */
+/**
+ * Transaction history (ADR 0017): Alchemy for the EVM chains it serves (Transfers API + receipts);
+ * Solana from its RPC (Helius when configured, else the public one).
+ */
 function historyAdapters(ctx: BuildContext): HistoryProvider[] {
-  const key = ctx.config.keys.alchemy;
-  if (!key) return [];
-  return [
-    new AlchemyHistory({
-      id: 'alchemy-history',
-      http: ctx.http('alchemy', { rpc: true }),
-      url: alchemyRpcUrl(key),
-      clock: ctx.clock,
-    }),
-  ];
+  const { alchemy, helius } = ctx.config.keys;
+  const adapters: HistoryProvider[] = [];
+  if (alchemy) {
+    adapters.push(
+      new AlchemyHistory({
+        id: 'alchemy-history',
+        http: ctx.http('alchemy', { rpc: true }),
+        url: alchemyRpcUrl(alchemy),
+        clock: ctx.clock,
+      }),
+    );
+  }
+  adapters.push(
+    helius
+      ? new SolanaHistory({
+          id: 'helius-history',
+          http: ctx.http('helius', { rpc: true, precise: true }),
+          url: heliusRpcUrl(helius),
+        })
+      : new SolanaHistory({
+          id: 'solana-history',
+          http: ctx.http('solana-public', { rpc: true, precise: true }),
+          url: SOLANA_PUBLIC_RPC,
+        }),
+  );
+  return adapters;
 }
 
 function priceAdapters(ctx: BuildContext): PriceProvider[] {
