@@ -31,7 +31,7 @@ export interface SetupInput {
   workspaceName: string;
 }
 
-const FIRST_PASSKEY_NAME = 'Passkey principale';
+const FIRST_PASSKEY_NAME = 'Main passkey';
 
 /**
  * Sign-in use cases (ADR 0006): first access from a one-time link, passkey login,
@@ -175,7 +175,7 @@ export class AuthService {
       type: 'session.revoked',
       data: { sessionId },
     });
-    if (!revoked) throw new NotFoundError('Sessione non trovata');
+    if (!revoked) throw new NotFoundError('Session not found');
   }
 
   async #findPasskey(userId: string, credentialId: string): Promise<StoredPasskey> {

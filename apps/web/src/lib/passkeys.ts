@@ -24,17 +24,17 @@ function errorNames(error: unknown): string[] {
 function explain(error: unknown): Error {
   if (error instanceof ApiError || error instanceof PasskeyError) return error;
   const names = errorNames(error);
-  if (names.some((name) => CANCELLED.has(name))) return new PasskeyError('Operazione annullata o scaduta');
+  if (names.some((name) => CANCELLED.has(name))) return new PasskeyError('Cancelled or timed out');
   if (names.some((name) => ALREADY_REGISTERED.has(name))) {
-    return new PasskeyError('Su questo dispositivo esiste già una passkey per questo account');
+    return new PasskeyError('This device already has a passkey for this account');
   }
-  return new PasskeyError('Il dispositivo non è riuscito a usare la passkey');
+  return new PasskeyError('This device could not use the passkey');
 }
 
 function ensureSupported(): void {
   if (!browserSupportsWebAuthn()) {
     throw new PasskeyError(
-      'Questo browser non supporta le passkey: usa una versione recente di Chrome, Edge, Safari o Firefox',
+      'This browser does not support passkeys: use a recent version of Chrome, Edge, Safari or Firefox',
     );
   }
 }
@@ -58,16 +58,27 @@ export async function requestPasskey(options: Record<string, unknown>): Promise<
   }
 }
 
+/** Until when the server accepts sensitive actions without a new passkey confirmation (ms). */
+let reauthFreshUntil = 0;
+/** Ask again a little before the server would, so that a slow click never meets a refusal. */
+const REAUTH_MARGIN_MS = 15_000;
+
+/** Records the server's re-authentication deadline (from the session or a confirmation). */
+export function noteReauthUntil(iso: string | null): void {
+  reauthFreshUntil = iso === null ? 0 : Date.parse(iso);
+}
+
 export async function confirmIdentity(): Promise<void> {
   const start = await api.reauthOptions();
-  await api.reauthVerify(start.flowId, await requestPasskey(start.options));
+  noteReauthUntil(await api.reauthVerify(start.flowId, await requestPasskey(start.options)));
 }
 
 /**
- * Runs a sensitive action; if the API asks for a fresh re-authentication, prompts for the
- * passkey and retries once.
+ * Runs a sensitive action, asking for the passkey first when the last confirmation is too old.
+ * If the API still asks for one (clock skew, revoked confirmation), prompts and retries once.
  */
 export async function withReauth<T>(action: () => Promise<T>): Promise<T> {
+  if (Date.now() > reauthFreshUntil - REAUTH_MARGIN_MS) await confirmIdentity();
   try {
     return await action();
   } catch (error) {
@@ -78,5 +89,5 @@ export async function withReauth<T>(action: () => Promise<T>): Promise<T> {
 }
 
 export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Errore imprevisto';
+  return error instanceof Error ? error.message : 'Unexpected error';
 }

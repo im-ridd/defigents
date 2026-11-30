@@ -1,87 +1,87 @@
 import { DomainError } from '@defigents/core';
 
-/** Errors of the API use cases. Messages are shown to the user, so they are in Italian. */
+/** Errors of the API use cases. Messages are shown to the user, in English. */
 
 export class AuthenticationRequiredError extends DomainError {
   readonly code = 'AUTH_REQUIRED';
-  constructor(message = 'Accesso richiesto') {
+  constructor(message = 'Sign-in required') {
     super(message);
   }
 }
 
 export class ReauthRequiredError extends DomainError {
   readonly code = 'REAUTH_REQUIRED';
-  constructor(message = 'Conferma la tua identità con la passkey per continuare') {
+  constructor(message = 'Confirm your identity with your passkey to continue') {
     super(message);
   }
 }
 
 export class InvalidFlowError extends DomainError {
   readonly code = 'INVALID_FLOW';
-  constructor(message = 'Operazione scaduta o non valida: riprova') {
+  constructor(message = 'This operation expired or is invalid: please try again') {
     super(message);
   }
 }
 
 export class PasskeyRejectedError extends DomainError {
   readonly code = 'PASSKEY_REJECTED';
-  constructor(message = 'Passkey non riconosciuta', options?: ErrorOptions) {
+  constructor(message = 'Passkey not recognized', options?: ErrorOptions) {
     super(message, options);
   }
 }
 
 export class InvalidBootstrapLinkError extends DomainError {
   readonly code = 'INVALID_BOOTSTRAP_LINK';
-  constructor(message = 'Link di attivazione non valido, già usato o scaduto') {
+  constructor(message = 'Activation link invalid, already used or expired') {
     super(message);
   }
 }
 
 export class InvalidRecoveryCodeError extends DomainError {
   readonly code = 'INVALID_RECOVERY_CODE';
-  constructor(message = 'Codice di recupero non valido o già usato') {
+  constructor(message = 'Recovery code invalid or already used') {
     super(message);
   }
 }
 
 export class LastPasskeyError extends DomainError {
   readonly code = 'LAST_PASSKEY';
-  constructor(message = "Non puoi rimuovere l'ultima passkey: aggiungine prima un'altra") {
+  constructor(message = 'You cannot remove your last passkey: add another one first') {
     super(message);
   }
 }
 
 export class NotFoundError extends DomainError {
   readonly code = 'NOT_FOUND';
-  constructor(message = 'Risorsa non trovata') {
+  constructor(message = 'Not found') {
     super(message);
   }
 }
 
 export class ForbiddenError extends DomainError {
   readonly code = 'FORBIDDEN';
-  constructor(message = 'Operazione non consentita') {
+  constructor(message = 'Not allowed') {
     super(message);
   }
 }
 
 export class OriginRejectedError extends DomainError {
   readonly code = 'ORIGIN_REJECTED';
-  constructor(message = 'Richiesta rifiutata: origine non consentita') {
+  constructor(message = 'Request refused: origin not allowed') {
     super(message);
   }
 }
 
 export class WalletExistsError extends DomainError {
   readonly code = 'WALLET_EXISTS';
-  constructor(message = 'Questo wallet è già nel workspace') {
+  constructor(message = 'This wallet is already in the workspace') {
     super(message);
   }
 }
 
 export class InvalidWalletError extends DomainError {
   readonly code = 'INVALID_WALLET';
-  constructor(message = 'Indirizzo non valido per la rete scelta') {
+  constructor(message = 'Invalid address for the selected network') {
     super(message);
   }
 }

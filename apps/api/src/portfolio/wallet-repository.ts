@@ -114,7 +114,7 @@ export class WalletRepository {
         })
         .where(eq(wallets.id, id))
         .returning({ id: wallets.id });
-      if (!row) throw new NotFoundError('Wallet non trovato');
+      if (!row) throw new NotFoundError('Wallet not found');
       await recordAudit(tx, ctx, { action: 'wallet.updated', target: id, data: { fields: Object.keys(patch) } });
     });
   }
@@ -126,7 +126,7 @@ export class WalletRepository {
         .delete(wallets)
         .where(eq(wallets.id, id))
         .returning({ id: wallets.id, family: wallets.namespace, label: wallets.label });
-      if (!row) throw new NotFoundError('Wallet non trovato');
+      if (!row) throw new NotFoundError('Wallet not found');
       await recordAudit(tx, ctx, {
         action: 'wallet.removed',
         target: id,

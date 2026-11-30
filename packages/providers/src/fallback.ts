@@ -15,11 +15,20 @@ export interface ItemFailure<I extends string> {
   readonly reason: string;
 }
 
+/** An item no adapter could handle. */
+export interface FallbackFailure<I extends string> extends ItemFailure<I> {
+  /**
+   * True when at least one adapter answered for the item without an error (it simply had nothing),
+   * false when every attempt failed: only the first case is a reliable "not available".
+   */
+  readonly answered: boolean;
+}
+
 export interface FallbackResult<I extends string, R> {
   /** Results in the order adapters answered, with the adapter that produced each. */
   readonly results: readonly { readonly provider: string; readonly result: R }[];
   readonly done: readonly I[];
-  readonly failed: readonly ItemFailure<I>[];
+  readonly failed: readonly FallbackFailure<I>[];
 }
 
 export interface FallbackOptions<P extends ChainScopedProvider, I extends string, R> {
@@ -38,9 +47,10 @@ interface Group<P, I> {
 class FallbackState<P extends ChainScopedProvider, I extends string, R> {
   readonly tried = new Map<I, Set<string>>();
   readonly reasons = new Map<I, string[]>();
+  readonly answered = new Set<I>();
   readonly results: { provider: string; result: R }[] = [];
   readonly done: I[] = [];
-  readonly failed: ItemFailure<I>[] = [];
+  readonly failed: FallbackFailure<I>[] = [];
   readonly options: FallbackOptions<P, I, R>;
 
   constructor(options: FallbackOptions<P, I, R>) {
@@ -66,7 +76,11 @@ class FallbackState<P extends ChainScopedProvider, I extends string, R> {
 
   fail(item: I): void {
     const reasons = this.reasons.get(item) ?? [];
-    this.failed.push({ item, reason: reasons.length > 0 ? reasons.join('; ') : 'nessun fornitore disponibile' });
+    this.failed.push({
+      item,
+      reason: reasons.length > 0 ? reasons.join('; ') : 'no provider available',
+      answered: this.answered.has(item),
+    });
   }
 
   note(item: I, reason: string): void {
@@ -90,7 +104,10 @@ class FallbackState<P extends ChainScopedProvider, I extends string, R> {
       this.done.push(...ok);
       const reasons = new Map((outcome.failed ?? []).map((f) => [f.item, f.reason]));
       const retry = group.items.filter((item) => !done.has(item));
-      for (const item of retry) this.note(item, `${group.provider.id}: ${reasons.get(item) ?? 'non letto'}`);
+      for (const item of retry) {
+        this.answered.add(item);
+        this.note(item, `${group.provider.id}: ${reasons.get(item) ?? 'not returned'}`);
+      }
       return retry;
     } catch (error) {
       for (const item of group.items) this.note(item, failureReason(error));

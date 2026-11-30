@@ -7,7 +7,7 @@ import { z } from 'zod';
 const base64url = z
   .string()
   .max(16_384)
-  .regex(/^[\w-]*$/, 'base64url non valido');
+  .regex(/^[\w-]*$/, 'invalid base64url');
 
 const attachment = z.enum(['platform', 'cross-platform']);
 

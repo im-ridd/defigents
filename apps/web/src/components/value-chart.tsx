@@ -98,13 +98,13 @@ function Tooltip({ point, left }: Readonly<{ point: ChartPoint; left: number }>)
 function DataTable({ points }: Readonly<{ points: ChartPoint[] }>): JSX.Element {
   return (
     <details className="mt-3 text-sm">
-      <summary className="cursor-pointer text-zinc-400 hover:text-zinc-200">Mostra i dati come tabella</summary>
+      <summary className="cursor-pointer text-zinc-400 hover:text-zinc-200">Show the data as a table</summary>
       <div className="mt-2 max-h-64 overflow-auto">
         <table className="w-full text-left tabular-nums">
           <thead className="text-xs text-zinc-500">
             <tr>
-              <th className="py-1 pr-4">Data</th>
-              <th className="py-1 text-right">Valore</th>
+              <th className="py-1 pr-4">Date</th>
+              <th className="py-1 text-right">Value</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-800">
@@ -125,7 +125,7 @@ export function ValueChart({ points, busy }: Readonly<{ points: ChartPoint[]; bu
   const [ref, width] = useWidth();
   const [active, setActive] = useState<number | null>(null);
   if (points.length === 0) {
-    return <p className="py-12 text-center text-sm text-zinc-500">Ancora nessuno snapshot in questo periodo.</p>;
+    return <p className="py-12 text-center text-sm text-zinc-500">No snapshots in this period yet.</p>;
   }
   // Display only: the chart needs numbers; the exact values stay in tooltip, labels and table.
   const values = points.map((p) => Number(p.totalUsd));
@@ -157,7 +157,7 @@ export function ValueChart({ points, busy }: Readonly<{ points: ChartPoint[]; bu
           width={width}
           height={HEIGHT}
           role="img"
-          aria-label={`Valore totale nel tempo: da ${formatUsd(points[0]?.totalUsd ?? '0')} a ${formatUsd(points[lastIndex]?.totalUsd ?? '0')}`}
+          aria-label={`Total value over time: from ${formatUsd(points[0]?.totalUsd ?? '0')} to ${formatUsd(points[lastIndex]?.totalUsd ?? '0')}`}
           tabIndex={0}
           className="touch-none outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
           onPointerMove={pick}

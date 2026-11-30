@@ -6,6 +6,8 @@ const ETH = 'eip155:1/slip44:60';
 const ETH_ARB = 'eip155:42161/slip44:60';
 const SCAM = 'eip155:1/erc20:0x000000000000000000000000000000000000dead';
 const NEW_TOKEN = 'eip155:1/erc20:0x00000000000000000000000000000000000000aa';
+const AIRDROP = 'eip155:1/erc20:0x00000000000000000000000000000000000000bb';
+const SOL = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/slip44:501';
 const ts = new Date('2026-11-30T12:00:00Z');
 
 const holding = (walletId: string, chainId: string, assetId: string, raw: bigint, decimals = 18): Holding => ({
@@ -26,16 +28,20 @@ const input = {
     holding('w1', 'eip155:42161', ETH_ARB, 1_000_000_000_000_000n),
     holding('w1', 'eip155:1', SCAM, 1_000_000_000_000_000_000n),
     holding('w2', 'eip155:1', NEW_TOKEN, 7n, 0),
+    holding('w2', 'eip155:1', AIRDROP, 1_000n, 0),
+    holding('w2', 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp', SOL, 5_000_000_000n, 9),
   ],
   prices: new Map([
     [ETH, decimal('3000.125')],
     [ETH_ARB, decimal('3000.125')],
     [SCAM, decimal('1000000')],
+    [AIRDROP, decimal('5')],
   ]),
   meta: new Map([
     [ETH, meta('ETH', false)],
     [ETH_ARB, meta('ETH')],
     [SCAM, meta('SCAM', true)],
+    [AIRDROP, meta('Claim rewards at https://scam.example')],
   ]),
   chainNames: new Map([
     ['eip155:1', 'Ethereum'],
@@ -49,7 +55,7 @@ const input = {
 
 describe('valuePortfolio', () => {
   it('values holdings exactly, sums per asset, chain and wallet, and hides spam', () => {
-    const result = valuePortfolio({ ...input, includeSpam: false });
+    const result = valuePortfolio({ ...input, includeHidden: false });
     // 2 ETH × 3000.125 = 6000.25; 0.001 ETH × 3000.125 = 3.000125.
     expect(result.totalUsd).toBe('6003.25');
     expect(result.byChain).toEqual([
@@ -66,15 +72,19 @@ describe('valuePortfolio', () => {
       { walletId: 'w1', amount: '1.5', valueUsd: '4500.1875' },
       { walletId: 'w2', amount: '0.5', valueUsd: '1500.0625' },
     ]);
-    expect(result.hiddenSpam).toBe(1);
+    // A provider verdict (SCAM) and the heuristic (AIRDROP, priced but never counted).
+    expect(result.hidden).toEqual({ spam: 2, unpriced: 1 });
+    // Native coins stay listed while their price is missing.
     expect(result.unpriced).toBe(1);
-    expect(result.assets.at(-1)?.assetId).toBe(NEW_TOKEN);
+    expect(result.assets.map((a) => a.assetId)).toEqual([ETH, ETH_ARB, SOL]);
   });
 
-  it('shows spam when asked', () => {
-    const result = valuePortfolio({ ...input, includeSpam: true });
-    expect(result.hiddenSpam).toBe(0);
-    expect(result.assets[0]?.assetId).toBe(SCAM);
+  it('lists hidden assets when asked, still outside the totals', () => {
+    const result = valuePortfolio({ ...input, includeHidden: true });
+    expect(result.totalUsd).toBe('6003.25');
+    expect(result.hidden).toEqual({ spam: 2, unpriced: 1 });
+    expect(result.assets[0]).toMatchObject({ assetId: SCAM, spam: true });
+    expect(result.assets.find((a) => a.assetId === NEW_TOKEN)).toMatchObject({ spam: false, valueUsd: null });
   });
 });
 

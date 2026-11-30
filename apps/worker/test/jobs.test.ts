@@ -12,7 +12,13 @@ import {
 import type { RoutedBalanceReport } from '@defigents/providers';
 import { ManualClock } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
-import { refreshPrices, snapshotWallet, spreadDelays, type PortfolioServices } from '../src/jobs/portfolio-jobs.ts';
+import {
+  describeAssets,
+  refreshPrices,
+  snapshotWallet,
+  spreadDelays,
+  type PortfolioServices,
+} from '../src/jobs/portfolio-jobs.ts';
 import { mergeAssetInfo } from '../src/postgres-store.ts';
 import type { PortfolioStore, Snapshot, WalletRecord, WalletRef } from '../src/store.ts';
 
@@ -177,6 +183,30 @@ describe('helpers', () => {
         spam: false,
         provenance,
       },
+    ]);
+  });
+
+  it('adds a row for held assets nobody described and flags scam-looking tokens', () => {
+    const provenance = { source: 'alchemy', fetchedAt: new Date(0) };
+    const eth = assetId(ETHEREUM, 'slip44', '60');
+    const scam = assetId(ETHEREUM, 'erc20', '0x00000000000000000000000000000000000000aa');
+    const judged = assetId(ETHEREUM, 'erc20', '0x00000000000000000000000000000000000000bb');
+    const described = describeAssets(
+      [
+        { assetId: USDC_BASE, symbol: 'USDC', provenance },
+        { assetId: scam, symbol: 'Claim rewards at https://scam.example', provenance },
+        { assetId: judged, symbol: 'visit.io', spam: false, provenance },
+      ],
+      [
+        { chainId: ETHEREUM, assetId: eth, amount: amount(10n ** 18n, 18), provenance },
+        { chainId: BASE, assetId: USDC_BASE, amount: amount(1n, 6), provenance },
+      ],
+    );
+    expect(described).toEqual([
+      { assetId: USDC_BASE, symbol: 'USDC', provenance },
+      { assetId: scam, symbol: 'Claim rewards at https://scam.example', spam: true, provenance },
+      { assetId: judged, symbol: 'visit.io', spam: false, provenance },
+      { assetId: eth, decimals: 18, provenance },
     ]);
   });
 });

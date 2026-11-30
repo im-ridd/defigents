@@ -6,8 +6,9 @@ import {
   walletSummary,
   type AddWalletBody,
   type DetectWalletResponse,
-  type HistoryRange,
+  type HistoryQuery,
   type HistoryResponse,
+  type PortfolioQuery,
   type PortfolioResponse,
   type UpdateWalletBody,
   type WalletListResponse,
@@ -59,16 +60,22 @@ async function request<T extends z.ZodType>(
       ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
     });
   } catch {
-    throw new ApiError(0, 'NETWORK', 'Server non raggiungibile: controlla la connessione');
+    throw new ApiError(0, 'NETWORK', 'Server unreachable: check your connection');
   }
   const json: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
     const parsed = errorBody.safeParse(json);
     if (parsed.success) throw new ApiError(response.status, parsed.data.error.code, parsed.data.error.message);
-    throw new ApiError(response.status, 'UNKNOWN', 'Risposta inattesa dal server');
+    throw new ApiError(response.status, 'UNKNOWN', 'Unexpected response from the server');
   }
   // The server is trusted, but a mismatch here means client and API are out of sync.
   return schema.parse(json);
+}
+
+/** Query string of the defined values only. */
+function queryString(query: Readonly<Record<string, string | undefined>>): string {
+  const defined = Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined);
+  return new URLSearchParams(defined).toString();
 }
 
 /** Typed client of the DeFiGents API (same origin, session cookie). */
@@ -114,8 +121,8 @@ export const api = {
     request('PATCH', `/tenants/${tenantId}/wallets/${walletId}`, walletSummary, body),
   removeWallet: (tenantId: string, walletId: string): Promise<unknown> =>
     request('DELETE', `/tenants/${tenantId}/wallets/${walletId}`, ok),
-  portfolio: (tenantId: string, includeSpam: boolean): Promise<PortfolioResponse> =>
-    request('GET', `/tenants/${tenantId}/portfolio?includeSpam=${String(includeSpam)}`, portfolioResponse),
-  history: (tenantId: string, range: HistoryRange): Promise<HistoryResponse> =>
-    request('GET', `/tenants/${tenantId}/portfolio/history?range=${range}`, historyResponse),
+  portfolio: (tenantId: string, query: PortfolioQuery): Promise<PortfolioResponse> =>
+    request('GET', `/tenants/${tenantId}/portfolio?${queryString(query)}`, portfolioResponse),
+  history: (tenantId: string, query: HistoryQuery): Promise<HistoryResponse> =>
+    request('GET', `/tenants/${tenantId}/portfolio/history?${queryString(query)}`, historyResponse),
 };

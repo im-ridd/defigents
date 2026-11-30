@@ -24,15 +24,14 @@ const PlatformsSchema = z.array(
   z.object({ id: z.string(), chain_identifier: z.number().nullish(), native_coin_id: z.string().nullish() }),
 );
 
-const MarketsSchema = z.array(
-  z.object({
-    id: z.string(),
-    symbol: z.string().nullish(),
-    name: z.string().nullish(),
-    image: z.string().nullish(),
-    current_price: z.number().nonnegative().nullish(),
-  }),
-);
+const MarketsSchema = z.array(z.unknown());
+const MarketSchema = z.object({
+  id: z.string(),
+  symbol: z.string().nullish(),
+  name: z.string().nullish(),
+  image: z.string().nullish(),
+  current_price: z.number().nonnegative().nullish(),
+});
 
 const ContractSchema = z.object({
   symbol: z.string().nullish(),
@@ -122,7 +121,7 @@ export class CoinGeckoPrices implements PriceProvider {
   }
 
   #invalid(what: string): ProviderError {
-    return new ProviderError(this.#options.http.service, 'invalid-response', `${what} non validi`);
+    return new ProviderError(this.#options.http.service, 'invalid-response', `invalid ${what}`);
   }
 
   #platformMap(): Promise<Map<number, Platform>> {
@@ -139,7 +138,7 @@ export class CoinGeckoPrices implements PriceProvider {
       headers: this.#headers(),
     });
     const parsed = PlatformsSchema.safeParse(raw);
-    if (!parsed.success) throw this.#invalid('dati delle piattaforme');
+    if (!parsed.success) throw this.#invalid('platform list');
     const map = new Map<number, Platform>();
     for (const p of parsed.data) {
       if (typeof p.chain_identifier === 'number') {
@@ -159,15 +158,18 @@ export class CoinGeckoPrices implements PriceProvider {
         headers: this.#headers(),
       });
       const parsed = MarketsSchema.safeParse(raw);
-      if (!parsed.success) throw this.#invalid('dati di mercato');
+      if (!parsed.success) throw this.#invalid('market data');
       const provenance = this.#provenance();
-      for (const coin of parsed.data) {
+      // Each coin on its own: a malformed one is skipped, the others are kept.
+      const coins = parsed.data.flatMap((item) => MarketSchema.safeParse(item).data ?? []);
+      for (const coin of coins) {
         for (const asset of natives.get(coin.id) ?? []) {
           if (coin.current_price !== null && coin.current_price !== undefined) {
             report.prices.push({ assetId: asset, usd: decimalFromNumber(coin.current_price), provenance });
           }
           report.assets.push({
             assetId: asset,
+            symbol: coin.symbol?.toUpperCase(),
             name: coin.name ?? undefined,
             logoUrl: coin.image ?? undefined,
             provenance,
@@ -208,7 +210,8 @@ export class CoinGeckoPrices implements PriceProvider {
     report: { prices: Price[]; assets: AssetInfo[] },
   ): void {
     const parsed = ContractSchema.safeParse(raw);
-    if (!parsed.success) throw this.#invalid('dati del token');
+    // A malformed token answer only loses that token.
+    if (!parsed.success) return;
     const coin = parsed.data;
     const provenance = this.#provenance();
     const usd = coin.market_data?.current_price?.usd;

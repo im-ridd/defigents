@@ -30,7 +30,7 @@ function PasskeysCard({
   };
 
   const remove = (id: string, label: string): void => {
-    if (window.confirm(`Rimuovere la passkey "${label}"? Non potrai più usarla per accedere.`)) {
+    if (window.confirm(`Remove the passkey "${label}"? You will no longer be able to sign in with it.`)) {
       act(`remove:${id}`, () => withReauth(() => api.removePasskey(id)));
     }
   };
@@ -38,7 +38,7 @@ function PasskeysCard({
   return (
     <Card
       title="Passkey"
-      description="I dispositivi con cui puoi accedere. Tienine almeno due: ad esempio computer e telefono."
+      description="The devices you can sign in with. Keep at least two, for example your computer and your phone."
     >
       <ul className="divide-y divide-zinc-800">
         {data.passkeys.map((passkey) => (
@@ -46,20 +46,20 @@ function PasskeysCard({
             <div>
               <p className="font-medium text-zinc-100">{passkey.name}</p>
               <p className="text-xs text-zinc-500">
-                {passkey.deviceType === 'multiDevice' ? 'Sincronizzata' : 'Legata al dispositivo'} · creata{' '}
-                {formatDateTime(passkey.createdAt)} · ultimo uso {formatDateTime(passkey.lastUsedAt)}
+                {passkey.deviceType === 'multiDevice' ? 'Synced' : 'Device-bound'} · created{' '}
+                {formatDateTime(passkey.createdAt)} · last used {formatDateTime(passkey.lastUsedAt)}
               </p>
             </div>
             <Button
               variant="danger"
               busy={busy === `remove:${passkey.id}`}
               disabled={onlyOne}
-              title={onlyOne ? "Aggiungine un'altra prima di rimuovere questa" : undefined}
+              title={onlyOne ? 'Add another one before removing this one' : undefined}
               onClick={() => {
                 remove(passkey.id, passkey.name);
               }}
             >
-              Rimuovi
+              Remove
             </Button>
           </li>
         ))}
@@ -67,8 +67,8 @@ function PasskeysCard({
       <form onSubmit={add} className="mt-4 flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1">
           <Field
-            label="Nuova passkey"
-            placeholder="Es. Telefono, YubiKey"
+            label="New passkey"
+            placeholder="e.g. Phone, YubiKey"
             value={name}
             onChange={(event) => {
               setName(event.target.value);
@@ -78,7 +78,7 @@ function PasskeysCard({
           />
         </div>
         <Button type="submit" busy={busy === 'add'}>
-          Aggiungi passkey
+          Add passkey
         </Button>
       </form>
     </Card>
@@ -93,7 +93,7 @@ function RecoveryCard({
   const [codes, setCodes] = useState<string[] | null>(null);
 
   const regenerate = (): void => {
-    if (window.confirm('I codici attuali smetteranno di funzionare. Continuare?')) {
+    if (window.confirm('Your current codes will stop working. Continue?')) {
       act('codes', async () => {
         setCodes(await withReauth(() => api.regenerateRecoveryCodes()));
       });
@@ -102,12 +102,12 @@ function RecoveryCard({
 
   return (
     <Card
-      title="Codici di recupero"
-      description={`Ne restano ${String(remaining)} su 10. Ognuno vale per un solo accesso.`}
+      title="Recovery codes"
+      description={`${String(remaining)} of 10 left. Each one works for a single sign-in.`}
       actions={
         codes ? null : (
           <Button variant="secondary" busy={busy === 'codes'} onClick={regenerate}>
-            Genera nuovi codici
+            Generate new codes
           </Button>
         )
       }
@@ -120,7 +120,7 @@ function RecoveryCard({
           }}
         />
       ) : null}
-      {!codes && remaining <= 3 ? <Alert tone="warning">Restano pochi codici: generane di nuovi.</Alert> : null}
+      {!codes && remaining <= 3 ? <Alert tone="warning">Only a few codes left: generate new ones.</Alert> : null}
     </Card>
   );
 }
@@ -131,17 +131,17 @@ function SessionsCard({
   act,
 }: Readonly<{ data: SecurityResponse; busy: string | null; act: Act }>): JSX.Element {
   return (
-    <Card title="Sessioni attive" description="Se non riconosci un accesso, terminalo e controlla le passkey.">
+    <Card title="Active sessions" description="If you do not recognize a session, end it and check your passkeys.">
       <ul className="divide-y divide-zinc-800">
         {data.sessions.map((session) => (
           <li key={session.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div>
               <p className="flex items-center gap-2 font-medium text-zinc-100">
                 {describeDevice(session.userAgent)}
-                {session.current ? <Badge tone="good">questa sessione</Badge> : null}
+                {session.current ? <Badge tone="good">this session</Badge> : null}
               </p>
               <p className="text-xs text-zinc-500">
-                {session.ip ?? 'IP sconosciuto'} · via {sessionMethodLabel(session.method)} · attiva{' '}
+                {session.ip ?? 'Unknown IP'} · via {sessionMethodLabel(session.method)} · active{' '}
                 {formatDateTime(session.lastSeenAt)}
               </p>
             </div>
@@ -153,7 +153,7 @@ function SessionsCard({
                   act(`session:${session.id}`, () => api.revokeSession(session.id));
                 }}
               >
-                Termina
+                End
               </Button>
             )}
           </li>
@@ -165,7 +165,7 @@ function SessionsCard({
 
 function ActivityCard({ events }: Readonly<{ events: SecurityResponse['events'] }>): JSX.Element {
   return (
-    <Card title="Attività recente">
+    <Card title="Recent activity">
       <ul className="space-y-2 text-sm">
         {events.map((event, index) => (
           <li key={`${event.createdAt}-${String(index)}`} className="flex flex-wrap justify-between gap-2">
@@ -202,7 +202,7 @@ export default function SecurityPage(): JSX.Element {
 
   if (!data) {
     return loadError === undefined ? (
-      <p className="text-sm text-zinc-500">Caricamento…</p>
+      <p className="text-sm text-zinc-500">Loading…</p>
     ) : (
       <Alert tone="error">{errorMessage(loadError)}</Alert>
     );
@@ -210,9 +210,9 @@ export default function SecurityPage(): JSX.Element {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Sicurezza</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Security</h1>
       {me.session.method === 'recovery' ? (
-        <Alert tone="warning">Sei entrato con un codice di recupero: aggiungi subito una nuova passkey.</Alert>
+        <Alert tone="warning">You signed in with a recovery code: add a new passkey now.</Alert>
       ) : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       <PasskeysCard data={data} busy={busy} act={act} />

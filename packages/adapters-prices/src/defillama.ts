@@ -40,16 +40,13 @@ const CHAINS: Readonly<Record<number, { llama: string; native: string }>> = {
   100: { llama: 'xdai', native: 'xdai' },
 };
 
-const ResponseSchema = z.object({
-  coins: z.record(
-    z.string(),
-    z.object({
-      price: z.number().nonnegative(),
-      symbol: z.string().nullish(),
-      decimals: z.number().int().min(0).max(255).nullish(),
-      confidence: z.number().nullish(),
-    }),
-  ),
+/** The envelope is checked as a whole, each coin on its own: one bad coin must not hide the others. */
+const ResponseSchema = z.object({ coins: z.record(z.string(), z.unknown()) });
+const CoinSchema = z.object({
+  price: z.number().nonnegative(),
+  symbol: z.string().nullish(),
+  decimals: z.number().int().min(0).max(255).nullish(),
+  confidence: z.number().nullish(),
 });
 
 function chunk<T>(items: readonly T[], size: number): T[][] {
@@ -103,13 +100,19 @@ export class DefiLlamaPrices implements PriceProvider {
   }
 
   async getPrices(request: PriceRequest): Promise<PriceReport> {
+    // Keys travel as built (Solana and Tron addresses are case-sensitive base58) and are matched
+    // back case-insensitively (DefiLlama may echo EVM addresses in another case).
     const byKey = new Map<string, AssetId[]>();
+    const requested = new Map<string, string>();
     for (const asset of new Set(request.assets)) {
-      const key = llamaKey(asset)?.toLowerCase();
-      if (key !== undefined) byKey.set(key, [...(byKey.get(key) ?? []), asset]);
+      const key = llamaKey(asset);
+      if (key === undefined) continue;
+      const lower = key.toLowerCase();
+      requested.set(lower, requested.get(lower) ?? key);
+      byKey.set(lower, [...(byKey.get(lower) ?? []), asset]);
     }
     const report: { prices: Price[]; assets: AssetInfo[] } = { prices: [], assets: [] };
-    for (const keys of chunk([...byKey.keys()], KEYS_PER_REQUEST)) {
+    for (const keys of chunk([...requested.values()], KEYS_PER_REQUEST)) {
       await this.#readKeys(keys, byKey, report);
     }
     return report;
@@ -123,16 +126,18 @@ export class DefiLlamaPrices implements PriceProvider {
     const provenance: Provenance = { source: this.id, fetchedAt: new Date(this.#clock.now()) };
     const raw = await this.#options.http.json({ url: `${DEFILLAMA_BASE_URL}/prices/current/${keys.join(',')}` });
     const parsed = ResponseSchema.safeParse(raw);
-    if (!parsed.success) throw new ProviderError(this.#options.http.service, 'invalid-response', 'prezzi non validi');
-    for (const [key, coin] of Object.entries(parsed.data.coins)) {
-      if ((coin.confidence ?? 1) < MIN_CONFIDENCE) continue;
+    if (!parsed.success) throw new ProviderError(this.#options.http.service, 'invalid-response', 'invalid prices');
+    for (const [key, raw] of Object.entries(parsed.data.coins)) {
+      // A malformed coin (seen live: a negative price) is skipped and left to the next provider.
+      const coin = CoinSchema.safeParse(raw).data;
+      if (coin === undefined || (coin.confidence ?? 1) < MIN_CONFIDENCE) continue;
       const native = key.startsWith('coingecko:');
       for (const asset of byKey.get(key.toLowerCase()) ?? []) {
         report.prices.push({ assetId: asset, usd: decimalFromNumber(coin.price), provenance });
-        if (native) continue;
+        // A `coingecko:` coin is the same on every chain: its symbol applies, its decimals do not.
         report.assets.push({
           assetId: asset,
-          decimals: coin.decimals ?? undefined,
+          decimals: native ? undefined : (coin.decimals ?? undefined),
           symbol: coin.symbol ?? undefined,
           provenance,
         });

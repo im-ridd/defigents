@@ -15,10 +15,10 @@ export function RecoveryCodesPanel({ codes, onDone }: Readonly<{ codes: string[]
   };
 
   const download = (): void => {
-    const url = URL.createObjectURL(new Blob([`DeFiGents — codici di recupero\n\n${text}\n`], { type: 'text/plain' }));
+    const url = URL.createObjectURL(new Blob([`DeFiGents — recovery codes\n\n${text}\n`], { type: 'text/plain' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'defigents-codici-recupero.txt';
+    link.download = 'defigents-recovery-codes.txt';
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -26,8 +26,8 @@ export function RecoveryCodesPanel({ codes, onDone }: Readonly<{ codes: string[]
   return (
     <div className="space-y-4">
       <Alert tone="warning">
-        Salva questi codici in un posto sicuro (password manager o stampati). Ognuno vale per un solo accesso, se perdi
-        tutte le passkey. <strong>Non verranno mostrati di nuovo.</strong>
+        Store these codes somewhere safe (a password manager, or printed). Each one works for a single sign-in if you
+        lose all your passkeys. <strong>They will not be shown again.</strong>
       </Alert>
       <ol className="grid grid-cols-1 gap-2 font-mono text-sm sm:grid-cols-2">
         {codes.map((code) => (
@@ -38,10 +38,10 @@ export function RecoveryCodesPanel({ codes, onDone }: Readonly<{ codes: string[]
       </ol>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" onClick={() => void copy()}>
-          {copied ? 'Copiati' : 'Copia'}
+          {copied ? 'Copied' : 'Copy'}
         </Button>
         <Button variant="secondary" onClick={download}>
-          Scarica .txt
+          Download .txt
         </Button>
       </div>
       <label className="flex items-center gap-2 text-sm text-zinc-300">
@@ -52,10 +52,10 @@ export function RecoveryCodesPanel({ codes, onDone }: Readonly<{ codes: string[]
             setSaved(event.target.checked);
           }}
         />
-        Ho salvato i codici in un posto sicuro
+        I have stored the codes somewhere safe
       </label>
       <Button disabled={!saved} onClick={onDone}>
-        Continua
+        Continue
       </Button>
     </div>
   );

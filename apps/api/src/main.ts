@@ -30,7 +30,7 @@ async function main(): Promise<void> {
     ...(redis ? { redis } : {}),
     ...(queue ? { snapshotTrigger: new QueueSnapshotTrigger(queue) } : {}),
   });
-  if (!redis) app.log.warn('VALKEY_URL non impostato: sessioni WebAuthn e rate limit in memoria (solo sviluppo)');
+  if (!redis) app.log.warn('VALKEY_URL not set: WebAuthn sessions and rate limits kept in memory (development only)');
 
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info({ signal }, 'shutting down');

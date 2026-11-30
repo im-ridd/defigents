@@ -25,8 +25,8 @@ export class AccountService {
   ): Promise<AuditPage> {
     const role = await this.#repo.membershipRole(userId, tenantId);
     // Not a member: answer as if the workspace did not exist.
-    if (role === undefined) throw new NotFoundError('Workspace non trovato');
-    if (!AUDIT_READERS.has(role)) throw new ForbiddenError('Il registro è visibile solo a owner e admin');
+    if (role === undefined) throw new NotFoundError('Workspace not found');
+    if (!AUDIT_READERS.has(role)) throw new ForbiddenError('Only owners and admins can see the activity log');
     return this.#repo.auditPage({ tenantId, userId }, page);
   }
 }

@@ -8,13 +8,13 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'DeFiGents',
     short_name: 'DeFiGents',
-    description: 'Portfolio crypto, airdrop e DeFi self-hosted',
+    description: 'Self-hosted crypto, airdrop and DeFi portfolio',
     start_url: '/',
     scope: '/',
     display: 'standalone',
     background_color: '#09090b',
     theme_color: '#09090b',
-    lang: 'it',
+    lang: 'en',
     icons: [
       { src: '/pwa-icons/192', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/pwa-icons/512', sizes: '512x512', type: 'image/png', purpose: 'any' },

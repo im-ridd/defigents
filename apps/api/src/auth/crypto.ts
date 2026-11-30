@@ -14,7 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** WebAuthn user handle (16 bytes) from a user UUID. */
 export function uuidToBytes(uuid: string): Uint8Array<ArrayBuffer> {
-  if (!UUID.test(uuid)) throw new Error('uuid non valido');
+  if (!UUID.test(uuid)) throw new Error('invalid uuid');
   return new Uint8Array(Buffer.from(uuid.replaceAll('-', ''), 'hex'));
 }
 

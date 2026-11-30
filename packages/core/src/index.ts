@@ -34,4 +34,5 @@ export type {
   PriceRequest,
   Provider,
 } from './portfolio/ports.ts';
+export { looksLikeSpam, type TokenLabel } from './portfolio/spam.ts';
 export { walletAccount, walletAddress, walletCovers, type WalletAddress } from './portfolio/wallet.ts';

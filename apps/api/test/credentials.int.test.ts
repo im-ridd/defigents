@@ -106,7 +106,7 @@ describe('passkey management', () => {
     expect((await fromPhone.me()).user.id).toBe((await client.me()).user.id);
 
     const before = await security(client);
-    expect(before.passkeys.map((p) => p.name)).toEqual(['Passkey principale', 'Telefono']);
+    expect(before.passkeys.map((p) => p.name)).toEqual(['Main passkey', 'Telefono']);
     const [first, second] = before.passkeys;
     expect((await client.delete(`/api/security/passkeys/${first?.id ?? ''}`)).status).toBe(200);
     const last = await client.delete(`/api/security/passkeys/${second?.id ?? ''}`);
@@ -214,7 +214,7 @@ describe('API surface', () => {
     const client = new TestClient(t.app);
     expect(await client.get('/api/nope')).toEqual({
       status: 404,
-      body: { error: { code: 'NOT_FOUND', message: 'Risorsa non trovata' } },
+      body: { error: { code: 'NOT_FOUND', message: 'Not found' } },
     });
     const invalid = await client.post('/api/auth/recovery', { code: 42 });
     expect(invalid.status).toBe(400);

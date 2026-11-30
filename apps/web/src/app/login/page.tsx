@@ -50,7 +50,7 @@ export default function LoginPage(): JSX.Element {
             {recovery ? (
               <form onSubmit={submitRecoveryCode} className="space-y-4">
                 <Field
-                  label="Codice di recupero"
+                  label="Recovery code"
                   value={code}
                   onChange={(event) => {
                     setCode(event.target.value);
@@ -61,7 +61,7 @@ export default function LoginPage(): JSX.Element {
                   required
                 />
                 <Button type="submit" busy={busy} className="w-full">
-                  Accedi con il codice
+                  Sign in with the code
                 </Button>
                 <Button
                   variant="ghost"
@@ -70,16 +70,16 @@ export default function LoginPage(): JSX.Element {
                     setRecovery(false);
                   }}
                 >
-                  Torna alla passkey
+                  Back to passkey
                 </Button>
               </form>
             ) : (
               <>
                 <Button busy={busy} className="w-full py-3" onClick={signIn}>
-                  Accedi con passkey
+                  Sign in with passkey
                 </Button>
                 <p className="text-center text-xs text-zinc-500">
-                  Impronta, volto, PIN del dispositivo o telefono (QR code).
+                  Fingerprint, face, device PIN or your phone (QR code).
                 </p>
                 <Button
                   variant="ghost"
@@ -88,7 +88,7 @@ export default function LoginPage(): JSX.Element {
                     setRecovery(true);
                   }}
                 >
-                  Hai perso la passkey? Usa un codice di recupero
+                  Lost your passkey? Use a recovery code
                 </Button>
               </>
             )}

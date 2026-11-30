@@ -20,10 +20,10 @@ const STATUS_BY_CODE: Readonly<Record<string, number>> = {
 
 /** Generic messages for framework errors: never echo internals to the client. */
 const MESSAGE_BY_STATUS: Readonly<Record<number, { code: string; message: string }>> = {
-  404: { code: 'NOT_FOUND', message: 'Risorsa non trovata' },
-  413: { code: 'PAYLOAD_TOO_LARGE', message: 'Richiesta troppo grande' },
-  415: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Formato della richiesta non supportato' },
-  429: { code: 'RATE_LIMITED', message: 'Troppe richieste: riprova tra poco' },
+  404: { code: 'NOT_FOUND', message: 'Not found' },
+  413: { code: 'PAYLOAD_TOO_LARGE', message: 'Request too large' },
+  415: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Unsupported request format' },
+  429: { code: 'RATE_LIMITED', message: 'Too many requests: try again shortly' },
 };
 
 export function errorBody(code: string, message: string): ErrorBody {
@@ -46,15 +46,15 @@ export function registerErrorHandling(app: FastifyInstance): void {
   app.setErrorHandler((error: unknown, request, reply) => {
     if (error instanceof DomainError) return sendDomainError(error, request, reply);
     if (hasZodFastifySchemaValidationErrors(error)) {
-      return reply.code(400).send(errorBody('INVALID_INPUT', 'Richiesta non valida'));
+      return reply.code(400).send(errorBody('INVALID_INPUT', 'Invalid request'));
     }
     const status = clientStatus(error);
     if (status !== undefined) {
-      const known = MESSAGE_BY_STATUS[status] ?? { code: 'BAD_REQUEST', message: 'Richiesta non valida' };
+      const known = MESSAGE_BY_STATUS[status] ?? { code: 'BAD_REQUEST', message: 'Invalid request' };
       return reply.code(status).send(errorBody(known.code, known.message));
     }
     request.log.error({ err: error }, 'unhandled error');
-    return reply.code(500).send(errorBody('INTERNAL', 'Errore interno: riprova più tardi'));
+    return reply.code(500).send(errorBody('INTERNAL', 'Internal error: please try again later'));
   });
-  app.setNotFoundHandler((_request, reply) => reply.code(404).send(errorBody('NOT_FOUND', 'Risorsa non trovata')));
+  app.setNotFoundHandler((_request, reply) => reply.code(404).send(errorBody('NOT_FOUND', 'Not found')));
 }

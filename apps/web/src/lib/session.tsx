@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, type JSX, type ReactNode } from 'react';
 import { Alert } from '@/components/ui.tsx';
 import { api, ApiError } from './api.ts';
-import { errorMessage } from './passkeys.ts';
+import { errorMessage, noteReauthUntil } from './passkeys.ts';
 import { useApiData } from './use-api-data.ts';
 
 interface SessionValue {
@@ -30,6 +30,10 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
     if (isSignedOut(error)) router.replace('/login');
   }, [error, router]);
 
+  useEffect(() => {
+    if (me) noteReauthUntil(me.session.reauthUntil);
+  }, [me]);
+
   const value = useMemo(() => (me ? { me, tenant: me.tenants[0], refresh: reload } : null), [me, reload]);
 
   if (error !== undefined && !isSignedOut(error)) {
@@ -39,7 +43,7 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
       </div>
     );
   }
-  if (!value) return <p className="p-8 text-sm text-zinc-500">Caricamento…</p>;
+  if (!value) return <p className="p-8 text-sm text-zinc-500">Loading…</p>;
   return <SessionContext value={value}>{children}</SessionContext>;
 }
 

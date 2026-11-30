@@ -4,7 +4,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'DeFiGents',
-  description: 'Portfolio crypto, airdrop e DeFi self-hosted',
+  description: 'Self-hosted crypto, airdrop and DeFi portfolio',
   robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: 'DeFiGents', statusBarStyle: 'black-translucent' },
 };
@@ -18,7 +18,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
   return (
-    <html lang="it">
+    <html lang="en">
       <body>{children}</body>
     </html>
   );

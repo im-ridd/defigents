@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { assetId, evmChainId, nativeAssetId } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
 import {
+  constantFetch,
   describePriceProviderContract,
   ManualClock,
   replayFetch,
@@ -60,6 +61,33 @@ describe('DefiLlamaPrices', () => {
     const usd = new Map(report.prices.map((p) => [p.assetId, p.usd]));
     expect(usd.get(ETH_ARBITRUM)).toBe(usd.get(nativeAssetId(evmChainId(1), 60)));
     expect(usd.has(UNKNOWN_TOKEN)).toBe(false);
+    // Native coins get their symbol (Helius, for one, does not describe SOL), never decimals.
+    expect(report.assets.find((a) => a.assetId === SOL)).toMatchObject({ symbol: 'SOL', decimals: undefined });
+  });
+
+  it('skips a malformed coin instead of losing the whole batch (negative price seen live)', async () => {
+    const body = {
+      coins: {
+        'coingecko:ethereum': { price: 3000.5, symbol: 'ETH', confidence: 0.99 },
+        'base:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913': { price: -59370.7, decimals: 6, confidence: 0.98 },
+      },
+    };
+    const report = await llama(constantFetch(200, body), new ManualClock()).getPrices({
+      assets: [ETH_ARBITRUM, USDC_BASE],
+    });
+    expect(report.prices.map((p) => [p.assetId, p.usd])).toEqual([[ETH_ARBITRUM, '3000.5']]);
+  });
+
+  it('sends case-sensitive addresses as they are', async () => {
+    const urls: string[] = [];
+    const fetch: FetchFn = (url) => {
+      urls.push(url);
+      return Promise.resolve(new Response(JSON.stringify({ coins: {} }), { status: 200 }));
+    };
+    await llama(fetch, new ManualClock()).getPrices({
+      assets: [splToken('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v')],
+    });
+    expect(urls[0]).toContain('solana:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
   });
 
   it('builds DefiLlama keys from CAIP-19 ids', () => {

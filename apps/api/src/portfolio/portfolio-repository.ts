@@ -1,6 +1,6 @@
 import { decimal, type DecimalString } from '@defigents/core';
 import { schema, withTenant, type Database, type TenantContext } from '@defigents/db';
-import { inArray, sql } from 'drizzle-orm';
+import { inArray, sql, type SQL } from 'drizzle-orm';
 import type { AssetMeta, ChainState, Holding } from './valuation.ts';
 
 const { assets, chains, wallets } = schema;
@@ -29,6 +29,11 @@ interface PriceRow extends Record<string, unknown> {
 
 const toDate = (value: Date | string): Date => (value instanceof Date ? value : new Date(value));
 
+/** Optional `<keyword> r.wallet_id = …` filter: one wallet's page, or the whole workspace. */
+function onlyWallet(keyword: SQL, walletId: string | undefined): SQL {
+  return walletId === undefined ? sql`` : sql`${keyword} r.wallet_id = ${walletId}`;
+}
+
 /**
  * Postgres array literal sent as ONE parameter (Drizzle expands JS arrays into `($1, $2…)` lists,
  * which `unnest` cannot take). Values are uuids and ISO timestamps, quoted and escaped anyway.
@@ -43,16 +48,19 @@ function pgArray(values: readonly string[]): string {
  * balances recorded at that instant for assets of that chain. A chain whose last run failed keeps
  * the previous values. LEFT JOIN: a covered chain without balances still counts (it holds nothing).
  */
-const LATEST_STATE = sql`
+function latestState(walletId: string | undefined): SQL {
+  return sql`
   WITH latest AS (
     SELECT DISTINCT ON (r.wallet_id, c.chain) r.wallet_id, c.chain, r.ts
     FROM balance_snapshot_runs r CROSS JOIN LATERAL unnest(r.covered) AS c(chain)
+    ${onlyWallet(sql`WHERE`, walletId)}
     ORDER BY r.wallet_id, c.chain, r.ts DESC
   )
   SELECT l.wallet_id, l.chain, b.asset_id, b.raw::text AS raw, b.decimals::int AS decimals, l.ts
   FROM latest l
   LEFT JOIN tenant_balance_snapshots b
     ON b.wallet_id = l.wallet_id AND b.ts = l.ts AND starts_with(b.asset_id, l.chain || '/')`;
+}
 
 export interface CurrentHoldings {
   holdings: Holding[];
@@ -81,9 +89,10 @@ export class PortfolioRepository {
     this.#db = db;
   }
 
-  current(ctx: TenantContext): Promise<CurrentHoldings> {
+  /** Latest holdings of the workspace, or of one wallet. */
+  current(ctx: TenantContext, walletId?: string): Promise<CurrentHoldings> {
     return withTenant(this.#db, ctx, async (tx) => {
-      const { rows } = await tx.execute<HoldingRow>(LATEST_STATE);
+      const { rows } = await tx.execute<HoldingRow>(latestState(walletId));
       const asOf = rows.reduce<Date | null>((oldest, r) => {
         const ts = toDate(r.ts);
         return oldest === null || ts < oldest ? ts : oldest;
@@ -140,7 +149,7 @@ export class PortfolioRepository {
    * States for a history chart: per (wallet, chain), the last covered run of each bucket in the
    * window, plus the last one before it (bucketStart null = carried in), with their balances.
    */
-  history(ctx: TenantContext, window: HistoryWindow): Promise<HistoryData> {
+  history(ctx: TenantContext, window: HistoryWindow, walletId?: string): Promise<HistoryData> {
     return withTenant(this.#db, ctx, async (tx) => {
       const { rows: picks } = await tx.execute<StateRow>(sql`
         WITH runs AS (
@@ -148,7 +157,7 @@ export class PortfolioRepository {
                  CASE WHEN r.ts < ${window.from} THEN NULL
                       ELSE date_bin(${window.step}::interval, r.ts, ${window.origin}::timestamptz) END AS bucket
           FROM balance_snapshot_runs r CROSS JOIN LATERAL unnest(r.covered) AS c(chain)
-          WHERE r.ts <= ${window.to}
+          WHERE r.ts <= ${window.to} ${onlyWallet(sql`AND`, walletId)}
         )
         SELECT DISTINCT ON (wallet_id, chain, bucket) wallet_id, chain, ts, bucket
         FROM runs ORDER BY wallet_id, chain, bucket, ts DESC`);

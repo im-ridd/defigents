@@ -96,8 +96,7 @@ export function portfolioRoutes(portfolio: PortfolioService): FastifyPluginCallb
           response: { 200: portfolioResponse },
         },
       },
-      async (request) =>
-        portfolio.portfolio(requireSession(request), request.params.tenantId, request.query.includeSpam),
+      async (request) => portfolio.portfolio(requireSession(request), request.params.tenantId, request.query),
     );
 
     app.get(
@@ -110,7 +109,7 @@ export function portfolioRoutes(portfolio: PortfolioService): FastifyPluginCallb
           response: { 200: historyResponse },
         },
       },
-      async (request) => portfolio.history(requireSession(request), request.params.tenantId, request.query.range),
+      async (request) => portfolio.history(requireSession(request), request.params.tenantId, request.query),
     );
 
     done();

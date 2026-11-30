@@ -12,7 +12,7 @@ import { ForbiddenError, InvalidWalletError, NotFoundError } from '../errors.ts'
 import { detectWalletFamilies, type WalletCandidate } from './detect.ts';
 import type { PortfolioRepository } from './portfolio-repository.ts';
 import type { SnapshotTrigger } from './snapshot-trigger.ts';
-import { valueHistory, valuePortfolio } from './valuation.ts';
+import { isSpam, valueHistory, valuePortfolio } from './valuation.ts';
 import type { WalletRepository, WalletRow } from './wallet-repository.ts';
 
 /** Who may change wallets; viewers only read (brief §7, RBAC). */
@@ -28,6 +28,17 @@ const RANGES: Readonly<Record<HistoryRange, { span: number; stepMs: number; step
   '1y': { span: 365 * DAY, stepMs: 3 * DAY, step: '3 days' },
 };
 const ORIGIN = new Date(0);
+
+export interface PortfolioOptions {
+  /** One wallet's view; the whole workspace when absent. */
+  readonly walletId?: string | undefined;
+  readonly includeHidden: boolean;
+}
+
+export interface HistoryOptions {
+  readonly range: HistoryRange;
+  readonly walletId?: string | undefined;
+}
 
 export interface PortfolioServiceDeps {
   wallets: WalletRepository;
@@ -51,8 +62,8 @@ export class PortfolioService {
   async #access(session: SessionContext, tenantId: string, write: boolean): Promise<TenantContext> {
     const role = await this.#deps.membershipRole(session.userId, tenantId);
     // Not a member: answer as if the workspace did not exist.
-    if (role === undefined) throw new NotFoundError('Workspace non trovato');
-    if (write && !WRITERS.has(role)) throw new ForbiddenError('Solo owner e admin possono modificare i wallet');
+    if (role === undefined) throw new NotFoundError('Workspace not found');
+    if (write && !WRITERS.has(role)) throw new ForbiddenError('Only owners and admins can change wallets');
     return { tenantId, userId: session.userId };
   }
 
@@ -93,7 +104,7 @@ export class PortfolioService {
       ...(patch.tags === undefined ? {} : { tags: [...new Set(patch.tags)] }),
     });
     const updated = (await this.#deps.wallets.list(ctx)).find((w) => w.id === walletId);
-    if (!updated) throw new NotFoundError('Wallet non trovato');
+    if (!updated) throw new NotFoundError('Wallet not found');
     return updated;
   }
 
@@ -104,23 +115,41 @@ export class PortfolioService {
     await this.#deps.wallets.remove(ctx, walletId);
   }
 
-  async portfolio(session: SessionContext, tenantId: string, includeSpam: boolean): Promise<PortfolioResponse> {
+  /** Labels of the wallets in view; a wallet of another workspace is simply not found (RLS). */
+  async #walletsInView(ctx: TenantContext, walletId: string | undefined): Promise<Map<string, string>> {
+    const labels = await this.#deps.portfolio.walletLabels(ctx);
+    if (walletId === undefined) return labels;
+    const label = labels.get(walletId);
+    if (label === undefined) throw new NotFoundError('Wallet not found');
+    return new Map([[walletId, label]]);
+  }
+
+  async portfolio(session: SessionContext, tenantId: string, options: PortfolioOptions): Promise<PortfolioResponse> {
     const ctx = await this.#access(session, tenantId, false);
     const repo = this.#deps.portfolio;
-    const { holdings, asOf } = await repo.current(ctx);
+    const wallets = await this.#walletsInView(ctx, options.walletId);
+    const { holdings, asOf } = await repo.current(ctx, options.walletId);
     const assetIds = [...new Set(holdings.map((h) => h.assetId))];
-    const [prices, meta, chainNames, wallets] = await Promise.all([
+    const [prices, meta, chainNames] = await Promise.all([
       repo.latestPrices(assetIds),
       repo.assetMeta(assetIds),
       repo.chainNames(),
-      repo.walletLabels(ctx),
     ]);
-    const valued = valuePortfolio({ holdings, prices, meta, chainNames, wallets, includeSpam });
+    const valued = valuePortfolio({
+      holdings,
+      prices,
+      meta,
+      chainNames,
+      wallets,
+      includeHidden: options.includeHidden,
+    });
     return { ...valued, asOf: asOf?.toISOString() ?? null };
   }
 
-  async history(session: SessionContext, tenantId: string, range: HistoryRange): Promise<HistoryResponse> {
+  async history(session: SessionContext, tenantId: string, options: HistoryOptions): Promise<HistoryResponse> {
     const ctx = await this.#access(session, tenantId, false);
+    await this.#walletsInView(ctx, options.walletId);
+    const { range } = options;
     const spec = RANGES[range];
     const to = this.#now();
     const first = Math.floor((to.getTime() - spec.span) / spec.stepMs) * spec.stepMs;
@@ -129,7 +158,7 @@ export class PortfolioService {
       (_, i) => new Date(first + i * spec.stepMs),
     );
     const window = { from: new Date(first), to, step: spec.step, origin: ORIGIN };
-    const { states } = await this.#deps.portfolio.history(ctx, window);
+    const { states } = await this.#deps.portfolio.history(ctx, window, options.walletId);
     const assetIds = [...new Set(states.flatMap((s) => s.balances.map((b) => b.assetId)))];
     const [prices, meta] = await Promise.all([
       this.#deps.portfolio.priceHistory(assetIds, window),
@@ -141,7 +170,7 @@ export class PortfolioService {
       buckets,
       states: states.map((s) => ({ ...s, bucket: index(s.bucketStart) })),
       prices: prices.map((p) => ({ assetId: p.assetId, usd: p.usd, bucket: index(p.bucketStart) })),
-      spam: new Set([...meta].filter(([, m]) => m.spam === true).map(([id]) => id)),
+      spam: new Set([...meta].filter(([, m]) => isSpam(m)).map(([id]) => id)),
     });
     return {
       range,

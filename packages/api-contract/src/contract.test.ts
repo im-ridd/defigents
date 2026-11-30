@@ -35,8 +35,9 @@ describe('API contract', () => {
   });
 
   it('parses portfolio and history queries with safe defaults', () => {
-    expect(portfolioQuery.parse({})).toEqual({ includeSpam: false });
-    expect(portfolioQuery.parse({ includeSpam: 'true' })).toEqual({ includeSpam: true });
+    expect(portfolioQuery.parse({})).toEqual({ includeHidden: false });
+    expect(portfolioQuery.parse({ includeHidden: 'true' })).toEqual({ includeHidden: true });
+    expect(portfolioQuery.safeParse({ walletId: 'not-a-uuid' }).success).toBe(false);
     expect(historyQuery.parse({})).toEqual({ range: '30d' });
     expect(historyQuery.safeParse({ range: '5y' }).success).toBe(false);
   });

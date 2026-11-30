@@ -8,10 +8,10 @@ import { useSession } from '@/lib/session.tsx';
 import { Button, cn } from './ui.tsx';
 
 const NAV = [
-  { href: '/', label: 'Portafoglio' },
-  { href: '/wallets', label: 'Wallet' },
-  { href: '/security', label: 'Sicurezza' },
-  { href: '/audit', label: 'Registro' },
+  { href: '/', label: 'Portfolio' },
+  { href: '/wallets', label: 'Wallets' },
+  { href: '/security', label: 'Security' },
+  { href: '/audit', label: 'Activity log' },
 ] as const;
 
 export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
@@ -56,7 +56,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.E
               {tenant ? <span className="text-zinc-600"> · {tenant.name}</span> : null}
             </span>
             <Button variant="ghost" busy={leaving} onClick={() => void logout()}>
-              Esci
+              Sign out
             </Button>
           </div>
         </div>

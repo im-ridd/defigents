@@ -1,6 +1,7 @@
 'use client';
 
 import type { DetectWalletResponse, WalletFamily, WalletSummary } from '@defigents/api-contract';
+import Link from 'next/link';
 import { useCallback, useState, type JSX, type SubmitEvent } from 'react';
 import { Alert, Badge, Button, Card, Field, cn } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
@@ -43,7 +44,7 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
     const { candidates: found } = await api.detectWallet(tenantId, address);
     setCandidates(found);
     setFamily(found.length === 1 ? (found[0]?.family ?? null) : null);
-    if (found.length === 0) setError('Indirizzo non riconosciuto: controlla di averlo copiato per intero.');
+    if (found.length === 0) setError('Address not recognized: check that you copied all of it.');
   };
 
   const add = async (): Promise<void> => {
@@ -68,26 +69,26 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
 
   return (
     <Card
-      title="Aggiungi un wallet"
-      description="Incolla un indirizzo pubblico, una xpub/zpub o un nome account Steem/Hive. Mai chiavi private o seed phrase."
+      title="Add a wallet"
+      description="Paste a public address, an xpub/zpub or a Steem/Hive account name. Never private keys or seed phrases."
     >
       <form onSubmit={submit} className="space-y-4">
         <Field
-          label="Indirizzo"
+          label="Address"
           value={address}
           onChange={(event) => {
             setAddress(event.target.value);
             setCandidates(null);
             setFamily(null);
           }}
-          placeholder="0x…, bc1…, T…, EQ…, nome account"
+          placeholder="0x…, bc1…, T…, EQ…, account name"
           autoComplete="off"
           spellCheck={false}
           required
         />
         {candidates && candidates.length > 1 ? (
           <fieldset className="space-y-2 text-sm">
-            <legend className="font-medium text-zinc-200">Su quale rete?</legend>
+            <legend className="font-medium text-zinc-200">Which network?</legend>
             {candidates.map((c) => (
               <label key={c.family} className="flex items-center gap-2">
                 <input
@@ -106,24 +107,24 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
         ) : null}
         {candidates?.length === 1 && family ? (
           <p className="text-sm text-zinc-400">
-            Riconosciuto: <Badge tone="good">{familyLabel(family)}</Badge>
+            Recognized: <Badge tone="good">{familyLabel(family)}</Badge>
           </p>
         ) : null}
         {candidates && candidates.length > 0 ? (
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
-              label="Nome"
+              label="Name"
               value={label}
               onChange={(event) => {
                 setLabel(event.target.value);
               }}
-              placeholder="Es. MetaMask principale"
+              placeholder="e.g. Main MetaMask"
               maxLength={80}
               required
             />
             <Field
-              label="Tag"
-              hint="Separati da virgola, es. hot, airdrop"
+              label="Tags"
+              hint="Comma separated, e.g. hot, airdrop"
               value={tags}
               onChange={(event) => {
                 setTags(event.target.value);
@@ -133,7 +134,7 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
         ) : null}
         {error ? <Alert tone="error">{error}</Alert> : null}
         <Button type="submit" busy={busy} disabled={candidates !== null && (family === null || label.trim() === '')}>
-          {candidates === null ? 'Riconosci' : 'Aggiungi'}
+          {candidates === null ? 'Recognize' : 'Add'}
         </Button>
       </form>
     </Card>
@@ -172,7 +173,7 @@ function WalletRow({
   };
 
   const remove = (): void => {
-    if (!window.confirm(`Eliminare "${wallet.label}"? Si perde anche lo storico dei suoi saldi.`)) return;
+    if (!window.confirm(`Delete "${wallet.label}"? Its balance history is deleted too.`)) return;
     run(() => withReauth(() => api.removeWallet(tenantId, wallet.id)));
   };
 
@@ -181,7 +182,12 @@ function WalletRow({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium text-zinc-100">{wallet.label}</span>
+            <Link
+              href={`/wallets/${wallet.id}`}
+              className="font-medium text-zinc-100 hover:text-emerald-300 hover:underline"
+            >
+              {wallet.label}
+            </Link>
             <Badge>{familyLabel(wallet.family)}</Badge>
             {wallet.tags.map((tag) => (
               <Badge key={tag} tone="good">
@@ -194,8 +200,8 @@ function WalletRow({
           </p>
           <p className="mt-1 text-xs text-zinc-500">
             {wallet.lastSnapshotAt === null
-              ? 'Primo controllo in corso…'
-              : `Ultimo snapshot ${formatDateTime(wallet.lastSnapshotAt)} · reti attive: ${String(wallet.activeChains.length)}`}
+              ? 'First check in progress…'
+              : `Last snapshot ${formatDateTime(wallet.lastSnapshotAt)} · active networks: ${String(wallet.activeChains.length)}`}
           </p>
         </div>
         <div className="flex gap-2">
@@ -205,17 +211,17 @@ function WalletRow({
               setEditing((value) => !value);
             }}
           >
-            {editing ? 'Annulla' : 'Modifica'}
+            {editing ? 'Cancel' : 'Edit'}
           </Button>
           <Button variant="danger" busy={busy && !editing} onClick={remove}>
-            Elimina
+            Delete
           </Button>
         </div>
       </div>
       {editing ? (
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <Field
-            label="Nome"
+            label="Name"
             value={label}
             maxLength={80}
             onChange={(event) => {
@@ -223,14 +229,14 @@ function WalletRow({
             }}
           />
           <Field
-            label="Tag"
+            label="Tags"
             value={tags}
             onChange={(event) => {
               setTags(event.target.value);
             }}
           />
           <Button busy={busy} onClick={save} disabled={label.trim() === ''}>
-            Salva
+            Save
           </Button>
         </div>
       ) : null}
@@ -248,15 +254,15 @@ export default function WalletsPage(): JSX.Element {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Wallet</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Wallets</h1>
       <p className="text-sm text-zinc-400">
-        Un indirizzo EVM vale per tutte le reti EVM: l&apos;app trova da sola quelle in cui è attivo. Gli indirizzi
-        restano privati nel tuo workspace.
+        One EVM address covers every EVM network: the app finds the ones where it is active. Addresses stay private to
+        your workspace. Open a wallet to see its own value and history.
       </p>
       {error ? <Alert tone="error">{errorMessage(error)}</Alert> : null}
       {tenantId && canEdit ? <AddWallet tenantId={tenantId} onAdded={reload} /> : null}
-      <Card title="I tuoi wallet">
-        {data?.wallets.length === 0 ? <p className="text-sm text-zinc-500">Nessun wallet ancora.</p> : null}
+      <Card title="Your wallets">
+        {data?.wallets.length === 0 ? <p className="text-sm text-zinc-500">No wallets yet.</p> : null}
         <ul className={cn('divide-y divide-zinc-800', data ? '' : 'opacity-60')}>
           {(data?.wallets ?? []).map((wallet) =>
             tenantId ? <WalletRow key={wallet.id} wallet={wallet} tenantId={tenantId} onChanged={reload} /> : null,

@@ -13,6 +13,7 @@ export {
   withFallback,
   type FallbackOptions,
   type FallbackResult,
+  type FallbackFailure,
   type ItemFailure,
   type RoundOutcome,
 } from './fallback.ts';

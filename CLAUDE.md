@@ -6,7 +6,8 @@ Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQub
 ## Lingua
 - Codice, nomi, commenti e messaggi di commit: **inglese**.
 - Documentazione (`docs/`, README) e comunicazione con l'utente: **italiano**.
-- Messaggi d'errore mostrati all'utente: italiano.
+- **Interfaccia web e messaggi d'errore dell'API: inglese, al 100%** (richiesta dell'utente del 2026-11-30). Formati di numeri e date `en-US`.
+- Messaggi interni (log, errori dei fornitori): inglese per il codice nuovo; quelli in italiano rimasti si traducono quando si tocca il file.
 
 ## Comandi
 - `pnpm install` — dipendenze (pnpm 10 via `packageManager`; Node 24, vedi `.node-version`).

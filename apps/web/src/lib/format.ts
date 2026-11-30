@@ -1,4 +1,4 @@
-const dateTime = new Intl.DateTimeFormat('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 
 export function formatDateTime(iso: string | null): string {
   return iso === null ? '—' : dateTime.format(new Date(iso));
@@ -19,28 +19,28 @@ const SYSTEMS: [RegExp, string][] = [
   [/Linux/, 'Linux'],
 ];
 
-/** Short, human description of a User-Agent ("Chrome su Windows"). */
+/** Short, human description of a User-Agent ("Chrome on Windows"). */
 export function describeDevice(userAgent: string | null): string {
-  if (!userAgent) return 'Dispositivo sconosciuto';
+  if (!userAgent) return 'Unknown device';
   const browser = BROWSERS.find(([pattern]) => pattern.test(userAgent))?.[1] ?? 'Browser';
   const system = SYSTEMS.find(([pattern]) => pattern.test(userAgent))?.[1];
-  return system ? `${browser} su ${system}` : browser;
+  return system ? `${browser} on ${system}` : browser;
 }
 
 const EVENT_LABELS: Readonly<Record<string, string>> = {
-  'account.created': 'Account creato',
-  'login.passkey': 'Accesso con passkey',
-  'login.recovery': 'Accesso con codice di recupero',
-  reauth: 'Identità confermata',
-  'passkey.added': 'Passkey aggiunta',
-  'passkey.removed': 'Passkey rimossa',
-  'recovery_codes.regenerated': 'Nuovi codici di recupero',
-  'session.revoked': 'Sessione terminata',
-  logout: 'Uscita',
-  'workspace.created': 'Workspace creato',
-  'wallet.added': 'Wallet aggiunto',
-  'wallet.updated': 'Wallet modificato',
-  'wallet.removed': 'Wallet rimosso',
+  'account.created': 'Account created',
+  'login.passkey': 'Signed in with passkey',
+  'login.recovery': 'Signed in with recovery code',
+  reauth: 'Identity confirmed',
+  'passkey.added': 'Passkey added',
+  'passkey.removed': 'Passkey removed',
+  'recovery_codes.regenerated': 'New recovery codes',
+  'session.revoked': 'Session ended',
+  logout: 'Signed out',
+  'workspace.created': 'Workspace created',
+  'wallet.added': 'Wallet added',
+  'wallet.updated': 'Wallet updated',
+  'wallet.removed': 'Wallet removed',
 };
 
 export function eventLabel(type: string): string {
@@ -52,9 +52,9 @@ export function sessionMethodLabel(method: string): string {
     case 'passkey':
       return 'passkey';
     case 'recovery':
-      return 'codice di recupero';
+      return 'recovery code';
     case 'setup':
-      return 'primo accesso';
+      return 'first sign-in';
     default:
       return method;
   }
@@ -64,8 +64,8 @@ export function sessionMethodLabel(method: string): string {
  * Display only: values travel as exact decimal strings (ADR 0003) and become numbers here, at the
  * very last step, for Intl formatting. Never do arithmetic on the result.
  */
-const usd = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'USD' });
-const usdCompact = new Intl.NumberFormat('it-IT', {
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const usdCompact = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
   notation: 'compact',
@@ -77,15 +77,15 @@ export function formatUsd(value: string | null, compact = false): string {
   return (compact ? usdCompact : usd).format(Number(value));
 }
 
-const amountFormat = new Intl.NumberFormat('it-IT', { maximumSignificantDigits: 6 });
+const amountFormat = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 6 });
 
-/** Token quantity, at most 6 significant digits ("0,0012345", "1.234,57"). */
+/** Token quantity, at most 6 significant digits ("0.0012345", "1,234.57"). */
 export function formatAmount(value: string): string {
   return amountFormat.format(Number(value));
 }
 
-const day = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' });
-const dayTime = new Intl.DateTimeFormat('it-IT', {
+const day = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short' });
+const dayTime = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   month: 'short',
   hour: '2-digit',

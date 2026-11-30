@@ -155,7 +155,7 @@ export class AuthRepository {
     const [row] = await withUser(this.#db, userId, (tx) =>
       tx.select({ displayName: users.displayName }).from(users).where(eq(users.id, userId)),
     );
-    if (!row) throw new NotFoundError('Utente non trovato');
+    if (!row) throw new NotFoundError('User not found');
     return row.displayName;
   }
 
@@ -238,7 +238,7 @@ export class AuthRepository {
     return withUser(this.#db, userId, async (tx) => {
       const rows = await tx.select({ id: passkeys.id, name: passkeys.name }).from(passkeys).for('update');
       const target = rows.find((row) => row.id === passkeyId);
-      if (!target) throw new NotFoundError('Passkey non trovata');
+      if (!target) throw new NotFoundError('Passkey not found');
       if (rows.length <= 1) throw new LastPasskeyError();
       await tx.delete(passkeys).where(eq(passkeys.id, passkeyId));
       await insertEvent(tx, userId, client, { type: 'passkey.removed', data: { name: target.name } });

@@ -12,8 +12,8 @@ import { useApiData } from '@/lib/use-api-data.ts';
 const PAGE_SIZE = 50;
 
 function ChainBadge({ chain }: Readonly<{ chain: AuditResponse['chain'] }>): JSX.Element {
-  if (chain.intact) return <Badge tone="good">Catena verificata: nessuna manomissione</Badge>;
-  return <Badge tone="bad">Catena alterata dalla voce n. {chain.brokenAt ?? '?'}</Badge>;
+  if (chain.intact) return <Badge tone="good">Chain verified: no tampering</Badge>;
+  return <Badge tone="bad">Chain broken at entry #{chain.brokenAt ?? '?'}</Badge>;
 }
 
 function AuditTable({ entries }: Readonly<{ entries: AuditEntry[] }>): JSX.Element {
@@ -22,11 +22,11 @@ function AuditTable({ entries }: Readonly<{ entries: AuditEntry[] }>): JSX.Eleme
       <table className="w-full text-left text-sm">
         <thead className="text-xs uppercase text-zinc-500">
           <tr>
-            <th className="py-2 pr-4">N.</th>
-            <th className="py-2 pr-4">Quando</th>
-            <th className="py-2 pr-4">Azione</th>
-            <th className="py-2 pr-4">Oggetto</th>
-            <th className="py-2">Impronta</th>
+            <th className="py-2 pr-4">#</th>
+            <th className="py-2 pr-4">When</th>
+            <th className="py-2 pr-4">Action</th>
+            <th className="py-2 pr-4">Target</th>
+            <th className="py-2">Hash</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-800">
@@ -82,19 +82,19 @@ export default function AuditPage(): JSX.Element {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Registro attività</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Activity log</h1>
         {data ? <ChainBadge chain={data.chain} /> : null}
       </div>
       <p className="text-sm text-zinc-400">
-        Ogni operazione importante del workspace è registrata in modo permanente. Ogni voce contiene l&apos;impronta
-        della precedente: una modifica o una cancellazione verrebbe segnalata qui sopra.
+        Every important action in the workspace is recorded permanently. Each entry contains the hash of the previous
+        one: any change or deletion would be flagged above.
       </p>
       {shownError ? <Alert tone="error">{shownError}</Alert> : null}
       <Card>
         <AuditTable entries={entries} />
         {more ? (
           <Button variant="secondary" className="mt-4" busy={loading} onClick={loadOlder}>
-            Carica voci precedenti
+            Load older entries
           </Button>
         ) : null}
       </Card>

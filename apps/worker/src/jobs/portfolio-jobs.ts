@@ -1,4 +1,12 @@
-import type { AssetId, AssetInfo, ChainId, Price, WalletAddress } from '@defigents/core';
+import {
+  looksLikeSpam,
+  type AssetId,
+  type AssetInfo,
+  type Balance,
+  type ChainId,
+  type Price,
+  type WalletAddress,
+} from '@defigents/core';
 import type { Clock, RoutedBalanceReport } from '@defigents/providers';
 import type { PortfolioStore, WalletRecord, WalletRef } from '../store.ts';
 
@@ -57,6 +65,21 @@ async function discover(record: WalletRecord, deps: JobDependencies): Promise<Ro
   return scan;
 }
 
+/**
+ * Asset rows to store: the descriptions providers gave, a minimal row for every held asset they
+ * did not describe (native coins, so that the price job sees them) and the spam heuristic where no
+ * provider gave a verdict (ADR 0012).
+ */
+export function describeAssets(assets: readonly AssetInfo[], balances: readonly Balance[] = []): AssetInfo[] {
+  const described = new Set(assets.map((a) => a.assetId));
+  const stubs = balances
+    .filter((b) => !described.has(b.assetId) && described.add(b.assetId))
+    .map((b): AssetInfo => ({ assetId: b.assetId, decimals: b.amount.decimals, provenance: b.provenance }));
+  return [...assets, ...stubs].map((asset) =>
+    asset.spam === undefined && looksLikeSpam(asset) ? { ...asset, spam: true } : asset,
+  );
+}
+
 /** One balance snapshot of one wallet, discovering its chains first when due (ADR 0008). */
 export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Promise<SnapshotSummary> {
   const record = await deps.store.loadWallet(ref);
@@ -73,7 +96,7 @@ export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Pro
         ? await deps.services.balances.getBalances(record.wallet, chains)
         : { balances: [], assets: [], covered: [], failed: [], sources: {} };
   }
-  await deps.store.saveAssets(report.assets);
+  await deps.store.saveAssets(describeAssets(report.assets, report.balances));
   await deps.store.saveSnapshot(ref, {
     ts: new Date(now),
     balances: report.balances,
@@ -96,7 +119,7 @@ export async function refreshPrices(deps: Pick<JobDependencies, 'store' | 'servi
   const assets = await deps.store.assetsToPrice(since);
   if (assets.length === 0) return 0;
   const routed = await deps.services.prices.getPrices(assets);
-  await deps.store.saveAssets(routed.assets);
+  await deps.store.saveAssets(describeAssets(routed.assets));
   await deps.store.savePrices(routed.prices);
   return routed.prices.length;
 }

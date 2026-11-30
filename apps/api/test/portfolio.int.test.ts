@@ -184,19 +184,37 @@ describe('portfolio', () => {
     const portfolio = response.body as PortfolioResponse;
     // 2 ETH × 3000 + 0.5 ETH (Arbitrum, carried) × 2000 = 7000; the scam token is hidden.
     expect(portfolio.totalUsd).toBe('7000');
-    expect(portfolio.hiddenSpam).toBe(1);
+    expect(portfolio.hidden).toEqual({ spam: 1, unpriced: 0 });
     expect(portfolio.byChain.map((c) => [c.name, c.valueUsd])).toEqual([
       ['Ethereum', '6000'],
       ['Arbitrum One', '1000'],
     ]);
     expect(new Date(portfolio.asOf ?? 0).toISOString()).toBe(day(3));
 
-    const withSpam = (await alice.client.get(`${base()}/portfolio?includeSpam=true`)).body as PortfolioResponse;
-    expect(withSpam.totalUsd).toBe('8000');
+    // Hidden assets can be listed, but spam never counts.
+    const withHidden = (await alice.client.get(`${base()}/portfolio?includeHidden=true`)).body as PortfolioResponse;
+    expect(withHidden.totalUsd).toBe('7000');
+    expect(withHidden.assets.find((a) => a.assetId === SCAM)).toMatchObject({ spam: true });
 
     const history = (await alice.client.get(`${base()}/portfolio/history?range=7d`)).body as HistoryResponse;
     expect(history.points.length).toBeGreaterThan(10);
     expect(history.points.at(-1)?.totalUsd).toBe('7000');
     expect(history.points[0]?.totalUsd).toBe('3000');
+
+    // One wallet's own view.
+    const others = wallet.wallets.filter((w) => w.id !== vitalik.id);
+    const own = (await alice.client.get(`${base()}/portfolio?walletId=${vitalik.id}`)).body as PortfolioResponse;
+    expect(own.totalUsd).toBe('7000');
+    expect(own.byWallet.map((w) => w.walletId)).toEqual([vitalik.id]);
+    const other = others[0];
+    if (!other) throw new Error('second wallet missing');
+    const empty = (await alice.client.get(`${base()}/portfolio?walletId=${other.id}`)).body as PortfolioResponse;
+    expect(empty.totalUsd).toBe('0');
+    expect(empty.assets).toEqual([]);
+    const otherHistory = (await alice.client.get(`${base()}/portfolio/history?range=7d&walletId=${other.id}`))
+      .body as HistoryResponse;
+    expect(otherHistory.points).toEqual([]);
+    const unknown = await alice.client.get(`${base()}/portfolio?walletId=00000000-0000-4000-8000-000000000000`);
+    expect(errorCode(unknown)).toBe('NOT_FOUND');
   });
 });

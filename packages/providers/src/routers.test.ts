@@ -162,4 +162,24 @@ describe('PriceRouter', () => {
     await router.getPrices([RARE]);
     expect(llama.calls()).toBe(2);
   });
+
+  it('asks again at the next call when every provider failed (outage, not a missing price)', async () => {
+    let calls = 0;
+    const down: PriceProvider = {
+      id: 'down',
+      supportsChain: () => true,
+      getPrices: () => {
+        calls += 1;
+        return Promise.reject(new Error('unreachable'));
+      },
+    };
+    const router = new PriceRouter(new ProviderRegistry('prices', [down], { order: ['down'] }), {
+      ttlMs: 60_000,
+      missTtlMs: 600_000,
+      clock: new ManualClock(),
+    });
+    expect((await router.getPrices([RARE])).missing).toEqual([RARE]);
+    await router.getPrices([RARE]);
+    expect(calls).toBe(2);
+  });
 });

@@ -163,7 +163,10 @@ export class PriceRouter {
     const fresh = outcome.results.flatMap((r) => r.result.prices);
     for (const price of fresh) this.#cache.set(price.assetId, { price, expiresAt: now + this.#ttlMs });
     const missing = outcome.failed.map((f) => f.item);
-    for (const asset of missing) this.#cache.set(asset, { price: undefined, expiresAt: now + this.#missTtlMs });
+    // Negative cache only for real "no price" answers: after an outage, try again at the next call.
+    for (const failure of outcome.failed) {
+      if (failure.answered) this.#cache.set(failure.item, { price: undefined, expiresAt: now + this.#missTtlMs });
+    }
     return {
       prices: [...cached, ...fresh],
       assets: outcome.results.flatMap((r) => r.result.assets),

@@ -34,7 +34,7 @@ export type AddWalletBody = z.input<typeof addWalletBody>;
 
 export const updateWalletBody = z
   .object({ label: label.optional(), tags: walletTags.optional() })
-  .refine((body) => body.label !== undefined || body.tags !== undefined, { message: 'niente da modificare' });
+  .refine((body) => body.label !== undefined || body.tags !== undefined, { message: 'nothing to change' });
 export type UpdateWalletBody = z.input<typeof updateWalletBody>;
 
 export const walletSummary = z.object({
@@ -55,12 +55,18 @@ export type WalletSummary = z.infer<typeof walletSummary>;
 export const walletListResponse = z.object({ wallets: z.array(walletSummary) });
 export type WalletListResponse = z.infer<typeof walletListResponse>;
 
+const queryFlag = z
+  .enum(['true', 'false'])
+  .default('false')
+  .transform((value) => value === 'true');
+
 export const portfolioQuery = z.object({
-  includeSpam: z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((value) => value === 'true'),
+  /** Only this wallet (its own page); every wallet of the workspace when absent. */
+  walletId: uuid.optional(),
+  /** Also list the hidden assets: spam and tokens without a price. */
+  includeHidden: queryFlag,
 });
+export type PortfolioQuery = z.input<typeof portfolioQuery>;
 
 export const assetHolding = z.object({
   assetId: z.string(),
@@ -68,8 +74,8 @@ export const assetHolding = z.object({
   symbol: z.string().nullable(),
   name: z.string().nullable(),
   logoUrl: z.string().nullable(),
-  /** null = no provider has an opinion. */
-  spam: z.boolean().nullable(),
+  /** Flagged by a provider or by the spam heuristic (ADR 0012). */
+  spam: z.boolean(),
   amount: decimalString,
   priceUsd: decimalString.nullable(),
   /** null when the asset has no price yet. */
@@ -86,17 +92,22 @@ export const portfolioResponse = z.object({
   byChain: z.array(z.object({ chainId: z.string(), name: z.string(), valueUsd: decimalString })),
   byWallet: z.array(z.object({ walletId: uuid, label: z.string(), valueUsd: decimalString })),
   assets: z.array(assetHolding),
-  /** Assets held but not priced (not counted in the total). */
+  /** Native coins held but not priced yet: listed, not counted in the total. */
   unpriced: z.number().int().nonnegative(),
-  /** Number of assets flagged as spam and left out (shown with `includeSpam`). */
-  hiddenSpam: z.number().int().nonnegative(),
+  /** Assets left out of the list by default (listed with `includeHidden`), never counted in the total. */
+  hidden: z.object({
+    spam: z.number().int().nonnegative(),
+    /** Tokens no price provider knows: almost always worthless airdrops. */
+    unpriced: z.number().int().nonnegative(),
+  }),
 });
 export type PortfolioResponse = z.infer<typeof portfolioResponse>;
 
 export const historyRange = z.enum(['7d', '30d', '90d', '1y']);
 export type HistoryRange = z.infer<typeof historyRange>;
 
-export const historyQuery = z.object({ range: historyRange.default('30d') });
+export const historyQuery = z.object({ range: historyRange.default('30d'), walletId: uuid.optional() });
+export type HistoryQuery = z.input<typeof historyQuery>;
 
 export const historyResponse = z.object({
   range: historyRange,

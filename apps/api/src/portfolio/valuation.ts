@@ -4,6 +4,7 @@ import {
   compareDecimals,
   decimal,
   formatUnits,
+  looksLikeSpam,
   roundDecimal,
   sumDecimals,
   valueOf,
@@ -36,7 +37,8 @@ export interface ValuationInput {
   readonly meta: ReadonlyMap<string, AssetMeta>;
   readonly chainNames: ReadonlyMap<string, string>;
   readonly wallets: ReadonlyMap<string, string>;
-  readonly includeSpam: boolean;
+  /** List spam and unpriced tokens too (they never count in the totals). */
+  readonly includeHidden: boolean;
 }
 
 const CENTS = 2;
@@ -67,6 +69,23 @@ function groupByAsset(holdings: readonly Holding[]): AssetGroup[] {
   return [...groups.values()];
 }
 
+/** A provider verdict wins; without one, the heuristic on symbol and name decides (ADR 0012). */
+export function isSpam(meta: AssetMeta): boolean {
+  return meta.spam ?? looksLikeSpam(meta);
+}
+
+/** Native coins (`slip44`) always have a market; an unpriced token is almost always a worthless airdrop. */
+function isNative(assetId: string): boolean {
+  return assetId.includes('/slip44:');
+}
+
+type Visibility = 'shown' | 'spam' | 'unpriced';
+
+function visibility(assetId: string, meta: AssetMeta, price: DecimalString | undefined): Visibility {
+  if (isSpam(meta)) return 'spam';
+  return price === undefined && !isNative(assetId) ? 'unpriced' : 'shown';
+}
+
 function priced(raw: bigint, decimals: number, price: DecimalString | undefined): DecimalString | null {
   return price === undefined ? null : valueOf(amount(raw, decimals), price);
 }
@@ -76,6 +95,7 @@ function toHolding(group: AssetGroup, meta: AssetMeta, price: DecimalString | un
     assetId: group.assetId,
     chainId: group.chainId,
     ...meta,
+    spam: isSpam(meta),
     amount: formatUnits(amount(group.raw, group.decimals)),
     priceUsd: price ?? null,
     valueUsd: priced(group.raw, group.decimals, price),
@@ -98,21 +118,22 @@ function byValueDesc<T extends { valueUsd: string | null }>(a: T, b: T): number 
   return compareDecimals(decimal(b.valueUsd ?? ZERO), decimal(a.valueUsd ?? ZERO));
 }
 
-/** Totals per chain and wallet, assets sorted by value; spam excluded unless asked. */
+/**
+ * Totals per chain and wallet, assets sorted by value. Spam never counts; spam and unpriced
+ * tokens are also left out of the list unless asked.
+ */
 export function valuePortfolio(input: ValuationInput): Omit<PortfolioResponse, 'asOf'> {
   const assets: AssetHolding[] = [];
   const byChain = new Map<string, DecimalString[]>();
   const byWallet = new Map<string, DecimalString[]>();
-  let hiddenSpam = 0;
+  const hidden = { spam: 0, unpriced: 0 };
   for (const group of groupByAsset(input.holdings)) {
     const meta = input.meta.get(group.assetId) ?? NO_META;
-    if (meta.spam === true && !input.includeSpam) {
-      hiddenSpam += 1;
-      continue;
-    }
     const price = input.prices.get(group.assetId);
-    assets.push(toHolding(group, meta, price));
-    if (price === undefined) continue;
+    const seen = visibility(group.assetId, meta, price);
+    if (seen !== 'shown') hidden[seen] += 1;
+    if (seen === 'shown' || input.includeHidden) assets.push(toHolding(group, meta, price));
+    if (seen === 'spam' || price === undefined) continue;
     addTo(byChain, group.chainId, valueOf(amount(group.raw, group.decimals), price));
     for (const [walletId, raw] of group.perWallet)
       addTo(byWallet, walletId, valueOf(amount(raw, group.decimals), price));
@@ -131,8 +152,8 @@ export function valuePortfolio(input: ValuationInput): Omit<PortfolioResponse, '
       .map(([walletId, label]) => ({ walletId, label, valueUsd: cents(byWallet.get(walletId) ?? []) }))
       .sort(byValueDesc),
     assets: assets.toSorted(byValueDesc),
-    unpriced: assets.filter((a) => a.valueUsd === null).length,
-    hiddenSpam,
+    unpriced: assets.filter((a) => a.valueUsd === null && isNative(a.assetId)).length,
+    hidden,
   };
 }
 

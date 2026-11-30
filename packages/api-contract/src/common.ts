@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Uniform error body: `code` is stable (machine-readable), `message` is for humans (Italian). */
+/** Uniform error body: `code` is stable (machine-readable), `message` is for humans (English). */
 export const errorBody = z.object({
   error: z.object({
     code: z.string(),
