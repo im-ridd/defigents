@@ -28,6 +28,7 @@ Il blocco 1c mostra all'utente patrimonio totale, storico e suddivisioni, e gli 
 
 ### Wallet
 - **Aggiunta:** si incolla l'indirizzo e l'API riconosce la famiglia con forma e checksum (Bitcoin base58check/bech32/bech32m, Tron base58check, Solana chiave di 32 byte, TON CRC16). Un nome account vale sia per Steem sia per Hive, quindi in quel caso sceglie l'utente.
+- **Nomi dei name service** (ENS `.eth`, SNS `.sol`, TON DNS `.ton`, SPACE ID `.bnb`/`.arb`, Unstoppable, `.btc`, Lens): sembrerebbero nomi di account Steem/Hive (`vitalik.eth` è un nome Steem valido). Vengono riconosciuti e, finché la risoluzione non c'è, rifiutati con un messaggio chiaro invece di proporre Steem o Hive.
 - **Normalizzazione:** l'indirizzo salvato è sempre quello normalizzato dal server, non quello digitato.
 - **Snapshot immediato:** l'API mette in coda uno snapshot del nuovo wallet (pacchetto `@defigents/jobs`, stessa coda BullMQ del worker), senza aspettare il giro programmato. Senza Valkey ci pensa il giro programmato. Dopo la prima scoperta il worker aggiorna subito anche i prezzi.
 - **Eliminazione:** cancella anche lo storico del wallet, quindi richiede una conferma recente con passkey (`requireRecentReauth`). Aggiunta e modifica di nome e tag no.
@@ -47,6 +48,8 @@ Il blocco 1c mostra all'utente patrimonio totale, storico e suddivisioni, e gli 
   - tabella dei dati sempre disponibile.
 - **Colore della serie:** `#10b981`, verificato con lo script di validazione sul fondo scuro. Il verde più chiaro usato nell'interfaccia era fuori dalla banda di luminosità.
 - **Asset:** nome per esteso e ticker sotto. Il logo, se manca o non si carica (gateway IPFS morti, icone inesistenti), lascia il posto alle iniziali del ticker.
+- **Saldi piccoli:** quelli sotto 1 $ sono nascosti per default, ma restano nel totale; la scelta si ricorda nel browser. Spam e token senza prezzo si mostrano con un pulsante in fondo alla lista.
+- **Jupiter per Solana:** primo fornitore di prezzi su Solana (`lite-api.jup.ag`, gratuito, senza chiave), poi DefiLlama e CoinGecko. Conosce la coda lunga dei token SPL e dà nome, ticker e logo, anche di SOL (tramite il mint di Wrapped SOL). Il prezzo vale solo con almeno 1000 $ di liquidità: sotto, un pool sottile permette di stampare un prezzo qualsiasi. I token verificati da Jupiter valgono come "non spam". Sui dati reali, tutti gli asset con un prezzo hanno ora logo e nome.
 - **Loghi, fonti e precedenza:** prima quelli dei fornitori di saldi, poi l'icona di DefiLlama per i token EVM che prezza (verificato dal vivo: 20 su 21 token senza logo ne avevano una). Un logo riempie un vuoto e non sostituisce mai quello già noto (migrazione 0010). DefiLlama non fornisce più i ticker dei token, che spesso manda in minuscolo.
 - **Lingua:** interfaccia e messaggi d'errore dell'API interamente in inglese, formati `en-US` (aggiornamento del 2026-11-30).
 - **Conferma con passkey prima dell'azione:** il browser conosce la scadenza dell'ultima conferma (`reauthUntil`) e chiede la passkey prima di inviare un'azione sensibile, invece di farsi rifiutare la prima richiesta con un 403.

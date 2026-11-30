@@ -9,7 +9,7 @@ import type { TenantContext } from '@defigents/db';
 import type { SessionPolicy } from '../config.ts';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import { ForbiddenError, InvalidWalletError, NotFoundError } from '../errors.ts';
-import { detectWalletFamilies, type WalletCandidate } from './detect.ts';
+import { detectWalletFamilies, nameServiceOf, type WalletCandidate } from './detect.ts';
 import type { PortfolioRepository } from './portfolio-repository.ts';
 import type { SnapshotTrigger } from './snapshot-trigger.ts';
 import { isSpam, valueHistory, valuePortfolio } from './valuation.ts';
@@ -67,9 +67,13 @@ export class PortfolioService {
     return { tenantId, userId: session.userId };
   }
 
-  async detect(session: SessionContext, tenantId: string, text: string): Promise<WalletCandidate[]> {
+  async detect(
+    session: SessionContext,
+    tenantId: string,
+    text: string,
+  ): Promise<{ candidates: WalletCandidate[]; nameService: string | null }> {
     await this.#access(session, tenantId, false);
-    return detectWalletFamilies(text);
+    return { candidates: detectWalletFamilies(text), nameService: nameServiceOf(text) ?? null };
   }
 
   async listWallets(session: SessionContext, tenantId: string): Promise<WalletRow[]> {

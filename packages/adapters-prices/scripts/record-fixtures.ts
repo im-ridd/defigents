@@ -9,8 +9,8 @@ import { resolve } from 'node:path';
 import { EVM_CHAINS } from '@defigents/evm';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate } from '@defigents/providers';
 import { recordingFetch, type RecordedExchange } from '@defigents/providers/testing';
-import { CoinGeckoPrices, DefiLlamaPrices } from '../src/index.ts';
-import { PRICE_ASSETS } from '../src/test-assets.ts';
+import { CoinGeckoPrices, DefiLlamaPrices, JupiterPrices } from '../src/index.ts';
+import { PRICE_ASSETS, SOLANA_PRICE_ASSETS } from '../src/test-assets.ts';
 
 function save(file: string, data: unknown): void {
   const dir = resolve(import.meta.dirname, '../fixtures');
@@ -61,3 +61,10 @@ function reduce(exchange: RecordedExchange): RecordedExchange {
   return exchange;
 }
 save('coingecko.json', gecko.exchanges.map(reduce));
+
+const jupiter = recordingFetch([]);
+const jupiterReport = await new JupiterPrices({
+  http: new HttpClient(new ProviderGate('jupiter', DEFAULT_GATE_POLICY), { fetch: jupiter.fetch }),
+}).getPrices({ assets: SOLANA_PRICE_ASSETS });
+console.warn(`jupiter: prezzi ${jupiterReport.prices.length}, metadati ${jupiterReport.assets.length}`);
+save('jupiter.json', jupiter.exchanges);

@@ -79,9 +79,13 @@ describe('wallets', () => {
   it('recognises the family of a pasted address', async () => {
     const response = await alice.client.post(`${base()}/wallets/detect`, { address: VITALIK });
     expect(response.status).toBe(200);
-    expect((response.body as DetectWalletResponse).candidates).toEqual([
-      { family: 'eip155', address: VITALIK.toLowerCase() },
-    ]);
+    expect(response.body as DetectWalletResponse).toEqual({
+      candidates: [{ family: 'eip155', address: VITALIK.toLowerCase() }],
+      nameService: null,
+    });
+    const ens = (await alice.client.post(`${base()}/wallets/detect`, { address: 'vitalik.eth' }))
+      .body as DetectWalletResponse;
+    expect(ens).toEqual({ candidates: [], nameService: 'ENS' });
   });
 
   it('adds a wallet once, normalised, and asks the worker for a snapshot right away', async () => {

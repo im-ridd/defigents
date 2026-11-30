@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Price adapters (ADR 0005): DefiLlama Coins (first choice) and CoinGecko Demo (backup and metadata: names, logos).",
+  "description": "Price adapters (ADR 0005, ADR 0012): DefiLlama Coins (first choice), Jupiter (first for Solana) and CoinGecko Demo (backup and metadata: names, logos).",
   "exports": {
     ".": "./src/index.ts"
   },

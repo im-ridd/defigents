@@ -12,6 +12,32 @@ export interface WalletCandidate {
 const FAMILIES: readonly WalletFamily[] = ['eip155', 'bip122', 'tron', 'solana', 'ton', 'steem', 'hive'];
 
 /**
+ * Name services whose names would otherwise pass for Steem/Hive account names (`vitalik.eth` is
+ * a valid Steem name). Their names are recognised and, until they are resolved (not yet),
+ * refused with a clear message instead of being taken for a Steem or Hive account.
+ */
+const NAME_SERVICES: readonly { suffix: string; service: string }[] = [
+  { suffix: '.eth', service: 'ENS' },
+  { suffix: '.sol', service: 'Solana Name Service' },
+  { suffix: '.ton', service: 'TON DNS' },
+  { suffix: '.bnb', service: 'SPACE ID' },
+  { suffix: '.arb', service: 'SPACE ID' },
+  { suffix: '.crypto', service: 'Unstoppable Domains' },
+  { suffix: '.nft', service: 'Unstoppable Domains' },
+  { suffix: '.x', service: 'Unstoppable Domains' },
+  { suffix: '.wallet', service: 'Unstoppable Domains' },
+  { suffix: '.btc', service: 'Bitcoin Name System' },
+  { suffix: '.lens', service: 'Lens' },
+];
+
+/** The name service a pasted name belongs to, if any. */
+export function nameServiceOf(text: string): string | undefined {
+  const name = text.trim().toLowerCase();
+  if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(name)) return undefined;
+  return NAME_SERVICES.find((entry) => name.endsWith(entry.suffix))?.service;
+}
+
+/**
  * Checks the shape cannot do: checksums (Bitcoin, Tron) and the 32-byte key of Solana. Without
  * them a Bitcoin or Tron address would also look like a Solana one (all base58).
  */
@@ -37,6 +63,7 @@ function normalized(family: WalletFamily, text: string): string | undefined {
  * Steem and Hive share the account name format, so a name gives both and the user chooses.
  */
 export function detectWalletFamilies(text: string): WalletCandidate[] {
+  if (nameServiceOf(text) !== undefined) return [];
   return FAMILIES.flatMap((family) => {
     const address = normalized(family, text.trim());
     return address === undefined ? [] : [{ family, address }];

@@ -8,6 +8,7 @@ import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAmount, formatDateTime, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
+import { useFlagPreference } from '@/lib/preferences.ts';
 import { useApiData } from '@/lib/use-api-data.ts';
 import { walletHref } from '@/lib/wallet-scope.ts';
 import { TokenLogo } from './token-logo.tsx';
@@ -153,12 +154,42 @@ function AssetTable({
   );
 }
 
+/** Balances under this value are folded away by default (display only, still counted in the total). */
+const SMALL_BALANCE_USD = 1;
+
+function isSmall(asset: AssetHolding): boolean {
+  return asset.valueUsd !== null && Number(asset.valueUsd) < SMALL_BALANCE_USD;
+}
+
 function hiddenSummary(hidden: PortfolioResponse['hidden']): string {
   const parts = [
     hidden.spam > 0 ? `${String(hidden.spam)} spam` : '',
     hidden.unpriced > 0 ? `${String(hidden.unpriced)} without a price` : '',
   ].filter((part) => part !== '');
-  return parts.length > 0 ? ` (${parts.join(', ')})` : '';
+  return parts.join(', ');
+}
+
+/** Under the list: show or hide spam and unpriced tokens (never counted in the total). */
+function HiddenTokensToggle({
+  hidden,
+  includeHidden,
+  onToggle,
+}: Readonly<{ hidden: PortfolioResponse['hidden']; includeHidden: boolean; onToggle: (on: boolean) => void }>) {
+  const count = hidden.spam + hidden.unpriced;
+  if (count === 0) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        onToggle(!includeHidden);
+      }}
+      className="mt-3 text-sm text-zinc-500 hover:text-zinc-200"
+    >
+      {includeHidden
+        ? 'Hide spam and tokens without a price'
+        : `Show ${String(count)} hidden tokens (${hiddenSummary(hidden)}) — never counted in the total`}
+    </button>
+  );
 }
 
 function AssetsCard({
@@ -166,31 +197,38 @@ function AssetsCard({
   includeHidden,
   onToggle,
 }: Readonly<{ data: PortfolioResponse | undefined; includeHidden: boolean; onToggle: (on: boolean) => void }>) {
+  const [hideSmall, setHideSmall] = useFlagPreference('hide-small-balances', true);
   const chainNames = new Map((data?.byChain ?? []).map((c) => [c.chainId, c.name]));
+  const assets = data?.assets ?? [];
+  const shown = hideSmall ? assets.filter((a) => !isSmall(a)) : assets;
+  const small = assets.length - shown.length;
   return (
     <Card
       title="Assets"
       description={
         data && data.unpriced > 0
           ? `${String(data.unpriced)} coin(s) not priced yet are not counted in the total.`
-          : 'Spam and tokens without a price are hidden and never counted in the total.'
+          : undefined
       }
       actions={
         <label className="flex items-center gap-2 text-sm text-zinc-400">
           <input
             type="checkbox"
-            checked={includeHidden}
+            checked={hideSmall}
             onChange={(event) => {
-              onToggle(event.target.checked);
+              setHideSmall(event.target.checked);
             }}
             className="size-4 accent-emerald-500"
           />
-          Show hidden tokens{data ? hiddenSummary(data.hidden) : ''}
+          Hide balances under $1{hideSmall && small > 0 ? ` (${String(small)})` : ''}
         </label>
       }
     >
       {data ? (
-        <AssetTable assets={data.assets} chains={chainNames} />
+        <>
+          <AssetTable assets={shown} chains={chainNames} />
+          <HiddenTokensToggle hidden={data.hidden} includeHidden={includeHidden} onToggle={onToggle} />
+        </>
       ) : (
         <p className="text-sm text-zinc-500">Loading…</p>
       )}

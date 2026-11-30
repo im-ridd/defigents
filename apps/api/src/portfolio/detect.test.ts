@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectWalletFamilies } from './detect.ts';
+import { detectWalletFamilies, nameServiceOf } from './detect.ts';
 
 /** Public, well-known addresses only (never the user's wallets). */
 describe('detectWalletFamilies', () => {
@@ -29,6 +29,22 @@ describe('detectWalletFamilies', () => {
       { family: 'steem', address: 'steemit' },
       { family: 'hive', address: 'steemit' },
     ]);
+  });
+
+  it.each([
+    ['vitalik.eth', 'ENS'],
+    ['jesse.base.eth', 'ENS'],
+    ['bonfida.sol', 'Solana Name Service'],
+    ['foundation.ton', 'TON DNS'],
+    ['Brad.Crypto', 'Unstoppable Domains'],
+  ])('recognises the name service of %s and never takes it for a Steem/Hive account', (name, service) => {
+    expect(nameServiceOf(name)).toBe(service);
+    expect(detectWalletFamilies(name)).toEqual([]);
+  });
+
+  it('leaves Steem/Hive names with dots alone', () => {
+    expect(nameServiceOf('steem.dao')).toBeUndefined();
+    expect(detectWalletFamilies('steem.dao').map((c) => c.family)).toEqual(['steem', 'hive']);
   });
 
   it.each(['', 'hello world', '0x1234', '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb'])('finds nothing in "%s"', (input) => {

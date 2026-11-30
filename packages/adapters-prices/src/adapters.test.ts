@@ -18,7 +18,8 @@ import { jettonToken, TON } from '@defigents/ton';
 import { trc20Token, TRX } from '@defigents/tron';
 import { CoinGeckoPrices } from './coingecko.ts';
 import { DefiLlamaPrices, llamaKey } from './defillama.ts';
-import { PRICE_ASSETS, UNKNOWN_TOKEN } from './test-assets.ts';
+import { JupiterPrices } from './jupiter.ts';
+import { PRICE_ASSETS, SOLANA_PRICE_ASSETS, UNKNOWN_SPL_TOKEN, UNKNOWN_TOKEN } from './test-assets.ts';
 
 const KNOWN = PRICE_ASSETS.filter((a) => a !== UNKNOWN_TOKEN);
 const ETH_ARBITRUM = nativeAssetId(evmChainId(42161), 60);
@@ -34,6 +35,8 @@ function http(service: string, fetch: FetchFn, clock: Clock): HttpClient {
 
 const llama = (fetch: FetchFn, clock: Clock): DefiLlamaPrices =>
   new DefiLlamaPrices({ http: http('defillama', fetch, clock), clock });
+const jupiter = (fetch: FetchFn, clock: Clock): JupiterPrices =>
+  new JupiterPrices({ http: http('jupiter', fetch, clock), clock });
 const gecko = (fetch: FetchFn, clock: Clock): CoinGeckoPrices =>
   new CoinGeckoPrices({ apiKey: TEST_API_KEY, http: http('coingecko', fetch, clock), clock });
 
@@ -51,6 +54,43 @@ describePriceProviderContract('CoinGeckoPrices', {
   cases: [
     { name: 'natives and tokens', assets: PRICE_ASSETS, fixtures: fixture('coingecko.json'), expectPriced: KNOWN },
   ],
+});
+
+describePriceProviderContract('JupiterPrices', {
+  create: jupiter,
+  unsupportedChain: evmChainId(1),
+  cases: [
+    {
+      name: 'SOL and SPL tokens',
+      assets: SOLANA_PRICE_ASSETS,
+      fixtures: fixture('jupiter.json'),
+      expectPriced: SOLANA_PRICE_ASSETS.filter((a) => a !== UNKNOWN_SPL_TOKEN),
+    },
+  ],
+});
+
+describe('JupiterPrices', () => {
+  it('describes native SOL as Solana, with the logo of its wrapped mint', async () => {
+    const report = await jupiter(replayFetch(fixture('jupiter.json')), new ManualClock()).getPrices({
+      assets: SOLANA_PRICE_ASSETS,
+    });
+    const sol = report.assets.find((a) => a.assetId === SOL);
+    expect(sol).toMatchObject({ symbol: 'SOL', name: 'Solana' });
+    expect(sol?.logoUrl).toMatch(/^https:\/\//);
+    expect(sol?.decimals).toBeUndefined();
+    const usdc = report.assets.find((a) => a.assetId === splToken('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'));
+    expect(usdc).toMatchObject({ symbol: 'USDC', decimals: 6, spam: false });
+  });
+
+  it('keeps the metadata but not the price of a token with a thin pool', async () => {
+    const mint = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+    const body = [
+      { id: mint, symbol: 'THIN', name: 'Thin', icon: 'https://example.test/t.png', usdPrice: 42, liquidity: 10 },
+    ];
+    const report = await jupiter(constantFetch(200, body), new ManualClock()).getPrices({ assets: [splToken(mint)] });
+    expect(report.prices).toEqual([]);
+    expect(report.assets[0]).toMatchObject({ symbol: 'THIN', logoUrl: 'https://example.test/t.png' });
+  });
 });
 
 describe('DefiLlamaPrices', () => {

@@ -35,3 +35,15 @@ export const PRICE_ASSETS: readonly AssetId[] = [
   assetId(TON_MAINNET, 'jetton', '0.b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe'),
   UNKNOWN_TOKEN,
 ];
+
+/** No token has this mint (it is the System Program). */
+export const UNKNOWN_SPL_TOKEN = splToken('11111111111111111111111111111111');
+
+/** Solana assets for Jupiter: native SOL, well-known tokens (USDC, BONK, JUP) and an unknown mint. */
+export const SOLANA_PRICE_ASSETS: readonly AssetId[] = [
+  SOL,
+  splToken('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'),
+  splToken('DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'),
+  splToken('JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'),
+  UNKNOWN_SPL_TOKEN,
+];

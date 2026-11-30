@@ -51,9 +51,7 @@ export function portfolioRoutes(portfolio: PortfolioService): FastifyPluginCallb
           response: { 200: detectWalletResponse },
         },
       },
-      async (request) => ({
-        candidates: await portfolio.detect(requireSession(request), request.params.tenantId, request.body.address),
-      }),
+      async (request) => portfolio.detect(requireSession(request), request.params.tenantId, request.body.address),
     );
 
     app.post(

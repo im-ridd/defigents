@@ -42,7 +42,11 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
   };
 
   const detect = async (): Promise<void> => {
-    const { candidates: found } = await api.detectWallet(tenantId, address);
+    const { candidates: found, nameService } = await api.detectWallet(tenantId, address);
+    if (nameService !== null) {
+      setError(`${nameService} names are not supported yet: paste the address the name points to.`);
+      return;
+    }
     setCandidates(found);
     setFamily(found.length === 1 ? (found[0]?.family ?? null) : null);
     if (found.length === 0) setError('Address not recognized: check that you copied all of it.');

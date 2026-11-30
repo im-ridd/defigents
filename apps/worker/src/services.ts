@@ -1,5 +1,5 @@
 import { AlchemyPortfolioBalances, HeliusDasBalances, ZerionBalances } from '@defigents/adapters-portfolio';
-import { CoinGeckoPrices, DefiLlamaPrices } from '@defigents/adapters-prices';
+import { CoinGeckoPrices, DefiLlamaPrices, JupiterPrices } from '@defigents/adapters-prices';
 import type {
   AssetId,
   BalanceProvider,
@@ -39,6 +39,7 @@ import {
   type FetchFn,
   type GatePolicy,
   type QuotaStore,
+  type RegistryConfig,
 } from '@defigents/providers';
 import {
   heliusRpcUrl,
@@ -84,6 +85,10 @@ export const ACTIVITY_ORDER = [
   'tonapi',
 ];
 export const PRICE_ORDER = ['defillama', 'coingecko'];
+/** Solana: Jupiter first, it knows the long tail of SPL tokens and their logos (ADR 0012). */
+export const PRICE_ORDER_BY_CHAIN: Readonly<Record<string, readonly string[]>> = {
+  [SOLANA_MAINNET]: ['jupiter', 'defillama', 'coingecko'],
+};
 
 const PRICE_TTL_MS = 5 * 60_000;
 const PRICE_MISS_TTL_MS = 6 * 3_600_000;
@@ -220,7 +225,10 @@ function tonAdapters(ctx: BuildContext): FamilyAdapters {
 }
 
 function priceAdapters(ctx: BuildContext): PriceProvider[] {
-  const adapters: PriceProvider[] = [new DefiLlamaPrices({ http: ctx.http('defillama'), clock: ctx.clock })];
+  const adapters: PriceProvider[] = [
+    new DefiLlamaPrices({ http: ctx.http('defillama'), clock: ctx.clock }),
+    new JupiterPrices({ http: ctx.http('jupiter'), clock: ctx.clock }),
+  ];
   const key = ctx.config.keys.coingecko;
   if (key) adapters.push(new CoinGeckoPrices({ apiKey: key, http: ctx.http('coingecko'), clock: ctx.clock }));
   return adapters;
@@ -229,6 +237,14 @@ function priceAdapters(ctx: BuildContext): PriceProvider[] {
 function only(order: readonly string[], adapters: readonly { id: string }[]): string[] {
   const available = new Set(adapters.map((a) => a.id));
   return order.filter((id) => available.has(id));
+}
+
+/** Price order, with per-chain overrides limited to the adapters actually configured. */
+function priceRegistryConfig(adapters: readonly PriceProvider[]): RegistryConfig {
+  const byChain = Object.fromEntries(
+    Object.entries(PRICE_ORDER_BY_CHAIN).map(([chain, order]) => [chain, only(order, adapters)]),
+  );
+  return { order: only(PRICE_ORDER, adapters), byChain };
 }
 
 const FAMILY_CHAINS: Readonly<Record<string, readonly ChainId[]>> = {
@@ -274,7 +290,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     familyChains: (namespace) => FAMILY_CHAINS[namespace] ?? [],
     balances: new BalanceRouter(new ProviderRegistry('balances', balances, { order: only(BALANCE_ORDER, balances) })),
     activity: new ActivityRouter(new ProviderRegistry('activity', activity, { order: only(ACTIVITY_ORDER, activity) })),
-    prices: new PriceRouter(new ProviderRegistry('prices', prices, { order: only(PRICE_ORDER, prices) }), {
+    prices: new PriceRouter(new ProviderRegistry('prices', prices, priceRegistryConfig(prices)), {
       ttlMs: PRICE_TTL_MS,
       missTtlMs: PRICE_MISS_TTL_MS,
       clock,

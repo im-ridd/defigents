@@ -56,6 +56,11 @@ Il VPS è condiviso con altri servizi: i dettagli stanno nelle note di sessione,
 - **`WEB_ORIGIN=https://defigents.example.com`:** le passkey sono legate a questo dominio. Il primo accesso in produzione si rifà con `pnpm setup-link`.
 - **Backup cifrati del database copiati fuori dal server**, obbligatori perché il disco del VPS è un RAID0 senza ridondanza. Ripristino provato.
 
+## Richieste dell'utente rimandate (dopo 1d)
+- **Storico:** storico delle transazioni come funzione, e da lì i saldi precedenti all'aggiunta del wallet. Stima di costi e limiti delle API data all'utente il 2026-11-30.
+- **Disposizione dei dati:** card e informazioni da riorganizzare per usare meglio lo spazio, meno liste, disposizione uniforme fra le pagine. La home oggi è troppo dispersiva.
+- **Name service:** risolvere i nomi (ENS, SNS, TON DNS…) invece di rifiutarli, e controllare che un account Steem/Hive esista prima di proporlo.
+
 ## Regole che valgono per tutta la fase
 - **Fixture senza dati dell'utente:** i test usano indirizzi pubblici noti o indirizzi resi anonimi. Gli indirizzi dell'utente sono dati privati e non finiscono nel repository.
 - **Codice degli spike:** `spikes/providers/` contiene adapter funzionanti (Alchemy, Zerion, Helius, Aave, Hyperliquid, ricostruzione dalle receipt). Si usa come riferimento e si riscrive pulito: mai importarlo.

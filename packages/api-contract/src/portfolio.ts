@@ -21,7 +21,11 @@ export const walletCandidate = z.object({
   /** The address as it will be stored (normalised: EVM lowercase, TON raw form...). */
   address: z.string(),
 });
-export const detectWalletResponse = z.object({ candidates: z.array(walletCandidate) });
+export const detectWalletResponse = z.object({
+  candidates: z.array(walletCandidate),
+  /** A name of a name service (ENS, SNS…): not resolved yet, the address must be pasted instead. */
+  nameService: z.string().nullable(),
+});
 export type DetectWalletResponse = z.infer<typeof detectWalletResponse>;
 
 export const addWalletBody = z.object({
