@@ -17,9 +17,11 @@ const TX_URL: Readonly<Record<string, string>> = {
   'eip155:81457': 'https://blastscan.io/tx/',
   'eip155:100': 'https://gnosisscan.io/tx/',
   'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp': 'https://solscan.io/tx/',
+  'hive:beeab0de000000000000000000000000': 'https://hiveblocks.com/tx/',
 };
 
 export function explorerTxUrl(chainId: string, hash: string): string | undefined {
   const base = TX_URL[chainId];
-  return base === undefined ? undefined : `${base}${hash}`;
+  // Virtual operations of Steem/Hive (rewards, interest) have no transaction to open.
+  return base === undefined || hash.startsWith('virtual-') ? undefined : `${base}${hash}`;
 }

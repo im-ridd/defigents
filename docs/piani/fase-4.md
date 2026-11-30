@@ -38,7 +38,7 @@ stesso storico e arrivano dopo.
   "History" con filtri per wallet, rete e tipo.
 
 ### 4b — Solana e Steem/Hive
-**Solana fatto il 2026-12-01** (ADR 0017): firme via RPC e saldi prima/dopo di ogni transazione, già esatti; Helius se configurato.
+**Solana e Steem/Hive fatti il 2026-12-01** (ADR 0017). Solana: firme via RPC e saldi prima/dopo di ogni transazione, già esatti. Steem/Hive: storico degli account dai nodi, Power in VESTS esatti; la conversione in STEEM/HIVE al cambio del periodo arriva col blocco 4d.
 
 - **Solana:** firme per indirizzo e transazione via RPC (Helius). Le differenze tra saldi prima e dopo, incluse
   nella transazione, sono già il movimento esatto.

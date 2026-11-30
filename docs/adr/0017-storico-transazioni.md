@@ -53,6 +53,20 @@ confrontata con lo snapshot dei saldi:
   - L'affitto (rent) dei nuovi account token risulta come uscita di SOL.
 - **Fornitore:** Helius se configurato, altrimenti l'RPC pubblica (con il suo limite di frequenza).
 
+## Steem e Hive (aggiunto il 2026-12-01)
+- **`GrapheneHistory`:** `condenser_api.get_account_history` dai nodi, 1.000 operazioni per chiamata, con il nodo
+  successivo se uno non risponde. Importi esatti, nessuna fee: le azioni del wallet hanno fee 0, quelle di altri `null`.
+- **Cosa conta:**
+  - trasferimenti, risparmi e power up/down verso altri;
+  - ricompense quando vengono riscosse (`claim_reward_balance`); prima non fanno parte del saldo;
+  - ricompense da witness (`producer_reward`);
+  - interessi, conversioni, mercato interno, quote di creazione account, pagamenti delle proposte (Hive).
+  - Power up/down, risparmi e voti verso se stessi non cambiano il totale e non compaiono.
+- **Steem/Hive Power in VESTS esatti**, come asset proprio (NAI @@000000037). Il cambio con STEEM/HIVE cambia nel
+  tempo e i nodi danno solo quello di oggi, quindi lo storico non converte: la conversione al cambio del periodo
+  arriva con il valore nel passato (4d), stimata dalle operazioni che contengono entrambi.
+- **Collegamenti:** hiveblocks per Hive; per Steem nessun collegamento, finché non c'è un explorer stabile.
+
 ## Alternative scartate
 - **Solo i dati della Transfers API, senza receipt:** gli importi del nativo mosso dai contratti e le fee mancherebbero.
 - **Zerion come scoperta principale:** circa 300 chiamate al giorno, troppo poche per riempire tutto lo storico.

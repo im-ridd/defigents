@@ -54,7 +54,7 @@ function onlySpam(): SQL {
   const sameTx = sql`m.wallet_id = ${walletTransactions.walletId} and m.chain_id = ${walletTransactions.chainId}
     and m.hash = ${walletTransactions.hash}`;
   // Trusted: the native coin, or a token not flagged as spam that a price provider knows.
-  const trusted = sql`(m.asset_id like '%/slip44:%'
+  const trusted = sql`(m.asset_id like '%/slip44:%' or m.asset_id like '%/nai:000000037'
     or (coalesce(a.spam, false) = false and exists (select 1 from ${prices} p where p.asset_id = m.asset_id)))`;
   return sql`(${walletTransactions.fee} is null
     and not exists (select 1 from ${walletMovements} m left join ${assets} a on a.id = m.asset_id

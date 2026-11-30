@@ -98,9 +98,10 @@ export function isNoise(item: ActivityItem, meta: ReadonlyMap<string, AssetMetaR
   return item.fee === null && item.movements.every((m) => !trusted(m, meta.get(m.assetId)));
 }
 
-/** The native coin, or a token not judged spam that a price provider knows (fake lookalikes are unpriced). */
+/** The native coin (or its power), or a token not judged spam that a price provider knows (fakes are unpriced). */
 function trusted(movement: ActivityMovement, asset: AssetMetaRow | undefined): boolean {
-  if (movement.assetId.includes('/slip44:')) return true;
+  // Native coins, and Steem/Hive Power in VESTS (NAI @@000000037).
+  if (movement.assetId.includes('/slip44:') || movement.assetId.endsWith('/nai:000000037')) return true;
   return !movement.spam && asset?.priced === true;
 }
 

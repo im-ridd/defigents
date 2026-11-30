@@ -34,6 +34,7 @@ import {
   GrapheneActivity,
   GrapheneBalances,
   GrapheneDirectory,
+  GrapheneHistory,
   GrapheneNode,
   HIVE,
   STEEM,
@@ -138,6 +139,7 @@ interface FamilyAdapters {
   balances: BalanceProvider[];
   activity: ChainActivityProvider[];
   directories?: AccountDirectory[];
+  history?: HistoryProvider[];
 }
 
 /** Everything the worker serves: the portfolio jobs and the lookups asked by the API. */
@@ -209,7 +211,7 @@ function solanaAdapters(ctx: BuildContext): FamilyAdapters {
 /** The user's own node first (if configured), then the public ones; one gate per node. */
 function grapheneAdapters(ctx: BuildContext): FamilyAdapters {
   const own: Record<string, string | undefined> = { steem: ctx.config.nodes.steem, hive: ctx.config.nodes.hive };
-  const out: Required<FamilyAdapters> = { balances: [], activity: [], directories: [] };
+  const out: Required<FamilyAdapters> = { balances: [], activity: [], directories: [], history: [] };
   const build = (chain: GrapheneChain): void => {
     const urls = [own[chain.family], ...chain.publicNodes].filter((u): u is string => u !== undefined);
     const nodes = [...new Set(urls)].map(
@@ -219,6 +221,7 @@ function grapheneAdapters(ctx: BuildContext): FamilyAdapters {
     out.balances.push(new GrapheneBalances(options));
     out.activity.push(new GrapheneActivity(options));
     out.directories.push(new GrapheneDirectory(options));
+    out.history.push(new GrapheneHistory({ id: `${chain.family}-history`, chain, nodes }));
   };
   build(STEEM);
   build(HIVE);
@@ -390,6 +393,6 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       clock,
     }),
     lookups: { names: nameResolvers(ctx), directories: families.flatMap((f) => f.directories ?? []) },
-    history: historyAdapters(ctx),
+    history: [...historyAdapters(ctx), ...families.flatMap((f) => f.history ?? [])],
   };
 }

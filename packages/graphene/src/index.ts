@@ -11,3 +11,10 @@ export {
   type GrapheneFamily,
 } from './chains.ts';
 export { GrapheneDirectory, type GrapheneDirectoryOptions } from './directory.ts';
+export {
+  GRAPHENE_HISTORY_PAGE,
+  GrapheneHistory,
+  operationEffect,
+  vestsAsset,
+  type GrapheneHistoryOptions,
+} from './history.ts';

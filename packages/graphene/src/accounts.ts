@@ -69,6 +69,11 @@ export class GrapheneNode {
     return this.#http.service;
   }
 
+  /** Any condenser API call on this node (validated by the caller). */
+  call(method: string, params: unknown): Promise<unknown> {
+    return jsonRpc(this.#http, this.url, method, params);
+  }
+
   /** The account record, or `undefined` when the account does not exist. */
   async account(name: string): Promise<Record<string, unknown> | undefined> {
     const raw = await jsonRpc(this.#http, this.url, 'condenser_api.get_accounts', [[name]]);
