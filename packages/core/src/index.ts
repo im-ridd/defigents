@@ -22,6 +22,7 @@ export { decimal, decimalFromNumber, type DecimalString } from './decimal.ts';
 export { addDecimals, compareDecimals, roundDecimal, sumDecimals, valueOf } from './decimal-math.ts';
 export type { AssetInfo, Balance, ChainFailure, Price, Provenance } from './portfolio/model.ts';
 export type {
+  AccountDirectory,
   ActivityReport,
   ActivityRequest,
   BalanceProvider,
@@ -29,6 +30,7 @@ export type {
   BalanceRequest,
   ChainActivityProvider,
   ChainScopedProvider,
+  NameResolver,
   PriceProvider,
   PriceReport,
   PriceRequest,

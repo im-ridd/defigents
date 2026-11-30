@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectWalletFamilies, nameServiceOf } from './detect.ts';
+import { detectWalletFamilies, nameServiceOf, resolvedCandidate } from './detect.ts';
 
 /** Public, well-known addresses only (never the user's wallets). */
 describe('detectWalletFamilies', () => {
@@ -15,7 +15,7 @@ describe('detectWalletFamilies', () => {
       '0.83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8',
     ],
   ])('recognises %s as %s', (input, family, address) => {
-    expect(detectWalletFamilies(input)).toEqual([{ family, address }]);
+    expect(detectWalletFamilies(input)).toEqual([{ family, address, name: null }]);
   });
 
   it('recognises extended public keys as Bitcoin', () => {
@@ -26,8 +26,8 @@ describe('detectWalletFamilies', () => {
 
   it('offers both Steem and Hive for an account name', () => {
     expect(detectWalletFamilies('@SteemIt')).toEqual([
-      { family: 'steem', address: 'steemit' },
-      { family: 'hive', address: 'steemit' },
+      { family: 'steem', address: 'steemit', name: null },
+      { family: 'hive', address: 'steemit', name: null },
     ]);
   });
 
@@ -49,5 +49,23 @@ describe('detectWalletFamilies', () => {
 
   it.each(['', 'hello world', '0x1234', '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb'])('finds nothing in "%s"', (input) => {
     expect(detectWalletFamilies(input)).toEqual([]);
+  });
+});
+
+describe('resolvedCandidate', () => {
+  it('stores the address a name resolved to in the normal form of its family', () => {
+    expect(resolvedCandidate('eip155', '0xD8DA6BF26964AF9D7EED9E03E53415D37AA96045', 'vitalik.eth')).toEqual({
+      family: 'eip155',
+      address: '0xd8da6bf26964af9d7eed9e03e53415d37aa96045',
+      name: 'vitalik.eth',
+    });
+    expect(
+      resolvedCandidate('ton', '0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8', 'foundation.ton'),
+    ).toMatchObject({ family: 'ton', address: '0.83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8' });
+  });
+
+  it('refuses unknown families and addresses that do not fit the family', () => {
+    expect(resolvedCandidate('cosmos', 'cosmos1abc', 'x.atom')).toBeUndefined();
+    expect(resolvedCandidate('eip155', 'not-an-address', 'x.eth')).toBeUndefined();
   });
 });

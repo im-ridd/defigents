@@ -39,7 +39,7 @@ Apri il link (vale 30 minuti, una sola volta), scegli nome e workspace e crea la
 |---|---|
 | `pnpm check` | tutti i controlli: va tenuto verde |
 | `pnpm dev` · `pnpm build` | sviluppo (API, web e worker) · build di produzione del web |
-| `pnpm --filter <pacchetto> record-fixtures` | riregistra dal vivo le fixture di un gruppo di adapter (usa le chiavi in `.env`, solo indirizzi pubblici) |
+| `pnpm --filter <pacchetto> record-fixtures` | riregistra dal vivo le fixture di un gruppo di adapter (usa le chiavi in `.env`, solo indirizzi pubblici); `record-fixtures:names` per i nomi (ENS, SNS, TON DNS, account Steem/Hive) |
 | `pnpm setup-link` | link monouso per creare il primo utente e il suo workspace |
 | `pnpm lint` · `pnpm typecheck` · `pnpm test` | singoli controlli, con cache Turborepo |
 | `pnpm format` | formatta il codice con Prettier |

@@ -1,0 +1,76 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.mainnet-beta.solana.com",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "getAccountInfo",
+        "params": [
+          "Crf8hzfthWGbGbLTVCiqRqV5MVnbpHB1L9KQMd6gsinb",
+          {
+            "encoding": "base64",
+            "commitment": "confirmed"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "result": {
+          "context": {
+            "apiVersion": "4.4.2",
+            "slot": 475877409
+          },
+          "value": {
+            "data": [
+              "PVPCSzg2DtOBOiPfst/YIKtYIct5KaONLqqyUug4JZXd2T43CyhRYg4Vw8Pp55sKbLCn2Y+KDVYSu33vP3hIJQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY2x1ZTIuc29s",
+              "base64"
+            ],
+            "executable": false,
+            "lamports": 1621680,
+            "owner": "namesLPneVptA9Z5rqUDD9tMTWEJwofgaYwp8cawRkX",
+            "rentEpoch": 18446744073709551615,
+            "space": 105
+          }
+        },
+        "id": 1
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.mainnet-beta.solana.com",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "getAccountInfo",
+        "params": [
+          "7RV87Wsx1BrPqJHD37TiQKtf7ew74hwwxS2aH3nQ5Pua",
+          {
+            "encoding": "base64",
+            "commitment": "confirmed"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "result": {
+          "context": {
+            "apiVersion": "4.4.2",
+            "slot": 475877411
+          },
+          "value": null
+        },
+        "id": 1
+      }
+    }
+  }
+]

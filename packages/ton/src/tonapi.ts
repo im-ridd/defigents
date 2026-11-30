@@ -10,6 +10,7 @@ import {
   type ChainActivityProvider,
   type ChainFailure,
   type ChainId,
+  type NameResolver,
   type Provenance,
 } from '@defigents/core';
 import { failureReason, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
@@ -153,5 +154,38 @@ export class TonApiActivity extends TonApiAdapter implements ChainActivityProvid
     } catch (error) {
       return { active: [], checked: [], failed: [...failed, { chainId: TON_MAINNET, reason: failureReason(error) }] };
     }
+  }
+}
+
+const DnsSchema = z.object({ wallet: z.object({ address: z.string() }).nullish() });
+const TON_NAME = /^(?:[a-z0-9-]+\.)+(?:ton|t\.me)$/;
+
+/**
+ * TON DNS (`.ton`, `.t.me`) to the wallet the name points to, through TonAPI (ADR 0016).
+ * Returns the raw address (`0:<hex>`); callers normalise it like any pasted TON address.
+ */
+export class TonDnsResolver extends TonApiAdapter implements NameResolver {
+  readonly namespace = 'ton';
+
+  supportsName(name: string): boolean {
+    return TON_NAME.test(name.trim().toLowerCase());
+  }
+
+  async resolve(name: string): Promise<string | undefined> {
+    const domain = name.trim().toLowerCase();
+    if (!this.supportsName(domain)) return undefined;
+    let raw: unknown;
+    try {
+      raw = await this.get(`/v2/dns/${encodeURIComponent(domain)}/resolve`);
+    } catch (error) {
+      // TonAPI answers 404 for names nobody registered.
+      if (error instanceof ProviderError && error.kind === 'rejected' && /\bHTTP 404\b/.test(error.message)) {
+        return undefined;
+      }
+      throw error;
+    }
+    const parsed = DnsSchema.safeParse(raw);
+    if (!parsed.success) throw new ProviderError(this.options.http.service, 'invalid-response', 'TON DNS answer');
+    return parsed.data.wallet?.address;
   }
 }

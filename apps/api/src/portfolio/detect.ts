@@ -7,9 +7,14 @@ import { isValidTronAddress } from '@defigents/tron';
 export interface WalletCandidate {
   family: WalletFamily;
   address: string;
+  /** The name it was resolved from (ENS, SNS, TON DNS), null for a pasted address. */
+  name: string | null;
 }
 
 const FAMILIES: readonly WalletFamily[] = ['eip155', 'bip122', 'tron', 'solana', 'ton', 'steem', 'hive'];
+
+/** Families whose accounts are names: the same name may exist on one chain, both or neither. */
+export const NAMED_ACCOUNT_FAMILIES: ReadonlySet<WalletFamily> = new Set(['steem', 'hive']);
 
 /**
  * Name services whose names would otherwise pass for Steem/Hive account names (`vitalik.eth` is
@@ -66,6 +71,14 @@ export function detectWalletFamilies(text: string): WalletCandidate[] {
   if (nameServiceOf(text) !== undefined) return [];
   return FAMILIES.flatMap((family) => {
     const address = normalized(family, text.trim());
-    return address === undefined ? [] : [{ family, address }];
+    return address === undefined ? [] : [{ family, address, name: null }];
   });
+}
+
+/** The candidate for an address a name resolved to, or undefined if it is not valid for that family. */
+export function resolvedCandidate(namespace: string, address: string, name: string): WalletCandidate | undefined {
+  const family = FAMILIES.find((f) => f === namespace);
+  if (family === undefined) return undefined;
+  const stored = normalized(family, address);
+  return stored === undefined ? undefined : { family, address: stored, name };
 }

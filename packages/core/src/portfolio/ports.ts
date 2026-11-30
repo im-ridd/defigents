@@ -67,3 +67,20 @@ export interface PriceReport {
 export interface PriceProvider extends ChainScopedProvider {
   getPrices(request: PriceRequest): Promise<PriceReport>;
 }
+
+/**
+ * Resolves the names of a name service (ENS, SNS, TON DNS) to the wallet address they point to
+ * (ADR 0016). `undefined` means the name is not registered or points nowhere; provider failures throw.
+ */
+export interface NameResolver extends Provider {
+  /** Family of the addresses this service returns (`eip155` for ENS, `solana` for SNS...). */
+  readonly namespace: string;
+  supportsName(name: string): boolean;
+  resolve(name: string): Promise<string | undefined>;
+}
+
+/** Whether an account name exists, for families whose accounts are names (Steem, Hive). */
+export interface AccountDirectory extends Provider {
+  readonly namespace: string;
+  exists(name: string): Promise<boolean>;
+}

@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts"
+    "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts",
+    "record-fixtures:names": "node --env-file=../../.env scripts/record-names.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",

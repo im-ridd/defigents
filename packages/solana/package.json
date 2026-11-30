@@ -11,11 +11,13 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts"
+    "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts",
+    "record-fixtures:names": "node --env-file=../../.env scripts/record-names.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",
     "@defigents/providers": "workspace:*",
+    "@noble/curves": "1.9.1",
     "@scure/base": "1.2.6",
     "zod": "4.6.7"
   },

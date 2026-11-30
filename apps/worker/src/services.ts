@@ -1,17 +1,21 @@
 import { AlchemyPortfolioBalances, HeliusDasBalances, ZerionBalances } from '@defigents/adapters-portfolio';
 import { CoinGeckoPrices, DefiLlamaPrices, JupiterPrices } from '@defigents/adapters-prices';
 import type {
+  AccountDirectory,
   AssetId,
   BalanceProvider,
   ChainActivityProvider,
   ChainId,
+  NameResolver,
   PriceProvider,
   WalletAddress,
 } from '@defigents/core';
 import {
   alchemyRpcUrl,
   drpcUrl,
+  EnsResolver,
   EVM_CHAINS,
+  evmChainByEvmId,
   EvmRpcActivity,
   EvmRpcBalances,
   type RpcUrlResolver,
@@ -24,7 +28,15 @@ import {
   MEMPOOL_SPACE_API,
   ScanMemo,
 } from '@defigents/bitcoin';
-import { GrapheneActivity, GrapheneBalances, GrapheneNode, HIVE, STEEM, type GrapheneChain } from '@defigents/graphene';
+import {
+  GrapheneActivity,
+  GrapheneBalances,
+  GrapheneDirectory,
+  GrapheneNode,
+  HIVE,
+  STEEM,
+  type GrapheneChain,
+} from '@defigents/graphene';
 import {
   ActivityRouter,
   BalanceRouter,
@@ -45,12 +57,14 @@ import {
   heliusRpcUrl,
   SOLANA_MAINNET,
   SOLANA_PUBLIC_RPC,
+  SnsResolver,
   SolanaRpcActivity,
   SolanaRpcBalances,
 } from '@defigents/solana';
-import { TON_MAINNET, TonApiActivity, TonApiBalances } from '@defigents/ton';
+import { TON_MAINNET, TonApiActivity, TonApiBalances, TonDnsResolver } from '@defigents/ton';
 import { TRON_MAINNET, TRONGRID_GATE, TronGridActivity, TronGridBalances } from '@defigents/tron';
 import type { WorkerConfig } from './config.ts';
+import type { LookupServices } from './jobs/lookup-jobs.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
 
 /**
@@ -120,6 +134,12 @@ interface BuildContext {
 interface FamilyAdapters {
   balances: BalanceProvider[];
   activity: ChainActivityProvider[];
+  directories?: AccountDirectory[];
+}
+
+/** Everything the worker serves: the portfolio jobs and the lookups asked by the API. */
+export interface WorkerServices extends PortfolioServices {
+  readonly lookups: LookupServices;
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -184,7 +204,7 @@ function solanaAdapters(ctx: BuildContext): FamilyAdapters {
 /** The user's own node first (if configured), then the public ones; one gate per node. */
 function grapheneAdapters(ctx: BuildContext): FamilyAdapters {
   const own: Record<string, string | undefined> = { steem: ctx.config.nodes.steem, hive: ctx.config.nodes.hive };
-  const out: FamilyAdapters = { balances: [], activity: [] };
+  const out: Required<FamilyAdapters> = { balances: [], activity: [], directories: [] };
   const build = (chain: GrapheneChain): void => {
     const urls = [own[chain.family], ...chain.publicNodes].filter((u): u is string => u !== undefined);
     const nodes = [...new Set(urls)].map(
@@ -193,6 +213,7 @@ function grapheneAdapters(ctx: BuildContext): FamilyAdapters {
     const options = { id: `${chain.family}-nodes`, chain, nodes, clock: ctx.clock };
     out.balances.push(new GrapheneBalances(options));
     out.activity.push(new GrapheneActivity(options));
+    out.directories.push(new GrapheneDirectory(options));
   };
   build(STEEM);
   build(HIVE);
@@ -222,6 +243,41 @@ function tronAdapters(ctx: BuildContext): FamilyAdapters {
 function tonAdapters(ctx: BuildContext): FamilyAdapters {
   const options = { apiKey: ctx.config.keys.tonapi, http: ctx.http('tonapi', { precise: true }), clock: ctx.clock };
   return { balances: [new TonApiBalances(options)], activity: [new TonApiActivity(options)] };
+}
+
+/** ENS on Ethereum, SNS on Solana and TON DNS, in the same order as the family's RPC adapters (ADR 0016). */
+function nameResolvers(ctx: BuildContext): NameResolver[] {
+  const { keys } = ctx.config;
+  const ethereum = evmChainByEvmId(1);
+  const ens: { id: string; service: string; url: string | undefined }[] = ethereum
+    ? [
+        {
+          id: 'alchemy-rpc',
+          service: 'alchemy',
+          url: keys.alchemy ? alchemyRpcUrl(keys.alchemy)(ethereum) : undefined,
+        },
+        { id: 'drpc', service: 'drpc', url: keys.drpc ? drpcUrl(keys.drpc)(ethereum) : undefined },
+      ]
+    : [];
+  const sns = [
+    { id: 'helius-rpc', service: 'helius', url: keys.helius ? heliusRpcUrl(keys.helius) : undefined },
+    { id: 'solana-rpc', service: 'solana-public', url: SOLANA_PUBLIC_RPC },
+  ];
+  const resolvers: NameResolver[] = [];
+  for (const r of ens) {
+    if (r.url) resolvers.push(new EnsResolver({ id: r.id, http: ctx.http(r.service, { rpc: true }), url: r.url }));
+  }
+  for (const r of sns) {
+    if (r.url) {
+      resolvers.push(
+        new SnsResolver({ id: r.id, http: ctx.http(r.service, { rpc: true, precise: true }), url: r.url }),
+      );
+    }
+  }
+  resolvers.push(
+    new TonDnsResolver({ apiKey: keys.tonapi, http: ctx.http('tonapi', { precise: true }), clock: ctx.clock }),
+  );
+  return resolvers;
 }
 
 function priceAdapters(ctx: BuildContext): PriceProvider[] {
@@ -261,7 +317,7 @@ const FAMILY_CHAINS: Readonly<Record<string, readonly ChainId[]>> = {
 export const ALL_CHAINS: readonly ChainId[] = Object.values(FAMILY_CHAINS).flat();
 
 /** Composition root of the capability routers: the only place that knows concrete adapters. */
-export function buildServices(config: WorkerConfig, deps: ServiceDependencies): PortfolioServices {
+export function buildServices(config: WorkerConfig, deps: ServiceDependencies): WorkerServices {
   const clock = deps.clock ?? systemClock;
   const gates = new GateRegistry(gatePolicies(config), { clock, quotaStore: deps.quotaStore });
   const ctx: BuildContext = {
@@ -295,5 +351,6 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       missTtlMs: PRICE_MISS_TTL_MS,
       clock,
     }),
+    lookups: { names: nameResolvers(ctx), directories: families.flatMap((f) => f.directories ?? []) },
   };
 }

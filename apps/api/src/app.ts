@@ -27,6 +27,7 @@ import { registerOriginGuard, registerSessionResolution } from './http/session.t
 import { PortfolioRepository } from './portfolio/portfolio-repository.ts';
 import { PortfolioService } from './portfolio/portfolio-service.ts';
 import { noSnapshotTrigger, type SnapshotTrigger } from './portfolio/snapshot-trigger.ts';
+import { noWalletLookups, type WalletLookups } from './portfolio/wallet-lookups.ts';
 import { WalletRepository } from './portfolio/wallet-repository.ts';
 import { accountRoutes } from './routes/account-routes.ts';
 import { authRoutes } from './routes/auth-routes.ts';
@@ -40,6 +41,8 @@ export interface AppDeps {
   redis?: Redis;
   /** Asks the worker for an immediate snapshot of new wallets; absent = next scheduled round. */
   snapshotTrigger?: SnapshotTrigger;
+  /** Name resolution and account checks through the worker; absent = not checked. */
+  walletLookups?: WalletLookups;
   /** Clock override for tests. */
   now?: () => Date;
 }
@@ -97,6 +100,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     portfolio: new PortfolioRepository(deps.db),
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     trigger: deps.snapshotTrigger ?? noSnapshotTrigger,
+    lookups: deps.walletLookups ?? noWalletLookups,
     policy: config.session,
     ...(deps.now ? { now: deps.now } : {}),
   });

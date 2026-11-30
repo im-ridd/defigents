@@ -9,10 +9,18 @@ import type { TenantContext } from '@defigents/db';
 import type { SessionPolicy } from '../config.ts';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import { ForbiddenError, InvalidWalletError, NotFoundError } from '../errors.ts';
-import { detectWalletFamilies, nameServiceOf, type WalletCandidate } from './detect.ts';
+import type { NameStatus } from '@defigents/api-contract';
+import {
+  detectWalletFamilies,
+  NAMED_ACCOUNT_FAMILIES,
+  nameServiceOf,
+  resolvedCandidate,
+  type WalletCandidate,
+} from './detect.ts';
 import type { PortfolioRepository } from './portfolio-repository.ts';
 import type { SnapshotTrigger } from './snapshot-trigger.ts';
 import { isSpam, valueHistory, valuePortfolio } from './valuation.ts';
+import type { WalletLookups } from './wallet-lookups.ts';
 import type { WalletRepository, WalletRow } from './wallet-repository.ts';
 
 /** Who may change wallets; viewers only read (brief §7, RBAC). */
@@ -45,8 +53,16 @@ export interface PortfolioServiceDeps {
   portfolio: PortfolioRepository;
   membershipRole: (userId: string, tenantId: string) => Promise<MembershipRole | undefined>;
   trigger: SnapshotTrigger;
+  /** Name resolution and Steem/Hive account checks, answered by the worker (ADR 0016). */
+  lookups: WalletLookups;
   policy: SessionPolicy;
   now?: () => Date;
+}
+
+export interface Detection {
+  candidates: WalletCandidate[];
+  nameService: string | null;
+  nameStatus: NameStatus | null;
 }
 
 /** Wallets and portfolio views of a workspace, with role checks. */
@@ -67,13 +83,34 @@ export class PortfolioService {
     return { tenantId, userId: session.userId };
   }
 
-  async detect(
-    session: SessionContext,
-    tenantId: string,
-    text: string,
-  ): Promise<{ candidates: WalletCandidate[]; nameService: string | null }> {
+  /**
+   * What a pasted text is: addresses of one or more families, or a name of a name service
+   * resolved to its address. Steem/Hive names are proposed only where the account exists, when
+   * that can be checked (ADR 0016).
+   */
+  async detect(session: SessionContext, tenantId: string, text: string): Promise<Detection> {
     await this.#access(session, tenantId, false);
-    return { candidates: detectWalletFamilies(text), nameService: nameServiceOf(text) ?? null };
+    const service = nameServiceOf(text);
+    if (service !== undefined) return this.#detectName(text.trim().toLowerCase(), service);
+    const candidates = detectWalletFamilies(text);
+    return { candidates: await this.#existingAccounts(candidates, text), nameService: null, nameStatus: null };
+  }
+
+  async #detectName(name: string, service: string): Promise<Detection> {
+    const result = await this.#deps.lookups.resolveName(name);
+    const none = (nameStatus: NameStatus): Detection => ({ candidates: [], nameService: service, nameStatus });
+    if (result === undefined) return none('unavailable');
+    if (result.status !== 'resolved') return none(result.status);
+    const candidate = resolvedCandidate(result.namespace, result.address, name);
+    return candidate ? { candidates: [candidate], nameService: service, nameStatus: 'resolved' } : none('not-found');
+  }
+
+  /** Drops Steem/Hive candidates whose account does not exist; keeps them when it cannot be checked. */
+  async #existingAccounts(candidates: WalletCandidate[], text: string): Promise<WalletCandidate[]> {
+    if (!candidates.some((c) => NAMED_ACCOUNT_FAMILIES.has(c.family))) return candidates;
+    const result = await this.#deps.lookups.accountsExist(text.trim().toLowerCase());
+    if (result === undefined) return candidates;
+    return candidates.filter((c) => !NAMED_ACCOUNT_FAMILIES.has(c.family) || result.exists[c.family] !== false);
   }
 
   async listWallets(session: SessionContext, tenantId: string): Promise<WalletRow[]> {

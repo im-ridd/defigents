@@ -1,0 +1,40 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://tonapi.io/v2/dns/foundation.ton/resolve"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "wallet": {
+          "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+          "account": {
+            "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+            "name": "TON Foundation (OLD)",
+            "is_scam": false,
+            "is_wallet": true
+          },
+          "is_wallet": false,
+          "has_method_pubkey": false,
+          "has_method_seqno": false,
+          "names": []
+        },
+        "sites": [],
+        "storage": "7fea7af2325f0a5b6908939c9d72f92db4c0ca52cca8ce2c48bb2708bf188541"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://tonapi.io/v2/dns/defigents-no-such-name-zz9.ton/resolve"
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": "entity not found"
+      }
+    }
+  }
+]

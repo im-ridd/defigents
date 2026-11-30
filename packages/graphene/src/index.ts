@@ -10,3 +10,4 @@ export {
   type GrapheneChain,
   type GrapheneFamily,
 } from './chains.ts';
+export { GrapheneDirectory, type GrapheneDirectoryOptions } from './directory.ts';

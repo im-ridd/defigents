@@ -63,7 +63,7 @@ Il VPS è condiviso con altri servizi: i dettagli stanno nelle note di sessione,
 - **Fatto il 2026-11-30: aggiungere un dispositivo con un QR** ([ADR 0015](../adr/0015-aggiungere-un-dispositivo.md)), per usare il sito dal telefono con impronta o PIN.
 - **Storico:** storico delle transazioni come funzione, e da lì i saldi precedenti all'aggiunta del wallet. Stima di costi e limiti delle API data all'utente il 2026-11-30.
 - **Disposizione dei dati — fatto il 2026-11-30:** home a due colonne (riepilogo con grafico e asset a sinistra, wallet e reti a destra; una colonna sul telefono), primi 10 asset e prime 6 reti con "mostra tutto", righe degli asset senza scorrimento orizzontale; pagine di gestione con la stessa intestazione e colonna centrale. Verificato con screenshot da desktop e da telefono.
-- **Name service:** risolvere i nomi (ENS, SNS, TON DNS…) invece di rifiutarli, e controllare che un account Steem/Hive esista prima di proporlo.
+- **Name service — fatto il 2026-11-30** ([ADR 0016](../adr/0016-nomi-e-account.md)): ENS, SNS e TON DNS risolti dal worker; gli account Steem/Hive proposti solo dove esistono. Provato in locale con il worker su nomi pubblici.
 
 ## Regole che valgono per tutta la fase
 - **Fixture senza dati dell'utente:** i test usano indirizzi pubblici noti o indirizzi resi anonimi. Gli indirizzi dell'utente sono dati privati e non finiscono nel repository.

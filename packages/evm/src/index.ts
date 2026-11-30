@@ -9,3 +9,4 @@ export {
   type Erc20Reading,
   type RpcUrlResolver,
 } from './rpc.ts';
+export { ENS_REGISTRY, EnsResolver, type EnsResolverOptions } from './ens.ts';

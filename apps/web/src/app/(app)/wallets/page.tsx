@@ -24,6 +24,22 @@ function parseTags(text: string): string[] {
   ];
 }
 
+/** Why a pasted name gave no wallet, in words; null when there is nothing to explain. */
+function nameMessage(result: DetectWalletResponse, name: string): string | null {
+  const service = result.nameService ?? 'This name service';
+  switch (result.nameStatus) {
+    case 'not-found':
+      return `${name} is not registered on ${service}, or it points to no address.`;
+    case 'unsupported':
+      return `${service} names cannot be looked up yet: paste the address the name points to.`;
+    case 'unavailable':
+      return `${service} could not be checked right now: try again in a moment, or paste the address.`;
+    case 'resolved':
+    case null:
+      return null;
+  }
+}
+
 function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: () => Promise<void> }>): JSX.Element {
   const [address, setAddress] = useState('');
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
@@ -42,19 +58,26 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
   };
 
   const detect = async (): Promise<void> => {
-    const { candidates: found, nameService } = await api.detectWallet(tenantId, address);
-    if (nameService !== null) {
-      setError(`${nameService} names are not supported yet: paste the address the name points to.`);
+    const result = await api.detectWallet(tenantId, address);
+    const problem = nameMessage(result, address.trim());
+    if (problem !== null) {
+      setError(problem);
       return;
     }
+    const found = result.candidates;
     setCandidates(found);
     setFamily(found.length === 1 ? (found[0]?.family ?? null) : null);
-    if (found.length === 0) setError('Address not recognized: check that you copied all of it.');
+    // A resolved name is a good default label.
+    if (found.length === 1 && found[0]?.name) setLabel(found[0].name);
+    if (found.length === 0) {
+      setError('Not recognized: check that you copied the whole address, or that the Steem/Hive account exists.');
+    }
   };
 
   const add = async (): Promise<void> => {
-    if (!family) return;
-    await api.addWallet(tenantId, { family, address, label, tags: parseTags(tags) });
+    const chosen = candidates?.find((c) => c.family === family);
+    if (!chosen) return;
+    await api.addWallet(tenantId, { family: chosen.family, address: chosen.address, label, tags: parseTags(tags) });
     reset();
     await onAdded();
   };
@@ -75,7 +98,7 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
   return (
     <Card
       title="Add a wallet"
-      description="Paste a public address, an xpub/zpub or a Steem/Hive account name. Never private keys or seed phrases."
+      description="Paste a public address, an xpub/zpub, an ENS, SNS or TON name, or a Steem/Hive account name. Never private keys or seed phrases."
     >
       <form onSubmit={submit} className="space-y-4">
         <Field
@@ -86,7 +109,7 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
             setCandidates(null);
             setFamily(null);
           }}
-          placeholder="0x…, bc1…, T…, EQ…, account name"
+          placeholder="0x…, bc1…, name.eth, name.sol, name.ton, account name"
           autoComplete="off"
           spellCheck={false}
           required
@@ -111,9 +134,17 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
           </fieldset>
         ) : null}
         {candidates?.length === 1 && family ? (
-          <p className="text-sm text-zinc-400">
-            Recognized: <Badge tone="good">{familyLabel(family)}</Badge>
-          </p>
+          <div className="space-y-1 text-sm text-zinc-400">
+            <p>
+              Recognized: <Badge tone="good">{familyLabel(family)}</Badge>
+            </p>
+            {candidates[0]?.name ? (
+              <p>
+                {candidates[0].name} points to{' '}
+                <code className="break-all font-mono text-xs text-zinc-300">{candidates[0].address}</code>
+              </p>
+            ) : null}
+          </div>
         ) : null}
         {candidates && candidates.length > 0 ? (
           <div className="grid gap-4 sm:grid-cols-2">

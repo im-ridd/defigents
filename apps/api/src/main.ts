@@ -1,12 +1,13 @@
 import { createDatabase } from '@defigents/db';
-import { PORTFOLIO_QUEUE } from '@defigents/jobs';
-import { Queue } from 'bullmq';
+import { LOOKUP_QUEUE, PORTFOLIO_QUEUE } from '@defigents/jobs';
+import { Queue, QueueEvents } from 'bullmq';
 import { Redis } from 'ioredis';
 import { buildApp } from './app.ts';
 import { MemoryFlowStore, type FlowStore } from './auth/flows.ts';
 import { ValkeyFlowStore } from './auth/valkey-flow-store.ts';
 import { loadConfig } from './config.ts';
 import { QueueSnapshotTrigger } from './portfolio/snapshot-trigger.ts';
+import { QueueWalletLookups } from './portfolio/wallet-lookups.ts';
 import { redactUrls } from './redact.ts';
 
 /** Composition root: reads the environment, wires the adapters and starts listening. */
@@ -23,19 +24,34 @@ async function main(): Promise<void> {
 
   // Producer side of the worker's queue: new wallets are snapshotted right away.
   const queue = redis ? new Queue(PORTFOLIO_QUEUE, { connection: redis }) : undefined;
+  // Lookups answered by the worker (ADR 0016); QueueEvents blocks, so it gets its own connection.
+  const lookupQueue = redis ? new Queue(LOOKUP_QUEUE, { connection: redis }) : undefined;
+  const lookupEvents = redis
+    ? new QueueEvents(LOOKUP_QUEUE, { connection: redis.duplicate({ maxRetriesPerRequest: null }) })
+    : undefined;
+  // The app's logger exists only once the app is built: lookups that fail before that are not logged.
+  const logger: { warn?: (error: unknown) => void } = {};
   const app = await buildApp({
     config,
     db: database.db,
     flows,
     ...(redis ? { redis } : {}),
     ...(queue ? { snapshotTrigger: new QueueSnapshotTrigger(queue) } : {}),
+    ...(lookupQueue && lookupEvents
+      ? { walletLookups: new QueueWalletLookups(lookupQueue, lookupEvents, (error) => logger.warn?.(error)) }
+      : {}),
   });
+  logger.warn = (error) => {
+    app.log.warn({ err: error }, 'wallet lookup not answered');
+  };
   if (!redis) app.log.warn('VALKEY_URL not set: WebAuthn sessions and rate limits kept in memory (development only)');
 
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info({ signal }, 'shutting down');
     await app.close();
     await queue?.close();
+    await lookupEvents?.close();
+    await lookupQueue?.close();
     await database.close();
     if (redis) await redis.quit();
   };

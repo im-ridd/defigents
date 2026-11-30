@@ -19,3 +19,32 @@ export type WalletJobData = z.infer<typeof walletRefSchema>;
 export function snapshotJobId(walletId: string): string {
   return `snapshot-${walletId}`;
 }
+
+/**
+ * Lookups the API asks the worker for while a user adds a wallet (ADR 0016): the worker holds the
+ * provider keys. Request/response over a dedicated queue, so they never wait behind snapshots.
+ */
+export const LOOKUP_QUEUE = 'lookups';
+
+export const LOOKUP_JOB = {
+  resolveName: 'resolve-name',
+  accountsExist: 'accounts-exist',
+} as const;
+
+export const resolveNameData = z.object({ name: z.string().trim().min(1).max(200) });
+export type ResolveNameData = z.infer<typeof resolveNameData>;
+
+/** `unsupported`: no resolver for that name service; `not-found`: nobody registered the name. */
+export const resolveNameResult = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('resolved'), namespace: z.string(), address: z.string() }),
+  z.object({ status: z.literal('not-found') }),
+  z.object({ status: z.literal('unsupported') }),
+]);
+export type ResolveNameResult = z.infer<typeof resolveNameResult>;
+
+export const accountsExistData = z.object({ name: z.string().trim().min(1).max(64) });
+export type AccountsExistData = z.infer<typeof accountsExistData>;
+
+/** Per family (`steem`, `hive`): whether the account exists; `null` when no node answered. */
+export const accountsExistResult = z.object({ exists: z.record(z.string(), z.boolean().nullable()) });
+export type AccountsExistResult = z.infer<typeof accountsExistResult>;

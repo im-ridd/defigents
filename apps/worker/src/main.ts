@@ -5,6 +5,8 @@ import { Redis } from 'ioredis';
 import { loadConfig } from './config.ts';
 import { errorText, log } from './log.ts';
 import { PostgresPortfolioStore } from './postgres-store.ts';
+import { LOOKUP_QUEUE } from '@defigents/jobs';
+import { createLookupProcessor } from './jobs/lookup-jobs.ts';
 import { createProcessor, QUEUE_NAME, scheduleRecurringJobs } from './queue.ts';
 import { buildServices, KNOWN_TOKENS_PER_CHAIN } from './services.ts';
 import { ValkeyQuotaStore } from './valkey-quota-store.ts';
@@ -39,6 +41,14 @@ async function main(): Promise<void> {
   worker.on('error', (error) => {
     log.error('errore del worker', { error: errorText(error) });
   });
+  // Lookups answer a user who is waiting: their own queue, never behind snapshots (ADR 0016).
+  const lookups = new Worker(LOOKUP_QUEUE, createLookupProcessor(services.lookups), {
+    connection: redis,
+    concurrency: 4,
+  });
+  lookups.on('error', (error) => {
+    log.error('lookup worker error', { error: errorText(error) });
+  });
   log.info('worker avviato', {
     snapshotMinutes: config.snapshotIntervalMs / 60_000,
     pricesMinutes: config.pricesIntervalMs / 60_000,
@@ -50,6 +60,7 @@ async function main(): Promise<void> {
   const shutdown = async (signal: string): Promise<void> => {
     log.info('arresto del worker', { signal });
     await worker.close();
+    await lookups.close();
     await queue.close();
     await redis.quit();
     await database.close();

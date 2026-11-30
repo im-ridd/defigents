@@ -7,6 +7,7 @@ import type {
 } from '@defigents/api-contract';
 import type { WalletJobData } from '@defigents/jobs';
 import { queryAsOwner } from '@defigents/db/testing';
+import type { WalletLookups } from '../src/portfolio/wallet-lookups.ts';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import {
   errorCode,
@@ -25,6 +26,18 @@ const ETH_ARB = 'eip155:42161/slip44:60';
 const SCAM = 'eip155:1/erc20:0x000000000000000000000000000000000000dead';
 
 const requested: WalletJobData[] = [];
+
+/** The worker's answers, as a fake: one known name, one unknown, one service that is down. */
+const lookups: WalletLookups = {
+  resolveName: (name) => {
+    if (name === 'vitalik.eth') return Promise.resolve({ status: 'resolved', namespace: 'eip155', address: VITALIK });
+    if (name === 'nobody.eth') return Promise.resolve({ status: 'not-found' });
+    if (name === 'brad.crypto') return Promise.resolve({ status: 'unsupported' });
+    return Promise.resolve(undefined);
+  },
+  accountsExist: (name) => Promise.resolve(name === 'steemit' ? { exists: { steem: true, hive: false } } : undefined),
+};
+
 let t: TestApp;
 let alice: Account;
 let tenant: string;
@@ -36,7 +49,7 @@ beforeAll(async () => {
       return Promise.resolve();
     },
   };
-  t = await startApp({}, { snapshotTrigger: trigger });
+  t = await startApp({}, { snapshotTrigger: trigger, walletLookups: lookups });
   alice = await setupAccount(t.app, 'Alice portfolio');
   tenant = alice.me.tenants[0]?.id ?? '';
 });
@@ -80,12 +93,32 @@ describe('wallets', () => {
     const response = await alice.client.post(`${base()}/wallets/detect`, { address: VITALIK });
     expect(response.status).toBe(200);
     expect(response.body as DetectWalletResponse).toEqual({
-      candidates: [{ family: 'eip155', address: VITALIK.toLowerCase() }],
+      candidates: [{ family: 'eip155', address: VITALIK.toLowerCase(), name: null }],
       nameService: null,
+      nameStatus: null,
     });
-    const ens = (await alice.client.post(`${base()}/wallets/detect`, { address: 'vitalik.eth' }))
-      .body as DetectWalletResponse;
-    expect(ens).toEqual({ candidates: [], nameService: 'ENS' });
+  });
+
+  it('resolves names through the worker, and says when it could not', async () => {
+    const detect = async (address: string): Promise<DetectWalletResponse> =>
+      (await alice.client.post(`${base()}/wallets/detect`, { address })).body as DetectWalletResponse;
+    expect(await detect('Vitalik.eth')).toEqual({
+      candidates: [{ family: 'eip155', address: VITALIK.toLowerCase(), name: 'vitalik.eth' }],
+      nameService: 'ENS',
+      nameStatus: 'resolved',
+    });
+    expect(await detect('nobody.eth')).toMatchObject({ candidates: [], nameService: 'ENS', nameStatus: 'not-found' });
+    expect(await detect('brad.crypto')).toMatchObject({ candidates: [], nameStatus: 'unsupported' });
+    expect(await detect('offline.sol')).toMatchObject({ candidates: [], nameStatus: 'unavailable' });
+  });
+
+  it('proposes Steem/Hive only where the account exists, both when it cannot be checked', async () => {
+    const families = async (address: string): Promise<string[]> =>
+      ((await alice.client.post(`${base()}/wallets/detect`, { address })).body as DetectWalletResponse).candidates.map(
+        (c) => c.family,
+      );
+    expect(await families('steemit')).toEqual(['steem']);
+    expect(await families('unchecked')).toEqual(['steem', 'hive']);
   });
 
   it('adds a wallet once, normalised, and asks the worker for a snapshot right away', async () => {

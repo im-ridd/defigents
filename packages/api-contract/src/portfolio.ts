@@ -20,11 +20,23 @@ export const walletCandidate = z.object({
   family: walletFamily,
   /** The address as it will be stored (normalised: EVM lowercase, TON raw form...). */
   address: z.string(),
+  /** The name it was resolved from (ENS, SNS, TON DNS), null for a pasted address. */
+  name: z.string().nullable(),
 });
+
+/**
+ * Outcome of a name of a name service (ADR 0016): `resolved` (one candidate), `not-found`,
+ * `unsupported` (a service the app cannot resolve, e.g. Unstoppable Domains) or `unavailable`
+ * (it could not be checked right now).
+ */
+export const nameStatus = z.enum(['resolved', 'not-found', 'unsupported', 'unavailable']);
+export type NameStatus = z.infer<typeof nameStatus>;
+
 export const detectWalletResponse = z.object({
   candidates: z.array(walletCandidate),
-  /** A name of a name service (ENS, SNS…): not resolved yet, the address must be pasted instead. */
+  /** The name service of a pasted name (ENS, SNS…), null for addresses and account names. */
   nameService: z.string().nullable(),
+  nameStatus: nameStatus.nullable(),
 });
 export type DetectWalletResponse = z.infer<typeof detectWalletResponse>;
 
