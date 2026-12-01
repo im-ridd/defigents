@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 export const WALLET_PARAM = 'wallet';
 
 /** Pages that show the selected wallet (or all of them); elsewhere the switcher goes home. */
-const SCOPED_PAGES = new Set(['/', '/activity']);
+const SCOPED_PAGES = new Set(['/', '/activity', '/earn']);
 
 export function walletHref(walletId: string | undefined, page = '/'): string {
   const path = SCOPED_PAGES.has(page) ? page : '/';

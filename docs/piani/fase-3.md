@@ -27,7 +27,7 @@
   segue i VESTS e il controllo dei saldi torna esatto anche su Steem/Hive.
 
 ### 3b — Pagina "Earn"
-**Prima parte fatta il 2026-12-01:** pagina Earn con il guadagnato nel periodo (al prezzo del giorno), per giorno o per mese, e per fonte (rete e tipo); API `GET /tenants/:id/earn`. Posizioni (Power e deleghe) aggiunte lo stesso giorno. Manca la sezione in home.
+**Prima parte fatta il 2026-12-01:** pagina Earn con il guadagnato nel periodo (al prezzo del giorno), per giorno o per mese, e per fonte (rete e tipo); API `GET /tenants/:id/earn`. Posizioni (Power e deleghe) e sezione in home (guadagnato in 30 giorni) aggiunte lo stesso giorno.
 
 - Una pagina per tutte le reti: posizioni (staking, deleghe, depositi che rendono) con valore e rendimento stimato.
 - Guadagni nel tempo (per giorno e per mese, in token e in dollari) e l'elenco delle ricompense.

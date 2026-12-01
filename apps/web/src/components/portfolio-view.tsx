@@ -249,6 +249,45 @@ function RecentActivityCard({ tenantId, walletId }: Readonly<{ tenantId: string;
   );
 }
 
+const EARN_TYPE: Readonly<Record<string, string>> = {
+  author: 'Author rewards',
+  curation: 'Curation rewards',
+  benefactor: 'Beneficiary rewards',
+  producer: 'Witness rewards',
+  interest: 'Savings interest',
+};
+/** Sources listed in the home card; the Earn page has them all. */
+const TOP_SOURCES = 3;
+
+/** Rewards of the last 30 days: the total and the largest sources, with a link to the Earn page. */
+function EarnCard({ tenantId, walletId }: Readonly<{ tenantId: string; walletId: string | undefined }>) {
+  const load = useCallback(() => api.earn(tenantId, { walletId, range: '30d' }), [tenantId, walletId]);
+  const { data, error } = useApiData(load);
+  if (error !== undefined || !data || data.sources.length === 0) return null;
+  return (
+    <Card
+      title="Earned in 30 days"
+      actions={
+        <Link href={walletHref(walletId, '/earn')} className="text-sm text-zinc-400 hover:text-zinc-100">
+          See all
+        </Link>
+      }
+    >
+      <p className="text-2xl font-semibold tracking-tight text-zinc-50">{formatUsd(data.totalUsd)}</p>
+      <ul className="mt-3 space-y-2 text-sm">
+        {data.sources.slice(0, TOP_SOURCES).map((s) => (
+          <li key={`${s.chainId}|${s.type}`} className="flex justify-between gap-4">
+            <span className="text-zinc-400">
+              {EARN_TYPE[s.type] ?? s.type} · {s.chainName}
+            </span>
+            <span className="tabular-nums text-zinc-100">{s.valueUsd === null ? '—' : formatUsd(s.valueUsd)}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 /** Logo, name, then ticker and network under it. */
 function AssetName({ asset, network }: Readonly<{ asset: AssetHolding; network: string }>): JSX.Element {
   const symbol = asset.symbol ?? '?';
@@ -449,6 +488,7 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
         <div className="min-w-0 space-y-6 self-start lg:sticky lg:top-20">
           <div className="hidden space-y-6 lg:block">{side}</div>
           {data ? <NetworksCard portfolio={data} /> : null}
+          <EarnCard tenantId={tenantId} walletId={walletId} />
         </div>
       </div>
     </div>
