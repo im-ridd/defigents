@@ -19,6 +19,7 @@ import {
 } from './detect.ts';
 import type { PortfolioRepository } from './portfolio-repository.ts';
 import type { SnapshotTrigger } from './snapshot-trigger.ts';
+import { pastValue } from './past-value.ts';
 import { isSpam, valueHistory, valuePortfolio } from './valuation.ts';
 import type { WalletLookups } from './wallet-lookups.ts';
 import type { WalletRepository, WalletRow } from './wallet-repository.ts';
@@ -29,12 +30,26 @@ const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 /** Window and bucket of each chart range: about 60-120 points each. */
-const RANGES: Readonly<Record<HistoryRange, { span: number; stepMs: number; step: string }>> = {
+interface RangeSpec {
+  readonly span: number;
+  readonly stepMs: number;
+  readonly step: string;
+}
+const RANGES: Readonly<Record<Exclude<HistoryRange, 'all'>, RangeSpec>> = {
   '7d': { span: 7 * DAY, stepMs: 2 * HOUR, step: '2 hours' },
   '30d': { span: 30 * DAY, stepMs: 12 * HOUR, step: '12 hours' },
   '90d': { span: 90 * DAY, stepMs: DAY, step: '1 day' },
   '1y': { span: 365 * DAY, stepMs: 3 * DAY, step: '3 days' },
 };
+/** `all`: whole days per bucket, so that the whole history fits in about this many points. */
+const ALL_POINTS = 150;
+
+/** The `all` range: from the first transaction or snapshot (at least a week), in whole days. */
+function allRange(first: Date | null, to: Date): RangeSpec {
+  const span = Math.max(7 * DAY, to.getTime() - (first?.getTime() ?? to.getTime()) + DAY);
+  const days = Math.max(1, Math.ceil(span / DAY / ALL_POINTS));
+  return { span, stepMs: days * DAY, step: `${String(days)} days` };
+}
 const ORIGIN = new Date(0);
 
 export interface PortfolioOptions {
@@ -190,35 +205,55 @@ export class PortfolioService {
   async history(session: SessionContext, tenantId: string, options: HistoryOptions): Promise<HistoryResponse> {
     const ctx = await this.#access(session, tenantId, false);
     await this.#walletsInView(ctx, options.walletId);
-    const { range } = options;
-    const spec = RANGES[range];
+    const { range, walletId } = options;
     const to = this.#now();
+    const spec =
+      range === 'all' ? allRange(await this.#deps.portfolio.firstActivity(ctx, walletId), to) : RANGES[range];
     const first = Math.floor((to.getTime() - spec.span) / spec.stepMs) * spec.stepMs;
     const buckets = Array.from(
       { length: Math.floor((to.getTime() - first) / spec.stepMs) + 1 },
       (_, i) => new Date(first + i * spec.stepMs),
     );
     const window = { from: new Date(first), to, step: spec.step, origin: ORIGIN };
-    const { states } = await this.#deps.portfolio.history(ctx, window, options.walletId);
-    const assetIds = [...new Set(states.flatMap((s) => s.balances.map((b) => b.assetId)))];
-    const [prices, meta] = await Promise.all([
-      this.#deps.portfolio.priceHistory(assetIds, window),
-      this.#deps.portfolio.assetMeta(assetIds),
-    ]);
     const index = (start: Date | null): number =>
       start === null ? -1 : Math.round((start.getTime() - first) / spec.stepMs);
+    const [{ states }, past] = await Promise.all([
+      this.#deps.portfolio.history(ctx, window, walletId),
+      this.#deps.portfolio.past(ctx, window, walletId),
+    ]);
+    const assetIds = [
+      ...new Set([
+        ...states.flatMap((s) => s.balances.map((b) => b.assetId)),
+        ...past.anchors.flatMap((s) => s.balances.map((b) => b.assetId)),
+        ...past.flows.map((f) => f.assetId),
+      ]),
+    ];
+    const [prices, meta, decimals, latestPrices, chainNames] = await Promise.all([
+      this.#deps.portfolio.priceHistory(assetIds, window),
+      this.#deps.portfolio.assetMeta(assetIds),
+      this.#deps.portfolio.assetDecimals(assetIds),
+      this.#deps.portfolio.latestPrices(assetIds),
+      this.#deps.portfolio.chainNames(),
+    ]);
+    const spam = new Set([...meta].filter(([, m]) => isSpam(m)).map(([id]) => id));
+    const rebuilt = pastValue({ past, index, decimals, spam, latestPrices });
     const points = valueHistory({
       buckets,
-      states: states.map((s) => ({ ...s, bucket: index(s.bucketStart) })),
+      states: [...rebuilt.states, ...states.map((s) => ({ ...s, bucket: index(s.bucketStart) }))],
       prices: prices.map((p) => ({ assetId: p.assetId, usd: p.usd, bucket: index(p.bucketStart) })),
-      spam: new Set([...meta].filter(([, m]) => isSpam(m)).map(([id]) => id)),
+      spam,
     });
+    const at = (i: number): string => new Date(Math.min(first + (i + 1) * spec.stepMs, to.getTime())).toISOString();
+    const names = (ids: Set<string>): string[] =>
+      [...ids].map((id) => chainNames.get(id) ?? id).sort((a, b) => a.localeCompare(b));
     return {
       range,
-      points: points.map((p) => ({
-        ts: new Date(Math.min(first + (p.index + 1) * spec.stepMs, to.getTime())).toISOString(),
-        totalUsd: p.totalUsd,
-      })),
+      points: points.map((p) => ({ ts: at(p.index), totalUsd: p.totalUsd })),
+      rebuilt: {
+        before: rebuilt.rebuiltBefore === null ? null : at(rebuilt.rebuiltBefore),
+        approximate: names(rebuilt.approximate),
+        loading: names(rebuilt.loading),
+      },
     };
   }
 }

@@ -8,6 +8,8 @@ import { PostgresPortfolioStore } from './postgres-store.ts';
 import { HISTORY_JOB, HISTORY_QUEUE, LOOKUP_QUEUE } from '@defigents/jobs';
 import { PostgresHistoryStore } from './history-store.ts';
 import { createHistoryProcessor } from './jobs/history-jobs.ts';
+import { backfillPrices } from './jobs/price-backfill.ts';
+import { PostgresPriceHistoryStore } from './price-history-store.ts';
 import { createLookupProcessor } from './jobs/lookup-jobs.ts';
 import { createProcessor, QUEUE_NAME, scheduleRecurringJobs } from './queue.ts';
 import { buildServices, KNOWN_TOKENS_PER_CHAIN } from './services.ts';
@@ -21,6 +23,8 @@ import { ValkeyQuotaStore } from './valkey-quota-store.ts';
 const HISTORY_PLAN_INTERVAL_MS = 15 * 60_000;
 /** History steps running together. */
 const HISTORY_CONCURRENCY = 3;
+/** How often past prices are filled for the assets moved (block 4d). */
+const PRICE_BACKFILL_INTERVAL_MS = 6 * 3_600_000;
 
 async function main(): Promise<void> {
   const config = loadConfig(process.env);
@@ -67,13 +71,27 @@ async function main(): Promise<void> {
     { every: HISTORY_PLAN_INTERVAL_MS },
     { name: HISTORY_JOB.plan, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
+  await historyQueue.upsertJobScheduler(
+    HISTORY_JOB.backfillPrices,
+    { every: PRICE_BACKFILL_INTERVAL_MS },
+    { name: HISTORY_JOB.backfillPrices, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
   const historyDeps = { store, history: new PostgresHistoryStore(database.db), providers: services.history };
+  const backfill = {
+    store: new PostgresPriceHistoryStore(database.db),
+    providers: services.priceHistory,
+    asked: new Set<string>(),
+  };
   // Several histories at once (different chains mostly use different providers); the gates are
   // shared in this process, so the rate limits stay exact.
-  const history = new Worker(HISTORY_QUEUE, createHistoryProcessor(historyQueue, historyDeps), {
-    connection: redis,
-    concurrency: HISTORY_CONCURRENCY,
-  });
+  const history = new Worker(
+    HISTORY_QUEUE,
+    createHistoryProcessor(historyQueue, historyDeps, () => backfillPrices(backfill)),
+    {
+      connection: redis,
+      concurrency: HISTORY_CONCURRENCY,
+    },
+  );
   history.on('failed', (job, error) => {
     log.warn('history step failed', { job: job?.name, error: errorText(error) });
   });

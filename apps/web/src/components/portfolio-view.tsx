@@ -1,12 +1,12 @@
 'use client';
 
-import type { AssetHolding, HistoryRange, PortfolioResponse } from '@defigents/api-contract';
+import type { AssetHolding, HistoryRange, HistoryResponse, PortfolioResponse } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, useState, type JSX, type ReactNode } from 'react';
 import { Alert, Badge, Card, cn } from '@/components/ui.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
-import { formatAmount, formatDateTime, formatUsd } from '@/lib/format.ts';
+import { formatAmount, formatDate, formatDateTime, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useFlagPreference } from '@/lib/preferences.ts';
 import { useApiData } from '@/lib/use-api-data.ts';
@@ -19,6 +19,7 @@ const RANGES: { value: HistoryRange; label: string }[] = [
   { value: '30d', label: '30D' },
   { value: '90d', label: '90D' },
   { value: '1y', label: '1Y' },
+  { value: 'all', label: 'All' },
 ];
 
 /** Networks and assets listed before "Show all": the long tail is usually dust. */
@@ -74,6 +75,33 @@ function RangePicker({
   );
 }
 
+const list = (names: readonly string[]): string => new Intl.ListFormat('en-US').format(names);
+
+/** How the chart was built before the wallets were added (rebuilt from the history, block 4d). */
+function RebuiltNote({ rebuilt }: Readonly<{ rebuilt: HistoryResponse['rebuilt'] | undefined }>): JSX.Element | null {
+  if (!rebuilt) return null;
+  const lines: string[] = [];
+  if (rebuilt.before !== null) {
+    lines.push(`Values before ${formatDate(rebuilt.before)} are rebuilt from the transaction history.`);
+  }
+  if (rebuilt.approximate.length > 0) {
+    lines.push(
+      `Approximate on ${list(rebuilt.approximate)}: part of the balance changed without a transaction in the history (for example rewards).`,
+    );
+  }
+  if (rebuilt.loading.length > 0) {
+    lines.push(`Still reading the history of ${list(rebuilt.loading)}: earlier values appear once it is done.`);
+  }
+  if (lines.length === 0) return null;
+  return (
+    <div className="mt-3 space-y-1 text-xs text-zinc-500">
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </div>
+  );
+}
+
 /** Total, change and the value chart: the first thing on the page. */
 function SummaryCard({
   label,
@@ -82,10 +110,12 @@ function SummaryCard({
   range,
   onRange,
   busy,
+  rebuilt,
 }: Readonly<{
   label: string;
   data: PortfolioResponse | undefined;
   points: ChartPoint[];
+  rebuilt: HistoryResponse['rebuilt'] | undefined;
   range: HistoryRange;
   onRange: (r: HistoryRange) => void;
   busy: boolean;
@@ -107,6 +137,7 @@ function SummaryCard({
       </div>
       <div className="mt-6">
         <ValueChart points={points} busy={busy} />
+        {busy ? null : <RebuiltNote rebuilt={rebuilt} />}
       </div>
     </Card>
   );
@@ -406,6 +437,7 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
             label={totalLabel}
             data={data}
             points={points}
+            rebuilt={history.data?.rebuilt}
             range={range}
             onRange={setRange}
             busy={history.data?.range !== range}

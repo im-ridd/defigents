@@ -114,6 +114,28 @@ confrontata con lo snapshot dei saldi:
   leggono al passo successivo.
 - **Collegamenti:** mempool.space, Tronscan, Tonviewer.
 
+## Valore del portafoglio nel passato (blocco 4d, aggiunto il 2026-12-01)
+- **Ricostruzione all'indietro dal primo snapshot:** per ogni wallet e rete, i saldi prima del primo snapshot sono
+  quelli dello snapshot meno ciò che si è mosso dopo ogni istante (movimenti e fee). Si calcola nell'API a ogni
+  richiesta del grafico, solo quando lo storico di quella rete è completo; i saldi negativi diventano zero. Dopo il
+  primo snapshot restano gli snapshot veri.
+- **Riconciliazione automatica:** prima della prima transazione il saldo ricostruito deve essere zero. Quello che
+  resta è la parte che lo storico non spiega. Se vale almeno 1 USD ai prezzi di oggi (spam e token senza prezzo
+  esclusi), la rete è segnata come "approssimata" sotto il grafico. Lo stesso succede se una sua transazione non è
+  stata letta per intero. Le reti con lo storico ancora in lettura sono elencate a parte e partono dal loro primo
+  snapshot.
+- **Primo controllo sui dati reali:** Bitcoin e quasi tutte le reti EVM tornano esatte. Su Solana mancavano le
+  ricezioni verso account token già esistenti (corretto, vedi sopra). Steem e Hive restano approssimate per scelta:
+  lo storico ha solo i trasferimenti, mentre il saldo cresce anche con ricompense e interessi. Si sistemeranno con
+  la vista earn/staking.
+- **Prezzi giornalieri del passato:** `PriceHistoryProvider` in `core`, adapter `DefiLlamaPriceHistory` (grafico
+  giornaliero di DefiLlama, gratuito, al massimo 500 punti per richiesta, un asset per richiesta). Il worker, ogni 6
+  ore, cerca gli asset mossi (non spam, con un prezzo oggi) e riempie il buco tra il primo movimento e il prezzo più
+  vecchio già salvato, partendo dal più recente. Al massimo 300 richieste per giro; i periodi che DefiLlama non
+  conosce non si richiedono di nuovo finché il processo è attivo. I prezzi finiscono nella tabella `prices` (ADR 0008).
+- **Intervallo "All":** dalla prima transazione (o dal primo snapshot) a oggi, con giorni interi per punto, circa 150
+  punti.
+
 ## Alternative scartate
 - **Solo i dati della Transfers API, senza receipt:** gli importi del nativo mosso dai contratti e le fee mancherebbero.
 - **Zerion come scoperta principale:** circa 300 chiamate al giorno, troppo poche per riempire tutto lo storico.

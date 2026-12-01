@@ -1,0 +1,72 @@
+import { decimal } from '@defigents/core';
+import { describe, expect, it } from 'vitest';
+import { pastValue, type PastInput } from './past-value.ts';
+
+const SOL = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/slip44:501';
+const BONK = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:bonk';
+const SOLANA = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
+const START = new Date('2026-01-01T00:00:00Z');
+
+function input(flows: PastInput['past']['flows'], complete = true): PastInput {
+  return {
+    past: {
+      anchors: [
+        {
+          walletId: 'w',
+          chainId: SOLANA,
+          bucketStart: START,
+          balances: [{ assetId: SOL, raw: 3_000_000_000n, decimals: 9 }],
+        },
+      ],
+      complete: new Set(complete ? [`w|${SOLANA}`] : []),
+      flows,
+    },
+    index: (start) => (start === null ? -1 : 2),
+    decimals: new Map([
+      [SOL, 9],
+      [BONK, 5],
+    ]),
+    spam: new Set([BONK]),
+    latestPrices: new Map([
+      [SOL, decimal('150')],
+      [BONK, decimal('1')],
+    ]),
+  };
+}
+
+describe('pastValue', () => {
+  it('rebuilds complete histories and calls them exact when they explain the whole balance', () => {
+    const result = pastValue(
+      input([
+        { walletId: 'w', chainId: SOLANA, assetId: SOL, bucketStart: null, delta: 3_000_000_000n, complete: true },
+      ]),
+    );
+    expect(result.states.map((s) => s.bucket)).toEqual([-1, 0, 1]);
+    expect(result.rebuiltBefore).toBe(2);
+    expect(result.approximate.size).toBe(0);
+  });
+
+  it('calls a network approximate when a dollar or more is unexplained, never for spam or dust', () => {
+    // 1 SOL (150 USD) arrived without a transaction in the history.
+    const missing = pastValue(
+      input([
+        { walletId: 'w', chainId: SOLANA, assetId: SOL, bucketStart: null, delta: 2_000_000_000n, complete: true },
+      ]),
+    );
+    expect([...missing.approximate]).toEqual([SOLANA]);
+    const dust = pastValue(
+      input([
+        { walletId: 'w', chainId: SOLANA, assetId: SOL, bucketStart: null, delta: 2_999_999_000n, complete: true },
+        { walletId: 'w', chainId: SOLANA, assetId: BONK, bucketStart: null, delta: -900_000_000n, complete: true },
+      ]),
+    );
+    expect(dust.approximate.size).toBe(0);
+  });
+
+  it('leaves histories still loading out, and says so', () => {
+    const result = pastValue(input([], false));
+    expect(result.states).toEqual([]);
+    expect(result.rebuiltBefore).toBeNull();
+    expect([...result.loading]).toEqual([SOLANA]);
+  });
+});

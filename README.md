@@ -14,7 +14,7 @@ Piattaforma crypto self-hosted: portfolio multi-chain, airdrop e point farming, 
 | 0b | Database, multi-tenancy con RLS, audit log | ✅ fatto |
 | 0c | Accesso con passkey, API e interfaccia base | ✅ fatto |
 | 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | ✅ fatto: online su defigents.example.com, deploy con GitHub Actions ([procedura](docs/deploy.md)) |
-| 4 (anticipata) | Storico delle transazioni ([piano](docs/piani/fase-4.md), [ADR 0017](docs/adr/0017-storico-transazioni.md)) | in corso: EVM, Solana, Steem/Hive, Bitcoin, Tron e TON fatti; manca il valore del portafoglio nel passato (4d) |
+| 4 (anticipata) | Storico delle transazioni ([piano](docs/piani/fase-4.md), [ADR 0017](docs/adr/0017-storico-transazioni.md)) | ✅ fatto: storico di EVM, Solana, Steem/Hive, Bitcoin, Tron e TON; valore del portafoglio nel passato ricostruito dallo storico |
 
 ## Requisiti
 - **Node 24** (vedi `.node-version`)

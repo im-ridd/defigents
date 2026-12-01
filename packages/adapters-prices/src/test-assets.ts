@@ -1,4 +1,4 @@
-import { assetId, evmChainId, nativeAssetId, type AssetId } from '@defigents/core';
+import { assetId, evmChainId, nativeAssetId, type AssetId, type DailyPriceRequest } from '@defigents/core';
 import { HIVE, STEEM } from '@defigents/graphene';
 import { BTC } from '@defigents/bitcoin';
 import { SOL, splToken } from '@defigents/solana';
@@ -46,4 +46,11 @@ export const SOLANA_PRICE_ASSETS: readonly AssetId[] = [
   splToken('DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'),
   splToken('JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'),
   UNKNOWN_SPL_TOKEN,
+];
+
+/** Past prices recorded by scripts/record-history.ts. */
+export const HISTORY_REQUESTS: readonly DailyPriceRequest[] = [
+  { asset: BTC, from: new Date(Date.UTC(2022, 4, 4)), days: 5 },
+  { asset: STEEM.native, from: new Date(Date.UTC(2020, 0, 1)), days: 3 },
+  { asset: UNKNOWN_TOKEN, from: new Date(Date.UTC(2024, 0, 1)), days: 3 },
 ];

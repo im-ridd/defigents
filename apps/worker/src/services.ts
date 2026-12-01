@@ -1,5 +1,5 @@
 import { AlchemyPortfolioBalances, HeliusDasBalances, ZerionBalances } from '@defigents/adapters-portfolio';
-import { CoinGeckoPrices, DefiLlamaPrices, JupiterPrices } from '@defigents/adapters-prices';
+import { CoinGeckoPrices, DefiLlamaPriceHistory, DefiLlamaPrices, JupiterPrices } from '@defigents/adapters-prices';
 import type {
   AccountDirectory,
   AssetId,
@@ -8,6 +8,7 @@ import type {
   ChainId,
   HistoryProvider,
   NameResolver,
+  PriceHistoryProvider,
   PriceProvider,
   WalletAddress,
 } from '@defigents/core';
@@ -148,6 +149,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly lookups: LookupServices;
   /** Transaction history, in order of preference (ADR 0017). */
   readonly history: readonly HistoryProvider[];
+  /** Past daily prices, in order of preference (block 4d). */
+  readonly priceHistory: readonly PriceHistoryProvider[];
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -414,5 +417,6 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     }),
     lookups: { names: nameResolvers(ctx), directories: families.flatMap((f) => f.directories ?? []) },
     history: [...historyAdapters(ctx), ...families.flatMap((f) => f.history ?? [])],
+    priceHistory: [new DefiLlamaPriceHistory({ http: ctx.http('defillama') })],
   };
 }

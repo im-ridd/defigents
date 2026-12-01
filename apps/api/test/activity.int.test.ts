@@ -1,4 +1,4 @@
-import type { ActivityResponse, WalletSummary } from '@defigents/api-contract';
+import type { ActivityResponse, HistoryResponse, WalletSummary } from '@defigents/api-contract';
 import { queryAsOwner } from '@defigents/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { errorCode, setupAccount, startApp, type Account, type TestApp } from './support/harness.ts';
@@ -115,5 +115,65 @@ describe('activity', () => {
     expect(errorCode(other)).toBe('NOT_FOUND');
     const foreign = await bob.client.get(`${base()}/activity`);
     expect(errorCode(foreign)).toBe('NOT_FOUND');
+  });
+});
+
+describe('value before the wallet was added', () => {
+  it('is rebuilt backwards from the first snapshot once the history is complete', async () => {
+    const owner = inject('ownerUrl');
+    const history = async (): Promise<HistoryResponse> => {
+      const response = await alice.client.get(`${base()}/portfolio/history?range=all`);
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      return response.body as HistoryResponse;
+    };
+    // First snapshot after every transaction: 0.5 USDC left, 0.5 ETH minus two fees.
+    await queryAsOwner(
+      owner,
+      `INSERT INTO balance_snapshot_runs (tenant_id, wallet_id, ts, covered) VALUES ($1, $2, '2026-04-01T00:00:00Z', $3)`,
+      [tenant, wallet.id, [ETHEREUM]],
+    );
+    for (const [asset, raw, decimals] of [
+      [USDC, '500000', 6],
+      [ETH, '499958000000000000', 18],
+    ] as const) {
+      await queryAsOwner(
+        owner,
+        `INSERT INTO balance_snapshots (tenant_id, wallet_id, asset_id, ts, raw, decimals, source)
+         VALUES ($1, $2, $3, '2026-04-01T00:00:00Z', $4, $5, 'test')`,
+        [tenant, wallet.id, asset, raw, decimals],
+      );
+    }
+    for (const [asset, usd] of [
+      [ETH, '2000'],
+      [USDC, '1'],
+    ] as const) {
+      await queryAsOwner(
+        owner,
+        `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, '2025-09-01T00:00:00Z', $2, 'test')`,
+        [asset, usd],
+      );
+    }
+
+    // History still loading: the chart starts at the first snapshot.
+    const loading = await history();
+    expect(loading.rebuilt).toEqual({ before: null, approximate: [], loading: ['Ethereum'] });
+
+    await queryAsOwner(
+      owner,
+      `INSERT INTO history_sync (tenant_id, wallet_id, chain_id, source, state, complete) VALUES ($1, $2, $3, 'test', '', true)`,
+      [tenant, wallet.id, ETHEREUM],
+    );
+    const rebuilt = await history();
+    expect(rebuilt.rebuilt.loading).toEqual([]);
+    // Every movement explains the balance: nothing approximate.
+    expect(rebuilt.rebuilt.approximate).toEqual([]);
+    expect(Date.parse(rebuilt.rebuilt.before ?? '')).toBeGreaterThanOrEqual(Date.parse('2026-04-01T00:00:00Z'));
+    const at = (iso: string): string | undefined =>
+      rebuilt.points.find((p) => Date.parse(p.ts) >= Date.parse(iso))?.totalUsd;
+    // Before the first transaction: nothing; after the 2 USDC received: 2 USD; after the swap: 0.5 USDC + 0.499958 ETH.
+    // (Later points depend on prices other test files add: the price table is global.)
+    expect(rebuilt.points[0]?.totalUsd).toBe('0');
+    expect(at('2026-02-15T00:00:00Z')).toBe('2');
+    expect(at('2026-03-15T00:00:00Z')).toBe('1000.42');
   });
 });

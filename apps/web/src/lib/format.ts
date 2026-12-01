@@ -102,6 +102,19 @@ export function formatDay(iso: string, withTime = false): string {
   return (withTime ? dayTime : day).format(new Date(iso));
 }
 
+const fullDate = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+const monthYear = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' });
+
+/** Day with the year ("Apr 1, 2026"). */
+export function formatDate(iso: string): string {
+  return fullDate.format(new Date(iso));
+}
+
+/** Month and year ("Apr 2026"), for axes spanning years. */
+export function formatMonth(iso: string): string {
+  return monthYear.format(new Date(iso));
+}
+
 const FAMILY_LABELS: Readonly<Record<string, string>> = {
   eip155: 'EVM',
   solana: 'Solana',

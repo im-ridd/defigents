@@ -58,6 +58,8 @@ export const HISTORY_QUEUE = 'history';
 export const HISTORY_JOB = {
   plan: 'plan-history',
   sync: 'sync-history',
+  /** Past daily prices of the assets moved, for the value of the portfolio in the past (block 4d). */
+  backfillPrices: 'backfill-prices',
 } as const;
 
 export const historyRefSchema = z.object({

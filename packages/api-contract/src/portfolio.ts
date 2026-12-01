@@ -119,7 +119,8 @@ export const portfolioResponse = z.object({
 });
 export type PortfolioResponse = z.infer<typeof portfolioResponse>;
 
-export const historyRange = z.enum(['7d', '30d', '90d', '1y']);
+/** `all`: from the first transaction of the wallets in view (block 4d). */
+export const historyRange = z.enum(['7d', '30d', '90d', '1y', 'all']);
 export type HistoryRange = z.infer<typeof historyRange>;
 
 export const historyQuery = z.object({ range: historyRange.default('30d'), walletId: uuid.optional() });
@@ -128,5 +129,14 @@ export type HistoryQuery = z.input<typeof historyQuery>;
 export const historyResponse = z.object({
   range: historyRange,
   points: z.array(z.object({ ts: isoDate, totalUsd: decimalString })),
+  /** Values before the wallets were added are rebuilt from their transaction history (block 4d). */
+  rebuilt: z.object({
+    /** Points before this moment include rebuilt balances; null when none do. */
+    before: isoDate.nullable(),
+    /** Networks (names) whose history does not explain their whole balance: rebuilt values are approximate. */
+    approximate: z.array(z.string()),
+    /** Networks (names) whose history is still loading: their value starts when they were added. */
+    loading: z.array(z.string()),
+  }),
 });
 export type HistoryResponse = z.infer<typeof historyResponse>;

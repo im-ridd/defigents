@@ -17,9 +17,15 @@ import { SOL, splToken } from '@defigents/solana';
 import { jettonToken, TON } from '@defigents/ton';
 import { trc20Token, TRX } from '@defigents/tron';
 import { CoinGeckoPrices } from './coingecko.ts';
-import { DefiLlamaPrices, llamaKey } from './defillama.ts';
+import { DefiLlamaPriceHistory, DefiLlamaPrices, llamaKey } from './defillama.ts';
 import { JupiterPrices } from './jupiter.ts';
-import { PRICE_ASSETS, SOLANA_PRICE_ASSETS, UNKNOWN_SPL_TOKEN, UNKNOWN_TOKEN } from './test-assets.ts';
+import {
+  HISTORY_REQUESTS,
+  PRICE_ASSETS,
+  SOLANA_PRICE_ASSETS,
+  UNKNOWN_SPL_TOKEN,
+  UNKNOWN_TOKEN,
+} from './test-assets.ts';
 
 const KNOWN = PRICE_ASSETS.filter((a) => a !== UNKNOWN_TOKEN);
 const ETH_ARBITRUM = nativeAssetId(evmChainId(42161), 60);
@@ -179,5 +185,24 @@ describe('CoinGeckoPrices', () => {
     expect(usdc).toMatchObject({ symbol: 'USDC', decimals: 6 });
     expect(usdc?.logoUrl).toMatch(/^https:\/\//);
     expect(report.assets.find((a) => a.assetId === ETH_ARBITRUM)?.logoUrl).toMatch(/^https:\/\//);
+  });
+});
+
+describe('DefiLlamaPriceHistory', () => {
+  const history = new DefiLlamaPriceHistory({
+    http: new HttpClient(new ProviderGate('defillama', DEFAULT_GATE_POLICY), {
+      fetch: replayFetch(fixture('defillama-history.json')),
+    }),
+  });
+
+  it('gives one price per day, dated at the day it refers to', async () => {
+    const [btc, steem, unknown] = HISTORY_REQUESTS;
+    if (!btc || !steem || !unknown) throw new Error('missing requests');
+    const prices = await history.getDailyPrices(btc);
+    expect(prices).toHaveLength(btc.days);
+    expect(prices[0]?.provenance.fetchedAt.toISOString()).toBe('2022-05-04T00:00:00.000Z');
+    expect(Number(prices[0]?.usd)).toBeGreaterThan(30_000);
+    expect(await history.getDailyPrices(steem)).toHaveLength(steem.days);
+    expect(await history.getDailyPrices(unknown)).toEqual([]);
   });
 });

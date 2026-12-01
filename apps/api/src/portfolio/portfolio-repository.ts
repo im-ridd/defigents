@@ -1,5 +1,5 @@
 import { decimal, type DecimalString } from '@defigents/core';
-import { schema, withTenant, type Database, type TenantContext } from '@defigents/db';
+import { schema, withTenant, type Database, type TenantContext, type Transaction } from '@defigents/db';
 import { inArray, sql, type SQL } from 'drizzle-orm';
 import { displayLogoUrl } from './logo-url.ts';
 import type { AssetMeta, ChainState, Holding } from './valuation.ts';
@@ -19,16 +19,18 @@ interface StateRow extends Record<string, unknown> {
   wallet_id: string;
   chain: string;
   ts: Date | string;
-  bucket: Date | string | null;
+  bucket: Timestamp | null;
 }
 
 interface PriceRow extends Record<string, unknown> {
   asset_id: string;
   usd: string;
-  bucket: Date | string | null;
+  bucket: Timestamp | null;
 }
 
-const toDate = (value: Date | string): Date => (value instanceof Date ? value : new Date(value));
+type Timestamp = Date | string;
+
+const toDate = (value: Timestamp): Date => (value instanceof Date ? value : new Date(value));
 
 /** Optional `<keyword> r.wallet_id = …` filter: one wallet's page, or the whole workspace. */
 function onlyWallet(keyword: SQL, walletId: string | undefined): SQL {
@@ -78,8 +80,52 @@ export interface HistoryWindow {
   origin: Date;
 }
 
+type BucketedState = Omit<ChainState, 'bucket'> & { bucketStart: Date | null };
+
 export interface HistoryData {
-  states: (Omit<ChainState, 'bucket'> & { bucketStart: Date | null })[];
+  states: BucketedState[];
+}
+
+export interface PastData {
+  anchors: BucketedState[];
+  /** `walletId|chainId` of the histories read down to the first transaction. */
+  complete: Set<string>;
+  flows: {
+    walletId: string;
+    chainId: string;
+    assetId: string;
+    bucketStart: Date | null;
+    delta: bigint;
+    /** False when some transaction in it could not be read entirely. */
+    complete: boolean;
+  }[];
+}
+
+interface FlowRow extends Record<string, unknown> {
+  wallet_id: string;
+  chain_id: string;
+  asset_id: string;
+  bucket: Timestamp | null;
+  delta: string;
+  complete: boolean;
+}
+
+/** Balances of each picked (wallet, run) for the assets of its chain. */
+async function balancesAt(
+  tx: Transaction,
+  picks: readonly StateRow[],
+): Promise<(pick: StateRow) => ChainState['balances']> {
+  const { rows } = await tx.execute<HoldingRow>(sql`
+    SELECT b.wallet_id, b.asset_id, b.raw::text AS raw, b.decimals::int AS decimals, b.ts, '' AS chain
+    FROM tenant_balance_snapshots b
+    WHERE (b.wallet_id, b.ts) IN (
+      SELECT * FROM unnest(${pgArray(picks.map((p) => p.wallet_id))}::uuid[], ${pgArray(picks.map((p) => toDate(p.ts).toISOString()))}::timestamptz[])
+    )`);
+  const at = Map.groupBy(rows, (b) => `${b.wallet_id}|${toDate(b.ts).toISOString()}`);
+  return (p) =>
+    (at.get(`${p.wallet_id}|${toDate(p.ts).toISOString()}`) ?? [])
+      .filter((b) => b.asset_id?.startsWith(`${p.chain}/`) === true && b.raw !== null && b.decimals !== null)
+      .map((b) => ({ assetId: b.asset_id ?? '', raw: BigInt(b.raw ?? '0'), decimals: b.decimals ?? 0 }));
 }
 
 /** Reads behind the portfolio views. Tenant data runs under RLS; prices and metadata are global. */
@@ -163,24 +209,97 @@ export class PortfolioRepository {
         SELECT DISTINCT ON (wallet_id, chain, bucket) wallet_id, chain, ts, bucket
         FROM runs ORDER BY wallet_id, chain, bucket, ts DESC`);
       if (picks.length === 0) return { states: [] };
-      const { rows: balances } = await tx.execute<HoldingRow>(sql`
-        SELECT b.wallet_id, b.asset_id, b.raw::text AS raw, b.decimals::int AS decimals, b.ts, '' AS chain
-        FROM tenant_balance_snapshots b
-        WHERE (b.wallet_id, b.ts) IN (
-          SELECT * FROM unnest(${pgArray(picks.map((p) => p.wallet_id))}::uuid[], ${pgArray(picks.map((p) => toDate(p.ts).toISOString()))}::timestamptz[])
-        )`);
-      const at = Map.groupBy(balances, (b) => `${b.wallet_id}|${toDate(b.ts).toISOString()}`);
+      const balances = await balancesAt(tx, picks);
       return {
         states: picks.map((p) => ({
           walletId: p.wallet_id,
           chainId: p.chain,
           bucketStart: p.bucket === null ? null : toDate(p.bucket),
-          balances: (at.get(`${p.wallet_id}|${toDate(p.ts).toISOString()}`) ?? [])
-            .filter((b) => b.asset_id?.startsWith(`${p.chain}/`) === true && b.raw !== null && b.decimals !== null)
-            .map((b) => ({ assetId: b.asset_id ?? '', raw: BigInt(b.raw ?? '0'), decimals: b.decimals ?? 0 })),
+          balances: balances(p),
         })),
       };
     });
+  }
+
+  /**
+   * What rebuilds the value before tracking started (block 4d): per (wallet, chain) its first
+   * covered snapshot (the anchor) with its balances, whether its history is complete, and the net
+   * flows up to the anchor (movements, fees as negative) per asset and bucket of the window.
+   */
+  past(ctx: TenantContext, window: HistoryWindow, walletId?: string): Promise<PastData> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const { rows: picks } = await tx.execute<StateRow>(sql`
+        SELECT DISTINCT ON (r.wallet_id, c.chain) r.wallet_id, c.chain, r.ts,
+               CASE WHEN r.ts < ${window.from} THEN NULL
+                    ELSE date_bin(${window.step}::interval, r.ts, ${window.origin}::timestamptz) END AS bucket
+        FROM balance_snapshot_runs r CROSS JOIN LATERAL unnest(r.covered) AS c(chain)
+        ${onlyWallet(sql`WHERE`, walletId)}
+        ORDER BY r.wallet_id, c.chain, r.ts ASC`);
+      if (picks.length === 0) return { anchors: [], complete: new Set<string>(), flows: [] };
+      const balances = await balancesAt(tx, picks);
+      const onlyThisWallet = onlyWallet(sql`AND`, walletId);
+      const { rows: synced } = await tx.execute<{ wallet_id: string; chain_id: string }>(sql`
+        SELECT wallet_id, chain_id FROM history_sync r WHERE complete ${onlyThisWallet}`);
+      const { rows: flows } = await tx.execute<FlowRow>(sql`
+        WITH anchors AS (
+          SELECT * FROM unnest(
+            ${pgArray(picks.map((p) => p.wallet_id))}::uuid[],
+            ${pgArray(picks.map((p) => p.chain))}::text[],
+            ${pgArray(picks.map((p) => toDate(p.ts).toISOString()))}::timestamptz[]
+          ) AS a(wallet_id, chain_id, ts)
+        ), moved AS (
+          SELECT t.wallet_id, t.chain_id, m.asset_id, t.ts, m.delta, t.complete
+            FROM wallet_transactions t JOIN wallet_movements m USING (wallet_id, chain_id, hash)
+          UNION ALL
+          SELECT t.wallet_id, t.chain_id, t.fee_asset_id, t.ts, -t.fee, t.complete
+            FROM wallet_transactions t WHERE t.fee IS NOT NULL
+        )
+        SELECT f.wallet_id, f.chain_id, f.asset_id,
+               CASE WHEN f.ts < ${window.from} THEN NULL
+                    ELSE date_bin(${window.step}::interval, f.ts, ${window.origin}::timestamptz) END AS bucket,
+               sum(f.delta)::text AS delta, bool_and(f.complete) AS complete
+        FROM moved f JOIN anchors a ON a.wallet_id = f.wallet_id AND a.chain_id = f.chain_id AND f.ts <= a.ts
+        GROUP BY 1, 2, 3, 4`);
+      return {
+        anchors: picks.map((p) => ({
+          walletId: p.wallet_id,
+          chainId: p.chain,
+          bucketStart: p.bucket === null ? null : toDate(p.bucket),
+          balances: balances(p),
+        })),
+        complete: new Set(synced.map((r) => `${r.wallet_id}|${r.chain_id}`)),
+        flows: flows.map((f) => ({
+          walletId: f.wallet_id,
+          chainId: f.chain_id,
+          assetId: f.asset_id,
+          bucketStart: f.bucket === null ? null : toDate(f.bucket),
+          delta: BigInt(f.delta),
+          complete: f.complete,
+        })),
+      };
+    });
+  }
+
+  /** Time of the oldest transaction or snapshot of the workspace, or of one wallet. */
+  firstActivity(ctx: TenantContext, walletId?: string): Promise<Date | null> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const { rows } = await tx.execute<{ first: Date | string | null }>(sql`
+        SELECT least(
+          (SELECT min(r.ts) FROM wallet_transactions r ${onlyWallet(sql`WHERE`, walletId)}),
+          (SELECT min(r.ts) FROM balance_snapshot_runs r ${onlyWallet(sql`WHERE`, walletId)})
+        ) AS first`);
+      const first = rows[0]?.first ?? null;
+      return first === null ? null : toDate(first);
+    });
+  }
+
+  async assetDecimals(assetIds: readonly string[]): Promise<Map<string, number>> {
+    if (assetIds.length === 0) return new Map();
+    const rows = await this.#db
+      .select({ id: assets.id, decimals: assets.decimals })
+      .from(assets)
+      .where(inArray(assets.id, [...assetIds]));
+    return new Map(rows.flatMap((r) => (r.decimals === null ? [] : [[r.id, r.decimals] as const])));
   }
 
   /** Last price of each asset in each bucket, plus the last one before the window (bucket null). */

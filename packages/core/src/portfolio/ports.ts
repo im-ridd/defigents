@@ -69,6 +69,25 @@ export interface PriceProvider extends ChainScopedProvider {
   getPrices(request: PriceRequest): Promise<PriceReport>;
 }
 
+export interface DailyPriceRequest {
+  readonly asset: AssetId;
+  /** First day wanted (UTC). */
+  readonly from: Date;
+  /** Days wanted from `from`, at most the provider's `maxDays`. */
+  readonly days: number;
+}
+
+/**
+ * Past prices, one per day, for the value of a portfolio before it was tracked (Fase 4, block
+ * 4d). `provenance.fetchedAt` of each price is the moment the price refers to. An asset the
+ * provider does not know gives no prices; provider failures throw.
+ */
+export interface PriceHistoryProvider extends ChainScopedProvider {
+  /** Days one request can cover. */
+  readonly maxDays: number;
+  getDailyPrices(request: DailyPriceRequest): Promise<readonly Price[]>;
+}
+
 /**
  * Resolves the names of a name service (ENS, SNS, TON DNS) to the wallet address they point to
  * (ADR 0016). `undefined` means the name is not registered or points nowhere; provider failures throw.

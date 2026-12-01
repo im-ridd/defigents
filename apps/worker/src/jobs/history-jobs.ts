@@ -99,9 +99,21 @@ export async function planHistory(queue: Queue, deps: HistoryDependencies): Prom
   return jobs.length;
 }
 
-/** BullMQ processor of the history queue: validates job data at the boundary. */
-export function createHistoryProcessor(queue: Queue, deps: HistoryDependencies): (job: Job) => Promise<unknown> {
+/**
+ * BullMQ processor of the history queue: validates job data at the boundary. `backfillPrices`
+ * fills the past prices of the assets moved (block 4d).
+ */
+export function createHistoryProcessor(
+  queue: Queue,
+  deps: HistoryDependencies,
+  backfillPrices: () => Promise<number>,
+): (job: Job) => Promise<unknown> {
   return async (job) => {
+    if (job.name === HISTORY_JOB.backfillPrices) {
+      const saved = await backfillPrices();
+      log.info('past prices saved', { saved });
+      return saved;
+    }
     if (job.name === HISTORY_JOB.plan) {
       const planned = await planHistory(queue, deps);
       log.info('history planned', { steps: planned });

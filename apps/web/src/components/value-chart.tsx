@@ -2,7 +2,7 @@
 
 import { useCallback, useState, type JSX, type KeyboardEvent, type PointerEvent } from 'react';
 import { cn } from '@/components/ui.tsx';
-import { formatDay, formatUsd } from '@/lib/format.ts';
+import { formatDay, formatMonth, formatUsd } from '@/lib/format.ts';
 
 /**
  * Total value over time: one series, so no legend (the card title names it). Built by hand in SVG
@@ -27,6 +27,9 @@ interface Scale {
   y: (value: number) => number;
   ticks: number[];
 }
+
+/** Over this span the axis shows months instead of days. */
+const LONG_SPAN_MS = 400 * 86_400_000;
 
 /** Round tick step (1, 2 or 5 × 10^n) covering the range in about TICKS steps. */
 function niceStep(range: number): number {
@@ -147,6 +150,9 @@ export function ValueChart({ points, busy }: Readonly<{ points: ChartPoint[]; bu
     .join(' ');
   const lastIndex = points.length - 1;
   const lastValue = values[lastIndex] ?? 0;
+  // Ranges of many months show month and year on the axis: days alone would repeat across years.
+  const longSpan = Date.parse(points[lastIndex]?.ts ?? '') - Date.parse(points[0]?.ts ?? '') > LONG_SPAN_MS;
+  const axisDate = (iso: string): string => (longSpan ? formatMonth(iso) : formatDay(iso));
   const shown = active === null ? undefined : points[active];
 
   const pick = (event: PointerEvent<SVGSVGElement>): void => {
@@ -211,7 +217,7 @@ export function ValueChart({ points, busy }: Readonly<{ points: ChartPoint[]; bu
               textAnchor={anchorFor(index, lastIndex)}
               className="fill-zinc-500 text-[11px]"
             >
-              {formatDay(points[index]?.ts ?? '')}
+              {axisDate(points[index]?.ts ?? '')}
             </text>
           ))}
           <path d={path} fill="none" stroke={SERIES} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />

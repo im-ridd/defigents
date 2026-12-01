@@ -4,7 +4,9 @@ import {
   type AssetId,
   type AssetInfo,
   type ChainId,
+  type DailyPriceRequest,
   type Price,
+  type PriceHistoryProvider,
   type PriceProvider,
   type PriceReport,
   type PriceRequest,
@@ -156,5 +158,57 @@ export class DefiLlamaPrices implements PriceProvider {
         );
       }
     }
+  }
+}
+
+/** DefiLlama's chart answers at most this many points per request (coins × days, read 2026-12-01). */
+const MAX_CHART_POINTS = 500;
+const DAY_SECONDS = 86_400;
+const SLACK_SECONDS = 3600;
+
+const ChartSchema = z.object({ coins: z.record(z.string(), z.unknown()) });
+const ChartCoinSchema = z.object({
+  confidence: z.number().nullish(),
+  prices: z.array(z.object({ timestamp: z.number().int(), price: z.number().nonnegative() })),
+});
+
+/** Daily past prices from DefiLlama's chart (free, no key), one asset per request. */
+export class DefiLlamaPriceHistory implements PriceHistoryProvider {
+  readonly id = 'defillama-history';
+  readonly maxDays = MAX_CHART_POINTS;
+  readonly #options: DefiLlamaOptions;
+
+  constructor(options: DefiLlamaOptions) {
+    this.#options = options;
+  }
+
+  supportsChain(chain: ChainId): boolean {
+    return chainSpec(chain) !== undefined || NON_EVM_CHAINS.has(chain);
+  }
+
+  async getDailyPrices(request: DailyPriceRequest): Promise<readonly Price[]> {
+    const key = llamaKey(request.asset);
+    if (key === undefined || request.days <= 0) return [];
+    const days = Math.min(request.days, this.maxDays);
+    const start = Math.floor(request.from.getTime() / 1000);
+    const url = `${DEFILLAMA_BASE_URL}/chart/${key}?start=${String(start)}&span=${String(days)}&period=1d`;
+    const parsed = ChartSchema.safeParse(await this.#options.http.json({ url }));
+    if (!parsed.success) throw new ProviderError(this.#options.http.service, 'invalid-response', 'invalid chart');
+    const entry = Object.entries(parsed.data.coins).find(([k]) => k.toLowerCase() === key.toLowerCase());
+    const coin = ChartCoinSchema.safeParse(entry?.[1]).data;
+    if (coin === undefined || (coin.confidence ?? 1) < MIN_CONFIDENCE) return [];
+    // Points come a few seconds around each day's start: an hour of slack keeps the first one.
+    const end = start + days * DAY_SECONDS;
+    return coin.prices
+      .filter((p) => p.timestamp >= start - SLACK_SECONDS && p.timestamp < end)
+      .map((p) => ({
+        assetId: request.asset,
+        usd: decimalFromNumber(p.price),
+        // Dated at the start of the day it refers to.
+        provenance: {
+          source: this.id,
+          fetchedAt: new Date(Math.round(p.timestamp / DAY_SECONDS) * DAY_SECONDS * 1000),
+        },
+      }));
   }
 }

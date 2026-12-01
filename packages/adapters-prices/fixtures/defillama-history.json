@@ -1,0 +1,84 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://coins.llama.fi/chart/coingecko:bitcoin?start=1651622400&span=5&period=1d"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "coins": {
+          "coingecko:bitcoin": {
+            "symbol": "BTC",
+            "confidence": 0.99,
+            "prices": [
+              {
+                "timestamp": 1651622388,
+                "price": 37758.496107734
+              },
+              {
+                "timestamp": 1651708697,
+                "price": 39699.02404125388
+              },
+              {
+                "timestamp": 1651795132,
+                "price": 36612.229548803036
+              },
+              {
+                "timestamp": 1651881605,
+                "price": 36075.60763739326
+              },
+              {
+                "timestamp": 1651968018,
+                "price": 35557.835777517306
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://coins.llama.fi/chart/coingecko:steem?start=1577836800&span=3&period=1d"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "coins": {
+          "coingecko:steem": {
+            "symbol": "STEEM",
+            "confidence": 0.99,
+            "prices": [
+              {
+                "timestamp": 1577837165,
+                "price": 0.12468289696952352
+              },
+              {
+                "timestamp": 1577921855,
+                "price": 0.12198358142702252
+              },
+              {
+                "timestamp": 1578008117,
+                "price": 0.11977075427694346
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://coins.llama.fi/chart/ethereum:0x000000000000000000000000000000000000dead?start=1704067200&span=3&period=1d"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "coins": {}
+      }
+    }
+  }
+]

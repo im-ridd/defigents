@@ -50,6 +50,8 @@ stesso storico e arrivano dopo.
 Esplora, TronGrid e TonAPI hanno storici a pagine: poche chiamate, importi già esatti.
 
 ### 4d — Valore del portafoglio nel passato
+**Fatto il 2026-12-01** (ADR 0017): ricostruzione all'indietro dal primo snapshot, riconciliazione automatica (reti "approssimate" sotto il grafico), prezzi giornalieri da DefiLlama, intervallo "All". Steem/Hive restano approssimate finché le ricompense non entrano nello storico (vista earn/staking).
+
 - Saldi giornalieri ricostruiti all'indietro: saldo di oggi meno i movimenti.
 - Prezzi storici giornalieri da DefiLlama (gratuito).
 - Il grafico del valore parte dalla prima transazione, non più dal giorno in cui il wallet è stato aggiunto.
