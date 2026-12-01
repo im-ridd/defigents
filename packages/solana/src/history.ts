@@ -42,8 +42,6 @@ const TokenBalanceSchema = z.object({
   uiTokenAmount: z.object({ amount: z.string().regex(/^\d+$/) }),
 });
 
-type TokenBalance = z.infer<typeof TokenBalanceSchema>;
-
 const TransactionSchema = z.object({
   slot: z.number().int(),
   blockTime: z.number().int().nullish(),
@@ -105,20 +103,13 @@ function parseState(raw: string | undefined, owner: string): SyncState {
   }
 }
 
-/**
- * Token balances of the wallet: by owner, or, in transactions older than the `owner` field of the
- * RPC (before late 2021), by the token account itself when it is one of the wallet's.
- */
-function tokenDeltas(owner: string, tx: SolanaTransaction, accounts: ReadonlySet<string>): LedgerMovement[] {
-  const keys = tx.transaction.message.accountKeys;
-  const mine = (b: TokenBalance): boolean =>
-    b.owner === owner || (!b.owner && accounts.has(keys[b.accountIndex]?.pubkey ?? ''));
+function tokenDeltas(owner: string, tx: SolanaTransaction): LedgerMovement[] {
   const deltas: LedgerMovement[] = [];
   for (const b of tx.meta.preTokenBalances ?? []) {
-    if (mine(b)) deltas.push({ assetId: splToken(b.mint), delta: -BigInt(b.uiTokenAmount.amount) });
+    if (b.owner === owner) deltas.push({ assetId: splToken(b.mint), delta: -BigInt(b.uiTokenAmount.amount) });
   }
   for (const b of tx.meta.postTokenBalances ?? []) {
-    if (mine(b)) deltas.push({ assetId: splToken(b.mint), delta: BigInt(b.uiTokenAmount.amount) });
+    if (b.owner === owner) deltas.push({ assetId: splToken(b.mint), delta: BigInt(b.uiTokenAmount.amount) });
   }
   return deltas;
 }
@@ -138,19 +129,18 @@ export function ownedTokenAccounts(owner: string, tx: SolanaTransaction): string
 /**
  * What a Solana transaction did to a wallet, exactly: the runtime records every account's balance
  * before and after (SOL and tokens), so the movement is the difference (ADR 0017). The fee is paid
- * by the first signer; for that signer it is kept apart from the SOL movement.
+ * by the first signer; for that signer it is kept apart from the SOL movement. Transactions older
+ * than the `owner` field of token balances (before late 2021) do not say whose token accounts they
+ * touched: their SOL is exact, their tokens are left out and they are marked incomplete. (Counting
+ * the accounts known to be the wallet's was tried: temporary accounts of that era are not known,
+ * so it counted one side of many moves and made things worse.)
  */
-export function solanaMovements(
-  owner: string,
-  tx: SolanaTransaction,
-  source: string,
-  accounts: ReadonlySet<string> = new Set(),
-): LedgerTransaction {
+export function solanaMovements(owner: string, tx: SolanaTransaction, source: string): LedgerTransaction {
   const keys = tx.transaction.message.accountKeys;
   const index = keys.findIndex((k) => k.pubkey === owner);
   const payer = keys[0]?.pubkey === owner;
   const fee = payer ? BigInt(tx.meta.fee) : null;
-  const deltas = tokenDeltas(owner, tx, accounts);
+  const deltas = tokenDeltas(owner, tx);
   if (index >= 0) {
     const sol = BigInt(tx.meta.postBalances[index] ?? 0) - BigInt(tx.meta.preBalances[index] ?? 0);
     deltas.push({ assetId: SOL, delta: sol + (fee ?? 0n) });
@@ -168,9 +158,13 @@ export function solanaMovements(
     feeAsset: SOL,
     counterparty: payer ? null : (keys[0]?.pubkey ?? null),
     kind: classifyTransaction(status, movements),
-    complete: true,
+    complete: !ownerless(tx),
     source,
   };
+}
+
+function ownerless(tx: SolanaTransaction): boolean {
+  return [...(tx.meta.preTokenBalances ?? []), ...(tx.meta.postTokenBalances ?? [])].some((b) => !b.owner);
 }
 
 export interface SolanaHistoryOptions {
@@ -229,8 +223,7 @@ export class SolanaHistory implements HistoryProvider {
     const known = await request.known(signatures);
     const transactions: LedgerTransaction[] = [];
     for (const signature of signatures.filter((s) => !known.has(s))) {
-      const accounts = new Set(Object.keys(state.streams));
-      const { transaction, tokenAccounts } = await this.#transaction(owner, signature, accounts);
+      const { transaction, tokenAccounts } = await this.#transaction(owner, signature);
       transactions.push(transaction);
       for (const account of tokenAccounts) this.#follow(state, account);
     }
@@ -319,7 +312,6 @@ export class SolanaHistory implements HistoryProvider {
   async #transaction(
     owner: string,
     signature: string,
-    accounts: ReadonlySet<string>,
   ): Promise<{ transaction: LedgerTransaction; tokenAccounts: string[] }> {
     const raw = await jsonRpc(this.#options.http, this.#options.url, 'getTransaction', [
       signature,
@@ -331,7 +323,7 @@ export class SolanaHistory implements HistoryProvider {
     // Very old blocks may lack the time in the transaction: the block itself has it.
     const blockTime = tx.blockTime ?? (await this.#blockTime(tx.slot));
     return {
-      transaction: solanaMovements(owner, { ...tx, blockTime }, this.id, accounts),
+      transaction: solanaMovements(owner, { ...tx, blockTime }, this.id),
       tokenAccounts: ownedTokenAccounts(owner, tx),
     };
   }

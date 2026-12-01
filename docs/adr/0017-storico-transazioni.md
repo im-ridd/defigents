@@ -135,11 +135,15 @@ confrontata con lo snapshot dei saldi:
   - **Ethereum:** una transazione misurata col saldo del blocco ha preso anche la fee di un'altra transazione
     fallita del wallet nello stesso blocco, trovata dopo dalla scansione dei nonce. Ora il conteggio dei nonce
     prima e dopo il blocco dice se il wallet ha inviato altro: in quel caso la variazione non si attribuisce.
-  - **Solana:** le transazioni prima della fine del 2021 non hanno il proprietario nei saldi dei token. Ora quei
-    saldi si contano quando l'account token è tra quelli noti del wallet.
+  - **Solana:** le transazioni prima della fine del 2021 non hanno il proprietario nei saldi dei token. Contarli
+    tramite gli account token noti del wallet ha peggiorato il controllo (da circa 23 $ a migliaia): gli account
+    temporanei di allora non sono noti, quindi si contava un solo lato di molti movimenti. Quelle transazioni ora
+    hanno il SOL esatto, lasciano fuori i token e sono segnate incomplete (migrazione 0021): Solana resta
+    approssimata per la parte prima del 2022.
   - **Linea:** il primo ETH è arrivato con un trasferimento interno (il bridge), che la Transfers API di Linea
     non elenca. Resta approssimata finché non c'è un controllo del saldo che trovi questi movimenti.
-  - La migrazione 0020 azzera lo storico di Ethereum, zkSync e Solana, che il worker rilegge.
+  - La migrazione 0020 azzera lo storico di Ethereum, zkSync e Solana, che il worker rilegge. Risultato:
+    Ethereum esatta, zkSync con 0,42 $ di differenza (sotto la soglia).
 - **Prezzi giornalieri del passato:** `PriceHistoryProvider` in `core`, adapter `DefiLlamaPriceHistory` (grafico
   giornaliero di DefiLlama, gratuito, al massimo 500 punti per richiesta, un asset per richiesta). Il worker, ogni 6
   ore, cerca gli asset mossi (non spam, con un prezzo oggi) e riempie il buco tra il primo movimento e il prezzo più

@@ -130,7 +130,7 @@ describe('SolanaHistory (recorded on Helius)', () => {
 });
 
 describe('old transactions without the owner of token balances', () => {
-  it('count the balances of the token accounts known to belong to the wallet', () => {
+  it('leave the tokens out and are marked incomplete', () => {
     const old = tx(
       {
         preTokenBalances: [{ accountIndex: 1, mint: USDC_MINT, uiTokenAmount: { amount: '0' } }],
@@ -138,10 +138,7 @@ describe('old transactions without the owner of token balances', () => {
       },
       OTHER,
     );
-    expect(solanaMovements(OWNER, old, 'test').movements).toEqual([]);
-    // In this fake transaction the account at index 1 stands for the wallet's token account.
-    const known = solanaMovements(OWNER, old, 'test', new Set([OWNER]));
-    expect(known.movements).toEqual([{ assetId: splToken(USDC_MINT), delta: 18_941_958n }]);
+    expect(solanaMovements(OWNER, old, 'test')).toMatchObject({ movements: [], complete: false });
   });
 });
 

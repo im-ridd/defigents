@@ -56,7 +56,7 @@ function ActivityRow({ item, showWallet }: Readonly<{ item: ActivityItem; showWa
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium text-zinc-100">{KIND_LABEL[item.kind]}</span>
-          {item.complete ? null : <Badge>native amount unverified</Badge>}
+          {item.complete ? null : <Badge>some amounts unverified</Badge>}
         </div>
         <div className="truncate text-xs text-zinc-500">
           {formatDay(item.ts, true)} · {item.chainName}
