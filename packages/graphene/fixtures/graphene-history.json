@@ -2,8 +2,8 @@
   "pageSize": 30,
   "pagesPerStep": 2,
   "states": {
-    "steem": "{\"v\":2,\"newest\":185847,\"oldest\":185758,\"done\":false}",
-    "hive": "{\"v\":2,\"newest\":8241751,\"oldest\":8241661,\"done\":false}"
+    "steem": "{\"v\":3,\"newest\":185847,\"oldest\":185758,\"done\":false,\"samples\":[],\"pending\":[]}",
+    "hive": "{\"v\":3,\"newest\":8241817,\"oldest\":8241727,\"done\":false,\"samples\":[],\"pending\":[]}"
   },
   "exchanges": [
     {
@@ -3749,95 +3749,1127 @@
           "jsonrpc": "2.0",
           "result": [
             [
-              8241722,
+              8241788,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.444216 VESTS"
+                    "vesting_shares": "579.441945 VESTS"
                   }
                 ],
-                "block": 112150655,
+                "block": 112151994,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:30:21",
+                "timestamp": "2026-12-01T19:37:33",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
             ],
             [
-              8241723,
+              8241789,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.444191 VESTS"
+                    "vesting_shares": "579.441903 VESTS"
                   }
                 ],
-                "block": 112150670,
+                "block": 112152019,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:31:06",
+                "timestamp": "2026-12-01T19:38:48",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
             ],
             [
-              8241724,
+              8241790,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.444145 VESTS"
+                    "vesting_shares": "579.441869 VESTS"
                   }
                 ],
-                "block": 112150697,
+                "block": 112152039,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:32:27",
+                "timestamp": "2026-12-01T19:39:48",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
             ],
             [
-              8241725,
+              8241791,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.444111 VESTS"
+                    "vesting_shares": "579.441810 VESTS"
                   }
                 ],
-                "block": 112150717,
+                "block": 112152074,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:33:27",
+                "timestamp": "2026-12-01T19:41:33",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
             ],
             [
-              8241726,
+              8241792,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.444079 VESTS"
+                    "vesting_shares": "579.441791 VESTS"
                   }
                 ],
-                "block": 112150736,
+                "block": 112152085,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:34:24",
+                "timestamp": "2026-12-01T19:42:06",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
             ],
+            [
+              8241793,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441762 VESTS"
+                  }
+                ],
+                "block": 112152102,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:43:00",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241794,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441716 VESTS"
+                  }
+                ],
+                "block": 112152129,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:44:21",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241795,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441689 VESTS"
+                  }
+                ],
+                "block": 112152145,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:45:09",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241796,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441659 VESTS"
+                  }
+                ],
+                "block": 112152163,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 2,
+                "timestamp": "2026-12-01T19:46:06",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241797,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441597 VESTS"
+                  }
+                ],
+                "block": 112152199,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:47:54",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241798,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441591 VESTS"
+                  }
+                ],
+                "block": 112152203,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:48:06",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241799,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441528 VESTS"
+                  }
+                ],
+                "block": 112152240,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:49:57",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241800,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441494 VESTS"
+                  }
+                ],
+                "block": 112152260,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:50:57",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241801,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441485 VESTS"
+                  }
+                ],
+                "block": 112152265,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:51:12",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241802,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441426 VESTS"
+                  }
+                ],
+                "block": 112152300,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:52:57",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241803,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441380 VESTS"
+                  }
+                ],
+                "block": 112152327,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:54:18",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241804,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441373 VESTS"
+                  }
+                ],
+                "block": 112152331,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:54:30",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241805,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441336 VESTS"
+                  }
+                ],
+                "block": 112152353,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:55:36",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241806,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441282 VESTS"
+                  }
+                ],
+                "block": 112152385,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:57:12",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241807,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441246 VESTS"
+                  }
+                ],
+                "block": 112152406,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:58:15",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241808,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441231 VESTS"
+                  }
+                ],
+                "block": 112152415,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:58:42",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241809,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441183 VESTS"
+                  }
+                ],
+                "block": 112152443,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:00:06",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241810,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441149 VESTS"
+                  }
+                ],
+                "block": 112152463,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:01:06",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241811,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441119 VESTS"
+                  }
+                ],
+                "block": 112152481,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:02:00",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241812,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441081 VESTS"
+                  }
+                ],
+                "block": 112152503,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:03:06",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241813,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441058 VESTS"
+                  }
+                ],
+                "block": 112152517,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:03:48",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241814,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441020 VESTS"
+                  }
+                ],
+                "block": 112152539,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:04:54",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241815,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.440974 VESTS"
+                  }
+                ],
+                "block": 112152567,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:06:18",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241816,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.440923 VESTS"
+                  }
+                ],
+                "block": 112152597,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:07:48",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241817,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.440906 VESTS"
+                  }
+                ],
+                "block": 112152607,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:08:18",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ]
+          ],
+          "id": 1
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.hive.blog",
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "condenser_api.get_account_history",
+          "params": ["blocktrades", 8241787, 30, "10060199345937973772", "17506309"]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "result": [
+            [
+              8241757,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442983 VESTS"
+                  }
+                ],
+                "block": 112151382,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:06:54",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241758,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442949 VESTS"
+                  }
+                ],
+                "block": 112151402,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:07:54",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241759,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442914 VESTS"
+                  }
+                ],
+                "block": 112151423,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:08:57",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241760,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442900 VESTS"
+                  }
+                ],
+                "block": 112151431,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:09:21",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241761,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442859 VESTS"
+                  }
+                ],
+                "block": 112151455,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:10:33",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241763,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442805 VESTS"
+                  }
+                ],
+                "block": 112151487,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:12:09",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241764,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442790 VESTS"
+                  }
+                ],
+                "block": 112151496,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:12:36",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241765,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442763 VESTS"
+                  }
+                ],
+                "block": 112151512,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:13:24",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241766,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442720 VESTS"
+                  }
+                ],
+                "block": 112151537,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:14:39",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241767,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442681 VESTS"
+                  }
+                ],
+                "block": 112151560,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:15:48",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241768,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442651 VESTS"
+                  }
+                ],
+                "block": 112151578,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:16:42",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241769,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442598 VESTS"
+                  }
+                ],
+                "block": 112151609,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:18:15",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241770,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442575 VESTS"
+                  }
+                ],
+                "block": 112151623,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:18:57",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241771,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442520 VESTS"
+                  }
+                ],
+                "block": 112151655,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:20:33",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241772,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442519 VESTS"
+                  }
+                ],
+                "block": 112151656,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:20:36",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241773,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442454 VESTS"
+                  }
+                ],
+                "block": 112151694,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:22:33",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241774,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442422 VESTS"
+                  }
+                ],
+                "block": 112151713,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:23:30",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241775,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442388 VESTS"
+                  }
+                ],
+                "block": 112151733,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:24:30",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241776,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442345 VESTS"
+                  }
+                ],
+                "block": 112151758,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:25:45",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241777,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442322 VESTS"
+                  }
+                ],
+                "block": 112151772,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:26:27",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241778,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442303 VESTS"
+                  }
+                ],
+                "block": 112151783,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:27:00",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241779,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442237 VESTS"
+                  }
+                ],
+                "block": 112151822,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:28:57",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241780,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442215 VESTS"
+                  }
+                ],
+                "block": 112151835,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:29:36",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241781,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442196 VESTS"
+                  }
+                ],
+                "block": 112151846,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:30:09",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241782,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442147 VESTS"
+                  }
+                ],
+                "block": 112151875,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:31:36",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241783,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442101 VESTS"
+                  }
+                ],
+                "block": 112151902,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:32:57",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241784,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442069 VESTS"
+                  }
+                ],
+                "block": 112151921,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:33:54",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241785,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442053 VESTS"
+                  }
+                ],
+                "block": 112151930,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:34:21",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241786,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.442020 VESTS"
+                  }
+                ],
+                "block": 112151950,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:35:21",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241787,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441957 VESTS"
+                  }
+                ],
+                "block": 112151987,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:37:12",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ]
+          ],
+          "id": 1
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.hive.blog",
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "condenser_api.get_account_history",
+          "params": ["blocktrades", 8241756, 30, "10060199345937973772", "17506309"]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "result": [
             [
               8241727,
               {
@@ -4287,6 +5319,96 @@
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
+            ],
+            [
+              8241752,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.443172 VESTS"
+                  }
+                ],
+                "block": 112151271,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:01:21",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241753,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.443158 VESTS"
+                  }
+                ],
+                "block": 112151279,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:01:45",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241754,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.443122 VESTS"
+                  }
+                ],
+                "block": 112151300,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:02:48",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241755,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.443078 VESTS"
+                  }
+                ],
+                "block": 112151326,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:04:06",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241756,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.443039 VESTS"
+                  }
+                ],
+                "block": 112151349,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:05:15",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
             ]
           ],
           "id": 1
@@ -4301,7 +5423,7 @@
           "jsonrpc": "2.0",
           "id": 1,
           "method": "condenser_api.get_account_history",
-          "params": ["blocktrades", 8241721, 30, "10060199345937973772", "17506309"]
+          "params": ["blocktrades", -1, 30, "10060199345937973772", "17506309"]
         }
       },
       "response": {
@@ -4310,95 +5432,566 @@
           "jsonrpc": "2.0",
           "result": [
             [
-              8241691,
+              8241788,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.445286 VESTS"
+                    "vesting_shares": "579.441945 VESTS"
                   }
                 ],
-                "block": 112150025,
+                "block": 112151994,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:58:36",
+                "timestamp": "2026-12-01T19:37:33",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
             ],
             [
-              8241692,
+              8241789,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.445233 VESTS"
+                    "vesting_shares": "579.441903 VESTS"
                   }
                 ],
-                "block": 112150056,
+                "block": 112152019,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:00:09",
+                "timestamp": "2026-12-01T19:38:48",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
             ],
             [
-              8241693,
+              8241790,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.445215 VESTS"
+                    "vesting_shares": "579.441869 VESTS"
                   }
                 ],
-                "block": 112150067,
+                "block": 112152039,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:00:42",
+                "timestamp": "2026-12-01T19:39:48",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
             ],
             [
-              8241694,
+              8241791,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.445167 VESTS"
+                    "vesting_shares": "579.441810 VESTS"
                   }
                 ],
-                "block": 112150095,
+                "block": 112152074,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:02:06",
+                "timestamp": "2026-12-01T19:41:33",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
             ],
             [
-              8241695,
+              8241792,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.445145 VESTS"
+                    "vesting_shares": "579.441791 VESTS"
                   }
                 ],
-                "block": 112150108,
+                "block": 112152085,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:02:45",
+                "timestamp": "2026-12-01T19:42:06",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
             ],
+            [
+              8241793,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441762 VESTS"
+                  }
+                ],
+                "block": 112152102,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:43:00",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241794,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441716 VESTS"
+                  }
+                ],
+                "block": 112152129,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:44:21",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241795,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441689 VESTS"
+                  }
+                ],
+                "block": 112152145,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:45:09",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241796,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441659 VESTS"
+                  }
+                ],
+                "block": 112152163,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 2,
+                "timestamp": "2026-12-01T19:46:06",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241797,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441597 VESTS"
+                  }
+                ],
+                "block": 112152199,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:47:54",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241798,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441591 VESTS"
+                  }
+                ],
+                "block": 112152203,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:48:06",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241799,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441528 VESTS"
+                  }
+                ],
+                "block": 112152240,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:49:57",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241800,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441494 VESTS"
+                  }
+                ],
+                "block": 112152260,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:50:57",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241801,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441485 VESTS"
+                  }
+                ],
+                "block": 112152265,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:51:12",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241802,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441426 VESTS"
+                  }
+                ],
+                "block": 112152300,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:52:57",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241803,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441380 VESTS"
+                  }
+                ],
+                "block": 112152327,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:54:18",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241804,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441373 VESTS"
+                  }
+                ],
+                "block": 112152331,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:54:30",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241805,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441336 VESTS"
+                  }
+                ],
+                "block": 112152353,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:55:36",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241806,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441282 VESTS"
+                  }
+                ],
+                "block": 112152385,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:57:12",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241807,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441246 VESTS"
+                  }
+                ],
+                "block": 112152406,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:58:15",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241808,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441231 VESTS"
+                  }
+                ],
+                "block": 112152415,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T19:58:42",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241809,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441183 VESTS"
+                  }
+                ],
+                "block": 112152443,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:00:06",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241810,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441149 VESTS"
+                  }
+                ],
+                "block": 112152463,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:01:06",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241811,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441119 VESTS"
+                  }
+                ],
+                "block": 112152481,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:02:00",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241812,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441081 VESTS"
+                  }
+                ],
+                "block": 112152503,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:03:06",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241813,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441058 VESTS"
+                  }
+                ],
+                "block": 112152517,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:03:48",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241814,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.441020 VESTS"
+                  }
+                ],
+                "block": 112152539,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:04:54",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241815,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.440974 VESTS"
+                  }
+                ],
+                "block": 112152567,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:06:18",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241816,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.440923 VESTS"
+                  }
+                ],
+                "block": 112152597,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:07:48",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241817,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.440906 VESTS"
+                  }
+                ],
+                "block": 112152607,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T20:08:18",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ]
+          ],
+          "id": 1
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.hive.blog",
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "condenser_api.get_account_history",
+          "params": ["blocktrades", 8241726, 30, "10060199345937973772", "17506309"]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "result": [
             [
               8241696,
               {
@@ -4848,6 +6441,96 @@
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
+            ],
+            [
+              8241722,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.444216 VESTS"
+                  }
+                ],
+                "block": 112150655,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T18:30:21",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241723,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.444191 VESTS"
+                  }
+                ],
+                "block": 112150670,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T18:31:06",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241724,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.444145 VESTS"
+                  }
+                ],
+                "block": 112150697,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T18:32:27",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241725,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.444111 VESTS"
+                  }
+                ],
+                "block": 112150717,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T18:33:27",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
+            ],
+            [
+              8241726,
+              {
+                "op": [
+                  "producer_reward",
+                  {
+                    "producer": "blocktrades",
+                    "vesting_shares": "579.444079 VESTS"
+                  }
+                ],
+                "block": 112150736,
+                "trx_id": "0000000000000000000000000000000000000000",
+                "op_in_trx": 1,
+                "timestamp": "2026-12-01T18:34:24",
+                "virtual_op": true,
+                "trx_in_block": 4294967295
+              }
             ]
           ],
           "id": 1
@@ -4862,7 +6545,7 @@
           "jsonrpc": "2.0",
           "id": 1,
           "method": "condenser_api.get_account_history",
-          "params": ["blocktrades", 8241690, 30, "10060199345937973772", "17506309"]
+          "params": ["blocktrades", 8241695, 30, "10060199345937973772", "17506309"]
         }
       },
       "response": {
@@ -4870,96 +6553,6 @@
         "body": {
           "jsonrpc": "2.0",
           "result": [
-            [
-              8241661,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446295 VESTS"
-                  }
-                ],
-                "block": 112149426,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:28:36",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241662,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446266 VESTS"
-                  }
-                ],
-                "block": 112149443,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:29:27",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241663,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446237 VESTS"
-                  }
-                ],
-                "block": 112149460,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:30:18",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241664,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446200 VESTS"
-                  }
-                ],
-                "block": 112149482,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:31:24",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241665,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446154 VESTS"
-                  }
-                ],
-                "block": 112149509,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:32:45",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
             [
               8241666,
               {
@@ -5409,1686 +7002,93 @@
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
-            ]
-          ],
-          "id": 1
-        }
-      }
-    },
-    {
-      "request": {
-        "method": "POST",
-        "url": "https://api.hive.blog",
-        "body": {
-          "jsonrpc": "2.0",
-          "id": 1,
-          "method": "condenser_api.get_account_history",
-          "params": ["blocktrades", -1, 30, "10060199345937973772", "17506309"]
-        }
-      },
-      "response": {
-        "status": 200,
-        "body": {
-          "jsonrpc": "2.0",
-          "result": [
-            [
-              8241722,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.444216 VESTS"
-                  }
-                ],
-                "block": 112150655,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:30:21",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241723,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.444191 VESTS"
-                  }
-                ],
-                "block": 112150670,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:31:06",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241724,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.444145 VESTS"
-                  }
-                ],
-                "block": 112150697,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:32:27",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241725,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.444111 VESTS"
-                  }
-                ],
-                "block": 112150717,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:33:27",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241726,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.444079 VESTS"
-                  }
-                ],
-                "block": 112150736,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:34:24",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241727,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.444026 VESTS"
-                  }
-                ],
-                "block": 112150767,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:35:57",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241728,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.444002 VESTS"
-                  }
-                ],
-                "block": 112150781,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:36:39",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241729,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443946 VESTS"
-                  }
-                ],
-                "block": 112150814,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:38:18",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241730,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443921 VESTS"
-                  }
-                ],
-                "block": 112150829,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:39:03",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241731,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443907 VESTS"
-                  }
-                ],
-                "block": 112150837,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 2,
-                "timestamp": "2026-12-01T18:39:30",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241732,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443873 VESTS"
-                  }
-                ],
-                "block": 112150857,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 2,
-                "timestamp": "2026-12-01T18:40:33",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241733,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443856 VESTS"
-                  }
-                ],
-                "block": 112150868,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:41:09",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241734,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443824 VESTS"
-                  }
-                ],
-                "block": 112150887,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:42:06",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241735,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443790 VESTS"
-                  }
-                ],
-                "block": 112150907,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:43:09",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241736,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443754 VESTS"
-                  }
-                ],
-                "block": 112150928,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:44:12",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241737,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443696 VESTS"
-                  }
-                ],
-                "block": 112150962,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:45:54",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241738,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443684 VESTS"
-                  }
-                ],
-                "block": 112150969,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:46:15",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241739,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443638 VESTS"
-                  }
-                ],
-                "block": 112150996,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:47:36",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241740,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443593 VESTS"
-                  }
-                ],
-                "block": 112151023,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:48:57",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241741,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443569 VESTS"
-                  }
-                ],
-                "block": 112151037,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:49:39",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241742,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443530 VESTS"
-                  }
-                ],
-                "block": 112151060,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:50:48",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241743,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443513 VESTS"
-                  }
-                ],
-                "block": 112151070,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:51:18",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241744,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443448 VESTS"
-                  }
-                ],
-                "block": 112151108,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:53:12",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241745,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443430 VESTS"
-                  }
-                ],
-                "block": 112151119,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:53:45",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241746,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443394 VESTS"
-                  }
-                ],
-                "block": 112151140,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:54:48",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241747,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443367 VESTS"
-                  }
-                ],
-                "block": 112151156,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:55:36",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241748,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443321 VESTS"
-                  }
-                ],
-                "block": 112151183,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:56:57",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241749,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443277 VESTS"
-                  }
-                ],
-                "block": 112151209,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:58:15",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241750,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443233 VESTS"
-                  }
-                ],
-                "block": 112151235,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T18:59:33",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241751,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.443217 VESTS"
-                  }
-                ],
-                "block": 112151244,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T19:00:00",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ]
-          ],
-          "id": 1
-        }
-      }
-    },
-    {
-      "request": {
-        "method": "POST",
-        "url": "https://api.hive.blog",
-        "body": {
-          "jsonrpc": "2.0",
-          "id": 1,
-          "method": "condenser_api.get_account_history",
-          "params": ["blocktrades", 8241660, 30, "10060199345937973772", "17506309"]
-        }
-      },
-      "response": {
-        "status": 200,
-        "body": {
-          "jsonrpc": "2.0",
-          "result": [
-            [
-              8241630,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447373 VESTS"
-                  }
-                ],
-                "block": 112148790,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:56:48",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241631,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447334 VESTS"
-                  }
-                ],
-                "block": 112148813,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:57:57",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241632,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447314 VESTS"
-                  }
-                ],
-                "block": 112148825,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:58:33",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241633,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447261 VESTS"
-                  }
-                ],
-                "block": 112148856,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:00:06",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241634,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447240 VESTS"
-                  }
-                ],
-                "block": 112148869,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:00:45",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241635,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447182 VESTS"
-                  }
-                ],
-                "block": 112148903,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:02:27",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241636,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447177 VESTS"
-                  }
-                ],
-                "block": 112148906,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:02:36",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241637,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447120 VESTS"
-                  }
-                ],
-                "block": 112148940,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:04:18",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241638,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447104 VESTS"
-                  }
-                ],
-                "block": 112148949,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:04:45",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241639,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447058 VESTS"
-                  }
-                ],
-                "block": 112148976,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:06:06",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241640,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447031 VESTS"
-                  }
-                ],
-                "block": 112148992,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:06:54",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241641,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446987 VESTS"
-                  }
-                ],
-                "block": 112149018,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:08:12",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241642,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446965 VESTS"
-                  }
-                ],
-                "block": 112149031,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:08:51",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241643,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446908 VESTS"
-                  }
-                ],
-                "block": 112149065,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:10:33",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241644,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446884 VESTS"
-                  }
-                ],
-                "block": 112149079,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:11:15",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241646,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446847 VESTS"
-                  }
-                ],
-                "block": 112149101,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:12:21",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241647,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446791 VESTS"
-                  }
-                ],
-                "block": 112149134,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:14:00",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241648,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446758 VESTS"
-                  }
-                ],
-                "block": 112149153,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:14:57",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241649,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446741 VESTS"
-                  }
-                ],
-                "block": 112149163,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:15:27",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241650,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446682 VESTS"
-                  }
-                ],
-                "block": 112149198,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:17:12",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241651,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446656 VESTS"
-                  }
-                ],
-                "block": 112149213,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:17:57",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241652,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446622 VESTS"
-                  }
-                ],
-                "block": 112149233,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:18:57",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241653,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446607 VESTS"
-                  }
-                ],
-                "block": 112149242,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:19:24",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241654,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446548 VESTS"
-                  }
-                ],
-                "block": 112149277,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:21:09",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241655,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446534 VESTS"
-                  }
-                ],
-                "block": 112149285,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:21:33",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241656,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446488 VESTS"
-                  }
-                ],
-                "block": 112149312,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:22:54",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241657,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446453 VESTS"
-                  }
-                ],
-                "block": 112149333,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:23:57",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241658,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446404 VESTS"
-                  }
-                ],
-                "block": 112149362,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:25:24",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241659,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446370 VESTS"
-                  }
-                ],
-                "block": 112149382,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:26:24",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241660,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.446327 VESTS"
-                  }
-                ],
-                "block": 112149407,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T17:27:39",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ]
-          ],
-          "id": 1
-        }
-      }
-    },
-    {
-      "request": {
-        "method": "POST",
-        "url": "https://api.hive.blog",
-        "body": {
-          "jsonrpc": "2.0",
-          "id": 1,
-          "method": "condenser_api.get_account_history",
-          "params": ["blocktrades", 8241629, 30, "10060199345937973772", "17506309"]
-        }
-      },
-      "response": {
-        "status": 200,
-        "body": {
-          "jsonrpc": "2.0",
-          "result": [
-            [
-              8241600,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.448426 VESTS"
-                  }
-                ],
-                "block": 112148169,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:25:36",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241601,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.448409 VESTS"
-                  }
-                ],
-                "block": 112148179,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:26:06",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241602,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.448385 VESTS"
-                  }
-                ],
-                "block": 112148193,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:26:48",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241603,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.448353 VESTS"
-                  }
-                ],
-                "block": 112148212,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:27:45",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241604,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.448300 VESTS"
-                  }
-                ],
-                "block": 112148243,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:29:18",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241605,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.448265 VESTS"
-                  }
-                ],
-                "block": 112148264,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:30:21",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241606,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.448219 VESTS"
-                  }
-                ],
-                "block": 112148291,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 2,
-                "timestamp": "2026-12-01T16:31:45",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241607,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.448190 VESTS"
-                  }
-                ],
-                "block": 112148308,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:32:36",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241608,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.448149 VESTS"
-                  }
-                ],
-                "block": 112148332,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:33:48",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241609,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.448115 VESTS"
-                  }
-                ],
-                "block": 112148352,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:34:48",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241610,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.448086 VESTS"
-                  }
-                ],
-                "block": 112148369,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:35:39",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241611,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.448044 VESTS"
-                  }
-                ],
-                "block": 112148394,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:36:54",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241612,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447998 VESTS"
-                  }
-                ],
-                "block": 112148421,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:38:15",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241613,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447988 VESTS"
-                  }
-                ],
-                "block": 112148427,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:38:33",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241614,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447930 VESTS"
-                  }
-                ],
-                "block": 112148461,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:40:15",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241615,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447898 VESTS"
-                  }
-                ],
-                "block": 112148480,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:41:12",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241616,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447864 VESTS"
-                  }
-                ],
-                "block": 112148500,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:42:12",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241617,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447829 VESTS"
-                  }
-                ],
-                "block": 112148521,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:43:15",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241618,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447807 VESTS"
-                  }
-                ],
-                "block": 112148534,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:43:57",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241619,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447766 VESTS"
-                  }
-                ],
-                "block": 112148558,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:45:09",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241620,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447742 VESTS"
-                  }
-                ],
-                "block": 112148572,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:45:51",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241621,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447703 VESTS"
-                  }
-                ],
-                "block": 112148595,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:47:00",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241622,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447661 VESTS"
-                  }
-                ],
-                "block": 112148620,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:48:15",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241623,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447615 VESTS"
-                  }
-                ],
-                "block": 112148647,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:49:36",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
-            ],
-            [
-              8241624,
-              {
-                "op": [
-                  "producer_reward",
-                  {
-                    "producer": "blocktrades",
-                    "vesting_shares": "579.447596 VESTS"
-                  }
-                ],
-                "block": 112148658,
-                "trx_id": "0000000000000000000000000000000000000000",
-                "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:50:09",
-                "virtual_op": true,
-                "trx_in_block": 4294967295
-              }
             ],
             [
-              8241625,
+              8241691,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.447569 VESTS"
+                    "vesting_shares": "579.445286 VESTS"
                   }
                 ],
-                "block": 112148674,
+                "block": 112150025,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:51:00",
+                "timestamp": "2026-12-01T17:58:36",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
             ],
             [
-              8241626,
+              8241692,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.447534 VESTS"
+                    "vesting_shares": "579.445233 VESTS"
                   }
                 ],
-                "block": 112148695,
+                "block": 112150056,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:52:03",
+                "timestamp": "2026-12-01T18:00:09",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
             ],
             [
-              8241627,
+              8241693,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.447481 VESTS"
+                    "vesting_shares": "579.445215 VESTS"
                   }
                 ],
-                "block": 112148726,
+                "block": 112150067,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:53:36",
+                "timestamp": "2026-12-01T18:00:42",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
             ],
             [
-              8241628,
+              8241694,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.447463 VESTS"
+                    "vesting_shares": "579.445167 VESTS"
                   }
                 ],
-                "block": 112148737,
+                "block": 112150095,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:54:09",
+                "timestamp": "2026-12-01T18:02:06",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }
             ],
             [
-              8241629,
+              8241695,
               {
                 "op": [
                   "producer_reward",
                   {
                     "producer": "blocktrades",
-                    "vesting_shares": "579.447409 VESTS"
+                    "vesting_shares": "579.445145 VESTS"
                   }
                 ],
-                "block": 112148769,
+                "block": 112150108,
                 "trx_id": "0000000000000000000000000000000000000000",
                 "op_in_trx": 1,
-                "timestamp": "2026-12-01T16:55:45",
+                "timestamp": "2026-12-01T18:02:45",
                 "virtual_op": true,
                 "trx_in_block": 4294967295
               }

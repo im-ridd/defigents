@@ -39,6 +39,8 @@ export interface OpEffect {
    * which the operation does not say (Hive adds a `transfer_to_vesting_completed` operation).
    */
   readonly vestsFor?: bigint | undefined;
+  /** Some amount is an estimate (Steem power up outside the known ratio points). */
+  readonly estimated?: boolean | undefined;
 }
 
 export const NONE: OpEffect = { movements: [], counterparty: null, byOwner: false };

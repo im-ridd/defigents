@@ -11,6 +11,7 @@ import { operationEffect } from './operations.ts';
 import { HISTORY_ACCOUNTS } from './test-accounts.ts';
 
 const ME = 'alice';
+const none: HistoryRequest['known'] = () => Promise.resolve(new Set<string>());
 
 describe('operationEffect', () => {
   it('transfers: out for the sender, in for the receiver, nothing to oneself', () => {
@@ -124,7 +125,6 @@ describe('GrapheneHistory (recorded on public exchange accounts)', () => {
   const recorded = parsePreciseJson(
     readFileSync(resolve(import.meta.dirname, '../fixtures/graphene-history.json'), 'utf8'),
   ) as { pageSize: number; pagesPerStep: number; states: Record<string, string>; exchanges: RecordedExchange[] };
-  const none: HistoryRequest['known'] = () => Promise.resolve(new Set<string>());
 
   for (const chain of [STEEM, HIVE]) {
     const url = chain.publicNodes[0] ?? '';
@@ -168,33 +168,18 @@ describe('GrapheneHistory (recorded on public exchange accounts)', () => {
 });
 
 describe('Steem power up', () => {
-  it('works out the VESTS from a power down paid near the same block', async () => {
-    const ops: Record<number, unknown[]> = {
-      // Nothing at block 1000; at 999 two power downs: the larger one (more precise) is used.
-      999: [
-        { op: ['fill_vesting_withdraw', { withdrawn: '2.000000 VESTS', deposited: '0.001 STEEM' }] },
-        { op: ['fill_vesting_withdraw', { withdrawn: '20000.000000 VESTS', deposited: '10.000 STEEM' }] },
-      ],
-    };
+  /** A node with a power down of the wallet at block 500, a power up at 1000, the chain now at 2000. */
+  function steemNode(history: unknown[]): GrapheneNode {
     const fetch: FetchFn = (_url, init) => {
-      const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as {
-        method: string;
-        params: unknown[];
-      };
+      const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as { method: string };
       const result =
-        body.method === 'condenser_api.get_ops_in_block'
-          ? (ops[Number(body.params[0])] ?? [])
-          : [
-              [
-                0,
-                {
-                  trx_id: 'ab'.repeat(20),
-                  block: 1000,
-                  timestamp: '2024-01-01T00:00:00',
-                  op: ['transfer_to_vesting', { from: ME, to: '', amount: '5.000 STEEM' }],
-                },
-              ],
-            ];
+        body.method === 'condenser_api.get_dynamic_global_properties'
+          ? {
+              head_block_number: 2000,
+              total_vesting_fund_steem: '500.000 STEEM',
+              total_vesting_shares: '2000000.000000 VESTS',
+            }
+          : history;
       return Promise.resolve(
         new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result }), {
           status: 200,
@@ -202,21 +187,48 @@ describe('Steem power up', () => {
         }),
       );
     };
-    const node = new GrapheneNode(
+    return new GrapheneNode(
       new HttpClient(new ProviderGate('node', { ...DEFAULT_GATE_POLICY, minIntervalMs: 0 }), { fetch }),
       'https://node.invalid',
     );
-    const history = new GrapheneHistory({ id: 'steem-history', chain: STEEM, nodes: [node] });
-    const step = await history.syncStep({
-      wallet: walletAddress('steem', ME),
-      chain: STEEM.chainId,
-      known: () => Promise.resolve(new Set<string>()),
-    });
-    // 5 STEEM at 10 STEEM per 20000 VESTS.
-    expect(step.transactions[0]?.movements).toEqual([
+  }
+  const op = (index: number, block: number, type: string, data: Record<string, unknown>) => [
+    index,
+    { trx_id: (index + 1).toString(16).padStart(40, '0'), block, timestamp: '2024-01-01T00:00:00', op: [type, data] },
+  ];
+  const history = [
+    op(0, 500, 'fill_vesting_withdraw', {
+      from_account: ME,
+      to_account: ME,
+      withdrawn: '20000.000000 VESTS',
+      deposited: '10.000 STEEM',
+    }),
+    op(1, 1000, 'transfer_to_vesting', { from: ME, to: '', amount: '5.000 STEEM' }),
+  ];
+
+  it('works out the VESTS between the known ratio points (a power down, and the chain now)', async () => {
+    const steem = new GrapheneHistory({ id: 'steem-history', chain: STEEM, nodes: [steemNode(history)] });
+    const step = await steem.syncStep({ wallet: walletAddress('steem', ME), chain: STEEM.chainId, known: none });
+    const powerUp = step.transactions.find((t) => t.kind === 'stake' && t.blockNumber === 1000n);
+    // 2000 VESTS per STEEM at block 500, 4000 at block 2000: 2666.67 at block 1000, for 5 STEEM.
+    expect(powerUp?.movements).toEqual([
       { assetId: STEEM.native, delta: -5000n },
-      { assetId: STEEM.power, delta: 10_000_000_000n },
+      { assetId: STEEM.power, delta: 13_333_333_333n },
     ]);
-    expect(step.transactions[0]?.kind).toBe('stake');
+    expect(powerUp?.complete).toBe(true);
+  });
+
+  it('waits for the whole history before working out a power up', async () => {
+    const steem = new GrapheneHistory({
+      id: 'steem-history',
+      chain: STEEM,
+      nodes: [steemNode([history[1]])],
+      pageSize: 1,
+      pagesPerStep: 0,
+    });
+    const step = await steem.syncStep({ wallet: walletAddress('steem', ME), chain: STEEM.chainId, known: none });
+    expect(step.complete).toBe(false);
+    expect(step.transactions).toEqual([]);
+    expect((JSON.parse(step.state) as { pending: unknown[] }).pending).toHaveLength(1);
   });
 });

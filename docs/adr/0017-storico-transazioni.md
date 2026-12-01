@@ -78,9 +78,13 @@ confrontata con lo snapshot dei saldi:
     **un totale al giorno per tipo** (scelta dell'utente; `virtual-<tipo>-<giorno>`, totali progressivi con
     `accumulate`). La riscossione non muove nulla: i saldi contano anche le ricompense non ancora riscosse;
   - **power up e power down** (`stake`): la moneta diventa VESTS e viceversa. Hive dice i VESTS in un'operazione
-    sua (`transfer_to_vesting_completed`, presente anche nella storia di prima del fork); Steem no, quindi si
-    ricavano dal rapporto di un power down pagato nello stesso blocco o in quelli vicini (qualunque account), che
-    è il rapporto della chain in quel momento a meno di un millesimo di moneta;
+    sua (`transfer_to_vesting_completed`, presente anche nella storia di prima del fork); Steem no, e nessuna API dà il rapporto
+    a un blocco passato. Punti noti: i power down del wallet pagati in moneta (VESTS ritirati, moneta ricevuta)
+    e il rapporto attuale della chain. Il rapporto cresce piano e in modo regolare, quindi fra due punti una retta
+    è esatta molto sotto il millesimo di moneta. I power up aspettano che tutto lo storico sia letto (i punti
+    possono stare in pagine più vecchie); fuori dai punti si usa il più vicino e la transazione è segnata
+    incompleta. (Prima prova: cercare un power down di qualunque account nei blocchi vicini. Su Steem oggi sono
+    troppo rari: nessuno in ±3.000 blocchi, e lo storico si bloccava.)
   - **mercato interno e conversioni** (`trade`) quando si eseguono (`fill_order`, `fill_convert_request`, le
     conversioni con collaterale di Hive); un ordine ancora aperto o una conversione in corso al momento dello
     snapshot lasciano una piccola differenza temporanea;

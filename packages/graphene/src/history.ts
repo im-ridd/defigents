@@ -9,9 +9,10 @@ import {
 } from '@defigents/core';
 import { ProviderError } from '@defigents/providers';
 import { z } from 'zod';
-import type { GrapheneNode } from './accounts.ts';
+import { vestsRatio, type GrapheneNode } from './accounts.ts';
 import type { GrapheneChain } from './chains.ts';
 import { amount, HIVE_OPERATION_IDS, operationEffect, type OpEffect } from './operations.ts';
+import { vestsAt, type RatioSample } from './vests-ratio.ts';
 
 /** Operations per call at most; the chain's own limit applies when lower (Steem: 100). */
 export const GRAPHENE_HISTORY_PAGE = 1000;
@@ -44,9 +45,7 @@ const HistorySchema = z.array(HistoryItemSchema);
 export type HistoryItem = z.infer<typeof HistoryItemSchema>;
 
 const VIRTUAL_TRX = /^0+$/;
-/** Blocks searched on each side of a Steem power up for a power down that shows the VESTS ratio. */
-const VESTS_SEARCH_BLOCKS = 100;
-const BlockOpsSchema = z.array(z.object({ op: z.tuple([z.string(), z.record(z.string(), z.unknown())]) }));
+const GlobalsSchema = z.looseObject({ head_block_number: z.number().int() });
 
 interface Group {
   block: number;
@@ -95,29 +94,48 @@ export function toTransactions(chain: GrapheneChain, ops: readonly ResolvedOp[],
       feeAsset: chain.native,
       counterparty: group.effects.find((e) => e.counterparty)?.counterparty ?? null,
       kind: group.effects.find((e) => e.kind)?.kind ?? classifyTransaction('success', movements),
-      complete: true,
+      complete: !group.effects.some((e) => e.estimated === true),
       source,
       accumulate: group.daily,
     };
   });
 }
 
+const Integer = z.string().regex(/^\d+$/);
 const StateSchema = z.object({
-  v: z.literal(2),
+  v: z.literal(3),
   newest: z.number().int().nullable(),
   oldest: z.number().int().nullable(),
   done: z.boolean(),
+  /** Steem: the wallet's power downs paid in the native coin, points of the VESTS ratio. */
+  samples: z.array(z.object({ block: z.number().int(), vests: Integer, native: Integer })),
+  /** Steem: power ups (with the rest of their transaction) waiting for the ratio points around them. */
+  pending: z.array(HistoryItemSchema),
 });
 type SyncState = z.infer<typeof StateSchema>;
+const V2StateSchema = StateSchema.pick({ newest: true, oldest: true, done: true }).extend({ v: z.literal(2) });
 
 function parseState(raw: string | undefined): SyncState | undefined {
   if (raw === undefined) return undefined;
   try {
-    const parsed = StateSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : undefined;
+    const json: unknown = JSON.parse(raw);
+    const current = StateSchema.safeParse(json);
+    if (current.success) return current.data;
+    const v2 = V2StateSchema.safeParse(json);
+    return v2.success ? { ...v2.data, v: 3, samples: [], pending: [] } : undefined;
   } catch {
     return undefined;
   }
+}
+
+/** A power down of the wallet paid in the native coin, as a point of the VESTS ratio. */
+function sampleOf(chain: GrapheneChain, owner: string, [, entry]: HistoryItem): RatioSample | undefined {
+  const [type, data] = entry.op;
+  if (type !== 'fill_vesting_withdraw' || data.from_account !== owner) return undefined;
+  const deposited = amount(chain, data.deposited, 1n)[0];
+  const withdrawn = amount(chain, data.withdrawn, 1n)[0];
+  if (deposited?.assetId !== chain.native || withdrawn?.assetId !== chain.power) return undefined;
+  return { block: entry.block, vests: withdrawn.delta, native: deposited.delta };
 }
 
 /** Operations of one call, oldest first; `last` when nothing older exists. */
@@ -161,7 +179,14 @@ export class GrapheneHistory implements HistoryProvider {
       throw new ProviderError(this.id, 'rejected', `${this.id}: chain or wallet not supported`);
     }
     const owner = request.wallet.address;
-    const state = parseState(request.state) ?? { v: 2 as const, newest: null, oldest: null, done: false };
+    const state = parseState(request.state) ?? {
+      v: 3 as const,
+      newest: null,
+      oldest: null,
+      done: false,
+      samples: [],
+      pending: [],
+    };
     const latest = await this.#page(owner, -1);
     const top = latest.items.at(-1)?.[0] ?? -1;
     const items: HistoryItem[] = [];
@@ -180,13 +205,25 @@ export class GrapheneHistory implements HistoryProvider {
       oldest = older.items[0]?.[0] ?? 0;
       done = older.last || oldest === 0;
     }
-    const transactions = toTransactions(chain, await this.#resolve(owner, items), this.id);
+    const samples = [
+      ...state.samples,
+      ...items.flatMap((item) => {
+        const sample = sampleOf(chain, owner, item);
+        return sample
+          ? [{ block: sample.block, vests: sample.vests.toString(), native: sample.native.toString() }]
+          : [];
+      }),
+    ];
+    const { ready, pending } = this.#holdPowerUps(owner, [...state.pending, ...items], done);
+    const resolved = await this.#resolve(owner, ready, samples);
+    const transactions = toTransactions(chain, resolved, this.id);
     // Daily totals add up across steps (each operation is read once); the others are stored once.
     const known = await request.known(transactions.filter((t) => t.accumulate !== true).map((t) => t.hash));
+    const next: SyncState = { v: 3, newest, oldest, done, samples, pending };
     return {
       transactions: transactions.filter((t) => t.accumulate === true || !known.has(t.hash)),
       assets: [],
-      state: JSON.stringify({ v: 2, newest, oldest, done }),
+      state: JSON.stringify(next),
       complete: done,
     };
   }
@@ -204,52 +241,62 @@ export class GrapheneHistory implements HistoryProvider {
     return out;
   }
 
+  /**
+   * Steem power ups wait (with the rest of their transaction) until the whole history is read: the
+   * ratio points around them may lie in older pages.
+   */
+  #holdPowerUps(
+    owner: string,
+    items: readonly HistoryItem[],
+    done: boolean,
+  ): { ready: HistoryItem[]; pending: HistoryItem[] } {
+    const { chain } = this.#options;
+    if (done || chain.family !== 'steem') return { ready: [...items], pending: [] };
+    const waiting = new Set(
+      items
+        .filter(([, entry]) => operationEffect(chain, owner, entry.op[0], entry.op[1]).vestsFor !== undefined)
+        .map(([, entry]) => entry.trx_id),
+    );
+    return {
+      ready: items.filter(([, entry]) => !waiting.has(entry.trx_id)),
+      pending: items.filter(([, entry]) => waiting.has(entry.trx_id)),
+    };
+  }
+
   /** The effect of each operation, with the VESTS of Steem power ups worked out at their block. */
-  async #resolve(owner: string, items: readonly HistoryItem[]): Promise<ResolvedOp[]> {
+  async #resolve(
+    owner: string,
+    items: readonly HistoryItem[],
+    known: readonly { block: number; vests: string; native: string }[],
+  ): Promise<ResolvedOp[]> {
     const { chain } = this.#options;
     const out: ResolvedOp[] = [];
+    let samples: RatioSample[] | undefined;
     for (const [index, entry] of items) {
       let effect = operationEffect(chain, owner, entry.op[0], entry.op[1]);
       if (effect.vestsFor !== undefined) {
-        const vests = await this.#vestsAt(entry.block, effect.vestsFor);
-        effect = { ...effect, movements: [...effect.movements, { assetId: chain.power, delta: vests }] };
+        samples ??= await this.#samples(known);
+        const bought = vestsAt(samples, entry.block, effect.vestsFor);
+        if (!bought) throw new ProviderError(this.id, 'transient', `${chain.family}: no VESTS ratio known`);
+        const movements = [...effect.movements, { assetId: chain.power, delta: bought.vests }];
+        effect = { ...effect, movements, estimated: bought.estimated };
       }
       out.push({ index, entry, effect });
     }
     return out;
   }
 
-  /**
-   * VESTS bought with `native` (raw units) at a block of Steem, whose power up operation does not
-   * say it: the ratio of a power down paid in the same block or the nearest ones (any account),
-   * which is the chain's ratio at that moment to within a thousandth of a coin.
-   */
-  async #vestsAt(block: number, native: bigint): Promise<bigint> {
+  /** The wallet's ratio points and the chain's ratio now. */
+  async #samples(known: readonly { block: number; vests: string; native: string }[]): Promise<RatioSample[]> {
     const { chain } = this.#options;
-    for (let distance = 0; distance <= VESTS_SEARCH_BLOCKS; distance++) {
-      for (const at of distance === 0 ? [block] : [block - distance, block + distance]) {
-        const sample = await this.#powerDownSample(at);
-        if (sample) return (native * sample.withdrawn) / sample.deposited;
-      }
-    }
-    throw new ProviderError(this.id, 'transient', `${chain.family}: no VESTS ratio found near block ${String(block)}`);
-  }
-
-  /** The largest power down paid in the native coin in a block, if any. */
-  async #powerDownSample(block: number): Promise<{ withdrawn: bigint; deposited: bigint } | undefined> {
-    const raw = await this.#callAny('condenser_api.get_ops_in_block', [block, true]);
-    const parsed = BlockOpsSchema.safeParse(raw);
-    if (!parsed.success) throw new ProviderError(this.id, 'invalid-response', 'block operations');
-    let best: { withdrawn: bigint; deposited: bigint } | undefined;
-    for (const { op } of parsed.data) {
-      if (op[0] !== 'fill_vesting_withdraw') continue;
-      const { chain } = this.#options;
-      const deposited = amount(chain, op[1].deposited, 1n)[0];
-      const withdrawn = amount(chain, op[1].withdrawn, 1n)[0];
-      if (deposited?.assetId !== chain.native || withdrawn?.assetId !== chain.power) continue;
-      if (!best || deposited.delta > best.deposited) best = { withdrawn: withdrawn.delta, deposited: deposited.delta };
-    }
-    return best;
+    const globals = await this.#callAny('condenser_api.get_dynamic_global_properties', []);
+    const parsed = GlobalsSchema.safeParse(globals);
+    if (!parsed.success) throw new ProviderError(this.id, 'invalid-response', 'global properties');
+    const ratio = vestsRatio(chain, parsed.data);
+    return [
+      ...known.map((k) => ({ block: k.block, vests: BigInt(k.vests), native: BigInt(k.native) })),
+      { block: parsed.data.head_block_number, vests: ratio.shares, native: ratio.fund },
+    ];
   }
 
   /** Up to a page of operations ending at `start` (-1: the latest). */
