@@ -6,9 +6,15 @@ packages:
 # Supply-chain guard: never install a package version published less than 7 days ago
 # (most malicious releases are detected and pulled within hours or days).
 minimumReleaseAge: 10080
+# Exception chosen by the user on 2026-12-01: cross-spawn 7.1.2 fixes a critical advisory
+# (GHSA-ghv9-86vm-4v8m) and was published on 2026-11-29 (same maintainer, same dependencies as
+# 7.0.6). Remove this entry and the override below from 2026-12-07.
+minimumReleaseAgeExclude:
+  - cross-spawn@7.1.2
 
 # Transitive packages whose newest release is younger than the age above and that pnpm
 # does not downgrade by itself. Remove each entry once the newer release has matured.
 overrides:
   vite: 8.3.8
   '@types/node': 24.19.2
+  cross-spawn: 7.1.2
