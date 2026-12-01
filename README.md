@@ -13,7 +13,8 @@ Piattaforma crypto self-hosted: portfolio multi-chain, airdrop e point farming, 
 | 0a | Monorepo, tooling, CI, infrastruttura locale | ✅ fatto |
 | 0b | Database, multi-tenancy con RLS, audit log | ✅ fatto |
 | 0c | Accesso con passkey, API e interfaccia base | ✅ fatto |
-| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | in corso: 1a, 1b e 1c fatti (portafoglio multi-chain e interfaccia); 1d (deploy con GitHub Actions, [procedura](docs/deploy.md)) pronto da eseguire sul VPS |
+| 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | ✅ fatto: online su defigents.example.com, deploy con GitHub Actions ([procedura](docs/deploy.md)) |
+| 4 (anticipata) | Storico delle transazioni ([piano](docs/piani/fase-4.md), [ADR 0017](docs/adr/0017-storico-transazioni.md)) | in corso: EVM, Solana, Steem/Hive, Bitcoin, Tron e TON fatti; manca il valore del portafoglio nel passato (4d) |
 
 ## Requisiti
 - **Node 24** (vedi `.node-version`)
@@ -39,7 +40,7 @@ Apri il link (vale 30 minuti, una sola volta), scegli nome e workspace e crea la
 |---|---|
 | `pnpm check` | tutti i controlli: va tenuto verde |
 | `pnpm dev` · `pnpm build` | sviluppo (API, web e worker) · build di produzione del web |
-| `pnpm --filter <pacchetto> record-fixtures` | riregistra dal vivo le fixture di un gruppo di adapter (usa le chiavi in `.env`, solo indirizzi pubblici); `record-fixtures:names` per i nomi (ENS, SNS, TON DNS, account Steem/Hive) |
+| `pnpm --filter <pacchetto> record-fixtures` | riregistra dal vivo le fixture di un gruppo di adapter (usa le chiavi in `.env`, solo indirizzi pubblici); `record-fixtures:names` per i nomi (ENS, SNS, TON DNS, account Steem/Hive), `record-fixtures:history` per lo storico |
 | `pnpm setup-link` | link monouso per creare il primo utente e il suo workspace |
 | `pnpm lint` · `pnpm typecheck` · `pnpm test` | singoli controlli, con cache Turborepo |
 | `pnpm format` | formatta il codice con Prettier |
@@ -57,7 +58,7 @@ packages/
   adapters-portfolio/  saldi da Alchemy Portfolio, Helius DAS e Zerion
   adapters-prices/     prezzi e metadati da DefiLlama, Jupiter (Solana) e CoinGecko
   api-contract/  contratto HTTP (schemi Zod) condiviso da API e web
-  bitcoin/       Bitcoin: indirizzi e xpub/ypub/zpub con derivazione locale e gap limit (API Esplora)
+  bitcoin/       Bitcoin: indirizzi e xpub/ypub/zpub con derivazione locale e gap limit, saldi e storico (API Esplora)
   config/        tsconfig, ESLint, Prettier condivisi
   core/          modello di dominio: identificativi CAIP, importi e decimali esatti, wallet, porte per capacità
   db/            schema Drizzle, migrazioni, isolamento tra tenant (RLS + viste protette), audit log
@@ -66,8 +67,8 @@ packages/
   jobs/          contratto delle code tra API e worker (nomi e dati dei job)
   providers/     registro e router dei fornitori: fallback, rate limit, quote, circuit breaker, contract test
   solana/        Solana: identificativi, letture via RPC (SOL e token SPL, importi esatti oltre 2^53)
-  ton/           TON: TON e jetton via TonAPI, indirizzi normalizzati in un'unica forma
-  tron/          Tron: TRX (anche in stake) e token TRC-20 via TronGrid
+  ton/           TON: TON e jetton via TonAPI (saldi e storico), indirizzi normalizzati in un'unica forma
+  tron/          Tron: TRX (anche in stake) e token TRC-20 via TronGrid, storico ricostruito dalla chain
 deploy/          produzione: script di deploy (anche quello chiamato da GitHub Actions), nginx, backup cifrati ([procedura](docs/deploy.md))
 docs/            brief, ADR, ricerca, procedura di deploy
 spikes/          prototipi usa e getta, fuori dal workspace

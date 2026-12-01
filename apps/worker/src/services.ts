@@ -27,6 +27,7 @@ import {
   BLOCKSTREAM_API,
   EsploraActivity,
   EsploraBalances,
+  EsploraHistory,
   MEMPOOL_SPACE_API,
   ScanMemo,
 } from '@defigents/bitcoin';
@@ -65,8 +66,8 @@ import {
   SolanaRpcActivity,
   SolanaRpcBalances,
 } from '@defigents/solana';
-import { TON_MAINNET, TonApiActivity, TonApiBalances, TonDnsResolver } from '@defigents/ton';
-import { TRON_MAINNET, TRONGRID_GATE, TronGridActivity, TronGridBalances } from '@defigents/tron';
+import { TON_MAINNET, TonApiActivity, TonApiBalances, TonApiHistory, TonDnsResolver } from '@defigents/ton';
+import { TRON_MAINNET, TRONGRID_GATE, TronGridActivity, TronGridBalances, TronGridHistory } from '@defigents/tron';
 import type { WorkerConfig } from './config.ts';
 import type { LookupServices } from './jobs/lookup-jobs.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
@@ -228,13 +229,22 @@ function grapheneAdapters(ctx: BuildContext): FamilyAdapters {
   return out;
 }
 
-/** Esplora operators, Blockstream first; balances and activity of one operator share their scans. */
+/**
+ * Esplora operators, Blockstream first; balances and activity of one operator share their scans.
+ * History from Blockstream, which tolerates more calls (ADR 0017).
+ */
 function bitcoinAdapters(ctx: BuildContext): FamilyAdapters {
   const operators = [
     { id: 'blockstream', baseUrl: BLOCKSTREAM_API },
     { id: 'mempool-space', baseUrl: MEMPOOL_SPACE_API },
   ];
-  const out: FamilyAdapters = { balances: [], activity: [] };
+  const history = new EsploraHistory({
+    id: 'blockstream-history',
+    http: ctx.http('blockstream'),
+    baseUrl: BLOCKSTREAM_API,
+    clock: ctx.clock,
+  });
+  const out: FamilyAdapters = { balances: [], activity: [], history: [history] };
   for (const operator of operators) {
     const options = { ...operator, http: ctx.http(operator.id), memo: new ScanMemo(), clock: ctx.clock };
     out.balances.push(new EsploraBalances(options));
@@ -245,12 +255,20 @@ function bitcoinAdapters(ctx: BuildContext): FamilyAdapters {
 
 function tronAdapters(ctx: BuildContext): FamilyAdapters {
   const options = { apiKey: ctx.config.keys.trongrid, http: ctx.http('trongrid', { precise: true }), clock: ctx.clock };
-  return { balances: [new TronGridBalances(options)], activity: [new TronGridActivity(options)] };
+  return {
+    balances: [new TronGridBalances(options)],
+    activity: [new TronGridActivity(options)],
+    history: [new TronGridHistory(options)],
+  };
 }
 
 function tonAdapters(ctx: BuildContext): FamilyAdapters {
   const options = { apiKey: ctx.config.keys.tonapi, http: ctx.http('tonapi', { precise: true }), clock: ctx.clock };
-  return { balances: [new TonApiBalances(options)], activity: [new TonApiActivity(options)] };
+  return {
+    balances: [new TonApiBalances(options)],
+    activity: [new TonApiActivity(options)],
+    history: [new TonApiHistory(options)],
+  };
 }
 
 /** ENS on Ethereum, SNS on Solana and TON DNS, in the same order as the family's RPC adapters (ADR 0016). */

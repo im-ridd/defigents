@@ -87,6 +87,27 @@ confrontata con lo snapshot dei saldi:
 - **Collegamenti:** SteemWorld per Steem (pagina del blocco); hivehub per Hive (transazione, o blocco per le
   operazioni virtuali). Hiveblocks non risponde più (2026-12-01).
 
+## Bitcoin, Tron e TON (aggiunto il 2026-12-01)
+- **Bitcoin (`EsploraHistory`, Blockstream):** transazioni confermate di ogni indirizzo, 25 per pagina, dalla più
+  recente. Una chiave estesa (xpub/ypub/zpub) si percorre come per i saldi: ogni indirizzo usato più i 20 vuoti
+  di ogni ramo. Ogni transazione si misura su **tutti** gli indirizzi del wallet insieme, così un pagamento con
+  resto è un solo invio. Se tutti gli input sono del wallet, la fee è sua e resta separata; in un coinjoin la sua
+  parte di fee non si può distinguere e resta dentro il movimento. Le transazioni nuove si cercano al massimo una
+  volta all'ora (per una zpub costa quanto una lettura dei saldi); poi 10 pagine più vecchie per passo.
+- **Tron (`TronGridHistory`):** le liste di TronGrid (transazioni TRX e trasferimenti TRC-20) servono solo a trovare
+  gli hash. Ogni transazione si ricostruisce dalla chain confermata (`gettransactionbyid` + `gettransactioninfobyid`):
+  TRX della transazione e delle chiamate interne, TRC-20 dagli eventi `Transfer`, fee pagata da chi firma. Così una
+  transazione è completa qualunque lista l'abbia trovata. Lo staking non muove TRX (lo staked resta nel saldo, come
+  nei saldi); i token TRC-10 non si seguono, come nei saldi; le ricompense di voto riscosse sono TRX ricevuti.
+  20 transazioni per passo (due chiamate ciascuna).
+- **TON (`TonApiHistory`):** eventi dell'account di TonAPI (una traccia di messaggi per evento), 50 per pagina, con
+  le azioni già interpretate (TON, jetton, swap, stake). Importi esatti dei messaggi; fee = `extra` dell'evento
+  quando lo ha avviato il wallet. Quando lo avvia qualcun altro, il gas speso dal wallet per ricevere (milionesimi
+  di TON) si tralascia: la ricezione resta pulita, e lo spam di TON resta "da altri". Le azioni che possono
+  muovere valore ma non si sanno leggere marcano la transazione come incompleta; gli eventi ancora in corso si
+  leggono al passo successivo.
+- **Collegamenti:** mempool.space, Tronscan, Tonviewer.
+
 ## Alternative scartate
 - **Solo i dati della Transfers API, senza receipt:** gli importi del nativo mosso dai contratti e le fee mancherebbero.
 - **Zerion come scoperta principale:** circa 300 chiamate al giorno, troppo poche per riempire tutto lo storico.

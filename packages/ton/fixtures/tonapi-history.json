@@ -1,0 +1,543 @@
+{
+  "pageSize": 3,
+  "states": {
+    "first": "{\"v\":1,\"newest\":\"120019371000007\",\"oldest\":\"119262373000021\",\"done\":false}"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://tonapi.io/v2/accounts/0%3A83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8/events?limit=3"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "events": [
+            {
+              "event_id": "900f9fbe0df6d715a6d5c0f055259a97b745adb37332d12566db9fe746239454",
+              "account": {
+                "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                "name": "TON Foundation (OLD)",
+                "is_scam": false,
+                "is_wallet": true
+              },
+              "timestamp": 1796021616,
+              "actions": [
+                {
+                  "type": "JettonTransfer",
+                  "status": "ok",
+                  "JettonTransfer": {
+                    "sender": {
+                      "address": "0:d1393c37b68e9be81502916ba888cd45729e7c5ab4252848ef38d24fe52629cc",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "recipient": {
+                      "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                      "name": "TON Foundation (OLD)",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "senders_wallet": "0:567c63b7fc33dfd582fa8741d659e4537b56cd4deb6596dadd60917c1a9ba7c3",
+                    "recipients_wallet": "0:b5f6fcebd27a99ff7a7b4e4bc49080b42b13cc443897411930e818e2c57f7980",
+                    "amount": "100525058843",
+                    "jetton": {
+                      "address": "0:430de4df48b27902bf62e30ea0cf8f40c51ac15e863a2be6831d926be0dce571",
+                      "name": "MMO",
+                      "symbol": "MMO",
+                      "decimals": 9,
+                      "image": "https://cache.tonapi.io/imgproxy/Dx2c3iM5AE-cLS0YYUYJjf322_aCBf9jhKa1phODslI/rs:fill:200:200:1/g:no/aHR0cHM6Ly9pLmliYi5jby9QR0NyNnlNUC9yZXN1bHQtMjQyMC5wbmc.webp",
+                      "verification": "none",
+                      "score": 0,
+                      "description": "Токен является игровой валютой телеграмм игры DNA MMO"
+                    }
+                  },
+                  "simple_preview": {
+                    "name": "Jetton Transfer",
+                    "description": "Transferring 100 MMO",
+                    "value": "100 MMO",
+                    "value_image": "https://cache.tonapi.io/imgproxy/Dx2c3iM5AE-cLS0YYUYJjf322_aCBf9jhKa1phODslI/rs:fill:200:200:1/g:no/aHR0cHM6Ly9pLmliYi5jby9QR0NyNnlNUC9yZXN1bHQtMjQyMC5wbmc.webp",
+                    "accounts": [
+                      {
+                        "address": "0:d1393c37b68e9be81502916ba888cd45729e7c5ab4252848ef38d24fe52629cc",
+                        "is_scam": false,
+                        "is_wallet": true
+                      },
+                      {
+                        "address": "0:430de4df48b27902bf62e30ea0cf8f40c51ac15e863a2be6831d926be0dce571",
+                        "is_scam": false,
+                        "is_wallet": false
+                      }
+                    ]
+                  },
+                  "base_transactions": [
+                    "eecb90b10850565ed34da0106c7b0252c3b79e04ab56e5f6183c2092de20b466",
+                    "9a7465880802ed8d200a707f01c23656dec06534b6da645b5557b723231422c0",
+                    "898f2329973b91cd45a2315a1437140a016ffaa6e721cfc1354d5ecec060a506",
+                    "8bf22877f1c9e0ce37a04b492db33bff78865d8f3b9bcbe9da0adcc4f5e5698a"
+                  ]
+                }
+              ],
+              "is_scam": false,
+              "lt": 120019371000007,
+              "in_progress": false,
+              "extra": -614,
+              "progress": 1,
+              "ext_msg_hash": "afd5d92fb55451f1dfa24ea7d867a107e12f5afd26ef435fb2b6050fd93c231e"
+            },
+            {
+              "event_id": "8b276f45ef3109a487c615fd9f1bc4a93e7b2e48cd400e876702c3d9891720cd",
+              "account": {
+                "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                "name": "TON Foundation (OLD)",
+                "is_scam": false,
+                "is_wallet": true
+              },
+              "timestamp": 1795922105,
+              "actions": [
+                {
+                  "type": "TonTransfer",
+                  "status": "ok",
+                  "TonTransfer": {
+                    "sender": {
+                      "address": "0:c836a39ed2c70ce686095bff38bd5e8f5daa7471314240e02dc2efc07a7529bb",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "recipient": {
+                      "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                      "name": "TON Foundation (OLD)",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "amount": 10000,
+                    "comment": "$GRYAZNULKA 🚀 @gryaznulkacoin 🚀"
+                  },
+                  "simple_preview": {
+                    "name": "Gram Transfer",
+                    "description": "Transferring 0.00001 Gram",
+                    "value": "0.00001 Gram",
+                    "accounts": [
+                      {
+                        "address": "0:c836a39ed2c70ce686095bff38bd5e8f5daa7471314240e02dc2efc07a7529bb",
+                        "is_scam": false,
+                        "is_wallet": true
+                      }
+                    ]
+                  },
+                  "base_transactions": ["63b290793ecea0f1711561f1160535c1b1e13ef6e66a1f6fb8b434d1915d06de"]
+                }
+              ],
+              "is_scam": true,
+              "lt": 119770346000001,
+              "in_progress": false,
+              "extra": -7922,
+              "progress": 1,
+              "ext_msg_hash": "e37c741cc618f93adab6bb8195c0b42fb9a19616eb57cb1ef5fa48b82978d038"
+            },
+            {
+              "event_id": "7a83c728e33547634364a15470f9a0897ad32775d790361906d254e49c8d1595",
+              "account": {
+                "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                "name": "TON Foundation (OLD)",
+                "is_scam": false,
+                "is_wallet": true
+              },
+              "timestamp": 1795719120,
+              "actions": [
+                {
+                  "type": "TonTransfer",
+                  "status": "ok",
+                  "TonTransfer": {
+                    "sender": {
+                      "address": "0:f9bb43b8e62fb3c5b5dec491a0baf220371e39d996d72ba0204d77a96223c90e",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "recipient": {
+                      "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                      "name": "TON Foundation (OLD)",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "amount": 1,
+                    "comment": "@commnews / @dacomnews FOR COM NEWS ONLY - the source"
+                  },
+                  "simple_preview": {
+                    "name": "Gram Transfer",
+                    "description": "Transferring 0.000000001 Gram",
+                    "value": "0.000000001 Gram",
+                    "accounts": [
+                      {
+                        "address": "0:f9bb43b8e62fb3c5b5dec491a0baf220371e39d996d72ba0204d77a96223c90e",
+                        "is_scam": false,
+                        "is_wallet": true
+                      }
+                    ]
+                  },
+                  "base_transactions": ["eb5211725e734e98832f89e75fa0cf67f0471020579c2e979829844550197810"]
+                }
+              ],
+              "is_scam": true,
+              "lt": 119262373000021,
+              "in_progress": false,
+              "extra": -130,
+              "progress": 1,
+              "ext_msg_hash": "9a9a2cd6ce138a9dbcb6d176cca15bfca85c5b7f75b654ee8da76268338b49f2"
+            }
+          ],
+          "next_from": 119262373000021
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://tonapi.io/v2/accounts/0%3A83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8/events?limit=3"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "events": [
+            {
+              "event_id": "900f9fbe0df6d715a6d5c0f055259a97b745adb37332d12566db9fe746239454",
+              "account": {
+                "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                "name": "TON Foundation (OLD)",
+                "is_scam": false,
+                "is_wallet": true
+              },
+              "timestamp": 1796021616,
+              "actions": [
+                {
+                  "type": "JettonTransfer",
+                  "status": "ok",
+                  "JettonTransfer": {
+                    "sender": {
+                      "address": "0:d1393c37b68e9be81502916ba888cd45729e7c5ab4252848ef38d24fe52629cc",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "recipient": {
+                      "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                      "name": "TON Foundation (OLD)",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "senders_wallet": "0:567c63b7fc33dfd582fa8741d659e4537b56cd4deb6596dadd60917c1a9ba7c3",
+                    "recipients_wallet": "0:b5f6fcebd27a99ff7a7b4e4bc49080b42b13cc443897411930e818e2c57f7980",
+                    "amount": "100525058843",
+                    "jetton": {
+                      "address": "0:430de4df48b27902bf62e30ea0cf8f40c51ac15e863a2be6831d926be0dce571",
+                      "name": "MMO",
+                      "symbol": "MMO",
+                      "decimals": 9,
+                      "image": "https://cache.tonapi.io/imgproxy/Dx2c3iM5AE-cLS0YYUYJjf322_aCBf9jhKa1phODslI/rs:fill:200:200:1/g:no/aHR0cHM6Ly9pLmliYi5jby9QR0NyNnlNUC9yZXN1bHQtMjQyMC5wbmc.webp",
+                      "verification": "none",
+                      "score": 0,
+                      "description": "Токен является игровой валютой телеграмм игры DNA MMO"
+                    }
+                  },
+                  "simple_preview": {
+                    "name": "Jetton Transfer",
+                    "description": "Transferring 100 MMO",
+                    "value": "100 MMO",
+                    "value_image": "https://cache.tonapi.io/imgproxy/Dx2c3iM5AE-cLS0YYUYJjf322_aCBf9jhKa1phODslI/rs:fill:200:200:1/g:no/aHR0cHM6Ly9pLmliYi5jby9QR0NyNnlNUC9yZXN1bHQtMjQyMC5wbmc.webp",
+                    "accounts": [
+                      {
+                        "address": "0:d1393c37b68e9be81502916ba888cd45729e7c5ab4252848ef38d24fe52629cc",
+                        "is_scam": false,
+                        "is_wallet": true
+                      },
+                      {
+                        "address": "0:430de4df48b27902bf62e30ea0cf8f40c51ac15e863a2be6831d926be0dce571",
+                        "is_scam": false,
+                        "is_wallet": false
+                      }
+                    ]
+                  },
+                  "base_transactions": [
+                    "eecb90b10850565ed34da0106c7b0252c3b79e04ab56e5f6183c2092de20b466",
+                    "9a7465880802ed8d200a707f01c23656dec06534b6da645b5557b723231422c0",
+                    "898f2329973b91cd45a2315a1437140a016ffaa6e721cfc1354d5ecec060a506",
+                    "8bf22877f1c9e0ce37a04b492db33bff78865d8f3b9bcbe9da0adcc4f5e5698a"
+                  ]
+                }
+              ],
+              "is_scam": false,
+              "lt": 120019371000007,
+              "in_progress": false,
+              "extra": -614,
+              "progress": 1,
+              "ext_msg_hash": "afd5d92fb55451f1dfa24ea7d867a107e12f5afd26ef435fb2b6050fd93c231e"
+            },
+            {
+              "event_id": "8b276f45ef3109a487c615fd9f1bc4a93e7b2e48cd400e876702c3d9891720cd",
+              "account": {
+                "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                "name": "TON Foundation (OLD)",
+                "is_scam": false,
+                "is_wallet": true
+              },
+              "timestamp": 1795922105,
+              "actions": [
+                {
+                  "type": "TonTransfer",
+                  "status": "ok",
+                  "TonTransfer": {
+                    "sender": {
+                      "address": "0:c836a39ed2c70ce686095bff38bd5e8f5daa7471314240e02dc2efc07a7529bb",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "recipient": {
+                      "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                      "name": "TON Foundation (OLD)",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "amount": 10000,
+                    "comment": "$GRYAZNULKA 🚀 @gryaznulkacoin 🚀"
+                  },
+                  "simple_preview": {
+                    "name": "Gram Transfer",
+                    "description": "Transferring 0.00001 Gram",
+                    "value": "0.00001 Gram",
+                    "accounts": [
+                      {
+                        "address": "0:c836a39ed2c70ce686095bff38bd5e8f5daa7471314240e02dc2efc07a7529bb",
+                        "is_scam": false,
+                        "is_wallet": true
+                      }
+                    ]
+                  },
+                  "base_transactions": ["63b290793ecea0f1711561f1160535c1b1e13ef6e66a1f6fb8b434d1915d06de"]
+                }
+              ],
+              "is_scam": true,
+              "lt": 119770346000001,
+              "in_progress": false,
+              "extra": -7922,
+              "progress": 1,
+              "ext_msg_hash": "e37c741cc618f93adab6bb8195c0b42fb9a19616eb57cb1ef5fa48b82978d038"
+            },
+            {
+              "event_id": "7a83c728e33547634364a15470f9a0897ad32775d790361906d254e49c8d1595",
+              "account": {
+                "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                "name": "TON Foundation (OLD)",
+                "is_scam": false,
+                "is_wallet": true
+              },
+              "timestamp": 1795719120,
+              "actions": [
+                {
+                  "type": "TonTransfer",
+                  "status": "ok",
+                  "TonTransfer": {
+                    "sender": {
+                      "address": "0:f9bb43b8e62fb3c5b5dec491a0baf220371e39d996d72ba0204d77a96223c90e",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "recipient": {
+                      "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                      "name": "TON Foundation (OLD)",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "amount": 1,
+                    "comment": "@commnews / @dacomnews FOR COM NEWS ONLY - the source"
+                  },
+                  "simple_preview": {
+                    "name": "Gram Transfer",
+                    "description": "Transferring 0.000000001 Gram",
+                    "value": "0.000000001 Gram",
+                    "accounts": [
+                      {
+                        "address": "0:f9bb43b8e62fb3c5b5dec491a0baf220371e39d996d72ba0204d77a96223c90e",
+                        "is_scam": false,
+                        "is_wallet": true
+                      }
+                    ]
+                  },
+                  "base_transactions": ["eb5211725e734e98832f89e75fa0cf67f0471020579c2e979829844550197810"]
+                }
+              ],
+              "is_scam": true,
+              "lt": 119262373000021,
+              "in_progress": false,
+              "extra": -130,
+              "progress": 1,
+              "ext_msg_hash": "9a9a2cd6ce138a9dbcb6d176cca15bfca85c5b7f75b654ee8da76268338b49f2"
+            }
+          ],
+          "next_from": 119262373000021
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://tonapi.io/v2/accounts/0%3A83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8/events?limit=3&before_lt=119262373000021"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "events": [
+            {
+              "event_id": "f3575b2c139963cbcf6b0fdb2d54f9393cf26735cf050a14aba7747199964a12",
+              "account": {
+                "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                "name": "TON Foundation (OLD)",
+                "is_scam": false,
+                "is_wallet": true
+              },
+              "timestamp": 1795698138,
+              "actions": [
+                {
+                  "type": "TonTransfer",
+                  "status": "ok",
+                  "TonTransfer": {
+                    "sender": {
+                      "address": "0:ca1d19a82bf053d20ad6e4759c24e63133304d8b95d50b0ec854db3e21fc8064",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "recipient": {
+                      "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                      "name": "TON Foundation (OLD)",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "amount": 100000000
+                  },
+                  "simple_preview": {
+                    "name": "Gram Transfer",
+                    "description": "Transferring 0.1 Gram",
+                    "value": "0.1 Gram",
+                    "accounts": [
+                      {
+                        "address": "0:ca1d19a82bf053d20ad6e4759c24e63133304d8b95d50b0ec854db3e21fc8064",
+                        "is_scam": false,
+                        "is_wallet": true
+                      }
+                    ]
+                  },
+                  "base_transactions": ["3692e35b02d63c58fc0adb3ef16db329fb82e012d61abe8786029d0398756823"]
+                }
+              ],
+              "is_scam": false,
+              "lt": 119209861000001,
+              "in_progress": false,
+              "extra": -7024,
+              "progress": 1,
+              "ext_msg_hash": "713b5acda65b81ca259b503d78bf180db5ab590daed0e7a7eb906005e8857d3a"
+            },
+            {
+              "event_id": "49592e97d3471a9341e037a128c0726cfac050ae005302c49a903bb135b06aba",
+              "account": {
+                "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                "name": "TON Foundation (OLD)",
+                "is_scam": false,
+                "is_wallet": true
+              },
+              "timestamp": 1795640430,
+              "actions": [
+                {
+                  "type": "TonTransfer",
+                  "status": "ok",
+                  "TonTransfer": {
+                    "sender": {
+                      "address": "0:1f3e7a086d1f7928d929f8e8dc74bd748393ebfd83d95b3de0d50634fda15f46",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "recipient": {
+                      "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                      "name": "TON Foundation (OLD)",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "amount": 10000000000,
+                    "comment": "Quavence Exchange #923c3bf3"
+                  },
+                  "simple_preview": {
+                    "name": "Gram Transfer",
+                    "description": "Transferring 10 Gram",
+                    "value": "10 Gram",
+                    "accounts": [
+                      {
+                        "address": "0:1f3e7a086d1f7928d929f8e8dc74bd748393ebfd83d95b3de0d50634fda15f46",
+                        "is_scam": false,
+                        "is_wallet": true
+                      }
+                    ]
+                  },
+                  "base_transactions": ["628d98672f4a734ff74676d3fc0a00aaa7cbec22d2be747261b34c9b143aa06f"]
+                }
+              ],
+              "is_scam": false,
+              "lt": 119065450000028,
+              "in_progress": false,
+              "extra": -9873,
+              "progress": 1,
+              "ext_msg_hash": "899041994e543a176e54b0af35d894e13a39d717e0fde8eaee8baf0f00d53784"
+            },
+            {
+              "event_id": "5ec02ee9a1837bbdc8baae197958561c0893c615772c3e1b6d038a6ba32a95bf",
+              "account": {
+                "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                "name": "TON Foundation (OLD)",
+                "is_scam": false,
+                "is_wallet": true
+              },
+              "timestamp": 1795121626,
+              "actions": [
+                {
+                  "type": "TonTransfer",
+                  "status": "ok",
+                  "TonTransfer": {
+                    "sender": {
+                      "address": "0:0f1722307df4d92d35fedc6e8d5b288f3023dc9703ad76eb34be00ffc6cdf679",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "recipient": {
+                      "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+                      "name": "TON Foundation (OLD)",
+                      "is_scam": false,
+                      "is_wallet": true
+                    },
+                    "amount": 1,
+                    "comment": "🎲 @ShakerHubBot - монетизируй аудиторию через платные розыгрыши!"
+                  },
+                  "simple_preview": {
+                    "name": "Gram Transfer",
+                    "description": "Transferring 0.000000001 Gram",
+                    "value": "0.000000001 Gram",
+                    "accounts": [
+                      {
+                        "address": "0:0f1722307df4d92d35fedc6e8d5b288f3023dc9703ad76eb34be00ffc6cdf679",
+                        "is_scam": false,
+                        "is_wallet": true
+                      }
+                    ]
+                  },
+                  "base_transactions": ["44398457d2a73450e53931b56c3e13ffe1cdfd5f3c469b6f639a899480f30ed4"]
+                }
+              ],
+              "is_scam": true,
+              "lt": 117767103000023,
+              "in_progress": false,
+              "extra": -625,
+              "progress": 1,
+              "ext_msg_hash": "18de2b3d1fac6c6b29630ba00db64cb74aec185c1281dc5b8d937692ae707789"
+            }
+          ],
+          "next_from": 117767103000023
+        }
+      }
+    }
+  ]
+}

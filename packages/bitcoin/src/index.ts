@@ -1,4 +1,4 @@
-export { BITCOIN_MAINNET, BLOCKSTREAM_API, BTC, BTC_DECIMALS, MEMPOOL_SPACE_API } from './chain.ts';
+export { BITCOIN_MAINNET, BLOCKSTREAM_API, BTC, BTC_DECIMALS, BTC_LOGO, MEMPOOL_SPACE_API } from './chain.ts';
 export {
   addressFor,
   InvalidExtendedKeyError,
@@ -18,3 +18,4 @@ export {
   type EsploraOptions,
   type WalletUsage,
 } from './esplora.ts';
+export { bitcoinMovements, EsploraHistory, type EsploraHistoryOptions, type EsploraTx } from './history.ts';

@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { TRON_MAINNET, TRONGRID_API, trc20Token, TRX, TRX_DECIMALS, TRX_LOGO } from './chain.ts';
 
 /** Sun amounts arrive as JSON numbers: the HttpClient must use `preciseIntegers` (bigint beyond 2^53). */
-const Sun = z.union([z.number().int().nonnegative(), z.bigint().nonnegative()]);
+export const Sun = z.union([z.number().int().nonnegative(), z.bigint().nonnegative()]);
 
 const AccountSchema = z.looseObject({
   balance: Sun.nullish(),

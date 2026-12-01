@@ -18,6 +18,9 @@ const TX_URL: Readonly<Record<string, string>> = {
   'eip155:100': 'https://gnosisscan.io/tx/',
   'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp': 'https://solscan.io/tx/',
   'hive:beeab0de000000000000000000000000': 'https://hivehub.dev/tx/',
+  'bip122:000000000019d6689c085ae165831e93': 'https://mempool.space/tx/',
+  'tron:728126428': 'https://tronscan.org/#/transaction/',
+  'ton:-239': 'https://tonviewer.com/transaction/',
 };
 
 /** Explorers that open blocks: Steem's of choice (SteemWorld), and Hive's for virtual operations. */

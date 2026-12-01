@@ -45,6 +45,8 @@ stesso storico e arrivano dopo.
 - **Steem/Hive:** `get_account_history` dai nodi, già esatto e gratuito.
 
 ### 4c — Bitcoin, Tron, TON
+**Fatto il 2026-12-01** (ADR 0017): Bitcoin da Esplora (anche con xpub/zpub), Tron da TronGrid con ricostruzione dalla chain, TON dagli eventi di TonAPI.
+
 Esplora, TronGrid e TonAPI hanno storici a pagine: poche chiamate, importi già esatti.
 
 ### 4d — Valore del portafoglio nel passato
