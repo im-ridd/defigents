@@ -17,6 +17,7 @@ export interface ActivityOptions {
   readonly before?: string | undefined;
   readonly limit: number;
   readonly includeSpam: boolean;
+  readonly includeDust: boolean;
 }
 
 export interface ActivityServiceDeps {
@@ -127,6 +128,7 @@ export class ActivityService {
       before: decodeCursor(options.before),
       limit: options.limit + 1,
       includeSpam: options.includeSpam,
+      includeDust: options.includeDust,
     });
     const page = rows.slice(0, options.limit);
     const movements = await repo.movements(ctx, page);

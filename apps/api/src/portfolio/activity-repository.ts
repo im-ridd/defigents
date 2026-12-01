@@ -12,6 +12,7 @@ export interface ActivityFilter {
   readonly before?: { ts: Date; hash: string } | undefined;
   readonly limit: number;
   readonly includeSpam: boolean;
+  readonly includeDust: boolean;
 }
 
 export interface ActivityRow {
@@ -54,27 +55,36 @@ export interface AssetMetaRow {
  */
 export const DUST_USD = '0.01';
 
+const sameTx = sql`m.wallet_id = ${walletTransactions.walletId} and m.chain_id = ${walletTransactions.chainId}
+  and m.hash = ${walletTransactions.hash}`;
+/** Trusted: the native coin, or a token not flagged as spam that a price provider knows. */
+const trusted = sql`(m.asset_id like '%/slip44:%'
+  or (coalesce(a.spam, false) = false and exists (select 1 from ${prices} p where p.asset_id = m.asset_id)))`;
+const anyTrusted = sql`exists (select 1 from ${walletMovements} m left join ${assets} a on a.id = m.asset_id
+  where ${sameTx} and ${trusted})`;
+
 /**
- * Noise: someone else sent the transaction (no fee for the wallet), and either it moved nothing
- * the wallet cares about (only assets flagged as spam, or no fungible asset at all: NFT airdrops,
- * fake "transfers" of address-poisoning contracts), or all it moved is worth less than DUST_USD.
+ * Spam: someone else sent the transaction (no fee for the wallet) and it moved nothing the wallet
+ * cares about: only assets flagged as spam or unknown to every price source, or no fungible asset
+ * at all (NFT airdrops, fake "transfers" of address-poisoning contracts).
  */
-function noise(): SQL {
-  const sameTx = sql`m.wallet_id = ${walletTransactions.walletId} and m.chain_id = ${walletTransactions.chainId}
-    and m.hash = ${walletTransactions.hash}`;
-  // Trusted: the native coin, or a token not flagged as spam that a price provider knows.
-  const trusted = sql`(m.asset_id like '%/slip44:%'
-    or (coalesce(a.spam, false) = false and exists (select 1 from ${prices} p where p.asset_id = m.asset_id)))`;
+function spam(): SQL {
+  return sql`(${walletTransactions.fee} is null and not ${anyTrusted})`;
+}
+
+/**
+ * Dust: someone else sent it, and what it moved that the wallet cares about is worth less than
+ * DUST_USD at today's price (spam tokens riding along are ignored). Never dust when a trusted
+ * asset has no decimals or no price.
+ */
+function dust(): SQL {
   const latestPrice = sql`(select p.usd from ${prices} p where p.asset_id = m.asset_id order by p.ts desc limit 1)`;
-  // Valued only when every movement has decimals and a price; otherwise it is never dust.
   const unvalued = sql`exists (select 1 from ${walletMovements} m left join ${assets} a on a.id = m.asset_id
-    where ${sameTx} and (a.decimals is null or ${latestPrice} is null))`;
+    where ${sameTx} and ${trusted} and (a.decimals is null or ${latestPrice} is null))`;
   const value = sql`(select sum(abs(m.delta) * ${latestPrice} / power(10::numeric, a.decimals))
-    from ${walletMovements} m join ${assets} a on a.id = m.asset_id where ${sameTx})`;
-  return sql`(${walletTransactions.fee} is null
-    and (not exists (select 1 from ${walletMovements} m left join ${assets} a on a.id = m.asset_id
-                     where ${sameTx} and ${trusted})
-         or (not ${unvalued} and ${value} < ${DUST_USD}::numeric)))`;
+    from ${walletMovements} m join ${assets} a on a.id = m.asset_id where ${sameTx} and ${trusted})`;
+  return sql`(${walletTransactions.fee} is null and ${anyTrusted} and not ${unvalued}
+    and ${value} < ${DUST_USD}::numeric)`;
 }
 
 /** Reads of the transaction history (ADR 0017). Every query runs under RLS (`withTenant`). */
@@ -98,7 +108,8 @@ export class ActivityRepository {
       );
       if (older) conditions.push(older);
     }
-    if (!filter.includeSpam) conditions.push(sql`not ${noise()}`);
+    if (!filter.includeSpam) conditions.push(sql`not ${spam()}`);
+    if (!filter.includeDust) conditions.push(sql`not ${dust()}`);
     return withTenant(this.#db, ctx, (tx) =>
       tx
         .select({

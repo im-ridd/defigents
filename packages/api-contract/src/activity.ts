@@ -8,8 +8,13 @@ export const activityQuery = z.object({
   /** Opaque cursor from the previous page. */
   before: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
-  /** Also list transactions that only brought spam tokens in. */
+  /** Also list transactions from others that brought only spam (fake or unpriced tokens) in. */
   includeSpam: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  /** Also list transactions from others worth less than a cent (dust, micro-payouts). */
+  includeDust: z
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),

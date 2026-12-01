@@ -17,6 +17,7 @@ interface Scope {
   readonly walletId: string | undefined;
   readonly chainId: string;
   readonly includeSpam: boolean;
+  readonly includeDust: boolean;
 }
 
 function query(scope: Scope, before?: string) {
@@ -26,6 +27,7 @@ function query(scope: Scope, before?: string) {
     before,
     limit: PAGE_SIZE,
     includeSpam: scope.includeSpam ? ('true' as const) : ('false' as const),
+    includeDust: scope.includeDust ? ('true' as const) : ('false' as const),
   };
 }
 
@@ -34,11 +36,11 @@ function Results({
   scope,
   onChains,
 }: Readonly<{ scope: Scope; onChains: (chains: readonly ActivityItem[]) => void }>): JSX.Element {
-  const { tenantId, walletId, chainId, includeSpam } = scope;
+  const { tenantId, walletId, chainId, includeSpam, includeDust } = scope;
   // Primitive dependencies: the parent builds a new `scope` object at every render.
   const loadFirst = useCallback(
-    () => api.activity(tenantId, query({ tenantId, walletId, chainId, includeSpam })),
-    [tenantId, walletId, chainId, includeSpam],
+    () => api.activity(tenantId, query({ tenantId, walletId, chainId, includeSpam, includeDust })),
+    [tenantId, walletId, chainId, includeSpam, includeDust],
   );
   const first = useApiData(loadFirst);
   const [older, setOlder] = useState<{ items: ActivityItem[]; next: string | null } | null>(null);
@@ -91,6 +93,7 @@ function Activity(): JSX.Element {
   const walletId = useSelectedWallet();
   const [chainId, setChainId] = useState('');
   const [includeSpam, setIncludeSpam] = useState(false);
+  const [includeDust, setIncludeDust] = useState(false);
   const [chains, setChains] = useState<ReadonlyMap<string, string>>(new Map());
 
   const remember = useCallback((items: readonly ActivityItem[]) => {
@@ -105,7 +108,7 @@ function Activity(): JSX.Element {
   const options = new Map([...chains, ...(sample.data?.items ?? []).map((i) => [i.chainId, i.chainName] as const)]);
 
   if (!tenant) return <p className="text-sm text-zinc-500">Loading…</p>;
-  const scope: Scope = { tenantId: tenant.id, walletId, chainId, includeSpam };
+  const scope: Scope = { tenantId: tenant.id, walletId, chainId, includeSpam, includeDust };
   return (
     <Page
       title="Activity"
@@ -135,16 +138,31 @@ function Activity(): JSX.Element {
         <label className="flex items-center gap-2 text-zinc-400">
           <input
             type="checkbox"
+            checked={includeDust}
+            onChange={(event) => {
+              setIncludeDust(event.target.checked);
+            }}
+            className="size-4 accent-emerald-500"
+          />
+          Show micro-transactions (under $0.01)
+        </label>
+        <label className="flex items-center gap-2 text-zinc-400">
+          <input
+            type="checkbox"
             checked={includeSpam}
             onChange={(event) => {
               setIncludeSpam(event.target.checked);
             }}
             className="size-4 accent-emerald-500"
           />
-          Show spam and dust
+          Show spam
         </label>
       </div>
-      <Results key={`${walletId ?? 'all'}|${chainId}|${String(includeSpam)}`} scope={scope} onChains={remember} />
+      <Results
+        key={`${walletId ?? 'all'}|${chainId}|${String(includeSpam)}|${String(includeDust)}`}
+        scope={scope}
+        onChains={remember}
+      />
     </Page>
   );
 }

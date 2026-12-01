@@ -95,10 +95,14 @@ describe('activity', () => {
     expect(next).toBeNull();
   });
 
-  it('hides transactions from others that brought only spam, unknown unpriced tokens or dust, unless asked', async () => {
-    const all = await activity('?includeSpam=true');
+  it('hides spam and dust from others, each unless asked on its own', async () => {
+    const spam = await activity('?includeSpam=true');
+    expect(spam.items.map((i) => i.hash)).toEqual(['0x03', '0x02', '0x01', '0x00', '0x0b']);
+    expect(spam.items[2]?.movements[0]?.spam).toBe(true);
+    const dust = await activity('?includeDust=true');
+    expect(dust.items.map((i) => i.hash)).toEqual(['0x03', '0x02', '0x0a', '0x0b']);
+    const all = await activity('?includeSpam=true&includeDust=true');
     expect(all.items.map((i) => i.hash)).toEqual(['0x03', '0x02', '0x01', '0x00', '0x0a', '0x0b']);
-    expect(all.items[2]?.movements[0]?.spam).toBe(true);
   });
 
   it('pages with a cursor', async () => {
