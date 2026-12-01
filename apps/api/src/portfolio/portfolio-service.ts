@@ -20,6 +20,7 @@ import {
 import type { PortfolioRepository } from './portfolio-repository.ts';
 import type { SnapshotTrigger } from './snapshot-trigger.ts';
 import { pastValue } from './past-value.ts';
+import { POWER_UNITS } from './power-units.ts';
 import { isSpam, valueHistory, valuePortfolio } from './valuation.ts';
 import type { WalletLookups } from './wallet-lookups.ts';
 import type { WalletRepository, WalletRow } from './wallet-repository.ts';
@@ -186,8 +187,13 @@ export class PortfolioService {
     const wallets = await this.#walletsInView(ctx, options.walletId);
     const { holdings, asOf } = await repo.current(ctx, options.walletId);
     const assetIds = [...new Set(holdings.map((h) => h.assetId))];
+    // Power is shown in its native coin: that coin's price is needed even when none is held.
+    const natives = assetIds.flatMap((id) => {
+      const unit = POWER_UNITS.get(id);
+      return unit ? [unit.nativeAssetId] : [];
+    });
     const [prices, meta, chainNames] = await Promise.all([
-      repo.latestPrices(assetIds),
+      repo.latestPrices([...new Set([...assetIds, ...natives])]),
       repo.assetMeta(assetIds),
       repo.chainNames(),
     ]);
@@ -198,6 +204,7 @@ export class PortfolioService {
       chainNames,
       wallets,
       includeHidden: options.includeHidden,
+      units: POWER_UNITS,
     });
     return { ...valued, asOf: asOf?.toISOString() ?? null };
   }

@@ -65,3 +65,13 @@ export function roundDecimal(value: DecimalString, places: number): DecimalStrin
   const rounded = (magnitude + half) / factor;
   return fromScaled({ units: v.units < 0n ? -rounded : rounded, scale: places });
 }
+
+/** `a / b` with `places` decimals, rounded down in magnitude; undefined when `b` is zero. */
+export function divideDecimals(a: DecimalString, b: DecimalString, places: number): DecimalString | undefined {
+  const x = toScaled(a);
+  const y = toScaled(b);
+  if (y.units === 0n) return undefined;
+  // a / b = (x.units / 10^x.scale) / (y.units / 10^y.scale); scaled by 10^places.
+  const units = (x.units * 10n ** BigInt(places + y.scale)) / (y.units * 10n ** BigInt(x.scale));
+  return fromScaled({ units, scale: places });
+}

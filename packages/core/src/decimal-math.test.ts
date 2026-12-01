@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { amount } from './amount.ts';
-import { addDecimals, compareDecimals, roundDecimal, sumDecimals, valueOf } from './decimal-math.ts';
+import { addDecimals, compareDecimals, divideDecimals, roundDecimal, sumDecimals, valueOf } from './decimal-math.ts';
 import { decimal } from './decimal.ts';
 
 describe('decimal math', () => {
@@ -27,5 +27,13 @@ describe('decimal math', () => {
     expect(roundDecimal(decimal('-0.005'), 2)).toBe('-0.01');
     expect(roundDecimal(decimal('0.004'), 2)).toBe('0');
     expect(roundDecimal(decimal('12'), 2)).toBe('12');
+  });
+});
+
+describe('divideDecimals', () => {
+  it('divides exactly to the decimals asked, rounding down', () => {
+    expect(divideDecimals(decimal('0.0000274547'), decimal('0.05'), 6)).toBe('0.000549');
+    expect(divideDecimals(decimal('1'), decimal('3'), 4)).toBe('0.3333');
+    expect(divideDecimals(decimal('10'), decimal('0'), 2)).toBeUndefined();
   });
 });

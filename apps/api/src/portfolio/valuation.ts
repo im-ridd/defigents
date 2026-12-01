@@ -3,13 +3,16 @@ import {
   amount,
   compareDecimals,
   decimal,
+  divideDecimals,
   formatUnits,
+  parseUnits,
   looksLikeSpam,
   roundDecimal,
   sumDecimals,
   valueOf,
   type DecimalString,
 } from '@defigents/core';
+import type { DisplayUnit } from './power-units.ts';
 
 /**
  * Valuation of a workspace's holdings (pure: no I/O). Amounts and values stay exact decimals
@@ -39,6 +42,8 @@ export interface ValuationInput {
   readonly wallets: ReadonlyMap<string, string>;
   /** List spam and unpriced tokens too (they never count in the totals). */
   readonly includeHidden: boolean;
+  /** Assets shown in another asset's unit (Steem/Hive Power in STEEM/HIVE); the value does not change. */
+  readonly units?: ReadonlyMap<string, DisplayUnit> | undefined;
 }
 
 const CENTS = 2;
@@ -90,6 +95,32 @@ function priced(raw: bigint, decimals: number, price: DecimalString | undefined)
   return price === undefined ? null : valueOf(amount(raw, decimals), price);
 }
 
+/** Display decimals of an amount shown in another unit (the native coins of Steem and Hive have 3). */
+const UNIT_DECIMALS = 3;
+
+/**
+ * The holding in the unit it is shown in: quantity × (its price / the unit's price), so the value
+ * stays exactly the one of the stored asset. Display only.
+ */
+function inUnit(holding: AssetHolding, unit: DisplayUnit, unitPrice: DecimalString | undefined): AssetHolding {
+  const price = holding.priceUsd;
+  const perUnit = price === null || unitPrice === undefined ? undefined : divideDecimals(decimal(price), unitPrice, 18);
+  if (perUnit === undefined) return holding;
+  const convert = (value: string): DecimalString =>
+    roundDecimal(valueOf({ raw: toRaw(value), decimals: RAW_DECIMALS }, perUnit), UNIT_DECIMALS);
+  return {
+    ...holding,
+    symbol: unit.symbol,
+    amount: convert(holding.amount),
+    priceUsd: unitPrice ?? null,
+    wallets: holding.wallets.map((w) => ({ ...w, amount: convert(w.amount) })),
+  };
+}
+
+/** Decimals used to carry a formatted amount back into exact arithmetic. */
+const RAW_DECIMALS = 18;
+const toRaw = (value: string): bigint => parseUnits(value, RAW_DECIMALS).raw;
+
 function toHolding(group: AssetGroup, meta: AssetMeta, price: DecimalString | undefined): AssetHolding {
   return {
     assetId: group.assetId,
@@ -132,7 +163,10 @@ export function valuePortfolio(input: ValuationInput): Omit<PortfolioResponse, '
     const price = input.prices.get(group.assetId);
     const seen = visibility(group.assetId, meta, price);
     if (seen !== 'shown') hidden[seen] += 1;
-    if (seen === 'shown' || input.includeHidden) assets.push(toHolding(group, meta, price));
+    const unit = input.units?.get(group.assetId);
+    const holding = toHolding(group, meta, price);
+    const shown = unit ? inUnit(holding, unit, input.prices.get(unit.nativeAssetId)) : holding;
+    if (seen === 'shown' || input.includeHidden) assets.push(shown);
     if (seen === 'spam' || price === undefined) continue;
     addTo(byChain, group.chainId, valueOf(amount(group.raw, group.decimals), price));
     for (const [walletId, raw] of group.perWallet)

@@ -1,5 +1,6 @@
 import { decimal } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
+import { POWER_UNITS } from './power-units.ts';
 import { valueHistory, valuePortfolio, type AssetMeta, type Holding } from './valuation.ts';
 
 const ETH = 'eip155:1/slip44:60';
@@ -120,5 +121,27 @@ describe('valueHistory', () => {
       spam: new Set([ETH]),
     });
     expect(points.map((p) => p.totalUsd)).toEqual(['0', '0', '0', '0']);
+  });
+});
+
+describe('power shown in its native coin', () => {
+  it('converts VESTS to STEEM at the ratio of their prices, the value unchanged', () => {
+    const power = 'steem:00000000000000000000000000000000/nai:000000037';
+    const steem = 'steem:00000000000000000000000000000000/slip44:135';
+    const result = valuePortfolio({
+      holdings: [holding('w1', 'steem:00000000000000000000000000000000', power, 2_000_000_000_000n, 6)],
+      // 1 VESTS = 0.0005 STEEM.
+      prices: new Map([
+        [power, decimal('0.0001')],
+        [steem, decimal('0.2')],
+      ]),
+      meta: new Map([[power, meta('VESTS')]]),
+      chainNames: new Map(),
+      wallets: new Map([['w1', 'Main']]),
+      includeHidden: false,
+      units: POWER_UNITS,
+    });
+    expect(result.assets[0]).toMatchObject({ symbol: 'SP', amount: '1000', priceUsd: '0.2', valueUsd: '200' });
+    expect(result.assets[0]?.wallets[0]?.amount).toBe('1000');
   });
 });
