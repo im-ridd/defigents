@@ -18,6 +18,7 @@ export interface ActivityRow {
   chainId: string;
   chainName: string;
   hash: string;
+  blockNumber: bigint;
   ts: Date;
   kind: string;
   fee: string | null;
@@ -90,6 +91,7 @@ export class ActivityRepository {
           chainId: walletTransactions.chainId,
           chainName: chains.name,
           hash: walletTransactions.hash,
+          blockNumber: walletTransactions.blockNumber,
           ts: walletTransactions.ts,
           kind: walletTransactions.kind,
           fee: walletTransactions.fee,

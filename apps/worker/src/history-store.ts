@@ -1,6 +1,6 @@
 import type { ChainId, LedgerTransaction } from '@defigents/core';
 import { schema, withTenant, type Database } from '@defigents/db';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { WalletRef } from './store.ts';
 
 export interface HistorySyncRecord {
@@ -86,12 +86,33 @@ export class PostgresHistoryStore implements HistoryStore {
             complete: t.complete,
             source: t.source,
           })
-          .onConflictDoNothing();
+          .onConflictDoUpdate({
+            target: [
+              schema.walletTransactions.walletId,
+              schema.walletTransactions.chainId,
+              schema.walletTransactions.hash,
+            ],
+            // Only running totals change once saved: they keep the latest time and block.
+            set: {
+              ts: sql`greatest(${schema.walletTransactions.ts}, excluded.ts)`,
+              blockNumber: sql`greatest(${schema.walletTransactions.blockNumber}, excluded.block_number)`,
+            },
+            setWhere: sql.raw(t.accumulate === true ? 'true' : 'false'),
+          });
         if (t.movements.length > 0) {
           await tx
             .insert(schema.walletMovements)
             .values(t.movements.map((m) => ({ ...base, hash: t.hash, assetId: m.assetId, delta: m.delta.toString() })))
-            .onConflictDoNothing();
+            .onConflictDoUpdate({
+              target: [
+                schema.walletMovements.walletId,
+                schema.walletMovements.chainId,
+                schema.walletMovements.hash,
+                schema.walletMovements.assetId,
+              ],
+              set: { delta: sql`${schema.walletMovements.delta} + excluded.delta` },
+              setWhere: sql.raw(t.accumulate === true ? 'true' : 'false'),
+            });
         }
       }
       const sync = {

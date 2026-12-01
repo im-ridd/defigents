@@ -65,7 +65,11 @@ confrontata con lo snapshot dei saldi:
 - **Steem/Hive Power in VESTS esatti**, come asset proprio (NAI @@000000037). Il cambio con STEEM/HIVE cambia nel
   tempo e i nodi danno solo quello di oggi, quindi lo storico non converte: la conversione al cambio del periodo
   arriva con il valore nel passato (4d), stimata dalle operazioni che contengono entrambi.
-- **Collegamenti:** hiveblocks per Hive; per Steem nessun collegamento, finché non c'è un explorer stabile.
+- **Ricompense da witness sommate per giorno:** arrivano ogni pochi minuti e riempivano l'elenco. Ogni giorno è
+  un totale progressivo (`accumulate`): ogni passo aggiunge i nuovi VESTS a quelli già salvati, senza doppi conteggi,
+  perché le operazioni lette da passi diversi non si sovrappongono. Lo storico Steem/Hive già salvato è stato
+  ricostruito (migrazione 0017).
+- **Collegamenti:** SteemWorld per Steem (pagina del blocco), hiveblocks per Hive.
 
 ## Alternative scartate
 - **Solo i dati della Transfers API, senza receipt:** gli importi del nativo mosso dai contratti e le fee mancherebbero.

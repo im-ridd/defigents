@@ -20,7 +20,20 @@ const TX_URL: Readonly<Record<string, string>> = {
   'hive:beeab0de000000000000000000000000': 'https://hiveblocks.com/tx/',
 };
 
-export function explorerTxUrl(chainId: string, hash: string): string | undefined {
+/** Steem: SteemWorld opens blocks (the user's explorer of choice); the block holds the transaction. */
+const BLOCK_URL: Readonly<Record<string, string>> = {
+  'steem:00000000000000000000000000000000': 'https://steemworld.org/block/',
+};
+
+/** Steem/Hive daily totals of witness rewards: many blocks, nothing single to open. */
+export function isDailyTotal(hash: string): boolean {
+  return hash.startsWith('witness-rewards-');
+}
+
+export function explorerTxUrl(chainId: string, hash: string, block: string): string | undefined {
+  if (isDailyTotal(hash)) return undefined;
+  const blockBase = BLOCK_URL[chainId];
+  if (blockBase !== undefined) return `${blockBase}${block}`;
   const base = TX_URL[chainId];
   // Virtual operations of Steem/Hive (rewards, interest) have no transaction to open.
   return base === undefined || hash.startsWith('virtual-') ? undefined : `${base}${hash}`;

@@ -109,6 +109,13 @@ describe('GrapheneHistory (recorded on public witnesses)', () => {
       expect(first.transactions.length).toBeGreaterThan(0);
       const rewards = first.transactions.filter((t) => t.movements.some((m) => m.assetId === vestsAsset(chain)));
       expect(rewards.length).toBeGreaterThan(0);
+      // Witness rewards come every few minutes: one running total per day.
+      const daily = first.transactions.filter((t) => t.hash.startsWith('witness-rewards-'));
+      expect(daily.length).toBeGreaterThan(0);
+      expect(daily.length).toBeLessThan(5);
+      expect(daily.every((t) => t.accumulate === true && /^witness-rewards-\d{4}-\d{2}-\d{2}$/.test(t.hash))).toBe(
+        true,
+      );
       for (const t of first.transactions) {
         expect(t.timestamp.getTime()).toBeGreaterThan(Date.parse('2016-03-24'));
         expect(new Set(first.transactions.map((x) => x.hash)).size).toBe(first.transactions.length);

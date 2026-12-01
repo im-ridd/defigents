@@ -152,6 +152,14 @@ type HistoryItem = z.infer<typeof HistoryItemSchema>;
 
 const VIRTUAL_TRX = /^0+$/;
 
+/** Witness rewards arrive every few minutes: one running total per day keeps the history readable. */
+const DAILY_TOTALS = new Set(['producer_reward']);
+
+function groupId(index: number, entry: HistoryItem[1]): string {
+  if (DAILY_TOTALS.has(entry.op[0])) return `witness-rewards-${entry.timestamp.slice(0, 10)}`;
+  return VIRTUAL_TRX.test(entry.trx_id) ? `virtual-${String(entry.block)}-${String(index)}` : entry.trx_id;
+}
+
 /** Operations of one transaction (virtual ones each on their own) as one ledger transaction. */
 function toTransactions(
   chain: GrapheneChain,
@@ -164,8 +172,10 @@ function toTransactions(
     const effect = operationEffect(chain, owner, entry.op[0], entry.op[1]);
     // Votes, comments, power up/down and savings to oneself do not change the holdings.
     if (effect.movements.length === 0) continue;
-    const id = VIRTUAL_TRX.test(entry.trx_id) ? `virtual-${String(entry.block)}-${String(index)}` : entry.trx_id;
+    const id = groupId(index, entry);
     const group = groups.get(id) ?? { block: entry.block, timestamp: entry.timestamp, effects: [] };
+    // The day's total carries the latest reward's block and time.
+    if (entry.timestamp > group.timestamp) Object.assign(group, { block: entry.block, timestamp: entry.timestamp });
     group.effects.push(effect);
     groups.set(id, group);
   }
@@ -186,6 +196,7 @@ function toTransactions(
       kind: classifyTransaction('success', movements),
       complete: true,
       source,
+      accumulate: hash.startsWith('witness-rewards-'),
     };
   });
 }
@@ -264,7 +275,8 @@ export class GrapheneHistory implements HistoryProvider {
     const transactions = toTransactions(chain, owner, items, this.id);
     const known = await request.known(transactions.map((t) => t.hash));
     return {
-      transactions: transactions.filter((t) => !known.has(t.hash)),
+      // Running totals are added to, never skipped: each step brings new rewards of the day.
+      transactions: transactions.filter((t) => t.accumulate === true || !known.has(t.hash)),
       assets: [
         {
           assetId: vestsAsset(chain),

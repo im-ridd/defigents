@@ -78,6 +78,7 @@ export function toActivityItem(
     chainId: row.chainId,
     chainName: row.chainName,
     hash: row.hash,
+    block: row.blockNumber.toString(),
     ts: row.ts.toISOString(),
     kind: (KINDS.has(row.kind) ? row.kind : 'contract') as ActivityKind,
     fee: feeAmount === null ? null : { amount: feeAmount, symbol: feeAsset?.symbol ?? null },

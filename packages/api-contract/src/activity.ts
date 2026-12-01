@@ -38,6 +38,8 @@ export const activityItem = z.object({
   chainId: z.string(),
   chainName: z.string(),
   hash: z.string(),
+  /** Block (slot on Solana) of the transaction, or of the latest operation of a daily total. */
+  block: z.string(),
   ts: isoDate,
   kind: activityKind,
   /** Fee paid by the wallet, exact decimal of the native coin; null when someone else paid it. */

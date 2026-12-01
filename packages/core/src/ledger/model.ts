@@ -33,6 +33,11 @@ export interface LedgerTransaction {
   readonly complete: boolean;
   /** Adapter that produced the transaction. */
   readonly source: string;
+  /**
+   * A running total rather than one transaction (e.g. a day of witness rewards, paid every few
+   * minutes): stored by adding its movements to those already saved under the same hash.
+   */
+  readonly accumulate?: boolean | undefined;
 }
 
 /** Sums deltas per asset and drops the assets whose net is zero, keeping first-seen order. */

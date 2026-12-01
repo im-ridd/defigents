@@ -154,3 +154,34 @@ describe('history steps on Postgres', () => {
     expect(seen).toEqual([]);
   });
 });
+
+describe('running totals', () => {
+  it('adds the movements of a daily total instead of skipping it', async () => {
+    const owner = await createTenantWithWallet();
+    const total = (delta: bigint, ts: string): LedgerTransaction => ({
+      ...transaction('witness-rewards-2026-12-01', [delta]),
+      timestamp: new Date(ts),
+      accumulate: true,
+    });
+    await history.saveStep(owner, ETHEREUM, {
+      source: 'fake',
+      state: 's1',
+      complete: false,
+      transactions: [total(5n, '2026-12-01T01:00:00Z')],
+    });
+    await history.saveStep(owner, ETHEREUM, {
+      source: 'fake',
+      state: 's2',
+      complete: false,
+      transactions: [total(7n, '2026-12-01T09:00:00Z')],
+    });
+    const [row] = await withTenant(handle.db, { tenantId: owner.tenantId }, (tx) =>
+      tx.select().from(schema.walletMovements),
+    );
+    expect(row?.delta).toBe('12');
+    const [header] = await withTenant(handle.db, { tenantId: owner.tenantId }, (tx) =>
+      tx.select().from(schema.walletTransactions),
+    );
+    expect(header?.ts.toISOString()).toBe('2026-12-01T09:00:00.000Z');
+  });
+});
