@@ -17,6 +17,12 @@ export const SOLANA_HISTORY_PAGE = 50;
 /** New signatures read per step at most, page after page, before going back in time. */
 const CATCH_UP_PAGES = 5;
 
+/**
+ * Newest transaction format the adapter reads: version 1 transactions exist on mainnet (seen
+ * 2026-12-01), and a lower value makes the RPC refuse them.
+ */
+const MAX_TRANSACTION_VERSION = 1;
+
 /** Lamports can exceed 2^53: with `preciseIntegers` they arrive as bigint. */
 const Integer = z.union([z.number().int(), z.bigint()]);
 
@@ -200,7 +206,7 @@ export class SolanaHistory implements HistoryProvider {
   async #transaction(owner: string, signature: string): Promise<LedgerTransaction> {
     const raw = await jsonRpc(this.#options.http, this.#options.url, 'getTransaction', [
       signature,
-      { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'finalized' },
+      { encoding: 'jsonParsed', maxSupportedTransactionVersion: MAX_TRANSACTION_VERSION, commitment: 'finalized' },
     ]);
     const parsed = TransactionSchema.safeParse(raw);
     if (!parsed.success) throw new ProviderError(this.#options.http.service, 'invalid-response', 'transaction');

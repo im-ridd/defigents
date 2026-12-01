@@ -22,6 +22,8 @@ export interface GrapheneChain {
   /** Field names that differ between the two chains. */
   readonly fields: { dollar: string; savingsDollar: string; vestingFund: string };
   readonly publicNodes: readonly string[];
+  /** Most operations per account-history call the public nodes accept (Steem: 100, seen 2026-12-01). */
+  readonly historyPageLimit: number;
 }
 
 export const GRAPHENE_DECIMALS = 3;
@@ -43,6 +45,7 @@ function defineChain(
     dollarSymbol: spec.dollarSymbol,
     fields: spec.fields,
     publicNodes: spec.publicNodes,
+    historyPageLimit: spec.historyPageLimit,
   };
 }
 
@@ -53,6 +56,7 @@ export const STEEM = defineChain('steem', '00000000000000000000000000000000', {
   dollarSymbol: 'SBD',
   fields: { dollar: 'sbd_balance', savingsDollar: 'savings_sbd_balance', vestingFund: 'total_vesting_fund_steem' },
   publicNodes: ['https://api.steemit.com', 'https://api.justyy.com'],
+  historyPageLimit: 100,
 });
 
 export const HIVE = defineChain('hive', 'beeab0de000000000000000000000000', {
@@ -62,6 +66,7 @@ export const HIVE = defineChain('hive', 'beeab0de000000000000000000000000', {
   dollarSymbol: 'HBD',
   fields: { dollar: 'hbd_balance', savingsDollar: 'savings_hbd_balance', vestingFund: 'total_vesting_fund_hive' },
   publicNodes: ['https://api.hive.blog', 'https://api.deathwing.me'],
+  historyPageLimit: 1000,
 });
 
 export const GRAPHENE_CHAINS: readonly GrapheneChain[] = [STEEM, HIVE];

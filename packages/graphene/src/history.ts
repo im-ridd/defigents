@@ -281,7 +281,7 @@ export class GrapheneHistory implements HistoryProvider {
   }
 
   #size(): number {
-    return this.#options.pageSize ?? GRAPHENE_HISTORY_PAGE;
+    return this.#options.pageSize ?? Math.min(GRAPHENE_HISTORY_PAGE, this.#options.chain.historyPageLimit);
   }
 
   /** Operations after `newest`: the latest page, then older pages until `newest` is reached. */
