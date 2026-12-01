@@ -8,12 +8,15 @@ export { PORTFOLIO_QUEUE as QUEUE_NAME } from '@defigents/jobs';
 /** One pending "prices now" job at a time, whatever the number of wallets discovered together. */
 const PRICES_AFTER_DISCOVERY = 'refresh-prices-after-discovery';
 
-/** Snapshots are retried a few times: a provider outage usually lasts minutes. */
+/**
+ * Snapshots are retried a few times: a provider outage usually lasts minutes. A failed job is
+ * removed: kept, it would hold the wallet's job id and block its next snapshots.
+ */
 const SNAPSHOT_JOB_OPTIONS = {
   attempts: 3,
   backoff: { type: 'exponential', delay: 60_000 },
   removeOnComplete: true,
-  removeOnFail: 100,
+  removeOnFail: true,
 } as const;
 
 export interface SchedulerSettings {

@@ -19,7 +19,8 @@ export class QueueSnapshotTrigger implements SnapshotTrigger {
       attempts: 3,
       backoff: { type: 'exponential', delay: 60_000 },
       removeOnComplete: true,
-      removeOnFail: 100,
+      // Kept, a failed job would hold the wallet's id and block its next snapshots.
+      removeOnFail: true,
     });
   }
 }

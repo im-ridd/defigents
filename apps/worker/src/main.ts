@@ -38,6 +38,8 @@ async function main(): Promise<void> {
   const settings = { snapshotIntervalMs: config.snapshotIntervalMs, pricesIntervalMs: config.pricesIntervalMs };
 
   const queue = new Queue(QUEUE_NAME, { connection: redis });
+  // Failed snapshots kept by earlier versions hold their wallets' job ids.
+  await queue.clean(0, 10_000, 'failed');
   await scheduleRecurringJobs(queue, settings);
   const worker = new Worker(QUEUE_NAME, createProcessor(queue, deps, settings), { connection: redis, concurrency: 1 });
   worker.on('failed', (job, error) => {
@@ -56,6 +58,8 @@ async function main(): Promise<void> {
   });
   // Transaction history (ADR 0017): one step at a time, its own queue, planned every 15 minutes.
   const historyQueue = new Queue(HISTORY_QUEUE, { connection: redis });
+  // Failed steps kept by earlier versions hold their job ids and would block those histories.
+  await historyQueue.clean(0, 10_000, 'failed');
   await historyQueue.upsertJobScheduler(
     HISTORY_JOB.plan,
     { every: HISTORY_PLAN_INTERVAL_MS },

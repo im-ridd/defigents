@@ -65,12 +65,16 @@ export async function syncHistory(data: HistoryJobData, deps: HistoryDependencie
   }
 }
 
-/** Plans one step for every wallet and active chain a provider can read; already queued ones are skipped. */
+/**
+ * Plans one step for every wallet and active chain a provider can read; already queued ones are
+ * skipped. Failed steps are removed (the error stays in `history_sync`): a failed job kept in the
+ * queue would hold its id and block every later step of that wallet and chain.
+ */
 export async function planHistory(queue: Queue, deps: HistoryDependencies): Promise<number> {
   const jobs: {
     name: string;
     data: HistoryJobData;
-    opts: { jobId: string; removeOnComplete: true; removeOnFail: number };
+    opts: { jobId: string; removeOnComplete: true; removeOnFail: true };
   }[] = [];
   for (const ref of await deps.store.listWalletRefs()) {
     for (const chainId of await deps.store.activeChains(ref)) {
@@ -79,7 +83,7 @@ export async function planHistory(queue: Queue, deps: HistoryDependencies): Prom
       jobs.push({
         name: HISTORY_JOB.sync,
         data,
-        opts: { jobId: historyJobId(data), removeOnComplete: true, removeOnFail: 100 },
+        opts: { jobId: historyJobId(data), removeOnComplete: true, removeOnFail: true },
       });
     }
   }
@@ -106,7 +110,7 @@ export function createHistoryProcessor(queue: Queue, deps: HistoryDependencies):
         jobId: job.id === plain ? `${plain}-next` : plain,
         delay: NEXT_STEP_DELAY_MS,
         removeOnComplete: true,
-        removeOnFail: 100,
+        removeOnFail: true,
       });
     }
     return summary;
