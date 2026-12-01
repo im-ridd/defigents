@@ -169,17 +169,22 @@ describe('GrapheneHistory (recorded on public exchange accounts)', () => {
 
 describe('Steem power up', () => {
   /** A node with a power down of the wallet at block 500, a power up at 1000, the chain now at 2000. */
-  function steemNode(history: unknown[]): GrapheneNode {
+  function steemNode(history: unknown[], blockOps: Record<number, unknown[]> = {}): GrapheneNode {
+    const answers: Record<string, (params: unknown[]) => unknown> = {
+      'condenser_api.get_dynamic_global_properties': () => ({
+        head_block_number: 2000,
+        total_vesting_fund_steem: '500.000 STEEM',
+        total_vesting_shares: '2000000.000000 VESTS',
+      }),
+      'condenser_api.get_ops_in_block': (params) => blockOps[Number(params[0])] ?? [],
+      'condenser_api.get_account_history': () => history,
+    };
     const fetch: FetchFn = (_url, init) => {
-      const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as { method: string };
-      const result =
-        body.method === 'condenser_api.get_dynamic_global_properties'
-          ? {
-              head_block_number: 2000,
-              total_vesting_fund_steem: '500.000 STEEM',
-              total_vesting_shares: '2000000.000000 VESTS',
-            }
-          : history;
+      const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as {
+        method: string;
+        params: unknown[];
+      };
+      const result = answers[body.method]?.(body.params);
       return Promise.resolve(
         new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result }), {
           status: 200,
@@ -215,6 +220,17 @@ describe('Steem power up', () => {
       { assetId: STEEM.native, delta: -5000n },
       { assetId: STEEM.power, delta: 13_333_333_333n },
     ]);
+    expect(powerUp?.complete).toBe(true);
+  });
+
+  it('before the wallet’s first power down, takes the ratio from any power down a few blocks away', async () => {
+    const node = steemNode([history[1]], {
+      1001: [{ op: ['fill_vesting_withdraw', { withdrawn: '30000.000000 VESTS', deposited: '10.000 STEEM' }] }],
+    });
+    const steem = new GrapheneHistory({ id: 'steem-history', chain: STEEM, nodes: [node] });
+    const step = await steem.syncStep({ wallet: walletAddress('steem', ME), chain: STEEM.chainId, known: none });
+    const powerUp = step.transactions.find((t) => t.kind === 'stake');
+    expect(powerUp?.movements[1]).toEqual({ assetId: STEEM.power, delta: 15_000_000_000n });
     expect(powerUp?.complete).toBe(true);
   });
 

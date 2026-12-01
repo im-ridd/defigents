@@ -46,6 +46,9 @@ export type HistoryItem = z.infer<typeof HistoryItemSchema>;
 
 const VIRTUAL_TRX = /^0+$/;
 const GlobalsSchema = z.looseObject({ head_block_number: z.number().int() });
+const BlockOpsSchema = z.array(z.object({ op: z.tuple([z.string(), z.record(z.string(), z.unknown())]) }));
+/** Blocks searched on each side of a Steem power up outside the wallet's ratio points. */
+const NEARBY_BLOCKS = 50;
 
 interface Group {
   block: number;
@@ -276,7 +279,12 @@ export class GrapheneHistory implements HistoryProvider {
       let effect = operationEffect(chain, owner, entry.op[0], entry.op[1]);
       if (effect.vestsFor !== undefined) {
         samples ??= await this.#samples(known);
-        const bought = vestsAt(samples, entry.block, effect.vestsFor);
+        let bought = vestsAt(samples, entry.block, effect.vestsFor);
+        // Outside the wallet's points: a power down of any account in the blocks around it.
+        if (!bought || bought.estimated) {
+          const nearby = await this.#nearbySample(entry.block);
+          if (nearby) bought = vestsAt([nearby], entry.block, effect.vestsFor);
+        }
         if (!bought) throw new ProviderError(this.id, 'transient', `${chain.family}: no VESTS ratio known`);
         const movements = [...effect.movements, { assetId: chain.power, delta: bought.vests }];
         effect = { ...effect, movements, estimated: bought.estimated };
@@ -284,6 +292,36 @@ export class GrapheneHistory implements HistoryProvider {
       out.push({ index, entry, effect });
     }
     return out;
+  }
+
+  /**
+   * A power down paid in the native coin by any account within a few blocks: the chain's ratio at
+   * that moment to within a coin's thousandth. Common in the early years of Steem, rare today.
+   */
+  async #nearbySample(block: number): Promise<RatioSample | undefined> {
+    for (let distance = 0; distance <= NEARBY_BLOCKS; distance++) {
+      for (const at of distance === 0 ? [block] : [block - distance, block + distance]) {
+        const sample = await this.#powerDownSample(at);
+        if (sample) return { ...sample, block };
+      }
+    }
+    return undefined;
+  }
+
+  /** The largest power down paid in the native coin in a block, if any. */
+  async #powerDownSample(block: number): Promise<Omit<RatioSample, 'block'> | undefined> {
+    const { chain } = this.#options;
+    const parsed = BlockOpsSchema.safeParse(await this.#callAny('condenser_api.get_ops_in_block', [block, true]));
+    if (!parsed.success) throw new ProviderError(this.id, 'invalid-response', 'block operations');
+    let best: Omit<RatioSample, 'block'> | undefined;
+    for (const { op } of parsed.data) {
+      if (op[0] !== 'fill_vesting_withdraw') continue;
+      const deposited = amount(chain, op[1].deposited, 1n)[0];
+      const withdrawn = amount(chain, op[1].withdrawn, 1n)[0];
+      if (deposited?.assetId !== chain.native || withdrawn?.assetId !== chain.power) continue;
+      if (!best || deposited.delta > best.native) best = { vests: withdrawn.delta, native: deposited.delta };
+    }
+    return best;
   }
 
   /** The wallet's ratio points and the chain's ratio now. */
