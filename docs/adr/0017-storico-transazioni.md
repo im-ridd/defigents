@@ -58,6 +58,12 @@ confrontata con lo snapshot dei saldi:
 
 ## Solana (aggiunto il 2026-12-01)
 - **`SolanaHistory`:** firme del wallet con `getSignaturesForAddress`, poi ogni transazione con `getTransaction`.
+- **Anche gli account token (corretto il 2026-12-01):** un trasferimento verso un account token già esistente non
+  nomina il wallet, quindi la lista del wallet non lo contiene. Il controllo sui dati reali lo ha mostrato: per 16
+  token il saldo attuale era più alto di quanto spiegato dallo storico. Ora si seguono anche le firme di ogni
+  account token del wallet (quelli attuali da `getTokenAccountsByOwner`, quelli chiusi trovati nelle transazioni,
+  al massimo 300). Gli account token si controllano al massimo una volta all'ora; lo stato della versione 1 si
+  conserva e si aggiungono solo le nuove liste.
 - **Movimenti esatti per costruzione:** il runtime registra i saldi di ogni account prima e dopo (SOL e token).
   - Il movimento è la differenza, per gli account del wallet.
   - La fee è del primo firmatario e si tiene a parte.

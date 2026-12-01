@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { walletAddress, type HistoryRequest } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, isJsonRpcRateLimit, ProviderGate } from '@defigents/providers';
-import { parsePreciseJson, replayFetch, type RecordedExchange } from '@defigents/providers/testing';
+import { ManualClock, parsePreciseJson, replayFetch, type RecordedExchange } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import { heliusRpcUrl, SOL, SOLANA_MAINNET, splToken } from './chain.ts';
-import { SolanaHistory, solanaMovements, type SolanaTransaction } from './history.ts';
+import { ownedTokenAccounts, SolanaHistory, solanaMovements, type SolanaTransaction } from './history.ts';
 import { PUBLIC_SOLANA_WALLET } from './test-wallet.ts';
 
 const OWNER = 'Owner1111111111111111111111111111111111111';
@@ -78,24 +78,35 @@ describe('solanaMovements', () => {
 describe('SolanaHistory (recorded on Helius)', () => {
   const recorded = parsePreciseJson(
     readFileSync(resolve(import.meta.dirname, '../fixtures/helius-history.json'), 'utf8'),
-  ) as { pageSize: number; states: { first: string }; exchanges: RecordedExchange[] };
+  ) as {
+    pageSize: number;
+    tokenAccounts: number;
+    start: number;
+    states: { first: string };
+    exchanges: RecordedExchange[];
+  };
+  // The gate's waits advance its own clock; the adapter's stays at the time of the recording.
   const history = new SolanaHistory({
     id: 'helius-history',
-    http: new HttpClient(new ProviderGate('helius', DEFAULT_GATE_POLICY), {
+    http: new HttpClient(new ProviderGate('helius', DEFAULT_GATE_POLICY, { clock: new ManualClock() }), {
       fetch: replayFetch(recorded.exchanges),
       detectRateLimit: isJsonRpcRateLimit,
       preciseIntegers: true,
     }),
     url: heliusRpcUrl('test-key'),
+    clock: new ManualClock(recorded.start),
     pageSize: recorded.pageSize,
+    maxTokenAccounts: recorded.tokenAccounts,
   });
   const wallet = walletAddress('solana', PUBLIC_SOLANA_WALLET);
   const none: HistoryRequest['known'] = () => Promise.resolve(new Set<string>());
 
-  it('reads pages of signatures and rebuilds each transaction', async () => {
+  it('reads the signatures of the wallet and of its token accounts, then rebuilds each transaction', async () => {
     const first = await history.syncStep({ wallet, chain: SOLANA_MAINNET, known: none });
-    expect(first.transactions).toHaveLength(recorded.pageSize);
+    expect(first.transactions.length).toBeGreaterThan(0);
     expect(first.state).toBe(recorded.states.first);
+    const { streams } = JSON.parse(first.state) as { streams: Record<string, unknown> };
+    expect(Object.keys(streams)).toHaveLength(1 + recorded.tokenAccounts);
     for (const t of first.transactions) {
       expect(t.timestamp.getTime()).toBeGreaterThan(Date.parse('2020-03-16'));
       expect(t.movements.every((m) => m.delta !== 0n)).toBe(true);
@@ -109,5 +120,21 @@ describe('SolanaHistory (recorded on Helius)', () => {
     const all: HistoryRequest['known'] = (hashes) => Promise.resolve(new Set(hashes));
     const result = await history.syncStep({ wallet, chain: SOLANA_MAINNET, known: all });
     expect(result.transactions).toEqual([]);
+  });
+
+  it('keeps the progress of the first version and adds the token accounts', async () => {
+    const v1 = JSON.stringify({ v: 1, newest: null, oldest: null, done: false });
+    const result = await history.syncStep({ wallet, chain: SOLANA_MAINNET, known: none, state: v1 });
+    expect(result.state).toBe(recorded.states.first);
+  });
+});
+
+describe('ownedTokenAccounts', () => {
+  it('finds the token accounts of the wallet in the balances, closed ones included', () => {
+    const transaction = tx({
+      preTokenBalances: [balance(1, OWNER, USDC_MINT, '5')],
+      postTokenBalances: [balance(1, OWNER, USDC_MINT, '0'), balance(0, OTHER, USDC_MINT, '5')],
+    });
+    expect(ownedTokenAccounts(OWNER, transaction)).toEqual([OTHER]);
   });
 });

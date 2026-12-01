@@ -329,11 +329,13 @@ function historyAdapters(ctx: BuildContext): HistoryProvider[] {
           id: 'helius-history',
           http: ctx.http('helius', { rpc: true, precise: true }),
           url: heliusRpcUrl(helius),
+          clock: ctx.clock,
         })
       : new SolanaHistory({
           id: 'solana-history',
           http: ctx.http('solana-public', { rpc: true, precise: true }),
           url: SOLANA_PUBLIC_RPC,
+          clock: ctx.clock,
         }),
   );
   return adapters;
