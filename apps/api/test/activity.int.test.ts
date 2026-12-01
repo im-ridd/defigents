@@ -67,6 +67,9 @@ beforeAll(async () => {
   await transaction('0x02', '2026-02-01T00:00:00Z', null, [[USDC, '2000000']]);
   await transaction('0x01', '2026-01-01T00:00:00Z', null, [[SPAM, '1000000000000000000000']]);
   await transaction('0x00', '2025-12-01T00:00:00Z', null, [[UNKNOWN, '71000000']]);
+  // One cent of a real token: dust when someone else sends it, kept when the wallet sends it.
+  await transaction('0x0a', '2025-11-01T00:00:00Z', null, [[USDC, '10000']]);
+  await transaction('0x0b', '2025-10-01T00:00:00Z', '21000000000000', [[USDC, '-10000']]);
   // Real tokens have prices; the lookalike does not.
   await queryAsOwner(owner, `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, now(), '1', 'test')`, [USDC]);
 });
@@ -78,7 +81,7 @@ afterAll(async () => {
 describe('activity', () => {
   it('lists transactions newest first, with exact signed amounts and the fee', async () => {
     const { items, next } = await activity();
-    expect(items.map((i) => i.hash)).toEqual(['0x03', '0x02']);
+    expect(items.map((i) => i.hash)).toEqual(['0x03', '0x02', '0x0b']);
     expect(items[0]).toMatchObject({
       walletLabel: 'Public',
       chainName: 'Ethereum',
@@ -92,9 +95,9 @@ describe('activity', () => {
     expect(next).toBeNull();
   });
 
-  it('hides transactions from others that brought only spam or unknown unpriced tokens, unless asked', async () => {
+  it('hides transactions from others that brought only spam, unknown unpriced tokens or dust, unless asked', async () => {
     const all = await activity('?includeSpam=true');
-    expect(all.items.map((i) => i.hash)).toEqual(['0x03', '0x02', '0x01', '0x00']);
+    expect(all.items.map((i) => i.hash)).toEqual(['0x03', '0x02', '0x01', '0x00', '0x0a', '0x0b']);
     expect(all.items[2]?.movements[0]?.spam).toBe(true);
   });
 
@@ -106,7 +109,7 @@ describe('activity', () => {
   });
 
   it('filters by wallet, and refuses wallets of other workspaces', async () => {
-    expect((await activity(`?walletId=${wallet.id}`)).items).toHaveLength(2);
+    expect((await activity(`?walletId=${wallet.id}`)).items).toHaveLength(3);
     const bob = await setupAccount(t.app, 'Bob activity');
     const other = await bob.client.get(`/api/tenants/${bob.me.tenants[0]?.id ?? ''}/activity?walletId=${wallet.id}`);
     expect(errorCode(other)).toBe('NOT_FOUND');

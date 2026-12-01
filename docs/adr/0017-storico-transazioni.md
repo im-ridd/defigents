@@ -25,6 +25,10 @@ ottengono solo dalla chain.
     trasferimenti, il nonce del wallet dice quante ne ha inviate. Per ogni nonce non ancora visto, una ricerca
     binaria con `eth_getTransactionCount` trova il blocco (circa 25 chiamate) e il blocco dà la transazione.
     Cinque per passo; lo storico è completo quando ogni nonce è stato trovato.
+  - Un nonce può essere usato senza che il wallet invii nulla: un'autorizzazione EIP-7702 firmata dal wallet,
+    dentro la transazione di un altro (visto su BSC il 2026-12-01). Se il blocco trovato non contiene transazioni
+    del wallet ed è almeno 64 blocchi sotto la testa, il nonce si considera usato e si va avanti; prima la
+    ricerca ripeteva lo stesso nonce all'infinito.
 - **Database:** `wallet_transactions`, `wallet_movements` e `history_sync` sono tabelle del tenant con RLS forzata.
   Importi in `numeric(78,0)`.
 - **Worker:** coda propria `history`, pianificata ogni 15 minuti per ogni wallet e chain attiva.
@@ -37,7 +41,11 @@ ottengono solo dalla chain.
     nessun asset fungibile (NFT, falsi "trasferimenti" dell'address poisoning);
   - l'euristica riconosce ora i ticker sosia (lettere Lisu, Cirillico o Greco mischiate al latino, accenti,
     caratteri invisibili);
-  - ogni 15 minuti l'euristica viene riapplicata agli asset mai giudicati.
+  - ogni 15 minuti l'euristica viene riapplicata agli asset mai giudicati;
+  - **polvere** (dal 2026-12-01): nascoste anche le transazioni inviate da altri che valgono in tutto meno di
+    0,05 USD al prezzo di oggi (dusting, spam di 0,001 HIVE/STEEM con un messaggio, micro-pagamenti dei giochi).
+    Solo se ogni movimento ha prezzo e decimali; gli invii del wallet restano sempre visibili. Si vedono con
+    "Show spam and dust".
 
 ## Verifica sui dati reali (sviluppo, 2026-11-30)
 Ricostruite 1.100 transazioni su 10 reti EVM. Per le reti con storico completo, la somma dei movimenti è stata

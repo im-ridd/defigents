@@ -48,19 +48,32 @@ export interface AssetMetaRow {
 }
 
 /**
- * Noise: someone else sent the transaction (no fee for the wallet) and it moved nothing the
- * wallet cares about: only assets flagged as spam, or no fungible asset at all (NFT airdrops,
- * fake "transfers" of address-poisoning contracts).
+ * Below this value (USD, at today's price) a transaction sent by someone else is dust: scam
+ * "dusting", memo spam of 0.001 HIVE/STEEM, micro-payouts of games.
  */
-function onlySpam(): SQL {
+export const DUST_USD = '0.05';
+
+/**
+ * Noise: someone else sent the transaction (no fee for the wallet), and either it moved nothing
+ * the wallet cares about (only assets flagged as spam, or no fungible asset at all: NFT airdrops,
+ * fake "transfers" of address-poisoning contracts), or all it moved is worth less than DUST_USD.
+ */
+function noise(): SQL {
   const sameTx = sql`m.wallet_id = ${walletTransactions.walletId} and m.chain_id = ${walletTransactions.chainId}
     and m.hash = ${walletTransactions.hash}`;
   // Trusted: the native coin, or a token not flagged as spam that a price provider knows.
   const trusted = sql`(m.asset_id like '%/slip44:%'
     or (coalesce(a.spam, false) = false and exists (select 1 from ${prices} p where p.asset_id = m.asset_id)))`;
+  const latestPrice = sql`(select p.usd from ${prices} p where p.asset_id = m.asset_id order by p.ts desc limit 1)`;
+  // Valued only when every movement has decimals and a price; otherwise it is never dust.
+  const unvalued = sql`exists (select 1 from ${walletMovements} m left join ${assets} a on a.id = m.asset_id
+    where ${sameTx} and (a.decimals is null or ${latestPrice} is null))`;
+  const value = sql`(select sum(abs(m.delta) * ${latestPrice} / power(10::numeric, a.decimals))
+    from ${walletMovements} m join ${assets} a on a.id = m.asset_id where ${sameTx})`;
   return sql`(${walletTransactions.fee} is null
-    and not exists (select 1 from ${walletMovements} m left join ${assets} a on a.id = m.asset_id
-                    where ${sameTx} and ${trusted}))`;
+    and (not exists (select 1 from ${walletMovements} m left join ${assets} a on a.id = m.asset_id
+                     where ${sameTx} and ${trusted})
+         or (not ${unvalued} and ${value} < ${DUST_USD}::numeric)))`;
 }
 
 /** Reads of the transaction history (ADR 0017). Every query runs under RLS (`withTenant`). */
@@ -83,7 +96,7 @@ export class ActivityRepository {
       );
       if (older) conditions.push(older);
     }
-    if (!filter.includeSpam) conditions.push(sql`not ${onlySpam()}`);
+    if (!filter.includeSpam) conditions.push(sql`not ${noise()}`);
     return withTenant(this.#db, ctx, (tx) =>
       tx
         .select({

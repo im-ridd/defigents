@@ -74,20 +74,36 @@ export async function scanSentTransactions(
   const nonces: Record<string, string> = { ...state.nonces };
   const found: SentTransaction[] = [];
   let scanned = state.scanned;
-  while (BigInt(scanned) < sent && found.length < limit) {
+  let searches = 0;
+  while (BigInt(scanned) < sent && searches < limit) {
     if (nonces[String(scanned)] === undefined) {
+      searches++;
       const { low, high } = bounds({ nonces, scanned }, scanned, head);
       const block = await rpc.block(await blockOfNonce(rpc, BigInt(scanned), low, high));
-      const mine = block.transactions.filter((tx) => tx.from.toLowerCase() === owner);
-      // Every transaction of the wallet in that block not located before is returned, not only this nonce.
-      for (const tx of mine.filter((t) => nonces[t.nonce.toString()] === undefined)) {
-        nonces[tx.nonce.toString()] = block.number.toString();
-        found.push({ hash: tx.hash.toLowerCase(), block, sameBlock: mine.length });
+      found.push(...locate(block, owner, nonces));
+      if (nonces[String(scanned)] === undefined) {
+        // A recent block may still change (reorg): retried at the next step.
+        if (block.number + REORG_DEPTH > head) break;
+        // The wallet sent nothing there: an EIP-7702 authorization it signed, carried by someone
+        // else's transaction, used the nonce. No fee for the wallet, nothing to record.
+        nonces[String(scanned)] = block.number.toString();
       }
-      // Not there (a reorg moved it between the two calls): it is retried at the next step.
-      if (nonces[String(scanned)] === undefined) break;
     }
     scanned++;
   }
   return { state: { nonces, scanned }, found };
+}
+
+/** Blocks below the head by at least this much are taken as final. */
+const REORG_DEPTH = 64n;
+
+/** Every transaction of the wallet in the block not located before, not only the nonce searched. */
+function locate(block: BlockWithTransactions, owner: string, nonces: Record<string, string>): SentTransaction[] {
+  const mine = block.transactions.filter((tx) => tx.from.toLowerCase() === owner);
+  const found: SentTransaction[] = [];
+  for (const tx of mine.filter((t) => nonces[t.nonce.toString()] === undefined)) {
+    nonces[tx.nonce.toString()] = block.number.toString();
+    found.push({ hash: tx.hash.toLowerCase(), block, sameBlock: mine.length });
+  }
+  return found;
 }

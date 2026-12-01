@@ -141,7 +141,7 @@ function Activity(): JSX.Element {
             }}
             className="size-4 accent-emerald-500"
           />
-          Show spam airdrops
+          Show spam and dust
         </label>
       </div>
       <Results key={`${walletId ?? 'all'}|${chainId}|${String(includeSpam)}`} scope={scope} onChains={remember} />

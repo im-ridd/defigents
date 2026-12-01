@@ -7,7 +7,8 @@ const OTHER = '0x2222222222222222222222222222222222222222';
 /** A chain where the wallet sent nonce i in block SENT_AT[i]. */
 const SENT_AT = [5n, 9n, 9n, 20n, 31n];
 
-function fakeRpc(): SenderScanRpc & { calls: number } {
+/** `authorized`: nonces used by an EIP-7702 authorization inside someone else's transaction. */
+function fakeRpc(authorized: ReadonlySet<number> = new Set()): SenderScanRpc & { calls: number } {
   const rpc = {
     calls: 0,
     sentUpTo(block: bigint): Promise<bigint> {
@@ -18,7 +19,9 @@ function fakeRpc(): SenderScanRpc & { calls: number } {
       const transactions = [
         { hash: `0xOTHER${number.toString()}`, from: OTHER, nonce: 7n },
         ...SENT_AT.flatMap((b, nonce) =>
-          b === number ? [{ hash: `0xSENT${String(nonce)}`, from: OWNER.toUpperCase(), nonce: BigInt(nonce) }] : [],
+          b === number && !authorized.has(nonce)
+            ? [{ hash: `0xSENT${String(nonce)}`, from: OWNER.toUpperCase(), nonce: BigInt(nonce) }]
+            : [],
         ),
       ];
       return Promise.resolve({ number, timestamp: new Date(Number(number) * 1000), transactions });
@@ -53,6 +56,16 @@ describe('scanSentTransactions', () => {
       ['0xsent4', 31n, 1],
     ]);
     expect(state).toEqual({ nonces: { '0': '5', '1': '9', '2': '9', '3': '20', '4': '31' }, scanned: 5 });
+  });
+
+  it('passes over a nonce used by an authorization the wallet signed, once its block is final', async () => {
+    const rpc = fakeRpc(new Set([3]));
+    const final = await scanSentTransactions(rpc, OWNER, { nonces: {}, scanned: 0 }, 5n, 200n, 10);
+    expect(final.found.map((f) => f.hash)).toEqual(['0xsent0', '0xsent1', '0xsent2', '0xsent4']);
+    expect(final.state).toEqual({ nonces: { '0': '5', '1': '9', '2': '9', '3': '20', '4': '31' }, scanned: 5 });
+    // Near the head the block may still change: the nonce is searched again at the next step.
+    const recent = await scanSentTransactions(rpc, OWNER, { nonces: {}, scanned: 0 }, 5n, 40n, 10);
+    expect(recent.state.scanned).toBe(3);
   });
 
   it('stops at the limit and resumes from where it stopped', async () => {
