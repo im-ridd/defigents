@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { assetId, evmChainId, walletAddress, type HistoryRequest, type HistoryStep } from '@defigents/core';
-import { DEFAULT_GATE_POLICY, HttpClient, isJsonRpcRateLimit, ProviderGate } from '@defigents/providers';
+import { DEFAULT_GATE_POLICY, HttpClient, isJsonRpcRateLimit, ProviderGate, type FetchFn } from '@defigents/providers';
 import { replayFetch, type RecordedExchange } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import { evmChainByEvmId, type EvmChain } from '../chains.ts';
@@ -24,6 +24,7 @@ const ROUTER = '0x3333333333333333333333333333333333333333';
 const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const DEPOSIT = '0xe1fffcc4923d04b559f4d29a8bfc6cda04eb5b0d3c460751c2402c5c5cc9109c';
+const MINT = '0x0f6798a560793a54c3bcfe86a93cde1e73087d944c0ea20544137d4121396885';
 
 const topic = (address: string): string => `0x${address.slice(2).padStart(64, '0')}`;
 const amount = (value: bigint): string => `0x${value.toString(16).padStart(64, '0')}`;
@@ -127,6 +128,34 @@ describe('rebuildTransaction', () => {
     expect(result.movements).toEqual([{ assetId: ZKSYNC.nativeAsset, delta: -5_000n }]);
     expect(result.kind).toBe('send');
   });
+
+  it('zkSync: a deposit from L1 is minted (deposit and gas refund), and a failed call still pays its fee', () => {
+    const native = ZKSYNC.nativeViaLogs?.token ?? '';
+    const bootloader = ZKSYNC.nativeViaLogs?.feeCollector ?? '';
+    const mint = (value: bigint): RawLog => ({ address: native, topics: [MINT, topic(OWNER)], data: amount(value) });
+    const deposit = rebuildTransaction({
+      ...base,
+      chain: ZKSYNC,
+      tx: tx({ value: 30_000n }),
+      receipt: receipt([mint(30_000n), transfer(native, OWNER, OWNER, 30_000n), mint(177n)]),
+    });
+    expect(deposit.movements).toEqual([{ assetId: ZKSYNC.nativeAsset, delta: 30_177n }]);
+    expect(deposit.kind).toBe('receive');
+    const failed = rebuildTransaction({
+      ...base,
+      chain: ZKSYNC,
+      tx: tx(),
+      receipt: receipt(
+        [
+          transfer(native, OWNER, bootloader, 2_345n),
+          transfer(native, bootloader, OWNER, 608n),
+          transfer(native, bootloader, OWNER, 1_669n),
+        ],
+        { success: false },
+      ),
+    });
+    expect(failed).toMatchObject({ status: 'failed', fee: 68n, movements: [] });
+  });
 });
 
 describe('AlchemyHistory (recorded on Ethereum)', () => {
@@ -183,5 +212,112 @@ describe('AlchemyHistory (recorded on Ethereum)', () => {
   it('knows the chains it can read', () => {
     expect(history.supportsChain(ETHEREUM.chainId)).toBe(true);
     expect(history.supportsChain(evmChainId(100))).toBe(false);
+  });
+});
+
+describe('AlchemyHistory native balance changes', () => {
+  const A = `0x${'a'.repeat(64)}`;
+  const B = `0x${'b'.repeat(64)}`;
+  const BLOCK = 100n;
+  const hexOf = (n: bigint): string => `0x${n.toString(16)}`;
+
+  /** A chain where the wallet sent `sentInBlock` transactions in block 100: A (found by its transfer), then B (failed). */
+  function simulated(sentInBlock: 1 | 2): { fetch: FetchFn; balanceCalls: () => number } {
+    let balanceCalls = 0;
+    const txs = sentInBlock === 2 ? [A, B] : [A];
+    const answers: Record<string, (params: unknown[]) => unknown> = {
+      eth_blockNumber: () => '0xc8',
+      alchemy_getAssetTransfers: (params) => {
+        const query = params[0] as Record<string, string>;
+        const transfer = {
+          hash: A,
+          blockNum: hexOf(BLOCK),
+          category: 'external',
+          asset: 'ETH',
+          rawContract: { address: null, decimal: null },
+          metadata: { blockTimestamp: '2026-01-01T00:00:00Z' },
+        };
+        return { transfers: query.fromAddress ? [transfer] : [] };
+      },
+      eth_getTransactionByHash: (params) => ({
+        hash: params[0],
+        from: OWNER,
+        to: OTHER,
+        value: '0x1',
+        blockNumber: hexOf(BLOCK),
+        nonce: params[0] === A ? '0x0' : '0x1',
+      }),
+      eth_getTransactionReceipt: (params) => ({
+        status: params[0] === A ? '0x1' : '0x0',
+        gasUsed: '0x5208',
+        effectiveGasPrice: '0x1',
+        logs: [],
+      }),
+      eth_getTransactionCount: (params) => (BigInt(String(params[1])) >= BLOCK ? hexOf(BigInt(sentInBlock)) : '0x0'),
+      eth_getBalance: (params) => {
+        balanceCalls++;
+        // Before the block: the value sent plus the fee of every transaction sent in it.
+        const spent = 1n + BigInt(sentInBlock) * 21_000n;
+        return BigInt(String(params[1])) >= BLOCK ? '0x0' : hexOf(spent);
+      },
+      eth_getBlockByNumber: (params) => ({
+        number: params[0],
+        timestamp: '0x6955b900',
+        transactions: txs.map((hash, nonce) => ({ hash, from: OWNER, nonce: hexOf(BigInt(nonce)) })),
+      }),
+    };
+    const fetch: FetchFn = (_url, init) => {
+      const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as {
+        method: string;
+        params: unknown[];
+      };
+      const answer = answers[body.method];
+      if (!answer) return Promise.reject(new Error(`unexpected ${body.method}`));
+      return Promise.resolve(
+        new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: answer(body.params) }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
+    };
+    return { fetch, balanceCalls: () => balanceCalls };
+  }
+
+  async function run(sentInBlock: 1 | 2): Promise<{ step: HistoryStep; balanceCalls: number }> {
+    const rpc = simulated(sentInBlock);
+    const history = new AlchemyHistory({
+      id: 'alchemy-history',
+      http: new HttpClient(new ProviderGate('alchemy', { ...DEFAULT_GATE_POLICY, minIntervalMs: 0 }), {
+        fetch: rpc.fetch,
+        detectRateLimit: isJsonRpcRateLimit,
+      }),
+      url: alchemyRpcUrl('test-key'),
+    });
+    const step = await history.syncStep({
+      wallet: walletAddress('eip155', OWNER),
+      chain: ETHEREUM.chainId,
+      known: () => Promise.resolve(new Set<string>()),
+    });
+    return { step, balanceCalls: rpc.balanceCalls() };
+  }
+
+  it('measures the balance change when the transaction is the only one the wallet sent in its block', async () => {
+    const { step, balanceCalls } = await run(1);
+    expect(balanceCalls).toBe(2);
+    expect(step.transactions[0]).toMatchObject({ hash: A, complete: true, fee: 21_000n });
+    expect(step.transactions[0]?.movements).toEqual([{ assetId: ETHEREUM.nativeAsset, delta: -1n }]);
+  });
+
+  it('does not take the fee of another transaction of the same block, even one found later', async () => {
+    const { step, balanceCalls } = await run(2);
+    expect(balanceCalls).toBe(0);
+    const a = step.transactions.find((t) => t.hash === A);
+    expect(a).toMatchObject({ complete: false, fee: 21_000n });
+    expect(a?.movements).toEqual([{ assetId: ETHEREUM.nativeAsset, delta: -1n }]);
+    expect(step.transactions.find((t) => t.hash === B)).toMatchObject({
+      status: 'failed',
+      fee: 21_000n,
+      movements: [],
+    });
   });
 });

@@ -141,6 +141,13 @@
       "when": 1796120685024,
       "tag": "0019_graphene_history_transfers_only",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796140032949,
+      "tag": "0020_reset_ethereum_zksync_history",
+      "breakpoints": true
     }
   ]
 }

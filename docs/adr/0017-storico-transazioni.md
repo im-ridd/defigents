@@ -128,6 +128,18 @@ confrontata con lo snapshot dei saldi:
   ricezioni verso account token già esistenti (corretto, vedi sopra). Steem e Hive restano approssimate per scelta:
   lo storico ha solo i trasferimenti, mentre il saldo cresce anche con ricompense e interessi. Si sistemeranno con
   la vista earn/staking.
+- **Cause delle differenze trovate (2026-12-01)**, con la verifica del saldo blocco per blocco via RPC:
+  - **zkSync Era:** i depositi da L1 accreditano ETH con l'evento `Mint` (non `Transfer`), così come il rimborso
+    del gas; mancavano. Mancava anche la fee delle transazioni fallite (le sue `Transfer` verso il bootloader
+    restano nella ricevuta). Corretto.
+  - **Ethereum:** una transazione misurata col saldo del blocco ha preso anche la fee di un'altra transazione
+    fallita del wallet nello stesso blocco, trovata dopo dalla scansione dei nonce. Ora il conteggio dei nonce
+    prima e dopo il blocco dice se il wallet ha inviato altro: in quel caso la variazione non si attribuisce.
+  - **Solana:** le transazioni prima della fine del 2021 non hanno il proprietario nei saldi dei token. Ora quei
+    saldi si contano quando l'account token è tra quelli noti del wallet.
+  - **Linea:** il primo ETH è arrivato con un trasferimento interno (il bridge), che la Transfers API di Linea
+    non elenca. Resta approssimata finché non c'è un controllo del saldo che trovi questi movimenti.
+  - La migrazione 0020 azzera lo storico di Ethereum, zkSync e Solana, che il worker rilegge.
 - **Prezzi giornalieri del passato:** `PriceHistoryProvider` in `core`, adapter `DefiLlamaPriceHistory` (grafico
   giornaliero di DefiLlama, gratuito, al massimo 500 punti per richiesta, un asset per richiesta). Il worker, ogni 6
   ore, cerca gli asset mossi (non spam, con un prezzo oggi) e riempie il buco tra il primo movimento e il prezzo più

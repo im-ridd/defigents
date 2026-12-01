@@ -361,7 +361,7 @@ export class AlchemyHistory implements HistoryProvider {
       logs: rawReceipt.logs,
     };
     const sender = tx.from.toLowerCase() === owner;
-    const native = await this.#nativeDelta(chain, url, owner, hash, entry, found, sender || entry.native);
+    const native = await this.#nativeDelta(chain, url, owner, hash, entry, found, sender || entry.native, sender);
     return rebuildTransaction({
       chain,
       owner,
@@ -386,14 +386,29 @@ export class AlchemyHistory implements HistoryProvider {
     entry: Discovered,
     found: ReadonlyMap<string, Discovered>,
     needed: boolean,
+    sender: boolean,
   ): Promise<{ delta: bigint | undefined; exact: boolean }> {
     if (!needed || chain.nativeViaLogs) return { delta: undefined, exact: true };
     const shared =
       (entry.sameBlock ?? 1) > 1 || [...found].some(([other, e]) => other !== hash && e.block === entry.block);
-    if (shared) return { delta: undefined, exact: false };
+    if (shared || (await this.#sentElsewhereInBlock(url, owner, entry.block, sender))) {
+      return { delta: undefined, exact: false };
+    }
     const after = await this.#call(url, 'eth_getBalance', [owner, hex(entry.block)], Hex);
     const before = await this.#call(url, 'eth_getBalance', [owner, hex(entry.block - 1n)], Hex);
     return { delta: BigInt(after) - BigInt(before), exact: true };
+  }
+
+  /**
+   * Whether the wallet sent another transaction in the same block, found or not (a failed one, or
+   * one found later by the nonce scan): its fee is in the balance change too, so the change cannot
+   * be attributed. Seen on real data: one transaction took the fee of a failed one in its block.
+   */
+  async #sentElsewhereInBlock(url: string, owner: string, block: bigint, sender: boolean): Promise<boolean> {
+    const after = await this.#call(url, 'eth_getTransactionCount', [owner, hex(block)], Hex);
+    const before = await this.#call(url, 'eth_getTransactionCount', [owner, hex(block - 1n)], Hex);
+    const sent = BigInt(after) - BigInt(before);
+    return sent > (sender ? 1n : 0n);
   }
 
   async #blockTime(url: string, block: bigint): Promise<Date> {

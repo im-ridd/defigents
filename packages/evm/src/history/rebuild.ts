@@ -18,6 +18,8 @@ import type { EvmChain } from '../chains.ts';
 const TRANSFER = toEventSelector('Transfer(address,address,uint256)');
 const WRAP = toEventSelector('Deposit(address,uint256)');
 const UNWRAP = toEventSelector('Withdrawal(address,uint256)');
+/** zkSync: ETH credited by the bootloader (deposits from L1 and their gas refund) emits Mint, not Transfer. */
+const MINT = toEventSelector('Mint(address,uint256)');
 
 export interface RawLog {
   readonly address: string;
@@ -101,12 +103,23 @@ function wrapMovement(chain: EvmChain, owner: string, log: RawLog, amount: bigin
   return undefined;
 }
 
+/** Native coin minted to the wallet on chains that account for it in logs (zkSync deposits from L1). */
+function mintMovement(chain: EvmChain, owner: string, log: RawLog, amount: bigint): LogMovement | undefined {
+  const token = chain.nativeViaLogs?.token;
+  if (token === undefined || lower(log.address) !== token || log.topics[0] !== MINT) return undefined;
+  if (topicAddress(log.topics[1]) !== owner) return undefined;
+  return { assetId: chain.nativeAsset, delta: amount, counterparty: token };
+}
+
 /** Fungible movements of the wallet in the receipt logs. */
 function logMovements(chain: EvmChain, owner: string, logs: readonly RawLog[]): LogMovement[] {
   return logs.flatMap((log) => {
     const amount = amountOf(log.data);
     if (amount === 0n) return [];
-    const movement = transferMovement(chain, owner, log, amount) ?? wrapMovement(chain, owner, log, amount);
+    const movement =
+      transferMovement(chain, owner, log, amount) ??
+      wrapMovement(chain, owner, log, amount) ??
+      mintMovement(chain, owner, log, amount);
     return movement ? [movement] : [];
   });
 }
@@ -132,12 +145,14 @@ function nativeMovement(input: RebuildInput, sender: boolean, fee: bigint | null
 export function rebuildTransaction(input: RebuildInput): LedgerTransaction {
   const { chain, owner, tx, receipt } = input;
   const sender = lower(tx.from) === owner;
-  const moves = receipt.success ? logMovements(chain, owner, receipt.logs) : [];
+  // A failed transaction moved nothing, but on zkSync its fee is still in the logs.
+  const logged = logMovements(chain, owner, receipt.logs);
+  const moves = receipt.success ? logged : [];
   let fee: bigint | null;
   let movements: LedgerMovement[];
   const collector = chain.nativeViaLogs?.feeCollector;
   if (collector !== undefined) {
-    const feeMoves = moves.filter((m) => m.counterparty === collector && m.assetId === chain.nativeAsset);
+    const feeMoves = logged.filter((m) => m.counterparty === collector && m.assetId === chain.nativeAsset);
     fee = sender ? zkSyncFee(collector, feeMoves) : null;
     movements = moves.filter((m) => !feeMoves.includes(m));
   } else {
