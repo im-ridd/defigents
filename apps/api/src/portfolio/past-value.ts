@@ -52,7 +52,8 @@ export function pastValue(input: PastInput): PastValue {
     if (anchorBucket < 0) continue;
     const key = `${anchor.walletId}|${anchor.chainId}`;
     if (!input.past.complete.has(key)) {
-      out.loading.add(anchor.chainId);
+      // Networks without a history provider never start one: nothing to wait for.
+      if (input.past.started.has(key)) out.loading.add(anchor.chainId);
       continue;
     }
     const own = flows.get(key) ?? [];

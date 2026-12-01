@@ -154,15 +154,21 @@ describe('value before the wallet was added', () => {
       );
     }
 
+    // No history read for the network (no provider): nothing rebuilt, nothing to wait for.
+    expect((await history()).rebuilt).toEqual({ before: null, approximate: [], loading: [] });
     // History still loading: the chart starts at the first snapshot.
+    await queryAsOwner(
+      owner,
+      `INSERT INTO history_sync (tenant_id, wallet_id, chain_id, source, state, complete) VALUES ($1, $2, $3, 'test', '', false)`,
+      [tenant, wallet.id, ETHEREUM],
+    );
     const loading = await history();
     expect(loading.rebuilt).toEqual({ before: null, approximate: [], loading: ['Ethereum'] });
 
-    await queryAsOwner(
-      owner,
-      `INSERT INTO history_sync (tenant_id, wallet_id, chain_id, source, state, complete) VALUES ($1, $2, $3, 'test', '', true)`,
-      [tenant, wallet.id, ETHEREUM],
-    );
+    await queryAsOwner(owner, `UPDATE history_sync SET complete = true WHERE wallet_id = $1 AND chain_id = $2`, [
+      wallet.id,
+      ETHEREUM,
+    ]);
     const rebuilt = await history();
     expect(rebuilt.rebuilt.loading).toEqual([]);
     // Every movement explains the balance: nothing approximate.

@@ -19,6 +19,7 @@ function input(flows: PastInput['past']['flows'], complete = true): PastInput {
         },
       ],
       complete: new Set(complete ? [`w|${SOLANA}`] : []),
+      started: new Set([`w|${SOLANA}`]),
       flows,
     },
     index: (start) => (start === null ? -1 : 2),

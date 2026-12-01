@@ -90,6 +90,8 @@ export interface PastData {
   anchors: BucketedState[];
   /** `walletId|chainId` of the histories read down to the first transaction. */
   complete: Set<string>;
+  /** `walletId|chainId` of every history started (complete or not); networks no provider reads have none. */
+  started: Set<string>;
   flows: {
     walletId: string;
     chainId: string;
@@ -235,11 +237,12 @@ export class PortfolioRepository {
         FROM balance_snapshot_runs r CROSS JOIN LATERAL unnest(r.covered) AS c(chain)
         ${onlyWallet(sql`WHERE`, walletId)}
         ORDER BY r.wallet_id, c.chain, r.ts ASC`);
-      if (picks.length === 0) return { anchors: [], complete: new Set<string>(), flows: [] };
+      if (picks.length === 0)
+        return { anchors: [], complete: new Set<string>(), started: new Set<string>(), flows: [] };
       const balances = await balancesAt(tx, picks);
       const onlyThisWallet = onlyWallet(sql`AND`, walletId);
-      const { rows: synced } = await tx.execute<{ wallet_id: string; chain_id: string }>(sql`
-        SELECT wallet_id, chain_id FROM history_sync r WHERE complete ${onlyThisWallet}`);
+      const { rows: synced } = await tx.execute<{ wallet_id: string; chain_id: string; complete: boolean }>(sql`
+        SELECT wallet_id, chain_id, complete FROM history_sync r WHERE true ${onlyThisWallet}`);
       const { rows: flows } = await tx.execute<FlowRow>(sql`
         WITH anchors AS (
           SELECT * FROM unnest(
@@ -267,7 +270,8 @@ export class PortfolioRepository {
           bucketStart: p.bucket === null ? null : toDate(p.bucket),
           balances: balances(p),
         })),
-        complete: new Set(synced.map((r) => `${r.wallet_id}|${r.chain_id}`)),
+        complete: new Set(synced.filter((r) => r.complete).map((r) => `${r.wallet_id}|${r.chain_id}`)),
+        started: new Set(synced.map((r) => `${r.wallet_id}|${r.chain_id}`)),
         flows: flows.map((f) => ({
           walletId: f.wallet_id,
           chainId: f.chain_id,
