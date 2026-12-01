@@ -1,7 +1,7 @@
 {
   "states": {
-    "first": "{\"v\":1,\"anchor\":\"26536245\",\"head\":\"26536245\",\"back\":{\"fromAddress\":\"c483369c-5c21-4c4e-8d36-7c99c85f122f\",\"toAddress\":\"b07194c4-038b-4192-9453-66f329628dd5\",\"fromDone\":false,\"toDone\":false},\"sent\":{\"nonces\":{},\"scanned\":0}}",
-    "older": "{\"v\":1,\"anchor\":\"26536245\",\"head\":\"26535645\",\"back\":{\"fromAddress\":\"c483369c-5c21-4c4e-8d36-7c99c85f122f\",\"toAddress\":\"b07194c4-038b-4192-9453-66f329628dd5\",\"fromDone\":false,\"toDone\":false},\"sent\":{\"nonces\":{},\"scanned\":0}}"
+    "first": "{\"v\":1,\"anchor\":\"26536245\",\"head\":\"26536245\",\"back\":{\"fromAddress\":\"page-1\",\"toAddress\":\"page-2\",\"fromDone\":false,\"toDone\":false},\"sent\":{\"nonces\":{},\"scanned\":0}}",
+    "older": "{\"v\":1,\"anchor\":\"26536245\",\"head\":\"26535645\",\"back\":{\"fromAddress\":\"page-1\",\"toAddress\":\"page-2\",\"fromDone\":false,\"toDone\":false},\"sent\":{\"nonces\":{},\"scanned\":0}}"
   },
   "exchanges": [
     {
@@ -108,7 +108,7 @@
                 }
               }
             ],
-            "pageKey": "c483369c-5c21-4c4e-8d36-7c99c85f122f"
+            "pageKey": "page-1"
           }
         }
       }
@@ -197,7 +197,7 @@
                 }
               }
             ],
-            "pageKey": "b07194c4-038b-4192-9453-66f329628dd5"
+            "pageKey": "page-2"
           }
         }
       }
@@ -804,7 +804,7 @@
               "excludeZeroValue": true,
               "maxCount": "0x3",
               "order": "desc",
-              "pageKey": "c483369c-5c21-4c4e-8d36-7c99c85f122f"
+              "pageKey": "page-1"
             }
           ]
         }
@@ -871,7 +871,7 @@
                 }
               }
             ],
-            "pageKey": "d77ba638-72b4-462c-b402-39b712c98bb5"
+            "pageKey": "page-3"
           }
         }
       }
@@ -894,7 +894,7 @@
               "excludeZeroValue": true,
               "maxCount": "0x3",
               "order": "desc",
-              "pageKey": "b07194c4-038b-4192-9453-66f329628dd5"
+              "pageKey": "page-2"
             }
           ]
         }
@@ -961,7 +961,7 @@
                 }
               }
             ],
-            "pageKey": "fa94a405-1ccd-43ae-a84f-afb128cb8c0a"
+            "pageKey": "page-4"
           }
         }
       }
@@ -1539,7 +1539,7 @@
               "excludeZeroValue": true,
               "maxCount": "0x3",
               "order": "desc",
-              "pageKey": "c483369c-5c21-4c4e-8d36-7c99c85f122f"
+              "pageKey": "page-1"
             }
           ]
         }
@@ -1606,7 +1606,7 @@
                 }
               }
             ],
-            "pageKey": "715e4939-5cf6-4318-a027-5a5b550c8dd2"
+            "pageKey": "page-5"
           }
         }
       }
@@ -1629,7 +1629,7 @@
               "excludeZeroValue": true,
               "maxCount": "0x3",
               "order": "desc",
-              "pageKey": "b07194c4-038b-4192-9453-66f329628dd5"
+              "pageKey": "page-2"
             }
           ]
         }
@@ -1696,7 +1696,7 @@
                 }
               }
             ],
-            "pageKey": "955dca6d-4c82-4d5a-97af-71370f7d943c"
+            "pageKey": "page-6"
           }
         }
       }

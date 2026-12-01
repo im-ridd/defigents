@@ -82,8 +82,21 @@ function trim(exchange: RecordedExchange): RecordedExchange {
 
 const dir = resolve(import.meta.dirname, '../fixtures');
 mkdirSync(dir, { recursive: true });
+/**
+ * Alchemy page keys are random UUIDs that secret scanners (gitleaks, generic-api-key) take for keys:
+ * each one becomes `page-<n>` everywhere (requests, answers, states), so the replay still matches.
+ */
+function renamePageKeys(text: string): string {
+  const keys = new Map<string, string>();
+  return text.replaceAll(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, (key) => {
+    const name = keys.get(key) ?? `page-${String(keys.size + 1)}`;
+    keys.set(key, name);
+    return name;
+  });
+}
+
 writeFileSync(
   resolve(dir, 'alchemy-history.json'),
-  `${JSON.stringify({ states: { first: first.state, older }, exchanges: recorder.exchanges.map(trim) }, null, 2)}\n`,
+  `${renamePageKeys(JSON.stringify({ states: { first: first.state, older }, exchanges: recorder.exchanges.map(trim) }, null, 2))}\n`,
 );
 console.warn('saved fixtures/alchemy-history.json');
