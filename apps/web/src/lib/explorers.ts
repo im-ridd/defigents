@@ -25,9 +25,19 @@ const BLOCK_URL: Readonly<Record<string, string>> = {
   'steem:00000000000000000000000000000000': 'https://steemworld.org/block/',
 };
 
-/** Steem/Hive daily totals of witness rewards: many blocks, nothing single to open. */
+/** Steem/Hive daily totals (witness rewards, claimed rewards): many blocks, nothing single to open. */
+const DAILY_TOTALS: Readonly<Record<string, string>> = {
+  'witness-rewards-': 'Witness rewards (day)',
+  'claimed-rewards-': 'Rewards claimed (day)',
+};
+
+/** The title of a daily total, or undefined for a single transaction. */
+export function dailyTotalTitle(hash: string): string | undefined {
+  return Object.entries(DAILY_TOTALS).find(([prefix]) => hash.startsWith(prefix))?.[1];
+}
+
 export function isDailyTotal(hash: string): boolean {
-  return hash.startsWith('witness-rewards-');
+  return dailyTotalTitle(hash) !== undefined;
 }
 
 export function explorerTxUrl(chainId: string, hash: string, block: string): string | undefined {

@@ -152,11 +152,21 @@ type HistoryItem = z.infer<typeof HistoryItemSchema>;
 
 const VIRTUAL_TRX = /^0+$/;
 
-/** Witness rewards arrive every few minutes: one running total per day keeps the history readable. */
-const DAILY_TOTALS = new Set(['producer_reward']);
+/**
+ * Operations that come many times a day (witness rewards every few minutes, rewards claimed by
+ * auto-claim tools): one running total per day keeps the history readable.
+ */
+const DAILY_TOTALS: Readonly<Record<string, string>> = {
+  producer_reward: 'witness-rewards-',
+  claim_reward_balance: 'claimed-rewards-',
+};
+
+/** Hash prefixes of the daily totals: their movements are added up, step after step. */
+export const DAILY_TOTAL_PREFIXES: readonly string[] = Object.values(DAILY_TOTALS);
 
 function groupId(index: number, entry: HistoryItem[1]): string {
-  if (DAILY_TOTALS.has(entry.op[0])) return `witness-rewards-${entry.timestamp.slice(0, 10)}`;
+  const prefix = DAILY_TOTALS[entry.op[0]];
+  if (prefix !== undefined) return `${prefix}${entry.timestamp.slice(0, 10)}`;
   return VIRTUAL_TRX.test(entry.trx_id) ? `virtual-${String(entry.block)}-${String(index)}` : entry.trx_id;
 }
 
@@ -196,7 +206,7 @@ function toTransactions(
       kind: classifyTransaction('success', movements),
       complete: true,
       source,
-      accumulate: hash.startsWith('witness-rewards-'),
+      accumulate: DAILY_TOTAL_PREFIXES.some((prefix) => hash.startsWith(prefix)),
     };
   });
 }

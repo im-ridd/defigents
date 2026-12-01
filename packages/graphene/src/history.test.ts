@@ -111,6 +111,8 @@ describe('GrapheneHistory (recorded on public witnesses)', () => {
       expect(rewards.length).toBeGreaterThan(0);
       // Witness rewards come every few minutes: one running total per day.
       const daily = first.transactions.filter((t) => t.hash.startsWith('witness-rewards-'));
+      // Claimed rewards are daily totals as well, never one row per claim.
+      expect(first.transactions.every((t) => !t.hash.startsWith('virtual-') || t.accumulate !== true)).toBe(true);
       expect(daily.length).toBeGreaterThan(0);
       expect(daily.length).toBeLessThan(5);
       expect(daily.every((t) => t.accumulate === true && /^witness-rewards-\d{4}-\d{2}-\d{2}$/.test(t.hash))).toBe(
