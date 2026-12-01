@@ -67,9 +67,9 @@ beforeAll(async () => {
   await transaction('0x02', '2026-02-01T00:00:00Z', null, [[USDC, '2000000']]);
   await transaction('0x01', '2026-01-01T00:00:00Z', null, [[SPAM, '1000000000000000000000']]);
   await transaction('0x00', '2025-12-01T00:00:00Z', null, [[UNKNOWN, '71000000']]);
-  // One cent of a real token: dust when someone else sends it, kept when the wallet sends it.
-  await transaction('0x0a', '2025-11-01T00:00:00Z', null, [[USDC, '10000']]);
-  await transaction('0x0b', '2025-10-01T00:00:00Z', '21000000000000', [[USDC, '-10000']]);
+  // Half a cent of a real token: dust when someone else sends it, kept when the wallet sends it.
+  await transaction('0x0a', '2025-11-01T00:00:00Z', null, [[USDC, '5000']]);
+  await transaction('0x0b', '2025-10-01T00:00:00Z', '21000000000000', [[USDC, '-5000']]);
   // Real tokens have prices; the lookalike does not.
   await queryAsOwner(owner, `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, now(), '1', 'test')`, [USDC]);
 });

@@ -51,7 +51,7 @@ export interface AssetMetaRow {
  * Below this value (USD, at today's price) a transaction sent by someone else is dust: scam
  * "dusting", memo spam of 0.001 HIVE/STEEM, micro-payouts of games.
  */
-export const DUST_USD = '0.05';
+export const DUST_USD = '0.01';
 
 /**
  * Noise: someone else sent the transaction (no fee for the wallet), and either it moved nothing

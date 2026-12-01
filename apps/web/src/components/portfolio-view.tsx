@@ -26,7 +26,7 @@ const TOP_NETWORKS = 6;
 const TOP_ASSETS = 10;
 
 /** Balances under this value are folded away by default (display only, still counted in the total). */
-const SMALL_BALANCE_USD = 1;
+const SMALL_BALANCE_USD = 0.1;
 
 /** Change over the range, as signed percentage: display only. */
 function Change({ points, range }: Readonly<{ points: ChartPoint[]; range: HistoryRange }>): JSX.Element | null {
@@ -335,7 +335,8 @@ function AssetsCard({
             }}
             className="size-4 accent-emerald-500"
           />
-          Hide under $1{hideSmall && small > 0 ? ` (${String(small)})` : ''}
+          Hide under ${SMALL_BALANCE_USD.toFixed(2)}
+          {hideSmall && small > 0 ? ` (${String(small)})` : ''}
         </label>
       }
     >

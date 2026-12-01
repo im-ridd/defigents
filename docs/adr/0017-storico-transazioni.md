@@ -43,7 +43,7 @@ ottengono solo dalla chain.
     caratteri invisibili);
   - ogni 15 minuti l'euristica viene riapplicata agli asset mai giudicati;
   - **polvere** (dal 2026-12-01): nascoste anche le transazioni inviate da altri che valgono in tutto meno di
-    0,05 USD al prezzo di oggi (dusting, spam di 0,001 HIVE/STEEM con un messaggio, micro-pagamenti dei giochi).
+    0,01 USD al prezzo di oggi (scelta dell'utente; prima proposta 0,05) (dusting, spam di 0,001 HIVE/STEEM con un messaggio, micro-pagamenti dei giochi).
     Solo se ogni movimento ha prezzo e decimali; gli invii del wallet restano sempre visibili. Si vedono con
     "Show spam and dust".
 
