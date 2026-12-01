@@ -225,6 +225,8 @@ describe('Steem power up', () => {
 
   it('before the wallet’s first power down, takes the ratio from any power down a few blocks away', async () => {
     const node = steemNode([history[1]], {
+      // A tiny power down (its rounding would skew the ratio) is skipped for a larger one further away.
+      1000: [{ op: ['fill_vesting_withdraw', { withdrawn: '9.000000 VESTS', deposited: '0.004 STEEM' }] }],
       1001: [{ op: ['fill_vesting_withdraw', { withdrawn: '30000.000000 VESTS', deposited: '10.000 STEEM' }] }],
     });
     const steem = new GrapheneHistory({ id: 'steem-history', chain: STEEM, nodes: [node] });

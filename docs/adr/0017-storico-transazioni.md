@@ -83,9 +83,11 @@ confrontata con lo snapshot dei saldi:
     e il rapporto attuale della chain. Il rapporto cresce piano e in modo regolare, quindi fra due punti una retta
     è esatta molto sotto il millesimo di moneta. I power up aspettano che tutto lo storico sia letto (i punti
     possono stare in pagine più vecchie); fuori dai punti (prima del primo power down del
-    wallet) si cerca un power down di qualunque account entro 50 blocchi, frequenti nei primi anni di Steem; se
-    non c'è si usa il punto più vicino e la transazione è segnata incompleta. Sui dati reali la sola
-    estrapolazione dava circa 51.000 VESTS in meno (1,41 $); Hive torna esatta (0,01 $). (Prima prova: cercare un power down di qualunque account nei blocchi vicini. Su Steem oggi sono
+    wallet) si cerca un power down di qualunque account di almeno 10 STEEM entro 200 blocchi, frequenti nei
+    primi anni di Steem (quelli piccoli sono falsati dall'arrotondamento del deposito al millesimo: fino al 12%
+    sui dati reali); se non c'è si usa il punto più vicino e la transazione è segnata incompleta. Sui dati reali
+    la sola estrapolazione dava circa 51.000 VESTS in meno; con questa ricerca restano circa 31.000 VESTS in
+    più (0,2% del Power, sotto 1 $), di origine non trovata. Hive torna esatta (0,01 $). (Prima prova: cercare un power down di qualunque account nei blocchi vicini. Su Steem oggi sono
     troppo rari: nessuno in ±3.000 blocchi, e lo storico si bloccava.)
   - **mercato interno e conversioni** (`trade`) quando si eseguono (`fill_order`, `fill_convert_request`, le
     conversioni con collaterale di Hive); un ordine ancora aperto o una conversione in corso al momento dello

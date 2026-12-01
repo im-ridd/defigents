@@ -48,7 +48,13 @@ const VIRTUAL_TRX = /^0+$/;
 const GlobalsSchema = z.looseObject({ head_block_number: z.number().int() });
 const BlockOpsSchema = z.array(z.object({ op: z.tuple([z.string(), z.record(z.string(), z.unknown())]) }));
 /** Blocks searched on each side of a Steem power up outside the wallet's ratio points. */
-const NEARBY_BLOCKS = 50;
+const NEARBY_BLOCKS = 200;
+/**
+ * Smallest power down (native coin, raw units: 10 STEEM) taken as a ratio point: the deposit is
+ * rounded to a thousandth, so a small one gives a wrong ratio (seen on real data: 0.004 STEEM
+ * deposits gave ratios 12% off).
+ */
+const MIN_SAMPLE_NATIVE = 10_000n;
 
 interface Group {
   block: number;
@@ -295,8 +301,8 @@ export class GrapheneHistory implements HistoryProvider {
   }
 
   /**
-   * A power down paid in the native coin by any account within a few blocks: the chain's ratio at
-   * that moment to within a coin's thousandth. Common in the early years of Steem, rare today.
+   * A power down of at least 10 coins paid by any account within a few hundred blocks: the chain's
+   * ratio at that moment, very nearly. Common in the early years of Steem, rare today.
    */
   async #nearbySample(block: number): Promise<RatioSample | undefined> {
     for (let distance = 0; distance <= NEARBY_BLOCKS; distance++) {
@@ -319,6 +325,7 @@ export class GrapheneHistory implements HistoryProvider {
       const deposited = amount(chain, op[1].deposited, 1n)[0];
       const withdrawn = amount(chain, op[1].withdrawn, 1n)[0];
       if (deposited?.assetId !== chain.native || withdrawn?.assetId !== chain.power) continue;
+      if (deposited.delta < MIN_SAMPLE_NATIVE) continue;
       if (!best || deposited.delta > best.native) best = { vests: withdrawn.delta, native: deposited.delta };
     }
     return best;
