@@ -4,10 +4,10 @@ import { assetId, chainId, nativeAssetId, type AssetId, type ChainId } from '@de
  * Steem and Hive (ADR 0003): no official CAIP namespace, so the family name plus the first 32
  * characters of the chain id (read from `condenser_api.get_config` on 2026-11-30).
  *
- * Assets: the native coin uses SLIP-44 (STEEM 135, HIVE 3054); the dollar tokens use the chain's
- * own asset identifier (NAI) without the `@@` prefix, which CAIP-19 does not allow.
- * STEEM/HIVE Power is not a separate asset here: it is converted to the native coin (see
- * `toBalances`). Splitting liquid, savings and power is a position, which comes in Phase 3.
+ * Assets: the native coin uses SLIP-44 (STEEM 135, HIVE 3054); the dollar tokens and the power
+ * (VESTS) use the chain's own asset identifier (NAI) without the `@@` prefix, which CAIP-19 does
+ * not allow. Power is kept in VESTS, exact: its value in STEEM/HIVE grows by itself over time
+ * (Fase 3, block 3a), so only VESTS add up with the history.
  */
 export type GrapheneFamily = 'steem' | 'hive';
 
@@ -19,8 +19,18 @@ export interface GrapheneChain {
   readonly nativeSymbol: string;
   readonly dollar: AssetId;
   readonly dollarSymbol: string;
+  /** Steem/Hive Power, in VESTS. */
+  readonly power: AssetId;
+  readonly powerName: string;
   /** Field names that differ between the two chains. */
-  readonly fields: { dollar: string; savingsDollar: string; vestingFund: string };
+  readonly fields: {
+    dollar: string;
+    savingsDollar: string;
+    vestingFund: string;
+    /** Rewards earned and not claimed yet: still the account's own (Fase 3, block 3a). */
+    rewardNative: string;
+    rewardDollar: string;
+  };
   readonly publicNodes: readonly string[];
   readonly history: GrapheneHistoryApi;
   /** Logos of the native coin and of the dollar token (CoinGecko's CDN, read 2026-12-01). */
@@ -39,11 +49,13 @@ export interface GrapheneHistoryApi {
 
 export const GRAPHENE_DECIMALS = 3;
 export const VESTS_DECIMALS = 6;
+/** NAI of VESTS on both chains. */
+const VESTS_NAI = '000000037';
 
 function defineChain(
   family: GrapheneFamily,
   reference: string,
-  spec: Omit<GrapheneChain, 'family' | 'chainId' | 'native' | 'dollar'> & { slip44: number },
+  spec: Omit<GrapheneChain, 'family' | 'chainId' | 'native' | 'dollar' | 'power'> & { slip44: number },
 ): GrapheneChain {
   const id = chainId(family, reference);
   return {
@@ -54,6 +66,8 @@ function defineChain(
     nativeSymbol: spec.nativeSymbol,
     dollar: assetId(id, 'nai', '000000013'),
     dollarSymbol: spec.dollarSymbol,
+    power: assetId(id, 'nai', VESTS_NAI),
+    powerName: spec.powerName,
     fields: spec.fields,
     publicNodes: spec.publicNodes,
     history: spec.history,
@@ -66,7 +80,14 @@ export const STEEM = defineChain('steem', '00000000000000000000000000000000', {
   slip44: 135,
   nativeSymbol: 'STEEM',
   dollarSymbol: 'SBD',
-  fields: { dollar: 'sbd_balance', savingsDollar: 'savings_sbd_balance', vestingFund: 'total_vesting_fund_steem' },
+  powerName: 'Steem Power',
+  fields: {
+    dollar: 'sbd_balance',
+    savingsDollar: 'savings_sbd_balance',
+    vestingFund: 'total_vesting_fund_steem',
+    rewardNative: 'reward_steem_balance',
+    rewardDollar: 'reward_sbd_balance',
+  },
   publicNodes: ['https://api.steemit.com', 'https://api.justyy.com'],
   history: { pageLimit: 100, limitIsSpan: true, filtersOperations: false },
   logos: {
@@ -80,7 +101,14 @@ export const HIVE = defineChain('hive', 'beeab0de000000000000000000000000', {
   slip44: 3054,
   nativeSymbol: 'HIVE',
   dollarSymbol: 'HBD',
-  fields: { dollar: 'hbd_balance', savingsDollar: 'savings_hbd_balance', vestingFund: 'total_vesting_fund_hive' },
+  powerName: 'Hive Power',
+  fields: {
+    dollar: 'hbd_balance',
+    savingsDollar: 'savings_hbd_balance',
+    vestingFund: 'total_vesting_fund_hive',
+    rewardNative: 'reward_hive_balance',
+    rewardDollar: 'reward_hbd_balance',
+  },
   publicNodes: ['https://api.hive.blog', 'https://api.deathwing.me'],
   history: { pageLimit: 1000, limitIsSpan: false, filtersOperations: true },
   logos: {

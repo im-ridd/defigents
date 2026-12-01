@@ -45,6 +45,7 @@ export type {
 export {
   classifyTransaction,
   netMovements,
+  UNLISTED_KINDS,
   type LedgerKind,
   type LedgerMovement,
   type LedgerStatus,

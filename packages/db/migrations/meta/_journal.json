@@ -162,6 +162,13 @@
       "when": 1796144264192,
       "tag": "0022_history_balance_check",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796151684218,
+      "tag": "0023_graphene_power_and_rewards",
+      "breakpoints": true
     }
   ]
 }

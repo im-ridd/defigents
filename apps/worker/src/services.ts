@@ -6,6 +6,7 @@ import type {
   BalanceProvider,
   ChainActivityProvider,
   ChainId,
+  DecimalString,
   HistoryProvider,
   NameResolver,
   NativeBalanceReader,
@@ -40,6 +41,8 @@ import {
   GrapheneDirectory,
   GrapheneHistory,
   GrapheneNode,
+  GraphenePowerPriceHistory,
+  GraphenePowerPrices,
   HIVE,
   STEEM,
   type GrapheneChain,
@@ -106,7 +109,7 @@ export const ACTIVITY_ORDER = [
   'trongrid',
   'tonapi',
 ];
-export const PRICE_ORDER = ['defillama', 'coingecko'];
+export const PRICE_ORDER = ['defillama', 'coingecko', 'steem-power-prices', 'hive-power-prices'];
 /** Solana: Jupiter first, it knows the long tail of SPL tokens and their logos (ADR 0012). */
 export const PRICE_ORDER_BY_CHAIN: Readonly<Record<string, readonly string[]>> = {
   [SOLANA_MAINNET]: ['jupiter', 'defillama', 'coingecko'],
@@ -137,6 +140,10 @@ interface BuildContext {
   readonly clock: Clock;
   readonly http: (service: string, options?: HttpOptions) => HttpClient;
   readonly tokenHints: (wallet: WalletAddress, chain: ChainId) => Promise<readonly AssetId[]>;
+  /** Current USD price of an asset from the price router (Steem/Hive Power is priced from its native coin). */
+  readonly nativePrice: (asset: AssetId) => Promise<DecimalString | undefined>;
+  /** Past daily prices from DefiLlama, wrapped by the chains that derive some of their prices. */
+  readonly llamaHistory: PriceHistoryProvider;
 }
 
 interface FamilyAdapters {
@@ -144,6 +151,8 @@ interface FamilyAdapters {
   activity: ChainActivityProvider[];
   directories?: AccountDirectory[];
   history?: HistoryProvider[];
+  prices?: PriceProvider[];
+  priceHistory?: PriceHistoryProvider[];
 }
 
 /** Everything the worker serves: the portfolio jobs and the lookups asked by the API. */
@@ -219,7 +228,14 @@ function solanaAdapters(ctx: BuildContext): FamilyAdapters {
 /** The user's own node first (if configured), then the public ones; one gate per node. */
 function grapheneAdapters(ctx: BuildContext): FamilyAdapters {
   const own: Record<string, string | undefined> = { steem: ctx.config.nodes.steem, hive: ctx.config.nodes.hive };
-  const out: Required<FamilyAdapters> = { balances: [], activity: [], directories: [], history: [] };
+  const out: Required<FamilyAdapters> = {
+    balances: [],
+    activity: [],
+    directories: [],
+    history: [],
+    prices: [],
+    priceHistory: [],
+  };
   const build = (chain: GrapheneChain): void => {
     const urls = [own[chain.family], ...chain.publicNodes].filter((u): u is string => u !== undefined);
     const nodes = [...new Set(urls)].map(
@@ -230,6 +246,9 @@ function grapheneAdapters(ctx: BuildContext): FamilyAdapters {
     out.activity.push(new GrapheneActivity(options));
     out.directories.push(new GrapheneDirectory(options));
     out.history.push(new GrapheneHistory({ id: `${chain.family}-history`, chain, nodes }));
+    // Power (VESTS) has no market price: native price times the chain's VESTS ratio (block 3a).
+    out.prices.push(new GraphenePowerPrices({ chain, nodes, nativePrice: ctx.nativePrice, clock: ctx.clock }));
+    out.priceHistory.push(new GraphenePowerPriceHistory({ chain, nodes, base: ctx.llamaHistory }));
   };
   build(STEEM);
   build(HIVE);
@@ -373,8 +392,9 @@ function balanceReaders(ctx: BuildContext): NativeBalanceReader[] {
   return readers;
 }
 
-function priceAdapters(ctx: BuildContext): PriceProvider[] {
+function priceAdapters(ctx: BuildContext, families: readonly FamilyAdapters[]): PriceProvider[] {
   const adapters: PriceProvider[] = [
+    ...families.flatMap((f) => f.prices ?? []),
     new DefiLlamaPrices({ http: ctx.http('defillama'), clock: ctx.clock }),
     new JupiterPrices({ http: ctx.http('jupiter'), clock: ctx.clock }),
   ];
@@ -413,9 +433,14 @@ export const ALL_CHAINS: readonly ChainId[] = Object.values(FAMILY_CHAINS).flat(
 export function buildServices(config: WorkerConfig, deps: ServiceDependencies): WorkerServices {
   const clock = deps.clock ?? systemClock;
   const gates = new GateRegistry(gatePolicies(config), { clock, quotaStore: deps.quotaStore });
+  // The price router is built after the adapters that ask it for the price of a native coin.
+  const router: { prices?: PriceRouter } = {};
+  const nativePrice = async (asset: AssetId): Promise<DecimalString | undefined> =>
+    (await router.prices?.getPrices([asset]))?.prices.find((p) => p.assetId === asset)?.usd;
   const ctx: BuildContext = {
     config,
     clock,
+    nativePrice,
     http: (service, options = {}) =>
       new HttpClient(gates.gate(service), {
         fetch: deps.fetch,
@@ -423,7 +448,11 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
         preciseIntegers: options.precise === true,
       }),
     tokenHints: (_wallet, chain) => deps.knownTokens(chain),
+    get llamaHistory() {
+      return llamaHistory;
+    },
   };
+  const llamaHistory = new DefiLlamaPriceHistory({ http: ctx.http('defillama') });
   const families = [
     evmAdapters(ctx),
     solanaAdapters(ctx),
@@ -434,19 +463,21 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   ];
   const balances = families.flatMap((f) => f.balances);
   const activity = families.flatMap((f) => f.activity);
-  const prices = priceAdapters(ctx);
+  const prices = priceAdapters(ctx, families);
+  router.prices = new PriceRouter(new ProviderRegistry('prices', prices, priceRegistryConfig(prices)), {
+    ttlMs: PRICE_TTL_MS,
+    missTtlMs: PRICE_MISS_TTL_MS,
+    clock,
+  });
   return {
     familyChains: (namespace) => FAMILY_CHAINS[namespace] ?? [],
     balances: new BalanceRouter(new ProviderRegistry('balances', balances, { order: only(BALANCE_ORDER, balances) })),
     activity: new ActivityRouter(new ProviderRegistry('activity', activity, { order: only(ACTIVITY_ORDER, activity) })),
-    prices: new PriceRouter(new ProviderRegistry('prices', prices, priceRegistryConfig(prices)), {
-      ttlMs: PRICE_TTL_MS,
-      missTtlMs: PRICE_MISS_TTL_MS,
-      clock,
-    }),
+    prices: router.prices,
     lookups: { names: nameResolvers(ctx), directories: families.flatMap((f) => f.directories ?? []) },
     history: [...historyAdapters(ctx), ...families.flatMap((f) => f.history ?? [])],
-    priceHistory: [new DefiLlamaPriceHistory({ http: ctx.http('defillama') })],
+    // Chains that derive some prices come first: they pass the others through to DefiLlama.
+    priceHistory: [...families.flatMap((f) => f.priceHistory ?? []), llamaHistory],
     balanceReaders: balanceReaders(ctx),
   };
 }

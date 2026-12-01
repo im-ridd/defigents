@@ -1,0 +1,47 @@
+# Fase 3 (anticipata) — Earn e staking
+
+- **Stato:** approvata il 2026-12-01: ordine 3a → 3b → 3c, ricompense come un totale al giorno per tipo.
+- **Riferimenti:** [brief §8.4 e §9](../PROJECT_BRIEF.md) · [ADR 0017](../adr/0017-storico-transazioni.md) (storico e controllo dei saldi) · [ADR 0009](../adr/0009-solana-steem-hive.md)
+- **Perché adesso:** l'utente vuole vedere ricompense e staking, oggi tolti dall'Activity di Steem/Hive. Senza le ricompense,
+  il valore ricostruito di Steem/Hive resta approssimato.
+
+## Cosa c'è nei wallet (controllo del 2026-12-01)
+- **Steem:** quasi tutto lo Steem Power è delegato ad altri. Ricompense da autore, curatore e beneficiario,
+  riscosse ogni tanto.
+- **Hive:** Hive Power in parte delegato, molte ricompense da curatore (circa 17 al giorno), riscosse spesso; un po'
+  di HBD nei risparmi (rendono interessi).
+- **Solana:** nessuno stake nativo. **EVM:** token che crescono da soli (aToken di Aave) visti nei controlli; altre
+  posizioni DeFi da scoprire. **Tron, TON:** nessun wallet.
+
+## Blocchi
+
+### 3a — Steem e Hive
+- **Ricompense nello storico** come tipo `reward`, con un totale al giorno per tipo (autore, curatore,
+  beneficiario, produzione di blocchi da witness, interessi dei risparmi) e le riscossioni. Restano fuori
+  dall'Activity normale, che mostra solo i trasferimenti come deciso.
+- **Power e deleghe come posizione:** Power proprio, delegato ad altri (a chi), ricevuto, power down in corso,
+  ricompense da riscuotere.
+- **Il Power si conta in VESTS esatti:** il suo valore in STEEM/HIVE cresce da solo col tempo, quindi lo storico
+  segue i VESTS e il controllo dei saldi torna esatto anche su Steem/Hive.
+
+### 3b — Pagina "Earn"
+- Una pagina per tutte le reti: posizioni (staking, deleghe, depositi che rendono) con valore e rendimento stimato.
+- Guadagni nel tempo (per giorno e per mese, in token e in dollari) e l'elenco delle ricompense.
+- Sezione in home con il totale guadagnato nel periodo scelto.
+
+### 3c — Posizioni DeFi su EVM
+- Capacità `PositionProvider` (brief §5) e tabella `positions` del tenant.
+- Scoperta con Zerion (quota gratuita di circa 300 chiamate al giorno, una per wallet ogni tanto), poi lettura
+  on-chain dei protocolli trovati, a partire da Aave v3 (depositi, debiti, health factor) e dai token di liquid
+  staking.
+- Gli interessi degli aToken (saldo che cresce senza transazioni) diventano rendimento della posizione, non buchi
+  dello storico.
+
+## Fuori da questa fase
+- Hyperliquid e i perp DEX (sessione dedicata, come da brief), alert sull'health factor (con gli alert), azioni
+  firmate come delegare o riscuotere (Fase 2/6).
+
+## Criteri di completamento
+- Steem e Hive non più "approssimate" nel grafico.
+- Ricompense di Steem/Hive degli ultimi 30 giorni uguali a quelle mostrate da SteemWorld e hivehub.
+- Le posizioni Aave v3 di un wallet reale coincidono con l'interfaccia di Aave.

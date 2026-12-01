@@ -1,4 +1,12 @@
-export { GrapheneNode, parseAsset, toHoldings, type GrapheneHoldings } from './accounts.ts';
+export {
+  GrapheneNode,
+  parseAsset,
+  toHoldings,
+  vestsRatio,
+  vestsToNative,
+  type GrapheneHoldings,
+  type VestsRatio,
+} from './accounts.ts';
 export { GrapheneActivity, GrapheneBalances, type GrapheneOptions } from './adapters.ts';
 export {
   findGrapheneChain,
@@ -11,10 +19,12 @@ export {
   type GrapheneFamily,
 } from './chains.ts';
 export { GrapheneDirectory, type GrapheneDirectoryOptions } from './directory.ts';
+export { GRAPHENE_HISTORY_PAGE, GrapheneHistory, operationFilter, type GrapheneHistoryOptions } from './history.ts';
+export { HIVE_OPERATION_IDS, operationEffect, type OpEffect, type RewardType } from './operations.ts';
 export {
-  GRAPHENE_HISTORY_PAGE,
-  GrapheneHistory,
-  operationEffect,
-  operationFilter,
-  type GrapheneHistoryOptions,
-} from './history.ts';
+  GraphenePowerPriceHistory,
+  GraphenePowerPrices,
+  vestsPrice,
+  type GraphenePowerPriceHistoryOptions,
+  type GraphenePowerPricesOptions,
+} from './power-prices.ts';

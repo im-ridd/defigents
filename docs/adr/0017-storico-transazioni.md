@@ -70,20 +70,31 @@ confrontata con lo snapshot dei saldi:
   - L'affitto (rent) dei nuovi account token risulta come uscita di SOL.
 - **Fornitore:** Helius se configurato, altrimenti l'RPC pubblica (con il suo limite di frequenza).
 
-## Steem e Hive (aggiunto il 2026-12-01, rivisto lo stesso giorno)
-- **Solo trasferimenti tra account:** `transfer`, risparmi verso un altro account (`transfer_to_savings`,
-  `fill_transfer_from_savings`) e trasferimenti ricorrenti (`fill_recurrent_transfer`, Hive).
-  - Richiesta dell'utente: ricompense, power up/down, conversioni e mercato interno riempivano l'attività di righe
-    in VESTS. Andranno in una vista a parte (earn e staking), anche come riepilogo.
-  - Conseguenza: lo storico Steem/Hive non ricostruisce più il saldo. Il confronto con gli snapshot (4d) vale per
-    queste reti solo quando la vista delle ricompense ci sarà.
-  - Una prima versione teneva tutto, con le ricompense da witness e quelle riscosse sommate per giorno (totali
-    progressivi, `accumulate`). Il meccanismo resta nel modello e nell'archivio, oggi senza utenti.
+## Steem e Hive (aggiunto il 2026-12-01, rivisto due volte lo stesso giorno)
+- **Tutte le operazioni che muovono le monete dell'account (Fase 3, blocco 3a):** l'Activity mostra solo i
+  trasferimenti tra account (richiesta dell'utente), ma lo storico salva anche il resto, con tipi che l'Activity
+  non elenca (`reward`, `stake`, `trade`, `other`) e che servono alla vista Earn e al confronto con i saldi:
+  - **ricompense** quando sono guadagnate (autore, curatore, beneficiario, witness, interessi dei risparmi), come
+    **un totale al giorno per tipo** (scelta dell'utente; `virtual-<tipo>-<giorno>`, totali progressivi con
+    `accumulate`). La riscossione non muove nulla: i saldi contano anche le ricompense non ancora riscosse;
+  - **power up e power down** (`stake`): la moneta diventa VESTS e viceversa. Hive dice i VESTS in un'operazione
+    sua (`transfer_to_vesting_completed`, presente anche nella storia di prima del fork); Steem no, quindi si
+    ricavano dal rapporto di un power down pagato nello stesso blocco o in quelli vicini (qualunque account), che
+    è il rapporto della chain in quel momento a meno di un millesimo di moneta;
+  - **mercato interno e conversioni** (`trade`) quando si eseguono (`fill_order`, `fill_convert_request`, le
+    conversioni con collaterale di Hive); un ordine ancora aperto o una conversione in corso al momento dello
+    snapshot lasciano una piccola differenza temporanea;
+  - **costi di creazione degli account** e pagamenti del fondo di Hive (`other`).
+- **Il Power è un asset a sé, in VESTS esatti** (`nai:000000037`): il suo valore in STEEM/HIVE cresce da solo,
+  quindi solo i VESTS tornano con lo storico. Prezzo: quello della moneta per il rapporto VESTS attuale della
+  chain (`GraphenePowerPrices`); per il passato lo stesso rapporto di oggi (i VESTS restano esatti, il valore di
+  anni fa esce un po' alto). Gli snapshot di Steem/Hive presi prima di questo cambio sono stati tolti (migrazione
+  0023): contavano il Power dentro la moneta.
+- **Prima versione, solo trasferimenti** (stesso giorno): il confronto con i saldi non poteva tornare.
 - **`GrapheneHistory`:** `condenser_api.get_account_history` dai nodi, con il nodo successivo se uno non risponde.
   Importi esatti, nessuna fee: le azioni del wallet hanno fee 0, quelle di altri `null`.
-- **Hive filtra sul nodo:** il quinto e sesto parametro sono maschere di bit degli id delle operazioni (2, 32, 59,
-  83, verificati su api.hive.blog), quindi arrivano solo i trasferimenti, 1.000 per chiamata. Bastano pochi passi
-  anche per account con centinaia di migliaia di operazioni.
+- **Hive filtra sul nodo:** il quinto e sesto parametro sono maschere di bit degli id delle operazioni (22 id,
+  verificati uno per uno su api.hive.blog), quindi arrivano solo quelle che muovono monete, 1.000 per chiamata.
 - **Steem non filtra:** si leggono tutte le operazioni, 100 per chiamata (limite dei nodi), 20 pagine per passo.
   - Su Steem `limit` conta all'indietro da `start` (restituisce `limit + 1` operazioni e vuole `limit <= start`);
     su Hive è il numero di operazioni. La versione precedente chiedeva una operazione di troppo sull'ultima

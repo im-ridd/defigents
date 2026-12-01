@@ -7,18 +7,37 @@ const AssetText = z.string().regex(/^\d+(?:\.\d+)? [A-Z]+$/);
 const AccountSchema = z.looseObject({ name: z.string(), balance: AssetText, vesting_shares: AssetText });
 const GlobalsSchema = z.looseObject({ total_vesting_shares: AssetText });
 
-/** Holdings of one account, exact, in base units of the native coin and of the dollar token. */
+/** Holdings of one account, exact: native coin and dollar token (liquid + savings), power in VESTS. */
 export interface GrapheneHoldings {
   readonly native: Amount;
   readonly dollar: Amount;
+  readonly power: Amount;
+}
+
+/** Native coin per VESTS right now: the vesting fund over the vesting shares, both as raw units. */
+export interface VestsRatio {
+  readonly fund: bigint;
+  readonly shares: bigint;
+}
+
+export function vestsRatio(chain: GrapheneChain, globals: Record<string, unknown>): VestsRatio {
+  return {
+    fund: parseAsset(field(globals, chain.fields.vestingFund), chain.nativeSymbol, GRAPHENE_DECIMALS).raw,
+    shares: parseAsset(field(globals, 'total_vesting_shares'), 'VESTS', VESTS_DECIMALS).raw,
+  };
+}
+
+/** VESTS in the native coin at a ratio (floor, exact bigint): vests × fund / shares. */
+export function vestsToNative(vests: bigint, ratio: VestsRatio): bigint {
+  return ratio.shares > 0n ? (vests * ratio.fund) / ratio.shares : 0n;
 }
 
 /** "12.345 STEEM" -> exact Amount with the given decimals; malformed text or another symbol is refused. */
 export function parseAsset(text: unknown, symbol: string, decimals: number): Amount {
   const parsed = AssetText.safeParse(text);
-  if (!parsed.success) throw new InvalidAmountError(`importo ${symbol} non valido`);
+  if (!parsed.success) throw new InvalidAmountError(`invalid ${symbol} amount`);
   const [value = '0', unit] = parsed.data.split(' ');
-  if (unit !== symbol) throw new InvalidAmountError(`simbolo inatteso: ${unit ?? ''} invece di ${symbol}`);
+  if (unit !== symbol) throw new InvalidAmountError(`unexpected symbol: ${unit ?? ''} instead of ${symbol}`);
   return parseUnits(value, decimals);
 }
 
@@ -32,27 +51,29 @@ function field(record: Record<string, unknown>, name: string): unknown {
 }
 
 /**
- * Converts the account's own VESTS to the native coin at the current ratio (floor, exact bigint):
- * native = vests × total_vesting_fund / total_vesting_shares. Delegations do not change ownership,
- * so delegated-out VESTS count and received ones do not.
+ * Holdings of an account: liquid + savings + rewards not claimed yet of the native coin and of the
+ * dollar token, and the account's own VESTS (plus unclaimed ones) as power. Rewards count when
+ * earned, so the history records them then and a claim moves nothing (block 3a). Delegations do
+ * not change ownership: delegated-out VESTS count, received ones do not.
  */
-export function toHoldings(
-  chain: GrapheneChain,
-  account: Record<string, unknown>,
-  globals: Record<string, unknown>,
-): GrapheneHoldings {
-  const native = chain.nativeSymbol;
-  const dollarSymbol = chain.dollarSymbol;
-  const liquid = parseAsset(field(account, 'balance'), native, GRAPHENE_DECIMALS).raw;
-  const savings = optionalAsset(field(account, 'savings_balance'), native, GRAPHENE_DECIMALS);
-  const vests = parseAsset(field(account, 'vesting_shares'), 'VESTS', VESTS_DECIMALS).raw;
-  const fund = parseAsset(field(globals, chain.fields.vestingFund), native, GRAPHENE_DECIMALS).raw;
-  const shares = parseAsset(field(globals, 'total_vesting_shares'), 'VESTS', VESTS_DECIMALS).raw;
-  const power = shares > 0n ? (vests * fund) / shares : 0n;
+export function toHoldings(chain: GrapheneChain, account: Record<string, unknown>): GrapheneHoldings {
+  const { nativeSymbol, dollarSymbol, fields } = chain;
+  const native =
+    parseAsset(field(account, 'balance'), nativeSymbol, GRAPHENE_DECIMALS).raw +
+    optionalAsset(field(account, 'savings_balance'), nativeSymbol, GRAPHENE_DECIMALS) +
+    optionalAsset(field(account, fields.rewardNative), nativeSymbol, GRAPHENE_DECIMALS);
   const dollar =
-    optionalAsset(field(account, chain.fields.dollar), dollarSymbol, GRAPHENE_DECIMALS) +
-    optionalAsset(field(account, chain.fields.savingsDollar), dollarSymbol, GRAPHENE_DECIMALS);
-  return { native: amount(liquid + savings + power, GRAPHENE_DECIMALS), dollar: amount(dollar, GRAPHENE_DECIMALS) };
+    optionalAsset(field(account, fields.dollar), dollarSymbol, GRAPHENE_DECIMALS) +
+    optionalAsset(field(account, fields.savingsDollar), dollarSymbol, GRAPHENE_DECIMALS) +
+    optionalAsset(field(account, fields.rewardDollar), dollarSymbol, GRAPHENE_DECIMALS);
+  const power =
+    parseAsset(field(account, 'vesting_shares'), 'VESTS', VESTS_DECIMALS).raw +
+    optionalAsset(field(account, 'reward_vesting_balance'), 'VESTS', VESTS_DECIMALS);
+  return {
+    native: amount(native, GRAPHENE_DECIMALS),
+    dollar: amount(dollar, GRAPHENE_DECIMALS),
+    power: amount(power, VESTS_DECIMALS),
+  };
 }
 
 /** One Steem/Hive API node (condenser API over JSON-RPC). */
@@ -78,14 +99,14 @@ export class GrapheneNode {
   async account(name: string): Promise<Record<string, unknown> | undefined> {
     const raw = await jsonRpc(this.#http, this.url, 'condenser_api.get_accounts', [[name]]);
     const parsed = z.array(AccountSchema).safeParse(raw);
-    if (!parsed.success) throw new ProviderError(this.service, 'invalid-response', 'account non valido');
+    if (!parsed.success) throw new ProviderError(this.service, 'invalid-response', 'invalid account');
     return parsed.data[0];
   }
 
   async globals(): Promise<Record<string, unknown>> {
     const raw = await jsonRpc(this.#http, this.url, 'condenser_api.get_dynamic_global_properties', []);
     const parsed = GlobalsSchema.safeParse(raw);
-    if (!parsed.success) throw new ProviderError(this.service, 'invalid-response', 'proprietà globali non valide');
+    if (!parsed.success) throw new ProviderError(this.service, 'invalid-response', 'invalid global properties');
     return parsed.data;
   }
 }

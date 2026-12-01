@@ -18,7 +18,7 @@ import {
   type RecordedExchange,
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
-import { GrapheneNode, toHoldings } from './accounts.ts';
+import { GrapheneNode, toHoldings, vestsRatio, vestsToNative } from './accounts.ts';
 import { GrapheneActivity, GrapheneBalances } from './adapters.ts';
 import { HIVE, STEEM, type GrapheneChain } from './chains.ts';
 import { PUBLIC_ACCOUNTS } from './test-accounts.ts';
@@ -91,22 +91,21 @@ const account = (balance: string, vests: string): Record<string, unknown> => ({
 });
 
 describe('toHoldings', () => {
-  it('adds liquid, savings and power (VESTS at the current ratio) exactly', () => {
-    const globals = { total_vesting_fund_steem: '1000.000 STEEM', total_vesting_shares: '2000.000000 VESTS' };
-    const holdings = toHoldings(STEEM, account('10.000 STEEM', '100.000000 VESTS'), globals);
-    // 10 + 1 + 100 × 1000 / 2000 = 61 STEEM; 2.5 + 0.5 = 3 SBD.
-    expect(holdings.native).toEqual({ raw: 61_000n, decimals: 3 });
+  it('adds liquid and savings, and keeps the power in exact VESTS', () => {
+    const holdings = toHoldings(STEEM, account('10.000 STEEM', '100.000000 VESTS'));
+    // 10 + 1 STEEM; 2.5 + 0.5 SBD; 100 VESTS.
+    expect(holdings.native).toEqual({ raw: 11_000n, decimals: 3 });
     expect(holdings.dollar).toEqual({ raw: 3_000n, decimals: 3 });
+    expect(holdings.power).toEqual({ raw: 100_000_000n, decimals: 6 });
   });
 
-  it('rounds the power down to the chain precision, never up', () => {
+  it('converts VESTS to the native coin at a ratio, rounding down', () => {
     const globals = { total_vesting_fund_steem: '1.000 STEEM', total_vesting_shares: '3.000000 VESTS' };
-    expect(toHoldings(STEEM, account('0.000 STEEM', '1.000000 VESTS'), globals).native.raw).toBe(1_000n + 333n);
+    expect(vestsToNative(1_000_000n, vestsRatio(STEEM, globals))).toBe(333n);
   });
 
   it('refuses a field with an unexpected symbol', () => {
-    const globals = { total_vesting_fund_steem: '1.000 STEEM', total_vesting_shares: '3.000000 VESTS' };
-    expect(() => toHoldings(STEEM, account('1.000 HIVE', '1.000000 VESTS'), globals)).toThrow(/simbolo inatteso/);
+    expect(() => toHoldings(STEEM, account('1.000 HIVE', '1.000000 VESTS'))).toThrow(/unexpected symbol/);
   });
 });
 
@@ -159,7 +158,7 @@ describe('agreement between nodes', () => {
       }),
     );
     expect(report.covered).toEqual([]);
-    expect(report.failed[0]?.reason).toMatch(/non concordano/);
+    expect(report.failed[0]?.reason).toMatch(/disagree/);
   });
 
   it('reports a missing account as covered with no balances', async () => {

@@ -1,5 +1,6 @@
 import { schema, withTenant, type Database, type TenantContext } from '@defigents/db';
-import { and, desc, eq, inArray, isNotNull, lt, or, sql, type SQL } from 'drizzle-orm';
+import { UNLISTED_KINDS } from '@defigents/core';
+import { and, desc, eq, inArray, isNotNull, lt, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { displayLogoUrl } from './logo-url.ts';
 
 const { assets, chains, historySync, prices, walletMovements, walletTransactions, wallets } = schema;
@@ -85,7 +86,8 @@ export class ActivityRepository {
   }
 
   page(ctx: TenantContext, filter: ActivityFilter): Promise<ActivityRow[]> {
-    const conditions: SQL[] = [];
+    // Rewards, staking, internal markets and account fees belong to the earn view (block 3a).
+    const conditions: SQL[] = [notInArray(walletTransactions.kind, [...UNLISTED_KINDS])];
     if (filter.walletId) conditions.push(eq(walletTransactions.walletId, filter.walletId));
     if (filter.chainId) conditions.push(eq(walletTransactions.chainId, filter.chainId));
     if (filter.before) {

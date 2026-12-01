@@ -1,30 +1,22 @@
 import {
   classifyTransaction,
   netMovements,
-  parseUnits,
   type ChainId,
   type HistoryProvider,
   type HistoryRequest,
   type HistoryStep,
-  type LedgerMovement,
   type LedgerTransaction,
 } from '@defigents/core';
 import { ProviderError } from '@defigents/providers';
 import { z } from 'zod';
 import type { GrapheneNode } from './accounts.ts';
-import { GRAPHENE_DECIMALS, type GrapheneChain } from './chains.ts';
+import type { GrapheneChain } from './chains.ts';
+import { amount, HIVE_OPERATION_IDS, operationEffect, type OpEffect } from './operations.ts';
 
 /** Operations per call at most; the chain's own limit applies when lower (Steem: 100). */
 export const GRAPHENE_HISTORY_PAGE = 1000;
 /** Older pages read per step while the history is being filled. */
 const PAGES_PER_STEP = 20;
-
-/**
- * Hive operation ids (order of `protocol/operations.hpp`, checked on api.hive.blog 2026-12-01) of
- * the transfers between accounts: transfer, transfer_to_savings, fill_transfer_from_savings,
- * fill_recurrent_transfer.
- */
-const HIVE_TRANSFER_OPERATIONS = [2, 32, 59, 83];
 
 /** The node-side filter: two 64-bit masks of operation ids, sent as decimal strings (they exceed 2^53). */
 export function operationFilter(ids: readonly number[]): [string, string] {
@@ -37,62 +29,7 @@ export function operationFilter(ids: readonly number[]): [string, string] {
   return [low.toString(), high.toString()];
 }
 
-const TRANSFER_FILTER = operationFilter(HIVE_TRANSFER_OPERATIONS);
-
-const ASSET_TEXT = /^(\d+(?:\.\d+)?) ([A-Z]+)$/;
-
-/** "1.000 STEEM" as a signed movement of the right asset; unknown symbols give nothing. */
-function amount(chain: GrapheneChain, text: unknown, sign: 1n | -1n): LedgerMovement[] {
-  const match = typeof text === 'string' ? ASSET_TEXT.exec(text) : null;
-  if (!match) return [];
-  const [, value = '0', symbol] = match;
-  // Hive keeps the history from before the fork, sometimes printed with the old symbols.
-  const native = symbol === chain.nativeSymbol || symbol === 'STEEM';
-  const dollar = symbol === chain.dollarSymbol || symbol === 'SBD';
-  if (!native && !dollar) return [];
-  const asset = native ? chain.native : chain.dollar;
-  return [{ assetId: asset, delta: sign * parseUnits(value, GRAPHENE_DECIMALS).raw }];
-}
-
-type Data = Record<string, unknown>;
-
-interface OpEffect {
-  readonly movements: LedgerMovement[];
-  readonly counterparty: string | null;
-  /** The wallet signed the operation (it pays no fee on these chains, but it is its action). */
-  readonly byOwner: boolean;
-}
-
-const NONE: OpEffect = { movements: [], counterparty: null, byOwner: false };
-const str = (value: unknown): string => (typeof value === 'string' ? value : '');
-
-/** Value moved between two accounts: out for the sender, in for the receiver, nothing to oneself. */
-function between(chain: GrapheneChain, owner: string, from: string, to: string, value: unknown): OpEffect {
-  if (from === to) return NONE;
-  if (from === owner) return { movements: amount(chain, value, -1n), counterparty: to, byOwner: true };
-  if (to === owner) return { movements: amount(chain, value, 1n), counterparty: from, byOwner: false };
-  return NONE;
-}
-
-type Rule = (chain: GrapheneChain, owner: string, data: Data) => OpEffect;
-
-const transfer: Rule = (c, o, d) => between(c, o, str(d.from), str(d.to), d.amount);
-
-/**
- * Only transfers from one account to another (ADR 0017): rewards, power up/down, conversions and
- * the internal market belong to the earn and staking views, not to the activity.
- */
-const RULES: Readonly<Record<string, Rule>> = {
-  transfer,
-  transfer_to_savings: transfer,
-  fill_transfer_from_savings: transfer,
-  fill_recurrent_transfer: transfer,
-};
-
-export function operationEffect(chain: GrapheneChain, owner: string, type: string, data: Data): OpEffect {
-  const rule = RULES[type];
-  return rule ? rule(chain, owner, data) : NONE;
-}
+const HIVE_FILTER = operationFilter(HIVE_OPERATION_IDS);
 
 const HistoryItemSchema = z.tuple([
   z.number().int(),
@@ -104,23 +41,42 @@ const HistoryItemSchema = z.tuple([
   }),
 ]);
 const HistorySchema = z.array(HistoryItemSchema);
-type HistoryItem = z.infer<typeof HistoryItemSchema>;
+export type HistoryItem = z.infer<typeof HistoryItemSchema>;
 
 const VIRTUAL_TRX = /^0+$/;
+/** Blocks searched on each side of a Steem power up for a power down that shows the VESTS ratio. */
+const VESTS_SEARCH_BLOCKS = 100;
+const BlockOpsSchema = z.array(z.object({ op: z.tuple([z.string(), z.record(z.string(), z.unknown())]) }));
 
-/** Operations of one transaction (virtual ones each on their own) as one ledger transaction. */
-function toTransactions(
-  chain: GrapheneChain,
-  owner: string,
-  items: readonly HistoryItem[],
-  source: string,
-): LedgerTransaction[] {
-  const groups = new Map<string, { block: number; timestamp: string; effects: OpEffect[] }>();
-  for (const [index, entry] of items) {
-    const effect = operationEffect(chain, owner, entry.op[0], entry.op[1]);
+interface Group {
+  block: number;
+  timestamp: string;
+  effects: OpEffect[];
+  /** A day's total of one reward type: added to what is already stored under the same hash. */
+  daily: boolean;
+}
+
+/** Where an operation goes: its transaction, its own virtual entry, or the day's total of its reward type. */
+function groupKey(effect: OpEffect, index: number, entry: HistoryItem[1]): string {
+  if (effect.reward) return `virtual-${effect.reward}-${entry.timestamp.slice(0, 10)}`;
+  return VIRTUAL_TRX.test(entry.trx_id) ? `virtual-${String(entry.block)}-${String(index)}` : entry.trx_id;
+}
+
+export interface ResolvedOp {
+  readonly index: number;
+  readonly entry: HistoryItem[1];
+  readonly effect: OpEffect;
+}
+
+/** Operations of one transaction (virtual ones each on their own, rewards per day) as ledger transactions. */
+export function toTransactions(chain: GrapheneChain, ops: readonly ResolvedOp[], source: string): LedgerTransaction[] {
+  const groups = new Map<string, Group>();
+  for (const { index, entry, effect } of ops) {
     if (effect.movements.length === 0) continue;
-    const id = VIRTUAL_TRX.test(entry.trx_id) ? `virtual-${String(entry.block)}-${String(index)}` : entry.trx_id;
-    const group = groups.get(id) ?? { block: entry.block, timestamp: entry.timestamp, effects: [] };
+    const id = groupKey(effect, index, entry);
+    const group = groups.get(id) ?? { block: 0, timestamp: entry.timestamp, effects: [], daily: !!effect.reward };
+    group.block = Math.max(group.block, entry.block);
+    if (entry.timestamp > group.timestamp) group.timestamp = entry.timestamp;
     group.effects.push(effect);
     groups.set(id, group);
   }
@@ -138,9 +94,10 @@ function toTransactions(
       fee: byOwner ? 0n : null,
       feeAsset: chain.native,
       counterparty: group.effects.find((e) => e.counterparty)?.counterparty ?? null,
-      kind: classifyTransaction('success', movements),
+      kind: group.effects.find((e) => e.kind)?.kind ?? classifyTransaction('success', movements),
       complete: true,
       source,
+      accumulate: group.daily,
     };
   });
 }
@@ -223,10 +180,11 @@ export class GrapheneHistory implements HistoryProvider {
       oldest = older.items[0]?.[0] ?? 0;
       done = older.last || oldest === 0;
     }
-    const transactions = toTransactions(chain, owner, items, this.id);
-    const known = await request.known(transactions.map((t) => t.hash));
+    const transactions = toTransactions(chain, await this.#resolve(owner, items), this.id);
+    // Daily totals add up across steps (each operation is read once); the others are stored once.
+    const known = await request.known(transactions.filter((t) => t.accumulate !== true).map((t) => t.hash));
     return {
-      transactions: transactions.filter((t) => !known.has(t.hash)),
+      transactions: transactions.filter((t) => t.accumulate === true || !known.has(t.hash)),
       assets: [],
       state: JSON.stringify({ v: 2, newest, oldest, done }),
       complete: done,
@@ -246,26 +204,79 @@ export class GrapheneHistory implements HistoryProvider {
     return out;
   }
 
+  /** The effect of each operation, with the VESTS of Steem power ups worked out at their block. */
+  async #resolve(owner: string, items: readonly HistoryItem[]): Promise<ResolvedOp[]> {
+    const { chain } = this.#options;
+    const out: ResolvedOp[] = [];
+    for (const [index, entry] of items) {
+      let effect = operationEffect(chain, owner, entry.op[0], entry.op[1]);
+      if (effect.vestsFor !== undefined) {
+        const vests = await this.#vestsAt(entry.block, effect.vestsFor);
+        effect = { ...effect, movements: [...effect.movements, { assetId: chain.power, delta: vests }] };
+      }
+      out.push({ index, entry, effect });
+    }
+    return out;
+  }
+
+  /**
+   * VESTS bought with `native` (raw units) at a block of Steem, whose power up operation does not
+   * say it: the ratio of a power down paid in the same block or the nearest ones (any account),
+   * which is the chain's ratio at that moment to within a thousandth of a coin.
+   */
+  async #vestsAt(block: number, native: bigint): Promise<bigint> {
+    const { chain } = this.#options;
+    for (let distance = 0; distance <= VESTS_SEARCH_BLOCKS; distance++) {
+      for (const at of distance === 0 ? [block] : [block - distance, block + distance]) {
+        const sample = await this.#powerDownSample(at);
+        if (sample) return (native * sample.withdrawn) / sample.deposited;
+      }
+    }
+    throw new ProviderError(this.id, 'transient', `${chain.family}: no VESTS ratio found near block ${String(block)}`);
+  }
+
+  /** The largest power down paid in the native coin in a block, if any. */
+  async #powerDownSample(block: number): Promise<{ withdrawn: bigint; deposited: bigint } | undefined> {
+    const raw = await this.#callAny('condenser_api.get_ops_in_block', [block, true]);
+    const parsed = BlockOpsSchema.safeParse(raw);
+    if (!parsed.success) throw new ProviderError(this.id, 'invalid-response', 'block operations');
+    let best: { withdrawn: bigint; deposited: bigint } | undefined;
+    for (const { op } of parsed.data) {
+      if (op[0] !== 'fill_vesting_withdraw') continue;
+      const { chain } = this.#options;
+      const deposited = amount(chain, op[1].deposited, 1n)[0];
+      const withdrawn = amount(chain, op[1].withdrawn, 1n)[0];
+      if (deposited?.assetId !== chain.native || withdrawn?.assetId !== chain.power) continue;
+      if (!best || deposited.delta > best.deposited) best = { withdrawn: withdrawn.delta, deposited: deposited.delta };
+    }
+    return best;
+  }
+
   /** Up to a page of operations ending at `start` (-1: the latest). */
   async #page(owner: string, start: number): Promise<Page> {
     const { history } = this.#options.chain;
     const size = this.#options.pageSize ?? Math.min(GRAPHENE_HISTORY_PAGE, history.pageLimit);
     const wanted = start < 0 ? size : Math.min(size, start + 1);
     const limit = history.limitIsSpan ? wanted - 1 : wanted;
-    const filter = history.filtersOperations ? TRANSFER_FILTER : [];
+    const filter = history.filtersOperations ? HIVE_FILTER : [];
     const items = await this.#call([owner, start, limit, ...filter]);
     // Fewer than asked (with a filter: no older match) or the account's first operation.
     return { items, last: items.length < wanted || items[0]?.[0] === 0 };
   }
 
   async #call(params: readonly unknown[]): Promise<HistoryItem[]> {
+    const raw = await this.#callAny('condenser_api.get_account_history', params);
+    const parsed = HistorySchema.safeParse(raw);
+    if (!parsed.success) throw new ProviderError(this.id, 'invalid-response', 'account history');
+    return parsed.data;
+  }
+
+  /** A call on the first node that answers. */
+  async #callAny(method: string, params: readonly unknown[]): Promise<unknown> {
     let failure: unknown = new Error(`${this.id}: no node configured`);
     for (const node of this.#options.nodes) {
       try {
-        const raw = await node.call('condenser_api.get_account_history', params);
-        const parsed = HistorySchema.safeParse(raw);
-        if (!parsed.success) throw new ProviderError(node.service, 'invalid-response', 'account history');
-        return parsed.data;
+        return await node.call(method, params);
       } catch (error) {
         failure = error;
       }
