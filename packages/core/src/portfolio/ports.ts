@@ -122,6 +122,22 @@ export interface HistoryStep {
   readonly state: string;
   /** True once the history has been read down to the wallet's first transaction. */
   readonly complete: boolean;
+  /**
+   * Block up to which every transaction of the wallet is stored (when the adapter knows it): the
+   * balance check stops there, so a transaction not read yet is never taken for a gap.
+   */
+  readonly coveredThrough?: bigint | undefined;
+}
+
+/**
+ * The wallet's native balance at the end of any past block, and the time of a block (archive
+ * RPC), for the balance check of the history (block 4d).
+ */
+export interface NativeBalanceReader extends ChainScopedProvider {
+  /** The native coin whose balance is read on a supported chain. */
+  nativeAsset(chain: ChainId): AssetId;
+  balanceAt(wallet: WalletAddress, chain: ChainId, block: bigint): Promise<bigint>;
+  blockTime(chain: ChainId, block: bigint): Promise<Date>;
 }
 
 /**

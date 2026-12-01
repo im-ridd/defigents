@@ -155,6 +155,13 @@
       "when": 1796143879325,
       "tag": "0021_reset_solana_history_again",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796144264192,
+      "tag": "0022_history_balance_check",
+      "breakpoints": true
     }
   ]
 }

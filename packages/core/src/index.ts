@@ -35,6 +35,7 @@ export type {
   HistoryRequest,
   HistoryStep,
   NameResolver,
+  NativeBalanceReader,
   PriceHistoryProvider,
   PriceProvider,
   PriceReport,
@@ -49,5 +50,13 @@ export {
   type LedgerStatus,
   type LedgerTransaction,
 } from './ledger/model.ts';
+export {
+  findBalanceGaps,
+  type BalanceCheckInput,
+  type BalanceCheckpoint,
+  type BalanceCheckResult,
+  type BalanceGap,
+  type BlockFlow,
+} from './ledger/balance-check.ts';
 export { looksLikeSpam, type TokenLabel } from './portfolio/spam.ts';
 export { walletAccount, walletAddress, walletCovers, type WalletAddress } from './portfolio/wallet.ts';

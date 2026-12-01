@@ -11,6 +11,7 @@ export {
 } from './rpc.ts';
 export { ENS_REGISTRY, EnsResolver, type EnsResolverOptions } from './ens.ts';
 export { AlchemyHistory, HISTORY_PAGE, type AlchemyHistoryOptions } from './history/alchemy-history.ts';
+export { EvmNativeBalanceReader, type EvmNativeBalanceReaderOptions } from './history/native-balance-reader.ts';
 export {
   rebuildTransaction,
   type RawEvmReceipt,

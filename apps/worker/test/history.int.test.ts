@@ -9,6 +9,7 @@ import {
   type HistoryProvider,
   type HistoryRequest,
   type LedgerTransaction,
+  type NativeBalanceReader,
 } from '@defigents/core';
 import { createDatabase, schema, withTenant, type DatabaseHandle } from '@defigents/db';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -78,10 +79,11 @@ function fakeProvider(steps: (string | Error)[]): HistoryProvider & { requests: 
   };
 }
 
-function deps(provider: HistoryProvider): HistoryDependencies {
+function deps(provider: HistoryProvider, balanceReaders: NativeBalanceReader[] = []): HistoryDependencies {
   return {
     history,
     providers: [provider],
+    balanceReaders,
     store: {
       listWalletRefs: () => Promise.resolve([ref]),
       activeChains: () => Promise.resolve([ETHEREUM]),
@@ -152,6 +154,41 @@ describe('history steps on Postgres', () => {
       tx.select().from(schema.walletTransactions),
     );
     expect(seen).toEqual([]);
+  });
+});
+
+describe('balance check of complete histories', () => {
+  it('turns a balance change the history does not explain into a movement at its block', async () => {
+    const owner = await createTenantWithWallet();
+    // The history knows 50 ETH received at block 100; the chain also credited 9 at block 37 (a bridge).
+    const provider: HistoryProvider = {
+      id: 'fake',
+      supportsChain: (chain) => chain === ETHEREUM,
+      syncStep: () =>
+        Promise.resolve({
+          transactions: [{ ...transaction('0xc', [0n, 50n]), movements: [{ assetId: ETH, delta: 50n }], fee: null }],
+          assets: [],
+          state: 'end',
+          complete: true,
+          coveredThrough: 1000n,
+        }),
+    };
+    const reader: NativeBalanceReader = {
+      id: 'fake-balances',
+      supportsChain: (chain) => chain === ETHEREUM,
+      nativeAsset: () => ETH,
+      balanceAt: (_wallet, _chain, block) => Promise.resolve((block >= 37n ? 9n : 0n) + (block >= 100n ? 50n : 0n)),
+      blockTime: () => Promise.resolve(new Date('2025-06-01T00:00:00Z')),
+    };
+    expect(await syncHistory({ ...owner, chainId: ETHEREUM }, deps(provider, [reader]))).toMatchObject({
+      complete: true,
+    });
+    const moves = await withTenant(handle.db, { tenantId: owner.tenantId }, (tx) =>
+      tx.select().from(schema.walletMovements),
+    );
+    const pairs = moves.map((m) => `${m.hash} ${m.delta}`).sort((a, b) => a.localeCompare(b));
+    expect(pairs).toEqual(['0xc 50', 'virtual-balance-37 9']);
+    expect((await history.loadSync(owner, ETHEREUM))?.checked).toEqual({ block: 936n, balance: 59n });
   });
 });
 

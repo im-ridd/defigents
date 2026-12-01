@@ -76,7 +76,12 @@ async function main(): Promise<void> {
     { every: PRICE_BACKFILL_INTERVAL_MS },
     { name: HISTORY_JOB.backfillPrices, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
-  const historyDeps = { store, history: new PostgresHistoryStore(database.db), providers: services.history };
+  const historyDeps = {
+    store,
+    history: new PostgresHistoryStore(database.db),
+    providers: services.history,
+    balanceReaders: services.balanceReaders,
+  };
   const backfill = {
     store: new PostgresPriceHistoryStore(database.db),
     providers: services.priceHistory,

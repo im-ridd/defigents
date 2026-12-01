@@ -141,7 +141,18 @@ confrontata con lo snapshot dei saldi:
     hanno il SOL esatto, lasciano fuori i token e sono segnate incomplete (migrazione 0021): Solana resta
     approssimata per la parte prima del 2022.
   - **Linea:** il primo ETH è arrivato con un trasferimento interno (il bridge), che la Transfers API di Linea
-    non elenca. Resta approssimata finché non c'è un controllo del saldo che trovi questi movimenti.
+    non elenca. Risolto dal controllo del saldo qui sotto.
+- **Controllo del saldo blocco per blocco (EVM, 2026-12-01, scelta dell'utente):** uguale per tutte le reti EVM,
+  così nessuna rete ha un modo suo di far tornare i conti. Quando lo storico di una rete è completo, il worker
+  confronta il saldo del nativo letto via RPC d'archivio (`eth_getBalance` a un blocco) con quello che lo storico
+  spiega: fra due blocchi con transazioni il saldo non deve cambiare, attraverso ognuno deve cambiare esattamente
+  di quanto salvato. Un cambiamento non spiegato si trova al suo blocco per ricerca binaria e diventa un movimento
+  a sé (`virtual-balance-<blocco>`, "ricevuto" o "inviato", con il link al blocco); uno sbagliato dentro un blocco
+  diventa una correzione in quel blocco. Il controllo si ferma 64 blocchi prima dell'ultimo blocco coperto dallo
+  storico (`covered_block`, così una transazione non ancora letta non diventa mai un buco), riprende dal punto
+  salvato (`checked_block`, `checked_balance` in `history_sync`) e fa al massimo 400 letture per passo; finché non
+  arriva in fondo lo storico non è "completo". Copre anche gli ETH interni di Base e BNB e i blocchi con più
+  transazioni del wallet, dove la variazione non si poteva attribuire.
   - La migrazione 0020 azzera lo storico di Ethereum, zkSync e Solana, che il worker rilegge. Risultato:
     Ethereum esatta, zkSync con 0,42 $ di differenza (sotto la soglia).
 - **Prezzi giornalieri del passato:** `PriceHistoryProvider` in `core`, adapter `DefiLlamaPriceHistory` (grafico

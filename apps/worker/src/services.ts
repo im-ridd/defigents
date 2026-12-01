@@ -8,6 +8,7 @@ import type {
   ChainId,
   HistoryProvider,
   NameResolver,
+  NativeBalanceReader,
   PriceHistoryProvider,
   PriceProvider,
   WalletAddress,
@@ -15,6 +16,7 @@ import type {
 import {
   AlchemyHistory,
   alchemyRpcUrl,
+  EvmNativeBalanceReader,
   drpcUrl,
   EnsResolver,
   EVM_CHAINS,
@@ -151,6 +153,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly history: readonly HistoryProvider[];
   /** Past daily prices, in order of preference (block 4d). */
   readonly priceHistory: readonly PriceHistoryProvider[];
+  /** Native balances at past blocks, for the balance check of the history (block 4d). */
+  readonly balanceReaders: readonly NativeBalanceReader[];
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -344,6 +348,31 @@ function historyAdapters(ctx: BuildContext): HistoryProvider[] {
   return adapters;
 }
 
+/** Archive RPCs for the balance check (block 4d): Alchemy, then dRPC. */
+function balanceReaders(ctx: BuildContext): NativeBalanceReader[] {
+  const { alchemy, drpc } = ctx.config.keys;
+  const readers: NativeBalanceReader[] = [];
+  if (alchemy) {
+    readers.push(
+      new EvmNativeBalanceReader({
+        id: 'alchemy-balance-check',
+        http: ctx.http('alchemy', { rpc: true }),
+        url: alchemyRpcUrl(alchemy),
+      }),
+    );
+  }
+  if (drpc) {
+    readers.push(
+      new EvmNativeBalanceReader({
+        id: 'drpc-balance-check',
+        http: ctx.http('drpc', { rpc: true }),
+        url: drpcUrl(drpc),
+      }),
+    );
+  }
+  return readers;
+}
+
 function priceAdapters(ctx: BuildContext): PriceProvider[] {
   const adapters: PriceProvider[] = [
     new DefiLlamaPrices({ http: ctx.http('defillama'), clock: ctx.clock }),
@@ -418,5 +447,6 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     lookups: { names: nameResolvers(ctx), directories: families.flatMap((f) => f.directories ?? []) },
     history: [...historyAdapters(ctx), ...families.flatMap((f) => f.history ?? [])],
     priceHistory: [new DefiLlamaPriceHistory({ http: ctx.http('defillama') })],
+    balanceReaders: balanceReaders(ctx),
   };
 }

@@ -1,9 +1,10 @@
-import type { AssetId, AssetInfo, ChainId, HistoryProvider, HistoryStep } from '@defigents/core';
+import type { AssetId, AssetInfo, ChainId, HistoryProvider, HistoryStep, NativeBalanceReader } from '@defigents/core';
 import { HISTORY_JOB, historyJobId, historyRefSchema, type HistoryJobData } from '@defigents/jobs';
 import type { Job, Queue } from 'bullmq';
 import type { HistoryStore } from '../history-store.ts';
 import { errorText, log } from '../log.ts';
 import type { PortfolioStore, WalletRef } from '../store.ts';
+import { checkNativeBalance } from './balance-check.ts';
 import { describeAssets } from './portfolio-jobs.ts';
 
 /**
@@ -20,6 +21,8 @@ export interface HistoryDependencies {
   readonly history: HistoryStore;
   /** In order of preference: the first one that supports a chain reads it. */
   readonly providers: readonly HistoryProvider[];
+  /** Native balances at past blocks, for the balance check of complete histories (block 4d). */
+  readonly balanceReaders: readonly NativeBalanceReader[];
 }
 
 export interface HistoryStepSummary {
@@ -64,7 +67,10 @@ export async function syncHistory(data: HistoryJobData, deps: HistoryDependencie
     });
     await deps.store.saveAssets(assetsOf(step, provider.id));
     await deps.history.saveStep(ref, chain, { ...step, source: provider.id });
-    return { status: 'saved', transactions: step.transactions.length, complete: step.complete };
+    const checked = step.complete
+      ? await checkNativeBalance(ref, record.wallet, chain, { history: deps.history, readers: deps.balanceReaders })
+      : false;
+    return { status: 'saved', transactions: step.transactions.length, complete: step.complete && checked };
   } catch (error) {
     await deps.history.saveError(ref, chain, provider.id, errorText(error));
     throw error;

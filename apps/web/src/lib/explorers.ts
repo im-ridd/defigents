@@ -33,10 +33,16 @@ const BLOCK_URL: Readonly<Record<string, string>> = {
 const BLOCK_ONLY: ReadonlySet<string> = new Set(['steem:00000000000000000000000000000000']);
 
 export function explorerTxUrl(chainId: string, hash: string, block: string): string | undefined {
-  // Virtual operations (savings withdrawals, recurrent transfers) have no transaction, only a block.
+  // Virtual entries (savings withdrawals, balance changes found by the check) have no transaction, only a block.
   const virtual = hash.startsWith('virtual-');
-  const blockBase = BLOCK_URL[chainId];
+  const blockBase = BLOCK_URL[chainId] ?? evmBlockUrl(chainId);
   if (blockBase !== undefined && (virtual || BLOCK_ONLY.has(chainId))) return `${blockBase}${block}`;
   const base = TX_URL[chainId];
   return base === undefined || virtual ? undefined : `${base}${hash}`;
+}
+
+/** EVM explorers open blocks at `/block/` next to `/tx/`. */
+function evmBlockUrl(chainId: string): string | undefined {
+  const base = TX_URL[chainId];
+  return chainId.startsWith('eip155:') && base?.endsWith('/tx/') === true ? `${base.slice(0, -3)}block/` : undefined;
 }

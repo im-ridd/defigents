@@ -94,6 +94,14 @@ export const historySync = pgTable(
     complete: boolean('complete').notNull().default(false),
     lastError: text('last_error'),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Block up to which every transaction of the wallet is stored, when the adapter knows it. */
+    coveredBlock: bigint('covered_block', { mode: 'bigint' }),
+    /**
+     * Balance check of the native coin (block 4d): checked up to this block, where the balance was
+     * `checked_balance`. Null before the first check.
+     */
+    checkedBlock: bigint('checked_block', { mode: 'bigint' }),
+    checkedBalance: numeric('checked_balance', { precision: 78, scale: 0 }),
   },
   (t) => [primaryKey({ columns: [t.walletId, t.chainId] }), index('history_sync_tenant_idx').on(t.tenantId)],
 );

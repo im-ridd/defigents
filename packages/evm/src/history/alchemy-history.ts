@@ -163,6 +163,7 @@ export class AlchemyHistory implements HistoryProvider {
       assets: [...assets.values()],
       state: JSON.stringify({ ...state, head: head.toString(), back, sent }),
       complete: back.fromDone && back.toDone && scanDone,
+      coveredThrough: head,
     };
   }
 

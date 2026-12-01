@@ -1,5 +1,5 @@
-import type { ChainId, LedgerTransaction } from '@defigents/core';
-import { schema, withTenant, type Database } from '@defigents/db';
+import type { AssetId, BalanceCheckpoint, BlockFlow, ChainId, LedgerTransaction } from '@defigents/core';
+import { schema, withTenant, type Database, type Transaction } from '@defigents/db';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { WalletRef } from './store.ts';
 
@@ -7,6 +7,10 @@ export interface HistorySyncRecord {
   readonly source: string;
   readonly state: string;
   readonly complete: boolean;
+  /** Block up to which every transaction is stored, when the adapter reports it. */
+  readonly coveredBlock?: bigint | undefined;
+  /** Where the balance check stopped (block 4d); undefined before the first check. */
+  readonly checked?: BalanceCheckpoint | undefined;
 }
 
 export interface HistoryStepRecord {
@@ -14,6 +18,15 @@ export interface HistoryStepRecord {
   readonly transactions: readonly LedgerTransaction[];
   readonly state: string;
   readonly complete: boolean;
+  readonly coveredThrough?: bigint | undefined;
+}
+
+export interface BalanceCheckRecord {
+  /** Balance changes the history did not explain, as transactions of their own. */
+  readonly transactions: readonly LedgerTransaction[];
+  readonly checkpoint: BalanceCheckpoint;
+  /** False while the check has not reached the covered block: the history is not complete yet. */
+  readonly done: boolean;
 }
 
 /** What the history jobs need from storage (Fase 4, ADR 0017); tests use an in-memory one. */
@@ -24,9 +37,66 @@ export interface HistoryStore {
   /** Transactions, movements and progress of one step, atomically: a crash never loses progress. */
   saveStep(ref: WalletRef, chain: ChainId, step: HistoryStepRecord): Promise<void>;
   saveError(ref: WalletRef, chain: ChainId, source: string, message: string): Promise<void>;
+  /** Net native change per block (movements minus fees) in (after, to], ascending. */
+  nativeFlows(ref: WalletRef, chain: ChainId, asset: AssetId, after: bigint, to: bigint): Promise<BlockFlow[]>;
+  saveBalanceCheck(ref: WalletRef, chain: ChainId, check: BalanceCheckRecord): Promise<void>;
 }
 
 const MAX_ERROR = 300;
+
+interface Base {
+  tenantId: string;
+  walletId: string;
+  chainId: ChainId;
+}
+
+/** Inserts transactions and their movements; running totals add up, the others are kept as first saved. */
+async function insertTransactions(
+  tx: Transaction,
+  base: Base,
+  transactions: readonly LedgerTransaction[],
+): Promise<void> {
+  for (const t of transactions) {
+    await tx
+      .insert(schema.walletTransactions)
+      .values({
+        ...base,
+        hash: t.hash,
+        blockNumber: t.blockNumber,
+        ts: t.timestamp,
+        status: t.status,
+        kind: t.kind,
+        fee: t.fee === null ? null : t.fee.toString(),
+        feeAssetId: t.feeAsset,
+        counterparty: t.counterparty,
+        complete: t.complete,
+        source: t.source,
+      })
+      .onConflictDoUpdate({
+        target: [schema.walletTransactions.walletId, schema.walletTransactions.chainId, schema.walletTransactions.hash],
+        // Only running totals change once saved: they keep the latest time and block.
+        set: {
+          ts: sql`greatest(${schema.walletTransactions.ts}, excluded.ts)`,
+          blockNumber: sql`greatest(${schema.walletTransactions.blockNumber}, excluded.block_number)`,
+        },
+        setWhere: sql.raw(t.accumulate === true ? 'true' : 'false'),
+      });
+    if (t.movements.length === 0) continue;
+    await tx
+      .insert(schema.walletMovements)
+      .values(t.movements.map((m) => ({ ...base, hash: t.hash, assetId: m.assetId, delta: m.delta.toString() })))
+      .onConflictDoUpdate({
+        target: [
+          schema.walletMovements.walletId,
+          schema.walletMovements.chainId,
+          schema.walletMovements.hash,
+          schema.walletMovements.assetId,
+        ],
+        set: { delta: sql`${schema.walletMovements.delta} + excluded.delta` },
+        setWhere: sql.raw(t.accumulate === true ? 'true' : 'false'),
+      });
+  }
+}
 
 /** HistoryStore on Postgres, every access inside `withTenant` (ADR 0004). */
 export class PostgresHistoryStore implements HistoryStore {
@@ -43,11 +113,23 @@ export class PostgresHistoryStore implements HistoryStore {
           source: schema.historySync.source,
           state: schema.historySync.state,
           complete: schema.historySync.complete,
+          coveredBlock: schema.historySync.coveredBlock,
+          checkedBlock: schema.historySync.checkedBlock,
+          checkedBalance: schema.historySync.checkedBalance,
         })
         .from(schema.historySync)
         .where(and(eq(schema.historySync.walletId, ref.walletId), eq(schema.historySync.chainId, chain))),
     );
-    return row;
+    if (!row) return undefined;
+    const { checkedBlock, checkedBalance, coveredBlock, ...rest } = row;
+    return {
+      ...rest,
+      coveredBlock: coveredBlock ?? undefined,
+      checked:
+        checkedBlock === null || checkedBalance === null
+          ? undefined
+          : { block: checkedBlock, balance: BigInt(checkedBalance) },
+    };
   }
 
   async knownHashes(ref: WalletRef, chain: ChainId, hashes: readonly string[]): Promise<Set<string>> {
@@ -70,55 +152,12 @@ export class PostgresHistoryStore implements HistoryStore {
   async saveStep(ref: WalletRef, chain: ChainId, step: HistoryStepRecord): Promise<void> {
     const base = { tenantId: ref.tenantId, walletId: ref.walletId, chainId: chain };
     await withTenant(this.#db, { tenantId: ref.tenantId }, async (tx) => {
-      for (const t of step.transactions) {
-        await tx
-          .insert(schema.walletTransactions)
-          .values({
-            ...base,
-            hash: t.hash,
-            blockNumber: t.blockNumber,
-            ts: t.timestamp,
-            status: t.status,
-            kind: t.kind,
-            fee: t.fee === null ? null : t.fee.toString(),
-            feeAssetId: t.feeAsset,
-            counterparty: t.counterparty,
-            complete: t.complete,
-            source: t.source,
-          })
-          .onConflictDoUpdate({
-            target: [
-              schema.walletTransactions.walletId,
-              schema.walletTransactions.chainId,
-              schema.walletTransactions.hash,
-            ],
-            // Only running totals change once saved: they keep the latest time and block.
-            set: {
-              ts: sql`greatest(${schema.walletTransactions.ts}, excluded.ts)`,
-              blockNumber: sql`greatest(${schema.walletTransactions.blockNumber}, excluded.block_number)`,
-            },
-            setWhere: sql.raw(t.accumulate === true ? 'true' : 'false'),
-          });
-        if (t.movements.length > 0) {
-          await tx
-            .insert(schema.walletMovements)
-            .values(t.movements.map((m) => ({ ...base, hash: t.hash, assetId: m.assetId, delta: m.delta.toString() })))
-            .onConflictDoUpdate({
-              target: [
-                schema.walletMovements.walletId,
-                schema.walletMovements.chainId,
-                schema.walletMovements.hash,
-                schema.walletMovements.assetId,
-              ],
-              set: { delta: sql`${schema.walletMovements.delta} + excluded.delta` },
-              setWhere: sql.raw(t.accumulate === true ? 'true' : 'false'),
-            });
-        }
-      }
+      await insertTransactions(tx, base, step.transactions);
       const sync = {
         source: step.source,
         state: step.state,
         complete: step.complete,
+        coveredBlock: step.coveredThrough ?? null,
         lastError: null,
         updatedAt: new Date(),
       };
@@ -126,6 +165,37 @@ export class PostgresHistoryStore implements HistoryStore {
         .insert(schema.historySync)
         .values({ ...base, ...sync })
         .onConflictDoUpdate({ target: [schema.historySync.walletId, schema.historySync.chainId], set: sync });
+    });
+  }
+
+  async nativeFlows(ref: WalletRef, chain: ChainId, asset: AssetId, after: bigint, to: bigint): Promise<BlockFlow[]> {
+    const { rows } = await withTenant(this.#db, { tenantId: ref.tenantId }, (tx) =>
+      tx.execute<{ block: string; delta: string }>(sql`
+        SELECT t.block_number::text AS block,
+               sum(coalesce(m.delta, 0) - CASE WHEN t.fee_asset_id = ${asset} THEN coalesce(t.fee, 0) ELSE 0 END)::text AS delta
+        FROM wallet_transactions t
+        LEFT JOIN wallet_movements m
+          ON m.wallet_id = t.wallet_id AND m.chain_id = t.chain_id AND m.hash = t.hash AND m.asset_id = ${asset}
+        WHERE t.wallet_id = ${ref.walletId} AND t.chain_id = ${chain}
+          AND t.block_number > ${after} AND t.block_number <= ${to}
+        GROUP BY t.block_number ORDER BY t.block_number`),
+    );
+    return rows.map((r) => ({ block: BigInt(r.block), delta: BigInt(r.delta) }));
+  }
+
+  async saveBalanceCheck(ref: WalletRef, chain: ChainId, check: BalanceCheckRecord): Promise<void> {
+    const base = { tenantId: ref.tenantId, walletId: ref.walletId, chainId: chain };
+    await withTenant(this.#db, { tenantId: ref.tenantId }, async (tx) => {
+      await insertTransactions(tx, base, check.transactions);
+      await tx
+        .update(schema.historySync)
+        .set({
+          checkedBlock: check.checkpoint.block,
+          checkedBalance: check.checkpoint.balance.toString(),
+          ...(check.done ? {} : { complete: false }),
+          updatedAt: new Date(),
+        })
+        .where(and(eq(schema.historySync.walletId, ref.walletId), eq(schema.historySync.chainId, chain)));
     });
   }
 
