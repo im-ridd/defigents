@@ -1,4 +1,4 @@
-import type { ActivityResponse, HistoryResponse, WalletSummary } from '@defigents/api-contract';
+import type { ActivityResponse, EarnResponse, HistoryResponse, WalletSummary } from '@defigents/api-contract';
 import { queryAsOwner } from '@defigents/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { errorCode, setupAccount, startApp, type Account, type TestApp } from './support/harness.ts';
@@ -185,5 +185,39 @@ describe('value before the wallet was added', () => {
     expect(rebuilt.points[0]?.totalUsd).toBe('0');
     expect(at('2026-02-15T00:00:00Z')).toBe('2');
     expect(at('2026-03-15T00:00:00Z')).toBe('1000.42');
+  });
+});
+
+describe('rewards', () => {
+  it('are left out of the activity and summed in the earn view, valued at the price of their day', async () => {
+    const owner = inject('ownerUrl');
+    await queryAsOwner(
+      owner,
+      `INSERT INTO wallet_transactions (tenant_id, wallet_id, chain_id, hash, block_number, ts, status, kind, fee,
+         fee_asset_id, counterparty, complete, source)
+       VALUES ($1, $2, $3, 'virtual-curation-2026-11-20', 1, '2026-11-20T12:00:00Z', 'success', 'reward', null, $4, null, true, 'test')`,
+      [tenant, wallet.id, ETHEREUM, ETH],
+    );
+    await queryAsOwner(
+      owner,
+      `INSERT INTO wallet_movements (tenant_id, wallet_id, chain_id, hash, asset_id, delta)
+       VALUES ($1, $2, $3, 'virtual-curation-2026-11-20', $4, '3000000')`,
+      [tenant, wallet.id, ETHEREUM, USDC],
+    );
+    const all = await activity('?includeSpam=true&includeDust=true');
+    expect(all.items.map((i) => i.hash)).not.toContain('virtual-curation-2026-11-20');
+    const response = await alice.client.get(`${base()}/earn?range=all`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    const earn = response.body as EarnResponse;
+    expect(earn.totalUsd).toBe('3');
+    expect(earn.sources).toEqual([
+      {
+        chainId: ETHEREUM,
+        chainName: 'Ethereum',
+        type: 'curation',
+        amounts: [{ assetId: USDC, symbol: 'USDC', amount: '3' }],
+        valueUsd: '3',
+      },
+    ]);
   });
 });

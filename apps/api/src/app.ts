@@ -26,6 +26,9 @@ import { registerErrorHandling } from './http/errors.ts';
 import { registerOriginGuard, registerSessionResolution } from './http/session.ts';
 import { ActivityRepository } from './portfolio/activity-repository.ts';
 import { ActivityService } from './portfolio/activity-service.ts';
+import { EarnRepository } from './portfolio/earn-repository.ts';
+import { EarnService } from './portfolio/earn-service.ts';
+import { earnRoutes } from './routes/earn-routes.ts';
 import { PortfolioRepository } from './portfolio/portfolio-repository.ts';
 import { PortfolioService } from './portfolio/portfolio-service.ts';
 import { noSnapshotTrigger, type SnapshotTrigger } from './portfolio/snapshot-trigger.ts';
@@ -103,6 +106,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     walletLabels: (ctx) => portfolioRepository.walletLabels(ctx),
   });
+  const earn = new EarnService({
+    earn: new EarnRepository(deps.db),
+    membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
+    walletLabels: (ctx) => portfolioRepository.walletLabels(ctx),
+    latestPrices: (ids) => portfolioRepository.latestPrices(ids),
+    chainNames: () => portfolioRepository.chainNames(),
+    ...(deps.now ? { now: deps.now } : {}),
+  });
   const portfolio = new PortfolioService({
     wallets: new WalletRepository(deps.db),
     portfolio: portfolioRepository,
@@ -120,6 +131,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
   await app.register(accountRoutes({ auth, credentials, account, invites, deviceLinks }), { prefix: '/api' });
   await app.register(portfolioRoutes(portfolio, activity), { prefix: '/api' });
+  await app.register(earnRoutes(earn), { prefix: '/api' });
   app.get(
     '/api/health',
     { config: { rateLimit: false }, schema: { response: { 200: z.object({ status: z.literal('ok') }) } } },

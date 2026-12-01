@@ -13,6 +13,7 @@ import { WalletSwitcher } from './wallet-switcher.tsx';
 const NAV = [
   { href: '/', label: 'Portfolio' },
   { href: '/activity', label: 'Activity' },
+  { href: '/earn', label: 'Earn' },
 ] as const;
 
 /** Account and settings pages: secondary, so they live in the account menu. */

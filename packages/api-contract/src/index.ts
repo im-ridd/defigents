@@ -6,3 +6,4 @@ export * from './invites.ts';
 export * from './security.ts';
 export * from './webauthn.ts';
 export * from './portfolio.ts';
+export * from './earn.ts';

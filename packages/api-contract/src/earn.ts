@@ -1,0 +1,35 @@
+import { z } from 'zod';
+import { uuid } from './common.ts';
+import { decimalString, historyRange } from './portfolio.ts';
+
+/** Rewards earned in a period (Fase 3, block 3b): staking, curation, interest... */
+export const earnQuery = z.object({
+  range: historyRange.default('30d'),
+  /** Only this wallet; every wallet of the workspace when absent. */
+  walletId: uuid.optional(),
+});
+export type EarnQuery = z.input<typeof earnQuery>;
+
+/** One kind of reward of one network over the period. */
+export const earnSource = z.object({
+  chainId: z.string(),
+  chainName: z.string(),
+  /** `author`, `curation`, `benefactor`, `producer`, `interest`. */
+  type: z.string(),
+  /** What was earned, per asset (Steem/Hive Power shown in SP/HP). */
+  amounts: z.array(z.object({ assetId: z.string(), symbol: z.string().nullable(), amount: decimalString })),
+  /** Value when earned (each day at that day's price); null when no price is known. */
+  valueUsd: decimalString.nullable(),
+});
+export type EarnSource = z.infer<typeof earnSource>;
+
+export const earnResponse = z.object({
+  range: historyRange,
+  /** Start of the period (the first reward for `all`). */
+  from: z.iso.datetime({ offset: true }),
+  totalUsd: decimalString,
+  /** Value earned per day (UTC), days without rewards left out. */
+  days: z.array(z.object({ day: z.iso.date(), valueUsd: decimalString })),
+  sources: z.array(earnSource),
+});
+export type EarnResponse = z.infer<typeof earnResponse>;

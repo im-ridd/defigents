@@ -3,12 +3,15 @@ import {
   detectWalletResponse,
   type ActivityQuery,
   type ActivityResponse,
+  earnResponse,
   historyResponse,
   portfolioResponse,
   walletListResponse,
   walletSummary,
   type AddWalletBody,
   type DetectWalletResponse,
+  type EarnQuery,
+  type EarnResponse,
   type HistoryQuery,
   type HistoryResponse,
   type PortfolioQuery,
@@ -154,6 +157,9 @@ export const api = {
     request('DELETE', `/tenants/${tenantId}/wallets/${walletId}`, ok),
   portfolio: (tenantId: string, query: PortfolioQuery): Promise<PortfolioResponse> =>
     request('GET', `/tenants/${tenantId}/portfolio?${queryString(query)}`, portfolioResponse),
+  earn: (tenantId: string, query: EarnQuery): Promise<EarnResponse> =>
+    request('GET', `/tenants/${tenantId}/earn?${queryString(toStrings(query))}`, earnResponse),
+
   history: (tenantId: string, query: HistoryQuery): Promise<HistoryResponse> =>
     request('GET', `/tenants/${tenantId}/portfolio/history?${queryString(query)}`, historyResponse),
 };
