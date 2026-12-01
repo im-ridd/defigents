@@ -1,0 +1,114 @@
+import type { MembershipRole, PositionsResponse, PositionView } from '@defigents/api-contract';
+import {
+  amount,
+  decimal,
+  divideDecimals,
+  formatUnits,
+  roundDecimal,
+  valueOf,
+  type DecimalString,
+} from '@defigents/core';
+import type { TenantContext } from '@defigents/db';
+import type { SessionContext } from '../auth/session.ts';
+import { NotFoundError } from '../errors.ts';
+import type { PositionRow, PositionsRepository } from './positions-repository.ts';
+import { POWER_UNITS } from './power-units.ts';
+import type { AssetMeta } from './valuation.ts';
+
+const UNIT_DECIMALS = 3;
+
+export interface PositionsServiceDeps {
+  positions: PositionsRepository;
+  membershipRole: (userId: string, tenantId: string) => Promise<MembershipRole | undefined>;
+  walletLabels: (ctx: TenantContext) => Promise<Map<string, string>>;
+  latestPrices: (assetIds: readonly string[]) => Promise<Map<string, DecimalString>>;
+  assetMeta: (assetIds: readonly string[]) => Promise<Map<string, AssetMeta>>;
+  chainNames: () => Promise<Map<string, string>>;
+}
+
+interface Units {
+  readonly assetId: string;
+  readonly raw: string;
+  readonly decimals: number;
+}
+
+/** An amount as shown: Steem/Hive Power in SP/HP at today's ratio (display only), valued at today's price. */
+export function showAmount(
+  units: Units,
+  prices: ReadonlyMap<string, DecimalString>,
+  meta: ReadonlyMap<string, AssetMeta>,
+): { assetId: string; symbol: string | null; amount: DecimalString; valueUsd: DecimalString | null } {
+  const raw = amount(BigInt(units.raw), units.decimals);
+  const price = prices.get(units.assetId);
+  const valueUsd = price === undefined ? null : roundDecimal(valueOf(raw, price), 2);
+  const unit = POWER_UNITS.get(units.assetId);
+  const native = unit ? prices.get(unit.nativeAssetId) : undefined;
+  const perUnit = price !== undefined && native !== undefined ? divideDecimals(price, native, 18) : undefined;
+  if (unit && perUnit) {
+    return {
+      assetId: units.assetId,
+      symbol: unit.symbol,
+      amount: roundDecimal(valueOf(raw, perUnit), UNIT_DECIMALS),
+      valueUsd,
+    };
+  }
+  return {
+    assetId: units.assetId,
+    symbol: meta.get(units.assetId)?.symbol ?? null,
+    amount: decimal(formatUnits(raw)),
+    valueUsd,
+  };
+}
+
+function assetsOf(rows: readonly PositionRow[]): string[] {
+  const ids = rows.flatMap((r) => [
+    ...r.data.lines.map((l) => l.assetId),
+    ...r.data.entries.map((e) => e.assetId),
+    ...(r.data.next ? [r.data.next.assetId] : []),
+  ]);
+  const natives = ids.flatMap((id) => {
+    const unit = POWER_UNITS.get(id);
+    return unit ? [unit.nativeAssetId] : [];
+  });
+  return [...new Set([...ids, ...natives])];
+}
+
+/** Positions of a workspace or of one wallet (Fase 3), as shown. Read-only, any member. */
+export class PositionsService {
+  readonly #deps: PositionsServiceDeps;
+
+  constructor(deps: PositionsServiceDeps) {
+    this.#deps = deps;
+  }
+
+  async list(session: SessionContext, tenantId: string, walletId?: string): Promise<PositionsResponse> {
+    const role = await this.#deps.membershipRole(session.userId, tenantId);
+    if (role === undefined) throw new NotFoundError('Workspace not found');
+    const ctx: TenantContext = { tenantId, userId: session.userId };
+    const labels = await this.#deps.walletLabels(ctx);
+    if (walletId !== undefined && !labels.has(walletId)) throw new NotFoundError('Wallet not found');
+    const rows = await this.#deps.positions.list(ctx, walletId);
+    const ids = assetsOf(rows);
+    const [prices, meta, chainNames] = await Promise.all([
+      this.#deps.latestPrices(ids),
+      this.#deps.assetMeta(ids),
+      this.#deps.chainNames(),
+    ]);
+    const show = (units: Units) => showAmount(units, prices, meta);
+    const positions: PositionView[] = rows.map((r) => ({
+      walletId: r.walletId,
+      walletLabel: labels.get(r.walletId) ?? '',
+      chainId: r.chainId,
+      chainName: chainNames.get(r.chainId) ?? r.chainId,
+      key: r.key,
+      kind: r.kind,
+      protocol: r.protocol,
+      label: r.label,
+      lines: r.data.lines.map((l) => ({ ...show(l), role: l.role })),
+      entries: r.data.entries.map((e) => ({ ...show(e), name: e.name })),
+      next: r.data.next ? { ...show(r.data.next), at: new Date(r.data.next.at).toISOString() } : null,
+      updatedAt: r.updatedAt.toISOString(),
+    }));
+    return { positions };
+  }
+}

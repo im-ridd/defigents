@@ -19,7 +19,7 @@ import {
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import { GrapheneNode, toHoldings, vestsRatio, vestsToNative } from './accounts.ts';
-import { GrapheneActivity, GrapheneBalances } from './adapters.ts';
+import { GrapheneActivity, GrapheneBalances, GraphenePositions } from './adapters.ts';
 import { HIVE, STEEM, type GrapheneChain } from './chains.ts';
 import { PUBLIC_ACCOUNTS } from './test-accounts.ts';
 
@@ -170,5 +170,54 @@ describe('agreement between nodes', () => {
     };
     const report = await read(fetch);
     expect(report).toMatchObject({ covered: [STEEM.chainId], balances: [] });
+  });
+});
+
+describe('GraphenePositions', () => {
+  it('reads the power as a position: own, delegated with the accounts, received, unclaimed, power down', async () => {
+    const holder = {
+      ...account('1.000 STEEM', '1000.000000 VESTS'),
+      delegated_vesting_shares: '600.000000 VESTS',
+      received_vesting_shares: '0.000000 VESTS',
+      reward_vesting_balance: '2.500000 VESTS',
+      reward_steem_balance: '0.000 STEEM',
+      reward_sbd_balance: '0.100 SBD',
+      vesting_withdraw_rate: '10.000000 VESTS',
+      next_vesting_withdrawal: '2026-12-08T10:00:00',
+    };
+    const delegations = [
+      { delegator: 'alice', delegatee: 'bob', vesting_shares: '100.000000 VESTS' },
+      { delegator: 'alice', delegatee: 'carol', vesting_shares: '500.000000 VESTS' },
+    ];
+    const fetch: FetchFn = (_url, init) => {
+      const method = rpcMethod(init);
+      const result = method === 'condenser_api.get_accounts' ? [holder] : delegations;
+      return Promise.resolve(jsonResponse(200, { jsonrpc: '2.0', id: 1, result }));
+    };
+    const clock = new ManualClock();
+    const report = await new GraphenePositions({
+      id: 'steem-positions',
+      chain: STEEM,
+      nodes: nodes(STEEM, fetch, clock),
+      clock,
+    }).getPositions({ wallet: walletAddress('steem', 'alice'), chains: [STEEM.chainId] });
+    expect(report.covered).toEqual([STEEM.chainId]);
+    const [power] = report.positions;
+    expect(power).toMatchObject({ key: 'power', kind: 'staking', label: 'Steem Power' });
+    expect(power?.lines.map((l) => [l.role, l.assetId, l.amount.raw])).toEqual([
+      ['staked', STEEM.power, 1_000_000_000n],
+      ['delegated-out', STEEM.power, 600_000_000n],
+      ['unclaimed', STEEM.power, 2_500_000n],
+      ['unclaimed', STEEM.dollar, 100n],
+    ]);
+    expect(power?.entries.map((e) => [e.name, e.amount.raw])).toEqual([
+      ['carol', 500_000_000n],
+      ['bob', 100_000_000n],
+    ]);
+    expect(power?.next).toEqual({
+      at: new Date('2026-12-08T10:00:00Z'),
+      assetId: STEEM.power,
+      amount: { raw: 10_000_000n, decimals: 6 },
+    });
   });
 });

@@ -4,10 +4,12 @@ import {
   type AssetInfo,
   type Balance,
   type ChainId,
+  type PositionReport,
   type Price,
   type WalletAddress,
 } from '@defigents/core';
 import type { Clock, RoutedBalanceReport } from '@defigents/providers';
+import { errorText, log } from '../log.ts';
 import type { PortfolioStore, WalletRecord, WalletRef } from '../store.ts';
 
 /** The capability routers the jobs use (built in services.ts). */
@@ -21,6 +23,8 @@ export interface PortfolioServices {
   prices: {
     getPrices(assets: readonly AssetId[]): Promise<{ prices: readonly Price[]; assets: readonly AssetInfo[] }>;
   };
+  /** Staking and other positions (Fase 3); chains without a provider are simply not read. */
+  positions?: { getPositions(wallet: WalletAddress, chains: readonly ChainId[]): Promise<PositionReport> };
 }
 
 export interface JobDependencies {
@@ -80,6 +84,24 @@ export function describeAssets(assets: readonly AssetInfo[], balances: readonly 
   );
 }
 
+/**
+ * The wallet's positions on the chains just read (Fase 3). A failure is logged and leaves the
+ * previous positions: it never fails the balance snapshot.
+ */
+async function snapshotPositions(
+  record: WalletRecord,
+  chains: readonly ChainId[],
+  deps: JobDependencies,
+): Promise<void> {
+  if (!deps.services.positions || chains.length === 0) return;
+  try {
+    const report = await deps.services.positions.getPositions(record.wallet, chains);
+    await deps.store.savePositions(record.ref, report.covered, report.positions, 'positions');
+  } catch (error) {
+    log.warn('positions not read', { walletId: record.ref.walletId, error: errorText(error) });
+  }
+}
+
 /** One balance snapshot of one wallet, discovering its chains first when due (ADR 0008). */
 export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Promise<SnapshotSummary> {
   const record = await deps.store.loadWallet(ref);
@@ -104,6 +126,7 @@ export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Pro
     failed: report.failed,
     sources: report.sources,
   });
+  await snapshotPositions(record, report.covered, deps);
   return {
     status: 'done',
     discovered,

@@ -1,4 +1,13 @@
-import type { AssetId, AssetInfo, Balance, ChainFailure, ChainId, Price, WalletAddress } from '@defigents/core';
+import type {
+  AssetId,
+  AssetInfo,
+  Balance,
+  ChainFailure,
+  ChainId,
+  Position,
+  Price,
+  WalletAddress,
+} from '@defigents/core';
 import type { WalletRef } from '@defigents/db';
 
 export type { WalletRef } from '@defigents/db';
@@ -41,4 +50,11 @@ export interface PortfolioStore {
   /** Global: non-spam ERC-20 tokens known on a chain, read by the RPC fallback. */
   knownTokens(chain: ChainId, limit: number): Promise<AssetId[]>;
   savePrices(prices: readonly Price[]): Promise<void>;
+  /** Replaces the positions of the wallet on the chains read (Fase 3). */
+  savePositions(
+    ref: WalletRef,
+    read: readonly ChainId[],
+    positions: readonly Position[],
+    source: string,
+  ): Promise<void>;
 }

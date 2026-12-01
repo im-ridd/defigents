@@ -28,6 +28,8 @@ import { ActivityRepository } from './portfolio/activity-repository.ts';
 import { ActivityService } from './portfolio/activity-service.ts';
 import { EarnRepository } from './portfolio/earn-repository.ts';
 import { EarnService } from './portfolio/earn-service.ts';
+import { PositionsRepository } from './portfolio/positions-repository.ts';
+import { PositionsService } from './portfolio/positions-service.ts';
 import { earnRoutes } from './routes/earn-routes.ts';
 import { PortfolioRepository } from './portfolio/portfolio-repository.ts';
 import { PortfolioService } from './portfolio/portfolio-service.ts';
@@ -114,6 +116,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     chainNames: () => portfolioRepository.chainNames(),
     ...(deps.now ? { now: deps.now } : {}),
   });
+  const positions = new PositionsService({
+    positions: new PositionsRepository(deps.db),
+    membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
+    walletLabels: (ctx) => portfolioRepository.walletLabels(ctx),
+    latestPrices: (ids) => portfolioRepository.latestPrices(ids),
+    assetMeta: (ids) => portfolioRepository.assetMeta(ids),
+    chainNames: () => portfolioRepository.chainNames(),
+  });
   const portfolio = new PortfolioService({
     wallets: new WalletRepository(deps.db),
     portfolio: portfolioRepository,
@@ -131,7 +141,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
   await app.register(accountRoutes({ auth, credentials, account, invites, deviceLinks }), { prefix: '/api' });
   await app.register(portfolioRoutes(portfolio, activity), { prefix: '/api' });
-  await app.register(earnRoutes(earn), { prefix: '/api' });
+  await app.register(earnRoutes(earn, positions), { prefix: '/api' });
   app.get(
     '/api/health',
     { config: { rateLimit: false }, schema: { response: { 200: z.object({ status: z.literal('ok') }) } } },

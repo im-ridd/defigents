@@ -1,0 +1,39 @@
+import { z } from 'zod';
+import { isoDate, uuid } from './common.ts';
+import { decimalString } from './portfolio.ts';
+
+/** Positions of the wallets (Fase 3): staking, delegations, lending, liquidity. */
+export const positionsQuery = z.object({ walletId: uuid.optional() });
+export type PositionsQuery = z.input<typeof positionsQuery>;
+
+/** An amount as shown (Steem/Hive Power in SP/HP) and its value today. */
+const shownAmount = z.object({
+  assetId: z.string(),
+  symbol: z.string().nullable(),
+  amount: decimalString,
+  valueUsd: decimalString.nullable(),
+});
+
+export const positionRole = z.enum(['staked', 'delegated-out', 'delegated-in', 'unclaimed', 'unstaking']);
+export type PositionRoleView = z.infer<typeof positionRole>;
+
+export const positionView = z.object({
+  walletId: uuid,
+  walletLabel: z.string(),
+  chainId: z.string(),
+  chainName: z.string(),
+  key: z.string(),
+  kind: z.string(),
+  protocol: z.string(),
+  label: z.string(),
+  lines: z.array(shownAmount.extend({ role: positionRole })),
+  /** Counterparties, e.g. the accounts the power is delegated to, largest first. */
+  entries: z.array(shownAmount.extend({ name: z.string() })),
+  /** The next scheduled change, e.g. the next power down payment. */
+  next: shownAmount.extend({ at: isoDate }).nullable(),
+  updatedAt: isoDate,
+});
+export type PositionView = z.infer<typeof positionView>;
+
+export const positionsResponse = z.object({ positions: z.array(positionView) });
+export type PositionsResponse = z.infer<typeof positionsResponse>;

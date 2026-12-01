@@ -4,3 +4,4 @@ export { assets, chains, prices } from './global.ts';
 export { balanceSnapshotRuns, balanceSnapshots, walletChains, walletKind, wallets } from './portfolio.ts';
 export { membershipRole, memberships, tenants, users } from './tenancy.ts';
 export { historySync, walletMovements, walletTransactions } from './history.ts';
+export * from './positions.ts';

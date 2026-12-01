@@ -1,4 +1,10 @@
-import type { ActivityResponse, EarnResponse, HistoryResponse, WalletSummary } from '@defigents/api-contract';
+import type {
+  ActivityResponse,
+  EarnResponse,
+  HistoryResponse,
+  PositionsResponse,
+  WalletSummary,
+} from '@defigents/api-contract';
 import { queryAsOwner } from '@defigents/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { errorCode, setupAccount, startApp, type Account, type TestApp } from './support/harness.ts';
@@ -219,5 +225,42 @@ describe('rewards', () => {
         valueUsd: '3',
       },
     ]);
+  });
+});
+
+describe('positions', () => {
+  it('lists the stored positions, power shown in SP and valued at today’s price', async () => {
+    const owner = inject('ownerUrl');
+    const steem = 'steem:00000000000000000000000000000000';
+    const power = `${steem}/nai:000000037`;
+    for (const [asset, usd] of [
+      [power, '0.0001'],
+      [`${steem}/slip44:135`, '0.2'],
+    ] as const) {
+      await queryAsOwner(owner, `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, now(), $2, 'test')`, [
+        asset,
+        usd,
+      ]);
+    }
+    const data = {
+      lines: [{ role: 'staked', assetId: power, raw: '2000000000', decimals: 6 }],
+      entries: [{ name: 'bob', assetId: power, raw: '1000000000', decimals: 6 }],
+      next: null,
+    };
+    await queryAsOwner(
+      owner,
+      `INSERT INTO positions (tenant_id, wallet_id, chain_id, key, kind, protocol, label, data, source)
+       VALUES ($1, $2, $3, 'power', 'staking', 'steem-power', 'Steem Power', $4, 'test')`,
+      [tenant, wallet.id, steem, JSON.stringify(data)],
+    );
+    const response = await alice.client.get(`${base()}/positions`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    const [position] = (response.body as PositionsResponse).positions;
+    expect(position).toMatchObject({ label: 'Steem Power', chainName: 'Steem', walletLabel: 'Public' });
+    expect(position?.lines).toEqual([{ role: 'staked', assetId: power, symbol: 'SP', amount: '1', valueUsd: '0.2' }]);
+    expect(position?.entries[0]).toMatchObject({ name: 'bob', amount: '0.5', symbol: 'SP' });
+    const bob = await setupAccount(t.app, 'Bob positions');
+    const foreign = await bob.client.get(`${base()}/positions`);
+    expect(errorCode(foreign)).toBe('NOT_FOUND');
   });
 });

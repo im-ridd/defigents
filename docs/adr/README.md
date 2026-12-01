@@ -22,5 +22,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0015](0015-aggiungere-un-dispositivo.md) | Aggiungere un dispositivo con un QR | Accettato |
 | [0016](0016-nomi-e-account.md) | Nomi (ENS, SNS, TON DNS) e account Steem/Hive nell'aggiunta dei wallet | Accettato |
 | [0017](0017-storico-transazioni.md) | Storico delle transazioni (EVM) | Accettato |
+| [0018](0018-earn-e-posizioni.md) | Earn e posizioni | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

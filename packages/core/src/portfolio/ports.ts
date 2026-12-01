@@ -1,6 +1,7 @@
 import type { AssetId, ChainId } from '../ids/caip.ts';
 import type { LedgerTransaction } from '../ledger/model.ts';
 import type { AssetInfo, Balance, ChainFailure, Price } from './model.ts';
+import type { PositionReport } from './positions.ts';
 import type { WalletAddress } from './wallet.ts';
 
 /**
@@ -35,6 +36,11 @@ export interface BalanceReport {
 
 export interface BalanceProvider extends ChainScopedProvider {
   getBalances(request: BalanceRequest): Promise<BalanceReport>;
+}
+
+/** Positions of a wallet on some chains (Fase 3): staking, delegations, lending, liquidity. */
+export interface PositionProvider extends ChainScopedProvider {
+  getPositions(request: BalanceRequest): Promise<PositionReport>;
 }
 
 export interface ActivityRequest {

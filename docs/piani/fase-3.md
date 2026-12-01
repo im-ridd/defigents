@@ -16,7 +16,7 @@
 ## Blocchi
 
 ### 3a — Steem e Hive
-**Dati fatti il 2026-12-01** (ADR 0017): Power in VESTS come asset (mostrato in SP/HP), ricompense non riscosse nei saldi, storico completo (ricompense come totale al giorno per tipo). Hive torna esatta; Steem a meno di circa 0,2% del Power. Manca la posizione Power e deleghe.
+**Dati fatti il 2026-12-01** (ADR 0017): Power in VESTS come asset (mostrato in SP/HP), ricompense non riscosse nei saldi, storico completo (ricompense come totale al giorno per tipo). Hive torna esatta; Steem a meno di circa 0,2% del Power. Posizione Power e deleghe fatta lo stesso giorno ([ADR 0018](../adr/0018-earn-e-posizioni.md)).
 
 - **Ricompense nello storico** come tipo `reward`, con un totale al giorno per tipo (autore, curatore,
   beneficiario, produzione di blocchi da witness, interessi dei risparmi) e le riscossioni. Restano fuori
@@ -27,7 +27,7 @@
   segue i VESTS e il controllo dei saldi torna esatto anche su Steem/Hive.
 
 ### 3b — Pagina "Earn"
-**Prima parte fatta il 2026-12-01:** pagina Earn con il guadagnato nel periodo (al prezzo del giorno), per giorno o per mese, e per fonte (rete e tipo); API `GET /tenants/:id/earn`. Mancano le posizioni (Power e deleghe) e la sezione in home.
+**Prima parte fatta il 2026-12-01:** pagina Earn con il guadagnato nel periodo (al prezzo del giorno), per giorno o per mese, e per fonte (rete e tipo); API `GET /tenants/:id/earn`. Posizioni (Power e deleghe) aggiunte lo stesso giorno. Manca la sezione in home.
 
 - Una pagina per tutte le reti: posizioni (staking, deleghe, depositi che rendono) con valore e rendimento stimato.
 - Guadagni nel tempo (per giorno e per mese, in token e in dollari) e l'elenco delle ricompense.

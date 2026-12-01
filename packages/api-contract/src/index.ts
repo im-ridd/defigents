@@ -7,3 +7,4 @@ export * from './security.ts';
 export * from './webauthn.ts';
 export * from './portfolio.ts';
 export * from './earn.ts';
+export * from './positions.ts';

@@ -7,7 +7,7 @@ export {
   type GrapheneHoldings,
   type VestsRatio,
 } from './accounts.ts';
-export { GrapheneActivity, GrapheneBalances, type GrapheneOptions } from './adapters.ts';
+export { GrapheneActivity, GrapheneBalances, GraphenePositions, type GrapheneOptions } from './adapters.ts';
 export {
   findGrapheneChain,
   GRAPHENE_CHAINS,

@@ -5,11 +5,15 @@ import type {
   AssetId,
   BalanceProvider,
   ChainActivityProvider,
+  ChainFailure,
   ChainId,
   DecimalString,
   HistoryProvider,
   NameResolver,
   NativeBalanceReader,
+  Position,
+  PositionProvider,
+  PositionReport,
   PriceHistoryProvider,
   PriceProvider,
   WalletAddress,
@@ -41,6 +45,7 @@ import {
   GrapheneDirectory,
   GrapheneHistory,
   GrapheneNode,
+  GraphenePositions,
   GraphenePowerPriceHistory,
   GraphenePowerPrices,
   HIVE,
@@ -153,6 +158,7 @@ interface FamilyAdapters {
   history?: HistoryProvider[];
   prices?: PriceProvider[];
   priceHistory?: PriceHistoryProvider[];
+  positions?: PositionProvider[];
 }
 
 /** Everything the worker serves: the portfolio jobs and the lookups asked by the API. */
@@ -235,6 +241,7 @@ function grapheneAdapters(ctx: BuildContext): FamilyAdapters {
     history: [],
     prices: [],
     priceHistory: [],
+    positions: [],
   };
   const build = (chain: GrapheneChain): void => {
     const urls = [own[chain.family], ...chain.publicNodes].filter((u): u is string => u !== undefined);
@@ -245,6 +252,7 @@ function grapheneAdapters(ctx: BuildContext): FamilyAdapters {
     out.balances.push(new GrapheneBalances(options));
     out.activity.push(new GrapheneActivity(options));
     out.directories.push(new GrapheneDirectory(options));
+    out.positions.push(new GraphenePositions({ ...options, id: `${chain.family}-positions` }));
     out.history.push(new GrapheneHistory({ id: `${chain.family}-history`, chain, nodes }));
     // Power (VESTS) has no market price: native price times the chain's VESTS ratio (block 3a).
     out.prices.push(new GraphenePowerPrices({ chain, nodes, nativePrice: ctx.nativePrice, clock: ctx.clock }));
@@ -367,6 +375,30 @@ function historyAdapters(ctx: BuildContext): HistoryProvider[] {
   return adapters;
 }
 
+/** Positions per chain: the first provider that supports a chain reads it (Fase 3). */
+function positionRouter(providers: readonly PositionProvider[]): {
+  getPositions(wallet: WalletAddress, chains: readonly ChainId[]): Promise<PositionReport>;
+} {
+  return {
+    async getPositions(wallet, chains) {
+      const out: { positions: Position[]; covered: ChainId[]; failed: ChainFailure[] } = {
+        positions: [],
+        covered: [],
+        failed: [],
+      };
+      for (const chain of chains) {
+        const provider = providers.find((p) => p.supportsChain(chain));
+        if (!provider) continue;
+        const report = await provider.getPositions({ wallet, chains: [chain] });
+        out.positions.push(...report.positions);
+        out.covered.push(...report.covered);
+        out.failed.push(...report.failed);
+      }
+      return out;
+    },
+  };
+}
+
 /** Archive RPCs for the balance check (block 4d): Alchemy, then dRPC. */
 function balanceReaders(ctx: BuildContext): NativeBalanceReader[] {
   const { alchemy, drpc } = ctx.config.keys;
@@ -479,5 +511,6 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     // Chains that derive some prices come first: they pass the others through to DefiLlama.
     priceHistory: [...families.flatMap((f) => f.priceHistory ?? []), llamaHistory],
     balanceReaders: balanceReaders(ctx),
+    positions: positionRouter(families.flatMap((f) => f.positions ?? [])),
   };
 }

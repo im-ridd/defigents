@@ -68,6 +68,7 @@ class MemoryStore implements PortfolioStore {
     this.prices.push(...prices);
     return Promise.resolve();
   };
+  savePositions = () => Promise.resolve();
 }
 
 function fakeServices(clock: ManualClock) {

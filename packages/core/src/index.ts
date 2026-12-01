@@ -22,6 +22,14 @@ export { decimal, decimalFromNumber, type DecimalString } from './decimal.ts';
 export { addDecimals, compareDecimals, divideDecimals, roundDecimal, sumDecimals, valueOf } from './decimal-math.ts';
 export type { AssetInfo, Balance, ChainFailure, Price, Provenance } from './portfolio/model.ts';
 export type {
+  Position,
+  PositionEntry,
+  PositionKind,
+  PositionLine,
+  PositionReport,
+  PositionRole,
+} from './portfolio/positions.ts';
+export type {
   AccountDirectory,
   ActivityReport,
   ActivityRequest,
@@ -36,6 +44,7 @@ export type {
   HistoryStep,
   NameResolver,
   NativeBalanceReader,
+  PositionProvider,
   PriceHistoryProvider,
   PriceProvider,
   PriceReport,

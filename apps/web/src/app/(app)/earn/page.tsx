@@ -3,6 +3,7 @@
 import type { EarnSource, HistoryRange } from '@defigents/api-contract';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { DailyBars, toBars } from '@/components/daily-bars.tsx';
+import { PositionCard } from '@/components/position-card.tsx';
 import { Alert, Card, cn, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAmount, formatDate, formatUsd } from '@/lib/format.ts';
@@ -55,7 +56,13 @@ function Earn(): JSX.Element {
     [tenant, walletId, range],
   );
   const earn = useApiData(load);
-  if (earn.error !== undefined) return <Alert tone="error">{errorMessage(earn.error)}</Alert>;
+  const loadPositions = useCallback(
+    () => (tenant ? api.positions(tenant.id, { walletId }) : Promise.resolve(undefined)),
+    [tenant, walletId],
+  );
+  const positions = useApiData(loadPositions);
+  const failure = earn.error ?? positions.error;
+  if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;
   const data = earn.data;
   return (
     <Page
@@ -101,6 +108,16 @@ function Earn(): JSX.Element {
           )}
         </Card>
       </div>
+      {positions.data && positions.data.positions.length > 0 ? (
+        <section className="mt-6">
+          <h2 className="mb-3 text-sm font-medium text-zinc-400">Staking and delegations</h2>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {positions.data.positions.map((p) => (
+              <PositionCard key={`${p.walletId}|${p.chainId}|${p.key}`} position={p} />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </Page>
   );
 }

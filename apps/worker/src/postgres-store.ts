@@ -1,4 +1,12 @@
-import { parseAssetId, walletAddress, type AssetId, type AssetInfo, type ChainId, type Price } from '@defigents/core';
+import {
+  parseAssetId,
+  walletAddress,
+  type AssetId,
+  type AssetInfo,
+  type ChainId,
+  type Position,
+  type Price,
+} from '@defigents/core';
 import {
   listWalletRefs,
   recordPrices,
@@ -8,7 +16,7 @@ import {
   withTenant,
   type Database,
 } from '@defigents/db';
-import { and, eq, gte, isNull, like, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, like, sql } from 'drizzle-orm';
 import type { PortfolioStore, Snapshot, WalletRecord, WalletRef } from './store.ts';
 
 const ROWS_PER_INSERT = 500;
@@ -39,6 +47,16 @@ export function mergeAssetInfo(assets: readonly AssetInfo[]): AssetInfo[] {
     );
   }
   return [...merged.values()];
+}
+
+/** Figures of a position as stored: exact base units as strings (JSON has no bigint). */
+export function positionData(p: Position): Record<string, unknown> {
+  const units = (a: { raw: bigint; decimals: number }) => ({ raw: a.raw.toString(), decimals: a.decimals });
+  return {
+    lines: p.lines.map((l) => ({ role: l.role, assetId: l.assetId, ...units(l.amount) })),
+    entries: p.entries.map((e) => ({ name: e.name, assetId: e.assetId, ...units(e.amount) })),
+    next: p.next ? { at: p.next.at.toISOString(), assetId: p.next.assetId, ...units(p.next.amount) } : null,
+  };
 }
 
 /** PortfolioStore on Postgres: tenant data always inside `withTenant`, global data through definer functions. */
@@ -185,6 +203,33 @@ export class PostgresPortfolioStore implements PortfolioStore {
       .orderBy(sql`${schema.assets.updatedAt} DESC`)
       .limit(limit);
     return rows.map((r) => r.id as AssetId);
+  }
+
+  async savePositions(
+    ref: WalletRef,
+    read: readonly ChainId[],
+    positions: readonly Position[],
+    source: string,
+  ): Promise<void> {
+    if (read.length === 0) return;
+    const rows = positions.map((p) => ({
+      tenantId: ref.tenantId,
+      walletId: ref.walletId,
+      chainId: p.chainId,
+      key: p.key,
+      kind: p.kind,
+      protocol: p.protocol,
+      label: p.label,
+      data: positionData(p),
+      source,
+      updatedAt: new Date(),
+    }));
+    await withTenant(this.#db, { tenantId: ref.tenantId }, async (tx) => {
+      await tx
+        .delete(schema.positions)
+        .where(and(eq(schema.positions.walletId, ref.walletId), inArray(schema.positions.chainId, [...read])));
+      if (rows.length > 0) await tx.insert(schema.positions).values(rows);
+    });
   }
 
   async savePrices(prices: readonly Price[]): Promise<void> {
