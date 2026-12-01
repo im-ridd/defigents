@@ -1,5 +1,6 @@
 import { schema, withTenant, type Database, type TenantContext } from '@defigents/db';
 import { and, desc, eq, inArray, isNotNull, lt, or, sql, type SQL } from 'drizzle-orm';
+import { displayLogoUrl } from './logo-url.ts';
 
 const { assets, chains, historySync, prices, walletMovements, walletTransactions, wallets } = schema;
 
@@ -55,7 +56,7 @@ function onlySpam(): SQL {
   const sameTx = sql`m.wallet_id = ${walletTransactions.walletId} and m.chain_id = ${walletTransactions.chainId}
     and m.hash = ${walletTransactions.hash}`;
   // Trusted: the native coin, or a token not flagged as spam that a price provider knows.
-  const trusted = sql`(m.asset_id like '%/slip44:%' or m.asset_id like '%/nai:000000037'
+  const trusted = sql`(m.asset_id like '%/slip44:%'
     or (coalesce(a.spam, false) = false and exists (select 1 from ${prices} p where p.asset_id = m.asset_id)))`;
   return sql`(${walletTransactions.fee} is null
     and not exists (select 1 from ${walletMovements} m left join ${assets} a on a.id = m.asset_id
@@ -142,7 +143,7 @@ export class ActivityRepository {
       })
       .from(assets)
       .where(inArray(assets.id, [...ids]));
-    return rows;
+    return rows.map((row) => ({ ...row, logoUrl: displayLogoUrl(row.logoUrl) }));
   }
 
   /** Whether older history is still being read for the wallets (or wallet) in view. */

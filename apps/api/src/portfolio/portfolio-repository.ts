@@ -1,6 +1,7 @@
 import { decimal, type DecimalString } from '@defigents/core';
 import { schema, withTenant, type Database, type TenantContext } from '@defigents/db';
 import { inArray, sql, type SQL } from 'drizzle-orm';
+import { displayLogoUrl } from './logo-url.ts';
 import type { AssetMeta, ChainState, Holding } from './valuation.ts';
 
 const { assets, chains, wallets } = schema;
@@ -137,7 +138,7 @@ export class PortfolioRepository {
       .select({ id: assets.id, symbol: assets.symbol, name: assets.name, logoUrl: assets.logoUrl, spam: assets.spam })
       .from(assets)
       .where(inArray(assets.id, [...assetIds]));
-    return new Map(rows.map(({ id, ...meta }) => [id, meta]));
+    return new Map(rows.map(({ id, ...meta }) => [id, { ...meta, logoUrl: displayLogoUrl(meta.logoUrl) }]));
   }
 
   async chainNames(): Promise<Map<string, string>> {

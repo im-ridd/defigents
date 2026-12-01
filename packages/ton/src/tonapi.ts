@@ -15,7 +15,7 @@ import {
 } from '@defigents/core';
 import { failureReason, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { jettonToken, TON, TON_DECIMALS, TON_MAINNET, TONAPI_URL, tonRawAddress } from './chain.ts';
+import { jettonToken, TON, TON_DECIMALS, TON_LOGO, TON_MAINNET, TONAPI_URL, tonRawAddress } from './chain.ts';
 
 /** Nanotons arrive as JSON numbers (the supply exceeds 2^53): the HttpClient must use `preciseIntegers`. */
 const Nano = z.union([z.number().int().nonnegative(), z.bigint().nonnegative()]);
@@ -117,8 +117,10 @@ export class TonApiBalances extends TonApiAdapter implements BalanceProvider {
     const balances: Balance[] = [];
     const assets: AssetInfo[] = [];
     const nano = BigInt(account.balance);
-    if (nano > 0n)
+    if (nano > 0n) {
       balances.push({ chainId: TON_MAINNET, assetId: TON, amount: amount(nano, TON_DECIMALS), provenance });
+      assets.push({ assetId: TON, decimals: TON_DECIMALS, logoUrl: TON_LOGO, provenance });
+    }
     const raw = await this.get(`/v2/accounts/${encodeURIComponent(tonRawAddress(address))}/jettons`);
     const parsed = JettonsSchema.safeParse(raw);
     if (!parsed.success) throw new ProviderError(this.options.http.service, 'invalid-response', 'jetton non validi');

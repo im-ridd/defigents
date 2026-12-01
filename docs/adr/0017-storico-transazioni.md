@@ -27,8 +27,11 @@ ottengono solo dalla chain.
     Cinque per passo; lo storico è completo quando ogni nonce è stato trovato.
 - **Database:** `wallet_transactions`, `wallet_movements` e `history_sync` sono tabelle del tenant con RLS forzata.
   Importi in `numeric(78,0)`.
-- **Worker:** coda propria `history`, un passo alla volta, pianificato ogni 15 minuti per ogni wallet e chain attiva.
-  Finché lo storico non è completo, il passo successivo parte dopo 15 secondi.
+- **Worker:** coda propria `history`, pianificata ogni 15 minuti per ogni wallet e chain attiva.
+  - Finché lo storico non è completo, il passo successivo parte dopo 2 secondi (prima 15: il primo riempimento
+    durava ore).
+  - Tre storici alla volta (dal 2026-12-01). Due passi dello stesso wallet e chain non partono mai insieme: la
+    pianificazione salta quelli già in coda con l'uno o l'altro id.
 - **Spam:**
   - nascoste le transazioni inviate da altri che non muovono niente di utile al wallet: solo token spam, oppure
     nessun asset fungibile (NFT, falsi "trasferimenti" dell'address poisoning);
@@ -53,23 +56,28 @@ confrontata con lo snapshot dei saldi:
   - L'affitto (rent) dei nuovi account token risulta come uscita di SOL.
 - **Fornitore:** Helius se configurato, altrimenti l'RPC pubblica (con il suo limite di frequenza).
 
-## Steem e Hive (aggiunto il 2026-12-01)
-- **`GrapheneHistory`:** `condenser_api.get_account_history` dai nodi, 1.000 operazioni per chiamata, con il nodo
-  successivo se uno non risponde. Importi esatti, nessuna fee: le azioni del wallet hanno fee 0, quelle di altri `null`.
-- **Cosa conta:**
-  - trasferimenti, risparmi e power up/down verso altri;
-  - ricompense quando vengono riscosse (`claim_reward_balance`); prima non fanno parte del saldo;
-  - ricompense da witness (`producer_reward`);
-  - interessi, conversioni, mercato interno, quote di creazione account, pagamenti delle proposte (Hive).
-  - Power up/down, risparmi e voti verso se stessi non cambiano il totale e non compaiono.
-- **Steem/Hive Power in VESTS esatti**, come asset proprio (NAI @@000000037). Il cambio con STEEM/HIVE cambia nel
-  tempo e i nodi danno solo quello di oggi, quindi lo storico non converte: la conversione al cambio del periodo
-  arriva con il valore nel passato (4d), stimata dalle operazioni che contengono entrambi.
-- **Ricompense da witness sommate per giorno:** arrivano ogni pochi minuti e riempivano l'elenco. Ogni giorno è
-  un totale progressivo (`accumulate`): ogni passo aggiunge i nuovi VESTS a quelli già salvati, senza doppi conteggi,
-  perché le operazioni lette da passi diversi non si sovrappongono. Lo storico Steem/Hive già salvato è stato
-  ricostruito (migrazione 0017).
-- **Collegamenti:** SteemWorld per Steem (pagina del blocco), hiveblocks per Hive.
+## Steem e Hive (aggiunto il 2026-12-01, rivisto lo stesso giorno)
+- **Solo trasferimenti tra account:** `transfer`, risparmi verso un altro account (`transfer_to_savings`,
+  `fill_transfer_from_savings`) e trasferimenti ricorrenti (`fill_recurrent_transfer`, Hive).
+  - Richiesta dell'utente: ricompense, power up/down, conversioni e mercato interno riempivano l'attività di righe
+    in VESTS. Andranno in una vista a parte (earn e staking), anche come riepilogo.
+  - Conseguenza: lo storico Steem/Hive non ricostruisce più il saldo. Il confronto con gli snapshot (4d) vale per
+    queste reti solo quando la vista delle ricompense ci sarà.
+  - Una prima versione teneva tutto, con le ricompense da witness e quelle riscosse sommate per giorno (totali
+    progressivi, `accumulate`). Il meccanismo resta nel modello e nell'archivio, oggi senza utenti.
+- **`GrapheneHistory`:** `condenser_api.get_account_history` dai nodi, con il nodo successivo se uno non risponde.
+  Importi esatti, nessuna fee: le azioni del wallet hanno fee 0, quelle di altri `null`.
+- **Hive filtra sul nodo:** il quinto e sesto parametro sono maschere di bit degli id delle operazioni (2, 32, 59,
+  83, verificati su api.hive.blog), quindi arrivano solo i trasferimenti, 1.000 per chiamata. Bastano pochi passi
+  anche per account con centinaia di migliaia di operazioni.
+- **Steem non filtra:** si leggono tutte le operazioni, 100 per chiamata (limite dei nodi), 20 pagine per passo.
+  - Su Steem `limit` conta all'indietro da `start` (restituisce `limit + 1` operazioni e vuole `limit <= start`);
+    su Hive è il numero di operazioni. La versione precedente chiedeva una operazione di troppo sull'ultima
+    pagina e lo storico Steem si fermava lì.
+- **Aggiornamento:** a ogni passo si leggono le nuove operazioni fino all'ultima già vista, senza limite di pagine
+  (prima erano al massimo cinque, e dopo una lunga pausa ne andavano perse).
+- **Collegamenti:** SteemWorld per Steem (pagina del blocco); hivehub per Hive (transazione, o blocco per le
+  operazioni virtuali). Hiveblocks non risponde più (2026-12-01).
 
 ## Alternative scartate
 - **Solo i dati della Transfers API, senza receipt:** gli importi del nativo mosso dai contratti e le fee mancherebbero.

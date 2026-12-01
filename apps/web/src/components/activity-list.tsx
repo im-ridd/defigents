@@ -2,7 +2,7 @@
 
 import type { ActivityItem, ActivityKind, ActivityMovement } from '@defigents/api-contract';
 import type { JSX } from 'react';
-import { dailyTotalTitle, explorerTxUrl } from '@/lib/explorers.ts';
+import { explorerTxUrl } from '@/lib/explorers.ts';
 import { formatAmount, formatDay, shortAddress } from '@/lib/format.ts';
 import { TokenLogo } from './token-logo.tsx';
 import { Badge, cn } from './ui.tsx';
@@ -40,7 +40,6 @@ function MovementLine({ movement }: Readonly<{ movement: ActivityMovement }>): J
 
 function ActivityRow({ item, showWallet }: Readonly<{ item: ActivityItem; showWallet: boolean }>): JSX.Element {
   const url = explorerTxUrl(item.chainId, item.hash, item.block);
-  const title = dailyTotalTitle(item.hash) ?? KIND_LABEL[item.kind];
   const preposition = item.kind === 'receive' ? 'from' : 'with';
   const other = item.counterparty ? ` · ${preposition} ${shortAddress(item.counterparty)}` : '';
   return (
@@ -56,7 +55,7 @@ function ActivityRow({ item, showWallet }: Readonly<{ item: ActivityItem; showWa
       </span>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium text-zinc-100">{title}</span>
+          <span className="font-medium text-zinc-100">{KIND_LABEL[item.kind]}</span>
           {item.complete ? null : <Badge>native amount unverified</Badge>}
         </div>
         <div className="truncate text-xs text-zinc-500">

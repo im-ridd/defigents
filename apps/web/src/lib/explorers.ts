@@ -17,34 +17,23 @@ const TX_URL: Readonly<Record<string, string>> = {
   'eip155:81457': 'https://blastscan.io/tx/',
   'eip155:100': 'https://gnosisscan.io/tx/',
   'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp': 'https://solscan.io/tx/',
-  'hive:beeab0de000000000000000000000000': 'https://hiveblocks.com/tx/',
+  'hive:beeab0de000000000000000000000000': 'https://hivehub.dev/tx/',
 };
 
-/** Steem: SteemWorld opens blocks (the user's explorer of choice); the block holds the transaction. */
+/** Explorers that open blocks: Steem's of choice (SteemWorld), and Hive's for virtual operations. */
 const BLOCK_URL: Readonly<Record<string, string>> = {
   'steem:00000000000000000000000000000000': 'https://steemworld.org/block/',
+  'hive:beeab0de000000000000000000000000': 'https://hivehub.dev/b/',
 };
 
-/** Steem/Hive daily totals (witness rewards, claimed rewards): many blocks, nothing single to open. */
-const DAILY_TOTALS: Readonly<Record<string, string>> = {
-  'witness-rewards-': 'Witness rewards (day)',
-  'claimed-rewards-': 'Rewards claimed (day)',
-};
-
-/** The title of a daily total, or undefined for a single transaction. */
-export function dailyTotalTitle(hash: string): string | undefined {
-  return Object.entries(DAILY_TOTALS).find(([prefix]) => hash.startsWith(prefix))?.[1];
-}
-
-export function isDailyTotal(hash: string): boolean {
-  return dailyTotalTitle(hash) !== undefined;
-}
+/** Steem is always opened by block: the block holds the transaction. */
+const BLOCK_ONLY: ReadonlySet<string> = new Set(['steem:00000000000000000000000000000000']);
 
 export function explorerTxUrl(chainId: string, hash: string, block: string): string | undefined {
-  if (isDailyTotal(hash)) return undefined;
+  // Virtual operations (savings withdrawals, recurrent transfers) have no transaction, only a block.
+  const virtual = hash.startsWith('virtual-');
   const blockBase = BLOCK_URL[chainId];
-  if (blockBase !== undefined) return `${blockBase}${block}`;
+  if (blockBase !== undefined && (virtual || BLOCK_ONLY.has(chainId))) return `${blockBase}${block}`;
   const base = TX_URL[chainId];
-  // Virtual operations of Steem/Hive (rewards, interest) have no transaction to open.
-  return base === undefined || hash.startsWith('virtual-') ? undefined : `${base}${hash}`;
+  return base === undefined || virtual ? undefined : `${base}${hash}`;
 }

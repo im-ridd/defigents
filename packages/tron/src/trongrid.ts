@@ -14,7 +14,7 @@ import {
 } from '@defigents/core';
 import { failureReason, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { TRON_MAINNET, TRONGRID_API, trc20Token, TRX, TRX_DECIMALS } from './chain.ts';
+import { TRON_MAINNET, TRONGRID_API, trc20Token, TRX, TRX_DECIMALS, TRX_LOGO } from './chain.ts';
 
 /** Sun amounts arrive as JSON numbers: the HttpClient must use `preciseIntegers` (bigint beyond 2^53). */
 const Sun = z.union([z.number().int().nonnegative(), z.bigint().nonnegative()]);
@@ -139,8 +139,10 @@ export class TronGridBalances extends TronGridAdapter implements BalanceProvider
     if (!account) return out;
     const provenance: Provenance = { source: this.id, fetchedAt: new Date(this.clock.now()) };
     const trx = ownedSun(account);
-    if (trx > 0n)
+    if (trx > 0n) {
       out.balances.push({ chainId: TRON_MAINNET, assetId: TRX, amount: amount(trx, TRX_DECIMALS), provenance });
+      out.assets.push({ assetId: TRX, decimals: TRX_DECIMALS, logoUrl: TRX_LOGO, provenance });
+    }
     const tokens = (account.trc20 ?? []).flatMap((entry) => Object.entries(entry));
     let lookups = 0;
     for (const [contract, raw] of tokens) {

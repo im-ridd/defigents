@@ -19,6 +19,8 @@ import { ValkeyQuotaStore } from './valkey-quota-store.ts';
  */
 /** How often every wallet and chain gets a history step (catching up with new transactions). */
 const HISTORY_PLAN_INTERVAL_MS = 15 * 60_000;
+/** History steps running together. */
+const HISTORY_CONCURRENCY = 3;
 
 async function main(): Promise<void> {
   const config = loadConfig(process.env);
@@ -66,9 +68,11 @@ async function main(): Promise<void> {
     { name: HISTORY_JOB.plan, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
   const historyDeps = { store, history: new PostgresHistoryStore(database.db), providers: services.history };
+  // Several histories at once (different chains mostly use different providers); the gates are
+  // shared in this process, so the rate limits stay exact.
   const history = new Worker(HISTORY_QUEUE, createHistoryProcessor(historyQueue, historyDeps), {
     connection: redis,
-    concurrency: 1,
+    concurrency: HISTORY_CONCURRENCY,
   });
   history.on('failed', (job, error) => {
     log.warn('history step failed', { job: job?.name, error: errorText(error) });

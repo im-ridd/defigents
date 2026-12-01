@@ -50,7 +50,10 @@ describe('TonApiBalances', () => {
     });
     expect(report.balances.find((b) => b.assetId === TON)?.amount.raw).toBeGreaterThan(0n);
     expect(report.assets.length).toBeGreaterThan(0);
-    expect(report.assets.every((a) => a.assetId.startsWith(`${TON_MAINNET}/jetton:`))).toBe(true);
+    const [native, ...jettons] = report.assets;
+    expect(native).toMatchObject({ assetId: TON, decimals: 9 });
+    expect(native?.logoUrl?.startsWith('https://')).toBe(true);
+    expect(jettons.every((a) => a.assetId.startsWith(`${TON_MAINNET}/jetton:`))).toBe(true);
     expect(report.assets.some((a) => a.spam === false)).toBe(true);
   });
 

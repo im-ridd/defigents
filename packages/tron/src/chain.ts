@@ -9,6 +9,8 @@ import { assetId, chainId, nativeAssetId, type AssetId, type ChainId } from '@de
 export const TRON_MAINNET: ChainId = chainId('tron', '728126428');
 export const TRX: AssetId = nativeAssetId(TRON_MAINNET, 195);
 export const TRX_DECIMALS = 6;
+/** CoinGecko's CDN (read 2026-12-01): price providers give no logo for native coins. */
+export const TRX_LOGO = 'https://coin-images.coingecko.com/coins/images/1094/large/photo_2026-04-13_09-59-16.png';
 
 export const TRONGRID_API = 'https://api.trongrid.io';
 

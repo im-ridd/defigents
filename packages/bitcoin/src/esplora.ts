@@ -11,7 +11,7 @@ import {
 } from '@defigents/core';
 import { failureReason, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { BITCOIN_MAINNET, BTC, BTC_DECIMALS } from './chain.ts';
+import { BITCOIN_MAINNET, BTC, BTC_DECIMALS, BTC_LOGO } from './chain.ts';
 import { isExtendedKey, parseExtendedKey, type AccountKey } from './derivation.ts';
 
 /** BIP44 standard: stop after this many consecutive unused addresses on a branch. */
@@ -163,7 +163,7 @@ export class EsploraBalances extends EsploraAdapter implements BalanceProvider {
           : [];
       const assets =
         balances.length > 0
-          ? [{ assetId: BTC, decimals: BTC_DECIMALS, symbol: 'BTC', name: 'Bitcoin', provenance }]
+          ? [{ assetId: BTC, decimals: BTC_DECIMALS, symbol: 'BTC', name: 'Bitcoin', logoUrl: BTC_LOGO, provenance }]
           : [];
       return { balances, assets, covered: [BITCOIN_MAINNET], failed };
     } catch (error) {

@@ -1,9 +1,7 @@
 import {
-  assetId,
   classifyTransaction,
   netMovements,
   parseUnits,
-  type AssetId,
   type ChainId,
   type HistoryProvider,
   type HistoryRequest,
@@ -14,21 +12,32 @@ import {
 import { ProviderError } from '@defigents/providers';
 import { z } from 'zod';
 import type { GrapheneNode } from './accounts.ts';
-import { GRAPHENE_DECIMALS, VESTS_DECIMALS, type GrapheneChain } from './chains.ts';
+import { GRAPHENE_DECIMALS, type GrapheneChain } from './chains.ts';
 
-/** Operations per call: the node's maximum. Votes and comments are most of them and are skipped. */
+/** Operations per call at most; the chain's own limit applies when lower (Steem: 100). */
 export const GRAPHENE_HISTORY_PAGE = 1000;
-/** Pages read per step when catching up with new operations. */
-const CATCH_UP_PAGES = 5;
+/** Older pages read per step while the history is being filled. */
+const PAGES_PER_STEP = 20;
 
 /**
- * VESTS (Steem/Hive Power as the chain records it) as their own asset, NAI @@000000037: their value
- * in STEEM/HIVE changes slowly over time and the nodes only know today's ratio, so the history keeps
- * the exact VESTS (ADR 0017).
+ * Hive operation ids (order of `protocol/operations.hpp`, checked on api.hive.blog 2026-12-01) of
+ * the transfers between accounts: transfer, transfer_to_savings, fill_transfer_from_savings,
+ * fill_recurrent_transfer.
  */
-export function vestsAsset(chain: GrapheneChain): AssetId {
-  return assetId(chain.chainId, 'nai', '000000037');
+const HIVE_TRANSFER_OPERATIONS = [2, 32, 59, 83];
+
+/** The node-side filter: two 64-bit masks of operation ids, sent as decimal strings (they exceed 2^53). */
+export function operationFilter(ids: readonly number[]): [string, string] {
+  let low = 0n;
+  let high = 0n;
+  for (const id of ids) {
+    if (id < 64) low |= 1n << BigInt(id);
+    else high |= 1n << BigInt(id - 64);
+  }
+  return [low.toString(), high.toString()];
 }
+
+const TRANSFER_FILTER = operationFilter(HIVE_TRANSFER_OPERATIONS);
 
 const ASSET_TEXT = /^(\d+(?:\.\d+)?) ([A-Z]+)$/;
 
@@ -40,7 +49,6 @@ function amount(chain: GrapheneChain, text: unknown, sign: 1n | -1n): LedgerMove
   // Hive keeps the history from before the fork, sometimes printed with the old symbols.
   const native = symbol === chain.nativeSymbol || symbol === 'STEEM';
   const dollar = symbol === chain.dollarSymbol || symbol === 'SBD';
-  if (symbol === 'VESTS') return [{ assetId: vestsAsset(chain), delta: sign * parseUnits(value, VESTS_DECIMALS).raw }];
   if (!native && !dollar) return [];
   const asset = native ? chain.native : chain.dollar;
   return [{ assetId: asset, delta: sign * parseUnits(value, GRAPHENE_DECIMALS).raw }];
@@ -60,7 +68,7 @@ const str = (value: unknown): string => (typeof value === 'string' ? value : '')
 
 /** Value moved between two accounts: out for the sender, in for the receiver, nothing to oneself. */
 function between(chain: GrapheneChain, owner: string, from: string, to: string, value: unknown): OpEffect {
-  if (from === to) return { movements: [], counterparty: null, byOwner: from === owner };
+  if (from === to) return NONE;
   if (from === owner) return { movements: amount(chain, value, -1n), counterparty: to, byOwner: true };
   if (to === owner) return { movements: amount(chain, value, 1n), counterparty: from, byOwner: false };
   return NONE;
@@ -68,69 +76,17 @@ function between(chain: GrapheneChain, owner: string, from: string, to: string, 
 
 type Rule = (chain: GrapheneChain, owner: string, data: Data) => OpEffect;
 
+const transfer: Rule = (c, o, d) => between(c, o, str(d.from), str(d.to), d.amount);
+
 /**
- * What each operation does to the wallet's holdings (liquid + savings + power, and the dollar
- * token). Power up/down and savings to oneself are internal: the total does not change. Rewards
- * count when claimed (before that they are not part of the balance); witness rewards are VESTS
- * paid directly.
+ * Only transfers from one account to another (ADR 0017): rewards, power up/down, conversions and
+ * the internal market belong to the earn and staking views, not to the activity.
  */
 const RULES: Readonly<Record<string, Rule>> = {
-  transfer: (c, o, d) => between(c, o, str(d.from), str(d.to), d.amount),
-  transfer_to_vesting: (c, o, d) => between(c, o, str(d.from), str(d.to) || str(d.from), d.amount),
-  transfer_to_savings: (c, o, d) => between(c, o, str(d.from), str(d.to), d.amount),
-  fill_transfer_from_savings: (c, o, d) => between(c, o, str(d.from), str(d.to), d.amount),
-  fill_vesting_withdraw: (c, o, d) => between(c, o, str(d.from_account), str(d.to_account), d.deposited),
-  claim_reward_balance: (c, o, d) =>
-    str(d.account) === o
-      ? {
-          movements: [
-            ...amount(c, d.reward_steem ?? d.reward_hive, 1n),
-            ...amount(c, d.reward_sbd ?? d.reward_hbd, 1n),
-            ...amount(c, d.reward_vests, 1n),
-          ],
-          counterparty: null,
-          byOwner: true,
-        }
-      : NONE,
-  producer_reward: (c, o, d) =>
-    str(d.producer) === o ? { movements: amount(c, d.vesting_shares, 1n), counterparty: null, byOwner: false } : NONE,
-  interest: (c, o, d) =>
-    str(d.owner) === o ? { movements: amount(c, d.interest, 1n), counterparty: null, byOwner: false } : NONE,
-  fill_convert_request: (c, o, d) =>
-    str(d.owner) === o
-      ? {
-          movements: [...amount(c, d.amount_in, -1n), ...amount(c, d.amount_out, 1n)],
-          counterparty: null,
-          byOwner: false,
-        }
-      : NONE,
-  fill_order: (c, o, d) => {
-    if (str(d.current_owner) === o) {
-      return {
-        movements: [...amount(c, d.current_pays, -1n), ...amount(c, d.open_pays, 1n)],
-        counterparty: str(d.open_owner),
-        byOwner: false,
-      };
-    }
-    if (str(d.open_owner) === o) {
-      return {
-        movements: [...amount(c, d.open_pays, -1n), ...amount(c, d.current_pays, 1n)],
-        counterparty: str(d.current_owner),
-        byOwner: false,
-      };
-    }
-    return NONE;
-  },
-  account_create: (c, o, d) =>
-    str(d.creator) === o
-      ? { movements: amount(c, d.fee, -1n), counterparty: str(d.new_account_name), byOwner: true }
-      : NONE,
-  account_create_with_delegation: (c, o, d) =>
-    str(d.creator) === o
-      ? { movements: amount(c, d.fee, -1n), counterparty: str(d.new_account_name), byOwner: true }
-      : NONE,
-  proposal_pay: (c, o, d) =>
-    str(d.receiver) === o ? { movements: amount(c, d.payment, 1n), counterparty: null, byOwner: false } : NONE,
+  transfer,
+  transfer_to_savings: transfer,
+  fill_transfer_from_savings: transfer,
+  fill_recurrent_transfer: transfer,
 };
 
 export function operationEffect(chain: GrapheneChain, owner: string, type: string, data: Data): OpEffect {
@@ -152,24 +108,6 @@ type HistoryItem = z.infer<typeof HistoryItemSchema>;
 
 const VIRTUAL_TRX = /^0+$/;
 
-/**
- * Operations that come many times a day (witness rewards every few minutes, rewards claimed by
- * auto-claim tools): one running total per day keeps the history readable.
- */
-const DAILY_TOTALS: Readonly<Record<string, string>> = {
-  producer_reward: 'witness-rewards-',
-  claim_reward_balance: 'claimed-rewards-',
-};
-
-/** Hash prefixes of the daily totals: their movements are added up, step after step. */
-export const DAILY_TOTAL_PREFIXES: readonly string[] = Object.values(DAILY_TOTALS);
-
-function groupId(index: number, entry: HistoryItem[1]): string {
-  const prefix = DAILY_TOTALS[entry.op[0]];
-  if (prefix !== undefined) return `${prefix}${entry.timestamp.slice(0, 10)}`;
-  return VIRTUAL_TRX.test(entry.trx_id) ? `virtual-${String(entry.block)}-${String(index)}` : entry.trx_id;
-}
-
 /** Operations of one transaction (virtual ones each on their own) as one ledger transaction. */
 function toTransactions(
   chain: GrapheneChain,
@@ -180,12 +118,9 @@ function toTransactions(
   const groups = new Map<string, { block: number; timestamp: string; effects: OpEffect[] }>();
   for (const [index, entry] of items) {
     const effect = operationEffect(chain, owner, entry.op[0], entry.op[1]);
-    // Votes, comments, power up/down and savings to oneself do not change the holdings.
     if (effect.movements.length === 0) continue;
-    const id = groupId(index, entry);
+    const id = VIRTUAL_TRX.test(entry.trx_id) ? `virtual-${String(entry.block)}-${String(index)}` : entry.trx_id;
     const group = groups.get(id) ?? { block: entry.block, timestamp: entry.timestamp, effects: [] };
-    // The day's total carries the latest reward's block and time.
-    if (entry.timestamp > group.timestamp) Object.assign(group, { block: entry.block, timestamp: entry.timestamp });
     group.effects.push(effect);
     groups.set(id, group);
   }
@@ -206,13 +141,12 @@ function toTransactions(
       kind: classifyTransaction('success', movements),
       complete: true,
       source,
-      accumulate: DAILY_TOTAL_PREFIXES.some((prefix) => hash.startsWith(prefix)),
     };
   });
 }
 
 const StateSchema = z.object({
-  v: z.literal(1),
+  v: z.literal(2),
   newest: z.number().int().nullable(),
   oldest: z.number().int().nullable(),
   done: z.boolean(),
@@ -229,6 +163,12 @@ function parseState(raw: string | undefined): SyncState | undefined {
   }
 }
 
+/** Operations of one call, oldest first; `last` when nothing older exists. */
+interface Page {
+  readonly items: readonly HistoryItem[];
+  readonly last: boolean;
+}
+
 export interface GrapheneHistoryOptions {
   readonly id: string;
   readonly chain: GrapheneChain;
@@ -236,11 +176,14 @@ export interface GrapheneHistoryOptions {
   readonly nodes: readonly GrapheneNode[];
   /** Operations per call; smaller in fixtures. */
   readonly pageSize?: number | undefined;
+  /** Older pages per step; smaller in fixtures. */
+  readonly pagesPerStep?: number | undefined;
 }
 
 /**
- * Steem/Hive history from the account history of the nodes (ADR 0017): exact amounts, no fees.
- * Each step catches up with new operations, then reads one more page backwards.
+ * Steem/Hive transfers from the account history of the nodes (ADR 0017): exact amounts, no fees.
+ * Hive's nodes return only the transfers; on Steem every operation is read and the others skipped.
+ * Each step catches up with new operations, then reads older pages.
  */
 export class GrapheneHistory implements HistoryProvider {
   readonly id: string;
@@ -261,69 +204,65 @@ export class GrapheneHistory implements HistoryProvider {
       throw new ProviderError(this.id, 'rejected', `${this.id}: chain or wallet not supported`);
     }
     const owner = request.wallet.address;
-    const state = parseState(request.state) ?? { v: 1 as const, newest: null, oldest: null, done: false };
+    const state = parseState(request.state) ?? { v: 2 as const, newest: null, oldest: null, done: false };
+    const latest = await this.#page(owner, -1);
+    const top = latest.items.at(-1)?.[0] ?? -1;
     const items: HistoryItem[] = [];
     let { newest, oldest, done } = state;
-    const latest = await this.#page(owner, -1, this.#size());
-    const top = latest.at(-1)?.[0] ?? -1;
     if (newest === null) {
-      items.push(...latest);
-      newest = top;
-      oldest = latest[0]?.[0] ?? 0;
-      done = oldest === 0;
+      items.push(...latest.items);
+      oldest = latest.items[0]?.[0] ?? 0;
+      done = latest.last;
     } else if (top > newest) {
       items.push(...(await this.#catchUp(owner, newest, latest)));
-      newest = top;
     }
-    if (!done && oldest !== null) {
-      const start = oldest - 1;
-      const page = await this.#page(owner, start, Math.min(this.#size(), start + 1));
-      items.push(...page);
-      oldest = page[0]?.[0] ?? 0;
-      done = oldest === 0;
+    newest = Math.max(newest ?? -1, top);
+    for (let page = 0; !done && oldest !== null && page < (this.#options.pagesPerStep ?? PAGES_PER_STEP); page++) {
+      const older = await this.#page(owner, oldest - 1);
+      items.push(...older.items);
+      oldest = older.items[0]?.[0] ?? 0;
+      done = older.last || oldest === 0;
     }
     const transactions = toTransactions(chain, owner, items, this.id);
     const known = await request.known(transactions.map((t) => t.hash));
     return {
-      // Running totals are added to, never skipped: each step brings new rewards of the day.
-      transactions: transactions.filter((t) => t.accumulate === true || !known.has(t.hash)),
-      assets: [
-        {
-          assetId: vestsAsset(chain),
-          symbol: 'VESTS',
-          name: `${chain.name} Power (VESTS)`,
-          decimals: VESTS_DECIMALS,
-          spam: false,
-          provenance: { source: this.id, fetchedAt: new Date() },
-        },
-      ],
-      state: JSON.stringify({ v: 1, newest, oldest, done }),
+      transactions: transactions.filter((t) => !known.has(t.hash)),
+      assets: [],
+      state: JSON.stringify({ v: 2, newest, oldest, done }),
       complete: done,
     };
   }
 
-  #size(): number {
-    return this.#options.pageSize ?? Math.min(GRAPHENE_HISTORY_PAGE, this.#options.chain.historyPageLimit);
-  }
-
   /** Operations after `newest`: the latest page, then older pages until `newest` is reached. */
-  async #catchUp(owner: string, newest: number, latest: readonly HistoryItem[]): Promise<HistoryItem[]> {
-    const out = latest.filter(([index]) => index > newest);
-    let lowest = latest[0]?.[0] ?? newest;
-    for (let page = 1; page < CATCH_UP_PAGES && lowest > newest + 1; page++) {
-      const start = lowest - 1;
-      const older = await this.#page(owner, start, Math.min(this.#size(), start + 1));
-      out.unshift(...older.filter(([index]) => index > newest));
-      lowest = older[0]?.[0] ?? newest;
+  async #catchUp(owner: string, newest: number, latest: Page): Promise<HistoryItem[]> {
+    const out = latest.items.filter(([index]) => index > newest);
+    let page = latest;
+    let lowest = page.items[0]?.[0];
+    while (!page.last && lowest !== undefined && lowest > newest + 1) {
+      page = await this.#page(owner, lowest - 1);
+      out.unshift(...page.items.filter(([index]) => index > newest));
+      lowest = page.items[0]?.[0];
     }
     return out;
   }
 
-  async #page(owner: string, start: number, limit: number): Promise<HistoryItem[]> {
+  /** Up to a page of operations ending at `start` (-1: the latest). */
+  async #page(owner: string, start: number): Promise<Page> {
+    const { history } = this.#options.chain;
+    const size = this.#options.pageSize ?? Math.min(GRAPHENE_HISTORY_PAGE, history.pageLimit);
+    const wanted = start < 0 ? size : Math.min(size, start + 1);
+    const limit = history.limitIsSpan ? wanted - 1 : wanted;
+    const filter = history.filtersOperations ? TRANSFER_FILTER : [];
+    const items = await this.#call([owner, start, limit, ...filter]);
+    // Fewer than asked (with a filter: no older match) or the account's first operation.
+    return { items, last: items.length < wanted || items[0]?.[0] === 0 };
+  }
+
+  async #call(params: readonly unknown[]): Promise<HistoryItem[]> {
     let failure: unknown = new Error(`${this.id}: no node configured`);
     for (const node of this.#options.nodes) {
       try {
-        const raw = await node.call('condenser_api.get_account_history', [owner, start, limit]);
+        const raw = await node.call('condenser_api.get_account_history', params);
         const parsed = HistorySchema.safeParse(raw);
         if (!parsed.success) throw new ProviderError(node.service, 'invalid-response', 'account history');
         return parsed.data;

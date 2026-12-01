@@ -101,8 +101,15 @@ export class GrapheneBalances extends GrapheneAdapter implements BalanceProvider
       const balances = await this.#read(request.wallet.address);
       const provenance: Provenance = { source: this.id, fetchedAt: new Date(this.clock.now()) };
       const assets = [
-        { assetId: chain.native, decimals: 3, symbol: chain.nativeSymbol, name: chain.name, provenance },
-        { assetId: chain.dollar, decimals: 3, symbol: chain.dollarSymbol, provenance },
+        {
+          assetId: chain.native,
+          decimals: 3,
+          symbol: chain.nativeSymbol,
+          name: chain.name,
+          logoUrl: chain.logos.native,
+          provenance,
+        },
+        { assetId: chain.dollar, decimals: 3, symbol: chain.dollarSymbol, logoUrl: chain.logos.dollar, provenance },
       ].filter((a) => balances.some((b) => b.assetId === a.assetId));
       return { balances, assets, covered: [chain.chainId], failed };
     } catch (error) {

@@ -4,6 +4,8 @@ import { chainId, nativeAssetId, type AssetId, type ChainId } from '@defigents/c
 export const BITCOIN_MAINNET: ChainId = chainId('bip122', '000000000019d6689c085ae165831e93');
 export const BTC: AssetId = nativeAssetId(BITCOIN_MAINNET, 0);
 export const BTC_DECIMALS = 8;
+/** CoinGecko's CDN (read 2026-12-01): price providers give no logo for native coins. */
+export const BTC_LOGO = 'https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png';
 
 /**
  * Public Esplora APIs: same interface, different operators. Measured on 2026-11-30: mempool.space

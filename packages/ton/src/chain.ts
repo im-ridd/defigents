@@ -8,6 +8,8 @@ import { assetId, chainId, nativeAssetId, normalizeTonAddress, type AssetId, typ
 export const TON_MAINNET: ChainId = chainId('ton', '-239');
 export const TON: AssetId = nativeAssetId(TON_MAINNET, 607);
 export const TON_DECIMALS = 9;
+/** CoinGecko's CDN (read 2026-12-01): price providers give no logo for native coins. */
+export const TON_LOGO = 'https://coin-images.coingecko.com/coins/images/17980/large/Gram_Circular_Badge.png';
 
 export const TONAPI_URL = 'https://tonapi.io';
 

@@ -6,8 +6,14 @@ import { errorText, log } from '../log.ts';
 import type { PortfolioStore, WalletRef } from '../store.ts';
 import { describeAssets } from './portfolio-jobs.ts';
 
-/** A history that is still being filled continues shortly after each step; complete ones only catch up. */
-const NEXT_STEP_DELAY_MS = 15_000;
+/**
+ * A history that is still being filled continues right after each step (a short pause keeps the
+ * free tiers comfortable); complete ones only catch up when planned.
+ */
+const NEXT_STEP_DELAY_MS = 2000;
+
+/** The id the next step of a history takes while the current one still holds `historyJobId`. */
+const nextJobId = (data: HistoryJobData): string => `${historyJobId(data)}-next`;
 
 export interface HistoryDependencies {
   readonly store: Pick<PortfolioStore, 'listWalletRefs' | 'loadWallet' | 'activeChains' | 'saveAssets'>;
@@ -67,8 +73,9 @@ export async function syncHistory(data: HistoryJobData, deps: HistoryDependencie
 
 /**
  * Plans one step for every wallet and active chain a provider can read; already queued ones are
- * skipped. Failed steps are removed (the error stays in `history_sync`): a failed job kept in the
- * queue would hold its id and block every later step of that wallet and chain.
+ * skipped, under either id, so two steps of the same history never run together (the queue runs
+ * several histories at once). Failed steps are removed (the error stays in `history_sync`): a
+ * failed job kept in the queue would hold its id and block every later step of that wallet and chain.
  */
 export async function planHistory(queue: Queue, deps: HistoryDependencies): Promise<number> {
   const jobs: {
@@ -80,6 +87,7 @@ export async function planHistory(queue: Queue, deps: HistoryDependencies): Prom
     for (const chainId of await deps.store.activeChains(ref)) {
       if (!providerFor(deps, chainId)) continue;
       const data = { ...ref, chainId };
+      if (await queue.getJob(nextJobId(data))) continue;
       jobs.push({
         name: HISTORY_JOB.sync,
         data,
@@ -107,7 +115,7 @@ export function createHistoryProcessor(queue: Queue, deps: HistoryDependencies):
       // The job running now still holds its id until it completes: alternate between two ids.
       const plain = historyJobId(data);
       await queue.add(HISTORY_JOB.sync, data, {
-        jobId: job.id === plain ? `${plain}-next` : plain,
+        jobId: job.id === plain ? nextJobId(data) : plain,
         delay: NEXT_STEP_DELAY_MS,
         removeOnComplete: true,
         removeOnFail: true,

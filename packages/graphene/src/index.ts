@@ -15,6 +15,6 @@ export {
   GRAPHENE_HISTORY_PAGE,
   GrapheneHistory,
   operationEffect,
-  vestsAsset,
+  operationFilter,
   type GrapheneHistoryOptions,
 } from './history.ts';

@@ -22,8 +22,19 @@ export interface GrapheneChain {
   /** Field names that differ between the two chains. */
   readonly fields: { dollar: string; savingsDollar: string; vestingFund: string };
   readonly publicNodes: readonly string[];
-  /** Most operations per account-history call the public nodes accept (Steem: 100, seen 2026-12-01). */
-  readonly historyPageLimit: number;
+  readonly history: GrapheneHistoryApi;
+  /** Logos of the native coin and of the dollar token (CoinGecko's CDN, read 2026-12-01). */
+  readonly logos: { readonly native: string; readonly dollar: string };
+}
+
+/** How the nodes page an account's history (ADR 0017): the two chains differ since the fork. */
+export interface GrapheneHistoryApi {
+  /** Most operations per call the public nodes accept (Steem 100, Hive 1000; seen 2026-12-01). */
+  readonly pageLimit: number;
+  /** Steem reads `limit` as a span back from `start` (limit + 1 operations, limit <= start); Hive as a count. */
+  readonly limitIsSpan: boolean;
+  /** Hive's nodes filter by operation type; Steem's cannot, so its whole history is read. */
+  readonly filtersOperations: boolean;
 }
 
 export const GRAPHENE_DECIMALS = 3;
@@ -45,7 +56,8 @@ function defineChain(
     dollarSymbol: spec.dollarSymbol,
     fields: spec.fields,
     publicNodes: spec.publicNodes,
-    historyPageLimit: spec.historyPageLimit,
+    history: spec.history,
+    logos: spec.logos,
   };
 }
 
@@ -56,7 +68,11 @@ export const STEEM = defineChain('steem', '00000000000000000000000000000000', {
   dollarSymbol: 'SBD',
   fields: { dollar: 'sbd_balance', savingsDollar: 'savings_sbd_balance', vestingFund: 'total_vesting_fund_steem' },
   publicNodes: ['https://api.steemit.com', 'https://api.justyy.com'],
-  historyPageLimit: 100,
+  history: { pageLimit: 100, limitIsSpan: true, filtersOperations: false },
+  logos: {
+    native: 'https://coin-images.coingecko.com/coins/images/398/large/steem.png',
+    dollar: 'https://coin-images.coingecko.com/coins/images/652/large/steem_dollars.png',
+  },
 });
 
 export const HIVE = defineChain('hive', 'beeab0de000000000000000000000000', {
@@ -66,7 +82,11 @@ export const HIVE = defineChain('hive', 'beeab0de000000000000000000000000', {
   dollarSymbol: 'HBD',
   fields: { dollar: 'hbd_balance', savingsDollar: 'savings_hbd_balance', vestingFund: 'total_vesting_fund_hive' },
   publicNodes: ['https://api.hive.blog', 'https://api.deathwing.me'],
-  historyPageLimit: 1000,
+  history: { pageLimit: 1000, limitIsSpan: false, filtersOperations: true },
+  logos: {
+    native: 'https://coin-images.coingecko.com/coins/images/10840/large/logo_transparent_4x.png',
+    dollar: 'https://coin-images.coingecko.com/coins/images/10855/large/w_q7vezk_400x400.jpg',
+  },
 });
 
 export const GRAPHENE_CHAINS: readonly GrapheneChain[] = [STEEM, HIVE];

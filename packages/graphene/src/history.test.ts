@@ -6,7 +6,7 @@ import { parsePreciseJson, replayFetch, type RecordedExchange } from '@defigents
 import { describe, expect, it } from 'vitest';
 import { GrapheneNode } from './accounts.ts';
 import { HIVE, STEEM } from './chains.ts';
-import { GrapheneHistory, operationEffect, vestsAsset } from './history.ts';
+import { GrapheneHistory, operationEffect, operationFilter } from './history.ts';
 import { HISTORY_ACCOUNTS } from './test-accounts.ts';
 
 const ME = 'alice';
@@ -26,64 +26,42 @@ describe('operationEffect', () => {
     ).toEqual([]);
   });
 
-  it('power up and power down to oneself are internal; to someone else they move value', () => {
+  it('savings and recurrent transfers between two accounts count; Hive history may print old symbols', () => {
     expect(
-      operationEffect(STEEM, ME, 'transfer_to_vesting', { from: ME, to: '', amount: '10.000 STEEM' }).movements,
-    ).toEqual([]);
+      operationEffect(HIVE, ME, 'fill_transfer_from_savings', { from: 'bob', to: ME, amount: '3.000 SBD' }).movements,
+    ).toEqual([{ assetId: HIVE.dollar, delta: 3000n }]);
     expect(
-      operationEffect(STEEM, ME, 'fill_vesting_withdraw', {
-        from_account: ME,
-        to_account: 'bob',
-        withdrawn: '1000.000000 VESTS',
-        deposited: '0.550 STEEM',
-      }).movements,
-    ).toEqual([{ assetId: STEEM.native, delta: -550n }]);
+      operationEffect(HIVE, ME, 'fill_recurrent_transfer', { from: ME, to: 'bob', amount: '1.000 HIVE' }).movements,
+    ).toEqual([{ assetId: HIVE.native, delta: -1000n }]);
   });
 
-  it('rewards: claimed balances (Steem and Hive names) and witness rewards in exact VESTS', () => {
-    expect(
-      operationEffect(HIVE, ME, 'claim_reward_balance', {
-        account: ME,
-        reward_hive: '0.001 HIVE',
-        reward_hbd: '0.000 HBD',
-        reward_vests: '123.456789 VESTS',
-      }).movements,
-    ).toEqual([
-      { assetId: HIVE.native, delta: 1n },
-      { assetId: HIVE.dollar, delta: 0n },
-      { assetId: vestsAsset(HIVE), delta: 123_456_789n },
-    ]);
-    expect(
-      operationEffect(STEEM, ME, 'producer_reward', { producer: ME, vesting_shares: '400.000001 VESTS' }).movements,
-    ).toEqual([{ assetId: vestsAsset(STEEM), delta: 400_000_001n }]);
-  });
-
-  it('internal market: both legs; Hive history printed with the old symbols still counts', () => {
-    expect(
-      operationEffect(HIVE, ME, 'fill_order', {
-        current_owner: ME,
-        current_pays: '10.000 STEEM',
-        open_owner: 'bob',
-        open_pays: '2.500 SBD',
-      }).movements,
-    ).toEqual([
-      { assetId: HIVE.native, delta: -10_000n },
-      { assetId: HIVE.dollar, delta: 2500n },
-    ]);
-  });
-
-  it('ignores what does not change holdings', () => {
-    expect(operationEffect(STEEM, ME, 'vote', { voter: ME }).movements).toEqual([]);
+  it('leaves rewards, power, conversions and the internal market to other views', () => {
+    const skipped: [string, Record<string, unknown>][] = [
+      ['claim_reward_balance', { account: ME, reward_steem: '1.000 STEEM', reward_vests: '10.000000 VESTS' }],
+      ['producer_reward', { producer: ME, vesting_shares: '400.000001 VESTS' }],
+      ['transfer_to_vesting', { from: ME, to: 'bob', amount: '10.000 STEEM' }],
+      ['fill_vesting_withdraw', { from_account: ME, to_account: 'bob', deposited: '0.550 STEEM' }],
+      ['fill_order', { current_owner: ME, current_pays: '10.000 STEEM', open_owner: 'bob', open_pays: '2.500 SBD' }],
+      ['vote', { voter: ME }],
+    ];
+    for (const [type, data] of skipped) expect(operationEffect(STEEM, ME, type, data).movements).toEqual([]);
     expect(
       operationEffect(STEEM, ME, 'transfer', { from: 'bob', to: 'carol', amount: '1.000 STEEM' }).movements,
     ).toEqual([]);
   });
 });
 
-describe('GrapheneHistory (recorded on public witnesses)', () => {
+describe('operationFilter', () => {
+  it('sets one bit per operation id, the ids from 64 in the second mask', () => {
+    expect(operationFilter([2])).toEqual(['4', '0']);
+    expect(operationFilter([2, 32, 59, 83])).toEqual(['576460756598390788', '524288']);
+  });
+});
+
+describe('GrapheneHistory (recorded on public exchange accounts)', () => {
   const recorded = parsePreciseJson(
     readFileSync(resolve(import.meta.dirname, '../fixtures/graphene-history.json'), 'utf8'),
-  ) as { pageSize: number; states: Record<string, string>; exchanges: RecordedExchange[] };
+  ) as { pageSize: number; pagesPerStep: number; states: Record<string, string>; exchanges: RecordedExchange[] };
   const none: HistoryRequest['known'] = () => Promise.resolve(new Set<string>());
 
   for (const chain of [STEEM, HIVE]) {
@@ -100,30 +78,27 @@ describe('GrapheneHistory (recorded on public witnesses)', () => {
       chain,
       nodes: [node],
       pageSize: recorded.pageSize,
+      pagesPerStep: recorded.pagesPerStep,
     });
-    const wallet = walletAddress(chain.family, HISTORY_ACCOUNTS[chain.family]);
+    const owner = HISTORY_ACCOUNTS[chain.family];
+    const wallet = walletAddress(chain.family, owner);
 
-    it(`${chain.family}: witness rewards arrive as exact VESTS, one transaction per operation`, async () => {
+    it(`${chain.family}: only transfers with another account, in the chain's own coins`, async () => {
       const first = await history.syncStep({ wallet, chain: chain.chainId, known: none });
       expect(first.state).toBe(recorded.states[chain.family]);
+      expect(first.complete).toBe(false);
       expect(first.transactions.length).toBeGreaterThan(0);
-      const rewards = first.transactions.filter((t) => t.movements.some((m) => m.assetId === vestsAsset(chain)));
-      expect(rewards.length).toBeGreaterThan(0);
-      // Witness rewards come every few minutes: one running total per day.
-      const daily = first.transactions.filter((t) => t.hash.startsWith('witness-rewards-'));
-      // Claimed rewards are daily totals as well, never one row per claim.
-      expect(first.transactions.every((t) => !t.hash.startsWith('virtual-') || t.accumulate !== true)).toBe(true);
-      expect(daily.length).toBeGreaterThan(0);
-      expect(daily.length).toBeLessThan(5);
-      expect(daily.every((t) => t.accumulate === true && /^witness-rewards-\d{4}-\d{2}-\d{2}$/.test(t.hash))).toBe(
-        true,
-      );
+      expect(new Set(first.transactions.map((t) => t.hash)).size).toBe(first.transactions.length);
       for (const t of first.transactions) {
+        expect(t.counterparty).not.toBeNull();
+        expect(t.counterparty).not.toBe(owner);
+        expect(t.movements.every((m) => m.assetId === chain.native || m.assetId === chain.dollar)).toBe(true);
         expect(t.timestamp.getTime()).toBeGreaterThan(Date.parse('2016-03-24'));
-        expect(new Set(first.transactions.map((x) => x.hash)).size).toBe(first.transactions.length);
       }
       const second = await history.syncStep({ wallet, chain: chain.chainId, known: none, state: first.state });
       expect(second.transactions.length).toBeGreaterThan(0);
+      const seen = new Set(first.transactions.map((t) => t.hash));
+      expect(second.transactions.some((t) => seen.has(t.hash))).toBe(false);
     });
   }
 });
