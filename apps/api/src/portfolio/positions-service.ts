@@ -60,6 +60,18 @@ export function showAmount(
   };
 }
 
+const exact = (r: { raw: string; decimals: number }): DecimalString =>
+  decimal(formatUnits(amount(BigInt(r.raw), r.decimals)));
+
+/** Health as shown: factor to two decimals (rounded), USD to cents. */
+function healthView(health: NonNullable<PositionRow['data']['health']>): PositionView['health'] {
+  return {
+    factor: health.factor ? roundDecimal(exact(health.factor), 2) : null,
+    collateralUsd: roundDecimal(exact(health.collateralUsd), 2),
+    debtUsd: roundDecimal(exact(health.debtUsd), 2),
+  };
+}
+
 function assetsOf(rows: readonly PositionRow[]): string[] {
   const ids = rows.flatMap((r) => [
     ...r.data.lines.map((l) => l.assetId),
@@ -107,6 +119,7 @@ export class PositionsService {
       lines: r.data.lines.map((l) => ({ ...show(l), role: l.role })),
       entries: r.data.entries.map((e) => ({ ...show(e), name: e.name })),
       next: r.data.next ? { ...show(r.data.next), at: new Date(r.data.next.at).toISOString() } : null,
+      health: r.data.health ? healthView(r.data.health) : null,
       updatedAt: r.updatedAt.toISOString(),
     }));
     return { positions };

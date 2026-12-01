@@ -19,3 +19,4 @@ export {
   type RawLog,
   type RebuildInput,
 } from './history/rebuild.ts';
+export { AAVE_V3_POOLS, AaveHealth, decodeAccountData, type AaveHealthOptions } from './aave.ts';

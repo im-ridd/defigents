@@ -56,6 +56,13 @@ export function positionData(p: Position): Record<string, unknown> {
     lines: p.lines.map((l) => ({ role: l.role, assetId: l.assetId, ...units(l.amount) })),
     entries: p.entries.map((e) => ({ name: e.name, assetId: e.assetId, ...units(e.amount) })),
     next: p.next ? { at: p.next.at.toISOString(), assetId: p.next.assetId, ...units(p.next.amount) } : null,
+    health: p.health
+      ? {
+          factor: p.health.factor ? units(p.health.factor) : null,
+          collateralUsd: units(p.health.collateralUsd),
+          debtUsd: units(p.health.debtUsd),
+        }
+      : null,
   };
 }
 

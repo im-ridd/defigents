@@ -1,4 +1,9 @@
-import { AlchemyPortfolioBalances, HeliusDasBalances, ZerionBalances } from '@defigents/adapters-portfolio';
+import {
+  AlchemyPortfolioBalances,
+  HeliusDasBalances,
+  ZerionBalances,
+  ZerionPositions,
+} from '@defigents/adapters-portfolio';
 import { CoinGeckoPrices, DefiLlamaPriceHistory, DefiLlamaPrices, JupiterPrices } from '@defigents/adapters-prices';
 import type {
   AccountDirectory,
@@ -19,6 +24,7 @@ import type {
   WalletAddress,
 } from '@defigents/core';
 import {
+  AaveHealth,
   AlchemyHistory,
   alchemyRpcUrl,
   EvmNativeBalanceReader,
@@ -375,7 +381,10 @@ function historyAdapters(ctx: BuildContext): HistoryProvider[] {
   return adapters;
 }
 
-/** Positions per chain: the first provider that supports a chain reads it (Fase 3). */
+/**
+ * Positions per chain: the first provider that supports a chain reads it (Fase 3). Chains of the
+ * same provider go in one request (Zerion answers every chain at once).
+ */
 function positionRouter(providers: readonly PositionProvider[]): {
   getPositions(wallet: WalletAddress, chains: readonly ChainId[]): Promise<PositionReport>;
 } {
@@ -386,10 +395,15 @@ function positionRouter(providers: readonly PositionProvider[]): {
         covered: [],
         failed: [],
       };
-      for (const chain of chains) {
-        const provider = providers.find((p) => p.supportsChain(chain));
-        if (!provider) continue;
-        const report = await provider.getPositions({ wallet, chains: [chain] });
+      const byProvider = Map.groupBy(
+        chains.flatMap((chain) => {
+          const provider = providers.find((p) => p.supportsChain(chain));
+          return provider ? [{ provider, chain }] : [];
+        }),
+        (entry) => entry.provider,
+      );
+      for (const [provider, entries] of byProvider) {
+        const report = await provider.getPositions({ wallet, chains: entries.map((e) => e.chain) });
         out.positions.push(...report.positions);
         out.covered.push(...report.covered);
         out.failed.push(...report.failed);
@@ -397,6 +411,15 @@ function positionRouter(providers: readonly PositionProvider[]): {
       return out;
     },
   };
+}
+
+/** EVM DeFi positions (block 3c): found by Zerion, Aave v3 health read on chain through Alchemy. */
+function evmPositions(ctx: BuildContext): PositionProvider[] {
+  const { zerion, alchemy } = ctx.config.keys;
+  if (!zerion) return [];
+  const inner = new ZerionPositions({ apiKey: zerion, http: ctx.http('zerion'), clock: ctx.clock });
+  if (!alchemy) return [inner];
+  return [new AaveHealth({ inner, http: ctx.http('alchemy', { rpc: true }), url: alchemyRpcUrl(alchemy) })];
 }
 
 /** Archive RPCs for the balance check (block 4d): Alchemy, then dRPC. */
@@ -511,6 +534,6 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     // Chains that derive some prices come first: they pass the others through to DefiLlama.
     priceHistory: [...families.flatMap((f) => f.priceHistory ?? []), llamaHistory],
     balanceReaders: balanceReaders(ctx),
-    positions: positionRouter(families.flatMap((f) => f.positions ?? [])),
+    positions: positionRouter([...families.flatMap((f) => f.positions ?? []), ...evmPositions(ctx)]),
   };
 }

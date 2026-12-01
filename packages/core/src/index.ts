@@ -24,6 +24,7 @@ export type { AssetInfo, Balance, ChainFailure, Price, Provenance } from './port
 export type {
   Position,
   PositionEntry,
+  PositionHealth,
   PositionKind,
   PositionLine,
   PositionReport,

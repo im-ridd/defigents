@@ -9,7 +9,15 @@ const ROLE_LABEL: Readonly<Record<PositionRoleView, string>> = {
   'delegated-in': 'Received from others',
   unclaimed: 'Rewards to claim',
   unstaking: 'Unstaking',
+  supplied: 'Supplied',
+  borrowed: 'Borrowed',
 };
+
+/** Below 1 the position can be liquidated: red under 1.1, amber under 1.5. */
+function healthTone(factor: number): string {
+  if (factor < 1.1) return 'text-red-300';
+  return factor < 1.5 ? 'text-amber-300' : 'text-emerald-300';
+}
 
 const shown = (a: { amount: string; symbol: string | null }): string =>
   `${formatAmount(a.amount)} ${a.symbol ?? ''}`.trim();
@@ -31,6 +39,16 @@ export function PositionCard({ position }: Readonly<{ position: PositionView }>)
             </dd>
           </div>
         ))}
+        {position.health ? (
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-zinc-400">Health factor</dt>
+            <dd
+              className={`text-right tabular-nums ${position.health.factor === null ? 'text-zinc-100' : healthTone(Number(position.health.factor))}`}
+            >
+              {position.health.factor ?? 'No debt'}
+            </dd>
+          </div>
+        ) : null}
         {next ? (
           <div className="flex items-baseline justify-between gap-4">
             <dt className="text-zinc-400">Power down</dt>
@@ -43,7 +61,8 @@ export function PositionCard({ position }: Readonly<{ position: PositionView }>)
       {entries.length > 0 ? (
         <details className="mt-4 text-sm">
           <summary className="cursor-pointer text-zinc-400">
-            Delegated to {entries.length} {entries.length === 1 ? 'account' : 'accounts'}
+            {position.lines.some((l) => l.role === 'delegated-out') ? 'Delegated to ' : ''}
+            {entries.length} {entries.length === 1 ? 'account' : 'accounts'}
           </summary>
           <ul className="mt-2 space-y-1">
             {entries.map((e) => (

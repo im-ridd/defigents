@@ -14,7 +14,15 @@ const shownAmount = z.object({
   valueUsd: decimalString.nullable(),
 });
 
-export const positionRole = z.enum(['staked', 'delegated-out', 'delegated-in', 'unclaimed', 'unstaking']);
+export const positionRole = z.enum([
+  'staked',
+  'delegated-out',
+  'delegated-in',
+  'unclaimed',
+  'unstaking',
+  'supplied',
+  'borrowed',
+]);
 export type PositionRoleView = z.infer<typeof positionRole>;
 
 export const positionView = z.object({
@@ -31,6 +39,10 @@ export const positionView = z.object({
   entries: z.array(shownAmount.extend({ name: z.string() })),
   /** The next scheduled change, e.g. the next power down payment. */
   next: shownAmount.extend({ at: isoDate }).nullable(),
+  /** Loans (Aave v3): health factor (null without debt; below 1 means liquidation), collateral and debt in USD. */
+  health: z
+    .object({ factor: decimalString.nullable(), collateralUsd: decimalString, debtUsd: decimalString })
+    .nullable(),
   updatedAt: isoDate,
 });
 export type PositionView = z.infer<typeof positionView>;

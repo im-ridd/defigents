@@ -1,0 +1,2853 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.zerion.io/v1/chains/"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "links": {
+          "self": "https://api.zerion.io/v1/chains/"
+        },
+        "data": [
+          {
+            "id": "0g",
+            "attributes": {
+              "name": "0G Mainnet",
+              "external_id": "0x4115"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "abstract",
+            "attributes": {
+              "name": "Abstract",
+              "external_id": "0xab5"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "ape",
+            "attributes": {
+              "name": "Ape Chain",
+              "external_id": "0x8173"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "arbitrum",
+            "attributes": {
+              "name": "Arbitrum",
+              "external_id": "0xa4b1"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "arc",
+            "attributes": {
+              "name": "Arc",
+              "external_id": "0x13b2"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "astar-zkevm",
+            "attributes": {
+              "name": "Astar zkEVM",
+              "external_id": "0xec0"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "aurora",
+            "attributes": {
+              "name": "Aurora",
+              "external_id": "0x4e454152"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "avalanche",
+            "attributes": {
+              "name": "Avalanche",
+              "external_id": "0xa86a"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "base",
+            "attributes": {
+              "name": "Base",
+              "external_id": "0x2105"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "berachain",
+            "attributes": {
+              "name": "Berachain",
+              "external_id": "0x138de"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "binance-smart-chain",
+            "attributes": {
+              "name": "BNB Chain",
+              "external_id": "0x38"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "blast",
+            "attributes": {
+              "name": "Blast",
+              "external_id": "0x13e31"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "bob",
+            "attributes": {
+              "name": "BOB",
+              "external_id": "0xed88"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "celo",
+            "attributes": {
+              "name": "Celo",
+              "external_id": "0xa4ec"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "cronos-zkevm",
+            "attributes": {
+              "name": "Cronos zkEVM",
+              "external_id": "0x184"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "cyber",
+            "attributes": {
+              "name": "Cyber",
+              "external_id": "0x1d88"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "degen",
+            "attributes": {
+              "name": "Degen Chain",
+              "external_id": "0x27bc86aa"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "ethereum",
+            "attributes": {
+              "name": "Ethereum",
+              "external_id": "0x1"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "fantom",
+            "attributes": {
+              "name": "Fantom",
+              "external_id": "0xfa"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "fraxtal",
+            "attributes": {
+              "name": "Fraxtal",
+              "external_id": "0xfc"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "gravity-alpha",
+            "attributes": {
+              "name": "Gravity Alpha",
+              "external_id": "0x659"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "hyperevm",
+            "attributes": {
+              "name": "HyperEVM",
+              "external_id": "0x3e7"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "ink",
+            "attributes": {
+              "name": "Ink",
+              "external_id": "0xdef1"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "katana",
+            "attributes": {
+              "name": "Katana",
+              "external_id": "0xb67d2"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "kinetiq-elysium",
+            "attributes": {
+              "name": "Elysium",
+              "external_id": "0x1863d"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "lens",
+            "attributes": {
+              "name": "Lens",
+              "external_id": "0xe8"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "linea",
+            "attributes": {
+              "name": "Linea",
+              "external_id": "0xe708"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "lisk",
+            "attributes": {
+              "name": "Lisk",
+              "external_id": "0x46f"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "manta-pacific",
+            "attributes": {
+              "name": "Manta Pacific",
+              "external_id": "0xa9"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "mantle",
+            "attributes": {
+              "name": "Mantle",
+              "external_id": "0x1388"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "megaeth",
+            "attributes": {
+              "name": "MegaETH",
+              "external_id": "0x10e6"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "metis-andromeda",
+            "attributes": {
+              "name": "Metis Andromeda",
+              "external_id": "0x440"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "mode",
+            "attributes": {
+              "name": "Mode",
+              "external_id": "0x868b"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "monad",
+            "attributes": {
+              "name": "Monad",
+              "external_id": "0x8f"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "okbchain",
+            "attributes": {
+              "name": "X Layer",
+              "external_id": "0xc4"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "opbnb",
+            "attributes": {
+              "name": "opBNB",
+              "external_id": "0xcc"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "optimism",
+            "attributes": {
+              "name": "Optimism",
+              "external_id": "0xa"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "plasma",
+            "attributes": {
+              "name": "Plasma",
+              "external_id": "0x2611"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "polygon",
+            "attributes": {
+              "name": "Polygon",
+              "external_id": "0x89"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "polygon-zkevm",
+            "attributes": {
+              "name": "Polygon zkEVM",
+              "external_id": "0x44d"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "polynomial",
+            "attributes": {
+              "name": "Polynomial",
+              "external_id": "0x1f48"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "rari",
+            "attributes": {
+              "name": "Rari",
+              "external_id": "0x52415249"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "re-al",
+            "attributes": {
+              "name": "re.al",
+              "external_id": "0x1b254"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "redstone",
+            "attributes": {
+              "name": "Redstone",
+              "external_id": "0x2b2"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "robinhood",
+            "attributes": {
+              "name": "Robinhood",
+              "external_id": "0x1237"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "ronin",
+            "attributes": {
+              "name": "Ronin",
+              "external_id": "0x7e4"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "scroll",
+            "attributes": {
+              "name": "Scroll",
+              "external_id": "0x82750"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "sei",
+            "attributes": {
+              "name": "Sei",
+              "external_id": "0x531"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "solana",
+            "attributes": {
+              "name": "Solana",
+              "external_id": "0x65"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "somnia",
+            "attributes": {
+              "name": "Somnia",
+              "external_id": "0x13a7"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "soneium",
+            "attributes": {
+              "name": "Soneium",
+              "external_id": "0x74c"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "sonic",
+            "attributes": {
+              "name": "Sonic",
+              "external_id": "0x92"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "swellchain",
+            "attributes": {
+              "name": "Swellchain",
+              "external_id": "0x783"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "taiko",
+            "attributes": {
+              "name": "Taiko",
+              "external_id": "0x28c58"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "tempo",
+            "attributes": {
+              "name": "Tempo",
+              "external_id": "0x1079"
+            }
+          },
+          {
+            "id": "tomochain",
+            "attributes": {
+              "name": "Viction",
+              "external_id": "0x58"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "tron",
+            "attributes": {
+              "name": "Tron",
+              "external_id": "0x2b6653dc"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "unichain",
+            "attributes": {
+              "name": "Unichain",
+              "external_id": "0x82"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "wonder",
+            "attributes": {
+              "name": "Wonder",
+              "external_id": "0x25a5"
+            },
+            "relationships": {}
+          },
+          {
+            "id": "world",
+            "attributes": {
+              "name": "World Chain",
+              "external_id": "0x1e0"
+            },
+            "relationships": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.zerion.io/v1/wallets/0xd8da6bf26964af9d7eed9e03e53415d37aa96045/positions/?filter%5Bpositions%5D=only_complex&filter%5Btrash%5D=only_non_trash&currency=usd"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "links": {
+          "self": "https://api.zerion.io/v1/wallets/0xd8da6bf26964af9d7eed9e03e53415d37aa96045/positions/?currency=usd&filter%5Bchain_ids%5D=0g%2Cabstract%2Cape%2Carbitrum%2Carc%2Caurora%2Cavalanche%2Cbase%2Cberachain%2Cbinance-smart-chain%2Ccelo%2Cdegen%2Cethereum%2Cfantom%2Chyperevm%2Cink%2Ckatana%2Ckinetiq-elysium%2Clens%2Clinea%2Cmantle%2Cmegaeth%2Cmonad%2Cokbchain%2Coptimism%2Cplasma%2Cpolygon%2Crobinhood%2Cscroll%2Csomnia%2Csoneium%2Csonic%2Ctempo%2Cunichain%2Cwonder%2Cworld%2Cxdai%2Cxinfin-xdc%2Czero%2Czkcandy%2Czksync-era%2Czora&filter%5Bpositions%5D=only_complex&filter%5Btrash%5D=only_non_trash&sort=value"
+        },
+        "data": [
+          {
+            "id": "0x88800092ff476844f74dc2fc427974bbee2794ae-ethereum-ambire wallet pool-staked",
+            "attributes": {
+              "position_type": "staked",
+              "protocol": "Ambire",
+              "name": "Ambire WALLET Pool",
+              "group_id": "59fdc1d7bd41abc712e503bed9371b9e023beb8c9175f14fcf6f7bb70f4a6d83",
+              "pool_address": "0xe575cc6ec0b5d176127ac61ad2d3d9d19d1aa4a0",
+              "quantity": {
+                "int": "156490335910525659229034",
+                "decimals": 18,
+                "float": 156490.33591052567,
+                "numeric": "156490.335910525659229034"
+              },
+              "application_metadata": {
+                "name": "Ambire"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x88800092ff476844f74dc2fc427974bbee2794ae",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913-base-yearn v3 yield: usdc pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Yearn V3",
+              "name": "Yearn V3 Yield: USDC Pool",
+              "group_id": "cdfd4515bfb6be1cc3a5c0361fcc868fcf7efbf8840b07d226ad869a0629be59",
+              "pool_address": "0xb13cf163d916917d9cd6e836905ca5f12a1def4b",
+              "quantity": {
+                "int": "924862098",
+                "decimals": 6,
+                "float": 924.862098,
+                "numeric": "924.862098"
+              },
+              "application_metadata": {
+                "name": "Yearn V3"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "base",
+                    "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+                    "decimals": 6
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/base"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "base"
+                }
+              }
+            }
+          },
+          {
+            "id": "base-ethereum-terminal yield: eth pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Terminal",
+              "name": "Terminal Yield: ETH Pool",
+              "group_id": "5450c3f4fa78d89f47c7af6f9c270472618a37d120dd7b0c5eb595fa88399ba2",
+              "pool_address": "0xa1150cd4a014e06f5e0a6ec9453fe0208da5adab",
+              "quantity": {
+                "int": "500000000000000000",
+                "decimals": 18,
+                "float": 0.5,
+                "numeric": "0.500000000000000000"
+              },
+              "application_metadata": {
+                "name": "Terminal"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": null,
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x4200000000000000000000000000000000000006-base-nmb404/weth pool 1% #46052-reward",
+            "attributes": {
+              "position_type": "reward",
+              "protocol": "Uniswap V3",
+              "name": "NMB404/WETH Pool 1% #46052",
+              "group_id": "a3a671d3ca175361b5bc355928f8b8b52fb1cacfc9ab2bde4fd36a6bcf2c3ec5",
+              "pool_address": "0xf3b058e81ac53c475cf6e9d12724e3493fd8ffe7",
+              "quantity": {
+                "int": "171277142433280955",
+                "decimals": 18,
+                "float": 0.171277142433281,
+                "numeric": "0.171277142433280955"
+              },
+              "application_metadata": {
+                "name": "Uniswap V3"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "base",
+                    "address": "0x4200000000000000000000000000000000000006",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/base"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "base"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x4200000000000000000000000000000000000006-base-doge/weth pool 0.01% #1256577-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Uniswap V3",
+              "name": "DOGE/WETH Pool 0.01% #1256577",
+              "group_id": "fa4cfe5ed9758233d9865fa535d8c39252c4f341d0cec7ebaf2d9e05e87cbe4c",
+              "pool_address": "0x7a0640ca0c8b07789edaaefda82bf5790109aa44",
+              "quantity": {
+                "int": "161953108318705523",
+                "decimals": 18,
+                "float": 0.1619531083187055,
+                "numeric": "0.161953108318705523"
+              },
+              "application_metadata": {
+                "name": "Uniswap V3"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "base",
+                    "address": "0x4200000000000000000000000000000000000006",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/base"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "base"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x4200000000000000000000000000000000000006-base-nmb404/weth pool 1% #46052-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Uniswap V3",
+              "name": "NMB404/WETH Pool 1% #46052",
+              "group_id": "a3a671d3ca175361b5bc355928f8b8b52fb1cacfc9ab2bde4fd36a6bcf2c3ec5",
+              "pool_address": "0xf3b058e81ac53c475cf6e9d12724e3493fd8ffe7",
+              "quantity": {
+                "int": "145798328127170541",
+                "decimals": 18,
+                "float": 0.1457983281271705,
+                "numeric": "0.145798328127170541"
+              },
+              "application_metadata": {
+                "name": "Uniswap V3"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "base",
+                    "address": "0x4200000000000000000000000000000000000006",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/base"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "base"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "48f42be7b54c4932cca0db90c0207001e6633a3f01634b743a2c0233e4ae7df8",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "99999999999995484312",
+                "decimals": 18,
+                "float": 99.99999999999548,
+                "numeric": "99.999999999995484312"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "520adf9e95c49d3a48153b1a0951689254e6dc867a00647a13cb184657a522e0",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "99999999999995484312",
+                "decimals": 18,
+                "float": 99.99999999999548,
+                "numeric": "99.999999999995484312"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "9ce92dcd192d131bc74674f9e0b591c134b94080b39914de6f0868a2ac074427",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "99999999999995484312",
+                "decimals": 18,
+                "float": 99.99999999999548,
+                "numeric": "99.999999999995484312"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "fd1f5e9066e00065829fadf8b55c031c86868c2e37162cb680a70b60c665f89d",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "96999999999977632320",
+                "decimals": 18,
+                "float": 96.99999999997763,
+                "numeric": "96.999999999977632320"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0xdac17f958d2ee523a2206206994597c13d831ec7-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "5d618f6da003b0720a147c652be7e13a56ef76d7c01d551de385fb35de2ef753",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "94670856",
+                "decimals": 6,
+                "float": 94.670856,
+                "numeric": "94.670856"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+                    "decimals": 6
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x4200000000000000000000000000000000000006-base-sushiswap v3 weth/brics pool (#5572)-reward",
+            "attributes": {
+              "position_type": "reward",
+              "protocol": "SushiSwap V3",
+              "name": "SushiSwap V3 WETH/BRICS Pool (#5572)",
+              "group_id": "916d35a8f4fa1a1c008b20388ebf35a11d83afb812284946870d0a186e27bc95",
+              "pool_address": "0x05b90904148b83eda4e178cbddbcf5ddca0a6a54",
+              "quantity": {
+                "int": "53661115092151677",
+                "decimals": 18,
+                "float": 0.0536611150921517,
+                "numeric": "0.053661115092151677"
+              },
+              "application_metadata": {
+                "name": "SushiSwap V3"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "base",
+                    "address": "0x4200000000000000000000000000000000000006",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/base"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "base"
+                }
+              }
+            }
+          },
+          {
+            "id": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2-ethereum-aave v2 lending-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Aave V2",
+              "name": "Aave V2 Lending",
+              "group_id": "d3507092b6bff2b16c6a76fd966f0c5082b33834748d1f727c826e26a76985a2",
+              "pool_address": "0x7d2768de32b0b80b7a3454c06bdac94a69ddc7a9",
+              "quantity": {
+                "int": "51641920796589016",
+                "decimals": 18,
+                "float": 0.051641920796589,
+                "numeric": "0.051641920796589016"
+              },
+              "application_metadata": {
+                "name": "Aave V2"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "c98dc0c86b94e6d3ac200c394740105b35bace1917bd5cd9f84e35b9575b3544",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "83999999999994944544",
+                "decimals": 18,
+                "float": 83.99999999999494,
+                "numeric": "83.999999999994944544"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7-avalanche-lfj hprxbi/wavax pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "LFJ",
+              "name": "LFJ HPRXBI/WAVAX Pool",
+              "group_id": "38ae21273ac451509394960196e2551ab0f771518b524beaf93c4f58885f6fcc",
+              "pool_address": "0x642bc852aaa73aad95e0efc411a68af2cde8d040",
+              "quantity": {
+                "int": "12069573171385879681",
+                "decimals": 18,
+                "float": 12.06957317138588,
+                "numeric": "12.069573171385879681"
+              },
+              "application_metadata": {
+                "name": "LFJ"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "avalanche",
+                    "address": "0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/avalanche"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "avalanche"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x2791bca1f2de4661ed88a30c99a7a9449aa84174-polygon-superfluid deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Superfluid",
+              "name": "Superfluid Deposit",
+              "group_id": "3d595b88c488d2fd334c79d0ff27d22092946404a47e592b33b218e36053a5ad",
+              "pool_address": "0xcaa7349cea390f89641fe306d93591f87595dc1f",
+              "quantity": {
+                "int": "77781271",
+                "decimals": 6,
+                "float": 77.781271,
+                "numeric": "77.781271"
+              },
+              "application_metadata": {
+                "name": "Superfluid"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "polygon",
+                    "address": "0x2791bca1f2de4661ed88a30c99a7a9449aa84174",
+                    "decimals": 6
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/polygon"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "polygon"
+                }
+              }
+            }
+          },
+          {
+            "id": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2-ethereum-dgenv2/weth pool 0.05% #112161-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Uniswap V3",
+              "name": "DGENV2/WETH Pool 0.05% #112161",
+              "group_id": "fb05f5ce0383fb320fd5c4475a8eb3d2dbce3c45a4ef6950ddec7a42d0348d50",
+              "pool_address": "0x24a3ab2a20f5e903b5bb3efc3b4a60fcda17b496",
+              "quantity": {
+                "int": "43232506950654147",
+                "decimals": 18,
+                "float": 0.0432325069506541,
+                "numeric": "0.043232506950654147"
+              },
+              "application_metadata": {
+                "name": "Uniswap V3"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x152b9d0fdc40c096757f570a51e494bd4b943e50-avalanche-euler v2 yield: btc.b pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Euler v2",
+              "name": "Euler v2 Yield: BTC.b Pool",
+              "group_id": "f102d1b1385d27587629472a3edb2cff66c62e8994fc2db17c5b837b7dc3eeb8",
+              "pool_address": "0x6072a6d18446278bb5a43eb747de8f61e34cb77f",
+              "quantity": {
+                "int": "115720",
+                "decimals": 8,
+                "float": 0.0011572,
+                "numeric": "0.00115720"
+              },
+              "application_metadata": {
+                "name": "Euler v2"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "avalanche",
+                    "address": "0x152b9d0fdc40c096757f570a51e494bd4b943e50",
+                    "decimals": 8
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/avalanche"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "avalanche"
+                }
+              }
+            }
+          },
+          {
+            "id": "base-base-zora rewards-reward",
+            "attributes": {
+              "position_type": "reward",
+              "protocol": "ZORA",
+              "name": "ZORA Rewards",
+              "group_id": "0e84157e8a3c9e8da60ce90f9a7b73a3250556882b5a1ce6e3b456376ad1a949",
+              "pool_address": "0x7777777f279eba3d3ad8f4e708545291a6fdba8b",
+              "quantity": {
+                "int": "38345208291388476",
+                "decimals": 18,
+                "float": 0.0383452082913885,
+                "numeric": "0.038345208291388476"
+              },
+              "application_metadata": {
+                "name": "Zora"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "base",
+                    "address": null,
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/base"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "base"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x4200000000000000000000000000000000000006-base-sushiswap v3 weth/brics pool (#5572)-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "SushiSwap V3",
+              "name": "SushiSwap V3 WETH/BRICS Pool (#5572)",
+              "group_id": "916d35a8f4fa1a1c008b20388ebf35a11d83afb812284946870d0a186e27bc95",
+              "pool_address": "0x05b90904148b83eda4e178cbddbcf5ddca0a6a54",
+              "quantity": {
+                "int": "35582502775803423",
+                "decimals": 18,
+                "float": 0.0355825027758034,
+                "numeric": "0.035582502775803423"
+              },
+              "application_metadata": {
+                "name": "SushiSwap V3"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "base",
+                    "address": "0x4200000000000000000000000000000000000006",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/base"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "base"
+                }
+              }
+            }
+          },
+          {
+            "id": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2-ethereum-dgenv2/weth pool 0.05% #112161-reward",
+            "attributes": {
+              "position_type": "reward",
+              "protocol": "Uniswap V3",
+              "name": "DGENV2/WETH Pool 0.05% #112161",
+              "group_id": "fb05f5ce0383fb320fd5c4475a8eb3d2dbce3c45a4ef6950ddec7a42d0348d50",
+              "pool_address": "0x24a3ab2a20f5e903b5bb3efc3b4a60fcda17b496",
+              "quantity": {
+                "int": "31983552643536342",
+                "decimals": 18,
+                "float": 0.0319835526435363,
+                "numeric": "0.031983552643536342"
+              },
+              "application_metadata": {
+                "name": "Uniswap V3"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "b3ae0321eef36f901af03c5e939f24915cc6d33db055276fbdf8c027edb859a1",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "49999999999999996800",
+                "decimals": 18,
+                "float": 50,
+                "numeric": "49.999999999999996800"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "b10f042f27f0e3563702e4d985e53fff1cc014fe654190675ec1a50d1e7d4438",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "49999999999999939200",
+                "decimals": 18,
+                "float": 49.999999999999936,
+                "numeric": "49.999999999999939200"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "53ab8e49f64fe883ad22fcbff344c54e9086d3490db2436a1b3c1be75cc55e8c",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "49999999999981963680",
+                "decimals": 18,
+                "float": 49.999999999981966,
+                "numeric": "49.999999999981963680"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "01cd559d179fece833beb542d825098afc143bccd9d9dd4249a35170946cb42f",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "49999999999981963680",
+                "decimals": 18,
+                "float": 49.999999999981966,
+                "numeric": "49.999999999981963680"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "e0993eadac3b796a37a2a01b514525d4a3a7e5e81db84cbe0757184358114651",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "49999999999981963680",
+                "decimals": 18,
+                "float": 49.999999999981966,
+                "numeric": "49.999999999981963680"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0xdc035d45d973e3ec169d2276ddab16f1e407384f-ethereum-sky yield: usds pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sky",
+              "name": "Sky Yield: USDS Pool",
+              "group_id": "ed5eb62d5067d40171565aa7e70ff528499ce2a89b977295dd010ebc8b2458cd",
+              "pool_address": "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
+              "quantity": {
+                "int": "48185855831296589167",
+                "decimals": 18,
+                "float": 48.18585583129659,
+                "numeric": "48.185855831296589167"
+              },
+              "application_metadata": {
+                "name": "Sky"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0xdc035d45d973e3ec169d2276ddab16f1e407384f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x5a98fcbea516cf06857215779fd812ca3bef1b32-ethereum-1inch ldo/steth pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "1inch",
+              "name": "1inch LDO/stETH Pool",
+              "group_id": "b3a7d6d345923b4855a0d939c26751853de3ce37d903c6ec75e4704f718ab240",
+              "pool_address": "0x1f629794b34ffb3b29ff206be5478a52678b47ae",
+              "quantity": {
+                "int": "114546463570021137123",
+                "decimals": 18,
+                "float": 114.54646357002113,
+                "numeric": "114.546463570021137123"
+              },
+              "application_metadata": {
+                "name": "1inch"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x5a98fcbea516cf06857215779fd812ca3bef1b32",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84-ethereum-1inch ldo/steth pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "1inch",
+              "name": "1inch LDO/stETH Pool",
+              "group_id": "b3a7d6d345923b4855a0d939c26751853de3ce37d903c6ec75e4704f718ab240",
+              "pool_address": "0x1f629794b34ffb3b29ff206be5478a52678b47ae",
+              "quantity": {
+                "int": "16389692813961643",
+                "decimals": 18,
+                "float": 0.0163896928139616,
+                "numeric": "0.016389692813961643"
+              },
+              "application_metadata": {
+                "name": "1inch"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "270eee42c47b03d2dd594d6a9bd932edae46251368d36622b76affaa70a80e67",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "19999999999999872000",
+                "decimals": 18,
+                "float": 19.999999999999872,
+                "numeric": "19.999999999999872000"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "d33d2c01f9fcb0e44ceb22b90e79e0c77e964dbe0e304d00f5b669d517aa91f6",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "19999999999992785472",
+                "decimals": 18,
+                "float": 19.999999999992784,
+                "numeric": "19.999999999992785472"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x7f5c764cbc14f9669b88837ca1490cca17c31607-optimism-superfluid deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Superfluid",
+              "name": "Superfluid Deposit",
+              "group_id": "5d66b7782dc44ff323370f046d2c3b734e2be54de0cae7c3b47f4ab53fb4e3af",
+              "pool_address": "0x8430f084b939208e2eded1584889c9a66b90562f",
+              "quantity": {
+                "int": "18240390",
+                "decimals": 6,
+                "float": 18.24039,
+                "numeric": "18.240390"
+              },
+              "application_metadata": {
+                "name": "Superfluid"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "optimism",
+                    "address": "0x7f5c764cbc14f9669b88837ca1490cca17c31607",
+                    "decimals": 6
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/optimism"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "optimism"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "8bbceae4655eeb770de04c033170942a5ff1deed74cd94b03b116ea11d6ef1d8",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "11899999999998231912",
+                "decimals": 18,
+                "float": 11.899999999998231,
+                "numeric": "11.899999999998231912"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "3c58173da948b3864e5208a6d816906a7f26c03a31d768f1d0d68c3f29615544",
+              "pool_address": "0xa4fc358455febe425536fd1878be67ffdbdec59a",
+              "quantity": {
+                "int": "9999999999999978600",
+                "decimals": 18,
+                "float": 9.999999999999979,
+                "numeric": "9.999999999999978600"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "1de08ba6b90b5855a0dc695be981c7bca32aee818a7fd9b00b8d9e3ceef38076",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "9999999999996392736",
+                "decimals": 18,
+                "float": 9.999999999996392,
+                "numeric": "9.999999999996392736"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "bc84fa07758e4a11e1257b0d5c36d336fafffa0ef9551f97b7ec5472ffaf5fcb",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "4999999999999996800",
+                "decimals": 18,
+                "float": 4.9999999999999964,
+                "numeric": "4.999999999999996800"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "1557140316db7c87bc4a2a02229b56ea2ccd28085f29eac796c6b1f66543291c",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "4899999999997584000",
+                "decimals": 18,
+                "float": 4.899999999997584,
+                "numeric": "4.899999999997584000"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599-ethereum-aave v2 lending-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Aave V2",
+              "name": "Aave V2 Lending",
+              "group_id": "ae1f3c5eac659d2435340267ef26f51f220d4524ff208fee5d8a16b4e1642916",
+              "pool_address": "0x7d2768de32b0b80b7a3454c06bdac94a69ddc7a9",
+              "quantity": {
+                "int": "7271",
+                "decimals": 8,
+                "float": 0.00007271,
+                "numeric": "0.00007271"
+              },
+              "application_metadata": {
+                "name": "Aave V2"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+                    "decimals": 8
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "base-arbitrum-superfluid deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Superfluid",
+              "name": "Superfluid Deposit",
+              "group_id": "69dfed8bce4b145366872eada45640ca32bca6462baca0c391177291dc4b01e7",
+              "pool_address": "0xe6c8d111337d0052b9d88bf5d7d55b7f8385acd3",
+              "quantity": {
+                "int": "2376692145927662",
+                "decimals": 18,
+                "float": 0.0023766921459277,
+                "numeric": "0.002376692145927662"
+              },
+              "application_metadata": {
+                "name": "Superfluid"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "arbitrum",
+                    "address": null,
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/arbitrum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "arbitrum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2-ethereum-shibaswap koy/weth pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "ShibaSwap",
+              "name": "ShibaSwap KOY/WETH Pool",
+              "group_id": "f5f0b813c3b77a3c084949525c52320ae72a88601b185025f137e349ea09a3cd",
+              "pool_address": "0x76ec974feaf0293f64cf8643e0f42dea5b71689b",
+              "quantity": {
+                "int": "1764884576873712",
+                "decimals": 18,
+                "float": 0.0017648845768737,
+                "numeric": "0.001764884576873712"
+              },
+              "application_metadata": {
+                "name": "ShibaSwap"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "base-base-superfluid deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Superfluid",
+              "name": "Superfluid Deposit",
+              "group_id": "b0221f82e6f37a6944bdba7a56d0c765eedb85fa9ba1f81d4e31adfdfe4994d6",
+              "pool_address": "0x46fd5cfb4c12d87acd3a13e92baa53240c661d93",
+              "quantity": {
+                "int": "1687724857009792",
+                "decimals": 18,
+                "float": 0.0016877248570098,
+                "numeric": "0.001687724857009792"
+              },
+              "application_metadata": {
+                "name": "Superfluid"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "base",
+                    "address": null,
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/base"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "base"
+                }
+              }
+            }
+          },
+          {
+            "id": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2-ethereum-bark/weth pool 1% #1128633-reward",
+            "attributes": {
+              "position_type": "reward",
+              "protocol": "Uniswap V3",
+              "name": "BARK/WETH Pool 1% #1128633",
+              "group_id": "b96ae56af32d4c3d78f1b39527049c5ec9b7bc73c8e15fc6dad8fd830abb78aa",
+              "pool_address": "0x3a17a377e3072a11a5e65672a56252b8ee5d0672",
+              "quantity": {
+                "int": "1542112877910988",
+                "decimals": 18,
+                "float": 0.001542112877911,
+                "numeric": "0.001542112877910988"
+              },
+              "application_metadata": {
+                "name": "Uniswap V3"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "7eba4cc01c7ed755d2add46d676561df0ffb19e1c83331709a2e0dbd070cd1e3",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "2399999999987064816",
+                "decimals": 18,
+                "float": 2.399999999987065,
+                "numeric": "2.399999999987064816"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "base-arbitrum-nitro cartel yield: eth/gns/joe/magic/wsteth pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Nitro Cartel",
+              "name": "Nitro Cartel Yield: ETH/GNS/JOE/MAGIC/wstETH Pool",
+              "group_id": "964105b5784dc54563487ec2409240758afb4803e550e76e0d9ce5f6f67250ea",
+              "pool_address": "0xb49b6a3fd1f4bb510ef776de7a88a9e65904478a",
+              "quantity": {
+                "int": "1175970488116645",
+                "decimals": 18,
+                "float": 0.0011759704881166,
+                "numeric": "0.001175970488116645"
+              },
+              "application_metadata": {
+                "name": "Nitro Cartel"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "arbitrum",
+                    "address": null,
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/arbitrum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "arbitrum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce-ethereum-tokensets investment-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "TokenSets",
+              "name": "TokenSets Investment",
+              "group_id": "cd501df8c870fcc50e08e83bc6cff48415f3fedef2ce0543b77076676d24471f",
+              "pool_address": "0x693391144d1e079e20cc64f795e9450c94966171",
+              "quantity": {
+                "int": "483404176579107560875282",
+                "decimals": 18,
+                "float": 483404.1765791076,
+                "numeric": "483404.176579107560875282"
+              },
+              "application_metadata": {
+                "name": "Index Coop"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "base-ethereum-0xsplits deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "0xSplits",
+              "name": "0xSplits Deposit",
+              "group_id": "37787bef4f1e9d6b08b28edbca7c1b41b6f0b902cc5263ef15bc87d33051e2d3",
+              "pool_address": "0x2ed6c4b5da6378c7897ac67ba9e43102feb694ee",
+              "quantity": {
+                "int": "841538332071025",
+                "decimals": 18,
+                "float": 0.000841538332071,
+                "numeric": "0.000841538332071025"
+              },
+              "application_metadata": {
+                "name": "0xSplits"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": null,
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-makerdao yield: dai pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "MakerDAO",
+              "name": "MakerDAO Yield: DAI Pool",
+              "group_id": "bf22161d845c965587c6920eb049153d75507965844eae7f2b6e7fe9534dd914",
+              "pool_address": "0x197e90f9fad81970ba7976f33cbd77088e5d7cf7",
+              "quantity": {
+                "int": "1208848889694405511",
+                "decimals": 18,
+                "float": 1.2088488896944054,
+                "numeric": "1.208848889694405511"
+              },
+              "application_metadata": {
+                "name": "MakerDAO"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9-ethereum-balancer yield: aave/weth pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Balancer",
+              "name": "Balancer Yield: AAVE/WETH Pool",
+              "group_id": "58d788167b66cf5b2e133499aa83ac4d0884809582f6f1d5fb9c5afb039f93a2",
+              "pool_address": "0x41a08648c3766f9f9d85598ff102a08f4ef84f84",
+              "quantity": {
+                "int": "12305987859183815",
+                "decimals": 18,
+                "float": 0.0123059878591838,
+                "numeric": "0.012305987859183815"
+              },
+              "application_metadata": {
+                "name": "Balancer"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063-polygon-sablier vesting (#5)-reward",
+            "attributes": {
+              "position_type": "reward",
+              "protocol": "Sablier",
+              "name": "Sablier Vesting (#5)",
+              "group_id": "cc72368638b80c5a6e1a5fa2cde07fa9257923c970250e60a5654dab578b1063",
+              "pool_address": "0xb194c7278c627d52e440316b74c5f24fc70c1565",
+              "quantity": {
+                "int": "1000000000000000000",
+                "decimals": 18,
+                "float": 1,
+                "numeric": "1.000000000000000000"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "polygon",
+                    "address": "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/polygon"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "polygon"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "a860d255d20c671d6fd5e8332c7eb2bf6af2b89888cf37284083a2e40d1ca2a0",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "999999999999997200",
+                "decimals": 18,
+                "float": 0.9999999999999972,
+                "numeric": "0.999999999999997200"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "59051ba09f121f5158e67a98fb1625d10b087ad823e5c2cbf6e6aa872d0bc701",
+              "pool_address": "0xa4fc358455febe425536fd1878be67ffdbdec59a",
+              "quantity": {
+                "int": "999999999999993600",
+                "decimals": 18,
+                "float": 0.9999999999999936,
+                "numeric": "0.999999999999993600"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "f944054a0ed88503439dfa3432bcd52d94f8debb45029ccb80c4b3d7266dad3c",
+              "pool_address": "0xcd18eaa163733da39c232722cbc4e8940b1d8888",
+              "quantity": {
+                "int": "999999999999972000",
+                "decimals": 18,
+                "float": 0.999999999999972,
+                "numeric": "0.999999999999972000"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "4014a7dcde51fe28f329cee00db4dc981343d2a59686da6adbf61f820a947658",
+              "pool_address": "0xa4fc358455febe425536fd1878be67ffdbdec59a",
+              "quantity": {
+                "int": "999999999999856800",
+                "decimals": 18,
+                "float": 0.9999999999998568,
+                "numeric": "0.999999999999856800"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x6b175474e89094c44da98b954eedeac495271d0f-ethereum-sablier deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Sablier",
+              "name": "Sablier Deposit",
+              "group_id": "452da21d8ab290aeaf53b038ed02376c1fdc2607616231347c86eb761289a89b",
+              "pool_address": "0xa4fc358455febe425536fd1878be67ffdbdec59a",
+              "quantity": {
+                "int": "999999999997920000",
+                "decimals": 18,
+                "float": 0.99999999999792,
+                "numeric": "0.999999999997920000"
+              },
+              "application_metadata": {
+                "name": "Sablier"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "ethereum",
+                    "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/ethereum"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "ethereum"
+                }
+              }
+            }
+          },
+          {
+            "id": "0xc2132d05d31c914a87c6611c10748aeb04b58e8f-polygon-firebot yield: usdt0 pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Firebot",
+              "name": "Firebot Yield: USDT0 Pool",
+              "group_id": "b43cfe1f404d78c1c89651dea5d6467d9dbce9cf5ad7135e72b5bba603d84347",
+              "pool_address": "0x3c56f017d9ce85350df8f4b495033aaa15563a99",
+              "quantity": {
+                "int": "1000000",
+                "decimals": 6,
+                "float": 1,
+                "numeric": "1.000000"
+              },
+              "application_metadata": {
+                "name": "Firebot"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "polygon",
+                    "address": "0xc2132d05d31c914a87c6611c10748aeb04b58e8f",
+                    "decimals": 6
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/polygon"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "polygon"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x2a06a17cbc6d0032cac2c6696da90f29d39a1a29-base-superfluid deposit-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Superfluid",
+              "name": "Superfluid Deposit",
+              "group_id": "9620af153ee966784a334225de9e52288a5562b3e419bf6635914b1d249d2d76",
+              "pool_address": "0x1c6d287b8b10f472dbeb84ee262deb1a0e18969c",
+              "quantity": {
+                "int": "4996698630",
+                "decimals": 8,
+                "float": 49.9669863,
+                "numeric": "49.96698630"
+              },
+              "application_metadata": {
+                "name": "Superfluid"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "base",
+                    "address": "0x2a06a17cbc6d0032cac2c6696da90f29d39a1a29",
+                    "decimals": 8
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/base"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "base"
+                }
+              }
+            }
+          },
+          {
+            "id": "0xc7198437980c041c805a1edcba50c1ce5db95118-avalanche-lfj wavax/usdt.e pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "LFJ",
+              "name": "LFJ WAVAX/USDT.e Pool",
+              "group_id": "9eb934088bd349bcb88725a22475ad1d330dfb4867eef527d12080deb6f05581",
+              "pool_address": "0xed8cbd9f0ce3c6986b22002f03c6475ceb7a6256",
+              "quantity": {
+                "int": "404702",
+                "decimals": 6,
+                "float": 0.404702,
+                "numeric": "0.404702"
+              },
+              "application_metadata": {
+                "name": "LFJ"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "avalanche",
+                    "address": "0xc7198437980c041c805a1edcba50c1ce5db95118",
+                    "decimals": 6
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/avalanche"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "avalanche"
+                }
+              }
+            }
+          },
+          {
+            "id": "0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7-avalanche-lfj wavax/usdt.e pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "LFJ",
+              "name": "LFJ WAVAX/USDT.e Pool",
+              "group_id": "9eb934088bd349bcb88725a22475ad1d330dfb4867eef527d12080deb6f05581",
+              "pool_address": "0xed8cbd9f0ce3c6986b22002f03c6475ceb7a6256",
+              "quantity": {
+                "int": "61248777258555076",
+                "decimals": 18,
+                "float": 0.0612487772585551,
+                "numeric": "0.061248777258555076"
+              },
+              "application_metadata": {
+                "name": "LFJ"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "avalanche",
+                    "address": "0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/avalanche"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "avalanche"
+                }
+              }
+            }
+          },
+          {
+            "id": "0x4200000000000000000000000000000000000006-base-clanker world rewards-reward",
+            "attributes": {
+              "position_type": "reward",
+              "protocol": "clanker world",
+              "name": "clanker world Rewards",
+              "group_id": "fbb3ff7c5766b394aa8d1532b29f9ef4335e1fa15db7e3602facfcc92e4cc2b1",
+              "pool_address": "0x33e2eda238edcf470309b8c6d228986a1204c8f9",
+              "quantity": {
+                "int": "237599999999999",
+                "decimals": 18,
+                "float": 0.0002376,
+                "numeric": "0.000237599999999999"
+              },
+              "application_metadata": {
+                "name": "Clanker World"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "base",
+                    "address": "0x4200000000000000000000000000000000000006",
+                    "decimals": 18
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/base"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "base"
+                }
+              }
+            }
+          },
+          {
+            "id": "0xa7d7079b0fead91f3e65f86e8915cb59c1a4c664-avalanche-pangolin usdc.e/wavax pool-deposit",
+            "attributes": {
+              "position_type": "deposit",
+              "protocol": "Pangolin",
+              "name": "Pangolin USDC.e/WAVAX Pool",
+              "group_id": "91b16d3a47a32dbc2f4eab3342b65e991a597bf944b3979b35057d481010a71e",
+              "pool_address": "0xbd918ed441767fe7924e99f6a0e0b568ac1970d9",
+              "quantity": {
+                "int": "364203",
+                "decimals": 6,
+                "float": 0.364203,
+                "numeric": "0.364203"
+              },
+              "application_metadata": {
+                "name": "Pangolin"
+              },
+              "fungible_info": {
+                "implementations": [
+                  {
+                    "chain_id": "avalanche",
+                    "address": "0xa7d7079b0fead91f3e65f86e8915cb59c1a4c664",
+                    "decimals": 6
+                  }
+                ]
+              }
+            },
+            "relationships": {
+              "chain": {
+                "links": {
+                  "related": "https://api.zerion.io/v1/chains/avalanche"
+                },
+                "data": {
+                  "type": "chains",
+                  "id": "avalanche"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+]

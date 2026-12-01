@@ -10,9 +10,20 @@ export type PositionKind = 'staking' | 'lending' | 'liquidity';
 
 /**
  * What a figure of a position is: staked by the wallet, lent to others (still its own), received
- * from others (not its own), rewards not claimed yet, leaving the position (unstaking).
+ * from others (not its own), rewards not claimed yet, leaving the position (unstaking), deposited
+ * in a protocol (supplied), owed to it (borrowed).
  */
-export type PositionRole = 'staked' | 'delegated-out' | 'delegated-in' | 'unclaimed' | 'unstaking';
+export type PositionRole =
+  'staked' | 'delegated-out' | 'delegated-in' | 'unclaimed' | 'unstaking' | 'supplied' | 'borrowed';
+
+/** Health of a loan, read from the protocol (Aave v3: `getUserAccountData`). */
+export interface PositionHealth {
+  /** Health factor (18 decimals); below 1 the position can be liquidated. Undefined without debt. */
+  readonly factor?: Amount | undefined;
+  /** Collateral and debt in USD as the protocol counts them. */
+  readonly collateralUsd: Amount;
+  readonly debtUsd: Amount;
+}
 
 export interface PositionLine {
   readonly role: PositionRole;
@@ -39,6 +50,7 @@ export interface Position {
   readonly entries: readonly PositionEntry[];
   /** The next scheduled change, e.g. the next power down payment. */
   readonly next?: { readonly at: Date; readonly assetId: AssetId; readonly amount: Amount } | undefined;
+  readonly health?: PositionHealth | undefined;
 }
 
 /** Like balances: every requested chain ends up in `covered` (read completely) or `failed`. */

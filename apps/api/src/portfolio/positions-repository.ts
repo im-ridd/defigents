@@ -1,13 +1,16 @@
 import { schema, withTenant, type Database, type TenantContext } from '@defigents/db';
 import { eq } from 'drizzle-orm';
+import { positionRole } from '@defigents/api-contract';
 import { z } from 'zod';
 
-const Units = z.object({ assetId: z.string(), raw: z.string().regex(/^-?\d+$/), decimals: z.number().int() });
+const Raw = z.object({ raw: z.string().regex(/^-?\d+$/), decimals: z.number().int() });
+const Units = Raw.extend({ assetId: z.string() });
 /** What the worker stores in `positions.data` (apps/worker postgres-store). */
 export const PositionDataSchema = z.object({
-  lines: z.array(Units.extend({ role: z.enum(['staked', 'delegated-out', 'delegated-in', 'unclaimed', 'unstaking']) })),
+  lines: z.array(Units.extend({ role: positionRole })),
   entries: z.array(Units.extend({ name: z.string() })),
   next: Units.extend({ at: z.string() }).nullable(),
+  health: z.object({ factor: Raw.nullable(), collateralUsd: Raw, debtUsd: Raw }).nullish(),
 });
 export type PositionData = z.infer<typeof PositionDataSchema>;
 

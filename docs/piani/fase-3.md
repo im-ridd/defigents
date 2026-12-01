@@ -34,6 +34,8 @@
 - Sezione in home con il totale guadagnato nel periodo scelto.
 
 ### 3c — Posizioni DeFi su EVM
+**Fatto il 2026-12-01** (ADR 0018, scelta dell'utente: blocco completo con Aave v3): posizioni da Zerion ogni 6 ore, health factor di Aave v3 letto sulla chain, card nella pagina Earn.
+
 - Capacità `PositionProvider` (brief §5) e tabella `positions` del tenant.
 - Scoperta con Zerion (quota gratuita di circa 300 chiamate al giorno, una per wallet ogni tanto), poi lettura
   on-chain dei protocolli trovati, a partire da Aave v3 (depositi, debiti, health factor) e dai token di liquid
