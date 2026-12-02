@@ -24,6 +24,7 @@ export {
   compareDecimals,
   divideDecimals,
   ExactSum,
+  multiplyDecimals,
   parseDecimal,
   roundDecimal,
   sumDecimals,

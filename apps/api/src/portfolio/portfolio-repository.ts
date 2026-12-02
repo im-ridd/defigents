@@ -22,6 +22,14 @@ interface StateRow extends Record<string, unknown> {
   bucket: Timestamp | null;
 }
 
+interface CandleRow extends Record<string, unknown> {
+  open: string;
+  high: string;
+  low: string;
+  close: string;
+  bucket: Timestamp | null;
+}
+
 interface PriceRow extends Record<string, unknown> {
   asset_id: string;
   usd: string;
@@ -298,6 +306,32 @@ export class PortfolioRepository {
         })),
       };
     });
+  }
+
+  /**
+   * Open, high, low and close of one asset per bucket of the window, plus the last price before it
+   * (bucketStart null). TimescaleDB's first() and last() keep it a single hash aggregate.
+   */
+  async priceCandles(
+    assetId: string,
+    window: HistoryWindow,
+  ): Promise<
+    { bucketStart: Date | null; open: DecimalString; high: DecimalString; low: DecimalString; close: DecimalString }[]
+  > {
+    const { rows } = await this.#db.execute<CandleRow>(sql`
+      SELECT first(usd, ts)::text AS open, max(usd)::text AS high, min(usd)::text AS low, last(usd, ts)::text AS close,
+             CASE WHEN ts < ${window.from} THEN NULL
+                  ELSE date_bin(${window.step}::interval, ts, ${window.origin}::timestamptz) END AS bucket
+      FROM prices WHERE asset_id = ${assetId} AND ts <= ${window.to}
+        AND ts >= ${window.from}::timestamptz - ${CARRY_IN}::interval
+      GROUP BY bucket`);
+    return rows.map((r) => ({
+      bucketStart: r.bucket === null ? null : toDate(r.bucket),
+      open: decimal(r.open),
+      high: decimal(r.high),
+      low: decimal(r.low),
+      close: decimal(r.close),
+    }));
   }
 
   /** Time of the oldest price of an asset (the `all` range of its chart). */

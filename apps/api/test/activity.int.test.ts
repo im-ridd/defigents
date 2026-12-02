@@ -379,4 +379,12 @@ describe('positions', () => {
     const foreign = await bob.client.get(`${base()}/positions`);
     expect(errorCode(foreign)).toBe('NOT_FOUND');
   });
+
+  it('suggests where the coins held could earn, to members only', async () => {
+    const response = await alice.client.get(`${base()}/earn/suggestions?walletId=${wallet.id}`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    expect(Array.isArray((response.body as { suggestions: unknown[] }).suggestions)).toBe(true);
+    const bob = await setupAccount(t.app, 'Bob suggestions');
+    expect(errorCode(await bob.client.get(`${base()}/earn/suggestions`))).toBe('NOT_FOUND');
+  });
 });

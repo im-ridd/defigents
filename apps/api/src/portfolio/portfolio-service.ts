@@ -24,6 +24,7 @@ import type { PortfolioRepository } from './portfolio-repository.ts';
 import type { SnapshotTrigger } from './snapshot-trigger.ts';
 import { afterAnchors, pastValue, reasonsView } from './past-value.ts';
 import { POWER_UNITS } from './power-units.ts';
+import { toCandles } from './price-candles.ts';
 import { isSpam, valueHistory, valuePortfolio } from './valuation.ts';
 import type { WalletLookups } from './wallet-lookups.ts';
 import type { WalletRepository, WalletRow } from './wallet-repository.ts';
@@ -40,6 +41,7 @@ interface RangeSpec {
   readonly step: string;
 }
 const RANGES: Readonly<Record<Exclude<HistoryRange, 'all'>, RangeSpec>> = {
+  '1d': { span: DAY, stepMs: HOUR, step: '1 hour' },
   '7d': { span: 7 * DAY, stepMs: 2 * HOUR, step: '2 hours' },
   '30d': { span: 30 * DAY, stepMs: 12 * HOUR, step: '12 hours' },
   '90d': { span: 90 * DAY, stepMs: DAY, step: '1 day' },
@@ -321,14 +323,12 @@ export class PortfolioService {
     const spec =
       query.range === 'all' ? allRange(await this.#deps.portfolio.firstPrice(query.assetId), to) : RANGES[query.range];
     const { buckets, window, index, at } = chartWindow(spec, to);
-    const rows = await this.#deps.portfolio.priceHistory([query.assetId], window);
-    const byBucket = new Map(rows.map((r) => [index(r.bucketStart), r.usd]));
-    let last = byBucket.get(-1);
-    const points: PriceHistoryResponse['points'] = [];
-    for (let i = 0; i < buckets.length; i++) {
-      last = byBucket.get(i) ?? last;
-      if (last !== undefined) points.push({ ts: at(i), usd: last });
-    }
+    const rows = await this.#deps.portfolio.priceCandles(query.assetId, window);
+    const candles = toCandles(
+      buckets.length,
+      rows.map((r) => ({ ...r, bucket: index(r.bucketStart) })),
+    );
+    const points = candles.map(({ bucket, close, ...candle }) => ({ ts: at(bucket), usd: close, ...candle }));
     return { range: query.range, assetId: query.assetId, points };
   }
 }

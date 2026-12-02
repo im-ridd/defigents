@@ -2,9 +2,10 @@
 
 import type { HistoryRange } from '@defigents/api-contract';
 import type { JSX } from 'react';
-import { cn } from '@/components/ui.tsx';
+import { cn, Toggle } from '@/components/ui.tsx';
 
 const RANGES: { value: HistoryRange; label: string }[] = [
+  { value: '1d', label: '1D' },
   { value: '7d', label: '7D' },
   { value: '30d', label: '30D' },
   { value: '90d', label: '90D' },
@@ -12,31 +13,12 @@ const RANGES: { value: HistoryRange; label: string }[] = [
   { value: 'all', label: 'All' },
 ];
 
-/** Period of a chart: the same five ranges everywhere. */
+/** Period of a chart: the same ranges everywhere. */
 export function RangePicker({
   value,
   onChange,
 }: Readonly<{ value: HistoryRange; onChange: (r: HistoryRange) => void }>): JSX.Element {
-  return (
-    <div role="group" aria-label="Period" className="flex gap-1 rounded-lg bg-zinc-950/60 p-1">
-      {RANGES.map((range) => (
-        <button
-          key={range.value}
-          type="button"
-          aria-pressed={value === range.value}
-          onClick={() => {
-            onChange(range.value);
-          }}
-          className={cn(
-            'rounded-md px-3 py-1 text-xs font-medium',
-            value === range.value ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400 hover:text-zinc-100',
-          )}
-        >
-          {range.label}
-        </button>
-      ))}
-    </div>
-  );
+  return <Toggle label="Period" options={RANGES} value={value} onChange={onChange} />;
 }
 
 /** Change over the range, as signed percentage: display only. */

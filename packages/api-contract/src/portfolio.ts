@@ -141,7 +141,7 @@ export const portfolioResponse = z.object({
 export type PortfolioResponse = z.infer<typeof portfolioResponse>;
 
 /** `all`: from the first transaction of the wallets in view (block 4d). */
-export const historyRange = z.enum(['7d', '30d', '90d', '1y', 'all']);
+export const historyRange = z.enum(['1d', '7d', '30d', '90d', '1y', 'all']);
 export type HistoryRange = z.infer<typeof historyRange>;
 
 export const historyQuery = z.object({ range: historyRange.default('30d'), walletId: uuid.optional() });
@@ -184,6 +184,12 @@ export type PriceHistoryQuery = z.infer<typeof priceHistoryQuery>;
 export const priceHistoryResponse = z.object({
   range: historyRange,
   assetId: z.string(),
-  points: z.array(z.object({ ts: isoDate, usd: decimalString })),
+  /**
+   * One point per bucket: `usd` is the last price (the close); open, high and low make the candle.
+   * The open is the previous close, so candles join; buckets without a price repeat the last one.
+   */
+  points: z.array(
+    z.object({ ts: isoDate, usd: decimalString, open: decimalString, high: decimalString, low: decimalString }),
+  ),
 });
 export type PriceHistoryResponse = z.infer<typeof priceHistoryResponse>;

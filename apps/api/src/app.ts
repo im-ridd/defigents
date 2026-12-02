@@ -30,6 +30,7 @@ import { EarnRepository } from './portfolio/earn-repository.ts';
 import { EarnService } from './portfolio/earn-service.ts';
 import { PositionsRepository } from './portfolio/positions-repository.ts';
 import { PositionsService } from './portfolio/positions-service.ts';
+import { YieldSuggestionsService } from './portfolio/yield-suggestions-service.ts';
 import { YieldsRepository } from './portfolio/yields-repository.ts';
 import { earnRoutes } from './routes/earn-routes.ts';
 import { PortfolioRepository } from './portfolio/portfolio-repository.ts';
@@ -140,6 +141,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...(deps.now ? { now: deps.now } : {}),
   });
 
+  const suggestions = new YieldSuggestionsService({
+    portfolio: (session, tenantId, walletId) =>
+      portfolio.portfolio(session, tenantId, { walletId, includeHidden: false }),
+    positions: (session, tenantId, walletId) => positions.list(session, tenantId, walletId),
+    offers: (chainIds) => yieldsRepository.offers(chainIds),
+  });
+
   registerErrorHandling(app);
   registerOriginGuard(app, config.webOrigin);
   registerSessionResolution(app, auth);
@@ -147,7 +155,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
   await app.register(accountRoutes({ auth, credentials, account, invites, deviceLinks }), { prefix: '/api' });
   await app.register(portfolioRoutes(portfolio, activity), { prefix: '/api' });
-  await app.register(earnRoutes(earn, positions), { prefix: '/api' });
+  await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });
   app.get(
     '/api/health',
     { config: { rateLimit: false }, schema: { response: { 200: z.object({ status: z.literal('ok') }) } } },

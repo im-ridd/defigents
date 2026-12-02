@@ -1,8 +1,23 @@
 'use client';
 
-import { useCallback, useId, useState, type JSX, type KeyboardEvent, type PointerEvent } from 'react';
+import { useId, type JSX } from 'react';
+import {
+  anchorFor,
+  axisFormatter,
+  chartHeight,
+  CROSSHAIR,
+  EDGE,
+  levelLabels,
+  PAD,
+  SURFACE,
+  GRID,
+  usePointer,
+  useWidth,
+  valueScale,
+  xTickIndexes,
+} from '@/components/chart-frame.tsx';
 import { cn } from '@/components/ui.tsx';
-import { formatDay, formatMonth, formatUsd } from '@/lib/format.ts';
+import { formatDay, formatUsd } from '@/lib/format.ts';
 
 /**
  * Value over time: one series, so no legend (the card names it). Edge to edge, as consumer apps
@@ -17,18 +32,6 @@ export interface ChartPoint {
 }
 
 const SERIES = '#10b981';
-const SURFACE = '#141416';
-const GRID = '#27272a';
-const PAD = { top: 12, bottom: 24 };
-/** Phones get a shorter chart; it stays the width of the card. */
-const TALL = 260;
-const SHORT = 200;
-const NARROW = 520;
-/** Labels keep this distance from the card's edges. */
-const EDGE = 12;
-
-/** Over this span the axis shows months instead of days. */
-const LONG_SPAN_MS = 400 * 86_400_000;
 
 interface Scale {
   x: (index: number) => number;
@@ -38,52 +41,12 @@ interface Scale {
 
 /** Lowest, middle and highest value, with a little room above and below the line. */
 function buildScale(values: number[], width: number, height: number): Scale {
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || Math.abs(max) || 1;
-  const low = min - span * 0.08;
-  const high = max + span * 0.12;
   const last = Math.max(values.length - 1, 1);
-  const plot = height - PAD.top - PAD.bottom;
   return {
     // The end dot (radius 4.5 plus its ring) stays inside the card.
     x: (index) => (index / last) * (width - 7),
-    y: (value) => PAD.top + (1 - (value - low) / (high - low)) * plot,
-    levels: [max, (max + min) / 2, min],
+    ...valueScale(Math.min(...values), Math.max(...values), height),
   };
-}
-
-/** Width of the container, followed with a ResizeObserver (callback ref: it mounts late). */
-function useWidth(): [(element: HTMLDivElement | null) => (() => void) | undefined, number] {
-  const [width, setWidth] = useState(640);
-  const ref = useCallback((element: HTMLDivElement | null) => {
-    if (!element) return undefined;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(Math.max(260, Math.round(entry.contentRect.width)));
-    });
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-  return [ref, width];
-}
-
-function xTickIndexes(count: number, narrow: boolean): number[] {
-  if (count <= 1) return [0];
-  const marks = Math.min(narrow ? 3 : 4, count);
-  return Array.from({ length: marks }, (_, i) => Math.round((i * (count - 1)) / (marks - 1)));
-}
-
-function anchorFor(index: number, lastIndex: number): 'start' | 'middle' | 'end' {
-  if (index === 0) return 'start';
-  return index === lastIndex ? 'end' : 'middle';
-}
-
-/** Distinct compact labels for the three levels ("$1.8K"), full ones when compact would repeat. */
-function levelLabels(levels: number[]): string[] {
-  const compact = levels.map((v) => formatUsd(String(v), true));
-  return new Set(compact).size === compact.length ? compact : levels.map((v) => formatUsd(String(v)));
 }
 
 function ScreenReaderTable({ points }: Readonly<{ points: ChartPoint[] }>): JSX.Element {
@@ -110,13 +73,12 @@ export interface ValueChartProps {
 
 export function ValueChart({ points, busy, onActive }: ValueChartProps): JSX.Element {
   const [ref, width] = useWidth();
-  const [active, setActiveIndex] = useState<number | null>(null);
   const gradient = useId();
+  const pointer = usePointer(points.length, (index) => onActive?.(index === null ? null : (points[index] ?? null)));
   if (points.length === 0) {
     return <p className="py-12 text-center text-sm text-zinc-500">No snapshots in this period yet.</p>;
   }
-  const narrow = width < NARROW;
-  const height = narrow ? SHORT : TALL;
+  const { height, narrow } = chartHeight(width);
   // Display only: the chart needs numbers; the exact values stay in the header and the table.
   const values = points.map((p) => Number(p.totalUsd));
   const scale = buildScale(values, width, height);
@@ -125,26 +87,9 @@ export function ValueChart({ points, busy, onActive }: ValueChartProps): JSX.Ele
   const line = values.map((v, i) => `${i === 0 ? 'M' : 'L'}${scale.x(i).toFixed(1)},${scale.y(v).toFixed(1)}`);
   const bottom = height - PAD.bottom;
   const area = `${line.join(' ')} L${scale.x(lastIndex).toFixed(1)},${String(bottom)} L0,${String(bottom)} Z`;
-  const longSpan = Date.parse(points[lastIndex]?.ts ?? '') - Date.parse(points[0]?.ts ?? '') > LONG_SPAN_MS;
-  const axisDate = (iso: string): string => (longSpan ? formatMonth(iso) : formatDay(iso));
+  const axisDate = axisFormatter(points[0]?.ts ?? '', points[lastIndex]?.ts ?? '');
+  const active = pointer.index;
   const shown = active === null ? undefined : points[active];
-
-  const setActive = (index: number | null): void => {
-    setActiveIndex(index);
-    onActive?.(index === null ? null : (points[index] ?? null));
-  };
-  const pick = (event: PointerEvent<SVGSVGElement>): void => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const ratio = (event.clientX - box.left) / box.width;
-    setActive(Math.min(lastIndex, Math.max(0, Math.round(ratio * lastIndex))));
-  };
-  const keys = (event: KeyboardEvent<SVGSVGElement>): void => {
-    if (event.key === 'ArrowLeft') setActive(Math.max(0, (active ?? lastIndex) - 1));
-    else if (event.key === 'ArrowRight') setActive(Math.min(lastIndex, (active ?? lastIndex - 1) + 1));
-    else if (event.key === 'Escape') setActive(null);
-    else return;
-    event.preventDefault();
-  };
   const dot = active ?? lastIndex;
 
   return (
@@ -157,14 +102,14 @@ export function ValueChart({ points, busy, onActive }: ValueChartProps): JSX.Ele
           aria-label={`Value over time: from ${formatUsd(points[0]?.totalUsd ?? '0')} to ${formatUsd(points[lastIndex]?.totalUsd ?? '0')}`}
           tabIndex={0}
           className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
-          onPointerMove={pick}
-          onPointerDown={pick}
+          onPointerMove={pointer.pick}
+          onPointerDown={pointer.pick}
           onPointerLeave={() => {
-            setActive(null);
+            pointer.set(null);
           }}
-          onKeyDown={keys}
+          onKeyDown={pointer.keys}
           onBlur={() => {
-            setActive(null);
+            pointer.set(null);
           }}
         >
           <defs>
@@ -203,7 +148,7 @@ export function ValueChart({ points, busy, onActive }: ValueChartProps): JSX.Ele
             strokeLinejoin="round"
             strokeLinecap="round"
           />
-          {xTickIndexes(points.length, narrow).map((index) => (
+          {xTickIndexes(points.length, narrow, (i) => axisDate(points[i]?.ts ?? '')).map((index) => (
             <text
               key={index}
               x={Math.min(Math.max(scale.x(index), EDGE), width - EDGE)}
@@ -215,7 +160,14 @@ export function ValueChart({ points, busy, onActive }: ValueChartProps): JSX.Ele
             </text>
           ))}
           {active === null ? null : (
-            <line x1={scale.x(active)} x2={scale.x(active)} y1={PAD.top} y2={bottom} stroke="#52525b" strokeWidth={1} />
+            <line
+              x1={scale.x(active)}
+              x2={scale.x(active)}
+              y1={PAD.top}
+              y2={bottom}
+              stroke={CROSSHAIR}
+              strokeWidth={1}
+            />
           )}
           <circle
             cx={scale.x(dot)}

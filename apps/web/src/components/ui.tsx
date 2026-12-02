@@ -146,3 +146,39 @@ export function Badge({ children, tone = 'neutral' }: BadgeProps): JSX.Element {
     </span>
   );
 }
+
+/** A row of mutually exclusive buttons (period, section, chart kind). */
+export function Toggle<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  className,
+}: Readonly<{
+  label: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  className?: string;
+}>): JSX.Element {
+  return (
+    <div role="group" aria-label={label} className={cn('flex gap-1 rounded-lg bg-zinc-950/60 p-1', className)}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={value === o.value}
+          onClick={() => {
+            onChange(o.value);
+          }}
+          className={cn(
+            'shrink-0 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap',
+            value === o.value ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400 hover:text-zinc-100',
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}

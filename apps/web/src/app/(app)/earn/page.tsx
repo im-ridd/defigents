@@ -4,7 +4,8 @@ import type { EarnMechanism, EarnResponse, HistoryRange, PositionsResponse } fro
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { DailyBars, toBars } from '@/components/daily-bars.tsx';
 import { MechanismPanel } from '@/components/earn/earn-parts.tsx';
-import { Alert, Card, cn, Page } from '@/components/ui.tsx';
+import { RangePicker } from '@/components/range-picker.tsx';
+import { Alert, Card, Page, Toggle } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { MECHANISM_TABS } from '@/lib/earn-view.ts';
 import { formatDate, formatPercent, formatUsd } from '@/lib/format.ts';
@@ -13,55 +14,12 @@ import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useSelectedWallet } from '@/lib/wallet-scope.ts';
 
-const RANGES: { value: HistoryRange; label: string }[] = [
-  { value: '7d', label: '7D' },
-  { value: '30d', label: '30D' },
-  { value: '90d', label: '90D' },
-  { value: '1y', label: '1Y' },
-  { value: 'all', label: 'All' },
-];
-
 type Tab = 'overview' | EarnMechanism;
 
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   ...MECHANISM_TABS.map((t) => ({ value: t.mechanism, label: t.label })),
 ];
-
-function Toggle<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-  className,
-}: Readonly<{
-  label: string;
-  options: readonly { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-  className?: string;
-}>): JSX.Element {
-  return (
-    <div role="group" aria-label={label} className={cn('flex gap-1 rounded-lg bg-zinc-950/60 p-1', className)}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={value === o.value}
-          onClick={() => {
-            onChange(o.value);
-          }}
-          className={cn(
-            'shrink-0 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap',
-            value === o.value ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400 hover:text-zinc-100',
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** What is at work in Earn now, and the yearly return it makes. */
 function AtWork({ summary }: Readonly<{ summary: PositionsResponse['summary'] | undefined }>): JSX.Element {
@@ -145,6 +103,12 @@ function Earn(): JSX.Element {
     [tenant, walletId],
   );
   const positions = useApiData(loadPositions, cacheKey('positions', tenant?.id, walletId));
+  const loadSuggestions = useCallback(
+    () => (tenant ? api.yieldSuggestions(tenant.id, { walletId }) : Promise.resolve(undefined)),
+    [tenant, walletId],
+  );
+  // Ideas are extra: a failure leaves them out instead of failing the page.
+  const suggestions = useApiData(loadSuggestions, cacheKey('yield-suggestions', tenant?.id, walletId));
   const failure = earn.error ?? positions.error;
   if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;
   const panel = MECHANISM_TABS.find((t) => t.mechanism === tab);
@@ -153,7 +117,7 @@ function Earn(): JSX.Element {
       title="Earn"
       width="wide"
       description="What your wallets earn, by how they earn it. Income is valued at the price of the day it came in."
-      actions={<Toggle label="Period" options={RANGES} value={range} onChange={setRange} />}
+      actions={<RangePicker value={range} onChange={setRange} />}
     >
       <Toggle
         label="Section"
@@ -169,6 +133,7 @@ function Earn(): JSX.Element {
           blurb={panel.blurb}
           sources={earn.data?.sources ?? []}
           positions={positions.data?.positions ?? []}
+          suggestions={suggestions.data?.suggestions ?? []}
         />
       ) : (
         <Overview data={earn.data} summary={positions.data?.summary} onOpen={setTab} />

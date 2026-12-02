@@ -5,6 +5,7 @@ import {
   decimal,
   divideDecimals,
   ExactSum,
+  multiplyDecimals,
   parseDecimal,
   roundDecimal,
   type DecimalString,
@@ -81,18 +82,10 @@ export function weightedApy(parts: readonly { valueUsd: DecimalString; apy: Deci
   for (const part of parts) {
     if (compareDecimals(part.valueUsd, decimal('0')) <= 0) continue;
     weight.add(parseDecimal(part.valueUsd));
-    total.add(parseDecimal(decimal(multiply(part.valueUsd, part.apy))));
+    total.add(parseDecimal(multiplyDecimals(part.valueUsd, part.apy)));
   }
   const ratio = divideDecimals(total.total(), weight.total(), 6);
   return ratio === undefined ? null : roundDecimal(ratio, 2);
-}
-
-function multiply(a: DecimalString, b: DecimalString): string {
-  const sum = new ExactSum();
-  const x = parseDecimal(a);
-  const y = parseDecimal(b);
-  sum.add({ units: x.units * y.units, scale: x.scale + y.scale });
-  return sum.total();
 }
 
 /** What a position is worth: what it holds or earns, minus what it owes. */
@@ -132,7 +125,7 @@ export function delegationYield(position: PositionView): DecimalString | null {
   const delegatedUsd = new ExactSum();
   for (const d of delegated) delegatedUsd.add(parseDecimal(d.valueUsd));
   const share = divideDecimals(delegatedUsd.total(), decimal(own), 6);
-  return earned === null || share === undefined ? null : roundDecimal(decimal(multiply(earned, share)), 2);
+  return earned === null || share === undefined ? null : roundDecimal(multiplyDecimals(earned, share), 2);
 }
 
 /** Base yield plus what delegations pay: the whole yearly return of a position, for the Earn total. */

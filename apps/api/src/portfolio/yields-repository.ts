@@ -2,6 +2,14 @@ import type { Database } from '@defigents/db';
 import { decimal } from '@defigents/core';
 import { sql } from 'drizzle-orm';
 import type { PoolYield } from './position-yield.ts';
+import type { YieldOffer } from './yield-suggestions.ts';
+
+interface OfferRow extends Row {
+  symbol: string;
+  apy_base: string | null;
+  apy_reward: string | null;
+  il_risk: boolean;
+}
 
 interface Row extends Record<string, unknown> {
   chain_id: string;
@@ -31,6 +39,26 @@ export class YieldsRepository {
       underlying: r.underlying,
       tvlUsd: decimal(r.tvl_usd),
       apy: decimal(r.apy),
+    }));
+  }
+
+  /** Pools with a known APY on the given chains, with what the suggestions show and filter on. */
+  async offers(chainIds: readonly string[]): Promise<YieldOffer[]> {
+    if (chainIds.length === 0) return [];
+    const { rows } = await this.#db.execute<OfferRow>(sql`
+      SELECT chain_id, project, symbol, underlying, tvl_usd::text AS tvl_usd, apy::text AS apy,
+             apy_base::text AS apy_base, apy_reward::text AS apy_reward, il_risk
+      FROM yield_pools WHERE apy IS NOT NULL AND chain_id IN ${[...new Set(chainIds)]}`);
+    return rows.map((r) => ({
+      chainId: r.chain_id,
+      project: r.project,
+      symbol: r.symbol,
+      underlying: r.underlying,
+      tvlUsd: decimal(r.tvl_usd),
+      apy: decimal(r.apy),
+      apyBase: r.apy_base === null ? null : decimal(r.apy_base),
+      apyReward: r.apy_reward === null ? null : decimal(r.apy_reward),
+      ilRisk: r.il_risk,
     }));
   }
 }

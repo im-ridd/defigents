@@ -5,6 +5,7 @@ import {
   compareDecimals,
   divideDecimals,
   ExactSum,
+  multiplyDecimals,
   parseDecimal,
   roundDecimal,
   sumDecimals,
@@ -21,6 +22,7 @@ describe('decimal math', () => {
 
   it('adds values with different scales, including 0.1 + 0.2', () => {
     expect(addDecimals(decimal('0.1'), decimal('0.2'))).toBe('0.3');
+    expect(multiplyDecimals(decimal('1.5'), decimal('-0.02'))).toBe('-0.03');
     expect(sumDecimals([decimal('10'), decimal('-2.5'), decimal('0.005')])).toBe('7.505');
     expect(sumDecimals([])).toBe('0');
     // Products added exactly, whatever their scales: 1.5 ETH × 3000.25 + 0.000001 × 0.5 + 2.

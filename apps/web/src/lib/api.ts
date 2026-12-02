@@ -8,6 +8,7 @@ import {
   type ActivityResponse,
   earnResponse,
   positionsResponse,
+  yieldSuggestionsResponse,
   historyResponse,
   priceHistoryResponse,
   type PriceHistoryQuery,
@@ -20,6 +21,8 @@ import {
   type EarnQuery,
   type EarnResponse,
   type PositionsQuery,
+  type YieldSuggestionsQuery,
+  type YieldSuggestionsResponse,
   type PositionsResponse,
   type HistoryQuery,
   type HistoryResponse,
@@ -170,6 +173,8 @@ export const api = {
     request('GET', `/tenants/${tenantId}/portfolio?${queryString(query)}`, portfolioResponse),
   positions: (tenantId: string, query: PositionsQuery): Promise<PositionsResponse> =>
     request('GET', `/tenants/${tenantId}/positions?${queryString(toStrings(query))}`, positionsResponse),
+  yieldSuggestions: (tenantId: string, query: YieldSuggestionsQuery): Promise<YieldSuggestionsResponse> =>
+    request('GET', `/tenants/${tenantId}/earn/suggestions?${queryString(toStrings(query))}`, yieldSuggestionsResponse),
 
   earn: (tenantId: string, query: EarnQuery): Promise<EarnResponse> =>
     request('GET', `/tenants/${tenantId}/earn?${queryString(toStrings(query))}`, earnResponse),

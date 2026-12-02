@@ -1,0 +1,97 @@
+# Stato del progetto (2026-12-02)
+
+Riepilogo di cosa c'è e di cosa resta, per riprendere il lavoro (anche in una nuova sessione). Le decisioni
+motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani/), le convenzioni in
+[CLAUDE.md](../CLAUDE.md).
+
+## Dove gira
+- **Online su https://defigents.example.com**, sul VPS condiviso con altri servizi ([ADR 0013](adr/0013-deploy-vps-e-backup.md),
+  [procedura](deploy.md)). Ogni push su `main` passa la CI e viene messo online da GitHub Actions in circa 9 minuti.
+  Se il deploy non parte da solo dopo una CI verde (è successo una volta), si avvia a mano da Actions → Deploy.
+- Servizi: web (Next.js), API (Fastify), worker (BullMQ), Postgres + TimescaleDB, Valkey.
+
+## Cosa c'è
+
+### Accesso e sicurezza
+- Accesso con passkey, sessioni lato server, codici di recupero, riautenticazione per le azioni sensibili
+  ([ADR 0006](adr/0006-autenticazione-passkey.md)); aggiungere un dispositivo con un QR ([ADR 0015](adr/0015-aggiungere-un-dispositivo.md)).
+- Inviti dal sito ([ADR 0014](adr/0014-inviti.md)); audit log; multi-tenancy con RLS su ogni tabella del tenant
+  ([ADR 0004](adr/0004-multi-tenancy-rls.md)).
+
+### Wallet e reti
+- Reti lette: EVM (Ethereum, Arbitrum, Base, Optimism, BNB, Polygon, Avalanche, Linea, Scroll, zkSync, Unichain e
+  altre), Solana, Steem, Hive, Bitcoin (xpub/ypub/zpub, tutti i tipi di indirizzo), Tron, TON.
+- Aggiunta per indirizzo o per nome: ENS, SNS, TON DNS e account Steem/Hive; se un nome vale per più famiglie si
+  sceglie quale ([ADR 0016](adr/0016-nomi-e-account.md)).
+- Snapshot dei saldi ogni ora; spam e token senza prezzo nascosti.
+
+### Portfolio (home)
+- Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,
+  all'indietro dall'ultimo saldo che lo storico spiega ([ADR 0017](adr/0017-storico-transazioni.md)). Le reti che
+  non tornano sono segnate "approssimate" con il motivo, in una nota che si apre.
+- Asset raggruppati per coin (BTC con WBTC e cbBTC, STEEM con lo Steem Power, USDC di tutte le reti), con la
+  pagina della coin: prezzo a linea o a candele, dove la si tiene (rete per rete, wallet per wallet), ultime
+  transazioni.
+- Su telefono: barra di navigazione in basso; ordine grafico, asset, wallet e reti, attività.
+
+### Activity
+- Tutte le transazioni dei wallet, filtrabili per rete (l'elenco contiene ogni rete con transazioni), con spam e
+  micro-transazioni nascosti a richiesta.
+
+### Earn
+- Schede per meccanismo: Overview, Staking, Deleghe, Prestiti, Liquidità e farming, con i gruppi per ecosistema
+  ([ADR 0018](adr/0018-earn-e-posizioni.md)).
+- Guadagni nel periodo al prezzo del giorno; le ricompense di contenuto di Steem/Hive sono fuori; i pagamenti di
+  cur8 sono la rendita della delega, con l'APR effettivo.
+- Posizioni: Steem/Hive Power (APR base della chain), posizioni DeFi su EVM da Zerion con APR da DefiLlama Yields e
+  health factor di Aave letto sulla chain; in Overview il valore totale in Earn e l'APR medio
+  ([ADR 0019](adr/0019-rendimenti-dei-pool.md)).
+- Suggerimenti di rendimento dentro ogni scheda, solo come informazione.
+
+### Dati e fornitori
+- Ogni fornitore è un adapter dietro una capacità con contract test ([ADR 0002](adr/0002-capacita-e-registro-fornitori.md)):
+  Alchemy e dRPC (EVM), Helius e RPC pubbliche (Solana), nodi Steem/Hive, Blockstream (Bitcoin), TronGrid,
+  TonAPI, Zerion (posizioni), DefiLlama e CoinGecko (prezzi), DefiLlama Yields (rendimenti).
+
+## Cosa resta da fare
+
+### Scadenze
+- **Dal 2026-12-07:** togliere da `pnpm-workspace.yaml` l'eccezione `minimumReleaseAgeExclude` per cross-spawn
+  7.1.2 e il suo override (eccezione temporanea approvata per un avviso di sicurezza).
+- Togliere l'override di `ws` quando viem dipende da ws 8.23 o più recente; togliere gli override di vite e
+  @types/node quando le versioni nuove hanno 7 giorni.
+
+### Limiti noti e lavori piccoli
+- **Candele:** prima del 2026-12-01 c'è un solo prezzo al giorno, quindi le candele vecchie non hanno massimi e
+  minimi. Rimedio possibile: recuperare i prezzi orari degli ultimi 30-90 giorni da DefiLlama.
+- **APR dei prestiti:** sulle posizioni con debito si vede l'APY del deposito, non il costo del debito (servirebbe
+  l'endpoint `lendBorrow` di DefiLlama). I protocolli piccoli senza pool corrispondente restano senza APR.
+- **APR base di Steem/Hive:** calcolato con la formula dell'inflazione, scarto di qualche centesimo di punto rispetto
+  alla crescita misurata.
+- **Riconciliazione:** wallet Tron di prova con 894 TRX entrati senza transazione leggibile (probabili pagamenti di
+  dapp del 2020); Solana prima del 2021 incompleta; Gnosis senza storico; Steem con un residuo di circa 0,2% del Power.
+- **Criteri di Fase 3 da verificare a mano:** ricompense Steem/Hive degli ultimi 30 giorni confrontate con
+  SteemWorld e hivehub; posizioni Aave confrontate con l'interfaccia di Aave.
+- **Interfaccia:** le pagine sono controllate con screenshot sul database locale; con i dati di produzione le vede
+  solo l'utente.
+
+### Infrastruttura (decisioni dell'utente)
+- Backup del database rimandati (wallet in sola lettura, poco spazio sul PC).
+- Manutenzione del VPS a carico dell'utente. Per il signer della Fase 6 riproporre un VPS separato.
+
+### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
+1. **Fase 2 — Airdrop e punti** (la prossima, secondo l'ordine scelto dall'utente): schede progetto, claim (Merkl),
+   tracker punti dei perp DEX, costo per punto, alert; prime azioni firmate dal wallet esterno (MetaMask, Trust
+   Wallet, Phantom, WalletConnect) ([ADR 0007](adr/0007-esecuzione-ibrida.md)).
+2. Perp DEX e Hyperliquid: sessione dedicata (l'utente non usa Lighter).
+3. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 8 Exchange (HTX),
+   Fase 9 SaaS.
+
+## Come ripartire in una nuova sessione
+1. Leggere [CLAUDE.md](../CLAUDE.md), il [brief](PROJECT_BRIEF.md) e questo file.
+2. Per una fase nuova: piano breve in `docs/piani/` da far confermare all'utente, poi un blocco alla volta, con un
+   commit e un push per blocco.
+3. Prima di dichiarare finito: `npx turbo run lint typecheck --concurrency=2`, `npx turbo run test --concurrency=1`,
+   `npx prettier --check .` e `pnpm build` (sul PC con poca RAM `pnpm check` può esaurire la memoria).
+4. Prima di ogni commit: nessun segreto, indirizzo o nome di wallet dell'utente nel diff; mai `.env`, mai
+   `apps/web/AGENTS.md` (generato da Next).

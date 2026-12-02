@@ -18,7 +18,13 @@ import { DELEGATION_TYPE, MECHANISMS, mechanismOf } from './income-sources.ts';
 import { POWER_UNITS } from './power-units.ts';
 
 const DAY_MS = 86_400_000;
-const RANGE_DAYS: Readonly<Record<Exclude<HistoryRange, 'all'>, number>> = { '7d': 7, '30d': 30, '90d': 90, '1y': 365 };
+const RANGE_DAYS: Readonly<Record<Exclude<HistoryRange, 'all'>, number>> = {
+  '1d': 1,
+  '7d': 7,
+  '30d': 30,
+  '90d': 90,
+  '1y': 365,
+};
 const CENTS = 2;
 /** Decimals of amounts shown in another unit (STEEM/HIVE). */
 const UNIT_DECIMALS = 3;

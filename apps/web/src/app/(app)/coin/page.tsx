@@ -7,7 +7,8 @@ import { Suspense, useCallback, useState, type JSX } from 'react';
 import { ActivityList } from '@/components/activity-list.tsx';
 import { Change, RangePicker } from '@/components/range-picker.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
-import { Alert, Card } from '@/components/ui.tsx';
+import { CandleChart, type Candle } from '@/components/candle-chart.tsx';
+import { Alert, Card, Toggle } from '@/components/ui.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAmount, formatUsd } from '@/lib/format.ts';
@@ -21,8 +22,15 @@ function priceAsset(coin: CoinHolding): string | undefined {
   return coin.assetIds.find((id) => id.includes('/slip44:')) ?? coin.assetIds[0];
 }
 
+type ChartKind = 'line' | 'candles';
+const KINDS: readonly { value: ChartKind; label: string }[] = [
+  { value: 'line', label: 'Line' },
+  { value: 'candles', label: 'Candles' },
+];
+
 function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHolding }>): JSX.Element | null {
   const [range, setRange] = useState<HistoryRange>('30d');
+  const [kind, setKind] = useState<ChartKind>('line');
   const [hovered, setHovered] = useState<ChartPoint | null>(null);
   const assetId = priceAsset(coin);
   const load = useCallback(
@@ -30,19 +38,33 @@ function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHo
     [tenantId, assetId, range],
   );
   const history = useApiData(load, cacheKey('price', tenantId, assetId, range));
-  const points: ChartPoint[] = (history.data?.points ?? []).map((p) => ({ ts: p.ts, totalUsd: p.usd }));
+  const prices = history.data?.points ?? [];
+  const points: ChartPoint[] = prices.map((p) => ({ ts: p.ts, totalUsd: p.usd }));
+  const candles: Candle[] = prices.map((p) => ({ ts: p.ts, open: p.open, high: p.high, low: p.low, close: p.usd }));
+  const busy = history.data?.range !== range;
   const shownPrice = hovered?.totalUsd ?? coin.priceUsd;
   const upTo = hovered ? points.slice(0, points.indexOf(hovered) + 1) : points;
   return (
     <Card className="overflow-hidden">
-      <p className="text-sm text-zinc-400">{coin.name} price</p>
+      <div className="flex items-start justify-between gap-4">
+        <p className="text-sm text-zinc-400">{coin.name} price</p>
+        <Toggle
+          label="Chart"
+          options={KINDS}
+          value={kind}
+          onChange={(next) => {
+            setHovered(null);
+            setKind(next);
+          }}
+        />
+      </div>
       <p className="mt-1 text-3xl font-semibold tracking-tight text-zinc-50 tabular-nums">{formatUsd(shownPrice)}</p>
       <div className="mt-2 min-h-6">
         <Change points={upTo} range={range} />
       </div>
       <div className="-mx-4 mt-4 sm:-mx-6">
         {history.error === undefined ? (
-          <ValueChart points={points} busy={history.data?.range !== range} onActive={setHovered} />
+          <PriceChart kind={kind} points={points} candles={candles} busy={busy} onActive={setHovered} />
         ) : (
           <p className="px-6 text-sm text-zinc-500">{errorMessage(history.error)}</p>
         )}
@@ -51,6 +73,31 @@ function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHo
         <RangePicker value={range} onChange={setRange} />
       </div>
     </Card>
+  );
+}
+
+function PriceChart({
+  kind,
+  points,
+  candles,
+  busy,
+  onActive,
+}: Readonly<{
+  kind: ChartKind;
+  points: ChartPoint[];
+  candles: Candle[];
+  busy: boolean;
+  onActive: (point: ChartPoint | null) => void;
+}>): JSX.Element {
+  if (kind === 'line') return <ValueChart points={points} busy={busy} onActive={onActive} />;
+  return (
+    <CandleChart
+      candles={candles}
+      busy={busy}
+      onActive={(index) => {
+        onActive(index === null ? null : (points[index] ?? null));
+      }}
+    />
   );
 }
 

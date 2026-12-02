@@ -45,3 +45,34 @@ export const earnResponse = z.object({
   byMechanism: z.array(z.object({ mechanism: earnMechanism, valueUsd: decimalString })),
 });
 export type EarnResponse = z.infer<typeof earnResponse>;
+
+/** Where the coins held could earn (Fase 3, block 3d): information, not advice. */
+export const yieldSuggestionsQuery = z.object({ walletId: uuid.optional() });
+export type YieldSuggestionsQuery = z.input<typeof yieldSuggestionsQuery>;
+
+export const yieldSuggestion = z.object({
+  mechanism: earnMechanism,
+  chainId: z.string(),
+  chainName: z.string(),
+  /** The coin held that the pool takes. */
+  assetId: z.string(),
+  symbol: z.string().nullable(),
+  heldAmount: decimalString,
+  heldUsd: decimalString,
+  /** Protocol slug (`aave-v3`, `lido`, `steem-power`) and its name as shown. */
+  protocol: z.string(),
+  protocolName: z.string(),
+  /** The pool as the protocol names it (`USDC`, `USDC-USDT`). */
+  poolSymbol: z.string(),
+  /** Yearly percentages: the total, and its base and reward parts when known. */
+  apy: decimalString,
+  apyBase: decimalString.nullable(),
+  apyReward: decimalString.nullable(),
+  tvlUsd: decimalString,
+  /** What the coins held would earn in a year at this rate, in USD. */
+  yearlyUsd: decimalString,
+});
+export type YieldSuggestion = z.infer<typeof yieldSuggestion>;
+
+export const yieldSuggestionsResponse = z.object({ suggestions: z.array(yieldSuggestion) });
+export type YieldSuggestionsResponse = z.infer<typeof yieldSuggestionsResponse>;

@@ -263,6 +263,12 @@ describe('portfolio', () => {
       .body as PriceHistoryResponse;
     expect(price.points[0]?.usd).toBe('2000');
     expect(price.points.at(-1)?.usd).toBe('3000');
+    // The candle where the price moved opens at the previous close.
+    expect(price.points.find((p) => p.usd === '3000')).toMatchObject({ open: '2000', high: '3000', low: '2000' });
+    const hourly = (await alice.client.get(`${base()}/prices/history?assetId=${encodeURIComponent(ETH)}&range=1d`))
+      .body as PriceHistoryResponse;
+    expect(hourly.points.length).toBeGreaterThanOrEqual(24);
+    expect(hourly.points.at(-1)).toMatchObject({ usd: '3000', open: '3000', high: '3000', low: '3000' });
 
     // One wallet's own view.
     const others = wallet.wallets.filter((w) => w.id !== vitalik.id);

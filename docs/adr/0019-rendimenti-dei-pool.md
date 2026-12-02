@@ -32,6 +32,15 @@ medio, e più avanti i suggerimenti ("hai ETH: Lido 2,9%"). Zerion dà le posizi
   pesato su quelle con un rendimento noto, indicando su quanta parte vale; per il Power l'APR base più quello che
   pagano le deleghe, distribuito su tutto il Power.
 
+- **Suggerimenti di rendimento (2026-12-02):** per ogni coin tenuta per almeno 10 dollari (spam escluso), i pool
+  sulla stessa rete che la accettano, solo di protocolli noti (elenco in `yield-suggestions.ts`: Lido, Rocket
+  Pool, Jito, Aave, Compound, Spark, Morpho, Kamino, Curve, Uniswap…), con TVL di almeno 10 milioni (lo staking
+  della chain stessa, come il power up di Steem/Hive, sempre), APR fra 0 e 50%, mai con perdita impermanente;
+  staking e prestiti a un solo token, liquidità solo in coppie senza perdita impermanente. Si toglie ciò che i
+  wallet fanno già (stesso protocollo, rete e token in una posizione). Al massimo due protocolli per coin e
+  meccanismo, ordinati per quanto renderebbero in un anno. Si mostrano nella scheda del meccanismo come
+  informazione, non come consiglio. API `GET /tenants/:id/earn/suggestions`.
+
 ## Alternative scartate
 - **APR dagli eventi on-chain di ogni protocollo:** esatto ma un adapter per protocollo; rimandato a quando
   servirà un protocollo specifico.

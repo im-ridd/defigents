@@ -59,9 +59,16 @@ Richiesta dell'utente del 2026-12-02, piano approvato lo stesso giorno.
 - **Home, fatta il 2026-12-02:** asset raggruppati per coin (BTC con WBTC e cbBTC, STEEM con lo Steem Power, USDC
   di ogni rete), pagina della coin con il grafico del prezzo e dove la si tiene; grafico rifatto; su telefono prima
   grafico e asset.
-- **Seconda parte:** suggerimenti di rendimento per gli asset che si hanno, dentro la scheda del loro meccanismo
-  (DefiLlama Yields; solo protocolli noti, TVL sopra 10 milioni di dollari, niente perdita impermanente), come
-  informazione e non come consiglio.
+- **Correzioni del 2026-12-02 (sera):** grafico ricostruito dall'ultimo saldo già spiegato dallo storico (niente
+  più salti da una lettura iniziale sbagliata, ADR 0017); il Power mostra solo l'APR base della chain (Steem 2,46%,
+  Hive 3,08%), cur8 resta nelle Deleghe; il filtro reti di Activity elenca tutte le reti; la pagina coin mostra le
+  ultime transazioni della coin.
+- **Seconda parte, fatta il 2026-12-02** ([ADR 0019](../adr/0019-rendimenti-dei-pool.md)): suggerimenti di
+  rendimento per le coin che si hanno, dentro la scheda del loro meccanismo (solo protocolli noti, TVL sopra 10
+  milioni di dollari, niente perdita impermanente), come informazione e non come consiglio.
+- **Grafici, fatti il 2026-12-02:** periodo 1D su tutti i grafici (punti orari) e candele sul prezzo della coin.
+  Le candele vecchie vengono da un prezzo al giorno (niente massimi e minimi): diventano piene man mano che i
+  prezzi orari si accumulano.
 
 ## Fuori da questa fase
 - Hyperliquid e i perp DEX (sessione dedicata, come da brief), alert sull'health factor (con gli alert), azioni

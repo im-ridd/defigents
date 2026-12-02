@@ -42,6 +42,13 @@ export function addDecimals(a: DecimalString, b: DecimalString): DecimalString {
   return fromScaled({ units: x + y, scale });
 }
 
+/** `a × b`, exactly (the scales add up). */
+export function multiplyDecimals(a: DecimalString, b: DecimalString): DecimalString {
+  const x = toScaled(a);
+  const y = toScaled(b);
+  return fromScaled({ units: x.units * y.units, scale: x.scale + y.scale });
+}
+
 /** A decimal parsed once, for many exact products (`ExactSum.addValue`). */
 export interface ParsedDecimal {
   readonly units: bigint;

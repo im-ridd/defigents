@@ -109,6 +109,13 @@ export function formatDay(iso: string, withTime = false): string {
   return (withTime ? dayTime : day).format(new Date(iso));
 }
 
+const time = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit' });
+
+/** Time of day ("02:00 PM"), for charts of a single day. */
+export function formatTime(iso: string): string {
+  return time.format(new Date(iso));
+}
+
 const fullDate = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 const monthYear = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' });
 

@@ -15,7 +15,9 @@ Piattaforma crypto self-hosted: portfolio multi-chain, airdrop e point farming, 
 | 0c | Accesso con passkey, API e interfaccia base | ✅ fatto |
 | 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | ✅ fatto: online su defigents.example.com, deploy con GitHub Actions ([procedura](docs/deploy.md)) |
 | 4 (anticipata) | Storico delle transazioni ([piano](docs/piani/fase-4.md), [ADR 0017](docs/adr/0017-storico-transazioni.md)) | ✅ fatto: storico di EVM, Solana, Steem/Hive, Bitcoin, Tron e TON; valore del portafoglio nel passato ricostruito dallo storico |
-| 3 (anticipata) | Earn e staking ([piano](docs/piani/fase-3.md), [ADR 0018](docs/adr/0018-earn-e-posizioni.md)) | 🔄 in corso: guadagni per giorno e per fonte, Steem/Hive Power e deleghe con l'APR effettivo, posizioni DeFi su EVM con health factor di Aave; mancano i suggerimenti di rendimento |
+| 3 (anticipata) | Earn e staking ([piano](docs/piani/fase-3.md), [ADR 0018](docs/adr/0018-earn-e-posizioni.md), [ADR 0019](docs/adr/0019-rendimenti-dei-pool.md)) | ✅ fatto: guadagni per meccanismo, Steem/Hive Power con APR base e deleghe con l'APR effettivo, posizioni DeFi su EVM con APR e health factor di Aave, suggerimenti di rendimento |
+
+Il riepilogo di cosa c'è e cosa resta da fare è in [docs/STATO.md](docs/STATO.md).
 
 ## Requisiti
 - **Node 24** (vedi `.node-version`)
