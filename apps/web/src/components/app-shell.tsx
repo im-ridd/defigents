@@ -1,20 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Suspense, type JSX, type ReactNode } from 'react';
 import { api } from '@/lib/api.ts';
 import { useSession } from '@/lib/session.tsx';
 import { Popover } from './popover.tsx';
-import { cn } from './ui.tsx';
+import { BottomNav, HeaderNav } from './section-nav.tsx';
 import { WalletSwitcher } from './wallet-switcher.tsx';
-
-/** Main sections. DeFi positions and airdrops join here in the next phases. */
-const NAV = [
-  { href: '/', label: 'Portfolio' },
-  { href: '/activity', label: 'Activity' },
-  { href: '/earn', label: 'Earn' },
-] as const;
 
 /** Account and settings pages: secondary, so they live in the account menu. */
 const ACCOUNT_LINKS = [
@@ -42,8 +35,18 @@ function AccountMenu(): JSX.Element {
   return (
     <Popover
       label="Account menu"
-      panelClassName="w-60"
-      trigger={<span className="max-w-28 truncate">{me.user.displayName}</span>}
+      panelClassName="sm:w-60"
+      trigger={
+        <>
+          <span
+            aria-hidden
+            className="flex size-6 items-center justify-center rounded-full bg-zinc-800 text-[11px] font-semibold text-zinc-300 sm:hidden"
+          >
+            {me.user.displayName.slice(0, 1).toUpperCase()}
+          </span>
+          <span className="hidden max-w-28 truncate sm:inline">{me.user.displayName}</span>
+        </>
+      }
     >
       {(close) => (
         <div className="text-sm">
@@ -76,30 +79,17 @@ function AccountMenu(): JSX.Element {
 }
 
 export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
-  const pathname = usePathname();
-
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950/80 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950/80 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-x-4 px-4 py-3">
-          <Link href="/" className="font-semibold tracking-tight text-zinc-100">
+          <Link href="/" className="shrink-0 font-semibold tracking-tight text-zinc-100">
             DeFi<span className="text-emerald-400">Gents</span>
           </Link>
-          <nav className="hidden gap-1 sm:flex">
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  'rounded-md px-3 py-1.5 text-sm',
-                  pathname === item.href ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400 hover:text-zinc-100',
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <Suspense fallback={null}>
+            <HeaderNav />
+          </Suspense>
+          <div className="ml-auto flex min-w-0 items-center gap-2">
             <Suspense fallback={null}>
               <WalletSwitcher />
             </Suspense>
@@ -107,7 +97,12 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.E
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:py-8">
+        {children}
+      </main>
+      <Suspense fallback={null}>
+        <BottomNav />
+      </Suspense>
     </div>
   );
 }

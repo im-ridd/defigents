@@ -1,0 +1,98 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import type { JSX } from 'react';
+import { useSelectedWallet, walletHref } from '@/lib/wallet-scope.ts';
+import { cn } from './ui.tsx';
+
+/** Outline icons, 24×24, drawn with the text colour. */
+const ICON_PATHS = {
+  portfolio: ['M21 12A9 9 0 1 1 12 3v9z', 'M15 3.5A9 9 0 0 1 20.5 9H15z'],
+  activity: ['M7 4v16', 'M3 8l4-4 4 4', 'M17 20V4', 'M13 16l4 4 4-4'],
+  earn: ['M12 21v-9', 'M12 12C12 7 9 4 4 4c0 5 3 8 8 8z', 'M12 15c0-4 3-7 8-7 0 4-3 7-8 7z'],
+} as const;
+
+type Icon = keyof typeof ICON_PATHS;
+
+/** Main sections. DeFi positions and airdrops join here in the next phases. */
+const SECTIONS: readonly { href: string; label: string; icon: Icon }[] = [
+  { href: '/', label: 'Portfolio', icon: 'portfolio' },
+  { href: '/activity', label: 'Activity', icon: 'activity' },
+  { href: '/earn', label: 'Earn', icon: 'earn' },
+];
+
+function SectionIcon({ icon }: Readonly<{ icon: Icon }>): JSX.Element {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="size-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {ICON_PATHS[icon].map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
+
+/** Section links keep the wallet picked in the switcher. Needs a Suspense boundary above it. */
+function useSections(): { href: string; label: string; icon: Icon; active: boolean }[] {
+  const pathname = usePathname();
+  const wallet = useSelectedWallet();
+  return SECTIONS.map((s) => ({ ...s, href: walletHref(wallet, s.href), active: pathname === s.href }));
+}
+
+/** Sections in the header, from the small breakpoint up. */
+export function HeaderNav(): JSX.Element {
+  return (
+    <nav aria-label="Sections" className="hidden gap-1 sm:flex">
+      {useSections().map((item) => (
+        <Link
+          key={item.label}
+          href={item.href}
+          aria-current={item.active ? 'page' : undefined}
+          className={cn(
+            'rounded-md px-3 py-1.5 text-sm',
+            item.active ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400 hover:text-zinc-100',
+          )}
+        >
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Sections as a tab bar at the bottom of the screen, on phones only (thumb reach). */
+export function BottomNav(): JSX.Element {
+  return (
+    <nav
+      aria-label="Sections"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-zinc-800 bg-zinc-950/90 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+    >
+      <ul className="grid grid-cols-3">
+        {useSections().map((item) => (
+          <li key={item.label}>
+            <Link
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              className={cn(
+                'flex flex-col items-center gap-1 py-2 text-[11px] font-medium',
+                item.active ? 'text-emerald-400' : 'text-zinc-400 active:text-zinc-100',
+              )}
+            >
+              <SectionIcon icon={item.icon} />
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

@@ -108,11 +108,11 @@ export function WalletSwitcher(): JSX.Element | null {
     <Popover
       label="Choose the wallets to show"
       onOpen={loadValues}
-      panelClassName="w-80"
+      panelClassName="sm:w-80"
       trigger={
         <>
           <Avatar text={current?.label ?? 'All'} all={current === undefined} />
-          <span className="max-w-36 truncate">{current?.label ?? 'All wallets'}</span>
+          <span className="max-w-28 truncate sm:max-w-36">{current?.label ?? 'All wallets'}</span>
         </>
       }
     >
@@ -128,7 +128,7 @@ export function WalletSwitcher(): JSX.Element | null {
             value={values?.total}
           />
           <div className="my-1 border-t border-zinc-800" />
-          <div className="max-h-80 overflow-y-auto">
+          <div className="sm:max-h-80 sm:overflow-y-auto">
             {wallets.map((wallet) => (
               <Row
                 key={wallet.id}
