@@ -1,81 +1,65 @@
 'use client';
 
-import { useCallback, useState, type JSX, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useId, useState, type JSX, type KeyboardEvent, type PointerEvent } from 'react';
 import { cn } from '@/components/ui.tsx';
 import { formatDay, formatMonth, formatUsd } from '@/lib/format.ts';
 
 /**
- * Total value over time: one series, so no legend (the card title names it). Built by hand in SVG
- * following the dataviz rules: 2px line, hairline grid, end dot with a surface ring, value at the
- * end, crosshair + tooltip on pointer and keyboard, and a table view so nothing depends on hover.
- * The series color (#10b981) was validated against the dark surface (lightness band and 3:1 contrast).
+ * Value over time: one series, so no legend (the card names it). Edge to edge, as consumer apps
+ * draw it: a 2px line over a soft area, three hairline levels labelled inside the plot, the end
+ * dot ringed with the surface, crosshair and value on pointer, touch and keyboard. The exact values
+ * stay readable without hover: the header shows the hovered point, and a table is there for
+ * screen readers. The series color (#10b981) was validated on the dark surface.
  */
 export interface ChartPoint {
   ts: string;
   totalUsd: string;
 }
 
-const HEIGHT = 240;
-const PAD = { top: 16, right: 84, bottom: 28, left: 72 };
 const SERIES = '#10b981';
 const SURFACE = '#141416';
 const GRID = '#27272a';
-const TICKS = 4;
-
-interface Scale {
-  x: (index: number) => number;
-  y: (value: number) => number;
-  ticks: number[];
-}
+const PAD = { top: 12, bottom: 24 };
+/** Phones get a shorter chart; it stays the width of the card. */
+const TALL = 260;
+const SHORT = 200;
+const NARROW = 520;
+/** Labels keep this distance from the card's edges. */
+const EDGE = 12;
 
 /** Over this span the axis shows months instead of days. */
 const LONG_SPAN_MS = 400 * 86_400_000;
 
-/** Round tick step (1, 2 or 5 × 10^n) covering the range in about TICKS steps. */
-function niceStep(range: number): number {
-  const raw = range / TICKS || 1;
-  const power = 10 ** Math.floor(Math.log10(raw));
-  const unit = raw / power;
-  if (unit <= 1) return power;
-  if (unit <= 2) return 2 * power;
-  return unit <= 5 ? 5 * power : 10 * power;
+interface Scale {
+  x: (index: number) => number;
+  y: (value: number) => number;
+  levels: number[];
 }
 
-/** Compact tick labels ("$1.8K"), or full ones when compact labels would repeat (a flat period). */
-function tickLabels(ticks: number[]): string[] {
-  const compact = ticks.map((tick) => formatUsd(String(tick), true));
-  if (new Set(compact).size === compact.length) return compact;
-  const whole = ticks.map((tick) => formatUsd(String(Math.round(tick))));
-  return new Set(whole).size === whole.length ? whole : ticks.map((tick) => formatUsd(String(tick)));
-}
-
-function buildScale(values: number[], width: number): Scale {
+/** Lowest, middle and highest value, with a little room above and below the line. */
+function buildScale(values: number[], width: number, height: number): Scale {
   const min = Math.min(...values);
   const max = Math.max(...values);
-  const step = niceStep(max - min || Math.abs(max) || 1);
-  const low = Math.floor(min / step) * step;
-  const high = Math.max(Math.ceil(max / step) * step, low + step);
-  const ticks = Array.from({ length: Math.round((high - low) / step) + 1 }, (_, i) => low + i * step);
-  const plotWidth = width - PAD.left - PAD.right;
-  const plotHeight = HEIGHT - PAD.top - PAD.bottom;
+  const span = max - min || Math.abs(max) || 1;
+  const low = min - span * 0.08;
+  const high = max + span * 0.12;
   const last = Math.max(values.length - 1, 1);
+  const plot = height - PAD.top - PAD.bottom;
   return {
-    x: (index) => PAD.left + (index / last) * plotWidth,
-    y: (value) => PAD.top + (1 - (value - low) / (high - low)) * plotHeight,
-    ticks,
+    // The end dot (radius 4.5 plus its ring) stays inside the card.
+    x: (index) => (index / last) * (width - 7),
+    y: (value) => PAD.top + (1 - (value - low) / (high - low)) * plot,
+    levels: [max, (max + min) / 2, min],
   };
 }
 
-/**
- * Width of the chart container, followed with a ResizeObserver. A callback ref, because the
- * container appears only once there are points to draw: the first render may be the empty state.
- */
+/** Width of the container, followed with a ResizeObserver (callback ref: it mounts late). */
 function useWidth(): [(element: HTMLDivElement | null) => (() => void) | undefined, number] {
   const [width, setWidth] = useState(640);
   const ref = useCallback((element: HTMLDivElement | null) => {
     if (!element) return undefined;
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(Math.max(280, Math.round(entry.contentRect.width)));
+      if (entry) setWidth(Math.max(260, Math.round(entry.contentRect.width)));
     });
     observer.observe(element);
     return () => {
@@ -85,99 +69,94 @@ function useWidth(): [(element: HTMLDivElement | null) => (() => void) | undefin
   return [ref, width];
 }
 
-function xTickIndexes(count: number): number[] {
+function xTickIndexes(count: number, narrow: boolean): number[] {
   if (count <= 1) return [0];
-  const marks = Math.min(4, count);
+  const marks = Math.min(narrow ? 3 : 4, count);
   return Array.from({ length: marks }, (_, i) => Math.round((i * (count - 1)) / (marks - 1)));
 }
 
-/** First and last date labels hug the plot edges so they never overflow it. */
 function anchorFor(index: number, lastIndex: number): 'start' | 'middle' | 'end' {
   if (index === 0) return 'start';
   return index === lastIndex ? 'end' : 'middle';
 }
 
-function Tooltip({ point, left }: Readonly<{ point: ChartPoint; left: number }>): JSX.Element {
+/** Distinct compact labels for the three levels ("$1.8K"), full ones when compact would repeat. */
+function levelLabels(levels: number[]): string[] {
+  const compact = levels.map((v) => formatUsd(String(v), true));
+  return new Set(compact).size === compact.length ? compact : levels.map((v) => formatUsd(String(v)));
+}
+
+function ScreenReaderTable({ points }: Readonly<{ points: ChartPoint[] }>): JSX.Element {
   return (
-    <div
-      className="pointer-events-none absolute top-2 -translate-x-1/2 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs shadow-lg"
-      style={{ left }}
-    >
-      <div className="text-sm font-semibold text-zinc-100">{formatUsd(point.totalUsd)}</div>
-      <div className="text-zinc-400">{formatDay(point.ts, true)}</div>
-    </div>
+    <table className="sr-only">
+      <tbody>
+        {points.map((p) => (
+          <tr key={p.ts}>
+            <td>{formatDay(p.ts, true)}</td>
+            <td>{formatUsd(p.totalUsd)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
-function DataTable({ points }: Readonly<{ points: ChartPoint[] }>): JSX.Element {
-  return (
-    <details className="mt-3 text-sm">
-      <summary className="cursor-pointer text-zinc-400 hover:text-zinc-200">Show the data as a table</summary>
-      <div className="mt-2 max-h-64 overflow-auto">
-        <table className="w-full text-left tabular-nums">
-          <thead className="text-xs text-zinc-500">
-            <tr>
-              <th className="py-1 pr-4">Date</th>
-              <th className="py-1 text-right">Value</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-800">
-            {points.map((p) => (
-              <tr key={p.ts}>
-                <td className="py-1 pr-4">{formatDay(p.ts, true)}</td>
-                <td className="py-1 text-right">{formatUsd(p.totalUsd)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  );
+export interface ValueChartProps {
+  readonly points: ChartPoint[];
+  readonly busy: boolean;
+  /** The point under the pointer (null when it leaves): the header shows it. */
+  readonly onActive?: ((point: ChartPoint | null) => void) | undefined;
 }
 
-export function ValueChart({ points, busy }: Readonly<{ points: ChartPoint[]; busy: boolean }>): JSX.Element {
+export function ValueChart({ points, busy, onActive }: ValueChartProps): JSX.Element {
   const [ref, width] = useWidth();
-  const [active, setActive] = useState<number | null>(null);
+  const [active, setActiveIndex] = useState<number | null>(null);
+  const gradient = useId();
   if (points.length === 0) {
     return <p className="py-12 text-center text-sm text-zinc-500">No snapshots in this period yet.</p>;
   }
-  // Display only: the chart needs numbers; the exact values stay in tooltip, labels and table.
+  const narrow = width < NARROW;
+  const height = narrow ? SHORT : TALL;
+  // Display only: the chart needs numbers; the exact values stay in the header and the table.
   const values = points.map((p) => Number(p.totalUsd));
-  const scale = buildScale(values, width);
-  const labels = tickLabels(scale.ticks);
-  const path = values
-    .map((v, i) => `${i === 0 ? 'M' : 'L'}${scale.x(i).toFixed(1)},${scale.y(v).toFixed(1)}`)
-    .join(' ');
+  const scale = buildScale(values, width, height);
+  const labels = levelLabels(scale.levels);
   const lastIndex = points.length - 1;
-  const lastValue = values[lastIndex] ?? 0;
-  // Ranges of many months show month and year on the axis: days alone would repeat across years.
+  const line = values.map((v, i) => `${i === 0 ? 'M' : 'L'}${scale.x(i).toFixed(1)},${scale.y(v).toFixed(1)}`);
+  const bottom = height - PAD.bottom;
+  const area = `${line.join(' ')} L${scale.x(lastIndex).toFixed(1)},${String(bottom)} L0,${String(bottom)} Z`;
   const longSpan = Date.parse(points[lastIndex]?.ts ?? '') - Date.parse(points[0]?.ts ?? '') > LONG_SPAN_MS;
   const axisDate = (iso: string): string => (longSpan ? formatMonth(iso) : formatDay(iso));
   const shown = active === null ? undefined : points[active];
 
+  const setActive = (index: number | null): void => {
+    setActiveIndex(index);
+    onActive?.(index === null ? null : (points[index] ?? null));
+  };
   const pick = (event: PointerEvent<SVGSVGElement>): void => {
     const box = event.currentTarget.getBoundingClientRect();
-    const ratio = (event.clientX - box.left - PAD.left) / (box.width - PAD.left - PAD.right);
+    const ratio = (event.clientX - box.left) / box.width;
     setActive(Math.min(lastIndex, Math.max(0, Math.round(ratio * lastIndex))));
   };
   const keys = (event: KeyboardEvent<SVGSVGElement>): void => {
-    if (event.key === 'ArrowLeft') setActive((i) => Math.max(0, (i ?? lastIndex) - 1));
-    else if (event.key === 'ArrowRight') setActive((i) => Math.min(lastIndex, (i ?? lastIndex - 1) + 1));
+    if (event.key === 'ArrowLeft') setActive(Math.max(0, (active ?? lastIndex) - 1));
+    else if (event.key === 'ArrowRight') setActive(Math.min(lastIndex, (active ?? lastIndex - 1) + 1));
     else if (event.key === 'Escape') setActive(null);
     else return;
     event.preventDefault();
   };
+  const dot = active ?? lastIndex;
 
   return (
-    <div ref={ref} className={cn('w-full min-w-0', busy ? 'opacity-60 transition-opacity' : 'transition-opacity')}>
+    <div ref={ref} className={cn('w-full min-w-0 transition-opacity', busy ? 'opacity-60' : '')}>
       <div className="relative">
         <svg
           width={width}
-          height={HEIGHT}
+          height={height}
           role="img"
-          aria-label={`Total value over time: from ${formatUsd(points[0]?.totalUsd ?? '0')} to ${formatUsd(points[lastIndex]?.totalUsd ?? '0')}`}
+          aria-label={`Value over time: from ${formatUsd(points[0]?.totalUsd ?? '0')} to ${formatUsd(points[lastIndex]?.totalUsd ?? '0')}`}
           tabIndex={0}
-          className="touch-none outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+          className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
           onPointerMove={pick}
           onPointerDown={pick}
           onPointerLeave={() => {
@@ -188,79 +167,75 @@ export function ValueChart({ points, busy }: Readonly<{ points: ChartPoint[]; bu
             setActive(null);
           }}
         >
-          {scale.ticks.map((tick, index) => (
-            <g key={tick}>
+          <defs>
+            <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor={SERIES} stopOpacity={0.28} />
+              <stop offset="100%" stopColor={SERIES} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          {scale.levels.map((level, index) => (
+            <g key={index}>
               <line
-                x1={PAD.left}
-                x2={width - PAD.right}
-                y1={scale.y(tick)}
-                y2={scale.y(tick)}
+                x1={0}
+                x2={width}
+                y1={scale.y(level)}
+                y2={scale.y(level)}
                 stroke={GRID}
                 strokeWidth={1}
+                strokeDasharray="2 4"
               />
               <text
-                x={PAD.left - 8}
-                y={scale.y(tick)}
-                dy="0.32em"
+                x={width - EDGE}
+                y={scale.y(level) - 4}
                 textAnchor="end"
-                className="fill-zinc-500 text-[11px] tabular-nums"
+                className="fill-zinc-500 text-[10px] tabular-nums"
               >
                 {labels[index]}
               </text>
             </g>
           ))}
-          {xTickIndexes(points.length).map((index) => (
+          <path d={area} fill={`url(#${gradient})`} />
+          <path
+            d={line.join(' ')}
+            fill="none"
+            stroke={SERIES}
+            strokeWidth={2}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+          {xTickIndexes(points.length, narrow).map((index) => (
             <text
               key={index}
-              x={scale.x(index)}
-              y={HEIGHT - 8}
+              x={Math.min(Math.max(scale.x(index), EDGE), width - EDGE)}
+              y={height - 6}
               textAnchor={anchorFor(index, lastIndex)}
               className="fill-zinc-500 text-[11px]"
             >
               {axisDate(points[index]?.ts ?? '')}
             </text>
           ))}
-          <path d={path} fill="none" stroke={SERIES} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          {active === null ? null : (
+            <line x1={scale.x(active)} x2={scale.x(active)} y1={PAD.top} y2={bottom} stroke="#52525b" strokeWidth={1} />
+          )}
           <circle
-            cx={scale.x(lastIndex)}
-            cy={scale.y(lastValue)}
-            r={4}
+            cx={scale.x(dot)}
+            cy={scale.y(values[dot] ?? 0)}
+            r={4.5}
             fill={SERIES}
             stroke={SURFACE}
             strokeWidth={2}
           />
-          <text
-            x={scale.x(lastIndex) + 8}
-            y={scale.y(lastValue)}
-            dy="0.32em"
-            className="fill-zinc-200 text-xs font-medium"
-          >
-            {formatUsd(points[lastIndex]?.totalUsd ?? '0')}
-          </text>
-          {active === null ? null : (
-            <g>
-              <line
-                x1={scale.x(active)}
-                x2={scale.x(active)}
-                y1={PAD.top}
-                y2={HEIGHT - PAD.bottom}
-                stroke="#52525b"
-                strokeWidth={1}
-              />
-              <circle
-                cx={scale.x(active)}
-                cy={scale.y(values[active] ?? 0)}
-                r={4}
-                fill={SERIES}
-                stroke={SURFACE}
-                strokeWidth={2}
-              />
-            </g>
-          )}
         </svg>
-        {shown && active !== null ? <Tooltip point={shown} left={scale.x(active)} /> : null}
+        {shown && active !== null ? (
+          <div
+            className="pointer-events-none absolute top-0 rounded-md bg-zinc-900/90 px-2 py-1 text-[11px] text-zinc-300"
+            style={{ left: Math.min(Math.max(scale.x(active) - 50, 0), width - 100) }}
+          >
+            {formatDay(shown.ts, true)}
+          </div>
+        ) : null}
       </div>
-      <DataTable points={points} />
+      <ScreenReaderTable points={points} />
     </div>
   );
 }

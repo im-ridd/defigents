@@ -6,6 +6,8 @@ import {
   detectWalletResponse,
   historyQuery,
   historyResponse,
+  priceHistoryQuery,
+  priceHistoryResponse,
   portfolioQuery,
   portfolioResponse,
   tenantParams,
@@ -124,6 +126,19 @@ export function portfolioRoutes(portfolio: PortfolioService, activity: ActivityS
         },
       },
       async (request) => portfolio.history(requireSession(request), request.params.tenantId, request.query),
+    );
+
+    app.get(
+      '/tenants/:tenantId/prices/history',
+      {
+        schema: {
+          tags: ['portfolio'],
+          params: tenantParams,
+          querystring: priceHistoryQuery,
+          response: { 200: priceHistoryResponse },
+        },
+      },
+      async (request) => portfolio.priceHistory(requireSession(request), request.params.tenantId, request.query),
     );
 
     done();

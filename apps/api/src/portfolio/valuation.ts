@@ -15,6 +15,7 @@ import {
   type DecimalString,
   type ParsedDecimal,
 } from '@defigents/core';
+import { groupCoins } from './coins.ts';
 import type { DisplayUnit } from './power-units.ts';
 
 /**
@@ -189,6 +190,7 @@ export function valuePortfolio(input: ValuationInput): Omit<PortfolioResponse, '
       .map(([walletId, label]) => ({ walletId, label, valueUsd: cents(byWallet.get(walletId) ?? []) }))
       .sort(byValueDesc),
     assets: assets.toSorted(byValueDesc),
+    coins: groupCoins(assets),
     unpriced: assets.filter((a) => a.valueUsd === null && isNative(a.assetId)).length,
     hidden,
   };

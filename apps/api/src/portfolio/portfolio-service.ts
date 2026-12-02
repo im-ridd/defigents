@@ -1,6 +1,8 @@
 import type {
   HistoryRange,
   HistoryResponse,
+  PriceHistoryQuery,
+  PriceHistoryResponse,
   MembershipRole,
   PortfolioResponse,
   WalletFamily,
@@ -53,6 +55,23 @@ function allRange(first: Date | null, to: Date): RangeSpec {
   return { span, stepMs: days * DAY, step: `${String(days)} days` };
 }
 const ORIGIN = new Date(0);
+
+/** Buckets of a chart: their starts, the SQL window, and the index of a bucket start. */
+function chartWindow(spec: RangeSpec, to: Date) {
+  const first = Math.floor((to.getTime() - spec.span) / spec.stepMs) * spec.stepMs;
+  const buckets = Array.from(
+    { length: Math.floor((to.getTime() - first) / spec.stepMs) + 1 },
+    (_, i) => new Date(first + i * spec.stepMs),
+  );
+  return {
+    first,
+    buckets,
+    window: { from: new Date(first), to, step: spec.step, origin: ORIGIN },
+    index: (start: Date | null): number => (start === null ? -1 : Math.round((start.getTime() - first) / spec.stepMs)),
+    /** End of bucket i (the last one ends now). */
+    at: (i: number): string => new Date(Math.min(first + (i + 1) * spec.stepMs, to.getTime())).toISOString(),
+  };
+}
 
 export interface PortfolioOptions {
   /** One wallet's view; the whole workspace when absent. */
@@ -232,14 +251,7 @@ export class PortfolioService {
     const to = this.#now();
     const spec =
       range === 'all' ? allRange(await this.#deps.portfolio.firstActivity(ctx, walletId), to) : RANGES[range];
-    const first = Math.floor((to.getTime() - spec.span) / spec.stepMs) * spec.stepMs;
-    const buckets = Array.from(
-      { length: Math.floor((to.getTime() - first) / spec.stepMs) + 1 },
-      (_, i) => new Date(first + i * spec.stepMs),
-    );
-    const window = { from: new Date(first), to, step: spec.step, origin: ORIGIN };
-    const index = (start: Date | null): number =>
-      start === null ? -1 : Math.round((start.getTime() - first) / spec.stepMs);
+    const { buckets, window, index, at } = chartWindow(spec, to);
     const [{ states }, past] = await Promise.all([
       this.#deps.portfolio.history(ctx, window, walletId),
       this.#deps.portfolio.past(ctx, window, walletId),
@@ -278,7 +290,6 @@ export class PortfolioService {
       prices: prices.map((p) => ({ assetId: p.assetId, usd: p.usd, bucket: index(p.bucketStart) })),
       spam,
     });
-    const at = (i: number): string => new Date(Math.min(first + (i + 1) * spec.stepMs, to.getTime())).toISOString();
     const names = (ids: Set<string>): string[] =>
       [...ids].map((id) => chainNames.get(id) ?? id).sort((a, b) => a.localeCompare(b));
     return {
@@ -291,5 +302,30 @@ export class PortfolioService {
         reasons: reasonsView(rebuilt.reasons, chainNames, new Map([...meta].map(([id, m]) => [id, m.symbol]))),
       },
     };
+  }
+
+  /**
+   * Price of one asset over a range (coin detail page): the last price of each bucket, carried
+   * forward over buckets without one, from the first bucket with a price. Prices are global.
+   */
+  async priceHistory(
+    session: SessionContext,
+    tenantId: string,
+    query: PriceHistoryQuery,
+  ): Promise<PriceHistoryResponse> {
+    await this.#access(session, tenantId, false);
+    const to = this.#now();
+    const spec =
+      query.range === 'all' ? allRange(await this.#deps.portfolio.firstPrice(query.assetId), to) : RANGES[query.range];
+    const { buckets, window, index, at } = chartWindow(spec, to);
+    const rows = await this.#deps.portfolio.priceHistory([query.assetId], window);
+    const byBucket = new Map(rows.map((r) => [index(r.bucketStart), r.usd]));
+    let last = byBucket.get(-1);
+    const points: PriceHistoryResponse['points'] = [];
+    for (let i = 0; i < buckets.length; i++) {
+      last = byBucket.get(i) ?? last;
+      if (last !== undefined) points.push({ ts: at(i), usd: last });
+    }
+    return { range: query.range, assetId: query.assetId, points };
   }
 }

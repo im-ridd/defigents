@@ -2,6 +2,7 @@ import type {
   DetectWalletResponse,
   HistoryResponse,
   PortfolioResponse,
+  PriceHistoryResponse,
   WalletListResponse,
   WalletSummary,
 } from '@defigents/api-contract';
@@ -247,6 +248,14 @@ describe('portfolio', () => {
     expect(history.points.length).toBeGreaterThan(10);
     expect(history.points.at(-1)?.totalUsd).toBe('7000');
     expect(history.points[0]?.totalUsd).toBe('3000');
+
+    // Coins: ETH of Ethereum is one row (Arbitrum's ETH is priced apart in this test).
+    expect(portfolio.coins.find((c) => c.key === 'ethereum')).toMatchObject({ assetIds: [ETH], valueUsd: '6000' });
+    // The price of one asset over the range, carried forward from before it.
+    const price = (await alice.client.get(`${base()}/prices/history?assetId=${encodeURIComponent(ETH)}&range=7d`))
+      .body as PriceHistoryResponse;
+    expect(price.points[0]?.usd).toBe('2000');
+    expect(price.points.at(-1)?.usd).toBe('3000');
 
     // One wallet's own view.
     const others = wallet.wallets.filter((w) => w.id !== vitalik.id);

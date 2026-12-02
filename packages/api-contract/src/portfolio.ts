@@ -101,6 +101,26 @@ export const assetHolding = z.object({
 });
 export type AssetHolding = z.infer<typeof assetHolding>;
 
+/**
+ * One coin, whatever network or wrapper holds it (BTC, WBTC, cbBTC → Bitcoin; STEEM and Steem
+ * Power → Steem): the home list. Its assets stay in `assets` for the detail page.
+ */
+export const coinHolding = z.object({
+  /** `bitcoin`, `ethereum`… for listed coins, `token:<SYMBOL>|<name>` or the asset id otherwise. */
+  key: z.string(),
+  name: z.string(),
+  symbol: z.string().nullable(),
+  logoUrl: z.string().nullable(),
+  spam: z.boolean(),
+  /** In the coin's unit (wrapped tokens count 1:1). */
+  amount: decimalString,
+  priceUsd: decimalString.nullable(),
+  valueUsd: decimalString.nullable(),
+  assetIds: z.array(z.string()),
+  chainIds: z.array(z.string()),
+});
+export type CoinHolding = z.infer<typeof coinHolding>;
+
 export const portfolioResponse = z.object({
   totalUsd: decimalString,
   /** Oldest snapshot used for the total: the figure is at least this fresh. */
@@ -108,6 +128,7 @@ export const portfolioResponse = z.object({
   byChain: z.array(z.object({ chainId: z.string(), name: z.string(), valueUsd: decimalString })),
   byWallet: z.array(z.object({ walletId: uuid, label: z.string(), valueUsd: decimalString })),
   assets: z.array(assetHolding),
+  coins: z.array(coinHolding),
   /** Native coins held but not priced yet: listed, not counted in the total. */
   unpriced: z.number().int().nonnegative(),
   /** Assets left out of the list by default (listed with `includeHidden`), never counted in the total. */
@@ -152,3 +173,17 @@ export const historyResponse = z.object({
   }),
 });
 export type HistoryResponse = z.infer<typeof historyResponse>;
+
+/** Price of one asset over time (coin detail page). */
+export const priceHistoryQuery = z.object({
+  assetId: z.string().min(3).max(300),
+  range: historyRange.default('30d'),
+});
+export type PriceHistoryQuery = z.infer<typeof priceHistoryQuery>;
+
+export const priceHistoryResponse = z.object({
+  range: historyRange,
+  assetId: z.string(),
+  points: z.array(z.object({ ts: isoDate, usd: decimalString })),
+});
+export type PriceHistoryResponse = z.infer<typeof priceHistoryResponse>;

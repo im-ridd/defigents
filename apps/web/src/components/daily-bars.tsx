@@ -6,7 +6,7 @@ import { formatDate, formatMonth, formatUsd } from '@/lib/format.ts';
 /**
  * Value earned per day (or per month on long periods): one series of thin bars, so no legend (the
  * card title names it). Same rules as the value chart: one validated hue on the dark surface,
- * hairline baseline, hover/focus tooltip with the exact value, and a table view for every bar.
+ * hairline baseline, hover tooltip with the exact value, and a table for screen readers.
  */
 export interface BarPoint {
   /** `YYYY-MM-DD` or `YYYY-MM`. */
@@ -84,19 +84,17 @@ export function DailyBars({ points }: Readonly<{ points: BarPoint[] }>): JSX.Ele
           </div>
         ) : null}
       </div>
-      <details className="mt-2 text-xs text-zinc-500">
-        <summary className="cursor-pointer">Show as table</summary>
-        <table className="mt-2 w-full">
-          <tbody>
-            {points.map((p) => (
-              <tr key={p.label} className="border-t border-zinc-800">
-                <td className="py-1 pr-4">{describe(p.label)}</td>
-                <td className="py-1 text-right tabular-nums">{formatUsd(p.valueUsd)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+      {/* For screen readers: every bar's exact value, without the visual table. */}
+      <table className="sr-only">
+        <tbody>
+          {points.map((p) => (
+            <tr key={p.label}>
+              <td>{describe(p.label)}</td>
+              <td>{formatUsd(p.valueUsd)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

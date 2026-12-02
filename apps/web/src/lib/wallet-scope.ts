@@ -17,3 +17,10 @@ export function walletHref(walletId: string | undefined, page = '/'): string {
 export function useSelectedWallet(): string | undefined {
   return useSearchParams().get(WALLET_PARAM) ?? undefined;
 }
+
+/** Detail page of a coin (home list), in the wallet's view when one is picked. */
+export function coinHref(key: string, walletId: string | undefined): string {
+  const params = new URLSearchParams({ key });
+  if (walletId !== undefined) params.set(WALLET_PARAM, walletId);
+  return `/coin?${params.toString()}`;
+}

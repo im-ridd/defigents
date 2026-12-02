@@ -285,6 +285,15 @@ export class PortfolioRepository {
     });
   }
 
+  /** Time of the oldest price of an asset (the `all` range of its chart). */
+  async firstPrice(assetId: string): Promise<Date | null> {
+    const { rows } = await this.#db.execute<{ first: Date | string | null }>(
+      sql`SELECT min(ts) AS first FROM prices WHERE asset_id = ${assetId}`,
+    );
+    const first = rows[0]?.first ?? null;
+    return first === null ? null : toDate(first);
+  }
+
   /** Time of the oldest transaction or snapshot of the workspace, or of one wallet. */
   firstActivity(ctx: TenantContext, walletId?: string): Promise<Date | null> {
     return withTenant(this.#db, ctx, async (tx) => {

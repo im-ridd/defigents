@@ -1,9 +1,10 @@
 'use client';
 
-import type { AssetHolding, HistoryRange, HistoryResponse, PortfolioResponse } from '@defigents/api-contract';
+import type { CoinHolding, HistoryRange, HistoryResponse, PortfolioResponse } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, useState, type JSX, type ReactNode } from 'react';
-import { Alert, Badge, Card, cn } from '@/components/ui.tsx';
+import { Alert, Badge, Card } from '@/components/ui.tsx';
+import { Change, RangePicker } from '@/components/range-picker.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAmount, formatDate, formatDateTime, formatUsd } from '@/lib/format.ts';
@@ -12,17 +13,9 @@ import { reasonText } from '@/lib/rebuilt.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useFlagPreference } from '@/lib/preferences.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { walletHref } from '@/lib/wallet-scope.ts';
+import { coinHref, walletHref } from '@/lib/wallet-scope.ts';
 import { ActivityList } from './activity-list.tsx';
 import { TokenLogo } from './token-logo.tsx';
-
-const RANGES: { value: HistoryRange; label: string }[] = [
-  { value: '7d', label: '7D' },
-  { value: '30d', label: '30D' },
-  { value: '90d', label: '90D' },
-  { value: '1y', label: '1Y' },
-  { value: 'all', label: 'All' },
-];
 
 /** Networks and assets listed before "Show all": the long tail is usually dust. */
 const TOP_NETWORKS = 6;
@@ -31,53 +24,14 @@ const TOP_ASSETS = 10;
 /** Balances under this value are folded away by default (display only, still counted in the total). */
 const SMALL_BALANCE_USD = 0.1;
 
-/** Change over the range, as signed percentage: display only. */
-function Change({ points, range }: Readonly<{ points: ChartPoint[]; range: HistoryRange }>): JSX.Element | null {
-  const first = Number(points[0]?.totalUsd ?? '0');
-  const last = Number(points.at(-1)?.totalUsd ?? '0');
-  if (points.length < 2 || first === 0) return null;
-  const change = ((last - first) / first) * 100;
-  const up = change >= 0;
-  return (
-    <span
-      className={cn(
-        'rounded-full px-2 py-0.5 text-sm font-medium tabular-nums',
-        up ? 'bg-emerald-500/10 text-emerald-300' : 'bg-red-500/10 text-red-300',
-      )}
-    >
-      {up ? '▲' : '▼'} {Math.abs(change).toLocaleString('en-US', { maximumFractionDigits: 2 })}%
-      <span className="ml-1 font-normal text-zinc-500">{range}</span>
-    </span>
-  );
-}
-
-function RangePicker({
-  value,
-  onChange,
-}: Readonly<{ value: HistoryRange; onChange: (r: HistoryRange) => void }>): JSX.Element {
-  return (
-    <div role="group" aria-label="Period" className="flex gap-1 rounded-lg bg-zinc-950/60 p-1">
-      {RANGES.map((range) => (
-        <button
-          key={range.value}
-          type="button"
-          aria-pressed={value === range.value}
-          onClick={() => {
-            onChange(range.value);
-          }}
-          className={cn(
-            'rounded-md px-2.5 py-1 text-xs font-medium',
-            value === range.value ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400 hover:text-zinc-100',
-          )}
-        >
-          {range.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 const list = (names: readonly string[]): string => new Intl.ListFormat('en-US').format(names);
+
+/** One line on how the chart was built; the details open on request (they can be long). */
+function noteSummary(rebuilt: HistoryResponse['rebuilt']): string {
+  if (rebuilt.loading.length > 0) return `Still reading the history of ${list(rebuilt.loading)}`;
+  if (rebuilt.approximate.length > 0) return `Approximate on ${list(rebuilt.approximate)}`;
+  return 'Earlier values rebuilt from the transaction history';
+}
 
 /** How the chart was built before the wallets were added (rebuilt from the history, block 4d). */
 function RebuiltNote({ rebuilt }: Readonly<{ rebuilt: HistoryResponse['rebuilt'] | undefined }>): JSX.Element | null {
@@ -99,15 +53,23 @@ function RebuiltNote({ rebuilt }: Readonly<{ rebuilt: HistoryResponse['rebuilt']
   }
   if (lines.length === 0) return null;
   return (
-    <div className="mt-3 space-y-1 text-xs text-zinc-500">
-      {lines.map((line) => (
-        <p key={line}>{line}</p>
-      ))}
-    </div>
+    <details className="group mt-3 text-xs text-zinc-500">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 hover:text-zinc-300">
+        <span aria-hidden className="transition group-open:rotate-90">
+          ›
+        </span>
+        <span className="truncate">{noteSummary(rebuilt)}</span>
+      </summary>
+      <div className="mt-2 space-y-1 pl-3">
+        {lines.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
+    </details>
   );
 }
 
-/** Total, change and the value chart: the first thing on the page. */
+/** Total, change and the value chart: the first thing on the page. Hovering shows that point. */
 function SummaryCard({
   label,
   data,
@@ -125,25 +87,28 @@ function SummaryCard({
   onRange: (r: HistoryRange) => void;
   busy: boolean;
 }>): JSX.Element {
+  const [hovered, setHovered] = useState<ChartPoint | null>(null);
+  const value = hovered?.totalUsd ?? data?.totalUsd;
+  const upTo = hovered ? points.slice(0, points.indexOf(hovered) + 1) : points;
+  const updated = data?.asOf ? `Updated ${formatDateTime(data.asOf)}` : null;
+  const when = hovered ? formatDateTime(hovered.ts) : updated;
   return (
-    <Card>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-sm text-zinc-400">{label}</p>
-          <p className="mt-1 text-4xl font-semibold tracking-tight text-zinc-50 sm:text-5xl">
-            {data ? formatUsd(data.totalUsd) : '…'}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Change points={points} range={range} />
-            {data?.asOf ? <span className="text-xs text-zinc-500">Updated {formatDateTime(data.asOf)}</span> : null}
-          </div>
-        </div>
+    <Card className="overflow-hidden">
+      <p className="text-sm text-zinc-400">{label}</p>
+      <p className="mt-1 text-4xl font-semibold tracking-tight text-zinc-50 tabular-nums sm:text-5xl">
+        {value === undefined ? '…' : formatUsd(value)}
+      </p>
+      <div className="mt-2 flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1">
+        <Change points={upTo} range={range} />
+        {when ? <span className="text-xs text-zinc-500">{when}</span> : null}
+      </div>
+      <div className="-mx-4 mt-4 sm:-mx-6">
+        <ValueChart points={points} busy={busy} onActive={setHovered} />
+      </div>
+      <div className="mt-3 flex justify-center">
         <RangePicker value={range} onChange={onRange} />
       </div>
-      <div className="mt-6">
-        <ValueChart points={points} busy={busy} />
-        {busy ? null : <RebuiltNote rebuilt={rebuilt} />}
-      </div>
+      {busy ? null : <RebuiltNote rebuilt={rebuilt} />}
     </Card>
   );
 }
@@ -286,30 +251,39 @@ function EarnCard({ tenantId, walletId }: Readonly<{ tenantId: string; walletId:
   );
 }
 
-/** Logo, name, then ticker and network under it. */
-function AssetName({ asset, network }: Readonly<{ asset: AssetHolding; network: string }>): JSX.Element {
-  const symbol = asset.symbol ?? '?';
-  const name = asset.name && asset.name.toLowerCase() !== symbol.toLowerCase() ? asset.name : symbol;
+/** Where a coin is: its network, or how many networks. */
+function whereLabel(coin: CoinHolding, chains: ReadonlyMap<string, string>): string {
+  const [only] = coin.chainIds;
+  if (coin.chainIds.length === 1 && only !== undefined) return chains.get(only) ?? only;
+  return `${String(coin.chainIds.length)} networks`;
+}
+
+/** Logo, name, then ticker and where it is held. */
+function CoinName({ coin, where }: Readonly<{ coin: CoinHolding; where: string }>): JSX.Element {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <TokenLogo url={asset.logoUrl} symbol={asset.symbol} load={!asset.spam} />
+      <TokenLogo url={coin.logoUrl} symbol={coin.symbol} load={!coin.spam} />
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <span className="truncate font-medium text-zinc-100">{name}</span>
-          {asset.spam ? <Badge tone="bad">spam</Badge> : null}
-          {!asset.spam && asset.valueUsd === null ? <Badge>no price</Badge> : null}
+          <span className="truncate font-medium text-zinc-100">{coin.name}</span>
+          {coin.spam ? <Badge tone="bad">spam</Badge> : null}
+          {!coin.spam && coin.valueUsd === null ? <Badge>no price</Badge> : null}
         </div>
         <div className="truncate text-xs text-zinc-500">
-          {symbol} · {network}
+          {coin.symbol ?? '?'} · {where}
         </div>
       </div>
     </div>
   );
 }
 
-/** One row per holding: works the same on a phone and on a wide screen (no horizontal scroll). */
-function AssetList({ assets, chains }: Readonly<{ assets: AssetHolding[]; chains: Map<string, string> }>) {
-  if (assets.length === 0) return <p className="text-sm text-zinc-500">No assets.</p>;
+/** One row per coin (every network and wrapper together); a click opens where it is held. */
+function CoinList({
+  coins,
+  chains,
+  walletId,
+}: Readonly<{ coins: CoinHolding[]; chains: Map<string, string>; walletId: string | undefined }>) {
+  if (coins.length === 0) return <p className="text-sm text-zinc-500">No assets.</p>;
   return (
     <div>
       <div className="hidden grid-cols-[minmax(0,1fr)_7rem_8rem] gap-4 pb-2 text-xs uppercase text-zinc-500 sm:grid">
@@ -318,19 +292,23 @@ function AssetList({ assets, chains }: Readonly<{ assets: AssetHolding[]; chains
         <span className="text-right">Value</span>
       </div>
       <ul className="divide-y divide-zinc-800">
-        {assets.map((asset) => (
-          <li
-            key={asset.assetId}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3 sm:grid-cols-[minmax(0,1fr)_7rem_8rem]"
-          >
-            <AssetName asset={asset} network={chains.get(asset.chainId) ?? asset.chainId} />
-            <span className="hidden text-right text-sm tabular-nums text-zinc-400 sm:block">
-              {formatUsd(asset.priceUsd)}
-            </span>
-            <div className="text-right">
-              <div className="text-sm font-medium tabular-nums text-zinc-100">{formatUsd(asset.valueUsd)}</div>
-              <div className="text-xs tabular-nums text-zinc-500">{formatAmount(asset.amount)}</div>
-            </div>
+        {coins.map((coin) => (
+          <li key={coin.key}>
+            <Link
+              href={coinHref(coin.key, walletId)}
+              className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-2 py-3 hover:bg-zinc-800/40 sm:grid-cols-[minmax(0,1fr)_7rem_8rem]"
+            >
+              <CoinName coin={coin} where={whereLabel(coin, chains)} />
+              <span className="hidden text-right text-sm tabular-nums text-zinc-400 sm:block">
+                {formatUsd(coin.priceUsd)}
+              </span>
+              <div className="text-right">
+                <div className="text-sm font-medium tabular-nums text-zinc-100">{formatUsd(coin.valueUsd)}</div>
+                <div className="text-xs tabular-nums text-zinc-500">
+                  {formatAmount(coin.amount)} {coin.symbol ?? ''}
+                </div>
+              </div>
+            </Link>
           </li>
         ))}
       </ul>
@@ -338,8 +316,8 @@ function AssetList({ assets, chains }: Readonly<{ assets: AssetHolding[]; chains
   );
 }
 
-function isSmall(asset: AssetHolding): boolean {
-  return asset.valueUsd !== null && Number(asset.valueUsd) < SMALL_BALANCE_USD;
+function isSmall(coin: CoinHolding): boolean {
+  return coin.valueUsd !== null && Number(coin.valueUsd) < SMALL_BALANCE_USD;
 }
 
 function hiddenSummary(hidden: PortfolioResponse['hidden']): string {
@@ -375,15 +353,21 @@ function HiddenTokensToggle({
 
 function AssetsCard({
   data,
+  walletId,
   includeHidden,
   onToggle,
-}: Readonly<{ data: PortfolioResponse | undefined; includeHidden: boolean; onToggle: (on: boolean) => void }>) {
+}: Readonly<{
+  data: PortfolioResponse | undefined;
+  walletId: string | undefined;
+  includeHidden: boolean;
+  onToggle: (on: boolean) => void;
+}>) {
   const [hideSmall, setHideSmall] = useFlagPreference('hide-small-balances', true);
   const [all, setAll] = useState(false);
   const chainNames = new Map((data?.byChain ?? []).map((c) => [c.chainId, c.name]));
-  const assets = data?.assets ?? [];
-  const shown = hideSmall ? assets.filter((a) => !isSmall(a)) : assets;
-  const small = assets.length - shown.length;
+  const coins = data?.coins ?? [];
+  const shown = hideSmall ? coins.filter((c) => !isSmall(c)) : coins;
+  const small = coins.length - shown.length;
   const listed = all ? shown : shown.slice(0, TOP_ASSETS);
   return (
     <Card
@@ -410,7 +394,7 @@ function AssetsCard({
     >
       {data ? (
         <>
-          <AssetList assets={listed} chains={chainNames} />
+          <CoinList coins={listed} chains={chainNames} walletId={walletId} />
           {shown.length > TOP_ASSETS ? (
             <button
               type="button"
@@ -468,23 +452,30 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
       {pending ? (
         <Alert tone="info">First check of newly added wallets in progress: balances arrive within a few minutes.</Alert>
       ) : null}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-6 lg:col-span-2">
-          <SummaryCard
-            label={totalLabel}
-            data={data}
-            points={points}
-            rebuilt={history.data?.rebuilt}
-            range={range}
-            onRange={setRange}
-            busy={history.data?.range !== range}
-          />
-          <div className="space-y-6 lg:hidden">{side}</div>
-          <AssetsCard data={data} includeHidden={includeHidden} onToggle={setIncludeHidden} />
-          <RecentActivityCard tenantId={tenantId} walletId={walletId} />
+      {/* Phones: one column in this order (chart, assets, wallets and networks, activity); the two
+          column wrappers dissolve (display: contents) so their cards can be ordered together. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-3">
+        <div className="contents lg:col-span-2 lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+          <div className="order-1 min-w-0 lg:order-none">
+            <SummaryCard
+              label={totalLabel}
+              data={data}
+              points={points}
+              rebuilt={history.data?.rebuilt}
+              range={range}
+              onRange={setRange}
+              busy={history.data?.range !== range}
+            />
+          </div>
+          <div className="order-2 min-w-0 lg:order-none">
+            <AssetsCard data={data} walletId={walletId} includeHidden={includeHidden} onToggle={setIncludeHidden} />
+          </div>
+          <div className="order-4 min-w-0 lg:order-none">
+            <RecentActivityCard tenantId={tenantId} walletId={walletId} />
+          </div>
         </div>
-        <div className="min-w-0 space-y-6 self-start lg:sticky lg:top-20">
-          <div className="hidden space-y-6 lg:block">{side}</div>
+        <div className="order-3 flex min-w-0 flex-col gap-6 lg:order-none lg:sticky lg:top-20 lg:self-start">
+          {side}
           {data ? <NetworksCard portfolio={data} /> : null}
           <EarnCard tenantId={tenantId} walletId={walletId} />
         </div>

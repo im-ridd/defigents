@@ -6,6 +6,9 @@ import {
   earnResponse,
   positionsResponse,
   historyResponse,
+  priceHistoryResponse,
+  type PriceHistoryQuery,
+  type PriceHistoryResponse,
   portfolioResponse,
   walletListResponse,
   walletSummary,
@@ -168,4 +171,6 @@ export const api = {
 
   history: (tenantId: string, query: HistoryQuery): Promise<HistoryResponse> =>
     request('GET', `/tenants/${tenantId}/portfolio/history?${queryString(query)}`, historyResponse),
+  priceHistory: (tenantId: string, query: PriceHistoryQuery): Promise<PriceHistoryResponse> =>
+    request('GET', `/tenants/${tenantId}/prices/history?${queryString(query)}`, priceHistoryResponse),
 };
