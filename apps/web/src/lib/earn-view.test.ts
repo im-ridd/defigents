@@ -14,10 +14,12 @@ const position = (over: Partial<PositionView>): PositionView => ({
   kind: 'staking',
   protocol: 'steem-power',
   label: 'Steem Power',
-  lines: [{ role: 'staked', assetId: SP, symbol: 'SP', amount: '100', valueUsd: '5' }],
+  lines: [{ role: 'staked', assetId: SP, symbol: 'SP', amount: '100', valueUsd: '5', apy: null }],
   entries: [],
   next: null,
   health: null,
+  valueUsd: '5',
+  apy: null,
   updatedAt: '2026-12-02T00:00:00.000Z',
   ...over,
 });
@@ -37,7 +39,7 @@ describe('earn view', () => {
     const pool = position({
       kind: 'liquidity',
       chainId: 'eip155:137',
-      lines: [{ role: 'supplied', assetId: 'x', symbol: 'SAND', amount: '1', valueUsd: '0.04' }],
+      lines: [{ role: 'supplied', assetId: 'x', symbol: 'SAND', amount: '1', valueUsd: '0.04', apy: null }],
     });
     expect(positionsOf('liquidity', [pool, position({})])).toEqual([pool]);
     expect(positionsOf('delegation', [pool, position({})])).toEqual([]);
@@ -48,8 +50,8 @@ describe('earn view', () => {
   it('lists delegations with their yearly return and what the account paid', () => {
     const power = position({
       lines: [
-        { role: 'staked', assetId: SP, symbol: 'SP', amount: '100', valueUsd: '5' },
-        { role: 'delegated-out', assetId: SP, symbol: 'SP', amount: '90', valueUsd: '4.5' },
+        { role: 'staked', assetId: SP, symbol: 'SP', amount: '100', valueUsd: '5', apy: null },
+        { role: 'delegated-out', assetId: SP, symbol: 'SP', amount: '90', valueUsd: '4.5', apy: null },
       ],
       entries: [{ name: 'cur8', assetId: SP, symbol: 'SP', amount: '90', valueUsd: '4.5', apr: '9.2' }],
     });

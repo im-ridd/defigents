@@ -4,7 +4,13 @@ import {
   ZerionBalances,
   ZerionPositions,
 } from '@defigents/adapters-portfolio';
-import { CoinGeckoPrices, DefiLlamaPriceHistory, DefiLlamaPrices, JupiterPrices } from '@defigents/adapters-prices';
+import {
+  CoinGeckoPrices,
+  DefiLlamaPriceHistory,
+  DefiLlamaPrices,
+  DefiLlamaYields,
+  JupiterPrices,
+} from '@defigents/adapters-prices';
 import type {
   AccountDirectory,
   AssetId,
@@ -22,6 +28,7 @@ import type {
   PriceHistoryProvider,
   PriceProvider,
   WalletAddress,
+  YieldPoolProvider,
 } from '@defigents/core';
 import {
   AaveHealth,
@@ -144,6 +151,8 @@ interface HttpOptions {
   readonly rpc?: boolean;
   /** Amounts sent as JSON numbers beyond 2^53 (Solana). */
   readonly precise?: boolean;
+  /** Large answers (the yield pools list is about 11 MB). */
+  readonly timeoutMs?: number;
 }
 
 interface BuildContext {
@@ -176,6 +185,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly priceHistory: readonly PriceHistoryProvider[];
   /** Native balances at past blocks, for the balance check of the history (block 4d). */
   readonly balanceReaders: readonly NativeBalanceReader[];
+  /** Yields of DeFi pools, for the yearly return of positions and suggestions (block 3d). */
+  readonly yields: YieldPoolProvider;
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -193,6 +204,7 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     // TonAPI without a key: 1 request/s.
     tonapi: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100 },
     defillama: { ...DEFAULT_GATE_POLICY, minIntervalMs: 200 },
+    'defillama-yields': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     coingecko: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2100, quota: { perMonth: config.coingeckoCallsPerMonth } },
   };
 }
@@ -501,6 +513,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
         fetch: deps.fetch,
         detectRateLimit: options.rpc === true ? isJsonRpcRateLimit : undefined,
         preciseIntegers: options.precise === true,
+        timeoutMs: options.timeoutMs,
       }),
     tokenHints: (_wallet, chain) => deps.knownTokens(chain),
     get llamaHistory() {
@@ -534,6 +547,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     // Chains that derive some prices come first: they pass the others through to DefiLlama.
     priceHistory: [...families.flatMap((f) => f.priceHistory ?? []), llamaHistory],
     balanceReaders: balanceReaders(ctx),
+    yields: new DefiLlamaYields({ http: ctx.http('defillama-yields', { timeoutMs: 60_000 }) }),
     positions: positionRouter([...families.flatMap((f) => f.positions ?? []), ...evmPositions(ctx)]),
   };
 }

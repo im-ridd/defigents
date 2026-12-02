@@ -1,6 +1,9 @@
 import {
+  compareDecimals,
   parseAssetId,
   type AssetId,
+  type DecimalString,
+  type YieldPoolProvider,
   type BalanceProvider,
   type ChainActivityProvider,
   type ChainId,
@@ -239,6 +242,46 @@ export function describePriceProviderContract(name: string, contract: PriceContr
           const report = await provider.getPrices({ assets: sample.assets });
           // For prices, "every item failed" means no price at all.
           return { failedCount: sample.assets.length - report.prices.length, requested: sample.assets.length };
+        }, scenario.kinds);
+      },
+    );
+  });
+}
+
+export interface YieldPoolContract {
+  readonly create: AdapterFactory<YieldPoolProvider>;
+  readonly fixtures: readonly RecordedExchange[];
+  /** Minimum TVL asked in the recorded case. */
+  readonly minTvlUsd: DecimalString;
+  /** Chains the adapter must not return pools for (it cannot read them). */
+  readonly unsupportedChain: ChainId;
+}
+
+/** Yield pools (Fase 3, block 3d): only supported chains, above the minimum TVL, one entry per pool. */
+export function describeYieldPoolProviderContract(name: string, contract: YieldPoolContract): void {
+  describe(`YieldPoolProvider contract: ${name}`, () => {
+    it('returns valid pools above the minimum TVL, once each', async () => {
+      const provider = contract.create(replayFetch(contract.fixtures), new ManualClock());
+      const pools = await provider.getPools(contract.minTvlUsd);
+      expect(pools.length).toBeGreaterThan(0);
+      expect(new Set(pools.map((p) => p.poolId)).size, 'un pool una volta sola').toBe(pools.length);
+      for (const pool of pools) {
+        expect(compareDecimals(pool.tvlUsd, contract.minTvlUsd)).toBeGreaterThanOrEqual(0);
+        expect(pool.chainId).not.toBe(contract.unsupportedChain);
+        for (const value of [pool.apy, pool.apyBase, pool.apyReward]) {
+          if (value !== null) expect(value).toMatch(/^-?\d+(?:\.\d+)?$/);
+        }
+        for (const asset of pool.underlying) expect(parseAssetId(asset).chainId).toBe(pool.chainId);
+      }
+    });
+
+    it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s',
+      async (_label, scenario) => {
+        const provider = contract.create(scenario.fetch, new ManualClock());
+        await expectCleanFailure(async () => {
+          const pools = await provider.getPools(contract.minTvlUsd);
+          return { failedCount: pools.length === 0 ? 1 : 0, requested: 1 };
         }, scenario.kinds);
       },
     );

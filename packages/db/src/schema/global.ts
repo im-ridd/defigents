@@ -63,3 +63,23 @@ export const latestPrices = pgTable('latest_prices', {
   usd: numeric('usd').notNull(),
   source: text('source').notNull(),
 });
+
+/**
+ * Yields of DeFi pools (Fase 3, block 3d), the latest reading of a provider: global reference
+ * data, replaced as a whole by `app.replace_yield_pools`. Percentages per year.
+ */
+export const yieldPools = pgTable('yield_pools', {
+  poolId: text('pool_id').primaryKey(),
+  chainId: text('chain_id').notNull(),
+  project: text('project').notNull(),
+  symbol: text('symbol').notNull(),
+  underlying: text('underlying').array().notNull(),
+  tvlUsd: numeric('tvl_usd').notNull(),
+  apy: numeric('apy'),
+  apyBase: numeric('apy_base'),
+  apyReward: numeric('apy_reward'),
+  stablecoin: boolean('stablecoin').notNull(),
+  ilRisk: boolean('il_risk').notNull(),
+  source: text('source').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});

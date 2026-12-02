@@ -1,13 +1,13 @@
 'use client';
 
-import type { EarnMechanism, EarnResponse, HistoryRange } from '@defigents/api-contract';
+import type { EarnMechanism, EarnResponse, HistoryRange, PositionsResponse } from '@defigents/api-contract';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { DailyBars, toBars } from '@/components/daily-bars.tsx';
 import { MechanismPanel } from '@/components/earn/earn-parts.tsx';
 import { Alert, Card, cn, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { MECHANISM_TABS } from '@/lib/earn-view.ts';
-import { formatDate, formatUsd } from '@/lib/format.ts';
+import { formatDate, formatPercent, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -63,10 +63,40 @@ function Toggle<T extends string>({
   );
 }
 
+/** What is at work in Earn now, and the yearly return it makes. */
+function AtWork({ summary }: Readonly<{ summary: PositionsResponse['summary'] | undefined }>): JSX.Element {
+  return (
+    <Card title="In Earn now">
+      <p className="text-3xl font-semibold tracking-tight text-zinc-50 tabular-nums">
+        {summary ? formatUsd(summary.valueUsd) : '…'}
+      </p>
+      {summary?.apy ? (
+        <p className="mt-2 text-sm text-zinc-300">
+          <span className="font-medium text-emerald-300">{formatPercent(summary.apy)} APR</span> on average
+          {summary.ratedUsd === summary.valueUsd ? '' : ` (on the ${formatUsd(summary.ratedUsd)} with a known rate)`}
+        </p>
+      ) : (
+        <p className="mt-2 text-sm text-zinc-500">{summary ? 'No known rate yet.' : ''}</p>
+      )}
+    </Card>
+  );
+}
+
 /** Total and daily bars of the period, and what each mechanism brought in (a click opens its tab). */
-function Overview({ data, onOpen }: Readonly<{ data: EarnResponse | undefined; onOpen: (tab: Tab) => void }>) {
+function Overview({
+  data,
+  summary,
+  onOpen,
+}: Readonly<{
+  data: EarnResponse | undefined;
+  summary: PositionsResponse['summary'] | undefined;
+  onOpen: (tab: Tab) => void;
+}>) {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
+      <div className="lg:col-span-3">
+        <AtWork summary={summary} />
+      </div>
       <Card title="Earned" className="lg:col-span-2">
         <p className="text-4xl font-semibold tracking-tight text-zinc-50">{data ? formatUsd(data.totalUsd) : '…'}</p>
         {data ? <p className="mt-1 text-xs text-zinc-500">Since {formatDate(data.from)}</p> : null}
@@ -138,7 +168,7 @@ function Earn(): JSX.Element {
           positions={positions.data?.positions ?? []}
         />
       ) : (
-        <Overview data={earn.data} onOpen={setTab} />
+        <Overview data={earn.data} summary={positions.data?.summary} onOpen={setTab} />
       )}
     </Page>
   );

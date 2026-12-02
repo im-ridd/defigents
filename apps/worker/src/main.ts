@@ -1,4 +1,4 @@
-import { createDatabase } from '@defigents/db';
+import { createDatabase, replaceYieldPools } from '@defigents/db';
 import { systemClock } from '@defigents/providers';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
@@ -9,6 +9,7 @@ import { HISTORY_JOB, HISTORY_QUEUE, LOOKUP_QUEUE } from '@defigents/jobs';
 import { PostgresHistoryStore } from './history-store.ts';
 import { createHistoryProcessor } from './jobs/history-jobs.ts';
 import { backfillPrices } from './jobs/price-backfill.ts';
+import { refreshYields } from './jobs/yields.ts';
 import { PostgresPriceHistoryStore } from './price-history-store.ts';
 import { createLookupProcessor } from './jobs/lookup-jobs.ts';
 import { createProcessor, QUEUE_NAME, scheduleRecurringJobs } from './queue.ts';
@@ -25,6 +26,8 @@ const HISTORY_PLAN_INTERVAL_MS = 15 * 60_000;
 const HISTORY_CONCURRENCY = 3;
 /** How often past prices are filled for the assets moved (block 4d). */
 const PRICE_BACKFILL_INTERVAL_MS = 6 * 3_600_000;
+/** How often the yields of DeFi pools are read again (block 3d). */
+const YIELDS_INTERVAL_MS = 6 * 3_600_000;
 
 async function main(): Promise<void> {
   const config = loadConfig(process.env);
@@ -76,6 +79,11 @@ async function main(): Promise<void> {
     { every: PRICE_BACKFILL_INTERVAL_MS },
     { name: HISTORY_JOB.backfillPrices, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
+  await historyQueue.upsertJobScheduler(
+    HISTORY_JOB.refreshYields,
+    { every: YIELDS_INTERVAL_MS },
+    { name: HISTORY_JOB.refreshYields, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
   const historyDeps = {
     store,
     history: new PostgresHistoryStore(database.db),
@@ -91,7 +99,14 @@ async function main(): Promise<void> {
   // shared in this process, so the rate limits stay exact.
   const history = new Worker(
     HISTORY_QUEUE,
-    createHistoryProcessor(historyQueue, historyDeps, () => backfillPrices(backfill)),
+    createHistoryProcessor(historyQueue, historyDeps, {
+      [HISTORY_JOB.backfillPrices]: () => backfillPrices(backfill),
+      [HISTORY_JOB.refreshYields]: () =>
+        refreshYields({
+          provider: services.yields,
+          save: (source, pools) => replaceYieldPools(database.db, source, pools),
+        }),
+    }),
     {
       connection: redis,
       concurrency: HISTORY_CONCURRENCY,

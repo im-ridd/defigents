@@ -310,7 +310,12 @@ describe('positions', () => {
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     const [position] = (response.body as PositionsResponse).positions;
     expect(position).toMatchObject({ label: 'Steem Power', chainName: 'Steem', walletLabel: 'Public' });
-    expect(position?.lines).toEqual([{ role: 'staked', assetId: power, symbol: 'SP', amount: '1', valueUsd: '0.2' }]);
+    expect(position?.lines).toEqual([
+      { role: 'staked', assetId: power, symbol: 'SP', amount: '1', valueUsd: '0.2', apy: null },
+    ]);
+    // cur8's 24,333% on $0.10 of the $0.20 owned: half of it over the whole power.
+    expect(position).toMatchObject({ valueUsd: '0.2', apy: '12166.67' });
+    expect((response.body as PositionsResponse).summary).toEqual({ valueUsd: '0.2', ratedUsd: '0.2', apy: '12166.67' });
     expect(position?.entries[0]).toMatchObject({ name: 'bob', amount: '0.5', symbol: 'SP', apr: null });
     // cur8 paid $2 in the last 30 days on $0.10 delegated: 2 × 365 / 30 / 0.1.
     expect(position?.entries[1]).toMatchObject({ name: 'cur8', valueUsd: '0.1', apr: '24333.33' });

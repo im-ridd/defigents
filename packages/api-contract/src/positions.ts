@@ -34,7 +34,8 @@ export const positionView = z.object({
   kind: z.string(),
   protocol: z.string(),
   label: z.string(),
-  lines: z.array(shownAmount.extend({ role: positionRole })),
+  /** `apy`: yearly yield in percent of the pool the line earns in (DefiLlama), when known. */
+  lines: z.array(shownAmount.extend({ role: positionRole, apy: decimalString.nullable() })),
   /** Counterparties, e.g. the accounts the power is delegated to, largest first. */
   /**
    * Delegations, per account. `apr`: yearly return in percent of a delegation to a paying service
@@ -47,9 +48,17 @@ export const positionView = z.object({
   health: z
     .object({ factor: decimalString.nullable(), collateralUsd: decimalString, debtUsd: decimalString })
     .nullable(),
+  /** What it is worth: holdings and rewards minus debt. */
+  valueUsd: decimalString,
+  /** Yearly return in percent (earning lines weighted by value; Power: paid delegations over all of it). */
+  apy: decimalString.nullable(),
   updatedAt: isoDate,
 });
 export type PositionView = z.infer<typeof positionView>;
 
-export const positionsResponse = z.object({ positions: z.array(positionView) });
+export const positionsResponse = z.object({
+  positions: z.array(positionView),
+  /** Everything in Earn: total value, the part with a known return, and its weighted yearly return. */
+  summary: z.object({ valueUsd: decimalString, ratedUsd: decimalString, apy: decimalString.nullable() }),
+});
 export type PositionsResponse = z.infer<typeof positionsResponse>;

@@ -47,6 +47,9 @@ export function PositionCard({
               {line.valueUsd === null ? null : (
                 <span className="ml-2 text-xs text-zinc-500">{formatUsd(line.valueUsd)}</span>
               )}
+              {line.apy === null ? null : (
+                <span className="ml-2 text-xs text-emerald-300">{formatPercent(line.apy)}</span>
+              )}
             </dd>
           </div>
         ))}
@@ -59,6 +62,12 @@ export function PositionCard({
                   <dd className="text-right tabular-nums text-emerald-300">{formatPercent(e.apr)} APR</dd>
                 </div>,
               ],
+        )}
+        {position.apy === null ? null : (
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-zinc-400">Yearly return</dt>
+            <dd className="text-right font-medium tabular-nums text-emerald-300">{formatPercent(position.apy)} APR</dd>
+          </div>
         )}
         {position.health ? (
           <div className="flex items-baseline justify-between gap-4">

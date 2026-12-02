@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts",
-    "record-fixtures:history": "node scripts/record-history.ts"
+    "record-fixtures:history": "node scripts/record-history.ts",
+    "record-fixtures:yields": "node scripts/record-yields.ts"
   },
   "dependencies": {
     "@defigents/bitcoin": "workspace:*",

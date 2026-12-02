@@ -3,8 +3,16 @@ import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant } from '../src/context.ts';
-import { listWalletRefs, recordPrices, upsertAssets } from '../src/reference-data.ts';
-import { assets, balanceSnapshotRuns, latestPrices, prices, walletChains, wallets } from '../src/schema/index.ts';
+import { listWalletRefs, recordPrices, replaceYieldPools, upsertAssets } from '../src/reference-data.ts';
+import {
+  assets,
+  balanceSnapshotRuns,
+  latestPrices,
+  prices,
+  walletChains,
+  wallets,
+  yieldPools,
+} from '../src/schema/index.ts';
 import {
   addWallet,
   appDatabase,
@@ -162,6 +170,27 @@ describe('reference data (assets, prices)', () => {
       /permission denied/,
       INSUFFICIENT_PRIVILEGE,
     );
+  });
+
+  it('replaces the yield pools of a source as a whole, read-only for the application role', async () => {
+    const pool = (poolId: string, apy: string | null) => ({
+      poolId,
+      chainId: ARBITRUM,
+      project: 'aave-v3',
+      symbol: 'USDC',
+      underlying: [USDC],
+      tvlUsd: '15000000.5',
+      apy,
+      apyBase: apy,
+      apyReward: null,
+      stablecoin: true,
+      ilRisk: false,
+    });
+    expect(await replaceYieldPools(handle.db, 'test-yields', [pool('a', '4.25'), pool('b', null)])).toBe(2);
+    expect(await replaceYieldPools(handle.db, 'test-yields', [pool('a', '4.5')])).toBe(1);
+    const rows = await handle.db.select().from(yieldPools).where(eq(yieldPools.source, 'test-yields'));
+    expect(rows.map((r) => [r.poolId, r.apy, r.underlying, r.tvlUsd])).toEqual([['a', '4.5', [USDC], '15000000.5']]);
+    await expectDbRefusal(handle.db.execute(sql`delete from yield_pools`), /permission denied/, INSUFFICIENT_PRIVILEGE);
   });
 
   it('prices are a hypertable readable by the application role', async () => {

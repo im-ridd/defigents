@@ -53,6 +53,12 @@ Richiesta dell'utente del 2026-12-02, piano approvato lo stesso giorno.
     dentro ogni scheda (scelta dell'utente dello stesso giorno); posizioni sotto 0,10 dollari nascoste.
   - Pagine più veloci (prezzi più recenti in una tabella a parte, somme esatte senza stringhe, cache in memoria nel
     browser) e grafico senza salti quando si aggiunge un wallet.
+- **APR di tutte le posizioni, fatto il 2026-12-02** ([ADR 0019](../adr/0019-rendimenti-dei-pool.md)): rendimenti
+  dei pool da DefiLlama Yields, APR per riga e per posizione, e in Overview il valore totale in Earn con l'APR
+  medio.
+- **Home, fatta il 2026-12-02:** asset raggruppati per coin (BTC con WBTC e cbBTC, STEEM con lo Steem Power, USDC
+  di ogni rete), pagina della coin con il grafico del prezzo e dove la si tiene; grafico rifatto; su telefono prima
+  grafico e asset.
 - **Seconda parte:** suggerimenti di rendimento per gli asset che si hanno, dentro la scheda del loro meccanismo
   (DefiLlama Yields; solo protocolli noti, TVL sopra 10 milioni di dollari, niente perdita impermanente), come
   informazione e non come consiglio.

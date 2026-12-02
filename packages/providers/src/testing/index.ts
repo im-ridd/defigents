@@ -3,6 +3,7 @@ export {
   describeActivityProviderContract,
   describeBalanceProviderContract,
   describePriceProviderContract,
+  describeYieldPoolProviderContract,
   type ActivityCase,
   type ActivityContract,
   type AdapterFactory,
@@ -10,6 +11,7 @@ export {
   type BalanceContract,
   type PriceCase,
   type PriceContract,
+  type YieldPoolContract,
 } from './contracts.ts';
 export {
   canonicalJson,

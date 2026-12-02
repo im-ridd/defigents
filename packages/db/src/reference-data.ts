@@ -65,3 +65,43 @@ export async function listWalletRefs(db: Executor): Promise<WalletRef[]> {
   const result = await db.execute<{ tenant_id: string; wallet_id: string }>(sql`select * from app.wallet_refs()`);
   return result.rows.map((r) => ({ tenantId: r.tenant_id, walletId: r.wallet_id }));
 }
+
+export interface YieldPoolRecord {
+  poolId: string;
+  chainId: string;
+  project: string;
+  symbol: string;
+  underlying: readonly string[];
+  /** Exact decimal strings (ADR 0003); percentages per year. */
+  tvlUsd: string;
+  apy: string | null;
+  apyBase: string | null;
+  apyReward: string | null;
+  stablecoin: boolean;
+  ilRisk: boolean;
+}
+
+/** Replaces every pool of one source with its latest reading; returns the pools written. */
+export async function replaceYieldPools(
+  db: Executor,
+  source: string,
+  pools: readonly YieldPoolRecord[],
+): Promise<number> {
+  const payload = pools.map((p) => ({
+    pool_id: p.poolId,
+    chain_id: p.chainId,
+    project: p.project,
+    symbol: p.symbol,
+    underlying: p.underlying,
+    tvl_usd: p.tvlUsd,
+    apy: p.apy,
+    apy_base: p.apyBase,
+    apy_reward: p.apyReward,
+    stablecoin: p.stablecoin,
+    il_risk: p.ilRisk,
+  }));
+  const result = await db.execute<{ written: number }>(
+    sql`select app.replace_yield_pools(${source}, ${JSON.stringify(payload)}::jsonb) as written`,
+  );
+  return result.rows[0]?.written ?? 0;
+}

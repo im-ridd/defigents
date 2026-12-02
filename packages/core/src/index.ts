@@ -61,6 +61,8 @@ export type {
   PriceReport,
   PriceRequest,
   Provider,
+  YieldPool,
+  YieldPoolProvider,
 } from './portfolio/ports.ts';
 export {
   classifyTransaction,

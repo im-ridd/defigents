@@ -112,13 +112,15 @@ export async function planHistory(queue: Queue, deps: HistoryDependencies): Prom
 export function createHistoryProcessor(
   queue: Queue,
   deps: HistoryDependencies,
-  backfillPrices: () => Promise<number>,
+  chores: Readonly<Record<string, () => Promise<number>>>,
 ): (job: Job) => Promise<unknown> {
   return async (job) => {
-    if (job.name === HISTORY_JOB.backfillPrices) {
-      const saved = await backfillPrices();
-      log.info('past prices saved', { saved });
-      return saved;
+    // Periodic jobs that are not a history step (past prices, yields): their result is a count.
+    const chore = chores[job.name];
+    if (chore) {
+      const count = await chore();
+      log.info('periodic job done', { job: job.name, count });
+      return count;
     }
     if (job.name === HISTORY_JOB.plan) {
       const planned = await planHistory(queue, deps);

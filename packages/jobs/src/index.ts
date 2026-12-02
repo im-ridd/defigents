@@ -60,6 +60,8 @@ export const HISTORY_JOB = {
   sync: 'sync-history',
   /** Past daily prices of the assets moved, for the value of the portfolio in the past (block 4d). */
   backfillPrices: 'backfill-prices',
+  /** Yields of DeFi pools (block 3d). */
+  refreshYields: 'refresh-yields',
 } as const;
 
 export const historyRefSchema = z.object({

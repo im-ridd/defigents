@@ -5,12 +5,14 @@ import {
   divideDecimals,
   formatUnits,
   roundDecimal,
+  sumDecimals,
   valueOf,
   type DecimalString,
 } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
+import { lineYields, positionApy, positionValue, weightedApy, type PoolYield } from './position-yield.ts';
 import { APR_WINDOW_DAYS, delegationApr, delegationIncome, incomeKey } from './delegation-apr.ts';
 import type { RewardRow } from './earn-repository.ts';
 import type { PositionRow, PositionsRepository } from './positions-repository.ts';
@@ -27,6 +29,8 @@ export interface PositionsServiceDeps {
   latestPrices: (assetIds: readonly string[]) => Promise<Map<string, DecimalString>>;
   assetMeta: (assetIds: readonly string[]) => Promise<Map<string, AssetMeta>>;
   chainNames: () => Promise<Map<string, string>>;
+  /** Yields of DeFi pools on these chains (block 3d). */
+  pools: (chainIds: readonly string[]) => Promise<PoolYield[]>;
   /** Income since a time (the earn rows): delegation payouts give the yearly rate of delegations. */
   income: (ctx: TenantContext, from: Date, walletId?: string) => Promise<RewardRow[]>;
   now?: () => Date;
@@ -94,6 +98,27 @@ function assetsOf(rows: readonly PositionRow[], payouts: readonly RewardRow[]): 
   return [...new Set([...ids, ...natives])];
 }
 
+/** A position with the APY of each earning line, its own yearly return and its value. */
+function withYield(position: Omit<PositionView, 'valueUsd' | 'apy'>, pools: readonly PoolYield[]): PositionView {
+  const base: PositionView = { ...position, valueUsd: positionValue(position.lines), apy: null };
+  const yields = lineYields(base, pools);
+  const lines = base.lines.map((l, i) => ({ ...l, apy: yields[i] ?? null }));
+  return { ...base, lines, apy: positionApy({ ...base, lines }, yields) };
+}
+
+/** Totals of the Earn page: value of every position, and the weighted return of those with one. */
+function summarize(positions: readonly PositionView[]): PositionsResponse['summary'] {
+  const rated = positions.flatMap((p) =>
+    p.apy === null ? [] : [{ valueUsd: decimal(p.valueUsd), apy: decimal(p.apy) }],
+  );
+  const cents = (values: readonly DecimalString[]): DecimalString => roundDecimal(sumDecimals(values), 2);
+  return {
+    valueUsd: cents(positions.map((p) => decimal(p.valueUsd))),
+    ratedUsd: cents(rated.map((r) => r.valueUsd)),
+    apy: weightedApy(rated),
+  };
+}
+
 /** Positions of a workspace or of one wallet (Fase 3), as shown. Read-only, any member. */
 export class PositionsService {
   readonly #deps: PositionsServiceDeps;
@@ -117,16 +142,17 @@ export class PositionsService {
     ]);
     const payouts = income.filter((r) => r.counterparty !== null);
     const ids = assetsOf(rows, payouts);
-    const [prices, meta, chainNames] = await Promise.all([
+    const [prices, meta, chainNames, pools] = await Promise.all([
       this.#deps.latestPrices(ids),
       this.#deps.assetMeta(ids),
       this.#deps.chainNames(),
+      this.#deps.pools(rows.map((r) => r.chainId)),
     ]);
     const show = (units: Units) => showAmount(units, prices, meta);
     const earned = delegationIncome(payouts, prices, now);
     const aprOf = (r: PositionRow, name: string, valueUsd: DecimalString | null): DecimalString | null =>
       delegationApr(earned.get(incomeKey(r.walletId, r.chainId, name)), valueUsd);
-    const positions: PositionView[] = rows.map((r) => ({
+    const shown = rows.map((r) => ({
       walletId: r.walletId,
       walletLabel: labels.get(r.walletId) ?? '',
       chainId: r.chainId,
@@ -135,7 +161,7 @@ export class PositionsService {
       kind: r.kind,
       protocol: r.protocol,
       label: r.label,
-      lines: r.data.lines.map((l) => ({ ...show(l), role: l.role })),
+      lines: r.data.lines.map((l) => ({ ...show(l), role: l.role, apy: null })),
       entries: r.data.entries.map((e) => {
         const shown = show(e);
         return { ...shown, name: e.name, apr: aprOf(r, e.name, shown.valueUsd) };
@@ -144,6 +170,7 @@ export class PositionsService {
       health: r.data.health ? healthView(r.data.health) : null,
       updatedAt: r.updatedAt.toISOString(),
     }));
-    return { positions };
+    const positions: PositionView[] = shown.map((p) => withYield(p, pools));
+    return { positions, summary: summarize(positions) };
   }
 }

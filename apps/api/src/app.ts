@@ -30,6 +30,7 @@ import { EarnRepository } from './portfolio/earn-repository.ts';
 import { EarnService } from './portfolio/earn-service.ts';
 import { PositionsRepository } from './portfolio/positions-repository.ts';
 import { PositionsService } from './portfolio/positions-service.ts';
+import { YieldsRepository } from './portfolio/yields-repository.ts';
 import { earnRoutes } from './routes/earn-routes.ts';
 import { PortfolioRepository } from './portfolio/portfolio-repository.ts';
 import { PortfolioService } from './portfolio/portfolio-service.ts';
@@ -109,6 +110,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     walletLabels: (ctx) => portfolioRepository.walletLabels(ctx),
   });
   const earnRepository = new EarnRepository(deps.db);
+  const yieldsRepository = new YieldsRepository(deps.db);
   const earn = new EarnService({
     earn: earnRepository,
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
@@ -125,6 +127,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     assetMeta: (ids) => portfolioRepository.assetMeta(ids),
     chainNames: () => portfolioRepository.chainNames(),
     income: (ctx, from, walletId) => earnRepository.rewards(ctx, from, walletId),
+    pools: (chainIds) => yieldsRepository.pools(chainIds),
     ...(deps.now ? { now: deps.now } : {}),
   });
   const portfolio = new PortfolioService({

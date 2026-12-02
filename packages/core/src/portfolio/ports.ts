@@ -1,4 +1,5 @@
 import type { AssetId, ChainId } from '../ids/caip.ts';
+import type { DecimalString } from '../decimal.ts';
 import type { LedgerTransaction } from '../ledger/model.ts';
 import type { AssetInfo, Balance, ChainFailure, Price } from './model.ts';
 import type { PositionReport } from './positions.ts';
@@ -92,6 +93,35 @@ export interface PriceHistoryProvider extends ChainScopedProvider {
   /** Days one request can cover. */
   readonly maxDays: number;
   getDailyPrices(request: DailyPriceRequest): Promise<readonly Price[]>;
+}
+
+/**
+ * A yield-bearing pool of a DeFi protocol (Fase 3, block 3d): what it pays per year, for the
+ * yearly return of positions and for suggestions. Percentages, not fractions.
+ */
+export interface YieldPool {
+  /** The provider's id of the pool. */
+  readonly poolId: string;
+  readonly chainId: ChainId;
+  /** Protocol slug, e.g. `aave-v3`, `lido`. */
+  readonly project: string;
+  readonly symbol: string;
+  /** Tokens deposited (the coin itself for single-asset pools). */
+  readonly underlying: readonly AssetId[];
+  readonly tvlUsd: DecimalString;
+  /** Total yearly yield in percent; null when the provider has none. */
+  readonly apy: DecimalString | null;
+  readonly apyBase: DecimalString | null;
+  readonly apyReward: DecimalString | null;
+  readonly stablecoin: boolean;
+  /** Impermanent loss is possible (liquidity of two volatile assets). */
+  readonly ilRisk: boolean;
+}
+
+/** Yields of DeFi pools on the supported chains. Provider failures throw. */
+export interface YieldPoolProvider extends Provider {
+  /** Pools with at least `minTvlUsd` of deposits. */
+  getPools(minTvlUsd: DecimalString): Promise<readonly YieldPool[]>;
 }
 
 /**
