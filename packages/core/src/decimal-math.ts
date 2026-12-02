@@ -42,10 +42,46 @@ export function addDecimals(a: DecimalString, b: DecimalString): DecimalString {
   return fromScaled({ units: x + y, scale });
 }
 
+/** A decimal parsed once, for many exact products (`ExactSum.addValue`). */
+export interface ParsedDecimal {
+  readonly units: bigint;
+  readonly scale: number;
+}
+
+export function parseDecimal(value: DecimalString): ParsedDecimal {
+  return toScaled(value);
+}
+
+/**
+ * Exact running total without a string per step: for sums of thousands of values (a chart's
+ * every bucket), where `addDecimals` would parse and print each partial total.
+ */
+export class ExactSum {
+  #units = 0n;
+  #scale = 0;
+
+  add(value: ParsedDecimal): void {
+    if (value.scale > this.#scale) {
+      this.#units *= 10n ** BigInt(value.scale - this.#scale);
+      this.#scale = value.scale;
+    }
+    this.#units += value.units * 10n ** BigInt(this.#scale - value.scale);
+  }
+
+  /** Adds `quantity × price`, exactly. */
+  addValue(quantity: Amount, price: ParsedDecimal): void {
+    this.add({ units: quantity.raw * price.units, scale: quantity.decimals + price.scale });
+  }
+
+  total(): DecimalString {
+    return fromScaled({ units: this.#units, scale: this.#scale });
+  }
+}
+
 export function sumDecimals(values: Iterable<DecimalString>): DecimalString {
-  let total = decimal('0');
-  for (const value of values) total = addDecimals(total, value);
-  return total;
+  const sum = new ExactSum();
+  for (const value of values) sum.add(toScaled(value));
+  return sum.total();
 }
 
 /** Negative, zero or positive, like a sort comparator. */

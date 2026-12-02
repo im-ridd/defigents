@@ -19,7 +19,17 @@ export {
 export { normalizeTonAddress, tonFriendlyAddress } from './ids/ton-address.ts';
 export { addAmounts, amount, formatUnits, isZero, parseUnits, subtractAmounts, type Amount } from './amount.ts';
 export { decimal, decimalFromNumber, type DecimalString } from './decimal.ts';
-export { addDecimals, compareDecimals, divideDecimals, roundDecimal, sumDecimals, valueOf } from './decimal-math.ts';
+export {
+  addDecimals,
+  compareDecimals,
+  divideDecimals,
+  ExactSum,
+  parseDecimal,
+  roundDecimal,
+  sumDecimals,
+  valueOf,
+  type ParsedDecimal,
+} from './decimal-math.ts';
 export type { AssetInfo, Balance, ChainFailure, Price, Provenance } from './portfolio/model.ts';
 export type {
   Position,

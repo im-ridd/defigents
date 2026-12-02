@@ -243,12 +243,22 @@ export class PortfolioService {
     ]);
     const spam = new Set([...meta].filter(([, m]) => isSpam(m)).map(([id]) => id));
     // Most assets of a busy wallet are spam or never priced: only the others have a price history.
-    const valued = assetIds.filter((id) => !spam.has(id) && latestPrices.has(id));
-    const prices = await this.#deps.portfolio.priceHistory(valued, window);
-    const rebuilt = pastValue({ past, index, decimals, spam, latestPrices });
+    const valued = new Set(assetIds.filter((id) => !spam.has(id) && latestPrices.has(id)));
+    const prices = await this.#deps.portfolio.priceHistory([...valued], window);
+    // Spam and never-priced assets add nothing to any total: dropped before the per-bucket work.
+    const keep = <T extends { assetId: string }>(rows: readonly T[]): T[] => rows.filter((r) => valued.has(r.assetId));
+    const kept = {
+      ...past,
+      anchors: past.anchors.map((a) => ({ ...a, balances: keep(a.balances) })),
+      flows: keep(past.flows),
+    };
+    const rebuilt = pastValue({ past: kept, index, decimals, spam, latestPrices });
     const points = valueHistory({
       buckets,
-      states: [...rebuilt.states, ...states.map((s) => ({ ...s, bucket: index(s.bucketStart) }))],
+      states: [
+        ...rebuilt.states,
+        ...states.map((s) => ({ ...s, balances: keep(s.balances), bucket: index(s.bucketStart) })),
+      ],
       prices: prices.map((p) => ({ assetId: p.assetId, usd: p.usd, bucket: index(p.bucketStart) })),
       spam,
     });

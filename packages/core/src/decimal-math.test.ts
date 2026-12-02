@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { amount } from './amount.ts';
-import { addDecimals, compareDecimals, divideDecimals, roundDecimal, sumDecimals, valueOf } from './decimal-math.ts';
+import {
+  addDecimals,
+  compareDecimals,
+  divideDecimals,
+  ExactSum,
+  parseDecimal,
+  roundDecimal,
+  sumDecimals,
+  valueOf,
+} from './decimal-math.ts';
 import { decimal } from './decimal.ts';
 
 describe('decimal math', () => {
@@ -14,6 +23,12 @@ describe('decimal math', () => {
     expect(addDecimals(decimal('0.1'), decimal('0.2'))).toBe('0.3');
     expect(sumDecimals([decimal('10'), decimal('-2.5'), decimal('0.005')])).toBe('7.505');
     expect(sumDecimals([])).toBe('0');
+    // Products added exactly, whatever their scales: 1.5 ETH × 3000.25 + 0.000001 × 0.5 + 2.
+    const sum = new ExactSum();
+    sum.addValue(amount(1_500_000_000_000_000_000n, 18), parseDecimal(decimal('3000.25')));
+    sum.addValue(amount(1n, 6), parseDecimal(decimal('0.5')));
+    sum.add(parseDecimal(decimal('2')));
+    expect(sum.total()).toBe(addDecimals(decimal('4502.375'), decimal('0.0000005')));
   });
 
   it('compares values', () => {

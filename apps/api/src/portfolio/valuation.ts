@@ -4,13 +4,16 @@ import {
   compareDecimals,
   decimal,
   divideDecimals,
+  ExactSum,
   formatUnits,
   parseUnits,
   looksLikeSpam,
+  parseDecimal,
   roundDecimal,
   sumDecimals,
   valueOf,
   type DecimalString,
+  type ParsedDecimal,
 } from '@defigents/core';
 import type { DisplayUnit } from './power-units.ts';
 
@@ -216,25 +219,26 @@ export interface HistoryInput {
  */
 export function valueHistory(input: HistoryInput): { index: number; totalUsd: DecimalString }[] {
   const states = new Map<string, ChainState>();
-  const prices = new Map<string, DecimalString>();
+  const prices = new Map<string, ParsedDecimal>();
   const statesAt = Map.groupBy(input.states, (s) => s.bucket);
   const pricesAt = Map.groupBy(input.prices, (p) => p.bucket);
   const apply = (i: number): void => {
     for (const s of statesAt.get(i) ?? []) states.set(`${s.walletId}|${s.chainId}`, s);
-    for (const p of pricesAt.get(i) ?? []) prices.set(p.assetId, p.usd);
+    for (const p of pricesAt.get(i) ?? []) prices.set(p.assetId, parseDecimal(p.usd));
   };
   apply(-1);
   const points: { index: number; totalUsd: DecimalString }[] = [];
   for (let i = 0; i < input.buckets.length; i++) {
     apply(i);
     if (states.size === 0) continue;
-    const values = [...states.values()].flatMap((s) =>
-      s.balances.flatMap((b) => {
+    const total = new ExactSum();
+    for (const s of states.values()) {
+      for (const b of s.balances) {
         const price = prices.get(b.assetId);
-        return input.spam.has(b.assetId) || price === undefined ? [] : [valueOf(amount(b.raw, b.decimals), price)];
-      }),
-    );
-    points.push({ index: i, totalUsd: roundDecimal(sumDecimals(values), CENTS) });
+        if (!input.spam.has(b.assetId) && price !== undefined) total.addValue(amount(b.raw, b.decimals), price);
+      }
+    }
+    points.push({ index: i, totalUsd: roundDecimal(total.total(), CENTS) });
   }
   return points;
 }

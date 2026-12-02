@@ -316,16 +316,14 @@ export class PortfolioRepository {
     window: HistoryWindow,
   ): Promise<{ assetId: string; bucketStart: Date | null; usd: DecimalString }[]> {
     if (assetIds.length === 0) return [];
+    // TimescaleDB's last(): a hash aggregate, several times faster than DISTINCT ON over the rows.
     const { rows } = await this.#db.execute<PriceRow>(sql`
-      WITH p AS (
-        SELECT asset_id, usd, ts,
-               CASE WHEN ts < ${window.from} THEN NULL
-                    ELSE date_bin(${window.step}::interval, ts, ${window.origin}::timestamptz) END AS bucket
-        FROM prices WHERE asset_id IN ${[...assetIds]} AND ts <= ${window.to}
-          AND ts >= ${window.from}::timestamptz - ${CARRY_IN}::interval
-      )
-      SELECT DISTINCT ON (asset_id, bucket) asset_id, usd::text AS usd, bucket
-      FROM p ORDER BY asset_id, bucket, ts DESC`);
+      SELECT asset_id, last(usd, ts)::text AS usd,
+             CASE WHEN ts < ${window.from} THEN NULL
+                  ELSE date_bin(${window.step}::interval, ts, ${window.origin}::timestamptz) END AS bucket
+      FROM prices WHERE asset_id IN ${[...assetIds]} AND ts <= ${window.to}
+        AND ts >= ${window.from}::timestamptz - ${CARRY_IN}::interval
+      GROUP BY 1, 3`);
     return rows.map((r) => ({
       assetId: r.asset_id,
       bucketStart: r.bucket === null ? null : toDate(r.bucket),
