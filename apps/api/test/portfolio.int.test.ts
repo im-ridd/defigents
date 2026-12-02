@@ -181,6 +181,7 @@ describe('portfolio', () => {
     );
     const now = Date.now();
     const day = (d: number): string => new Date(now - d * 86_400_000).toISOString();
+    // Prices from before the 7-day window: the first snapshot is held flat back to its start.
     for (const [asset, usd] of [
       [ETH, '2000'],
       [ETH_ARB, '2000'],
@@ -188,7 +189,7 @@ describe('portfolio', () => {
     ] as const) {
       await queryAsOwner(owner, `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, $2, $3, 'test')`, [
         asset,
-        day(3),
+        day(8),
         usd,
       ]);
     }

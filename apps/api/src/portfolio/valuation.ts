@@ -217,11 +217,11 @@ export interface HistoryInput {
 export function valueHistory(input: HistoryInput): { index: number; totalUsd: DecimalString }[] {
   const states = new Map<string, ChainState>();
   const prices = new Map<string, DecimalString>();
-  const statesAt = (i: number) => input.states.filter((s) => s.bucket === i);
-  const pricesAt = (i: number) => input.prices.filter((p) => p.bucket === i);
+  const statesAt = Map.groupBy(input.states, (s) => s.bucket);
+  const pricesAt = Map.groupBy(input.prices, (p) => p.bucket);
   const apply = (i: number): void => {
-    for (const s of statesAt(i)) states.set(`${s.walletId}|${s.chainId}`, s);
-    for (const p of pricesAt(i)) prices.set(p.assetId, p.usd);
+    for (const s of statesAt.get(i) ?? []) states.set(`${s.walletId}|${s.chainId}`, s);
+    for (const p of pricesAt.get(i) ?? []) prices.set(p.assetId, p.usd);
   };
   apply(-1);
   const points: { index: number; totalUsd: DecimalString }[] = [];

@@ -10,7 +10,7 @@ import { formatAmount, formatDate, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { incomeKey, incomeLabel } from '@/lib/income.ts';
-import { useApiData } from '@/lib/use-api-data.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useSelectedWallet } from '@/lib/wallet-scope.ts';
 
 const RANGES: { value: HistoryRange; label: string }[] = [
@@ -46,6 +46,15 @@ function SourceRow({ source }: Readonly<{ source: EarnSource }>): JSX.Element {
   );
 }
 
+/** Positions worth less than this (every line priced) are crumbs: hidden unless asked for. */
+const SMALL_POSITION_USD = 0.1;
+
+function isSmall(position: PositionView): boolean {
+  const values = position.lines.map((l) => l.valueUsd);
+  if (values.some((v) => v === null)) return false;
+  return values.reduce((sum, v) => sum + Math.abs(Number(v)), 0) < SMALL_POSITION_USD;
+}
+
 function PositionSection({
   title,
   positions,
@@ -71,15 +80,21 @@ function Earn(): JSX.Element {
     () => (tenant ? api.earn(tenant.id, { walletId, range }) : Promise.resolve(undefined)),
     [tenant, walletId, range],
   );
-  const earn = useApiData(load);
+  const earn = useApiData(load, cacheKey('earn', tenant?.id, walletId, range));
   const loadPositions = useCallback(
     () => (tenant ? api.positions(tenant.id, { walletId }) : Promise.resolve(undefined)),
     [tenant, walletId],
   );
-  const positions = useApiData(loadPositions);
+  const positions = useApiData(loadPositions, cacheKey('positions', tenant?.id, walletId));
+  const [showSmall, setShowSmall] = useState(false);
   const failure = earn.error ?? positions.error;
   if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;
   const data = earn.data;
+  const all = positions.data?.positions ?? [];
+  const small = all.filter(isSmall);
+  const shown = showSmall ? all : all.filter((p) => !isSmall(p));
+  const limit = formatUsd(String(SMALL_POSITION_USD));
+  const smallLabel = small.length === 1 ? '1 position' : `${String(small.length)} positions`;
   return (
     <Page
       title="Earn"
@@ -128,9 +143,20 @@ function Earn(): JSX.Element {
         <PositionSection
           key={section.title}
           title={section.title}
-          positions={(positions.data?.positions ?? []).filter((p) => section.kinds.includes(p.kind))}
+          positions={shown.filter((p) => section.kinds.includes(p.kind))}
         />
       ))}
+      {small.length > 0 ? (
+        <button
+          type="button"
+          onClick={() => {
+            setShowSmall(!showSmall);
+          }}
+          className="mt-4 text-xs text-zinc-500 hover:text-zinc-300"
+        >
+          {showSmall ? `Hide positions under ${limit}` : `${smallLabel} under ${limit} hidden · Show`}
+        </button>
+      ) : null}
     </Page>
   );
 }

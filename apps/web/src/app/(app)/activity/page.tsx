@@ -7,7 +7,7 @@ import { Alert, Button, Card, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
-import { useApiData } from '@/lib/use-api-data.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useSelectedWallet } from '@/lib/wallet-scope.ts';
 
 const PAGE_SIZE = 30;
@@ -42,7 +42,7 @@ function Results({
     () => api.activity(tenantId, query({ tenantId, walletId, chainId, includeSpam, includeDust })),
     [tenantId, walletId, chainId, includeSpam, includeDust],
   );
-  const first = useApiData(loadFirst);
+  const first = useApiData(loadFirst, cacheKey('activity', tenantId, walletId, chainId, includeSpam, includeDust));
   const [older, setOlder] = useState<{ items: ActivityItem[]; next: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,7 +104,7 @@ function Activity(): JSX.Element {
     () => (tenant ? api.activity(tenant.id, { walletId, limit: 100 }) : Promise.resolve(undefined)),
     [tenant, walletId],
   );
-  const sample = useApiData(loadNetworks);
+  const sample = useApiData(loadNetworks, cacheKey('activity-networks', tenant?.id, walletId));
   const options = new Map([...chains, ...(sample.data?.items ?? []).map((i) => [i.chainId, i.chainName] as const)]);
 
   if (!tenant) return <p className="text-sm text-zinc-500">Loading…</p>;

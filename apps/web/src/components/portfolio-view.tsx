@@ -10,7 +10,7 @@ import { formatAmount, formatDate, formatDateTime, formatUsd } from '@/lib/forma
 import { incomeKey, incomeLabel } from '@/lib/income.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useFlagPreference } from '@/lib/preferences.ts';
-import { useApiData } from '@/lib/use-api-data.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { walletHref } from '@/lib/wallet-scope.ts';
 import { ActivityList } from './activity-list.tsx';
 import { TokenLogo } from './token-logo.tsx';
@@ -87,11 +87,13 @@ function RebuiltNote({ rebuilt }: Readonly<{ rebuilt: HistoryResponse['rebuilt']
   }
   if (rebuilt.approximate.length > 0) {
     lines.push(
-      `Approximate on ${list(rebuilt.approximate)}: part of the balance changed without a transaction in the history (for example rewards).`,
+      `Approximate on ${list(rebuilt.approximate)}: part of the balance changed without a transaction in the history, or there is no history to read.`,
     );
   }
   if (rebuilt.loading.length > 0) {
-    lines.push(`Still reading the history of ${list(rebuilt.loading)}: earlier values appear once it is done.`);
+    lines.push(
+      `Still reading the history of ${list(rebuilt.loading)}: until it is done, earlier values hold today's balance flat.`,
+    );
   }
   if (lines.length === 0) return null;
   return (
@@ -230,7 +232,7 @@ const RECENT_ACTIVITY = 6;
 
 function RecentActivityCard({ tenantId, walletId }: Readonly<{ tenantId: string; walletId: string | undefined }>) {
   const load = useCallback(() => api.activity(tenantId, { walletId, limit: RECENT_ACTIVITY }), [tenantId, walletId]);
-  const { data, error } = useApiData(load);
+  const { data, error } = useApiData(load, cacheKey('activity-recent', tenantId, walletId));
   const href =
     walletId === undefined ? '/activity' : `/activity?${new URLSearchParams({ wallet: walletId }).toString()}`;
   return (
@@ -256,7 +258,7 @@ const TOP_SOURCES = 3;
 /** Income of the last 30 days: the total and the largest sources, with a link to the Earn page. */
 function EarnCard({ tenantId, walletId }: Readonly<{ tenantId: string; walletId: string | undefined }>) {
   const load = useCallback(() => api.earn(tenantId, { walletId, range: '30d' }), [tenantId, walletId]);
-  const { data, error } = useApiData(load);
+  const { data, error } = useApiData(load, cacheKey('earn', tenantId, walletId, '30d'));
   if (error !== undefined || !data || data.sources.length === 0) return null;
   return (
     <Card
@@ -450,8 +452,8 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
     [tenantId, walletId, includeHidden],
   );
   const loadHistory = useCallback(() => api.history(tenantId, { walletId, range }), [tenantId, walletId, range]);
-  const portfolio = useApiData(loadPortfolio);
-  const history = useApiData(loadHistory);
+  const portfolio = useApiData(loadPortfolio, cacheKey('portfolio', tenantId, walletId, includeHidden));
+  const history = useApiData(loadHistory, cacheKey('history', tenantId, walletId, range));
 
   const failure = portfolio.error ?? history.error;
   if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;

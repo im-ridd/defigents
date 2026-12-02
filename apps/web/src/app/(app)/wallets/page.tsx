@@ -8,7 +8,7 @@ import { api } from '@/lib/api.ts';
 import { familyLabel, formatDateTime, shortAddress } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
-import { useApiData } from '@/lib/use-api-data.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { walletHref } from '@/lib/wallet-scope.ts';
 
 type Candidate = DetectWalletResponse['candidates'][number];
@@ -285,7 +285,7 @@ export default function WalletsPage(): JSX.Element {
   const { tenant } = useSession();
   const tenantId = tenant?.id;
   const load = useCallback(() => (tenantId ? api.wallets(tenantId) : Promise.resolve(undefined)), [tenantId]);
-  const { data, error, reload } = useApiData(load);
+  const { data, error, reload } = useApiData(load, cacheKey('wallets', tenantId));
   const canEdit = tenant?.role === 'owner' || tenant?.role === 'admin';
 
   return (

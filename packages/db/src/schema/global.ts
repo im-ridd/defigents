@@ -52,3 +52,14 @@ export const prices = pgTable(
   },
   (t) => [primaryKey({ columns: [t.assetId, t.ts] })],
 );
+
+/**
+ * The newest price of each asset, kept by `app.record_prices` with every write: a primary-key
+ * lookup instead of a search through every chunk of the `prices` hypertable.
+ */
+export const latestPrices = pgTable('latest_prices', {
+  assetId: text('asset_id').primaryKey(),
+  ts: timestamp('ts', { withTimezone: true }).notNull(),
+  usd: numeric('usd').notNull(),
+  source: text('source').notNull(),
+});

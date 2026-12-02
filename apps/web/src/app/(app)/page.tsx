@@ -9,7 +9,7 @@ import { api } from '@/lib/api.ts';
 import { familyLabel, formatDateTime } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
-import { useApiData } from '@/lib/use-api-data.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useSelectedWallet } from '@/lib/wallet-scope.ts';
 
 function EmptyState(): JSX.Element {
@@ -72,7 +72,7 @@ function Home(): JSX.Element {
   const tenantId = tenant?.id;
   const selected = useSelectedWallet();
   const loadWallets = useCallback(() => (tenantId ? api.wallets(tenantId) : Promise.resolve(undefined)), [tenantId]);
-  const wallets = useApiData(loadWallets);
+  const wallets = useApiData(loadWallets, cacheKey('wallets', tenantId));
 
   if (wallets.error !== undefined) return <Alert tone="error">{errorMessage(wallets.error)}</Alert>;
   if (!tenantId || !wallets.data) return <p className="text-sm text-zinc-500">Loading…</p>;

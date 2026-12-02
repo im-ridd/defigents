@@ -204,6 +204,20 @@
       "when": 1796173681827,
       "tag": "0028_reset_graphene_history_delegations",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796176070148,
+      "tag": "0029_latest_prices",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796176075876,
+      "tag": "0030_latest_prices_security",
+      "breakpoints": true
     }
   ]
 }

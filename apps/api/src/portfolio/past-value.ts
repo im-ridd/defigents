@@ -23,9 +23,9 @@ export interface PastValue {
   readonly states: ChainState[];
   /** Start of the latest bucket whose earlier values include rebuilt balances; null when none are. */
   readonly rebuiltBefore: number | null;
-  /** Chains whose rebuilt values miss something the history does not explain. */
+  /** Chains whose earlier values miss something the history does not explain, or have no history at all. */
   readonly approximate: Set<string>;
-  /** Chains whose history is still being read: their value starts at their first snapshot. */
+  /** Chains whose history is still being read: their earlier value is their first snapshot, held flat. */
   readonly loading: Set<string>;
 }
 
@@ -40,7 +40,8 @@ function unexplainedUsd(opening: ReadonlyMap<string, bigint>, input: PastInput):
 
 /**
  * Balances of each (wallet, chain) before its first snapshot, rebuilt from its history when the
- * history is complete (block 4d), with the reconciliation of each network.
+ * history is complete (block 4d), with the reconciliation of each network; until then, the first
+ * snapshot held flat.
  */
 export function pastValue(input: PastInput): PastValue {
   const out: PastValue = { states: [], rebuiltBefore: null, approximate: new Set(), loading: new Set() };
@@ -51,9 +52,12 @@ export function pastValue(input: PastInput): PastValue {
     // Anchored before the range: the snapshots cover all of it.
     if (anchorBucket < 0) continue;
     const key = `${anchor.walletId}|${anchor.chainId}`;
+    latest = Math.max(latest, anchorBucket);
     if (!input.past.complete.has(key)) {
-      // Networks without a history provider never start one: nothing to wait for.
-      if (input.past.started.has(key)) out.loading.add(anchor.chainId);
+      // No history (yet): the first snapshot held flat, so adding a wallet never looks like a jump
+      // in value. Networks without a history provider never start one: they stay approximate.
+      out.states.push({ walletId: anchor.walletId, chainId: anchor.chainId, bucket: -1, balances: anchor.balances });
+      (input.past.started.has(key) ? out.loading : out.approximate).add(anchor.chainId);
       continue;
     }
     const own = flows.get(key) ?? [];
@@ -66,7 +70,6 @@ export function pastValue(input: PastInput): PastValue {
       decimals: input.decimals,
     });
     out.states.push(...result.states);
-    latest = Math.max(latest, anchorBucket);
     const drift = unexplainedUsd(result.opening, input).some((usd) => compareDecimals(usd, DRIFT_USD) >= 0);
     if (drift || own.some((f) => !f.complete)) out.approximate.add(anchor.chainId);
   }

@@ -64,10 +64,21 @@ describe('pastValue', () => {
     expect(dust.approximate.size).toBe(0);
   });
 
-  it('leaves histories still loading out, and says so', () => {
+  it('holds the first snapshot flat while the history loads, and says so', () => {
     const result = pastValue(input([], false));
-    expect(result.states).toEqual([]);
-    expect(result.rebuiltBefore).toBeNull();
+    expect(result.states).toEqual([
+      { walletId: 'w', chainId: SOLANA, bucket: -1, balances: [{ assetId: SOL, raw: 3_000_000_000n, decimals: 9 }] },
+    ]);
+    expect(result.rebuiltBefore).toBe(2);
     expect([...result.loading]).toEqual([SOLANA]);
+    expect(result.approximate.size).toBe(0);
+  });
+
+  it('holds it flat for networks without history too, called approximate', () => {
+    const base = input([], false);
+    const result = pastValue({ ...base, past: { ...base.past, started: new Set() } });
+    expect(result.states.map((s) => s.bucket)).toEqual([-1]);
+    expect([...result.approximate]).toEqual([SOLANA]);
+    expect(result.loading.size).toBe(0);
   });
 });

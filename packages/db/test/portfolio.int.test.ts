@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant } from '../src/context.ts';
 import { listWalletRefs, recordPrices, upsertAssets } from '../src/reference-data.ts';
-import { assets, balanceSnapshotRuns, prices, walletChains, wallets } from '../src/schema/index.ts';
+import { assets, balanceSnapshotRuns, latestPrices, prices, walletChains, wallets } from '../src/schema/index.ts';
 import {
   addWallet,
   appDatabase,
@@ -142,6 +142,26 @@ describe('reference data (assets, prices)', () => {
     expect(await recordPrices(handle.db, [{ assetId: USDC, ts: new Date(), usd: '-1', source: 'x' }])).toBe(0);
     const rows = await handle.db.select().from(prices).where(eq(prices.assetId, USDC));
     expect(rows).toEqual([{ assetId: USDC, ts, usd: tiny, source: 'defillama' }]);
+  });
+
+  it('keeps the newest price of each asset, whatever order prices arrive in', async () => {
+    const asset = `${ARBITRUM}/erc20:0x00000000000000000000000000000000000000c1`;
+    const at = (day: number) => new Date(Date.UTC(2026, 10, day));
+    await recordPrices(handle.db, [
+      { assetId: asset, ts: at(10), usd: '1', source: 'x' },
+      { assetId: asset, ts: at(12), usd: '3', source: 'x' },
+    ]);
+    // An older price (a backfill) leaves the latest alone; a newer one moves it.
+    await recordPrices(handle.db, [{ assetId: asset, ts: at(1), usd: '9', source: 'x' }]);
+    const latest = async () => (await handle.db.select().from(latestPrices).where(eq(latestPrices.assetId, asset)))[0];
+    expect(await latest()).toEqual({ assetId: asset, ts: at(12), usd: '3', source: 'x' });
+    await recordPrices(handle.db, [{ assetId: asset, ts: at(13), usd: '4', source: 'y' }]);
+    expect(await latest()).toEqual({ assetId: asset, ts: at(13), usd: '4', source: 'y' });
+    await expectDbRefusal(
+      handle.db.execute(sql`update latest_prices set usd = 0 where asset_id = ${asset}`),
+      /permission denied/,
+      INSUFFICIENT_PRIVILEGE,
+    );
   });
 
   it('prices are a hypertable readable by the application role', async () => {

@@ -30,6 +30,9 @@ interface PriceRow extends Record<string, unknown> {
 
 type Timestamp = Date | string;
 
+/** How far before a chart window its opening prices are looked for. */
+const CARRY_IN = '30 days';
+
 const toDate = (value: Timestamp): Date => (value instanceof Date ? value : new Date(value));
 
 /** Optional `<keyword> r.wallet_id = …` filter: one wallet's page, or the whole workspace. */
@@ -174,9 +177,7 @@ export class PortfolioRepository {
   async latestPrices(assetIds: readonly string[]): Promise<Map<string, DecimalString>> {
     if (assetIds.length === 0) return new Map();
     const { rows } = await this.#db.execute<PriceRow>(sql`
-      SELECT DISTINCT ON (asset_id) asset_id, usd::text AS usd, NULL AS bucket
-      FROM prices WHERE asset_id IN ${[...assetIds]}
-      ORDER BY asset_id, ts DESC`);
+      SELECT asset_id, usd::text AS usd, NULL AS bucket FROM latest_prices WHERE asset_id IN ${[...assetIds]}`);
     return new Map(rows.map((r) => [r.asset_id, decimal(r.usd)]));
   }
 
@@ -306,7 +307,10 @@ export class PortfolioRepository {
     return new Map(rows.flatMap((r) => (r.decimals === null ? [] : [[r.id, r.decimals] as const])));
   }
 
-  /** Last price of each asset in each bucket, plus the last one before the window (bucket null). */
+  /**
+   * Last price of each asset in each bucket, plus the last one before the window (bucket null),
+   * looked for in the CARRY_IN before it (daily prices are backfilled, so one is always there).
+   */
   async priceHistory(
     assetIds: readonly string[],
     window: HistoryWindow,
@@ -318,6 +322,7 @@ export class PortfolioRepository {
                CASE WHEN ts < ${window.from} THEN NULL
                     ELSE date_bin(${window.step}::interval, ts, ${window.origin}::timestamptz) END AS bucket
         FROM prices WHERE asset_id IN ${[...assetIds]} AND ts <= ${window.to}
+          AND ts >= ${window.from}::timestamptz - ${CARRY_IN}::interval
       )
       SELECT DISTINCT ON (asset_id, bucket) asset_id, usd::text AS usd, bucket
       FROM p ORDER BY asset_id, bucket, ts DESC`);

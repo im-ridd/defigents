@@ -3,7 +3,7 @@ import { UNLISTED_KINDS } from '@defigents/core';
 import { and, desc, eq, inArray, isNotNull, lt, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { displayLogoUrl } from './logo-url.ts';
 
-const { assets, chains, historySync, prices, walletMovements, walletTransactions, wallets } = schema;
+const { assets, chains, historySync, latestPrices, walletMovements, walletTransactions, wallets } = schema;
 
 export interface ActivityFilter {
   readonly walletId?: string | undefined;
@@ -59,7 +59,7 @@ const sameTx = sql`m.wallet_id = ${walletTransactions.walletId} and m.chain_id =
   and m.hash = ${walletTransactions.hash}`;
 /** Trusted: the native coin, or a token not flagged as spam that a price provider knows. */
 const trusted = sql`(m.asset_id like '%/slip44:%'
-  or (coalesce(a.spam, false) = false and exists (select 1 from ${prices} p where p.asset_id = m.asset_id)))`;
+  or (coalesce(a.spam, false) = false and exists (select 1 from ${latestPrices} p where p.asset_id = m.asset_id)))`;
 const anyTrusted = sql`exists (select 1 from ${walletMovements} m left join ${assets} a on a.id = m.asset_id
   where ${sameTx} and ${trusted})`;
 
@@ -78,7 +78,7 @@ function spam(): SQL {
  * asset has no decimals or no price.
  */
 function dust(): SQL {
-  const latestPrice = sql`(select p.usd from ${prices} p where p.asset_id = m.asset_id order by p.ts desc limit 1)`;
+  const latestPrice = sql`(select p.usd from ${latestPrices} p where p.asset_id = m.asset_id)`;
   const unvalued = sql`exists (select 1 from ${walletMovements} m left join ${assets} a on a.id = m.asset_id
     where ${sameTx} and ${trusted} and (a.decimals is null or ${latestPrice} is null))`;
   const value = sql`(select sum(abs(m.delta) * ${latestPrice} / power(10::numeric, a.decimals))
@@ -165,7 +165,7 @@ export class ActivityRepository {
         decimals: assets.decimals,
         logoUrl: assets.logoUrl,
         spam: assets.spam,
-        priced: sql<boolean>`exists (select 1 from ${prices} p where p.asset_id = ${assets.id})`,
+        priced: sql<boolean>`exists (select 1 from ${latestPrices} p where p.asset_id = ${assets.id})`,
       })
       .from(assets)
       .where(inArray(assets.id, [...ids]));

@@ -235,14 +235,16 @@ export class PortfolioService {
         ...past.flows.map((f) => f.assetId),
       ]),
     ];
-    const [prices, meta, decimals, latestPrices, chainNames] = await Promise.all([
-      this.#deps.portfolio.priceHistory(assetIds, window),
+    const [meta, decimals, latestPrices, chainNames] = await Promise.all([
       this.#deps.portfolio.assetMeta(assetIds),
       this.#deps.portfolio.assetDecimals(assetIds),
       this.#deps.portfolio.latestPrices(assetIds),
       this.#deps.portfolio.chainNames(),
     ]);
     const spam = new Set([...meta].filter(([, m]) => isSpam(m)).map(([id]) => id));
+    // Most assets of a busy wallet are spam or never priced: only the others have a price history.
+    const valued = assetIds.filter((id) => !spam.has(id) && latestPrices.has(id));
+    const prices = await this.#deps.portfolio.priceHistory(valued, window);
     const rebuilt = pastValue({ past, index, decimals, spam, latestPrices });
     const points = valueHistory({
       buckets,

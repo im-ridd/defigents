@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useMemo, type JSX, type ReactNode
 import { Alert } from '@/components/ui.tsx';
 import { api, ApiError } from './api.ts';
 import { errorMessage, noteReauthUntil } from './passkeys.ts';
-import { useApiData } from './use-api-data.ts';
+import { clearApiCache, useApiData } from './use-api-data.ts';
 
 interface SessionValue {
   me: MeResponse;
@@ -27,7 +27,10 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
   const { data: me, error, reload } = useApiData(api.me);
 
   useEffect(() => {
-    if (isSignedOut(error)) router.replace('/login');
+    if (isSignedOut(error)) {
+      clearApiCache();
+      router.replace('/login');
+    }
   }, [error, router]);
 
   useEffect(() => {

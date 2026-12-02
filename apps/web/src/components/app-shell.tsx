@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Suspense, type JSX, type ReactNode } from 'react';
 import { api } from '@/lib/api.ts';
 import { useSession } from '@/lib/session.tsx';
+import { clearApiCache } from '@/lib/use-api-data.ts';
 import { Popover } from './popover.tsx';
 import { BottomNav, HeaderNav } from './section-nav.tsx';
 import { WalletSwitcher } from './wallet-switcher.tsx';
@@ -24,6 +25,7 @@ function AccountMenu(): JSX.Element {
   const links = me.canInvite ? [...ACCOUNT_LINKS, INVITE_LINK] : ACCOUNT_LINKS;
 
   const logout = (): void => {
+    clearApiCache();
     api
       .logout()
       .catch(() => undefined)

@@ -7,7 +7,7 @@ import { useCallback, useState, type JSX } from 'react';
 import { api } from '@/lib/api.ts';
 import { familyLabel, formatUsd, shortAddress } from '@/lib/format.ts';
 import { useSession } from '@/lib/session.tsx';
-import { useApiData } from '@/lib/use-api-data.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useSelectedWallet, walletHref } from '@/lib/wallet-scope.ts';
 import { Popover } from './popover.tsx';
 import { cn } from './ui.tsx';
@@ -80,7 +80,7 @@ export function WalletSwitcher(): JSX.Element | null {
   const selected = useSelectedWallet();
   const pathname = usePathname();
   const loadWallets = useCallback(() => (tenantId ? api.wallets(tenantId) : Promise.resolve(undefined)), [tenantId]);
-  const { data, reload } = useApiData(loadWallets);
+  const { data, reload } = useApiData(loadWallets, cacheKey('wallets', tenantId));
   const [values, setValues] = useState<{ total: string; byWallet: Map<string, string> } | undefined>();
 
   const loadValues = (): void => {
