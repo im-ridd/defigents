@@ -99,6 +99,33 @@ export interface DefiLlamaOptions {
   readonly clock?: Clock | undefined;
 }
 
+/** A coin as DefiLlama Coins describes it now. */
+export interface LlamaCoin {
+  readonly price: number;
+  readonly symbol: string | null;
+  readonly decimals: number | null;
+}
+
+/**
+ * Current coins of DefiLlama Coins (free, no key), `KEYS_PER_REQUEST` keys per request, by key in
+ * lower case. Malformed coins (seen live: a negative price) and derived prices DefiLlama is not
+ * confident about are left out; a malformed answer throws.
+ */
+export async function readLlamaCoins(http: HttpClient, keys: readonly string[]): Promise<Map<string, LlamaCoin>> {
+  const coins = new Map<string, LlamaCoin>();
+  for (const batch of chunk(keys, KEYS_PER_REQUEST)) {
+    const raw = await http.json({ url: `${DEFILLAMA_BASE_URL}/prices/current/${batch.join(',')}` });
+    const parsed = ResponseSchema.safeParse(raw);
+    if (!parsed.success) throw new ProviderError(http.service, 'invalid-response', 'invalid prices');
+    for (const [key, value] of Object.entries(parsed.data.coins)) {
+      const coin = CoinSchema.safeParse(value).data;
+      if (coin === undefined || (coin.confidence ?? 1) < MIN_CONFIDENCE) continue;
+      coins.set(key.toLowerCase(), { price: coin.price, symbol: coin.symbol ?? null, decimals: coin.decimals ?? null });
+    }
+  }
+  return coins;
+}
+
 /** Current USD prices from DefiLlama Coins (free, no key). First choice for prices (ADR 0005). */
 export class DefiLlamaPrices implements PriceProvider {
   readonly id = 'defillama';
@@ -127,27 +154,11 @@ export class DefiLlamaPrices implements PriceProvider {
       byKey.set(lower, [...(byKey.get(lower) ?? []), asset]);
     }
     const report: { prices: Price[]; assets: AssetInfo[] } = { prices: [], assets: [] };
-    for (const keys of chunk([...requested.values()], KEYS_PER_REQUEST)) {
-      await this.#readKeys(keys, byKey, report);
-    }
-    return report;
-  }
-
-  async #readKeys(
-    keys: readonly string[],
-    byKey: ReadonlyMap<string, AssetId[]>,
-    report: { prices: Price[]; assets: AssetInfo[] },
-  ): Promise<void> {
     const provenance: Provenance = { source: this.id, fetchedAt: new Date(this.#clock.now()) };
-    const raw = await this.#options.http.json({ url: `${DEFILLAMA_BASE_URL}/prices/current/${keys.join(',')}` });
-    const parsed = ResponseSchema.safeParse(raw);
-    if (!parsed.success) throw new ProviderError(this.#options.http.service, 'invalid-response', 'invalid prices');
-    for (const [key, raw] of Object.entries(parsed.data.coins)) {
-      // A malformed coin (seen live: a negative price) is skipped and left to the next provider.
-      const coin = CoinSchema.safeParse(raw).data;
-      if (coin === undefined || (coin.confidence ?? 1) < MIN_CONFIDENCE) continue;
+    const coins = await readLlamaCoins(this.#options.http, [...requested.values()]);
+    for (const [key, coin] of coins) {
       const native = key.startsWith('coingecko:');
-      for (const asset of byKey.get(key.toLowerCase()) ?? []) {
+      for (const asset of byKey.get(key) ?? []) {
         report.prices.push({ assetId: asset, usd: decimalFromNumber(coin.price), provenance });
         // A `coingecko:` coin is the same on every chain: its symbol applies, its decimals do not.
         // Token symbols are left to the balance providers (DefiLlama often sends them lowercase).
@@ -158,6 +169,7 @@ export class DefiLlamaPrices implements PriceProvider {
         );
       }
     }
+    return report;
   }
 }
 

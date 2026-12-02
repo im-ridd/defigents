@@ -8,6 +8,8 @@ const pool: YieldPool = {
   project: 'aave-v3',
   symbol: 'USDC',
   underlying: [],
+  underlyingSymbols: [],
+  underlyingPrices: [],
   tvlUsd: decimal('2000000'),
   apy: decimal('4'),
   apyBase: decimal('4'),

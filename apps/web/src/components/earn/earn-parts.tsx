@@ -1,5 +1,6 @@
 import type { EarnMechanism, EarnSource, PositionView, YieldSuggestion } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
+import { YieldSuggestions } from '@/components/earn/yield-suggestions.tsx';
 import { PositionCard } from '@/components/position-card.tsx';
 import { Card } from '@/components/ui.tsx';
 import {
@@ -110,54 +111,6 @@ function SmallToggle({
   );
 }
 
-/** Rate split into base and rewards when both are known ("4.1% + 1.3% rewards"). */
-function rateParts(s: YieldSuggestion): string | null {
-  if (s.apyReward === null || Number(s.apyReward) === 0) return null;
-  return `${formatPercent(s.apyBase ?? '0')} + ${formatPercent(s.apyReward)} in reward tokens`;
-}
-
-function SuggestionRow({ suggestion: s }: Readonly<{ suggestion: YieldSuggestion }>): JSX.Element {
-  const parts = rateParts(s);
-  return (
-    <li className="flex items-start justify-between gap-4 border-t border-zinc-800 py-3 first:border-t-0">
-      <div className="min-w-0">
-        <p className="truncate font-medium text-zinc-100">
-          {s.symbol ?? '?'} on {s.protocolName}
-        </p>
-        <p className="text-xs text-zinc-500">
-          {s.chainName} · {s.poolSymbol} pool · {formatUsd(s.tvlUsd, true)} deposited
-        </p>
-        <p className="text-xs text-zinc-500">
-          You hold {formatAmount(s.heldAmount)} {s.symbol ?? ''} ({formatUsd(s.heldUsd)})
-        </p>
-      </div>
-      <div className="shrink-0 text-right">
-        <p className="font-medium tabular-nums text-emerald-300">{formatPercent(s.apy)} APR</p>
-        <p className="text-xs tabular-nums text-zinc-400">about {formatUsd(s.yearlyUsd)} a year</p>
-        {parts ? <p className="text-xs text-zinc-500">{parts}</p> : null}
-      </div>
-    </li>
-  );
-}
-
-/** Where the coins held could earn through this mechanism: information, not advice. */
-function Suggestions({ suggestions }: Readonly<{ suggestions: readonly YieldSuggestion[] }>): JSX.Element | null {
-  if (suggestions.length === 0) return null;
-  return (
-    <Card
-      title="Ideas for the coins you hold"
-      description="Large pools of well-known protocols on the same network. Information, not advice: rates change every day, and every protocol has its own risks."
-      className="mt-6"
-    >
-      <ul className="text-sm">
-        {suggestions.map((s) => (
-          <SuggestionRow key={`${s.chainId}|${s.assetId}|${s.protocol}|${s.poolSymbol}`} suggestion={s} />
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
 export interface PanelProps {
   readonly mechanism: EarnMechanism;
   readonly blurb: string;
@@ -202,7 +155,7 @@ export function MechanismPanel({ mechanism, blurb, sources, positions, suggestio
           setShowSmall(!showSmall);
         }}
       />
-      <Suggestions suggestions={ideas} />
+      <YieldSuggestions suggestions={ideas} />
     </div>
   );
 }

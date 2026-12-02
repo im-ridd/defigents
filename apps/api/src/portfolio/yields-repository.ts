@@ -6,6 +6,9 @@ import type { YieldOffer } from './yield-suggestions.ts';
 
 interface OfferRow extends Row {
   symbol: string;
+  underlying_symbols: (string | null)[];
+  underlying_prices: (string | null)[];
+  stablecoin: boolean;
   apy_base: string | null;
   apy_reward: string | null;
   il_risk: boolean;
@@ -42,20 +45,23 @@ export class YieldsRepository {
     }));
   }
 
-  /** Pools with a known APY on the given chains, with what the suggestions show and filter on. */
-  async offers(chainIds: readonly string[]): Promise<YieldOffer[]> {
-    if (chainIds.length === 0) return [];
+  /** Pools with a known APY on every network read, with what the suggestions show and filter on. */
+  async offers(): Promise<YieldOffer[]> {
     const { rows } = await this.#db.execute<OfferRow>(sql`
-      SELECT chain_id, project, symbol, underlying, tvl_usd::text AS tvl_usd, apy::text AS apy,
-             apy_base::text AS apy_base, apy_reward::text AS apy_reward, il_risk
-      FROM yield_pools WHERE apy IS NOT NULL AND chain_id IN ${[...new Set(chainIds)]}`);
+      SELECT chain_id, project, symbol, underlying, underlying_symbols, underlying_prices::text[] AS underlying_prices,
+             tvl_usd::text AS tvl_usd, apy::text AS apy, apy_base::text AS apy_base, apy_reward::text AS apy_reward,
+             stablecoin, il_risk
+      FROM yield_pools WHERE apy IS NOT NULL`);
     return rows.map((r) => ({
       chainId: r.chain_id,
       project: r.project,
       symbol: r.symbol,
       underlying: r.underlying,
+      underlyingSymbols: r.underlying_symbols,
+      underlyingPrices: r.underlying_prices.map((p) => (p === null ? null : decimal(p))),
       tvlUsd: decimal(r.tvl_usd),
       apy: decimal(r.apy),
+      stablecoin: r.stablecoin,
       apyBase: r.apy_base === null ? null : decimal(r.apy_base),
       apyReward: r.apy_reward === null ? null : decimal(r.apy_reward),
       ilRisk: r.il_risk,

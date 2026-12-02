@@ -179,6 +179,8 @@ describe('reference data (assets, prices)', () => {
       project: 'aave-v3',
       symbol: 'USDC',
       underlying: [USDC],
+      underlyingSymbols: ['USDC'],
+      underlyingPrices: ['0.9998'],
       tvlUsd: '15000000.5',
       apy,
       apyBase: apy,
@@ -189,7 +191,9 @@ describe('reference data (assets, prices)', () => {
     expect(await replaceYieldPools(handle.db, 'test-yields', [pool('a', '4.25'), pool('b', null)])).toBe(2);
     expect(await replaceYieldPools(handle.db, 'test-yields', [pool('a', '4.5')])).toBe(1);
     const rows = await handle.db.select().from(yieldPools).where(eq(yieldPools.source, 'test-yields'));
-    expect(rows.map((r) => [r.poolId, r.apy, r.underlying, r.tvlUsd])).toEqual([['a', '4.5', [USDC], '15000000.5']]);
+    expect(rows.map((r) => [r.poolId, r.apy, r.underlying, r.underlyingSymbols, r.underlyingPrices, r.tvlUsd])).toEqual(
+      [['a', '4.5', [USDC], ['USDC'], ['0.9998'], '15000000.5']],
+    );
     await expectDbRefusal(handle.db.execute(sql`delete from yield_pools`), /permission denied/, INSUFFICIENT_PRIVILEGE);
   });
 

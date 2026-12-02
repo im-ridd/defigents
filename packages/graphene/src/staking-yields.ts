@@ -118,6 +118,9 @@ export class GrapheneStakingYields implements YieldPoolProvider {
       project: `${chain.family}-power`,
       symbol: chain.nativeSymbol,
       underlying: [chain.power, chain.native],
+      // The power (VESTS) is not a coin of its own; the native coin is.
+      underlyingSymbols: [null, chain.nativeSymbol],
+      underlyingPrices: [null, price ?? null],
       tvlUsd: price === undefined ? decimal('0') : roundDecimal(valueOf(fund, price), 2),
       apy: apr,
       apyBase: apr,

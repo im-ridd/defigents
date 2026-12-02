@@ -72,6 +72,9 @@ export interface YieldPoolRecord {
   project: string;
   symbol: string;
   underlying: readonly string[];
+  /** Symbol and USD price of each underlying token, same order (ADR 0020). */
+  underlyingSymbols: readonly (string | null)[];
+  underlyingPrices: readonly (string | null)[];
   /** Exact decimal strings (ADR 0003); percentages per year. */
   tvlUsd: string;
   apy: string | null;
@@ -93,6 +96,8 @@ export async function replaceYieldPools(
     project: p.project,
     symbol: p.symbol,
     underlying: p.underlying,
+    underlying_symbols: p.underlyingSymbols,
+    underlying_prices: p.underlyingPrices,
     tvl_usd: p.tvlUsd,
     apy: p.apy,
     apy_base: p.apyBase,

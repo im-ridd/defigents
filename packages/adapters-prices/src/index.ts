@@ -5,7 +5,9 @@ export {
   DefiLlamaPrices,
   llamaKey,
   llamaTokenIcon,
+  readLlamaCoins,
+  type LlamaCoin,
   type DefiLlamaOptions,
 } from './defillama.ts';
 export { JUPITER_TOKENS_URL, JupiterPrices, type JupiterOptions } from './jupiter.ts';
-export { DEFILLAMA_YIELDS_URL, DefiLlamaYields } from './defillama-yields.ts';
+export { DEFILLAMA_YIELDS_URL, DefiLlamaYields, type DefiLlamaYieldsOptions } from './defillama-yields.ts';

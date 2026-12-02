@@ -272,6 +272,9 @@ export function describeYieldPoolProviderContract(name: string, contract: YieldP
           if (value !== null) expect(value).toMatch(/^-?\d+(?:\.\d+)?$/);
         }
         for (const asset of pool.underlying) expect(parseAssetId(asset).chainId).toBe(pool.chainId);
+        expect(pool.underlyingSymbols).toHaveLength(pool.underlying.length);
+        expect(pool.underlyingPrices).toHaveLength(pool.underlying.length);
+        for (const price of pool.underlyingPrices) if (price !== null) expect(price).toMatch(/^\d+(?:\.\d+)?$/);
       }
     });
 

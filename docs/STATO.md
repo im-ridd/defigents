@@ -46,7 +46,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - Posizioni: Steem/Hive Power (APR base della chain), posizioni DeFi su EVM da Zerion con APR da DefiLlama Yields e
   health factor di Aave letto sulla chain; in Overview il valore totale in Earn e l'APR medio
   ([ADR 0019](adr/0019-rendimenti-dei-pool.md)).
-- Suggerimenti di rendimento dentro ogni scheda, solo come informazione.
+- Suggerimenti di rendimento dentro ogni scheda, solo come informazione, per coin e a tre distanze: reti dove la
+  coin c'è già, altre reti (bridge), stablecoin simili (swap); bridge e swap solo se rendono più di quanto c'è
+  vicino ([ADR 0020](adr/0020-ricerca-dei-rendimenti.md)).
 
 ### Dati e fornitori
 - Ogni fornitore è un adapter dietro una capacità con contract test ([ADR 0002](adr/0002-capacita-e-registro-fornitori.md)):
@@ -80,11 +82,15 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - Manutenzione del VPS a carico dell'utente. Per il signer della Fase 6 riproporre un VPS separato.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
-1. **Fase 2 — Airdrop e punti** (la prossima, secondo l'ordine scelto dall'utente): schede progetto, claim (Merkl),
-   tracker punti dei perp DEX, costo per punto, alert; prime azioni firmate dal wallet esterno (MetaMask, Trust
-   Wallet, Phantom, WalletConnect) ([ADR 0007](adr/0007-esecuzione-ibrida.md)).
-2. Perp DEX e Hyperliquid: sessione dedicata (l'utente non usa Lighter).
-3. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 8 Exchange (HTX),
+1. **In corso: blocco 3e di Earn** (rendimenti: più coin, più protocolli, più spesso; [piano](piani/fase-3.md),
+   [ADR 0020](adr/0020-ricerca-dei-rendimenti.md)). Fatto 3e-1 (coin e distanze); restano 3e-2 protocolli e livelli
+   di rischio, 3e-3 qualità e lettura ogni ora, 3e-4 scheda Explore.
+2. **Studio della sezione Airdrop e dell'agente** che aggiorna dati, news e X (ordine scelto dall'utente il
+   2026-12-02): la [Fase 2](piani/fase-2.md) è sospesa. Gli airdrop saranno soprattutto un raccoglitore di quelli
+   più seguiti, di tipi diversi; i claim di Steem/Hive non ne fanno parte. Firma dal wallet esterno
+   ([ADR 0007](adr/0007-esecuzione-ibrida.md)) da ridecidere nello studio.
+3. Perp DEX e Hyperliquid: sessione dedicata (l'utente non usa Lighter).
+4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 8 Exchange (HTX),
    Fase 9 SaaS.
 
 ## Come ripartire in una nuova sessione

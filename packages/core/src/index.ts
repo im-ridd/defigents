@@ -83,4 +83,5 @@ export {
   type BlockFlow,
 } from './ledger/balance-check.ts';
 export { looksLikeSpam, type TokenLabel } from './portfolio/spam.ts';
+export { COINS, coinOfSymbol, pricedAsDollar, sameCoinPrice, type CoinDefinition } from './portfolio/coins.ts';
 export { walletAccount, walletAddress, walletCovers, type WalletAddress } from './portfolio/wallet.ts';

@@ -4,23 +4,23 @@ import { decimal, evmChainId } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type FetchFn } from '@defigents/providers';
 import {
   describeYieldPoolProviderContract,
+  jsonResponse,
   ManualClock,
   replayFetch,
   type RecordedExchange,
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import { DefiLlamaYields } from './defillama-yields.ts';
+import { DEFILLAMA_BASE_URL } from './defillama.ts';
 
 const fixtures = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../fixtures/defillama-yields.json'), 'utf8'),
 ) as RecordedExchange[];
 
+const client = (service: string, fetch: FetchFn) =>
+  new HttpClient(new ProviderGate(service, DEFAULT_GATE_POLICY, { clock: new ManualClock() }), { fetch });
 const create = (fetch: FetchFn) =>
-  new DefiLlamaYields({
-    http: new HttpClient(new ProviderGate('defillama-yields', DEFAULT_GATE_POLICY, { clock: new ManualClock() }), {
-      fetch,
-    }),
-  });
+  new DefiLlamaYields({ http: client('defillama-yields', fetch), coinsHttp: client('defillama', fetch) });
 
 describeYieldPoolProviderContract('DefiLlama Yields', {
   create,
@@ -42,10 +42,29 @@ describe('DefiLlamaYields', () => {
     expect(pools.every((p) => !p.chainId.startsWith('aptos'))).toBe(true);
   });
 
+  it('tells the symbol and price of each token deposited, so wSOL and WETH are recognised (ADR 0020)', async () => {
+    const pools = await create(replayFetch(fixtures)).getPools(decimal('1000000'));
+    const jito = pools.find((p) => p.project === 'jito-liquid-staking' && p.symbol === 'JITOSOL');
+    expect(jito?.underlying).toEqual([
+      'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:So11111111111111111111111111111111111111112',
+    ]);
+    expect(jito?.underlyingSymbols).toEqual(['SOL']);
+    expect(Number(jito?.underlyingPrices[0])).toBeGreaterThan(1);
+    const weth = pools.find((p) => p.project === 'aave-v3' && p.chainId === evmChainId(42161) && p.symbol === 'WETH');
+    expect(weth?.underlyingSymbols).toEqual(['WETH']);
+    const lido = pools.find((p) => p.project === 'lido' && p.symbol === 'STETH');
+    expect(lido?.underlyingSymbols).toEqual(['ETH']);
+  });
+
   it('keeps only pools above the minimum TVL', async () => {
     const all = await create(replayFetch(fixtures)).getPools(decimal('1000000'));
-    const big = await create(replayFetch(fixtures)).getPools(decimal('1000000000'));
+    // Fewer pools ask for other coins: DefiLlama Coins answers none, the pools stay without symbols.
+    const replay = replayFetch(fixtures);
+    const noCoins: FetchFn = (url, init) =>
+      url.startsWith(DEFILLAMA_BASE_URL) ? Promise.resolve(jsonResponse(200, { coins: {} })) : replay(url, init);
+    const big = await create(noCoins).getPools(decimal('1000000000'));
     expect(big.length).toBeLessThan(all.length);
     expect(big.map((p) => p.symbol)).toContain('STETH');
+    expect(big.every((p) => p.underlyingSymbols.every((symbol) => symbol === null))).toBe(true);
   });
 });

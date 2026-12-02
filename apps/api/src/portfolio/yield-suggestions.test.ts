@@ -1,23 +1,33 @@
 import type { AssetHolding, PositionView } from '@defigents/api-contract';
 import { decimal } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
-import { suggestYields, type YieldOffer } from './yield-suggestions.ts';
+import { groupCoins } from './coins.ts';
+import { suggestYields, type SuggestionInput, type YieldOffer } from './yield-suggestions.ts';
 
 const ARB = 'eip155:42161';
+const BASE = 'eip155:8453';
+const SOLANA = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
 const USDC = `${ARB}/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831`;
 const USDT = `${ARB}/erc20:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9`;
+const BASE_USDC = `${BASE}/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913`;
+const USDE = `${BASE}/erc20:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34`;
 const ETH = 'eip155:1/slip44:60';
+const ARB_ETH = `${ARB}/slip44:60`;
+const ARB_WETH = `${ARB}/erc20:0x82af49447d8a07e3bd95bd0d56f35241523fbab1`;
+const SOL = `${SOLANA}/slip44:501`;
+const WSOL = `${SOLANA}/token:So11111111111111111111111111111111111111112`;
 const STEEM = 'steem:00000000000000000000000000000000';
 
 const holding = (
   assetId: string,
   chainId: string,
+  symbol: string,
   valueUsd: string,
   over: Partial<AssetHolding> = {},
 ): AssetHolding => ({
   assetId,
   chainId,
-  symbol: 'X',
+  symbol,
   name: null,
   logoUrl: null,
   spam: false,
@@ -31,48 +41,148 @@ const holding = (
 const offer = (
   project: string,
   chainId: string,
-  underlying: string[],
+  tokens: readonly (readonly [asset: string, symbol: string | null, price: string | null])[],
   apy: string,
   over: Partial<YieldOffer> = {},
 ): YieldOffer => ({
   chainId,
   project,
   symbol: 'POOL',
-  underlying,
+  underlying: tokens.map(([asset]) => asset),
+  underlyingSymbols: tokens.map(([, symbol]) => symbol),
+  underlyingPrices: tokens.map(([, , price]) => (price === null ? null : decimal(price))),
   tvlUsd: decimal('50000000'),
   apy: decimal(apy),
   apyBase: decimal(apy),
   apyReward: null,
+  stablecoin: false,
   ilRisk: false,
   ...over,
 });
 
 const names = new Map([
   [ARB, 'Arbitrum One'],
+  [BASE, 'Base'],
   ['eip155:1', 'Ethereum'],
+  [SOLANA, 'Solana'],
   [STEEM, 'Steem'],
 ]);
 
+function input(holdings: AssetHolding[], offers: YieldOffer[], positions: PositionView[] = []): SuggestionInput {
+  return { holdings, coins: groupCoins(holdings), offers, positions, chainNames: names };
+}
+
 describe('suggestYields', () => {
   it('suggests the best pools of known protocols for each coin held, with what a year would bring', () => {
-    const suggestions = suggestYields({
-      holdings: [holding(USDC, ARB, '1000'), holding(ETH, 'eip155:1', '4000')],
-      offers: [
-        offer('aave-v3', ARB, [USDC], '5'),
-        offer('compound-v3', ARB, [USDC], '6'),
-        offer('fluid-lending', ARB, [USDC], '4'),
-        offer('unknown-farm', ARB, [USDC], '40'),
-        offer('lido', 'eip155:1', [ETH], '2.5'),
-      ],
-      positions: [],
-      chainNames: names,
-    });
-    expect(suggestions.map((s) => [s.protocol, s.mechanism, s.apy, s.yearlyUsd])).toEqual([
-      ['lido', 'staking', '2.5', '100'],
-      ['compound-v3', 'lending', '6', '60'],
-      ['aave-v3', 'lending', '5', '50'],
+    const suggestions = suggestYields(
+      input(
+        [holding(USDC, ARB, 'USDC', '1000'), holding(ETH, 'eip155:1', 'ETH', '4000')],
+        [
+          offer('aave-v3', ARB, [[USDC, 'USDC', '1']], '5'),
+          offer('compound-v3', ARB, [[USDC, 'USDC', '1']], '6'),
+          offer('fluid-lending', ARB, [[USDC, 'USDC', '1']], '4'),
+          offer('unknown-farm', ARB, [[USDC, 'USDC', '1']], '40'),
+          offer('lido', 'eip155:1', [[ETH, 'ETH', '4000']], '2.5'),
+        ],
+      ),
+    );
+    expect(suggestions.map((s) => [s.protocol, s.mechanism, s.distance, s.apy, s.yearlyUsd])).toEqual([
+      ['lido', 'staking', 'same-network', '2.5', '100'],
+      ['compound-v3', 'lending', 'same-network', '6', '60'],
+      ['aave-v3', 'lending', 'same-network', '5', '50'],
     ]);
     expect(suggestions[0]).toMatchObject({ chainName: 'Ethereum', protocolName: 'Lido', heldUsd: '4000' });
+  });
+
+  it('recognises the wrapped coin on the same network: wSOL for SOL, WETH for ETH', () => {
+    const suggestions = suggestYields(
+      input(
+        [holding(SOL, SOLANA, 'SOL', '200', { priceUsd: '200' }), holding(ARB_ETH, ARB, 'ETH', '4000')],
+        [
+          offer('jito-liquid-staking', SOLANA, [[WSOL, 'SOL', '201']], '6'),
+          offer('aave-v3', ARB, [[ARB_WETH, 'WETH', '3990']], '2'),
+          // A lookalike priced far from the coin is not the coin.
+          offer('compound-v3', ARB, [[`${ARB}/erc20:0xfake`, 'WETH', '12']], '3'),
+        ],
+      ),
+    );
+    expect(suggestions.map((s) => [s.protocol, s.distance, s.tokenSymbol, s.yearlyUsd])).toEqual([
+      ['aave-v3', 'same-network', 'WETH', '80'],
+      ['jito-liquid-staking', 'same-network', 'SOL', '12'],
+    ]);
+  });
+
+  it('suggests the same coin on another network and similar dollar stablecoins, measured on all of it', () => {
+    const suggestions = suggestYields(
+      input(
+        [
+          holding(USDC, ARB, 'USDC', '600', { priceUsd: '1', amount: '600' }),
+          holding(`${SOLANA}/token:usdc`, SOLANA, 'USDC', '400', { priceUsd: '1', amount: '400' }),
+        ],
+        [
+          offer('aave-v3', ARB, [[USDC, 'USDC', '1']], '3'),
+          offer('morpho-blue', BASE, [[BASE_USDC, 'USDC', '1.0001']], '7'),
+          offer('aave-v3', BASE, [[USDE, 'USDE', '0.999']], '9', { stablecoin: true }),
+          // Not marked as stablecoin, or not at a dollar: not similar.
+          offer('sparklend', BASE, [[`${BASE}/erc20:0xa`, 'XUSD', '1']], '12'),
+          offer('fluid-lending', BASE, [[`${BASE}/erc20:0xb`, 'YUSD', '0.9']], '11', { stablecoin: true }),
+        ],
+      ),
+    );
+    expect(suggestions.map((s) => [s.protocol, s.chainName, s.distance, s.heldUsd, s.yearlyUsd])).toEqual([
+      ['aave-v3', 'Base', 'similar-coin', '1000', '90'],
+      ['morpho-blue', 'Base', 'other-network', '1000', '70'],
+      ['aave-v3', 'Arbitrum One', 'same-network', '600', '18'],
+    ]);
+    expect(suggestions[1]?.heldChainNames).toEqual(['Arbitrum One', 'Solana']);
+  });
+
+  it('suggests a bridge or a swap only where it pays more than nearby, and never a rate near zero', () => {
+    const suggestions = suggestYields(
+      input(
+        [holding(USDC, ARB, 'USDC', '1000', { priceUsd: '1', amount: '1000' })],
+        [
+          offer('aave-v3', ARB, [[USDC, 'USDC', '1']], '5'),
+          offer('morpho-blue', BASE, [[BASE_USDC, 'USDC', '1']], '4'),
+          offer('aave-v3', BASE, [[USDE, 'USDE', '1']], '4.5', { stablecoin: true }),
+          offer('fluid-lending', BASE, [[BASE_USDC, 'USDC', '1']], '6'),
+          offer('compound-v3', ARB, [[USDC, 'USDC', '1']], '0.3'),
+        ],
+      ),
+    );
+    expect(suggestions.map((s) => [s.protocol, s.distance])).toEqual([
+      ['fluid-lending', 'other-network'],
+      ['aave-v3', 'same-network'],
+    ]);
+  });
+
+  it('treats a network with only dust of the coin as another network', () => {
+    const suggestions = suggestYields(
+      input(
+        [
+          holding(USDC, ARB, 'USDC', '1000', { priceUsd: '1', amount: '1000' }),
+          holding(BASE_USDC, BASE, 'USDC', '2', { priceUsd: '1', amount: '2' }),
+        ],
+        [offer('morpho-blue', BASE, [[BASE_USDC, 'USDC', '1']], '7')],
+      ),
+    );
+    expect(suggestions.map((s) => [s.distance, s.heldUsd, s.heldChainNames])).toEqual([
+      ['other-network', '1002', ['Arbitrum One']],
+    ]);
+  });
+
+  it('never takes an unlisted token to another network by its symbol', () => {
+    const token = `${ARB}/erc20:0xabc`;
+    const suggestions = suggestYields(
+      input(
+        [holding(token, ARB, 'ABC', '1000')],
+        [
+          offer('aave-v3', BASE, [[`${BASE}/erc20:0xabc`, 'ABC', '1000']], '5'),
+          offer('aave-v3', ARB, [[token, 'ABC', '1000']], '4'),
+        ],
+      ),
+    );
+    expect(suggestions.map((s) => [s.chainName, s.distance])).toEqual([['Arbitrum One', 'same-network']]);
   });
 
   it('leaves out small pools, wild rates, impermanent loss, dust, spam and what is already used', () => {
@@ -93,35 +203,66 @@ describe('suggestYields', () => {
       apy: null,
       updatedAt: '2026-12-02T00:00:00.000Z',
     };
-    const suggestions = suggestYields({
-      holdings: [
-        holding(USDC, ARB, '1000'),
-        holding(USDT, ARB, '5'),
-        holding(`${ARB}/erc20:0xbad`, ARB, '500', { spam: true }),
-      ],
-      offers: [
-        offer('aave-v3', ARB, [USDC], '5'),
-        offer('compound-v3', ARB, [USDC], '6', { tvlUsd: decimal('2000000') }),
-        offer('morpho-blue', ARB, [USDC], '80'),
-        offer('uniswap-v3', ARB, [USDC, `${ARB}/slip44:60`], '20', { ilRisk: true }),
-        offer('curve-dex', ARB, [USDC, USDT], '3'),
-        offer('aave-v3', ARB, [USDT], '4'),
-        offer('aave-v3', ARB, [`${ARB}/erc20:0xbad`], '4'),
-      ],
-      positions: [lending],
-      chainNames: names,
-    });
+    const suggestions = suggestYields(
+      input(
+        [
+          holding(USDC, ARB, 'USDC', '1000'),
+          holding(`${ARB}/erc20:0xdust`, ARB, 'DUST', '5'),
+          holding(`${ARB}/erc20:0xbad`, ARB, 'BAD', '500', { spam: true }),
+        ],
+        [
+          offer('aave-v3', ARB, [[USDC, 'USDC', '1']], '5'),
+          offer('compound-v3', ARB, [[USDC, 'USDC', '1']], '6', { tvlUsd: decimal('2000000') }),
+          offer('morpho-blue', ARB, [[USDC, 'USDC', '1']], '80'),
+          offer(
+            'uniswap-v3',
+            ARB,
+            [
+              [USDC, 'USDC', '1'],
+              [ARB_ETH, 'ETH', '4000'],
+            ],
+            '20',
+            { ilRisk: true },
+          ),
+          offer(
+            'curve-dex',
+            ARB,
+            [
+              [USDC, 'USDC', '1'],
+              [USDT, 'USDT', '1'],
+            ],
+            '3',
+          ),
+          offer('aave-v3', ARB, [[`${ARB}/erc20:0xdust`, 'DUST', '5']], '4'),
+          offer('aave-v3', ARB, [[`${ARB}/erc20:0xbad`, 'BAD', '500']], '4'),
+        ],
+        [lending],
+      ),
+    );
     expect(suggestions.map((s) => [s.protocol, s.mechanism, s.assetId])).toEqual([['curve-dex', 'liquidity', USDC]]);
   });
 
   it('suggests powering up liquid STEEM whatever the TVL of the chain', () => {
     const native = `${STEEM}/slip44:135`;
-    const suggestions = suggestYields({
-      holdings: [holding(native, STEEM, '100')],
-      offers: [offer('steem-power', STEEM, [`${STEEM}/nai:000000037`, native], '2.46', { tvlUsd: decimal('9000000') })],
-      positions: [],
-      chainNames: names,
-    });
-    expect(suggestions.map((s) => [s.protocolName, s.yearlyUsd])).toEqual([['Steem Power (power up)', '2.46']]);
+    const suggestions = suggestYields(
+      input(
+        [holding(native, STEEM, 'STEEM', '100')],
+        [
+          offer(
+            'steem-power',
+            STEEM,
+            [
+              [`${STEEM}/nai:000000037`, null, null],
+              [native, 'STEEM', '100'],
+            ],
+            '2.46',
+            { tvlUsd: decimal('9000000') },
+          ),
+        ],
+      ),
+    );
+    expect(suggestions.map((s) => [s.protocolName, s.distance, s.yearlyUsd])).toEqual([
+      ['Steem Power (power up)', 'same-network', '2.46'],
+    ]);
   });
 });

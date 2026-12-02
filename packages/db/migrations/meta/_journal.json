@@ -239,6 +239,20 @@
       "when": 1796231028998,
       "tag": "0033_history_synced_at",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796248458532,
+      "tag": "0034_yield_pool_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796248465517,
+      "tag": "0035_yield_pool_tokens_function",
+      "breakpoints": true
     }
   ]
 }

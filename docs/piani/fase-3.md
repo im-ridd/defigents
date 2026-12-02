@@ -70,6 +70,34 @@ Richiesta dell'utente del 2026-12-02, piano approvato lo stesso giorno.
   Le candele vecchie vengono da un prezzo al giorno (niente massimi e minimi): diventano piene man mano che i
   prezzi orari si accumulano.
 
+### 3e — Rendimenti: più coin, più protocolli, più spesso
+Richiesta dell'utente del 2026-12-02 (prima della Fase 2, che è sospesa); scelte confermate lo stesso giorno: protocolli
+emergenti mostrati con un avviso, altre reti e coin simili sì, scheda Explore sì. Decisioni in
+[ADR 0020](../adr/0020-ricerca-dei-rendimenti.md).
+
+**Perché i suggerimenti erano pochi (analisi del 2026-12-02 sulla lista di DefiLlama):** il SOL non combaciava mai
+(DefiLlama indica il wSOL come token depositato), si cercava solo sulla stessa rete e con lo stesso token esatto,
+l'elenco fisso di 29 protocolli lasciava fuori 159 progetti dei 480 pool sopra 10 milioni senza perdita impermanente,
+la lettura era ogni 6 ore.
+
+- **3e-1 — Coin e distanze (fatto il 2026-12-02):** i token dei pool prendono simbolo e prezzo (DefiLlama Coins) e si riconoscono come
+  coin con le stesse regole della home (simbolo + prezzo entro il 5%): WETH e ETH, wSOL e SOL, USDC di ogni rete.
+  Tre distanze, con un filtro nella pagina: stessa rete, altra rete (serve un bridge), coin simile (stablecoin in
+  dollari: serve uno swap). Suggerimenti per coin, non per token. Bridge e swap solo dove rendono più del pool
+  migliore sulle reti dove la coin c'è già; una rete con meno di 10 dollari della coin conta come "altra rete";
+  niente pool sotto lo 0,5%. Controllo sul database locale: compaiono SOL (Marinade, Jupiter, Kamino), USDC/USDT
+  su altre reti (Morpho, Kamino) e stablecoin simili (USDS, USDT).
+- **3e-2 — Protocolli e livelli di rischio:** tabella globale `protocols` da DefiLlama (`/protocols`, `/hacks`), letta
+  ogni giorno: TVL e andamento, età, audit, categoria, hack. Livelli: blue chip (elenco curato), consolidati (regole),
+  emergenti (mostrati con un avviso); esclusi gli RWA riservati (KYC) e i protocolli con un hack recente. Il
+  meccanismo (staking, prestiti, liquidità e farming) viene dalla categoria. L'utente può fidarsi di un protocollo o
+  nasconderlo.
+- **3e-3 — Qualità e frequenza:** rendimenti ogni ora; media a 30 giorni, volatilità e outlier di DefiLlama per
+  preferire i rendimenti stabili; parte base separata dagli incentivi; storico degli APY da ora in poi.
+- **3e-4 — Explore:** nuova scheda di Earn con i rendimenti migliori per classe (stablecoin, ETH, BTC, SOL) anche
+  per le coin che non si hanno, con filtri per rete, livello di rischio e meccanismo.
+- **Dopo, facoltativo:** staking nativo di SOL, TRX e TON letto dalla chain, come per Steem/Hive.
+
 ## Fuori da questa fase
 - Hyperliquid e i perp DEX (sessione dedicata, come da brief), alert sull'health factor (con gli alert), azioni
   firmate come delegare o riscuotere (Fase 2/6).

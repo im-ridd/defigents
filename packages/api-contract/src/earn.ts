@@ -50,15 +50,30 @@ export type EarnResponse = z.infer<typeof earnResponse>;
 export const yieldSuggestionsQuery = z.object({ walletId: uuid.optional() });
 export type YieldSuggestionsQuery = z.input<typeof yieldSuggestionsQuery>;
 
+/**
+ * How far a suggestion is from the coins held (ADR 0020): the same coin on a network where it is
+ * held, the same coin on another network (a bridge first), or another dollar stablecoin (a swap first).
+ */
+export const suggestionDistance = z.enum(['same-network', 'other-network', 'similar-coin']);
+export type SuggestionDistance = z.infer<typeof suggestionDistance>;
+
 export const yieldSuggestion = z.object({
   mechanism: earnMechanism,
+  distance: suggestionDistance,
+  /** Network of the pool. */
   chainId: z.string(),
   chainName: z.string(),
-  /** The coin held that the pool takes. */
-  assetId: z.string(),
+  /** The coin held (`ethereum`, `usd-coin`… as on the home page) and its symbol. */
+  coinKey: z.string(),
   symbol: z.string().nullable(),
+  /** What the suggestion is measured on: the coin held on the pool's network, or all of it from afar. */
   heldAmount: decimalString,
   heldUsd: decimalString,
+  /** Networks the coin is held on (where a bridge would start). */
+  heldChainNames: z.array(z.string()),
+  /** The token the pool takes and its symbol (`WETH` for ETH, `USDE` for a swap from USDC). */
+  assetId: z.string(),
+  tokenSymbol: z.string().nullable(),
   /** Protocol slug (`aave-v3`, `lido`, `steem-power`) and its name as shown. */
   protocol: z.string(),
   protocolName: z.string(),

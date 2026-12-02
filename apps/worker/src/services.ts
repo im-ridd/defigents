@@ -555,7 +555,10 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     priceHistory: [...families.flatMap((f) => f.priceHistory ?? []), llamaHistory],
     balanceReaders: balanceReaders(ctx),
     yields: [
-      new DefiLlamaYields({ http: ctx.http('defillama-yields', { timeoutMs: 60_000 }) }),
+      new DefiLlamaYields({
+        http: ctx.http('defillama-yields', { timeoutMs: 60_000 }),
+        coinsHttp: ctx.http('defillama'),
+      }),
       ...families.flatMap((f) => f.yields ?? []),
     ],
     positions: positionRouter([...families.flatMap((f) => f.positions ?? []), ...evmPositions(ctx)]),

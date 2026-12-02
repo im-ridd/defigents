@@ -108,6 +108,12 @@ export interface YieldPool {
   readonly symbol: string;
   /** Tokens deposited (the coin itself for single-asset pools). */
   readonly underlying: readonly AssetId[];
+  /**
+   * Symbol and USD price of each underlying token, in the same order (null when unknown): they
+   * tell which coin a token is (ADR 0020).
+   */
+  readonly underlyingSymbols: readonly (string | null)[];
+  readonly underlyingPrices: readonly (DecimalString | null)[];
   readonly tvlUsd: DecimalString;
   /** Total yearly yield in percent; null when the provider has none. */
   readonly apy: DecimalString | null;

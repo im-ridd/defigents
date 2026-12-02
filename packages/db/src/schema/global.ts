@@ -1,4 +1,5 @@
 import { boolean, index, integer, numeric, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 /**
  * GLOBAL tables (ADR 0004): reference data shared by every tenant, no `tenant_id`, no RLS.
@@ -74,6 +75,15 @@ export const yieldPools = pgTable('yield_pools', {
   project: text('project').notNull(),
   symbol: text('symbol').notNull(),
   underlying: text('underlying').array().notNull(),
+  /** Symbol and USD price of each underlying token, same order; null elements when unknown (ADR 0020). */
+  underlyingSymbols: text('underlying_symbols')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  underlyingPrices: numeric('underlying_prices')
+    .array()
+    .notNull()
+    .default(sql`'{}'::numeric[]`),
   tvlUsd: numeric('tvl_usd').notNull(),
   apy: numeric('apy'),
   apyBase: numeric('apy_base'),

@@ -1,0 +1,2 @@
+ALTER TABLE "yield_pools" ADD COLUMN "underlying_symbols" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "yield_pools" ADD COLUMN "underlying_prices" numeric[] DEFAULT '{}'::numeric[] NOT NULL;

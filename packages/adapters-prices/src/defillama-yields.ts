@@ -13,6 +13,7 @@ import { ProviderError, type HttpClient } from '@defigents/providers';
 import { SOLANA_MAINNET } from '@defigents/solana';
 import { TRON_MAINNET } from '@defigents/tron';
 import { z } from 'zod';
+import { llamaKey, readLlamaCoins, type LlamaCoin } from './defillama.ts';
 
 export const DEFILLAMA_YIELDS_URL = 'https://yields.llama.fi/pools';
 
@@ -97,6 +98,8 @@ function toPool(raw: RawPool, chain: Chain): YieldPool {
         return [];
       }
     }),
+    underlyingSymbols: [],
+    underlyingPrices: [],
     tvlUsd: decimalFromNumber(raw.tvlUsd),
     apy: percent(raw.apy),
     apyBase: percent(raw.apyBase),
@@ -106,22 +109,44 @@ function toPool(raw: RawPool, chain: Chain): YieldPool {
   };
 }
 
+/** Symbol (upper case) and price of each underlying token, from the coins read. */
+function withCoins(pool: YieldPool, coins: ReadonlyMap<string, LlamaCoin>): YieldPool {
+  const found = pool.underlying.map((asset) => {
+    const key = llamaKey(asset);
+    return key === undefined ? undefined : coins.get(key.toLowerCase());
+  });
+  return {
+    ...pool,
+    underlyingSymbols: found.map((coin) => coin?.symbol?.toUpperCase() ?? null),
+    underlyingPrices: found.map((coin) => (coin === undefined ? null : decimalFromNumber(coin.price))),
+  };
+}
+
+export interface DefiLlamaYieldsOptions {
+  /** Client of DefiLlama Yields (`yields.llama.fi`). */
+  readonly http: HttpClient;
+  /** Client of DefiLlama Coins (`coins.llama.fi`): symbol and price of the tokens deposited (ADR 0020). */
+  readonly coinsHttp: HttpClient;
+}
+
 /**
  * Yields of DeFi pools from DefiLlama (free, no key): one call for every pool of every chain
  * (about 16,000, 11 MB), kept only on the chains we read and above a minimum TVL. Pools that do
- * not match the schema are skipped one by one.
+ * not match the schema are skipped one by one. The tokens deposited then get their symbol and
+ * price from DefiLlama Coins (about 20 calls), so the suggestions know which coin each one is.
  */
 export class DefiLlamaYields implements YieldPoolProvider {
   readonly id = 'defillama-yields';
-  readonly #http: HttpClient;
+  readonly #options: DefiLlamaYieldsOptions;
 
-  constructor(options: { readonly http: HttpClient }) {
-    this.#http = options.http;
+  constructor(options: DefiLlamaYieldsOptions) {
+    this.#options = options;
   }
 
   async getPools(minTvlUsd: DecimalString): Promise<readonly YieldPool[]> {
-    const parsed = ResponseSchema.safeParse(await this.#http.json({ url: DEFILLAMA_YIELDS_URL }));
-    if (!parsed.success) throw new ProviderError(this.#http.service, 'invalid-response', 'yield pools');
+    const http = this.#options.http;
+    const parsed = ResponseSchema.safeParse(await http.json({ url: DEFILLAMA_YIELDS_URL }));
+    if (!parsed.success) throw new ProviderError(http.service, 'invalid-response', 'yield pools');
     const pools: YieldPool[] = [];
     for (const item of parsed.data.data) {
       const raw = PoolSchema.safeParse(item);
@@ -130,6 +155,15 @@ export class DefiLlamaYields implements YieldPoolProvider {
       if (!chain || compareDecimals(decimalFromNumber(raw.data.tvlUsd), minTvlUsd) < 0) continue;
       pools.push(toPool(raw.data, chain));
     }
-    return pools;
+    const keys = new Map<string, string>();
+    for (const asset of pools.flatMap((p) => p.underlying)) {
+      const key = llamaKey(asset);
+      if (key !== undefined) keys.set(key.toLowerCase(), key);
+    }
+    const coins = await readLlamaCoins(
+      this.#options.coinsHttp,
+      [...keys.values()].toSorted((a, b) => Number(a > b) - Number(a < b)),
+    );
+    return pools.map((pool) => withCoins(pool, coins));
   }
 }

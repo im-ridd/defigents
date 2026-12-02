@@ -1,0 +1,67 @@
+import { compareDecimals, divideDecimals } from '../decimal-math.ts';
+import { decimal, type DecimalString } from '../decimal.ts';
+
+/**
+ * Which coin a token is (the user's request of 2026-12-02): BTC, WBTC and cbBTC are Bitcoin,
+ * WETH is Ether, wSOL is Solana, USDC is USD Coin on every network. A token belongs to a coin by
+ * its symbol AND by its price: an official wrapped or bridged token trades at the coin's price,
+ * a lookalike does not. Used by the home (coins instead of tokens) and by the yield suggestions
+ * (ADR 0020). Pure.
+ */
+export interface CoinDefinition {
+  readonly key: string;
+  readonly name: string;
+  readonly symbol: string;
+  /** Symbols (upper case) of the coin and of its official wrapped or bridged tokens. */
+  readonly symbols: readonly string[];
+  /** A US dollar stablecoin: other dollar stablecoins are "similar" (ADR 0020). */
+  readonly usdStable?: boolean;
+}
+
+export const COINS: readonly CoinDefinition[] = [
+  { key: 'bitcoin', name: 'Bitcoin', symbol: 'BTC', symbols: ['BTC', 'WBTC', 'CBBTC', 'BTCB', 'BTC.B', 'TBTC'] },
+  { key: 'ethereum', name: 'Ethereum', symbol: 'ETH', symbols: ['ETH', 'WETH'] },
+  { key: 'solana', name: 'Solana', symbol: 'SOL', symbols: ['SOL', 'WSOL'] },
+  // Steem/Hive Power is shown in STEEM/HIVE (SP/HP) and priced as such.
+  { key: 'steem', name: 'Steem', symbol: 'STEEM', symbols: ['STEEM', 'SP'] },
+  { key: 'hive', name: 'Hive', symbol: 'HIVE', symbols: ['HIVE', 'HP'] },
+  { key: 'usd-coin', name: 'USD Coin', symbol: 'USDC', symbols: ['USDC', 'USDC.E', 'USDBC'], usdStable: true },
+  {
+    key: 'tether',
+    name: 'Tether',
+    symbol: 'USDT',
+    symbols: ['USDT', 'USDT0', 'USD₮0', 'USDT.E', 'USD₮'],
+    usdStable: true,
+  },
+  { key: 'dai', name: 'Dai', symbol: 'DAI', symbols: ['DAI', 'DAI.E'], usdStable: true },
+  { key: 'bnb', name: 'BNB', symbol: 'BNB', symbols: ['BNB', 'WBNB'] },
+  { key: 'polygon', name: 'Polygon', symbol: 'POL', symbols: ['POL', 'WPOL', 'MATIC', 'WMATIC'] },
+  { key: 'avalanche', name: 'Avalanche', symbol: 'AVAX', symbols: ['AVAX', 'WAVAX'] },
+  { key: 'tron', name: 'TRON', symbol: 'TRX', symbols: ['TRX', 'WTRX'] },
+  { key: 'toncoin', name: 'Toncoin', symbol: 'TON', symbols: ['TON'] },
+];
+
+/** A token priced outside this band around the coin's price is not that coin. */
+const LOW = decimal('0.95');
+const HIGH = decimal('1.05');
+/** A dollar stablecoin trades within 2% of a dollar. */
+const USD_LOW = decimal('0.98');
+const USD_HIGH = decimal('1.02');
+
+/** The listed coin a symbol names (case-insensitive), if any. */
+export function coinOfSymbol(symbol: string | null | undefined): CoinDefinition | undefined {
+  if (symbol === null || symbol === undefined) return undefined;
+  const upper = symbol.toUpperCase();
+  return COINS.find((c) => c.symbols.includes(upper));
+}
+
+/** The two prices are within 5% of each other: the same coin. */
+export function sameCoinPrice(price: DecimalString, reference: DecimalString): boolean {
+  const ratio = divideDecimals(price, reference, 6);
+  return ratio !== undefined && compareDecimals(ratio, LOW) >= 0 && compareDecimals(ratio, HIGH) <= 0;
+}
+
+/** Trades within 2% of one US dollar. */
+export function pricedAsDollar(price: DecimalString): boolean {
+  return compareDecimals(price, USD_LOW) >= 0 && compareDecimals(price, USD_HIGH) <= 0;
+}
