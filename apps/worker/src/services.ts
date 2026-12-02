@@ -61,6 +61,7 @@ import {
   GraphenePositions,
   GraphenePowerPriceHistory,
   GraphenePowerPrices,
+  GrapheneStakingYields,
   HIVE,
   STEEM,
   type GrapheneChain,
@@ -174,6 +175,7 @@ interface FamilyAdapters {
   prices?: PriceProvider[];
   priceHistory?: PriceHistoryProvider[];
   positions?: PositionProvider[];
+  yields?: YieldPoolProvider[];
 }
 
 /** Everything the worker serves: the portfolio jobs and the lookups asked by the API. */
@@ -185,8 +187,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly priceHistory: readonly PriceHistoryProvider[];
   /** Native balances at past blocks, for the balance check of the history (block 4d). */
   readonly balanceReaders: readonly NativeBalanceReader[];
-  /** Yields of DeFi pools, for the yearly return of positions and suggestions (block 3d). */
-  readonly yields: YieldPoolProvider;
+  /** Yields of DeFi pools and of the chains' own staking, for the yearly return of positions (block 3d). */
+  readonly yields: readonly YieldPoolProvider[];
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -260,7 +262,9 @@ function grapheneAdapters(ctx: BuildContext): FamilyAdapters {
     prices: [],
     priceHistory: [],
     positions: [],
+    yields: [],
   };
+  const staking: { chain: GrapheneChain; nodes: GrapheneNode[] }[] = [];
   const build = (chain: GrapheneChain): void => {
     const urls = [own[chain.family], ...chain.publicNodes].filter((u): u is string => u !== undefined);
     const nodes = [...new Set(urls)].map(
@@ -275,9 +279,12 @@ function grapheneAdapters(ctx: BuildContext): FamilyAdapters {
     // Power (VESTS) has no market price: native price times the chain's VESTS ratio (block 3a).
     out.prices.push(new GraphenePowerPrices({ chain, nodes, nativePrice: ctx.nativePrice, clock: ctx.clock }));
     out.priceHistory.push(new GraphenePowerPriceHistory({ chain, nodes, base: ctx.llamaHistory }));
+    staking.push({ chain, nodes });
   };
   build(STEEM);
   build(HIVE);
+  // Base yield of Power, from each chain's own figures (block 3d).
+  out.yields.push(new GrapheneStakingYields({ chains: staking, nativePrice: ctx.nativePrice }));
   return out;
 }
 
@@ -547,7 +554,10 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     // Chains that derive some prices come first: they pass the others through to DefiLlama.
     priceHistory: [...families.flatMap((f) => f.priceHistory ?? []), llamaHistory],
     balanceReaders: balanceReaders(ctx),
-    yields: new DefiLlamaYields({ http: ctx.http('defillama-yields', { timeoutMs: 60_000 }) }),
+    yields: [
+      new DefiLlamaYields({ http: ctx.http('defillama-yields', { timeoutMs: 60_000 }) }),
+      ...families.flatMap((f) => f.yields ?? []),
+    ],
     positions: positionRouter([...families.flatMap((f) => f.positions ?? []), ...evmPositions(ctx)]),
   };
 }

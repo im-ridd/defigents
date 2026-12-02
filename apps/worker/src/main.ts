@@ -103,7 +103,7 @@ async function main(): Promise<void> {
       [HISTORY_JOB.backfillPrices]: () => backfillPrices(backfill),
       [HISTORY_JOB.refreshYields]: () =>
         refreshYields({
-          provider: services.yields,
+          providers: services.yields,
           save: (source, pools) => replaceYieldPools(database.db, source, pools),
         }),
     }),

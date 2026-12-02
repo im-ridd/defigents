@@ -232,6 +232,13 @@
       "when": 1796211511859,
       "tag": "0032_yield_pools_security",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796231028998,
+      "tag": "0033_history_synced_at",
+      "breakpoints": true
     }
   ]
 }

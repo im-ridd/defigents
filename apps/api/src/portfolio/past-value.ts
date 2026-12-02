@@ -13,6 +13,14 @@ import type { PastData } from './portfolio-repository.ts';
 import { rebuildStates } from './rebuild.ts';
 import type { ChainState } from './valuation.ts';
 
+/** Snapshots of the anchored (wallet, chain) pairs from their anchor's bucket on; earlier ones give way. */
+export function afterAnchors<T extends { walletId: string; chainId: string; bucket: number }>(
+  states: readonly T[],
+  anchors: ReadonlyMap<string, number>,
+): T[] {
+  return states.filter((s) => s.bucket >= (anchors.get(`${s.walletId}|${s.chainId}`) ?? -1));
+}
+
 /**
  * A rebuilt network is "approximate" when the history leaves at least this much value unexplained
  * (at today's prices): smaller gaps are dust (fractions of a cent of gas, rounding of rewards).
@@ -31,6 +39,8 @@ export interface PastInput {
 export interface PastValue {
   /** Rebuilt states, to be valued with the snapshots. */
   readonly states: ChainState[];
+  /** Per `walletId|chainId` rebuilt, the anchor's bucket: snapshots before it give way to the rebuilt states. */
+  readonly anchors: Map<string, number>;
   /** Start of the latest bucket whose earlier values include rebuilt balances; null when none are. */
   readonly rebuiltBefore: number | null;
   /** Chains whose earlier values miss something the history does not explain, or have no history at all. */
@@ -102,13 +112,14 @@ export function reasonsView(
 }
 
 /**
- * Balances of each (wallet, chain) before its first snapshot, rebuilt from its history when the
- * history is complete (block 4d), with the reconciliation of each network; until then, the first
- * snapshot held flat.
+ * Balances of each (wallet, chain) before its anchor, rebuilt from its history when the history is
+ * complete (block 4d), with the reconciliation of each network; until then, the first snapshot
+ * held flat.
  */
 export function pastValue(input: PastInput): PastValue {
   const out: PastValue = {
     states: [],
+    anchors: new Map(),
     rebuiltBefore: null,
     approximate: new Set(),
     loading: new Set(),
@@ -140,6 +151,7 @@ export function pastValue(input: PastInput): PastValue {
       decimals: input.decimals,
     });
     out.states.push(...result.states);
+    out.anchors.set(key, anchorBucket);
     const gaps = unexplained(result.opening, input);
     // Transactions read only in part (old Solana ones) explain a gap better than "unexplained".
     const incomplete = own.some((f) => !f.complete);

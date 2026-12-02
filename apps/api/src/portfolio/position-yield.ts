@@ -1,5 +1,6 @@
 import type { PositionView } from '@defigents/api-contract';
 import {
+  addDecimals,
   compareDecimals,
   decimal,
   divideDecimals,
@@ -106,24 +107,8 @@ export function positionValue(lines: readonly Pick<Line, 'role' | 'valueUsd'>[])
   return roundDecimal(sum.total(), 2);
 }
 
-/**
- * Yearly return of a whole position: its earning lines weighted by value; for Steem/Hive Power,
- * what the paid delegations bring over the whole power owned.
- */
+/** Yearly return of a whole position: its earning lines (Power: the chain's base yield) weighted by value. */
 export function positionApy(position: PositionView, yields: readonly (DecimalString | null)[]): DecimalString | null {
-  const delegated = position.entries.flatMap((e) =>
-    e.apr === null || e.valueUsd === null ? [] : [{ valueUsd: decimal(e.valueUsd), apy: decimal(e.apr) }],
-  );
-  if (delegated.length > 0) {
-    const own = position.lines.find((l) => l.role === 'staked')?.valueUsd;
-    if (own === null || own === undefined) return null;
-    // Income of the delegations spread over everything owned (delegated or not).
-    const earned = weightedApy(delegated);
-    const delegatedUsd = new ExactSum();
-    for (const d of delegated) delegatedUsd.add(parseDecimal(d.valueUsd));
-    const share = divideDecimals(delegatedUsd.total(), decimal(own), 6);
-    return earned === null || share === undefined ? null : roundDecimal(decimal(multiply(earned, share)), 2);
-  }
   const parts = position.lines.flatMap((line, i) => {
     const apy = yields[i];
     return apy === null || apy === undefined || line.valueUsd === null
@@ -131,4 +116,29 @@ export function positionApy(position: PositionView, yields: readonly (DecimalStr
       : [{ valueUsd: decimal(line.valueUsd), apy }];
   });
   return weightedApy(parts);
+}
+
+/**
+ * What paid delegations add to a Steem/Hive Power position, as a yearly rate on the whole power
+ * owned (delegated or not): shown with the delegations, counted in the Earn total.
+ */
+export function delegationYield(position: PositionView): DecimalString | null {
+  const delegated = position.entries.flatMap((e) =>
+    e.apr === null || e.valueUsd === null ? [] : [{ valueUsd: decimal(e.valueUsd), apy: decimal(e.apr) }],
+  );
+  const own = position.lines.find((l) => l.role === 'staked')?.valueUsd;
+  if (delegated.length === 0 || own === null || own === undefined) return null;
+  const earned = weightedApy(delegated);
+  const delegatedUsd = new ExactSum();
+  for (const d of delegated) delegatedUsd.add(parseDecimal(d.valueUsd));
+  const share = divideDecimals(delegatedUsd.total(), decimal(own), 6);
+  return earned === null || share === undefined ? null : roundDecimal(decimal(multiply(earned, share)), 2);
+}
+
+/** Base yield plus what delegations pay: the whole yearly return of a position, for the Earn total. */
+export function totalYield(position: PositionView): DecimalString | null {
+  const base = position.apy === null ? null : decimal(position.apy);
+  const extra = delegationYield(position);
+  if (extra === null) return base;
+  return base === null ? extra : addDecimals(base, extra);
 }

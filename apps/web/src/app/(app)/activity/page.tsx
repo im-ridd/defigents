@@ -32,10 +32,7 @@ function query(scope: Scope, before?: string) {
 }
 
 /** The pages of one scope; a new scope remounts it (see `key` below), which starts the list over. */
-function Results({
-  scope,
-  onChains,
-}: Readonly<{ scope: Scope; onChains: (chains: readonly ActivityItem[]) => void }>): JSX.Element {
+function Results({ scope }: Readonly<{ scope: Scope }>): JSX.Element {
   const { tenantId, walletId, chainId, includeSpam, includeDust } = scope;
   // Primitive dependencies: the parent builds a new `scope` object at every render.
   const loadFirst = useCallback(
@@ -60,7 +57,6 @@ function Results({
       .activity(scope.tenantId, query(scope, next))
       .then((page) => {
         setOlder({ items: [...(older?.items ?? []), ...page.items], next: page.next });
-        onChains(page.items);
       })
       .catch((failure: unknown) => {
         setError(errorMessage(failure));
@@ -94,18 +90,12 @@ function Activity(): JSX.Element {
   const [chainId, setChainId] = useState('');
   const [includeSpam, setIncludeSpam] = useState(false);
   const [includeDust, setIncludeDust] = useState(false);
-  const [chains, setChains] = useState<ReadonlyMap<string, string>>(new Map());
-
-  const remember = useCallback((items: readonly ActivityItem[]) => {
-    setChains((known) => new Map([...known, ...items.map((i) => [i.chainId, i.chainName] as const)]));
-  }, []);
-  // Networks seen so far feed the filter; the first page of every scope adds its own.
+  // Every network with transactions of the wallets in view, not only those of the pages read.
   const loadNetworks = useCallback(
-    () => (tenant ? api.activity(tenant.id, { walletId, limit: 100 }) : Promise.resolve(undefined)),
+    () => (tenant ? api.activityNetworks(tenant.id, { walletId }) : Promise.resolve(undefined)),
     [tenant, walletId],
   );
-  const sample = useApiData(loadNetworks, cacheKey('activity-networks', tenant?.id, walletId));
-  const options = new Map([...chains, ...(sample.data?.items ?? []).map((i) => [i.chainId, i.chainName] as const)]);
+  const networks = useApiData(loadNetworks, cacheKey('activity-networks', tenant?.id, walletId)).data?.networks ?? [];
 
   if (!tenant) return <p className="text-sm text-zinc-500">Loading…</p>;
   const scope: Scope = { tenantId: tenant.id, walletId, chainId, includeSpam, includeDust };
@@ -126,13 +116,11 @@ function Activity(): JSX.Element {
             className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-zinc-100"
           >
             <option value="">All networks</option>
-            {[...options]
-              .sort((a, b) => a[1].localeCompare(b[1]))
-              .map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
+            {networks.map((n) => (
+              <option key={n.chainId} value={n.chainId}>
+                {n.name}
+              </option>
+            ))}
           </select>
         </label>
         <label className="flex items-center gap-2 text-zinc-400">
@@ -158,11 +146,7 @@ function Activity(): JSX.Element {
           Show spam
         </label>
       </div>
-      <Results
-        key={`${walletId ?? 'all'}|${chainId}|${String(includeSpam)}|${String(includeDust)}`}
-        scope={scope}
-        onChains={remember}
-      />
+      <Results key={`${walletId ?? 'all'}|${chainId}|${String(includeSpam)}|${String(includeDust)}`} scope={scope} />
     </Page>
   );
 }

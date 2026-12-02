@@ -72,7 +72,8 @@ function AtWork({ summary }: Readonly<{ summary: PositionsResponse['summary'] | 
       </p>
       {summary?.apy ? (
         <p className="mt-2 text-sm text-zinc-300">
-          <span className="font-medium text-emerald-300">{formatPercent(summary.apy)} APR</span> on average
+          <span className="font-medium text-emerald-300">{formatPercent(summary.apy)} APR</span> on average, delegation
+          rewards included
           {Number(summary.ratedUsd) < Number(summary.valueUsd)
             ? ` (on the ${formatUsd(summary.ratedUsd)} with a known rate)`
             : ''}

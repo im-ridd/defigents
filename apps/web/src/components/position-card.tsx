@@ -19,6 +19,9 @@ function healthTone(factor: number): string {
   return factor < 1.5 ? 'text-amber-300' : 'text-emerald-300';
 }
 
+/** Steem/Hive Power: its rate is the chain's base yield, without curation or paid delegations. */
+const POWER = new Set(['steem-power', 'hive-power']);
+
 const shown = (a: { amount: string; symbol: string | null }): string =>
   `${formatAmount(a.amount)} ${a.symbol ?? ''}`.trim();
 
@@ -65,10 +68,15 @@ export function PositionCard({
         )}
         {position.apy === null ? null : (
           <div className="flex items-baseline justify-between gap-4">
-            <dt className="text-zinc-400">Yearly return</dt>
+            <dt className="text-zinc-400">{POWER.has(position.protocol) ? 'Base staking yield' : 'Yearly return'}</dt>
             <dd className="text-right font-medium tabular-nums text-emerald-300">{formatPercent(position.apy)} APR</dd>
           </div>
         )}
+        {position.apy !== null && POWER.has(position.protocol) ? (
+          <p className="text-xs text-zinc-500">
+            What power earns by itself from the chain&apos;s inflation, without curating or delegating.
+          </p>
+        ) : null}
         {position.health ? (
           <div className="flex items-baseline justify-between gap-4">
             <dt className="text-zinc-400">Health factor</dt>

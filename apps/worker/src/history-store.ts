@@ -160,6 +160,7 @@ export class PostgresHistoryStore implements HistoryStore {
         coveredBlock: step.coveredThrough ?? null,
         lastError: null,
         updatedAt: new Date(),
+        syncedAt: new Date(),
       };
       await tx
         .insert(schema.historySync)

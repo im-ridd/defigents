@@ -225,19 +225,34 @@ export class PortfolioRepository {
   }
 
   /**
-   * What rebuilds the value before tracking started (block 4d): per (wallet, chain) its first
-   * covered snapshot (the anchor) with its balances, whether its history is complete, and the net
-   * flows up to the anchor (movements, fees as negative) per asset and bucket of the window.
+   * What rebuilds the past value (block 4d): per (wallet, chain) the anchor with its balances,
+   * whether its history is complete, and the net flows up to the anchor (movements, fees as
+   * negative) per asset and bucket of the window. With a complete history the anchor is the latest
+   * covered snapshot the history had already read when it was taken, so a wrong early reading (a
+   * provider that missed an address type) never shapes the past; otherwise it is the first one.
    */
   past(ctx: TenantContext, window: HistoryWindow, walletId?: string): Promise<PastData> {
     return withTenant(this.#db, ctx, async (tx) => {
       const { rows: picks } = await tx.execute<StateRow>(sql`
-        SELECT DISTINCT ON (r.wallet_id, c.chain) r.wallet_id, c.chain, r.ts,
-               CASE WHEN r.ts < ${window.from} THEN NULL
-                    ELSE date_bin(${window.step}::interval, r.ts, ${window.origin}::timestamptz) END AS bucket
-        FROM balance_snapshot_runs r CROSS JOIN LATERAL unnest(r.covered) AS c(chain)
-        ${onlyWallet(sql`WHERE`, walletId)}
-        ORDER BY r.wallet_id, c.chain, r.ts ASC`);
+        WITH runs AS (
+          SELECT r.wallet_id, c.chain, r.ts
+          FROM balance_snapshot_runs r CROSS JOIN LATERAL unnest(r.covered) AS c(chain)
+          ${onlyWallet(sql`WHERE`, walletId)}
+        ), firsts AS (
+          SELECT DISTINCT ON (wallet_id, chain) wallet_id, chain, ts FROM runs ORDER BY wallet_id, chain, ts ASC
+        ), synced AS (
+          SELECT DISTINCT ON (r.wallet_id, r.chain) r.wallet_id, r.chain, r.ts
+          FROM runs r JOIN history_sync s ON s.wallet_id = r.wallet_id AND s.chain_id = r.chain
+          WHERE s.complete AND r.ts <= s.synced_at
+          ORDER BY r.wallet_id, r.chain, r.ts DESC
+        ), anchors AS (
+          SELECT f.wallet_id, f.chain, coalesce(s.ts, f.ts) AS ts
+          FROM firsts f LEFT JOIN synced s ON s.wallet_id = f.wallet_id AND s.chain = f.chain
+        )
+        SELECT wallet_id, chain, ts,
+               CASE WHEN ts < ${window.from} THEN NULL
+                    ELSE date_bin(${window.step}::interval, ts, ${window.origin}::timestamptz) END AS bucket
+        FROM anchors`);
       if (picks.length === 0)
         return { anchors: [], complete: new Set<string>(), started: new Set<string>(), flows: [] };
       const balances = await balancesAt(tx, picks);

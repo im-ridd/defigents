@@ -4,6 +4,7 @@ import type { AssetHolding, CoinHolding, HistoryRange, PortfolioResponse } from 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
+import { ActivityList } from '@/components/activity-list.tsx';
 import { Change, RangePicker } from '@/components/range-picker.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
 import { Alert, Card } from '@/components/ui.tsx';
@@ -116,6 +117,39 @@ function HoldingsCard({ coin, data }: Readonly<{ coin: CoinHolding; data: Portfo
   );
 }
 
+/** How many of the coin's latest transactions the page shows; the Activity page has the rest. */
+const RECENT = 15;
+
+/** The latest transactions moving any token of the coin, on every network. */
+function RecentActivity({
+  tenantId,
+  walletId,
+  coin,
+}: Readonly<{ tenantId: string; walletId: string | undefined; coin: CoinHolding }>): JSX.Element {
+  const assetIds = coin.assetIds.join(',');
+  const load = useCallback(
+    () => api.activity(tenantId, { walletId, assetIds, limit: RECENT }),
+    [tenantId, walletId, assetIds],
+  );
+  const recent = useApiData(load, cacheKey('coin-activity', tenantId, walletId, assetIds));
+  return (
+    <Card title="Recent activity" description={`${coin.name} moving in or out, on every network`}>
+      {recent.error === undefined ? null : <Alert tone="error">{errorMessage(recent.error)}</Alert>}
+      {recent.data ? (
+        <ActivityList items={recent.data.items} showWallet={walletId === undefined} />
+      ) : (
+        <p className="text-sm text-zinc-500">Loading…</p>
+      )}
+      <Link
+        href={walletHref(walletId, '/activity')}
+        className="mt-4 inline-block text-sm text-zinc-400 hover:text-zinc-100"
+      >
+        All activity →
+      </Link>
+    </Card>
+  );
+}
+
 function CoinDetail(): JSX.Element {
   const { tenant } = useSession();
   const tenantId = tenant?.id;
@@ -156,12 +190,16 @@ function CoinDetail(): JSX.Element {
           </p>
         </div>
       </div>
+      {/* Phones: price, holdings, activity. Wider: holdings in the right column beside both. */}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
           <PriceCard tenantId={tenantId} coin={coin} />
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 lg:col-start-3 lg:row-span-2 lg:row-start-1">
           <HoldingsCard coin={coin} data={data} />
+        </div>
+        <div className="min-w-0 lg:col-span-2">
+          <RecentActivity tenantId={tenantId} walletId={walletId} coin={coin} />
         </div>
       </div>
     </div>

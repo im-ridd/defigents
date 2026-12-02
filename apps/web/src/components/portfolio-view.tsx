@@ -7,7 +7,7 @@ import { Alert, Badge, Card } from '@/components/ui.tsx';
 import { Change, RangePicker } from '@/components/range-picker.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
-import { formatAmount, formatDate, formatDateTime, formatUsd } from '@/lib/format.ts';
+import { formatAmount, formatDateTime, formatUsd } from '@/lib/format.ts';
 import { incomeKey, incomeLabel } from '@/lib/income.ts';
 import { reasonText } from '@/lib/rebuilt.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -38,12 +38,10 @@ function RebuiltNote({ rebuilt }: Readonly<{ rebuilt: HistoryResponse['rebuilt']
   if (!rebuilt) return null;
   const lines: string[] = [];
   if (rebuilt.before !== null) {
-    lines.push(`Values before ${formatDate(rebuilt.before)} are rebuilt from the transaction history.`);
+    lines.push('Past values are rebuilt from the transaction history, backwards from the latest balances read.');
   }
   if (rebuilt.reasons.length > 0) {
-    lines.push(
-      `Approximate on ${list(rebuilt.approximate)}, compared with the balance read when the wallet was added:`,
-    );
+    lines.push(`Approximate on ${list(rebuilt.approximate)}, compared with the latest balance read:`);
     lines.push(...rebuilt.reasons.map(reasonText));
   }
   if (rebuilt.loading.length > 0) {

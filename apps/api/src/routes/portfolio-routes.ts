@@ -1,4 +1,6 @@
 import {
+  activityNetworksQuery,
+  activityNetworksResponse,
   activityQuery,
   activityResponse,
   addWalletBody,
@@ -49,6 +51,19 @@ export function portfolioRoutes(portfolio: PortfolioService, activity: ActivityS
         },
       },
       async (request) => activity.list(requireSession(request), request.params.tenantId, request.query),
+    );
+
+    app.get(
+      '/tenants/:tenantId/activity/networks',
+      {
+        schema: {
+          tags: ['portfolio'],
+          params: tenantParams,
+          querystring: activityNetworksQuery,
+          response: { 200: activityNetworksResponse },
+        },
+      },
+      async (request) => activity.networks(requireSession(request), request.params.tenantId, request.query.walletId),
     );
 
     app.get(

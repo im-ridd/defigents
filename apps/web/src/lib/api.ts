@@ -1,6 +1,9 @@
 import {
+  activityNetworksResponse,
   activityResponse,
   detectWalletResponse,
+  type ActivityNetworksQuery,
+  type ActivityNetworksResponse,
   type ActivityQuery,
   type ActivityResponse,
   earnResponse,
@@ -150,6 +153,8 @@ export const api = {
 
   activity: (tenantId: string, query: ActivityQuery): Promise<ActivityResponse> =>
     request('GET', `/tenants/${tenantId}/activity?${queryString(toStrings(query))}`, activityResponse),
+  activityNetworks: (tenantId: string, query: ActivityNetworksQuery): Promise<ActivityNetworksResponse> =>
+    request('GET', `/tenants/${tenantId}/activity/networks?${queryString(toStrings(query))}`, activityNetworksResponse),
 
   wallets: (tenantId: string): Promise<WalletListResponse> =>
     request('GET', `/tenants/${tenantId}/wallets`, walletListResponse),

@@ -21,13 +21,15 @@ describe('refreshYields', () => {
     const asked: string[] = [];
     const saved: [string, number][] = [];
     const count = await refreshYields({
-      provider: {
-        id: 'defillama-yields',
-        getPools: (min) => {
-          asked.push(min);
-          return Promise.resolve([pool]);
+      providers: [
+        {
+          id: 'defillama-yields',
+          getPools: (min) => {
+            asked.push(min);
+            return Promise.resolve([pool]);
+          },
         },
-      },
+      ],
       save: (source, pools) => {
         saved.push([source, pools.length]);
         return Promise.resolve(pools.length);
@@ -40,9 +42,25 @@ describe('refreshYields', () => {
 
   it('keeps the previous reading when the provider returns nothing', async () => {
     const count = await refreshYields({
-      provider: { id: 'x', getPools: () => Promise.resolve([]) },
+      providers: [{ id: 'x', getPools: () => Promise.resolve([]) }],
       save: () => Promise.reject(new Error('must not save')),
     });
     expect(count).toBe(0);
+  });
+
+  it('saves the providers that answered, then reports the one that failed', async () => {
+    const saved: string[] = [];
+    const run = refreshYields({
+      providers: [
+        { id: 'down', getPools: () => Promise.reject(new Error('node down')) },
+        { id: 'graphene-staking', getPools: () => Promise.resolve([pool]) },
+      ],
+      save: (source, pools) => {
+        saved.push(source);
+        return Promise.resolve(pools.length);
+      },
+    });
+    await expect(run).rejects.toThrow('node down');
+    expect(saved).toEqual(['graphene-staking']);
   });
 });

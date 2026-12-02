@@ -94,6 +94,11 @@ export const historySync = pgTable(
     complete: boolean('complete').notNull().default(false),
     lastError: text('last_error'),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    /**
+     * When a step last read the history up to that moment (errors leave it alone): balances read
+     * before it are fully explained by the stored transactions, so the past is rebuilt from them.
+     */
+    syncedAt: timestamp('synced_at', { withTimezone: true }),
     /** Block up to which every transaction of the wallet is stored, when the adapter knows it. */
     coveredBlock: bigint('covered_block', { mode: 'bigint' }),
     /**

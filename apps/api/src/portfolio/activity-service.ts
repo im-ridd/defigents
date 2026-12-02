@@ -2,6 +2,7 @@ import type {
   ActivityItem,
   ActivityKind,
   ActivityMovement,
+  ActivityNetworksResponse,
   ActivityResponse,
   MembershipRole,
 } from '@defigents/api-contract';
@@ -14,6 +15,7 @@ import type { ActivityRepository, ActivityRow, AssetMetaRow, MovementRow } from 
 export interface ActivityOptions {
   readonly walletId?: string | undefined;
   readonly chainId?: string | undefined;
+  readonly assetIds?: readonly string[] | undefined;
   readonly before?: string | undefined;
   readonly limit: number;
   readonly includeSpam: boolean;
@@ -114,17 +116,34 @@ export class ActivityService {
     this.#deps = deps;
   }
 
-  async list(session: SessionContext, tenantId: string, options: ActivityOptions): Promise<ActivityResponse> {
+  /** Any member; a wallet of another workspace is not found. */
+  async #scope(session: SessionContext, tenantId: string, walletId: string | undefined): Promise<TenantContext> {
     const role = await this.#deps.membershipRole(session.userId, tenantId);
     if (role === undefined) throw new NotFoundError('Workspace not found');
     const ctx: TenantContext = { tenantId, userId: session.userId };
-    if (options.walletId !== undefined && !(await this.#deps.walletLabels(ctx)).has(options.walletId)) {
+    if (walletId !== undefined && !(await this.#deps.walletLabels(ctx)).has(walletId)) {
       throw new NotFoundError('Wallet not found');
     }
+    return ctx;
+  }
+
+  /** Networks with transactions to list, whatever page is shown (the Activity filter). */
+  async networks(
+    session: SessionContext,
+    tenantId: string,
+    walletId: string | undefined,
+  ): Promise<ActivityNetworksResponse> {
+    const ctx = await this.#scope(session, tenantId, walletId);
+    return { networks: await this.#deps.activity.networks(ctx, walletId) };
+  }
+
+  async list(session: SessionContext, tenantId: string, options: ActivityOptions): Promise<ActivityResponse> {
+    const ctx = await this.#scope(session, tenantId, options.walletId);
     const repo = this.#deps.activity;
     const rows = await repo.page(ctx, {
       walletId: options.walletId,
       chainId: options.chainId,
+      assetIds: options.assetIds,
       before: decodeCursor(options.before),
       limit: options.limit + 1,
       includeSpam: options.includeSpam,

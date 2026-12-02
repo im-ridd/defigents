@@ -27,12 +27,21 @@ export interface GrapheneChain {
     dollar: string;
     savingsDollar: string;
     vestingFund: string;
+    /** Dollar tokens in existence (`current_sbd_supply`, `current_hbd_supply`). */
+    dollarSupply: string;
     /** Rewards earned and not claimed yet: still the account's own (Fase 3, block 3a). */
     rewardNative: string;
     rewardDollar: string;
   };
   readonly publicNodes: readonly string[];
   readonly history: GrapheneHistoryApi;
+  /**
+   * Account whose dollar tokens the chain leaves out of the supply that inflation is paid on (the
+   * Hive treasury; Steem still counts `steem.dao`). Checked 2026-12-02 against the growth of the
+   * VESTS ratio over the previous month: Hive 3.0% measured, 3.08% with the treasury left out, 5.5%
+   * with it; Steem 2.50% measured, 2.46% computed.
+   */
+  readonly treasury?: string;
   /** Logos of the native coin and of the dollar token (CoinGecko's CDN, read 2026-12-01). */
   readonly logos: { readonly native: string; readonly dollar: string };
 }
@@ -72,6 +81,7 @@ function defineChain(
     publicNodes: spec.publicNodes,
     history: spec.history,
     logos: spec.logos,
+    ...(spec.treasury === undefined ? {} : { treasury: spec.treasury }),
   };
 }
 
@@ -85,6 +95,7 @@ export const STEEM = defineChain('steem', '00000000000000000000000000000000', {
     dollar: 'sbd_balance',
     savingsDollar: 'savings_sbd_balance',
     vestingFund: 'total_vesting_fund_steem',
+    dollarSupply: 'current_sbd_supply',
     rewardNative: 'reward_steem_balance',
     rewardDollar: 'reward_sbd_balance',
   },
@@ -106,11 +117,13 @@ export const HIVE = defineChain('hive', 'beeab0de000000000000000000000000', {
     dollar: 'hbd_balance',
     savingsDollar: 'savings_hbd_balance',
     vestingFund: 'total_vesting_fund_hive',
+    dollarSupply: 'current_hbd_supply',
     rewardNative: 'reward_hive_balance',
     rewardDollar: 'reward_hbd_balance',
   },
   publicNodes: ['https://api.hive.blog', 'https://api.deathwing.me'],
   history: { pageLimit: 1000, limitIsSpan: false, filtersOperations: true },
+  treasury: 'hive.fund',
   logos: {
     native: 'https://coin-images.coingecko.com/coins/images/10840/large/logo_transparent_4x.png',
     dollar: 'https://coin-images.coingecko.com/coins/images/10855/large/w_q7vezk_400x400.jpg',

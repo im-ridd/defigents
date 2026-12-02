@@ -147,6 +147,13 @@ confrontata con lo snapshot dei saldi:
   `incomplete`, `no-history`) e, per asset, quanto il saldo letto all'aggiunta del wallet supera (o non raggiunge)
   la somma delle transazioni; il grafico lo scrive, ad esempio "Tron: il saldo aveva 894 TRX in più di quanto
   dicono le transazioni".
+- **Ancora all'ultimo snapshot già spiegato dallo storico (2026-12-02):** con lo storico completo, la ricostruzione
+  parte dall'ultimo snapshot preso prima dell'ultima lettura riuscita dello storico (`history_sync.synced_at`,
+  che gli errori non toccano) e sostituisce tutti gli snapshot precedenti; quelli successivi restano veri. Motivo:
+  uno snapshot sbagliato all'inizio (lo xpub Bitcoin letto come un solo tipo di indirizzo vedeva 0 BTC) diventava
+  l'ancora e il grafico mostrava un salto il giorno della correzione. Ora conta la chain: il passato è sempre
+  coerente con il saldo di oggi e la riconciliazione confronta lo storico con l'ultimo saldo letto. Le reti con lo
+  storico in lettura o senza storico tengono ancora fermo il primo snapshot.
 - **Primo controllo sui dati reali:** Bitcoin e quasi tutte le reti EVM tornano esatte. Su Solana mancavano le
   ricezioni verso account token già esistenti (corretto, vedi sopra). Steem e Hive restano approssimate per scelta:
   lo storico ha solo i trasferimenti, mentre il saldo cresce anche con ricompense e interessi. Si sistemeranno con

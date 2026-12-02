@@ -18,11 +18,19 @@ medio, e più avanti i suggerimenti ("hai ETH: Lido 2,9%"). Zerion dà le posizi
   fornitore con `app.replace_yield_pools` (SECURITY DEFINER di `defigents_refdata`).
 - **APR delle posizioni:** una riga depositata o in staking prende l'APY del pool più grande dello stesso
   protocollo, sulla stessa rete, con lo stesso token; una posizione di liquidità quello del pool con tutti i suoi
-  token. L'APR della posizione è la media pesata sul valore. Per lo Steem/Hive Power vale il reddito delle deleghe
-  pagate distribuito su tutto il Power posseduto. Il costo dei prestiti non è noto: sulle posizioni con debito si
-  vede l'APY del deposito.
+  token. L'APR della posizione è la media pesata sul valore. Il costo dei prestiti non è noto: sulle posizioni con
+  debito si vede l'APY del deposito.
+- **Steem/Hive Power: APR base della chain (2026-12-02, richiesta dell'utente).** La posizione mostra solo quanto
+  rende il Power da solo, senza curation né deleghe: la quota dell'inflazione che ogni blocco versa al fondo di
+  vesting (`vesting_reward_percent`) diviso il fondo. L'inflazione (9,78% meno 0,01% ogni 250.000 blocchi, minimo
+  0,95%) si paga sulla supply virtuale; Hive esclude i dollari della tesoreria (`hive.fund`), Steem no. Un secondo
+  fornitore, `graphene-staking`, lo legge dai nodi e lo scrive in `yield_pools` come un pool per chain. Confronto
+  con la crescita misurata del rapporto VESTS nell'ultimo mese: Steem 2,46% calcolato contro 2,50% misurato, Hive
+  3,08% contro 3,0%. Il rendimento delle deleghe pagate (cur8) resta nella scheda Deleghe e si somma solo nel
+  totale di Earn.
 - **Totali di Earn:** valore di tutte le posizioni (depositi, staking e ricompense meno i debiti) e APR medio
-  pesato su quelle con un rendimento noto, indicando su quanta parte vale.
+  pesato su quelle con un rendimento noto, indicando su quanta parte vale; per il Power l'APR base più quello che
+  pagano le deleghe, distribuito su tutto il Power.
 
 ## Alternative scartate
 - **APR dagli eventi on-chain di ogni protocollo:** esatto ma un adapter per protocollo; rimandato a quando

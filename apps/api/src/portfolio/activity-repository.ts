@@ -8,6 +8,8 @@ const { assets, chains, historySync, latestPrices, walletMovements, walletTransa
 export interface ActivityFilter {
   readonly walletId?: string | undefined;
   readonly chainId?: string | undefined;
+  /** Only transactions moving one of these assets. */
+  readonly assetIds?: readonly string[] | undefined;
   /** Rows strictly older than this (ts, then hash) position. */
   readonly before?: { ts: Date; hash: string } | undefined;
   readonly limit: number;
@@ -100,6 +102,10 @@ export class ActivityRepository {
     const conditions: SQL[] = [notInArray(walletTransactions.kind, [...UNLISTED_KINDS])];
     if (filter.walletId) conditions.push(eq(walletTransactions.walletId, filter.walletId));
     if (filter.chainId) conditions.push(eq(walletTransactions.chainId, filter.chainId));
+    if (filter.assetIds && filter.assetIds.length > 0) {
+      conditions.push(sql`exists (select 1 from ${walletMovements} m where ${sameTx}
+        and m.asset_id in ${[...filter.assetIds]})`);
+    }
     if (filter.before) {
       const { ts, hash } = filter.before;
       const older = or(
@@ -170,6 +176,28 @@ export class ActivityRepository {
       .from(assets)
       .where(inArray(assets.id, [...ids]));
     return rows.map((row) => ({ ...row, logoUrl: displayLogoUrl(row.logoUrl) }));
+  }
+
+  /** Networks with at least one transaction the Activity lists, for the wallets (or wallet) in view. */
+  networks(ctx: TenantContext, walletId: string | undefined): Promise<{ chainId: string; name: string }[]> {
+    const listed = and(
+      eq(walletTransactions.walletId, historySync.walletId),
+      eq(walletTransactions.chainId, historySync.chainId),
+      notInArray(walletTransactions.kind, [...UNLISTED_KINDS]),
+    );
+    return withTenant(this.#db, ctx, (tx) =>
+      tx
+        .selectDistinct({ chainId: historySync.chainId, name: chains.name })
+        .from(historySync)
+        .innerJoin(chains, eq(chains.id, historySync.chainId))
+        .where(
+          and(
+            walletId ? eq(historySync.walletId, walletId) : undefined,
+            sql`exists (select 1 from ${walletTransactions} where ${listed})`,
+          ),
+        )
+        .orderBy(chains.name),
+    );
   }
 
   /** Whether older history is still being read for the wallets (or wallet) in view. */

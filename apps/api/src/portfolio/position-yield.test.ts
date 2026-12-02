@@ -1,7 +1,15 @@
 import type { PositionView } from '@defigents/api-contract';
 import { decimal } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
-import { lineYields, positionApy, positionValue, weightedApy, type PoolYield } from './position-yield.ts';
+import {
+  delegationYield,
+  lineYields,
+  positionApy,
+  positionValue,
+  totalYield,
+  weightedApy,
+  type PoolYield,
+} from './position-yield.ts';
 
 const BASE = 'eip155:8453';
 const USDC = `${BASE}/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913`;
@@ -67,16 +75,25 @@ describe('position yields', () => {
     expect(yields).toEqual(['12', '12']);
   });
 
-  it('spreads paid delegations over the whole power owned', () => {
+  it('gives Power the base yield of the chain, and counts paid delegations only in the total', () => {
+    const SP = 'steem:x/nai:000000037';
     const power = position({
+      chainId: 'steem:x',
       kind: 'staking',
-      lines: [line('staked', 'steem:x/nai:000000037', '1000'), line('delegated-out', 'steem:x/nai:000000037', '900')],
-      entries: [
-        { name: 'cur8', assetId: 'steem:x/nai:000000037', symbol: 'SP', amount: '1', valueUsd: '900', apr: '10' },
-      ],
+      protocol: 'steem-power',
+      lines: [line('staked', SP, '1000'), line('delegated-out', SP, '900')],
+      entries: [{ name: 'cur8', assetId: SP, symbol: 'SP', amount: '1', valueUsd: '900', apr: '10' }],
     });
-    expect(positionApy(power, lineYields(power, []))).toBe('9');
+    const chainPool: PoolYield = { ...pool('steem-power', [SP, 'steem:x/slip44:135'], '2.46'), chainId: 'steem:x' };
+    const yields = lineYields(power, [chainPool]);
+    expect(yields).toEqual(['2.46', null]);
+    const shown = { ...power, apy: positionApy(power, yields) };
+    expect(shown.apy).toBe('2.46');
     expect(positionValue(power.lines)).toBe('1000');
+    // 10% on the 900 delegated is 9% on the 1000 owned, on top of the base yield.
+    expect(delegationYield(shown)).toBe('9');
+    expect(totalYield(shown)).toBe('11.46');
+    expect(totalYield({ ...shown, apy: null })).toBe('9');
   });
 
   it('weighs returns by value', () => {

@@ -118,6 +118,30 @@ describe('activity', () => {
     expect(second.items.map((i) => i.hash)).toEqual(['0x02']);
   });
 
+  it('filters by the assets of a coin', async () => {
+    expect((await activity(`?assetIds=${ETH},${SPAM}`)).items.map((i) => i.hash)).toEqual(['0x03']);
+    expect((await activity(`?assetIds=${USDC}`)).items.map((i) => i.hash)).toEqual(['0x03', '0x02', '0x0b']);
+  });
+
+  it('lists the networks with transactions to show, read or not yet', async () => {
+    const networks = async (query = ''): Promise<unknown> => {
+      const response = await alice.client.get(`${base()}/activity/networks${query}`);
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      return response.body;
+    };
+    // No history read yet for the wallet: nothing to list.
+    expect(await networks()).toEqual({ networks: [] });
+    const owner = inject('ownerUrl');
+    await queryAsOwner(
+      owner,
+      `INSERT INTO history_sync (tenant_id, wallet_id, chain_id, source, state, complete) VALUES ($1, $2, $3, 'test', '', false)
+       ON CONFLICT DO NOTHING`,
+      [tenant, wallet.id, ETHEREUM],
+    );
+    expect(await networks(`?walletId=${wallet.id}`)).toEqual({ networks: [{ chainId: ETHEREUM, name: 'Ethereum' }] });
+    await queryAsOwner(owner, `DELETE FROM history_sync WHERE wallet_id = $1`, [wallet.id]);
+  });
+
   it('filters by wallet, and refuses wallets of other workspaces', async () => {
     expect((await activity(`?walletId=${wallet.id}`)).items).toHaveLength(3);
     const bob = await setupAccount(t.app, 'Bob activity');
@@ -193,6 +217,31 @@ describe('value before the wallet was added', () => {
     expect(rebuilt.points[0]?.totalUsd).toBe('0');
     expect(at('2026-02-15T00:00:00Z')).toBe('2');
     expect(at('2026-03-15T00:00:00Z')).toBe('1000.42');
+
+    // An earlier reading that missed the ETH (a provider skipping an address type) becomes the
+    // first snapshot: once the history has read past the latest snapshot, that one anchors the
+    // past and the wrong reading no longer shows as a jump.
+    await queryAsOwner(
+      owner,
+      `INSERT INTO balance_snapshot_runs (tenant_id, wallet_id, ts, covered) VALUES ($1, $2, '2026-03-20T00:00:00Z', $3)`,
+      [tenant, wallet.id, [ETHEREUM]],
+    );
+    await queryAsOwner(
+      owner,
+      `INSERT INTO balance_snapshots (tenant_id, wallet_id, asset_id, ts, raw, decimals, source)
+       VALUES ($1, $2, $3, '2026-03-20T00:00:00Z', '500000', 6, 'test')`,
+      [tenant, wallet.id, USDC],
+    );
+    const wrong = await history();
+    expect(wrong.points.find((p) => Date.parse(p.ts) >= Date.parse('2026-03-21T00:00:00Z'))?.totalUsd).toBe('0.5');
+    await queryAsOwner(owner, `UPDATE history_sync SET synced_at = '2026-04-02T00:00:00Z' WHERE wallet_id = $1`, [
+      wallet.id,
+    ]);
+    const anchored = await history();
+    expect(anchored.rebuilt.approximate).toEqual([]);
+    expect(anchored.points.find((p) => Date.parse(p.ts) >= Date.parse('2026-03-21T00:00:00Z'))?.totalUsd).toBe(
+      '1000.42',
+    );
   });
 });
 
@@ -306,16 +355,23 @@ describe('positions', () => {
        VALUES ($1, $2, $3, 'power', 'staking', 'steem-power', 'Steem Power', $4, 'test')`,
       [tenant, wallet.id, steem, JSON.stringify(data)],
     );
+    // The chain's own base yield of Power (graphene-staking source).
+    await queryAsOwner(
+      owner,
+      `INSERT INTO yield_pools (pool_id, chain_id, project, symbol, underlying, tvl_usd, apy, stablecoin, il_risk, source)
+       VALUES ('steem-power', $1, 'steem-power', 'STEEM', $2, 0, 2.5, false, false, 'test')`,
+      [steem, [power, `${steem}/slip44:135`]],
+    );
     const response = await alice.client.get(`${base()}/positions`);
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     const [position] = (response.body as PositionsResponse).positions;
     expect(position).toMatchObject({ label: 'Steem Power', chainName: 'Steem', walletLabel: 'Public' });
     expect(position?.lines).toEqual([
-      { role: 'staked', assetId: power, symbol: 'SP', amount: '1', valueUsd: '0.2', apy: null },
+      { role: 'staked', assetId: power, symbol: 'SP', amount: '1', valueUsd: '0.2', apy: '2.5' },
     ]);
-    // cur8's 24,333% on $0.10 of the $0.20 owned: half of it over the whole power.
-    expect(position).toMatchObject({ valueUsd: '0.2', apy: '12166.67' });
-    expect((response.body as PositionsResponse).summary).toEqual({ valueUsd: '0.2', ratedUsd: '0.2', apy: '12166.67' });
+    // The position shows the base yield; the total adds cur8's 24,333% on $0.10 of the $0.20 owned.
+    expect(position).toMatchObject({ valueUsd: '0.2', apy: '2.5' });
+    expect((response.body as PositionsResponse).summary).toEqual({ valueUsd: '0.2', ratedUsd: '0.2', apy: '12169.17' });
     expect(position?.entries[0]).toMatchObject({ name: 'bob', amount: '0.5', symbol: 'SP', apr: null });
     // cur8 paid $2 in the last 30 days on $0.10 delegated: 2 × 365 / 30 / 0.1.
     expect(position?.entries[1]).toMatchObject({ name: 'cur8', valueUsd: '0.1', apr: '24333.33' });

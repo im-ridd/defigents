@@ -12,7 +12,7 @@ import {
 import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
-import { lineYields, positionApy, positionValue, weightedApy, type PoolYield } from './position-yield.ts';
+import { lineYields, positionApy, positionValue, totalYield, weightedApy, type PoolYield } from './position-yield.ts';
 import { APR_WINDOW_DAYS, delegationApr, delegationIncome, incomeKey } from './delegation-apr.ts';
 import type { RewardRow } from './earn-repository.ts';
 import type { PositionRow, PositionsRepository } from './positions-repository.ts';
@@ -106,11 +106,15 @@ function withYield(position: Omit<PositionView, 'valueUsd' | 'apy'>, pools: read
   return { ...base, lines, apy: positionApy({ ...base, lines }, yields) };
 }
 
-/** Totals of the Earn page: value of every position, and the weighted return of those with one. */
+/**
+ * Totals of the Earn page: value of every position, and the weighted return of those with one
+ * (base yield plus what delegations pay).
+ */
 function summarize(positions: readonly PositionView[]): PositionsResponse['summary'] {
-  const rated = positions.flatMap((p) =>
-    p.apy === null ? [] : [{ valueUsd: decimal(p.valueUsd), apy: decimal(p.apy) }],
-  );
+  const rated = positions.flatMap((p) => {
+    const apy = totalYield(p);
+    return apy === null ? [] : [{ valueUsd: decimal(p.valueUsd), apy }];
+  });
   const cents = (values: readonly DecimalString[]): DecimalString => roundDecimal(sumDecimals(values), 2);
   return {
     valueUsd: cents(positions.map((p) => decimal(p.valueUsd))),

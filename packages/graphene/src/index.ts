@@ -28,3 +28,4 @@ export {
   type GraphenePowerPriceHistoryOptions,
   type GraphenePowerPricesOptions,
 } from './power-prices.ts';
+export { GrapheneStakingYields, vestingApr, type GrapheneStakingYieldsOptions } from './staking-yields.ts';

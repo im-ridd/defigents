@@ -5,6 +5,13 @@ import { isoDate, uuid } from './common.ts';
 export const activityQuery = z.object({
   walletId: uuid.optional(),
   chainId: z.string().min(3).max(80).optional(),
+  /** Only transactions moving one of these assets (comma-separated CAIP-19 ids: a coin's tokens). */
+  assetIds: z
+    .string()
+    .max(4000)
+    .optional()
+    .transform((value) => value?.split(',').filter((id) => id !== ''))
+    .refine((ids) => ids === undefined || ids.length <= 50, 'At most 50 assets'),
   /** Opaque cursor from the previous page. */
   before: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
@@ -64,3 +71,12 @@ export const activityResponse = z.object({
   syncing: z.boolean(),
 });
 export type ActivityResponse = z.infer<typeof activityResponse>;
+
+/** Networks with at least one listed transaction, for the Activity filter. */
+export const activityNetworksQuery = z.object({ walletId: uuid.optional() });
+export type ActivityNetworksQuery = z.input<typeof activityNetworksQuery>;
+
+export const activityNetworksResponse = z.object({
+  networks: z.array(z.object({ chainId: z.string(), name: z.string() })),
+});
+export type ActivityNetworksResponse = z.infer<typeof activityNetworksResponse>;

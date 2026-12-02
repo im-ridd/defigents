@@ -22,7 +22,7 @@ import {
 } from './detect.ts';
 import type { PortfolioRepository } from './portfolio-repository.ts';
 import type { SnapshotTrigger } from './snapshot-trigger.ts';
-import { pastValue, reasonsView } from './past-value.ts';
+import { afterAnchors, pastValue, reasonsView } from './past-value.ts';
 import { POWER_UNITS } from './power-units.ts';
 import { isSpam, valueHistory, valuePortfolio } from './valuation.ts';
 import type { WalletLookups } from './wallet-lookups.ts';
@@ -285,7 +285,10 @@ export class PortfolioService {
       buckets,
       states: [
         ...rebuilt.states,
-        ...states.map((s) => ({ ...s, balances: keep(s.balances), bucket: index(s.bucketStart) })),
+        ...afterAnchors(
+          states.map((s) => ({ ...s, balances: keep(s.balances), bucket: index(s.bucketStart) })),
+          rebuilt.anchors,
+        ),
       ],
       prices: prices.map((p) => ({ assetId: p.assetId, usd: p.usd, bucket: index(p.bucketStart) })),
       spam,

@@ -189,6 +189,13 @@ describe('portfolio', () => {
       `INSERT INTO assets (id, chain_id, symbol, decimals, spam, source) VALUES ($1, 'eip155:1', 'SCAM', 18, true, 'test') ON CONFLICT (id) DO UPDATE SET spam = true`,
       [SCAM],
     );
+    // The coin rows need the symbol (other test files may or may not have stored it already).
+    await queryAsOwner(
+      owner,
+      `INSERT INTO assets (id, chain_id, symbol, name, decimals, spam, source) VALUES ($1, 'eip155:1', 'ETH', 'Ether', 18, false, 'test')
+       ON CONFLICT (id) DO UPDATE SET symbol = EXCLUDED.symbol, spam = false`,
+      [ETH],
+    );
     const now = Date.now();
     const day = (d: number): string => new Date(now - d * 86_400_000).toISOString();
     // Prices from before the 7-day window: the first snapshot is held flat back to its start.

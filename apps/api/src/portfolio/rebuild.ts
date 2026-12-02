@@ -1,10 +1,10 @@
 import type { ChainState } from './valuation.ts';
 
 /**
- * Value of a portfolio before it was tracked (Fase 4, block 4d): the balances of a (wallet, chain)
- * are rebuilt backwards from its FIRST snapshot (the anchor), taking away what moved after each
- * moment. Before the first transaction they must be zero: what is left is the part the history
- * does not explain (the reconciliation, ADR 0017).
+ * Past value of a portfolio (Fase 4, block 4d): the balances of a (wallet, chain) are rebuilt
+ * backwards from a snapshot (the anchor: the latest one its complete history explains), taking
+ * away what moved after each moment. Before the first transaction they must be zero: what is left
+ * is the part the history does not explain (the reconciliation, ADR 0017).
  */
 export interface RebuildInput {
   readonly walletId: string;

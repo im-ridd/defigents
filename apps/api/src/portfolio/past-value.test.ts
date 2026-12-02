@@ -1,6 +1,6 @@
 import { decimal } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
-import { pastValue, reasonsView, type PastInput } from './past-value.ts';
+import { afterAnchors, pastValue, reasonsView, type PastInput } from './past-value.ts';
 
 const SOL = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/slip44:501';
 const BONK = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:bonk';
@@ -45,6 +45,22 @@ describe('pastValue', () => {
     expect(result.states.map((s) => s.bucket)).toEqual([-1, 0, 1]);
     expect(result.rebuiltBefore).toBe(2);
     expect(result.approximate.size).toBe(0);
+  });
+
+  it('lets the rebuilt past replace the snapshots read before the anchor (a wrong early reading)', () => {
+    const result = pastValue(
+      input([
+        { walletId: 'w', chainId: SOLANA, assetId: SOL, bucketStart: null, delta: 3_000_000_000n, complete: true },
+      ]),
+    );
+    expect(result.anchors).toEqual(new Map([[`w|${SOLANA}`, 2]]));
+    // An early snapshot that missed the balance (bucket 0), the anchor's own bucket, and another wallet.
+    const snapshots = [
+      { walletId: 'w', chainId: SOLANA, bucket: 0 },
+      { walletId: 'w', chainId: SOLANA, bucket: 2 },
+      { walletId: 'x', chainId: SOLANA, bucket: 0 },
+    ];
+    expect(afterAnchors(snapshots, result.anchors)).toEqual(snapshots.slice(1));
   });
 
   it('calls a network approximate when a dollar or more is unexplained, never for spam or dust', () => {
