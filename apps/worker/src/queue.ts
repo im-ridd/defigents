@@ -1,5 +1,5 @@
 import type { Job, Queue } from 'bullmq';
-import { JOB, snapshotJobId, walletRefSchema } from '@defigents/jobs';
+import { JOB, refreshRequestSchema, snapshotJobId, walletRefSchema, type WalletJobData } from '@defigents/jobs';
 import { refreshPrices, snapshotWallet, spreadDelays, type JobDependencies } from './jobs/portfolio-jobs.ts';
 import { log } from './log.ts';
 
@@ -7,6 +7,8 @@ export { PORTFOLIO_QUEUE as QUEUE_NAME } from '@defigents/jobs';
 
 /** One pending "prices now" job at a time, whatever the number of wallets discovered together. */
 const PRICES_AFTER_DISCOVERY = 'refresh-prices-after-discovery';
+/** One pending "prices now" job for manual refreshes, whatever the number of clicks. */
+const PRICES_ON_REQUEST = 'refresh-prices-on-request';
 
 /**
  * Snapshots are retried a few times: a provider outage usually lasts minutes. A failed job is
@@ -22,6 +24,41 @@ const SNAPSHOT_JOB_OPTIONS = {
 export interface SchedulerSettings {
   readonly snapshotIntervalMs: number;
   readonly pricesIntervalMs: number;
+}
+
+/** What a manual refresh also asks of the other queues: a history step for these wallets. */
+export interface RefreshHooks {
+  readonly catchUpHistory: (refs: readonly WalletJobData[]) => Promise<number>;
+}
+
+/**
+ * A snapshot of the wallet as soon as possible: the round's delayed job is moved forward, a
+ * missing one is added, a waiting or running one is left as it is.
+ */
+async function snapshotNow(queue: Queue, ref: WalletJobData): Promise<void> {
+  const id = snapshotJobId(ref.walletId);
+  const existing = await queue.getJob(id);
+  if (existing === undefined) {
+    await queue.add(JOB.snapshotWallet, ref, { ...SNAPSHOT_JOB_OPTIONS, jobId: id });
+  } else if (await existing.isDelayed()) {
+    await existing.promote();
+  }
+}
+
+/**
+ * The refresh button (light reads only): a snapshot of each wallet (balances; positions and
+ * discovery only when they are due anyway), prices now, a history step for new transactions.
+ * Yields, protocols and past prices keep their own rhythm: they are heavy and change slowly.
+ */
+async function refreshWorkspace(queue: Queue, deps: JobDependencies, hooks: RefreshHooks, data: unknown) {
+  const request = refreshRequestSchema.parse(data);
+  const refs = (await deps.store.listWalletRefs()).filter(
+    (r) => r.tenantId === request.tenantId && (request.walletId === undefined || r.walletId === request.walletId),
+  );
+  for (const ref of refs) await snapshotNow(queue, ref);
+  await queue.add(JOB.refreshPrices, {}, { jobId: PRICES_ON_REQUEST, removeOnComplete: true, removeOnFail: 50 });
+  const steps = await hooks.catchUpHistory(refs);
+  return { wallets: refs.length, historySteps: steps };
 }
 
 /** Recurring jobs. Idempotent: re-running at every start just updates the schedules. */
@@ -60,6 +97,7 @@ export function createProcessor(
   queue: Queue,
   deps: JobDependencies,
   settings: SchedulerSettings,
+  hooks: RefreshHooks,
 ): (job: Job) => Promise<unknown> {
   return async (job) => {
     switch (job.name) {
@@ -80,6 +118,11 @@ export function createProcessor(
             { jobId: PRICES_AFTER_DISCOVERY, removeOnComplete: true, removeOnFail: 50 },
           );
         }
+        return summary;
+      }
+      case JOB.refreshWorkspace: {
+        const summary = await refreshWorkspace(queue, deps, hooks, job.data);
+        log.info('manual refresh', summary);
         return summary;
       }
       case JOB.refreshPrices: {

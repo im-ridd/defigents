@@ -6,7 +6,7 @@ import type {
   WalletListResponse,
   WalletSummary,
 } from '@defigents/api-contract';
-import type { WalletJobData } from '@defigents/jobs';
+import type { RefreshRequest, WalletJobData } from '@defigents/jobs';
 import { queryAsOwner } from '@defigents/db/testing';
 import type { WalletLookups } from '../src/portfolio/wallet-lookups.ts';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -27,6 +27,9 @@ const ETH_ARB = 'eip155:42161/slip44:60';
 const SCAM = 'eip155:1/erc20:0x000000000000000000000000000000000000dead';
 
 const requested: WalletJobData[] = [];
+const refreshes: RefreshRequest[] = [];
+/** A public address (the USDC mint), valid as a Solana wallet. */
+const SOLANA_ADDRESS_FOR_REFRESH = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 
 /** The worker's answers, as a fake: one known name, one unknown, one service that is down. */
 const lookups: WalletLookups = {
@@ -52,6 +55,10 @@ beforeAll(async () => {
   const trigger = {
     request: (ref: WalletJobData): Promise<void> => {
       requested.push(ref);
+      return Promise.resolve();
+    },
+    refresh: (request: RefreshRequest): Promise<void> => {
+      refreshes.push(request);
       return Promise.resolve();
     },
   };
@@ -143,6 +150,21 @@ describe('wallets', () => {
     const again = await alice.client.post(`${base()}/wallets`, { family: 'eip155', address: VITALIK, label: 'x' });
     expect(again.status).toBe(409);
     expect(errorCode(again)).toBe('WALLET_EXISTS');
+  });
+
+  it('refreshes on request, once a minute per workspace, for members only', async () => {
+    const wallet = await addWallet(SOLANA_ADDRESS_FOR_REFRESH, 'solana', 'Refresh');
+    const first = await alice.client.post(`${base()}/refresh`, { walletId: wallet.id });
+    expect(first.body).toEqual({ queued: true, retryAfterSeconds: 60 });
+    expect(refreshes).toEqual([{ tenantId: tenant, walletId: wallet.id }]);
+    const again = await alice.client.post(`${base()}/refresh`, {});
+    expect(again.body).toMatchObject({ queued: false });
+    expect((again.body as { retryAfterSeconds: number }).retryAfterSeconds).toBeGreaterThan(0);
+    expect(refreshes).toHaveLength(1);
+    const foreign = '00000000-0000-4000-8000-000000000999';
+    expect(errorCode(await alice.client.post(`${base()}/refresh`, { walletId: foreign }))).toBe('NOT_FOUND');
+    const bob = await setupAccount(t.app, 'Bob refresh');
+    expect(errorCode(await bob.client.post(`${base()}/refresh`, {}))).toBe('NOT_FOUND');
   });
 
   it('refuses an address that does not belong to the chosen family', async () => {

@@ -24,6 +24,12 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - Aggiunta per indirizzo o per nome: ENS, SNS, TON DNS e account Steem/Hive; se un nome vale per più famiglie si
   sceglie quale ([ADR 0016](adr/0016-nomi-e-account.md)).
 - Snapshot dei saldi ogni ora; spam e token senza prezzo nascosti.
+- **Aggiornamento manuale** (freccia nell'intestazione, 2026-12-03): chiede subito al worker saldi, prezzi e nuove
+  transazioni del workspace (o del wallet scelto), poi la pagina ricarica i dati dopo 15 e 45 secondi. Al massimo
+  una richiesta al minuto per workspace. Restano ai loro tempi le letture pesanti o a quota: rendimenti dei pool,
+  protocolli, prezzi passati, posizioni Zerion (al massimo ogni 6 ore per wallet), scoperta delle reti (ogni giorno).
+- **Tempi automatici del worker:** prezzi ogni 15 minuti, saldi ogni ora, nuove transazioni ogni 15 minuti, reti
+  attive ogni giorno, posizioni ogni 6 ore, prezzi passati e rendimenti ogni 6 ore, protocolli ogni giorno.
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,

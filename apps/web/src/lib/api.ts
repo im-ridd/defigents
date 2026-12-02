@@ -10,6 +10,9 @@ import {
   positionsResponse,
   yieldSuggestionsResponse,
   protocolPreferencesResponse,
+  refreshResponse,
+  type RefreshBody,
+  type RefreshResponse,
   type ProtocolChoice,
   type ProtocolPreferencesResponse,
   historyResponse,
@@ -170,6 +173,8 @@ export const api = {
     request('POST', `/tenants/${tenantId}/wallets`, walletSummary, body),
   updateWallet: (tenantId: string, walletId: string, body: UpdateWalletBody): Promise<WalletSummary> =>
     request('PATCH', `/tenants/${tenantId}/wallets/${walletId}`, walletSummary, body),
+  refresh: (tenantId: string, body: RefreshBody): Promise<RefreshResponse> =>
+    request('POST', `/tenants/${tenantId}/refresh`, refreshResponse, body),
   removeWallet: (tenantId: string, walletId: string): Promise<unknown> =>
     request('DELETE', `/tenants/${tenantId}/wallets/${walletId}`, ok),
   portfolio: (tenantId: string, query: PortfolioQuery): Promise<PortfolioResponse> =>

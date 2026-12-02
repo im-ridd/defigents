@@ -193,3 +193,14 @@ export const priceHistoryResponse = z.object({
   ),
 });
 export type PriceHistoryResponse = z.infer<typeof priceHistoryResponse>;
+
+/** The refresh button: fresh balances, prices and transactions of the workspace, or of one wallet. */
+export const refreshBody = z.object({ walletId: uuid.optional() });
+export type RefreshBody = z.infer<typeof refreshBody>;
+export const refreshResponse = z.object({
+  /** False when a refresh was asked moments ago: the data is already on its way. */
+  queued: z.boolean(),
+  /** When the button can ask again. */
+  retryAfterSeconds: z.number().int().nonnegative(),
+});
+export type RefreshResponse = z.infer<typeof refreshResponse>;

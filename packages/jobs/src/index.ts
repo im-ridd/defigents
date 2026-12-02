@@ -10,10 +10,21 @@ export const JOB = {
   planSnapshots: 'plan-snapshots',
   snapshotWallet: 'snapshot-wallet',
   refreshPrices: 'refresh-prices',
+  /** The user asked for fresh data (the refresh button): balances, prices, new transactions. */
+  refreshWorkspace: 'refresh-workspace',
 } as const;
 
 export const walletRefSchema = z.object({ tenantId: z.uuid(), walletId: z.uuid() });
 export type WalletJobData = z.infer<typeof walletRefSchema>;
+
+/** A manual refresh of a workspace, or of one of its wallets. */
+export const refreshRequestSchema = z.object({ tenantId: z.uuid(), walletId: z.uuid().optional() });
+export type RefreshRequest = z.infer<typeof refreshRequestSchema>;
+
+/** One pending manual refresh per workspace: a second click while the first waits is ignored. */
+export function refreshJobId(tenantId: string): string {
+  return `refresh-${tenantId}`;
+}
 
 /** One pending snapshot per wallet: a second request while the first waits is ignored. */
 export function snapshotJobId(walletId: string): string {

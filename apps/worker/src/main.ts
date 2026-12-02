@@ -5,9 +5,10 @@ import { Redis } from 'ioredis';
 import { loadConfig } from './config.ts';
 import { errorText, log } from './log.ts';
 import { PostgresPortfolioStore } from './postgres-store.ts';
+import type { WalletRef } from './store.ts';
 import { HISTORY_JOB, HISTORY_QUEUE, LOOKUP_QUEUE } from '@defigents/jobs';
 import { PostgresHistoryStore } from './history-store.ts';
-import { createHistoryProcessor } from './jobs/history-jobs.ts';
+import { createHistoryProcessor, planHistory } from './jobs/history-jobs.ts';
 import { backfillPrices } from './jobs/price-backfill.ts';
 import { refreshProtocols, refreshYields } from './jobs/yields.ts';
 import { PostgresPriceHistoryStore } from './price-history-store.ts';
@@ -48,11 +49,25 @@ async function main(): Promise<void> {
   const deps = { store, services, clock: systemClock, discoveryIntervalMs: config.discoveryIntervalMs };
   const settings = { snapshotIntervalMs: config.snapshotIntervalMs, pricesIntervalMs: config.pricesIntervalMs };
 
+  // Transaction history (ADR 0017): one step at a time, its own queue, planned every 15 minutes.
+  const historyQueue = new Queue(HISTORY_QUEUE, { connection: redis });
+  const historyDeps = {
+    store,
+    history: new PostgresHistoryStore(database.db),
+    providers: services.history,
+    balanceReaders: services.balanceReaders,
+  };
+  // The refresh button also asks for a history step of the wallets refreshed.
+  const hooks = { catchUpHistory: (refs: readonly WalletRef[]) => planHistory(historyQueue, historyDeps, refs) };
+
   const queue = new Queue(QUEUE_NAME, { connection: redis });
   // Failed snapshots kept by earlier versions hold their wallets' job ids.
   await queue.clean(0, 10_000, 'failed');
   await scheduleRecurringJobs(queue, settings);
-  const worker = new Worker(QUEUE_NAME, createProcessor(queue, deps, settings), { connection: redis, concurrency: 1 });
+  const worker = new Worker(QUEUE_NAME, createProcessor(queue, deps, settings, hooks), {
+    connection: redis,
+    concurrency: 1,
+  });
   worker.on('failed', (job, error) => {
     log.warn('job fallito', { job: job?.name, attempts: job?.attemptsMade, error: errorText(error) });
   });
@@ -67,8 +82,6 @@ async function main(): Promise<void> {
   lookups.on('error', (error) => {
     log.error('lookup worker error', { error: errorText(error) });
   });
-  // Transaction history (ADR 0017): one step at a time, its own queue, planned every 15 minutes.
-  const historyQueue = new Queue(HISTORY_QUEUE, { connection: redis });
   // Failed steps kept by earlier versions hold their job ids and would block those histories.
   await historyQueue.clean(0, 10_000, 'failed');
   await historyQueue.upsertJobScheduler(
@@ -91,12 +104,6 @@ async function main(): Promise<void> {
     { every: PROTOCOLS_INTERVAL_MS },
     { name: HISTORY_JOB.refreshProtocols, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
-  const historyDeps = {
-    store,
-    history: new PostgresHistoryStore(database.db),
-    providers: services.history,
-    balanceReaders: services.balanceReaders,
-  };
   const backfill = {
     store: new PostgresPriceHistoryStore(database.db),
     providers: services.priceHistory,

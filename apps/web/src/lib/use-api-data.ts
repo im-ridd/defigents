@@ -19,6 +19,14 @@ export function clearApiCache(): void {
   cache.clear();
 }
 
+/** Every mounted `useApiData`, so the refresh button can reload what the page shows. */
+const reloaders = new Set<() => Promise<void>>();
+
+/** Fetches again everything the page shows (after the worker read fresh data). */
+export async function reloadAllData(): Promise<void> {
+  await Promise.all([...reloaders].map((reload) => reload()));
+}
+
 /** Cache key of a request: its name and parameters (undefined ones included as empty). */
 export function cacheKey(...parts: readonly (string | number | boolean | undefined)[]): string {
   return parts.map((p) => (p === undefined ? '' : String(p))).join('|');
@@ -70,6 +78,13 @@ export function useApiData<T>(fetcher: () => Promise<T>, key?: string): ApiData<
       setState((previous) => ({ ...previous, error }));
     }
   }, [fetcher, key]);
+
+  useEffect(() => {
+    reloaders.add(reload);
+    return () => {
+      reloaders.delete(reload);
+    };
+  }, [reload]);
 
   return { data: state.data, error: state.error, reload };
 }

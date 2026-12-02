@@ -83,13 +83,18 @@ export async function syncHistory(data: HistoryJobData, deps: HistoryDependencie
  * several histories at once). Failed steps are removed (the error stays in `history_sync`): a
  * failed job kept in the queue would hold its id and block every later step of that wallet and chain.
  */
-export async function planHistory(queue: Queue, deps: HistoryDependencies): Promise<number> {
+export async function planHistory(
+  queue: Queue,
+  deps: HistoryDependencies,
+  only?: readonly WalletRef[],
+): Promise<number> {
   const jobs: {
     name: string;
     data: HistoryJobData;
     opts: { jobId: string; removeOnComplete: true; removeOnFail: true };
   }[] = [];
-  for (const ref of await deps.store.listWalletRefs()) {
+  // Every wallet at the scheduled round; only some for a manual refresh.
+  for (const ref of only ?? (await deps.store.listWalletRefs())) {
     for (const chainId of await deps.store.activeChains(ref)) {
       if (!providerFor(deps, chainId)) continue;
       const data = { ...ref, chainId };

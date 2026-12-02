@@ -5,6 +5,7 @@ import type {
   PriceHistoryResponse,
   MembershipRole,
   PortfolioResponse,
+  RefreshResponse,
   WalletFamily,
 } from '@defigents/api-contract';
 import type { TenantContext } from '@defigents/db';
@@ -31,6 +32,8 @@ import type { WalletRepository, WalletRow } from './wallet-repository.ts';
 
 /** Who may change wallets; viewers only read (brief §7, RBAC). */
 const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
+/** The refresh button can ask the worker once a minute per workspace. */
+const REFRESH_COOLDOWN_MS = 60_000;
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -107,6 +110,8 @@ export interface Detection {
 export class PortfolioService {
   readonly #deps: PortfolioServiceDeps;
   readonly #now: () => Date;
+  /** Last manual refresh of each workspace (epoch ms). */
+  readonly #refreshedAt = new Map<string, number>();
 
   constructor(deps: PortfolioServiceDeps) {
     this.#deps = deps;
@@ -184,6 +189,26 @@ export class PortfolioService {
     // Best effort: if the queue is unreachable, the next scheduled round snapshots the wallet anyway.
     await this.#deps.trigger.request({ tenantId, walletId: wallet.id }).catch(() => undefined);
     return wallet;
+  }
+
+  /**
+   * The refresh button, for any member: the worker reads balances, prices and new transactions
+   * now. One request a minute per workspace (one API process: the times stay in memory); a click
+   * in between answers when the button can ask again.
+   */
+  async refresh(session: SessionContext, tenantId: string, walletId?: string): Promise<RefreshResponse> {
+    const ctx = await this.#access(session, tenantId, false);
+    if (walletId !== undefined && !(await this.#deps.wallets.list(ctx)).some((w) => w.id === walletId)) {
+      throw new NotFoundError('Wallet not found');
+    }
+    const now = this.#now().getTime();
+    const last = this.#refreshedAt.get(tenantId);
+    if (last !== undefined && now - last < REFRESH_COOLDOWN_MS) {
+      return { queued: false, retryAfterSeconds: Math.ceil((last + REFRESH_COOLDOWN_MS - now) / 1000) };
+    }
+    await this.#deps.trigger.refresh({ tenantId, ...(walletId === undefined ? {} : { walletId }) });
+    this.#refreshedAt.set(tenantId, now);
+    return { queued: true, retryAfterSeconds: REFRESH_COOLDOWN_MS / 1000 };
   }
 
   async updateWallet(

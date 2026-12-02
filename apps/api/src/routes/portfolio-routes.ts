@@ -1,4 +1,6 @@
 import {
+  refreshBody,
+  refreshResponse,
   activityNetworksQuery,
   activityNetworksResponse,
   activityQuery,
@@ -105,6 +107,12 @@ export function portfolioRoutes(portfolio: PortfolioService, activity: ActivityS
         const { tenantId, walletId } = request.params;
         return toSummary(await portfolio.updateWallet(requireSession(request), tenantId, walletId, request.body));
       },
+    );
+
+    app.post(
+      '/tenants/:tenantId/refresh',
+      { schema: { tags: ['portfolio'], params: tenantParams, body: refreshBody, response: { 200: refreshResponse } } },
+      async (request) => portfolio.refresh(requireSession(request), request.params.tenantId, request.body.walletId),
     );
 
     app.delete(

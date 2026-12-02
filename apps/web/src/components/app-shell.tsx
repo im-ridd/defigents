@@ -7,6 +7,7 @@ import { api } from '@/lib/api.ts';
 import { useSession } from '@/lib/session.tsx';
 import { clearApiCache } from '@/lib/use-api-data.ts';
 import { Popover } from './popover.tsx';
+import { RefreshButton } from './refresh-button.tsx';
 import { BottomNav, HeaderNav } from './section-nav.tsx';
 import { WalletSwitcher } from './wallet-switcher.tsx';
 
@@ -92,6 +93,9 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.E
             <HeaderNav />
           </Suspense>
           <div className="ml-auto flex min-w-0 items-center gap-2">
+            <Suspense fallback={null}>
+              <RefreshButton />
+            </Suspense>
             <Suspense fallback={null}>
               <WalletSwitcher />
             </Suspense>
