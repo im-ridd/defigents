@@ -36,7 +36,11 @@ export const positionView = z.object({
   label: z.string(),
   lines: z.array(shownAmount.extend({ role: positionRole })),
   /** Counterparties, e.g. the accounts the power is delegated to, largest first. */
-  entries: z.array(shownAmount.extend({ name: z.string() })),
+  /**
+   * Delegations, per account. `apr`: yearly return in percent of a delegation to a paying service
+   * (e.g. cur8), from its payouts of the last 30 days; null otherwise.
+   */
+  entries: z.array(shownAmount.extend({ name: z.string(), apr: decimalString.nullable() })),
   /** The next scheduled change, e.g. the next power down payment. */
   next: shownAmount.extend({ at: isoDate }).nullable(),
   /** Loans (Aave v3): health factor (null without debt; below 1 means liquidation), collateral and debt in USD. */

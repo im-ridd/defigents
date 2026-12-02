@@ -1,6 +1,6 @@
 'use client';
 
-import type { EarnSource, HistoryRange } from '@defigents/api-contract';
+import type { EarnSource, HistoryRange, PositionView } from '@defigents/api-contract';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { DailyBars, toBars } from '@/components/daily-bars.tsx';
 import { PositionCard } from '@/components/position-card.tsx';
@@ -9,6 +9,7 @@ import { api } from '@/lib/api.ts';
 import { formatAmount, formatDate, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
+import { incomeKey, incomeLabel } from '@/lib/income.ts';
 import { useApiData } from '@/lib/use-api-data.ts';
 import { useSelectedWallet } from '@/lib/wallet-scope.ts';
 
@@ -20,19 +21,17 @@ const RANGES: { value: HistoryRange; label: string }[] = [
   { value: 'all', label: 'All' },
 ];
 
-const TYPE_LABEL: Readonly<Record<string, string>> = {
-  author: 'Author rewards',
-  curation: 'Curation rewards',
-  benefactor: 'Beneficiary rewards',
-  producer: 'Witness rewards',
-  interest: 'Savings interest',
-};
+/** Position groups, in page order: what earns by locking or delegating, and what is lent or pooled. */
+const SECTIONS: readonly { title: string; kinds: readonly PositionView['kind'][] }[] = [
+  { title: 'Staking and delegations', kinds: ['staking'] },
+  { title: 'Lending and liquidity', kinds: ['lending', 'liquidity'] },
+];
 
 function SourceRow({ source }: Readonly<{ source: EarnSource }>): JSX.Element {
   return (
     <li className="flex items-start justify-between gap-4 border-t border-zinc-800 py-3 first:border-t-0">
       <div className="min-w-0">
-        <p className="font-medium text-zinc-100">{TYPE_LABEL[source.type] ?? source.type}</p>
+        <p className="font-medium text-zinc-100">{incomeLabel(source)}</p>
         <p className="text-xs text-zinc-500">{source.chainName}</p>
       </div>
       <div className="text-right">
@@ -44,6 +43,23 @@ function SourceRow({ source }: Readonly<{ source: EarnSource }>): JSX.Element {
         </p>
       </div>
     </li>
+  );
+}
+
+function PositionSection({
+  title,
+  positions,
+}: Readonly<{ title: string; positions: readonly PositionView[] }>): JSX.Element | null {
+  if (positions.length === 0) return null;
+  return (
+    <section className="mt-8">
+      <h2 className="mb-3 text-sm font-medium text-zinc-400">{title}</h2>
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {positions.map((p) => (
+          <PositionCard key={`${p.walletId}|${p.chainId}|${p.key}`} position={p} />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -68,7 +84,7 @@ function Earn(): JSX.Element {
     <Page
       title="Earn"
       width="wide"
-      description="Rewards your wallets earned: staking, curation, witness rewards and interest, valued at the price of the day they came in."
+      description="Income of your wallets from staking, delegations and interest, valued at the price of the day it came in."
       actions={
         <div role="group" aria-label="Period" className="flex gap-1 rounded-lg bg-zinc-950/60 p-1">
           {RANGES.map((r) => (
@@ -100,24 +116,21 @@ function Earn(): JSX.Element {
           {data && data.sources.length > 0 ? (
             <ul>
               {data.sources.map((s) => (
-                <SourceRow key={`${s.chainId}|${s.type}`} source={s} />
+                <SourceRow key={incomeKey(s)} source={s} />
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-zinc-500">{data ? 'No rewards in this period.' : 'Loading…'}</p>
+            <p className="text-sm text-zinc-500">{data ? 'No income in this period.' : 'Loading…'}</p>
           )}
         </Card>
       </div>
-      {positions.data && positions.data.positions.length > 0 ? (
-        <section className="mt-6">
-          <h2 className="mb-3 text-sm font-medium text-zinc-400">Staking and delegations</h2>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {positions.data.positions.map((p) => (
-              <PositionCard key={`${p.walletId}|${p.chainId}|${p.key}`} position={p} />
-            ))}
-          </div>
-        </section>
-      ) : null}
+      {SECTIONS.map((section) => (
+        <PositionSection
+          key={section.title}
+          title={section.title}
+          positions={(positions.data?.positions ?? []).filter((p) => section.kinds.includes(p.kind))}
+        />
+      ))}
     </Page>
   );
 }

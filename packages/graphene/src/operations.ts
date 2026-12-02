@@ -23,7 +23,21 @@ export function amount(chain: GrapheneChain, text: unknown, sign: 1n | -1n): Led
 }
 
 /** Daily totals of rewards, one per type (the user's choice: a total a day, not every reward). */
-export type RewardType = 'author' | 'curation' | 'benefactor' | 'producer' | 'interest';
+export type RewardType = 'author' | 'curation' | 'benefactor' | 'producer' | 'interest' | 'delegation';
+
+/**
+ * Delegation services that pay their delegators with plain transfers (Fase 3, block 3d), told
+ * apart by sender and memo: the same account also sends transfers that are not delegation income.
+ */
+export interface DelegationPayer {
+  readonly account: string;
+  readonly memo: RegExp;
+}
+
+export const DELEGATION_PAYERS: readonly DelegationPayer[] = [
+  // Same account and memo on Steem and Hive; its other transfers have no memo.
+  { account: 'cur8', memo: /^Daily Share from Cur8 Project/ },
+];
 
 export interface OpEffect {
   readonly movements: LedgerMovement[];
@@ -58,6 +72,14 @@ function between(chain: GrapheneChain, owner: string, from: string, to: string, 
 }
 
 const transfer: Rule = (c, o, d) => between(c, o, str(d.from), str(d.to), d.amount);
+
+/** A transfer, or the payout of a delegation service: a reward added to the day's `delegation` total. */
+const plainTransfer: Rule = (c, o, d) => {
+  const effect = transfer(c, o, d);
+  const from = str(d.from);
+  const payout = DELEGATION_PAYERS.some((p) => p.account === from && p.memo.test(str(d.memo)));
+  return payout && str(d.to) === o && from !== o ? { ...effect, kind: 'reward', reward: 'delegation' } : effect;
+};
 
 /** A reward credited to `account`: every payout field of the operation, in any of the three assets. */
 function reward(type: RewardType, account: string, fields: readonly string[]): Rule {
@@ -116,7 +138,7 @@ function own(account: string, kind: LedgerKind, parts: readonly [string, 1n | -1
 }
 
 const RULES: Readonly<Record<string, Rule>> = {
-  transfer,
+  transfer: plainTransfer,
   transfer_to_savings: transfer,
   fill_transfer_from_savings: transfer,
   fill_recurrent_transfer: transfer,

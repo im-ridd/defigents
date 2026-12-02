@@ -14,6 +14,7 @@ const row = (day: string, type: string, assetId: string, delta: bigint, decimals
     walletId: 'w',
     chainId: STEEM,
     hash: `virtual-${type}-${day}`,
+    counterparty: null,
     assetId,
     delta,
     decimals,
@@ -45,6 +46,7 @@ describe('summarizeRewards', () => {
         chainId: STEEM,
         chainName: 'Steem',
         type: 'author',
+        counterparty: null,
         amounts: [{ assetId: SBD, symbol: 'SBD', amount: '1' }],
         valueUsd: '1',
       },
@@ -52,6 +54,7 @@ describe('summarizeRewards', () => {
         chainId: STEEM,
         chainName: 'Steem',
         type: 'curation',
+        counterparty: null,
         amounts: [{ assetId: SP, symbol: 'SP', amount: '1.5' }],
         valueUsd: '0.4',
       },
@@ -60,5 +63,23 @@ describe('summarizeRewards', () => {
 
   it('reads the type from the daily total hash', () => {
     expect(rewardType('virtual-producer-2026-11-01')).toBe('producer');
+  });
+
+  it('groups delegation payouts per paying account', () => {
+    const payout = (day: string, from: string, raw: bigint) =>
+      ({ ...row(day, 'delegation', NATIVE, raw, 3, '0.2'), counterparty: from, symbol: 'STEEM' }) satisfies RewardRow;
+    const rows = [payout('2026-11-01', 'cur8', 5000n), payout('2026-11-02', 'cur8', 5000n)];
+    const result = summarizeRewards(rows, new Map(), new Map([[STEEM, 'Steem']]));
+    expect(result.totalUsd).toBe('2');
+    expect(result.sources).toEqual([
+      {
+        chainId: STEEM,
+        chainName: 'Steem',
+        type: 'delegation',
+        counterparty: 'cur8',
+        amounts: [{ assetId: NATIVE, symbol: 'STEEM', amount: '10' }],
+        valueUsd: '2',
+      },
+    ]);
   });
 });

@@ -11,11 +11,14 @@ import {
 import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
+import { APR_WINDOW_DAYS, delegationApr, delegationIncome, incomeKey } from './delegation-apr.ts';
+import type { RewardRow } from './earn-repository.ts';
 import type { PositionRow, PositionsRepository } from './positions-repository.ts';
 import { POWER_UNITS } from './power-units.ts';
 import type { AssetMeta } from './valuation.ts';
 
 const UNIT_DECIMALS = 3;
+const DAY_MS = 86_400_000;
 
 export interface PositionsServiceDeps {
   positions: PositionsRepository;
@@ -24,6 +27,9 @@ export interface PositionsServiceDeps {
   latestPrices: (assetIds: readonly string[]) => Promise<Map<string, DecimalString>>;
   assetMeta: (assetIds: readonly string[]) => Promise<Map<string, AssetMeta>>;
   chainNames: () => Promise<Map<string, string>>;
+  /** Income since a time (the earn rows): delegation payouts give the yearly rate of delegations. */
+  income: (ctx: TenantContext, from: Date, walletId?: string) => Promise<RewardRow[]>;
+  now?: () => Date;
 }
 
 interface Units {
@@ -72,12 +78,15 @@ function healthView(health: NonNullable<PositionRow['data']['health']>): Positio
   };
 }
 
-function assetsOf(rows: readonly PositionRow[]): string[] {
-  const ids = rows.flatMap((r) => [
-    ...r.data.lines.map((l) => l.assetId),
-    ...r.data.entries.map((e) => e.assetId),
-    ...(r.data.next ? [r.data.next.assetId] : []),
-  ]);
+function assetsOf(rows: readonly PositionRow[], payouts: readonly RewardRow[]): string[] {
+  const ids = [
+    ...payouts.map((p) => p.assetId),
+    ...rows.flatMap((r) => [
+      ...r.data.lines.map((l) => l.assetId),
+      ...r.data.entries.map((e) => e.assetId),
+      ...(r.data.next ? [r.data.next.assetId] : []),
+    ]),
+  ];
   const natives = ids.flatMap((id) => {
     const unit = POWER_UNITS.get(id);
     return unit ? [unit.nativeAssetId] : [];
@@ -88,9 +97,11 @@ function assetsOf(rows: readonly PositionRow[]): string[] {
 /** Positions of a workspace or of one wallet (Fase 3), as shown. Read-only, any member. */
 export class PositionsService {
   readonly #deps: PositionsServiceDeps;
+  readonly #now: () => Date;
 
   constructor(deps: PositionsServiceDeps) {
     this.#deps = deps;
+    this.#now = deps.now ?? (() => new Date());
   }
 
   async list(session: SessionContext, tenantId: string, walletId?: string): Promise<PositionsResponse> {
@@ -99,14 +110,22 @@ export class PositionsService {
     const ctx: TenantContext = { tenantId, userId: session.userId };
     const labels = await this.#deps.walletLabels(ctx);
     if (walletId !== undefined && !labels.has(walletId)) throw new NotFoundError('Wallet not found');
-    const rows = await this.#deps.positions.list(ctx, walletId);
-    const ids = assetsOf(rows);
+    const now = this.#now();
+    const [rows, income] = await Promise.all([
+      this.#deps.positions.list(ctx, walletId),
+      this.#deps.income(ctx, new Date(now.getTime() - APR_WINDOW_DAYS * DAY_MS), walletId),
+    ]);
+    const payouts = income.filter((r) => r.counterparty !== null);
+    const ids = assetsOf(rows, payouts);
     const [prices, meta, chainNames] = await Promise.all([
       this.#deps.latestPrices(ids),
       this.#deps.assetMeta(ids),
       this.#deps.chainNames(),
     ]);
     const show = (units: Units) => showAmount(units, prices, meta);
+    const earned = delegationIncome(payouts, prices, now);
+    const aprOf = (r: PositionRow, name: string, valueUsd: DecimalString | null): DecimalString | null =>
+      delegationApr(earned.get(incomeKey(r.walletId, r.chainId, name)), valueUsd);
     const positions: PositionView[] = rows.map((r) => ({
       walletId: r.walletId,
       walletLabel: labels.get(r.walletId) ?? '',
@@ -117,7 +136,10 @@ export class PositionsService {
       protocol: r.protocol,
       label: r.label,
       lines: r.data.lines.map((l) => ({ ...show(l), role: l.role })),
-      entries: r.data.entries.map((e) => ({ ...show(e), name: e.name })),
+      entries: r.data.entries.map((e) => {
+        const shown = show(e);
+        return { ...shown, name: e.name, apr: aprOf(r, e.name, shown.valueUsd) };
+      }),
       next: r.data.next ? { ...show(r.data.next), at: new Date(r.data.next.at).toISOString() } : null,
       health: r.data.health ? healthView(r.data.health) : null,
       updatedAt: r.updatedAt.toISOString(),

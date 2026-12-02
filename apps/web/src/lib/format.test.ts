@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { describeDevice, eventLabel, formatDateTime, sessionMethodLabel } from './format.ts';
+import { describeDevice, eventLabel, formatDateTime, formatPercent, sessionMethodLabel } from './format.ts';
+import { incomeLabel } from './income.ts';
 
 describe('format helpers', () => {
   it('describes common devices from the User-Agent', () => {
@@ -22,5 +23,12 @@ describe('format helpers', () => {
   it('formats missing dates as a dash', () => {
     expect(formatDateTime(null)).toBe('—');
     expect(formatDateTime('2026-11-29T10:00:00Z')).toMatch(/Nov 29, 2026/);
+  });
+
+  it('formats percentages and names income sources', () => {
+    expect(formatPercent('12.1')).toBe('12.1%');
+    expect(formatPercent('24333.33')).toBe('24,333.33%');
+    expect(incomeLabel({ type: 'delegation', counterparty: 'cur8' })).toBe('Delegation rewards from @cur8');
+    expect(incomeLabel({ type: 'interest', counterparty: null })).toBe('Savings interest');
   });
 });

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { uuid } from './common.ts';
 import { decimalString, historyRange } from './portfolio.ts';
 
-/** Rewards earned in a period (Fase 3, block 3b): staking, curation, interest... */
+/** Income in a period (Fase 3, blocks 3b and 3d): staking and delegation rewards, interest. */
 export const earnQuery = z.object({
   range: historyRange.default('30d'),
   /** Only this wallet; every wallet of the workspace when absent. */
@@ -14,8 +14,10 @@ export type EarnQuery = z.input<typeof earnQuery>;
 export const earnSource = z.object({
   chainId: z.string(),
   chainName: z.string(),
-  /** `author`, `curation`, `benefactor`, `producer`, `interest`. */
+  /** `delegation` (payouts of a delegation service), `producer`, `interest`. */
   type: z.string(),
+  /** The paying account, for `delegation`. */
+  counterparty: z.string().nullable(),
   /** What was earned, per asset (Steem/Hive Power shown in SP/HP). */
   amounts: z.array(z.object({ assetId: z.string(), symbol: z.string().nullable(), amount: decimalString })),
   /** Value when earned (each day at that day's price); null when no price is known. */

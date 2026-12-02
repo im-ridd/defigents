@@ -108,8 +108,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     walletLabels: (ctx) => portfolioRepository.walletLabels(ctx),
   });
+  const earnRepository = new EarnRepository(deps.db);
   const earn = new EarnService({
-    earn: new EarnRepository(deps.db),
+    earn: earnRepository,
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     walletLabels: (ctx) => portfolioRepository.walletLabels(ctx),
     latestPrices: (ids) => portfolioRepository.latestPrices(ids),
@@ -123,6 +124,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     latestPrices: (ids) => portfolioRepository.latestPrices(ids),
     assetMeta: (ids) => portfolioRepository.assetMeta(ids),
     chainNames: () => portfolioRepository.chainNames(),
+    income: (ctx, from, walletId) => earnRepository.rewards(ctx, from, walletId),
+    ...(deps.now ? { now: deps.now } : {}),
   });
   const portfolio = new PortfolioService({
     wallets: new WalletRepository(deps.db),

@@ -13,6 +13,7 @@ import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
 import type { EarnRepository, RewardRow } from './earn-repository.ts';
+import { DELEGATION_TYPE } from './income-sources.ts';
 import { POWER_UNITS } from './power-units.ts';
 
 const DAY_MS = 86_400_000;
@@ -43,6 +44,7 @@ export function rewardType(hash: string): string {
 interface Source {
   chainId: string;
   type: string;
+  counterparty: string | null;
   amounts: Map<string, { delta: bigint; decimals: number | null; symbol: string | null }>;
   values: DecimalString[];
   unvalued: boolean;
@@ -82,10 +84,13 @@ export function summarizeRewards(
   for (const row of rows) {
     const value = rowValue(row);
     if (value !== null) days.set(row.day, [...(days.get(row.day) ?? []), value]);
-    const key = `${row.chainId}|${rewardType(row.hash)}`;
+    const type = rewardType(row.hash);
+    const counterparty = type === DELEGATION_TYPE ? row.counterparty : null;
+    const key = `${row.chainId}|${type}|${counterparty ?? ''}`;
     const source: Source = sources.get(key) ?? {
       chainId: row.chainId,
-      type: rewardType(row.hash),
+      type,
+      counterparty,
       amounts: new Map(),
       values: [],
       unvalued: false,
@@ -101,6 +106,7 @@ export function summarizeRewards(
     chainId: s.chainId,
     chainName: chainNames.get(s.chainId) ?? s.chainId,
     type: s.type,
+    counterparty: s.counterparty,
     amounts: [...s.amounts].flatMap(([assetId, held]) => {
       const display = shownAmount(assetId, held, latest);
       return display ? [{ assetId, ...display }] : [];
@@ -114,7 +120,10 @@ export function summarizeRewards(
   };
 }
 
-/** Rewards earned by the wallets of a workspace (Fase 3, block 3b). Read-only, any member. */
+/**
+ * Income of the wallets of a workspace (Fase 3, blocks 3b and 3d): staking rewards, delegation
+ * payouts and interest, not content rewards. Read-only, any member.
+ */
 export class EarnService {
   readonly #deps: EarnServiceDeps;
   readonly #now: () => Date;

@@ -83,6 +83,13 @@ export function formatUsd(value: string | null, compact = false): string {
   return (compact ? usdCompact : usd).format(Number(value));
 }
 
+const percent = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+
+/** A percentage given in percent ("12.17" → "12.17%"). */
+export function formatPercent(value: string): string {
+  return `${percent.format(Number(value))}%`;
+}
+
 const amountFormat = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 6 });
 
 /** Token quantity, at most 6 significant digits ("0.0012345", "1,234.57"). */

@@ -7,6 +7,7 @@ import { Alert, Badge, Card, cn } from '@/components/ui.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAmount, formatDate, formatDateTime, formatUsd } from '@/lib/format.ts';
+import { incomeKey, incomeLabel } from '@/lib/income.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useFlagPreference } from '@/lib/preferences.ts';
 import { useApiData } from '@/lib/use-api-data.ts';
@@ -249,17 +250,10 @@ function RecentActivityCard({ tenantId, walletId }: Readonly<{ tenantId: string;
   );
 }
 
-const EARN_TYPE: Readonly<Record<string, string>> = {
-  author: 'Author rewards',
-  curation: 'Curation rewards',
-  benefactor: 'Beneficiary rewards',
-  producer: 'Witness rewards',
-  interest: 'Savings interest',
-};
 /** Sources listed in the home card; the Earn page has them all. */
 const TOP_SOURCES = 3;
 
-/** Rewards of the last 30 days: the total and the largest sources, with a link to the Earn page. */
+/** Income of the last 30 days: the total and the largest sources, with a link to the Earn page. */
 function EarnCard({ tenantId, walletId }: Readonly<{ tenantId: string; walletId: string | undefined }>) {
   const load = useCallback(() => api.earn(tenantId, { walletId, range: '30d' }), [tenantId, walletId]);
   const { data, error } = useApiData(load);
@@ -276,9 +270,9 @@ function EarnCard({ tenantId, walletId }: Readonly<{ tenantId: string; walletId:
       <p className="text-2xl font-semibold tracking-tight text-zinc-50">{formatUsd(data.totalUsd)}</p>
       <ul className="mt-3 space-y-2 text-sm">
         {data.sources.slice(0, TOP_SOURCES).map((s) => (
-          <li key={`${s.chainId}|${s.type}`} className="flex justify-between gap-4">
-            <span className="text-zinc-400">
-              {EARN_TYPE[s.type] ?? s.type} · {s.chainName}
+          <li key={incomeKey(s)} className="flex justify-between gap-4">
+            <span className="min-w-0 truncate text-zinc-400">
+              {incomeLabel(s)} · {s.chainName}
             </span>
             <span className="tabular-nums text-zinc-100">{s.valueUsd === null ? '—' : formatUsd(s.valueUsd)}</span>
           </li>

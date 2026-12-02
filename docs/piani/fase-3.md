@@ -43,6 +43,16 @@
 - Gli interessi degli aToken (saldo che cresce senza transazioni) diventano rendimento della posizione, non buchi
   dello storico.
 
+### 3d — Earn per sezioni e suggerimenti
+Richiesta dell'utente del 2026-12-02, piano approvato lo stesso giorno.
+
+- **Prima parte, fatta il 2026-12-02** ([ADR 0018](../adr/0018-earn-e-posizioni.md)):
+  - ricompense di contenuto di Steem/Hive fuori da Earn;
+  - pagamenti di cur8 (riconosciuti da mittente e memo) come rendita della delega, con l'APR effettivo;
+  - pagina divisa in "Staking and delegations" e "Lending and liquidity".
+- **Seconda parte:** suggerimenti di rendimento per gli asset che si hanno (DefiLlama Yields; solo protocolli noti,
+  TVL sopra 10 milioni di dollari, niente perdita impermanente), come informazione e non come consiglio.
+
 ## Fuori da questa fase
 - Hyperliquid e i perp DEX (sessione dedicata, come da brief), alert sull'health factor (con gli alert), azioni
   firmate come delegare o riscuotere (Fase 2/6).

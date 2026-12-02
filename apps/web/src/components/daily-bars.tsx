@@ -36,7 +36,7 @@ function describe(label: string): string {
 
 export function DailyBars({ points }: Readonly<{ points: BarPoint[] }>): JSX.Element {
   const [active, setActive] = useState<number | null>(null);
-  if (points.length === 0) return <p className="text-sm text-zinc-500">No rewards in this period.</p>;
+  if (points.length === 0) return <p className="text-sm text-zinc-500">No income in this period.</p>;
   const max = Math.max(...points.map((p) => Number(p.valueUsd)), 0.01);
   const shown = active === null ? undefined : points[active];
   return (

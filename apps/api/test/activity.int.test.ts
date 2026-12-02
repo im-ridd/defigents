@@ -194,35 +194,81 @@ describe('value before the wallet was added', () => {
   });
 });
 
-describe('rewards', () => {
-  it('are left out of the activity and summed in the earn view, valued at the price of their day', async () => {
+const STEEM = 'steem:00000000000000000000000000000000';
+const STEEM_NATIVE = `${STEEM}/slip44:135`;
+
+/** A transaction of any kind with one incoming movement; `ts` is SQL (e.g. `now() - interval '1 day'`). */
+async function incoming(
+  chain: string,
+  hash: string,
+  ts: string,
+  kind: string,
+  from: string | null,
+  asset: string,
+  delta: string,
+): Promise<void> {
+  const owner = inject('ownerUrl');
+  await queryAsOwner(
+    owner,
+    `INSERT INTO wallet_transactions (tenant_id, wallet_id, chain_id, hash, block_number, ts, status, kind, fee,
+       fee_asset_id, counterparty, complete, source)
+     VALUES ($1, $2, $3, $4, 1, ${ts}, 'success', $5, null, $6, $7, true, 'test')`,
+    [tenant, wallet.id, chain, hash, kind, asset, from],
+  );
+  await queryAsOwner(
+    owner,
+    `INSERT INTO wallet_movements (tenant_id, wallet_id, chain_id, hash, asset_id, delta) VALUES ($1, $2, $3, $4, $5, $6)`,
+    [tenant, wallet.id, chain, hash, asset, delta],
+  );
+}
+
+describe('income', () => {
+  it('sums staking rewards and delegation payouts at the price of their day, not content rewards nor transfers', async () => {
     const owner = inject('ownerUrl');
     await queryAsOwner(
       owner,
-      `INSERT INTO wallet_transactions (tenant_id, wallet_id, chain_id, hash, block_number, ts, status, kind, fee,
-         fee_asset_id, counterparty, complete, source)
-       VALUES ($1, $2, $3, 'virtual-curation-2026-11-20', 1, '2026-11-20T12:00:00Z', 'success', 'reward', null, $4, null, true, 'test')`,
-      [tenant, wallet.id, ETHEREUM, ETH],
+      `INSERT INTO assets (id, chain_id, symbol, name, decimals, spam, source)
+       VALUES ($1, $2, 'STEEM', 'Steem', 3, false, 'test') ON CONFLICT (id) DO NOTHING`,
+      [STEEM_NATIVE, STEEM],
     );
-    await queryAsOwner(
-      owner,
-      `INSERT INTO wallet_movements (tenant_id, wallet_id, chain_id, hash, asset_id, delta)
-       VALUES ($1, $2, $3, 'virtual-curation-2026-11-20', $4, '3000000')`,
-      [tenant, wallet.id, ETHEREUM, USDC],
+    await queryAsOwner(owner, `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, now(), '0.2', 'test')`, [
+      STEEM_NATIVE,
+    ]);
+    await incoming(ETHEREUM, 'virtual-interest-2026-11-20', `'2026-11-20T12:00:00Z'`, 'reward', null, USDC, '3000000');
+    await incoming(ETHEREUM, 'virtual-curation-2026-11-21', `'2026-11-21T12:00:00Z'`, 'reward', null, USDC, '5000000');
+    // A delegation service's payouts are rewards (the history tells them by memo); plain transfers are not income.
+    await incoming(
+      STEEM,
+      'virtual-delegation-payout',
+      `now() - interval '29 days'`,
+      'reward',
+      'cur8',
+      STEEM_NATIVE,
+      '10000',
     );
+    await incoming(STEEM, 'fund-1', `now() - interval '2 days'`, 'receive', 'cur8', STEEM_NATIVE, '50000');
     const all = await activity('?includeSpam=true&includeDust=true');
-    expect(all.items.map((i) => i.hash)).not.toContain('virtual-curation-2026-11-20');
+    expect(all.items.map((i) => i.hash)).not.toContain('virtual-interest-2026-11-20');
     const response = await alice.client.get(`${base()}/earn?range=all`);
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     const earn = response.body as EarnResponse;
-    expect(earn.totalUsd).toBe('3');
+    expect(earn.totalUsd).toBe('5');
     expect(earn.sources).toEqual([
       {
         chainId: ETHEREUM,
         chainName: 'Ethereum',
-        type: 'curation',
+        type: 'interest',
+        counterparty: null,
         amounts: [{ assetId: USDC, symbol: 'USDC', amount: '3' }],
         valueUsd: '3',
+      },
+      {
+        chainId: STEEM,
+        chainName: 'Steem',
+        type: 'delegation',
+        counterparty: 'cur8',
+        amounts: [{ assetId: STEEM_NATIVE, symbol: 'STEEM', amount: '10' }],
+        valueUsd: '2',
       },
     ]);
   });
@@ -231,7 +277,7 @@ describe('rewards', () => {
 describe('positions', () => {
   it('lists the stored positions, power shown in SP and valued at today’s price', async () => {
     const owner = inject('ownerUrl');
-    const steem = 'steem:00000000000000000000000000000000';
+    const steem = STEEM;
     const power = `${steem}/nai:000000037`;
     for (const [asset, usd] of [
       [power, '0.0001'],
@@ -244,7 +290,10 @@ describe('positions', () => {
     }
     const data = {
       lines: [{ role: 'staked', assetId: power, raw: '2000000000', decimals: 6 }],
-      entries: [{ name: 'bob', assetId: power, raw: '1000000000', decimals: 6 }],
+      entries: [
+        { name: 'bob', assetId: power, raw: '1000000000', decimals: 6 },
+        { name: 'cur8', assetId: power, raw: '1000000000', decimals: 6 },
+      ],
       next: null,
     };
     await queryAsOwner(
@@ -258,7 +307,9 @@ describe('positions', () => {
     const [position] = (response.body as PositionsResponse).positions;
     expect(position).toMatchObject({ label: 'Steem Power', chainName: 'Steem', walletLabel: 'Public' });
     expect(position?.lines).toEqual([{ role: 'staked', assetId: power, symbol: 'SP', amount: '1', valueUsd: '0.2' }]);
-    expect(position?.entries[0]).toMatchObject({ name: 'bob', amount: '0.5', symbol: 'SP' });
+    expect(position?.entries[0]).toMatchObject({ name: 'bob', amount: '0.5', symbol: 'SP', apr: null });
+    // cur8 paid $2 in the last 30 days on $0.10 delegated: 2 × 365 / 30 / 0.1.
+    expect(position?.entries[1]).toMatchObject({ name: 'cur8', valueUsd: '0.1', apr: '24333.33' });
     const bob = await setupAccount(t.app, 'Bob positions');
     const foreign = await bob.client.get(`${base()}/positions`);
     expect(errorCode(foreign)).toBe('NOT_FOUND');

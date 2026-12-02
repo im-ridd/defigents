@@ -37,6 +37,30 @@ describe('operationEffect', () => {
     ).toEqual([{ assetId: HIVE.native, delta: -1000n }]);
   });
 
+  it('a delegation service payout is a delegation reward; its other transfers stay transfers', () => {
+    const memo = 'Daily Share from Cur8 Project. Thanks for your support!';
+    expect(operationEffect(HIVE, ME, 'transfer', { from: 'cur8', to: ME, amount: '0.027 HIVE', memo })).toEqual({
+      movements: [{ assetId: HIVE.native, delta: 27n }],
+      counterparty: 'cur8',
+      byOwner: false,
+      kind: 'reward',
+      reward: 'delegation',
+    });
+    const other = operationEffect(STEEM, ME, 'transfer', { from: 'cur8', to: ME, amount: '200.000 STEEM', memo: '' });
+    expect(other).toEqual({
+      movements: [{ assetId: STEEM.native, delta: 200_000n }],
+      counterparty: 'cur8',
+      byOwner: false,
+    });
+    // The memo alone is not enough, nor the sender alone.
+    expect(
+      operationEffect(STEEM, ME, 'transfer', { from: 'bob', to: ME, amount: '1.000 STEEM', memo }).reward,
+    ).toBeUndefined();
+    expect(
+      operationEffect(STEEM, ME, 'transfer', { from: ME, to: 'cur8', amount: '1.000 STEEM', memo }).reward,
+    ).toBeUndefined();
+  });
+
   it('rewards count when earned, by type, in every coin they pay; a claim moves nothing', () => {
     const author = operationEffect(STEEM, ME, 'author_reward', {
       author: ME,

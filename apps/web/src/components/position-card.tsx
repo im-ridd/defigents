@@ -1,7 +1,7 @@
 import type { PositionRoleView, PositionView } from '@defigents/api-contract';
 import type { JSX } from 'react';
 import { Card } from '@/components/ui.tsx';
-import { formatAmount, formatDate, formatUsd } from '@/lib/format.ts';
+import { formatAmount, formatDate, formatPercent, formatUsd } from '@/lib/format.ts';
 
 const ROLE_LABEL: Readonly<Record<PositionRoleView, string>> = {
   staked: 'Own',
@@ -22,7 +22,10 @@ function healthTone(factor: number): string {
 const shown = (a: { amount: string; symbol: string | null }): string =>
   `${formatAmount(a.amount)} ${a.symbol ?? ''}`.trim();
 
-/** A staking position: own, delegated and received power, rewards to claim, power down in progress. */
+/**
+ * A position: own, delegated and received power, the yearly return of paid delegations, rewards to
+ * claim, power down in progress; supplied and borrowed with the health factor for loans.
+ */
 export function PositionCard({ position }: Readonly<{ position: PositionView }>): JSX.Element {
   const { next, entries } = position;
   return (
@@ -39,6 +42,16 @@ export function PositionCard({ position }: Readonly<{ position: PositionView }>)
             </dd>
           </div>
         ))}
+        {entries.flatMap((e) =>
+          e.apr === null
+            ? []
+            : [
+                <div key={`apr-${e.name}`} className="flex items-baseline justify-between gap-4">
+                  <dt className="text-zinc-400">Return from @{e.name}</dt>
+                  <dd className="text-right tabular-nums text-emerald-300">{formatPercent(e.apr)} APR</dd>
+                </div>,
+              ],
+        )}
         {position.health ? (
           <div className="flex items-baseline justify-between gap-4">
             <dt className="text-zinc-400">Health factor</dt>
