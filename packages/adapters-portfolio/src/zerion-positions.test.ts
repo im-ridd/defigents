@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { walletAddress } from '@defigents/core';
-import { EVM_CHAINS } from '@defigents/evm';
+import { evmChainByEvmId, EVM_CHAINS } from '@defigents/evm';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type FetchFn } from '@defigents/providers';
 import { ManualClock, replayFetch, type RecordedExchange } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
-import { ZerionPositions } from './zerion-positions.ts';
+import { group, ZerionPositions } from './zerion-positions.ts';
 
 const exchanges = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../fixtures/zerion-positions.json'), 'utf8'),
@@ -53,5 +53,33 @@ describe('ZerionPositions (recorded on a public wallet)', () => {
     expect(calls()).toBe(first);
     const steem = await positions.getPositions({ wallet: walletAddress('steem', 'alice'), chains });
     expect(steem.covered).toEqual([]);
+  });
+});
+
+describe('group', () => {
+  it('makes one position of the deposits and loans of the same named position', () => {
+    const arbitrum = evmChainByEvmId(42161);
+    if (!arbitrum) throw new Error('arbitrum missing');
+    const row = (type: string, address: string, int: string) => ({
+      attributes: {
+        position_type: type,
+        protocol: 'Aave V3',
+        name: 'Aave V3 Lending',
+        quantity: { int, decimals: 6 },
+        application_metadata: { name: 'Aave V3' },
+        fungible_info: { implementations: [{ chain_id: 'arbitrum', address }] },
+      },
+      relationships: { chain: { data: { id: 'arbitrum' } } },
+    });
+    const positions = group(
+      [
+        row('deposit', '0xaf88d065e77c8cc2239327c5edb3a432268e5831', '90000000'),
+        row('loan', '0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f', '3000'),
+      ],
+      new Map([['arbitrum', arbitrum]]),
+    );
+    expect(positions).toHaveLength(1);
+    expect(positions[0]).toMatchObject({ kind: 'lending', protocol: 'aave-v3', key: 'aave-v3|aave-v3-lending' });
+    expect(positions[0]?.lines.map((l) => l.role)).toEqual(['supplied', 'borrowed']);
   });
 });

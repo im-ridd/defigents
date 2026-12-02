@@ -30,8 +30,6 @@ const ComplexSchema = z.object({
     position_type: z.string(),
     protocol: z.string().nullish(),
     name: z.string().nullish(),
-    group_id: z.string().nullish(),
-    pool_address: z.string().nullish(),
     quantity: z.object({ int: z.string(), decimals: z.number().int().min(0).max(255) }),
     application_metadata: z.object({ name: z.string().nullish() }).nullish(),
     fungible_info: z
@@ -179,7 +177,7 @@ function assetOf(item: Complex, zerionChain: string, chain: EvmChain): AssetId |
     : assetId(chain.chainId, 'erc20', address.toLowerCase());
 }
 
-/** Zerion lists one row per token of a position: rows of the same protocol position become one. */
+/** Zerion lists one row per token of a position: rows of the same named position become one. */
 export function group(items: readonly Complex[], chains: ReadonlyMap<string, EvmChain>): Position[] {
   const byKey = new Map<string, { chain: EvmChain; name: string; protocol: string; lines: PositionLine[] }>();
   for (const item of items) {
@@ -192,7 +190,9 @@ export function group(items: readonly Complex[], chains: ReadonlyMap<string, Evm
     if (!asset) continue;
     const app = item.attributes.application_metadata?.name ?? item.attributes.protocol ?? 'DeFi';
     const name = item.attributes.name ?? app;
-    const key = `${chain.chainId}|${slug(app)}|${item.attributes.group_id ?? item.attributes.pool_address ?? slug(name)}`;
+    // By name, not by Zerion's group: Aave lists each deposit and each loan as a group of its own,
+    // while "Aave V3 Lending" on a chain is one position (its health factor covers all of them).
+    const key = `${chain.chainId}|${slug(app)}|${slug(name)}`;
     const entry = byKey.get(key) ?? { chain, name, protocol: slug(app), lines: [] };
     entry.lines.push({ role, assetId: asset, amount: amount(raw, item.attributes.quantity.decimals) });
     byKey.set(key, entry);
