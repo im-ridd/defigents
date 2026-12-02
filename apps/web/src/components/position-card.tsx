@@ -26,8 +26,16 @@ const shown = (a: { amount: string; symbol: string | null }): string =>
  * A position: own, delegated and received power, the yearly return of paid delegations, rewards to
  * claim, power down in progress; supplied and borrowed with the health factor for loans.
  */
-export function PositionCard({ position }: Readonly<{ position: PositionView }>): JSX.Element {
-  const { next, entries } = position;
+export function PositionCard({
+  position,
+  delegations = true,
+}: Readonly<{
+  position: PositionView;
+  /** False on the Staking tab: the accounts delegated to are listed on the Delegations tab. */
+  delegations?: boolean;
+}>): JSX.Element {
+  const { next } = position;
+  const entries = delegations ? position.entries : [];
   return (
     <Card title={position.label} description={`${position.chainName} · ${position.walletLabel}`}>
       <dl className="space-y-2 text-sm">

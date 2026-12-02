@@ -43,6 +43,7 @@ describe('summarizeRewards', () => {
     ]);
     expect(result.sources).toEqual([
       {
+        mechanism: 'staking',
         chainId: STEEM,
         chainName: 'Steem',
         type: 'author',
@@ -51,6 +52,7 @@ describe('summarizeRewards', () => {
         valueUsd: '1',
       },
       {
+        mechanism: 'staking',
         chainId: STEEM,
         chainName: 'Steem',
         type: 'curation',
@@ -71,8 +73,15 @@ describe('summarizeRewards', () => {
     const rows = [payout('2026-11-01', 'cur8', 5000n), payout('2026-11-02', 'cur8', 5000n)];
     const result = summarizeRewards(rows, new Map(), new Map([[STEEM, 'Steem']]));
     expect(result.totalUsd).toBe('2');
+    expect(result.byMechanism).toEqual([
+      { mechanism: 'staking', valueUsd: '0' },
+      { mechanism: 'delegation', valueUsd: '2' },
+      { mechanism: 'lending', valueUsd: '0' },
+      { mechanism: 'liquidity', valueUsd: '0' },
+    ]);
     expect(result.sources).toEqual([
       {
+        mechanism: 'delegation',
         chainId: STEEM,
         chainName: 'Steem',
         type: 'delegation',

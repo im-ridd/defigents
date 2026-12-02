@@ -42,7 +42,13 @@ e Hive Power con le deleghe; poi Aave e la DeFi su EVM, blocco 3c).
 - **Rendimento di una delega:** per ogni delega a un pagatore, l'APR effettivo = quanto ha pagato negli ultimi 30
   giorni (ai prezzi di oggi) diviso per il valore delegato oggi, su base annua; serve almeno una settimana di
   pagamenti. È approssimato se la delega è cambiata nel periodo.
-- **Pagina Earn per sezioni:** guadagnato e fonti in alto, poi "Staking and delegations" e "Lending and liquidity".
+- **Pagina Earn per meccanismo (scelta dell'utente del 2026-12-02):** schede Overview, Staking, Delegations, Lending,
+  Liquidity & farming; dentro ogni scheda i gruppi per ecosistema (EVM, Solana, Steem & Hive…). Ogni fonte di
+  guadagno ha il suo meccanismo (`delegation` → Delegations, produzione di blocchi → Staking, interessi → Lending) e
+  l'API dà anche il totale per meccanismo. Le deleghe sono una lista a parte (account, quantità, APR, pagato nel
+  periodo), presa dalle controparti delle posizioni di Power; nella scheda Staking la card del Power non le ripete.
+  Le posizioni sotto 0,10 dollari sono nascoste dietro un interruttore. I suggerimenti di rendimento andranno
+  dentro ogni scheda.
 
 ## Alternative scartate
 - **Riconoscere i pagamenti di cur8 dal solo mittente:** contava anche i trasferimenti settimanali da 50 HIVE e 200

@@ -10,8 +10,16 @@ export const earnQuery = z.object({
 });
 export type EarnQuery = z.input<typeof earnQuery>;
 
+/**
+ * What produces the income (Earn tabs): locking a coin to secure a network, lending power to an
+ * account that pays for it, lending or saving, providing liquidity.
+ */
+export const earnMechanism = z.enum(['staking', 'delegation', 'lending', 'liquidity']);
+export type EarnMechanism = z.infer<typeof earnMechanism>;
+
 /** One kind of reward of one network over the period. */
 export const earnSource = z.object({
+  mechanism: earnMechanism,
   chainId: z.string(),
   chainName: z.string(),
   /** `delegation` (payouts of a delegation service), `producer`, `interest`. */
@@ -33,5 +41,7 @@ export const earnResponse = z.object({
   /** Value earned per day (UTC), days without rewards left out. */
   days: z.array(z.object({ day: z.iso.date(), valueUsd: decimalString })),
   sources: z.array(earnSource),
+  /** Value earned per mechanism, every mechanism listed (0 when nothing came in). */
+  byMechanism: z.array(z.object({ mechanism: earnMechanism, valueUsd: decimalString })),
 });
 export type EarnResponse = z.infer<typeof earnResponse>;

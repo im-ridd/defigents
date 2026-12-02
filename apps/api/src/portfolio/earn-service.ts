@@ -1,6 +1,7 @@
 import type { EarnResponse, EarnSource, HistoryRange, MembershipRole } from '@defigents/api-contract';
 import {
   amount,
+  compareDecimals,
   decimal,
   divideDecimals,
   formatUnits,
@@ -13,7 +14,7 @@ import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
 import type { EarnRepository, RewardRow } from './earn-repository.ts';
-import { DELEGATION_TYPE } from './income-sources.ts';
+import { DELEGATION_TYPE, MECHANISMS, mechanismOf } from './income-sources.ts';
 import { POWER_UNITS } from './power-units.ts';
 
 const DAY_MS = 86_400_000;
@@ -78,7 +79,7 @@ export function summarizeRewards(
   rows: readonly RewardRow[],
   latest: ReadonlyMap<string, DecimalString>,
   chainNames: ReadonlyMap<string, string>,
-): Pick<EarnResponse, 'totalUsd' | 'days' | 'sources'> {
+): Pick<EarnResponse, 'totalUsd' | 'days' | 'sources' | 'byMechanism'> {
   const days = new Map<string, DecimalString[]>();
   const sources = new Map<string, Source>();
   for (const row of rows) {
@@ -103,6 +104,7 @@ export function summarizeRewards(
   }
   const cents = (values: readonly DecimalString[]): DecimalString => roundDecimal(sumDecimals(values), CENTS);
   const shown: EarnSource[] = [...sources.values()].map((s) => ({
+    mechanism: mechanismOf(s.type),
     chainId: s.chainId,
     chainName: chainNames.get(s.chainId) ?? s.chainId,
     type: s.type,
@@ -116,7 +118,11 @@ export function summarizeRewards(
   return {
     totalUsd: cents([...days.values()].flat()),
     days: [...days].map(([day, values]) => ({ day, valueUsd: cents(values) })),
-    sources: shown.toSorted((a, b) => Number(b.valueUsd ?? '0') - Number(a.valueUsd ?? '0')),
+    sources: shown.toSorted((a, b) => compareDecimals(decimal(b.valueUsd ?? '0'), decimal(a.valueUsd ?? '0'))),
+    byMechanism: MECHANISMS.map((mechanism) => ({
+      mechanism,
+      valueUsd: cents([...sources.values()].filter((s) => mechanismOf(s.type) === mechanism).flatMap((s) => s.values)),
+    })),
   };
 }
 

@@ -257,6 +257,7 @@ describe('income', () => {
     expect(earn.totalUsd).toBe('5');
     expect(earn.sources).toEqual([
       {
+        mechanism: 'lending',
         chainId: ETHEREUM,
         chainName: 'Ethereum',
         type: 'interest',
@@ -265,6 +266,7 @@ describe('income', () => {
         valueUsd: '3',
       },
       {
+        mechanism: 'delegation',
         chainId: STEEM,
         chainName: 'Steem',
         type: 'delegation',

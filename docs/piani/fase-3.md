@@ -49,9 +49,13 @@ Richiesta dell'utente del 2026-12-02, piano approvato lo stesso giorno.
 - **Prima parte, fatta il 2026-12-02** ([ADR 0018](../adr/0018-earn-e-posizioni.md)):
   - ricompense di contenuto di Steem/Hive fuori da Earn;
   - pagamenti di cur8 (riconosciuti da mittente e memo) come rendita della delega, con l'APR effettivo;
-  - pagina divisa in "Staking and delegations" e "Lending and liquidity".
-- **Seconda parte:** suggerimenti di rendimento per gli asset che si hanno (DefiLlama Yields; solo protocolli noti,
-  TVL sopra 10 milioni di dollari, niente perdita impermanente), come informazione e non come consiglio.
+  - pagina divisa per meccanismo (Staking, Delegations, Lending, Liquidity & farming), con i gruppi per ecosistema
+    dentro ogni scheda (scelta dell'utente dello stesso giorno); posizioni sotto 0,10 dollari nascoste.
+  - Pagine più veloci (prezzi più recenti in una tabella a parte, somme esatte senza stringhe, cache in memoria nel
+    browser) e grafico senza salti quando si aggiunge un wallet.
+- **Seconda parte:** suggerimenti di rendimento per gli asset che si hanno, dentro la scheda del loro meccanismo
+  (DefiLlama Yields; solo protocolli noti, TVL sopra 10 milioni di dollari, niente perdita impermanente), come
+  informazione e non come consiglio.
 
 ## Fuori da questa fase
 - Hyperliquid e i perp DEX (sessione dedicata, come da brief), alert sull'health factor (con gli alert), azioni

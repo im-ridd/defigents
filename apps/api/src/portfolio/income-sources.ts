@@ -10,3 +10,17 @@ export const CONTENT_REWARD_TYPES: readonly string[] = ['author', 'curation', 'b
 
 /** Reward type of a delegation service's payouts. */
 export const DELEGATION_TYPE = 'delegation';
+
+export const MECHANISMS = ['staking', 'delegation', 'lending', 'liquidity'] as const;
+export type Mechanism = (typeof MECHANISMS)[number];
+
+/** Witness block rewards secure the network (staking); savings interest is lending. */
+const MECHANISM_OF_TYPE: Readonly<Record<string, Mechanism>> = {
+  [DELEGATION_TYPE]: 'delegation',
+  producer: 'staking',
+  interest: 'lending',
+};
+
+export function mechanismOf(type: string): Mechanism {
+  return MECHANISM_OF_TYPE[type] ?? 'staking';
+}
