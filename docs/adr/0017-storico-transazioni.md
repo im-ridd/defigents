@@ -141,8 +141,12 @@ confrontata con lo snapshot dei saldi:
 - **Riconciliazione automatica:** prima della prima transazione il saldo ricostruito deve essere zero. Quello che
   resta è la parte che lo storico non spiega. Se vale almeno 1 USD ai prezzi di oggi (spam e token senza prezzo
   esclusi), la rete è segnata come "approssimata" sotto il grafico. Lo stesso succede se una sua transazione non è
-  stata letta per intero. Le reti con lo storico ancora in lettura sono elencate a parte e partono dal loro primo
-  snapshot.
+  stata letta per intero. Le reti con lo storico ancora in lettura sono elencate a parte e, come le reti senza
+  storico, tengono fermo all'indietro il loro primo snapshot (niente salti quando si aggiunge un wallet).
+- **Il perché, per esteso (2026-12-02):** l'API dice per ogni rete approssimata il motivo (`unexplained`,
+  `incomplete`, `no-history`) e, per asset, quanto il saldo letto all'aggiunta del wallet supera (o non raggiunge)
+  la somma delle transazioni; il grafico lo scrive, ad esempio "Tron: il saldo aveva 894 TRX in più di quanto
+  dicono le transazioni".
 - **Primo controllo sui dati reali:** Bitcoin e quasi tutte le reti EVM tornano esatte. Su Solana mancavano le
   ricezioni verso account token già esistenti (corretto, vedi sopra). Steem e Hive restano approssimate per scelta:
   lo storico ha solo i trasferimenti, mentre il saldo cresce anche con ricompense e interessi. Si sistemeranno con

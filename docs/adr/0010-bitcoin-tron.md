@@ -14,7 +14,10 @@ Il piano chiedeva, "senza urgenza e in quest'ordine", Bitcoin (anche con xpub/zp
 ### Bitcoin
 - **Identificativi:** chain `bip122:000000000019d6689c085ae165831e93` (prefisso dell'hash del blocco genesi); BTC `slip44:0`, 8 decimali.
 - **Wallet:** un indirizzo singolo (`1…`, `3…`, `bc1q…`, `bc1p…`; i bech32 si salvano in minuscolo) oppure una **chiave pubblica estesa**:
-  - `xpub` → BIP44, P2PKH;
+  - `xpub` → **tutti i tipi di script** (P2WPKH, P2PKH, Taproot BIP86, P2SH-P2WPKH), dal 2026-12-02: molti wallet
+    (Ledger Live, Sparrow, Trezor Suite) esportano come `xpub` anche gli account SegWit e Taproot. Un wallet reale
+    dell'utente era una `xpub` SegWit e risultava vuoto. Contano i tipi con transazioni; un tipo mai usato costa 20
+    chiamate (solo il ramo di ricezione: il resto si guarda solo se qualcosa è arrivato);
   - `ypub` → BIP49, P2SH-P2WPKH;
   - `zpub` → BIP84, P2WPKH.
 - **Derivazione locale** (`@scure/bip32`, `@noble/hashes`, `@scure/base`, le stesse versioni già usate da viem):
@@ -24,7 +27,7 @@ Il piano chiedeva, "senza urgenza e in quest'ordine", Bitcoin (anche con xpub/zp
 - **Saldo:** solo confermato (`chain_stats`). Le transazioni in mempool non contano finché non entrano in un blocco.
 - **Fornitori:** API Esplora pubbliche, **Blockstream prima e mempool.space di riserva**. Misura del 2026-11-30: mempool.space risponde 429 dopo circa 25 richieste ravvicinate, Blockstream ne ha retto 90 a due al secondo.
 - **Una sola scansione per scoperta:** attività e saldi dello stesso operatore condividono la scansione per 60 secondi, quindi la scoperta delle chain non interroga ogni indirizzo due volte.
-- **Taproot da xpub (BIP86) non è supportato:** usa lo stesso prefisso `xpub` del legacy e non si distingue senza un descrittore di output. Gli indirizzi Taproot singoli invece funzionano.
+- **Taproot da xpub (BIP86):** supportato dal 2026-12-02 provando tutti i tipi di script (vedi sopra), con il vettore ufficiale BIP86 nei test (`@noble/curves` per la chiave ritoccata).
 
 ### Tron
 - **Identificativi:** chain `tron:728126428` (ultimi 4 byte dell'hash genesi, in decimale, come da `tron/caip2.md`); TRX `slip44:195`, 6 decimali. Gli indirizzi sono base58 `T…` di 34 caratteri.

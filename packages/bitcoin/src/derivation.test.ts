@@ -1,3 +1,5 @@
+import { sha256 } from '@noble/hashes/sha2';
+import { createBase58check } from '@scure/base';
 import { mnemonicToSeedSync } from '@scure/bip39';
 import { HDKey } from '@scure/bip32';
 import { describe, expect, it } from 'vitest';
@@ -5,7 +7,8 @@ import {
   InvalidExtendedKeyError,
   isValidBitcoinAddress,
   isValidBitcoinWallet,
-  parseExtendedKey,
+  accountKeys,
+  type AccountKey,
 } from './derivation.ts';
 
 /**
@@ -19,6 +22,28 @@ const YPUB =
   'ypub6Ww3ibxVfGzLrAH1PNcjyAWenMTbbAosGNB6VvmSEgytSER9azLDWCxoJwW7Ke7icmizBMXrzBx9979FfaHxHcrArf3zbeJJJUZPf663zsP';
 const ZPUB =
   'zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs';
+
+/** BIP86 account key (Taproot), exported with the plain `xpub` prefix as wallets do. */
+const TAPROOT_XPUB =
+  'xpub6BgBgsespWvERF3LHQu6CnqdvfEvtMcQjYrcRzx53QJjSxarj2afYWcLteoGVky7D3UKDP9QyrLprQ3VCECoY49yfdDEHGCtMMj92pReUsQ';
+
+/** The same key with the `xpub` version bytes, as Ledger Live or Sparrow export a SegWit account. */
+function asXpub(key: string): string {
+  const codec = createBase58check(sha256);
+  const bytes = codec.decode(key);
+  bytes.set([0x04, 0x88, 0xb2, 0x1e], 0);
+  return codec.encode(bytes);
+}
+
+function only(key: string): AccountKey {
+  const [account] = accountKeys(key);
+  if (!account) throw new Error('no account');
+  return account;
+}
+
+function byScript(key: string, script: string): AccountKey | undefined {
+  return accountKeys(key).find((a) => a.script === script);
+}
 
 function accountKey(path: string, version: number): string {
   const root = HDKey.fromMasterSeed(mnemonicToSeedSync(MNEMONIC), { public: version, private: 0x0488ade4 });
@@ -36,14 +61,22 @@ describe('extended public keys', () => {
     [XPUB, 'p2pkh', '1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA'],
     [YPUB, 'p2sh-p2wpkh', '37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf'],
     [ZPUB, 'p2wpkh', 'bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu'],
+    [TAPROOT_XPUB, 'p2tr', 'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr'],
   ])('derives the first receive address of the official vector (%s)', (key, script, first) => {
-    const account = parseExtendedKey(key);
-    expect(account.script).toBe(script);
-    expect(account.address(0, 0)).toBe(first);
+    expect(byScript(key, script)?.address(0, 0)).toBe(first);
   });
 
-  it('derives the first change address of BIP84', () => {
-    expect(parseExtendedKey(ZPUB).address(1, 0)).toBe('bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el');
+  it('derives the first change address of BIP84 and BIP86', () => {
+    expect(only(ZPUB).address(1, 0)).toBe('bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el');
+    expect(byScript(TAPROOT_XPUB, 'p2tr')?.address(1, 0)).toBe(
+      'bc1p3qkhfews2uk44qtvauqyr2ttdsw7svhkl9nkm9s9c3x4ax5h60wqwruhk7',
+    );
+  });
+
+  it('reads an xpub as every script type: a SegWit account exported as xpub is found', () => {
+    expect(accountKeys(XPUB).map((a) => a.script)).toEqual(['p2wpkh', 'p2pkh', 'p2tr', 'p2sh-p2wpkh']);
+    expect(byScript(asXpub(ZPUB), 'p2wpkh')?.address(0, 0)).toBe('bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu');
+    expect(accountKeys(YPUB).map((a) => a.script)).toEqual(['p2sh-p2wpkh']);
   });
 
   it.each([
@@ -66,7 +99,7 @@ describe('extended public keys', () => {
   });
 
   it('refuses keys with a wrong checksum or an unsupported prefix', () => {
-    expect(() => parseExtendedKey(`${ZPUB.slice(0, -1)}t`)).toThrow(InvalidExtendedKeyError);
-    expect(() => parseExtendedKey(`t${ZPUB.slice(1)}`)).toThrow(InvalidExtendedKeyError);
+    expect(() => accountKeys(`${ZPUB.slice(0, -1)}t`)).toThrow(InvalidExtendedKeyError);
+    expect(() => accountKeys(`t${ZPUB.slice(1)}`)).toThrow(InvalidExtendedKeyError);
   });
 });

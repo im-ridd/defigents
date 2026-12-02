@@ -35,7 +35,12 @@ const lookups: WalletLookups = {
     if (name === 'brad.crypto') return Promise.resolve({ status: 'unsupported' });
     return Promise.resolve(undefined);
   },
-  accountsExist: (name) => Promise.resolve(name === 'steemit' ? { exists: { steem: true, hive: false } } : undefined),
+  accountsExist: (name) => {
+    if (name === 'steemit') return Promise.resolve({ exists: { steem: true, hive: false } });
+    // A Hive account named like an ENS name.
+    if (name === 'vitalik.eth') return Promise.resolve({ exists: { steem: false, hive: true } });
+    return Promise.resolve(undefined);
+  },
 };
 
 let t: TestApp;
@@ -102,8 +107,12 @@ describe('wallets', () => {
   it('resolves names through the worker, and says when it could not', async () => {
     const detect = async (address: string): Promise<DetectWalletResponse> =>
       (await alice.client.post(`${base()}/wallets/detect`, { address })).body as DetectWalletResponse;
+    // The ENS name, and the Hive account with the same name: the user picks.
     expect(await detect('Vitalik.eth')).toEqual({
-      candidates: [{ family: 'eip155', address: VITALIK.toLowerCase(), name: 'vitalik.eth' }],
+      candidates: [
+        { family: 'eip155', address: VITALIK.toLowerCase(), name: 'vitalik.eth' },
+        { family: 'hive', address: 'vitalik.eth', name: null },
+      ],
       nameService: 'ENS',
       nameStatus: 'resolved',
     });

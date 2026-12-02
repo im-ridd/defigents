@@ -40,6 +40,12 @@ function nameMessage(result: DetectWalletResponse, name: string): string | null 
   }
 }
 
+/** What a candidate is, next to its network: a name pointing to an address, or an account name. */
+function candidateDetail(c: Candidate): string {
+  if (c.name) return `${c.name} points to ${shortAddress(c.address)}`;
+  return c.family === 'steem' || c.family === 'hive' ? `account @${c.address}` : '';
+}
+
 function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: () => Promise<void> }>): JSX.Element {
   const [address, setAddress] = useState('');
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
@@ -59,16 +65,17 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
 
   const detect = async (): Promise<void> => {
     const result = await api.detectWallet(tenantId, address);
+    const found = result.candidates;
+    // A name that did not resolve may still be a Steem/Hive account: then the account is offered.
     const problem = nameMessage(result, address.trim());
-    if (problem !== null) {
+    if (problem !== null && found.length === 0) {
       setError(problem);
       return;
     }
-    const found = result.candidates;
     setCandidates(found);
     setFamily(found.length === 1 ? (found[0]?.family ?? null) : null);
-    // A resolved name is a good default label.
-    if (found.length === 1 && found[0]?.name) setLabel(found[0].name);
+    // The name itself is a good default label.
+    if (result.nameService !== null || (found.length === 1 && found[0]?.name)) setLabel(address.trim().toLowerCase());
     if (found.length === 0) {
       setError('Not recognized: check that you copied the whole address, or that the Steem/Hive account exists.');
     }
@@ -116,7 +123,7 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
         />
         {candidates && candidates.length > 1 ? (
           <fieldset className="space-y-2 text-sm">
-            <legend className="font-medium text-zinc-200">Which network?</legend>
+            <legend className="font-medium text-zinc-200">Which one?</legend>
             {candidates.map((c) => (
               <label key={c.family} className="flex items-center gap-2">
                 <input
@@ -128,7 +135,10 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
                   }}
                   className="accent-emerald-500"
                 />
-                {familyLabel(c.family)}
+                <span>
+                  {familyLabel(c.family)}
+                  <span className="ml-2 text-xs text-zinc-500">{candidateDetail(c)}</span>
+                </span>
               </label>
             ))}
           </fieldset>

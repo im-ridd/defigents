@@ -11,6 +11,7 @@ import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import { ForbiddenError, InvalidWalletError, NotFoundError } from '../errors.ts';
 import type { NameStatus } from '@defigents/api-contract';
 import {
+  accountNameCandidates,
   detectWalletFamilies,
   NAMED_ACCOUNT_FAMILIES,
   nameServiceOf,
@@ -19,7 +20,7 @@ import {
 } from './detect.ts';
 import type { PortfolioRepository } from './portfolio-repository.ts';
 import type { SnapshotTrigger } from './snapshot-trigger.ts';
-import { pastValue } from './past-value.ts';
+import { pastValue, reasonsView } from './past-value.ts';
 import { POWER_UNITS } from './power-units.ts';
 import { isSpam, valueHistory, valuePortfolio } from './valuation.ts';
 import type { WalletLookups } from './wallet-lookups.ts';
@@ -107,7 +108,14 @@ export class PortfolioService {
   async detect(session: SessionContext, tenantId: string, text: string): Promise<Detection> {
     await this.#access(session, tenantId, false);
     const service = nameServiceOf(text);
-    if (service !== undefined) return this.#detectName(text.trim().toLowerCase(), service);
+    if (service !== undefined) {
+      // The same text may also be a Steem/Hive account: both are offered, the user picks.
+      const [named, accounts] = await Promise.all([
+        this.#detectName(text.trim().toLowerCase(), service),
+        this.#namedAccounts(text),
+      ]);
+      return { ...named, candidates: [...named.candidates, ...accounts] };
+    }
     const candidates = detectWalletFamilies(text);
     return { candidates: await this.#existingAccounts(candidates, text), nameService: null, nameStatus: null };
   }
@@ -119,6 +127,14 @@ export class PortfolioService {
     if (result.status !== 'resolved') return none(result.status);
     const candidate = resolvedCandidate(result.namespace, result.address, name);
     return candidate ? { candidates: [candidate], nameService: service, nameStatus: 'resolved' } : none('not-found');
+  }
+
+  /** Steem/Hive accounts named like a name-service name: only those known to exist. */
+  async #namedAccounts(text: string): Promise<WalletCandidate[]> {
+    const candidates = accountNameCandidates(text);
+    if (candidates.length === 0) return [];
+    const result = await this.#deps.lookups.accountsExist(text.trim().toLowerCase());
+    return result === undefined ? [] : candidates.filter((c) => result.exists[c.family] === true);
   }
 
   /** Drops Steem/Hive candidates whose account does not exist; keeps them when it cannot be checked. */
@@ -272,6 +288,7 @@ export class PortfolioService {
         before: rebuilt.rebuiltBefore === null ? null : at(rebuilt.rebuiltBefore),
         approximate: names(rebuilt.approximate),
         loading: names(rebuilt.loading),
+        reasons: reasonsView(rebuilt.reasons, chainNames, new Map([...meta].map(([id, m]) => [id, m.symbol]))),
       },
     };
   }

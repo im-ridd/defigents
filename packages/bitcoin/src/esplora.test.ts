@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { sha256 } from '@noble/hashes/sha2';
+import { createBase58check } from '@scure/base';
 import { resolve } from 'node:path';
 import { evmChainId, walletAddress } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
@@ -13,7 +15,7 @@ import {
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import { BITCOIN_MAINNET, BLOCKSTREAM_API, BTC } from './chain.ts';
-import { parseExtendedKey } from './derivation.ts';
+import { accountKeys } from './derivation.ts';
 import { EsploraActivity, EsploraBalances, GAP_LIMIT, ScanMemo } from './esplora.ts';
 import { BIP84_TEST_ZPUB, GENESIS_ADDRESS } from './test-wallets.ts';
 
@@ -84,7 +86,8 @@ function esplora(used: Record<string, number>): { fetch: FetchFn; calls: () => n
 }
 
 describe('extended key scan', () => {
-  const account = parseExtendedKey(BIP84_TEST_ZPUB);
+  const [account] = accountKeys(BIP84_TEST_ZPUB);
+  if (!account) throw new Error('no account');
 
   it('adds up receive and change addresses and keeps going past a gap shorter than the limit', async () => {
     const fake = esplora({
@@ -99,6 +102,21 @@ describe('extended key scan', () => {
     expect(report.balances).toEqual([expect.objectContaining({ assetId: BTC, amount: { raw: 15_001n, decimals: 8 } })]);
     // Receive: 16 addresses up to the last used one, then 20 unused; change: 4, then 20.
     expect(fake.calls()).toBe(16 + GAP_LIMIT + 4 + GAP_LIMIT);
+  });
+
+  it('reads a SegWit account exported as xpub, an unused script type costing one branch', async () => {
+    const codec = createBase58check(sha256);
+    const bytes = codec.decode(BIP84_TEST_ZPUB);
+    bytes.set([0x04, 0x88, 0xb2, 0x1e], 0);
+    const xpub = walletAddress('bip122', codec.encode(bytes));
+    const fake = esplora({ [account.address(0, 0)]: 7_000 });
+    const report = await new EsploraBalances(options(fake.fetch, new ManualClock())).getBalances({
+      wallet: xpub,
+      chains: [BITCOIN_MAINNET],
+    });
+    expect(report.balances).toEqual([expect.objectContaining({ amount: { raw: 7_000n, decimals: 8 } })]);
+    // SegWit: 1 used + 20 receive, 20 change; legacy, Taproot, nested SegWit: 20 receive each.
+    expect(fake.calls()).toBe(1 + GAP_LIMIT + GAP_LIMIT + 3 * GAP_LIMIT);
   });
 
   it('reuses the same scan for activity and balances during discovery', async () => {

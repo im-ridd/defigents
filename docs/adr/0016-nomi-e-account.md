@@ -30,6 +30,9 @@ il worker. L'API non deve chiamare servizi esterni fuori dagli adapter (ADR 0002
   - un servizio non supportato (Unstoppable Domains, SPACE ID, `.btc`, Lens) → si chiede l'indirizzo;
   - fornitore giù, worker assente o tempo scaduto → "riprova o incolla l'indirizzo";
   - per Steem/Hive, se la verifica non riesce si propongono entrambe le reti come prima.
+- **Un nome può essere anche un account (2026-12-02):** `jacopo.eth` è sia un nome ENS sia un nome valido su
+  Steem/Hive. Si propongono tutti: l'indirizzo risolto e gli account Steem/Hive con quel nome, solo se esistono
+  davvero (verifica riuscita). L'utente sceglie; se il nome ENS non risolve ma l'account esiste, resta l'account.
 - **Si salva l'indirizzo risolto**, non il nome: il nome diventa l'etichetta proposta. Se il nome cambia
   destinazione, il wallet resta quello aggiunto.
 

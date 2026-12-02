@@ -9,7 +9,7 @@ import {
 import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
 import { BITCOIN_MAINNET, BTC, BTC_DECIMALS, BTC_LOGO } from './chain.ts';
-import { isExtendedKey, parseExtendedKey, type AccountKey } from './derivation.ts';
+import { accountKeys, isExtendedKey, type AccountKey, type ScriptType } from './derivation.ts';
 import { GAP_LIMIT } from './esplora.ts';
 
 /** Older pages (25 transactions each, fixed by Esplora) read per step, over all the addresses. */
@@ -43,23 +43,37 @@ const AddressStateSchema = z.object({
 });
 type AddressState = z.infer<typeof AddressStateSchema>;
 
-const StateSchema = z.object({
-  v: z.literal(1),
+const Branches = z.tuple([z.number().int(), z.number().int()]);
+type Branches = z.infer<typeof Branches>;
+const Common = {
   /** Used addresses only. */
   addresses: z.record(z.string(), AddressStateSchema),
-  /** Extended keys: highest used index of the receive and change branches (-1: none). */
-  lastUsed: z.tuple([z.number().int(), z.number().int()]),
   /** Last time new transactions were looked for (ms), null before the first time. */
   checkedAt: z.number().nullable(),
+};
+const StateSchema = z.object({
+  v: z.literal(2),
+  ...Common,
+  /** Extended keys, per script type: highest used index of the receive and change branches (-1: none). */
+  lastUsed: z.record(z.string(), Branches),
 });
 type SyncState = z.infer<typeof StateSchema>;
+/** Before every script type of an `xpub` was read: one pair of branches, for the prefix's old meaning. */
+const StateV1Schema = z.object({ v: z.literal(1), ...Common, lastUsed: Branches });
+const V1_SCRIPT: Readonly<Record<string, ScriptType>> = { xpub: 'p2pkh', ypub: 'p2sh-p2wpkh', zpub: 'p2wpkh' };
+const NONE: Branches = [-1, -1];
 
-function parseState(raw: string | undefined): SyncState {
-  const initial: SyncState = { v: 1, addresses: {}, lastUsed: [-1, -1], checkedAt: null };
+function parseState(raw: string | undefined, wallet: string): SyncState {
+  const initial: SyncState = { v: 2, addresses: {}, lastUsed: {}, checkedAt: null };
   if (raw === undefined) return initial;
   try {
-    const parsed = StateSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : initial;
+    const json: unknown = JSON.parse(raw);
+    const parsed = StateSchema.safeParse(json);
+    if (parsed.success) return parsed.data;
+    const old = StateV1Schema.safeParse(json);
+    if (!old.success) return initial;
+    const script = V1_SCRIPT[wallet.slice(0, 4)];
+    return { ...old.data, v: 2, lastUsed: script ? { [script]: old.data.lastUsed } : {} };
   } catch {
     return initial;
   }
@@ -102,11 +116,14 @@ export function bitcoinMovements(tx: EsploraTx, mine: ReadonlySet<string>, sourc
 }
 
 /** The addresses of a wallet: the address itself, or every derived one up to the gap of each branch. */
-function walletAddresses(account: AccountKey | undefined, single: string, lastUsed: SyncState['lastUsed']): string[] {
-  if (!account) return [single];
+function walletAddresses(accounts: readonly AccountKey[], single: string, lastUsed: SyncState['lastUsed']): string[] {
+  if (accounts.length === 0) return [single];
   const out: string[] = [];
-  for (const branch of [0, 1] as const) {
-    for (let index = 0; index <= lastUsed[branch] + GAP_LIMIT; index++) out.push(account.address(branch, index));
+  for (const account of accounts) {
+    const used = lastUsed[account.script] ?? NONE;
+    for (const branch of [0, 1] as const) {
+      for (let index = 0; index <= used[branch] + GAP_LIMIT; index++) out.push(account.address(branch, index));
+    }
   }
   return out;
 }
@@ -148,16 +165,16 @@ export class EsploraHistory implements HistoryProvider {
       throw new ProviderError(this.#options.http.service, 'rejected', `${this.id}: chain or wallet not supported`);
     }
     const wallet = request.wallet.address;
-    const account = isExtendedKey(wallet) ? parseExtendedKey(wallet) : undefined;
-    const state = parseState(request.state);
+    const accounts = isExtendedKey(wallet) ? accountKeys(wallet) : [];
+    const state = parseState(request.state, wallet);
     const found = new Map<string, EsploraTx>();
     const now = this.#clock.now();
     if (state.checkedAt === null || now - state.checkedAt >= CATCH_UP_INTERVAL_MS) {
-      await this.#catchUp(account, wallet, state, found);
+      await this.#catchUp(accounts, wallet, state, found);
       state.checkedAt = now;
     }
     await this.#backfill(state, found);
-    const mine = new Set(walletAddresses(account, wallet, state.lastUsed));
+    const mine = new Set(walletAddresses(accounts, wallet, state.lastUsed));
     const known = await request.known([...found.keys()]);
     const transactions = [...found.values()]
       .filter((tx) => !known.has(tx.txid))
@@ -181,23 +198,39 @@ export class EsploraHistory implements HistoryProvider {
 
   /** New transactions of every address; for an extended key this also finds newly used addresses. */
   async #catchUp(
-    account: AccountKey | undefined,
+    accounts: readonly AccountKey[],
     single: string,
     state: SyncState,
     found: Map<string, EsploraTx>,
   ): Promise<void> {
-    if (!account) {
+    if (accounts.length === 0) {
       await this.#newer(single, state, found);
       return;
     }
-    for (const branch of [0, 1] as const) {
-      for (let index = 0; index <= state.lastUsed[branch] + GAP_LIMIT; index++) {
-        if (index >= MAX_ADDRESSES_PER_BRANCH) {
-          throw new ProviderError(this.#options.http.service, 'rejected', 'too many addresses to check');
-        }
-        if (await this.#newer(account.address(branch, index), state, found)) {
-          state.lastUsed[branch] = Math.max(state.lastUsed[branch], index);
-        }
+    for (const account of accounts) {
+      const used: Branches = [...(state.lastUsed[account.script] ?? NONE)];
+      for (const branch of [0, 1] as const) {
+        // No wallet makes change before receiving: an unused script type costs one branch.
+        if (branch === 1 && used[0] < 0 && used[1] < 0) break;
+        await this.#walkBranch(account, branch, used, state, found);
+      }
+      if (used[0] >= 0 || used[1] >= 0) state.lastUsed[account.script] = used;
+    }
+  }
+
+  async #walkBranch(
+    account: AccountKey,
+    branch: 0 | 1,
+    used: Branches,
+    state: SyncState,
+    found: Map<string, EsploraTx>,
+  ): Promise<void> {
+    for (let index = 0; index <= used[branch] + GAP_LIMIT; index++) {
+      if (index >= MAX_ADDRESSES_PER_BRANCH) {
+        throw new ProviderError(this.#options.http.service, 'rejected', 'too many addresses to check');
+      }
+      if (await this.#newer(account.address(branch, index), state, found)) {
+        used[branch] = Math.max(used[branch], index);
       }
     }
   }

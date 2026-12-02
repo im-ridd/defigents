@@ -11,7 +11,7 @@ import {
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import { BITCOIN_MAINNET, BLOCKSTREAM_API, BTC } from './chain.ts';
-import { parseExtendedKey } from './derivation.ts';
+import { accountKeys } from './derivation.ts';
 import { GAP_LIMIT } from './esplora.ts';
 import { bitcoinMovements, EsploraHistory, type EsploraTx } from './history.ts';
 import { BIP84_TEST_ZPUB, GENESIS_ADDRESS } from './test-wallets.ts';
@@ -112,7 +112,8 @@ function history(fetch: FetchFn, clock: ManualClock, backfillPages?: number): Es
 }
 
 describe('EsploraHistory on an extended key', () => {
-  const account = parseExtendedKey(BIP84_TEST_ZPUB);
+  const [account] = accountKeys(BIP84_TEST_ZPUB);
+  if (!account) throw new Error('no account');
   const receive = (i: number) => account.address(0, i);
   const change = (i: number) => account.address(1, i);
   const wallet = walletAddress('bip122', BIP84_TEST_ZPUB);
@@ -195,7 +196,8 @@ describe('EsploraHistory (recorded on Blockstream)', () => {
 
   it('reads the newest page and one older page per step', async () => {
     const first = await adapter.syncStep({ wallet, chain: BITCOIN_MAINNET, known: none });
-    expect(first.state).toBe(recorded.states.first);
+    // The recording kept the first state format (v1): the same data, now per script type.
+    expect(JSON.parse(first.state)).toEqual({ ...JSON.parse(recorded.states.first), v: 2, lastUsed: {} });
     expect(first.transactions).toHaveLength(50);
     for (const t of first.transactions) {
       // Nobody can spend from the genesis address: everything is received.
@@ -205,6 +207,16 @@ describe('EsploraHistory (recorded on Blockstream)', () => {
     const second = await adapter.syncStep({ wallet, chain: BITCOIN_MAINNET, known: none, state: first.state });
     expect(second.transactions).toHaveLength(25);
     expect(second.complete).toBe(false);
+  });
+
+  it('goes on from a state saved in the first format', async () => {
+    const step = await adapter.syncStep({
+      wallet,
+      chain: BITCOIN_MAINNET,
+      known: none,
+      state: recorded.states.first,
+    });
+    expect(step.transactions).toHaveLength(25);
   });
 
   it('does not rebuild transactions already stored', async () => {

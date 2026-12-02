@@ -1,6 +1,6 @@
 import { decimal } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
-import { pastValue, type PastInput } from './past-value.ts';
+import { pastValue, reasonsView, type PastInput } from './past-value.ts';
 
 const SOL = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/slip44:501';
 const BONK = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:bonk';
@@ -55,6 +55,10 @@ describe('pastValue', () => {
       ]),
     );
     expect([...missing.approximate]).toEqual([SOLANA]);
+    // 2 SOL moved in, 3 SOL held: 1 SOL (150 USD) more than the history explains.
+    expect(reasonsView(missing.reasons, new Map([[SOLANA, 'Solana']]), new Map([[SOL, 'SOL']]))).toEqual([
+      { chainName: 'Solana', reason: 'unexplained', assets: [{ symbol: 'SOL', amount: '1', valueUsd: '150' }] },
+    ]);
     const dust = pastValue(
       input([
         { walletId: 'w', chainId: SOLANA, assetId: SOL, bucketStart: null, delta: 2_999_999_000n, complete: true },
@@ -80,5 +84,6 @@ describe('pastValue', () => {
     expect(result.states.map((s) => s.bucket)).toEqual([-1]);
     expect([...result.approximate]).toEqual([SOLANA]);
     expect(result.loading.size).toBe(0);
+    expect(result.reasons.get(SOLANA)?.reason).toBe('no-history');
   });
 });

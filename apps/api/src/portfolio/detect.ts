@@ -75,6 +75,17 @@ export function detectWalletFamilies(text: string): WalletCandidate[] {
   });
 }
 
+/**
+ * Steem/Hive accounts with the very text of a name-service name (`jacopo.eth` is a valid account
+ * name too): offered next to the resolved address, only where the account exists.
+ */
+export function accountNameCandidates(text: string): WalletCandidate[] {
+  return [...NAMED_ACCOUNT_FAMILIES].flatMap((family) => {
+    const address = normalized(family, text.trim().toLowerCase());
+    return address === undefined ? [] : [{ family, address, name: null }];
+  });
+}
+
 /** The candidate for an address a name resolved to, or undefined if it is not valid for that family. */
 export function resolvedCandidate(namespace: string, address: string, name: string): WalletCandidate | undefined {
   const family = FAMILIES.find((f) => f === namespace);

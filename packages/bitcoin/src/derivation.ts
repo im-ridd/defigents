@@ -1,4 +1,5 @@
 import { DomainError } from '@defigents/core';
+import { schnorr, secp256k1 } from '@noble/curves/secp256k1';
 import { ripemd160 } from '@noble/hashes/legacy';
 import { sha256 } from '@noble/hashes/sha2';
 import { bech32, bech32m, createBase58check } from '@scure/base';
@@ -7,11 +8,11 @@ import { HDKey } from '@scure/bip32';
 /**
  * Local derivation of receive and change addresses from an extended public key (BIP32).
  * The key never leaves the app: only the derived addresses are sent to the data provider.
- * Supported: xpub (BIP44, P2PKH), ypub (BIP49, P2SH-P2WPKH), zpub (BIP84, P2WPKH).
- * Taproot (BIP86) also uses the `xpub` prefix, so it cannot be told apart from legacy: it needs an
- * output descriptor, left for later.
+ * Supported: xpub, ypub (P2SH-P2WPKH), zpub (P2WPKH). Many wallets export every account as `xpub`
+ * (Ledger Live, Sparrow, Trezor Suite): native SegWit and Taproot keys too, so an `xpub` is read as
+ * every script type and the ones with transactions count.
  */
-export type ScriptType = 'p2pkh' | 'p2sh-p2wpkh' | 'p2wpkh';
+export type ScriptType = 'p2pkh' | 'p2sh-p2wpkh' | 'p2wpkh' | 'p2tr';
 
 export class InvalidExtendedKeyError extends DomainError {
   readonly code = 'INVALID_EXTENDED_KEY';
@@ -19,10 +20,11 @@ export class InvalidExtendedKeyError extends DomainError {
 
 const base58check = createBase58check(sha256);
 
-const VERSIONS: Readonly<Record<string, { public: number; script: ScriptType }>> = {
-  xpub: { public: 0x0488b21e, script: 'p2pkh' },
-  ypub: { public: 0x049d7cb2, script: 'p2sh-p2wpkh' },
-  zpub: { public: 0x04b24746, script: 'p2wpkh' },
+const VERSIONS: Readonly<Record<string, { public: number; scripts: readonly ScriptType[] }>> = {
+  // Most used first: the ambiguous prefix is most often a SegWit account nowadays.
+  xpub: { public: 0x0488b21e, scripts: ['p2wpkh', 'p2pkh', 'p2tr', 'p2sh-p2wpkh'] },
+  ypub: { public: 0x049d7cb2, scripts: ['p2sh-p2wpkh'] },
+  zpub: { public: 0x04b24746, scripts: ['p2wpkh'] },
 };
 
 const P2PKH_VERSION = 0x00;
@@ -39,6 +41,14 @@ function withVersion(version: number, payload: Uint8Array): Uint8Array {
   return out;
 }
 
+/** BIP86 key-path-only Taproot output key: the internal key (even Y) tweaked by its own hash. */
+function taprootOutputKey(publicKey: Uint8Array): Uint8Array {
+  const x = publicKey.slice(1);
+  const internal = secp256k1.ProjectivePoint.fromHex(new Uint8Array([0x02, ...x]));
+  const tweak = BigInt(`0x${Buffer.from(schnorr.utils.taggedHash('TapTweak', x)).toString('hex')}`);
+  return internal.add(secp256k1.ProjectivePoint.BASE.multiply(tweak)).toRawBytes(true).slice(1);
+}
+
 /** Address of a compressed public key for a script type. */
 export function addressFor(publicKey: Uint8Array, script: ScriptType): string {
   const keyHash = hash160(publicKey);
@@ -52,6 +62,8 @@ export function addressFor(publicKey: Uint8Array, script: ScriptType): string {
     }
     case 'p2wpkh':
       return bech32.encode('bc', [0, ...bech32.toWords(keyHash)]);
+    case 'p2tr':
+      return bech32m.encode('bc', [1, ...bech32m.toWords(taprootOutputKey(publicKey))]);
   }
 }
 
@@ -65,25 +77,28 @@ export function isExtendedKey(text: string): boolean {
   return /^[xyz]pub/.test(text);
 }
 
-/** Parses an account-level extended public key (checksum included). */
-export function parseExtendedKey(text: string): AccountKey {
+/**
+ * Parses an account-level extended public key (checksum included): one account per script type
+ * it may stand for (several for `xpub`, see above).
+ */
+export function accountKeys(text: string): AccountKey[] {
   const spec = VERSIONS[text.slice(0, 4)];
-  if (!spec) throw new InvalidExtendedKeyError('chiave pubblica estesa non supportata (servono xpub, ypub o zpub)');
+  if (!spec) throw new InvalidExtendedKeyError('unsupported extended public key (xpub, ypub or zpub needed)');
   let key: HDKey;
   try {
     key = HDKey.fromExtendedKey(text, { public: spec.public, private: 0 });
   } catch (error) {
-    throw new InvalidExtendedKeyError('chiave pubblica estesa non valida', { cause: error });
+    throw new InvalidExtendedKeyError('invalid extended public key', { cause: error });
   }
   const branches = [key.deriveChild(0), key.deriveChild(1)] as const;
-  return {
-    script: spec.script,
+  return spec.scripts.map((script) => ({
+    script,
     address: (branch, index) => {
       const publicKey = branches[branch].deriveChild(index).publicKey;
-      if (!publicKey) throw new InvalidExtendedKeyError('derivazione non riuscita');
-      return addressFor(publicKey, spec.script);
+      if (!publicKey) throw new InvalidExtendedKeyError('derivation failed');
+      return addressFor(publicKey, script);
     },
-  };
+  }));
 }
 
 /** True when `text` is a mainnet Bitcoin address with a valid checksum (base58check, bech32 or bech32m). */
@@ -113,7 +128,7 @@ export function isValidBitcoinAddress(text: string): boolean {
 export function isValidBitcoinWallet(text: string): boolean {
   if (!isExtendedKey(text)) return isValidBitcoinAddress(text);
   try {
-    parseExtendedKey(text);
+    accountKeys(text);
     return true;
   } catch {
     return false;

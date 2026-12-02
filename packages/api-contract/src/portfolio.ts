@@ -137,6 +137,18 @@ export const historyResponse = z.object({
     approximate: z.array(z.string()),
     /** Networks (names) whose history is still loading: their value starts when they were added. */
     loading: z.array(z.string()),
+    /**
+     * Why each approximate network is approximate: `unexplained` = the balance at the first snapshot
+     * differs from what the transactions add up to (per asset: positive = more than they explain);
+     * `incomplete` = some transactions could not be read entirely; `no-history` = no history is read.
+     */
+    reasons: z.array(
+      z.object({
+        chainName: z.string(),
+        reason: z.enum(['unexplained', 'incomplete', 'no-history']),
+        assets: z.array(z.object({ symbol: z.string().nullable(), amount: decimalString, valueUsd: decimalString })),
+      }),
+    ),
   }),
 });
 export type HistoryResponse = z.infer<typeof historyResponse>;

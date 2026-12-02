@@ -1,4 +1,14 @@
-import { valueOf, amount, compareDecimals, decimal, type DecimalString } from '@defigents/core';
+import type { HistoryResponse } from '@defigents/api-contract';
+import {
+  addDecimals,
+  amount,
+  compareDecimals,
+  decimal,
+  formatUnits,
+  roundDecimal,
+  valueOf,
+  type DecimalString,
+} from '@defigents/core';
 import type { PastData } from './portfolio-repository.ts';
 import { rebuildStates } from './rebuild.ts';
 import type { ChainState } from './valuation.ts';
@@ -27,15 +37,68 @@ export interface PastValue {
   readonly approximate: Set<string>;
   /** Chains whose history is still being read: their earlier value is their first snapshot, held flat. */
   readonly loading: Set<string>;
+  /** Why each approximate chain is approximate (several wallets on a chain add up). */
+  readonly reasons: Map<string, ApproximateReason>;
 }
 
-function unexplainedUsd(opening: ReadonlyMap<string, bigint>, input: PastInput): DecimalString[] {
-  return [...opening].flatMap(([assetId, raw]) => {
+export interface ApproximateReason {
+  reason: 'unexplained' | 'incomplete' | 'no-history';
+  /** Per asset: balance left before the first transaction (positive = more than the history explains). */
+  gaps: Map<string, { raw: bigint; decimals: number; usd: DecimalString }>;
+}
+
+/** Assets left unexplained by the history for at least DRIFT_USD (spam and unpriced ones never count). */
+function unexplained(opening: ReadonlyMap<string, bigint>, input: PastInput): ApproximateReason['gaps'] {
+  const gaps: ApproximateReason['gaps'] = new Map();
+  for (const [assetId, raw] of opening) {
     const price = input.latestPrices.get(assetId);
     const decimals = input.decimals.get(assetId);
-    if (input.spam.has(assetId) || price === undefined || decimals === undefined) return [];
-    return [valueOf(amount(raw < 0n ? -raw : raw, decimals), price)];
-  });
+    if (input.spam.has(assetId) || price === undefined || decimals === undefined) continue;
+    const usd = valueOf(amount(raw < 0n ? -raw : raw, decimals), price);
+    if (compareDecimals(usd, DRIFT_USD) >= 0) gaps.set(assetId, { raw, decimals, usd });
+  }
+  return gaps;
+}
+
+/** When wallets of a chain disagree, the reason that says most wins. */
+const RANK: Readonly<Record<ApproximateReason['reason'], number>> = { 'no-history': 0, unexplained: 1, incomplete: 2 };
+
+/** Records why a chain is approximate; the gaps of several wallets add up. */
+function note(
+  out: PastValue,
+  chainId: string,
+  reason: ApproximateReason['reason'],
+  gaps: ApproximateReason['gaps'],
+): void {
+  out.approximate.add(chainId);
+  const current: ApproximateReason = out.reasons.get(chainId) ?? { reason, gaps: new Map() };
+  if (RANK[reason] > RANK[current.reason]) current.reason = reason;
+  for (const [assetId, gap] of gaps) {
+    const seen = current.gaps.get(assetId);
+    current.gaps.set(assetId, seen ? { ...gap, raw: seen.raw + gap.raw, usd: addDecimals(seen.usd, gap.usd) } : gap);
+  }
+  out.reasons.set(chainId, current);
+}
+
+/** The reasons as shown: network names, asset symbols, amounts and values (largest first). */
+export function reasonsView(
+  reasons: PastValue['reasons'],
+  chainNames: ReadonlyMap<string, string>,
+  symbols: ReadonlyMap<string, string | null>,
+): HistoryResponse['rebuilt']['reasons'] {
+  return [...reasons]
+    .map(([chainId, r]) => ({
+      chainName: chainNames.get(chainId) ?? chainId,
+      reason: r.reason,
+      assets: [...r.gaps]
+        .toSorted(([, a], [, b]) => compareDecimals(b.usd, a.usd))
+        .map(([assetId, g]) => ({
+          symbol: symbols.get(assetId) ?? null,
+          amount: decimal(formatUnits(amount(g.raw, g.decimals))),
+          valueUsd: roundDecimal(g.usd, 2),
+        })),
+    }))
+    .toSorted((a, b) => a.chainName.localeCompare(b.chainName));
 }
 
 /**
@@ -44,7 +107,13 @@ function unexplainedUsd(opening: ReadonlyMap<string, bigint>, input: PastInput):
  * snapshot held flat.
  */
 export function pastValue(input: PastInput): PastValue {
-  const out: PastValue = { states: [], rebuiltBefore: null, approximate: new Set(), loading: new Set() };
+  const out: PastValue = {
+    states: [],
+    rebuiltBefore: null,
+    approximate: new Set(),
+    loading: new Set(),
+    reasons: new Map(),
+  };
   const flows = Map.groupBy(input.past.flows, (f) => `${f.walletId}|${f.chainId}`);
   let latest = -1;
   for (const anchor of input.past.anchors) {
@@ -57,7 +126,8 @@ export function pastValue(input: PastInput): PastValue {
       // No history (yet): the first snapshot held flat, so adding a wallet never looks like a jump
       // in value. Networks without a history provider never start one: they stay approximate.
       out.states.push({ walletId: anchor.walletId, chainId: anchor.chainId, bucket: -1, balances: anchor.balances });
-      (input.past.started.has(key) ? out.loading : out.approximate).add(anchor.chainId);
+      if (input.past.started.has(key)) out.loading.add(anchor.chainId);
+      else note(out, anchor.chainId, 'no-history', new Map());
       continue;
     }
     const own = flows.get(key) ?? [];
@@ -70,8 +140,10 @@ export function pastValue(input: PastInput): PastValue {
       decimals: input.decimals,
     });
     out.states.push(...result.states);
-    const drift = unexplainedUsd(result.opening, input).some((usd) => compareDecimals(usd, DRIFT_USD) >= 0);
-    if (drift || own.some((f) => !f.complete)) out.approximate.add(anchor.chainId);
+    const gaps = unexplained(result.opening, input);
+    // Transactions read only in part (old Solana ones) explain a gap better than "unexplained".
+    const incomplete = own.some((f) => !f.complete);
+    if (gaps.size > 0 || incomplete) note(out, anchor.chainId, incomplete ? 'incomplete' : 'unexplained', gaps);
   }
   return { ...out, rebuiltBefore: latest >= 0 ? latest : null };
 }

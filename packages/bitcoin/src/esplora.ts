@@ -12,7 +12,7 @@ import {
 import { failureReason, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
 import { BITCOIN_MAINNET, BTC, BTC_DECIMALS, BTC_LOGO } from './chain.ts';
-import { isExtendedKey, parseExtendedKey, type AccountKey } from './derivation.ts';
+import { accountKeys, isExtendedKey, type AccountKey } from './derivation.ts';
 
 /** BIP44 standard: stop after this many consecutive unused addresses on a branch. */
 export const GAP_LIMIT = 20;
@@ -73,7 +73,8 @@ export interface EsploraOptions {
 
 /**
  * Bitcoin through an Esplora API (mempool.space, Blockstream). A single address is one call; an
- * extended public key is scanned branch by branch until GAP_LIMIT consecutive unused addresses.
+ * extended public key is scanned per script type and branch until GAP_LIMIT consecutive unused
+ * addresses (an unused script type costs GAP_LIMIT calls).
  */
 abstract class EsploraAdapter {
   readonly id: string;
@@ -98,15 +99,14 @@ abstract class EsploraAdapter {
   } {
     const failed = request.chains
       .filter((c) => c !== BITCOIN_MAINNET || request.wallet.namespace !== 'bip122')
-      .map((chainId) => ({ chainId, reason: `${this.id}: chain o wallet non supportati` }));
+      .map((chainId) => ({ chainId, reason: `${this.id}: chain or wallet not supported` }));
     return { read: failed.length < request.chains.length, failed };
   }
 
   async #address(address: string): Promise<AddressUsage> {
     const raw = await this.options.http.json({ url: `${this.options.baseUrl}/address/${encodeURIComponent(address)}` });
     const parsed = AddressSchema.safeParse(raw);
-    if (!parsed.success)
-      throw new ProviderError(this.options.http.service, 'invalid-response', 'dati indirizzo non validi');
+    if (!parsed.success) throw new ProviderError(this.options.http.service, 'invalid-response', 'invalid address data');
     const stats = parsed.data.chain_stats;
     return { sats: BigInt(stats.funded_txo_sum) - BigInt(stats.spent_txo_sum), used: stats.tx_count > 0 };
   }
@@ -118,7 +118,7 @@ abstract class EsploraAdapter {
     let index = 0;
     while (gap < GAP_LIMIT) {
       if (index >= MAX_ADDRESSES_PER_BRANCH) {
-        throw new ProviderError(this.options.http.service, 'rejected', 'troppi indirizzi da controllare');
+        throw new ProviderError(this.options.http.service, 'rejected', 'too many addresses to check');
       }
       const usage = await this.#address(account.address(branch, index));
       sats += usage.sats;
@@ -139,12 +139,26 @@ abstract class EsploraAdapter {
       const usage = await this.#address(wallet);
       return { ...usage, addressesChecked: 1 };
     }
-    const account = parseExtendedKey(wallet);
+    let total: WalletUsage = { sats: 0n, used: false, addressesChecked: 0 };
+    for (const account of accountKeys(wallet)) {
+      const usage = await this.#account(account);
+      total = {
+        sats: total.sats + usage.sats,
+        used: total.used || usage.used,
+        addressesChecked: total.addressesChecked + usage.addressesChecked,
+      };
+    }
+    return total;
+  }
+
+  /** Both branches; change only when something was received (no wallet makes change first). */
+  async #account(account: AccountKey): Promise<WalletUsage> {
     const receive = await this.#branch(account, 0);
+    if (!receive.used) return receive;
     const change = await this.#branch(account, 1);
     return {
       sats: receive.sats + change.sats,
-      used: receive.used || change.used,
+      used: true,
       addressesChecked: receive.addressesChecked + change.addressesChecked,
     };
   }

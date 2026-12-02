@@ -1,11 +1,11 @@
 export { BITCOIN_MAINNET, BLOCKSTREAM_API, BTC, BTC_DECIMALS, BTC_LOGO, MEMPOOL_SPACE_API } from './chain.ts';
 export {
+  accountKeys,
   addressFor,
   InvalidExtendedKeyError,
   isExtendedKey,
   isValidBitcoinAddress,
   isValidBitcoinWallet,
-  parseExtendedKey,
   type AccountKey,
   type ScriptType,
 } from './derivation.ts';
