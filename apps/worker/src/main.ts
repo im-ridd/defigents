@@ -1,4 +1,4 @@
-import { createDatabase, replaceYieldPools } from '@defigents/db';
+import { createDatabase, replaceProtocols, replaceYieldPools } from '@defigents/db';
 import { systemClock } from '@defigents/providers';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
@@ -9,7 +9,7 @@ import { HISTORY_JOB, HISTORY_QUEUE, LOOKUP_QUEUE } from '@defigents/jobs';
 import { PostgresHistoryStore } from './history-store.ts';
 import { createHistoryProcessor } from './jobs/history-jobs.ts';
 import { backfillPrices } from './jobs/price-backfill.ts';
-import { refreshYields } from './jobs/yields.ts';
+import { refreshProtocols, refreshYields } from './jobs/yields.ts';
 import { PostgresPriceHistoryStore } from './price-history-store.ts';
 import { createLookupProcessor } from './jobs/lookup-jobs.ts';
 import { createProcessor, QUEUE_NAME, scheduleRecurringJobs } from './queue.ts';
@@ -28,6 +28,8 @@ const HISTORY_CONCURRENCY = 3;
 const PRICE_BACKFILL_INTERVAL_MS = 6 * 3_600_000;
 /** How often the yields of DeFi pools are read again (block 3d). */
 const YIELDS_INTERVAL_MS = 6 * 3_600_000;
+/** How often the facts about DeFi protocols are read again (block 3e-2): they change slowly. */
+const PROTOCOLS_INTERVAL_MS = 24 * 3_600_000;
 
 async function main(): Promise<void> {
   const config = loadConfig(process.env);
@@ -84,6 +86,11 @@ async function main(): Promise<void> {
     { every: YIELDS_INTERVAL_MS },
     { name: HISTORY_JOB.refreshYields, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
+  await historyQueue.upsertJobScheduler(
+    HISTORY_JOB.refreshProtocols,
+    { every: PROTOCOLS_INTERVAL_MS },
+    { name: HISTORY_JOB.refreshProtocols, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
   const historyDeps = {
     store,
     history: new PostgresHistoryStore(database.db),
@@ -105,6 +112,11 @@ async function main(): Promise<void> {
         refreshYields({
           providers: services.yields,
           save: (source, pools) => replaceYieldPools(database.db, source, pools),
+        }),
+      [HISTORY_JOB.refreshProtocols]: () =>
+        refreshProtocols({
+          providers: services.protocols,
+          save: (source, protocols) => replaceProtocols(database.db, source, protocols),
         }),
     }),
     {

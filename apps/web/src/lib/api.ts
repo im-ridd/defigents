@@ -9,6 +9,9 @@ import {
   earnResponse,
   positionsResponse,
   yieldSuggestionsResponse,
+  protocolPreferencesResponse,
+  type ProtocolChoice,
+  type ProtocolPreferencesResponse,
   historyResponse,
   priceHistoryResponse,
   type PriceHistoryQuery,
@@ -66,7 +69,7 @@ export class ApiError extends Error {
   }
 }
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 const ok = z.object({ ok: z.literal(true) });
 
@@ -175,6 +178,12 @@ export const api = {
     request('GET', `/tenants/${tenantId}/positions?${queryString(toStrings(query))}`, positionsResponse),
   yieldSuggestions: (tenantId: string, query: YieldSuggestionsQuery): Promise<YieldSuggestionsResponse> =>
     request('GET', `/tenants/${tenantId}/earn/suggestions?${queryString(toStrings(query))}`, yieldSuggestionsResponse),
+  protocolPreferences: (tenantId: string): Promise<ProtocolPreferencesResponse> =>
+    request('GET', `/tenants/${tenantId}/earn/protocol-preferences`, protocolPreferencesResponse),
+  setProtocolPreference: (tenantId: string, protocol: string, choice: ProtocolChoice): Promise<unknown> =>
+    request('PUT', `/tenants/${tenantId}/earn/protocol-preferences/${encodeURIComponent(protocol)}`, ok, { choice }),
+  removeProtocolPreference: (tenantId: string, protocol: string): Promise<unknown> =>
+    request('DELETE', `/tenants/${tenantId}/earn/protocol-preferences/${encodeURIComponent(protocol)}`, ok),
 
   earn: (tenantId: string, query: EarnQuery): Promise<EarnResponse> =>
     request('GET', `/tenants/${tenantId}/earn?${queryString(toStrings(query))}`, earnResponse),

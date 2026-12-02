@@ -3,6 +3,7 @@ export {
   describeActivityProviderContract,
   describeBalanceProviderContract,
   describePriceProviderContract,
+  describeProtocolInfoProviderContract,
   describeYieldPoolProviderContract,
   type ActivityCase,
   type ActivityContract,
@@ -11,6 +12,7 @@ export {
   type BalanceContract,
   type PriceCase,
   type PriceContract,
+  type ProtocolInfoContract,
   type YieldPoolContract,
 } from './contracts.ts';
 export {

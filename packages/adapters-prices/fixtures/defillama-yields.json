@@ -14,65 +14,70 @@
             "chain": "Ethereum",
             "project": "lido",
             "symbol": "STETH",
-            "tvlUsd": 16195214458,
+            "tvlUsd": 16119865924,
             "apy": 2.31754,
             "apyBase": 2.31754,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0000000000000000000000000000000000000000"]
+            "underlyingTokens": ["0x0000000000000000000000000000000000000000"],
+            "poolMeta": null
           },
           {
             "pool": "80b8bf92-b953-4c20-98ea-c9653ef2bb98",
             "chain": "Ethereum",
             "project": "binance-staked-eth",
             "symbol": "WBETH",
-            "tvlUsd": 6163535022,
+            "tvlUsd": 6133975728,
             "apy": 2.17066,
             "apyBase": 2.17066,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0000000000000000000000000000000000000000"]
+            "underlyingTokens": ["0x0000000000000000000000000000000000000000"],
+            "poolMeta": null
           },
           {
             "pool": "46bd2bdf-6d92-4066-b482-e885ee172264",
             "chain": "Ethereum",
             "project": "ether.fi-stake",
             "symbol": "WEETH",
-            "tvlUsd": 3718398207,
-            "apy": 2.29122,
-            "apyBase": 2.29122,
+            "tvlUsd": 3716825794,
+            "apy": 2.29116,
+            "apyBase": 2.29116,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0000000000000000000000000000000000000000"]
+            "underlyingTokens": ["0x0000000000000000000000000000000000000000"],
+            "poolMeta": null
           },
           {
             "pool": "d8c4eff5-c8a9-46fc-a888-057c4c668e72",
             "chain": "Ethereum",
             "project": "sky-lending",
             "symbol": "SUSDS",
-            "tvlUsd": 2524295629,
+            "tvlUsd": 2524141880,
             "apy": 3.8,
             "apyBase": 3.8,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xdC035D45d973E3EC169d2276DDab16f1e407384F"]
+            "underlyingTokens": ["0xdC035D45d973E3EC169d2276DDab16f1e407384F"],
+            "poolMeta": null
           },
           {
             "pool": "7d33d57d-36dc-414b-9538-22a223250468",
             "chain": "Base",
             "project": "morpho-blue",
             "symbol": "CBBTC",
-            "tvlUsd": 2476422256,
+            "tvlUsd": 2470298280,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf"]
+            "underlyingTokens": ["0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf"],
+            "poolMeta": null
           },
           {
             "pool": "7c0a89c7-70cf-460c-b62e-cb278bf97e8f",
@@ -85,20 +90,22 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x8D0fA28f221eB5735BC71d3a0Da67EE5bC821311"]
+            "underlyingTokens": ["0x8D0fA28f221eB5735BC71d3a0Da67EE5bC821311"],
+            "poolMeta": null
           },
           {
             "pool": "db58e292-3f7b-58d0-901c-d24bf9c55439",
             "chain": "Hyperliquid L1",
             "project": "hyperliquid-earn",
             "symbol": "HYPE",
-            "tvlUsd": 1093525637,
+            "tvlUsd": 1078533834,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0000000000000000000000000000000000000000"]
+            "underlyingTokens": ["0x0000000000000000000000000000000000000000"],
+            "poolMeta": null
           },
           {
             "pool": "bd0f5a2a-5d74-40bd-a7db-bf1538b314a2",
@@ -111,98 +118,106 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x50038be55be5b964cfa32cf128b5cf05f123959f286b4cc02b86cafd48945f89"]
+            "underlyingTokens": ["0x50038be55be5b964cfa32cf128b5cf05f123959f286b4cc02b86cafd48945f89"],
+            "poolMeta": null
           },
           {
             "pool": "ae255d3e-5f02-4edd-aab3-ba43eead3a06",
             "chain": "Tron",
             "project": "justlend-v1",
             "symbol": "ETH",
-            "tvlUsd": 815044011,
+            "tvlUsd": 815044010,
             "apy": 0.00068,
             "apyBase": 0.00068,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["THb4CqiFdwNHsWsQCs4JhzwjMWys4aqCbF"]
+            "underlyingTokens": ["THb4CqiFdwNHsWsQCs4JhzwjMWys4aqCbF"],
+            "poolMeta": null
           },
           {
             "pool": "0e7d0722-9054-4907-8593-567b353c0900",
             "chain": "Solana",
             "project": "jito-liquid-staking",
             "symbol": "JITOSOL",
-            "tvlUsd": 731749967,
+            "tvlUsd": 730001143,
             "apy": 4.74,
             "apyBase": 4.74,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["So11111111111111111111111111111111111111112"]
+            "underlyingTokens": ["So11111111111111111111111111111111111111112"],
+            "poolMeta": null
           },
           {
             "pool": "31e2bebc-85e6-4974-b2e3-7f24675095cf",
             "chain": "Tron",
             "project": "justlend-v1",
             "symbol": "STRX",
-            "tvlUsd": 692550423,
+            "tvlUsd": 692552850,
             "apy": 0.00237,
             "apyBase": 0.00237,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5"]
+            "underlyingTokens": ["TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5"],
+            "poolMeta": null
           },
           {
             "pool": "9e709e57-84eb-496b-82ce-2e8f6a17db1b",
             "chain": "Solana",
             "project": "binance-staked-sol",
             "symbol": "BNSOL",
-            "tvlUsd": 687794597,
+            "tvlUsd": 687858976,
             "apy": 4.83601,
             "apyBase": 4.83601,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["So11111111111111111111111111111111111111112"]
+            "underlyingTokens": ["So11111111111111111111111111111111111111112"],
+            "poolMeta": null
           },
           {
             "pool": "9f25a954-db87-4bb2-a8b2-4be0b843a44c",
             "chain": "Hyperliquid L1",
             "project": "kinetiq-khype",
             "symbol": "KHYPE",
-            "tvlUsd": 606672316,
-            "apy": 1.85341,
-            "apyBase": 1.85341,
+            "tvlUsd": 598305549,
+            "apy": 1.85265,
+            "apyBase": 1.85265,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x5555555555555555555555555555555555555555"]
+            "underlyingTokens": ["0x5555555555555555555555555555555555555555"],
+            "poolMeta": null
           },
           {
             "pool": "32f586b4-5358-5aa2-88ee-c842139e7023",
             "chain": "Robinhood Chain",
             "project": "morpho-blue",
             "symbol": "STEAKUSDG",
-            "tvlUsd": 585731028,
-            "apy": 7.00158,
-            "apyBase": 3.42757,
-            "apyReward": 3.57401,
+            "tvlUsd": 585440710,
+            "apy": 7.0021,
+            "apyBase": 3.42853,
+            "apyReward": 3.57357,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"]
+            "underlyingTokens": ["0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"],
+            "poolMeta": null
           },
           {
             "pool": "50bb5f69-85ea-4f70-81da-3661a1633fc4",
             "chain": "BSC",
             "project": "lista-liquid-staking",
             "symbol": "SLISBNB",
-            "tvlUsd": 564829823,
+            "tvlUsd": 564255556,
             "apy": 0.64106,
             "apyBase": 0.64106,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xB0b84D294e0C75A6abe60171b70edEb2EFd14A1B"]
+            "underlyingTokens": ["0xB0b84D294e0C75A6abe60171b70edEb2EFd14A1B"],
+            "poolMeta": null
           },
           {
             "pool": "a66e2d12-188b-407d-aaec-d95640e08ef7",
@@ -215,150 +230,162 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:ondo-us-dollar-yield"]
+            "underlyingTokens": ["coingecko:ondo-us-dollar-yield"],
+            "poolMeta": "US Dollar Yield"
           },
           {
             "pool": "d783c8df-e2ed-44b4-8317-161ccc1b5f06",
             "chain": "Solana",
             "project": "jupiter-lend",
             "symbol": "USDC",
-            "tvlUsd": 486744596,
+            "tvlUsd": 486495289,
             "apy": 3.95604,
             "apyBase": 3.95604,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"]
+            "underlyingTokens": ["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"],
+            "poolMeta": "Earn"
           },
           {
             "pool": "9d499222-a01a-45bb-bbc9-f01c7923693b",
             "chain": "Arbitrum",
             "project": "spark-savings",
             "symbol": "USDS",
-            "tvlUsd": 477501219,
+            "tvlUsd": 477480513,
             "apy": 3.8,
             "apyBase": 3.8,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x6491c05a82219b8d1479057361ff1654749b876b"]
+            "underlyingTokens": ["0x6491c05a82219b8d1479057361ff1654749b876b"],
+            "poolMeta": null
           },
           {
             "pool": "3637ce7b-529b-49c1-964c-710a50b2939c",
             "chain": "Arbitrum",
             "project": "sky-lending",
             "symbol": "SUSDS",
-            "tvlUsd": 477501219,
+            "tvlUsd": 477480513,
             "apy": 3.8,
             "apyBase": 3.8,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x6491c05a82219b8d1479057361ff1654749b876b"]
+            "underlyingTokens": ["0x6491c05a82219b8d1479057361ff1654749b876b"],
+            "poolMeta": null
           },
           {
             "pool": "90d3f42a-8700-4b9f-baa8-090a3c4322c9",
             "chain": "Tron",
             "project": "justlend-v1",
             "symbol": "TRX",
-            "tvlUsd": 465414060,
+            "tvlUsd": 465414081,
             "apy": 0.3708,
             "apyBase": 0.3708,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["TNUC9Qb1rRpS5CbWLmNMxXBjyFoydXjWFR"]
+            "underlyingTokens": ["TNUC9Qb1rRpS5CbWLmNMxXBjyFoydXjWFR"],
+            "poolMeta": null
           },
           {
             "pool": "8276be38-acc6-4005-ab0d-62680f49f4df",
             "chain": "Base",
             "project": "morpho-blue",
             "symbol": "SIRLOINUSDC",
-            "tvlUsd": 416829564,
-            "apy": 4.6316,
-            "apyBase": 3.39545,
-            "apyReward": 1.23615,
+            "tvlUsd": 416921014,
+            "apy": 4.63133,
+            "apyBase": 3.3952,
+            "apyReward": 1.23613,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"]
+            "underlyingTokens": ["0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"],
+            "poolMeta": null
           },
           {
             "pool": "712ce948-bd9e-4f4a-8916-b72c447f7578",
             "chain": "Arbitrum",
             "project": "usd-ai",
             "symbol": "SUSDAI",
-            "tvlUsd": 399027310,
+            "tvlUsd": 399003146,
             "apy": 6.83,
             "apyBase": 6.83,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef"]
+            "underlyingTokens": ["0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef"],
+            "poolMeta": "30d unlock"
           },
           {
             "pool": "e0672197-9f3e-4414-bca5-e6b4c90aa469",
             "chain": "Base",
             "project": "morpho-blue",
             "symbol": "GTUSDCP",
-            "tvlUsd": 394733608,
-            "apy": 4.35672,
-            "apyBase": 4.35672,
+            "tvlUsd": 394730813,
+            "apy": 4.35595,
+            "apyBase": 4.35595,
             "apyReward": 0,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"]
+            "underlyingTokens": ["0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"],
+            "poolMeta": null
           },
           {
             "pool": "52bd72a7-9e81-4112-abb4-71673e8de9bf",
             "chain": "Solana",
             "project": "jupiter-staked-sol",
             "symbol": "JUPSOL",
-            "tvlUsd": 386173502,
+            "tvlUsd": 386386811,
             "apy": 5.11067,
             "apyBase": 5.11067,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["So11111111111111111111111111111111111111112"]
+            "underlyingTokens": ["So11111111111111111111111111111111111111112"],
+            "poolMeta": null
           },
           {
             "pool": "21aa18fb-5f8d-4f54-94a7-aa35ee7493c2",
             "chain": "Ink",
             "project": "tydro",
             "symbol": "USDE",
-            "tvlUsd": 369537995,
+            "tvlUsd": 369532445,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34"]
+            "underlyingTokens": ["0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34"],
+            "poolMeta": null
           },
           {
             "pool": "566c64cb-c1ec-4027-bb67-1e9326d6d48a",
             "chain": "BSC",
             "project": "binance-staked-eth",
             "symbol": "WBETH",
-            "tvlUsd": 356011312,
+            "tvlUsd": 354303941,
             "apy": 2.17066,
             "apyBase": 2.17066,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0000000000000000000000000000000000000000"]
+            "underlyingTokens": ["0x0000000000000000000000000000000000000000"],
+            "poolMeta": null
           },
           {
             "pool": "d3ed814d-9763-5436-8b25-66bdbabd36f8",
             "chain": "Robinhood Chain",
             "project": "morpho-blue",
             "symbol": "USDE",
-            "tvlUsd": 328224303,
+            "tvlUsd": 328245597,
             "apy": 4.75,
             "apyBase": 0,
             "apyReward": 4.75,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34"]
+            "underlyingTokens": ["0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34"],
+            "poolMeta": null
           },
           {
             "pool": "0906793c-ec02-4c77-9e0e-eee007269d2f",
@@ -371,33 +398,50 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x53fc82f14f009009b440a706e31c9021e1196a2f"]
+            "underlyingTokens": ["0x53fc82f14f009009b440a706e31c9021e1196a2f"],
+            "poolMeta": null
           },
           {
             "pool": "42eaf290-24c3-4ce0-82ab-c1276444871b",
             "chain": "Plasma",
             "project": "aave-v3",
             "symbol": "USDE",
-            "tvlUsd": 268007321,
+            "tvlUsd": 268024708,
             "apy": 0.49652,
             "apyBase": 0.49652,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34"]
+            "underlyingTokens": ["0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34"],
+            "poolMeta": null
           },
           {
             "pool": "80359eae-ff65-4fa6-842d-c971dc2928de",
             "chain": "Avalanche",
             "project": "centrifuge-protocol",
             "symbol": "USDC",
-            "tvlUsd": 264702987,
+            "tvlUsd": 264704289,
             "apy": 4.74871,
             "apyBase": 4.74871,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e"]
+            "underlyingTokens": ["0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e"],
+            "poolMeta": "Janus Henderson AAA CLO Fund"
+          },
+          {
+            "pool": "6cd85774-b80b-5fd4-8194-7b4126b24634",
+            "chain": "Hyperliquid L1",
+            "project": "hyperliquid-earn",
+            "symbol": "USDC",
+            "tvlUsd": 263639417,
+            "apy": 2.65,
+            "apyBase": 2.65,
+            "apyReward": null,
+            "stablecoin": true,
+            "ilRisk": "no",
+            "underlyingTokens": ["0xb88339CB7199b77E23DB6E890353E22632Ba630f"],
+            "poolMeta": null
           },
           {
             "pool": "1f8a60c7-e307-42cd-844c-18dec84f5137",
@@ -410,46 +454,50 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x54cD901491AeF397084453F4372B93c33260e2A6"]
+            "underlyingTokens": ["0x54cD901491AeF397084453F4372B93c33260e2A6"],
+            "poolMeta": "US Dollar Yield"
           },
           {
-            "pool": "6cd85774-b80b-5fd4-8194-7b4126b24634",
-            "chain": "Hyperliquid L1",
-            "project": "hyperliquid-earn",
-            "symbol": "USDC",
-            "tvlUsd": 260048483,
-            "apy": 2.67,
-            "apyBase": 2.67,
+            "pool": "9f71f0fd-cfac-54b1-865e-37338f481708",
+            "chain": "Ethereum",
+            "project": "sky-lending",
+            "symbol": "STUSDS",
+            "tvlUsd": 212608244,
+            "apy": 40,
+            "apyBase": 40,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xb88339CB7199b77E23DB6E890353E22632Ba630f"]
+            "underlyingTokens": ["0xdC035D45d973E3EC169d2276DDab16f1e407384F"],
+            "poolMeta": "Expert Mode"
           },
           {
             "pool": "c066bc5e-fbb7-5d52-b76e-c2faeaae5106",
             "chain": "Stable",
             "project": "morpho-blue",
             "symbol": "WEETH",
-            "tvlUsd": 190837865,
+            "tvlUsd": 190756877,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x60a08269e5f3406d8fd7892567d53188C7F75009"]
+            "underlyingTokens": ["0x60a08269e5f3406d8fd7892567d53188C7F75009"],
+            "poolMeta": null
           },
           {
             "pool": "0fa02f28-f45c-50e1-90ba-742b1cf22abc",
             "chain": "Arc",
             "project": "morpho-blue",
             "symbol": "CIRBTC",
-            "tvlUsd": 188749140,
+            "tvlUsd": 188347235,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x171A4217b86A807A64eB94757Db6849fb4bDbAA0"]
+            "underlyingTokens": ["0x171A4217b86A807A64eB94757Db6849fb4bDbAA0"],
+            "poolMeta": null
           },
           {
             "pool": "36e8a552-9e64-42da-b8f8-1a20866510d8",
@@ -462,98 +510,106 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:ousg"]
+            "underlyingTokens": ["coingecko:ousg"],
+            "poolMeta": "Short-term US Government Securities"
           },
           {
             "pool": "3790c3e5-8644-4f6b-8feb-12434d8b99f9",
             "chain": "Avalanche",
             "project": "benqi-staked-avax",
             "symbol": "SAVAX",
-            "tvlUsd": 153246137,
-            "apy": 3.63379,
-            "apyBase": 3.63379,
+            "tvlUsd": 153784512,
+            "apy": 3.82065,
+            "apyBase": 3.82065,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7"]
+            "underlyingTokens": ["0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7"],
+            "poolMeta": "Unstaking Cooldown: 15days"
           },
           {
             "pool": "d13ce20b-9c18-466e-be47-31ae642b0754",
             "chain": "Linea",
             "project": "ether.fi-stake",
             "symbol": "WEETH",
-            "tvlUsd": 124661220,
-            "apy": 2.29122,
-            "apyBase": 2.29122,
+            "tvlUsd": 124608316,
+            "apy": 2.29116,
+            "apyBase": 2.29116,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0000000000000000000000000000000000000000"]
+            "underlyingTokens": ["0x0000000000000000000000000000000000000000"],
+            "poolMeta": null
           },
           {
             "pool": "7fd83ff8-a794-53fc-8652-7453a856c2b9",
             "chain": "Stable",
             "project": "morpho-blue",
             "symbol": "GPYUSDSE",
-            "tvlUsd": 124030746,
-            "apy": 8.83053,
-            "apyBase": 2.1385,
-            "apyReward": 6.69203,
+            "tvlUsd": 124026937,
+            "apy": 8.83217,
+            "apyBase": 2.14817,
+            "apyReward": 6.68401,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x28F1f38a9F7dB1f769A71aF0a13E8BACe2ab0E9f"]
+            "underlyingTokens": ["0x28F1f38a9F7dB1f769A71aF0a13E8BACe2ab0E9f"],
+            "poolMeta": null
           },
           {
             "pool": "6cf9108a-4832-4681-95d7-757d51d3b24a",
             "chain": "Plasma",
             "project": "aave-v3",
             "symbol": "SUSDE",
-            "tvlUsd": 117054392,
+            "tvlUsd": 117068789,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x211Cc4DD073734dA055fbF44a2b4667d5E5fE5d2"]
+            "underlyingTokens": ["0x211Cc4DD073734dA055fbF44a2b4667d5E5fE5d2"],
+            "poolMeta": null
           },
           {
             "pool": "7dd25798-f157-5503-99a8-d21b44b539ba",
             "chain": "Arc",
             "project": "morpho-blue",
             "symbol": "ARCUSDC",
-            "tvlUsd": 105224219,
-            "apy": 0.41009,
-            "apyBase": 0.41009,
+            "tvlUsd": 105222667,
+            "apy": 0.40924,
+            "apyBase": 0.40924,
             "apyReward": 0,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x3600000000000000000000000000000000000000"]
+            "underlyingTokens": ["0x3600000000000000000000000000000000000000"],
+            "poolMeta": null
           },
           {
             "pool": "4baffdfd-8015-4713-bad4-10a199b30157",
             "chain": "Monad",
             "project": "accountable",
             "symbol": "AUSD",
-            "tvlUsd": 100550189,
+            "tvlUsd": 100547392,
             "apy": 6.5475,
             "apyBase": 6.5475,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a"]
+            "underlyingTokens": ["0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a"],
+            "poolMeta": "Earn ACC Points"
           },
           {
             "pool": "4847e5be-0634-5889-8ada-66993696482b",
             "chain": "Xlayer",
             "project": "spark-savings",
             "symbol": "USDC",
-            "tvlUsd": 93836125,
+            "tvlUsd": 93835862,
             "apy": 3.8,
             "apyBase": 3.8,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xB6CEceAB302E2E4948951eE7843FC24E92933061"]
+            "underlyingTokens": ["0xB6CEceAB302E2E4948951eE7843FC24E92933061"],
+            "poolMeta": null
           },
           {
             "pool": "38cae0ab-6989-5f2e-a9b0-04e5d088d580",
@@ -566,85 +622,92 @@
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xFEd493F38c1aAcb4EA4e6A11F8b9287849EE0096"]
+            "underlyingTokens": ["0xFEd493F38c1aAcb4EA4e6A11F8b9287849EE0096"],
+            "poolMeta": "mGLO"
           },
           {
             "pool": "1357e23b-83d2-4183-bda0-a36913510b98",
             "chain": "Ink",
             "project": "tydro",
             "symbol": "KBTC",
-            "tvlUsd": 86833291,
+            "tvlUsd": 86662576,
             "apy": 0.00035,
             "apyBase": 0.00035,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x73E0C0d45E048D25Fc26Fa3159b0aA04BfA4Db98"]
+            "underlyingTokens": ["0x73E0C0d45E048D25Fc26Fa3159b0aA04BfA4Db98"],
+            "poolMeta": null
           },
           {
             "pool": "e8a6579f-75bd-4b55-9084-de31affed8e2",
             "chain": "Stellar",
             "project": "blend-pools-v2",
             "symbol": "XLM",
-            "tvlUsd": 85634364,
+            "tvlUsd": 85386401,
             "apy": 0.00008,
             "apyBase": 0.00008,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"]
+            "underlyingTokens": ["CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"],
+            "poolMeta": "Fixed Pool"
           },
           {
             "pool": "4cec9776-1988-5580-8a97-c44ec488af33",
             "chain": "Arc",
             "project": "aave-v4",
             "symbol": "CIRBTC",
-            "tvlUsd": 85526884,
+            "tvlUsd": 85345809,
             "apy": 0.00009,
             "apyBase": 0.00009,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x171A4217b86A807A64eB94757Db6849fb4bDbAA0"]
+            "underlyingTokens": ["0x171A4217b86A807A64eB94757Db6849fb4bDbAA0"],
+            "poolMeta": "Core"
           },
           {
             "pool": "9829fc1f-8f3a-5b29-a4b1-843b2996c95d",
             "chain": "Monad",
             "project": "aave-v3",
             "symbol": "SYRUPUSDC",
-            "tvlUsd": 75855324,
-            "apy": 0.98987,
+            "tvlUsd": 75864107,
+            "apy": 1.00055,
             "apyBase": 0,
-            "apyReward": 0.98987,
+            "apyReward": 1.00055,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xaB6e5a0C3799d020c790D34F7B2C02639e238AF7"]
+            "underlyingTokens": ["0xaB6e5a0C3799d020c790D34F7B2C02639e238AF7"],
+            "poolMeta": null
           },
           {
             "pool": "dec60d31-de22-5efb-b5f3-04c2a642756e",
             "chain": "Polygon",
             "project": "spiko",
             "symbol": "EURSAFO",
-            "tvlUsd": 74228695,
+            "tvlUsd": 74249245,
             "apy": 2.81996,
             "apyBase": 2.81996,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x272ea767712cc4839f4a27ee35eb73116158c8a2"]
+            "underlyingTokens": ["0x272ea767712cc4839f4a27ee35eb73116158c8a2"],
+            "poolMeta": "Secured Assets Fund (EUR)"
           },
           {
             "pool": "34f65227-f3f9-5c3f-9182-f6eca85ae729",
             "chain": "Monad",
             "project": "aave-v3",
             "symbol": "USDE",
-            "tvlUsd": 70740007,
-            "apy": 0.86321,
+            "tvlUsd": 70744597,
+            "apy": 0.88996,
             "apyBase": 0.00321,
-            "apyReward": 0.86,
+            "apyReward": 0.88676,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34"]
+            "underlyingTokens": ["0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34"],
+            "poolMeta": null
           },
           {
             "pool": "665dc8bc-c79d-4800-97f7-304bf368e547",
@@ -660,85 +723,120 @@
             "underlyingTokens": [
               "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
               "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
-            ]
+            ],
+            "poolMeta": "0.05%"
           },
           {
             "pool": "bbe93fcd-8e0a-4eaf-8828-518e8461c784",
             "chain": "Stable",
             "project": "concrete",
             "symbol": "THUSD-THBILL-STABLE",
-            "tvlUsd": 68188696,
+            "tvlUsd": 68186608,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a"]
-          },
-          {
-            "pool": "40ebf860-f7b0-55a1-a39b-fe61a3fc8663",
-            "chain": "Xlayer",
-            "project": "aave-v3",
-            "symbol": "USDE",
-            "tvlUsd": 64017631,
-            "apy": 0,
-            "apyBase": 0,
-            "apyReward": null,
-            "stablecoin": true,
-            "ilRisk": "no",
-            "underlyingTokens": ["0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34"]
+            "underlyingTokens": ["0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a"],
+            "poolMeta": "thUSD Genesis Vault - thBILL Stable"
           },
           {
             "pool": "b5b80cad-b4bc-5c49-b9c1-52e16856ce26",
             "chain": "Near",
             "project": "rhea-lst",
             "symbol": "RNEAR",
-            "tvlUsd": 58812309,
+            "tvlUsd": 64234616,
             "apy": 4.49223,
             "apyBase": 4.49223,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["wrap.near"]
+            "underlyingTokens": ["wrap.near"],
+            "poolMeta": null
+          },
+          {
+            "pool": "40ebf860-f7b0-55a1-a39b-fe61a3fc8663",
+            "chain": "Xlayer",
+            "project": "aave-v3",
+            "symbol": "USDE",
+            "tvlUsd": 64021784,
+            "apy": 0,
+            "apyBase": 0,
+            "apyReward": null,
+            "stablecoin": true,
+            "ilRisk": "no",
+            "underlyingTokens": ["0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34"],
+            "poolMeta": null
           },
           {
             "pool": "569ab5a6-76e4-46a6-abb6-b12be4197e31",
             "chain": "Plasma",
             "project": "aave-v3",
             "symbol": "SYRUPUSDT",
-            "tvlUsd": 57653315,
+            "tvlUsd": 57650815,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xC4374775489CB9C56003BF2C9b12495fC64F0771"]
+            "underlyingTokens": ["0xC4374775489CB9C56003BF2C9b12495fC64F0771"],
+            "poolMeta": null
           },
           {
             "pool": "58d18059-f1d1-45ed-acd3-f386e98cc506",
             "chain": "Polygon",
             "project": "aave-v3",
             "symbol": "WBTC",
-            "tvlUsd": 55901572,
+            "tvlUsd": 55803261,
             "apy": 0.00959,
             "apyBase": 0.00959,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6"]
+            "underlyingTokens": ["0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6"],
+            "poolMeta": null
+          },
+          {
+            "pool": "35410fb0-63ab-5b79-8c9d-80e86bdd6ff2",
+            "chain": "Sui",
+            "project": "fluid-lending",
+            "symbol": "USDC",
+            "tvlUsd": 52666774,
+            "apy": 1.36,
+            "apyBase": 1.36,
+            "apyReward": null,
+            "stablecoin": true,
+            "ilRisk": "no",
+            "underlyingTokens": ["0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC"],
+            "poolMeta": null
           },
           {
             "pool": "4a1d1d0c-eceb-5afe-bc3c-39398586577a",
             "chain": "Tempo",
             "project": "morpho-blue",
             "symbol": "SENOUSDMAIN",
-            "tvlUsd": 52440823,
-            "apy": 3.59931,
-            "apyBase": 0.00042,
-            "apyReward": 3.59889,
+            "tvlUsd": 52506046,
+            "apy": 3.59927,
+            "apyBase": 0.00127,
+            "apyReward": 3.598,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x20c0000000000000000000006a37DA5C996874BE"]
+            "underlyingTokens": ["0x20c0000000000000000000006a37DA5C996874BE"],
+            "poolMeta": null
+          },
+          {
+            "pool": "0d03f7c5-938c-4038-8483-aa3cf58c088c",
+            "chain": "Mezo",
+            "project": "mezo-earn",
+            "symbol": "BTC",
+            "tvlUsd": 46409529,
+            "apy": 2.22,
+            "apyBase": 0.04,
+            "apyReward": 2.18,
+            "stablecoin": false,
+            "ilRisk": "no",
+            "underlyingTokens": ["0x7b7C000000000000000000000000000000000000"],
+            "poolMeta": "Locked veBTC"
           },
           {
             "pool": "49717ee2-9808-4288-b76d-e658195b7979",
@@ -754,59 +852,50 @@
             "underlyingTokens": [
               "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
               "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
-            ]
-          },
-          {
-            "pool": "0d03f7c5-938c-4038-8483-aa3cf58c088c",
-            "chain": "Mezo",
-            "project": "mezo-earn",
-            "symbol": "BTC",
-            "tvlUsd": 45071191,
-            "apy": 2.22,
-            "apyBase": 0.04,
-            "apyReward": 2.18,
-            "stablecoin": false,
-            "ilRisk": "no",
-            "underlyingTokens": ["0x7b7C000000000000000000000000000000000000"]
+            ],
+            "poolMeta": "0.3%"
           },
           {
             "pool": "ce85a606-365c-5829-8fd4-1bfdf6cbaf00",
             "chain": "Stacks",
             "project": "stackingdao",
             "symbol": "STBTC",
-            "tvlUsd": 42381443,
-            "apy": 1.99593,
-            "apyBase": 1.99593,
+            "tvlUsd": 42196911,
+            "apy": 1.99586,
+            "apyBase": 1.99586,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token"]
+            "underlyingTokens": ["SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token"],
+            "poolMeta": null
           },
           {
             "pool": "d4751cd8-452b-5089-b704-43fada1d2b8a",
             "chain": "Polygon",
             "project": "spiko",
             "symbol": "EUTBL",
-            "tvlUsd": 40435699,
+            "tvlUsd": 40443194,
             "apy": 2.40575,
             "apyBase": 2.40575,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xa0769f7A8fC65e47dE93797b4e21C073c117Fc80"]
+            "underlyingTokens": ["0xa0769f7A8fC65e47dE93797b4e21C073c117Fc80"],
+            "poolMeta": "EU T-Bills"
           },
           {
             "pool": "d91368fc-4be0-480e-9d4b-21ab076b6cba",
             "chain": "Bob",
             "project": "solv-basis-trading",
             "symbol": "WBTC",
-            "tvlUsd": 33913784,
+            "tvlUsd": 33779230,
             "apy": 0,
             "apyBase": 0,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x03c7054bcb39f7b2e5b2c7acb37583e32d70cfa3"]
+            "underlyingTokens": ["0x03c7054bcb39f7b2e5b2c7acb37583e32d70cfa3"],
+            "poolMeta": "SolvBTC"
           },
           {
             "pool": "038cb9c0-814d-41cc-ac43-b4fefd95da53",
@@ -819,33 +908,36 @@
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"]
+            "underlyingTokens": ["CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"],
+            "poolMeta": "Gami earnUSDC"
           },
           {
             "pool": "f52d088f-8269-53ec-9fa3-d2fc164d50fa",
             "chain": "Plume Mainnet",
             "project": "opentrade",
             "symbol": "USDC",
-            "tvlUsd": 31027464,
+            "tvlUsd": 31027461,
             "apy": 7.58006,
             "apyBase": 7.58006,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x222365EF19F7947e5484218551B56bb3965Aa7aF"]
+            "underlyingTokens": ["0x222365EF19F7947e5484218551B56bb3965Aa7aF"],
+            "poolMeta": "xDLF"
           },
           {
             "pool": "13392973-be6e-4b2f-bce9-4f7dd53d1c3a",
             "chain": "Gnosis",
             "project": "sdai",
             "symbol": "SDAI",
-            "tvlUsd": 30548893,
-            "apy": 4.81507,
-            "apyBase": 4.81507,
+            "tvlUsd": 30543797,
+            "apy": 4.81535,
+            "apyBase": 4.81535,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xe91D153E0b41518A2Ce8Dd3D7944Fa863463a97d"]
+            "underlyingTokens": ["0xe91D153E0b41518A2Ce8Dd3D7944Fa863463a97d"],
+            "poolMeta": null
           },
           {
             "pool": "a12d730b-9f47-47f9-95b6-c8689faf966c",
@@ -858,85 +950,92 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xa1cdab15bba75a80df4089cafba013e376957cf5"]
+            "underlyingTokens": ["0xa1cdab15bba75a80df4089cafba013e376957cf5"],
+            "poolMeta": null
           },
           {
             "pool": "79af7462-170a-4e77-886d-898dc2145c78",
             "chain": "Gnosis",
             "project": "aave-v3",
             "symbol": "WSTETH",
-            "tvlUsd": 23229879,
+            "tvlUsd": 23227158,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x6C76971f98945AE98dD7d4DFcA8711ebea946eA6"]
+            "underlyingTokens": ["0x6C76971f98945AE98dD7d4DFcA8711ebea946eA6"],
+            "poolMeta": null
           },
           {
             "pool": "4dfb0ee0-6fa3-4b8b-83f7-b92e83f5242f",
             "chain": "Mantle",
             "project": "aave-v3",
             "symbol": "SYRUPUSDT",
-            "tvlUsd": 23084051,
+            "tvlUsd": 23083050,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x051665f2455116e929b9972c36d23070F5054Ce0"]
+            "underlyingTokens": ["0x051665f2455116e929b9972c36d23070F5054Ce0"],
+            "poolMeta": null
           },
           {
             "pool": "e302de4d-952e-4e18-9749-0a9dc86e98bc",
             "chain": "Arbitrum",
             "project": "aave-v3",
             "symbol": "WETH",
-            "tvlUsd": 22957783,
-            "apy": 0.92434,
-            "apyBase": 0.92434,
+            "tvlUsd": 22942517,
+            "apy": 0.9241,
+            "apyBase": 0.9241,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x82aF49447D8a07e3bd95BD0d56f35241523fBab1"]
+            "underlyingTokens": ["0x82aF49447D8a07e3bd95BD0d56f35241523fBab1"],
+            "poolMeta": null
           },
           {
             "pool": "8ee39d92-b2b7-457b-b636-46e655892a11",
             "chain": "Tempo",
             "project": "morpho-blue",
             "symbol": "SENPATHUSD",
-            "tvlUsd": 22423481,
+            "tvlUsd": 22643729,
             "apy": 0.00001,
             "apyBase": 0.00001,
             "apyReward": 0,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x20C0000000000000000000000000000000000000"]
+            "underlyingTokens": ["0x20C0000000000000000000000000000000000000"],
+            "poolMeta": null
           },
           {
             "pool": "ae25cef1-2ded-4c05-af5e-09f6420a2bce",
             "chain": "Ink",
             "project": "tydro",
             "symbol": "USD₮0",
-            "tvlUsd": 22181353,
-            "apy": 3.41931,
-            "apyBase": 3.41931,
+            "tvlUsd": 22175946,
+            "apy": 3.41934,
+            "apyBase": 3.41934,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0200C29006150606B650577BBE7B6248F58470c1"]
+            "underlyingTokens": ["0x0200C29006150606B650577BBE7B6248F58470c1"],
+            "poolMeta": null
           },
           {
             "pool": "e6197b21-13b9-5412-aa57-891e1fad0073",
             "chain": "Stacks",
             "project": "zest-v2",
             "symbol": "STBTC",
-            "tvlUsd": 21248896,
+            "tvlUsd": 21248361,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["SP4SZE494VC2YC5JYG7AYFQ44F5Q4PYV7DVMDPBG.stbtc-token"]
+            "underlyingTokens": ["SP4SZE494VC2YC5JYG7AYFQ44F5Q4PYV7DVMDPBG.stbtc-token"],
+            "poolMeta": null
           },
           {
             "pool": "ea1d8316-9160-48f0-ad18-a1298473f826",
@@ -949,88 +1048,95 @@
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x4c21b7577c8fe8b0b0669165ee7c8f67fa1454cf"]
+            "underlyingTokens": ["0x4c21b7577c8fe8b0b0669165ee7c8f67fa1454cf"],
+            "poolMeta": null
           },
           {
             "pool": "19d8ae87-7e6c-4b18-93eb-fa4060ddcc4b",
             "chain": "Xlayer",
             "project": "aave-v3",
             "symbol": "USD₮0",
-            "tvlUsd": 20313706,
-            "apy": 2.82651,
-            "apyBase": 2.82651,
+            "tvlUsd": 20277691,
+            "apy": 2.82888,
+            "apyBase": 2.82888,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x779Ded0c9e1022225f8E0630b35a9b54bE713736"]
+            "underlyingTokens": ["0x779Ded0c9e1022225f8E0630b35a9b54bE713736"],
+            "poolMeta": null
           },
           {
             "pool": "2fca7a84-651c-440a-beb3-eced492a7bea",
             "chain": "Cronos",
             "project": "vvs-standard",
             "symbol": "VVS-WCRO",
-            "tvlUsd": 19344096,
-            "apy": 0.04503,
-            "apyBase": 0.04503,
+            "tvlUsd": 19462948,
+            "apy": 0.04621,
+            "apyBase": 0.04621,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
             "underlyingTokens": [
               "0x2d03bece6747adc00e1a131bba1469c15fd11e03",
               "0x5c7f8a570d578ed84e63fdfa7b1ee72deae1ae23"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "03a0cf78-c2f0-4ce5-85a8-2d5b77349276",
             "chain": "OP Mainnet",
             "project": "aave-v3",
             "symbol": "WSTETH",
-            "tvlUsd": 17766868,
+            "tvlUsd": 17764784,
             "apy": 0.00095,
             "apyBase": 0.00095,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x1F32b1c2345538c0c6f582fCB022739c4A194Ebb"]
+            "underlyingTokens": ["0x1F32b1c2345538c0c6f582fCB022739c4A194Ebb"],
+            "poolMeta": null
           },
           {
             "pool": "26cd1dcf-2e42-4a3f-b2fe-ef891f90a89d",
             "chain": "Berachain",
             "project": "concrete",
             "symbol": "CTWBTC",
-            "tvlUsd": 17596401,
+            "tvlUsd": 17526762,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0555e30da8f98308edb960aa94c0db47230d2b9c"]
+            "underlyingTokens": ["0x0555e30da8f98308edb960aa94c0db47230d2b9c"],
+            "poolMeta": "Concrete-WBTC-Vault"
           },
           {
             "pool": "9c2bff87-4f12-470d-bf13-b5b59f495dc5",
             "chain": "Cronos",
             "project": "crypto.com-liquid-staking",
             "symbol": "CDCETH",
-            "tvlUsd": 15787117,
+            "tvlUsd": 15754564,
             "apy": 1.44645,
             "apyBase": 1.44645,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xe44fd7fcb2b1581822d0c862b68222998a0c299a"]
+            "underlyingTokens": ["0xe44fd7fcb2b1581822d0c862b68222998a0c299a"],
+            "poolMeta": null
           },
           {
             "pool": "28c0f086-2e1a-40f0-a5f5-763d706c0806",
             "chain": "Flare",
             "project": "kinetic",
             "symbol": "FXRP",
-            "tvlUsd": 15752285,
-            "apy": 0.66248,
-            "apyBase": 0.02869,
-            "apyReward": 0.63379,
+            "tvlUsd": 15752754,
+            "apy": 0.66242,
+            "apyBase": 0.02855,
+            "apyReward": 0.63387,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xAd552A648C74D49E10027AB8a618A3ad4901c5bE"]
+            "underlyingTokens": ["0xAd552A648C74D49E10027AB8a618A3ad4901c5bE"],
+            "poolMeta": null
           },
           {
             "pool": "0dad484d-368d-4213-a9a1-0a065e0f7701",
@@ -1043,20 +1149,22 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xf7fa6725183e603059fc23d95735bf67f72b2d78"]
+            "underlyingTokens": ["0xf7fa6725183e603059fc23d95735bf67f72b2d78"],
+            "poolMeta": null
           },
           {
             "pool": "5ea185f4-b3cc-4fd8-afe6-39037bf483dd",
             "chain": "Flare",
             "project": "mystic-finance-lending",
             "symbol": "COREUSDT0",
-            "tvlUsd": 15608131,
-            "apy": 6.5666,
-            "apyBase": 6.5666,
+            "tvlUsd": 15605273,
+            "apy": 6.56653,
+            "apyBase": 6.56653,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xe7cd86e13AC4309349F30B3435a9d337750fC82D"]
+            "underlyingTokens": ["0xe7cd86e13AC4309349F30B3435a9d337750fC82D"],
+            "poolMeta": null
           },
           {
             "pool": "1dee4660-d688-4800-8e0f-7af0d77bcde1",
@@ -1069,20 +1177,22 @@
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x222365ef19f7947e5484218551b56bb3965aa7af"]
+            "underlyingTokens": ["0x222365ef19f7947e5484218551b56bb3965aa7af"],
+            "poolMeta": "Anemoy Tokenized Apollo Diversified Credit Fund Token"
           },
           {
             "pool": "3bbe0b8f-839c-5aa5-bba0-90cf28e005d4",
             "chain": "Sui",
             "project": "current",
             "symbol": "SVBTC",
-            "tvlUsd": 15191298,
+            "tvlUsd": 15201206,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x7a479e7a6e75323ac9125656a9ca795e11ea42165ac4206af44d1b66e9563be9::svbtc::SVBTC"]
+            "underlyingTokens": ["0x7a479e7a6e75323ac9125656a9ca795e11ea42165ac4206af44d1b66e9563be9::svbtc::SVBTC"],
+            "poolMeta": "MainMarket"
           },
           {
             "pool": "074af96b-f8ad-4295-b5f6-779f3a077d2f",
@@ -1095,85 +1205,92 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xf6718b2701D4a6498eF77D7c152b2137Ab28b8A3"]
+            "underlyingTokens": ["0xf6718b2701D4a6498eF77D7c152b2137Ab28b8A3"],
+            "poolMeta": null
           },
           {
             "pool": "1c81c0b0-db5e-4140-95bc-664c973e2d36",
             "chain": "Sui",
             "project": "navi-lending",
             "symbol": "BUCK",
-            "tvlUsd": 14670352,
+            "tvlUsd": 14677249,
             "apy": 0.35552,
             "apyBase": 0.35552,
             "apyReward": 0,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xce7ff77a83ea0cb6fd39bd8748e2ec89a3f41e8efdc3f4eb123e0ca37b184db2::buck::BUCK"]
+            "underlyingTokens": ["0xce7ff77a83ea0cb6fd39bd8748e2ec89a3f41e8efdc3f4eb123e0ca37b184db2::buck::BUCK"],
+            "poolMeta": null
           },
           {
             "pool": "7e0661bf-8cf3-45e6-9424-31916d4c7b84",
             "chain": "Base",
             "project": "aave-v3",
             "symbol": "USDC",
-            "tvlUsd": 13913997,
-            "apy": 4.54068,
-            "apyBase": 4.54068,
+            "tvlUsd": 13970035,
+            "apy": 4.51086,
+            "apyBase": 4.51086,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"]
+            "underlyingTokens": ["0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"],
+            "poolMeta": null
           },
           {
             "pool": "53048f5b-7b0a-4917-b283-c49bef77e580",
             "chain": "Filecoin",
             "project": "glif",
             "symbol": "IFIL",
-            "tvlUsd": 13881081,
-            "apy": 4.96256,
-            "apyBase": 4.96256,
+            "tvlUsd": 13958046,
+            "apy": 4.96246,
+            "apyBase": 4.96246,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x60E1773636CF5E4A227d9AC24F20fEca034ee25A"]
+            "underlyingTokens": ["0x60E1773636CF5E4A227d9AC24F20fEca034ee25A"],
+            "poolMeta": "GLIF"
           },
           {
             "pool": "622d3daa-fd45-4ab5-8420-f1fc64a00ccf",
             "chain": "Berachain",
             "project": "concrete",
             "symbol": "CTUSDE",
-            "tvlUsd": 13437429,
+            "tvlUsd": 13437092,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34"]
+            "underlyingTokens": ["0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34"],
+            "poolMeta": "Concrete-USDe-Vault"
           },
           {
             "pool": "c91935ee-bd59-5219-9c63-1a63c023fce5",
             "chain": "Stacks",
             "project": "stackingdao",
             "symbol": "STSTX",
-            "tvlUsd": 13168131,
-            "apy": 5.69049,
-            "apyBase": 5.69049,
+            "tvlUsd": 13133025,
+            "apy": 5.68059,
+            "apyBase": 5.68059,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:blockstack"]
+            "underlyingTokens": ["coingecko:blockstack"],
+            "poolMeta": null
           },
           {
-            "pool": "01d96249-c69b-46de-a749-479facf4b806",
-            "chain": "Sui",
-            "project": "navi-lending",
-            "symbol": "HASUI",
-            "tvlUsd": 12841099,
-            "apy": 1.05612,
-            "apyBase": 0.00162,
-            "apyReward": 1.0545,
+            "pool": "2f4e6d2d-73ba-47de-a349-0d456a6293d8",
+            "chain": "Algorand",
+            "project": "folks-finance-lending",
+            "symbol": "XALGO",
+            "tvlUsd": 11480719,
+            "apy": 0,
+            "apyBase": 0,
+            "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xbde4ba4c2e274a60ce15c1cfff9e5c42e41654ac8b6d906a57efa4bd3c29f47d::hasui::HASUI"]
+            "underlyingTokens": ["1134696561"],
+            "poolMeta": null
           },
           {
             "pool": "8032e541-5c60-4c68-9202-2812e75dab57",
@@ -1186,198 +1303,199 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:openeden-tbill"]
-          },
-          {
-            "pool": "2f4e6d2d-73ba-47de-a349-0d456a6293d8",
-            "chain": "Algorand",
-            "project": "folks-finance-lending",
-            "symbol": "XALGO",
-            "tvlUsd": 11408767,
-            "apy": 0,
-            "apyBase": 0,
-            "apyReward": null,
-            "stablecoin": false,
-            "ilRisk": "no",
-            "underlyingTokens": ["1134696561"]
+            "underlyingTokens": ["coingecko:openeden-tbill"],
+            "poolMeta": null
           },
           {
             "pool": "fa132efa-f62b-40f0-addc-8afe0b4a810a",
             "chain": "Flare",
             "project": "sceptre-liquid",
             "symbol": "SFLR",
-            "tvlUsd": 10036416,
+            "tvlUsd": 10036469,
             "apy": 8.25176,
             "apyBase": 8.25176,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x1D80c49BbBCd1C0911346656B529DF9E5c2F783d"]
+            "underlyingTokens": ["0x1D80c49BbBCd1C0911346656B529DF9E5c2F783d"],
+            "poolMeta": "Unstaking Cooldown: 14.5days"
           },
           {
             "pool": "e053590b-54f1-40aa-ae0d-14e701ca734c",
             "chain": "OP Mainnet",
             "project": "aave-v3",
             "symbol": "WBTC",
-            "tvlUsd": 9084071,
+            "tvlUsd": 9048020,
             "apy": 0.02824,
             "apyBase": 0.02824,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x68f180fcCe6836688e9084f035309E29Bf0A2095"]
+            "underlyingTokens": ["0x68f180fcCe6836688e9084f035309E29Bf0A2095"],
+            "poolMeta": null
           },
           {
             "pool": "6654267d-19f2-4245-8e18-3670f699e490",
             "chain": "Mantle",
             "project": "aave-v3",
             "symbol": "FBTC",
-            "tvlUsd": 8660210,
+            "tvlUsd": 8645258,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xC96dE26018A54D51c097160568752c4E3BD6C364"]
+            "underlyingTokens": ["0xC96dE26018A54D51c097160568752c4E3BD6C364"],
+            "poolMeta": null
           },
           {
             "pool": "47da0cdd-7b1d-4927-9545-20b53b73afa8",
             "chain": "Mantle",
             "project": "aave-v3",
             "symbol": "USDT0",
-            "tvlUsd": 8363428,
-            "apy": 4.21846,
+            "tvlUsd": 8362547,
+            "apy": 4.21845,
             "apyBase": 2.33213,
             "apyReward": 1.88633,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x779Ded0c9e1022225f8E0630b35a9b54bE713736"]
+            "underlyingTokens": ["0x779Ded0c9e1022225f8E0630b35a9b54bE713736"],
+            "poolMeta": null
           },
           {
             "pool": "269dd390-4886-5ccc-95a0-88740adf959d",
             "chain": "RISE",
             "project": "icarus-cl",
             "symbol": "USDR-USDC.E",
-            "tvlUsd": 8048145,
-            "apy": 0.00021,
-            "apyBase": 0.00021,
+            "tvlUsd": 8048195,
+            "apy": 0.0002,
+            "apyBase": 0.0002,
             "apyReward": 0,
             "stablecoin": true,
             "ilRisk": "no",
             "underlyingTokens": [
               "0x62b7f5a5be488ea58f660c5aff465647213bc6e9",
               "0xe436820ba0c69702c1d3e601d421c0ef38262739"
-            ]
+            ],
+            "poolMeta": "CL1 - 0.01%"
           },
           {
             "pool": "691a2aaa-cef5-4a6a-a3f3-86170fada8f4",
             "chain": "TON",
             "project": "hipo",
             "symbol": "HGRAM",
-            "tvlUsd": 7047423,
+            "tvlUsd": 7087737,
             "apy": 16.43591,
             "apyBase": 16.43591,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c"]
+            "underlyingTokens": ["EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c"],
+            "poolMeta": null
           },
           {
             "pool": "1866605d-6b79-49a6-84dd-31ff632858f0",
             "chain": "Katana",
             "project": "morpho-blue",
             "symbol": "VBWBTC",
-            "tvlUsd": 6326547,
+            "tvlUsd": 6315421,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0913DA6Da4b42f538B445599b46Bb4622342Cf52"]
+            "underlyingTokens": ["0x0913DA6Da4b42f538B445599b46Bb4622342Cf52"],
+            "poolMeta": null
           },
           {
             "pool": "ff05ab26-971e-4e68-b1c6-c61a4c12c364",
             "chain": "Polkadot",
             "project": "bifrost-liquid-staking",
             "symbol": "VDOT",
-            "tvlUsd": 6180996,
+            "tvlUsd": 6192610,
             "apy": 3.42,
             "apyBase": 3.42,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:polkadot"]
+            "underlyingTokens": ["coingecko:polkadot"],
+            "poolMeta": null
           },
           {
             "pool": "0f185c65-9d48-48d2-85ab-7728314988e6",
             "chain": "Katana",
             "project": "yearn-finance",
             "symbol": "VBUSDC",
-            "tvlUsd": 6128755,
-            "apy": 6.80084,
+            "tvlUsd": 6128696,
+            "apy": 6.81849,
             "apyBase": 0.69606,
-            "apyReward": 6.10479,
+            "apyReward": 6.12243,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x203A662b0BD271A6ed5a60EdFbd04bFce608FD36"]
+            "underlyingTokens": ["0x203A662b0BD271A6ed5a60EdFbd04bFce608FD36"],
+            "poolMeta": null
           },
           {
             "pool": "ffcad946-616c-53c4-b3c6-6565d9a906ec",
             "chain": "Cronos",
             "project": "vvs-standard",
             "symbol": "CDCETH-WETH",
-            "tvlUsd": 5717745,
-            "apy": 0.01632,
-            "apyBase": 0.01632,
+            "tvlUsd": 5636854,
+            "apy": 0.01655,
+            "apyBase": 0.01655,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
             "underlyingTokens": [
               "0x7a7c9db510ab29a2fc362a4c34260becb5ce3446",
               "0xe44fd7fcb2b1581822d0c862b68222998a0c299a"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "25b57085-9668-46e8-b464-a46a37d45f9d",
             "chain": "Gnosis",
             "project": "aave-v3",
             "symbol": "GNO",
-            "tvlUsd": 5378555,
+            "tvlUsd": 5375353,
             "apy": 0.0385,
             "apyBase": 0.0385,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x9C58BAcC331c9aa871AFD802DB6379a98e80CEdb"]
-          },
-          {
-            "pool": "d4eed860-ee44-5af3-8374-90b832d26aaa",
-            "chain": "XRPL",
-            "project": "xrpl-dex",
-            "symbol": "XRP-CRYPTO",
-            "tvlUsd": 5032429,
-            "apy": 0.3724,
-            "apyBase": 0.3724,
-            "apyReward": null,
-            "stablecoin": false,
-            "ilRisk": "yes",
-            "underlyingTokens": [
-              "coingecko:ripple",
-              "43525950544F0000000000000000000000000000.rRbiKwcueo6MchUpMFDce9XpDwHhRLPFo"
-            ]
+            "underlyingTokens": ["0x9C58BAcC331c9aa871AFD802DB6379a98e80CEdb"],
+            "poolMeta": null
           },
           {
             "pool": "6ad2e184-6227-5e58-9fa5-3d1026fbfc35",
             "chain": "RISE",
             "project": "risex",
             "symbol": "USDC.E",
-            "tvlUsd": 5022585,
-            "apy": 25.49899,
-            "apyBase": 25.49899,
+            "tvlUsd": 5022685,
+            "apy": 25.71771,
+            "apyBase": 25.71771,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xe436820ba0C69702c1d3E601d421c0eF38262739"]
+            "underlyingTokens": ["0xe436820ba0C69702c1d3E601d421c0eF38262739"],
+            "poolMeta": "XLP Vault"
+          },
+          {
+            "pool": "d4eed860-ee44-5af3-8374-90b832d26aaa",
+            "chain": "XRPL",
+            "project": "xrpl-dex",
+            "symbol": "XRP-CRYPTO",
+            "tvlUsd": 5022611,
+            "apy": 0.39111,
+            "apyBase": 0.39111,
+            "apyReward": null,
+            "stablecoin": false,
+            "ilRisk": "yes",
+            "underlyingTokens": [
+              "coingecko:ripple",
+              "43525950544F0000000000000000000000000000.rRbiKwcueo6MchUpMFDce9XpDwHhRLPFo"
+            ],
+            "poolMeta": "0.864% fee"
           },
           {
             "pool": "c7a1e6c3-e50e-41a7-8bbe-33c88d26b8d0",
@@ -1390,59 +1508,64 @@
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x2247B5A46BB79421a314aB0f0b67fFd11dd37Ee4"]
+            "underlyingTokens": ["0x2247B5A46BB79421a314aB0f0b67fFd11dd37Ee4"],
+            "poolMeta": "mBASIS"
           },
           {
             "pool": "7264f113-0517-4da4-989b-34974579ef87",
             "chain": "Citrea",
             "project": "accountable",
             "symbol": "WCBTC",
-            "tvlUsd": 4899460,
-            "apy": 3.19546,
-            "apyBase": 3.19546,
+            "tvlUsd": 4879116,
+            "apy": 3.1901,
+            "apyBase": 3.1901,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x3100000000000000000000000000000000000006"]
+            "underlyingTokens": ["0x3100000000000000000000000000000000000006"],
+            "poolMeta": null
           },
           {
             "pool": "54cef6c0-9a27-41cc-ace3-30a5f3ddbba7",
             "chain": "TON",
             "project": "evaa-protocol",
             "symbol": "TSTON",
-            "tvlUsd": 4829363,
+            "tvlUsd": 4860228,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["EQC98_qAmNEptUtPc7W6xdHh_ZHrBUFpw5Ft_IzNU20QAJav"]
-          },
-          {
-            "pool": "4450335c-bad3-4293-947b-64896b893a5b",
-            "chain": "ICP",
-            "project": "waterneuron",
-            "symbol": "NICP",
-            "tvlUsd": 4711683,
-            "apy": 8.00244,
-            "apyBase": 8.00244,
-            "apyReward": null,
-            "stablecoin": false,
-            "ilRisk": "no",
-            "underlyingTokens": ["nICP"]
+            "underlyingTokens": ["EQC98_qAmNEptUtPc7W6xdHh_ZHrBUFpw5Ft_IzNU20QAJav"],
+            "poolMeta": "Main Pool"
           },
           {
             "pool": "7a3bb4ae-9f3c-5e14-84bc-d7970edb60f6",
             "chain": "ZIGChain",
             "project": "valdora-finance",
             "symbol": "STZIG",
-            "tvlUsd": 4620743,
-            "apy": 4.72793,
-            "apyBase": 4.72793,
+            "tvlUsd": 4705807,
+            "apy": 4.80946,
+            "apyBase": 4.80946,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["uzig"]
+            "underlyingTokens": ["uzig"],
+            "poolMeta": null
+          },
+          {
+            "pool": "4450335c-bad3-4293-947b-64896b893a5b",
+            "chain": "ICP",
+            "project": "waterneuron",
+            "symbol": "NICP",
+            "tvlUsd": 4703658,
+            "apy": 8.0068,
+            "apyBase": 8.0068,
+            "apyReward": null,
+            "stablecoin": false,
+            "ilRisk": "no",
+            "underlyingTokens": ["nICP"],
+            "poolMeta": null
           },
           {
             "pool": "8b3ed515-5e6f-449a-9b64-25113cda7a29",
@@ -1458,104 +1581,126 @@
             "underlyingTokens": [
               "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
               "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
-            ]
+            ],
+            "poolMeta": "0.01%"
           },
           {
             "pool": "a00dd5ee-b621-5a6d-a7c1-bd1e3193b908",
             "chain": "Thorchain",
             "project": "rujira-staking",
             "symbol": "RUJI",
-            "tvlUsd": 4540881,
+            "tvlUsd": 4487744,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["x/ruji"]
-          },
-          {
-            "pool": "30eb7dd0-a154-4e28-add4-5879add62c58",
-            "chain": "Algorand",
-            "project": "folks-finance-lending",
-            "symbol": "ALGO",
-            "tvlUsd": 4411466,
-            "apy": 1.27,
-            "apyBase": 1.27,
-            "apyReward": null,
-            "stablecoin": false,
-            "ilRisk": "no",
-            "underlyingTokens": ["1"]
+            "underlyingTokens": ["x/ruji"],
+            "poolMeta": "Staking"
           },
           {
             "pool": "23efa6ee-dbe8-4590-9857-5e0a4bcfc9ed",
             "chain": "Katana",
             "project": "yearn-finance",
             "symbol": "VBETH",
-            "tvlUsd": 4330320,
-            "apy": 3.57226,
-            "apyBase": 0.21406,
-            "apyReward": 3.3582,
+            "tvlUsd": 4338628,
+            "apy": 3.58982,
+            "apyBase": 0.21419,
+            "apyReward": 3.37563,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xEE7D8BCFb72bC1880D0Cf19822eB0A2e6577aB62"]
+            "underlyingTokens": ["0xEE7D8BCFb72bC1880D0Cf19822eB0A2e6577aB62"],
+            "poolMeta": null
+          },
+          {
+            "pool": "30eb7dd0-a154-4e28-add4-5879add62c58",
+            "chain": "Algorand",
+            "project": "folks-finance-lending",
+            "symbol": "ALGO",
+            "tvlUsd": 4337328,
+            "apy": 1.3,
+            "apyBase": 1.3,
+            "apyReward": null,
+            "stablecoin": false,
+            "ilRisk": "no",
+            "underlyingTokens": ["1"],
+            "poolMeta": null
           },
           {
             "pool": "42284cfd-a59f-4128-8677-bbaeb0519148",
             "chain": "Starknet",
             "project": "ekubo",
             "symbol": "WBTC-STRKBTC",
-            "tvlUsd": 4317481,
-            "apy": 6.9685,
-            "apyBase": 0.08057,
-            "apyReward": 6.88793,
+            "tvlUsd": 4311512,
+            "apy": 6.98694,
+            "apyBase": 0.0866,
+            "apyReward": 6.90035,
             "stablecoin": false,
             "ilRisk": "no",
             "underlyingTokens": [
               "0x03fe2b97c1fd336e750087d68b9b867997fd64a2661ff3ca5a7c771641e8e7ac",
               "0x0787150e306e6eae6e3f79dea881770e8bbff2c1b8eb490f969669ee945b3135"
-            ]
+            ],
+            "poolMeta": "0.01% fee | CL range 0.13%"
           },
           {
             "pool": "72bd82bc-c0bb-48ca-a9fe-b48a732a4822",
             "chain": "Bifrost Network",
             "project": "bifi",
             "symbol": "WSTBFC",
-            "tvlUsd": 4306010,
+            "tvlUsd": 4306026,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x386f2f5d9a97659c86f3ca9b8b11fc3f76efddae"]
+            "underlyingTokens": ["0x386f2f5d9a97659c86f3ca9b8b11fc3f76efddae"],
+            "poolMeta": null
           },
           {
             "pool": "4c139e6e-1a29-496e-b916-7edd07069340",
             "chain": "TON",
             "project": "ston.fi",
             "symbol": "GRAM-USD₮",
-            "tvlUsd": 4272557,
-            "apy": 7.02884,
-            "apyBase": 7.02884,
+            "tvlUsd": 4278570,
+            "apy": 7.1718,
+            "apyBase": 7.1718,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "yes",
             "underlyingTokens": [
               "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs",
               "EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "55b7d4ba-fe9a-4a26-ac49-965b6344a490",
             "chain": "Bitcoin",
             "project": "chainflip-amm",
             "symbol": "BTC",
-            "tvlUsd": 4227819,
+            "tvlUsd": 4218150,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:bitcoin"]
+            "underlyingTokens": ["coingecko:bitcoin"],
+            "poolMeta": null
+          },
+          {
+            "pool": "9f402ef0-5c94-501b-aae4-42fe2f152494",
+            "chain": "Near",
+            "project": "rhea-lst",
+            "symbol": "XRHEA",
+            "tvlUsd": 3693416,
+            "apy": 5.90676,
+            "apyBase": 5.90676,
+            "apyReward": null,
+            "stablecoin": false,
+            "ilRisk": "no",
+            "underlyingTokens": ["token.rhealab.near"],
+            "poolMeta": "exit fee up to 10%"
           },
           {
             "pool": "1ce1d44a-0bff-48ef-80c9-f8b6bd78bd17",
@@ -1563,54 +1708,44 @@
             "project": "endur",
             "symbol": "STRK",
             "tvlUsd": 3670683,
-            "apy": 6.13903,
-            "apyBase": 6.13903,
+            "apy": 6.13902,
+            "apyBase": 6.13902,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d"]
-          },
-          {
-            "pool": "9f402ef0-5c94-501b-aae4-42fe2f152494",
-            "chain": "Near",
-            "project": "rhea-lst",
-            "symbol": "XRHEA",
-            "tvlUsd": 3572504,
-            "apy": 5.9068,
-            "apyBase": 5.9068,
-            "apyReward": null,
-            "stablecoin": false,
-            "ilRisk": "no",
-            "underlyingTokens": ["token.rhealab.near"]
+            "underlyingTokens": ["0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d"],
+            "poolMeta": "STRK"
           },
           {
             "pool": "103d36c4-5d6a-5630-ad40-234a773f79b2",
             "chain": "ZIGChain",
             "project": "nawa-protocol",
             "symbol": "USDC",
-            "tvlUsd": 3412507,
-            "apy": 10.05541,
-            "apyBase": 10.05541,
+            "tvlUsd": 3412558,
+            "apy": 10.05543,
+            "apyBase": 10.05543,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["ibc/6490A7EAB61059BFC1CDDEB05917DD70BDF3A611654162A1A47DB930D40D8AF4"]
+            "underlyingTokens": ["ibc/6490A7EAB61059BFC1CDDEB05917DD70BDF3A611654162A1A47DB930D40D8AF4"],
+            "poolMeta": "n1USDC Vault"
           },
           {
             "pool": "6b20c797-ea1e-4dd7-aa7d-4636e3ac2be7",
             "chain": "Fraxtal",
             "project": "curve-dex",
             "symbol": "FRXUSD-FXB20291231",
-            "tvlUsd": 3405147,
-            "apy": 6.46222,
+            "tvlUsd": 3405424,
+            "apy": 6.46797,
             "apyBase": 5.56,
-            "apyReward": 0.90222,
+            "apyReward": 0.90797,
             "stablecoin": false,
             "ilRisk": "yes",
             "underlyingTokens": [
               "0xFc00000000000000000000000000000000000001",
               "0xF1e2b576aF4C6a7eE966b14C810b772391e92153"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "79e042b5-e55d-4a4e-b0b0-6661a570470b",
@@ -1618,77 +1753,83 @@
             "project": "liqwid",
             "symbol": "ADA",
             "tvlUsd": 3054418,
-            "apy": 2.8869,
-            "apyBase": 2.8869,
+            "apy": 2.88722,
+            "apyBase": 2.88722,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["lovelace"]
+            "underlyingTokens": ["lovelace"],
+            "poolMeta": null
           },
           {
             "pool": "fbd72af4-6f1c-4e6c-99f5-ae4e8d6d6570",
             "chain": "Kava",
             "project": "kava-mint",
             "symbol": "WBTC",
-            "tvlUsd": 2995951,
+            "tvlUsd": 2983511,
             "apy": 0,
             "apyBase": null,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["btcb"]
+            "underlyingTokens": ["btcb"],
+            "poolMeta": null
           },
           {
             "pool": "4755c634-2e97-4547-be2b-0989e373cccb",
             "chain": "Sonic",
             "project": "trevee-earn",
             "symbol": "WSTKSCUSD",
-            "tvlUsd": 2953195,
+            "tvlUsd": 2965600,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xd3DCe716f3eF535C5Ff8d041c1A41C3bd89b97aE"]
-          },
-          {
-            "pool": "f1246ee7-9797-46b6-bd87-f9b90bc37e36",
-            "chain": "Flow",
-            "project": "ankr",
-            "symbol": "ANKRFLOWEVM",
-            "tvlUsd": 2738555,
-            "apy": 7.9,
-            "apyBase": 7.9,
-            "apyReward": null,
-            "stablecoin": false,
-            "ilRisk": "no",
-            "underlyingTokens": ["0xd3bF53DAC106A0290B0483EcBC89d40FcC961f3e"]
+            "underlyingTokens": ["0xd3DCe716f3eF535C5Ff8d041c1A41C3bd89b97aE"],
+            "poolMeta": null
           },
           {
             "pool": "77eb6e19-83d5-54cd-acee-67adc75ef26e",
             "chain": "Thorchain",
             "project": "rujira-staking",
             "symbol": "BRUNE",
-            "tvlUsd": 2732581,
+            "tvlUsd": 2756059,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["x/brune"]
+            "underlyingTokens": ["x/brune"],
+            "poolMeta": "Staking"
+          },
+          {
+            "pool": "f1246ee7-9797-46b6-bd87-f9b90bc37e36",
+            "chain": "Flow",
+            "project": "ankr",
+            "symbol": "ANKRFLOWEVM",
+            "tvlUsd": 2744478,
+            "apy": 7.9,
+            "apyBase": 7.9,
+            "apyReward": null,
+            "stablecoin": false,
+            "ilRisk": "no",
+            "underlyingTokens": ["0xd3bF53DAC106A0290B0483EcBC89d40FcC961f3e"],
+            "poolMeta": null
           },
           {
             "pool": "d3c48526-63c5-48c4-a2bc-11dd4172a458",
             "chain": "Polkadot",
             "project": "hydration-dex",
             "symbol": "AETH-WSTETH",
-            "tvlUsd": 2701149,
-            "apy": 0.0563,
-            "apyBase": 0.0563,
+            "tvlUsd": 2706160,
+            "apy": 0.0591,
+            "apyBase": 0.0591,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:aave-v3-weth", "coingecko:wrapped-steth"]
+            "underlyingTokens": ["coingecko:aave-v3-weth", "coingecko:wrapped-steth"],
+            "poolMeta": "Stableswap"
           },
           {
             "pool": "9b6ab030-0d7a-4a13-8b6a-ca5045071d7a",
@@ -1704,7 +1845,8 @@
             "underlyingTokens": [
               "0x0000000000000000000000000000000000000000",
               "0x078d782b760474a361dda0af3839290b0ef57ad6"
-            ]
+            ],
+            "poolMeta": "0.05%"
           },
           {
             "pool": "5fc14ca9-6092-475a-8eea-88e0bf023b3e",
@@ -1720,69 +1862,74 @@
             "underlyingTokens": [
               "0x0000000000000000000000000000000000000000",
               "0x0555e30da8f98308edb960aa94c0db47230d2b9c"
-            ]
+            ],
+            "poolMeta": "0.05%"
           },
           {
             "pool": "b7ce5baf-7d76-46f7-8a7b-28b7e72ed2b7",
             "chain": "Pharos",
             "project": "centrifuge-protocol",
             "symbol": "USDC",
-            "tvlUsd": 2595707,
+            "tvlUsd": 2595746,
             "apy": 2.91437,
             "apyBase": 2.91437,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xc879c018db60520f4355c26ed1a6d572cdac1815"]
+            "underlyingTokens": ["0xc879c018db60520f4355c26ed1a6d572cdac1815"],
+            "poolMeta": "Janus Henderson Treasury Fund"
           },
           {
             "pool": "4966c7ac-99d8-449d-97c9-37bdc9858b07",
             "chain": "Fraxtal",
             "project": "frax",
             "symbol": "FRAX-WFRXETH",
-            "tvlUsd": 2542397,
-            "apy": 2.48302,
-            "apyBase": 2.48302,
+            "tvlUsd": 2543245,
+            "apy": 2.4831,
+            "apyBase": 2.4831,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
             "underlyingTokens": [
               "0xFc00000000000000000000000000000000000001",
               "0xFC00000000000000000000000000000000000006"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "ae13da81-89ba-4d7e-a603-014c7e69103b",
             "chain": "ICP",
             "project": "liquidium-cross-chain",
             "symbol": "ICP",
-            "tvlUsd": 2500212,
+            "tvlUsd": 2497489,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["ryjl3-tyaaa-aaaaa-aaaba-cai"]
+            "underlyingTokens": ["ryjl3-tyaaa-aaaaa-aaaba-cai"],
+            "poolMeta": "Asset chain: ICP"
           },
           {
             "pool": "5c994437-94bf-4c96-a4c1-5b8ae446dfd0",
             "chain": "MegaETH",
             "project": "aave-v3",
             "symbol": "USDM",
-            "tvlUsd": 2466575,
+            "tvlUsd": 2454956,
             "apy": 0.73842,
             "apyBase": 0.73842,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xFAfDdbb3FC7688494971a79cc65DCa3EF82079E7"]
+            "underlyingTokens": ["0xFAfDdbb3FC7688494971a79cc65DCa3EF82079E7"],
+            "poolMeta": null
           },
           {
             "pool": "0cede7ea-5fa4-4870-bd6e-677a9d88e572",
             "chain": "Sonic",
             "project": "beets-dex-v3",
             "symbol": "BPT-VDUSD-VGUSDC-RE7SCUSD",
-            "tvlUsd": 2441501,
+            "tvlUsd": 2442036,
             "apy": 0,
             "apyBase": 0,
             "apyReward": 0,
@@ -1792,40 +1939,43 @@
               "0x592d1e187729c76efacc6dffb9355bd7bf47b2a7",
               "0x9a1bf5365edbb99c2c61ca6d9ffad0b705acfc6f",
               "0xf6f87073cf8929c206a77b0694619dc776f89885"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "a8bdee89-d592-4ac5-812d-d016f08ee389",
             "chain": "Cardano",
             "project": "indigo",
             "symbol": "IUSD",
-            "tvlUsd": 2322011,
+            "tvlUsd": 2324087,
             "apy": 0,
             "apyBase": null,
             "apyReward": 0,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:iusd"]
+            "underlyingTokens": ["coingecko:iusd"],
+            "poolMeta": null
           },
           {
             "pool": "89f2d7f2-de12-488e-9c8f-53a7625db94a",
             "chain": "Polkadot",
             "project": "hydration-dex",
             "symbol": "VDOT-ADOT",
-            "tvlUsd": 2286974,
-            "apy": 0.1068,
-            "apyBase": 0.1068,
+            "tvlUsd": 2296295,
+            "apy": 0.1069,
+            "apyBase": 0.1069,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:voucher-dot", "coingecko:polkadot"]
+            "underlyingTokens": ["coingecko:voucher-dot", "coingecko:polkadot"],
+            "poolMeta": "Stableswap"
           },
           {
             "pool": "0ead1be3-46fe-4baa-9523-bedbba278069",
             "chain": "Fantom",
             "project": "curve-dex",
             "symbol": "FUSDT-BTC-ETH",
-            "tvlUsd": 2219408,
+            "tvlUsd": 2217228,
             "apy": 0,
             "apyBase": 0,
             "apyReward": 0,
@@ -1835,15 +1985,16 @@
               "0x049d68029688eAbF473097a2fC38ef61633A3C7A",
               "0x321162Cd933E2Be498Cd2267a90534A804051b11",
               "0x74b23882a30290451A17c44f4F05243b6b58C76d"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "64678752-98f9-4302-88e1-380be790e171",
             "chain": "Fraxtal",
             "project": "beefy",
             "symbol": "FRXUSD-FXB20291231",
-            "tvlUsd": 2205150,
-            "apy": 6.623,
+            "tvlUsd": 2205658,
+            "apy": 6.63114,
             "apyBase": null,
             "apyReward": null,
             "stablecoin": false,
@@ -1851,33 +2002,36 @@
             "underlyingTokens": [
               "0xFc00000000000000000000000000000000000001",
               "0xF1e2b576aF4C6a7eE966b14C810b772391e92153"
-            ]
-          },
-          {
-            "pool": "1a54c607-d829-5621-87a7-e3b7debc51a1",
-            "chain": "Near",
-            "project": "rhea-lend",
-            "symbol": "USDC",
-            "tvlUsd": 2194940,
-            "apy": 4.75839,
-            "apyBase": 4.75839,
-            "apyReward": null,
-            "stablecoin": true,
-            "ilRisk": "no",
-            "underlyingTokens": ["17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1"]
+            ],
+            "poolMeta": "Convex"
           },
           {
             "pool": "e1874db0-b8b4-4a8e-b338-029b1b70efc7",
             "chain": "Sei",
             "project": "takara-lend",
             "symbol": "SPSEI",
-            "tvlUsd": 2188605,
+            "tvlUsd": 2194726,
             "apy": 0.00076,
             "apyBase": 0.00076,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xC257361320F4514D91c05F461006CE6a0300E2d2"]
+            "underlyingTokens": ["0xC257361320F4514D91c05F461006CE6a0300E2d2"],
+            "poolMeta": null
+          },
+          {
+            "pool": "1a54c607-d829-5621-87a7-e3b7debc51a1",
+            "chain": "Near",
+            "project": "rhea-lend",
+            "symbol": "USDC",
+            "tvlUsd": 2190101,
+            "apy": 4.82891,
+            "apyBase": 4.82891,
+            "apyReward": null,
+            "stablecoin": true,
+            "ilRisk": "no",
+            "underlyingTokens": ["17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1"],
+            "poolMeta": null
           },
           {
             "pool": "7ebf320b-6e2a-45b5-8b16-8201194435c9",
@@ -1893,85 +2047,92 @@
             "underlyingTokens": [
               "0x48b904a97eafd065ced05168ec44638a63e1e3bcaec49699f6b8dabbd1424650",
               "0xe699e6c1733462632821b6e5b954c0ed3aa9ad1efb70b6ce92616952ade89258"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "d8d0a6ee-cca9-4b4c-aec8-d0fa32eda559",
             "chain": "Starknet",
             "project": "vesu",
             "symbol": "WBTC",
-            "tvlUsd": 1914784,
+            "tvlUsd": 1911739,
             "apy": 1,
             "apyBase": 0,
             "apyReward": 1,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x03fe2b97c1fd336e750087d68b9b867997fd64a2661ff3ca5a7c771641e8e7ac"]
+            "underlyingTokens": ["0x03fe2b97c1fd336e750087d68b9b867997fd64a2661ff3ca5a7c771641e8e7ac"],
+            "poolMeta": "Re7 USDC Core"
           },
           {
             "pool": "9309afc7-0b43-42a2-b4fb-d33e14356b66",
             "chain": "Bitcoin",
             "project": "chainflip-lending",
             "symbol": "BTC",
-            "tvlUsd": 1887061,
+            "tvlUsd": 1879131,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:bitcoin"]
+            "underlyingTokens": ["coingecko:bitcoin"],
+            "poolMeta": null
           },
           {
             "pool": "b3793477-21c5-44a3-9b6b-9b99d4a16de7",
             "chain": "MultiversX",
             "project": "hatom-lending",
             "symbol": "HTM",
-            "tvlUsd": 1800641,
+            "tvlUsd": 1813252,
             "apy": 0.00018,
             "apyBase": 0.00018,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:hatom"]
+            "underlyingTokens": ["coingecko:hatom"],
+            "poolMeta": null
           },
           {
             "pool": "8df2c295-0906-4d91-9dad-45353f41b99f",
             "chain": "ICP",
             "project": "liquidium-cross-chain",
             "symbol": "BTC",
-            "tvlUsd": 1782833,
+            "tvlUsd": 1775479,
             "apy": 0.01911,
             "apyBase": 0.01911,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["mxzaz-hqaaa-aaaar-qaada-cai"]
+            "underlyingTokens": ["mxzaz-hqaaa-aaaar-qaada-cai"],
+            "poolMeta": "Asset chain: BTC"
           },
           {
             "pool": "0a1ee708-7f5e-4ebf-962a-2666da92d5e7",
             "chain": "MultiversX",
             "project": "hatom-lending",
             "symbol": "SEGLD",
-            "tvlUsd": 1696082,
+            "tvlUsd": 1709481,
             "apy": 0.00215,
             "apyBase": 0.00215,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:elrond-erd-2"]
+            "underlyingTokens": ["coingecko:elrond-erd-2"],
+            "poolMeta": null
           },
           {
             "pool": "490006e3-284b-4107-9bb9-99906b7880b2",
             "chain": "Aptos",
             "project": "amnis-finance",
             "symbol": "APT",
-            "tvlUsd": 1673698,
-            "apy": 2.35696,
-            "apyBase": 2.35696,
+            "tvlUsd": 1677946,
+            "apy": 2.35702,
+            "apyBase": 2.35702,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x1::aptos_coin::AptosCoin"]
+            "underlyingTokens": ["0x1::aptos_coin::AptosCoin"],
+            "poolMeta": null
           },
           {
             "pool": "3d1f50ff-60fc-5456-966d-c66a6542d20f",
@@ -1984,46 +2145,50 @@
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x937efa7e3a77e20bbdbd7c0d32b6514f368c1010"]
+            "underlyingTokens": ["0x937efa7e3a77e20bbdbd7c0d32b6514f368c1010"],
+            "poolMeta": "saveUSDST savings vault"
           },
           {
             "pool": "3f86eb49-a1fd-4236-ab2d-d90f9afc8f27",
             "chain": "Cardano",
             "project": "minswap-dex",
             "symbol": "ADA-NIGHT",
-            "tvlUsd": 1528921,
-            "apy": 42.89,
-            "apyBase": 42.48,
+            "tvlUsd": 1533664,
+            "apy": 43.02,
+            "apyBase": 42.61,
             "apyReward": 0.41,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:cardano", "coingecko:midnight-3"]
+            "underlyingTokens": ["coingecko:cardano", "coingecko:midnight-3"],
+            "poolMeta": "V2"
           },
           {
             "pool": "08dd92e6-d78b-57cf-ac3f-6b9a6f16c7c2",
             "chain": "RSK",
             "project": "layerbank",
             "symbol": "WRBTC",
-            "tvlUsd": 1499881,
+            "tvlUsd": 1497291,
             "apy": 0.00002,
             "apyBase": 0.00002,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x542fDA317318eBF1d3DEAf76E0b632741A7e677d"]
+            "underlyingTokens": ["0x542fDA317318eBF1d3DEAf76E0b632741A7e677d"],
+            "poolMeta": null
           },
           {
             "pool": "738ec5e7-716d-4462-b065-f7ba6efee829",
             "chain": "Kava",
             "project": "kava-mint",
             "symbol": "XRP",
-            "tvlUsd": 1486731,
+            "tvlUsd": 1483993,
             "apy": 0,
             "apyBase": null,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["xrpb"]
+            "underlyingTokens": ["xrpb"],
+            "poolMeta": null
           },
           {
             "pool": "480418ff-6a3c-5c1b-8e4c-2b4518d05d35",
@@ -2036,98 +2201,106 @@
             "apyReward": 1.90965,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:canton-network"]
+            "underlyingTokens": ["coingecko:canton-network"],
+            "poolMeta": null
           },
           {
             "pool": "40a5252b-305d-495a-9582-664a09ef2dc5",
             "chain": "Linea",
             "project": "aave-v3",
             "symbol": "WETH",
-            "tvlUsd": 1399972,
-            "apy": 0.93205,
-            "apyBase": 0.93205,
+            "tvlUsd": 1399252,
+            "apy": 0.93214,
+            "apyBase": 0.93214,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xe5D7C2a44FfDDf6b295A15c148167daaAf5Cf34f"]
+            "underlyingTokens": ["0xe5D7C2a44FfDDf6b295A15c148167daaAf5Cf34f"],
+            "poolMeta": null
           },
           {
             "pool": "09fcd4ee-e2c2-4739-9d6e-1da4273a7109",
             "chain": "Sonic",
             "project": "aave-v3",
             "symbol": "WS",
-            "tvlUsd": 1398367,
+            "tvlUsd": 1388198,
             "apy": 0.00714,
             "apyBase": 0.00714,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x039e2fB66102314Ce7b64Ce5Ce3E5183bc94aD38"]
+            "underlyingTokens": ["0x039e2fB66102314Ce7b64Ce5Ce3E5183bc94aD38"],
+            "poolMeta": null
           },
           {
             "pool": "cf6fa110-1204-486e-9cfe-6e83bace42b0",
             "chain": "Aptos",
             "project": "echelon-market",
             "symbol": "APT",
-            "tvlUsd": 1385037,
+            "tvlUsd": 1387663,
             "apy": 0.11196,
             "apyBase": 0.11196,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x1::aptos_coin::AptosCoin"]
+            "underlyingTokens": ["0x1::aptos_coin::AptosCoin"],
+            "poolMeta": null
           },
           {
             "pool": "07f70bad-5e2a-5b2f-8094-03965435983e",
             "chain": "MegaETH",
             "project": "aave-v3",
             "symbol": "STCUSD",
-            "tvlUsd": 1367274,
+            "tvlUsd": 1367284,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x88887bE419578051FF9F4eb6C858A951921D8888"]
+            "underlyingTokens": ["0x88887bE419578051FF9F4eb6C858A951921D8888"],
+            "poolMeta": null
           },
           {
             "pool": "1dec95f9-807c-4c66-ae8b-26c34e0a827c",
             "chain": "Kava",
             "project": "kava-mint",
             "symbol": "WBNB",
-            "tvlUsd": 1290497,
+            "tvlUsd": 1287308,
             "apy": 0,
             "apyBase": null,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["bnb"]
-          },
-          {
-            "pool": "63a31fd0-af37-42b3-8a1c-4996a0a4858d",
-            "chain": "Flow",
-            "project": "more-markets",
-            "symbol": "ANKRFLOWEVM",
-            "tvlUsd": 1282728,
-            "apy": 0,
-            "apyBase": 0,
-            "apyReward": 0,
-            "stablecoin": false,
-            "ilRisk": "no",
-            "underlyingTokens": ["0x1b97100eA1D7126C4d60027e231EA4CB25314bdb"]
+            "underlyingTokens": ["bnb"],
+            "poolMeta": null
           },
           {
             "pool": "55bfdec1-273f-4e2c-a201-051519f9d36b",
             "chain": "Bifrost Network",
             "project": "bifi",
             "symbol": "BFC",
-            "tvlUsd": 1278965,
+            "tvlUsd": 1278970,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xae172d8c5e428d4b7c70f9e593b207f9dac9bf3e"]
+            "underlyingTokens": ["0xae172d8c5e428d4b7c70f9e593b207f9dac9bf3e"],
+            "poolMeta": null
+          },
+          {
+            "pool": "63a31fd0-af37-42b3-8a1c-4996a0a4858d",
+            "chain": "Flow",
+            "project": "more-markets",
+            "symbol": "ANKRFLOWEVM",
+            "tvlUsd": 1277088,
+            "apy": 0,
+            "apyBase": 0,
+            "apyReward": 0,
+            "stablecoin": false,
+            "ilRisk": "no",
+            "underlyingTokens": ["0x1b97100eA1D7126C4d60027e231EA4CB25314bdb"],
+            "poolMeta": null
           },
           {
             "pool": "6e44d831-b95d-4273-b5d2-acc7cae00e0f",
@@ -2140,20 +2313,22 @@
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xDD629E5241CbC5919847783e6C96B2De4754e438"]
+            "underlyingTokens": ["0xDD629E5241CbC5919847783e6C96B2De4754e438"],
+            "poolMeta": "mTBILL"
           },
           {
             "pool": "107c6769-4a4f-4279-9a5e-f181d78d09dd",
             "chain": "Flow",
             "project": "more-markets",
             "symbol": "PYUSD0",
-            "tvlUsd": 1149006,
+            "tvlUsd": 1148899,
             "apy": 0.11493,
             "apyBase": 0.11493,
             "apyReward": 0,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x99aF3EeA856556646C98c8B9b2548Fe815240750"]
+            "underlyingTokens": ["0x99aF3EeA856556646C98c8B9b2548Fe815240750"],
+            "poolMeta": null
           },
           {
             "pool": "161f03a5-e1cc-4c43-8483-5842789441c8",
@@ -2166,92 +2341,99 @@
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x733d504435a49FC8C4e9759e756C2846c92f0160"]
+            "underlyingTokens": ["0x733d504435a49FC8C4e9759e756C2846c92f0160"],
+            "poolMeta": "mRE7"
           },
           {
             "pool": "8a6cda27-aa2b-4201-bb05-9cfcfc4ab6fd",
             "chain": "Celo",
             "project": "aave-v3",
             "symbol": "USD₮",
-            "tvlUsd": 1118961,
-            "apy": 7.31745,
+            "tvlUsd": 1118938,
+            "apy": 7.31753,
             "apyBase": 0.29573,
-            "apyReward": 7.02173,
+            "apyReward": 7.0218,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e"]
+            "underlyingTokens": ["0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e"],
+            "poolMeta": null
           },
           {
             "pool": "5335b797-b623-4ed1-a492-880cbabb053a",
             "chain": "Celo",
             "project": "aave-v3",
             "symbol": "WETH",
-            "tvlUsd": 1072120,
-            "apy": 2.74791,
+            "tvlUsd": 1071700,
+            "apy": 2.74966,
             "apyBase": 0.00511,
-            "apyReward": 2.74279,
+            "apyReward": 2.74455,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xD221812de1BD094f35587EE8E174B07B6167D9Af"]
-          },
-          {
-            "pool": "fd218e64-f5d4-495f-a943-7a120a33e281",
-            "chain": "Algorand",
-            "project": "folks-finance-lending",
-            "symbol": "USDC",
-            "tvlUsd": 1042726,
-            "apy": 4.56,
-            "apyBase": 4.56,
-            "apyReward": 0,
-            "stablecoin": true,
-            "ilRisk": "no",
-            "underlyingTokens": ["31566704"]
+            "underlyingTokens": ["0xD221812de1BD094f35587EE8E174B07B6167D9Af"],
+            "poolMeta": null
           },
           {
             "pool": "515e257a-3a9c-418b-93fc-acabf4021905",
             "chain": "Mezo",
             "project": "mezo-vaults",
             "symbol": "SMUSD",
-            "tvlUsd": 1038622,
-            "apy": 2.44988,
-            "apyBase": 2.44988,
+            "tvlUsd": 1069468,
+            "apy": 2.44987,
+            "apyBase": 2.44987,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xdD468A1DDc392dcdbEf6db6e34E89AA338F9F186"]
+            "underlyingTokens": ["0xdD468A1DDc392dcdbEf6db6e34E89AA338F9F186"],
+            "poolMeta": null
+          },
+          {
+            "pool": "fd218e64-f5d4-495f-a943-7a120a33e281",
+            "chain": "Algorand",
+            "project": "folks-finance-lending",
+            "symbol": "USDC",
+            "tvlUsd": 1042321,
+            "apy": 4.57,
+            "apyBase": 4.57,
+            "apyReward": 0,
+            "stablecoin": true,
+            "ilRisk": "no",
+            "underlyingTokens": ["31566704"],
+            "poolMeta": null
           },
           {
             "pool": "61dda193-1188-5a5b-a9f4-2cffa06178b4",
             "chain": "Pharos",
             "project": "centrifuge-protocol",
             "symbol": "USDC",
-            "tvlUsd": 1009649,
+            "tvlUsd": 1009664,
             "apy": 8.90438,
             "apyBase": 8.90438,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xc879c018db60520f4355c26ed1a6d572cdac1815"]
+            "underlyingTokens": ["0xc879c018db60520f4355c26ed1a6d572cdac1815"],
+            "poolMeta": "Zivoe SMB Credit"
           },
           {
             "pool": "b28d1092-cf89-4c77-ad3e-cdd6cc981a77",
             "chain": "Linea",
             "project": "aave-v3",
             "symbol": "WRSETH",
-            "tvlUsd": 949926,
+            "tvlUsd": 941103,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xD2671165570f41BBB3B0097893300b6EB6101E6C"]
+            "underlyingTokens": ["0xD2671165570f41BBB3B0097893300b6EB6101E6C"],
+            "poolMeta": null
           },
           {
             "pool": "721ebf86-c8dd-4b3f-a8ee-34e1e1da2309",
             "chain": "Fantom",
             "project": "curve-dex",
             "symbol": "GDAI-GUSDC-GFUSDT",
-            "tvlUsd": 915193,
+            "tvlUsd": 915204,
             "apy": 0,
             "apyBase": 0,
             "apyReward": 0,
@@ -2261,20 +2443,22 @@
               "0x07E6332dD090D287d3489245038daF987955DCFB",
               "0xe578C856933D8e1082740bf7661e379Aa2A30b26",
               "0x940F41F0ec9ba1A34CF001cc03347ac092F5F6B5"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "ca3f5b8f-896d-4e54-9602-ccaa47727fa2",
             "chain": "Fuel Ignition",
             "project": "fuel-staking",
             "symbol": "FUEL",
-            "tvlUsd": 794263,
+            "tvlUsd": 794953,
             "apy": 23,
             "apyBase": 23,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x675b68aa4d9c2d3bb3f0397048e62e6b7192079c"]
+            "underlyingTokens": ["0x675b68aa4d9c2d3bb3f0397048e62e6b7192079c"],
+            "poolMeta": null
           },
           {
             "pool": "0e1e5e05-c22c-4e87-899c-5e00e4cea451",
@@ -2287,27 +2471,29 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["azig"]
+            "underlyingTokens": ["azig"],
+            "poolMeta": null
           },
           {
             "pool": "5ea5ce3f-926a-49c6-961f-e534e2caabd8",
             "chain": "MultiversX",
             "project": "xexchange",
             "symbol": "WEGLD-USDC",
-            "tvlUsd": 757346,
-            "apy": 4.33192,
-            "apyBase": 3.08662,
-            "apyReward": 1.2453,
+            "tvlUsd": 758620,
+            "apy": 4.3492,
+            "apyBase": 3.10177,
+            "apyReward": 1.24743,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["WEGLD-bd4d79", "USDC-c76f1f"]
+            "underlyingTokens": ["WEGLD-bd4d79", "USDC-c76f1f"],
+            "poolMeta": null
           },
           {
             "pool": "1fbd4ce2-104c-4152-b966-c51613f6717f",
             "chain": "Rootstock",
             "project": "sovryn-dex",
             "symbol": "USDT-RBTC",
-            "tvlUsd": 699704,
+            "tvlUsd": 698707,
             "apy": 0,
             "apyBase": 0,
             "apyReward": 0,
@@ -2316,14 +2502,15 @@
             "underlyingTokens": [
               "0x542fda317318ebf1d3deaf76e0b632741a7e677d",
               "0xef213441a85df4d7acbdae0cf78004e1e486bb96"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "de19671b-9715-54c4-8a65-f631796cd1b9",
             "chain": "Osmosis",
             "project": "osmosis-dex",
             "symbol": "USDC-BTC",
-            "tvlUsd": 693502,
+            "tvlUsd": 691579,
             "apy": 0.0277,
             "apyBase": 0.0277,
             "apyReward": null,
@@ -2332,14 +2519,15 @@
             "underlyingTokens": [
               "factory/osmo147h5x9pcj7lm0cttlaefx6sqq5vdfnmwfcqxkmjd7exqm9gc7grqhr75m0/alloyed/allUSDC",
               "coingecko:bitcoin"
-            ]
+            ],
+            "poolMeta": "#3502"
           },
           {
             "pool": "1382d8c4-7482-4e8f-9037-a6dda636eda6",
             "chain": "Rootstock",
             "project": "sovryn-dex",
             "symbol": "ETH-RBTC",
-            "tvlUsd": 689171,
+            "tvlUsd": 687059,
             "apy": 0,
             "apyBase": 0,
             "apyReward": 0,
@@ -2348,33 +2536,36 @@
             "underlyingTokens": [
               "0x542fda317318ebf1d3deaf76e0b632741a7e677d",
               "0x1d931bf8656d795e50ef6d639562c5bd8ac2b78f"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "1ae8fcc3-85bb-59da-afa4-2607d26aa140",
             "chain": "Thorchain",
             "project": "rujira-staking",
             "symbol": "TCY",
-            "tvlUsd": 678695,
+            "tvlUsd": 685232,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["tcy"]
+            "underlyingTokens": ["tcy"],
+            "poolMeta": "Staking"
           },
           {
-            "pool": "0bf8cba2-d148-5816-95c3-122125da51a8",
-            "chain": "Aleo",
-            "project": "shield-swap",
-            "symbol": "ETH-USDCX",
-            "tvlUsd": 673338,
-            "apy": 2.66119,
-            "apyBase": 2.66119,
+            "pool": "ca019988-a0e9-47ae-b5cc-3b48554376fe",
+            "chain": "Mezo",
+            "project": "mezo-earn",
+            "symbol": "MEZO",
+            "tvlUsd": 673189,
+            "apy": 35.39102,
+            "apyBase": 35.39102,
             "apyReward": null,
             "stablecoin": false,
-            "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:ethereum", "coingecko:usd-coin"]
+            "ilRisk": "no",
+            "underlyingTokens": ["0x7B7c000000000000000000000000000000000001"],
+            "poolMeta": "Locked veMEZO"
           },
           {
             "pool": "61d9b656-e4e8-4b6b-8659-06131995b499",
@@ -2390,20 +2581,22 @@
             "underlyingTokens": [
               "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
               "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
-            ]
+            ],
+            "poolMeta": "1%"
           },
           {
-            "pool": "ca019988-a0e9-47ae-b5cc-3b48554376fe",
-            "chain": "Mezo",
-            "project": "mezo-earn",
-            "symbol": "MEZO",
-            "tvlUsd": 668814,
-            "apy": 35.39102,
-            "apyBase": 35.39102,
+            "pool": "0bf8cba2-d148-5816-95c3-122125da51a8",
+            "chain": "Aleo",
+            "project": "shield-swap",
+            "symbol": "ETH-USDCX",
+            "tvlUsd": 671025,
+            "apy": 2.63354,
+            "apyBase": 2.63354,
             "apyReward": null,
             "stablecoin": false,
-            "ilRisk": "no",
-            "underlyingTokens": ["0x7B7c000000000000000000000000000000000001"]
+            "ilRisk": "yes",
+            "underlyingTokens": ["coingecko:ethereum", "coingecko:usd-coin"],
+            "poolMeta": "0.05%"
           },
           {
             "pool": "77aa6f16-890a-41da-b371-e350fbd8d9cd",
@@ -2416,20 +2609,22 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x4e4156f7aa6970d96c434607adc7af6299751efc"]
+            "underlyingTokens": ["0x4e4156f7aa6970d96c434607adc7af6299751efc"],
+            "poolMeta": null
           },
           {
             "pool": "946b5d52-d487-4b58-bed4-e1f0b40bb0f3",
             "chain": "Osmosis",
             "project": "osmosis-dex",
             "symbol": "MILKTIA-TIA",
-            "tvlUsd": 567516,
+            "tvlUsd": 569074,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:milkyway-staked-tia", "coingecko:celestia"]
+            "underlyingTokens": ["coingecko:milkyway-staked-tia", "coingecko:celestia"],
+            "poolMeta": "#3365"
           },
           {
             "pool": "b41eb253-9b4e-4cc4-9c2b-a063d17be1a0",
@@ -2445,20 +2640,22 @@
             "underlyingTokens": [
               "0x0000000000000000000000000000000000000000",
               "0x0555e30da8f98308edb960aa94c0db47230d2b9c"
-            ]
+            ],
+            "poolMeta": "Dynamic fee (hook)"
           },
           {
             "pool": "54478c15-57c9-4d0f-bbf5-1ea33b027423",
             "chain": "XRPL EVM",
             "project": "midas-rwa",
             "symbol": "XRP",
-            "tvlUsd": 567031,
+            "tvlUsd": 566521,
             "apy": 3.3,
             "apyBase": 3.3,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x06e0B0F1A644Bb9881f675Ef266CeC15a63a3d47"]
+            "underlyingTokens": ["0x06e0B0F1A644Bb9881f675Ef266CeC15a63a3d47"],
+            "poolMeta": "mXRP"
           },
           {
             "pool": "f4c8b47c-1a28-450a-ab8e-eed15c884f14",
@@ -2471,7 +2668,8 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:ondo-us-dollar-yield", "coingecko:usd-coin"]
+            "underlyingTokens": ["coingecko:ondo-us-dollar-yield", "coingecko:usd-coin"],
+            "poolMeta": "#1926"
           },
           {
             "pool": "88ada026-2f5a-4cb8-b591-4e46e32fedc5",
@@ -2487,7 +2685,8 @@
             "underlyingTokens": [
               "0x471ece3750da237f93b8e339c536989b8978a438",
               "0xc668583dcbdc9ae6fa3ce46462758188adfdfc24"
-            ]
+            ],
+            "poolMeta": "0.01%"
           },
           {
             "pool": "69f3d1b3-aa9f-4ef9-9b4d-e8ce652c4430",
@@ -2500,14 +2699,15 @@
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x000000000000000000000000000000000006f89a"]
+            "underlyingTokens": ["0x000000000000000000000000000000000006f89a"],
+            "poolMeta": null
           },
           {
             "pool": "4ced90d6-5aa2-4a56-897e-7e36f06f69a2",
             "chain": "Rootstock",
             "project": "sovryn-dex",
             "symbol": "BNB-RBTC",
-            "tvlUsd": 528618,
+            "tvlUsd": 527636,
             "apy": 0,
             "apyBase": 0,
             "apyReward": 0,
@@ -2516,85 +2716,92 @@
             "underlyingTokens": [
               "0x542fda317318ebf1d3deaf76e0b632741a7e677d",
               "0x6d9659bdf5b1a1da217f7bbaf7dbaf8190e2e71b"
-            ]
-          },
-          {
-            "pool": "7b13e8df-9e04-4920-a711-6aeef16f9f7c",
-            "chain": "MegaETH",
-            "project": "aave-v3",
-            "symbol": "USDE",
-            "tvlUsd": 484257,
-            "apy": 0.09759,
-            "apyBase": 0.09759,
-            "apyReward": null,
-            "stablecoin": true,
-            "ilRisk": "no",
-            "underlyingTokens": ["0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34"]
-          },
-          {
-            "pool": "d0506737-8dbf-5b6a-bad6-58bd73b71573",
-            "chain": "Dexalot",
-            "project": "dexalot-omnivaults",
-            "symbol": "ETH-USDC",
-            "tvlUsd": 479825,
-            "apy": 7.76,
-            "apyBase": 7.76,
-            "apyReward": null,
-            "stablecoin": false,
-            "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:ethereum", "coingecko:usd-coin"]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "d88fe316-2ed0-4dd1-b205-739be5aa5814",
             "chain": "Hedera",
             "project": "saucerswap-v1",
             "symbol": "SAUCE-HBAR",
-            "tvlUsd": 479431,
-            "apy": 6.07879,
-            "apyBase": 0.44834,
-            "apyReward": 5.63045,
+            "tvlUsd": 484759,
+            "apy": 6.04962,
+            "apyBase": 0.41958,
+            "apyReward": 5.63003,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["0.0.731861", "0.0.1456986"]
+            "underlyingTokens": ["0.0.731861", "0.0.1456986"],
+            "poolMeta": null
+          },
+          {
+            "pool": "7b13e8df-9e04-4920-a711-6aeef16f9f7c",
+            "chain": "MegaETH",
+            "project": "aave-v3",
+            "symbol": "USDE",
+            "tvlUsd": 484288,
+            "apy": 0.09759,
+            "apyBase": 0.09759,
+            "apyReward": null,
+            "stablecoin": true,
+            "ilRisk": "no",
+            "underlyingTokens": ["0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34"],
+            "poolMeta": null
+          },
+          {
+            "pool": "d0506737-8dbf-5b6a-bad6-58bd73b71573",
+            "chain": "Dexalot",
+            "project": "dexalot-omnivaults",
+            "symbol": "ETH-USDC",
+            "tvlUsd": 479492,
+            "apy": 7.76,
+            "apyBase": 7.76,
+            "apyReward": null,
+            "stablecoin": false,
+            "ilRisk": "yes",
+            "underlyingTokens": ["coingecko:ethereum", "coingecko:usd-coin"],
+            "poolMeta": "ETH/USDC"
           },
           {
             "pool": "95e3b306-f9c6-50ef-8c1e-423dddd8b261",
             "chain": "Aleo",
             "project": "shield-swap",
             "symbol": "WBTC-USDCX",
-            "tvlUsd": 475015,
-            "apy": 3.49724,
-            "apyBase": 3.49724,
+            "tvlUsd": 473921,
+            "apy": 3.42833,
+            "apyBase": 3.42833,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:bitcoin", "coingecko:usd-coin"]
+            "underlyingTokens": ["coingecko:bitcoin", "coingecko:usd-coin"],
+            "poolMeta": "0.05%"
           },
           {
             "pool": "9bff4fc2-a9fb-5c1f-80ca-4a20bd71adef",
             "chain": "Aleo",
             "project": "shield-swap",
             "symbol": "SOL-USDCX",
-            "tvlUsd": 465938,
-            "apy": 3.36746,
-            "apyBase": 3.36746,
+            "tvlUsd": 464813,
+            "apy": 3.32457,
+            "apyBase": 3.32457,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:solana", "coingecko:usd-coin"]
+            "underlyingTokens": ["coingecko:solana", "coingecko:usd-coin"],
+            "poolMeta": "0.05%"
           },
           {
             "pool": "f183f1a4-5d17-4bfa-8270-32d861a13fd3",
             "chain": "CORE",
             "project": "b14g",
             "symbol": "CORE",
-            "tvlUsd": 461356,
+            "tvlUsd": 460406,
             "apy": 22.64584,
             "apyBase": 22.64584,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0000000000000000000000000000000000000000"]
+            "underlyingTokens": ["0x0000000000000000000000000000000000000000"],
+            "poolMeta": null
           },
           {
             "pool": "74cfc5a9-a8ed-4494-a412-2b5ef77563f7",
@@ -2607,7 +2814,8 @@
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0a72ED3C34352Ab2dd912b30f2252638C873D6f0"]
+            "underlyingTokens": ["0x0a72ED3C34352Ab2dd912b30f2252638C873D6f0"],
+            "poolMeta": "mRE7"
           },
           {
             "pool": "6ecd5969-737d-4e09-95e5-72561e63e911",
@@ -2620,33 +2828,36 @@
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x000000000000000000000000000000000006f89a"]
+            "underlyingTokens": ["0x000000000000000000000000000000000006f89a"],
+            "poolMeta": null
           },
           {
             "pool": "1ef7473e-2947-4faa-a0c1-c6bdb5734369",
             "chain": "Echelon Initia",
             "project": "echelon-market",
             "symbol": "SXINIT",
-            "tvlUsd": 378831,
-            "apy": 3.25282,
+            "tvlUsd": 373110,
+            "apy": 3.25267,
             "apyBase": 0,
-            "apyReward": 3.25282,
+            "apyReward": 3.25267,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xba9e72b4109226c2a5f4a30da475ad3076761aa659caacfcd8f4f7e7da2e57f1"]
+            "underlyingTokens": ["0xba9e72b4109226c2a5f4a30da475ad3076761aa659caacfcd8f4f7e7da2e57f1"],
+            "poolMeta": null
           },
           {
             "pool": "7ed7c9e9-2915-5042-81b2-9aa11da2ac9b",
             "chain": "Dexalot",
             "project": "dexalot-omnivaults",
             "symbol": "ETH-USDT",
-            "tvlUsd": 359639,
+            "tvlUsd": 359449,
             "apy": 3.32,
             "apyBase": 3.32,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:ethereum", "coingecko:tether"]
+            "underlyingTokens": ["coingecko:ethereum", "coingecko:tether"],
+            "poolMeta": "ETH/USDT"
           },
           {
             "pool": "6ad78218-5cff-4ce3-b5f7-18bdb3303115",
@@ -2662,27 +2873,29 @@
             "underlyingTokens": [
               "0x48b904a97eafd065ced05168ec44638a63e1e3bcaec49699f6b8dabbd1424650",
               "0x447721a30109c662dde9c73a0c2c9c9c459fb5e5a9c92f03c50fa69737f5d08d"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "d413eeb4-e5a9-5815-b701-a95769be9ffb",
             "chain": "Elrond",
             "project": "xoxno-lending",
             "symbol": "XEGLD",
-            "tvlUsd": 308584,
+            "tvlUsd": 310267,
             "apy": 0.00144,
             "apyBase": 0.00144,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["XEGLD-e413ed"]
+            "underlyingTokens": ["XEGLD-e413ed"],
+            "poolMeta": null
           },
           {
             "pool": "617b89e7-e3de-4402-83b1-b100372ad5e8",
             "chain": "Fantom",
             "project": "curve-dex",
             "symbol": "DAI-USDC",
-            "tvlUsd": 306174,
+            "tvlUsd": 306176,
             "apy": 0,
             "apyBase": 0,
             "apyReward": 0,
@@ -2691,59 +2904,64 @@
             "underlyingTokens": [
               "0x8D11eC38a3EB5E956B052f67Da8Bdc9bef8Abf3E",
               "0x04068DA6C83AFCFA0e13ba15A6696662335D5B75"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "6cec9ad9-01c5-44dd-a081-1ab4e417590c",
             "chain": "Scroll",
             "project": "ether.fi-stake",
             "symbol": "WEETH",
-            "tvlUsd": 268414,
-            "apy": 2.29122,
-            "apyBase": 2.29122,
+            "tvlUsd": 268300,
+            "apy": 2.29116,
+            "apyBase": 2.29116,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0000000000000000000000000000000000000000"]
+            "underlyingTokens": ["0x0000000000000000000000000000000000000000"],
+            "poolMeta": null
           },
           {
             "pool": "414c2509-6ee2-45ad-8f85-b150986c741a",
             "chain": "Opbnb",
             "project": "kiloex",
             "symbol": "USDT",
-            "tvlUsd": 267412,
+            "tvlUsd": 267400,
             "apy": 21.4,
             "apyBase": 21.4,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x9e5aac1ba1a2e6aed6b32689dfcf62a509ca96f3"]
+            "underlyingTokens": ["0x9e5aac1ba1a2e6aed6b32689dfcf62a509ca96f3"],
+            "poolMeta": null
           },
           {
             "pool": "2bcef1ce-6a82-583e-a0d4-63e61f40a443",
             "chain": "Dexalot",
             "project": "dexalot-omnivaults",
             "symbol": "AVAX-USDC",
-            "tvlUsd": 257149,
+            "tvlUsd": 257523,
             "apy": 3.44,
             "apyBase": 3.44,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:avalanche-2", "coingecko:usd-coin"]
+            "underlyingTokens": ["coingecko:avalanche-2", "coingecko:usd-coin"],
+            "poolMeta": "AVAX/USDC"
           },
           {
             "pool": "402b81ac-fa55-4beb-9364-dd927376cbd0",
             "chain": "Kusama",
             "project": "bifrost-liquid-staking",
             "symbol": "VKSM",
-            "tvlUsd": 254826,
+            "tvlUsd": 255179,
             "apy": 7.54,
             "apyBase": 7.49,
             "apyReward": 0.05,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:kusama"]
+            "underlyingTokens": ["coingecko:kusama"],
+            "poolMeta": null
           },
           {
             "pool": "cfb2faa5-ccf0-5109-a9b1-28f9a86f86c1",
@@ -2756,72 +2974,78 @@
             "apyReward": 7.17701,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:bitsafe-bridged-wrapped-bitcoin-canton"]
+            "underlyingTokens": ["coingecko:bitsafe-bridged-wrapped-bitcoin-canton"],
+            "poolMeta": null
           },
           {
             "pool": "037e58ef-f36c-4a1a-9fe6-65c0fd0b863d",
             "chain": "RSK",
             "project": "midas-rwa",
             "symbol": "BTC",
-            "tvlUsd": 244465,
+            "tvlUsd": 244910,
             "apy": 2.57,
             "apyBase": 2.57,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x7F71f02aE0945364F658860d67dbc10c86Ca3a3C"]
+            "underlyingTokens": ["0x7F71f02aE0945364F658860d67dbc10c86Ca3a3C"],
+            "poolMeta": "mHyperBTC"
           },
           {
             "pool": "58c3d410-1d51-4c59-bb89-494e042f79ca",
             "chain": "Filecoin",
             "project": "hashking",
             "symbol": "FIL",
-            "tvlUsd": 224083,
+            "tvlUsd": 225150,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:filecoin"]
+            "underlyingTokens": ["coingecko:filecoin"],
+            "poolMeta": null
           },
           {
             "pool": "eadcb734-fe5e-4f8b-ac19-096906cc12b5",
             "chain": "Bifrost",
             "project": "bifrost-liquid-staking",
             "symbol": "VBNC",
-            "tvlUsd": 222267,
+            "tvlUsd": 221958,
             "apy": 1.16,
             "apyBase": 1.16,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:bifrost-native-coin"]
+            "underlyingTokens": ["coingecko:bifrost-native-coin"],
+            "poolMeta": null
           },
           {
             "pool": "461800a1-f60b-4dd8-8914-e3e8b78a43dd",
             "chain": "Filecoin",
             "project": "filet-finance",
             "symbol": "FIL",
-            "tvlUsd": 202706,
+            "tvlUsd": 204488,
             "apy": 9,
             "apyBase": null,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x60E1773636CF5E4A227d9AC24F20fEca034ee25A"]
+            "underlyingTokens": ["0x60E1773636CF5E4A227d9AC24F20fEca034ee25A"],
+            "poolMeta": "360days lockup"
           },
           {
             "pool": "7c5ec26a-5dfb-595c-9504-f6461417a03c",
             "chain": "Tempo",
             "project": "morpho-blue",
             "symbol": "GTOUSDP",
-            "tvlUsd": 201074,
-            "apy": 3.59989,
-            "apyBase": 0.00001,
-            "apyReward": 3.59988,
+            "tvlUsd": 201126,
+            "apy": 3.59993,
+            "apyBase": 0,
+            "apyReward": 3.59993,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x20c0000000000000000000006a37DA5C996874BE"]
+            "underlyingTokens": ["0x20c0000000000000000000006a37DA5C996874BE"],
+            "poolMeta": null
           },
           {
             "pool": "efd30884-7381-4f3b-930a-39f617d0bb03",
@@ -2829,87 +3053,93 @@
             "project": "echelon-market",
             "symbol": "IUSD",
             "tvlUsd": 188409,
-            "apy": 11.19278,
+            "apy": 11.04923,
             "apyBase": 1.77157,
-            "apyReward": 9.42121,
+            "apyReward": 9.27767,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x13bab7c0ed9dd9f4609f7dee7a5f69c99e14eca507f77e088d9b429f77e47b81"]
+            "underlyingTokens": ["0x13bab7c0ed9dd9f4609f7dee7a5f69c99e14eca507f77e088d9b429f77e47b81"],
+            "poolMeta": null
           },
           {
             "pool": "d86e11df-150e-5266-9a31-28512b0fada9",
             "chain": "RSK",
             "project": "layerbank",
             "symbol": "USDRIF",
-            "tvlUsd": 179374,
+            "tvlUsd": 179419,
             "apy": 4.0942,
             "apyBase": 4.0942,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x3A15461d8aE0F0Fb5Fa2629e9DA7D66A794a6e37"]
+            "underlyingTokens": ["0x3A15461d8aE0F0Fb5Fa2629e9DA7D66A794a6e37"],
+            "poolMeta": null
           },
           {
             "pool": "7701206b-170e-4439-8943-5c0f6cb3b8ca",
             "chain": "Waves",
             "project": "pepeteam-swaves",
             "symbol": "SWAVES",
-            "tvlUsd": 172715,
+            "tvlUsd": 167855,
             "apy": 35.19979,
             "apyBase": 35.19979,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["WAVES"]
+            "underlyingTokens": ["WAVES"],
+            "poolMeta": null
           },
           {
             "pool": "7323a295-f367-45b2-b58d-280a0ee9efa3",
             "chain": "Echelon Initia",
             "project": "echelon-market",
             "symbol": "INIT",
-            "tvlUsd": 162024,
-            "apy": 17.41175,
+            "tvlUsd": 159217,
+            "apy": 17.43273,
             "apyBase": 7.529,
-            "apyReward": 9.88275,
+            "apyReward": 9.90373,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x274be80e66d76fe5d65c12207ac47625d6756bb4fae8182d044463d21e80e078"]
-          },
-          {
-            "pool": "a15cbfc6-d93e-445a-a4c5-b8fd263793d8",
-            "chain": "Astar",
-            "project": "bifrost-liquid-staking",
-            "symbol": "VASTR",
-            "tvlUsd": 156148,
-            "apy": 8.26,
-            "apyBase": 8.26,
-            "apyReward": 0,
-            "stablecoin": false,
-            "ilRisk": "no",
-            "underlyingTokens": ["0xaeaaf0e2c81af264101b9129c00f4440ccf0f720"]
+            "underlyingTokens": ["0x274be80e66d76fe5d65c12207ac47625d6756bb4fae8182d044463d21e80e078"],
+            "poolMeta": null
           },
           {
             "pool": "4ee2f0ba-ca31-4580-9ca4-7dd7a5cac042",
             "chain": "Conflux",
             "project": "nucleon",
             "symbol": "WCFX-XCFX",
-            "tvlUsd": 156100,
-            "apy": 0.10604,
+            "tvlUsd": 156332,
+            "apy": 0.1059,
             "apyBase": null,
-            "apyReward": 0.10604,
+            "apyReward": 0.1059,
             "stablecoin": false,
             "ilRisk": "yes",
             "underlyingTokens": [
               "0x14b2D3bC65e74DAE1030EAFd8ac30c533c976A9b",
               "0x889138644274a7Dc602f25A7e7D53fF40E6d0091"
-            ]
+            ],
+            "poolMeta": null
+          },
+          {
+            "pool": "a15cbfc6-d93e-445a-a4c5-b8fd263793d8",
+            "chain": "Astar",
+            "project": "bifrost-liquid-staking",
+            "symbol": "VASTR",
+            "tvlUsd": 156037,
+            "apy": 8.26,
+            "apyBase": 8.26,
+            "apyReward": 0,
+            "stablecoin": false,
+            "ilRisk": "no",
+            "underlyingTokens": ["0xaeaaf0e2c81af264101b9129c00f4440ccf0f720"],
+            "poolMeta": null
           },
           {
             "pool": "472dd466-6dd3-425d-aa76-5ccc7c59faa5",
             "chain": "ZKsync Era",
             "project": "zkswap-v2",
             "symbol": "LONG-WETH",
-            "tvlUsd": 154197,
+            "tvlUsd": 155008,
             "apy": 0.00281,
             "apyBase": 0.00281,
             "apyReward": 0,
@@ -2918,30 +3148,32 @@
             "underlyingTokens": [
               "0x5165ec33b491d7b67260B3143f96Bb4aC4736398",
               "0x5AEa5775959fBC2557Cc8789bC1bf90A239D9a91"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "fa04c7c0-6ab6-4aa5-b1b7-eff8ce7e7a6c",
             "chain": "Citrea",
             "project": "satsuma",
             "symbol": "CTUSD-USDC.E",
-            "tvlUsd": 148549,
-            "apy": 0.01249,
-            "apyBase": 0.01249,
+            "tvlUsd": 148794,
+            "apy": 0.01247,
+            "apyBase": 0.01247,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
             "underlyingTokens": [
               "0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d",
               "0xe045e6c36cf77faa2cfb54466d71a3aef7bbe839"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "11637e15-2e1c-4a5b-b1f9-21cbeec11ec3",
             "chain": "Move",
             "project": "meridian-amm",
             "symbol": "SOLVBTC-WBTC.E",
-            "tvlUsd": 138454,
+            "tvlUsd": 138242,
             "apy": 0,
             "apyBase": 0,
             "apyReward": 0,
@@ -2950,91 +3182,98 @@
             "underlyingTokens": [
               "0x527c43638a6c389a9ad702e7085f31c48223624d5102a5207dfab861f482c46d",
               "0xb06f29f24dde9c6daeec1f930f14a441a8d6c0fbea590725e88b340af3e1939c"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "89d182d1-e93e-413f-9fe9-36e22be9e755",
             "chain": "Boba",
             "project": "symbiosis",
             "symbol": "USDC",
-            "tvlUsd": 127155,
+            "tvlUsd": 127147,
             "apy": 0.00003,
             "apyBase": 0.00003,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x66a2A913e447d6b4BF33EFbec43aAeF87890FBbc"]
+            "underlyingTokens": ["0x66a2A913e447d6b4BF33EFbec43aAeF87890FBbc"],
+            "poolMeta": null
           },
           {
             "pool": "8b7d8749-7fbf-4175-a544-9727b92cae2f",
             "chain": "Hemi",
             "project": "sushiswap-v3",
             "symbol": "HEMI-USDT",
-            "tvlUsd": 123207,
-            "apy": 2.29036,
-            "apyBase": 2.29036,
+            "tvlUsd": 123504,
+            "apy": 2.33262,
+            "apyBase": 2.33262,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
             "underlyingTokens": [
               "0x99e3de3817f6081b2568208337ef83295b7f591d",
               "0xbb0d083fb1be0a9f6157ec484b6c79e0a4e31c2e"
-            ]
+            ],
+            "poolMeta": "0.05%"
           },
           {
             "pool": "0553b849-56b8-5b00-8ac6-eccfd46de233",
             "chain": "Hibachi",
             "project": "growihf",
             "symbol": "USDT",
-            "tvlUsd": 120345,
+            "tvlUsd": 119994,
             "apy": 0,
             "apyBase": null,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:tether"]
+            "underlyingTokens": ["coingecko:tether"],
+            "poolMeta": "Hibachi Vault"
           },
           {
             "pool": "55cef2b5-318a-4cd2-be72-17e31311c32d",
             "chain": "ZKsync Era",
             "project": "symbiosis",
             "symbol": "USDC.E",
-            "tvlUsd": 115338,
+            "tvlUsd": 115336,
             "apy": 0.17762,
             "apyBase": 0.17762,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x3355df6D4c9C3035724Fd0e3914dE96A5a83aaf4"]
+            "underlyingTokens": ["0x3355df6D4c9C3035724Fd0e3914dE96A5a83aaf4"],
+            "poolMeta": null
           },
           {
             "pool": "e6611219-1e6f-4904-91fd-9831eb6ff041",
             "chain": "Cronos zkEVM",
             "project": "amply-finance",
             "symbol": "WZKCRO",
-            "tvlUsd": 108499,
+            "tvlUsd": 108801,
             "apy": 0.00933,
             "apyBase": 0.00933,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xC1bF55EE54E16229d9b369a5502Bfe5fC9F20b6d"]
+            "underlyingTokens": ["0xC1bF55EE54E16229d9b369a5502Bfe5fC9F20b6d"],
+            "poolMeta": null
           },
           {
             "pool": "275cc0a1-571b-41f2-a467-ec69efbf4e47",
             "chain": "ZKsync Era",
             "project": "zkswap-v2",
             "symbol": "USDC.E-WETH",
-            "tvlUsd": 99857,
-            "apy": 1.59361,
-            "apyBase": 1.59361,
+            "tvlUsd": 99921,
+            "apy": 1.6083,
+            "apyBase": 1.6083,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "yes",
             "underlyingTokens": [
               "0x3355df6D4c9C3035724Fd0e3914dE96A5a83aaf4",
               "0x5AEa5775959fBC2557Cc8789bC1bf90A239D9a91"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "0822ec9c-8120-5193-ae90-b94cc46cfe6c",
@@ -3047,49 +3286,53 @@
             "apyReward": 5.15605,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:xreserve-bridged-usdc-canton"]
+            "underlyingTokens": ["coingecko:xreserve-bridged-usdc-canton"],
+            "poolMeta": null
           },
           {
             "pool": "4e7f136a-7d70-4004-a35b-2ab022fd674a",
             "chain": "World Chain",
             "project": "credit",
             "symbol": "USDC",
-            "tvlUsd": 88430,
-            "apy": 35.83033,
-            "apyBase": 35.83033,
+            "tvlUsd": 88431,
+            "apy": 35.83029,
+            "apyBase": 35.83029,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x79A02482A880bCE3F13e09Da970dC34db4CD24d1"]
+            "underlyingTokens": ["0x79A02482A880bCE3F13e09Da970dC34db4CD24d1"],
+            "poolMeta": "$3M supply cap"
           },
           {
             "pool": "56eed6bb-80ac-42e3-a7fb-f93c0438c72b",
             "chain": "Bob",
             "project": "segment-finance",
             "symbol": "WBTC",
-            "tvlUsd": 83180,
+            "tvlUsd": 83264,
             "apy": 1.95673,
             "apyBase": 1.95673,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x03C7054BCB39f7b2e5B2c7AcB37583e32D70Cfa3"]
+            "underlyingTokens": ["0x03C7054BCB39f7b2e5B2c7AcB37583e32D70Cfa3"],
+            "poolMeta": null
           },
           {
             "pool": "2105c78d-7391-4f7a-9a2c-a41e4080d22f",
             "chain": "Citrea",
             "project": "satsuma",
             "symbol": "WCBTC-CTUSD",
-            "tvlUsd": 74644,
-            "apy": 0.88654,
-            "apyBase": 0.88654,
+            "tvlUsd": 74543,
+            "apy": 0.74925,
+            "apyBase": 0.74925,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
             "underlyingTokens": [
               "0x3100000000000000000000000000000000000006",
               "0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "0d635c7d-0a5f-4d6d-9e3e-1245442b9727",
@@ -3102,75 +3345,81 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["ausdy"]
+            "underlyingTokens": ["ausdy"],
+            "poolMeta": "US Dollar Yield"
           },
           {
             "pool": "28436660-b165-4d03-a9fe-b7ba54af3a56",
             "chain": "Opbnb",
             "project": "kiloex",
             "symbol": "FDUSD",
-            "tvlUsd": 70788,
+            "tvlUsd": 70770,
             "apy": 19.9,
             "apyBase": 19.9,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x50c5725949a6f0c72e6c4a641f24049a917db0cb"]
+            "underlyingTokens": ["0x50c5725949a6f0c72e6c4a641f24049a917db0cb"],
+            "poolMeta": null
           },
           {
             "pool": "89ca29f7-d6f1-4346-ae7a-ae864c6fe134",
             "chain": "Cronos zkEVM",
             "project": "symbiosis",
             "symbol": "USDC",
-            "tvlUsd": 68193,
+            "tvlUsd": 68192,
             "apy": 0.00003,
             "apyBase": 0.00003,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xaa5b845F8C9c047779bEDf64829601d8B264076c"]
+            "underlyingTokens": ["0xaa5b845F8C9c047779bEDf64829601d8B264076c"],
+            "poolMeta": null
           },
           {
             "pool": "fc6e7de6-d4f1-4c60-ad60-5fcfa216cbc0",
             "chain": "Hemi",
             "project": "sushiswap-v3",
             "symbol": "HEMI-USDC.E",
-            "tvlUsd": 65836,
-            "apy": 3.62212,
-            "apyBase": 3.62212,
+            "tvlUsd": 66028,
+            "apy": 3.74457,
+            "apyBase": 3.74457,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
             "underlyingTokens": [
               "0x99e3de3817f6081b2568208337ef83295b7f591d",
               "0xad11a8beb98bbf61dbb1aa0f6d6f2ecd87b35afa"
-            ]
+            ],
+            "poolMeta": "0.05%"
           },
           {
             "pool": "19c9b477-6ce9-4e59-897e-1b3ef76afa3a",
             "chain": "Bob",
             "project": "avalon-finance",
             "symbol": "XSOLVBTC",
-            "tvlUsd": 64173,
+            "tvlUsd": 64097,
             "apy": 1.09595,
             "apyBase": 1.09595,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xCC0966D8418d412c599A6421b760a847eB169A8c"]
+            "underlyingTokens": ["0xCC0966D8418d412c599A6421b760a847eB169A8c"],
+            "poolMeta": null
           },
           {
             "pool": "37360ac7-b50d-4f55-ba36-4d5312231d1a",
             "chain": "CORE",
             "project": "colend-protocol",
             "symbol": "USDT",
-            "tvlUsd": 61888,
+            "tvlUsd": 61886,
             "apy": 0.39735,
             "apyBase": 0.39735,
             "apyReward": 0,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x900101d06A7426441Ae63e9AB3B9b0F63Be145F1"]
+            "underlyingTokens": ["0x900101d06A7426441Ae63e9AB3B9b0F63Be145F1"],
+            "poolMeta": null
           },
           {
             "pool": "9c0eb3a6-38cd-4906-a71c-ce030dd74e13",
@@ -3183,49 +3432,53 @@
             "apyReward": 0.02661,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:neo", "coingecko:gas"]
+            "underlyingTokens": ["coingecko:neo", "coingecko:gas"],
+            "poolMeta": null
           },
           {
             "pool": "44747e50-aa6c-5f9e-b47b-6b46e6d44751",
             "chain": "Elrond",
             "project": "xoxno-lending",
             "symbol": "USDC",
-            "tvlUsd": 53836,
-            "apy": 4.12216,
-            "apyBase": 4.12216,
+            "tvlUsd": 53838,
+            "apy": 4.12222,
+            "apyBase": 4.12222,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["USDC-c76f1f"]
+            "underlyingTokens": ["USDC-c76f1f"],
+            "poolMeta": null
           },
           {
             "pool": "a0104ecc-5dbc-403c-8090-ca869df612d0",
             "chain": "Hemi",
             "project": "sushiswap-v3",
             "symbol": "WETH-HEMIBTC",
-            "tvlUsd": 50996,
-            "apy": 4.68035,
-            "apyBase": 4.68035,
+            "tvlUsd": 51128,
+            "apy": 3.95458,
+            "apyBase": 3.95458,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
             "underlyingTokens": [
               "0x4200000000000000000000000000000000000006",
               "0xaa40c0c7644e0b2b224509571e10ad20d9c4ef28"
-            ]
+            ],
+            "poolMeta": "0.3%"
           },
           {
             "pool": "052b5dd6-f92d-454a-8cae-e7f67ac59402",
             "chain": "Manta",
             "project": "symbiosis",
             "symbol": "USDC",
-            "tvlUsd": 50172,
+            "tvlUsd": 50171,
             "apy": 0.00066,
             "apyBase": 0.00066,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xb73603C5d87fA094B7314C74ACE2e64D165016fb"]
+            "underlyingTokens": ["0xb73603C5d87fA094B7314C74ACE2e64D165016fb"],
+            "poolMeta": null
           },
           {
             "pool": "7503a92f-39bb-4971-b0c1-19db426a8def",
@@ -3241,7 +3494,8 @@
             "underlyingTokens": [
               "0x093d77d397F8acCbaee0820345E9E700B1233cD1",
               "0x17Ec7E1768c813E2a3a9b0f94A35605CA520C242"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "4cf7e914-53c0-59e5-994c-e0c8a8fa3a97",
@@ -3257,14 +3511,15 @@
             "underlyingTokens": [
               "0x62b7f5a5be488ea58f660c5aff465647213bc6e9",
               "0xbcf7a882b6a95827b4996055a5018fdc3b95d40c"
-            ]
+            ],
+            "poolMeta": "CL1 - 0.01%"
           },
           {
             "pool": "cb7dc9f8-e46f-5a0d-8b65-9fe108ed66bd",
             "chain": "Alephium",
             "project": "powfi",
             "symbol": "ALPH-XALPH",
-            "tvlUsd": 39059,
+            "tvlUsd": 39041,
             "apy": 0.01521,
             "apyBase": 0.01521,
             "apyReward": null,
@@ -3273,7 +3528,8 @@
             "underlyingTokens": [
               "0000000000000000000000000000000000000000000000000000000000000000",
               "6dc961b59aae53c768fe6f608e6bea30f6747041af3fd800c8c6533766e54f00"
-            ]
+            ],
+            "poolMeta": "CLMM, 0.9%"
           },
           {
             "pool": "90a74198-57e9-4105-a604-d739334b69b8",
@@ -3286,20 +3542,22 @@
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:neo", "coingecko:wrapped-bitcoin"]
+            "underlyingTokens": ["coingecko:neo", "coingecko:wrapped-bitcoin"],
+            "poolMeta": null
           },
           {
             "pool": "90c5fa01-37b2-45bf-9c35-5bae52ed3e18",
             "chain": "Waves",
             "project": "swop",
             "symbol": "WAVES-XTN",
-            "tvlUsd": 38016,
-            "apy": 13.52,
+            "tvlUsd": 38045,
+            "apy": 13.54,
             "apyBase": 7.97,
-            "apyReward": 5.55,
+            "apyReward": 5.57,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["WAVES", "DG2xFkPdDwKUoBkzGAhQtLpSGzfXLiCYPEzeKH2Ad24p"]
+            "underlyingTokens": ["WAVES", "DG2xFkPdDwKUoBkzGAhQtLpSGzfXLiCYPEzeKH2Ad24p"],
+            "poolMeta": null
           },
           {
             "pool": "c9c23277-8d0c-502f-a36c-fe4fcd70b544",
@@ -3315,49 +3573,53 @@
             "underlyingTokens": [
               "0x4200000000000000000000000000000000000006",
               "0xdb7dd8b00edc5778fe00b2408bf35c7c054f8bbe"
-            ]
+            ],
+            "poolMeta": "0.3%"
           },
           {
             "pool": "d1261785-7581-5e36-9e01-43a322061661",
             "chain": "Alephium",
             "project": "powfi",
             "symbol": "ALPH-USDT",
-            "tvlUsd": 35996,
-            "apy": 6.25858,
-            "apyBase": 6.25858,
+            "tvlUsd": 35984,
+            "apy": 6.56533,
+            "apyBase": 6.56533,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
             "underlyingTokens": [
               "0000000000000000000000000000000000000000000000000000000000000000",
               "556d9582463fe44fbd108aedc9f409f69086dc78d994b88ea6c9e65f8bf98e00"
-            ]
+            ],
+            "poolMeta": "CLMM, 0.3%"
           },
           {
             "pool": "ab133d61-70d6-4e3f-98f3-ea7ac456dfa3",
             "chain": "Telos",
             "project": "symbiosis",
             "symbol": "USDC",
-            "tvlUsd": 35955,
+            "tvlUsd": 35956,
             "apy": 0.00001,
             "apyBase": 0.00001,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0xe6E5f3d264117E030C21920356641DbD5B3d660c"]
+            "underlyingTokens": ["0xe6E5f3d264117E030C21920356641DbD5B3d660c"],
+            "poolMeta": null
           },
           {
             "pool": "9b255e6c-a36c-4bac-a93a-be70b6be90f5",
             "chain": "Scroll",
             "project": "compound-v3",
             "symbol": "USDC",
-            "tvlUsd": 34470,
+            "tvlUsd": 34469,
             "apy": 0,
             "apyBase": 0,
             "apyReward": 0,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x06eFdBFf2a14a7c8E15944D1F4A48F9F95F663A4"]
+            "underlyingTokens": ["0x06eFdBFf2a14a7c8E15944D1F4A48F9F95F663A4"],
+            "poolMeta": null
           },
           {
             "pool": "249cb6d2-5a06-5729-8746-26b25f417669",
@@ -3370,27 +3632,29 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["420069"]
+            "underlyingTokens": ["420069"],
+            "poolMeta": null
           },
           {
             "pool": "c81faf9a-490d-5543-b59c-ffa6680693f3",
             "chain": "Proton",
             "project": "alcor-exchange",
             "symbol": "XPR-LOAN",
-            "tvlUsd": 32405,
-            "apy": 26.4822,
-            "apyBase": 26.4822,
+            "tvlUsd": 32263,
+            "apy": 23.48812,
+            "apyBase": 23.48812,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:proton", "coingecko:proton-loan"]
+            "underlyingTokens": ["coingecko:proton", "coingecko:proton-loan"],
+            "poolMeta": "0.3%"
           },
           {
             "pool": "6c46df81-98ec-42aa-861f-839843d3f40c",
             "chain": "Opbnb",
             "project": "pancakeswap-amm",
             "symbol": "WBNB-RCM",
-            "tvlUsd": 27712,
+            "tvlUsd": 27675,
             "apy": 0,
             "apyBase": 0,
             "apyReward": null,
@@ -3399,7 +3663,8 @@
             "underlyingTokens": [
               "0x4200000000000000000000000000000000000006",
               "0xafc1c35ae28d6a20e837a7bbbff2807095281fcf"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "29fc2dc0-fe7b-590e-b132-68bafddb6da9",
@@ -3415,20 +3680,22 @@
             "underlyingTokens": [
               "0x360aac543a23dbcefa8049d4c4d8b18da1cca360",
               "0xdb7dd8b00edc5778fe00b2408bf35c7c054f8bbe"
-            ]
+            ],
+            "poolMeta": "1%"
           },
           {
             "pool": "4c7761b3-1de0-587b-9341-ae6e8f00e926",
             "chain": "Elrond",
             "project": "xoxno-lending",
             "symbol": "EGLD",
-            "tvlUsd": 25207,
-            "apy": 2.01233,
-            "apyBase": 2.01233,
+            "tvlUsd": 25344,
+            "apy": 2.01234,
+            "apyBase": 2.01234,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0000000000000000000000000000000000000000"]
+            "underlyingTokens": ["0x0000000000000000000000000000000000000000"],
+            "poolMeta": null
           },
           {
             "pool": "2fd3503c-2161-47ff-bb4b-83fcfa5c06cd",
@@ -3441,7 +3708,8 @@
             "apyReward": 0,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:tether", "coingecko:tether"]
+            "underlyingTokens": ["coingecko:tether", "coingecko:tether"],
+            "poolMeta": null
           },
           {
             "pool": "1afb2a00-f358-4759-87d7-f07eac2fd39c",
@@ -3454,7 +3722,22 @@
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["0x06eFdBFf2a14a7c8E15944D1F4A48F9F95F663A4"]
+            "underlyingTokens": ["0x06eFdBFf2a14a7c8E15944D1F4A48F9F95F663A4"],
+            "poolMeta": null
+          },
+          {
+            "pool": "944d3bd5-9a31-40a8-b7ac-fb0258ae569f",
+            "chain": "Metis",
+            "project": "symbiosis",
+            "symbol": "WETH",
+            "tvlUsd": 24079,
+            "apy": 0.01726,
+            "apyBase": 0.01726,
+            "apyReward": null,
+            "stablecoin": false,
+            "ilRisk": "no",
+            "underlyingTokens": ["0x420000000000000000000000000000000000000A"],
+            "poolMeta": null
           },
           {
             "pool": "baaf056a-171c-4902-8abc-18a548219b83",
@@ -3470,20 +3753,8 @@
             "underlyingTokens": [
               "0x28c9c7fb3fe3104d2116af26cc8ef7905547349c",
               "0x368433cac2a0b8d76e64681a9835502a1f2a8a30"
-            ]
-          },
-          {
-            "pool": "944d3bd5-9a31-40a8-b7ac-fb0258ae569f",
-            "chain": "Metis",
-            "project": "symbiosis",
-            "symbol": "WETH",
-            "tvlUsd": 23912,
-            "apy": 0.01726,
-            "apyBase": 0.01726,
-            "apyReward": null,
-            "stablecoin": false,
-            "ilRisk": "no",
-            "underlyingTokens": ["0x420000000000000000000000000000000000000A"]
+            ],
+            "poolMeta": "0.05%"
           },
           {
             "pool": "2d41f6bd-0f1a-4424-961e-c1513e44b85f",
@@ -3491,28 +3762,30 @@
             "project": "hercules-v3",
             "symbol": "M.USDT-M.USDC",
             "tvlUsd": 23004,
-            "apy": 0.75928,
-            "apyBase": 0.75928,
+            "apy": 0.75929,
+            "apyBase": 0.75929,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
             "underlyingTokens": [
               "0xbb06dca3ae6887fabf931640f67cab3e3a16f4dc",
               "0xea32a96608495e54156ae48931a7c20f0dcc1a21"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "959e6cb8-6b57-4d66-b0a4-7581601e0eb7",
             "chain": "CORE",
             "project": "colend-protocol",
             "symbol": "WCORE",
-            "tvlUsd": 22358,
+            "tvlUsd": 22112,
             "apy": 2.12708,
             "apyBase": 2.12708,
             "apyReward": 0,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x40375C92d9FAf44d2f9db9Bd9ba41a3317a2404f"]
+            "underlyingTokens": ["0x40375C92d9FAf44d2f9db9Bd9ba41a3317a2404f"],
+            "poolMeta": null
           },
           {
             "pool": "30ce6af2-bd64-517e-b930-12031ae3f402",
@@ -3525,49 +3798,67 @@
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:voi-network"]
+            "underlyingTokens": ["coingecko:voi-network"],
+            "poolMeta": null
           },
           {
             "pool": "7dbefc90-00bb-59f0-92f9-6642c0b261b4",
             "chain": "Proton",
             "project": "alcor-exchange",
             "symbol": "XMT-METAL",
-            "tvlUsd": 19844,
-            "apy": 22.65242,
-            "apyBase": 22.65242,
+            "tvlUsd": 19903,
+            "apy": 21.08731,
+            "apyBase": 21.08731,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:metal", "coingecko:metal-blockchain"]
+            "underlyingTokens": ["coingecko:metal", "coingecko:metal-blockchain"],
+            "poolMeta": "0.3%"
           },
           {
             "pool": "5e1a7dd7-8142-4c41-ba16-c593ba5e03fb",
             "chain": "Unit0",
             "project": "swop",
             "symbol": "USDT-WUNIT0",
-            "tvlUsd": 19155,
-            "apy": 12.42299,
-            "apyBase": 12.42299,
+            "tvlUsd": 19153,
+            "apy": 12.42401,
+            "apyBase": 12.42401,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
             "underlyingTokens": [
               "0xb303d80db8415fd1d3c9fed68a52eeac9a052671",
               "0xcf43f7703d9b4e8835f977ef364b4014fa7e856e"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "54a71c43-1fe5-40ac-823e-4dd73f775686",
             "chain": "Manta",
             "project": "symbiosis",
             "symbol": "WETH",
-            "tvlUsd": 18738,
+            "tvlUsd": 18869,
             "apy": 0.07227,
             "apyBase": 0.07227,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0x0Dc808adcE2099A9F62AA87D9670745AbA741746"]
+            "underlyingTokens": ["0x0Dc808adcE2099A9F62AA87D9670745AbA741746"],
+            "poolMeta": null
+          },
+          {
+            "pool": "1e2284a8-3983-427c-a432-e4a8b37adade",
+            "chain": "Cronos zkEVM",
+            "project": "amply-finance",
+            "symbol": "VUSD",
+            "tvlUsd": 18765,
+            "apy": 0.04142,
+            "apyBase": 0.04142,
+            "apyReward": null,
+            "stablecoin": true,
+            "ilRisk": "no",
+            "underlyingTokens": ["0x5b91e29Ae5A71d9052620Acb813d5aC25eC7a4A2"],
+            "poolMeta": null
           },
           {
             "pool": "de7f045b-5d16-4b6d-9741-be98c2160a7c",
@@ -3575,28 +3866,16 @@
             "project": "gamma",
             "symbol": "M.USDT-M.USDC",
             "tvlUsd": 18577,
-            "apy": 17.02658,
-            "apyBase": 17.02658,
+            "apy": 16.94627,
+            "apyBase": 16.94627,
             "apyReward": 0,
             "stablecoin": true,
             "ilRisk": "no",
             "underlyingTokens": [
               "0xbb06dca3ae6887fabf931640f67cab3e3a16f4dc",
               "0xea32a96608495e54156ae48931a7c20f0dcc1a21"
-            ]
-          },
-          {
-            "pool": "1e2284a8-3983-427c-a432-e4a8b37adade",
-            "chain": "Cronos zkEVM",
-            "project": "amply-finance",
-            "symbol": "VUSD",
-            "tvlUsd": 18573,
-            "apy": 0.04142,
-            "apyBase": 0.04142,
-            "apyReward": null,
-            "stablecoin": true,
-            "ilRisk": "no",
-            "underlyingTokens": ["0x5b91e29Ae5A71d9052620Acb813d5aC25eC7a4A2"]
+            ],
+            "poolMeta": ""
           },
           {
             "pool": "085aefb8-d4a8-57c0-843e-a54a48f64d64",
@@ -3609,43 +3888,46 @@
             "apyReward": 9.57531,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["base"]
+            "underlyingTokens": ["base"],
+            "poolMeta": null
           },
           {
             "pool": "918b2822-d030-41de-998d-31355ba236df",
             "chain": "Igra",
             "project": "zealousswap",
             "symbol": "WIKAS-ZEAL",
-            "tvlUsd": 16315,
-            "apy": 3.32873,
-            "apyBase": 3.32873,
+            "tvlUsd": 16148,
+            "apy": 3.21064,
+            "apyBase": 3.21064,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
             "underlyingTokens": [
               "0x17Ec7E1768c813E2a3a9b0f94A35605CA520C242",
               "0x76F8A377e18f79170aC2f8b34e26E2Ca7168a556"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "2410be50-605f-5046-86c9-10b90af03418",
             "chain": "Proton",
             "project": "alcor-exchange",
             "symbol": "XPR-XXRP",
-            "tvlUsd": 14752,
-            "apy": 27.09044,
-            "apyBase": 27.09044,
+            "tvlUsd": 14734,
+            "apy": 27.61384,
+            "apyBase": 27.61384,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["coingecko:proton", "coingecko:ripple"]
+            "underlyingTokens": ["coingecko:proton", "coingecko:ripple"],
+            "poolMeta": "1%"
           },
           {
             "pool": "dcdc2dca-e4bf-48b6-9d39-3d6c5952bcf5",
             "chain": "Kasplex",
             "project": "kaspacom-dex",
             "symbol": "WKAS-BMT",
-            "tvlUsd": 13306,
+            "tvlUsd": 13298,
             "apy": 0.02798,
             "apyBase": 0.02798,
             "apyReward": null,
@@ -3654,7 +3936,8 @@
             "underlyingTokens": [
               "0x2c2ae87ba178f48637acae54b87c3924f544a83e",
               "0x35fba50f52e2aa305438134c646957066608d976"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "f9a10fc2-cece-5225-acb2-ec3d2ce6e8c2",
@@ -3667,62 +3950,67 @@
             "apyReward": 152.47,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["base"]
+            "underlyingTokens": ["base"],
+            "poolMeta": null
           },
           {
             "pool": "54c92ac5-8985-496a-9fb7-13c7305a1b99",
             "chain": "Alephium",
             "project": "linx-app",
             "symbol": "USDT-ALPH",
-            "tvlUsd": 12090,
-            "apy": 0.2877,
-            "apyBase": 0.2877,
+            "tvlUsd": 12089,
+            "apy": 0.28748,
+            "apyBase": 0.28748,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["556d9582463fe44fbd108aedc9f409f69086dc78d994b88ea6c9e65f8bf98e00"]
+            "underlyingTokens": ["556d9582463fe44fbd108aedc9f409f69086dc78d994b88ea6c9e65f8bf98e00"],
+            "poolMeta": null
           },
           {
             "pool": "1eb9d71a-a8c6-40ad-a3cd-a3d006cd6d25",
             "chain": "Taiko",
             "project": "symbiosis",
             "symbol": "WETH",
-            "tvlUsd": 11363,
+            "tvlUsd": 11342,
             "apy": 0.05699,
             "apyBase": 0.05699,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "no",
-            "underlyingTokens": ["0xA51894664A773981C6C112C43ce576f315d5b1B6"]
+            "underlyingTokens": ["0xA51894664A773981C6C112C43ce576f315d5b1B6"],
+            "poolMeta": null
           },
           {
             "pool": "da59f9c4-702a-4edb-a7fe-d216c16ccdf4",
             "chain": "Kasplex",
             "project": "zealousswap",
             "symbol": "WKAS-NACHO",
-            "tvlUsd": 10728,
-            "apy": 1.04001,
-            "apyBase": 1.04001,
+            "tvlUsd": 10767,
+            "apy": 0.97419,
+            "apyBase": 0.97419,
             "apyReward": null,
             "stablecoin": false,
             "ilRisk": "yes",
             "underlyingTokens": [
               "0x2c2Ae87Ba178F48637acAe54B87c3924F544a83e",
               "0x9a5a144290dffA24C6c7Aa8cA9A62319E60973D8"
-            ]
+            ],
+            "poolMeta": null
           },
           {
             "pool": "90126aca-783e-44f5-b422-f6b591d61b7a",
             "chain": "Waves",
             "project": "swop",
             "symbol": "ROME-WAVES",
-            "tvlUsd": 10481,
-            "apy": 19.63,
-            "apyBase": 19.03,
+            "tvlUsd": 10549,
+            "apy": 19.77,
+            "apyBase": 19.17,
             "apyReward": 0.6,
             "stablecoin": false,
             "ilRisk": "yes",
-            "underlyingTokens": ["AP4Cb5xLYGH6ZigHreCZHoXpQTWDkPsG2BHqfDUx6taJ", "WAVES"]
+            "underlyingTokens": ["AP4Cb5xLYGH6ZigHreCZHoXpQTWDkPsG2BHqfDUx6taJ", "WAVES"],
+            "poolMeta": null
           },
           {
             "pool": "38458483-2551-50a8-b920-9296a6d5cfd5",
@@ -3730,12 +4018,13 @@
             "project": "dorkfi",
             "symbol": "AUSDC",
             "tvlUsd": 9083,
-            "apy": 8.7776,
-            "apyBase": 8.7776,
+            "apy": 8.7779,
+            "apyBase": 8.7779,
             "apyReward": null,
             "stablecoin": true,
             "ilRisk": "no",
-            "underlyingTokens": ["coingecko:aave-v3-usdc"]
+            "underlyingTokens": ["coingecko:aave-v3-usdc"],
+            "poolMeta": null
           }
         ]
       }
@@ -3753,78 +4042,78 @@
           "arbitrum:0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef": {
             "decimals": 18,
             "symbol": "USDai",
-            "price": 0.9987610333519625,
-            "timestamp": 1796248378,
+            "price": 0.9988380208823845,
+            "timestamp": 1796251974,
             "confidence": 0.99
           },
           "arbitrum:0x6491c05a82219b8d1479057361ff1654749b876b": {
             "decimals": 18,
             "symbol": "USDS",
-            "price": 0.9999062683121114,
-            "timestamp": 1796248557,
+            "price": 0.9998181253004397,
+            "timestamp": 1796253119,
             "confidence": 0.99
           },
           "arbitrum:0x82af49447d8a07e3bd95bd0d56f35241523fbab1": {
             "decimals": 18,
             "symbol": "WETH",
-            "price": 1658.046589862497,
-            "timestamp": 1796247726,
+            "price": 1652.3156769145185,
+            "timestamp": 1796253119,
             "confidence": 0.99
           },
           "avax:0x53fc82f14f009009b440a706e31c9021e1196a2f": {
             "decimals": 6,
             "symbol": "BUIDL",
             "price": 1,
-            "timestamp": 1796248378,
+            "timestamp": 1796251974,
             "confidence": 0.99
           },
           "avax:0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7": {
             "decimals": 18,
             "symbol": "WAVAX",
-            "price": 6.448087508769635,
-            "timestamp": 1796247721,
+            "price": 6.424851834549265,
+            "timestamp": 1796253119,
             "confidence": 0.99
           },
           "avax:0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e": {
             "decimals": 6,
             "symbol": "AvalancheUSDC",
-            "price": 0.9998138149999999,
-            "timestamp": 1796248578,
+            "price": 0.9997537662,
+            "timestamp": 1796253138,
             "confidence": 0.999
           },
           "base:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913": {
             "decimals": 6,
             "symbol": "USDC",
-            "price": 0.9998138149999999,
-            "timestamp": 1796248578,
+            "price": 0.9997537662,
+            "timestamp": 1796253138,
             "confidence": 0.999
           },
           "base:0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf": {
             "decimals": 8,
             "symbol": "cbBTC",
-            "price": 59019.746584515844,
-            "timestamp": 1796248557,
+            "price": 59089.58064549889,
+            "timestamp": 1796253119,
             "confidence": 0.99
           },
           "berachain:0x0555e30da8f98308edb960aa94c0db47230d2b9c": {
             "decimals": 8,
             "symbol": "WBTC",
-            "price": 59113.45744585,
-            "timestamp": 1796248578,
+            "price": 59044.993308000005,
+            "timestamp": 1796253138,
             "confidence": 0.999
           },
           "berachain:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34": {
             "decimals": 18,
             "symbol": "USDe",
-            "price": 0.9998138149999999,
-            "timestamp": 1796248578,
+            "price": 0.9997088219999999,
+            "timestamp": 1796253138,
             "confidence": 0.999
           },
           "bsc:0x8d0fa28f221eb5735bc71d3a0da67ee5bc821311": {
             "decimals": 6,
             "symbol": "USYC",
             "price": 1.1456172111710055,
-            "timestamp": 1796248178,
+            "timestamp": 1796252912,
             "confidence": 1
           },
           "bsc:0xb0b84d294e0c75a6abe60171b70edeb2efd14a1b": {
@@ -3835,119 +4124,119 @@
             "confidence": 0.99
           },
           "coingecko:binancecoin": {
-            "price": 561.2141722,
+            "price": 559.7750172,
             "symbol": "BNB",
-            "timestamp": 1796248578,
+            "timestamp": 1796253138,
             "confidence": 0.999
           },
           "coingecko:ethereum": {
-            "price": 1656.3948434,
+            "price": 1649.8816068,
             "symbol": "ETH",
-            "timestamp": 1796248578,
+            "timestamp": 1796253138,
             "confidence": 0.999
           },
           "coingecko:hyperliquid": {
-            "price": 65.70639554524999,
+            "price": 65.27098114,
             "symbol": "HYPE",
-            "timestamp": 1796248578,
+            "timestamp": 1796253138,
             "confidence": 0.999
           },
           "ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
             "decimals": 6,
             "symbol": "USDC",
-            "price": 0.9998138149999999,
-            "timestamp": 1796248578,
+            "price": 0.9997537662,
+            "timestamp": 1796253138,
             "confidence": 0.999
           },
           "ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": {
             "decimals": 18,
             "symbol": "WETH",
-            "price": 1653.2958683929658,
-            "timestamp": 1796248557,
+            "price": 1652.3156769145185,
+            "timestamp": 1796253119,
             "confidence": 0.99
           },
           "ethereum:0xdc035d45d973e3ec169d2276ddab16f1e407384f": {
             "decimals": 18,
             "symbol": "USDS",
-            "price": 0.9999062683121114,
-            "timestamp": 1796248557,
+            "price": 0.9998181253004397,
+            "timestamp": 1796253119,
             "confidence": 0.99
           },
           "hyperliquid:0x5555555555555555555555555555555555555555": {
             "decimals": 18,
             "symbol": "WHYPE",
-            "price": 65.62612001252764,
-            "timestamp": 1796247726,
+            "price": 65.40045907492278,
+            "timestamp": 1796253119,
             "confidence": 0.99
           },
           "hyperliquid:0xb88339cb7199b77e23db6e890353e22632ba630f": {
             "decimals": 6,
             "symbol": "USDC",
-            "price": 0.9998138149999999,
-            "timestamp": 1796248578,
+            "price": 0.9997537662,
+            "timestamp": 1796253138,
             "confidence": 0.999
           },
           "linea:0xe5d7c2a44ffddf6b295a15c148167daaaf5cf34f": {
             "decimals": 18,
             "symbol": "WETH",
-            "price": 1656.1719331385057,
-            "timestamp": 1796248387,
+            "price": 1658.1489123096012,
+            "timestamp": 1796251974,
             "confidence": 0.99
           },
           "optimism:0x1f32b1c2345538c0c6f582fcb022739c4a194ebb": {
             "decimals": 18,
             "symbol": "wstETH",
-            "price": 2069.887027882933,
-            "timestamp": 1796248378,
+            "price": 2070.8766954848384,
+            "timestamp": 1796251974,
             "confidence": 0.99
           },
           "optimism:0x68f180fcce6836688e9084f035309e29bf0a2095": {
             "decimals": 8,
             "symbol": "WBTC",
-            "price": 59113.45744585,
-            "timestamp": 1796248578,
+            "price": 59044.993308000005,
+            "timestamp": 1796253138,
             "confidence": 0.999
           },
           "optimism:0xa1cdab15bba75a80df4089cafba013e376957cf5": {
             "decimals": 6,
             "symbol": "BUIDL",
             "price": 1,
-            "timestamp": 1796248378,
+            "timestamp": 1796251974,
             "confidence": 0.99
           },
           "polygon:0x1bfd67037b42cf73acf2047067bd4f2c47d9bfd6": {
             "decimals": 8,
             "symbol": "WBTC",
-            "price": 59204.249166295755,
-            "timestamp": 1796248378,
+            "price": 59236.36494263225,
+            "timestamp": 1796251974,
             "confidence": 0.99
           },
           "polygon:0x272ea767712cc4839f4a27ee35eb73116158c8a2": {
             "decimals": 5,
             "symbol": "eurSAFO",
-            "price": 1.10397017458,
-            "timestamp": 1796248224,
+            "price": 1.10391924123,
+            "timestamp": 1796252829,
             "confidence": 1
           },
           "polygon:0xa0769f7a8fc65e47de93797b4e21c073c117fc80": {
             "decimals": 5,
             "symbol": "EUTBL",
-            "price": 1.1533422852541488,
-            "timestamp": 1796248387,
+            "price": 1.1535198061925176,
+            "timestamp": 1796251974,
             "confidence": 0.99
           },
           "solana:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
             "decimals": 6,
             "symbol": "usdc",
-            "price": 0.9998138149999999,
-            "timestamp": 1796248578,
+            "price": 0.9997537662,
+            "timestamp": 1796253138,
             "confidence": 0.999
           },
           "solana:So11111111111111111111111111111111111111112": {
             "decimals": 9,
             "symbol": "SOL",
-            "price": 71.42352757593326,
-            "timestamp": 1796248557,
+            "price": 71.07880983099959,
+            "timestamp": 1796253119,
             "confidence": 0.99
           },
           "sonic:0x039e2fb66102314ce7b64ce5ce3e5183bc94ad38": {
@@ -3960,57 +4249,57 @@
           "sonic:0x592d1e187729c76efacc6dffb9355bd7bf47b2a7": {
             "decimals": 18,
             "symbol": "Re7scUSD",
-            "price": 0.0000012296078793803567,
-            "timestamp": 1796248321,
+            "price": 0.000001225816746904273,
+            "timestamp": 1796252741,
             "confidence": 1
           },
           "sonic:0x9a1bf5365edbb99c2c61ca6d9ffad0b705acfc6f": {
             "decimals": 18,
             "symbol": "vdUSD",
-            "price": 0.033712703342936974,
-            "timestamp": 1796248321,
+            "price": 0.033724216020921474,
+            "timestamp": 1796252716,
             "confidence": 1
           },
           "sonic:0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae": {
             "decimals": 6,
             "symbol": "scUSD",
-            "price": 1.002004468457082,
-            "timestamp": 1796248387,
+            "price": 1.0016138343246843,
+            "timestamp": 1796251974,
             "confidence": 0.99
           },
           "tron:THb4CqiFdwNHsWsQCs4JhzwjMWys4aqCbF": {
             "decimals": 18,
             "symbol": "ETH",
-            "price": 1653.2958683929658,
-            "timestamp": 1796248557,
+            "price": 1652.3156769145185,
+            "timestamp": 1796253119,
             "confidence": 0.99
           },
           "tron:TNUC9Qb1rRpS5CbWLmNMxXBjyFoydXjWFR": {
             "decimals": 6,
             "symbol": "WTRX",
-            "price": 0.2910726795720965,
-            "timestamp": 1796247726,
+            "price": 0.29141835406585753,
+            "timestamp": 1796253119,
             "confidence": 0.99
           },
           "tron:TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5": {
             "decimals": 18,
             "symbol": "sTRX",
-            "price": 0.40723397109387544,
-            "timestamp": 1796248378,
+            "price": 0.40721592454195343,
+            "timestamp": 1796251974,
             "confidence": 0.99
           },
           "unichain:0x0555e30da8f98308edb960aa94c0db47230d2b9c": {
             "decimals": 8,
             "symbol": "WBTC",
-            "price": 59113.45744585,
-            "timestamp": 1796248578,
+            "price": 59044.993308000005,
+            "timestamp": 1796253138,
             "confidence": 0.999
           },
           "unichain:0x078d782b760474a361dda0af3839290b0ef57ad6": {
             "decimals": 6,
             "symbol": "USDC",
-            "price": 0.9998138149999999,
-            "timestamp": 1796248578,
+            "price": 0.9997537662,
+            "timestamp": 1796253138,
             "confidence": 0.999
           }
         }
@@ -4029,22 +4318,22 @@
           "xdai:0x6c76971f98945ae98dd7d4dfca8711ebea946ea6": {
             "decimals": 18,
             "symbol": "wstETH",
-            "price": 2069.887027882933,
-            "timestamp": 1796248378,
+            "price": 2070.8766954848384,
+            "timestamp": 1796251974,
             "confidence": 0.99
           },
           "xdai:0x9c58bacc331c9aa871afd802db6379a98e80cedb": {
             "decimals": 18,
             "symbol": "gno",
-            "price": 88.60487864999999,
-            "timestamp": 1796248578,
+            "price": 87.7853594,
+            "timestamp": 1796253138,
             "confidence": 0.999
           },
           "xdai:0xe91d153e0b41518a2ce8dd3d7944fa863463a97d": {
             "decimals": 18,
             "symbol": "WXDAI",
-            "price": 0.9999041516849859,
-            "timestamp": 1796248387,
+            "price": 0.999908568412224,
+            "timestamp": 1796251974,
             "confidence": 0.99
           }
         }

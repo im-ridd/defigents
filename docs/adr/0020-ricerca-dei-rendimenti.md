@@ -29,9 +29,22 @@ L'utente vuole una ricerca più ampia, automatica e frequente; ha scelto di vede
     stablecoin da DefiLlama); serve uno swap e il rischio è quello dell'altra stablecoin.
 - **Suggerimenti per coin**: il valore di riferimento è quello tenuto sulla rete del pool (stessa rete) o in totale
   (altra rete, coin simile).
-- **Livelli di rischio dei protocolli** (blocco 3e-2): blue chip (elenco curato), consolidati (regole su TVL, età,
-  audit e hack), emergenti (mostrati con un avviso). Esclusi gli RWA riservati a chi ha fatto il KYC e i protocolli
-  con un hack recente. L'utente può fidarsi di un protocollo o nasconderlo.
+- **Livelli di rischio dei protocolli** (blocco 3e-2; regole in `protocol-risk.ts` di `core`, riusabili dal
+  Radar):
+  - dati da DefiLlama (`/protocols` e `/hacks`, gratis) in una tabella globale `protocols`, riletta ogni giorno;
+  - *blue chip*: elenco curato (Lido, Aave, Morpho, Jito, Kamino, Curve…);
+  - *consolidati*: TVL del protocollo di almeno 100 milioni, almeno 12 mesi su DefiLlama (senza data = più vecchio),
+    almeno un audit, depositi non calati più del 25% in una settimana;
+  - *emergenti*: tutti gli altri sopra 10 milioni di TVL, mostrati con gli avvisi in chiaro ("Listed 3 months ago",
+    "No audit on record", "Only $40M deposited"…); al massimo uno per coin, meccanismo e distanza, accanto a due più
+    sicuri;
+  - esclusi: categorie RWA (riservate a chi ha fatto il KYC), categorie che non rendono, protocolli sotto 10 milioni o
+    sconosciuti, protocolli con un hack negli ultimi 12 mesi costato almeno l'1% del TVL attuale (o di importo
+    ignoto). Un hack minore, o fino a 3 anni prima, è un avviso;
+  - il pool che il protocollo stesso segna "Expert Mode" (`poolMeta` di DefiLlama) diventa emergente;
+  - il meccanismo viene dalla categoria di DefiLlama (staking, prestiti, liquidità e farming);
+  - ogni workspace può fidarsi di un protocollo (niente avvisi, torna anche se escluso per hack o dimensioni) o
+    nasconderlo (tabella `protocol_preferences` con RLS; solo owner e admin; nell'audit log).
 - **Frequenza e qualità** (blocco 3e-3): rendimenti ogni ora; si preferiscono i rendimenti stabili (media a 30 giorni,
   volatilità e outlier di DefiLlama).
 

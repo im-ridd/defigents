@@ -253,6 +253,20 @@
       "when": 1796248465517,
       "tag": "0035_yield_pool_tokens_function",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796253175454,
+      "tag": "0036_protocols",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796253202180,
+      "tag": "0037_protocols_security",
+      "breakpoints": true
     }
   ]
 }

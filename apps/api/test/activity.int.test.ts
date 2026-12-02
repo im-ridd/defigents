@@ -387,4 +387,23 @@ describe('positions', () => {
     const bob = await setupAccount(t.app, 'Bob suggestions');
     expect(errorCode(await bob.client.get(`${base()}/earn/suggestions`))).toBe('NOT_FOUND');
   });
+
+  it('lets owners trust or hide a protocol for the ideas, and forget the choice', async () => {
+    const url = `${base()}/earn/protocol-preferences`;
+    expect((await alice.client.put(`${url}/aave-v3`, { choice: 'hidden' })).status).toBe(200);
+    expect((await alice.client.put(`${url}/ether.fi-stake`, { choice: 'trusted' })).status).toBe(200);
+    expect((await alice.client.put(`${url}/aave-v3`, { choice: 'trusted' })).status).toBe(200);
+    const listed = await alice.client.get(url);
+    expect(listed.body).toEqual({
+      preferences: [
+        { protocol: 'aave-v3', name: 'Aave V3', choice: 'trusted' },
+        { protocol: 'ether.fi-stake', name: 'ether.fi', choice: 'trusted' },
+      ],
+    });
+    expect((await alice.client.delete(`${url}/aave-v3`)).status).toBe(200);
+    expect(errorCode(await alice.client.delete(`${url}/aave-v3`))).toBe('NOT_FOUND');
+    expect(errorCode(await alice.client.put(`${url}/Not%20A%20Slug`, { choice: 'hidden' }))).toBe('INVALID_INPUT');
+    const bob = await setupAccount(t.app, 'Bob protocols');
+    expect(errorCode(await bob.client.put(`${url}/lido`, { choice: 'hidden' }))).toBe('NOT_FOUND');
+  });
 });

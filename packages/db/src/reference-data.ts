@@ -82,6 +82,7 @@ export interface YieldPoolRecord {
   apyReward: string | null;
   stablecoin: boolean;
   ilRisk: boolean;
+  poolMeta: string | null;
 }
 
 /** Replaces every pool of one source with its latest reading; returns the pools written. */
@@ -104,9 +105,43 @@ export async function replaceYieldPools(
     apy_reward: p.apyReward,
     stablecoin: p.stablecoin,
     il_risk: p.ilRisk,
+    pool_meta: p.poolMeta,
   }));
   const result = await db.execute<{ written: number }>(
     sql`select app.replace_yield_pools(${source}, ${JSON.stringify(payload)}::jsonb) as written`,
+  );
+  return result.rows[0]?.written ?? 0;
+}
+
+/** Facts about a DeFi protocol (ADR 0020); decimals as exact strings. */
+export interface ProtocolRecord {
+  slug: string;
+  name: string;
+  category: string | null;
+  tvlUsd: string | null;
+  tvlChange7d: string | null;
+  listedAt: Date | null;
+  audits: number | null;
+  url: string | null;
+  lastHack: { at: Date; lostUsd: string | null } | null;
+}
+
+/** Replaces every protocol of one source with its latest reading; returns the protocols written. */
+export async function replaceProtocols(db: Executor, source: string, list: readonly ProtocolRecord[]): Promise<number> {
+  const payload = list.map((p) => ({
+    slug: p.slug,
+    name: p.name,
+    category: p.category,
+    tvl_usd: p.tvlUsd,
+    tvl_change_7d: p.tvlChange7d,
+    listed_at: p.listedAt?.toISOString() ?? null,
+    audits: p.audits,
+    url: p.url,
+    last_hack_at: p.lastHack?.at.toISOString() ?? null,
+    last_hack_lost_usd: p.lastHack?.lostUsd ?? null,
+  }));
+  const result = await db.execute<{ written: number }>(
+    sql`select app.replace_protocols(${source}, ${JSON.stringify(payload)}::jsonb) as written`,
   );
   return result.rows[0]?.written ?? 0;
 }

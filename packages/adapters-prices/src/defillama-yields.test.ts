@@ -56,6 +56,12 @@ describe('DefiLlamaYields', () => {
     expect(lido?.underlyingSymbols).toEqual(['ETH']);
   });
 
+  it("keeps the provider's note on the pool", async () => {
+    const pools = await create(replayFetch(fixtures)).getPools(decimal('1000000'));
+    expect(pools.find((p) => p.project === 'sky-lending' && p.symbol === 'STUSDS')?.poolMeta).toBe('Expert Mode');
+    expect(pools.find((p) => p.project === 'lido' && p.symbol === 'STETH')?.poolMeta).toBeNull();
+  });
+
   it('keeps only pools above the minimum TVL', async () => {
     const all = await create(replayFetch(fixtures)).getPools(decimal('1000000'));
     // Fewer pools ask for other coins: DefiLlama Coins answers none, the pools stay without symbols.

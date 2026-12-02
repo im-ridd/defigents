@@ -11,3 +11,4 @@ export {
 } from './defillama.ts';
 export { JUPITER_TOKENS_URL, JupiterPrices, type JupiterOptions } from './jupiter.ts';
 export { DEFILLAMA_YIELDS_URL, DefiLlamaYields, type DefiLlamaYieldsOptions } from './defillama-yields.ts';
+export { DEFILLAMA_HACKS_URL, DEFILLAMA_PROTOCOLS_URL, DefiLlamaProtocols } from './defillama-protocols.ts';

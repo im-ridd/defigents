@@ -3,6 +3,7 @@ import {
   parseAssetId,
   type AssetId,
   type DecimalString,
+  type ProtocolInfoProvider,
   type YieldPoolProvider,
   type BalanceProvider,
   type ChainActivityProvider,
@@ -285,6 +286,45 @@ export function describeYieldPoolProviderContract(name: string, contract: YieldP
         await expectCleanFailure(async () => {
           const pools = await provider.getPools(contract.minTvlUsd);
           return { failedCount: pools.length === 0 ? 1 : 0, requested: 1 };
+        }, scenario.kinds);
+      },
+    );
+  });
+}
+
+export interface ProtocolInfoContract {
+  readonly create: AdapterFactory<ProtocolInfoProvider>;
+  readonly fixtures: readonly RecordedExchange[];
+  /** Minimum TVL asked in the recorded case. */
+  readonly minTvlUsd: DecimalString;
+}
+
+/** Protocol facts (ADR 0020): above the minimum TVL, one entry per slug, sane values. */
+export function describeProtocolInfoProviderContract(name: string, contract: ProtocolInfoContract): void {
+  describe(`ProtocolInfoProvider contract: ${name}`, () => {
+    it('returns valid protocols above the minimum TVL, once each', async () => {
+      const provider = contract.create(replayFetch(contract.fixtures), new ManualClock());
+      const protocols = await provider.getProtocols(contract.minTvlUsd);
+      expect(protocols.length).toBeGreaterThan(0);
+      expect(new Set(protocols.map((p) => p.slug)).size, 'un protocollo una volta sola').toBe(protocols.length);
+      for (const protocol of protocols) {
+        expect(protocol.slug).not.toBe('');
+        expect(protocol.name).not.toBe('');
+        expect(protocol.tvlUsd).not.toBeNull();
+        if (protocol.tvlUsd !== null)
+          expect(compareDecimals(protocol.tvlUsd, contract.minTvlUsd)).toBeGreaterThanOrEqual(0);
+        if (protocol.audits !== null) expect(protocol.audits).toBeGreaterThanOrEqual(0);
+        if (protocol.lastHack) expect(protocol.lastHack.at.getTime()).not.toBeNaN();
+      }
+    });
+
+    it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s',
+      async (_label, scenario) => {
+        const provider = contract.create(scenario.fetch, new ManualClock());
+        await expectCleanFailure(async () => {
+          const protocols = await provider.getProtocols(contract.minTvlUsd);
+          return { failedCount: protocols.length === 0 ? 1 : 0, requested: 1 };
         }, scenario.kinds);
       },
     );

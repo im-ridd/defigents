@@ -1,5 +1,15 @@
-import type { PortfolioResponse, PositionsResponse, YieldSuggestionsResponse } from '@defigents/api-contract';
+import type {
+  MembershipRole,
+  PortfolioResponse,
+  PositionsResponse,
+  ProtocolChoice,
+  ProtocolPreferencesResponse,
+  YieldSuggestionsResponse,
+} from '@defigents/api-contract';
+import { assessProtocol, type ProtocolInfo } from '@defigents/core';
+import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
+import { ForbiddenError, NotFoundError } from '../errors.ts';
 import { suggestYields, type YieldOffer } from './yield-suggestions.ts';
 
 export interface YieldSuggestionsDeps {
@@ -9,23 +19,48 @@ export interface YieldSuggestionsDeps {
   offers: () => Promise<YieldOffer[]>;
   /** Names of every network we read: suggestions may point to one where nothing is held. */
   chainNames: () => Promise<Map<string, string>>;
+  /** Facts about the protocols (ADR 0020). */
+  protocols: () => Promise<Map<string, ProtocolInfo>>;
+  preferences: {
+    list: (ctx: TenantContext) => Promise<Map<string, ProtocolChoice>>;
+    set: (ctx: TenantContext, protocol: string, choice: ProtocolChoice) => Promise<void>;
+    remove: (ctx: TenantContext, protocol: string) => Promise<void>;
+  };
+  membershipRole: (userId: string, tenantId: string) => Promise<MembershipRole | undefined>;
+  now?: () => Date;
 }
 
-/** Where the coins held could earn (Fase 3, blocks 3d and 3e). Read-only, any member. */
+const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
+
+/** Where the coins held could earn (Fase 3, blocks 3d and 3e), and the workspace's choices on protocols. */
 export class YieldSuggestionsService {
   readonly #deps: YieldSuggestionsDeps;
+  readonly #now: () => Date;
 
   constructor(deps: YieldSuggestionsDeps) {
     this.#deps = deps;
+    this.#now = deps.now ?? (() => new Date());
   }
 
+  async #access(session: SessionContext, tenantId: string, write: boolean): Promise<TenantContext> {
+    const role = await this.#deps.membershipRole(session.userId, tenantId);
+    // Not a member: answer as if the workspace did not exist.
+    if (role === undefined) throw new NotFoundError('Workspace not found');
+    if (write && !WRITERS.has(role)) throw new ForbiddenError('Only owners and admins can change protocol choices');
+    return { tenantId, userId: session.userId };
+  }
+
+  /** Read-only, any member. */
   async list(session: SessionContext, tenantId: string, walletId?: string): Promise<YieldSuggestionsResponse> {
     const portfolio = await this.#deps.portfolio(session, tenantId, walletId);
+    const ctx: TenantContext = { tenantId, userId: session.userId };
     // Every network we read: the same coin may earn more where it is not held yet (ADR 0020).
-    const [{ positions }, offers, chainNames] = await Promise.all([
+    const [{ positions }, offers, chainNames, protocols, preferences] = await Promise.all([
       this.#deps.positions(session, tenantId, walletId),
       this.#deps.offers(),
       this.#deps.chainNames(),
+      this.#deps.protocols(),
+      this.#deps.preferences.list(ctx),
     ]);
     const suggestions = suggestYields({
       holdings: portfolio.assets,
@@ -33,7 +68,37 @@ export class YieldSuggestionsService {
       offers,
       positions,
       chainNames,
+      protocols,
+      preferences,
+      now: this.#now(),
     });
     return { suggestions };
+  }
+
+  /** The protocols the workspace trusts or hides, by name. Any member. */
+  async preferences(session: SessionContext, tenantId: string): Promise<ProtocolPreferencesResponse> {
+    const ctx = await this.#access(session, tenantId, false);
+    const [choices, protocols] = await Promise.all([this.#deps.preferences.list(ctx), this.#deps.protocols()]);
+    const now = this.#now();
+    const preferences = [...choices].map(([protocol, choice]) => ({
+      protocol,
+      name: assessProtocol(protocol, protocols.get(protocol), now).name,
+      choice,
+    }));
+    return { preferences: preferences.toSorted((a, b) => a.name.localeCompare(b.name, 'en')) };
+  }
+
+  /** Owners and admins. Not a sensitive action: it only changes what the ideas show. */
+  async setPreference(
+    session: SessionContext,
+    tenantId: string,
+    protocol: string,
+    choice: ProtocolChoice,
+  ): Promise<void> {
+    await this.#deps.preferences.set(await this.#access(session, tenantId, true), protocol, choice);
+  }
+
+  async removePreference(session: SessionContext, tenantId: string, protocol: string): Promise<void> {
+    await this.#deps.preferences.remove(await this.#access(session, tenantId, true), protocol);
   }
 }

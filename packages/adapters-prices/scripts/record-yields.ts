@@ -19,6 +19,7 @@ const NAMED = new Set([
   'lido|Ethereum|STETH',
   'uniswap-v3|Ethereum|USDC-WETH',
   'jito-liquid-staking|Solana|JITOSOL',
+  'sky-lending|Ethereum|STUSDS',
 ]);
 // Only the fields the adapter reads.
 const FIELDS = [
@@ -33,6 +34,7 @@ const FIELDS = [
   'stablecoin',
   'ilRisk',
   'underlyingTokens',
+  'poolMeta',
 ];
 
 function sample(pools: readonly Json[]): Json[] {

@@ -1,6 +1,12 @@
 'use client';
 
-import type { EarnMechanism, EarnResponse, HistoryRange, PositionsResponse } from '@defigents/api-contract';
+import type {
+  EarnMechanism,
+  EarnResponse,
+  HistoryRange,
+  PositionsResponse,
+  ProtocolChoice,
+} from '@defigents/api-contract';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { DailyBars, toBars } from '@/components/daily-bars.tsx';
 import { MechanismPanel } from '@/components/earn/earn-parts.tsx';
@@ -109,6 +115,24 @@ function Earn(): JSX.Element {
   );
   // Ideas are extra: a failure leaves them out instead of failing the page.
   const suggestions = useApiData(loadSuggestions, cacheKey('yield-suggestions', tenant?.id, walletId));
+  const loadPreferences = useCallback(
+    () => (tenant ? api.protocolPreferences(tenant.id) : Promise.resolve(undefined)),
+    [tenant],
+  );
+  const preferences = useApiData(loadPreferences, cacheKey('protocol-preferences', tenant?.id));
+  const reloadSuggestions = suggestions.reload;
+  const reloadPreferences = preferences.reload;
+  const choose = useCallback(
+    async (protocol: string, choice: ProtocolChoice | null): Promise<void> => {
+      if (!tenant) return;
+      await (choice === null
+        ? api.removeProtocolPreference(tenant.id, protocol)
+        : api.setProtocolPreference(tenant.id, protocol, choice));
+      await Promise.all([reloadSuggestions(), reloadPreferences()]);
+    },
+    [tenant, reloadSuggestions, reloadPreferences],
+  );
+  const canEdit = tenant?.role === 'owner' || tenant?.role === 'admin';
   const failure = earn.error ?? positions.error;
   if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;
   const panel = MECHANISM_TABS.find((t) => t.mechanism === tab);
@@ -133,7 +157,11 @@ function Earn(): JSX.Element {
           blurb={panel.blurb}
           sources={earn.data?.sources ?? []}
           positions={positions.data?.positions ?? []}
-          suggestions={suggestions.data?.suggestions ?? []}
+          ideas={{
+            suggestions: suggestions.data?.suggestions ?? [],
+            preferences: preferences.data?.preferences ?? [],
+            onChoose: canEdit ? choose : undefined,
+          }}
         />
       ) : (
         <Overview data={earn.data} summary={positions.data?.summary} onOpen={setTab} />

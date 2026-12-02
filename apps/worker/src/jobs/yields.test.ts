@@ -1,6 +1,6 @@
 import { decimal, evmChainId, type YieldPool } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
-import { MIN_POOL_TVL_USD, refreshYields } from './yields.ts';
+import { MIN_POOL_TVL_USD, MIN_PROTOCOL_TVL_USD, refreshProtocols, refreshYields } from './yields.ts';
 
 const pool: YieldPool = {
   poolId: 'p',
@@ -16,6 +16,7 @@ const pool: YieldPool = {
   apyReward: null,
   stablecoin: true,
   ilRisk: false,
+  poolMeta: null,
 };
 
 describe('refreshYields', () => {
@@ -64,5 +65,42 @@ describe('refreshYields', () => {
     });
     await expect(run).rejects.toThrow('node down');
     expect(saved).toEqual(['graphene-staking']);
+  });
+});
+
+describe('refreshProtocols', () => {
+  it('replaces the protocols of the provider, asking only for those above the minimum TVL', async () => {
+    const asked: string[] = [];
+    const saved: [string, number][] = [];
+    const count = await refreshProtocols({
+      providers: [
+        {
+          id: 'defillama-protocols',
+          getProtocols: (min) => {
+            asked.push(min);
+            return Promise.resolve([
+              {
+                slug: 'aave-v3',
+                name: 'Aave V3',
+                category: 'Lending',
+                tvlUsd: decimal('1'),
+                tvlChange7d: null,
+                listedAt: null,
+                audits: 2,
+                url: null,
+                lastHack: null,
+              },
+            ]);
+          },
+        },
+      ],
+      save: (source, protocols) => {
+        saved.push([source, protocols.length]);
+        return Promise.resolve(protocols.length);
+      },
+    });
+    expect(count).toBe(1);
+    expect(asked).toEqual([MIN_PROTOCOL_TVL_USD]);
+    expect(saved).toEqual([['defillama-protocols', 1]]);
   });
 });

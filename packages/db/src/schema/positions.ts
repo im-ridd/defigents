@@ -31,3 +31,22 @@ export const positions = pgTable(
   },
   (t) => [primaryKey({ columns: [t.walletId, t.chainId, t.key] }), index('positions_tenant_idx').on(t.tenantId)],
 );
+
+/**
+ * Protocols a workspace trusts or hides in the yield suggestions (ADR 0020, block 3e-2): trusted
+ * ones lose their warnings and come back if left out by default, hidden ones are never suggested.
+ * Tenant table with forced RLS.
+ */
+export const protocolPreferences = pgTable(
+  'protocol_preferences',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    protocol: text('protocol').notNull(),
+    /** `trusted` or `hidden`. */
+    choice: text('choice').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.protocol] })],
+);

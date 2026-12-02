@@ -70,7 +70,7 @@ export class TestClient {
   }
 
   async request(
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     url: string,
     body?: Payload,
     headers: Record<string, string> = {},
@@ -92,6 +92,10 @@ export class TestClient {
 
   post(url: string, body?: Payload): Promise<ApiResponse> {
     return this.request('POST', url, body);
+  }
+
+  put(url: string, body: Payload): Promise<ApiResponse> {
+    return this.request('PUT', url, body);
   }
 
   patch(url: string, body: Payload): Promise<ApiResponse> {

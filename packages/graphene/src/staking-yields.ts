@@ -127,6 +127,7 @@ export class GrapheneStakingYields implements YieldPoolProvider {
       apyReward: null,
       stablecoin: false,
       ilRisk: false,
+      poolMeta: null,
     };
   }
 }

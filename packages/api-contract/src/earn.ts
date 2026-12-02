@@ -57,9 +57,21 @@ export type YieldSuggestionsQuery = z.input<typeof yieldSuggestionsQuery>;
 export const suggestionDistance = z.enum(['same-network', 'other-network', 'similar-coin']);
 export type SuggestionDistance = z.infer<typeof suggestionDistance>;
 
+/**
+ * How far a protocol's yields can be trusted (ADR 0020): curated blue chips, established ones
+ * (large, old, audited, no recent serious hack), emerging ones (shown with warnings).
+ */
+export const protocolTier = z.enum(['blue-chip', 'established', 'emerging']);
+export type ProtocolTier = z.infer<typeof protocolTier>;
+
 export const yieldSuggestion = z.object({
   mechanism: earnMechanism,
   distance: suggestionDistance,
+  tier: protocolTier,
+  /** The workspace trusts this protocol: shown without its warnings. */
+  trusted: z.boolean(),
+  /** Why to be careful, in plain words ("Listed 4 months ago", "Hacked in Mar 2026 ($862K lost)"). */
+  warnings: z.array(z.string()),
   /** Network of the pool. */
   chainId: z.string(),
   chainName: z.string(),
@@ -91,3 +103,30 @@ export type YieldSuggestion = z.infer<typeof yieldSuggestion>;
 
 export const yieldSuggestionsResponse = z.object({ suggestions: z.array(yieldSuggestion) });
 export type YieldSuggestionsResponse = z.infer<typeof yieldSuggestionsResponse>;
+
+/** A workspace's choice on a protocol (ADR 0020): trust it (no warnings) or hide it from the ideas. */
+export const protocolChoice = z.enum(['trusted', 'hidden']);
+export type ProtocolChoice = z.infer<typeof protocolChoice>;
+
+/** DefiLlama protocol slug (`aave-v3`, `ether.fi-stake`). */
+export const protocolSlug = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .regex(/^[a-z0-9][a-z0-9.-]*$/);
+
+export const protocolPreference = z.object({
+  protocol: protocolSlug,
+  /** The protocol's name as shown, or its slug when unknown. */
+  name: z.string(),
+  choice: protocolChoice,
+});
+export type ProtocolPreference = z.infer<typeof protocolPreference>;
+
+export const protocolPreferencesResponse = z.object({ preferences: z.array(protocolPreference) });
+export type ProtocolPreferencesResponse = z.infer<typeof protocolPreferencesResponse>;
+
+export const protocolParams = z.object({ tenantId: uuid, protocol: protocolSlug });
+export const setProtocolPreferenceBody = z.object({ choice: protocolChoice });
+export type SetProtocolPreferenceBody = z.infer<typeof setProtocolPreferenceBody>;

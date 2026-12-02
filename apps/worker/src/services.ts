@@ -8,6 +8,7 @@ import {
   CoinGeckoPrices,
   DefiLlamaPriceHistory,
   DefiLlamaPrices,
+  DefiLlamaProtocols,
   DefiLlamaYields,
   JupiterPrices,
 } from '@defigents/adapters-prices';
@@ -28,6 +29,7 @@ import type {
   PriceHistoryProvider,
   PriceProvider,
   WalletAddress,
+  ProtocolInfoProvider,
   YieldPoolProvider,
 } from '@defigents/core';
 import {
@@ -189,6 +191,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly balanceReaders: readonly NativeBalanceReader[];
   /** Yields of DeFi pools and of the chains' own staking, for the yearly return of positions (block 3d). */
   readonly yields: readonly YieldPoolProvider[];
+  /** Facts about DeFi protocols (block 3e-2). */
+  readonly protocols: readonly ProtocolInfoProvider[];
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -207,6 +211,7 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     tonapi: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100 },
     defillama: { ...DEFAULT_GATE_POLICY, minIntervalMs: 200 },
     'defillama-yields': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
+    'defillama-protocols': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     coingecko: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2100, quota: { perMonth: config.coingeckoCallsPerMonth } },
   };
 }
@@ -561,6 +566,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       }),
       ...families.flatMap((f) => f.yields ?? []),
     ],
+    protocols: [new DefiLlamaProtocols({ http: ctx.http('defillama-protocols', { timeoutMs: 60_000 }) })],
     positions: positionRouter([...families.flatMap((f) => f.positions ?? []), ...evmPositions(ctx)]),
   };
 }

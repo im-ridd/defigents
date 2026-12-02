@@ -122,6 +122,34 @@ export interface YieldPool {
   readonly stablecoin: boolean;
   /** Impermanent loss is possible (liquidity of two volatile assets). */
   readonly ilRisk: boolean;
+  /** The provider's note on the pool (`Expert Mode`, a lock period…), null when none. */
+  readonly poolMeta: string | null;
+}
+
+/**
+ * What is known about a DeFi protocol (ADR 0020): size, age, audits and its latest hack, to tell
+ * how much a yield there can be trusted. Unknown values are null.
+ */
+export interface ProtocolInfo {
+  /** Slug shared with the yield pools (`aave-v3`, `lido`). */
+  readonly slug: string;
+  readonly name: string;
+  /** The provider's category (`Lending`, `Liquid Staking`, `Dexs`, `RWA`…). */
+  readonly category: string | null;
+  readonly tvlUsd: DecimalString | null;
+  /** TVL change over 7 days, in percent. */
+  readonly tvlChange7d: DecimalString | null;
+  /** When the provider started tracking it; null for the oldest ones, listed before that was recorded. */
+  readonly listedAt: Date | null;
+  /** Audits the provider knows of. */
+  readonly audits: number | null;
+  readonly url: string | null;
+  readonly lastHack: { readonly at: Date; readonly lostUsd: DecimalString | null } | null;
+}
+
+/** DeFi protocols with at least `minTvlUsd` of deposits. Provider failures throw. */
+export interface ProtocolInfoProvider extends Provider {
+  getProtocols(minTvlUsd: DecimalString): Promise<readonly ProtocolInfo[]>;
 }
 
 /** Yields of DeFi pools on the supported chains. Provider failures throw. */

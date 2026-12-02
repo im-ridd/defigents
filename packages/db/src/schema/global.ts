@@ -90,6 +90,29 @@ export const yieldPools = pgTable('yield_pools', {
   apyReward: numeric('apy_reward'),
   stablecoin: boolean('stablecoin').notNull(),
   ilRisk: boolean('il_risk').notNull(),
+  /** The provider's note on the pool (`Expert Mode`…), ADR 0020. */
+  poolMeta: text('pool_meta'),
+  source: text('source').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Facts about DeFi protocols (ADR 0020, block 3e-2): size, age, audits, latest hack. Global
+ * reference data, replaced as a whole by `app.replace_protocols`; the risk tier is computed when
+ * read (`assessProtocol` in core).
+ */
+export const protocols = pgTable('protocols', {
+  slug: text('slug').primaryKey(),
+  name: text('name').notNull(),
+  category: text('category'),
+  tvlUsd: numeric('tvl_usd'),
+  /** Percent over 7 days. */
+  tvlChange7d: numeric('tvl_change_7d'),
+  listedAt: timestamp('listed_at', { withTimezone: true }),
+  audits: integer('audits'),
+  url: text('url'),
+  lastHackAt: timestamp('last_hack_at', { withTimezone: true }),
+  lastHackLostUsd: numeric('last_hack_lost_usd'),
   source: text('source').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

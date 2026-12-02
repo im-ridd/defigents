@@ -49,6 +49,7 @@ const PoolSchema = z.object({
   stablecoin: z.boolean().nullish(),
   ilRisk: z.string().nullish(),
   underlyingTokens: z.array(z.string()).nullish(),
+  poolMeta: z.string().nullish(),
 });
 type RawPool = z.infer<typeof PoolSchema>;
 const ResponseSchema = z.object({ data: z.array(z.unknown()) });
@@ -106,6 +107,8 @@ function toPool(raw: RawPool, chain: Chain): YieldPool {
     apyReward: percent(raw.apyReward),
     stablecoin: raw.stablecoin === true,
     ilRisk: raw.ilRisk === 'yes',
+    // An empty note is no note.
+    poolMeta: raw.poolMeta?.trim().length ? raw.poolMeta.trim() : null,
   };
 }
 

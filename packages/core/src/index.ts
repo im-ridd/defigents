@@ -62,6 +62,8 @@ export type {
   PriceReport,
   PriceRequest,
   Provider,
+  ProtocolInfo,
+  ProtocolInfoProvider,
   YieldPool,
   YieldPoolProvider,
 } from './portfolio/ports.ts';
@@ -83,5 +85,15 @@ export {
   type BlockFlow,
 } from './ledger/balance-check.ts';
 export { looksLikeSpam, type TokenLabel } from './portfolio/spam.ts';
+export {
+  assessProtocol,
+  BLUE_CHIP_PROTOCOLS,
+  type CuratedProtocol,
+  type ExclusionReason,
+  type ProtocolAssessment,
+  type ProtocolTier,
+  type RiskNote,
+  type YieldMechanism,
+} from './portfolio/protocol-risk.ts';
 export { COINS, coinOfSymbol, pricedAsDollar, sameCoinPrice, type CoinDefinition } from './portfolio/coins.ts';
 export { walletAccount, walletAddress, walletCovers, type WalletAddress } from './portfolio/wallet.ts';

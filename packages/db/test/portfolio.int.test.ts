@@ -3,7 +3,13 @@ import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant } from '../src/context.ts';
-import { listWalletRefs, recordPrices, replaceYieldPools, upsertAssets } from '../src/reference-data.ts';
+import {
+  listWalletRefs,
+  recordPrices,
+  replaceProtocols,
+  replaceYieldPools,
+  upsertAssets,
+} from '../src/reference-data.ts';
 import {
   assets,
   balanceSnapshotRuns,
@@ -11,6 +17,7 @@ import {
   prices,
   walletChains,
   wallets,
+  protocols,
   yieldPools,
 } from '../src/schema/index.ts';
 import {
@@ -187,6 +194,7 @@ describe('reference data (assets, prices)', () => {
       apyReward: null,
       stablecoin: true,
       ilRisk: false,
+      poolMeta: null,
     });
     expect(await replaceYieldPools(handle.db, 'test-yields', [pool('a', '4.25'), pool('b', null)])).toBe(2);
     expect(await replaceYieldPools(handle.db, 'test-yields', [pool('a', '4.5')])).toBe(1);
@@ -195,6 +203,27 @@ describe('reference data (assets, prices)', () => {
       [['a', '4.5', [USDC], ['USDC'], ['0.9998'], '15000000.5']],
     );
     await expectDbRefusal(handle.db.execute(sql`delete from yield_pools`), /permission denied/, INSUFFICIENT_PRIVILEGE);
+  });
+
+  it('replaces the protocols of a source as a whole, read-only for the application role', async () => {
+    const protocol = (slug: string, tvlUsd: string) => ({
+      slug,
+      name: slug.toUpperCase(),
+      category: 'Lending',
+      tvlUsd,
+      tvlChange7d: '-1.5',
+      listedAt: new Date('2024-08-26T09:40:26Z'),
+      audits: 2,
+      url: null,
+      lastHack: { at: new Date('2026-03-12T00:00:00Z'), lostUsd: '862000' },
+    });
+    expect(await replaceProtocols(handle.db, 'test-protocols', [protocol('a', '1'), protocol('b', '2')])).toBe(2);
+    expect(await replaceProtocols(handle.db, 'test-protocols', [protocol('a', '3.5')])).toBe(1);
+    const rows = await handle.db.select().from(protocols).where(eq(protocols.source, 'test-protocols'));
+    expect(rows.map((r) => [r.slug, r.tvlUsd, r.audits, r.lastHackAt?.toISOString(), r.lastHackLostUsd])).toEqual([
+      ['a', '3.5', 2, '2026-03-12T00:00:00.000Z', '862000'],
+    ]);
+    await expectDbRefusal(handle.db.execute(sql`delete from protocols`), /permission denied/, INSUFFICIENT_PRIVILEGE);
   });
 
   it('prices are a hypertable readable by the application role', async () => {

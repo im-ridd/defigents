@@ -32,6 +32,7 @@ import { PositionsRepository } from './portfolio/positions-repository.ts';
 import { PositionsService } from './portfolio/positions-service.ts';
 import { YieldSuggestionsService } from './portfolio/yield-suggestions-service.ts';
 import { YieldsRepository } from './portfolio/yields-repository.ts';
+import { ProtocolsRepository } from './portfolio/protocols-repository.ts';
 import { earnRoutes } from './routes/earn-routes.ts';
 import { PortfolioRepository } from './portfolio/portfolio-repository.ts';
 import { PortfolioService } from './portfolio/portfolio-service.ts';
@@ -112,6 +113,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   const earnRepository = new EarnRepository(deps.db);
   const yieldsRepository = new YieldsRepository(deps.db);
+  const protocolsRepository = new ProtocolsRepository(deps.db);
   const earn = new EarnService({
     earn: earnRepository,
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
@@ -147,6 +149,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     positions: (session, tenantId, walletId) => positions.list(session, tenantId, walletId),
     offers: () => yieldsRepository.offers(),
     chainNames: () => portfolioRepository.chainNames(),
+    protocols: () => protocolsRepository.infos(),
+    preferences: {
+      list: (ctx) => protocolsRepository.preferences(ctx),
+      set: (ctx, protocol, choice) => protocolsRepository.set(ctx, protocol, choice),
+      remove: (ctx, protocol) => protocolsRepository.remove(ctx, protocol),
+    },
+    membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
+    ...(deps.now ? { now: deps.now } : {}),
   });
 
   registerErrorHandling(app);

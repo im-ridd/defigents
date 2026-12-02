@@ -1,6 +1,6 @@
-import type { EarnMechanism, EarnSource, PositionView, YieldSuggestion } from '@defigents/api-contract';
+import type { EarnMechanism, EarnSource, PositionView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { YieldSuggestions } from '@/components/earn/yield-suggestions.tsx';
+import { YieldSuggestions, type YieldIdeas } from '@/components/earn/yield-suggestions.tsx';
 import { PositionCard } from '@/components/position-card.tsx';
 import { Card } from '@/components/ui.tsx';
 import {
@@ -116,18 +116,19 @@ export interface PanelProps {
   readonly blurb: string;
   readonly sources: readonly EarnSource[];
   readonly positions: readonly PositionView[];
-  readonly suggestions: readonly YieldSuggestion[];
+  /** Ideas of every mechanism, with the workspace's choices on protocols. */
+  readonly ideas: YieldIdeas;
 }
 
 /** One tab: what came in through this mechanism, then what earns it, per ecosystem. */
-export function MechanismPanel({ mechanism, blurb, sources, positions, suggestions }: PanelProps): JSX.Element {
+export function MechanismPanel({ mechanism, blurb, sources, positions, ideas: all }: PanelProps): JSX.Element {
   const [showSmall, setShowSmall] = useState(false);
   const income = sourcesOf(mechanism, sources);
   const own = positionsOf(mechanism, positions);
   const small = own.filter(isSmall);
   const shown = showSmall ? own : own.filter((p) => !isSmall(p));
   const delegations = mechanism === 'delegation' ? delegationsOf(positions, sources) : [];
-  const ideas = suggestions.filter((s) => s.mechanism === mechanism);
+  const ideas = all.suggestions.filter((s) => s.mechanism === mechanism);
   const empty = income.length === 0 && own.length === 0 && delegations.length === 0 && ideas.length === 0;
   return (
     <div>
@@ -155,7 +156,7 @@ export function MechanismPanel({ mechanism, blurb, sources, positions, suggestio
           setShowSmall(!showSmall);
         }}
       />
-      <YieldSuggestions suggestions={ideas} />
+      <YieldSuggestions suggestions={ideas} preferences={all.preferences} onChoose={all.onChoose} />
     </div>
   );
 }

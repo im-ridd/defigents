@@ -13,7 +13,8 @@
     "test": "vitest run",
     "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts",
     "record-fixtures:history": "node scripts/record-history.ts",
-    "record-fixtures:yields": "node scripts/record-yields.ts"
+    "record-fixtures:yields": "node scripts/record-yields.ts",
+    "record-fixtures:protocols": "node scripts/record-protocols.ts"
   },
   "dependencies": {
     "@defigents/bitcoin": "workspace:*",

@@ -87,11 +87,14 @@ la lettura era ogni 6 ore.
   migliore sulle reti dove la coin c'è già; una rete con meno di 10 dollari della coin conta come "altra rete";
   niente pool sotto lo 0,5%. Controllo sul database locale: compaiono SOL (Marinade, Jupiter, Kamino), USDC/USDT
   su altre reti (Morpho, Kamino) e stablecoin simili (USDS, USDT).
-- **3e-2 — Protocolli e livelli di rischio:** tabella globale `protocols` da DefiLlama (`/protocols`, `/hacks`), letta
+- **3e-2 — Protocolli e livelli di rischio (fatto il 2026-12-03):** tabella globale `protocols` da DefiLlama (`/protocols`, `/hacks`), letta
   ogni giorno: TVL e andamento, età, audit, categoria, hack. Livelli: blue chip (elenco curato), consolidati (regole),
   emergenti (mostrati con un avviso); esclusi gli RWA riservati (KYC) e i protocolli con un hack recente. Il
   meccanismo (staking, prestiti, liquidità e farming) viene dalla categoria. L'utente può fidarsi di un protocollo o
-  nasconderlo.
+  nasconderlo. Un hack recente esclude solo se è costato almeno l'1% del TVL attuale (Aave V3 ha perso lo 0,006% a
+  marzo 2026: avviso, non esclusione); i pool che il protocollo stesso segna "Expert Mode" diventano emergenti.
+  Per ogni coin, meccanismo e distanza: due protocolli più sicuri e uno emergente. Controllo sul database locale:
+  34 suggerimenti (23 blue chip, 3 consolidati, 8 emergenti), Sky stUSDS ora "Emerging" con l'avviso.
 - **3e-3 — Qualità e frequenza:** rendimenti ogni ora; media a 30 giorni, volatilità e outlier di DefiLlama per
   preferire i rendimenti stabili; parte base separata dagli incentivi; storico degli APY da ora in poi.
 - **3e-4 — Explore:** nuova scheda di Earn con i rendimenti migliori per classe (stablecoin, ETH, BTC, SOL) anche

@@ -1,5 +1,5 @@
 import type { AssetHolding, PositionView } from '@defigents/api-contract';
-import { decimal } from '@defigents/core';
+import { decimal, type ProtocolInfo } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import { groupCoins } from './coins.ts';
 import { suggestYields, type SuggestionInput, type YieldOffer } from './yield-suggestions.ts';
@@ -57,6 +57,7 @@ const offer = (
   apyReward: null,
   stablecoin: false,
   ilRisk: false,
+  poolMeta: null,
   ...over,
 });
 
@@ -68,9 +69,42 @@ const names = new Map([
   [STEEM, 'Steem'],
 ]);
 
-function input(holdings: AssetHolding[], offers: YieldOffer[], positions: PositionView[] = []): SuggestionInput {
-  return { holdings, coins: groupCoins(holdings), offers, positions, chainNames: names };
+const NOW = new Date('2026-12-03T00:00:00Z');
+
+function input(
+  holdings: AssetHolding[],
+  offers: YieldOffer[],
+  positions: PositionView[] = [],
+  extra: Partial<Pick<SuggestionInput, 'protocols' | 'preferences'>> = {},
+): SuggestionInput {
+  return {
+    holdings,
+    coins: groupCoins(holdings),
+    offers,
+    positions,
+    chainNames: names,
+    protocols: new Map(),
+    preferences: new Map(),
+    now: NOW,
+    ...extra,
+  };
 }
+
+const facts = (slug: string, over: Partial<ProtocolInfo> = {}): [string, ProtocolInfo] => [
+  slug,
+  {
+    slug,
+    name: slug.toUpperCase(),
+    category: 'Lending',
+    tvlUsd: decimal('500000000'),
+    tvlChange7d: decimal('0'),
+    listedAt: new Date('2023-01-01T00:00:00Z'),
+    audits: 2,
+    url: null,
+    lastHack: null,
+    ...over,
+  },
+];
 
 describe('suggestYields', () => {
   it('suggests the best pools of known protocols for each coin held, with what a year would bring', () => {
@@ -264,5 +298,69 @@ describe('suggestYields', () => {
     expect(suggestions.map((s) => [s.protocolName, s.distance, s.yearlyUsd])).toEqual([
       ['Steem Power (power up)', 'same-network', '2.46'],
     ]);
+  });
+
+  describe('risk tiers (block 3e-2)', () => {
+    const usdc = [holding(USDC, ARB, 'USDC', '1000', { priceUsd: '1', amount: '1000' })];
+    const lend = (project: string, apy: string, over: Partial<YieldOffer> = {}): YieldOffer =>
+      offer(project, ARB, [[USDC, 'USDC', '1']], apy, over);
+    const protocols = new Map([
+      facts('euler-v2'),
+      facts('new-lend', { listedAt: new Date('2026-09-01T00:00:00Z'), tvlUsd: decimal('40000000') }),
+      facts('newer-lend', { listedAt: new Date('2026-10-01T00:00:00Z'), audits: 0 }),
+      facts('buidl', { category: 'RWA' }),
+    ]);
+
+    it('adds established protocols by the rules and one emerging one, with its warnings', () => {
+      const suggestions = suggestYields(
+        input(
+          usdc,
+          [
+            lend('aave-v3', '4'),
+            lend('euler-v2', '5'),
+            lend('new-lend', '9'),
+            lend('newer-lend', '8'),
+            lend('buidl', '12'),
+            lend('fluid-lending', '3'),
+          ],
+          [],
+          { protocols },
+        ),
+      );
+      expect(suggestions.map((s) => [s.protocol, s.tier, s.warnings])).toEqual([
+        ['new-lend', 'emerging', ['Listed 3 months ago', 'Only $40M deposited in the protocol']],
+        ['euler-v2', 'established', []],
+        ['aave-v3', 'blue-chip', []],
+      ]);
+      expect(suggestions[1]?.protocolName).toBe('EULER-V2');
+    });
+
+    it('hides the protocols the workspace hid; a trusted one comes back without warnings', () => {
+      const hacked = new Map([
+        facts('euler-v2', { lastHack: { at: new Date('2026-06-01T00:00:00Z'), lostUsd: null } }),
+      ]);
+      const offers = [lend('aave-v3', '4'), lend('euler-v2', '5')];
+      const hidden = suggestYields(
+        input(usdc, offers, [], { protocols: hacked, preferences: new Map([['aave-v3', 'hidden']]) }),
+      );
+      expect(hidden).toEqual([]);
+      const trusted = suggestYields(
+        input(usdc, offers, [], { protocols: hacked, preferences: new Map([['euler-v2', 'trusted']]) }),
+      );
+      expect(trusted.map((s) => [s.protocol, s.trusted, s.warnings])).toEqual([
+        ['euler-v2', true, []],
+        ['aave-v3', false, []],
+      ]);
+    });
+
+    it("treats a pool its own protocol flags for experts as emerging, with the protocol's words", () => {
+      const suggestions = suggestYields(
+        input(usdc, [lend('sky-lending', '40', { poolMeta: 'Expert Mode' }), lend('aave-v3', '4')]),
+      );
+      expect(suggestions.map((s) => [s.protocol, s.tier, s.warnings])).toEqual([
+        ['sky-lending', 'emerging', ['The protocol flags this pool as "Expert Mode": extra risk']],
+        ['aave-v3', 'blue-chip', []],
+      ]);
+    });
   });
 });

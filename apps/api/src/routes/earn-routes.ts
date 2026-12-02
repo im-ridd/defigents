@@ -3,15 +3,21 @@ import {
   earnResponse,
   positionsQuery,
   positionsResponse,
+  protocolParams,
+  protocolPreferencesResponse,
+  setProtocolPreferenceBody,
   tenantParams,
   yieldSuggestionsQuery,
   yieldSuggestionsResponse,
 } from '@defigents/api-contract';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 import { requireSession } from '../http/session.ts';
 import type { EarnService } from '../portfolio/earn-service.ts';
 import type { YieldSuggestionsService } from '../portfolio/yield-suggestions-service.ts';
 import type { PositionsService } from '../portfolio/positions-service.ts';
+
+const ok = z.object({ ok: z.literal(true) });
 
 /** Rewards earned and positions of the wallets of a workspace (Fase 3). */
 export function earnRoutes(
@@ -50,6 +56,32 @@ export function earnRoutes(
         },
       },
       async (request) => suggestions.list(requireSession(request), request.params.tenantId, request.query.walletId),
+    );
+    // Protocols the workspace trusts or hides in the ideas (ADR 0020).
+    app.get(
+      '/tenants/:tenantId/earn/protocol-preferences',
+      { schema: { tags: ['portfolio'], params: tenantParams, response: { 200: protocolPreferencesResponse } } },
+      async (request) => suggestions.preferences(requireSession(request), request.params.tenantId),
+    );
+    app.put(
+      '/tenants/:tenantId/earn/protocol-preferences/:protocol',
+      {
+        schema: { tags: ['portfolio'], params: protocolParams, body: setProtocolPreferenceBody, response: { 200: ok } },
+      },
+      async (request) => {
+        const { tenantId, protocol } = request.params;
+        await suggestions.setPreference(requireSession(request), tenantId, protocol, request.body.choice);
+        return { ok: true as const };
+      },
+    );
+    app.delete(
+      '/tenants/:tenantId/earn/protocol-preferences/:protocol',
+      { schema: { tags: ['portfolio'], params: protocolParams, response: { 200: ok } } },
+      async (request) => {
+        const { tenantId, protocol } = request.params;
+        await suggestions.removePreference(requireSession(request), tenantId, protocol);
+        return { ok: true as const };
+      },
     );
     done();
   };

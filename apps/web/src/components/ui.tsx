@@ -134,6 +134,7 @@ export function Alert({ tone = 'info', children }: AlertProps): JSX.Element {
 const BADGE_TONES = {
   neutral: 'bg-zinc-800 text-zinc-300',
   good: 'bg-emerald-500/15 text-emerald-300',
+  warn: 'bg-amber-500/15 text-amber-300',
   bad: 'bg-red-500/15 text-red-300',
 } as const;
 

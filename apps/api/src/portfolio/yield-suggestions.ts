@@ -3,10 +3,13 @@ import type {
   CoinHolding,
   EarnMechanism,
   PositionView,
+  ProtocolChoice,
+  ProtocolTier,
   SuggestionDistance,
   YieldSuggestion,
 } from '@defigents/api-contract';
 import {
+  assessProtocol,
   COINS,
   coinOfSymbol,
   compareDecimals,
@@ -18,14 +21,20 @@ import {
   sameCoinPrice,
   sumDecimals,
   type DecimalString,
+  type ExclusionReason,
+  type ProtocolInfo,
+  type RiskNote,
 } from '@defigents/core';
+import { isExpertPool, warningsOf } from './protocol-warnings.ts';
 
 /**
  * Where the coins held could earn (Fase 3, blocks 3d and 3e; ADR 0019 and 0020): pools of
  * well-known protocols that take a coin of the wallets, at three distances: the same coin on a
  * network where it is held, the same coin on another network (bridge first), another dollar
  * stablecoin (swap first). Information, not advice: the filters keep large pools (TVL), sane rates
- * and no impermanent loss, and leave out what the wallets already do. Pure.
+ * and no impermanent loss, and leave out what the wallets already do. Protocols come with their
+ * risk tier (block 3e-2): blue chips, established, emerging with warnings; the workspace can trust
+ * or hide each one. Pure.
  */
 export interface YieldOffer {
   readonly chainId: string;
@@ -41,47 +50,22 @@ export interface YieldOffer {
   readonly apyReward: DecimalString | null;
   readonly stablecoin: boolean;
   readonly ilRisk: boolean;
+  readonly poolMeta: string | null;
 }
 
+/** A protocol as the suggestions see it: assessed, with the workspace's choice applied. */
 interface Protocol {
   readonly name: string;
   readonly mechanism: EarnMechanism;
   /** The chain's own staking: listed whatever its TVL. */
-  readonly native?: boolean;
+  readonly native: boolean;
+  readonly tier: ProtocolTier;
+  readonly trusted: boolean;
+  readonly notes: readonly RiskNote[];
 }
 
-/** Protocols suggested (DefiLlama slugs, checked on the 2026-12-02 reading); the others never are. */
-export const KNOWN_PROTOCOLS: ReadonlyMap<string, Protocol> = new Map([
-  ['lido', { name: 'Lido', mechanism: 'staking' }],
-  ['rocket-pool', { name: 'Rocket Pool', mechanism: 'staking' }],
-  ['coinbase-wrapped-staked-eth', { name: 'Coinbase cbETH', mechanism: 'staking' }],
-  ['binance-staked-eth', { name: 'Binance staked ETH', mechanism: 'staking' }],
-  ['ether.fi-stake', { name: 'ether.fi', mechanism: 'staking' }],
-  ['stakewise-v3', { name: 'StakeWise', mechanism: 'staking' }],
-  ['jito-liquid-staking', { name: 'Jito', mechanism: 'staking' }],
-  ['marinade-liquid-staking', { name: 'Marinade', mechanism: 'staking' }],
-  ['jupiter-staked-sol', { name: 'Jupiter staked SOL', mechanism: 'staking' }],
-  ['binance-staked-sol', { name: 'Binance staked SOL', mechanism: 'staking' }],
-  ['benqi-staked-avax', { name: 'BENQI staked AVAX', mechanism: 'staking' }],
-  ['lista-liquid-staking', { name: 'Lista staked BNB', mechanism: 'staking' }],
-  ['steem-power', { name: 'Steem Power (power up)', mechanism: 'staking', native: true }],
-  ['hive-power', { name: 'Hive Power (power up)', mechanism: 'staking', native: true }],
-  ['aave-v3', { name: 'Aave V3', mechanism: 'lending' }],
-  ['compound-v3', { name: 'Compound V3', mechanism: 'lending' }],
-  ['sparklend', { name: 'Spark', mechanism: 'lending' }],
-  ['spark-savings', { name: 'Spark Savings', mechanism: 'lending' }],
-  ['sky-lending', { name: 'Sky', mechanism: 'lending' }],
-  ['morpho-blue', { name: 'Morpho', mechanism: 'lending' }],
-  ['fluid-lending', { name: 'Fluid', mechanism: 'lending' }],
-  ['kamino-lend', { name: 'Kamino', mechanism: 'lending' }],
-  ['jupiter-lend', { name: 'Jupiter Lend', mechanism: 'lending' }],
-  ['venus-core-pool', { name: 'Venus', mechanism: 'lending' }],
-  ['justlend-v1', { name: 'JustLend', mechanism: 'lending' }],
-  ['curve-dex', { name: 'Curve', mechanism: 'liquidity' }],
-  ['uniswap-v3', { name: 'Uniswap V3', mechanism: 'liquidity' }],
-  ['uniswap-v4', { name: 'Uniswap V4', mechanism: 'liquidity' }],
-  ['fluid-dex', { name: 'Fluid DEX', mechanism: 'liquidity' }],
-]);
+/** Reasons to leave a protocol out that the workspace can override by trusting it. */
+const TRUST_OVERRIDES = new Set<ExclusionReason>(['recent-hack', 'too-small']);
 
 /** Pools smaller than this are not suggested. */
 export const MIN_SUGGESTED_TVL_USD = decimal('10000000');
@@ -91,8 +75,9 @@ export const MIN_HELD_USD = decimal('10');
 const MAX_APY = decimal('50');
 /** Below this a pool is not worth the move (and the transaction fees). */
 const MIN_APY = decimal('0.5');
-/** Different protocols suggested per coin, mechanism and distance. */
+/** Different protocols suggested per coin, mechanism and distance: safer ones, then emerging ones. */
 const PER_GROUP = 2;
+const EMERGING_PER_GROUP = 1;
 
 export interface SuggestionInput {
   readonly holdings: readonly AssetHolding[];
@@ -101,6 +86,35 @@ export interface SuggestionInput {
   readonly offers: readonly YieldOffer[];
   readonly positions: readonly PositionView[];
   readonly chainNames: ReadonlyMap<string, string>;
+  /** Facts about the protocols, by slug (ADR 0020). */
+  readonly protocols: ReadonlyMap<string, ProtocolInfo>;
+  /** The workspace's choices, by protocol slug. */
+  readonly preferences: ReadonlyMap<string, ProtocolChoice>;
+  readonly now: Date;
+}
+
+/** The input with each protocol assessed once. */
+interface Context {
+  readonly input: SuggestionInput;
+  readonly protocol: (slug: string) => Protocol | undefined;
+}
+
+/** Assessed protocols, hidden or left-out ones as undefined; each slug assessed once. */
+function protocolResolver(input: SuggestionInput): (slug: string) => Protocol | undefined {
+  const cache = new Map<string, Protocol | undefined>();
+  const resolve = (slug: string): Protocol | undefined => {
+    const choice = input.preferences.get(slug);
+    if (choice === 'hidden') return undefined;
+    const trusted = choice === 'trusted';
+    const assessed = assessProtocol(slug, input.protocols.get(slug), input.now);
+    if (assessed.excluded !== null && !(trusted && TRUST_OVERRIDES.has(assessed.excluded))) return undefined;
+    const { name, mechanism, native, tier, notes } = assessed;
+    return { name, mechanism, native, tier, trusted, notes };
+  };
+  return (slug) => {
+    if (!cache.has(slug)) cache.set(slug, resolve(slug));
+    return cache.get(slug);
+  };
 }
 
 /** A coin held, with its tokens and where they are. */
@@ -128,7 +142,7 @@ function acceptable(offer: YieldOffer, protocol: Protocol): boolean {
   if (compareDecimals(offer.apy, MIN_APY) < 0 || compareDecimals(offer.apy, MAX_APY) > 0) return false;
   if (!protocol.native && compareDecimals(offer.tvlUsd, MIN_SUGGESTED_TVL_USD) < 0) return false;
   if (protocol.mechanism === 'liquidity') return offer.underlying.length > 1;
-  return protocol.native === true || offer.underlying.length === 1;
+  return protocol.native || offer.underlying.length === 1;
 }
 
 /** The token is the coin: listed symbol and a price within 5% of the coin's. */
@@ -189,6 +203,12 @@ interface Candidate {
   readonly match: Match;
 }
 
+/** The pool's own flag (Sky's "Expert Mode") makes it emerging, unless the protocol is trusted. */
+function tierOf(candidate: Candidate): ProtocolTier {
+  const { offer, protocol } = candidate;
+  return isExpertPool(offer.poolMeta) && !protocol.trusted ? 'emerging' : protocol.tier;
+}
+
 function suggestion(held: HeldCoin, candidate: Candidate, input: SuggestionInput): YieldSuggestion {
   const { offer, protocol, match } = candidate;
   const amounts = heldFor(held, offer, match.distance);
@@ -198,6 +218,10 @@ function suggestion(held: HeldCoin, candidate: Candidate, input: SuggestionInput
   return {
     mechanism: protocol.mechanism,
     distance: match.distance,
+    tier: tierOf(candidate),
+    trusted: protocol.trusted,
+    // Trusted: the protocol's warnings are known and accepted; the pool's own flag still shows.
+    warnings: warningsOf(protocol.trusted ? [] : protocol.notes, offer.poolMeta),
     chainId: offer.chainId,
     chainName: chainName(offer.chainId),
     coinKey: held.coin.key,
@@ -218,9 +242,10 @@ function suggestion(held: HeldCoin, candidate: Candidate, input: SuggestionInput
   };
 }
 
-function candidatesFor(held: HeldCoin, input: SuggestionInput): Candidate[] {
+function candidatesFor(held: HeldCoin, ctx: Context): Candidate[] {
+  const { input } = ctx;
   return input.offers.flatMap((offer) => {
-    const protocol = KNOWN_PROTOCOLS.get(offer.project);
+    const protocol = ctx.protocol(offer.project);
     if (!protocol || !acceptable(offer, protocol)) return [];
     const match = matchOf(held, offer, protocol);
     if (!match) return [];
@@ -230,7 +255,6 @@ function candidatesFor(held: HeldCoin, input: SuggestionInput): Candidate[] {
   });
 }
 
-/** The best pools of distinct protocols for one coin, per mechanism and distance, highest rate first. */
 /**
  * A bridge or a swap costs fees and adds risk: worth suggesting only where it pays more than the
  * best pool of the same mechanism on the networks where the coin already is.
@@ -249,21 +273,27 @@ function worthTheMove(candidates: readonly Candidate[]): Candidate[] {
   });
 }
 
-function bestFor(held: HeldCoin, input: SuggestionInput): YieldSuggestion[] {
-  const candidates = worthTheMove(candidatesFor(held, input)).toSorted((a, b) =>
+/**
+ * The best pools of distinct protocols for one coin, per mechanism and distance, highest rate
+ * first: two of safer protocols and one emerging, so high rates never crowd out the blue chips.
+ */
+function bestFor(held: HeldCoin, ctx: Context): YieldSuggestion[] {
+  const candidates = worthTheMove(candidatesFor(held, ctx)).toSorted((a, b) =>
     compareDecimals(b.offer.apy, a.offer.apy),
   );
   const counts = new Map<string, number>();
   const seen = new Set<string>();
   const picked: YieldSuggestion[] = [];
   for (const candidate of candidates) {
-    const group = `${candidate.protocol.mechanism}|${candidate.match.distance}`;
-    const key = `${group}|${candidate.offer.project}`;
+    const place = `${candidate.protocol.mechanism}|${candidate.match.distance}`;
+    const emerging = tierOf(candidate) === 'emerging';
+    const group = `${place}|${String(emerging)}`;
+    const key = `${place}|${candidate.offer.project}`;
     const count = counts.get(group) ?? 0;
-    if (count >= PER_GROUP || seen.has(key)) continue;
+    if (count >= (emerging ? EMERGING_PER_GROUP : PER_GROUP) || seen.has(key)) continue;
     seen.add(key);
     counts.set(group, count + 1);
-    picked.push(suggestion(held, candidate, input));
+    picked.push(suggestion(held, candidate, ctx.input));
   }
   return picked;
 }
@@ -295,7 +325,8 @@ function heldCoins(input: SuggestionInput): HeldCoin[] {
 
 /** Suggestions for every coin held, the largest yearly amounts first. */
 export function suggestYields(input: SuggestionInput): YieldSuggestion[] {
+  const ctx: Context = { input, protocol: protocolResolver(input) };
   return heldCoins(input)
-    .flatMap((held) => bestFor(held, input))
+    .flatMap((held) => bestFor(held, ctx))
     .toSorted((a, b) => compareDecimals(decimal(b.yearlyUsd), decimal(a.yearlyUsd)));
 }

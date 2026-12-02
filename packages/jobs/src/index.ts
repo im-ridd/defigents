@@ -62,6 +62,8 @@ export const HISTORY_JOB = {
   backfillPrices: 'backfill-prices',
   /** Yields of DeFi pools (block 3d). */
   refreshYields: 'refresh-yields',
+  /** Facts about DeFi protocols, for the risk tiers of the suggestions (block 3e-2). */
+  refreshProtocols: 'refresh-protocols',
 } as const;
 
 export const historyRefSchema = z.object({

@@ -1,0 +1,279 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.llama.fi/protocols"
+    },
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "id": "182",
+          "slug": "lido",
+          "name": "Lido",
+          "category": "Liquid Staking",
+          "tvl": 16049127087.020378,
+          "change_7d": -2.1478278989781217,
+          "audits": "2",
+          "url": "https://lido.fi/"
+        },
+        {
+          "id": "1599",
+          "slug": "aave-v3",
+          "name": "Aave V3",
+          "category": "Lending",
+          "tvl": 14573523336.543238,
+          "change_7d": -4.193719236234543,
+          "listedAt": 1648776877,
+          "audits": "2",
+          "url": "https://aave.com"
+        },
+        {
+          "id": "118",
+          "slug": "sky-lending",
+          "name": "Sky Lending",
+          "category": "CDP",
+          "tvl": 3885105318.330742,
+          "change_7d": 31.893788274985695,
+          "audits": "2",
+          "url": "https://app.sky.money/"
+        },
+        {
+          "id": "3",
+          "slug": "curve-dex",
+          "name": "Curve DEX",
+          "category": "Dexs",
+          "tvl": 985507975.3682412,
+          "change_7d": -1.6686628214511785,
+          "audits": "2",
+          "url": "https://curve.finance"
+        },
+        {
+          "id": "5044",
+          "slug": "euler-v2",
+          "name": "Euler V2",
+          "category": "Lending",
+          "tvl": 219757056.67230707,
+          "change_7d": -4.00983288763841,
+          "listedAt": 1724665226,
+          "audits": "2",
+          "url": "https://www.euler.finance"
+        },
+        {
+          "id": "6190",
+          "slug": "usd-ai",
+          "name": "USD AI",
+          "category": "RWA",
+          "tvl": 125887161.62357251,
+          "change_7d": -21.0705727621675,
+          "listedAt": 1747659245,
+          "audits": "2",
+          "url": "https://usd.ai/"
+        },
+        {
+          "id": "4853",
+          "slug": "blackrock-buidl",
+          "name": "BlackRock BUIDL",
+          "category": "RWA",
+          "tvl": null,
+          "change_7d": null,
+          "listedAt": 1720292439,
+          "audits": "0",
+          "url": "https://securitize.io/"
+        },
+        {
+          "id": "2269",
+          "slug": "binance-cex",
+          "name": "Binance CEX",
+          "category": "CEX",
+          "tvl": 107050430477.97017,
+          "change_7d": -2.314083635057216,
+          "listedAt": 1668170565,
+          "audits": "0",
+          "url": "https://www.binance.com"
+        },
+        {
+          "id": "1599",
+          "slug": "aave-v3",
+          "name": "Aave V3",
+          "category": "Lending",
+          "tvl": 14573523336.543238,
+          "change_7d": -4.193719236234543,
+          "listedAt": 1648776877,
+          "audits": "2",
+          "url": "https://aave.com"
+        },
+        {
+          "id": "2286",
+          "slug": "bybit",
+          "name": "Bybit",
+          "category": "CEX",
+          "tvl": 13310219158.912594,
+          "change_7d": -0.3064394129039272,
+          "listedAt": 1668595021,
+          "audits": "0",
+          "url": "https://www.bybit.com"
+        },
+        {
+          "id": "2275",
+          "slug": "bitfinex",
+          "name": "Bitfinex",
+          "category": "CEX",
+          "tvl": 11484458459.370451,
+          "change_7d": 0.2385723762931491,
+          "listedAt": 1668201923,
+          "audits": "0",
+          "url": "https://www.bitfinex.com"
+        },
+        {
+          "id": "3732",
+          "slug": "robinhood",
+          "name": "Robinhood",
+          "category": "CEX",
+          "tvl": 10586387177.583448,
+          "change_7d": -1.8769650722197326,
+          "audits": "0",
+          "url": "https://robinhood.com"
+        },
+        {
+          "id": "3993",
+          "slug": "cauldron",
+          "name": "Cauldron",
+          "category": "Dexs",
+          "tvl": 999935.0240502302,
+          "change_7d": 3.176019250271594,
+          "listedAt": 1704727455,
+          "audits": "0",
+          "url": "https://cauldron.quest/"
+        },
+        {
+          "id": "5972",
+          "slug": "katana-dex-v3",
+          "name": "Katana DEX V3",
+          "category": "Dexs",
+          "tvl": 994162.9032895531,
+          "change_7d": -0.40391530374854767,
+          "listedAt": 1743432895,
+          "audits": "0",
+          "url": "https://app.roninchain.com/swap#/swap"
+        },
+        {
+          "id": "5537",
+          "slug": "kernel",
+          "name": "Kernel",
+          "category": "Restaking",
+          "tvl": 991771.4832209855,
+          "change_7d": 1.5719849778723471,
+          "listedAt": 1734703349,
+          "audits": "0",
+          "url": "https://kelpdao.xyz/restake/?utm_source=0x798fF1e6D7AFd28c333eE6eBe03125d30ec6eF10"
+        },
+        {
+          "id": "8398",
+          "slug": "sodax",
+          "name": "SODAX",
+          "category": "Bridge",
+          "tvl": 986212.4395461505,
+          "change_7d": 8.384701245463603,
+          "listedAt": 1786492767,
+          "audits": "2",
+          "url": "https://www.sodax.com/"
+        },
+        {
+          "id": "1547",
+          "slug": "jumbo-exchange",
+          "name": "Jumbo Exchange",
+          "category": "Dexs",
+          "tvl": 986144.6496798694,
+          "change_7d": 7.893581326295958,
+          "listedAt": 1647374487,
+          "audits": "0",
+          "url": "https://jumbo.exchange/swap"
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.llama.fi/hacks"
+    },
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "date": 1660003200,
+          "name": "Curve DEX",
+          "amount": 575000,
+          "defillamaId": "3"
+        },
+        {
+          "date": 1740096000,
+          "name": "Bybit",
+          "amount": 1400000000,
+          "defillamaId": "2286"
+        },
+        {
+          "date": 1470096000,
+          "name": "Bitfinex",
+          "amount": 72000000,
+          "defillamaId": "2275"
+        },
+        {
+          "date": 1674691200,
+          "name": "Robinhood",
+          "amount": 8200,
+          "defillamaId": "3732"
+        },
+        {
+          "date": 1432252800,
+          "name": "Bitfinex",
+          "amount": 329000,
+          "defillamaId": "2275"
+        },
+        {
+          "date": 1773273600,
+          "name": "Aave V3",
+          "amount": 862000,
+          "defillamaId": "1599"
+        },
+        {
+          "date": 1557187200,
+          "name": "Binance CEX",
+          "amount": 40000000,
+          "defillamaId": "2269"
+        },
+        {
+          "date": 1793232000,
+          "name": "Binance CEX",
+          "amount": 6360000000,
+          "defillamaId": "2269"
+        },
+        {
+          "date": 1690675200,
+          "name": "Curve DEX",
+          "amount": 61700000,
+          "defillamaId": "3"
+        },
+        {
+          "date": 1647475200,
+          "name": "ApeCoin",
+          "amount": 820000,
+          "defillamaId": "2665"
+        },
+        {
+          "date": 1641081600,
+          "name": "DefiChain",
+          "amount": null,
+          "defillamaId": "chain#defichain"
+        },
+        {
+          "date": 1528588800,
+          "name": "Coinrail",
+          "amount": 37200000,
+          "defillamaId": null
+        }
+      ]
+    }
+  }
+]
