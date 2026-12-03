@@ -58,6 +58,11 @@ L'utente vuole una ricerca più ampia, automatica e frequente; ha scelto di vede
   La volatilità `sigma` di DefiLlama non si usa: il suo significato non è documentato in modo chiaro, mentre il
   confronto con la media a 30 giorni si spiega da solo.
 
+- **Explore** (blocco 3e-4, fatto il 2026-12-03): i pool migliori per stablecoin, ETH, BTC o SOL anche senza
+  averli, con le stesse regole e gli stessi livelli delle idee (codice in comune in `yield-offers.ts`). Filtri per
+  rete, meccanismo e rischio accettato (solo blue chip, anche consolidati, tutti); al massimo due pool per
+  protocollo. Il prezzo di riferimento della coin è la mediana dei prezzi dei token con il suo simbolo nei pool.
+
 ## Alternative scartate
 - **Un elenco di alias per token (WETH→ETH, wSOL→SOL):** risolve solo la stessa rete; le coin servono comunque per le
   altre reti e sono già la regola della home.

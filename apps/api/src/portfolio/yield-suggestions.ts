@@ -3,13 +3,10 @@ import type {
   CoinHolding,
   EarnMechanism,
   PositionView,
-  ProtocolChoice,
-  ProtocolTier,
   SuggestionDistance,
   YieldSuggestion,
 } from '@defigents/api-contract';
 import {
-  assessProtocol,
   COINS,
   coinOfSymbol,
   compareDecimals,
@@ -21,12 +18,18 @@ import {
   sameCoinPrice,
   sumDecimals,
   type DecimalString,
-  type ExclusionReason,
-  type ProtocolInfo,
-  type RiskNote,
 } from '@defigents/core';
-import { isExpertPool, warningsOf } from './protocol-warnings.ts';
-import { rateNotes, steadyApy } from './rate-quality.ts';
+import { steadyApy } from './rate-quality.ts';
+import {
+  acceptable,
+  bySteadyRate,
+  poolFacts,
+  protocolResolver,
+  tierOf,
+  type Protocol,
+  type ProtocolContext,
+  type YieldOffer,
+} from './yield-offers.ts';
 
 /**
  * Where the coins held could earn (Fase 3, blocks 3d and 3e; ADR 0019 and 0020): pools of
@@ -39,100 +42,25 @@ import { rateNotes, steadyApy } from './rate-quality.ts';
  * left out, and jumps, young pools and reward-heavy rates are written next to the idea (block
  * 3e-3). Pure.
  */
-export interface YieldOffer {
-  readonly chainId: string;
-  readonly project: string;
-  readonly symbol: string;
-  readonly underlying: readonly string[];
-  /** Symbol (upper case) and USD price of each underlying token, same order; null when unknown. */
-  readonly underlyingSymbols: readonly (string | null)[];
-  readonly underlyingPrices: readonly (DecimalString | null)[];
-  readonly tvlUsd: DecimalString;
-  readonly apy: DecimalString;
-  readonly apyBase: DecimalString | null;
-  readonly apyReward: DecimalString | null;
-  readonly stablecoin: boolean;
-  readonly ilRisk: boolean;
-  readonly poolMeta: string | null;
-  /** Rate quality (block 3e-3): 30-day average, days of rates, the provider's outlier flag. */
-  readonly apyMean30d: DecimalString | null;
-  readonly apyDays: number | null;
-  readonly outlier: boolean;
-  readonly rewardSymbols: readonly string[];
-  /** The pool's page on the provider's site. */
-  readonly url: string | null;
-}
-
-/** A protocol as the suggestions see it: assessed, with the workspace's choice applied. */
-interface Protocol {
-  readonly name: string;
-  readonly mechanism: EarnMechanism;
-  /** The chain's own staking: listed whatever its TVL. */
-  readonly native: boolean;
-  readonly tier: ProtocolTier;
-  readonly trusted: boolean;
-  readonly notes: readonly RiskNote[];
-  /** The protocol's own site, https only. */
-  readonly url: string | null;
-}
-
-/** Reasons to leave a protocol out that the workspace can override by trusting it. */
-const TRUST_OVERRIDES = new Set<ExclusionReason>(['recent-hack', 'too-small']);
-
-/** Pools smaller than this are not suggested. */
-export const MIN_SUGGESTED_TVL_USD = decimal('10000000');
 /** Coins held for less than this are not worth a suggestion. */
 export const MIN_HELD_USD = decimal('10');
-/** Rates above this are usually short-lived incentives or a sign of risk. */
-const MAX_APY = decimal('50');
-/** Below this a pool is not worth the move (and the transaction fees). */
-const MIN_APY = decimal('0.5');
 /** Different protocols suggested per coin, mechanism and distance: safer ones, then emerging ones. */
 const PER_GROUP = 2;
 const EMERGING_PER_GROUP = 1;
 
-export interface SuggestionInput {
+export interface SuggestionInput extends ProtocolContext {
   readonly holdings: readonly AssetHolding[];
   /** The holdings grouped by coin, as on the home page. */
   readonly coins: readonly CoinHolding[];
   readonly offers: readonly YieldOffer[];
   readonly positions: readonly PositionView[];
   readonly chainNames: ReadonlyMap<string, string>;
-  /** Facts about the protocols, by slug (ADR 0020). */
-  readonly protocols: ReadonlyMap<string, ProtocolInfo>;
-  /** The workspace's choices, by protocol slug. */
-  readonly preferences: ReadonlyMap<string, ProtocolChoice>;
-  readonly now: Date;
 }
 
 /** The input with each protocol assessed once. */
 interface Context {
   readonly input: SuggestionInput;
   readonly protocol: (slug: string) => Protocol | undefined;
-}
-
-/** A link the page may open: a valid https URL, or nothing. */
-export function httpsOnly(url: string | null | undefined): string | null {
-  if (!url?.startsWith('https://') || !URL.canParse(url)) return null;
-  return url;
-}
-
-/** Assessed protocols, hidden or left-out ones as undefined; each slug assessed once. */
-function protocolResolver(input: SuggestionInput): (slug: string) => Protocol | undefined {
-  const cache = new Map<string, Protocol | undefined>();
-  const resolve = (slug: string): Protocol | undefined => {
-    const choice = input.preferences.get(slug);
-    if (choice === 'hidden') return undefined;
-    const trusted = choice === 'trusted';
-    const assessed = assessProtocol(slug, input.protocols.get(slug), input.now);
-    if (assessed.excluded !== null && !(trusted && TRUST_OVERRIDES.has(assessed.excluded))) return undefined;
-    const { name, mechanism, native, tier, notes } = assessed;
-    return { name, mechanism, native, tier, trusted, notes, url: httpsOnly(input.protocols.get(slug)?.url) };
-  };
-  return (slug) => {
-    if (!cache.has(slug)) cache.set(slug, resolve(slug));
-    return cache.get(slug);
-  };
 }
 
 /** A coin held, with its tokens and where they are. */
@@ -153,19 +81,6 @@ interface Match {
 }
 
 const normalized = (name: string): string => name.toLowerCase().replaceAll(/[^a-z0-9]/g, '');
-
-/**
- * Large enough, a sane positive rate that is not an outlier, no impermanent loss, in the shape its
- * mechanism needs. The bounds apply to the steady rate (block 3e-3).
- */
-function acceptable(offer: YieldOffer, protocol: Protocol): boolean {
-  if (offer.ilRisk || offer.outlier) return false;
-  const rate = steadyApy(offer);
-  if (compareDecimals(rate, MIN_APY) < 0 || compareDecimals(rate, MAX_APY) > 0) return false;
-  if (!protocol.native && compareDecimals(offer.tvlUsd, MIN_SUGGESTED_TVL_USD) < 0) return false;
-  if (protocol.mechanism === 'liquidity') return offer.underlying.length > 1;
-  return protocol.native || offer.underlying.length === 1;
-}
 
 /** The token is the coin: listed symbol and a price within 5% of the coin's. */
 function isTheCoin(held: HeldCoin, offer: YieldOffer, token: number): boolean {
@@ -225,12 +140,6 @@ interface Candidate {
   readonly match: Match;
 }
 
-/** The pool's own flag (Sky's "Expert Mode") makes it emerging, unless the protocol is trusted. */
-function tierOf(candidate: Candidate): ProtocolTier {
-  const { offer, protocol } = candidate;
-  return isExpertPool(offer.poolMeta) && !protocol.trusted ? 'emerging' : protocol.tier;
-}
-
 function suggestion(held: HeldCoin, candidate: Candidate, input: SuggestionInput): YieldSuggestion {
   const { offer, protocol, match } = candidate;
   const amounts = heldFor(held, offer, match.distance);
@@ -238,34 +147,14 @@ function suggestion(held: HeldCoin, candidate: Candidate, input: SuggestionInput
   const rate = divideDecimals(steadyApy(offer), decimal('100'), 8) ?? decimal('0');
   const chainName = (chain: string): string => input.chainNames.get(chain) ?? chain;
   return {
-    mechanism: protocol.mechanism,
+    ...poolFacts(offer, protocol, match.token, chainName(offer.chainId)),
     distance: match.distance,
-    tier: tierOf(candidate),
-    trusted: protocol.trusted,
-    // Trusted: the protocol's warnings are known and accepted; the pool's own flag still shows.
-    warnings: warningsOf(protocol.trusted ? [] : protocol.notes, offer.poolMeta),
-    chainId: offer.chainId,
-    chainName: chainName(offer.chainId),
     coinKey: held.coin.key,
     symbol: held.coin.symbol,
     heldAmount: decimal(amounts.amount),
     heldUsd,
     heldChainNames: held.chainsHeld.map(chainName),
-    assetId: offer.underlying[match.token] ?? '',
-    tokenSymbol: offer.underlyingSymbols[match.token] ?? null,
-    protocol: offer.project,
-    protocolName: protocol.name,
-    poolSymbol: offer.symbol,
-    apy: roundDecimal(offer.apy, 2),
-    apyBase: offer.apyBase === null ? null : roundDecimal(offer.apyBase, 2),
-    apyReward: offer.apyReward === null ? null : roundDecimal(offer.apyReward, 2),
-    apyMean30d: offer.apyMean30d === null ? null : roundDecimal(offer.apyMean30d, 2),
-    rewardSymbols: [...offer.rewardSymbols],
-    rateNotes: rateNotes(offer),
-    tvlUsd: roundDecimal(offer.tvlUsd, 0),
     yearlyUsd: roundDecimal(multiplyDecimals(heldUsd, rate), 2),
-    poolUrl: httpsOnly(offer.url),
-    protocolUrl: protocol.url,
   };
 }
 
@@ -306,15 +195,13 @@ function worthTheMove(candidates: readonly Candidate[]): Candidate[] {
  * rate first: two of safer protocols and one emerging, so high rates never crowd out the blue chips.
  */
 function bestFor(held: HeldCoin, ctx: Context): YieldSuggestion[] {
-  const candidates = worthTheMove(candidatesFor(held, ctx)).toSorted((a, b) =>
-    compareDecimals(steadyApy(b.offer), steadyApy(a.offer)),
-  );
+  const candidates = worthTheMove(candidatesFor(held, ctx)).toSorted((a, b) => bySteadyRate(a.offer, b.offer));
   const counts = new Map<string, number>();
   const seen = new Set<string>();
   const picked: YieldSuggestion[] = [];
   for (const candidate of candidates) {
     const place = `${candidate.protocol.mechanism}|${candidate.match.distance}`;
-    const emerging = tierOf(candidate) === 'emerging';
+    const emerging = tierOf(candidate.offer, candidate.protocol) === 'emerging';
     const group = `${place}|${String(emerging)}`;
     const key = `${place}|${candidate.offer.project}`;
     const count = counts.get(group) ?? 0;

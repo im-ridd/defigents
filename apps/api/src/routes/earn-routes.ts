@@ -1,6 +1,8 @@
 import {
   earnQuery,
   earnResponse,
+  exploreQuery,
+  exploreResponse,
   positionsQuery,
   positionsResponse,
   protocolParams,
@@ -56,6 +58,19 @@ export function earnRoutes(
         },
       },
       async (request) => suggestions.list(requireSession(request), request.params.tenantId, request.query.walletId),
+    );
+    // The best pools for a kind of coin, held or not (block 3e-4).
+    app.get(
+      '/tenants/:tenantId/earn/explore',
+      {
+        schema: {
+          tags: ['portfolio'],
+          params: tenantParams,
+          querystring: exploreQuery,
+          response: { 200: exploreResponse },
+        },
+      },
+      async (request) => suggestions.explore(requireSession(request), request.params.tenantId, request.query),
     );
     // Protocols the workspace trusts or hides in the ideas (ADR 0020).
     app.get(

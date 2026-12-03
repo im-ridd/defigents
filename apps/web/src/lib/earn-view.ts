@@ -159,9 +159,8 @@ export function bestApy(ideas: readonly YieldSuggestion[]): string {
 export function distinctPools(ideas: readonly YieldSuggestion[]): YieldSuggestion[] {
   const seen = new Set<string>();
   return ideas.filter((i) => {
-    const pool = `${i.chainId}|${i.protocol}|${i.poolSymbol}`;
-    if (seen.has(pool)) return false;
-    seen.add(pool);
+    if (seen.has(i.poolId)) return false;
+    seen.add(i.poolId);
     return true;
   });
 }

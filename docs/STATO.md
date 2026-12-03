@@ -57,6 +57,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   all'altra scorrendo col dito a destra e a sinistra.
 - Schede per meccanismo: Overview, Staking, Deleghe, Prestiti, Liquidità e farming, con i gruppi per ecosistema
   ([ADR 0018](adr/0018-earn-e-posizioni.md)).
+- Scheda **Explore**: i pool migliori per stablecoin, ETH, BTC o SOL anche senza averli, filtrabili per rete,
+  meccanismo e rischio accettato ([ADR 0020](adr/0020-ricerca-dei-rendimenti.md)).
 - Guadagni nel periodo al prezzo del giorno; le ricompense di contenuto di Steem/Hive sono fuori; i pagamenti di
   cur8 sono la rendita della delega, con l'APR effettivo.
 - Posizioni: Steem/Hive Power (APR base della chain), posizioni DeFi su EVM da Zerion con APR da DefiLlama Yields e
@@ -102,10 +104,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - Manutenzione del VPS a carico dell'utente. Per il signer della Fase 6 riproporre un VPS separato.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
-1. **In corso: blocco 3e di Earn** (rendimenti: più coin, più protocolli, più spesso; [piano](piani/fase-3.md),
+1. **Blocco 3e di Earn fatto** (rendimenti: più coin, più protocolli, più spesso; [piano](piani/fase-3.md),
    [ADR 0020](adr/0020-ricerca-dei-rendimenti.md)). Fatti 3e-1 (coin e distanze) e 3e-2 (protocolli e livelli di
-   rischio) e 3e-3 (qualità dei tassi, lettura ogni ora, link e pagina Earn riorganizzata); resta 3e-4 scheda
-   Explore. Poi **3f: grafici delle coin dai fornitori** (candele vere degli exchange, DefiLlama/CoinGecko per le
+   rischio), 3e-3 (qualità dei tassi, lettura ogni ora, link e pagina Earn riorganizzata) e 3e-4 (scheda
+   Explore). Poi **3f: grafici delle coin dai fornitori** (candele vere degli exchange, DefiLlama/CoinGecko per le
    altre, i nostri prezzi come riserva; scelta dell'utente del 2026-12-03).
 2. **Studio della sezione Airdrop e dell'agente** che aggiorna dati, news e X (ordine scelto dall'utente il
    2026-12-02): la [Fase 2](piani/fase-2.md) è sospesa. Gli airdrop saranno soprattutto un raccoglitore di quelli

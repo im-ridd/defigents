@@ -2,7 +2,8 @@ import type { AssetHolding, PositionView } from '@defigents/api-contract';
 import { decimal, type ProtocolInfo } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import { groupCoins } from './coins.ts';
-import { suggestYields, type SuggestionInput, type YieldOffer } from './yield-suggestions.ts';
+import type { YieldOffer } from './yield-offers.ts';
+import { suggestYields, type SuggestionInput } from './yield-suggestions.ts';
 
 const ARB = 'eip155:42161';
 const BASE = 'eip155:8453';
@@ -45,6 +46,7 @@ const offer = (
   apy: string,
   over: Partial<YieldOffer> = {},
 ): YieldOffer => ({
+  poolId: `${project}|${chainId}|${tokens.map(([asset]) => asset).join(',')}`,
   chainId,
   project,
   symbol: 'POOL',

@@ -38,6 +38,7 @@ export function SwipeSections<T extends string>({
   children: ReactNode;
 }>): JSX.Element {
   const anchor = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const index = options.findIndex((o) => o.value === value);
   // The direction of the last change, whatever made it (a tab, a swipe, a link in the section).
   const [shown, setShown] = useState<{ value: T; direction: SwipeStep | 0 }>({ value, direction: 0 });
@@ -55,11 +56,16 @@ export function SwipeSections<T extends string>({
     // Tabs stuck under the header: the new section starts from its top, right under them.
     const element = anchor.current;
     if (element && element.getBoundingClientRect().top < headerHeight()) element.scrollIntoView();
+    // On phones the row of tabs scrolls sideways: the selected one comes into view.
+    bar.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [value]);
   return (
     <>
       <div ref={anchor} aria-hidden className="scroll-mt-[var(--app-header-h,0px)]" />
-      <div className="sticky top-[var(--app-header-h,0px)] z-[5] -mx-4 bg-zinc-950/95 px-4 backdrop-blur sm:mx-0 sm:px-0">
+      <div
+        ref={bar}
+        className="sticky top-[var(--app-header-h,0px)] z-[5] -mx-4 bg-zinc-950/95 px-4 backdrop-blur sm:mx-0 sm:px-0"
+      >
         <Tabs label={label} options={options} value={value} onChange={onChange} />
       </div>
       <div className="overflow-x-clip">

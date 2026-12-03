@@ -92,6 +92,7 @@ describe('earn view', () => {
 
   describe('ideas', () => {
     const idea = (coinKey: string, protocol: string, apy: string): YieldSuggestion => ({
+      poolId: `${protocol}-pool`,
       mechanism: 'lending',
       distance: 'similar-coin',
       tier: 'blue-chip',

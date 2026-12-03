@@ -9,6 +9,7 @@ import {
   earnResponse,
   positionsResponse,
   yieldSuggestionsResponse,
+  exploreResponse,
   protocolPreferencesResponse,
   refreshResponse,
   type RefreshBody,
@@ -28,6 +29,8 @@ import {
   type EarnResponse,
   type PositionsQuery,
   type YieldSuggestionsQuery,
+  type ExploreQuery,
+  type ExploreResponse,
   type YieldSuggestionsResponse,
   type PositionsResponse,
   type HistoryQuery,
@@ -183,6 +186,8 @@ export const api = {
     request('GET', `/tenants/${tenantId}/positions?${queryString(toStrings(query))}`, positionsResponse),
   yieldSuggestions: (tenantId: string, query: YieldSuggestionsQuery): Promise<YieldSuggestionsResponse> =>
     request('GET', `/tenants/${tenantId}/earn/suggestions?${queryString(toStrings(query))}`, yieldSuggestionsResponse),
+  explore: (tenantId: string, query: ExploreQuery): Promise<ExploreResponse> =>
+    request('GET', `/tenants/${tenantId}/earn/explore?${queryString(toStrings(query))}`, exploreResponse),
   protocolPreferences: (tenantId: string): Promise<ProtocolPreferencesResponse> =>
     request('GET', `/tenants/${tenantId}/earn/protocol-preferences`, protocolPreferencesResponse),
   setProtocolPreference: (tenantId: string, protocol: string, choice: ProtocolChoice): Promise<unknown> =>

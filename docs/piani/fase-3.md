@@ -105,8 +105,12 @@ la lettura era ogni 6 ore.
   migliori nella panoramica. Controllo sul database locale: Concrete passa da 21,8% a 7,9% (media) con l'avviso del
   salto, Curve BOLD-USDC scende dal 20% al 4,8% di oggi con "Mostly paid in BOLD, CRV". Lo storico degli APY non si
   salva (ADR 0020): DefiLlama lo ha già per pool.
-- **3e-4 — Explore:** nuova scheda di Earn con i rendimenti migliori per classe (stablecoin, ETH, BTC, SOL) anche
-  per le coin che non si hanno, con filtri per rete, livello di rischio e meccanismo.
+- **3e-4 — Explore (fatto il 2026-12-03):** nuova scheda di Earn con i rendimenti migliori per classe (stablecoin,
+  ETH, BTC, SOL) anche per le coin che non si hanno, con filtri per rete, livello di rischio e meccanismo.
+  `GET /tenants/:id/earn/explore`; stesse regole delle idee (pool grandi, tasso stabile, niente outlier né perdita
+  impermanente, livelli e scelte del workspace), al massimo due pool per protocollo, 30 risultati. Il prezzo di
+  riferimento di una coin è la mediana dei prezzi dei token con il suo simbolo nei pool stessi, così non serve
+  averla. Le schede della pagina scorrono per mostrare quella scelta.
 - **3f — Grafici delle coin dai fornitori (dopo 3e-4, scelta dell'utente del 2026-12-03):** il grafico di prezzo
   della pagina coin oggi è ricostruito dai nostri prezzi (ogni 15 minuti dal 1° dicembre, giornalieri prima). Diventa
   una nuova capacità: candele vere dagli exchange (API pubbliche, senza chiave) per le coin quotate, DefiLlama o

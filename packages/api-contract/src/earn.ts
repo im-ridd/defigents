@@ -67,25 +67,21 @@ export type SuggestionDistance = z.infer<typeof suggestionDistance>;
 export const protocolTier = z.enum(['blue-chip', 'established', 'emerging']);
 export type ProtocolTier = z.infer<typeof protocolTier>;
 
-export const yieldSuggestion = z.object({
+/** A pool as the page shows it (ADR 0020): the ideas for the coins held and the Explore tab. */
+export const explorePool = z.object({
+  /** The data provider's id of the pool: one protocol can have several pools of the same token. */
+  poolId: z.string(),
   mechanism: earnMechanism,
-  distance: suggestionDistance,
   tier: protocolTier,
   /** The workspace trusts this protocol: shown without its warnings. */
   trusted: z.boolean(),
   /** Why to be careful, in plain words ("Listed 4 months ago", "Hacked in Mar 2026 ($862K lost)"). */
   warnings: z.array(z.string()),
+  /** Cautions on the rate itself (a jump above its average, a young pool): shown even when trusted. */
+  rateNotes: z.array(z.string()),
   /** Network of the pool. */
   chainId: z.string(),
   chainName: z.string(),
-  /** The coin held (`ethereum`, `usd-coin`… as on the home page) and its symbol. */
-  coinKey: z.string(),
-  symbol: z.string().nullable(),
-  /** What the suggestion is measured on: the coin held on the pool's network, or all of it from afar. */
-  heldAmount: decimalString,
-  heldUsd: decimalString,
-  /** Networks the coin is held on (where a bridge would start). */
-  heldChainNames: z.array(z.string()),
   /** The token the pool takes and its symbol (`WETH` for ETH, `USDE` for a swap from USDC). */
   assetId: z.string(),
   tokenSymbol: z.string().nullable(),
@@ -102,22 +98,64 @@ export const yieldSuggestion = z.object({
   apyMean30d: decimalString.nullable(),
   /** Tokens the rewards are paid in (`CRV`, `ARB`), when known. */
   rewardSymbols: z.array(z.string()),
-  /** Cautions on the rate itself (a jump above its average, a young pool): shown even when trusted. */
-  rateNotes: z.array(z.string()),
   tvlUsd: decimalString,
+  /** The pool's page on the data provider's site, and the protocol's own site (https only). */
+  poolUrl: httpsUrl.nullable(),
+  protocolUrl: httpsUrl.nullable(),
+});
+export type ExplorePool = z.infer<typeof explorePool>;
+
+/** An idea for a coin held: a pool, how far it is, and what it would bring on what is held. */
+export const yieldSuggestion = explorePool.extend({
+  distance: suggestionDistance,
+  /** The coin held (`ethereum`, `usd-coin`… as on the home page) and its symbol. */
+  coinKey: z.string(),
+  symbol: z.string().nullable(),
+  /** What the suggestion is measured on: the coin held on the pool's network, or all of it from afar. */
+  heldAmount: decimalString,
+  heldUsd: decimalString,
+  /** Networks the coin is held on (where a bridge would start). */
+  heldChainNames: z.array(z.string()),
   /**
    * What the coins held would earn in a year, in USD, at the lower of today's rate and the 30-day
    * average: a short spike does not inflate it.
    */
   yearlyUsd: decimalString,
-  /** The pool's page on the data provider's site, and the protocol's own site (https only). */
-  poolUrl: httpsUrl.nullable(),
-  protocolUrl: httpsUrl.nullable(),
 });
 export type YieldSuggestion = z.infer<typeof yieldSuggestion>;
 
 export const yieldSuggestionsResponse = z.object({ suggestions: z.array(yieldSuggestion) });
 export type YieldSuggestionsResponse = z.infer<typeof yieldSuggestionsResponse>;
+
+/**
+ * The Explore tab (block 3e-4): the best pools for a kind of coin, held or not: every dollar
+ * stablecoin, or a listed coin by its key (as on the home page).
+ */
+export const exploreKind = z.enum(['stablecoins', 'ethereum', 'bitcoin', 'solana']);
+export type ExploreKind = z.infer<typeof exploreKind>;
+/** Risk accepted: blue chips only, also established protocols, or every tier (emerging with warnings). */
+export const exploreRisk = z.enum(['blue-chip', 'established', 'all']);
+export type ExploreRisk = z.infer<typeof exploreRisk>;
+
+export const exploreQuery = z.object({
+  kind: exploreKind.default('stablecoins'),
+  chainId: z.string().min(3).max(80).optional(),
+  mechanism: earnMechanism.optional(),
+  risk: exploreRisk.default('all'),
+  limit: z.coerce.number().int().min(1).max(60).default(30),
+});
+export type ExploreQuery = z.input<typeof exploreQuery>;
+/** The query as the API reads it, defaults applied. */
+export type ExploreOptions = z.output<typeof exploreQuery>;
+
+export const exploreResponse = z.object({
+  kind: exploreKind,
+  /** Highest steady rate first (the lower of today's and the 30-day average). */
+  pools: z.array(explorePool),
+  /** Networks with pools of this kind, whatever the other filters: the network filter's choices. */
+  networks: z.array(z.object({ chainId: z.string(), name: z.string() })),
+});
+export type ExploreResponse = z.infer<typeof exploreResponse>;
 
 /** A workspace's choice on a protocol (ADR 0020): trust it (no warnings) or hide it from the ideas. */
 export const protocolChoice = z.enum(['trusted', 'hidden']);

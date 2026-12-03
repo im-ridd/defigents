@@ -1,4 +1,6 @@
 import type {
+  ExploreOptions,
+  ExploreResponse,
   MembershipRole,
   PortfolioResponse,
   PositionsResponse,
@@ -10,7 +12,9 @@ import { assessProtocol, type ProtocolInfo } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
 import { ForbiddenError, NotFoundError } from '../errors.ts';
-import { suggestYields, type YieldOffer } from './yield-suggestions.ts';
+import type { YieldOffer } from './yield-offers.ts';
+import { explorePools } from './yield-explore.ts';
+import { suggestYields } from './yield-suggestions.ts';
 
 export interface YieldSuggestionsDeps {
   /** Holdings of the workspace or wallet; refuses non-members and foreign wallets. */
@@ -73,6 +77,31 @@ export class YieldSuggestionsService {
       now: this.#now(),
     });
     return { suggestions };
+  }
+
+  /** The best pools for a kind of coin, held or not (Explore tab). Read-only, any member. */
+  async explore(session: SessionContext, tenantId: string, query: ExploreOptions): Promise<ExploreResponse> {
+    const ctx = await this.#access(session, tenantId, false);
+    const [offers, chainNames, protocols, preferences] = await Promise.all([
+      this.#deps.offers(),
+      this.#deps.chainNames(),
+      this.#deps.protocols(),
+      this.#deps.preferences.list(ctx),
+    ]);
+    const { kind } = query;
+    const result = explorePools({
+      offers,
+      chainNames,
+      protocols,
+      preferences,
+      now: this.#now(),
+      kind,
+      chainId: query.chainId,
+      mechanism: query.mechanism,
+      risk: query.risk,
+      limit: query.limit,
+    });
+    return { kind, ...result };
   }
 
   /** The protocols the workspace trusts or hides, by name. Any member. */

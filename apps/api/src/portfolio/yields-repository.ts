@@ -2,9 +2,10 @@ import type { Database } from '@defigents/db';
 import { decimal } from '@defigents/core';
 import { sql } from 'drizzle-orm';
 import type { PoolYield } from './position-yield.ts';
-import type { YieldOffer } from './yield-suggestions.ts';
+import type { YieldOffer } from './yield-offers.ts';
 
 interface OfferRow extends Row {
+  pool_id: string;
   symbol: string;
   underlying_symbols: (string | null)[];
   underlying_prices: (string | null)[];
@@ -54,12 +55,13 @@ export class YieldsRepository {
   /** Pools with a known APY on every network read, with what the suggestions show and filter on. */
   async offers(): Promise<YieldOffer[]> {
     const { rows } = await this.#db.execute<OfferRow>(sql`
-      SELECT chain_id, project, symbol, underlying, underlying_symbols, underlying_prices::text[] AS underlying_prices,
+      SELECT pool_id, chain_id, project, symbol, underlying, underlying_symbols, underlying_prices::text[] AS underlying_prices,
              tvl_usd::text AS tvl_usd, apy::text AS apy, apy_base::text AS apy_base, apy_reward::text AS apy_reward,
              stablecoin, il_risk, pool_meta, apy_mean_30d::text AS apy_mean_30d, apy_days, outlier,
              reward_symbols, url
       FROM yield_pools WHERE apy IS NOT NULL`);
     return rows.map((r) => ({
+      poolId: r.pool_id,
       chainId: r.chain_id,
       project: r.project,
       symbol: r.symbol,

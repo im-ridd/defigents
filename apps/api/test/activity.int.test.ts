@@ -1,6 +1,7 @@
 import type {
   ActivityResponse,
   EarnResponse,
+  ExploreResponse,
   HistoryResponse,
   PositionsResponse,
   WalletSummary,
@@ -390,6 +391,17 @@ describe('positions', () => {
     expect(Array.isArray((response.body as { suggestions: unknown[] }).suggestions)).toBe(true);
     const bob = await setupAccount(t.app, 'Bob suggestions');
     expect(errorCode(await bob.client.get(`${base()}/earn/suggestions`))).toBe('NOT_FOUND');
+  });
+
+  it('explores the best pools of a kind of coin, to members only, refusing unknown kinds', async () => {
+    const response = await alice.client.get(`${base()}/earn/explore?kind=ethereum&risk=established`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    const body = response.body as ExploreResponse;
+    expect(body.kind).toBe('ethereum');
+    expect(Array.isArray(body.pools) && Array.isArray(body.networks)).toBe(true);
+    expect(errorCode(await alice.client.get(`${base()}/earn/explore?kind=dogecoin`))).toBe('INVALID_INPUT');
+    const bob = await setupAccount(t.app, 'Bob explore');
+    expect(errorCode(await bob.client.get(`${base()}/earn/explore`))).toBe('NOT_FOUND');
   });
 
   it('lets owners trust or hide a protocol for the ideas, and forget the choice', async () => {

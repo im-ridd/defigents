@@ -1,5 +1,5 @@
-import type { ProtocolChoice, ProtocolTier, YieldSuggestion } from '@defigents/api-contract';
-import { useState, type JSX } from 'react';
+import type { ExplorePool, ProtocolChoice, ProtocolTier, YieldSuggestion } from '@defigents/api-contract';
+import { useState, type JSX, type ReactNode } from 'react';
 import { Badge, cn } from '@/components/ui.tsx';
 import { formatAmount, formatPercent, formatUsd } from '@/lib/format.ts';
 
@@ -13,7 +13,7 @@ const TIERS: Readonly<Record<ProtocolTier, { label: string; tone: 'good' | 'neut
 };
 
 /** "4.43% in BOLD, CRV" when part of the rate comes as reward tokens. */
-function rewardPart(s: YieldSuggestion): string | null {
+function rewardPart(s: ExplorePool): string | null {
   if (s.apyReward === null || Number(s.apyReward) === 0) return null;
   const tokens = s.rewardSymbols.length > 0 ? s.rewardSymbols.join(', ') : 'reward tokens';
   return `${formatPercent(s.apyReward)} in ${tokens}`;
@@ -38,7 +38,7 @@ function held(s: YieldSuggestion): string {
   return `${formatAmount(s.heldAmount)} ${s.symbol ?? ''}${where}`;
 }
 
-function TierBadge({ suggestion: s }: Readonly<{ suggestion: YieldSuggestion }>): JSX.Element {
+function TierBadge({ pool: s }: Readonly<{ pool: ExplorePool }>): JSX.Element {
   if (s.trusted) return <Badge tone="good">Trusted by you</Badge>;
   const tier = TIERS[s.tier];
   return <Badge tone={tier.tone}>{tier.label}</Badge>;
@@ -72,7 +72,7 @@ function Chevron({ open }: Readonly<{ open: boolean }>): JSX.Element {
 }
 
 /** Where to look before depositing: the pool's page and the protocol's own site, in a new tab. */
-function Links({ suggestion: s }: Readonly<{ suggestion: YieldSuggestion }>): JSX.Element {
+function Links({ pool: s }: Readonly<{ pool: ExplorePool }>): JSX.Element {
   return (
     <>
       {s.poolUrl ? (
@@ -89,10 +89,7 @@ function Links({ suggestion: s }: Readonly<{ suggestion: YieldSuggestion }>): JS
   );
 }
 
-function Actions({
-  suggestion: s,
-  onChoose,
-}: Readonly<{ suggestion: YieldSuggestion; onChoose: ChooseProtocol }>): JSX.Element {
+function Actions({ pool: s, onChoose }: Readonly<{ pool: ExplorePool; onChoose: ChooseProtocol }>): JSX.Element {
   const link = 'text-zinc-500 hover:text-zinc-200';
   return (
     <span className="ml-auto flex gap-3">
@@ -129,18 +126,25 @@ function Fact({ label, children }: Readonly<{ label: string; children: string }>
 
 /** Everything else, on request: the figures behind the rate, the step, the cautions, links and choices. */
 function Details({
-  suggestion: s,
+  pool: s,
   cautions,
+  facts,
+  step,
   onChoose,
-}: Readonly<{ suggestion: YieldSuggestion; cautions: readonly string[]; onChoose: ChooseProtocol | undefined }>) {
+}: Readonly<{
+  pool: ExplorePool;
+  cautions: readonly string[];
+  facts: ReactNode;
+  step: string | null;
+  onChoose: ChooseProtocol | undefined;
+}>) {
   const rewards = rewardPart(s);
-  const step = stepFirst(s);
   return (
     <div className="space-y-3 border-t border-zinc-800 px-3 py-3 text-xs">
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
         <Fact label="30-day average">{s.apyMean30d === null ? 'Not known' : formatPercent(s.apyMean30d)}</Fact>
         <Fact label="Deposited in the pool">{formatUsd(s.tvlUsd, true)}</Fact>
-        <Fact label="Your amount">{`${formatUsd(s.heldUsd)} (${held(s)})`}</Fact>
+        {facts}
         {rewards ? <Fact label="Paid as rewards">{rewards}</Fact> : null}
       </dl>
       {step ? <p className="text-zinc-300">First: {step}</p> : null}
@@ -152,31 +156,44 @@ function Details({
         </ul>
       ) : null}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Links suggestion={s} />
-        {onChoose ? <Actions suggestion={s} onChoose={onChoose} /> : null}
+        <Links pool={s} />
+        {onChoose ? <Actions pool={s} onChoose={onChoose} /> : null}
       </div>
     </div>
   );
 }
 
+export interface PoolCardProps {
+  readonly pool: ExplorePool;
+  /** Token, network and what to do first, on one line. */
+  readonly subtitle: string;
+  /** Under the rate: what a year brings, or the pool's size. */
+  readonly aside: string;
+  /** More figures in the details. */
+  readonly facts?: ReactNode;
+  /** The step needed first, in full. */
+  readonly step?: string | null | undefined;
+  readonly onChoose?: ChooseProtocol | undefined;
+  /** Shown where pools of every mechanism sit together. */
+  readonly mechanism?: { label: string; accent: string } | undefined;
+}
+
 /**
- * One idea, closed: protocol, token and network, today's rate and what it would bring in a year,
- * the risk tier and how many cautions. Opened: the figures behind the rate, the step needed first,
- * every caution, links to look at it before depositing, and the choices on the protocol.
+ * A pool, closed: protocol, token and network, today's rate and one more figure, the risk tier and
+ * how many cautions. Opened: the figures behind the rate, the step needed first, every caution,
+ * links to look at it before depositing, and the choices on the protocol.
  */
-export function IdeaCard({
-  suggestion: s,
+export function PoolCard({
+  pool: s,
+  subtitle,
+  aside,
+  facts,
+  step = null,
   onChoose,
   mechanism,
-}: Readonly<{
-  suggestion: YieldSuggestion;
-  onChoose?: ChooseProtocol | undefined;
-  /** Shown on the overview, where ideas of every mechanism sit together. */
-  mechanism?: { label: string; accent: string } | undefined;
-}>): JSX.Element {
+}: PoolCardProps): JSX.Element {
   const [open, setOpen] = useState(false);
   const cautions = [...s.rateNotes, ...s.warnings];
-  const move = stepShort(s);
   return (
     <article className={cn('rounded-xl border border-l-2 border-zinc-800 bg-zinc-950/50', TIERS[s.tier].edge)}>
       <button
@@ -195,19 +212,17 @@ export function IdeaCard({
               ) : null}
               <span className="truncate">{s.protocolName}</span>
             </span>
-            <span className="block truncate text-xs text-zinc-400">
-              {[s.tokenSymbol ?? s.symbol ?? '?', s.chainName, move].filter(Boolean).join(' · ')}
-            </span>
+            <span className="block truncate text-xs text-zinc-400">{subtitle}</span>
           </span>
           <span className="shrink-0 text-right">
             <span className="block text-lg leading-6 font-semibold tabular-nums text-emerald-300">
               {formatPercent(s.apy)}
             </span>
-            <span className="block text-[11px] text-zinc-500">≈ {formatUsd(s.yearlyUsd)} a year</span>
+            <span className="block text-[11px] text-zinc-500">{aside}</span>
           </span>
         </span>
         <span className="mt-2 flex items-center gap-2 text-[11px]">
-          <TierBadge suggestion={s} />
+          <TierBadge pool={s} />
           {cautions.length > 0 ? (
             <span className="text-amber-300/90">
               ⚠ {cautions.length === 1 ? '1 note' : `${String(cautions.length)} notes`}
@@ -218,10 +233,35 @@ export function IdeaCard({
           </span>
         </span>
       </button>
-      {open ? <Details suggestion={s} cautions={cautions} onChoose={onChoose} /> : null}
+      {open ? <Details pool={s} cautions={cautions} facts={facts} step={step ?? null} onChoose={onChoose} /> : null}
     </article>
   );
 }
 
-export const ideaKey = (s: YieldSuggestion): string =>
-  `${s.coinKey}|${s.chainId}|${s.assetId}|${s.protocol}|${s.poolSymbol}`;
+/** An idea for a coin held: the pool, what to do first, and what it would bring on what is held. */
+export function IdeaCard({
+  suggestion: s,
+  onChoose,
+  mechanism,
+}: Readonly<{
+  suggestion: YieldSuggestion;
+  onChoose?: ChooseProtocol | undefined;
+  mechanism?: { label: string; accent: string } | undefined;
+}>): JSX.Element {
+  return (
+    <PoolCard
+      pool={s}
+      subtitle={[s.tokenSymbol ?? s.symbol ?? '?', s.chainName, stepShort(s)].filter(Boolean).join(' · ')}
+      aside={`≈ ${formatUsd(s.yearlyUsd)} a year`}
+      facts={<Fact label="Your amount">{`${formatUsd(s.heldUsd)} (${held(s)})`}</Fact>}
+      step={stepFirst(s)}
+      onChoose={onChoose}
+      mechanism={mechanism}
+    />
+  );
+}
+
+/** React keys: the provider's pool id (a protocol can have two pools of the same token on a network). */
+export const ideaKey = (s: YieldSuggestion): string => `${s.coinKey}|${s.poolId}`;
+
+export const poolKey = (s: ExplorePool): string => s.poolId;

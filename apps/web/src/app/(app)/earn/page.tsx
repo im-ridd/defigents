@@ -14,6 +14,7 @@ import { Suspense, useCallback, useState, type JSX } from 'react';
 import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { DailyBars, toBars } from '@/components/daily-bars.tsx';
 import { MechanismPanel } from '@/components/earn/earn-parts.tsx';
+import { Explore } from '@/components/earn/explore.tsx';
 import { IdeaCard, ideaKey } from '@/components/earn/idea-card.tsx';
 import { RangePicker } from '@/components/range-picker.tsx';
 import { SwipeSections } from '@/components/swipe-sections.tsx';
@@ -26,7 +27,7 @@ import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useSelectedWallet } from '@/lib/wallet-scope.ts';
 
-type Tab = 'overview' | EarnMechanism;
+type Tab = 'overview' | EarnMechanism | 'explore';
 
 const earned = (data: EarnResponse, mechanism: EarnMechanism): string | undefined =>
   data.byMechanism.find((m) => m.mechanism === mechanism)?.valueUsd;
@@ -34,6 +35,8 @@ const earned = (data: EarnResponse, mechanism: EarnMechanism): string | undefine
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   ...MECHANISM_TABS.map((t) => ({ value: t.mechanism, label: t.label })),
+  // The best pools for a kind of coin, held or not (block 3e-4).
+  { value: 'explore', label: 'Explore' },
 ];
 
 /** "4.1% APR on average", or why there is no rate. */
@@ -232,6 +235,14 @@ function Earn(): JSX.Element {
       actions={<RangePicker value={range} onChange={setRange} />}
     >
       <SwipeSections label="Section" options={TABS} value={tab} onChange={setTab}>
+        {tab === 'overview' ? (
+          <Overview
+            data={earn.data}
+            positions={positions.data}
+            ideas={suggestions.data?.suggestions ?? []}
+            onOpen={setTab}
+          />
+        ) : null}
         {panel ? (
           <MechanismPanel
             tab={panel}
@@ -244,14 +255,8 @@ function Earn(): JSX.Element {
               onChoose: canEdit ? choose : undefined,
             }}
           />
-        ) : (
-          <Overview
-            data={earn.data}
-            positions={positions.data}
-            ideas={suggestions.data?.suggestions ?? []}
-            onOpen={setTab}
-          />
-        )}
+        ) : null}
+        {tab === 'explore' && tenant ? <Explore tenantId={tenant.id} onChoose={canEdit ? choose : undefined} /> : null}
       </SwipeSections>
     </Page>
   );
