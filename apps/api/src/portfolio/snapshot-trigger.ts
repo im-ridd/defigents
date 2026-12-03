@@ -1,4 +1,12 @@
-import { JOB, refreshJobId, snapshotJobId, type RefreshRequest, type WalletJobData } from '@defigents/jobs';
+import {
+  exchangeCheckJobId,
+  JOB,
+  refreshJobId,
+  snapshotJobId,
+  type ExchangeAccountRef,
+  type RefreshRequest,
+  type WalletJobData,
+} from '@defigents/jobs';
 import type { Queue } from 'bullmq';
 
 /** Asks the worker for fresh data now, instead of waiting for the next scheduled round. */
@@ -7,6 +15,8 @@ export interface SnapshotTrigger {
   request(ref: WalletJobData): Promise<void>;
   /** The refresh button: balances, prices and new transactions of a workspace or wallet. */
   refresh(request: RefreshRequest): Promise<void>;
+  /** An exchange account just added: the worker checks its key (Fase 8a). */
+  checkExchange(ref: ExchangeAccountRef): Promise<void>;
 }
 
 export class QueueSnapshotTrigger implements SnapshotTrigger {
@@ -27,6 +37,16 @@ export class QueueSnapshotTrigger implements SnapshotTrigger {
     });
   }
 
+  async checkExchange(ref: ExchangeAccountRef): Promise<void> {
+    await this.#queue.add(JOB.checkExchange, ref, {
+      jobId: exchangeCheckJobId(ref.accountId),
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 30_000 },
+      removeOnComplete: true,
+      removeOnFail: true,
+    });
+  }
+
   async refresh(request: RefreshRequest): Promise<void> {
     await this.#queue.add(JOB.refreshWorkspace, request, {
       jobId: refreshJobId(request.tenantId),
@@ -40,4 +60,5 @@ export class QueueSnapshotTrigger implements SnapshotTrigger {
 export const noSnapshotTrigger: SnapshotTrigger = {
   request: () => Promise.resolve(),
   refresh: () => Promise.resolve(),
+  checkExchange: () => Promise.resolve(),
 };

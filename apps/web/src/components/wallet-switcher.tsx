@@ -67,6 +67,8 @@ function Row({
 }
 
 function walletDetail(wallet: WalletSummary): string {
+  // Entries by hand and exchange accounts have no address worth showing.
+  if (wallet.family === 'manual' || wallet.family === 'cex') return familyLabel(wallet.family, wallet.address);
   return `${familyLabel(wallet.family, wallet.address)} · ${shortAddress(wallet.address)}`;
 }
 

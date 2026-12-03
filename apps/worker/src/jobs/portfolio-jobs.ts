@@ -1,4 +1,5 @@
 import {
+  CEX_NAMESPACE,
   looksLikeSpam,
   MANUAL_COINS,
   MANUAL_NAMESPACE,
@@ -6,6 +7,7 @@ import {
   type AssetInfo,
   type Balance,
   type ChainId,
+  type Position,
   type PositionReport,
   type Price,
   type WalletAddress,
@@ -27,6 +29,8 @@ export interface PortfolioServices {
   };
   /** Staking and other positions (Fase 3); chains without a provider are simply not read. */
   positions?: { getPositions(wallet: WalletAddress, chains: readonly ChainId[]): Promise<PositionReport> };
+  /** Exchange accounts (Fase 8a): read with the account's own key, not through the routers. */
+  exchanges?: { read(ref: WalletRef): Promise<{ report: RoutedBalanceReport; positions: Position[] }> };
 }
 
 export interface JobDependencies {
@@ -37,8 +41,11 @@ export interface JobDependencies {
 }
 
 export interface SnapshotSummary {
-  /** `manual`: a wallet of entries made by hand (ADR 0022), whose snapshot the API writes. */
-  readonly status: 'done' | 'missing-wallet' | 'manual';
+  /**
+   * `manual`: a wallet of entries made by hand (ADR 0022), whose snapshot the API writes;
+   * `exchange-off`: an exchange account while this worker cannot read exchanges.
+   */
+  readonly status: 'done' | 'missing-wallet' | 'manual' | 'exchange-off';
   readonly discovered: boolean;
   readonly covered: number;
   readonly failed: number;
@@ -105,6 +112,29 @@ async function snapshotPositions(
   }
 }
 
+/** An exchange account's wallet (Fase 8a): its holdings as one snapshot, its Earn as positions. */
+async function snapshotExchange(record: WalletRecord, deps: JobDependencies): Promise<SnapshotSummary> {
+  const exchanges = deps.services.exchanges;
+  if (!exchanges) return { status: 'exchange-off', discovered: false, covered: 0, failed: 0, balances: 0 };
+  const { report, positions } = await exchanges.read(record.ref);
+  await deps.store.saveAssets(report.assets);
+  await deps.store.saveSnapshot(record.ref, {
+    ts: new Date(deps.clock.now()),
+    balances: report.balances,
+    covered: report.covered,
+    failed: report.failed,
+    sources: report.sources,
+  });
+  await deps.store.savePositions(record.ref, report.covered, positions, 'exchange');
+  return {
+    status: 'done',
+    discovered: false,
+    covered: report.covered.length,
+    failed: report.failed.length,
+    balances: report.balances.length,
+  };
+}
+
 /** One balance snapshot of one wallet, discovering its chains first when due (ADR 0008). */
 export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Promise<SnapshotSummary> {
   const record = await deps.store.loadWallet(ref);
@@ -113,6 +143,7 @@ export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Pro
   if (record.wallet.namespace === MANUAL_NAMESPACE) {
     return { status: 'manual', discovered: false, covered: 0, failed: 0, balances: 0 };
   }
+  if (record.wallet.namespace === CEX_NAMESPACE) return snapshotExchange(record, deps);
   const now = deps.clock.now();
   const discovered = isDiscoveryDue(record, now, deps.discoveryIntervalMs);
   let report: RoutedBalanceReport;

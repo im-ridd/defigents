@@ -25,7 +25,10 @@ log, ri-autenticazione per aggiungerle.
   Le credenziali non tornano mai indietro: l'elenco mostra solo exchange, etichetta, ultime cifre e stato. Nel
   registro delle attività solo exchange ed etichetta. Pacchetto `secrets` con le sole funzioni di cifratura.
 - **Permessi (blocco 8a-2):** il worker legge i permessi della chiave appena inserita: con il prelievo è rifiutata
-  (e le credenziali cancellate), con il trading resta un avviso; la chiave consigliata è di sola lettura.
+  (e le credenziali cancellate), con il trading resta un avviso; la chiave consigliata è di sola lettura. Accettata,
+  l'account riceve il suo wallet (famiglia `cex`, indirizzo `<exchange>-<id>`, rete `cex:<exchange>`, coin
+  `cex:<exchange>/token:<SIMBOLO>` con 18 decimali) e il worker ne legge i saldi a ogni giro di snapshot. Togliere
+  l'account toglie il wallet, e viceversa.
 - **Chiavi del worker:** generate da uno script che le scrive in `.env` senza stamparle; in produzione nel `.env`
   del server. Persa la chiave privata, gli account vanno reinseriti.
 

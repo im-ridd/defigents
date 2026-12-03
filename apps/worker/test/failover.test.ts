@@ -46,6 +46,7 @@ const CONFIG: WorkerConfig = {
   zerionCallsPerDay: 250,
   coingeckoCallsPerMonth: 9000,
   alchemyMinIntervalMs: 0,
+  exchangeSealPrivateKey: undefined,
 };
 
 /** Alchemy (Portfolio and RPC) is down; Zerion answers from its recorded fixtures. */

@@ -12,10 +12,19 @@ export const JOB = {
   refreshPrices: 'refresh-prices',
   /** The user asked for fresh data (the refresh button): balances, prices, new transactions. */
   refreshWorkspace: 'refresh-workspace',
+  /** An exchange account just added: what its key may do (Fase 8a, ADR 0027). */
+  checkExchange: 'check-exchange',
 } as const;
 
 export const walletRefSchema = z.object({ tenantId: z.uuid(), walletId: z.uuid() });
 export type WalletJobData = z.infer<typeof walletRefSchema>;
+
+export const exchangeAccountRefSchema = z.object({ tenantId: z.uuid(), accountId: z.uuid() });
+export type ExchangeAccountRef = z.infer<typeof exchangeAccountRefSchema>;
+
+export function exchangeCheckJobId(accountId: string): string {
+  return `check-exchange-${accountId}`;
+}
 
 /** A manual refresh of a workspace, or of one of its wallets. */
 export const refreshRequestSchema = z.object({ tenantId: z.uuid(), walletId: z.uuid().optional() });

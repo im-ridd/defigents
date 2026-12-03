@@ -1,5 +1,13 @@
 import type { Job, Queue } from 'bullmq';
-import { JOB, refreshRequestSchema, snapshotJobId, walletRefSchema, type WalletJobData } from '@defigents/jobs';
+import {
+  exchangeAccountRefSchema,
+  JOB,
+  refreshRequestSchema,
+  snapshotJobId,
+  walletRefSchema,
+  type ExchangeAccountRef,
+  type WalletJobData,
+} from '@defigents/jobs';
 import { refreshPrices, snapshotWallet, spreadDelays, type JobDependencies } from './jobs/portfolio-jobs.ts';
 import { log } from './log.ts';
 
@@ -31,6 +39,9 @@ export interface RefreshHooks {
   readonly catchUpHistory: (refs: readonly WalletJobData[]) => Promise<number>;
   /** Past prices of what was just added (a coin entered by hand with an old date, ADR 0022). */
   readonly fillPastPrices?: (() => Promise<void>) | undefined;
+  /** An exchange account just added (Fase 8a): its key's check; the wallet to snapshot, if accepted. */
+  readonly checkExchange?:
+    ((ref: ExchangeAccountRef) => Promise<{ status: string; walletId?: string | undefined }>) | undefined;
 }
 
 /**
@@ -127,6 +138,20 @@ export function createProcessor(
         const summary = await refreshWorkspace(queue, deps, hooks, job.data);
         log.info('manual refresh', summary);
         return summary;
+      }
+      case JOB.checkExchange: {
+        const ref = exchangeAccountRefSchema.parse(job.data);
+        const result = (await hooks.checkExchange?.(ref)) ?? { status: 'exchange-off' };
+        log.info('exchange account checked', { accountId: ref.accountId, status: result.status });
+        if (result.walletId !== undefined) {
+          await snapshotNow(queue, { tenantId: ref.tenantId, walletId: result.walletId });
+          await queue.add(
+            JOB.refreshPrices,
+            {},
+            { jobId: PRICES_ON_REQUEST, removeOnComplete: true, removeOnFail: 50 },
+          );
+        }
+        return result;
       }
       case JOB.refreshPrices: {
         const priced = await refreshPrices(deps);

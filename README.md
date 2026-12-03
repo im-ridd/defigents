@@ -67,6 +67,7 @@ packages/
   cosmos/        Cosmos Hub e THORChain: saldi con staking e bond, posizioni, tasso di staking, storico (LCD pubblici)
   kaspa/         Kaspa: indirizzi con checksum, saldi e storico (api.kaspa.org)
   secrets/       Sealed box per le chiavi API degli exchange: l'API cifra, solo il worker apre (ADR 0027)
+  exchanges/     Exchange in sola lettura: permessi della chiave, saldi spot ed Earn, prezzi dai ticker (HTX)
   config/        tsconfig, ESLint, Prettier condivisi
   core/          modello di dominio: identificativi CAIP, importi e decimali esatti, wallet, porte per capacità
   db/            schema Drizzle, migrazioni, isolamento tra tenant (RLS + viste protette), audit log

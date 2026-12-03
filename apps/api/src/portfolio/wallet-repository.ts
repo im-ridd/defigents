@@ -122,6 +122,8 @@ export class WalletRepository {
   /** Deletes the wallet and, by cascade, its history. */
   remove(ctx: TenantContext, id: string): Promise<void> {
     return withTenant(this.#db, ctx, async (tx) => {
+      // An exchange account's wallet: its key goes too (Fase 8a), before the link is cleared.
+      await tx.delete(schema.exchangeAccounts).where(eq(schema.exchangeAccounts.walletId, id));
       const [row] = await tx
         .delete(wallets)
         .where(eq(wallets.id, id))

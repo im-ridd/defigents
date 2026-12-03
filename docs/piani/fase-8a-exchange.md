@@ -25,12 +25,16 @@ Earn. Solo lettura: nessun ordine, nessun prelievo.
    (che ha la chiave privata, fuori dal database e dal codice) può decifrare. Così un'API compromessa non legge le
    chiavi. Mai mostrate dopo l'inserimento, mai nei log, nel registro delle attività solo exchange ed etichetta.
    Aggiungere richiede la ri-autenticazione con passkey (eliminare no: riduce il rischio).
-2. **8a-2 — Verifica dei permessi.** Appena inserita, il worker chiede all'exchange i permessi della chiave:
+2. **8a-2 — Verifica dei permessi (fatto il 2026-12-04 per HTX).** Appena inserita, il worker chiede all'exchange i permessi della chiave:
    rifiutata se può prelevare, avviso se può fare trading (consigliata una chiave di sola lettura). Il risultato si
    mostra accanto all'account.
-3. **8a-3 — Saldi del primo exchange.** Adapter con contract test: saldi spot e prodotti di rendimento come saldi
+3. **8a-3 — Saldi del primo exchange (HTX, fatto il 2026-12-04; da provare con la chiave dell'utente).** Adapter con contract test: saldi spot e prodotti di rendimento come saldi
    di un "wallet" dell'exchange (famiglia `cex`), prezzi dai ticker dell'exchange stesso e dai fornitori che usiamo
    già; Earn mostra i prodotti di rendimento come posizioni.
+   *HTX:* firma v2 (HMAC-SHA256), permessi da `/v2/user/api-key`, saldi di tutti i conti (`/v1/account/accounts`):
+   spot, margin (senza i debiti) e Earn (`deposit-earning`, `investment`); prezzi dai ticker pubblici di HTX (USDT
+   = 1 dollaro). Futures non ancora (altro host). Le risposte private nei test sono costruite dagli esempi della
+   documentazione: registrarle vorrebbe dire salvare i saldi dell'utente.
 4. **8a-4 — Gli altri exchange:** Binance, Bybit, OKX, uno per volta.
 5. **8a-5 — Storico** (depositi, prelievi, trade, ricompense): solo dopo aver visto i saldi; senza storico il
    grafico dell'exchange parte dal giorno in cui lo si aggiunge.

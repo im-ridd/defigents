@@ -5,20 +5,15 @@ import type {
   MembershipRole,
 } from '@defigents/api-contract';
 import { recordAudit, schema, withTenant, type Database, type TenantContext } from '@defigents/db';
-import { seal } from '@defigents/secrets';
+import { credentialsPlace, seal } from '@defigents/secrets';
 import { and, desc, eq } from 'drizzle-orm';
 import type { SessionPolicy } from '../config.ts';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import { ExchangesDisabledError, ForbiddenError, NotFoundError } from '../errors.ts';
 
-const { exchangeAccounts } = schema;
+const { exchangeAccounts, wallets } = schema;
 const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
 const HINT_LENGTH = 4;
-
-/** Where a sealed box belongs (ADR 0027): moved to another row or workspace, it does not open. */
-export function credentialsPlace(tenantId: string, accountId: string): string {
-  return `${tenantId}:${accountId}`;
-}
 
 export interface ExchangeAccountsDeps {
   readonly db: Database;
@@ -115,16 +110,22 @@ export class ExchangeAccountsService {
     return view(row);
   }
 
-  /** Removing a key lowers the risk: no passkey check. */
+  /** Removing a key lowers the risk: no passkey check. Its wallet and balances go too. */
   async remove(session: SessionContext, tenantId: string, accountId: string): Promise<void> {
     const ctx = await this.#access(session, tenantId, true);
     await withTenant(this.#deps.db, ctx, async (tx) => {
       const removed = await tx
         .delete(exchangeAccounts)
         .where(and(eq(exchangeAccounts.id, accountId), eq(exchangeAccounts.tenantId, tenantId)))
-        .returning({ id: exchangeAccounts.id, exchange: exchangeAccounts.exchange });
+        .returning({
+          id: exchangeAccounts.id,
+          exchange: exchangeAccounts.exchange,
+          walletId: exchangeAccounts.walletId,
+        });
       const [gone] = removed;
       if (!gone) throw new NotFoundError('Exchange account not found');
+      // Its balances go with it.
+      if (gone.walletId) await tx.delete(wallets).where(eq(wallets.id, gone.walletId));
       await recordAudit(tx, ctx, {
         action: 'exchange.account.removed',
         target: accountId,

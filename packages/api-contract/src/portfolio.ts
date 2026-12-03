@@ -54,7 +54,7 @@ export const updateWalletBody = z
 export type UpdateWalletBody = z.input<typeof updateWalletBody>;
 
 /** A wallet's family as listed: a network family, or `manual` for the entries made by hand (ADR 0022). */
-export const walletSummaryFamily = z.enum([...walletFamily.options, 'manual']);
+export const walletSummaryFamily = z.enum([...walletFamily.options, 'manual', 'cex']);
 export type WalletSummaryFamily = z.infer<typeof walletSummaryFamily>;
 
 export const walletSummary = z.object({

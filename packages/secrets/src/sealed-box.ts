@@ -101,6 +101,11 @@ export function open(privateKey: string, box: string, associatedData: string): s
   }
 }
 
+/** Where an exchange account's sealed credentials belong (ADR 0027): moved elsewhere, they do not open. */
+export function credentialsPlace(tenantId: string, accountId: string): string {
+  return `${tenantId}:${accountId}`;
+}
+
 /** A new key pair, both halves as base64url DER (SPKI public, PKCS#8 private). */
 export function generateSealKeys(): { publicKey: string; privateKey: string } {
   const pair = generateKeyPairSync('x25519');

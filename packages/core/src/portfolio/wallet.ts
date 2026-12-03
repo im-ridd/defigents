@@ -38,6 +38,8 @@ const COSMOS_ADDRESS = /^[a-z]{2,10}1[02-9ac-hj-np-z]{38,58}$/;
 const KASPA_PAYLOAD = /^[qp][02-9ac-hj-np-z]{60,70}$/;
 /** Kaspa account keys (`kpub`, or `xpub` from some wallets), kept as they are. Private data. */
 const KASPA_EXTENDED = /^[kx]pub[1-9A-HJ-NP-Za-km-z]{107}$/;
+/** An exchange account (ADR 0027): `<exchange>-<account id>`, made by the app, never typed. */
+const CEX_ADDRESS = /^(htx|binance|bybit|okx)-[0-9a-f]{32}$/;
 /** Tron: base58check, "T" plus 33 characters (CAIP-10 tron namespace). */
 const TRON_ADDRESS = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
 
@@ -63,6 +65,7 @@ const FAMILY_RULES: Readonly<Record<string, (address: string) => string | undefi
     const payload = a.toLowerCase().replace(/^kaspa:/, '');
     return KASPA_PAYLOAD.test(payload) ? payload : undefined;
   },
+  cex: (a) => (CEX_ADDRESS.test(a) ? a : undefined),
   cosmos: (a) => (COSMOS_ADDRESS.test(a.toLowerCase()) ? a.toLowerCase() : undefined),
 };
 

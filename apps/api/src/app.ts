@@ -164,6 +164,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     sealKey: config.exchangeSealKey,
     policy: config.session,
+    requestCheck: (ref) => trigger.checkExchange(ref),
     newId: () => randomUUID(),
     ...(deps.now ? { now: deps.now } : {}),
   });

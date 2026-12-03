@@ -5,6 +5,8 @@ import { Redis } from 'ioredis';
 import { loadConfig } from './config.ts';
 import { errorText, log } from './log.ts';
 import { PostgresPortfolioStore } from './postgres-store.ts';
+import { PostgresExchangeStore } from './exchange-store.ts';
+import { checkExchangeAccount, readExchangeWallet } from './jobs/exchange-jobs.ts';
 import type { WalletRef } from './store.ts';
 import { HISTORY_JOB, HISTORY_QUEUE, LOOKUP_QUEUE } from '@defigents/jobs';
 import { PostgresHistoryStore } from './history-store.ts';
@@ -52,7 +54,23 @@ async function main(): Promise<void> {
     quotaStore: new ValkeyQuotaStore(redis),
     knownTokens: (chain) => store.knownTokens(chain, KNOWN_TOKENS_PER_CHAIN),
   });
-  const deps = { store, services, clock: systemClock, discoveryIntervalMs: config.discoveryIntervalMs };
+  // Exchange accounts (Fase 8a, ADR 0027): read with their own keys, which only this worker opens.
+  const exchangeDeps = {
+    store: new PostgresExchangeStore(database.db),
+    readers: services.exchangeReaders,
+    privateKey: config.exchangeSealPrivateKey,
+    clock: systemClock,
+  };
+  const portfolioServices = {
+    ...services,
+    exchanges: { read: (ref: WalletRef) => readExchangeWallet(ref, exchangeDeps) },
+  };
+  const deps = {
+    store,
+    services: portfolioServices,
+    clock: systemClock,
+    discoveryIntervalMs: config.discoveryIntervalMs,
+  };
   const settings = { snapshotIntervalMs: config.snapshotIntervalMs, pricesIntervalMs: config.pricesIntervalMs };
 
   // Transaction history (ADR 0017): one step at a time, its own queue, planned every 15 minutes.
@@ -67,6 +85,7 @@ async function main(): Promise<void> {
   const hooks = {
     catchUpHistory: (refs: readonly WalletRef[]) => planHistory(historyQueue, historyDeps, refs),
     // Only the gaps are read: cheap when there is nothing new.
+    checkExchange: (ref: { tenantId: string; accountId: string }) => checkExchangeAccount(ref, exchangeDeps),
     fillPastPrices: async () => {
       await historyQueue.add(
         HISTORY_JOB.backfillPrices,

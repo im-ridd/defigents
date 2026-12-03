@@ -36,7 +36,11 @@ import type {
   WalletAddress,
   ProtocolInfoProvider,
   YieldPoolProvider,
+  ExchangeId,
+  ExchangeReader,
 } from '@defigents/core';
+import { CEX_NAMESPACE, cexChainId, exchangeOfAddress } from '@defigents/core';
+import { HtxPrices, HtxReader } from '@defigents/exchanges';
 import {
   AaveHealth,
   AlchemyHistory,
@@ -191,7 +195,7 @@ export const ACTIVITY_ORDER = [
   'trongrid',
   'tonapi',
 ];
-export const PRICE_ORDER = ['defillama', 'coingecko', 'steem-power-prices', 'hive-power-prices'];
+export const PRICE_ORDER = ['defillama', 'coingecko', 'steem-power-prices', 'hive-power-prices', 'htx-tickers'];
 /** Solana: Jupiter first, it knows the long tail of SPL tokens and their logos (ADR 0012). */
 export const PRICE_ORDER_BY_CHAIN: Readonly<Record<string, readonly string[]>> = {
   [SOLANA_MAINNET]: ['jupiter', 'defillama', 'coingecko'],
@@ -260,6 +264,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly liveCandles: readonly CandleProvider[];
   /** Incentive campaigns paid in tokens (block 3h). */
   readonly campaigns: readonly IncentiveProvider[];
+  /** Read-only access to the exchanges, one reader each (Fase 8a). */
+  readonly exchangeReaders: ReadonlyMap<ExchangeId, ExchangeReader>;
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -281,6 +287,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     liquify: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // The Kaspa community's API: no published limits.
     'kaspa-api': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    // HTX allows 100 calls every 2 s per user on the account endpoints (Fase 8a).
+    htx: { ...DEFAULT_GATE_POLICY, minIntervalMs: 100 },
     trongrid: { ...DEFAULT_GATE_POLICY, ...TRONGRID_GATE },
     // TonAPI without a key: 1 request/s.
     tonapi: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100 },
@@ -622,6 +630,8 @@ function priceAdapters(ctx: BuildContext, families: readonly FamilyAdapters[]): 
     ...families.flatMap((f) => f.prices ?? []),
     new DefiLlamaPrices({ http: ctx.http('defillama'), clock: ctx.clock }),
     new JupiterPrices({ http: ctx.http('jupiter'), clock: ctx.clock }),
+    // Coins held on exchanges, priced by the exchange's own tickers (Fase 8a).
+    new HtxPrices({ http: ctx.http('htx'), clock: ctx.clock }),
   ];
   const key = ctx.config.keys.coingecko;
   if (key) adapters.push(new CoinGeckoPrices({ apiKey: key, http: ctx.http('coingecko'), clock: ctx.clock }));
@@ -659,6 +669,10 @@ const FAMILY_CHAINS: Readonly<Record<string, readonly ChainId[]>> = {
  */
 function familyChains(wallet: WalletAddress): readonly ChainId[] {
   if (wallet.namespace === 'bip122') return [bip122ChainOf(wallet.address)];
+  if (wallet.namespace === CEX_NAMESPACE) {
+    const exchange = exchangeOfAddress(wallet.address);
+    return exchange ? [cexChainId(exchange)] : [];
+  }
   if (wallet.namespace === 'cosmos') {
     const chain = cosmosChainOf(wallet.address);
     return chain ? [chain.chainId] : [];
@@ -734,6 +748,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     // Real candles from the exchange first; DefiLlama's prices for every other token (ADR 0021).
     candles: [binance, new DefiLlamaCandles({ http: ctx.http('defillama', { timeoutMs: 30_000 }) })],
     liveCandles: [binance],
+    exchangeReaders: new Map<ExchangeId, ExchangeReader>([['htx', new HtxReader({ http: ctx.http('htx'), clock })]]),
     campaigns: [new MerklCampaigns({ http: ctx.http('merkl', { timeoutMs: 30_000 }), clock })],
     positions: positionRouter([...families.flatMap((f) => f.positions ?? []), ...evmPositions(ctx)]),
   };

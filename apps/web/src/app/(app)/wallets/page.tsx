@@ -243,7 +243,7 @@ function WalletRow({
               </Badge>
             ))}
           </div>
-          {wallet.family === 'manual' ? null : (
+          {wallet.family === 'manual' || wallet.family === 'cex' ? null : (
             <p className="mt-1 font-mono text-xs text-zinc-400" title={wallet.address}>
               {shortAddress(wallet.address)}
             </p>

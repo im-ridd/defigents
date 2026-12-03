@@ -1,8 +1,8 @@
 import type { ExchangeAccountsResponse, ExchangeAccountView } from '@defigents/api-contract';
 import { schema, withTenant } from '@defigents/db';
-import { generateSealKeys, open } from '@defigents/secrets';
+import { eq } from 'drizzle-orm';
+import { credentialsPlace, generateSealKeys, open } from '@defigents/secrets';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { credentialsPlace } from '../src/exchanges/exchange-accounts.ts';
 import { errorCode, setupAccount, startApp, type Account, type TestApp } from './support/harness.ts';
 
 const keys = generateSealKeys();
@@ -14,8 +14,18 @@ let alice: Account;
 let tenant: string;
 const base = (): string => `/api/tenants/${tenant}/exchange-accounts`;
 
+const checks: { tenantId: string; accountId: string }[] = [];
+
 beforeAll(async () => {
-  t = await startApp({ exchangeSealKey: keys.publicKey });
+  const trigger = {
+    request: () => Promise.resolve(),
+    refresh: () => Promise.resolve(),
+    checkExchange: (ref: { tenantId: string; accountId: string }) => {
+      checks.push(ref);
+      return Promise.resolve();
+    },
+  };
+  t = await startApp({ exchangeSealKey: keys.publicKey }, { snapshotTrigger: trigger });
   alice = await setupAccount(t.app, 'Alice exchanges');
   tenant = alice.me.tenants[0]?.id ?? '';
 });
@@ -41,6 +51,8 @@ describe('exchange accounts (ADR 0027)', () => {
     expect(added.status, JSON.stringify(added.body)).toBe(200);
     const account = added.body as ExchangeAccountView;
     expect(account).toMatchObject({ exchange: 'htx', label: 'Main HTX', keyHint: '1234', status: 'pending' });
+    // The worker is asked to check the key right away.
+    expect(checks).toContainEqual({ tenantId: tenant, accountId: account.id });
     const listed = (await alice.client.get(base())).body as ExchangeAccountsResponse;
     expect(JSON.stringify(listed)).not.toContain(SECRET);
     expect(JSON.stringify(listed)).not.toContain(API_KEY);
@@ -84,6 +96,40 @@ describe('exchange accounts (ADR 0027)', () => {
     expect((await alice.client.delete(`${base()}/${account.id}`)).status).toBe(200);
     expect(((await alice.client.get(base())).body as ExchangeAccountsResponse).accounts).toEqual([]);
     expect(errorCode(await alice.client.delete(`${base()}/${account.id}`))).toBe('NOT_FOUND');
+  });
+
+  it("removes the account's wallet with it, and the account with its wallet", async () => {
+    const add = async (label: string): Promise<ExchangeAccountView> =>
+      (await alice.client.post(base(), { exchange: 'htx', label, apiKey: API_KEY, secret: SECRET }))
+        .body as ExchangeAccountView;
+    // As the worker does once the key is accepted.
+    const link = (accountId: string) =>
+      withTenant(t.database.db, { tenantId: tenant }, async (tx) => {
+        const [wallet] = await tx
+          .insert(schema.wallets)
+          .values({ tenantId: tenant, namespace: 'cex', address: `htx-${accountId.replaceAll('-', '')}`, label: 'x' })
+          .returning({ id: schema.wallets.id });
+        await tx
+          .update(schema.exchangeAccounts)
+          .set({ walletId: wallet?.id ?? null })
+          .where(eq(schema.exchangeAccounts.id, accountId));
+        return wallet?.id ?? '';
+      });
+    const wallets = async () =>
+      withTenant(t.database.db, { tenantId: tenant }, (tx) =>
+        tx.select({ id: schema.wallets.id }).from(schema.wallets),
+      );
+
+    const first = await add('First');
+    const firstWallet = await link(first.id);
+    expect((await alice.client.delete(`${base()}/${first.id}`)).status).toBe(200);
+    expect((await wallets()).map((w) => w.id)).not.toContain(firstWallet);
+
+    const second = await add('Second');
+    const secondWallet = await link(second.id);
+    const removed = await alice.client.delete(`/api/tenants/${tenant}/wallets/${secondWallet}`);
+    expect(removed.status, JSON.stringify(removed.body)).toBe(200);
+    expect(((await alice.client.get(base())).body as ExchangeAccountsResponse).accounts).toEqual([]);
   });
 
   it('is off without the worker key', async () => {

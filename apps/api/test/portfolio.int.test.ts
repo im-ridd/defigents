@@ -61,6 +61,7 @@ beforeAll(async () => {
       refreshes.push(request);
       return Promise.resolve();
     },
+    checkExchange: () => Promise.resolve(),
   };
   t = await startApp({}, { snapshotTrigger: trigger, walletLookups: lookups });
   alice = await setupAccount(t.app, 'Alice portfolio');

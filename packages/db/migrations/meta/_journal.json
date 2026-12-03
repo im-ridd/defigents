@@ -358,6 +358,13 @@
       "when": 1796335629243,
       "tag": "0050_exchange_accounts_security",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796339205699,
+      "tag": "0051_exchange_chains",
+      "breakpoints": true
     }
   ]
 }

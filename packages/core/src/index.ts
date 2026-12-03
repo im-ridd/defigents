@@ -121,3 +121,18 @@ export {
   XMR,
   type ManualCoin,
 } from './portfolio/manual.ts';
+export {
+  CEX_NAMESPACE,
+  cexAssetId,
+  cexChainId,
+  cexWalletAddress,
+  EXCHANGES,
+  exchangeOfAddress,
+  isExchangeId,
+  type ExchangeCredentials,
+  type ExchangeHolding,
+  type ExchangeId,
+  type ExchangePermissions,
+  type ExchangePlace,
+  type ExchangeReader,
+} from './portfolio/exchanges.ts';

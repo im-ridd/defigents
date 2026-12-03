@@ -37,6 +37,8 @@ const envSchema = z.object({
   COINGECKO_CALLS_PER_MONTH: integer(0, 10_000_000, 9000),
   /** Spacing between Alchemy calls: bursts triggered throughput warnings in the spikes. */
   ALCHEMY_MIN_INTERVAL_MS: integer(0, 10_000, 250),
+  /** Opens the exchange credentials sealed by the API (ADR 0027); without it exchanges are off. */
+  EXCHANGE_SEAL_PRIVATE_KEY: optionalKey,
 });
 
 export interface ProviderKeys {
@@ -66,6 +68,8 @@ export interface WorkerConfig {
   zerionCallsPerDay: number;
   coingeckoCallsPerMonth: number;
   alchemyMinIntervalMs: number;
+  /** The private half of the exchange credentials' key pair (ADR 0027). */
+  exchangeSealPrivateKey: string | undefined;
 }
 
 export class ConfigError extends Error {}
@@ -97,5 +101,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
     zerionCallsPerDay: e.ZERION_CALLS_PER_DAY,
     coingeckoCallsPerMonth: e.COINGECKO_CALLS_PER_MONTH,
     alchemyMinIntervalMs: e.ALCHEMY_MIN_INTERVAL_MS,
+    exchangeSealPrivateKey: e.EXCHANGE_SEAL_PRIVATE_KEY,
   };
 }
