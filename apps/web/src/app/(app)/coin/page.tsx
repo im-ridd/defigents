@@ -11,6 +11,7 @@ import { CandleChart, type Candle } from '@/components/candle-chart.tsx';
 import { Alert, Card, ShowMore, Toggle } from '@/components/ui.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
+import { useFlagPreference } from '@/lib/preferences.ts';
 import { bestApy, firstOf } from '@/lib/earn-view.ts';
 import { formatAmount, formatPercent, formatUsd, formatUsdFine } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -47,7 +48,12 @@ function useLivePrice(reload: () => Promise<unknown>, live: boolean): void {
 
 function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHolding }>): JSX.Element | null {
   const [range, setRange] = useState<HistoryRange>('30d');
-  const [kind, setKind] = useState<ChartKind>('line');
+  // Line or candles: the choice is remembered on this device for every coin's chart.
+  const [candlesChosen, setCandlesChosen] = useFlagPreference('chart-candles', false);
+  const kind: ChartKind = candlesChosen ? 'candles' : 'line';
+  const setKind = (next: ChartKind): void => {
+    setCandlesChosen(next === 'candles');
+  };
   const [hovered, setHovered] = useState<ChartPoint | null>(null);
   const assetId = priceAsset(coin);
   const load = useCallback(

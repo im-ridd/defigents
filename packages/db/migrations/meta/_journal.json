@@ -309,6 +309,13 @@
       "when": 1796313125212,
       "tag": "0043_incentive_campaigns_security",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796316507054,
+      "tag": "0044_manual_holdings",
+      "breakpoints": true
     }
   ]
 }

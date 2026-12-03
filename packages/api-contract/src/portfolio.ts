@@ -53,9 +53,13 @@ export const updateWalletBody = z
   .refine((body) => body.label !== undefined || body.tags !== undefined, { message: 'nothing to change' });
 export type UpdateWalletBody = z.input<typeof updateWalletBody>;
 
+/** A wallet's family as listed: a network family, or `manual` for the entries made by hand (ADR 0022). */
+export const walletSummaryFamily = z.enum([...walletFamily.options, 'manual']);
+export type WalletSummaryFamily = z.infer<typeof walletSummaryFamily>;
+
 export const walletSummary = z.object({
   id: uuid,
-  family: walletFamily,
+  family: walletSummaryFamily,
   address: z.string(),
   label: z.string(),
   tags: z.array(z.string()),

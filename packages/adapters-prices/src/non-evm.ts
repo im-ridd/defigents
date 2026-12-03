@@ -1,4 +1,4 @@
-import { tonFriendlyAddress, type AssetId, type ChainId } from '@defigents/core';
+import { MONERO_MAINNET, tonFriendlyAddress, XMR, type AssetId, type ChainId } from '@defigents/core';
 import { HIVE, STEEM } from '@defigents/graphene';
 import { BITCOIN_MAINNET, BTC } from '@defigents/bitcoin';
 import { SOL, SOLANA_MAINNET } from '@defigents/solana';
@@ -20,6 +20,8 @@ export const COINGECKO_COIN_IDS: Readonly<Partial<Record<AssetId, string>>> = {
   [STEEM.dollar]: 'steem-dollars',
   [HIVE.native]: 'hive',
   [HIVE.dollar]: 'hive_dollar',
+  // Entered by hand (ADR 0022): no network we read holds it.
+  [XMR]: 'monero',
 };
 
 export interface TokenPlatform {
@@ -53,4 +55,5 @@ export const NON_EVM_CHAINS: ReadonlySet<ChainId> = new Set([
   BITCOIN_MAINNET,
   TRON_MAINNET,
   TON_MAINNET,
+  MONERO_MAINNET,
 ]);

@@ -4,6 +4,7 @@ import {
   decimal,
   evmChainId,
   walletAddress,
+  XMR,
   type AssetId,
   type AssetInfo,
   type ChainId,
@@ -157,8 +158,10 @@ describe('refreshPrices', () => {
     const clock = new ManualClock();
     const store = new MemoryStore(undefined);
     store.toPrice = [USDC_BASE];
-    expect(await refreshPrices({ store, services: fakeServices(clock).services, clock })).toBe(1);
-    expect(store.prices.map((p) => [p.assetId, p.usd])).toEqual([[USDC_BASE, '0.9998']]);
+    // The coins entered by hand (Monero) are priced too, whatever moved lately (ADR 0022).
+    expect(await refreshPrices({ store, services: fakeServices(clock).services, clock })).toBe(2);
+    expect(store.prices.map((p) => p.assetId)).toEqual([USDC_BASE, XMR]);
+    expect(store.prices[0]?.usd).toBe('0.9998');
     expect(store.assets[0]?.logoUrl).toBe('https://example.test/logo.png');
   });
 });

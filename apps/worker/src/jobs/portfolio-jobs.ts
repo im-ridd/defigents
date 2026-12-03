@@ -1,5 +1,7 @@
 import {
   looksLikeSpam,
+  MANUAL_COINS,
+  MANUAL_NAMESPACE,
   type AssetId,
   type AssetInfo,
   type Balance,
@@ -35,7 +37,8 @@ export interface JobDependencies {
 }
 
 export interface SnapshotSummary {
-  readonly status: 'done' | 'missing-wallet';
+  /** `manual`: a wallet of entries made by hand (ADR 0022), whose snapshot the API writes. */
+  readonly status: 'done' | 'missing-wallet' | 'manual';
   readonly discovered: boolean;
   readonly covered: number;
   readonly failed: number;
@@ -106,6 +109,10 @@ async function snapshotPositions(
 export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Promise<SnapshotSummary> {
   const record = await deps.store.loadWallet(ref);
   if (!record) return { status: 'missing-wallet', discovered: false, covered: 0, failed: 0, balances: 0 };
+  // No network to read: an empty snapshot would hide the entries.
+  if (record.wallet.namespace === MANUAL_NAMESPACE) {
+    return { status: 'manual', discovered: false, covered: 0, failed: 0, balances: 0 };
+  }
   const now = deps.clock.now();
   const discovered = isDiscoveryDue(record, now, deps.discoveryIntervalMs);
   let report: RoutedBalanceReport;
@@ -153,8 +160,8 @@ export async function sweepSpam(store: Pick<PortfolioStore, 'unjudgedAssets' | '
 export async function refreshPrices(deps: Pick<JobDependencies, 'store' | 'services' | 'clock'>): Promise<number> {
   await sweepSpam(deps.store);
   const since = new Date(deps.clock.now() - PRICE_LOOKBACK_MS);
-  const assets = await deps.store.assetsToPrice(since);
-  if (assets.length === 0) return 0;
+  // Coins entered by hand are priced whether or not a wallet moved them lately (ADR 0022).
+  const assets = [...new Set([...(await deps.store.assetsToPrice(since)), ...MANUAL_COINS.map((c) => c.assetId)])];
   const routed = await deps.services.prices.getPrices(assets);
   await deps.store.saveAssets(describeAssets(routed.assets));
   await deps.store.savePrices(routed.prices);

@@ -145,6 +145,7 @@ const FAMILY_LABELS: Readonly<Record<string, string>> = {
   bip122: 'Bitcoin',
   tron: 'Tron',
   ton: 'TON',
+  manual: 'Entered by hand',
 };
 
 export function familyLabel(family: string): string {

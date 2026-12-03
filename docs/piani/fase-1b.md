@@ -12,7 +12,7 @@ mostrare (Monero) inseriti a mano con la data di acquisto, così il grafico del 
 Già supportate e quindi fuori: Bitcoin (xpub, tutti i tipi di indirizzo) e Optimism ("OP Mainnet" fra le EVM).
 
 ## Blocchi, uno alla volta
-1. **1b-1 — Saldi manuali (Monero per primo).** Una coin qualsiasi con quantità e data di acquisto (prezzo di
+1. **1b-1 — Saldi manuali (Monero per primo; fatto il 2026-12-03, [ADR 0022](../adr/0022-saldi-manuali.md)).** Una coin qualsiasi con quantità e data di acquisto (prezzo di
    acquisto facoltativo, per il PnL futuro); modifica ed eliminazione, nell'audit log. Entrano nel totale, nella
    lista delle coin, nella pagina della coin e nel grafico del valore dalla data di acquisto in poi. Prezzi dai
    fornitori che già usiamo (DefiLlama, CoinGecko per id). Tabella del tenant con RLS.

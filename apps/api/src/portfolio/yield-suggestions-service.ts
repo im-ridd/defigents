@@ -133,6 +133,7 @@ export class YieldSuggestionsService {
       mechanism: query.mechanism,
       risk: query.risk,
       minTvlUsd: MIN_TVL[query.minTvl],
+      sort: query.sort,
       priceRisk: query.priceRisk,
       limit: query.limit,
     };

@@ -24,6 +24,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - Aggiunta per indirizzo o per nome: ENS, SNS, TON DNS e account Steem/Hive; se un nome vale per più famiglie si
   sceglie quale ([ADR 0016](adr/0016-nomi-e-account.md)).
 - Snapshot dei saldi ogni ora; spam e token senza prezzo nascosti.
+- **Saldi inseriti a mano** (Monero; [ADR 0022](adr/0022-saldi-manuali.md)): quantità e giorno di acquisto in
+  "Manage wallets"; formano il wallet "Manual entries" e il valore nel tempo li conta da quel giorno.
 - **Aggiornamento manuale** (freccia nell'intestazione, 2026-12-03): chiede subito al worker saldi, prezzi e nuove
   transazioni del workspace (o del wallet scelto), poi la pagina ricarica i dati dopo 15 e 45 secondi. Al massimo
   una richiesta al minuto per workspace. Restano ai loro tempi le letture pesanti o a quota: rendimenti dei pool,
@@ -39,13 +41,13 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   legge in percentuale o in dollari (un clic la cambia; la scelta resta sul dispositivo). Mentre i dati arrivano
   il grafico mostra una linea che si disegna, non "nessun dato".
 - Asset raggruppati per coin (BTC con WBTC e cbBTC, STEEM con lo Steem Power, USDC di tutte le reti), con la
-  pagina della coin: prezzo a linea o a candele (candele vere di Binance per le coin principali, DefiLlama per gli
+  pagina della coin: prezzo a linea o a candele (la scelta resta salvata sul dispositivo; candele vere di Binance per le coin principali, DefiLlama per gli
   altri token, aggiornate ogni 15 minuti, e ogni minuto la candela aperta di Binance: prezzo "Live";
   [ADR 0021](adr/0021-grafici-di-prezzo.md)), dove la si tiene (le tre posizioni più grandi, le altre su
   richiesta), un piccolo suggerimento di Earn che porta alla scheda giusta, ultime transazioni.
 - Su telefono: barra di navigazione in basso; ordine grafico, asset, wallet e reti, attività.
 - Icona dell'app (scheda del browser, schermata home, app installata) dal logo dell'utente del 2026-12-03
-  (`apps/web/brand/logo-source.jpg`); un logo nuovo va in una cartella nuova (`public/icons/v3`), così le app
+  (`apps/web/brand/logo-source.jpg`); un logo o ritaglio nuovo va in una cartella nuova (`public/icons/v4`), così le app
   installate riprendono l'icona.
 
 ### Activity
@@ -60,8 +62,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   all'altra scorrendo col dito a destra e a sinistra.
 - Schede per meccanismo: Overview, Staking, Deleghe, Prestiti, Liquidità e farming, con i gruppi per ecosistema
   ([ADR 0018](adr/0018-earn-e-posizioni.md)).
-- Scheda **Explore**: i pool migliori per stablecoin, ETH, BTC, SOL, BNB, AVAX, POL, TRX, TON o qualsiasi token
-  cercato per simbolo, anche senza averli, filtrabili per rete, meccanismo, rischio accettato e dimensione del pool;
+- Scheda **Explore**: i pool migliori per le coin che si hanno (un pulsante per ciascuna) o per qualsiasi coin
+  cercata per simbolo (BTC, CAKE…), filtrabili per rete, meccanismo, rischio accettato e dimensione del pool,
+  ordinati per tasso o per dimensione; dei pool di liquidità si leggono entrambi i token da depositare;
   i farm con perdita impermanente solo con l'interruttore ([ADR 0020](adr/0020-ricerca-dei-rendimenti.md)). Sotto,
   le campagne di incentivi di Merkl pagate in token, con la data di fine. Ogni card ha come sfondo il logo della
   coin (quando lo conosciamo).
@@ -117,8 +120,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
    **3g, ricerca dei rendimenti più larga**: fatte famiglie BTC/ETH, farm con perdita impermanente solo in Explore,
    pool da 1 milione, più coin e ricerca per simbolo; **3h, campagne di incentivi di Merkl** in Explore
    ([piano](piani/fase-3.md)).
-   Prossima: **Fase 1b, più reti, staking nativo e saldi manuali** ([proposta](piani/fase-1b.md), da confermare),
-   poi exchange in sola lettura.
+   In corso: **Fase 1b, più reti, staking nativo e saldi manuali** ([piano](piani/fase-1b.md)): fatto 1b-1 (saldi
+   manuali). Poi exchange in sola lettura.
 2. **Studio della sezione Airdrop e dell'agente** che aggiorna dati, news e X (ordine scelto dall'utente il
    2026-12-02): la [Fase 2](piani/fase-2.md) è sospesa. Gli airdrop saranno soprattutto un raccoglitore di quelli
    più seguiti, di tipi diversi; i claim di Steem/Hive non ne fanno parte. Firma dal wallet esterno

@@ -170,6 +170,7 @@ export function poolFacts(offer: YieldOffer, protocol: Protocol, token: number, 
     chainName,
     assetId: offer.underlying[token] ?? '',
     tokenSymbol: offer.underlyingSymbols[token] ?? null,
+    poolTokens: offer.underlyingSymbols.flatMap((s) => (s === null ? [] : [s])),
     // Filled from the assets we know, once the list is chosen.
     logoUrl: null,
     protocol: offer.project,

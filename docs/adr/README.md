@@ -26,5 +26,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0019](0019-rendimenti-dei-pool.md) | Rendimenti dei pool DeFi (DefiLlama Yields) | Accettato |
 | [0020](0020-ricerca-dei-rendimenti.md) | Ricerca dei rendimenti: coin, distanze e livelli di rischio | Accettato |
 | [0021](0021-grafici-di-prezzo.md) | Grafici di prezzo dai fornitori (Binance, DefiLlama) | Accettato |
+| [0022](0022-saldi-manuali.md) | Saldi inseriti a mano (Monero) | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

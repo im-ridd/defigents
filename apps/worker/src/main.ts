@@ -64,7 +64,17 @@ async function main(): Promise<void> {
     balanceReaders: services.balanceReaders,
   };
   // The refresh button also asks for a history step of the wallets refreshed.
-  const hooks = { catchUpHistory: (refs: readonly WalletRef[]) => planHistory(historyQueue, historyDeps, refs) };
+  const hooks = {
+    catchUpHistory: (refs: readonly WalletRef[]) => planHistory(historyQueue, historyDeps, refs),
+    // Only the gaps are read: cheap when there is nothing new.
+    fillPastPrices: async () => {
+      await historyQueue.add(
+        HISTORY_JOB.backfillPrices,
+        {},
+        { jobId: 'backfill-prices-on-request', removeOnComplete: true, removeOnFail: true },
+      );
+    },
+  };
 
   const queue = new Queue(QUEUE_NAME, { connection: redis });
   // Failed snapshots kept by earlier versions hold their wallets' job ids.

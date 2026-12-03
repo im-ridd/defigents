@@ -161,6 +161,40 @@ describe('explorePools', () => {
       ]);
     });
 
+    it('sorts by deposits when asked, and lists every token of a pool', () => {
+      const offers = [stable('aave-v3', ARB, '5', { tvlUsd: decimal('900000000') }), stable('euler-v2', BASE, '7')];
+      expect(explorePools(input(offers, { sort: 'tvl' })).pools.map((p) => p.protocol)).toEqual([
+        'aave-v3',
+        'euler-v2',
+      ]);
+      const farm = offer(
+        'uniswap-v3',
+        ETHEREUM,
+        [
+          ['USDC', '1'],
+          ['WETH', '3000'],
+        ],
+        '12',
+        { ilRisk: true, stablecoin: false },
+      );
+      expect(explorePools(input([farm], { kind: 'ethereum', priceRisk: true })).pools[0]?.poolTokens).toEqual([
+        'USDC',
+        'WETH',
+      ]);
+    });
+
+    it('takes a search for a coin of the tabs (WBTC, ETH) as that coin, its family included', () => {
+      const offers = [
+        offer('aave-v3', ETHEREUM, [['WBTC', '52000']], '0.6'),
+        offer('lombard-lbtc', ETHEREUM, [['LBTC', '51900']], '1.2'),
+      ];
+      const protocols = new Map([facts('lombard-lbtc', { category: 'Restaked BTC' })]);
+      expect(explorePools(input(offers, { symbol: 'wbtc', protocols })).pools.map((p) => p.tokenSymbol)).toEqual([
+        'LBTC',
+        'WBTC',
+      ]);
+    });
+
     it('finds any token by symbol, near the price most pools give it', () => {
       const offers = [
         offer('aave-v3', ARB, [['CAKE', '2']], '3'),

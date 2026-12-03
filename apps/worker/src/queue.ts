@@ -29,6 +29,8 @@ export interface SchedulerSettings {
 /** What a manual refresh also asks of the other queues: a history step for these wallets. */
 export interface RefreshHooks {
   readonly catchUpHistory: (refs: readonly WalletJobData[]) => Promise<number>;
+  /** Past prices of what was just added (a coin entered by hand with an old date, ADR 0022). */
+  readonly fillPastPrices?: (() => Promise<void>) | undefined;
 }
 
 /**
@@ -58,6 +60,7 @@ async function refreshWorkspace(queue: Queue, deps: JobDependencies, hooks: Refr
   for (const ref of refs) await snapshotNow(queue, ref);
   await queue.add(JOB.refreshPrices, {}, { jobId: PRICES_ON_REQUEST, removeOnComplete: true, removeOnFail: 50 });
   const steps = await hooks.catchUpHistory(refs);
+  await hooks.fillPastPrices?.();
   return { wallets: refs.length, historySteps: steps };
 }
 

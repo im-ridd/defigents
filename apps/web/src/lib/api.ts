@@ -9,6 +9,7 @@ import {
   earnResponse,
   positionsResponse,
   yieldSuggestionsResponse,
+  manualEntriesResponse,
   exploreResponse,
   protocolPreferencesResponse,
   refreshResponse,
@@ -29,6 +30,8 @@ import {
   type EarnResponse,
   type PositionsQuery,
   type YieldSuggestionsQuery,
+  type AddManualEntryBody,
+  type ManualEntriesResponse,
   type ExploreQuery,
   type ExploreResponse,
   type YieldSuggestionsResponse,
@@ -178,6 +181,12 @@ export const api = {
     request('PATCH', `/tenants/${tenantId}/wallets/${walletId}`, walletSummary, body),
   refresh: (tenantId: string, body: RefreshBody): Promise<RefreshResponse> =>
     request('POST', `/tenants/${tenantId}/refresh`, refreshResponse, body),
+  manualEntries: (tenantId: string): Promise<ManualEntriesResponse> =>
+    request('GET', `/tenants/${tenantId}/manual-entries`, manualEntriesResponse),
+  addManualEntry: (tenantId: string, body: AddManualEntryBody): Promise<unknown> =>
+    request('POST', `/tenants/${tenantId}/manual-entries`, ok, body),
+  removeManualEntry: (tenantId: string, entryId: string): Promise<unknown> =>
+    request('DELETE', `/tenants/${tenantId}/manual-entries/${encodeURIComponent(entryId)}`, ok),
   removeWallet: (tenantId: string, walletId: string): Promise<unknown> =>
     request('DELETE', `/tenants/${tenantId}/wallets/${walletId}`, ok),
   portfolio: (tenantId: string, query: PortfolioQuery): Promise<PortfolioResponse> =>

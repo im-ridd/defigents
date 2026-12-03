@@ -1,6 +1,7 @@
 'use client';
 
 import type {
+  CoinHolding,
   EarnMechanism,
   ExploreKind,
   ExploreMinTvl,
@@ -9,7 +10,7 @@ import type {
   IncentiveCampaign,
 } from '@defigents/api-contract';
 import { useCallback, useState, type JSX } from 'react';
-import { PoolCard, poolKey, type ChooseProtocol } from '@/components/earn/idea-card.tsx';
+import { PoolCard, poolKey, tokensLabel, type ChooseProtocol } from '@/components/earn/idea-card.tsx';
 import { Alert, Card, cn, SectionTitle, Toggle } from '@/components/ui.tsx';
 import { CampaignCard } from '@/components/earn/campaign-card.tsx';
 import { api } from '@/lib/api.ts';
@@ -76,7 +77,7 @@ function ExploreCard({ pool, onChoose }: Readonly<{ pool: ExplorePool; onChoose:
   return (
     <PoolCard
       pool={pool}
-      subtitle={`${pool.tokenSymbol ?? '?'} · ${pool.chainName}`}
+      subtitle={`${tokensLabel(pool)} · ${pool.chainName}`}
       aside={`${formatUsd(pool.tvlUsd, true)} deposited`}
       onChoose={onChoose}
       mechanism={mechanism}
@@ -93,6 +94,7 @@ interface Filters {
   readonly risk: ExploreRisk;
   readonly minTvl: ExploreMinTvl;
   readonly priceRisk: boolean;
+  readonly sort: 'apr' | 'tvl';
 }
 
 const START: Filters = {
@@ -102,6 +104,7 @@ const START: Filters = {
   mechanism: '',
   risk: 'all',
   minTvl: '1m',
+  sort: 'apr',
   priceRisk: false,
 };
 
@@ -127,7 +130,7 @@ function SymbolSearch({ value, onSearch }: Readonly<{ value: string; onSearch: (
         onChange={(event) => {
           setText(event.target.value);
         }}
-        placeholder="Any token: CAKE, ARB…"
+        placeholder="Any coin: BTC, CAKE, ARB…"
         aria-label="Token symbol"
         maxLength={20}
         className="w-40 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-sm text-zinc-100 placeholder:text-zinc-600"
@@ -154,12 +157,30 @@ function SymbolSearch({ value, onSearch }: Readonly<{ value: string; onSearch: (
   );
 }
 
+const SORTS: readonly { value: 'apr' | 'tvl'; label: string }[] = [
+  { value: 'apr', label: 'Best rate' },
+  { value: 'tvl', label: 'Largest pools' },
+];
+
+/** The chips of the coins the wallets hold; other coins are found with the search. */
+function heldKinds(coins: readonly CoinHolding[]): ExploreKind[] {
+  const keys = new Set(coins.filter((c) => !c.spam).map((c) => c.key));
+  return KINDS.filter((k) =>
+    k.value === 'stablecoins' ? STABLE_KEYS.some((s) => keys.has(s)) : keys.has(k.value),
+  ).map((k) => k.value);
+}
+
+const STABLE_KEYS = ['usd-coin', 'tether', 'dai'];
+
 function ExploreFilters({
   filters,
+  kinds,
   networks,
   onChange,
 }: Readonly<{
   filters: Filters;
+  /** The chips shown: the kinds of coins held. */
+  kinds: readonly ExploreKind[];
   networks: readonly { chainId: string; name: string }[];
   onChange: (next: Partial<Filters>) => void;
 }>): JSX.Element {
@@ -175,16 +196,18 @@ function ExploreFilters({
     <Card>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <Toggle
-            label="Coin"
-            options={KINDS}
-            value={filters.kind}
-            // Another kind of coin lives on other networks; a kind replaces a search.
-            onChange={(kind) => {
-              onChange({ kind, symbol: '', chainId: '' });
-            }}
-            className={cn('max-w-full overflow-x-auto', filters.symbol ? 'opacity-50' : '')}
-          />
+          {kinds.length > 0 ? (
+            <Toggle
+              label="Coin"
+              options={KINDS.filter((k) => kinds.includes(k.value))}
+              value={filters.kind}
+              // Another kind of coin lives on other networks; a kind replaces a search.
+              onChange={(kind) => {
+                onChange({ kind, symbol: '', chainId: '' });
+              }}
+              className={cn('max-w-full overflow-x-auto', filters.symbol ? 'opacity-50' : '')}
+            />
+          ) : null}
           <SymbolSearch
             // A kind chosen clears the search box too.
             key={filters.symbol}
@@ -217,6 +240,14 @@ function ExploreFilters({
             options={RISKS}
             onChange={(risk) => {
               onChange({ risk });
+            }}
+          />
+          <Select
+            label="Sort"
+            value={filters.sort}
+            options={SORTS}
+            onChange={(sort) => {
+              onChange({ sort });
             }}
           />
           <Select
@@ -256,8 +287,14 @@ export function Explore({
   tenantId,
   onChoose,
 }: Readonly<{ tenantId: string; onChoose: ChooseProtocol | undefined }>): JSX.Element {
-  const [filters, setFilters] = useState<Filters>(START);
-  const { kind, symbol, chainId, mechanism, risk, minTvl, priceRisk } = filters;
+  const [chosen, setFilters] = useState<Filters>(START);
+  // The chips are the coins held (the same request as the home page); the rest is searched.
+  const loadCoins = useCallback(() => api.portfolio(tenantId, { includeHidden: 'false' }), [tenantId]);
+  const kinds = heldKinds(useApiData(loadCoins, cacheKey('portfolio', tenantId, undefined, false)).data?.coins ?? []);
+  // Until a chip is chosen, the first coin held (stablecoins when none).
+  const kind = kinds.includes(chosen.kind) || chosen.symbol !== '' ? chosen.kind : (kinds[0] ?? 'stablecoins');
+  const filters = { ...chosen, kind };
+  const { symbol, chainId, mechanism, risk, minTvl, priceRisk, sort } = filters;
   const load = useCallback(
     () =>
       api.explore(tenantId, {
@@ -268,12 +305,13 @@ export function Explore({
         risk,
         minTvl,
         priceRisk: priceRisk ? 'true' : 'false',
+        sort,
       }),
-    [tenantId, kind, symbol, chainId, mechanism, risk, minTvl, priceRisk],
+    [tenantId, kind, symbol, chainId, mechanism, risk, minTvl, priceRisk, sort],
   );
   const explore = useApiData(
     load,
-    cacheKey('explore', tenantId, kind, symbol, chainId, mechanism, risk, minTvl, String(priceRisk)),
+    cacheKey('explore', tenantId, kind, symbol, chainId, mechanism, risk, minTvl, String(priceRisk), sort),
   );
   const reload = explore.reload;
   const choose: ChooseProtocol | undefined = onChoose
@@ -285,11 +323,12 @@ export function Explore({
   return (
     <div className="space-y-4">
       <p className="text-sm text-zinc-400">
-        The best pools for a kind of coin or any token, whether you hold it or not, ranked by the lower of today&apos;s
-        rate and the 30-day average. Information, not advice.
+        The best pools for the coins you hold, or for any token you search, ranked by the lower of today&apos;s rate and
+        the 30-day average (or by size). Information, not advice.
       </p>
       <ExploreFilters
         filters={filters}
+        kinds={kinds}
         networks={explore.data?.networks ?? []}
         onChange={(next) => {
           setFilters({ ...filters, ...next });

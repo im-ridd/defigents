@@ -101,3 +101,10 @@ export class InvalidWalletError extends DomainError {
     super(message);
   }
 }
+
+export class InvalidManualEntryError extends DomainError {
+  readonly code = 'INVALID_ENTRY';
+  constructor(message = 'Invalid entry') {
+    super(message);
+  }
+}

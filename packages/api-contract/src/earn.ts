@@ -85,6 +85,8 @@ export const explorePool = z.object({
   /** The token the pool takes and its symbol (`WETH` for ETH, `USDE` for a swap from USDC). */
   assetId: z.string(),
   tokenSymbol: z.string().nullable(),
+  /** Every token the pool takes (`USDC`, `WETH` for a liquidity pool: both are deposited). */
+  poolTokens: z.array(z.string()),
   /** That token's logo when we know one (the card's background); null otherwise. */
   logoUrl: z.string().nullable(),
   /** Protocol slug (`aave-v3`, `lido`, `steem-power`) and its name as shown. */
@@ -167,6 +169,8 @@ export const exploreQuery = z.object({
   mechanism: earnMechanism.optional(),
   risk: exploreRisk.default('all'),
   minTvl: exploreMinTvl.default('1m'),
+  /** Highest steady rate first, or largest deposits first. */
+  sort: z.enum(['apr', 'tvl']).default('apr'),
   /** Also farms whose two tokens can drift apart (impermanent loss): only here, never in the ideas. */
   priceRisk: z
     .enum(['true', 'false'])

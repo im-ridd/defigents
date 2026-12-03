@@ -1,10 +1,11 @@
-import type {
-  EarnMechanism,
-  ExploreKind,
-  ExplorePool,
-  ExploreRisk,
-  IncentiveCampaign,
-  ProtocolTier,
+import {
+  exploreKind,
+  type EarnMechanism,
+  type ExploreKind,
+  type ExplorePool,
+  type ExploreRisk,
+  type IncentiveCampaign,
+  type ProtocolTier,
 } from '@defigents/api-contract';
 import {
   coinOfSymbol,
@@ -44,6 +45,8 @@ export interface ExploreInput extends ProtocolContext {
   /** Any token by symbol instead of the kind (block 3g). */
   readonly symbol?: string | undefined;
   readonly chainId?: string | undefined;
+  /** Highest steady rate first (the default), or largest deposits first. */
+  readonly sort?: 'apr' | 'tvl' | undefined;
   /** Smallest pool shown; the ideas' 10 million when absent. */
   readonly minTvlUsd?: DecimalString | undefined;
   /** Also farms with impermanent loss (block 3g, Explore only). */
@@ -57,6 +60,10 @@ export interface ExploreResult {
   readonly pools: ExplorePool[];
   readonly networks: { chainId: string; name: string }[];
 }
+
+/** Largest deposits first. */
+const byDeposits = (a: { readonly tvlUsd: DecimalString }, b: { readonly tvlUsd: DecimalString }): number =>
+  compareDecimals(b.tvlUsd, a.tvlUsd);
 
 /** Pools per protocol: the list shows a range of protocols, not twenty vaults of the same one. */
 const PER_PROTOCOL = 2;
@@ -106,14 +113,17 @@ type Target = (symbol: string, price: DecimalString, stablePool: boolean) => boo
  * it (a lookalike with the same symbol is priced apart).
  */
 function targetOf(input: ExploreInput): Target | undefined {
-  if (input.symbol !== undefined) {
+  // A search for a coin of the tab's kinds (BTC, WBTC, ETH…) is that kind, family included.
+  const listed = input.symbol === undefined ? undefined : coinOfSymbol(input.symbol)?.key;
+  const asKind = exploreKind.safeParse(listed);
+  if (input.symbol !== undefined && !asKind.success) {
     const wanted = input.symbol.toUpperCase();
     const reference = medianPrice(input.offers, (symbol) => symbol === wanted);
     return reference === undefined
       ? undefined
       : (symbol, price) => symbol === wanted && sameCoinPrice(price, reference);
   }
-  const kind = input.kind;
+  const kind = asKind.success ? asKind.data : input.kind;
   if (kind === 'stablecoins') return (_symbol, price, stablePool) => stablePool && pricedAsDollar(price);
   const reference = referencePrice(input.offers, kind);
   if (reference === undefined) return undefined;
@@ -160,7 +170,8 @@ export function explorePools(input: ExploreInput): ExploreResult {
     .toSorted((a, b) => a.name.localeCompare(b.name, 'en'));
   const perProtocol = new Map<string, number>();
   const picked: Candidate[] = [];
-  for (const candidate of all.filter((c) => wanted(input, c)).toSorted((a, b) => bySteadyRate(a.offer, b.offer))) {
+  const order = input.sort === 'tvl' ? byDeposits : bySteadyRate;
+  for (const candidate of all.filter((c) => wanted(input, c)).toSorted((a, b) => order(a.offer, b.offer))) {
     if (picked.length >= input.limit) break;
     const count = perProtocol.get(candidate.offer.project) ?? 0;
     if (count >= PER_PROTOCOL) continue;
@@ -270,17 +281,22 @@ export function exploreCampaigns(input: ExploreInput, campaigns: readonly Campai
   const target = targetOf(input);
   if (target === undefined) return [];
   const resolve = protocolResolver(input);
-  const perProtocol = new Map<string, number>();
-  const shown: IncentiveCampaign[] = [];
-  for (const campaign of campaigns.toSorted((a, b) => compareDecimals(b.apr, a.apr))) {
-    if (shown.length >= CAMPAIGNS_SHOWN) break;
+  const views = campaigns.toSorted(campaignOrder(input)).flatMap((campaign) => {
     const token = campaignToken(campaign, target);
     const view = token === undefined ? undefined : campaignView(campaign, token, input, resolve);
-    if (!view || !campaignWanted(input, campaign, view)) continue;
-    const count = perProtocol.get(view.protocolName) ?? 0;
-    if (count >= PER_PROTOCOL) continue;
-    perProtocol.set(view.protocolName, count + 1);
-    shown.push(view);
-  }
-  return shown;
+    return view && campaignWanted(input, campaign, view) ? [view] : [];
+  });
+  const perProtocol = new Map<string, number>();
+  return views
+    .filter((view) => {
+      const count = perProtocol.get(view.protocolName) ?? 0;
+      perProtocol.set(view.protocolName, count + 1);
+      return count < PER_PROTOCOL;
+    })
+    .slice(0, CAMPAIGNS_SHOWN);
+}
+
+/** Largest deposits first, or the best reward rate first. */
+function campaignOrder(input: ExploreInput): (a: CampaignOffer, b: CampaignOffer) => number {
+  return input.sort === 'tvl' ? byDeposits : (a, b) => compareDecimals(b.apr, a.apr);
 }

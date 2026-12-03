@@ -112,3 +112,12 @@ export {
   type CoinDefinition,
 } from './portfolio/coins.ts';
 export { walletAccount, walletAddress, walletCovers, type WalletAddress } from './portfolio/wallet.ts';
+export {
+  MANUAL_ADDRESS,
+  MANUAL_COINS,
+  MANUAL_NAMESPACE,
+  manualCoin,
+  MONERO_MAINNET,
+  XMR,
+  type ManualCoin,
+} from './portfolio/manual.ts';

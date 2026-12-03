@@ -20,6 +20,19 @@ function rewardPart(s: ExplorePool): string | null {
   return `${formatPercent(s.apyReward)} in ${tokens}`;
 }
 
+/**
+ * The tokens to deposit: both of a liquidity pool ("USDC + WETH"), else the one the pool takes.
+ * `fallback` names the coin when the pool's token has no known symbol.
+ */
+export function tokensLabel(s: ExplorePool, fallback: string | null = null): string {
+  const tokens = depositTokens(s);
+  if (tokens.length > 1) return tokens.join(' + ');
+  return s.tokenSymbol ?? fallback ?? '?';
+}
+
+/** The distinct tokens of a pool (some markets list the same token twice). */
+const depositTokens = (s: ExplorePool): string[] => [...new Set(s.poolTokens)];
+
 /** What has to happen first, in full: nothing, a bridge, or a swap to the other stablecoin. */
 function stepFirst(s: YieldSuggestion): string | null {
   if (s.distance === 'other-network') return `Bridge from ${s.heldChainNames.join(', ')}`;
@@ -145,6 +158,9 @@ function Details({
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
         <Fact label="30-day average">{s.apyMean30d === null ? 'Not known' : formatPercent(s.apyMean30d)}</Fact>
         <Fact label="Deposited in the pool">{formatUsd(s.tvlUsd, true)}</Fact>
+        {depositTokens(s).length > 1 ? (
+          <Fact label="You deposit">{`${depositTokens(s).join(' and ')}, in the pool's ratio`}</Fact>
+        ) : null}
         {facts}
         {rewards ? <Fact label="Paid as rewards">{rewards}</Fact> : null}
       </dl>
@@ -258,7 +274,7 @@ export function IdeaCard({
   return (
     <PoolCard
       pool={s}
-      subtitle={[s.tokenSymbol ?? s.symbol ?? '?', s.chainName, stepShort(s)].filter(Boolean).join(' · ')}
+      subtitle={[tokensLabel(s, s.symbol), s.chainName, stepShort(s)].filter(Boolean).join(' · ')}
       aside={`≈ ${formatUsd(s.yearlyUsd)} a year`}
       facts={<Fact label="Your amount">{`${formatUsd(s.heldUsd)} (${held(s)})`}</Fact>}
       step={stepFirst(s)}

@@ -4,6 +4,7 @@ import type { DetectWalletResponse, WalletFamily, WalletSummary } from '@defigen
 import Link from 'next/link';
 import { useCallback, useState, type JSX, type SubmitEvent } from 'react';
 import { Alert, Badge, Button, Card, cn, Field, Page } from '@/components/ui.tsx';
+import { ManualEntries } from '@/components/manual-entries.tsx';
 import { api } from '@/lib/api.ts';
 import { familyLabel, formatDateTime, shortAddress } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
@@ -241,9 +242,11 @@ function WalletRow({
               </Badge>
             ))}
           </div>
-          <p className="mt-1 font-mono text-xs text-zinc-400" title={wallet.address}>
-            {shortAddress(wallet.address)}
-          </p>
+          {wallet.family === 'manual' ? null : (
+            <p className="mt-1 font-mono text-xs text-zinc-400" title={wallet.address}>
+              {shortAddress(wallet.address)}
+            </p>
+          )}
           <p className="mt-1 text-xs text-zinc-500">
             {wallet.lastSnapshotAt === null
               ? 'First check in progress…'
@@ -297,6 +300,16 @@ export default function WalletsPage(): JSX.Element {
   const load = useCallback(() => (tenantId ? api.wallets(tenantId) : Promise.resolve(undefined)), [tenantId]);
   const { data, error, reload } = useApiData(load, cacheKey('wallets', tenantId));
   const canEdit = tenant?.role === 'owner' || tenant?.role === 'admin';
+  const loadManual = useCallback(
+    () => (tenantId ? api.manualEntries(tenantId) : Promise.resolve(undefined)),
+    [tenantId],
+  );
+  const manual = useApiData(loadManual, cacheKey('manual-entries', tenantId));
+  const manualReload = manual.reload;
+  // An entry changes the manual wallet too (created with the first one, new totals).
+  const reloadBoth = useCallback(async () => {
+    await Promise.all([manualReload(), reload()]);
+  }, [manualReload, reload]);
 
   return (
     <Page
@@ -313,6 +326,9 @@ export default function WalletsPage(): JSX.Element {
           )}
         </ul>
       </Card>
+      {tenantId ? (
+        <ManualEntries tenantId={tenantId} data={manual.data} canEdit={canEdit} onChanged={reloadBoth} />
+      ) : null}
     </Page>
   );
 }
