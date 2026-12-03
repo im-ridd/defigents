@@ -8,8 +8,16 @@ import { resolve } from 'node:path';
 import { walletAddress } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate } from '@defigents/providers';
 import { preciseJson, recordingFetch } from '@defigents/providers/testing';
-import { KASPA_API, KASPA_MAINNET, KaspaActivity, KaspaApi, KaspaBalances, KaspaHistory } from '../src/index.ts';
-import { KASPA_RICH_ADDRESS } from '../src/test-wallets.ts';
+import {
+  KASPA_API,
+  KASPA_MAINNET,
+  KaspaActivity,
+  KaspaApi,
+  KaspaBalances,
+  KaspaHistory,
+  KaspaScan,
+} from '../src/index.ts';
+import { KASPA_RICH_ADDRESS, TEST_KPUB } from '../src/test-wallets.ts';
 
 function save(file: string, data: unknown): void {
   const dir = resolve(import.meta.dirname, '../fixtures');
@@ -39,3 +47,15 @@ console.warn(`first: ${String(first.transactions.length)} tx`);
 const second = await history.syncStep({ wallet, chain: KASPA_MAINNET, known, state: first.state });
 console.warn(`second: ${String(second.transactions.length)} tx`);
 save('kaspa-history.json', { states: { first: first.state }, exchanges: [...recorder.exchanges] });
+
+// An extended key: the scan of its branches, the balances of the used addresses, two history steps.
+recorder.exchanges.length = 0;
+const keyWallet = walletAddress('kaspa', TEST_KPUB);
+const scan = new KaspaScan(api);
+const keyBalances = await new KaspaBalances({ id: 'kaspa-api', api, scan }).getBalances({ wallet: keyWallet, chains });
+const used = await scan.used(TEST_KPUB, Date.now());
+console.warn(`kpub: used ${String(used.length)}, balances ${String(keyBalances.balances.length)}`);
+const keyHistory = new KaspaHistory({ id: 'kaspa-history', api, scan, pageSize: 4, backfillPages: 2 });
+const keyFirst = await keyHistory.syncStep({ wallet: keyWallet, chain: KASPA_MAINNET, known });
+console.warn(`kpub first: ${String(keyFirst.transactions.length)} tx`);
+save('kaspa-kpub.json', { states: { first: keyFirst.state }, exchanges: [...recorder.exchanges] });

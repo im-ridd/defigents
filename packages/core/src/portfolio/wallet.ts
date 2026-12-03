@@ -36,6 +36,8 @@ const DOGECOIN_BASE58 = /^[DA9][1-9A-HJ-NP-Za-km-z]{24,33}$/;
 const COSMOS_ADDRESS = /^[a-z]{2,10}1[02-9ac-hj-np-z]{38,58}$/;
 /** Kaspa (ADR 0025): stored without the `kaspa:` prefix, lower case; `q` keys, `p` scripts. */
 const KASPA_PAYLOAD = /^[qp][02-9ac-hj-np-z]{60,70}$/;
+/** Kaspa account keys (`kpub`, or `xpub` from some wallets), kept as they are. Private data. */
+const KASPA_EXTENDED = /^[kx]pub[1-9A-HJ-NP-Za-km-z]{107}$/;
 /** Tron: base58check, "T" plus 33 characters (CAIP-10 tron namespace). */
 const TRON_ADDRESS = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
 
@@ -57,6 +59,7 @@ const FAMILY_RULES: Readonly<Record<string, (address: string) => string | undefi
   tron: (a) => (TRON_ADDRESS.test(a) ? a : undefined),
   ton: normalizeTonAddress,
   kaspa: (a) => {
+    if (KASPA_EXTENDED.test(a)) return a;
     const payload = a.toLowerCase().replace(/^kaspa:/, '');
     return KASPA_PAYLOAD.test(payload) ? payload : undefined;
   },

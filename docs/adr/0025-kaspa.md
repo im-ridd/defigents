@@ -16,6 +16,14 @@ grandi indirizzi superano 2^53 sompi.
   (KAS, 8 decimali). Gli indirizzi (`kaspa:q…` chiavi, `kaspa:p…` script) si salvano **senza** il prefisso
   `kaspa:` (i due punti non sono ammessi negli identificativi CAIP-10) e in minuscolo; il checksum (CashAddr, 40
   bit) si verifica nel pacchetto `kaspa`.
+- **Chiavi estese (aggiunte il 2026-12-03, richiesta dell'utente):** la chiave dell'account `m/44'/111111'/0'` che i
+  wallet esportano (`kpub…`, o con il prefisso `xpub` di alcuni wallet) si salva così com'è (dato privato).
+  Indirizzi di ricezione (ramo 0) e di resto (ramo 1) derivati in locale: versione 0 (Schnorr) e chiave x-only di
+  32 byte, verificati sui vettori di test di rusty-kaspa. Si cercano 20 alla volta con `POST /addresses/active`
+  fino a 20 indirizzi vuoti dopo l'ultimo usato; i saldi con `POST /addresses/balances` (50 alla volta). Lo
+  storico legge ogni indirizzo usato e misura ogni transazione su tutto il wallet (un pagamento con resto è un
+  solo invio); le nuove si cercano solo sugli indirizzi la cui ultima transazione è più recente di quanto letto.
+  Un `xpub` valido per Bitcoin e per Kaspa propone entrambe le reti: sceglie l'utente.
 - **Un fornitore**, `api.kaspa.org`, con `preciseIntegers`; una chiamata ogni 300 ms.
 - **Storico** come per Bitcoin (ADR 0017): entrate meno uscite dell'indirizzo, la commissione a parte quando tutte
   le monete spese sono sue. Pagine dalla più recente all'indietro per tempo del blocco (una pagina piena si

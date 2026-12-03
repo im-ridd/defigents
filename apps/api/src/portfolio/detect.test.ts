@@ -29,6 +29,12 @@ describe('detectWalletFamilies', () => {
     expect(detectWalletFamilies(input)).toEqual([{ family, address, name: null }]);
   });
 
+  it('recognises Kaspa account keys (kpub), kept as they are (ADR 0025)', () => {
+    const kpub =
+      'kpub2K5JP5BKvfwttwv3aCdLAiF26nZugo8HA5SNv51hHCRRf5fWx8qPYjNxRBNc8tracpahrC3HpqK5VoaTS9hrT1q7LuzQL4LchptgsHhsThv';
+    expect(detectWalletFamilies(kpub)).toEqual([{ family: 'kaspa', address: kpub, name: null }]);
+  });
+
   it('recognises extended public keys as Bitcoin', () => {
     const zpub =
       'zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs';

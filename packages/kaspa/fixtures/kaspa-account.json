@@ -8,7 +8,7 @@
       "status": 200,
       "body": {
         "address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
-        "balance": 58147764422537045
+        "balance": 58081921368465848
       }
     }
   },
@@ -20,7 +20,7 @@
     "response": {
       "status": 200,
       "body": {
-        "total": 690333
+        "total": 690344
       }
     }
   }

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Kaspa: identifiers, address checksums, balances, activity and history from the public Kaspa REST API.",
+  "description": "Kaspa: identifiers, address checksums, extended public keys (kpub) with gap limit, balances, activity and history from the public Kaspa REST API.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -16,6 +16,9 @@
   "dependencies": {
     "@defigents/core": "workspace:*",
     "@defigents/providers": "workspace:*",
+    "@noble/hashes": "1.8.0",
+    "@scure/base": "1.2.6",
+    "@scure/bip32": "1.7.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

@@ -6,6 +6,10 @@ import { apiAddress } from './address.ts';
 export const Sompi = z.union([z.number().int().nonnegative(), z.bigint().nonnegative()]);
 
 const BalanceSchema = z.object({ balance: Sompi });
+const BalancesSchema = z.array(z.object({ address: z.string(), balance: Sompi }));
+const ActiveSchema = z.array(
+  z.object({ address: z.string(), active: z.boolean(), lastTxBlockTime: z.number().int().nullish() }),
+);
 const CountSchema = z.object({ total: z.number().int().nonnegative() });
 const TxSchema = z.object({
   transaction_id: z.string().regex(/^[0-9a-f]{64}$/),
@@ -38,6 +42,32 @@ export class KaspaApi {
     const parsed = schema.safeParse(raw);
     if (!parsed.success) throw new ProviderError(this.http.service, 'invalid-response', what);
     return parsed.data;
+  }
+
+  async #post<T>(path: string, body: unknown, schema: z.ZodType<T>, what: string): Promise<T> {
+    const raw = await this.http.json({ url: `${this.#baseUrl}${path}`, method: 'POST', body });
+    const parsed = schema.safeParse(raw);
+    if (!parsed.success) throw new ProviderError(this.http.service, 'invalid-response', what);
+    return parsed.data;
+  }
+
+  /** Balances of several addresses in one call (payloads without `kaspa:`). */
+  async balances(payloads: readonly string[]): Promise<Map<string, bigint>> {
+    const data = await this.#post(
+      '/addresses/balances',
+      { addresses: payloads.map(apiAddress) },
+      BalancesSchema,
+      'balances',
+    );
+    return new Map(data.map((b) => [b.address.replace(/^kaspa:/, ''), BigInt(b.balance)]));
+  }
+
+  /** Which of several addresses ever had a transaction, and the time of the last one (ms). */
+  async active(payloads: readonly string[]): Promise<Map<string, number | null>> {
+    const data = await this.#post('/addresses/active', { addresses: payloads.map(apiAddress) }, ActiveSchema, 'active');
+    return new Map(
+      data.filter((a) => a.active).map((a) => [a.address.replace(/^kaspa:/, ''), a.lastTxBlockTime ?? null]),
+    );
   }
 
   async balance(payload: string): Promise<bigint> {

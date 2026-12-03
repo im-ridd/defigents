@@ -17,7 +17,9 @@ import { KaspaActivity, KaspaBalances } from './adapters.ts';
 import { KaspaApi, type KaspaTx } from './api.ts';
 import { KAS, KASPA_API, KASPA_MAINNET } from './chain.ts';
 import { KaspaHistory, kaspaMovements, pageEdge } from './history.ts';
-import { KASPA_RICH_ADDRESS } from './test-wallets.ts';
+import { isValidKaspaExtendedKey, kaspaAccountKey } from './derivation.ts';
+import { KaspaScan } from './scan.ts';
+import { KASPA_RICH_ADDRESS, TEST_KPUB } from './test-wallets.ts';
 
 function read(name: string): unknown {
   return parsePreciseJson(readFileSync(resolve(import.meta.dirname, '../fixtures', name), 'utf8'));
@@ -80,7 +82,7 @@ describe('kaspaMovements', () => {
           [ME, 6_900],
         ],
       ),
-      KASPA_RICH_ADDRESS,
+      new Set([ME]),
       'test',
     );
     expect(result).toMatchObject({ kind: 'send', fee: 100n, counterparty: OTHER, chainId: KASPA_MAINNET });
@@ -88,7 +90,7 @@ describe('kaspaMovements', () => {
   });
 
   it('coins received: no fee, the sender as counterparty', () => {
-    const result = kaspaMovements(tx([[OTHER, 900]], [[ME, 500]]), KASPA_RICH_ADDRESS, 'test');
+    const result = kaspaMovements(tx([[OTHER, 900]], [[ME, 500]]), new Set([ME]), 'test');
     expect(result).toMatchObject({ kind: 'receive', fee: null, counterparty: OTHER });
     expect(result.movements).toEqual([{ assetId: KAS, delta: 500n }]);
   });
@@ -134,7 +136,8 @@ describe('KaspaHistory', () => {
       known: none,
       state,
     });
-    const newest = (JSON.parse(state) as { newest: number }).newest;
+    const { streams } = JSON.parse(state) as { streams: Record<string, { newest: number }> };
+    const newest = streams[KASPA_RICH_ADDRESS]?.newest ?? 0;
     expect(new URL(urls[0] ?? '').searchParams.get('after')).toBe(String(newest - 3_600_000));
   });
 
@@ -143,6 +146,84 @@ describe('KaspaHistory', () => {
     const fetch: FetchFn = () => Promise.resolve(jsonResponse(200, [rejected]));
     const step = await history(fetch, new ManualClock()).syncStep({ wallet, chain: KASPA_MAINNET, known: none });
     expect(step.transactions).toEqual([]);
+    expect(step.complete).toBe(true);
+  });
+});
+
+describe('Kaspa extended keys', () => {
+  it("derives the addresses of rusty-kaspa's own test vectors", () => {
+    const account = kaspaAccountKey(TEST_KPUB);
+    const receive = [0, 1, 2].map((i) => `kaspa:${account.address(0, i)}`);
+    const change = [0, 1, 2].map((i) => `kaspa:${account.address(1, i)}`);
+    expect(receive).toEqual([
+      'kaspa:qz7ulu4c25dh7fzec9zjyrmlhnkzrg4wmf89q7gzr3gfrsj3uz6xjellj43pf',
+      'kaspa:qzn3qjzf2nzyd3zj303nk4sgv0aae42v3ufutk5xsxckfels57dxjjed4qvlx',
+      'kaspa:qpakxqlesqywgkq7rg4wyhjd93kmw7trkl3gpa3vd5flyt59a43yyjp28qsku',
+    ]);
+    expect(change).toEqual([
+      'kaspa:qrqrnyzdwh9ec2q05guzy3vv33f86nvdyw52qwlmk0mewzx3dgdss3pmcd692',
+      'kaspa:qqx8jlz0hh0wun5ru4glt9za3v8wj3jn7v3w55a0lyud74ppetqfqny4yhw87',
+      'kaspa:qzpa69mrh2nj6xk6gq38vcnzu64necp0jwaxxyusr9xcy5udhu2m7uvql8rnd',
+    ]);
+    for (const a of [...receive, ...change]) expect(isValidKaspaAddress(a)).toBe(true);
+  });
+
+  it('accepts kpub keys and keeps them as they are; refuses broken ones', () => {
+    expect(isValidKaspaExtendedKey(TEST_KPUB)).toBe(true);
+    expect(isValidKaspaExtendedKey(`${TEST_KPUB.slice(0, -1)}w`)).toBe(false);
+    expect(walletAddress('kaspa', TEST_KPUB).address).toBe(TEST_KPUB);
+  });
+
+  const recorded = read('kaspa-kpub.json') as { states: { first: string }; exchanges: RecordedExchange[] };
+  const keyWallet = walletAddress('kaspa', TEST_KPUB);
+
+  it('scans the receive and change branches up to the gap and adds up the used addresses (recorded)', async () => {
+    const clock = new ManualClock();
+    const shared = api(replayFetch(recorded.exchanges), clock);
+    const scan = new KaspaScan(shared);
+    const report = await new KaspaBalances({ id: 'kaspa-api', api: shared, scan, clock }).getBalances({
+      wallet: keyWallet,
+      chains,
+    });
+    expect(report.covered).toEqual(chains);
+    const activity = await new KaspaActivity({ id: 'kaspa-api', api: shared, scan, clock }).getActivity({
+      wallet: keyWallet,
+      chains,
+    });
+    expect(activity.active).toEqual(chains);
+    expect((await scan.used(TEST_KPUB, clock.now())).map((u) => u.payload)).toHaveLength(2);
+  });
+
+  it('reads the history of every used address, each transaction measured on the whole wallet (recorded)', async () => {
+    const { checkedAt } = JSON.parse(recorded.states.first) as { checkedAt: number };
+    const clock = new ManualClock(checkedAt);
+    const history = new KaspaHistory({
+      id: 'kaspa-history',
+      api: api(replayFetch(recorded.exchanges), clock),
+      clock,
+      pageSize: 4,
+      backfillPages: 2,
+    });
+    const first = await history.syncStep({ wallet: keyWallet, chain: KASPA_MAINNET, known: none });
+    expect(first.state).toBe(recorded.states.first);
+    expect(first.transactions.length).toBeGreaterThan(0);
+  });
+
+  it('carries on the progress of a plain address saved before extended keys', async () => {
+    const v1 = JSON.stringify({ v: 1, newest: 5, cursor: 4, done: false, checkedAt: 1 });
+    const urls: string[] = [];
+    const fetch: FetchFn = (url) => {
+      urls.push(url);
+      return Promise.resolve(jsonResponse(200, []));
+    };
+    const clock = new ManualClock(2);
+    const step = await new KaspaHistory({ id: 'h', api: api(fetch, clock), clock }).syncStep({
+      wallet,
+      chain: KASPA_MAINNET,
+      known: none,
+      state: v1,
+    });
+    expect(new URL(urls[0] ?? '').searchParams.get('before')).toBe('4');
     expect(step.complete).toBe(true);
   });
 });

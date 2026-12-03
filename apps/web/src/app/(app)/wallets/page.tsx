@@ -106,7 +106,7 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
   return (
     <Card
       title="Add a wallet"
-      description="Paste a public address, an xpub/zpub, an ENS, SNS or TON name, or a Steem/Hive account name. Never private keys or seed phrases."
+      description="Paste a public address, an xpub/zpub (Bitcoin) or kpub (Kaspa), an ENS, SNS or TON name, or a Steem/Hive account name. Never private keys or seed phrases."
     >
       <form onSubmit={submit} className="space-y-4">
         <Field

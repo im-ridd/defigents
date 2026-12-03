@@ -584,6 +584,15 @@ importers:
       '@defigents/providers':
         specifier: workspace:*
         version: link:../providers
+      '@noble/hashes':
+        specifier: 1.8.0
+        version: 1.8.0
+      '@scure/base':
+        specifier: 1.2.6
+        version: 1.2.6
+      '@scure/bip32':
+        specifier: 1.7.0
+        version: 1.7.0
       zod:
         specifier: 4.6.7
         version: 4.6.7

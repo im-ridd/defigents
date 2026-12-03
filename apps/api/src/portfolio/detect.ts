@@ -1,7 +1,7 @@
 import type { WalletFamily } from '@defigents/api-contract';
 import { isValidBip122Wallet } from '@defigents/bitcoin';
 import { isValidCosmosAddress } from '@defigents/cosmos';
-import { isValidKaspaAddress } from '@defigents/kaspa';
+import { isValidKaspaAddress, isValidKaspaExtendedKey } from '@defigents/kaspa';
 import { InvalidIdentifierError, walletAddress } from '@defigents/core';
 import { isValidSolanaAddress } from '@defigents/solana';
 import { isValidTronAddress } from '@defigents/tron';
@@ -63,7 +63,7 @@ const CHECKSUMS: Readonly<Partial<Record<WalletFamily, (address: string) => bool
   tron: isValidTronAddress,
   solana: isValidSolanaAddress,
   cosmos: isValidCosmosAddress,
-  kaspa: isValidKaspaAddress,
+  kaspa: (address) => isValidKaspaAddress(address) || isValidKaspaExtendedKey(address),
 };
 
 function normalized(family: WalletFamily, text: string): string | undefined {

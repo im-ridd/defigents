@@ -452,7 +452,8 @@ function cosmosAdapters(ctx: BuildContext): FamilyAdapters {
 /** Kaspa through the community's public API (ADR 0025). Sompi exceed 2^53: precise integers. */
 function kaspaAdapters(ctx: BuildContext): FamilyAdapters {
   const api = new KaspaApi(ctx.http('kaspa-api', { precise: true }), KASPA_API);
-  const options = { id: 'kaspa-api', api, clock: ctx.clock };
+  // One scan of an extended key's addresses for balances, activity and history (ADR 0025).
+  const options = { id: 'kaspa-api', api, scan: new KaspaScan(api), clock: ctx.clock };
   return {
     balances: [new KaspaBalances(options)],
     activity: [new KaspaActivity(options)],
