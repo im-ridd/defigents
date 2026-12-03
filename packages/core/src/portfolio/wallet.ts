@@ -8,7 +8,7 @@ import { normalizeTonAddress } from '../ids/ton-address.ts';
  * active are discovered and stored separately.
  *
  * `namespace` is the CAIP-2 namespace of the family (`eip155`, `solana`, `steem`, `hive`, `bip122`,
- * `tron`, `ton`).
+ * `tron`, `ton`, `cosmos`).
  * `address` is the address, the account name (Steem/Hive) or, for Bitcoin, an extended public key.
  * The bip122 family holds Bitcoin and Dogecoin: the address tells the chain (ADR 0023).
  */
@@ -32,6 +32,8 @@ const BITCOIN_BECH32 = /^bc1[02-9ac-hj-np-z]{8,87}$/;
 const BITCOIN_EXTENDED = /^[xyz]pub[1-9A-HJ-NP-Za-km-z]{107}$/;
 /** Dogecoin base58 addresses (same bip122 family, ADR 0023): P2PKH (D...) and P2SH (A... or 9...). */
 const DOGECOIN_BASE58 = /^[DA9][1-9A-HJ-NP-Za-km-z]{24,33}$/;
+/** Cosmos SDK accounts (ADR 0024): bech32 with the chain's prefix (cosmos1..., thor1...), lower case. */
+const COSMOS_ADDRESS = /^[a-z]{2,10}1[02-9ac-hj-np-z]{38,58}$/;
 /** Tron: base58check, "T" plus 33 characters (CAIP-10 tron namespace). */
 const TRON_ADDRESS = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
 
@@ -52,6 +54,7 @@ const FAMILY_RULES: Readonly<Record<string, (address: string) => string | undefi
   bip122: bitcoin,
   tron: (a) => (TRON_ADDRESS.test(a) ? a : undefined),
   ton: normalizeTonAddress,
+  cosmos: (a) => (COSMOS_ADDRESS.test(a.toLowerCase()) ? a.toLowerCase() : undefined),
 };
 
 function ensure(condition: boolean, message: string): void {

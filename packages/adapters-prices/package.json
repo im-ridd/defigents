@@ -26,6 +26,7 @@
     "@defigents/providers": "workspace:*",
     "@defigents/solana": "workspace:*",
     "@defigents/ton": "workspace:*",
+    "@defigents/cosmos": "workspace:*",
     "@defigents/tron": "workspace:*",
     "zod": "4.6.7"
   },

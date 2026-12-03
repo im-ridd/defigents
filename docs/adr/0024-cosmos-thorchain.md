@@ -1,0 +1,58 @@
+# 0024 — Cosmos Hub e THORChain
+
+- **Stato:** Accettato
+- **Data:** 2026-12-03
+- **Base:** [piano della Fase 1b, blocco 1b-4](../piani/fase-1b.md) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md) ·
+  [ADR 0017](0017-storico-transazioni.md) · [ADR 0018](0018-earn-e-posizioni.md) · [ADR 0023](0023-dogecoin.md)
+
+## Contesto
+L'utente (2026-12-03) vuole Cosmos Hub e THORChain, con lo staking in Earn. Entrambe sono reti Cosmos SDK con
+API REST pubbliche (LCD), senza chiave. Verificato il 2026-12-03:
+- **Cosmos Hub:** saldi, deleghe, ricompense, unbonding, inflazione e ricerca delle transazioni per evento. I nodi
+  pubblici tengono circa cinque mesi di blocchi (dal 32.071.998). Publicnode rifiuta le ricerche per intervallo di
+  altezza; Polkachu e cosmos.directory le accettano.
+- **THORChain:** il nodo di Nine Realms non risponde; il gateway pubblico di Liquify sì (nodo e Midgard). Niente
+  modulo di staking: il RUNE si "lega" ai nodi (bond), elencati in `/thorchain/nodes` (1,5 MB). Il nodo tiene
+  circa un mese di blocchi; lo storico completo è in Midgard, con un formato tutto suo (swap fra reti, asset
+  sintetici) e lento sugli indirizzi molto attivi.
+
+## Decisione
+- **Una famiglia `cosmos`** (namespace CAIP-2): reti `cosmos:cosmoshub-4` e `cosmos:thorchain-1`, coin `slip44:118`
+  (ATOM, 6 decimali) e `slip44:931` (RUNE, 8 decimali). Indirizzi bech32 con checksum; il prefisso (`cosmos`,
+  `thor`) dice la rete, come l'indirizzo per Bitcoin e Dogecoin (ADR 0023): il worker legge solo quella. Nuovo
+  pacchetto `cosmos`.
+- **Saldo = coin del wallet ovunque sia:** liberi + delegati ai validatori + in unbonding (Cosmos Hub) + legati ai
+  nodi (THORChain). Le ricompense non ancora riscosse restano fuori dal saldo (sono nella posizione) finché non si
+  riscuotono: così lo storico spiega ogni variazione del totale.
+- **Posizioni in Earn:** "ATOM staking" (delegato con i nomi dei validatori, ricompense da riscuotere, unbonding
+  con la data del primo che si libera) e "RUNE bonded to nodes". Il tasso di staking di Cosmos Hub si legge dalla
+  rete (nuove coin dell'anno meno la tassa della community, divise per quelle in staking: circa 15% oggi), prima
+  della commissione del validatore; entra fra i "pool" come quello di Steem/Hive Power.
+- **Storico di Cosmos Hub** dalla ricerca delle transazioni (`transfer.sender` e `transfer.recipient`): pagine
+  dalle più recenti all'indietro per altezza, le nuove una volta l'ora. I movimenti verso e dai pool di staking
+  non contano (restano coin del wallet), le coin pagate dal modulo di distribuzione sono ricompense, la commissione
+  è il trasferimento fatto prima dei messaggi. Lo storico arriva fino a dove arriva il nodo: il valore prima di
+  allora è ricostruito dal saldo di quel giorno e la rete è segnata come approssimata.
+- Fornitori: Polkachu e cosmos.directory per Cosmos Hub (in quest'ordine), Liquify per THORChain; una chiamata ogni
+  300 ms per fornitore. Prezzi da DefiLlama e CoinGecko (`cosmos`, `thorchain`), candele da Binance (`ATOMUSDT`,
+  `RUNEUSDT`), loghi dal CDN di CoinGecko (migrazione 0046).
+- Solo la coin della rete: gli altri token (IBC su Cosmos Hub, asset sintetici o "trade" su THORChain) non si
+  leggono ancora.
+
+## Alternative scartate
+- **Una famiglia per rete:** stessa forma di indirizzo, stesse API; il prefisso basta a distinguerle.
+- **Ricompense da riscuotere nel saldo:** totale più preciso di qualche centesimo, ma crescono a ogni blocco senza
+  transazioni e lo storico non le spiegherebbe.
+- **Mintscan o altri indicizzatori:** storico completo, ma con chiave a pagamento.
+- **Storico di THORChain da Midgard subito:** formato a parte e riconciliazione difficile (gli swap pagano RUNE
+  fuori dalle transazioni del wallet); rimandato.
+
+## Conseguenze
+- THORChain non ha ancora storico: il suo valore nel tempo parte dal primo snapshot ("no history").
+- Uno slashing dei validatori riduce il saldo senza transazione: la differenza appare come non spiegata.
+- Gli unbonding finiti tornano liberi senza transazione: per il saldo totale non cambia nulla.
+
+## Quando rivederla
+Se l'utente usa token IBC o asset di THORChain, se serve lo storico di THORChain (Midgard) o più di cinque mesi di
+Cosmos Hub (un indicizzatore), o se aggiungiamo altre reti Cosmos (Osmosis, Celestia...: basta un descrittore e i
+loro LCD).

@@ -63,6 +63,7 @@ packages/
   api-contract/  contratto HTTP (schemi Zod) condiviso da API e web
   bitcoin/       Bitcoin: indirizzi e xpub/ypub/zpub con derivazione locale e gap limit, saldi e storico (API Esplora);
                  Dogecoin: indirizzi, saldi e storico (BlockCypher)
+  cosmos/        Cosmos Hub e THORChain: saldi con staking e bond, posizioni, tasso di staking, storico (LCD pubblici)
   config/        tsconfig, ESLint, Prettier condivisi
   core/          modello di dominio: identificativi CAIP, importi e decimali esatti, wallet, porte per capacità
   db/            schema Drizzle, migrazioni, isolamento tra tenant (RLS + viste protette), audit log

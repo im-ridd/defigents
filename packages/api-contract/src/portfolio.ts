@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { isoDate, label, uuid } from './common.ts';
 
 /** Families of chains a wallet can belong to (CAIP-2 namespaces, ADR 0008). */
-export const walletFamily = z.enum(['eip155', 'solana', 'steem', 'hive', 'bip122', 'tron', 'ton']);
+export const walletFamily = z.enum(['eip155', 'solana', 'steem', 'hive', 'bip122', 'tron', 'ton', 'cosmos']);
 export type WalletFamily = z.infer<typeof walletFamily>;
 
 /** Exact decimal as a string (ADR 0003): amounts and USD values never travel as JSON numbers. */

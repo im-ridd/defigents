@@ -1,0 +1,169 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://gateway.liquify.com/chain/thorchain_api/cosmos/bank/v1beta1/balances/thor1456ja57j5wasf23mhgjpskq8mwhxzxejplh0z5/by_denom?denom=rune"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "balance": {
+          "denom": "rune",
+          "amount": "316281043"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/nodes"
+    },
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "node_address": "thor100m5hh9qayap0edmvl9h8er4z6uesnfazjmefg",
+          "bond_providers": {
+            "node_operator_fee": "10000",
+            "providers": [
+              {
+                "bond_address": "thor1456ja57j5wasf23mhgjpskq8mwhxzxejplh0z5",
+                "bond": "100692749308382"
+              }
+            ]
+          }
+        },
+        {
+          "node_address": "thor10czf2s89h79fsjmqqck85cdqeq536hw5ngz4lt",
+          "bond_providers": {
+            "node_operator_fee": "2000",
+            "providers": [
+              {
+                "bond_address": "thor1tfm4q8u57qzsznpvh02s8j483aga63cl02k6jt",
+                "bond": "283525787"
+              },
+              {
+                "bond_address": "thor1gldel9ltf7tlmfrtuual8f05z20ds00kwpmr7a",
+                "bond": "57634589"
+              },
+              {
+                "bond_address": "thor1f52jx7hnwmds290xpak5v6nteaw65txxz0jsr7",
+                "bond": "325875"
+              },
+              {
+                "bond_address": "thor1aypu43w55w88xfw7ygq7xplkq6yuepfydpqctx",
+                "bond": "2693575255447"
+              },
+              {
+                "bond_address": "thor1hxcdgn43pyz58ajdqd0hl3rfl3avwdd5y27whf",
+                "bond": "9810516"
+              },
+              {
+                "bond_address": "thor1hxrydan0eypp5eutah2dt63swnqwzuvc0elgmd",
+                "bond": "0"
+              },
+              {
+                "bond_address": "thor1mrvu88ysn33sdmyrlpq9u8xvlzprglraqgdgzv",
+                "bond": "0"
+              },
+              {
+                "bond_address": "thor1mryd47d6ydk2m26m43k8xhp3v65hgegxtyzhf7",
+                "bond": "188590460404"
+              },
+              {
+                "bond_address": "thor1uvus0fxnjjut5v25cz3s4rrmlmkkl69qnu35qr",
+                "bond": "625547568144"
+              },
+              {
+                "bond_address": "thor1u26xr0s6sx2l4rgt8793nqxl95x2y37sqagwdx",
+                "bond": "0"
+              },
+              {
+                "bond_address": "thor186u9lhrnypjd3pv0rlykytj5a2rke0azu5q3lg",
+                "bond": "72456051"
+              },
+              {
+                "bond_address": "thor1sdxjkhx2arzyspwe3l5twe90sc7gghvpd4m6hk",
+                "bond": "1043590121923"
+              },
+              {
+                "bond_address": "thor18zg6y8ylus8n3tpzu5xxge3yyquj03vylstrl3",
+                "bond": "29898685335558"
+              },
+              {
+                "bond_address": "thor1j8hdpseryvp4akumcr5vhw4j887wcd7c24zu7l",
+                "bond": "0"
+              },
+              {
+                "bond_address": "thor17u5tc7q2scaysfpq87gqevzuxu4f7ca27q0rez",
+                "bond": "6382671546049"
+              },
+              {
+                "bond_address": "thor1k7tnkjlgfdwylcp3xdh6kcpw3n3h6zp79sul07",
+                "bond": "10691107546739"
+              },
+              {
+                "bond_address": "thor100lvyqpq7mrfsu44w882wqe8y60r2dkw57kcan",
+                "bond": "1334678156061"
+              },
+              {
+                "bond_address": "thor1cu9u87v4qtya32de3a5wdfcqzqd7z93lmqtxlc",
+                "bond": "0"
+              },
+              {
+                "bond_address": "thor14plhleh575c02j52yv2jfc4fvyv74g7vp53may",
+                "bond": "0"
+              },
+              {
+                "bond_address": "thor12kyfj7uvzs8e8jx2hq9pxc5ruyx07d47kuajan",
+                "bond": "9108054764360"
+              },
+              {
+                "bond_address": "thor1enhmz57mpn4umspa8hqgqwwqpe02q4hpqmqr0k2zftxr8fu3nxmqjy3tqx",
+                "bond": "0"
+              },
+              {
+                "bond_address": "thor1rlu8ky6xgv0n256rvfrgpt78llrnyxxpz4q768",
+                "bond": "6295419383716"
+              }
+            ]
+          }
+        },
+        {
+          "node_address": "thor1tve9qdcshgu832djfyel27y4hh2x2jt963sfsy",
+          "bond_providers": {
+            "node_operator_fee": "10000",
+            "providers": [
+              {
+                "bond_address": "thor1456ja57j5wasf23mhgjpskq8mwhxzxejplh0z5",
+                "bond": "89231720964429"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://gateway.liquify.com/chain/thorchain_api/cosmos/auth/v1beta1/accounts/thor1456ja57j5wasf23mhgjpskq8mwhxzxejplh0z5"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "account": {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "thor1456ja57j5wasf23mhgjpskq8mwhxzxejplh0z5",
+          "pub_key": {
+            "@type": "/cosmos.crypto.secp256k1.PubKey",
+            "key": "A9x8N8fS3PEP0PbAQ5dQ1xIOA0eKV42Ixd7K+6n2MgEb"
+          },
+          "account_number": "111086",
+          "sequence": "169"
+        }
+      }
+    }
+  }
+]

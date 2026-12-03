@@ -43,7 +43,7 @@ describeCandleProviderContract('DefiLlama', {
   fixtures: fixtures('defillama-candles'),
   request: CANDLE_REQUEST,
   // A chain DefiLlama's keys do not cover.
-  unsupported: { asset: 'cosmos:cosmoshub-4/slip44:118' as AssetId, symbol: 'ATOM' },
+  unsupported: { asset: 'stellar:pubnet/slip44:148' as AssetId, symbol: 'XLM' },
 });
 
 describe('BinanceCandles', () => {

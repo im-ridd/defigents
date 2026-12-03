@@ -323,6 +323,13 @@
       "when": 1796324522880,
       "tag": "0045_dogecoin_chain",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796326931211,
+      "tag": "0046_cosmos_chains",
+      "breakpoints": true
     }
   ]
 }

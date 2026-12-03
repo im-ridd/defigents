@@ -9,6 +9,9 @@ describe('detectWalletFamilies', () => {
     ['BC1QCR8TE4KR609GCAWUTMRZA0J4XV80JY8Z306FYU', 'bip122', 'bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu'],
     // Dogecoin shares the bip122 family (ADR 0023); a public rich-list address.
     ['DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L', 'bip122', 'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L'],
+    // Cosmos chains share one family; the prefix tells the chain (ADR 0024). Public accounts.
+    ['cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk', 'cosmos', 'cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk'],
+    ['thor1456ja57j5wasf23mhgjpskq8mwhxzxejplh0z5', 'cosmos', 'thor1456ja57j5wasf23mhgjpskq8mwhxzxejplh0z5'],
     ['TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', 'tron', 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'],
     ['EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'solana', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'],
     [

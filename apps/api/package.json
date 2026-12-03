@@ -19,6 +19,7 @@
     "@defigents/db": "workspace:*",
     "@defigents/jobs": "workspace:*",
     "@defigents/solana": "workspace:*",
+    "@defigents/cosmos": "workspace:*",
     "@defigents/tron": "workspace:*",
     "@fastify/cookie": "11.1.5",
     "@fastify/helmet": "13.2.0",

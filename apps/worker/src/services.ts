@@ -66,6 +66,20 @@ import {
   ScanMemo,
 } from '@defigents/bitcoin';
 import {
+  COSMOS_HUB,
+  COSMOS_HUB_LCDS,
+  cosmosChainOf,
+  CosmosActivity,
+  CosmosBalances,
+  CosmosHistory,
+  CosmosLcd,
+  CosmosPositions,
+  CosmosStakingYields,
+  THORCHAIN,
+  THORCHAIN_LCDS,
+  ThorchainBonds,
+} from '@defigents/cosmos';
+import {
   GrapheneActivity,
   GrapheneBalances,
   GrapheneDirectory,
@@ -127,6 +141,9 @@ export const BALANCE_ORDER = [
   'blockstream',
   'mempool-space',
   'blockcypher',
+  'cosmoshub-polkachu',
+  'cosmoshub-cosmos-directory',
+  'thorchain-liquify',
   'trongrid',
   'tonapi',
 ];
@@ -140,6 +157,9 @@ export const ACTIVITY_ORDER = [
   'blockstream',
   'mempool-space',
   'blockcypher',
+  'cosmoshub-polkachu',
+  'cosmoshub-cosmos-directory',
+  'thorchain-liquify',
   'trongrid',
   'tonapi',
 ];
@@ -227,6 +247,10 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'mempool-space': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     // BlockCypher without a key: 3 calls a second and 100 an hour (ADR 0023); the day's budget keeps under it.
     blockcypher: { ...DEFAULT_GATE_POLICY, minIntervalMs: 400, quota: { perDay: 2000 } },
+    // Public Cosmos LCDs (ADR 0024): no published limits; a few calls a second at most.
+    polkachu: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    'cosmos-directory': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    liquify: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     trongrid: { ...DEFAULT_GATE_POLICY, ...TRONGRID_GATE },
     // TonAPI without a key: 1 request/s.
     tonapi: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100 },
@@ -353,6 +377,40 @@ function bitcoinAdapters(ctx: BuildContext): FamilyAdapters {
   out.balances.push(new BlockCypherBalances(doge));
   out.activity.push(new BlockCypherActivity(doge));
   return out;
+}
+
+/**
+ * Cosmos Hub and THORChain through public LCDs (ADR 0024): balances with staked and bonded coins,
+ * staking and bonds as positions, Cosmos Hub's staking rate and history (THORChain's history is
+ * not read yet).
+ */
+function cosmosAdapters(ctx: BuildContext): FamilyAdapters {
+  const out = {
+    balances: [] as BalanceProvider[],
+    activity: [] as ChainActivityProvider[],
+    positions: [] as PositionProvider[],
+    history: [] as HistoryProvider[],
+  };
+  const hub = COSMOS_HUB_LCDS.map((e) => ({ id: e.id, lcd: new CosmosLcd(COSMOS_HUB, ctx.http(e.id), e.url) }));
+  for (const { id, lcd } of hub) {
+    const options = { id: `cosmoshub-${id}`, lcd, clock: ctx.clock };
+    out.balances.push(new CosmosBalances(options));
+    out.activity.push(new CosmosActivity(options));
+    out.positions.push(new CosmosPositions(options));
+    out.history.push(new CosmosHistory({ id: `cosmoshub-history-${id}`, lcd, clock: ctx.clock }));
+  }
+  for (const endpoint of THORCHAIN_LCDS) {
+    // The node list is large: a longer timeout, and read once an hour for every wallet.
+    const http = ctx.http(endpoint.id, { timeoutMs: 60_000 });
+    const lcd = new CosmosLcd(THORCHAIN, http, endpoint.url);
+    const bonds = new ThorchainBonds({ http, baseUrl: endpoint.url, clock: ctx.clock });
+    const options = { id: `thorchain-${endpoint.id}`, lcd, bonds, clock: ctx.clock };
+    out.balances.push(new CosmosBalances(options));
+    out.activity.push(new CosmosActivity(options));
+    out.positions.push(new CosmosPositions(options));
+  }
+  const yields = [new CosmosStakingYields({ lcds: hub.map((h) => h.lcd), nativePrice: ctx.nativePrice })];
+  return { ...out, yields };
 }
 
 function tronAdapters(ctx: BuildContext): FamilyAdapters {
@@ -541,7 +599,21 @@ const FAMILY_CHAINS: Readonly<Record<string, readonly ChainId[]>> = {
   bip122: [BITCOIN_MAINNET, DOGECOIN_MAINNET],
   tron: [TRON_MAINNET],
   ton: [TON_MAINNET],
+  cosmos: [COSMOS_HUB.chainId, THORCHAIN.chainId],
 };
+
+/**
+ * The chains a wallet may be on. Families whose chains have their own address formats (Bitcoin
+ * and Dogecoin, ADR 0023; Cosmos chains by prefix, ADR 0024) give the address's chain only.
+ */
+function familyChains(wallet: WalletAddress): readonly ChainId[] {
+  if (wallet.namespace === 'bip122') return [bip122ChainOf(wallet.address)];
+  if (wallet.namespace === 'cosmos') {
+    const chain = cosmosChainOf(wallet.address);
+    return chain ? [chain.chainId] : [];
+  }
+  return FAMILY_CHAINS[wallet.namespace] ?? [];
+}
 
 /** Every chain the worker can read, all families together (they must exist in the `chains` table). */
 export const ALL_CHAINS: readonly ChainId[] = Object.values(FAMILY_CHAINS).flat();
@@ -579,6 +651,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     bitcoinAdapters(ctx),
     tronAdapters(ctx),
     tonAdapters(ctx),
+    cosmosAdapters(ctx),
   ];
   const balances = families.flatMap((f) => f.balances);
   const activity = families.flatMap((f) => f.activity);
@@ -589,9 +662,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     clock,
   });
   return {
-    familyChains: (wallet) =>
-      // Bitcoin and Dogecoin share the bip122 family: the address tells which one (ADR 0023).
-      wallet.namespace === 'bip122' ? [bip122ChainOf(wallet.address)] : (FAMILY_CHAINS[wallet.namespace] ?? []),
+    familyChains,
     balances: new BalanceRouter(new ProviderRegistry('balances', balances, { order: only(BALANCE_ORDER, balances) })),
     activity: new ActivityRouter(new ProviderRegistry('activity', activity, { order: only(ACTIVITY_ORDER, activity) })),
     prices: router.prices,

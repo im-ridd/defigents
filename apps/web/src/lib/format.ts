@@ -145,15 +145,21 @@ const FAMILY_LABELS: Readonly<Record<string, string>> = {
   bip122: 'Bitcoin',
   tron: 'Tron',
   ton: 'TON',
+  cosmos: 'Cosmos',
   manual: 'Entered by hand',
 };
 
 /** Bitcoin and Dogecoin share the bip122 family (ADR 0023): Dogecoin's addresses start with D, A or 9. */
 const DOGECOIN_ADDRESS = /^[DA9]/;
 
+/** Cosmos chains by the prefix of their addresses (ADR 0024). */
+const COSMOS_PREFIXES: Readonly<Record<string, string>> = { cosmos: 'Cosmos Hub', thor: 'THORChain' };
+
 /** The network family of a wallet, told apart by the address where the family holds several. */
 export function familyLabel(family: string, address?: string): string {
-  if (family === 'bip122' && address !== undefined && DOGECOIN_ADDRESS.test(address)) return 'Dogecoin';
+  if (address === undefined) return FAMILY_LABELS[family] ?? family;
+  if (family === 'bip122' && DOGECOIN_ADDRESS.test(address)) return 'Dogecoin';
+  if (family === 'cosmos') return COSMOS_PREFIXES[address.split('1')[0] ?? ''] ?? 'Cosmos';
   return FAMILY_LABELS[family] ?? family;
 }
 

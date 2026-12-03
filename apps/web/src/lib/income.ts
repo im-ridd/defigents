@@ -5,6 +5,7 @@ const TYPE_LABEL: Readonly<Record<string, string>> = {
   delegation: 'Delegation rewards',
   producer: 'Witness rewards',
   interest: 'Savings interest',
+  staking: 'Staking rewards',
 };
 
 /** "Delegation rewards from @cur8", "Savings interest". */

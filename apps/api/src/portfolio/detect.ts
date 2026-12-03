@@ -1,5 +1,6 @@
 import type { WalletFamily } from '@defigents/api-contract';
 import { isValidBip122Wallet } from '@defigents/bitcoin';
+import { isValidCosmosAddress } from '@defigents/cosmos';
 import { InvalidIdentifierError, walletAddress } from '@defigents/core';
 import { isValidSolanaAddress } from '@defigents/solana';
 import { isValidTronAddress } from '@defigents/tron';
@@ -11,7 +12,7 @@ export interface WalletCandidate {
   name: string | null;
 }
 
-const FAMILIES: readonly WalletFamily[] = ['eip155', 'bip122', 'tron', 'solana', 'ton', 'steem', 'hive'];
+const FAMILIES: readonly WalletFamily[] = ['eip155', 'bip122', 'tron', 'solana', 'ton', 'cosmos', 'steem', 'hive'];
 
 /** Families whose accounts are names: the same name may exist on one chain, both or neither. */
 export const NAMED_ACCOUNT_FAMILIES: ReadonlySet<WalletFamily> = new Set(['steem', 'hive']);
@@ -50,6 +51,7 @@ const CHECKSUMS: Readonly<Partial<Record<WalletFamily, (address: string) => bool
   bip122: isValidBip122Wallet,
   tron: isValidTronAddress,
   solana: isValidSolanaAddress,
+  cosmos: isValidCosmosAddress,
 };
 
 function normalized(family: WalletFamily, text: string): string | undefined {

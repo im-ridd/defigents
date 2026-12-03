@@ -1,0 +1,202 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://cosmos-api.polkachu.com/cosmos/bank/v1beta1/balances/cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk/by_denom?denom=uatom"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "balance": {
+          "denom": "uatom",
+          "amount": "9995000"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://cosmos-api.polkachu.com/cosmos/staking/v1beta1/delegations/cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk?pagination.limit=200"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "delegation_responses": [
+          {
+            "delegation": {
+              "delegator_address": "cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk",
+              "validator_address": "cosmosvaloper1qe2s0gguw2khnpfteqy8mhsh5qtmmujfa6fas9",
+              "shares": "1000000.000000000000000000"
+            },
+            "balance": {
+              "denom": "uatom",
+              "amount": "1000000"
+            }
+          }
+        ],
+        "pagination": {
+          "next_key": null,
+          "total": "0"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://cosmos-api.polkachu.com/cosmos/staking/v1beta1/delegators/cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk/unbonding_delegations?pagination.limit=200"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "unbonding_responses": [],
+        "pagination": {
+          "next_key": null,
+          "total": "0"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://cosmos-api.polkachu.com/cosmos/auth/v1beta1/accounts/cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "account": {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk",
+          "pub_key": {
+            "@type": "/cosmos.crypto.secp256k1.PubKey",
+            "key": "A4JxE4qpPUhwHyYKgQe4sr+BwfrPS2hodzRGaXr7V+iH"
+          },
+          "account_number": "3709046",
+          "sequence": "127"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://cosmos-api.polkachu.com/cosmos/staking/v1beta1/delegations/cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk?pagination.limit=200"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "delegation_responses": [
+          {
+            "delegation": {
+              "delegator_address": "cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk",
+              "validator_address": "cosmosvaloper1qe2s0gguw2khnpfteqy8mhsh5qtmmujfa6fas9",
+              "shares": "1000000.000000000000000000"
+            },
+            "balance": {
+              "denom": "uatom",
+              "amount": "1000000"
+            }
+          }
+        ],
+        "pagination": {
+          "next_key": null,
+          "total": "0"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://cosmos-api.polkachu.com/cosmos/staking/v1beta1/delegators/cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk/unbonding_delegations?pagination.limit=200"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "unbonding_responses": [],
+        "pagination": {
+          "next_key": null,
+          "total": "0"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://cosmos-api.polkachu.com/cosmos/distribution/v1beta1/delegators/cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk/rewards"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "rewards": [
+          {
+            "validator_address": "cosmosvaloper1qe2s0gguw2khnpfteqy8mhsh5qtmmujfa6fas9",
+            "reward": [
+              {
+                "denom": "uatom",
+                "amount": "35838.513640494045000000"
+              }
+            ]
+          }
+        ],
+        "total": [
+          {
+            "denom": "uatom",
+            "amount": "35838.513640494045000000"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://cosmos-api.polkachu.com/cosmos/staking/v1beta1/delegators/cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk/validators?pagination.limit=200"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "validators": [
+          {
+            "operator_address": "cosmosvaloper1qe2s0gguw2khnpfteqy8mhsh5qtmmujfa6fas9",
+            "consensus_pubkey": {
+              "@type": "/cosmos.crypto.ed25519.PubKey",
+              "key": "DQpPo7CJ4sFe6laZa00A26UC5vpzT0ktapdU4qa6E+0="
+            },
+            "jailed": false,
+            "status": "BOND_STATUS_BONDED",
+            "tokens": "17407891789232",
+            "delegator_shares": "17407891789232.000000000000000000",
+            "description": {
+              "moniker": "Kraken03",
+              "identity": "F748A43D5B6066ED",
+              "website": "https://www.kraken.com/",
+              "security_contact": "devops@staked.us",
+              "details": "Kraken Exchange validator"
+            },
+            "unbonding_height": "33179450",
+            "unbonding_time": "2026-10-20T14:53:59.253922157Z",
+            "commission": {
+              "commission_rates": {
+                "rate": "0.100000000000000000",
+                "max_rate": "0.200000000000000000",
+                "max_change_rate": "0.020000000000000000"
+              },
+              "update_time": "2026-09-18T07:49:38.931120292Z"
+            },
+            "min_self_delegation": "1",
+            "unbonding_on_hold_ref_count": "0",
+            "unbonding_ids": ["1658387"]
+          }
+        ],
+        "pagination": {
+          "next_key": null,
+          "total": "0"
+        }
+      }
+    }
+  }
+]

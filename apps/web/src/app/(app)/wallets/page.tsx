@@ -117,7 +117,7 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
             setCandidates(null);
             setFamily(null);
           }}
-          placeholder="0x…, bc1…, D…, name.eth, name.sol, name.ton, account name"
+          placeholder="0x…, bc1…, D…, cosmos1…, thor1…, name.eth, name.sol, account name"
           autoComplete="off"
           spellCheck={false}
           required

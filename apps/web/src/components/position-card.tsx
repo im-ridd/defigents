@@ -4,7 +4,7 @@ import { Card } from '@/components/ui.tsx';
 import { formatAmount, formatDate, formatPercent, formatUsd } from '@/lib/format.ts';
 
 const ROLE_LABEL: Readonly<Record<PositionRoleView, string>> = {
-  staked: 'Own',
+  staked: 'Staked',
   'delegated-out': 'Delegated to others',
   'delegated-in': 'Received from others',
   unclaimed: 'Rewards to claim',
@@ -19,8 +19,47 @@ function healthTone(factor: number): string {
   return factor < 1.5 ? 'text-amber-300' : 'text-emerald-300';
 }
 
+/** How a chain's own staking speaks: Steem/Hive Power, Cosmos validators, THORChain nodes. */
+interface Wording {
+  readonly staked: string;
+  readonly next: string;
+  /** What the counterparties are, singular and plural; `@` before account names. */
+  readonly entries: readonly [string, string];
+  readonly at: string;
+  readonly yieldLabel: string;
+  readonly note: string | null;
+}
+
+const DEFAULT_WORDING: Wording = {
+  staked: 'Staked',
+  next: 'Next change',
+  entries: ['account', 'accounts'],
+  at: '',
+  yieldLabel: 'Yearly return',
+  note: null,
+};
 /** Steem/Hive Power: its rate is the chain's base yield, without curation or paid delegations. */
-const POWER = new Set(['steem-power', 'hive-power']);
+const POWER_WORDING: Wording = {
+  staked: 'Own',
+  next: 'Power down',
+  entries: ['account', 'accounts'],
+  at: '@',
+  yieldLabel: 'Base staking yield',
+  note: 'What power earns by itself from the chain’s inflation, without curating or delegating.',
+};
+const WORDING: Readonly<Record<string, Wording>> = {
+  'steem-power': POWER_WORDING,
+  'hive-power': POWER_WORDING,
+  'cosmos-staking': {
+    staked: 'Staked',
+    next: 'Unbonding',
+    entries: ['validator', 'validators'],
+    at: '',
+    yieldLabel: 'Staking yield',
+    note: 'The chain’s rate before the validator’s commission (usually 5–10% of the rewards).',
+  },
+  'thor-bond': { ...DEFAULT_WORDING, staked: 'Bonded', entries: ['node', 'nodes'] },
+};
 
 const shown = (a: { amount: string; symbol: string | null }): string =>
   `${formatAmount(a.amount)} ${a.symbol ?? ''}`.trim();
@@ -38,13 +77,15 @@ export function PositionCard({
   delegations?: boolean;
 }>): JSX.Element {
   const { next } = position;
-  const entries = delegations ? position.entries : [];
+  const wording = WORDING[position.protocol] ?? DEFAULT_WORDING;
+  const delegatedOut = position.lines.some((l) => l.role === 'delegated-out');
+  const entries = delegations || !delegatedOut ? position.entries : [];
   return (
     <Card title={position.label} description={`${position.chainName} · ${position.walletLabel}`}>
       <dl className="space-y-2 text-sm">
         {position.lines.map((line, i) => (
           <div key={`${line.role}-${line.assetId}-${String(i)}`} className="flex items-baseline justify-between gap-4">
-            <dt className="text-zinc-400">{ROLE_LABEL[line.role]}</dt>
+            <dt className="text-zinc-400">{line.role === 'staked' ? wording.staked : ROLE_LABEL[line.role]}</dt>
             <dd className="text-right tabular-nums text-zinc-100">
               {shown(line)}
               {line.valueUsd === null ? null : (
@@ -68,14 +109,12 @@ export function PositionCard({
         )}
         {position.apy === null ? null : (
           <div className="flex items-baseline justify-between gap-4">
-            <dt className="text-zinc-400">{POWER.has(position.protocol) ? 'Base staking yield' : 'Yearly return'}</dt>
+            <dt className="text-zinc-400">{wording.yieldLabel}</dt>
             <dd className="text-right font-medium tabular-nums text-emerald-300">{formatPercent(position.apy)} APR</dd>
           </div>
         )}
-        {position.apy !== null && POWER.has(position.protocol) ? (
-          <p className="text-xs text-zinc-500">
-            What power earns by itself from the chain&apos;s inflation, without curating or delegating.
-          </p>
+        {position.apy !== null && wording.note !== null ? (
+          <p className="text-xs text-zinc-500">{wording.note}</p>
         ) : null}
         {position.health ? (
           <div className="flex items-baseline justify-between gap-4">
@@ -89,7 +128,7 @@ export function PositionCard({
         ) : null}
         {next ? (
           <div className="flex items-baseline justify-between gap-4">
-            <dt className="text-zinc-400">Power down</dt>
+            <dt className="text-zinc-400">{wording.next}</dt>
             <dd className="text-right tabular-nums text-zinc-100">
               {shown(next)} <span className="text-xs text-zinc-500">next on {formatDate(next.at)}</span>
             </dd>
@@ -99,13 +138,16 @@ export function PositionCard({
       {entries.length > 0 ? (
         <details className="mt-4 text-sm">
           <summary className="cursor-pointer text-zinc-400">
-            {position.lines.some((l) => l.role === 'delegated-out') ? 'Delegated to ' : ''}
-            {entries.length} {entries.length === 1 ? 'account' : 'accounts'}
+            {delegatedOut ? 'Delegated to ' : ''}
+            {entries.length} {entries.length === 1 ? wording.entries[0] : wording.entries[1]}
           </summary>
           <ul className="mt-2 space-y-1">
             {entries.map((e) => (
               <li key={e.name} className="flex justify-between gap-4 tabular-nums">
-                <span className="truncate text-zinc-300">@{e.name}</span>
+                <span className="truncate text-zinc-300">
+                  {wording.at}
+                  {e.name}
+                </span>
                 <span className="text-zinc-100">{shown(e)}</span>
               </li>
             ))}

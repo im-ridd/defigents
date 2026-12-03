@@ -65,6 +65,7 @@ describe('summarizeRewards', () => {
 
   it('reads the type from the daily total hash', () => {
     expect(rewardType('virtual-producer-2026-11-01')).toBe('producer');
+    expect(rewardType('99DA37A0566D9C4D1ECB2BB15093F561105BFCF91C3D66090B865F18968A2CE5')).toBe('staking');
   });
 
   it('groups delegation payouts per paying account', () => {

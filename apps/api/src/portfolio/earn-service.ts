@@ -42,7 +42,8 @@ export interface EarnServiceDeps {
 
 /** `virtual-<type>-<day>`: the type of a day's reward total (block 3a). */
 export function rewardType(hash: string): string {
-  return hash.split('-')[1] ?? 'other';
+  // Chains that report rewards as real transactions (Cosmos claims, ADR 0024) are staking income.
+  return hash.startsWith('virtual-') ? (hash.split('-')[1] ?? 'other') : 'staking';
 }
 
 interface Source {

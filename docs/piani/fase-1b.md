@@ -23,8 +23,10 @@ Già supportate e quindi fuori: Bitcoin (xpub, tutti i tipi di indirizzo) e Opti
 3. **1b-3 — Dogecoin (fatto il 2026-12-03, [ADR 0023](../adr/0023-dogecoin.md)).** UTXO come Bitcoin, nel pacchetto
    `bitcoin` e nella stessa famiglia `bip122`: indirizzi (non ancora le `dgub`), saldi, attività e storico da
    BlockCypher.
-4. **1b-4 — Cosmos Hub e THORChain.** Un pacchetto `cosmos` per le reti Cosmos SDK (API LCD pubbliche): saldi,
-   deleghe ai validatori e ricompense come posizioni di staking in Earn, storico. THORChain ha anche RUNE in bond.
+4. **1b-4 — Cosmos Hub e THORChain (fatto il 2026-12-03, [ADR 0024](../adr/0024-cosmos-thorchain.md)).** Pacchetto
+   `cosmos` (API LCD pubbliche): saldi con delegati, unbonding e RUNE in bond; staking e bond come posizioni in
+   Earn con il tasso di Cosmos Hub; storico di Cosmos Hub (circa cinque mesi, quanto tengono i nodi). Resta da
+   fare: storico di THORChain (Midgard) e token IBC/asset di THORChain.
 5. **1b-5 — Kaspa.** API pubblica `api.kaspa.org`: saldi e storico (niente staking).
 6. **1b-6 — Staking nativo delle reti che leggiamo già:** TRX congelati e voti (TronGrid), stake account di Solana,
    pool di nominatori di TON (TonAPI). Diventano posizioni in Earn come lo Steem Power.

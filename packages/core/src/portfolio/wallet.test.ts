@@ -35,6 +35,13 @@ describe('walletAddress', () => {
     expect(walletAddress('bip122', zpub).address).toBe(zpub);
   });
 
+  it('accepts Cosmos chain accounts in lower case (ADR 0024)', () => {
+    expect(walletAddress('cosmos', 'COSMOS1QE2S0GGUW2KHNPFTEQY8MHSH5QTMMUJFCWAGUK').address).toBe(
+      'cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk',
+    );
+    expect(() => walletAddress('cosmos', '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045')).toThrow();
+  });
+
   it('accepts Dogecoin addresses in the same family (ADR 0023)', () => {
     expect(walletAddress('bip122', 'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L').address).toBe(
       'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L',

@@ -29,6 +29,8 @@ const MARKETS: Readonly<Record<string, string>> = {
   tron: 'TRXUSDT',
   toncoin: 'TONUSDT',
   dogecoin: 'DOGEUSDT',
+  cosmos: 'ATOMUSDT',
+  thorchain: 'RUNEUSDT',
 };
 
 /** A series whose last candle is older than this is a coin no longer traded there. */

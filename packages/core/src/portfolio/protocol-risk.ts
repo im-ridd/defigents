@@ -34,6 +34,7 @@ export const BLUE_CHIP_PROTOCOLS: ReadonlyMap<string, CuratedProtocol> = new Map
   ['lista-liquid-staking', { name: 'Lista staked BNB', mechanism: 'staking' }],
   ['steem-power', { name: 'Steem Power (power up)', mechanism: 'staking', native: true }],
   ['hive-power', { name: 'Hive Power (power up)', mechanism: 'staking', native: true }],
+  ['cosmos-staking', { name: 'ATOM staking (validators)', mechanism: 'staking', native: true }],
   ['aave-v3', { name: 'Aave V3', mechanism: 'lending' }],
   ['compound-v3', { name: 'Compound V3', mechanism: 'lending' }],
   ['sparklend', { name: 'Spark', mechanism: 'lending' }],
