@@ -13,8 +13,8 @@ import {
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import { TRON_MAINNET, TRONGRID_GATE, trc20Token, TRX } from './chain.ts';
-import { BLACK_HOLE } from './test-wallets.ts';
-import { ownedSun, TronGridActivity, TronGridBalances } from './trongrid.ts';
+import { BLACK_HOLE, STAKER } from './test-wallets.ts';
+import { ownedSun, TronGridActivity, TronGridBalances, TronGridPositions, witnessName } from './trongrid.ts';
 
 function fixture(name: string): RecordedExchange[] {
   return parsePreciseJson(
@@ -122,5 +122,39 @@ describe('TronGridBalances', () => {
     });
     expect(report.checked).toEqual([TRON_MAINNET]);
     expect(clock.sleeps).toContain(6000);
+  });
+});
+
+describe('TronGridPositions (ADR 0026)', () => {
+  it('reads staking as a position: staked TRX, rewards to claim and the representatives voted for', async () => {
+    const clock = new ManualClock();
+    const report = await new TronGridPositions({
+      http: http(replayFetch(fixture('trongrid-staker.json')), clock),
+      clock,
+    }).getPositions({ wallet: walletAddress('tron', STAKER), chains: [TRON_MAINNET] });
+    expect(report.covered).toEqual([TRON_MAINNET]);
+    const [position] = report.positions;
+    expect(position).toMatchObject({ key: 'staking', kind: 'staking', protocol: 'tron-staking' });
+    expect(position?.lines.find((l) => l.role === 'staked')?.amount.raw).toBeGreaterThan(0n);
+    expect(position?.lines.find((l) => l.role === 'unclaimed')?.amount.raw).toBeGreaterThan(0n);
+    expect(position?.entries.length).toBeGreaterThan(0);
+    // Votes are whole TRX.
+    expect((position?.entries[0]?.amount.raw ?? 1n) % 1_000_000n).toBe(0n);
+  });
+
+  it('gives no position to an account that stakes nothing', async () => {
+    const clock = new ManualClock();
+    const fetch: FetchFn = () => Promise.resolve(jsonResponse(200, { data: [{ balance: 5 }] }));
+    const report = await new TronGridPositions({ http: http(fetch, clock), clock }).getPositions({
+      wallet: walletAddress('tron', STAKER),
+      chains: [TRON_MAINNET],
+    });
+    expect(report).toMatchObject({ positions: [], covered: [TRON_MAINNET] });
+  });
+
+  it('names representatives by their website', () => {
+    expect(witnessName('https://www.binance.com/', 'T1')).toBe('binance.com');
+    expect(witnessName('cryptoinnovationfund', 'T1')).toBe('cryptoinnovationfund');
+    expect(witnessName('', 'T1')).toBe('T1');
   });
 });

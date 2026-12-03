@@ -29,8 +29,10 @@ Già supportate e quindi fuori: Bitcoin (xpub, tutti i tipi di indirizzo) e Opti
    fare: storico di THORChain (Midgard) e token IBC/asset di THORChain.
 5. **1b-5 — Kaspa (fatto il 2026-12-03, [ADR 0025](../adr/0025-kaspa.md)).** API pubblica `api.kaspa.org`: saldi e
    storico (niente staking).
-6. **1b-6 — Staking nativo delle reti che leggiamo già:** TRX congelati e voti (TronGrid), stake account di Solana,
-   pool di nominatori di TON (TonAPI). Diventano posizioni in Earn come lo Steem Power.
+6. **1b-6 — Staking nativo delle reti che leggiamo già (fatto il 2026-12-03,
+   [ADR 0026](../adr/0026-staking-nativo-tron-solana-ton.md)):** TRX in staking, voti e ricompense (TronGrid), stake
+   account di Solana, nominator pool di TON (TonAPI). Posizioni in Earn come lo Steem Power; le coin in staking
+   contano nel saldo. Restano da fare i tassi (APR).
 7. **1b-7 — Polkadot** (rete nuova, Substrate): saldi e staking (nomination pool). Da verificare il fornitore
    (Subscan chiede una chiave gratuita).
 

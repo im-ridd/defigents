@@ -30,5 +30,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0023](0023-dogecoin.md) | Dogecoin (BlockCypher, famiglia bip122) | Accettato |
 | [0024](0024-cosmos-thorchain.md) | Cosmos Hub e THORChain (LCD pubblici, staking e bond) | Accettato |
 | [0025](0025-kaspa.md) | Kaspa (API della community) | Accettato |
+| [0026](0026-staking-nativo-tron-solana-ton.md) | Staking nativo di Tron, Solana e TON | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

@@ -129,6 +129,19 @@ describe('SolanaHistory (recorded on Helius)', () => {
   });
 });
 
+describe('stake accounts (ADR 0026)', () => {
+  it("moving SOL into the wallet's own stake account moves nothing: only the fee", () => {
+    const delegate = tx({
+      preBalances: [10_000_000n, 0],
+      postBalances: [10_000_000n - 5000n - 3_000_000n, 3_000_000n],
+    });
+    const result = solanaMovements(OWNER, delegate, 'test', new Set([OTHER]));
+    expect(result).toMatchObject({ kind: 'stake', fee: 5000n, movements: [] });
+    // Without knowing the stake account, it looks like a payment.
+    expect(solanaMovements(OWNER, delegate, 'test')).toMatchObject({ kind: 'send' });
+  });
+});
+
 describe('old transactions without the owner of token balances', () => {
   it('leave the tokens out and are marked incomplete', () => {
     const old = tx(

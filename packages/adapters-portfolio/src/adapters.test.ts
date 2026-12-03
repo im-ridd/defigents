@@ -4,6 +4,7 @@ import { evmChainId, walletAddress } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
 import {
   describeBalanceProviderContract,
+  jsonResponse,
   ManualClock,
   parsePreciseJson,
   replayFetch,
@@ -11,7 +12,7 @@ import {
   type RecordedExchange,
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
-import { SOL, SOLANA_MAINNET } from '@defigents/solana';
+import { heliusRpcUrl, SOL, SOLANA_MAINNET, SolanaStakes } from '@defigents/solana';
 import { AlchemyPortfolioBalances } from './alchemy-portfolio.ts';
 import { HeliusDasBalances } from './helius-das.ts';
 import { ZerionBalances } from './zerion.ts';
@@ -99,6 +100,33 @@ describe('HeliusDasBalances', () => {
     expect(sol?.amount.raw).toBeGreaterThan(BigInt(Number.MAX_SAFE_INTEGER));
     expect(report.balances.length).toBeGreaterThan(1);
     expect(report.assets.some((a) => a.logoUrl !== undefined && a.name !== undefined)).toBe(true);
+  });
+
+  it("adds the SOL of the wallet's stake accounts (ADR 0026)", async () => {
+    const clock = new ManualClock();
+    const replay = replayFetch(fixture('helius-das.json'));
+    const fetch: FetchFn = (url, init) => {
+      const body = typeof init.body === 'string' ? init.body : '{}';
+      const { method } = JSON.parse(body) as { method: string };
+      if (method === 'getProgramAccounts') {
+        const stake = { lamports: 1_000, data: { parsed: { type: 'initialized', info: {} } } };
+        return Promise.resolve(jsonResponse(200, { jsonrpc: '2.0', id: 1, result: [{ pubkey: 'S', account: stake }] }));
+      }
+      if (method === 'getEpochInfo')
+        return Promise.resolve(jsonResponse(200, { jsonrpc: '2.0', id: 1, result: { epoch: 1 } }));
+      return replay(url, init);
+    };
+    const request = { wallet: PUBLIC_SOLANA_WALLET, chains: [SOLANA_MAINNET] };
+    const plain = await helius(replay, clock).getBalances(request);
+    const stakes = new SolanaStakes(http('helius', fetch, clock), heliusRpcUrl(TEST_API_KEY));
+    const withStake = await new HeliusDasBalances({
+      apiKey: TEST_API_KEY,
+      http: http('helius', fetch, clock),
+      clock,
+      stakes,
+    }).getBalances(request);
+    const sol = (r: typeof plain) => r.balances.find((b) => b.assetId === SOL)?.amount.raw ?? 0n;
+    expect(sol(withStake) - sol(plain)).toBe(1_000n);
   });
 });
 

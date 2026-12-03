@@ -79,7 +79,15 @@ import {
   THORCHAIN_LCDS,
   ThorchainBonds,
 } from '@defigents/cosmos';
-import { KASPA_API, KASPA_MAINNET, KaspaActivity, KaspaApi, KaspaBalances, KaspaHistory } from '@defigents/kaspa';
+import {
+  KASPA_API,
+  KASPA_MAINNET,
+  KaspaActivity,
+  KaspaApi,
+  KaspaBalances,
+  KaspaHistory,
+  KaspaScan,
+} from '@defigents/kaspa';
 import {
   GrapheneActivity,
   GrapheneBalances,
@@ -116,11 +124,28 @@ import {
   SOLANA_PUBLIC_RPC,
   SnsResolver,
   SolanaHistory,
+  SolanaPositions,
   SolanaRpcActivity,
   SolanaRpcBalances,
+  SolanaStakes,
 } from '@defigents/solana';
-import { TON_MAINNET, TonApiActivity, TonApiBalances, TonApiHistory, TonDnsResolver } from '@defigents/ton';
-import { TRON_MAINNET, TRONGRID_GATE, TronGridActivity, TronGridBalances, TronGridHistory } from '@defigents/tron';
+import {
+  TON_MAINNET,
+  TonApiActivity,
+  TonApiBalances,
+  TonApiHistory,
+  TonDnsResolver,
+  TonPositions,
+  TonStaking,
+} from '@defigents/ton';
+import {
+  TRON_MAINNET,
+  TRONGRID_GATE,
+  TronGridActivity,
+  TronGridBalances,
+  TronGridHistory,
+  TronGridPositions,
+} from '@defigents/tron';
 import type { WorkerConfig } from './config.ts';
 import type { LookupServices } from './jobs/lookup-jobs.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
@@ -301,12 +326,18 @@ function solanaAdapters(ctx: BuildContext): FamilyAdapters {
     clock: ctx.clock,
   });
   const balances: BalanceProvider[] = rpc.map((r) => new SolanaRpcBalances(options(r)));
+  // Stake accounts (ADR 0026) from the first RPC: counted in the SOL balance and shown in Earn.
+  const first = rpc[0];
+  const stakes = first ? new SolanaStakes(ctx.http(first.service, { rpc: true, precise: true }), first.url) : undefined;
   if (key) {
-    balances.push(
-      new HeliusDasBalances({ apiKey: key, http: ctx.http('helius', { rpc: true, precise: true }), clock: ctx.clock }),
-    );
+    const http = ctx.http('helius', { rpc: true, precise: true });
+    balances.push(new HeliusDasBalances({ apiKey: key, http, clock: ctx.clock, stakes }));
   }
-  return { balances, activity: rpc.map((r) => new SolanaRpcActivity(options(r))) };
+  return {
+    balances,
+    activity: rpc.map((r) => new SolanaRpcActivity(options(r))),
+    positions: stakes ? [new SolanaPositions({ id: 'solana-stake', stakes })] : [],
+  };
 }
 
 /** The user's own node first (if configured), then the public ones; one gate per node. */
@@ -435,6 +466,7 @@ function tronAdapters(ctx: BuildContext): FamilyAdapters {
     balances: [new TronGridBalances(options)],
     activity: [new TronGridActivity(options)],
     history: [new TronGridHistory(options)],
+    positions: [new TronGridPositions(options)],
   };
 }
 
@@ -444,6 +476,7 @@ function tonAdapters(ctx: BuildContext): FamilyAdapters {
     balances: [new TonApiBalances(options)],
     activity: [new TonApiActivity(options)],
     history: [new TonApiHistory(options)],
+    positions: [new TonPositions(new TonStaking(options))],
   };
 }
 

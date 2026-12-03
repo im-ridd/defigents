@@ -113,17 +113,17 @@ describe('tronMovements', () => {
       info({ fee: 0 }),
       'test',
     );
-    expect(staked).toMatchObject({ kind: 'contract', fee: 0n, movements: [] });
+    expect(staked).toMatchObject({ kind: 'stake', fee: 0n, movements: [] });
   });
 
-  it('voting rewards claimed are TRX received', () => {
+  it('voting rewards claimed are a reward (ADR 0026)', () => {
     const result = tronMovements(
       OWNER,
       tx('WithdrawBalanceContract', { owner_address: OWNER }),
       info({ fee: 0, withdraw_amount: 42_000 }),
       'test',
     );
-    expect(result).toMatchObject({ kind: 'receive', counterparty: null });
+    expect(result).toMatchObject({ kind: 'reward', counterparty: null });
     expect(result.movements).toEqual([{ assetId: TRX, delta: 42_000n }]);
   });
 });

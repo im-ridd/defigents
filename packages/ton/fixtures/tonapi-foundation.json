@@ -8,8 +8,8 @@
       "status": 200,
       "body": {
         "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
-        "balance": 1593484620286594,
-        "last_activity": 1795922105,
+        "balance": 1593484620284606,
+        "last_activity": 1796244084,
         "status": "active",
         "interfaces": ["wallet_v3r2"],
         "name": "TON Foundation (OLD)",
@@ -23,12 +23,60 @@
   {
     "request": {
       "method": "GET",
+      "url": "https://tonapi.io/v2/staking/nominator/0%3A83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8/pools"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "pools": []
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
       "url": "https://tonapi.io/v2/accounts/0%3A83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8/jettons"
     },
     "response": {
       "status": 200,
       "body": {
         "balances": [
+          {
+            "balance": "7770000000",
+            "wallet_address": {
+              "address": "0:83612ef179678177daae1a62c263b54fbbb5d7e7ef6792ce84db5be294104970",
+              "is_scam": false,
+              "is_wallet": false
+            },
+            "jetton": {
+              "address": "0:52484cc323b94fe45371d470361b006655110cc6c8b79d0354c3e5832605c911",
+              "name": "AHM",
+              "symbol": "AHM",
+              "decimals": 9,
+              "image": "https://cache.tonapi.io/imgproxy/XpJZzHqfELd2O6TFYTBQKmvGzs_IT_k-neTa-M8nl7o/rs:fill:200:200:1/g:no/aHR0cHM6Ly91cGxvYWRrb24uaXIvdXBsb2Fkcy81Y2Y0MTRfMjZJTUctMDk2Mi5qcGVn.webp",
+              "verification": "none",
+              "score": 0
+            },
+            "balance_lt": 120576118000027
+          },
+          {
+            "balance": "100525058843",
+            "wallet_address": {
+              "address": "0:b5f6fcebd27a99ff7a7b4e4bc49080b42b13cc443897411930e818e2c57f7980",
+              "is_scam": false,
+              "is_wallet": false
+            },
+            "jetton": {
+              "address": "0:430de4df48b27902bf62e30ea0cf8f40c51ac15e863a2be6831d926be0dce571",
+              "name": "MMO",
+              "symbol": "MMO",
+              "decimals": 9,
+              "image": "https://cache.tonapi.io/imgproxy/Dx2c3iM5AE-cLS0YYUYJjf322_aCBf9jhKa1phODslI/rs:fill:200:200:1/g:no/aHR0cHM6Ly9pLmliYi5jby9QR0NyNnlNUC9yZXN1bHQtMjQyMC5wbmc.webp",
+              "verification": "none",
+              "score": 0
+            },
+            "balance_lt": 120019371000011
+          },
           {
             "balance": "2200000",
             "wallet_address": {
@@ -246,6 +294,96 @@
             "balance_lt": 74780769000016
           },
           {
+            "balance": "200",
+            "wallet_address": {
+              "address": "0:eadabb44f0648b88a1615efdb79759b7db6f198a754d0066abc9f3fa0993d3ae",
+              "is_scam": false,
+              "is_wallet": false
+            },
+            "jetton": {
+              "address": "0:894fb7c896195ad20ee66e23f6090e8ab6cb2a7a3e605ebe466519406dfb3305",
+              "name": "Crazy Llama Token",
+              "symbol": "LAMA",
+              "decimals": 2,
+              "image": "https://cache.tonapi.io/imgproxy/PZ0ZTw1GCvcC-e9bQZ9dMpu5YR1Ylphu8b-hgEMK8Yg/rs:fill:200:200:1/g:no/aHR0cHM6Ly9jcmF6eWxsYW1hLmZhcm0vd3AtY29udGVudC91cGxvYWRzL0NyYXp5TGxhbWFUb2tlbi5wbmc.webp",
+              "verification": "none",
+              "score": 0
+            },
+            "balance_lt": 74780695000020
+          },
+          {
+            "balance": "5000000000000",
+            "wallet_address": {
+              "address": "0:e85b2ee733c888ea92b75db4fd7fc75d2b255f7068b4640edea81201017730ec",
+              "is_scam": false,
+              "is_wallet": false
+            },
+            "jetton": {
+              "address": "0:acaa668360f98f40494762279d72238f04e5141fb6ec7d31be582f4f5c510132",
+              "name": "Зря ты это купил",
+              "symbol": "Зря",
+              "decimals": 9,
+              "image": "https://cache.tonapi.io/imgproxy/_ABwL57GDts8qto7M_e8IiLcSG6zMTxjMyX62lr2LqQ/rs:fill:200:200:1/g:no/aHR0cHM6Ly9oZWxsb2tpdGNoZW4ucnUvd3AtY29udGVudC91cGxvYWRzLzIwMTQvMDQvJUQwJUFGJUQwJUI4JUQxJTg3JUQwJUJEJUQwJUI4JUQxJTg2JUQwJUIwLSVEMCVCMyVEMCVCQiVEMCVCMCVEMCVCNyVEMSU4MyVEMCVCRCVEMSU4QyVEMSU4Ri5qcGc.webp",
+              "verification": "none",
+              "score": 0
+            },
+            "balance_lt": 74780691000019
+          },
+          {
+            "balance": "9999823519128000000000",
+            "wallet_address": {
+              "address": "0:e3c1da53e37585675e052e8c6746a26df394ffc040b0ad5610f6b046f8b3300f",
+              "is_scam": false,
+              "is_wallet": false
+            },
+            "jetton": {
+              "address": "0:4cc2fc3dced98b87bdee719b5e062dc8841edac9bf60a510b9821fb4799ce4ab",
+              "name": "Barekat",
+              "symbol": "BAREKAT",
+              "decimals": 9,
+              "image": "https://cache.tonapi.io/imgproxy/7DEB4WQzGmrHNnbGjHEpfBWKcSidv8n1Nu52PrH-NyQ/rs:fill:200:200:1/g:no/aHR0cHM6Ly9pLnNlYWRuLmlvL3MvcmF3L2ZpbGVzLzM1YTBjMjc0ZWMxZjg0NzM2MDY3MzY5NTAxYTdkOTFlLmpwZz9hdXRvPWZvcm1hdCZkcHI9MSZ3PTEwMDA.webp",
+              "verification": "none",
+              "score": 0
+            },
+            "balance_lt": 74780619000014
+          },
+          {
+            "balance": "1000000000000000000000000",
+            "wallet_address": {
+              "address": "0:e176f5e7aff2686c4a6f52686746d9f7caefb8d687b54d1a9741f18caeaeade2",
+              "is_scam": false,
+              "is_wallet": false
+            },
+            "jetton": {
+              "address": "0:5f5fd28ee72205a6b1d63e9269dceb17fba7232e310917e879b88404dde2c963",
+              "name": "Virtuals Worlds",
+              "symbol": "VWS",
+              "decimals": 18,
+              "image": "https://cache.tonapi.io/imgproxy/XdCo8ZJLlAyPkKMxzvNwhu3Yn_GIyiA_ecFTtnZeOV4/rs:fill:200:200:1/g:no/aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL01hZ2ljVmlwUGVvcGxlL3dlYnNpdGUvbWFpbi9sb2dvLnBuZw.webp",
+              "verification": "whitelist",
+              "score": 0
+            },
+            "balance_lt": 74780613000016
+          },
+          {
+            "balance": "1000000000",
+            "wallet_address": {
+              "address": "0:ded057753fe71d4d101c2416e534b5514a7146c5132bad6c5bdc24600e10804e",
+              "is_scam": false,
+              "is_wallet": false
+            },
+            "jetton": {
+              "address": "0:55d5607e1ee1c0b3f2f4b875261e0328188afd0ffbd610899de194f933ddbdbe",
+              "name": "In The Crypton",
+              "symbol": "ITC",
+              "decimals": 9,
+              "image": "https://cache.tonapi.io/imgproxy/KVoAuLgXc3GL_9-QKMkWmUccXM6YnXO7MiL3fpgPC2s/rs:fill:200:200:1/g:no/aHR0cHM6Ly9pLmliYi5jby9ma1E4dnpmL0NyeXB0b24uanBn.webp",
+              "verification": "none",
+              "score": 0
+            },
+            "balance_lt": 74780554000015
+          },
+          {
             "balance": "350000000",
             "wallet_address": {
               "address": "0:dd9454f5254e9013ec09b36036fac21a4b0f9b9a2de81a049623a5b64a687d6f",
@@ -352,132 +490,6 @@
               "score": 0
             },
             "balance_lt": 74780277000002
-          },
-          {
-            "balance": "45000000000",
-            "wallet_address": {
-              "address": "0:c0a403cc7fcf60f65f73ffb0c7813748800b36981f6e027deeded428c9cac722",
-              "is_scam": false,
-              "is_wallet": false
-            },
-            "jetton": {
-              "address": "0:1950e849515b8a16ad76799b009d949d5d85aa920decfa6f23ac9fca34da1c56",
-              "name": "adassm",
-              "symbol": "fsfsczcxzcsdcsdsdfsf",
-              "decimals": 9,
-              "image": "https://cache.tonapi.io/imgproxy/mbTiydbu8v2dCQFf8E7B_eFAL66sfsSr8yaxtA6BbO8/rs:fill:200:200:1/g:no/aHR0cHM6Ly92aW9sZXQtdHJhZGl0aW9uYWwtcmFiYml0LTEwMy5teXBpbmF0YS5jbG91ZC9pcGZzL1FtVWdaM2tXZzM2dENWU1plVktYa3ZzZFhrbjZkcWlncWpvQlp0bzlZOGgzN3o.webp",
-              "verification": "none",
-              "score": 0
-            },
-            "balance_lt": 74780108000002
-          },
-          {
-            "balance": "230360000000000",
-            "wallet_address": {
-              "address": "0:f603497d7aac4fe9272eaa681f836e11d6a38f6c75bbcb8eabb18f945a6fbcea",
-              "is_scam": false,
-              "is_wallet": false
-            },
-            "jetton": {
-              "address": "0:21442fe867807d560325b5f36410d49d2e4b653000cf13bdf322221c2fa7acda",
-              "name": "TON Drift",
-              "symbol": "DRIFT",
-              "decimals": 10,
-              "image": "https://cache.tonapi.io/imgproxy/ou9ULzV4WJuKIYiZtid2re5F9qM7ipo9nqqwxAxJH3E/rs:fill:200:200:1/g:no/aHR0cHM6Ly9hdmF0YXJzLmdpdGh1YnVzZXJjb250ZW50LmNvbS91LzE0OTU5MzgzNT9zPTQwMCZ1PTJjNzRkZTgwYzEzYjlmZGY3NmQxZjI1NmI2MDQzZTkxNjU0Yzg2ZDgmdj00.webp",
-              "verification": "whitelist",
-              "score": 0
-            },
-            "balance_lt": 74779960000015
-          },
-          {
-            "balance": "1000000000000000000000000",
-            "wallet_address": {
-              "address": "0:b110a4cdc5555c343b315bfd6dfcf25e000e14c76777d106cc161aa69f96cb88",
-              "is_scam": false,
-              "is_wallet": false
-            },
-            "jetton": {
-              "address": "0:d831c65fe8e01db6f84999af3cef01ddc87fdda308d85a888e7fdcf2e4c9b9fa",
-              "name": "BUBATZ COIN  official (CSC/DCV).",
-              "symbol": "BBC",
-              "decimals": 9,
-              "image": "https://cache.tonapi.io/imgproxy/cWW0mHZnCp-pZJWqMEdxQxKPW000jCEj793wY9-Kzcg/rs:fill:200:200:1/g:no/aHR0cHM6Ly9zdG9yYWdlLnlhbmRleGNsb3VkLm5ldC9taW50ZXItbG9nb3MvcXI5NTY4ZGoxdi5qcGc.webp",
-              "verification": "none",
-              "score": 0
-            },
-            "balance_lt": 74779896000020
-          },
-          {
-            "balance": "13",
-            "wallet_address": {
-              "address": "0:b1dbbd194631849b505dbd097b7c1f7e054ed334655c30978f8c4e1d90e49865",
-              "is_scam": false,
-              "is_wallet": false
-            },
-            "jetton": {
-              "address": "0:57e8af5a5d59779d720d0b23cf2fce82e0e355990f2f2b7eb4bba772905297a4",
-              "name": "GEMSTON",
-              "symbol": "GEMSTON",
-              "decimals": 9,
-              "image": "https://cache.tonapi.io/imgproxy/PYsGabLjJabsB5J7ksWIHbFmOgk8s1O06sWgE8Xf6Ts/rs:fill:200:200:1/g:no/aHR0cHM6Ly9zdGF0aWMuc3Rvbi5maS9sb2dvL2dlbXN0b25fc3ltYm9sLnBuZw.webp",
-              "verification": "whitelist",
-              "score": 100
-            },
-            "balance_lt": 74779896000009
-          },
-          {
-            "balance": "42493050000000",
-            "wallet_address": {
-              "address": "0:aaab97c1c531de19407472de15678927466d01d2a46843e42e0199d3730d5c8d",
-              "is_scam": false,
-              "is_wallet": false
-            },
-            "jetton": {
-              "address": "0:2f956143c461769579baef2e32cc2d7bc18283f40d20bb03e432cd603ac33ffc",
-              "name": "Notcoin",
-              "symbol": "NOT",
-              "decimals": 9,
-              "image": "https://cache.tonapi.io/imgproxy/4KCMNm34jZLXt0rqeFm4rH-BK4FoK76EVX9r0cCIGDg/rs:fill:200:200:1/g:no/aHR0cHM6Ly9jZG4uam9pbmNvbW11bml0eS54eXovY2xpY2tlci9ub3RfbG9nby5wbmc.webp",
-              "verification": "whitelist",
-              "score": 98
-            },
-            "balance_lt": 74779820000019
-          },
-          {
-            "balance": "10000000000",
-            "wallet_address": {
-              "address": "0:a86df9579f14ec6224882440a69d26c156e941ef56565b97e19de941ac96af68",
-              "is_scam": false,
-              "is_wallet": false
-            },
-            "jetton": {
-              "address": "0:9896f1698b4e0015e6de174c7829ac8a8a813176f3f6de2c2d4c9e3919a6934c",
-              "name": "PAPA",
-              "symbol": "PAPA",
-              "decimals": 9,
-              "image": "https://cache.tonapi.io/imgproxy/2IRcEZ8_1aO9CA4gGvwn3qBAP4vZtlfe1zPc0QsOZg8/rs:fill:200:200:1/g:no/aHR0cHM6Ly9pLnBvc3RpbWcuY2MvWlI2M0IxUE0vSU1HLTIwMjMxMjMwLTIzMTc1MC0yMzUucG5n.webp",
-              "verification": "none",
-              "score": 0
-            },
-            "balance_lt": 74779758000017
-          },
-          {
-            "balance": "1000000000000000000000",
-            "wallet_address": {
-              "address": "0:a72744e72834437f4e93276ac299bfbba22865a00e83e2b1a8293829ca0fac1e",
-              "is_scam": false,
-              "is_wallet": false
-            },
-            "jetton": {
-              "address": "0:c0897c57f09d821e8e2e9f6980605b9ec48eb6d18df70967cb1592beecb711f4",
-              "name": "Magic Vip People",
-              "symbol": "MVP",
-              "decimals": 18,
-              "image": "https://cache.tonapi.io/imgproxy/gq2oS_0g_7f2Vge70IHxX35Qhz_TLXZWcz8UXgQ6ARw/rs:fill:200:200:1/g:no/aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL01hZ2ljVmlwUGVvcGxlL3dlYnNpdGVlL21haW4vbG9nby5wbmc.webp",
-              "verification": "whitelist",
-              "score": 0
-            },
-            "balance_lt": 74779754000014
           }
         ]
       }
@@ -492,8 +504,8 @@
       "status": 200,
       "body": {
         "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
-        "balance": 1593484620286594,
-        "last_activity": 1795922105,
+        "balance": 1593484620284606,
+        "last_activity": 1796244084,
         "status": "active",
         "interfaces": ["wallet_v3r2"],
         "name": "TON Foundation (OLD)",

@@ -16,6 +16,7 @@ import {
 import { failureReason, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
 import { jettonToken, TON, TON_DECIMALS, TON_LOGO, TON_MAINNET, TONAPI_URL, tonRawAddress } from './chain.ts';
+import { TonStaking } from './staking.ts';
 
 /** Nanotons arrive as JSON numbers (the supply exceeds 2^53): the HttpClient must use `preciseIntegers`. */
 const Nano = z.union([z.number().int().nonnegative(), z.bigint().nonnegative()]);
@@ -95,6 +96,9 @@ abstract class TonApiAdapter {
 
 /** TON and jetton balances from TonAPI, with names, logos and TonAPI's spam verdict. */
 export class TonApiBalances extends TonApiAdapter implements BalanceProvider {
+  /** TON in nominator pools are the wallet's (ADR 0026): added to its own. */
+  readonly #staking = new TonStaking(this.options);
+
   async getBalances(request: BalanceRequest): Promise<BalanceReport> {
     const { read, failed } = this.scope(request);
     if (!read) return { balances: [], assets: [], covered: [], failed };
@@ -116,7 +120,7 @@ export class TonApiBalances extends TonApiAdapter implements BalanceProvider {
     const account = await this.account(address);
     const balances: Balance[] = [];
     const assets: AssetInfo[] = [];
-    const nano = BigInt(account.balance);
+    const nano = BigInt(account.balance) + (await this.#staking.nano(address));
     if (nano > 0n) {
       balances.push({ chainId: TON_MAINNET, assetId: TON, amount: amount(nano, TON_DECIMALS), provenance });
       assets.push({ assetId: TON, decimals: TON_DECIMALS, logoUrl: TON_LOGO, provenance });

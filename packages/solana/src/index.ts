@@ -18,3 +18,11 @@ export {
   type SolanaHistoryOptions,
   type SolanaTransaction,
 } from './history.ts';
+export {
+  SolanaPositions,
+  SolanaStakes,
+  STAKE_PROGRAM,
+  type SolanaPositionsOptions,
+  type StakeAccount,
+  type StakeState,
+} from './stake.ts';

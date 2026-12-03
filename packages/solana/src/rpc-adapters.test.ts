@@ -48,7 +48,8 @@ const RATE_LIMIT = {
   error: { code: 429, message: 'Too many requests for a specific RPC call' },
 };
 /** 9.3M SOL: more lamports than a JSON number can hold exactly. */
-const RECORDED_LAMPORTS = 9_300_003_431_660_337n;
+// The wallet's SOL plus its four stake accounts of 2,282,881 lamports each (ADR 0026).
+const RECORDED_LAMPORTS = 9_300_003_432_457_004n + 4n * 2_282_881n;
 
 describeBalanceProviderContract('SolanaRpcBalances (Helius RPC)', {
   create: balances,

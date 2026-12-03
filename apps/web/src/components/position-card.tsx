@@ -59,6 +59,9 @@ const WORDING: Readonly<Record<string, Wording>> = {
     note: 'The chain’s rate before the validator’s commission (usually 5–10% of the rewards).',
   },
   'thor-bond': { ...DEFAULT_WORDING, staked: 'Bonded', entries: ['node', 'nodes'] },
+  'tron-staking': { ...DEFAULT_WORDING, next: 'Unstaking', entries: ['representative voted', 'representatives voted'] },
+  'solana-staking': { ...DEFAULT_WORDING, entries: ['validator', 'validators'] },
+  'ton-staking': { ...DEFAULT_WORDING, entries: ['pool', 'pools'] },
 };
 
 const shown = (a: { amount: string; symbol: string | null }): string =>

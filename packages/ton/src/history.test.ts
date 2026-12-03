@@ -124,6 +124,38 @@ describe('tonMovements', () => {
   });
 });
 
+describe('staking (ADR 0026)', () => {
+  const deposit = (implementation: string) =>
+    event(
+      [
+        {
+          type: 'DepositStake',
+          status: 'ok',
+          DepositStake: {
+            staker: { address: ME_RAW },
+            pool: { address: OTHER_RAW },
+            amount: 50_000_000_000,
+            implementation,
+          },
+        },
+      ],
+      -100_000_000,
+    );
+
+  it('TON into a nominator pool stay the wallet’s: only the fee', () => {
+    expect(tonMovements(ME, deposit('whales'), 'test')).toMatchObject({
+      kind: 'stake',
+      fee: 100_000_000n,
+      movements: [],
+    });
+  });
+
+  it('liquid staking gives a jetton for the TON: the TON leave', () => {
+    const result = tonMovements(ME, deposit('liquidTF'), 'test');
+    expect(result.movements).toEqual([{ assetId: TON, delta: -50_000_000_000n }]);
+  });
+});
+
 describe('TonApiHistory (recorded on TonAPI)', () => {
   const recorded = parsePreciseJson(
     readFileSync(resolve(import.meta.dirname, '../fixtures/tonapi-history.json'), 'utf8'),

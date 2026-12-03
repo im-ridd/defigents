@@ -21,10 +21,232 @@
         "jsonrpc": "2.0",
         "result": {
           "context": {
-            "slot": 475558901,
+            "slot": 477107551,
             "apiVersion": "4.3.0-alpha.2"
           },
-          "value": 9300003431660337
+          "value": 9300003432457004
+        },
+        "id": 1
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://mainnet.helius-rpc.com/?api-key=test-key",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "getProgramAccounts",
+        "params": [
+          "Stake11111111111111111111111111111111111111",
+          {
+            "encoding": "jsonParsed",
+            "commitment": "confirmed",
+            "filters": [
+              {
+                "memcmp": {
+                  "offset": 44,
+                  "bytes": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "result": [
+          {
+            "pubkey": "ByXhmfq8ArDfz7AZZLQ55nmix9toH1YusxgCziGGUwDF",
+            "account": {
+              "lamports": 2282881,
+              "data": {
+                "program": "stake",
+                "parsed": {
+                  "info": {
+                    "meta": {
+                      "authorized": {
+                        "staker": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+                        "withdrawer": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"
+                      },
+                      "lockup": {
+                        "custodian": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+                        "epoch": 0,
+                        "unixTimestamp": 0
+                      },
+                      "rentExemptReserve": "2282880"
+                    },
+                    "stake": {
+                      "creditsObserved": 9566403,
+                      "delegation": {
+                        "activationEpoch": "254",
+                        "deactivationEpoch": "273",
+                        "stake": "49999997717120",
+                        "voter": "3N7s9zXMZ4QqvHQR15t5GNHyqc89KduzMP7423eWiD5g"
+                      }
+                    }
+                  },
+                  "type": "delegated"
+                },
+                "space": 200
+              },
+              "owner": "Stake11111111111111111111111111111111111111",
+              "executable": false,
+              "rentEpoch": 18446744073709551615,
+              "space": 200
+            }
+          },
+          {
+            "pubkey": "FYga6EfYyPV2B3hGmfFdwgxnskwro1FJ6aoPMz4x1n12",
+            "account": {
+              "lamports": 2282881,
+              "data": {
+                "program": "stake",
+                "parsed": {
+                  "info": {
+                    "meta": {
+                      "authorized": {
+                        "staker": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+                        "withdrawer": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"
+                      },
+                      "lockup": {
+                        "custodian": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+                        "epoch": 0,
+                        "unixTimestamp": 0
+                      },
+                      "rentExemptReserve": "2282880"
+                    },
+                    "stake": {
+                      "creditsObserved": 9566403,
+                      "delegation": {
+                        "activationEpoch": "254",
+                        "deactivationEpoch": "273",
+                        "stake": "49999997717120",
+                        "voter": "3N7s9zXMZ4QqvHQR15t5GNHyqc89KduzMP7423eWiD5g"
+                      }
+                    }
+                  },
+                  "type": "delegated"
+                },
+                "space": 200
+              },
+              "owner": "Stake11111111111111111111111111111111111111",
+              "executable": false,
+              "rentEpoch": 18446744073709551615,
+              "space": 200
+            }
+          },
+          {
+            "pubkey": "G9aiDZxVSoW5EYJsJ7jVKR7GuXKiFSwfsicYyde6e9aU",
+            "account": {
+              "lamports": 2282881,
+              "data": {
+                "program": "stake",
+                "parsed": {
+                  "info": {
+                    "meta": {
+                      "authorized": {
+                        "staker": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+                        "withdrawer": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"
+                      },
+                      "lockup": {
+                        "custodian": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+                        "epoch": 0,
+                        "unixTimestamp": 0
+                      },
+                      "rentExemptReserve": "2282880"
+                    },
+                    "stake": {
+                      "creditsObserved": 9566403,
+                      "delegation": {
+                        "activationEpoch": "254",
+                        "deactivationEpoch": "273",
+                        "stake": "47999997717120",
+                        "voter": "3N7s9zXMZ4QqvHQR15t5GNHyqc89KduzMP7423eWiD5g"
+                      }
+                    }
+                  },
+                  "type": "delegated"
+                },
+                "space": 200
+              },
+              "owner": "Stake11111111111111111111111111111111111111",
+              "executable": false,
+              "rentEpoch": 18446744073709551615,
+              "space": 200
+            }
+          },
+          {
+            "pubkey": "HdmiBmAYjSkbho1bUsePiXD3f4RKhFH4ZEt7Q9Scop7u",
+            "account": {
+              "lamports": 2282881,
+              "data": {
+                "program": "stake",
+                "parsed": {
+                  "info": {
+                    "meta": {
+                      "authorized": {
+                        "staker": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+                        "withdrawer": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"
+                      },
+                      "lockup": {
+                        "custodian": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+                        "epoch": 0,
+                        "unixTimestamp": 0
+                      },
+                      "rentExemptReserve": "2282880"
+                    },
+                    "stake": {
+                      "creditsObserved": 9566403,
+                      "delegation": {
+                        "activationEpoch": "254",
+                        "deactivationEpoch": "273",
+                        "stake": "56999997717120",
+                        "voter": "3N7s9zXMZ4QqvHQR15t5GNHyqc89KduzMP7423eWiD5g"
+                      }
+                    }
+                  },
+                  "type": "delegated"
+                },
+                "space": 200
+              },
+              "owner": "Stake11111111111111111111111111111111111111",
+              "executable": false,
+              "rentEpoch": 18446744073709551615,
+              "space": 200
+            }
+          }
+        ],
+        "id": 1
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://mainnet.helius-rpc.com/?api-key=test-key",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "getEpochInfo",
+        "params": []
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "result": {
+          "absoluteSlot": 477107552,
+          "blockHeight": 455118402,
+          "epoch": 1104,
+          "slotIndex": 179552,
+          "slotsInEpoch": 432000,
+          "transactionCount": 569549460996
         },
         "id": 1
       }
@@ -55,8 +277,8 @@
         "jsonrpc": "2.0",
         "result": {
           "context": {
-            "slot": 475558901,
-            "apiVersion": "4.3.2"
+            "slot": 477107553,
+            "apiVersion": "4.3.0-alpha.2"
           },
           "value": [
             {
@@ -815,8 +1037,8 @@
         "jsonrpc": "2.0",
         "result": {
           "context": {
-            "slot": 475558902,
-            "apiVersion": "4.3.2"
+            "slot": 477107555,
+            "apiVersion": "4.3.0-alpha.2"
           },
           "value": [
             {

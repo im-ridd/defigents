@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "record-fixtures": "node --env-file-if-exists=../../.env scripts/record-fixtures.ts",
-    "record-fixtures:history": "node --env-file-if-exists=../../.env scripts/record-history.ts"
+    "record-fixtures:history": "node --env-file-if-exists=../../.env scripts/record-history.ts",
+    "record-fixtures:positions": "node --env-file-if-exists=../../.env scripts/record-positions.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",

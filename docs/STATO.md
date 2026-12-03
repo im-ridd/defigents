@@ -122,8 +122,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
    ([piano](piani/fase-3.md)).
    In corso: **Fase 1b, più reti, staking nativo e saldi manuali** ([piano](piani/fase-1b.md)): fatto 1b-1 (saldi
    manuali), 1b-3 (Dogecoin, [ADR 0023](adr/0023-dogecoin.md)), 1b-4 (Cosmos Hub e THORChain,
-   [ADR 0024](adr/0024-cosmos-thorchain.md)) e 1b-5 (Kaspa, [ADR 0025](adr/0025-kaspa.md)); 1b-2 (Cronos) aspetta la chiave dell'explorer
-   di Cronos. Poi exchange in sola lettura.
+   [ADR 0024](adr/0024-cosmos-thorchain.md)), 1b-5 (Kaspa, [ADR 0025](adr/0025-kaspa.md)) e 1b-6 (staking nativo
+   di Tron, Solana e TON, [ADR 0026](adr/0026-staking-nativo-tron-solana-ton.md)); 1b-2 (Cronos) aspetta la chiave
+   dell'explorer di Cronos. Poi 1b-7 (Polkadot) ed exchange in sola lettura.
 2. **Studio della sezione Airdrop e dell'agente** che aggiorna dati, news e X (ordine scelto dall'utente il
    2026-12-02): la [Fase 2](piani/fase-2.md) è sospesa. Gli airdrop saranno soprattutto un raccoglitore di quelli
    più seguiti, di tipi diversi; i claim di Steem/Hive non ne fanno parte. Firma dal wallet esterno

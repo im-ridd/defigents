@@ -10,6 +10,7 @@ import {
 } from '@defigents/core';
 import { jsonRpc, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
+import { SolanaStakes } from './stake.ts';
 import { SOL, SOLANA_MAINNET, splToken, TOKEN_PROGRAMS } from './chain.ts';
 
 /** Signatures per query. */
@@ -78,6 +79,11 @@ const StateSchema = z.object({
   streams: z.record(z.string(), StreamSchema),
   /** Last time the token accounts were listed and caught up (ms), null before the first time. */
   checkedAt: z.number().nullable(),
+  /**
+   * Stake accounts the wallet can withdraw from, ever seen (ADR 0026): their SOL are the wallet's,
+   * so moving SOL into or out of them moves nothing.
+   */
+  stakes: z.array(z.string()).default([]),
 });
 type SyncState = z.infer<typeof StateSchema>;
 const V1StateSchema = StreamSchema.extend({ v: z.literal(1) });
@@ -88,6 +94,7 @@ function parseState(raw: string | undefined, owner: string): SyncState {
     v: 2,
     streams: { [owner]: { newest: null, oldest: null, done: false } },
     checkedAt: null,
+    stakes: [],
   };
   if (raw === undefined) return initial;
   try {
@@ -97,7 +104,7 @@ function parseState(raw: string | undefined, owner: string): SyncState {
     const v1 = V1StateSchema.safeParse(json);
     if (!v1.success) return initial;
     const { newest, oldest, done } = v1.data;
-    return { v: 2, streams: { [owner]: { newest, oldest, done } }, checkedAt: null };
+    return { v: 2, streams: { [owner]: { newest, oldest, done } }, checkedAt: null, stakes: [] };
   } catch {
     return initial;
   }
@@ -135,18 +142,30 @@ export function ownedTokenAccounts(owner: string, tx: SolanaTransaction): string
  * the accounts known to be the wallet's was tried: temporary accounts of that era are not known,
  * so it counted one side of many moves and made things worse.)
  */
-export function solanaMovements(owner: string, tx: SolanaTransaction, source: string): LedgerTransaction {
+export function solanaMovements(
+  owner: string,
+  tx: SolanaTransaction,
+  source: string,
+  stakes: ReadonlySet<string> = new Set(),
+): LedgerTransaction {
   const keys = tx.transaction.message.accountKeys;
-  const index = keys.findIndex((k) => k.pubkey === owner);
   const payer = keys[0]?.pubkey === owner;
   const fee = payer ? BigInt(tx.meta.fee) : null;
   const deltas = tokenDeltas(owner, tx);
-  if (index >= 0) {
-    const sol = BigInt(tx.meta.postBalances[index] ?? 0) - BigInt(tx.meta.preBalances[index] ?? 0);
+  // The wallet's SOL and those of its stake accounts (ADR 0026): staking moves nothing.
+  const own = keys.flatMap((k, i) => (k.pubkey === owner || stakes.has(k.pubkey) ? [i] : []));
+  const touchesStake = keys.some((k) => stakes.has(k.pubkey));
+  if (own.length > 0) {
+    const sol = own.reduce(
+      (total, i) => total + BigInt(tx.meta.postBalances[i] ?? 0) - BigInt(tx.meta.preBalances[i] ?? 0),
+      0n,
+    );
     deltas.push({ assetId: SOL, delta: sol + (fee ?? 0n) });
   }
   const movements = netMovements(deltas);
   const status = tx.meta.err === null || tx.meta.err === undefined ? 'success' : 'failed';
+  let kind = classifyTransaction(status, movements);
+  if (status === 'success' && touchesStake && movements.length === 0) kind = 'stake';
   return {
     chainId: SOLANA_MAINNET,
     hash: tx.transaction.signatures[0] ?? '',
@@ -157,7 +176,7 @@ export function solanaMovements(owner: string, tx: SolanaTransaction, source: st
     fee,
     feeAsset: SOL,
     counterparty: payer ? null : (keys[0]?.pubkey ?? null),
-    kind: classifyTransaction(status, movements),
+    kind,
     complete: !ownerless(tx),
     source,
   };
@@ -210,6 +229,7 @@ export class SolanaHistory implements HistoryProvider {
     const due = state.checkedAt === null || now - state.checkedAt >= TOKEN_ACCOUNTS_INTERVAL_MS;
     if (due) {
       await this.#addTokenAccounts(owner, state);
+      await this.#addStakeAccounts(owner, state);
       state.checkedAt = now;
     }
     const found: string[] = [];
@@ -223,7 +243,7 @@ export class SolanaHistory implements HistoryProvider {
     const known = await request.known(signatures);
     const transactions: LedgerTransaction[] = [];
     for (const signature of signatures.filter((s) => !known.has(s))) {
-      const { transaction, tokenAccounts } = await this.#transaction(owner, signature);
+      const { transaction, tokenAccounts } = await this.#transaction(owner, signature, new Set(state.stakes));
       transactions.push(transaction);
       for (const account of tokenAccounts) this.#follow(state, account);
     }
@@ -240,6 +260,11 @@ export class SolanaHistory implements HistoryProvider {
     if (state.streams[address] !== undefined) return;
     if (Object.keys(state.streams).length > (this.#options.maxTokenAccounts ?? MAX_TOKEN_ACCOUNTS)) return;
     state.streams[address] = { newest: null, oldest: null, done: false };
+  }
+
+  async #addStakeAccounts(owner: string, state: SyncState): Promise<void> {
+    const accounts = await new SolanaStakes(this.#options.http, this.#options.url).accounts(owner);
+    state.stakes = [...new Set([...state.stakes, ...accounts.map((a) => a.pubkey)])];
   }
 
   async #addTokenAccounts(owner: string, state: SyncState): Promise<void> {
@@ -312,6 +337,7 @@ export class SolanaHistory implements HistoryProvider {
   async #transaction(
     owner: string,
     signature: string,
+    stakes: ReadonlySet<string>,
   ): Promise<{ transaction: LedgerTransaction; tokenAccounts: string[] }> {
     const raw = await jsonRpc(this.#options.http, this.#options.url, 'getTransaction', [
       signature,
@@ -323,7 +349,7 @@ export class SolanaHistory implements HistoryProvider {
     // Very old blocks may lack the time in the transaction: the block itself has it.
     const blockTime = tx.blockTime ?? (await this.#blockTime(tx.slot));
     return {
-      transaction: solanaMovements(owner, { ...tx, blockTime }, this.id),
+      transaction: solanaMovements(owner, { ...tx, blockTime }, this.id, stakes),
       tokenAccounts: ownedTokenAccounts(owner, tx),
     };
   }

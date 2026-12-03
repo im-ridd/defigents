@@ -1,0 +1,68 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://tonapi.io/v2/staking/nominator/0%3A8129c19386ee528ed1877a1ea128a47014923d73c84e446c3a668719b192b4bc/pools"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "pools": [
+          {
+            "pool": "0:00ff9fdd8b3b80d70e8ea734d262f5e1bd4c184c33535bf3190dd67408629e7a",
+            "amount": 227372378,
+            "pending_deposit": 0,
+            "pending_withdraw": 227372378,
+            "ready_withdraw": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://tonapi.io/v2/staking/pools"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "pools": [
+          {
+            "address": "0:00ff9fdd8b3b80d70e8ea734d262f5e1bd4c184c33535bf3190dd67408629e7a",
+            "name": "Tonkeeper Queue #1",
+            "total_amount": 6705934046030981,
+            "implementation": "whales",
+            "apy": 12.657525,
+            "min_stake": 50000000000,
+            "cycle_start": 1796296456,
+            "cycle_end": 1796395060,
+            "verified": true,
+            "current_nominators": 3930,
+            "max_nominators": 30000,
+            "nominators_stake": 6152122147848522,
+            "validator_stake": 553811898182459,
+            "cycle_length": 131072
+          },
+          {
+            "address": "0:a45b17f28409229b78360e3290420f13e4fe20f90d7e2bf8c4ac6703259e22fa",
+            "name": "Tonstakers",
+            "total_amount": 145085798364832133,
+            "implementation": "liquidTF",
+            "apy": 12.870462076226323,
+            "min_stake": 1000000000,
+            "cycle_start": 1796296456,
+            "cycle_end": 1796395360,
+            "verified": true,
+            "current_nominators": 49789,
+            "max_nominators": -1,
+            "liquid_jetton_master": "0:bdf3fa8098d129b54b4f73b5bac5d1e1fd91eb054169c3916dfc8ccd536d1000",
+            "nominators_stake": 0,
+            "validator_stake": 0,
+            "cycle_length": 65536
+          }
+        ]
+      }
+    }
+  }
+]

@@ -1,5 +1,12 @@
 export { trc20Token, TRON_MAINNET, TRONGRID_API, TRONGRID_GATE, TRX, TRX_DECIMALS, TRX_LOGO } from './chain.ts';
-export { ownedSun, TronGridActivity, TronGridBalances, type TronGridOptions } from './trongrid.ts';
+export {
+  ownedSun,
+  TronGridActivity,
+  TronGridBalances,
+  TronGridPositions,
+  witnessName,
+  type TronGridOptions,
+} from './trongrid.ts';
 export { isValidTronAddress } from './address.ts';
 export {
   TronGridHistory,

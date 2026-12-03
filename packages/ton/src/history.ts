@@ -54,9 +54,12 @@ const ACTIONS = {
     jetton_master_out: Jetton.nullish(),
   }),
   SmartContractExec: z.object({ executor: Account, contract: Account, ton_attached: Int }),
-  DepositStake: z.object({ staker: Account, pool: Account, amount: Int }),
-  WithdrawStake: z.object({ staker: Account, pool: Account, amount: Int }),
+  DepositStake: z.object({ staker: Account, pool: Account, amount: Int, implementation: z.string().nullish() }),
+  WithdrawStake: z.object({ staker: Account, pool: Account, amount: Int, implementation: z.string().nullish() }),
 } as const;
+/** Liquid staking implementations: the TON leave the wallet for the pool's jetton. */
+const LIQUID_STAKING: ReadonlySet<string> = new Set(['liquidTF']);
+const STAKE_ACTIONS: ReadonlySet<string> = new Set(['DepositStake', 'WithdrawStake', 'WithdrawStakeRequest']);
 /** Actions known to move no coin or token (NFTs are not tracked, as in the balances). */
 const NO_VALUE = new Set(['NftItemTransfer', 'ContractDeploy', 'WithdrawStakeRequest', 'DomainRenew']);
 /** Fields naming the account that started an action: when it is the wallet, the wallet pays the fee. */
@@ -142,6 +145,8 @@ function flowsOf(action: z.infer<typeof ActionSchema>, owner: string): Flow[] | 
     case 'WithdrawStake': {
       const a = ACTIONS.DepositStake.safeParse(payload).data;
       if (!a) return undefined;
+      // TON in a nominator pool stay the wallet's (ADR 0026); liquid staking gives a jetton instead.
+      if (!LIQUID_STAKING.has(a.implementation ?? '')) return [];
       const [from, to] =
         action.type === 'DepositStake' ? [same(a.staker), same(a.pool)] : [same(a.pool), same(a.staker)];
       return flow(from, to, TON, BigInt(a.amount));
@@ -205,10 +210,15 @@ export function tonMovements(owner: string, event: TonEvent, source: string): Le
     fee,
     feeAsset: TON,
     counterparty: counterparty === undefined ? null : tonFriendlyAddress(counterparty),
-    kind: classifyTransaction(status, movements),
+    kind: stakeOnly(event, movements) ? 'stake' : classifyTransaction(status, movements),
     complete,
     source,
   };
+}
+
+/** Staking with a nominator pool, nothing else: the TON stay the wallet's. */
+function stakeOnly(event: TonEvent, movements: readonly LedgerMovement[]): boolean {
+  return movements.length === 0 && event.actions.length > 0 && event.actions.every((a) => STAKE_ACTIONS.has(a.type));
 }
 
 /** The wallet's side of the successful actions, the other parties, and whether every action was read. */

@@ -10,6 +10,10 @@ import {
   type ChainActivityProvider,
   type ChainFailure,
   type ChainId,
+  type Position,
+  type PositionLine,
+  type PositionProvider,
+  type PositionReport,
   type Provenance,
 } from '@defigents/core';
 import { failureReason, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
@@ -23,8 +27,12 @@ const AccountSchema = z.looseObject({
   balance: Sun.nullish(),
   trc20: z.array(z.record(z.string(), z.string().regex(/^\d+$/))).nullish(),
   /** Stake 2.0: staked TRX (still owned) and TRX being unstaked. */
-  frozenV2: z.array(z.object({ amount: Sun.nullish() })).nullish(),
-  unfrozenV2: z.array(z.object({ unfreeze_amount: Sun.nullish() })).nullish(),
+  frozenV2: z.array(z.object({ amount: Sun.nullish(), type: z.string().nullish() })).nullish(),
+  unfrozenV2: z
+    .array(z.object({ unfreeze_amount: Sun.nullish(), unfreeze_expire_time: z.number().int().nullish() }))
+    .nullish(),
+  /** Votes for Super Representatives: one vote per staked TRX. */
+  votes: z.array(z.object({ vote_address: z.string(), vote_count: z.number().int().nonnegative() })).nullish(),
   /** Stake 1.0 (legacy). */
   frozen: z.array(z.object({ frozen_balance: Sun.nullish() })).nullish(),
   account_resource: z
@@ -32,6 +40,8 @@ const AccountSchema = z.looseObject({
     .nullish(),
 });
 const AccountsSchema = z.object({ data: z.array(AccountSchema) });
+const RewardSchema = z.object({ reward: Sun.nullish() });
+const WitnessesSchema = z.object({ witnesses: z.array(z.object({ address: z.string(), url: z.string().nullish() })) });
 const ConstantSchema = z.object({ constant_result: z.array(z.string().regex(/^[0-9a-fA-F]*$/)).nullish() });
 
 type Account = z.infer<typeof AccountSchema>;
@@ -189,5 +199,122 @@ export class TronGridActivity extends TronGridAdapter implements ChainActivityPr
     } catch (error) {
       return { active: [], checked: [], failed: [...failed, { chainId: TRON_MAINNET, reason: failureReason(error) }] };
     }
+  }
+}
+
+/** The list of Super Representatives changes slowly: read once an hour for every wallet. */
+const WITNESSES_TTL_MS = 3_600_000;
+
+/** "https://www.binance.com/" → "binance.com": how Super Representatives are known. */
+export function witnessName(url: string | null | undefined, address: string): string {
+  let name = (url ?? '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '');
+  while (name.endsWith('/')) name = name.slice(0, -1);
+  return name === '' ? address : name;
+}
+
+/**
+ * TRX staking (Stake 2.0) as an Earn position (ADR 0026): staked TRX, TRX being unstaked with the
+ * day the first is free, voting rewards to claim, and the Super Representatives voted for. The
+ * staked TRX are already in the balance (ADR 0010); the rewards join it when claimed.
+ */
+export class TronGridPositions extends TronGridAdapter implements PositionProvider {
+  #witnesses: { at: number; names: Promise<Map<string, string>> } | undefined;
+
+  async getPositions(request: BalanceRequest): Promise<PositionReport> {
+    const { read, failed } = this.scope(request);
+    if (!read) return { positions: [], covered: [], failed };
+    try {
+      const position = await this.#staking(request.wallet.address);
+      return { positions: position ? [position] : [], covered: [TRON_MAINNET], failed };
+    } catch (error) {
+      return {
+        positions: [],
+        covered: [],
+        failed: [...failed, { chainId: TRON_MAINNET, reason: failureReason(error) }],
+      };
+    }
+  }
+
+  async #staking(address: string): Promise<Position | undefined> {
+    const account = await this.account(address);
+    if (!account) return undefined;
+    const staked =
+      sum((account.frozenV2 ?? []).map((f) => f.amount)) +
+      sum((account.frozen ?? []).map((f) => f.frozen_balance)) +
+      sum([account.account_resource?.frozen_balance_for_energy?.frozen_balance]);
+    const unstaking = account.unfrozenV2 ?? [];
+    const leaving = sum(unstaking.map((u) => u.unfreeze_amount));
+    if (staked === 0n && leaving === 0n) return undefined;
+    const reward = await this.#reward(address);
+    const votes = account.votes ?? [];
+    const names = votes.length > 0 ? await this.#names() : new Map<string, string>();
+    const line = (role: PositionLine['role'], raw: bigint): PositionLine => ({
+      role,
+      assetId: TRX,
+      amount: amount(raw, TRX_DECIMALS),
+    });
+    const lines = [line('staked', staked), line('unclaimed', reward), line('unstaking', leaving)];
+    const first = unstaking
+      .filter((u) => typeof u.unfreeze_expire_time === 'number')
+      .toSorted((a, b) => (a.unfreeze_expire_time ?? 0) - (b.unfreeze_expire_time ?? 0))[0];
+    return {
+      chainId: TRON_MAINNET,
+      key: 'staking',
+      kind: 'staking',
+      protocol: 'tron-staking',
+      label: 'TRX staking',
+      lines: lines.filter((l) => l.role === 'staked' || l.amount.raw > 0n),
+      entries: votes
+        .toSorted((a, b) => b.vote_count - a.vote_count)
+        .map((v) => ({
+          name: names.get(v.vote_address) ?? v.vote_address,
+          assetId: TRX,
+          // One vote per TRX staked.
+          amount: amount(BigInt(v.vote_count) * 10n ** BigInt(TRX_DECIMALS), TRX_DECIMALS),
+        })),
+      next: first
+        ? {
+            at: new Date(first.unfreeze_expire_time ?? 0),
+            assetId: TRX,
+            amount: amount(sum([first.unfreeze_amount]), TRX_DECIMALS),
+          }
+        : undefined,
+    };
+  }
+
+  async #reward(address: string): Promise<bigint> {
+    const raw = await this.options.http.json({
+      url: `${TRONGRID_API}/wallet/getReward`,
+      method: 'POST',
+      headers: this.headers(),
+      body: { address, visible: true },
+    });
+    const parsed = RewardSchema.safeParse(raw);
+    if (!parsed.success) throw new ProviderError(this.options.http.service, 'invalid-response', 'reward');
+    return sum([parsed.data.reward]);
+  }
+
+  #names(): Promise<Map<string, string>> {
+    const now = this.clock.now();
+    if (this.#witnesses && now - this.#witnesses.at < WITNESSES_TTL_MS) return this.#witnesses.names;
+    const names = this.#readNames();
+    this.#witnesses = { at: now, names };
+    names.catch(() => {
+      this.#witnesses = undefined;
+    });
+    return names;
+  }
+
+  async #readNames(): Promise<Map<string, string>> {
+    const raw = await this.options.http.json({
+      url: `${TRONGRID_API}/wallet/listwitnesses?visible=true`,
+      headers: this.headers(),
+    });
+    const parsed = WitnessesSchema.safeParse(raw);
+    if (!parsed.success) throw new ProviderError(this.options.http.service, 'invalid-response', 'witnesses');
+    return new Map(parsed.data.witnesses.map((w) => [w.address, witnessName(w.url, w.address)]));
   }
 }

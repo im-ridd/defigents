@@ -59,14 +59,15 @@ describe('TonApiBalances', () => {
 
   it('flags blacklisted jettons as spam and normalises their master address', async () => {
     const master = '0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe';
-    const fetch: FetchFn = (url) =>
-      Promise.resolve(
-        url.endsWith('/jettons')
-          ? jsonResponse(200, {
-              balances: [{ balance: '7', jetton: { address: master, decimals: 6, verification: 'blacklist' } }],
-            })
-          : jsonResponse(200, { balance: 0, status: 'active' }),
-      );
+    const fetch: FetchFn = (url) => {
+      if (url.endsWith('/jettons')) {
+        const balances = [{ balance: '7', jetton: { address: master, decimals: 6, verification: 'blacklist' } }];
+        return Promise.resolve(jsonResponse(200, { balances }));
+      }
+      // No nominator pools.
+      if (url.endsWith('/pools')) return Promise.resolve(jsonResponse(200, { pools: [] }));
+      return Promise.resolve(jsonResponse(200, { balance: 0, status: 'active' }));
+    };
     const report = await new TonApiBalances({ http: http(fetch, new ManualClock()) }).getBalances({
       wallet,
       chains: [TON_MAINNET],

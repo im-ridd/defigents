@@ -1,0 +1,128 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.trongrid.io/v1/accounts/TT2T17KZhoDu47i2E4FWxfG79zdkEWkU9N"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": [
+          {
+            "balance": 2389724262029052,
+            "frozenV2": [
+              {
+                "amount": 20329621666876
+              },
+              {
+                "type": "ENERGY"
+              },
+              {
+                "type": "TRON_POWER"
+              }
+            ],
+            "votes": [
+              {
+                "vote_address": "TBsyKdNsCKNXLgvneeUJ3rbXgWSgk6paTM",
+                "vote_count": 576179
+              },
+              {
+                "vote_address": "TNeEwWHXLLUgEtfzTnYN8wtVenGxuMzZCE",
+                "vote_count": 62667480
+              },
+              {
+                "vote_address": "TSMC4YzUSfySfqKuFnJbYyU3W6PBebBk2E",
+                "vote_count": 32468309
+              },
+              {
+                "vote_address": "TVFKwzE8qeETLaZEHMx2tjEsdnujAgAWaA",
+                "vote_count": 32468309
+              },
+              {
+                "vote_address": "TQ4bh4nQknQp33vuf1mUAKu5M5TWW8cTAD",
+                "vote_count": 18374825
+              },
+              {
+                "vote_address": "TNajWcLPBuxKmCVT8DZh7Xs4X9Bkme9poG",
+                "vote_count": 51468535
+              },
+              {
+                "vote_address": "TFXHSwdMruwXk18r8s5LpJuMiiPxUn2XMV",
+                "vote_count": 9788202
+              }
+            ],
+            "account_resource": {
+              "energy_window_optimized": true,
+              "acquired_delegated_frozenV2_balance_for_energy": 3533404,
+              "latest_consume_time_for_energy": 1795351383000,
+              "delegated_frozenV2_balance_for_energy": 187482220552002,
+              "energy_window_size": 28800000
+            }
+          }
+        ],
+        "success": true,
+        "meta": {
+          "at": 1796330120993,
+          "page_size": 1
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.trongrid.io/wallet/getReward",
+      "body": {
+        "address": "TT2T17KZhoDu47i2E4FWxfG79zdkEWkU9N",
+        "visible": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "reward": 16021791765161
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.trongrid.io/wallet/listwitnesses?visible=true"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "witnesses": [
+          {
+            "address": "TVFKwzE8qeETLaZEHMx2tjEsdnujAgAWaA",
+            "url": "http://blockchain.org"
+          },
+          {
+            "address": "TFXHSwdMruwXk18r8s5LpJuMiiPxUn2XMV",
+            "url": "OrionMind"
+          },
+          {
+            "address": "TBsyKdNsCKNXLgvneeUJ3rbXgWSgk6paTM",
+            "url": "https://www.kraken.com/institutions/staking"
+          },
+          {
+            "address": "TNajWcLPBuxKmCVT8DZh7Xs4X9Bkme9poG",
+            "url": "NeuralNodes"
+          },
+          {
+            "address": "TNeEwWHXLLUgEtfzTnYN8wtVenGxuMzZCE",
+            "url": "https://okcoin.jp/"
+          },
+          {
+            "address": "TQ4bh4nQknQp33vuf1mUAKu5M5TWW8cTAD",
+            "url": "IntelligenceQuant"
+          },
+          {
+            "address": "TSMC4YzUSfySfqKuFnJbYyU3W6PBebBk2E",
+            "url": "SmartConsensus"
+          }
+        ]
+      }
+    }
+  }
+]

@@ -21,10 +21,10 @@
         "jsonrpc": "2.0",
         "result": {
           "context": {
-            "slot": 475558903,
+            "slot": 477107556,
             "apiVersion": "4.3.0-alpha.2"
           },
-          "value": 9300003431660337
+          "value": 9300003432457004
         },
         "id": 1
       }

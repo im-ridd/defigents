@@ -9,7 +9,7 @@ import {
   type Provenance,
 } from '@defigents/core';
 import { failureReason, jsonRpc, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
-import { heliusRpcUrl, SOL, SOL_DECIMALS, SOLANA_MAINNET, splToken } from '@defigents/solana';
+import { heliusRpcUrl, SOL, SOL_DECIMALS, SOLANA_MAINNET, splToken, type SolanaStakes } from '@defigents/solana';
 import { z } from 'zod';
 
 const PAGE_SIZE = 1000;
@@ -50,6 +50,8 @@ export interface HeliusDasOptions {
   /** Must be created with `preciseIntegers: true`. */
   readonly http: HttpClient;
   readonly clock?: Clock | undefined;
+  /** The wallet's stake accounts, whose SOL are added to its own (ADR 0026). */
+  readonly stakes?: SolanaStakes | undefined;
 }
 
 /** Solana balances from Helius DAS `getAssetsByOwner`: SOL and fungible tokens with metadata. First choice for Solana (ADR 0005). */
@@ -90,7 +92,10 @@ export class HeliusDasBalances implements BalanceProvider {
     for (let page = 1; ; page++) {
       if (page > MAX_PAGES) throw new ProviderError(this.#options.http.service, 'rejected', 'troppe pagine di asset');
       const result = await this.#page(owner, page);
-      if (page === 1) this.#addNative(out, result.nativeBalance?.lamports, provenance);
+      if (page === 1) {
+        const staked = this.#options.stakes ? await this.#options.stakes.lamports(owner) : 0n;
+        this.#addNative(out, BigInt(result.nativeBalance?.lamports ?? 0) + staked, provenance);
+      }
       for (const item of result.items) this.#addToken(out, item, provenance);
       if (result.items.length < PAGE_SIZE) return out;
     }
@@ -109,8 +114,7 @@ export class HeliusDasBalances implements BalanceProvider {
     return parsed.data;
   }
 
-  #addNative(out: { balances: Balance[] }, lamports: number | bigint | undefined, provenance: Provenance): void {
-    const raw = lamports === undefined ? 0n : BigInt(lamports);
+  #addNative(out: { balances: Balance[] }, raw: bigint, provenance: Provenance): void {
     if (raw > 0n)
       out.balances.push({ chainId: SOLANA_MAINNET, assetId: SOL, amount: amount(raw, SOL_DECIMALS), provenance });
   }

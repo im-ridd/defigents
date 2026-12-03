@@ -6,6 +6,8 @@ import {
   type HistoryProvider,
   type HistoryRequest,
   type HistoryStep,
+  type LedgerKind,
+  type LedgerStatus,
   type LedgerMovement,
   type LedgerTransaction,
 } from '@defigents/core';
@@ -120,6 +122,27 @@ function parseState(raw: string | undefined): SyncState {
   }
 }
 
+/** Stake 2.0 and voting operations: TRX stay the account's (ADR 0026). */
+const STAKING_CONTRACTS: ReadonlySet<string> = new Set([
+  'FreezeBalanceV2Contract',
+  'UnfreezeBalanceV2Contract',
+  'WithdrawExpireUnfreezeContract',
+  'CancelAllUnfreezeV2Contract',
+  'DelegateResourceContract',
+  'UnDelegateResourceContract',
+  'VoteWitnessContract',
+  'FreezeBalanceContract',
+  'UnfreezeBalanceContract',
+]);
+
+function kindOf(type: string | undefined, status: LedgerStatus, movements: readonly LedgerMovement[]): LedgerKind {
+  if (status === 'success' && type === 'WithdrawBalanceContract' && movements.length > 0) return 'reward';
+  if (status === 'success' && type !== undefined && STAKING_CONTRACTS.has(type) && movements.length === 0) {
+    return 'stake';
+  }
+  return classifyTransaction(status, movements);
+}
+
 interface Flow {
   readonly from: string;
   readonly to: string;
@@ -202,7 +225,7 @@ export function tronMovements(
     fee: signer === owner ? BigInt(info.fee ?? 0) : null,
     feeAsset: TRX,
     counterparty: other ?? (signer === owner ? null : signer),
-    kind: classifyTransaction(status, movements),
+    kind: kindOf(tx.raw_data.contract[0]?.type, status, movements),
     complete: true,
     source,
   };

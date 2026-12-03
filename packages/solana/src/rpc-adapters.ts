@@ -15,6 +15,7 @@ import {
 import { failureReason, jsonRpc, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
 import { SOL, SOL_DECIMALS, SOLANA_MAINNET, splToken, TOKEN_PROGRAMS } from './chain.ts';
+import { SolanaStakes } from './stake.ts';
 
 /**
  * Lamports arrive as JSON numbers. Large balances exceed 2^53 (an exchange wallet holds 9.3M SOL),
@@ -95,9 +96,12 @@ abstract class SolanaRpcAdapter {
 
 /**
  * SOL and SPL balances read straight from a Solana RPC node (the "truth", ADR 0005): native via
- * getBalance, tokens via getTokenAccountsByOwner for both token programs (amounts are exact strings).
+ * getBalance plus the SOL of the wallet's stake accounts (ADR 0026), tokens via
+ * getTokenAccountsByOwner for both token programs (amounts are exact strings).
  */
 export class SolanaRpcBalances extends SolanaRpcAdapter implements BalanceProvider {
+  readonly #stakes = new SolanaStakes(this.options.http, this.options.url);
+
   async getBalances(request: BalanceRequest): Promise<BalanceReport> {
     const { read, failed } = this.scope(request);
     if (!read) return { balances: [], assets: [], covered: [], failed };
@@ -116,7 +120,7 @@ export class SolanaRpcBalances extends SolanaRpcAdapter implements BalanceProvid
 
   async #read(owner: string): Promise<{ balances: Balance[]; assets: AssetInfo[] }> {
     const provenance: Provenance = { source: this.id, fetchedAt: new Date(this.clock.now()) };
-    const native = await this.nativeBalance(owner);
+    const native = (await this.nativeBalance(owner)) + (await this.#stakes.lamports(owner));
     const byMint = new Map<string, { raw: bigint; decimals: number }>();
     for (const programId of TOKEN_PROGRAMS) {
       const raw = await this.call('getTokenAccountsByOwner', [owner, { programId }, { encoding: 'jsonParsed' }]);
