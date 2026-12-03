@@ -19,6 +19,7 @@ const TX_URL: Readonly<Record<string, string>> = {
   'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp': 'https://solscan.io/tx/',
   'hive:beeab0de000000000000000000000000': 'https://hivehub.dev/tx/',
   'bip122:000000000019d6689c085ae165831e93': 'https://mempool.space/tx/',
+  'bip122:1a91e3dace36e2be3bf030a65679fe82': 'https://blockchair.com/dogecoin/transaction/',
   'tron:728126428': 'https://tronscan.org/#/transaction/',
   'ton:-239': 'https://tonviewer.com/transaction/',
 };

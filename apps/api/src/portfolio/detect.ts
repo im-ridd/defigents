@@ -1,5 +1,5 @@
 import type { WalletFamily } from '@defigents/api-contract';
-import { isValidBitcoinWallet } from '@defigents/bitcoin';
+import { isValidBip122Wallet } from '@defigents/bitcoin';
 import { InvalidIdentifierError, walletAddress } from '@defigents/core';
 import { isValidSolanaAddress } from '@defigents/solana';
 import { isValidTronAddress } from '@defigents/tron';
@@ -43,11 +43,11 @@ export function nameServiceOf(text: string): string | undefined {
 }
 
 /**
- * Checks the shape cannot do: checksums (Bitcoin, Tron) and the 32-byte key of Solana. Without
+ * Checks the shape cannot do: checksums (Bitcoin, Dogecoin, Tron) and the 32-byte key of Solana. Without
  * them a Bitcoin or Tron address would also look like a Solana one (all base58).
  */
 const CHECKSUMS: Readonly<Partial<Record<WalletFamily, (address: string) => boolean>>> = {
-  bip122: isValidBitcoinWallet,
+  bip122: isValidBip122Wallet,
   tron: isValidTronAddress,
   solana: isValidSolanaAddress,
 };

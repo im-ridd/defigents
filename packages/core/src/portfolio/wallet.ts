@@ -10,6 +10,7 @@ import { normalizeTonAddress } from '../ids/ton-address.ts';
  * `namespace` is the CAIP-2 namespace of the family (`eip155`, `solana`, `steem`, `hive`, `bip122`,
  * `tron`, `ton`).
  * `address` is the address, the account name (Steem/Hive) or, for Bitcoin, an extended public key.
+ * The bip122 family holds Bitcoin and Dogecoin: the address tells the chain (ADR 0023).
  */
 export interface WalletAddress {
   readonly namespace: string;
@@ -29,6 +30,8 @@ const BITCOIN_BASE58 = /^[13][1-9A-HJ-NP-Za-km-z]{24,33}$/;
 const BITCOIN_BECH32 = /^bc1[02-9ac-hj-np-z]{8,87}$/;
 /** Extended public keys: xpub (legacy), ypub (nested SegWit), zpub (native SegWit). Private data. */
 const BITCOIN_EXTENDED = /^[xyz]pub[1-9A-HJ-NP-Za-km-z]{107}$/;
+/** Dogecoin base58 addresses (same bip122 family, ADR 0023): P2PKH (D...) and P2SH (A... or 9...). */
+const DOGECOIN_BASE58 = /^[DA9][1-9A-HJ-NP-Za-km-z]{24,33}$/;
 /** Tron: base58check, "T" plus 33 characters (CAIP-10 tron namespace). */
 const TRON_ADDRESS = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
 
@@ -36,7 +39,8 @@ const TRON_ADDRESS = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
 function bitcoin(address: string): string | undefined {
   const lower = address.toLowerCase();
   if (BITCOIN_BECH32.test(lower)) return lower;
-  return BITCOIN_BASE58.test(address) || BITCOIN_EXTENDED.test(address) ? address : undefined;
+  const base58 = BITCOIN_BASE58.test(address) || DOGECOIN_BASE58.test(address);
+  return base58 || BITCOIN_EXTENDED.test(address) ? address : undefined;
 }
 
 /** Family-specific rules: normalised address, or undefined when invalid. */

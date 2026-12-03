@@ -316,6 +316,13 @@
       "when": 1796316507054,
       "tag": "0044_manual_holdings",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796324522880,
+      "tag": "0045_dogecoin_chain",
+      "breakpoints": true
     }
   ]
 }

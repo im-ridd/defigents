@@ -35,6 +35,12 @@ describe('walletAddress', () => {
     expect(walletAddress('bip122', zpub).address).toBe(zpub);
   });
 
+  it('accepts Dogecoin addresses in the same family (ADR 0023)', () => {
+    expect(walletAddress('bip122', 'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L').address).toBe(
+      'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L',
+    );
+  });
+
   it('accepts Tron base58 addresses', () => {
     expect(walletAddress('tron', 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t').address).toBe(
       'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',

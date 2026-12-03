@@ -117,7 +117,7 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
             setCandidates(null);
             setFamily(null);
           }}
-          placeholder="0x…, bc1…, name.eth, name.sol, name.ton, account name"
+          placeholder="0x…, bc1…, D…, name.eth, name.sol, name.ton, account name"
           autoComplete="off"
           spellCheck={false}
           required
@@ -137,7 +137,7 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
                   className="accent-emerald-500"
                 />
                 <span>
-                  {familyLabel(c.family)}
+                  {familyLabel(c.family, c.address)}
                   <span className="ml-2 text-xs text-zinc-500">{candidateDetail(c)}</span>
                 </span>
               </label>
@@ -147,7 +147,7 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
         {candidates?.length === 1 && family ? (
           <div className="space-y-1 text-sm text-zinc-400">
             <p>
-              Recognized: <Badge tone="good">{familyLabel(family)}</Badge>
+              Recognized: <Badge tone="good">{familyLabel(family, candidates[0]?.address)}</Badge>
             </p>
             {candidates[0]?.name ? (
               <p>
@@ -235,7 +235,7 @@ function WalletRow({
             >
               {wallet.label}
             </Link>
-            <Badge>{familyLabel(wallet.family)}</Badge>
+            <Badge>{familyLabel(wallet.family, wallet.address)}</Badge>
             {wallet.tags.map((tag) => (
               <Badge key={tag} tone="good">
                 {tag}

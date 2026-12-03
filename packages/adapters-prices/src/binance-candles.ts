@@ -28,6 +28,7 @@ const MARKETS: Readonly<Record<string, string>> = {
   avalanche: 'AVAXUSDT',
   tron: 'TRXUSDT',
   toncoin: 'TONUSDT',
+  dogecoin: 'DOGEUSDT',
 };
 
 /** A series whose last candle is older than this is a coin no longer traded there. */

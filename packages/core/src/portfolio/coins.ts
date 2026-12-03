@@ -39,6 +39,7 @@ export const COINS: readonly CoinDefinition[] = [
   { key: 'avalanche', name: 'Avalanche', symbol: 'AVAX', symbols: ['AVAX', 'WAVAX'] },
   { key: 'tron', name: 'TRON', symbol: 'TRX', symbols: ['TRX', 'WTRX'] },
   { key: 'toncoin', name: 'Toncoin', symbol: 'TON', symbols: ['TON'] },
+  { key: 'dogecoin', name: 'Dogecoin', symbol: 'DOGE', symbols: ['DOGE'] },
 ];
 
 /** A token priced outside this band around the coin's price is not that coin. */

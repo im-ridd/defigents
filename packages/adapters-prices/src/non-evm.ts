@@ -1,6 +1,6 @@
 import { MONERO_MAINNET, tonFriendlyAddress, XMR, type AssetId, type ChainId } from '@defigents/core';
 import { HIVE, STEEM } from '@defigents/graphene';
-import { BITCOIN_MAINNET, BTC } from '@defigents/bitcoin';
+import { BITCOIN_MAINNET, BTC, DOGE, DOGECOIN_MAINNET } from '@defigents/bitcoin';
 import { SOL, SOLANA_MAINNET } from '@defigents/solana';
 import { TON, TON_MAINNET, tonRawAddress } from '@defigents/ton';
 import { TRON_MAINNET, TRX } from '@defigents/tron';
@@ -14,6 +14,7 @@ import { TRON_MAINNET, TRX } from '@defigents/tron';
 export const COINGECKO_COIN_IDS: Readonly<Partial<Record<AssetId, string>>> = {
   [SOL]: 'solana',
   [BTC]: 'bitcoin',
+  [DOGE]: 'dogecoin',
   [TRX]: 'tron',
   [TON]: 'the-open-network',
   [STEEM.native]: 'steem',
@@ -53,6 +54,7 @@ export const NON_EVM_CHAINS: ReadonlySet<ChainId> = new Set([
   STEEM.chainId,
   HIVE.chainId,
   BITCOIN_MAINNET,
+  DOGECOIN_MAINNET,
   TRON_MAINNET,
   TON_MAINNET,
   MONERO_MAINNET,

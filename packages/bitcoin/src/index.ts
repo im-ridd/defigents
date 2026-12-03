@@ -19,3 +19,21 @@ export {
   type WalletUsage,
 } from './esplora.ts';
 export { bitcoinMovements, EsploraHistory, type EsploraHistoryOptions, type EsploraTx } from './history.ts';
+export {
+  BLOCKCYPHER_DOGE_API,
+  bip122ChainOf,
+  DOGE,
+  DOGE_DECIMALS,
+  DOGE_LOGO,
+  DOGECOIN_MAINNET,
+  isValidBip122Wallet,
+  isValidDogecoinAddress,
+} from './dogecoin.ts';
+export {
+  BlockCypherActivity,
+  BlockCypherBalances,
+  BlockCypherHistory,
+  dogecoinMovements,
+  type BlockCypherHistoryOptions,
+  type BlockCypherOptions,
+} from './blockcypher.ts';

@@ -67,7 +67,7 @@ function Row({
 }
 
 function walletDetail(wallet: WalletSummary): string {
-  return `${familyLabel(wallet.family)} · ${shortAddress(wallet.address)}`;
+  return `${familyLabel(wallet.family, wallet.address)} · ${shortAddress(wallet.address)}`;
 }
 
 /**

@@ -45,7 +45,7 @@ function WalletCard({ wallet }: Readonly<{ wallet: WalletSummary }>): JSX.Elemen
       }
     >
       <div className="flex flex-wrap gap-2">
-        <Badge>{familyLabel(wallet.family)}</Badge>
+        <Badge>{familyLabel(wallet.family, wallet.address)}</Badge>
         {wallet.tags.map((tag) => (
           <Badge key={tag} tone="good">
             {tag}

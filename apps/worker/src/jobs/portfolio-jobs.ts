@@ -16,8 +16,8 @@ import type { PortfolioStore, WalletRecord, WalletRef } from '../store.ts';
 
 /** The capability routers the jobs use (built in services.ts). */
 export interface PortfolioServices {
-  /** Every chain of a family the app can read, e.g. the EVM catalog for `eip155`. */
-  familyChains(namespace: string): readonly ChainId[];
+  /** Every chain of the wallet's family the app can read, e.g. the EVM catalog for an `eip155` address. */
+  familyChains(wallet: WalletAddress): readonly ChainId[];
   balances: { getBalances(wallet: WalletAddress, chains: readonly ChainId[]): Promise<RoutedBalanceReport> };
   activity: {
     getActivity(wallet: WalletAddress, chains: readonly ChainId[]): Promise<{ active: readonly ChainId[] }>;
@@ -57,7 +57,7 @@ function isDiscoveryDue(record: WalletRecord, now: number, intervalMs: number): 
  * scan is returned so that the snapshot can reuse it instead of calling providers twice.
  */
 async function discover(record: WalletRecord, deps: JobDependencies): Promise<RoutedBalanceReport> {
-  const candidates = deps.services.familyChains(record.wallet.namespace);
+  const candidates = deps.services.familyChains(record.wallet);
   const [activity, scan] = await Promise.all([
     deps.services.activity.getActivity(record.wallet, candidates),
     deps.services.balances.getBalances(record.wallet, candidates),

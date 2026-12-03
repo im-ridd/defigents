@@ -7,3 +7,8 @@
 export const GENESIS_ADDRESS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
 export const BIP84_TEST_ZPUB =
   'zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs';
+/**
+ * Dogecoin: the largest public address on the rich lists (an exchange's cold wallet, read
+ * 2026-12-03), still receiving often. Public data only.
+ */
+export const DOGE_RICH_ADDRESS = 'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L';

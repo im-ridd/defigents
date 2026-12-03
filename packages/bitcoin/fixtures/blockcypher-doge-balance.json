@@ -1,0 +1,42 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.blockcypher.com/v1/doge/main/addrs/DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L/balance"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L",
+        "total_received": 4385334473845834264,
+        "total_sent": 4385328250307366598,
+        "balance": 6223538467666,
+        "unconfirmed_balance": 0,
+        "final_balance": 6223538467666,
+        "n_tx": 1488,
+        "unconfirmed_n_tx": 0,
+        "final_n_tx": 1488
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.blockcypher.com/v1/doge/main/addrs/DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L/balance"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L",
+        "total_received": 4385334473845834264,
+        "total_sent": 4385328250307366598,
+        "balance": 6223538467666,
+        "unconfirmed_balance": 0,
+        "final_balance": 6223538467666,
+        "n_tx": 1488,
+        "unconfirmed_n_tx": 0,
+        "final_n_tx": 1488
+      }
+    }
+  }
+]

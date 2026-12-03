@@ -52,7 +52,13 @@ import {
 } from '@defigents/evm';
 import {
   BITCOIN_MAINNET,
+  bip122ChainOf,
+  BLOCKCYPHER_DOGE_API,
+  BlockCypherActivity,
+  BlockCypherBalances,
+  BlockCypherHistory,
   BLOCKSTREAM_API,
+  DOGECOIN_MAINNET,
   EsploraActivity,
   EsploraBalances,
   EsploraHistory,
@@ -120,6 +126,7 @@ export const BALANCE_ORDER = [
   'hive-nodes',
   'blockstream',
   'mempool-space',
+  'blockcypher',
   'trongrid',
   'tonapi',
 ];
@@ -132,6 +139,7 @@ export const ACTIVITY_ORDER = [
   'hive-nodes',
   'blockstream',
   'mempool-space',
+  'blockcypher',
   'trongrid',
   'tonapi',
 ];
@@ -217,6 +225,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     // Measured 2026-11-30: mempool.space answers 429 after ~25 quick calls; Blockstream is more tolerant.
     blockstream: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     'mempool-space': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
+    // BlockCypher without a key: 3 calls a second and 100 an hour (ADR 0023); the day's budget keeps under it.
+    blockcypher: { ...DEFAULT_GATE_POLICY, minIntervalMs: 400, quota: { perDay: 2000 } },
     trongrid: { ...DEFAULT_GATE_POLICY, ...TRONGRID_GATE },
     // TonAPI without a key: 1 request/s.
     tonapi: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100 },
@@ -309,7 +319,7 @@ function grapheneAdapters(ctx: BuildContext): FamilyAdapters {
 
 /**
  * Esplora operators, Blockstream first; balances and activity of one operator share their scans.
- * History from Blockstream, which tolerates more calls (ADR 0017).
+ * History from Blockstream, which tolerates more calls (ADR 0017). Dogecoin from BlockCypher (ADR 0023).
  */
 function bitcoinAdapters(ctx: BuildContext): FamilyAdapters {
   const operators = [
@@ -322,12 +332,26 @@ function bitcoinAdapters(ctx: BuildContext): FamilyAdapters {
     baseUrl: BLOCKSTREAM_API,
     clock: ctx.clock,
   });
-  const out: FamilyAdapters = { balances: [], activity: [], history: [history] };
+  // Dogecoin, same family (ADR 0023): BlockCypher for balances, activity and history.
+  const doge = {
+    id: 'blockcypher',
+    http: ctx.http('blockcypher', { precise: true }),
+    baseUrl: BLOCKCYPHER_DOGE_API,
+    memo: new ScanMemo(),
+    clock: ctx.clock,
+  };
+  const out: FamilyAdapters = {
+    balances: [],
+    activity: [],
+    history: [history, new BlockCypherHistory({ ...doge, id: 'blockcypher-history' })],
+  };
   for (const operator of operators) {
     const options = { ...operator, http: ctx.http(operator.id), memo: new ScanMemo(), clock: ctx.clock };
     out.balances.push(new EsploraBalances(options));
     out.activity.push(new EsploraActivity(options));
   }
+  out.balances.push(new BlockCypherBalances(doge));
+  out.activity.push(new BlockCypherActivity(doge));
   return out;
 }
 
@@ -514,7 +538,7 @@ const FAMILY_CHAINS: Readonly<Record<string, readonly ChainId[]>> = {
   solana: [SOLANA_MAINNET],
   steem: [STEEM.chainId],
   hive: [HIVE.chainId],
-  bip122: [BITCOIN_MAINNET],
+  bip122: [BITCOIN_MAINNET, DOGECOIN_MAINNET],
   tron: [TRON_MAINNET],
   ton: [TON_MAINNET],
 };
@@ -565,7 +589,9 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     clock,
   });
   return {
-    familyChains: (namespace) => FAMILY_CHAINS[namespace] ?? [],
+    familyChains: (wallet) =>
+      // Bitcoin and Dogecoin share the bip122 family: the address tells which one (ADR 0023).
+      wallet.namespace === 'bip122' ? [bip122ChainOf(wallet.address)] : (FAMILY_CHAINS[wallet.namespace] ?? []),
     balances: new BalanceRouter(new ProviderRegistry('balances', balances, { order: only(BALANCE_ORDER, balances) })),
     activity: new ActivityRouter(new ProviderRegistry('activity', activity, { order: only(ACTIVITY_ORDER, activity) })),
     prices: router.prices,

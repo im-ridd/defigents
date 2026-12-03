@@ -148,7 +148,12 @@ const FAMILY_LABELS: Readonly<Record<string, string>> = {
   manual: 'Entered by hand',
 };
 
-export function familyLabel(family: string): string {
+/** Bitcoin and Dogecoin share the bip122 family (ADR 0023): Dogecoin's addresses start with D, A or 9. */
+const DOGECOIN_ADDRESS = /^[DA9]/;
+
+/** The network family of a wallet, told apart by the address where the family holds several. */
+export function familyLabel(family: string, address?: string): string {
+  if (family === 'bip122' && address !== undefined && DOGECOIN_ADDRESS.test(address)) return 'Dogecoin';
   return FAMILY_LABELS[family] ?? family;
 }
 

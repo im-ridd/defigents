@@ -7,6 +7,8 @@ describe('detectWalletFamilies', () => {
     ['0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045', 'eip155', '0xd8da6bf26964af9d7eed9e03e53415d37aa96045'],
     ['1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', 'bip122', '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa'],
     ['BC1QCR8TE4KR609GCAWUTMRZA0J4XV80JY8Z306FYU', 'bip122', 'bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu'],
+    // Dogecoin shares the bip122 family (ADR 0023); a public rich-list address.
+    ['DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L', 'bip122', 'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L'],
     ['TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', 'tron', 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'],
     ['EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'solana', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'],
     [

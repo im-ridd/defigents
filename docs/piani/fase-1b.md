@@ -16,10 +16,13 @@ Già supportate e quindi fuori: Bitcoin (xpub, tutti i tipi di indirizzo) e Opti
    acquisto facoltativo, per il PnL futuro); modifica ed eliminazione, nell'audit log. Entrano nel totale, nella
    lista delle coin, nella pagina della coin e nel grafico del valore dalla data di acquisto in poi. Prezzi dai
    fornitori che già usiamo (DefiLlama, CoinGecko per id). Tabella del tenant con RLS.
-2. **1b-2 — Cronos.** Rete EVM: entra nel catalogo. Da verificare prima: chi dà token e storico (Alchemy non la
-   copre; Cronoscan vuole una chiave; dRPC per il nativo).
-3. **1b-3 — Dogecoin.** UTXO come Bitcoin: si riusa il pacchetto `bitcoin` con un fornitore per DOGE (Blockbook o
-   BlockCypher, da provare), indirizzi e xpub (`dgub`).
+2. **1b-2 — Cronos (rimandato: serve la chiave).** Rete EVM: entra nel catalogo. Verificato il 2026-12-03: il
+   nodo pubblico `evm.cronos.org` dà saldo in CRO e numero di transazioni; Alchemy non copre Cronos, l'API
+   multichain di Etherscan non accetta la rete, l'API dell'explorer di Cronos vuole una chiave. L'utente la
+   prenderà più avanti; senza, solo CRO e token noti letti dal nodo, senza storico.
+3. **1b-3 — Dogecoin (fatto il 2026-12-03, [ADR 0023](../adr/0023-dogecoin.md)).** UTXO come Bitcoin, nel pacchetto
+   `bitcoin` e nella stessa famiglia `bip122`: indirizzi (non ancora le `dgub`), saldi, attività e storico da
+   BlockCypher.
 4. **1b-4 — Cosmos Hub e THORChain.** Un pacchetto `cosmos` per le reti Cosmos SDK (API LCD pubbliche): saldi,
    deleghe ai validatori e ricompense come posizioni di staking in Earn, storico. THORChain ha anche RUNE in bond.
 5. **1b-5 — Kaspa.** API pubblica `api.kaspa.org`: saldi e storico (niente staking).

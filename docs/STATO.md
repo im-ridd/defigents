@@ -121,7 +121,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
    pool da 1 milione, più coin e ricerca per simbolo; **3h, campagne di incentivi di Merkl** in Explore
    ([piano](piani/fase-3.md)).
    In corso: **Fase 1b, più reti, staking nativo e saldi manuali** ([piano](piani/fase-1b.md)): fatto 1b-1 (saldi
-   manuali). Poi exchange in sola lettura.
+   manuali) e 1b-3 (Dogecoin, [ADR 0023](adr/0023-dogecoin.md)); 1b-2 (Cronos) aspetta la chiave dell'explorer
+   di Cronos. Poi exchange in sola lettura.
 2. **Studio della sezione Airdrop e dell'agente** che aggiorna dati, news e X (ordine scelto dall'utente il
    2026-12-02): la [Fase 2](piani/fase-2.md) è sospesa. Gli airdrop saranno soprattutto un raccoglitore di quelli
    più seguiti, di tipi diversi; i claim di Steem/Hive non ne fanno parte. Firma dal wallet esterno

@@ -61,7 +61,8 @@ packages/
   adapters-portfolio/  saldi da Alchemy Portfolio, Helius DAS e Zerion
   adapters-prices/     prezzi e metadati da DefiLlama, Jupiter (Solana) e CoinGecko
   api-contract/  contratto HTTP (schemi Zod) condiviso da API e web
-  bitcoin/       Bitcoin: indirizzi e xpub/ypub/zpub con derivazione locale e gap limit, saldi e storico (API Esplora)
+  bitcoin/       Bitcoin: indirizzi e xpub/ypub/zpub con derivazione locale e gap limit, saldi e storico (API Esplora);
+                 Dogecoin: indirizzi, saldi e storico (BlockCypher)
   config/        tsconfig, ESLint, Prettier condivisi
   core/          modello di dominio: identificativi CAIP, importi e decimali esatti, wallet, porte per capacità
   db/            schema Drizzle, migrazioni, isolamento tra tenant (RLS + viste protette), audit log
