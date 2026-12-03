@@ -15,34 +15,53 @@ export const activityQuery = z.object({
   /** Opaque cursor from the previous page. */
   before: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
-  /** Also list transactions from others that brought only spam (fake or unpriced tokens) in. */
-  includeSpam: z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((value) => value === 'true'),
-  /** Also list transactions from others worth less than a cent (dust, micro-payouts). */
+  /** Transactions from others that brought only spam (fake or unpriced tokens) in: left out or listed. */
+  spam: z.enum(['hide', 'show']).default('hide'),
+  /** Also list transactions from others worth less than 5 cents (dust, micro-payouts). */
   includeDust: z
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
 });
 export type ActivityQuery = z.input<typeof activityQuery>;
+export type SpamMode = z.output<typeof activityQuery>['spam'];
 
 export const activityMovement = z.object({
   assetId: z.string(),
   symbol: z.string().nullable(),
   name: z.string().nullable(),
   logoUrl: z.string().nullable(),
-  /** Signed exact decimal (`-12.5` left the wallet); null when the asset's decimals are unknown. */
+  /**
+   * Signed exact decimal (`-12.5` left the wallet), in `symbol`; null when the asset's decimals are
+   * unknown. Steem/Hive Power is shown in SP/HP at today's ratio, rounded to 3 decimals.
+   */
   amount: z.string().nullable(),
-  /** Signed base units, always exact. */
+  /** Signed base units of the asset itself (VESTS for Power), always exact. */
   raw: z.string(),
   spam: z.boolean(),
 });
 export type ActivityMovement = z.infer<typeof activityMovement>;
 
-export const activityKind = z.enum(['send', 'receive', 'swap', 'contract', 'failed']);
+/**
+ * What the transaction did. `reward`, `stake`, `trade` and `other` come from chains that describe
+ * their own operations (Steem/Hive: rewards, power up/down, internal market, account fees).
+ */
+export const activityKind = z.enum([
+  'send',
+  'receive',
+  'swap',
+  'contract',
+  'failed',
+  'reward',
+  'stake',
+  'trade',
+  'other',
+]);
 export type ActivityKind = z.infer<typeof activityKind>;
+
+/** The reward a day's total adds up (Steem/Hive): content, witness, savings interest, delegation payouts. */
+export const activityReward = z.enum(['author', 'curation', 'benefactor', 'producer', 'interest', 'delegation']);
+export type ActivityReward = z.infer<typeof activityReward>;
 
 export const activityItem = z.object({
   walletId: uuid,
@@ -54,6 +73,8 @@ export const activityItem = z.object({
   block: z.string(),
   ts: isoDate,
   kind: activityKind,
+  /** For `reward`: which reward this day's total is; null otherwise. */
+  reward: activityReward.nullable(),
   /** Fee paid by the wallet, exact decimal of the native coin; null when someone else paid it. */
   fee: z.object({ amount: z.string(), symbol: z.string().nullable() }).nullable(),
   counterparty: z.string().nullable(),

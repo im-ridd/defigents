@@ -20,6 +20,8 @@ const NAMED = new Set([
   'uniswap-v3|Ethereum|USDC-WETH',
   'jito-liquid-staking|Solana|JITOSOL',
   'sky-lending|Ethereum|STUSDS',
+  // Mostly paid in reward tokens (block 3e-3).
+  'curve-dex|Ethereum|BOLD-USDC',
 ]);
 // Only the fields the adapter reads.
 const FIELDS = [
@@ -35,6 +37,10 @@ const FIELDS = [
   'ilRisk',
   'underlyingTokens',
   'poolMeta',
+  'apyMean30d',
+  'count',
+  'outlier',
+  'rewardTokens',
 ];
 
 function sample(pools: readonly Json[]): Json[] {

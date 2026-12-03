@@ -267,6 +267,20 @@
       "when": 1796253202180,
       "tag": "0037_protocols_security",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796289742204,
+      "tag": "0038_yield_pool_quality",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796289744899,
+      "tag": "0039_yield_pool_quality_function",
+      "breakpoints": true
     }
   ]
 }

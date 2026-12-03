@@ -10,6 +10,11 @@ interface OfferRow extends Row {
   underlying_prices: (string | null)[];
   stablecoin: boolean;
   pool_meta: string | null;
+  apy_mean_30d: string | null;
+  apy_days: number | null;
+  outlier: boolean;
+  reward_symbols: string[];
+  url: string | null;
   apy_base: string | null;
   apy_reward: string | null;
   il_risk: boolean;
@@ -51,7 +56,8 @@ export class YieldsRepository {
     const { rows } = await this.#db.execute<OfferRow>(sql`
       SELECT chain_id, project, symbol, underlying, underlying_symbols, underlying_prices::text[] AS underlying_prices,
              tvl_usd::text AS tvl_usd, apy::text AS apy, apy_base::text AS apy_base, apy_reward::text AS apy_reward,
-             stablecoin, il_risk, pool_meta
+             stablecoin, il_risk, pool_meta, apy_mean_30d::text AS apy_mean_30d, apy_days, outlier,
+             reward_symbols, url
       FROM yield_pools WHERE apy IS NOT NULL`);
     return rows.map((r) => ({
       chainId: r.chain_id,
@@ -64,6 +70,11 @@ export class YieldsRepository {
       apy: decimal(r.apy),
       stablecoin: r.stablecoin,
       poolMeta: r.pool_meta,
+      apyMean30d: r.apy_mean_30d === null ? null : decimal(r.apy_mean_30d),
+      apyDays: r.apy_days,
+      outlier: r.outlier,
+      rewardSymbols: r.reward_symbols,
+      url: r.url,
       apyBase: r.apy_base === null ? null : decimal(r.apy_base),
       apyReward: r.apy_reward === null ? null : decimal(r.apy_reward),
       ilRisk: r.il_risk,

@@ -62,6 +62,19 @@ describe('DefiLlamaYields', () => {
     expect(pools.find((p) => p.project === 'lido' && p.symbol === 'STETH')?.poolMeta).toBeNull();
   });
 
+  it('keeps the 30-day average, the days of rates, the outlier flag, the reward tokens and a link (block 3e-3)', async () => {
+    const pools = await create(replayFetch(fixtures)).getPools(decimal('1000000'));
+    const curve = pools.find((p) => p.project === 'curve-dex' && p.symbol === 'BOLD-USDC');
+    expect(Number(curve?.apyReward)).toBeGreaterThan(Number(curve?.apyBase));
+    expect(curve?.rewardSymbols).toContain('CRV');
+    expect(Number(curve?.apyMean30d)).toBeGreaterThan(0);
+    expect(curve?.apyDays).toBeGreaterThan(30);
+    expect(curve?.outlier).toBe(false);
+    expect(curve?.url).toMatch(/^https:\/\/defillama\.com\/yields\/pool\/[0-9a-f-]+$/);
+    const lido = pools.find((p) => p.project === 'lido' && p.symbol === 'STETH');
+    expect(lido?.rewardSymbols).toEqual([]);
+  });
+
   it('keeps only pools above the minimum TVL', async () => {
     const all = await create(replayFetch(fixtures)).getPools(decimal('1000000'));
     // Fewer pools ask for other coins: DefiLlama Coins answers none, the pools stay without symbols.

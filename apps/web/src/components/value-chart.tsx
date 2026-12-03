@@ -16,6 +16,7 @@ import {
   valueScale,
   xTickIndexes,
 } from '@/components/chart-frame.tsx';
+import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { cn } from '@/components/ui.tsx';
 import { formatDay, formatUsd } from '@/lib/format.ts';
 
@@ -76,6 +77,7 @@ export function ValueChart({ points, busy, onActive }: ValueChartProps): JSX.Ele
   const gradient = useId();
   const pointer = usePointer(points.length, (index) => onActive?.(index === null ? null : (points[index] ?? null)));
   if (points.length === 0) {
+    if (busy) return <ChartSkeleton />;
     return <p className="py-12 text-center text-sm text-zinc-500">No snapshots in this period yet.</p>;
   }
   const { height, narrow } = chartHeight(width);

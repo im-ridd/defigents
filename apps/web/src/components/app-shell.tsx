@@ -81,10 +81,29 @@ function AccountMenu(): JSX.Element {
   );
 }
 
+/**
+ * Publishes the header's height as `--app-header-h`, so what sticks under it (the Earn tabs) sits
+ * right below whatever the header's height is (safe area, wrapped buttons).
+ */
+function headerHeight(element: HTMLElement | null): (() => void) | undefined {
+  if (!element) return undefined;
+  const root = document.documentElement;
+  const observer = new ResizeObserver(() => {
+    root.style.setProperty('--app-header-h', `${String(element.offsetHeight)}px`);
+  });
+  observer.observe(element);
+  return () => {
+    observer.disconnect();
+  };
+}
+
 export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950/80 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <header
+        ref={headerHeight}
+        className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950/80 pt-[env(safe-area-inset-top)] backdrop-blur"
+      >
         <div className="mx-auto flex max-w-6xl items-center gap-x-4 px-4 py-3">
           <Link href="/" className="shrink-0 font-semibold tracking-tight text-zinc-100">
             DeFi<span className="text-emerald-400">Gents</span>

@@ -2,6 +2,9 @@ import { z } from 'zod';
 import { uuid } from './common.ts';
 import { decimalString, historyRange } from './portfolio.ts';
 
+/** A link the page can open: https only, never `javascript:` or plain http. */
+const httpsUrl = z.url({ protocol: /^https$/ });
+
 /** Income in a period (Fase 3, blocks 3b and 3d): staking and delegation rewards, interest. */
 export const earnQuery = z.object({
   range: historyRange.default('30d'),
@@ -91,13 +94,25 @@ export const yieldSuggestion = z.object({
   protocolName: z.string(),
   /** The pool as the protocol names it (`USDC`, `USDC-USDT`). */
   poolSymbol: z.string(),
-  /** Yearly percentages: the total, and its base and reward parts when known. */
+  /** Yearly percentages today: the total, and its base and reward parts when known. */
   apy: decimalString,
   apyBase: decimalString.nullable(),
   apyReward: decimalString.nullable(),
+  /** Average total rate of the last 30 days (block 3e-3); null when unknown. */
+  apyMean30d: decimalString.nullable(),
+  /** Tokens the rewards are paid in (`CRV`, `ARB`), when known. */
+  rewardSymbols: z.array(z.string()),
+  /** Cautions on the rate itself (a jump above its average, a young pool): shown even when trusted. */
+  rateNotes: z.array(z.string()),
   tvlUsd: decimalString,
-  /** What the coins held would earn in a year at this rate, in USD. */
+  /**
+   * What the coins held would earn in a year, in USD, at the lower of today's rate and the 30-day
+   * average: a short spike does not inflate it.
+   */
   yearlyUsd: decimalString,
+  /** The pool's page on the data provider's site, and the protocol's own site (https only). */
+  poolUrl: httpsUrl.nullable(),
+  protocolUrl: httpsUrl.nullable(),
 });
 export type YieldSuggestion = z.infer<typeof yieldSuggestion>;
 

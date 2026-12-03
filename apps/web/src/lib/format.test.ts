@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { describeDevice, eventLabel, formatDateTime, formatPercent, sessionMethodLabel } from './format.ts';
+import {
+  describeDevice,
+  eventLabel,
+  formatDateTime,
+  formatPercent,
+  formatUsdFine,
+  sessionMethodLabel,
+} from './format.ts';
 import { incomeLabel } from './income.ts';
 
 describe('format helpers', () => {
@@ -30,5 +37,11 @@ describe('format helpers', () => {
     expect(formatPercent('24333.33')).toBe('24,333.33%');
     expect(incomeLabel({ type: 'delegation', counterparty: 'cur8' })).toBe('Delegation rewards from @cur8');
     expect(incomeLabel({ type: 'interest', counterparty: null })).toBe('Savings interest');
+  });
+
+  it('shows small dollar changes with their digits, larger ones in cents', () => {
+    expect(formatUsdFine('0.004567')).toBe('$0.00457');
+    expect(formatUsdFine('12.345')).toBe('$12.35');
+    expect(formatUsdFine('1234')).toBe('$1,234.00');
   });
 });

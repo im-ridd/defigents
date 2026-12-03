@@ -102,12 +102,12 @@ describe('activity', () => {
   });
 
   it('hides spam and dust from others, each unless asked on its own', async () => {
-    const spam = await activity('?includeSpam=true');
+    const spam = await activity('?spam=show');
     expect(spam.items.map((i) => i.hash)).toEqual(['0x03', '0x02', '0x01', '0x00', '0x0b']);
     expect(spam.items[2]?.movements[0]?.spam).toBe(true);
     const dust = await activity('?includeDust=true');
     expect(dust.items.map((i) => i.hash)).toEqual(['0x03', '0x02', '0x0a', '0x0b']);
-    const all = await activity('?includeSpam=true&includeDust=true');
+    const all = await activity('?spam=show&includeDust=true');
     expect(all.items.map((i) => i.hash)).toEqual(['0x03', '0x02', '0x01', '0x00', '0x0a', '0x0b']);
   });
 
@@ -298,8 +298,12 @@ describe('income', () => {
       '10000',
     );
     await incoming(STEEM, 'fund-1', `now() - interval '2 days'`, 'receive', 'cur8', STEEM_NATIVE, '50000');
-    const all = await activity('?includeSpam=true&includeDust=true');
-    expect(all.items.map((i) => i.hash)).not.toContain('virtual-interest-2026-11-20');
+    // Every transaction is listed, rewards too (the user's choice of 2026-12-03), each with its reward.
+    const all = await activity('?spam=show&includeDust=true');
+    const listed = new Map(all.items.map((i) => [i.hash, i]));
+    expect(listed.get('virtual-interest-2026-11-20')).toMatchObject({ kind: 'reward', reward: 'interest' });
+    expect(listed.get('virtual-curation-2026-11-21')).toMatchObject({ kind: 'reward', reward: 'curation' });
+    expect(listed.get('fund-1')).toMatchObject({ kind: 'receive', reward: null, counterparty: 'cur8' });
     const response = await alice.client.get(`${base()}/earn?range=all`);
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     const earn = response.body as EarnResponse;

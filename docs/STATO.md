@@ -29,22 +29,32 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   una richiesta al minuto per workspace. Restano ai loro tempi le letture pesanti o a quota: rendimenti dei pool,
   protocolli, prezzi passati, posizioni Zerion (al massimo ogni 6 ore per wallet), scoperta delle reti (ogni giorno).
 - **Tempi automatici del worker:** prezzi ogni 15 minuti, saldi ogni ora, nuove transazioni ogni 15 minuti, reti
-  attive ogni giorno, posizioni ogni 6 ore, prezzi passati e rendimenti ogni 6 ore, protocolli ogni giorno.
+  attive ogni giorno, posizioni ogni 6 ore, prezzi passati ogni 6 ore, rendimenti ogni ora, protocolli ogni giorno.
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,
   all'indietro dall'ultimo saldo che lo storico spiega ([ADR 0017](adr/0017-storico-transazioni.md)). Le reti che
-  non tornano sono segnate "approssimate" con il motivo, in una nota che si apre.
+  non tornano sono segnate "approssimate" con il motivo, in una nota che si apre. La variazione del periodo si
+  legge in percentuale o in dollari (un clic la cambia; la scelta resta sul dispositivo). Mentre i dati arrivano
+  il grafico mostra una linea che si disegna, non "nessun dato".
 - Asset raggruppati per coin (BTC con WBTC e cbBTC, STEEM con lo Steem Power, USDC di tutte le reti), con la
-  pagina della coin: prezzo a linea o a candele, dove la si tiene (rete per rete, wallet per wallet), ultime
-  transazioni.
+  pagina della coin: prezzo a linea o a candele, dove la si tiene (le tre posizioni più grandi, le altre su
+  richiesta), un piccolo suggerimento di Earn che porta alla scheda giusta, ultime transazioni.
 - Su telefono: barra di navigazione in basso; ordine grafico, asset, wallet e reti, attività.
+- Icona dell'app (scheda del browser, schermata home, app installata) dal logo dell'utente del 2026-12-03
+  (`apps/web/brand/logo-source.jpg`); un logo nuovo va in una cartella nuova (`public/icons/v3`), così le app
+  installate riprendono l'icona.
 
 ### Activity
-- Tutte le transazioni dei wallet, filtrabili per rete (l'elenco contiene ogni rete con transazioni), con spam e
-  micro-transazioni nascosti a richiesta.
+- Tutte le transazioni dei wallet, filtrabili per rete (l'elenco contiene ogni rete con transazioni). Dal
+  2026-12-03 anche ricompense, power up/down, mercato interno di Steem/Hive (richiesta dell'utente): le ricompense
+  sono totali giornalieri per tipo ("Delegation reward" da cur8, "Curation rewards"…). Micro-transazioni (sotto $0,05)
+  nascoste a richiesta; lo spam si mostra o nasconde nello stesso elenco dal testo sotto, come i token nascosti della
+  home. Lo Steem/Hive Power si legge in SP/HP (al rapporto di oggi), non in VESTS.
 
 ### Earn
+- Le schede restano attaccate sotto l'intestazione mentre la pagina scorre; su telefono si passa da una scheda
+  all'altra scorrendo col dito a destra e a sinistra.
 - Schede per meccanismo: Overview, Staking, Deleghe, Prestiti, Liquidità e farming, con i gruppi per ecosistema
   ([ADR 0018](adr/0018-earn-e-posizioni.md)).
 - Guadagni nel periodo al prezzo del giorno; le ricompense di contenuto di Steem/Hive sono fuori; i pagamenti di
@@ -55,7 +65,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - Suggerimenti di rendimento dentro ogni scheda, solo come informazione, per coin e a tre distanze: reti dove la
   coin c'è già, altre reti (bridge), stablecoin simili (swap); bridge e swap solo se rendono più di quanto c'è
   vicino; ogni protocollo con il suo livello (blue chip, consolidato, emergente con gli avvisi), da fidare o
-  nascondere ([ADR 0020](adr/0020-ricerca-dei-rendimenti.md)).
+  nascondere ([ADR 0020](adr/0020-ricerca-dei-rendimenti.md)). Contano sul tasso stabile (il minore fra oggi e la
+  media a 30 giorni), scrivono salti, pool giovani e ricompense, e portano alla pagina del pool e al sito del
+  protocollo. In Overview i numeri chiave, ogni meccanismo e le idee migliori.
 
 ### Dati e fornitori
 - Ogni fornitore è un adapter dietro una capacità con contract test ([ADR 0002](adr/0002-capacita-e-registro-fornitori.md)):
@@ -92,7 +104,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
 1. **In corso: blocco 3e di Earn** (rendimenti: più coin, più protocolli, più spesso; [piano](piani/fase-3.md),
    [ADR 0020](adr/0020-ricerca-dei-rendimenti.md)). Fatti 3e-1 (coin e distanze) e 3e-2 (protocolli e livelli di
-   rischio); restano 3e-3 qualità e lettura ogni ora, 3e-4 scheda Explore.
+   rischio) e 3e-3 (qualità dei tassi, lettura ogni ora, link e pagina Earn riorganizzata); resta 3e-4 scheda
+   Explore. Poi **3f: grafici delle coin dai fornitori** (candele vere degli exchange, DefiLlama/CoinGecko per le
+   altre, i nostri prezzi come riserva; scelta dell'utente del 2026-12-03).
 2. **Studio della sezione Airdrop e dell'agente** che aggiorna dati, news e X (ordine scelto dall'utente il
    2026-12-02): la [Fase 2](piani/fase-2.md) è sospesa. Gli airdrop saranno soprattutto un raccoglitore di quelli
    più seguiti, di tipi diversi; i claim di Steem/Hive non ne fanno parte. Firma dal wallet esterno

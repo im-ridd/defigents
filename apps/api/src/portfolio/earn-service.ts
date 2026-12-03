@@ -3,7 +3,6 @@ import {
   amount,
   compareDecimals,
   decimal,
-  divideDecimals,
   formatUnits,
   roundDecimal,
   sumDecimals,
@@ -15,7 +14,7 @@ import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
 import type { EarnRepository, RewardRow } from './earn-repository.ts';
 import { DELEGATION_TYPE, MECHANISMS, mechanismOf } from './income-sources.ts';
-import { POWER_UNITS } from './power-units.ts';
+import { inPowerUnit, powerPriceIds } from './power-units.ts';
 
 const DAY_MS = 86_400_000;
 const RANGE_DAYS: Readonly<Record<Exclude<HistoryRange, 'all'>, number>> = {
@@ -26,8 +25,6 @@ const RANGE_DAYS: Readonly<Record<Exclude<HistoryRange, 'all'>, number>> = {
   '1y': 365,
 };
 const CENTS = 2;
-/** Decimals of amounts shown in another unit (STEEM/HIVE). */
-const UNIT_DECIMALS = 3;
 
 export interface EarnOptions {
   readonly range: HistoryRange;
@@ -72,12 +69,7 @@ function shownAmount(
 ): { symbol: string | null; amount: DecimalString } | undefined {
   if (held.decimals === null) return undefined;
   const raw = amount(held.delta, held.decimals);
-  const unit = POWER_UNITS.get(assetId);
-  const power = latest.get(assetId);
-  const native = unit ? latest.get(unit.nativeAssetId) : undefined;
-  const perUnit = power && native ? divideDecimals(power, native, 18) : undefined;
-  if (unit && perUnit) return { symbol: unit.symbol, amount: roundDecimal(valueOf(raw, perUnit), UNIT_DECIMALS) };
-  return { symbol: held.symbol, amount: decimal(formatUnits(raw)) };
+  return inPowerUnit(assetId, raw, latest) ?? { symbol: held.symbol, amount: decimal(formatUnits(raw)) };
 }
 
 /** Totals per day and per (network, type) of reward rows, valued at the price of each day. */
@@ -159,13 +151,8 @@ export class EarnService {
         ? ((await this.#deps.earn.firstReward(ctx, walletId)) ?? now)
         : new Date(now.getTime() - RANGE_DAYS[range] * DAY_MS);
     const rows = await this.#deps.earn.rewards(ctx, from, walletId);
-    const powers = [...new Set(rows.map((r) => r.assetId))].filter((id) => POWER_UNITS.has(id));
-    const natives = powers.flatMap((id) => {
-      const unit = POWER_UNITS.get(id);
-      return unit ? [unit.nativeAssetId] : [];
-    });
     const [latest, chainNames] = await Promise.all([
-      this.#deps.latestPrices([...powers, ...natives]),
+      this.#deps.latestPrices(powerPriceIds(rows.map((r) => r.assetId))),
       this.#deps.chainNames(),
     ]);
     return { range, from: from.toISOString(), ...summarizeRewards(rows, latest, chainNames) };

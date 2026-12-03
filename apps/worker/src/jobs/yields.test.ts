@@ -17,6 +17,11 @@ const pool: YieldPool = {
   stablecoin: true,
   ilRisk: false,
   poolMeta: null,
+  apyMean30d: decimal('4.1'),
+  apyDays: 900,
+  outlier: false,
+  rewardSymbols: [],
+  url: 'https://defillama.com/yields/pool/x',
 };
 
 describe('refreshYields', () => {

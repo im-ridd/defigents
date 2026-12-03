@@ -15,10 +15,13 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: '#09090b',
     theme_color: '#09090b',
     lang: 'en',
+    // Made from apps/web/brand/logo-source.jpg. A new logo goes in a new folder (v3…): installed
+    // apps notice the changed addresses and fetch the icon again.
     icons: [
-      { src: '/pwa-icons/192', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/pwa-icons/512', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/pwa-icons/512', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/icons/v2/192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/v2/512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      // More room around the D: Android crops maskable icons to a circle or a squircle.
+      { src: '/icons/v2/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   };
 }

@@ -1,6 +1,6 @@
 import { schema, withTenant, type Database, type TenantContext } from '@defigents/db';
-import { UNLISTED_KINDS } from '@defigents/core';
-import { and, desc, eq, inArray, isNotNull, lt, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import type { SpamMode } from '@defigents/api-contract';
+import { and, desc, eq, inArray, isNotNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import { displayLogoUrl } from './logo-url.ts';
 
 const { assets, chains, historySync, latestPrices, walletMovements, walletTransactions, wallets } = schema;
@@ -13,7 +13,7 @@ export interface ActivityFilter {
   /** Rows strictly older than this (ts, then hash) position. */
   readonly before?: { ts: Date; hash: string } | undefined;
   readonly limit: number;
-  readonly includeSpam: boolean;
+  readonly spam: SpamMode;
   readonly includeDust: boolean;
 }
 
@@ -53,9 +53,9 @@ export interface AssetMetaRow {
 
 /**
  * Below this value (USD, at today's price) a transaction sent by someone else is dust: scam
- * "dusting", memo spam of 0.001 HIVE/STEEM, micro-payouts of games.
+ * "dusting", memo spam of 0.001 HIVE/STEEM, micro-payouts of games (5 cents: the user's choice of 2026-12-03).
  */
-export const DUST_USD = '0.01';
+export const DUST_USD = '0.05';
 
 const sameTx = sql`m.wallet_id = ${walletTransactions.walletId} and m.chain_id = ${walletTransactions.chainId}
   and m.hash = ${walletTransactions.hash}`;
@@ -98,8 +98,8 @@ export class ActivityRepository {
   }
 
   page(ctx: TenantContext, filter: ActivityFilter): Promise<ActivityRow[]> {
-    // Rewards, staking, internal markets and account fees belong to the earn view (block 3a).
-    const conditions: SQL[] = [notInArray(walletTransactions.kind, [...UNLISTED_KINDS])];
+    // Every kind is listed, rewards and staking too (the user's choice of 2026-12-03).
+    const conditions: SQL[] = [];
     if (filter.walletId) conditions.push(eq(walletTransactions.walletId, filter.walletId));
     if (filter.chainId) conditions.push(eq(walletTransactions.chainId, filter.chainId));
     if (filter.assetIds && filter.assetIds.length > 0) {
@@ -114,7 +114,7 @@ export class ActivityRepository {
       );
       if (older) conditions.push(older);
     }
-    if (!filter.includeSpam) conditions.push(sql`not ${spam()}`);
+    if (filter.spam === 'hide') conditions.push(sql`not ${spam()}`);
     if (!filter.includeDust) conditions.push(sql`not ${dust()}`);
     return withTenant(this.#db, ctx, (tx) =>
       tx
@@ -183,7 +183,6 @@ export class ActivityRepository {
     const listed = and(
       eq(walletTransactions.walletId, historySync.walletId),
       eq(walletTransactions.chainId, historySync.chainId),
-      notInArray(walletTransactions.kind, [...UNLISTED_KINDS]),
     );
     return withTenant(this.#db, ctx, (tx) =>
       tx

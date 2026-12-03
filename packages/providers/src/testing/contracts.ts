@@ -4,6 +4,7 @@ import {
   type AssetId,
   type DecimalString,
   type ProtocolInfoProvider,
+  type YieldPool,
   type YieldPoolProvider,
   type BalanceProvider,
   type ChainActivityProvider,
@@ -258,6 +259,23 @@ export interface YieldPoolContract {
   readonly unsupportedChain: ChainId;
 }
 
+/** One pool: exact decimals, tokens of its chain with symbols and prices alongside, a safe link. */
+function expectValidPool(pool: YieldPool, contract: YieldPoolContract): void {
+  expect(compareDecimals(pool.tvlUsd, contract.minTvlUsd)).toBeGreaterThanOrEqual(0);
+  expect(pool.chainId).not.toBe(contract.unsupportedChain);
+  for (const value of [pool.apy, pool.apyBase, pool.apyReward, pool.apyMean30d]) {
+    if (value !== null) expect(value).toMatch(/^-?\d+(?:\.\d+)?$/);
+  }
+  for (const asset of pool.underlying) expect(parseAssetId(asset).chainId).toBe(pool.chainId);
+  expect(pool.underlyingSymbols).toHaveLength(pool.underlying.length);
+  expect(pool.underlyingPrices).toHaveLength(pool.underlying.length);
+  for (const price of pool.underlyingPrices) if (price !== null) expect(price).toMatch(/^\d+(?:\.\d+)?$/);
+  if (pool.apyDays !== null) expect(Number.isInteger(pool.apyDays) && pool.apyDays >= 0).toBe(true);
+  for (const symbol of pool.rewardSymbols) expect(symbol).toBe(symbol.toUpperCase());
+  // A link the page can open safely: https only.
+  if (pool.url !== null) expect(pool.url).toMatch(/^https:\/\//);
+}
+
 /** Yield pools (Fase 3, block 3d): only supported chains, above the minimum TVL, one entry per pool. */
 export function describeYieldPoolProviderContract(name: string, contract: YieldPoolContract): void {
   describe(`YieldPoolProvider contract: ${name}`, () => {
@@ -266,17 +284,7 @@ export function describeYieldPoolProviderContract(name: string, contract: YieldP
       const pools = await provider.getPools(contract.minTvlUsd);
       expect(pools.length).toBeGreaterThan(0);
       expect(new Set(pools.map((p) => p.poolId)).size, 'un pool una volta sola').toBe(pools.length);
-      for (const pool of pools) {
-        expect(compareDecimals(pool.tvlUsd, contract.minTvlUsd)).toBeGreaterThanOrEqual(0);
-        expect(pool.chainId).not.toBe(contract.unsupportedChain);
-        for (const value of [pool.apy, pool.apyBase, pool.apyReward]) {
-          if (value !== null) expect(value).toMatch(/^-?\d+(?:\.\d+)?$/);
-        }
-        for (const asset of pool.underlying) expect(parseAssetId(asset).chainId).toBe(pool.chainId);
-        expect(pool.underlyingSymbols).toHaveLength(pool.underlying.length);
-        expect(pool.underlyingPrices).toHaveLength(pool.underlying.length);
-        for (const price of pool.underlyingPrices) if (price !== null) expect(price).toMatch(/^\d+(?:\.\d+)?$/);
-      }
+      for (const pool of pools) expectValidPool(pool, contract);
     });
 
     it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))(

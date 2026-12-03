@@ -58,6 +58,11 @@ const offer = (
   stablecoin: false,
   ilRisk: false,
   poolMeta: null,
+  apyMean30d: null,
+  apyDays: 400,
+  outlier: false,
+  rewardSymbols: [],
+  url: `https://defillama.com/yields/pool/${project}`,
   ...over,
 });
 
@@ -360,6 +365,75 @@ describe('suggestYields', () => {
       expect(suggestions.map((s) => [s.protocol, s.tier, s.warnings])).toEqual([
         ['sky-lending', 'emerging', ['The protocol flags this pool as "Expert Mode": extra risk']],
         ['aave-v3', 'blue-chip', []],
+      ]);
+    });
+  });
+
+  describe('rate quality (block 3e-3)', () => {
+    const usdc = [holding(USDC, ARB, 'USDC', '1000', { priceUsd: '1', amount: '1000' })];
+    const lend = (project: string, apy: string, over: Partial<YieldOffer> = {}): YieldOffer =>
+      offer(project, ARB, [[USDC, 'USDC', '1']], apy, over);
+
+    it('ranks and values pools on the lower of today and the 30-day average, and says when a rate jumped', () => {
+      const suggestions = suggestYields(
+        input(usdc, [
+          lend('compound-v3', '21.8', { apyMean30d: decimal('7.55') }),
+          lend('aave-v3', '9', { apyMean30d: decimal('10') }),
+        ]),
+      );
+      expect(suggestions.map((s) => [s.protocol, s.apy, s.apyMean30d, s.yearlyUsd, s.rateNotes])).toEqual([
+        ['aave-v3', '9', '10', '90', []],
+        ['compound-v3', '21.8', '7.55', '75.5', ['Rate jumped: 21.8% now, 7.6% on average over 30 days']],
+      ]);
+    });
+
+    it('leaves out outliers and judges the bounds on the steady rate', () => {
+      const suggestions = suggestYields(
+        input(usdc, [
+          lend('aave-v3', '12', { outlier: true }),
+          // 70% today, 20% on average: shown at its average, with the jump written.
+          lend('compound-v3', '70', { apyMean30d: decimal('20') }),
+          lend('fluid-lending', '4', { apyMean30d: decimal('0.3') }),
+        ]),
+      );
+      expect(suggestions.map((s) => [s.protocol, s.yearlyUsd])).toEqual([['compound-v3', '200']]);
+    });
+
+    it('writes a young pool and a rate paid mostly in reward tokens, and links the pool and the protocol', () => {
+      const protocols = new Map([
+        facts('aave-v3', { url: 'https://aave.com' }),
+        // eslint-disable-next-line sonarjs/no-clear-text-protocols -- checks that a plain http link is refused
+        facts('compound-v3', { url: 'http://compound.finance' }),
+      ]);
+      const suggestions = suggestYields(
+        input(
+          usdc,
+          [
+            lend('aave-v3', '8', {
+              apyBase: decimal('1'),
+              apyReward: decimal('7'),
+              rewardSymbols: ['ARB'],
+              apyDays: 12,
+            }),
+            lend('compound-v3', '5', { url: 'javascript:alert(1)' }),
+          ],
+          [],
+          { protocols },
+        ),
+      );
+      expect(suggestions.map((s) => [s.protocol, s.rateNotes, s.rewardSymbols, s.poolUrl, s.protocolUrl])).toEqual([
+        [
+          'aave-v3',
+          [
+            'New pool: 12 days of rates',
+            'Mostly paid in ARB: the rate falls with their price or when the incentives end',
+          ],
+          ['ARB'],
+          'https://defillama.com/yields/pool/aave-v3',
+          'https://aave.com',
+        ],
+        // Only https links reach the page.
+        ['compound-v3', [], [], null, null],
       ]);
     });
   });

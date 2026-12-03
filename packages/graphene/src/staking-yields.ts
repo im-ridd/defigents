@@ -128,6 +128,12 @@ export class GrapheneStakingYields implements YieldPoolProvider {
       stablecoin: false,
       ilRisk: false,
       poolMeta: null,
+      // Read from the chain now: no history of rates, no page to link.
+      apyMean30d: null,
+      apyDays: null,
+      outlier: false,
+      rewardSymbols: [],
+      url: null,
     };
   }
 }

@@ -27,8 +27,8 @@ const HISTORY_PLAN_INTERVAL_MS = 15 * 60_000;
 const HISTORY_CONCURRENCY = 3;
 /** How often past prices are filled for the assets moved (block 4d). */
 const PRICE_BACKFILL_INTERVAL_MS = 6 * 3_600_000;
-/** How often the yields of DeFi pools are read again (block 3d). */
-const YIELDS_INTERVAL_MS = 6 * 3_600_000;
+/** How often the yields of DeFi pools are read again (block 3e-3: DefiLlama updates them every hour). */
+const YIELDS_INTERVAL_MS = 3_600_000;
 /** How often the facts about DeFi protocols are read again (block 3e-2): they change slowly. */
 const PROTOCOLS_INTERVAL_MS = 24 * 3_600_000;
 

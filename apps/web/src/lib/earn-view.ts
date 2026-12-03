@@ -1,22 +1,42 @@
-import type { EarnMechanism, EarnSource, PositionView } from '@defigents/api-contract';
+import type { EarnMechanism, EarnSource, PositionView, YieldSuggestion } from '@defigents/api-contract';
 
 /**
  * How the Earn page splits what earns (Fase 3, block 3d, the user's choice of 2026-12-02): one
  * tab per mechanism, and inside each tab one group per ecosystem.
  */
-export const MECHANISM_TABS: readonly { mechanism: EarnMechanism; label: string; blurb: string }[] = [
+export interface MechanismTab {
+  readonly mechanism: EarnMechanism;
+  readonly label: string;
+  readonly blurb: string;
+  /** Colour of the mechanism's dot, the same on every tile and tab. */
+  readonly accent: string;
+}
+
+export const MECHANISM_TABS: readonly MechanismTab[] = [
   {
     mechanism: 'staking',
     label: 'Staking',
     blurb: 'Coins locked to secure a network: Steem/Hive Power, liquid staking.',
+    accent: 'bg-violet-400',
   },
   {
     mechanism: 'delegation',
     label: 'Delegations',
     blurb: 'Power lent to an account that pays you for it, with the yearly return it gives.',
+    accent: 'bg-sky-400',
   },
-  { mechanism: 'lending', label: 'Lending', blurb: 'Deposits and loans on lending protocols, savings interest.' },
-  { mechanism: 'liquidity', label: 'Liquidity & farming', blurb: 'Liquidity pools and farms, with their rewards.' },
+  {
+    mechanism: 'lending',
+    label: 'Lending',
+    blurb: 'Deposits and loans on lending protocols, savings interest.',
+    accent: 'bg-amber-400',
+  },
+  {
+    mechanism: 'liquidity',
+    label: 'Liquidity & farming',
+    blurb: 'Liquidity pools and farms, with their rewards.',
+    accent: 'bg-pink-400',
+  },
 ];
 
 /** Positions kinds shown in each tab (delegations come from the entries of staking positions). */
@@ -103,4 +123,45 @@ export function delegationsOf(positions: readonly PositionView[], sources: reado
       })),
     )
     .toSorted((a, b) => Number(b.valueUsd ?? '0') - Number(a.valueUsd ?? '0'));
+}
+
+/** The ideas for one coin held. */
+export interface IdeaGroup {
+  readonly coinKey: string;
+  readonly symbol: string | null;
+  readonly ideas: readonly YieldSuggestion[];
+}
+
+/**
+ * Ideas grouped by the coin held, in the order they come (the API sends the largest yearly amounts
+ * first, so the coin with the best idea leads).
+ */
+export function ideasByCoin(ideas: readonly YieldSuggestion[]): IdeaGroup[] {
+  return [...Map.groupBy(ideas, (i) => i.coinKey)].map(([coinKey, group]) => ({
+    coinKey,
+    symbol: group[0]?.symbol ?? null,
+    ideas: group,
+  }));
+}
+
+/** The first `count` items, or all of them when asked to. */
+export function firstOf<T>(items: readonly T[], count: number, all: boolean): { shown: readonly T[]; hidden: number } {
+  if (all || items.length <= count) return { shown: items, hidden: 0 };
+  return { shown: items.slice(0, count), hidden: items.length - count };
+}
+
+/** The highest rate of today among the ideas ("up to 12% APR"); "0" when there are none. */
+export function bestApy(ideas: readonly YieldSuggestion[]): string {
+  return ideas.reduce((best, s) => (Number(s.apy) > Number(best) ? s.apy : best), '0');
+}
+
+/** One idea per pool: the same pool suggested for two coins (USDC and USDT into USDS) shows once. */
+export function distinctPools(ideas: readonly YieldSuggestion[]): YieldSuggestion[] {
+  const seen = new Set<string>();
+  return ideas.filter((i) => {
+    const pool = `${i.chainId}|${i.protocol}|${i.poolSymbol}`;
+    if (seen.has(pool)) return false;
+    seen.add(pool);
+    return true;
+  });
 }

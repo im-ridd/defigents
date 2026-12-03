@@ -95,10 +95,24 @@ la lettura era ogni 6 ore.
   marzo 2026: avviso, non esclusione); i pool che il protocollo stesso segna "Expert Mode" diventano emergenti.
   Per ogni coin, meccanismo e distanza: due protocolli più sicuri e uno emergente. Controllo sul database locale:
   34 suggerimenti (23 blue chip, 3 consolidati, 8 emergenti), Sky stUSDS ora "Emerging" con l'avviso.
-- **3e-3 — Qualità e frequenza:** rendimenti ogni ora; media a 30 giorni, volatilità e outlier di DefiLlama per
-  preferire i rendimenti stabili; parte base separata dagli incentivi; storico degli APY da ora in poi.
+- **3e-3 — Qualità e frequenza (fatto il 2026-12-03):** rendimenti ogni ora; i suggerimenti contano sul minore fra il
+  tasso di oggi e la media a 30 giorni, scartano gli outlier di DefiLlama e scrivono salti del tasso, pool giovani e
+  tassi pagati soprattutto in token di ricompensa (con i simboli: l'utente ha chiesto di non scartarli ma di
+  scriverlo). Ogni idea ha il link alla pagina del pool su DefiLlama e al sito del protocollo. La pagina Earn è
+  riorganizzata (richiesta dell'utente): schede più evidenti, riquadri con i numeri chiave in ogni scheda, sezioni
+  separate, idee raggruppate per coin in card compatte (tre per coin, le altre su richiesta; dettagli, avvisi e link
+  si aprono con un clic sulla card), liste lunghe accorciate, idee
+  migliori nella panoramica. Controllo sul database locale: Concrete passa da 21,8% a 7,9% (media) con l'avviso del
+  salto, Curve BOLD-USDC scende dal 20% al 4,8% di oggi con "Mostly paid in BOLD, CRV". Lo storico degli APY non si
+  salva (ADR 0020): DefiLlama lo ha già per pool.
 - **3e-4 — Explore:** nuova scheda di Earn con i rendimenti migliori per classe (stablecoin, ETH, BTC, SOL) anche
   per le coin che non si hanno, con filtri per rete, livello di rischio e meccanismo.
+- **3f — Grafici delle coin dai fornitori (dopo 3e-4, scelta dell'utente del 2026-12-03):** il grafico di prezzo
+  della pagina coin oggi è ricostruito dai nostri prezzi (ogni 15 minuti dal 1° dicembre, giornalieri prima). Diventa
+  una nuova capacità: candele vere dagli exchange (API pubbliche, senza chiave) per le coin quotate, DefiLlama o
+  CoinGecko per le altre, i nostri prezzi come ultima scelta; richieste al momento con cache in Valkey per coin e
+  periodo. Il grafico del valore del portafoglio resta nostro (dipende dai saldi), ma può usare prezzi più fitti.
+  ADR prima di scrivere codice; costo atteso 0 € (chiave gratuita di CoinGecko solo se servono le sue candele).
 - **Dopo, facoltativo:** staking nativo di SOL, TRX e TON letto dalla chain, come per Steem/Hive.
 
 ## Fuori da questa fase

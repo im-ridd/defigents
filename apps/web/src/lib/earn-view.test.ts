@@ -1,6 +1,16 @@
-import type { EarnSource, PositionView } from '@defigents/api-contract';
+import type { EarnSource, PositionView, YieldSuggestion } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { byEcosystem, delegationsOf, ecosystemOf, isSmall, positionsOf } from './earn-view.ts';
+import {
+  bestApy,
+  byEcosystem,
+  delegationsOf,
+  distinctPools,
+  ecosystemOf,
+  firstOf,
+  ideasByCoin,
+  isSmall,
+  positionsOf,
+} from './earn-view.ts';
 
 const STEEM = 'steem:00000000000000000000000000000000';
 const SP = `${STEEM}/nai:000000037`;
@@ -78,5 +88,61 @@ describe('earn view', () => {
         earned: paid,
       },
     ]);
+  });
+
+  describe('ideas', () => {
+    const idea = (coinKey: string, protocol: string, apy: string): YieldSuggestion => ({
+      mechanism: 'lending',
+      distance: 'similar-coin',
+      tier: 'blue-chip',
+      trusted: false,
+      warnings: [],
+      chainId: 'eip155:1',
+      chainName: 'Ethereum',
+      coinKey,
+      symbol: coinKey.toUpperCase(),
+      heldAmount: '100',
+      heldUsd: '100',
+      heldChainNames: ['Ethereum'],
+      assetId: 'eip155:1/erc20:0x1',
+      tokenSymbol: 'USDS',
+      protocol,
+      protocolName: protocol,
+      poolSymbol: 'POOL',
+      apy,
+      apyBase: apy,
+      apyReward: null,
+      apyMean30d: null,
+      rewardSymbols: [],
+      rateNotes: [],
+      tvlUsd: '50000000',
+      yearlyUsd: '1',
+      poolUrl: null,
+      protocolUrl: null,
+    });
+    const ideas = [idea('usdc', 'sky', '35'), idea('usdt', 'sky', '35'), idea('usdc', 'aave', '4.5')];
+
+    it('groups the ideas by coin in the order they come, and tells the best rate', () => {
+      const groups = ideasByCoin(ideas);
+      expect(groups.map((g) => [g.coinKey, g.ideas.map((i) => i.protocol)])).toEqual([
+        ['usdc', ['sky', 'aave']],
+        ['usdt', ['sky']],
+      ]);
+      expect(bestApy(ideas)).toBe('35');
+      expect(bestApy([])).toBe('0');
+    });
+
+    it('shows a pool suggested for two coins once', () => {
+      expect(distinctPools(ideas).map((i) => [i.coinKey, i.protocol])).toEqual([
+        ['usdc', 'sky'],
+        ['usdc', 'aave'],
+      ]);
+    });
+
+    it('cuts a list to its first items unless all are asked for', () => {
+      expect(firstOf([1, 2, 3], 2, false)).toEqual({ shown: [1, 2], hidden: 1 });
+      expect(firstOf([1, 2, 3], 2, true)).toEqual({ shown: [1, 2, 3], hidden: 0 });
+      expect(firstOf([1], 2, false)).toEqual({ shown: [1], hidden: 0 });
+    });
   });
 });

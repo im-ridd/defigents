@@ -11,13 +11,11 @@ export interface LedgerMovement {
 
 /**
  * `reward`, `stake`, `trade` and `other` come from chains that describe their own operations
- * (Steem/Hive: rewards, power up/down, internal market and conversions, account fees). They are
- * kept for the balances and the earn view, not listed in the activity (Fase 3, block 3a).
+ * (Steem/Hive: rewards, power up/down, internal market and conversions, account fees). They count
+ * in the balances and the earn view, and the activity lists them too (the user's choice of
+ * 2026-12-03: every transaction, also those Earn counts).
  */
 export type LedgerKind = 'send' | 'receive' | 'swap' | 'contract' | 'failed' | 'reward' | 'stake' | 'trade' | 'other';
-
-/** Kinds the activity does not list. */
-export const UNLISTED_KINDS: readonly LedgerKind[] = ['reward', 'stake', 'trade', 'other'];
 export type LedgerStatus = 'success' | 'failed';
 
 export interface LedgerTransaction {

@@ -92,6 +92,17 @@ export const yieldPools = pgTable('yield_pools', {
   ilRisk: boolean('il_risk').notNull(),
   /** The provider's note on the pool (`Expert Mode`…), ADR 0020. */
   poolMeta: text('pool_meta'),
+  /** Average rate of the last 30 days, days of rates known, the provider's outlier flag (block 3e-3). */
+  apyMean30d: numeric('apy_mean_30d'),
+  apyDays: integer('apy_days'),
+  outlier: boolean('outlier').notNull().default(false),
+  /** Symbols of the tokens the rewards are paid in. */
+  rewardSymbols: text('reward_symbols')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  /** Page of the pool on the provider's site. */
+  url: text('url'),
   source: text('source').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

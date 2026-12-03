@@ -18,6 +18,13 @@ export function useSelectedWallet(): string | undefined {
   return useSearchParams().get(WALLET_PARAM) ?? undefined;
 }
 
+/** A tab of the Earn page (`staking`, `lending`…), in the wallet's view when one is picked. */
+export function earnHref(tab: string, walletId: string | undefined): string {
+  const params = new URLSearchParams({ tab });
+  if (walletId !== undefined) params.set(WALLET_PARAM, walletId);
+  return `/earn?${params.toString()}`;
+}
+
 /** Detail page of a coin (home list), in the wallet's view when one is picked. */
 export function coinHref(key: string, walletId: string | undefined): string {
   const params = new URLSearchParams({ key });

@@ -5,15 +5,21 @@ import type {
   EarnResponse,
   HistoryRange,
   PositionsResponse,
+  PositionView,
   ProtocolChoice,
+  YieldSuggestion,
 } from '@defigents/api-contract';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
+import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { DailyBars, toBars } from '@/components/daily-bars.tsx';
 import { MechanismPanel } from '@/components/earn/earn-parts.tsx';
+import { IdeaCard, ideaKey } from '@/components/earn/idea-card.tsx';
 import { RangePicker } from '@/components/range-picker.tsx';
-import { Alert, Card, Page, Toggle } from '@/components/ui.tsx';
+import { SwipeSections } from '@/components/swipe-sections.tsx';
+import { Alert, Card, Page, SectionTitle, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { MECHANISM_TABS } from '@/lib/earn-view.ts';
+import { delegationsOf, distinctPools, MECHANISM_TABS, positionsOf, type MechanismTab } from '@/lib/earn-view.ts';
 import { formatDate, formatPercent, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
@@ -22,74 +28,154 @@ import { useSelectedWallet } from '@/lib/wallet-scope.ts';
 
 type Tab = 'overview' | EarnMechanism;
 
+const earned = (data: EarnResponse, mechanism: EarnMechanism): string | undefined =>
+  data.byMechanism.find((m) => m.mechanism === mechanism)?.valueUsd;
+
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   ...MECHANISM_TABS.map((t) => ({ value: t.mechanism, label: t.label })),
 ];
 
-/** What is at work in Earn now, and the yearly return it makes. */
-function AtWork({ summary }: Readonly<{ summary: PositionsResponse['summary'] | undefined }>): JSX.Element {
+/** "4.1% APR on average", or why there is no rate. */
+function averageLine(summary: PositionsResponse['summary'] | undefined): string {
+  if (!summary) return '';
+  if (!summary.apy) return 'No known rate yet';
+  const average = `${formatPercent(summary.apy)} APR on average`;
+  const partial = Number(summary.ratedUsd) < Number(summary.valueUsd);
+  return partial ? `${average} on ${formatUsd(summary.ratedUsd)}` : average;
+}
+
+const plural = (count: number, noun: string): string => `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
+
+const tabOf = (mechanism: EarnMechanism): MechanismTab | undefined =>
+  MECHANISM_TABS.find((t) => t.mechanism === mechanism);
+
+/** Each mechanism: what it brought in, how many positions and ideas it has; a click opens its tab. */
+function ByMechanism({
+  data,
+  positions,
+  ideas,
+  onOpen,
+}: Readonly<{
+  data: EarnResponse | undefined;
+  positions: readonly PositionView[];
+  ideas: readonly YieldSuggestion[];
+  onOpen: (tab: Tab) => void;
+}>): JSX.Element {
   return (
-    <Card title="In Earn now">
-      <p className="text-3xl font-semibold tracking-tight text-zinc-50 tabular-nums">
-        {summary ? formatUsd(summary.valueUsd) : '…'}
-      </p>
-      {summary?.apy ? (
-        <p className="mt-2 text-sm text-zinc-300">
-          <span className="font-medium text-emerald-300">{formatPercent(summary.apy)} APR</span> on average, delegation
-          rewards included
-          {Number(summary.ratedUsd) < Number(summary.valueUsd)
-            ? ` (on the ${formatUsd(summary.ratedUsd)} with a known rate)`
-            : ''}
-        </p>
-      ) : (
-        <p className="mt-2 text-sm text-zinc-500">{summary ? 'No known rate yet.' : ''}</p>
-      )}
+    <Card title="By mechanism">
+      <ul className="text-sm">
+        {MECHANISM_TABS.map((t) => {
+          const value = data?.byMechanism.find((m) => m.mechanism === t.mechanism)?.valueUsd;
+          const working =
+            t.mechanism === 'delegation'
+              ? delegationsOf(positions, []).length
+              : positionsOf(t.mechanism, positions).length;
+          const count = ideas.filter((i) => i.mechanism === t.mechanism).length;
+          return (
+            <li key={t.mechanism} className="border-t border-zinc-800 first:border-t-0">
+              <button
+                type="button"
+                onClick={() => {
+                  onOpen(t.mechanism);
+                }}
+                className="group flex w-full items-center justify-between gap-4 py-3 text-left"
+              >
+                <span className="flex items-center gap-3">
+                  <span aria-hidden className={`size-2.5 rounded-full ${t.accent}`} />
+                  <span>
+                    <span className="block font-medium text-zinc-200 group-hover:text-zinc-50">{t.label}</span>
+                    <span className="block text-xs text-zinc-500">
+                      {plural(working, 'position')} · {plural(count, 'idea')}
+                    </span>
+                  </span>
+                </span>
+                <span className="tabular-nums text-zinc-100">
+                  {value === undefined ? '…' : formatUsd(value)}
+                  <span aria-hidden className="ml-2 text-zinc-600 group-hover:text-zinc-300">
+                    ›
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </Card>
   );
 }
 
-/** Total and daily bars of the period, and what each mechanism brought in (a click opens its tab). */
+/** The three ideas that would bring the most in a year, whatever their mechanism. */
+function TopIdeas({ ideas }: Readonly<{ ideas: readonly YieldSuggestion[] }>): JSX.Element | null {
+  if (ideas.length === 0) return null;
+  return (
+    <section>
+      <SectionTitle
+        title="Top ideas"
+        hint="The ones that would bring the most in a year. Every idea is in its mechanism's tab."
+      />
+      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {distinctPools(ideas)
+          .slice(0, 3)
+          .map((s) => (
+            <IdeaCard key={ideaKey(s)} suggestion={s} mechanism={tabOf(s.mechanism)} />
+          ))}
+      </div>
+    </section>
+  );
+}
+
+/** Totals, daily income, each mechanism and the best ideas. */
 function Overview({
   data,
-  summary,
+  positions,
+  ideas,
   onOpen,
 }: Readonly<{
   data: EarnResponse | undefined;
-  summary: PositionsResponse['summary'] | undefined;
+  positions: PositionsResponse | undefined;
+  ideas: readonly YieldSuggestion[];
   onOpen: (tab: Tab) => void;
 }>) {
+  const summary = positions?.summary;
+  const top = ideas[0];
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <div className="lg:col-span-3">
-        <AtWork summary={summary} />
+    <div className="space-y-8">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Stat
+          label="In Earn now"
+          value={summary ? formatUsd(summary.valueUsd) : '…'}
+          hint={<span className="text-emerald-300">{averageLine(summary)}</span>}
+        />
+        <Stat
+          label="Earned"
+          value={data ? formatUsd(data.totalUsd) : '…'}
+          hint={data ? `Since ${formatDate(data.from)}` : ''}
+        />
+        <Stat
+          label="Best idea"
+          value={top ? `${formatPercent(top.apy)} APR` : '—'}
+          hint={
+            top
+              ? `${top.tokenSymbol ?? top.symbol ?? ''} on ${top.protocolName} · about ${formatUsd(top.yearlyUsd)} a year`
+              : 'None for your coins now'
+          }
+          onClick={
+            top
+              ? () => {
+                  onOpen(top.mechanism);
+                }
+              : undefined
+          }
+        />
       </div>
-      <Card title="Earned" className="lg:col-span-2">
-        <p className="text-4xl font-semibold tracking-tight text-zinc-50">{data ? formatUsd(data.totalUsd) : '…'}</p>
-        {data ? <p className="mt-1 text-xs text-zinc-500">Since {formatDate(data.from)}</p> : null}
-        <div className="mt-6">{data ? <DailyBars points={toBars(data.days, data.from, new Date())} /> : null}</div>
-      </Card>
-      <Card title="By mechanism">
-        <ul className="text-sm">
-          {MECHANISM_TABS.map((t) => {
-            const value = data?.byMechanism.find((m) => m.mechanism === t.mechanism)?.valueUsd;
-            return (
-              <li key={t.mechanism} className="border-t border-zinc-800 first:border-t-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onOpen(t.mechanism);
-                  }}
-                  className="flex w-full items-center justify-between gap-4 py-3 text-left hover:text-zinc-100"
-                >
-                  <span className="text-zinc-300">{t.label}</span>
-                  <span className="tabular-nums text-zinc-100">{value === undefined ? '…' : formatUsd(value)}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card title="Earned per day" className="lg:col-span-2">
+          {data ? <DailyBars points={toBars(data.days, data.from, new Date())} /> : <ChartSkeleton short />}
+        </Card>
+        <ByMechanism data={data} positions={positions?.positions ?? []} ideas={ideas} onOpen={onOpen} />
+      </div>
+      <TopIdeas ideas={ideas} />
     </div>
   );
 }
@@ -98,7 +184,9 @@ function Earn(): JSX.Element {
   const { tenant } = useSession();
   const walletId = useSelectedWallet();
   const [range, setRange] = useState<HistoryRange>('30d');
-  const [tab, setTab] = useState<Tab>('overview');
+  // A link can open a tab (`/earn?tab=lending`, from a coin's page); the tabs change it from there.
+  const asked = useSearchParams().get('tab');
+  const [tab, setTab] = useState<Tab>(() => TABS.find((t) => t.value === asked)?.value ?? 'overview');
   const load = useCallback(
     () => (tenant ? api.earn(tenant.id, { walletId, range }) : Promise.resolve(undefined)),
     [tenant, walletId, range],
@@ -143,29 +231,28 @@ function Earn(): JSX.Element {
       description="What your wallets earn, by how they earn it. Income is valued at the price of the day it came in."
       actions={<RangePicker value={range} onChange={setRange} />}
     >
-      <Toggle
-        label="Section"
-        options={TABS}
-        value={tab}
-        onChange={setTab}
-        className="mb-6 w-fit max-w-full overflow-x-auto"
-      />
-      {panel ? (
-        <MechanismPanel
-          key={panel.mechanism}
-          mechanism={panel.mechanism}
-          blurb={panel.blurb}
-          sources={earn.data?.sources ?? []}
-          positions={positions.data?.positions ?? []}
-          ideas={{
-            suggestions: suggestions.data?.suggestions ?? [],
-            preferences: preferences.data?.preferences ?? [],
-            onChoose: canEdit ? choose : undefined,
-          }}
-        />
-      ) : (
-        <Overview data={earn.data} summary={positions.data?.summary} onOpen={setTab} />
-      )}
+      <SwipeSections label="Section" options={TABS} value={tab} onChange={setTab}>
+        {panel ? (
+          <MechanismPanel
+            tab={panel}
+            earnedUsd={earn.data ? (earned(earn.data, panel.mechanism) ?? '0') : undefined}
+            sources={earn.data?.sources ?? []}
+            positions={positions.data?.positions ?? []}
+            ideas={{
+              suggestions: suggestions.data?.suggestions ?? [],
+              preferences: preferences.data?.preferences ?? [],
+              onChoose: canEdit ? choose : undefined,
+            }}
+          />
+        ) : (
+          <Overview
+            data={earn.data}
+            positions={positions.data}
+            ideas={suggestions.data?.suggestions ?? []}
+            onOpen={setTab}
+          />
+        )}
+      </SwipeSections>
     </Page>
   );
 }

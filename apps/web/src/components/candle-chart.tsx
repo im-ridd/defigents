@@ -15,6 +15,7 @@ import {
   valueScale,
   xTickIndexes,
 } from '@/components/chart-frame.tsx';
+import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { cn } from '@/components/ui.tsx';
 import { formatDay, formatUsd } from '@/lib/format.ts';
 
@@ -88,6 +89,7 @@ export function CandleChart({ candles, busy, onActive }: CandleChartProps): JSX.
   const [ref, width] = useWidth();
   const pointer = usePointer(candles.length, onActive, true);
   if (candles.length === 0) {
+    if (busy) return <ChartSkeleton />;
     return <p className="py-12 text-center text-sm text-zinc-500">No prices in this period yet.</p>;
   }
   const { height, narrow } = chartHeight(width);

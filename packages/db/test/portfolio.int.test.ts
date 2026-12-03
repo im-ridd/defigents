@@ -195,6 +195,11 @@ describe('reference data (assets, prices)', () => {
       stablecoin: true,
       ilRisk: false,
       poolMeta: null,
+      apyMean30d: '4.1',
+      apyDays: 812,
+      outlier: false,
+      rewardSymbols: ['ARB'],
+      url: 'https://defillama.com/yields/pool/a',
     });
     expect(await replaceYieldPools(handle.db, 'test-yields', [pool('a', '4.25'), pool('b', null)])).toBe(2);
     expect(await replaceYieldPools(handle.db, 'test-yields', [pool('a', '4.5')])).toBe(1);
@@ -202,6 +207,9 @@ describe('reference data (assets, prices)', () => {
     expect(rows.map((r) => [r.poolId, r.apy, r.underlying, r.underlyingSymbols, r.underlyingPrices, r.tvlUsd])).toEqual(
       [['a', '4.5', [USDC], ['USDC'], ['0.9998'], '15000000.5']],
     );
+    expect(rows.map((r) => [r.apyMean30d, r.apyDays, r.outlier, r.rewardSymbols, r.url])).toEqual([
+      ['4.1', 812, false, ['ARB'], 'https://defillama.com/yields/pool/a'],
+    ]);
     await expectDbRefusal(handle.db.execute(sql`delete from yield_pools`), /permission denied/, INSUFFICIENT_PRIVILEGE);
   });
 

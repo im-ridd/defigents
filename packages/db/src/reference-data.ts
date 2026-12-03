@@ -83,6 +83,11 @@ export interface YieldPoolRecord {
   stablecoin: boolean;
   ilRisk: boolean;
   poolMeta: string | null;
+  apyMean30d: string | null;
+  apyDays: number | null;
+  outlier: boolean;
+  rewardSymbols: readonly string[];
+  url: string | null;
 }
 
 /** Replaces every pool of one source with its latest reading; returns the pools written. */
@@ -106,6 +111,11 @@ export async function replaceYieldPools(
     stablecoin: p.stablecoin,
     il_risk: p.ilRisk,
     pool_meta: p.poolMeta,
+    apy_mean_30d: p.apyMean30d,
+    apy_days: p.apyDays,
+    outlier: p.outlier,
+    reward_symbols: p.rewardSymbols,
+    url: p.url,
   }));
   const result = await db.execute<{ written: number }>(
     sql`select app.replace_yield_pools(${source}, ${JSON.stringify(payload)}::jsonb) as written`,

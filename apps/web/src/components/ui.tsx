@@ -183,3 +183,126 @@ export function Toggle<T extends string>({
     </div>
   );
 }
+
+/** Tabs of a page's sections: larger than a Toggle, scrolling sideways on phones. */
+export function Tabs<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: Readonly<{
+  label: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}>): JSX.Element {
+  return (
+    // The base line is an inset shadow, not a border the active tab overlaps with a negative margin: that
+    // pixel of overflow gave the row a vertical scrollbar. Sideways scrolling on phones, without a bar.
+    <div
+      role="tablist"
+      aria-label={label}
+      className="flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-zinc-800)] [scrollbar-width:none]"
+    >
+      {options.map((o) => {
+        const active = value === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => {
+              onChange(o.value);
+            }}
+            className={cn(
+              'shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition',
+              active ? 'border-emerald-400 text-zinc-50' : 'border-transparent text-zinc-400 hover:text-zinc-100',
+            )}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** One figure with its label and a line under it (totals at the top of a page). */
+export function Stat({
+  label,
+  value,
+  hint,
+  accent,
+  onClick,
+}: Readonly<{
+  label: ReactNode;
+  value: ReactNode;
+  hint?: ReactNode;
+  /** A colour class for the dot before the label (`bg-violet-400`). */
+  accent?: string | undefined;
+  /** Makes the whole tile a button. */
+  onClick?: (() => void) | undefined;
+}>): JSX.Element {
+  const body = (
+    <>
+      <p className="flex items-center gap-2 text-xs font-medium tracking-wide text-zinc-400 uppercase">
+        {accent ? <span aria-hidden className={cn('size-2 rounded-full', accent)} /> : null}
+        {label}
+      </p>
+      <p className="mt-2 text-xl font-semibold tracking-tight text-zinc-50 tabular-nums sm:text-2xl">{value}</p>
+      {hint ? <div className="mt-1 text-xs text-zinc-400">{hint}</div> : null}
+    </>
+  );
+  const frame = 'min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3 text-left sm:p-4';
+  if (!onClick) return <div className={frame}>{body}</div>;
+  return (
+    <button type="button" onClick={onClick} className={cn(frame, 'transition hover:border-zinc-700 hover:bg-zinc-900')}>
+      {body}
+    </button>
+  );
+}
+
+/** Title of a section inside a page, with a count and actions on the right. */
+export function SectionTitle({
+  title,
+  count,
+  hint,
+  actions,
+}: Readonly<{ title: string; count?: number | undefined; hint?: ReactNode; actions?: ReactNode }>): JSX.Element {
+  return (
+    <header className="mb-3 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-100">
+          {title}
+          {count === undefined ? null : (
+            <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-medium tabular-nums text-zinc-400">
+              {count}
+            </span>
+          )}
+        </h2>
+        {hint ? <p className="mt-0.5 text-sm text-zinc-400">{hint}</p> : null}
+      </div>
+      {actions}
+    </header>
+  );
+}
+
+/** "Show all 12" / "Show fewer" under a list cut to its first items. */
+export function ShowMore({
+  hidden,
+  open,
+  onToggle,
+  what = '',
+}: Readonly<{ hidden: number; open: boolean; onToggle: () => void; what?: string }>): JSX.Element | null {
+  if (hidden <= 0 && !open) return null;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className="mt-3 rounded-lg px-2 py-1 text-xs font-medium text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+    >
+      {open ? 'Show fewer' : ['Show', String(hidden), 'more', what].filter(Boolean).join(' ')}
+    </button>
+  );
+}

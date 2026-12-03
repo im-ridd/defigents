@@ -8,14 +8,15 @@ import { ActivityList } from '@/components/activity-list.tsx';
 import { Change, RangePicker } from '@/components/range-picker.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
 import { CandleChart, type Candle } from '@/components/candle-chart.tsx';
-import { Alert, Card, Toggle } from '@/components/ui.tsx';
+import { Alert, Card, ShowMore, Toggle } from '@/components/ui.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
-import { formatAmount, formatUsd } from '@/lib/format.ts';
+import { bestApy, firstOf } from '@/lib/earn-view.ts';
+import { formatAmount, formatPercent, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { useSelectedWallet, walletHref } from '@/lib/wallet-scope.ts';
+import { earnHref, useSelectedWallet, walletHref } from '@/lib/wallet-scope.ts';
 
 /** The coin's own price: its native asset when it has one (BTC, not WBTC; STEEM, not Steem Power). */
 function priceAsset(coin: CoinHolding): string | undefined {
@@ -144,14 +145,23 @@ function Holding({
   );
 }
 
+const plural = (count: number, noun: string): string => `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
+
+/** Holdings listed before "Show more": the largest ones. */
+const SHOWN_HOLDINGS = 3;
+
 function HoldingsCard({ coin, data }: Readonly<{ coin: CoinHolding; data: PortfolioResponse }>): JSX.Element {
+  const [all, setAll] = useState(false);
   const networks = new Map(data.byChain.map((c) => [c.chainId, c.name]));
   const labels = new Map(data.byWallet.map((w) => [w.walletId, w.label]));
+  // The API sends the holdings largest first.
   const members = data.assets.filter((a) => coin.assetIds.includes(a.assetId));
+  const { shown, hidden } = firstOf(members, SHOWN_HOLDINGS, all);
+  const chains = new Set(members.map((m) => m.chainId)).size;
   return (
-    <Card title="Where you hold it">
+    <Card title="Where you hold it" description={`${plural(members.length, 'token')} on ${plural(chains, 'network')}`}>
       <ul>
-        {members.map((asset) => (
+        {shown.map((asset) => (
           <Holding
             key={asset.assetId}
             asset={asset}
@@ -160,7 +170,47 @@ function HoldingsCard({ coin, data }: Readonly<{ coin: CoinHolding; data: Portfo
           />
         ))}
       </ul>
+      <ShowMore
+        hidden={hidden}
+        open={all}
+        onToggle={() => {
+          setAll(!all);
+        }}
+      />
     </Card>
+  );
+}
+
+/**
+ * A small hint, not a section: what the coin could earn at best, and a link to the Earn tab with
+ * every idea (the same request and cache as the Earn page; a failure just leaves the hint out).
+ */
+function EarnHint({
+  tenantId,
+  walletId,
+  coin,
+}: Readonly<{ tenantId: string; walletId: string | undefined; coin: CoinHolding }>): JSX.Element | null {
+  const load = useCallback(() => api.yieldSuggestions(tenantId, { walletId }), [tenantId, walletId]);
+  const { data } = useApiData(load, cacheKey('yield-suggestions', tenantId, walletId));
+  const ideas = (data?.suggestions ?? []).filter((s) => s.coinKey === coin.key);
+  // The API sends the ideas paying the most in a year first.
+  const best = ideas[0];
+  if (!best) return null;
+  return (
+    <Link
+      href={earnHref(best.mechanism, walletId)}
+      className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm transition hover:bg-emerald-500/10"
+    >
+      <span className="min-w-0">
+        <span className="font-medium text-emerald-300">
+          Your {coin.symbol ?? 'coin'} could earn up to {formatPercent(bestApy(ideas))} APR
+        </span>
+        <span className="block truncate text-xs text-zinc-400">
+          {best.protocolName}: about {formatUsd(best.yearlyUsd)} a year · {plural(ideas.length, 'idea')}
+        </span>
+      </span>
+      <span className="shrink-0 text-xs font-medium text-zinc-300">See ideas ›</span>
+    </Link>
   );
 }
 
@@ -237,16 +287,23 @@ function CoinDetail(): JSX.Element {
           </p>
         </div>
       </div>
-      {/* Phones: price, holdings, activity. Wider: holdings in the right column beside both. */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="min-w-0 lg:col-span-2">
-          <PriceCard tenantId={tenantId} coin={coin} />
+      {/* Phones: one column (price, hint, holdings, activity); the left column's wrapper dissolves
+          (display: contents) so its cards can be ordered with the holdings. Wider: two columns
+          that each keep their own spacing, whatever the length of the other. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-3 lg:items-start">
+        <div className="contents lg:col-span-2 lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+          <div className="order-1 min-w-0 lg:order-none">
+            <PriceCard tenantId={tenantId} coin={coin} />
+          </div>
+          <div className="order-2 min-w-0 empty:hidden lg:order-none">
+            <EarnHint tenantId={tenantId} walletId={walletId} coin={coin} />
+          </div>
+          <div className="order-4 min-w-0 lg:order-none">
+            <RecentActivity tenantId={tenantId} walletId={walletId} coin={coin} />
+          </div>
         </div>
-        <div className="min-w-0 lg:col-start-3 lg:row-span-2 lg:row-start-1">
+        <div className="order-3 min-w-0 lg:order-none">
           <HoldingsCard coin={coin} data={data} />
-        </div>
-        <div className="min-w-0 lg:col-span-2">
-          <RecentActivity tenantId={tenantId} walletId={walletId} coin={coin} />
         </div>
       </div>
     </div>

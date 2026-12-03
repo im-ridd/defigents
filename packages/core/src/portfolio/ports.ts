@@ -124,6 +124,16 @@ export interface YieldPool {
   readonly ilRisk: boolean;
   /** The provider's note on the pool (`Expert Mode`, a lock period…), null when none. */
   readonly poolMeta: string | null;
+  /** Average total yield of the last 30 days, in percent: steadier than today's rate (block 3e-3). */
+  readonly apyMean30d: DecimalString | null;
+  /** Days of rates the provider has for the pool: a young pool's rate says little yet. */
+  readonly apyDays: number | null;
+  /** The provider flags the rate as anomalous against the pool's own history. */
+  readonly outlier: boolean;
+  /** Symbols (upper case) of the tokens the rewards are paid in, when known. */
+  readonly rewardSymbols: readonly string[];
+  /** Page of the pool on the provider's site, to look at it before depositing. */
+  readonly url: string | null;
 }
 
 /**

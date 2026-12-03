@@ -45,8 +45,18 @@ L'utente vuole una ricerca più ampia, automatica e frequente; ha scelto di vede
   - il meccanismo viene dalla categoria di DefiLlama (staking, prestiti, liquidità e farming);
   - ogni workspace può fidarsi di un protocollo (niente avvisi, torna anche se escluso per hack o dimensioni) o
     nasconderlo (tabella `protocol_preferences` con RLS; solo owner e admin; nell'audit log).
-- **Frequenza e qualità** (blocco 3e-3): rendimenti ogni ora; si preferiscono i rendimenti stabili (media a 30 giorni,
-  volatilità e outlier di DefiLlama).
+- **Frequenza e qualità** (blocco 3e-3, fatto il 2026-12-03): rendimenti letti ogni ora. Di ogni pool si salvano la
+  media a 30 giorni, i giorni di storico, il flag di outlier di DefiLlama, i simboli dei token di ricompensa e il link
+  alla pagina del pool. Regole:
+  - *tasso stabile* = il minore fra quello di oggi e la media a 30 giorni: ordina i suggerimenti, decide i limiti
+    (0,5%–50%) e la stima annua, così un picco di un giorno non porta un pool in cima;
+  - i pool che DefiLlama segna come outlier restano fuori;
+  - note sul tasso, mostrate anche per i protocolli di cui ci si fida: salto (oggi oltre 1,5 volte la media e almeno un
+    punto sopra), pool giovane (meno di 30 giorni di storico), tasso pagato soprattutto in token di ricompensa (con i
+    loro simboli). I pool con ricompense non si scartano: si scrive da dove arriva il rendimento;
+  - link alla pagina del pool su DefiLlama e al sito del protocollo, solo `https`.
+  La volatilità `sigma` di DefiLlama non si usa: il suo significato non è documentato in modo chiaro, mentre il
+  confronto con la media a 30 giorni si spiega da solo.
 
 ## Alternative scartate
 - **Un elenco di alias per token (WETH→ETH, wSOL→SOL):** risolve solo la stessa rete; le coin servono comunque per le
@@ -58,7 +68,9 @@ L'utente vuole una ricerca più ampia, automatica e frequente; ha scelto di vede
 
 ## Conseguenze
 - `yield_pools` ha simbolo e prezzo di ogni token depositato; la lettura costa circa 20 chiamate in più a DefiLlama
-  Coins.
+  Coins (qualcuna in più per i token di ricompensa), ogni ora.
+- Lo storico degli APY non si salva da noi: DefiLlama lo dà già per pool (`/chart/{pool}`) e la media a 30 giorni
+  basta ai suggerimenti. Si rivaluta con la scheda Explore (3e-4), se servono grafici.
 - Un token senza prezzo o con un simbolo diverso da quello noto resta fuori dalle altre reti e dalle coin simili.
 - Lo stesso modello (pool, protocolli, livelli) servirà al Radar della Fase 5.
 

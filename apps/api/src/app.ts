@@ -110,6 +110,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     activity: new ActivityRepository(deps.db),
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     walletLabels: (ctx) => portfolioRepository.walletLabels(ctx),
+    latestPrices: (ids) => portfolioRepository.latestPrices(ids),
   });
   const earnRepository = new EarnRepository(deps.db);
   const yieldsRepository = new YieldsRepository(deps.db);

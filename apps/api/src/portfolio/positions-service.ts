@@ -1,14 +1,5 @@
 import type { MembershipRole, PositionsResponse, PositionView } from '@defigents/api-contract';
-import {
-  amount,
-  decimal,
-  divideDecimals,
-  formatUnits,
-  roundDecimal,
-  sumDecimals,
-  valueOf,
-  type DecimalString,
-} from '@defigents/core';
+import { amount, decimal, formatUnits, roundDecimal, sumDecimals, valueOf, type DecimalString } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
@@ -16,10 +7,9 @@ import { lineYields, positionApy, positionValue, totalYield, weightedApy, type P
 import { APR_WINDOW_DAYS, delegationApr, delegationIncome, incomeKey } from './delegation-apr.ts';
 import type { RewardRow } from './earn-repository.ts';
 import type { PositionRow, PositionsRepository } from './positions-repository.ts';
-import { POWER_UNITS } from './power-units.ts';
+import { inPowerUnit, powerPriceIds } from './power-units.ts';
 import type { AssetMeta } from './valuation.ts';
 
-const UNIT_DECIMALS = 3;
 const DAY_MS = 86_400_000;
 
 export interface PositionsServiceDeps {
@@ -51,17 +41,8 @@ export function showAmount(
   const raw = amount(BigInt(units.raw), units.decimals);
   const price = prices.get(units.assetId);
   const valueUsd = price === undefined ? null : roundDecimal(valueOf(raw, price), 2);
-  const unit = POWER_UNITS.get(units.assetId);
-  const native = unit ? prices.get(unit.nativeAssetId) : undefined;
-  const perUnit = price !== undefined && native !== undefined ? divideDecimals(price, native, 18) : undefined;
-  if (unit && perUnit) {
-    return {
-      assetId: units.assetId,
-      symbol: unit.symbol,
-      amount: roundDecimal(valueOf(raw, perUnit), UNIT_DECIMALS),
-      valueUsd,
-    };
-  }
+  const power = inPowerUnit(units.assetId, raw, prices);
+  if (power) return { assetId: units.assetId, ...power, valueUsd };
   return {
     assetId: units.assetId,
     symbol: meta.get(units.assetId)?.symbol ?? null,
@@ -91,11 +72,7 @@ function assetsOf(rows: readonly PositionRow[], payouts: readonly RewardRow[]): 
       ...(r.data.next ? [r.data.next.assetId] : []),
     ]),
   ];
-  const natives = ids.flatMap((id) => {
-    const unit = POWER_UNITS.get(id);
-    return unit ? [unit.nativeAssetId] : [];
-  });
-  return [...new Set([...ids, ...natives])];
+  return [...new Set([...ids, ...powerPriceIds(ids)])];
 }
 
 /** A position with the APY of each earning line, its own yearly return and its value. */

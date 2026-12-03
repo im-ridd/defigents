@@ -26,6 +26,7 @@ import {
   type RiskNote,
 } from '@defigents/core';
 import { isExpertPool, warningsOf } from './protocol-warnings.ts';
+import { rateNotes, steadyApy } from './rate-quality.ts';
 
 /**
  * Where the coins held could earn (Fase 3, blocks 3d and 3e; ADR 0019 and 0020): pools of
@@ -34,7 +35,9 @@ import { isExpertPool, warningsOf } from './protocol-warnings.ts';
  * stablecoin (swap first). Information, not advice: the filters keep large pools (TVL), sane rates
  * and no impermanent loss, and leave out what the wallets already do. Protocols come with their
  * risk tier (block 3e-2): blue chips, established, emerging with warnings; the workspace can trust
- * or hide each one. Pure.
+ * or hide each one. Rates are judged on the lower of today's and the 30-day average, outliers are
+ * left out, and jumps, young pools and reward-heavy rates are written next to the idea (block
+ * 3e-3). Pure.
  */
 export interface YieldOffer {
   readonly chainId: string;
@@ -51,6 +54,13 @@ export interface YieldOffer {
   readonly stablecoin: boolean;
   readonly ilRisk: boolean;
   readonly poolMeta: string | null;
+  /** Rate quality (block 3e-3): 30-day average, days of rates, the provider's outlier flag. */
+  readonly apyMean30d: DecimalString | null;
+  readonly apyDays: number | null;
+  readonly outlier: boolean;
+  readonly rewardSymbols: readonly string[];
+  /** The pool's page on the provider's site. */
+  readonly url: string | null;
 }
 
 /** A protocol as the suggestions see it: assessed, with the workspace's choice applied. */
@@ -62,6 +72,8 @@ interface Protocol {
   readonly tier: ProtocolTier;
   readonly trusted: boolean;
   readonly notes: readonly RiskNote[];
+  /** The protocol's own site, https only. */
+  readonly url: string | null;
 }
 
 /** Reasons to leave a protocol out that the workspace can override by trusting it. */
@@ -99,6 +111,12 @@ interface Context {
   readonly protocol: (slug: string) => Protocol | undefined;
 }
 
+/** A link the page may open: a valid https URL, or nothing. */
+export function httpsOnly(url: string | null | undefined): string | null {
+  if (!url?.startsWith('https://') || !URL.canParse(url)) return null;
+  return url;
+}
+
 /** Assessed protocols, hidden or left-out ones as undefined; each slug assessed once. */
 function protocolResolver(input: SuggestionInput): (slug: string) => Protocol | undefined {
   const cache = new Map<string, Protocol | undefined>();
@@ -109,7 +127,7 @@ function protocolResolver(input: SuggestionInput): (slug: string) => Protocol | 
     const assessed = assessProtocol(slug, input.protocols.get(slug), input.now);
     if (assessed.excluded !== null && !(trusted && TRUST_OVERRIDES.has(assessed.excluded))) return undefined;
     const { name, mechanism, native, tier, notes } = assessed;
-    return { name, mechanism, native, tier, trusted, notes };
+    return { name, mechanism, native, tier, trusted, notes, url: httpsOnly(input.protocols.get(slug)?.url) };
   };
   return (slug) => {
     if (!cache.has(slug)) cache.set(slug, resolve(slug));
@@ -136,10 +154,14 @@ interface Match {
 
 const normalized = (name: string): string => name.toLowerCase().replaceAll(/[^a-z0-9]/g, '');
 
-/** Large enough, a sane positive rate, no impermanent loss, in the shape its mechanism needs. */
+/**
+ * Large enough, a sane positive rate that is not an outlier, no impermanent loss, in the shape its
+ * mechanism needs. The bounds apply to the steady rate (block 3e-3).
+ */
 function acceptable(offer: YieldOffer, protocol: Protocol): boolean {
-  if (offer.ilRisk) return false;
-  if (compareDecimals(offer.apy, MIN_APY) < 0 || compareDecimals(offer.apy, MAX_APY) > 0) return false;
+  if (offer.ilRisk || offer.outlier) return false;
+  const rate = steadyApy(offer);
+  if (compareDecimals(rate, MIN_APY) < 0 || compareDecimals(rate, MAX_APY) > 0) return false;
   if (!protocol.native && compareDecimals(offer.tvlUsd, MIN_SUGGESTED_TVL_USD) < 0) return false;
   if (protocol.mechanism === 'liquidity') return offer.underlying.length > 1;
   return protocol.native || offer.underlying.length === 1;
@@ -213,7 +235,7 @@ function suggestion(held: HeldCoin, candidate: Candidate, input: SuggestionInput
   const { offer, protocol, match } = candidate;
   const amounts = heldFor(held, offer, match.distance);
   const heldUsd = decimal(amounts.usd);
-  const rate = divideDecimals(offer.apy, decimal('100'), 8) ?? decimal('0');
+  const rate = divideDecimals(steadyApy(offer), decimal('100'), 8) ?? decimal('0');
   const chainName = (chain: string): string => input.chainNames.get(chain) ?? chain;
   return {
     mechanism: protocol.mechanism,
@@ -237,8 +259,13 @@ function suggestion(held: HeldCoin, candidate: Candidate, input: SuggestionInput
     apy: roundDecimal(offer.apy, 2),
     apyBase: offer.apyBase === null ? null : roundDecimal(offer.apyBase, 2),
     apyReward: offer.apyReward === null ? null : roundDecimal(offer.apyReward, 2),
+    apyMean30d: offer.apyMean30d === null ? null : roundDecimal(offer.apyMean30d, 2),
+    rewardSymbols: [...offer.rewardSymbols],
+    rateNotes: rateNotes(offer),
     tvlUsd: roundDecimal(offer.tvlUsd, 0),
     yearlyUsd: roundDecimal(multiplyDecimals(heldUsd, rate), 2),
+    poolUrl: httpsOnly(offer.url),
+    protocolUrl: protocol.url,
   };
 }
 
@@ -263,23 +290,24 @@ function worthTheMove(candidates: readonly Candidate[]): Candidate[] {
   const bestNearby = new Map<EarnMechanism, DecimalString>();
   for (const { protocol, match, offer } of candidates) {
     const best = bestNearby.get(protocol.mechanism);
-    if (match.distance === 'same-network' && (best === undefined || compareDecimals(offer.apy, best) > 0)) {
-      bestNearby.set(protocol.mechanism, offer.apy);
+    const rate = steadyApy(offer);
+    if (match.distance === 'same-network' && (best === undefined || compareDecimals(rate, best) > 0)) {
+      bestNearby.set(protocol.mechanism, rate);
     }
   }
   return candidates.filter(({ protocol, match, offer }) => {
     const best = bestNearby.get(protocol.mechanism);
-    return match.distance === 'same-network' || best === undefined || compareDecimals(offer.apy, best) > 0;
+    return match.distance === 'same-network' || best === undefined || compareDecimals(steadyApy(offer), best) > 0;
   });
 }
 
 /**
- * The best pools of distinct protocols for one coin, per mechanism and distance, highest rate
- * first: two of safer protocols and one emerging, so high rates never crowd out the blue chips.
+ * The best pools of distinct protocols for one coin, per mechanism and distance, highest steady
+ * rate first: two of safer protocols and one emerging, so high rates never crowd out the blue chips.
  */
 function bestFor(held: HeldCoin, ctx: Context): YieldSuggestion[] {
   const candidates = worthTheMove(candidatesFor(held, ctx)).toSorted((a, b) =>
-    compareDecimals(b.offer.apy, a.offer.apy),
+    compareDecimals(steadyApy(b.offer), steadyApy(a.offer)),
   );
   const counts = new Map<string, number>();
   const seen = new Set<string>();

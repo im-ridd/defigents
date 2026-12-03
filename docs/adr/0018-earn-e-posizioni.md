@@ -37,7 +37,9 @@ e Hive Power con le deleghe; poi Aave e la DeFi su EVM, blocco 3c).
 - **Deleghe pagate:** i servizi a cui si delega (oggi cur8, su Steem e Hive) pagano con trasferimenti normali, e lo
   stesso account manda anche trasferimenti che non sono rendita. Lo storico li distingue da mittente e memo
   (catalogo `DELEGATION_PAYERS` in `graphene`: cur8 con il memo "Daily Share from Cur8 Project") e li salva come
-  ricompensa `delegation` del giorno, con il pagatore come controparte; spariscono quindi anche dall'Activity.
+  ricompensa `delegation` del giorno, con il pagatore come controparte.
+  *Aggiornamento 2026-12-03:* l'utente vuole tutte le transazioni nell'Activity, anche quelle che conta Earn; ricompense
+  (totali del giorno per tipo), power up/down e mercato interno ora sono elencati lì, con la loro etichetta.
   Gli altri trasferimenti dello stesso account (e di `cur8.fund`, `cur8.witness`) restano trasferimenti.
 - **Rendimento di una delega:** per ogni delega a un pagatore, l'APR effettivo = quanto ha pagato negli ultimi 30
   giorni (ai prezzi di oggi) diviso per il valore delegato oggi, su base annua; serve almeno una settimana di

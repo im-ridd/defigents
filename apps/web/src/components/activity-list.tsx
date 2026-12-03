@@ -1,6 +1,6 @@
 'use client';
 
-import type { ActivityItem, ActivityKind, ActivityMovement } from '@defigents/api-contract';
+import type { ActivityItem, ActivityKind, ActivityMovement, ActivityReward } from '@defigents/api-contract';
 import type { JSX } from 'react';
 import { explorerTxUrl } from '@/lib/explorers.ts';
 import { formatAmount, formatDay, shortAddress } from '@/lib/format.ts';
@@ -13,6 +13,10 @@ const KIND_LABEL: Readonly<Record<ActivityKind, string>> = {
   swap: 'Swapped',
   contract: 'Contract call',
   failed: 'Failed',
+  reward: 'Reward',
+  stake: 'Staking',
+  trade: 'Market trade',
+  other: 'Other',
 };
 
 const KIND_ICON: Readonly<Record<ActivityKind, string>> = {
@@ -21,7 +25,36 @@ const KIND_ICON: Readonly<Record<ActivityKind, string>> = {
   swap: '⇄',
   contract: '•',
   failed: '✕',
+  reward: '+',
+  stake: '◆',
+  trade: '⇄',
+  other: '•',
 };
+
+const REWARD_LABEL: Readonly<Record<ActivityReward, string>> = {
+  delegation: 'Delegation reward',
+  curation: 'Curation rewards',
+  author: 'Author rewards',
+  benefactor: 'Beneficiary rewards',
+  producer: 'Witness rewards',
+  interest: 'Savings interest',
+};
+
+/** Steem/Hive Power (VESTS): in for a power up, out for a power down. */
+const isPower = (m: ActivityMovement): boolean => m.assetId.endsWith('/nai:000000037');
+
+function stakeLabel(item: ActivityItem): string {
+  const power = item.movements.find(isPower);
+  if (power) return power.raw.startsWith('-') ? 'Power down' : 'Power up';
+  return item.movements.some((m) => m.raw.startsWith('-')) ? 'Power up' : 'Staking';
+}
+
+/** What the row says it was: the kind, or the reward and the staking step when the chain tells them. */
+function labelOf(item: ActivityItem): string {
+  if (item.kind === 'reward' && item.reward) return REWARD_LABEL[item.reward];
+  if (item.kind === 'stake') return stakeLabel(item);
+  return KIND_LABEL[item.kind];
+}
 
 function MovementLine({ movement }: Readonly<{ movement: ActivityMovement }>): JSX.Element {
   const out = movement.raw.startsWith('-');
@@ -38,27 +71,37 @@ function MovementLine({ movement }: Readonly<{ movement: ActivityMovement }>): J
   );
 }
 
+/**
+ * Sent by someone else and moving nothing but tokens judged spam (or nothing at all: fake
+ * transfers, NFT airdrops): marked when the spam is shown.
+ */
+const isSpam = (item: ActivityItem): boolean => item.fee === null && item.movements.every((m) => m.spam);
+
+function iconTone(kind: ActivityKind): string {
+  if (kind === 'failed') return 'bg-red-500/10 text-red-300';
+  return kind === 'reward' ? 'bg-emerald-500/10 text-emerald-300' : 'bg-zinc-800 text-zinc-200';
+}
+
 function ActivityRow({ item, showWallet }: Readonly<{ item: ActivityItem; showWallet: boolean }>): JSX.Element {
   const url = explorerTxUrl(item.chainId, item.hash, item.block);
-  const preposition = item.kind === 'receive' ? 'from' : 'with';
+  const preposition = item.kind === 'receive' || item.kind === 'reward' ? 'from' : 'with';
   const other = item.counterparty ? ` · ${preposition} ${shortAddress(item.counterparty)}` : '';
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
       <span
         aria-hidden
-        className={cn(
-          'flex size-9 items-center justify-center rounded-full text-sm',
-          item.kind === 'failed' ? 'bg-red-500/10 text-red-300' : 'bg-zinc-800 text-zinc-200',
-        )}
+        className={cn('flex size-9 items-center justify-center rounded-full text-sm', iconTone(item.kind))}
       >
         {KIND_ICON[item.kind]}
       </span>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium text-zinc-100">{KIND_LABEL[item.kind]}</span>
+          <span className="font-medium text-zinc-100">{labelOf(item)}</span>
+          {item.reward ? <Badge>day total</Badge> : null}
+          {isSpam(item) ? <Badge tone="bad">spam</Badge> : null}
           {item.complete ? null : <Badge>some amounts unverified</Badge>}
         </div>
-        <div className="truncate text-xs text-zinc-500">
+        <div className="text-xs [overflow-wrap:anywhere] text-zinc-500 sm:truncate">
           {formatDay(item.ts, true)} · {item.chainName}
           {showWallet ? ` · ${item.walletLabel}` : ''}
           {other}

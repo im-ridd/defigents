@@ -1,16 +1,19 @@
-import type { EarnMechanism, EarnSource, PositionView } from '@defigents/api-contract';
+import type { EarnSource, PositionView, YieldSuggestion } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { YieldSuggestions, type YieldIdeas } from '@/components/earn/yield-suggestions.tsx';
 import { PositionCard } from '@/components/position-card.tsx';
-import { Card } from '@/components/ui.tsx';
+import { Card, SectionTitle, ShowMore, Stat } from '@/components/ui.tsx';
 import {
+  bestApy,
   byEcosystem,
   delegationsOf,
+  firstOf,
   isSmall,
   positionsOf,
   SMALL_POSITION_USD,
   sourcesOf,
   type Delegation,
+  type MechanismTab,
 } from '@/lib/earn-view.ts';
 import { formatAmount, formatPercent, formatUsd } from '@/lib/format.ts';
 import { incomeKey, incomeLabel } from '@/lib/income.ts';
@@ -32,17 +35,6 @@ function SourceRow({ source }: Readonly<{ source: EarnSource }>): JSX.Element {
         <p className="text-xs tabular-nums text-zinc-500">{amounts(source)}</p>
       </div>
     </li>
-  );
-}
-
-/** Income of one mechanism in the period, per source. */
-export function SourceList({ sources }: Readonly<{ sources: readonly EarnSource[] }>): JSX.Element {
-  return (
-    <ul>
-      {sources.map((s) => (
-        <SourceRow key={incomeKey(s)} source={s} />
-      ))}
-    </ul>
   );
 }
 
@@ -81,18 +73,18 @@ function PositionGroups({
   delegations,
 }: Readonly<{ positions: readonly PositionView[]; delegations: boolean }>): JSX.Element {
   return (
-    <>
+    <div className="space-y-5">
       {byEcosystem(positions).map((group) => (
-        <section key={group.ecosystem} className="mt-6">
-          <h3 className="mb-3 text-xs font-medium tracking-wide text-zinc-500 uppercase">{group.ecosystem}</h3>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div key={group.ecosystem}>
+          <h3 className="mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">{group.ecosystem}</h3>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {group.items.map((p) => (
               <PositionCard key={`${p.walletId}|${p.chainId}|${p.key}`} position={p} delegations={delegations} />
             ))}
           </div>
-        </section>
+        </div>
       ))}
-    </>
+    </div>
   );
 }
 
@@ -105,49 +97,44 @@ function SmallToggle({
   const limit = formatUsd(String(SMALL_POSITION_USD));
   const label = count === 1 ? '1 position' : `${String(count)} positions`;
   return (
-    <button type="button" onClick={onToggle} className="mt-4 text-xs text-zinc-500 hover:text-zinc-300">
+    <button type="button" onClick={onToggle} className="mt-3 text-xs text-zinc-500 hover:text-zinc-300">
       {shown ? `Hide positions under ${limit}` : `${label} under ${limit} hidden · Show`}
     </button>
   );
 }
 
-export interface PanelProps {
-  readonly mechanism: EarnMechanism;
-  readonly blurb: string;
-  readonly sources: readonly EarnSource[];
-  readonly positions: readonly PositionView[];
-  /** Ideas of every mechanism, with the workspace's choices on protocols. */
-  readonly ideas: YieldIdeas;
+/** Rows shown before "Show more" in the lists of a tab. */
+const LIST_ROWS = 6;
+
+/** A list in a card, cut to its first rows. */
+function CutList<T>({
+  items,
+  render,
+}: Readonly<{ items: readonly T[]; render: (item: T) => JSX.Element }>): JSX.Element {
+  const [all, setAll] = useState(false);
+  const { shown, hidden } = firstOf(items, LIST_ROWS, all);
+  return (
+    <Card>
+      <ul className="text-sm">{shown.map(render)}</ul>
+      <ShowMore
+        hidden={hidden}
+        open={all}
+        onToggle={() => {
+          setAll(!all);
+        }}
+      />
+    </Card>
+  );
 }
 
-/** One tab: what came in through this mechanism, then what earns it, per ecosystem. */
-export function MechanismPanel({ mechanism, blurb, sources, positions, ideas: all }: PanelProps): JSX.Element {
+function OwnPositions({ positions }: Readonly<{ positions: readonly PositionView[] }>): JSX.Element | null {
   const [showSmall, setShowSmall] = useState(false);
-  const income = sourcesOf(mechanism, sources);
-  const own = positionsOf(mechanism, positions);
-  const small = own.filter(isSmall);
-  const shown = showSmall ? own : own.filter((p) => !isSmall(p));
-  const delegations = mechanism === 'delegation' ? delegationsOf(positions, sources) : [];
-  const ideas = all.suggestions.filter((s) => s.mechanism === mechanism);
-  const empty = income.length === 0 && own.length === 0 && delegations.length === 0 && ideas.length === 0;
+  if (positions.length === 0) return null;
+  const small = positions.filter(isSmall);
+  const shown = showSmall ? positions : positions.filter((p) => !isSmall(p));
   return (
-    <div>
-      <p className="text-sm text-zinc-400">{blurb}</p>
-      {empty ? <p className="mt-6 text-sm text-zinc-500">Nothing here for these wallets yet.</p> : null}
-      {delegations.length > 0 ? (
-        <Card title="Delegated to" className="mt-6">
-          <ul className="text-sm">
-            {delegations.map((d) => (
-              <DelegationRow key={d.key} delegation={d} />
-            ))}
-          </ul>
-        </Card>
-      ) : null}
-      {income.length > 0 ? (
-        <Card title="Income in the period" className="mt-6">
-          <SourceList sources={income} />
-        </Card>
-      ) : null}
+    <section>
+      <SectionTitle title="Your positions" count={positions.length} />
       <PositionGroups positions={shown} delegations={false} />
       <SmallToggle
         count={small.length}
@@ -156,7 +143,92 @@ export function MechanismPanel({ mechanism, blurb, sources, positions, ideas: al
           setShowSmall(!showSmall);
         }}
       />
-      <YieldSuggestions suggestions={ideas} preferences={all.preferences} onChoose={all.onChoose} />
+    </section>
+  );
+}
+
+/** The tab's figures: earned in the period, what is at work, the ideas. */
+function TabFigures({
+  tab,
+  earnedUsd,
+  working,
+  ideas,
+}: Readonly<{
+  tab: MechanismTab;
+  earnedUsd: string | undefined;
+  working: number;
+  ideas: readonly YieldSuggestion[];
+}>): JSX.Element {
+  const noun = tab.mechanism === 'delegation' ? 'Delegations' : 'Positions';
+  return (
+    <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <Stat
+        label="Earned"
+        accent={tab.accent}
+        value={earnedUsd === undefined ? '…' : formatUsd(earnedUsd)}
+        hint="In the period"
+      />
+      <Stat label={noun} value={working} hint={working === 0 ? 'None yet' : 'In your wallets'} />
+      <Stat
+        label="Ideas"
+        value={ideas.length}
+        hint={ideas.length > 0 ? `Up to ${formatPercent(bestApy(ideas))} APR` : 'None now'}
+        onClick={
+          ideas.length > 0
+            ? () => {
+                document.getElementById('ideas')?.scrollIntoView({ behavior: 'smooth' });
+              }
+            : undefined
+        }
+      />
+    </div>
+  );
+}
+
+export interface PanelProps {
+  readonly tab: MechanismTab;
+  /** Earned through this mechanism in the period; undefined while loading. */
+  readonly earnedUsd: string | undefined;
+  readonly sources: readonly EarnSource[];
+  readonly positions: readonly PositionView[];
+  /** Ideas of every mechanism, with the workspace's choices on protocols. */
+  readonly ideas: YieldIdeas;
+}
+
+/**
+ * One tab: its figures, then what is delegated, the positions per ecosystem, the income of the
+ * period and the ideas for the coins held, each in its own section.
+ */
+export function MechanismPanel({ tab, earnedUsd, sources, positions, ideas: all }: PanelProps): JSX.Element {
+  const { mechanism } = tab;
+  const income = sourcesOf(mechanism, sources);
+  const own = positionsOf(mechanism, positions);
+  const delegations = mechanism === 'delegation' ? delegationsOf(positions, sources) : [];
+  const ideas = all.suggestions.filter((s) => s.mechanism === mechanism);
+  const empty = income.length === 0 && own.length === 0 && delegations.length === 0 && ideas.length === 0;
+  return (
+    <div className="space-y-8">
+      <p className="text-sm text-zinc-400">{tab.blurb}</p>
+      <TabFigures tab={tab} earnedUsd={earnedUsd} working={own.length + delegations.length} ideas={ideas} />
+      {empty ? <p className="text-sm text-zinc-500">Nothing here for these wallets yet.</p> : null}
+      {delegations.length > 0 ? (
+        <section>
+          <SectionTitle title="Delegated to" count={delegations.length} />
+          <CutList items={delegations} render={(d) => <DelegationRow key={d.key} delegation={d} />} />
+        </section>
+      ) : null}
+      <OwnPositions positions={own} />
+      {income.length > 0 ? (
+        <section>
+          <SectionTitle title="Income in the period" count={income.length} />
+          <CutList items={income} render={(s) => <SourceRow key={incomeKey(s)} source={s} />} />
+        </section>
+      ) : null}
+      {ideas.length > 0 || all.preferences.length > 0 ? (
+        <section id="ideas" className="scroll-mt-24">
+          <YieldSuggestions suggestions={ideas} preferences={all.preferences} onChoose={all.onChoose} />
+        </section>
+      ) : null}
     </div>
   );
 }

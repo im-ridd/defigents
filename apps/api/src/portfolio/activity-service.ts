@@ -1,16 +1,20 @@
-import type {
-  ActivityItem,
-  ActivityKind,
-  ActivityMovement,
-  ActivityNetworksResponse,
-  ActivityResponse,
-  MembershipRole,
+import {
+  activityReward,
+  type ActivityItem,
+  type ActivityKind,
+  type ActivityMovement,
+  type ActivityNetworksResponse,
+  type ActivityResponse,
+  type ActivityReward,
+  type MembershipRole,
+  type SpamMode,
 } from '@defigents/api-contract';
-import { formatUnits, looksLikeSpam } from '@defigents/core';
+import { amount, formatUnits, looksLikeSpam, type DecimalString } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
 import type { ActivityRepository, ActivityRow, AssetMetaRow, MovementRow } from './activity-repository.ts';
+import { inPowerUnit, powerPriceIds } from './power-units.ts';
 
 export interface ActivityOptions {
   readonly walletId?: string | undefined;
@@ -18,7 +22,7 @@ export interface ActivityOptions {
   readonly assetIds?: readonly string[] | undefined;
   readonly before?: string | undefined;
   readonly limit: number;
-  readonly includeSpam: boolean;
+  readonly spam: SpamMode;
   readonly includeDust: boolean;
 }
 
@@ -26,9 +30,18 @@ export interface ActivityServiceDeps {
   activity: ActivityRepository;
   membershipRole: (userId: string, tenantId: string) => Promise<MembershipRole | undefined>;
   walletLabels: (ctx: TenantContext) => Promise<Map<string, string>>;
+  /** Today's prices, for Steem/Hive Power shown in SP/HP. */
+  latestPrices: (assetIds: readonly string[]) => Promise<ReadonlyMap<string, DecimalString>>;
 }
 
-const KINDS = new Set<string>(['send', 'receive', 'swap', 'contract', 'failed']);
+const KINDS = new Set<string>(['send', 'receive', 'swap', 'contract', 'failed', 'reward', 'stake', 'trade', 'other']);
+
+/** A day's total of rewards is stored as `virtual-<type>-<day>` (Steem/Hive history, as Earn reads it). */
+export function rewardOf(row: { kind: string; hash: string }): ActivityReward | null {
+  if (row.kind !== 'reward') return null;
+  const parsed = activityReward.safeParse(/^virtual-([a-z]+)-\d{4}-\d{2}-\d{2}$/.exec(row.hash)?.[1]);
+  return parsed.success ? parsed.data : null;
+}
 
 /** Opaque page cursor: the position (time, hash) of the last row shown. */
 export function encodeCursor(row: { ts: Date; hash: string }): string {
@@ -53,14 +66,29 @@ const outFirst = (m: ActivityMovement): number => (m.raw.startsWith('-') ? 0 : 1
 
 const key = (r: { walletId: string; chainId: string; hash: string }): string => `${r.walletId}|${r.chainId}|${r.hash}`;
 
-function movementOf(row: MovementRow, meta: ReadonlyMap<string, AssetMetaRow>): ActivityMovement {
+/** Symbol and amount as shown: Steem/Hive Power in SP/HP at today's ratio, the rest in its own unit. */
+function shown(
+  row: MovementRow,
+  asset: AssetMetaRow | undefined,
+  prices: Prices,
+): { symbol: string | null; amount: string | null } {
+  const decimals = asset?.decimals;
+  const power =
+    decimals === null || decimals === undefined
+      ? undefined
+      : inPowerUnit(row.assetId, amount(BigInt(row.delta), decimals), prices);
+  return power ?? { symbol: asset?.symbol ?? null, amount: exactAmount(row.delta, decimals) };
+}
+
+type Prices = ReadonlyMap<string, DecimalString>;
+
+function movementOf(row: MovementRow, meta: ReadonlyMap<string, AssetMetaRow>, prices: Prices): ActivityMovement {
   const asset = meta.get(row.assetId);
   return {
     assetId: row.assetId,
-    symbol: asset?.symbol ?? null,
+    ...shown(row, asset, prices),
     name: asset?.name ?? null,
     logoUrl: asset?.logoUrl ?? null,
-    amount: exactAmount(row.delta, asset?.decimals),
     raw: row.delta,
     // The stored verdict wins; tokens nobody judged yet get the heuristic (it improves over time).
     spam: asset?.spam ?? looksLikeSpam({ symbol: asset?.symbol, name: asset?.name }),
@@ -72,6 +100,7 @@ export function toActivityItem(
   row: ActivityRow,
   movements: readonly MovementRow[],
   meta: ReadonlyMap<string, AssetMetaRow>,
+  prices: Prices = new Map(),
 ): ActivityItem {
   const feeAsset = meta.get(row.feeAssetId);
   const feeAmount = row.fee === null ? null : exactAmount(row.fee, feeAsset?.decimals);
@@ -84,12 +113,13 @@ export function toActivityItem(
     block: row.blockNumber.toString(),
     ts: row.ts.toISOString(),
     kind: (KINDS.has(row.kind) ? row.kind : 'contract') as ActivityKind,
+    reward: rewardOf(row),
     fee: feeAmount === null ? null : { amount: feeAmount, symbol: feeAsset?.symbol ?? null },
     counterparty: row.counterparty,
     complete: row.complete,
     movements: movements
       .filter((m) => key(m) === key(row))
-      .map((m) => movementOf(m, meta))
+      .map((m) => movementOf(m, meta, prices))
       .sort((a, b) => outFirst(a) - outFirst(b)),
   };
 }
@@ -106,6 +136,11 @@ export function isNoise(item: ActivityItem, meta: ReadonlyMap<string, AssetMetaR
 function trusted(movement: ActivityMovement, asset: AssetMetaRow | undefined): boolean {
   if (movement.assetId.includes('/slip44:')) return true;
   return !movement.spam && asset?.priced === true;
+}
+
+/** The heuristic verdict on assets nobody judged yet, applied like the stored one. */
+function keepFor(mode: SpamMode, items: ActivityItem[], meta: ReadonlyMap<string, AssetMetaRow>): ActivityItem[] {
+  return mode === 'show' ? items : items.filter((item) => !isNoise(item, meta));
 }
 
 /** Transaction history of a workspace or of one wallet (Fase 4, ADR 0017). Read-only, any member. */
@@ -146,18 +181,22 @@ export class ActivityService {
       assetIds: options.assetIds,
       before: decodeCursor(options.before),
       limit: options.limit + 1,
-      includeSpam: options.includeSpam,
+      spam: options.spam,
       includeDust: options.includeDust,
     });
     const page = rows.slice(0, options.limit);
     const movements = await repo.movements(ctx, page);
     const assetIds = [...new Set([...movements.map((m) => m.assetId), ...page.map((r) => r.feeAssetId)])];
-    const meta = new Map((await repo.assetMeta(assetIds)).map((a) => [a.id, a]));
+    const [metaRows, prices] = await Promise.all([
+      repo.assetMeta(assetIds),
+      this.#deps.latestPrices(powerPriceIds(assetIds)),
+    ]);
+    const meta = new Map(metaRows.map((a) => [a.id, a]));
     const last = page.at(-1);
-    const items = page.map((row) => toActivityItem(row, movements, meta));
+    const items = page.map((row) => toActivityItem(row, movements, meta, prices));
     return {
       // Assets nobody judged yet are checked here too; the cursor still follows the rows read.
-      items: options.includeSpam ? items : items.filter((item) => !isNoise(item, meta)),
+      items: keepFor(options.spam, items, meta),
       next: rows.length > options.limit && last ? encodeCursor(last) : null,
       syncing: await repo.syncing(ctx, options.walletId),
     };

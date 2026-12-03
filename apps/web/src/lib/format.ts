@@ -83,6 +83,14 @@ export function formatUsd(value: string | null, compact = false): string {
   return (compact ? usdCompact : usd).format(Number(value));
 }
 
+const usdSmall = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 3 });
+
+/** A dollar amount that may be tiny (the change of a $0.07 price): cents above a dollar, 3 digits below. */
+export function formatUsdFine(value: string): string {
+  const number = Number(value);
+  return Math.abs(number) < 1 ? usdSmall.format(number) : usd.format(number);
+}
+
 const percent = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
 /** A percentage given in percent ("12.17" → "12.17%"). */

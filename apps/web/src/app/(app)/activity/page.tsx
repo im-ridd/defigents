@@ -1,6 +1,6 @@
 'use client';
 
-import type { ActivityItem } from '@defigents/api-contract';
+import type { ActivityItem, SpamMode } from '@defigents/api-contract';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { ActivityList } from '@/components/activity-list.tsx';
 import { Alert, Button, Card, Page } from '@/components/ui.tsx';
@@ -16,7 +16,7 @@ interface Scope {
   readonly tenantId: string;
   readonly walletId: string | undefined;
   readonly chainId: string;
-  readonly includeSpam: boolean;
+  readonly spam: SpamMode;
   readonly includeDust: boolean;
 }
 
@@ -26,20 +26,20 @@ function query(scope: Scope, before?: string) {
     chainId: scope.chainId === '' ? undefined : scope.chainId,
     before,
     limit: PAGE_SIZE,
-    includeSpam: scope.includeSpam ? ('true' as const) : ('false' as const),
+    spam: scope.spam,
     includeDust: scope.includeDust ? ('true' as const) : ('false' as const),
   };
 }
 
 /** The pages of one scope; a new scope remounts it (see `key` below), which starts the list over. */
 function Results({ scope }: Readonly<{ scope: Scope }>): JSX.Element {
-  const { tenantId, walletId, chainId, includeSpam, includeDust } = scope;
+  const { tenantId, walletId, chainId, spam, includeDust } = scope;
   // Primitive dependencies: the parent builds a new `scope` object at every render.
   const loadFirst = useCallback(
-    () => api.activity(tenantId, query({ tenantId, walletId, chainId, includeSpam, includeDust })),
-    [tenantId, walletId, chainId, includeSpam, includeDust],
+    () => api.activity(tenantId, query({ tenantId, walletId, chainId, spam, includeDust })),
+    [tenantId, walletId, chainId, spam, includeDust],
   );
-  const first = useApiData(loadFirst, cacheKey('activity', tenantId, walletId, chainId, includeSpam, includeDust));
+  const first = useApiData(loadFirst, cacheKey('activity', tenantId, walletId, chainId, spam, includeDust));
   const [older, setOlder] = useState<{ items: ActivityItem[]; next: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,12 +84,26 @@ function Results({ scope }: Readonly<{ scope: Scope }>): JSX.Element {
   );
 }
 
+/**
+ * Under the list, like the hidden tokens under the home list: transactions from others that
+ * brought only spam in (scam airdrops, fake tokens) join the list or leave it.
+ */
+function SpamToggle({ shown, onToggle }: Readonly<{ shown: boolean; onToggle: () => void }>): JSX.Element {
+  return (
+    <button type="button" onClick={onToggle} className="text-left text-sm text-zinc-500 hover:text-zinc-200">
+      {shown
+        ? 'Hide spam'
+        : 'Show spam: transactions from others that brought only fake or unpriced tokens. Never interact with them.'}
+    </button>
+  );
+}
+
 function Activity(): JSX.Element {
   const { tenant } = useSession();
   const walletId = useSelectedWallet();
   const [chainId, setChainId] = useState('');
-  const [includeSpam, setIncludeSpam] = useState(false);
   const [includeDust, setIncludeDust] = useState(false);
+  const [showSpam, setShowSpam] = useState(false);
   // Every network with transactions of the wallets in view, not only those of the pages read.
   const loadNetworks = useCallback(
     () => (tenant ? api.activityNetworks(tenant.id, { walletId }) : Promise.resolve(undefined)),
@@ -98,12 +112,12 @@ function Activity(): JSX.Element {
   const networks = useApiData(loadNetworks, cacheKey('activity-networks', tenant?.id, walletId)).data?.networks ?? [];
 
   if (!tenant) return <p className="text-sm text-zinc-500">Loading…</p>;
-  const scope: Scope = { tenantId: tenant.id, walletId, chainId, includeSpam, includeDust };
+  const scope: Scope = { tenantId: tenant.id, walletId, chainId, spam: showSpam ? 'show' : 'hide', includeDust };
   return (
     <Page
       title="Activity"
       width="wide"
-      description="Every transaction of your wallets, newest first, with exactly what entered and left the wallet."
+      description="Every transaction of your wallets, newest first, with exactly what entered and left the wallet: rewards and staking included."
     >
       <div className="flex flex-wrap items-center gap-4 text-sm">
         <label className="flex items-center gap-2 text-zinc-400">
@@ -132,21 +146,16 @@ function Activity(): JSX.Element {
             }}
             className="size-4 accent-emerald-500"
           />
-          Show micro-transactions (under $0.01)
-        </label>
-        <label className="flex items-center gap-2 text-zinc-400">
-          <input
-            type="checkbox"
-            checked={includeSpam}
-            onChange={(event) => {
-              setIncludeSpam(event.target.checked);
-            }}
-            className="size-4 accent-emerald-500"
-          />
-          Show spam
+          Show micro-transactions (under $0.05)
         </label>
       </div>
-      <Results key={`${walletId ?? 'all'}|${chainId}|${String(includeSpam)}|${String(includeDust)}`} scope={scope} />
+      <Results key={`${walletId ?? 'all'}|${chainId}|${scope.spam}|${String(includeDust)}`} scope={scope} />
+      <SpamToggle
+        shown={showSpam}
+        onToggle={() => {
+          setShowSpam(!showSpam);
+        }}
+      />
     </Page>
   );
 }
