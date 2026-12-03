@@ -10,7 +10,9 @@ import { HISTORY_JOB, HISTORY_QUEUE, LOOKUP_QUEUE } from '@defigents/jobs';
 import { PostgresHistoryStore } from './history-store.ts';
 import { createHistoryProcessor, planHistory } from './jobs/history-jobs.ts';
 import { backfillPrices } from './jobs/price-backfill.ts';
+import { refreshCandles } from './jobs/candles.ts';
 import { refreshProtocols, refreshYields } from './jobs/yields.ts';
+import { PostgresCandleStore } from './candle-store.ts';
 import { PostgresPriceHistoryStore } from './price-history-store.ts';
 import { createLookupProcessor } from './jobs/lookup-jobs.ts';
 import { createProcessor, QUEUE_NAME, scheduleRecurringJobs } from './queue.ts';
@@ -29,6 +31,10 @@ const HISTORY_CONCURRENCY = 3;
 const PRICE_BACKFILL_INTERVAL_MS = 6 * 3_600_000;
 /** How often the yields of DeFi pools are read again (block 3e-3: DefiLlama updates them every hour). */
 const YIELDS_INTERVAL_MS = 3_600_000;
+/** How often the candles of the coin charts are read again (ADR 0021): the hourly ones move. */
+const CANDLES_INTERVAL_MS = 15 * 60_000;
+/** How often the exchange's open candles are read (ADR 0021): the coin pages show the price live. */
+const LIVE_CANDLES_INTERVAL_MS = 60_000;
 /** How often the facts about DeFi protocols are read again (block 3e-2): they change slowly. */
 const PROTOCOLS_INTERVAL_MS = 24 * 3_600_000;
 
@@ -104,6 +110,19 @@ async function main(): Promise<void> {
     { every: PROTOCOLS_INTERVAL_MS },
     { name: HISTORY_JOB.refreshProtocols, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
+  await historyQueue.upsertJobScheduler(
+    HISTORY_JOB.refreshCandles,
+    { every: CANDLES_INTERVAL_MS },
+    { name: HISTORY_JOB.refreshCandles, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
+  await historyQueue.upsertJobScheduler(
+    HISTORY_JOB.refreshLiveCandles,
+    { every: LIVE_CANDLES_INTERVAL_MS },
+    { name: HISTORY_JOB.refreshLiveCandles, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
+  const candleStore = new PostgresCandleStore(database.db);
+  const candles = { store: candleStore, providers: services.candles };
+  const liveCandles = { store: candleStore, providers: services.liveCandles };
   const backfill = {
     store: new PostgresPriceHistoryStore(database.db),
     providers: services.priceHistory,
@@ -120,6 +139,8 @@ async function main(): Promise<void> {
           providers: services.yields,
           save: (source, pools) => replaceYieldPools(database.db, source, pools),
         }),
+      [HISTORY_JOB.refreshCandles]: () => refreshCandles(candles),
+      [HISTORY_JOB.refreshLiveCandles]: () => refreshCandles(liveCandles),
       [HISTORY_JOB.refreshProtocols]: () =>
         refreshProtocols({
           providers: services.protocols,

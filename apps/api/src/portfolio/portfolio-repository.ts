@@ -43,6 +43,15 @@ const CARRY_IN = '30 days';
 
 const toDate = (value: Timestamp): Date => (value instanceof Date ? value : new Date(value));
 
+/** Open, high, low and close of one bucket of a price chart; bucketStart null is the last one before the window. */
+export interface BucketRow {
+  readonly bucketStart: Date | null;
+  readonly open: DecimalString;
+  readonly high: DecimalString;
+  readonly low: DecimalString;
+  readonly close: DecimalString;
+}
+
 /** Optional `<keyword> r.wallet_id = …` filter: one wallet's page, or the whole workspace. */
 function onlyWallet(keyword: SQL, walletId: string | undefined): SQL {
   return walletId === undefined ? sql`` : sql`${keyword} r.wallet_id = ${walletId}`;
@@ -312,12 +321,7 @@ export class PortfolioRepository {
    * Open, high, low and close of one asset per bucket of the window, plus the last price before it
    * (bucketStart null). TimescaleDB's first() and last() keep it a single hash aggregate.
    */
-  async priceCandles(
-    assetId: string,
-    window: HistoryWindow,
-  ): Promise<
-    { bucketStart: Date | null; open: DecimalString; high: DecimalString; low: DecimalString; close: DecimalString }[]
-  > {
+  async priceCandles(assetId: string, window: HistoryWindow): Promise<BucketRow[]> {
     const { rows } = await this.#db.execute<CandleRow>(sql`
       SELECT first(usd, ts)::text AS open, max(usd)::text AS high, min(usd)::text AS low, last(usd, ts)::text AS close,
              CASE WHEN ts < ${window.from} THEN NULL
@@ -334,11 +338,42 @@ export class PortfolioRepository {
     }));
   }
 
-  /** Time of the oldest price of an asset (the `all` range of its chart). */
+  /**
+   * The same from the stored candles of the coin charts (ADR 0021): hourly or daily candles of the
+   * exchange or the price feed, aggregated per bucket, with the source of the newest one.
+   */
+  async chartCandles(
+    assetId: string,
+    window: HistoryWindow,
+    interval: '1h' | '1d',
+  ): Promise<{ rows: BucketRow[]; source: string | null }> {
+    const { rows } = await this.#db.execute<CandleRow & { source: string }>(sql`
+      SELECT first(open, start_at)::text AS open, max(high)::text AS high, min(low)::text AS low,
+             last(close, start_at)::text AS close, last(source, start_at) AS source,
+             CASE WHEN start_at < ${window.from} THEN NULL
+                  ELSE date_bin(${window.step}::interval, start_at, ${window.origin}::timestamptz) END AS bucket
+      FROM price_candles WHERE asset_id = ${assetId} AND interval = ${interval} AND start_at <= ${window.to}
+        AND start_at >= ${window.from}::timestamptz - ${CARRY_IN}::interval
+      GROUP BY bucket ORDER BY bucket NULLS FIRST`);
+    return {
+      rows: rows.map((r) => ({
+        bucketStart: r.bucket === null ? null : toDate(r.bucket),
+        open: decimal(r.open),
+        high: decimal(r.high),
+        low: decimal(r.low),
+        close: decimal(r.close),
+      })),
+      source: rows.at(-1)?.source ?? null,
+    };
+  }
+
+  /** Time of the oldest price or daily candle of an asset (the `all` range of its chart). */
   async firstPrice(assetId: string): Promise<Date | null> {
-    const { rows } = await this.#db.execute<{ first: Date | string | null }>(
-      sql`SELECT min(ts) AS first FROM prices WHERE asset_id = ${assetId}`,
-    );
+    const { rows } = await this.#db.execute<{ first: Date | string | null }>(sql`
+      SELECT least(
+        (SELECT min(ts) FROM prices WHERE asset_id = ${assetId}),
+        (SELECT min(start_at) FROM price_candles WHERE asset_id = ${assetId} AND interval = '1d')
+      ) AS first`);
     const first = rows[0]?.first ?? null;
     return first === null ? null : toDate(first);
   }

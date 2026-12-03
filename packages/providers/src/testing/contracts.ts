@@ -2,6 +2,10 @@ import {
   compareDecimals,
   parseAssetId,
   type AssetId,
+  type Candle,
+  type CandleProvider,
+  type CandleRequest,
+  type ChartAsset,
   type DecimalString,
   type ProtocolInfoProvider,
   type YieldPool,
@@ -333,6 +337,64 @@ export function describeProtocolInfoProviderContract(name: string, contract: Pro
         await expectCleanFailure(async () => {
           const protocols = await provider.getProtocols(contract.minTvlUsd);
           return { failedCount: protocols.length === 0 ? 1 : 0, requested: 1 };
+        }, scenario.kinds);
+      },
+    );
+  });
+}
+
+export interface CandleContract {
+  readonly create: AdapterFactory<CandleProvider>;
+  readonly fixtures: readonly RecordedExchange[];
+  /** The recorded request. */
+  readonly request: CandleRequest;
+  /** An asset the provider cannot read: it is never in the answer. */
+  readonly unsupported: ChartAsset;
+}
+
+const INTERVAL_MS = { '1h': 3_600_000, '1d': 86_400_000 } as const;
+
+/** One asset's candles: in order, one per interval, from the start asked, prices that make sense. */
+function expectValidCandles(candles: readonly Candle[], request: CandleRequest, max: number): void {
+  expect(candles.length).toBeGreaterThan(0);
+  expect(candles.length).toBeLessThanOrEqual(max);
+  const step = INTERVAL_MS[request.interval];
+  for (const [i, candle] of candles.entries()) {
+    expect(candle.start.getTime() % step, 'start aligned to the interval').toBe(0);
+    expect(candle.start.getTime()).toBeGreaterThanOrEqual(request.from.getTime() - step);
+    if (i > 0) expect(candle.start.getTime()).toBeGreaterThan(candles[i - 1]?.start.getTime() ?? 0);
+    for (const value of [candle.open, candle.high, candle.low, candle.close]) expect(value).toMatch(/^\d+(?:\.\d+)?$/);
+    expect(compareDecimals(candle.low, candle.high)).toBeLessThanOrEqual(0);
+    for (const value of [candle.open, candle.close]) {
+      expect(compareDecimals(candle.low, value)).toBeLessThanOrEqual(0);
+      expect(compareDecimals(value, candle.high)).toBeLessThanOrEqual(0);
+    }
+  }
+}
+
+/** Price candles (ADR 0021): only assets asked for and supported, valid candles, clean failures. */
+export function describeCandleProviderContract(name: string, contract: CandleContract): void {
+  describe(`CandleProvider contract: ${name}`, () => {
+    it('answers valid candles for the supported assets asked for, and nothing else', async () => {
+      const provider = contract.create(replayFetch(contract.fixtures), new ManualClock());
+      expect(provider.supports(contract.unsupported)).toBe(false);
+      const request = { ...contract.request, assets: [...contract.request.assets, contract.unsupported] };
+      const answer = await provider.getCandles(request);
+      expect(answer.size).toBeGreaterThan(0);
+      const asked = new Set(contract.request.assets.map((a) => a.asset));
+      for (const [asset, candles] of answer) {
+        expect(asked.has(asset), asset).toBe(true);
+        expectValidCandles(candles, contract.request, provider.maxCandles);
+      }
+    });
+
+    it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s',
+      async (_label, scenario) => {
+        const provider = contract.create(scenario.fetch, new ManualClock());
+        await expectCleanFailure(async () => {
+          const answer = await provider.getCandles(contract.request);
+          return { failedCount: answer.size === 0 ? 1 : 0, requested: 1 };
         }, scenario.kinds);
       },
     );

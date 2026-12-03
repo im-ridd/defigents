@@ -12,8 +12,12 @@ import { useCallback, useLayoutEffect, useRef } from 'react';
 const LOCK_PX = 12;
 /** Sideways only when clearly more sideways than vertical. */
 const SIDEWAYS_RATIO = 1.2;
-/** Distance that switches section: a quarter of the width, at most 80px. */
-const MAX_THRESHOLD_PX = 80;
+/** Distance that switches section: a sixth of the width, at most 60px (the user found 80 too long). */
+const MAX_THRESHOLD_PX = 60;
+/** A quick flick switches from this distance on, whatever its length. */
+const FLICK_PX = 25;
+/** Speed of a flick, in pixels per millisecond. */
+const FLICK_SPEED = 0.35;
 
 export type SwipeStep = 1 | -1;
 
@@ -23,11 +27,15 @@ export function swipeAxis(dx: number, dy: number): 'x' | 'y' | null {
   return Math.abs(dx) > Math.abs(dy) * SIDEWAYS_RATIO ? 'x' : 'y';
 }
 
-/** At the end of a sideways gesture: the next section (finger to the left), the previous one, or none. */
-export function swipeStep(dx: number, width: number): SwipeStep | null {
-  const threshold = Math.min(MAX_THRESHOLD_PX, width / 4);
-  if (dx <= -threshold) return 1;
-  return dx >= threshold ? -1 : null;
+/**
+ * At the end of a sideways gesture: the next section (finger to the left), the previous one, or
+ * none. Far enough, or a quick flick: `ms` is how long the finger moved.
+ */
+export function swipeStep(dx: number, width: number, ms = Number.POSITIVE_INFINITY): SwipeStep | null {
+  const far = Math.abs(dx) >= Math.min(MAX_THRESHOLD_PX, width / 6);
+  const flick = Math.abs(dx) >= FLICK_PX && Math.abs(dx) / Math.max(ms, 1) >= FLICK_SPEED;
+  if (!far && !flick) return null;
+  return dx < 0 ? 1 : -1;
 }
 
 /** Touches that belong to something else: charts, rows scrolling sideways, form fields. */
@@ -36,6 +44,8 @@ const OWN_GESTURES = 'svg, input, select, textarea, .overflow-x-auto, [data-no-s
 interface Gesture {
   readonly x: number;
   readonly y: number;
+  /** When the finger touched down, for the speed of a flick. */
+  readonly at: number;
   dx: number;
   axis: 'x' | 'y' | null;
 }
@@ -65,7 +75,7 @@ export function useSwipe(
       const target = event.target instanceof Element ? event.target : null;
       gesture =
         event.touches.length === 1 && touch && !target?.closest(OWN_GESTURES)
-          ? { x: touch.clientX, y: touch.clientY, dx: 0, axis: null }
+          ? { x: touch.clientX, y: touch.clientY, at: event.timeStamp, dx: 0, axis: null }
           : null;
     };
     const move = (event: TouchEvent): void => {
@@ -79,11 +89,11 @@ export function useSwipe(
       element.style.transition = 'none';
       element.style.transform = `translateX(${String(gesture.dx)}px)`;
     };
-    const end = (): void => {
+    const end = (event: TouchEvent): void => {
       const done = gesture;
       gesture = null;
       if (done?.axis !== 'x') return;
-      const next = swipeStep(done.dx, element.clientWidth);
+      const next = swipeStep(done.dx, element.clientWidth, event.timeStamp - done.at);
       const moved = next !== null && step.current(next);
       // A new section slides in on its own; otherwise the content springs back.
       settle(element, !moved);

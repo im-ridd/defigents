@@ -185,6 +185,11 @@ export const priceHistoryResponse = z.object({
   range: historyRange,
   assetId: z.string(),
   /**
+   * Where the candles come from (ADR 0021): `binance-candles`, `defillama-candles`; null when the
+   * chart is built from our own price readings.
+   */
+  source: z.string().nullable(),
+  /**
    * One point per bucket: `usd` is the last price (the close); open, high and low make the candle.
    * The open is the previous close, so candles join; buckets without a price repeat the last one.
    */

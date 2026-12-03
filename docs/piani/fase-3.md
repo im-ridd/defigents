@@ -111,12 +111,20 @@ la lettura era ogni 6 ore.
   impermanente, livelli e scelte del workspace), al massimo due pool per protocollo, 30 risultati. Il prezzo di
   riferimento di una coin è la mediana dei prezzi dei token con il suo simbolo nei pool stessi, così non serve
   averla. Le schede della pagina scorrono per mostrare quella scelta.
-- **3f — Grafici delle coin dai fornitori (dopo 3e-4, scelta dell'utente del 2026-12-03):** il grafico di prezzo
+- **3f — Grafici delle coin dai fornitori (fatto il 2026-12-03, [ADR 0021](../adr/0021-grafici-di-prezzo.md)):** il grafico di prezzo
   della pagina coin oggi è ricostruito dai nostri prezzi (ogni 15 minuti dal 1° dicembre, giornalieri prima). Diventa
   una nuova capacità: candele vere dagli exchange (API pubbliche, senza chiave) per le coin quotate, DefiLlama o
   CoinGecko per le altre, i nostri prezzi come ultima scelta; richieste al momento con cache in Valkey per coin e
   periodo. Il grafico del valore del portafoglio resta nostro (dipende dai saldi), ma può usare prezzi più fitti.
-  ADR prima di scrivere codice; costo atteso 0 € (chiave gratuita di CoinGecko solo se servono le sue candele).
+  Fatto così: il worker salva candele orarie e giornaliere in `price_candles` ogni 15 minuti (Binance per BTC, ETH,
+  SOL, STEEM, HIVE, BNB, POL, AVAX, TRX; DefiLlama per gli altri token), l'API le aggrega negli intervalli del
+  grafico e usa i nostri prezzi solo dove mancano; sotto il grafico si legge la fonte. Sul database locale: 20 asset
+  da Binance, 86 da DefiLlama, circa 40.000 candele in un minuto alla prima lettura.
+- **3g — Ricerca dei rendimenti più larga (prossimo, scelta dell'utente del 2026-12-03):** famiglie di coin (BTC e
+  derivati come LBTC, SolvBTC; ETH e i suoi token di staking) come coin simili; categorie mancanti ("Restaked BTC")
+  e reti di DefiLlama come Bitcoin (Babylon); farm con perdita impermanente **solo in Explore**, con un interruttore
+  e un avviso; filtro per la dimensione dei pool; più coin in Explore (BNB, AVAX, POL, TRX, TON) e ricerca per
+  simbolo; Merkl come seconda fonte per gli incentivi.
 - **Dopo, facoltativo:** staking nativo di SOL, TRX e TON letto dalla chain, come per Steem/Hive.
 
 ## Fuori da questa fase

@@ -281,6 +281,20 @@
       "when": 1796289744899,
       "tag": "0039_yield_pool_quality_function",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796305364499,
+      "tag": "0040_price_candles",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796305367017,
+      "tag": "0041_price_candles_security",
+      "breakpoints": true
     }
   ]
 }

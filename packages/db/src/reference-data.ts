@@ -155,3 +155,41 @@ export async function replaceProtocols(db: Executor, source: string, list: reado
   );
   return result.rows[0]?.written ?? 0;
 }
+
+/** A price candle of a coin chart (ADR 0021); prices as exact decimal strings. */
+export interface CandleRecord {
+  assetId: string;
+  interval: '1h' | '1d';
+  start: Date;
+  open: string;
+  high: string;
+  low: string;
+  close: string;
+}
+
+const CANDLES_PER_CALL = 1000;
+
+/** Writes candles of one source, replacing those already stored; returns the candles written. */
+export async function upsertPriceCandles(
+  db: Executor,
+  source: string,
+  candles: readonly CandleRecord[],
+): Promise<number> {
+  let written = 0;
+  for (let i = 0; i < candles.length; i += CANDLES_PER_CALL) {
+    const payload = candles.slice(i, i + CANDLES_PER_CALL).map((c) => ({
+      asset_id: c.assetId,
+      interval: c.interval,
+      start_at: c.start.toISOString(),
+      open: c.open,
+      high: c.high,
+      low: c.low,
+      close: c.close,
+    }));
+    const result = await db.execute<{ written: number }>(
+      sql`select app.upsert_price_candles(${source}, ${JSON.stringify(payload)}::jsonb) as written`,
+    );
+    written += result.rows[0]?.written ?? 0;
+  }
+  return written;
+}

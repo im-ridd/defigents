@@ -9,11 +9,13 @@ import {
   replaceProtocols,
   replaceYieldPools,
   upsertAssets,
+  upsertPriceCandles,
 } from '../src/reference-data.ts';
 import {
   assets,
   balanceSnapshotRuns,
   latestPrices,
+  priceCandles,
   prices,
   walletChains,
   wallets,
@@ -211,6 +213,36 @@ describe('reference data (assets, prices)', () => {
       ['4.1', 812, false, ['ARB'], 'https://defillama.com/yields/pool/a'],
     ]);
     await expectDbRefusal(handle.db.execute(sql`delete from yield_pools`), /permission denied/, INSUFFICIENT_PRIVILEGE);
+  });
+
+  it('writes chart candles, replacing the open one, refusing impossible ones; read-only for the app', async () => {
+    const asset = 'eip155:1/slip44:60';
+    const candle = (hour: number, close: string, low = '1') => ({
+      assetId: asset,
+      interval: '1h' as const,
+      start: new Date(Date.UTC(2026, 11, 2, hour)),
+      open: '2',
+      high: '4',
+      low,
+      close,
+    });
+    expect(await upsertPriceCandles(handle.db, 'test-candles', [candle(0, '3'), candle(1, '2.5')])).toBe(2);
+    // The newest candle was still open: it is replaced. A low above the open is not a candle.
+    expect(await upsertPriceCandles(handle.db, 'test-candles', [candle(1, '3.5'), candle(2, '3', '2.5')])).toBe(1);
+    const rows = await handle.db
+      .select()
+      .from(priceCandles)
+      .where(eq(priceCandles.assetId, asset))
+      .orderBy(priceCandles.startAt);
+    expect(rows.map((r) => [r.startAt.toISOString(), r.close])).toEqual([
+      ['2026-12-02T00:00:00.000Z', '3'],
+      ['2026-12-02T01:00:00.000Z', '3.5'],
+    ]);
+    await expectDbRefusal(
+      handle.db.execute(sql`delete from price_candles`),
+      /permission denied/,
+      INSUFFICIENT_PRIVILEGE,
+    );
   });
 
   it('replaces the protocols of a source as a whole, read-only for the application role', async () => {

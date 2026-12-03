@@ -29,7 +29,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   una richiesta al minuto per workspace. Restano ai loro tempi le letture pesanti o a quota: rendimenti dei pool,
   protocolli, prezzi passati, posizioni Zerion (al massimo ogni 6 ore per wallet), scoperta delle reti (ogni giorno).
 - **Tempi automatici del worker:** prezzi ogni 15 minuti, saldi ogni ora, nuove transazioni ogni 15 minuti, reti
-  attive ogni giorno, posizioni ogni 6 ore, prezzi passati ogni 6 ore, rendimenti ogni ora, protocolli ogni giorno.
+  attive ogni giorno, posizioni ogni 6 ore, prezzi passati ogni 6 ore, rendimenti ogni ora, protocolli ogni giorno,
+  candele dei grafici delle coin ogni 15 minuti, candela aperta di Binance ogni minuto.
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,
@@ -38,7 +39,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   legge in percentuale o in dollari (un clic la cambia; la scelta resta sul dispositivo). Mentre i dati arrivano
   il grafico mostra una linea che si disegna, non "nessun dato".
 - Asset raggruppati per coin (BTC con WBTC e cbBTC, STEEM con lo Steem Power, USDC di tutte le reti), con la
-  pagina della coin: prezzo a linea o a candele, dove la si tiene (le tre posizioni più grandi, le altre su
+  pagina della coin: prezzo a linea o a candele (candele vere di Binance per le coin principali, DefiLlama per gli
+  altri token, aggiornate ogni 15 minuti, e ogni minuto la candela aperta di Binance: prezzo "Live";
+  [ADR 0021](adr/0021-grafici-di-prezzo.md)), dove la si tiene (le tre posizioni più grandi, le altre su
   richiesta), un piccolo suggerimento di Earn che porta alla scheda giusta, ultime transazioni.
 - Su telefono: barra di navigazione in basso; ordine grafico, asset, wallet e reti, attività.
 - Icona dell'app (scheda del browser, schermata home, app installata) dal logo dell'utente del 2026-12-03
@@ -75,7 +78,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - Ogni fornitore è un adapter dietro una capacità con contract test ([ADR 0002](adr/0002-capacita-e-registro-fornitori.md)):
   Alchemy e dRPC (EVM), Helius e RPC pubbliche (Solana), nodi Steem/Hive, Blockstream (Bitcoin), TronGrid,
   TonAPI, Zerion (posizioni), DefiLlama e CoinGecko (prezzi), DefiLlama Yields (rendimenti), DefiLlama protocolli e
-  hack (livelli di rischio).
+  hack (livelli di rischio), Binance e DefiLlama (candele dei grafici delle coin).
 
 ## Cosa resta da fare
 
@@ -107,8 +110,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 1. **Blocco 3e di Earn fatto** (rendimenti: più coin, più protocolli, più spesso; [piano](piani/fase-3.md),
    [ADR 0020](adr/0020-ricerca-dei-rendimenti.md)). Fatti 3e-1 (coin e distanze) e 3e-2 (protocolli e livelli di
    rischio), 3e-3 (qualità dei tassi, lettura ogni ora, link e pagina Earn riorganizzata) e 3e-4 (scheda
-   Explore). Poi **3f: grafici delle coin dai fornitori** (candele vere degli exchange, DefiLlama/CoinGecko per le
-   altre, i nostri prezzi come riserva; scelta dell'utente del 2026-12-03).
+   Explore). Fatto anche **3f: grafici delle coin dai fornitori** ([ADR 0021](adr/0021-grafici-di-prezzo.md)).
+   Prossimo: **3g, ricerca dei rendimenti più larga** (famiglie BTC/ETH, farm con perdita impermanente solo in
+   Explore, più coin, Merkl; [piano](piani/fase-3.md)).
 2. **Studio della sezione Airdrop e dell'agente** che aggiorna dati, news e X (ordine scelto dall'utente il
    2026-12-02): la [Fase 2](piani/fase-2.md) è sospesa. Gli airdrop saranno soprattutto un raccoglitore di quelli
    più seguiti, di tipi diversi; i claim di Steem/Hive non ne fanno parte. Firma dal wallet esterno

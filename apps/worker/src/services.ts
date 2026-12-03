@@ -5,7 +5,9 @@ import {
   ZerionPositions,
 } from '@defigents/adapters-portfolio';
 import {
+  BinanceCandles,
   CoinGeckoPrices,
+  DefiLlamaCandles,
   DefiLlamaPriceHistory,
   DefiLlamaPrices,
   DefiLlamaProtocols,
@@ -16,6 +18,7 @@ import type {
   AccountDirectory,
   AssetId,
   BalanceProvider,
+  CandleProvider,
   ChainActivityProvider,
   ChainFailure,
   ChainId,
@@ -193,6 +196,10 @@ export interface WorkerServices extends PortfolioServices {
   readonly yields: readonly YieldPoolProvider[];
   /** Facts about DeFi protocols (block 3e-2). */
   readonly protocols: readonly ProtocolInfoProvider[];
+  /** Price candles of the coin charts, in order of preference (ADR 0021). */
+  readonly candles: readonly CandleProvider[];
+  /** The candle providers worth asking every minute: an exchange's open candle follows the price live. */
+  readonly liveCandles: readonly CandleProvider[];
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -212,6 +219,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     defillama: { ...DEFAULT_GATE_POLICY, minIntervalMs: 200 },
     'defillama-yields': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     'defillama-protocols': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
+    // Binance's public market data allows far more (6000 weight a minute); a few calls a run suffice.
+    binance: { ...DEFAULT_GATE_POLICY, minIntervalMs: 250 },
     coingecko: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2100, quota: { perMonth: config.coingeckoCallsPerMonth } },
   };
 }
@@ -533,6 +542,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     },
   };
   const llamaHistory = new DefiLlamaPriceHistory({ http: ctx.http('defillama') });
+  const binance = new BinanceCandles({ http: ctx.http('binance'), clock });
   const families = [
     evmAdapters(ctx),
     solanaAdapters(ctx),
@@ -567,6 +577,9 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       ...families.flatMap((f) => f.yields ?? []),
     ],
     protocols: [new DefiLlamaProtocols({ http: ctx.http('defillama-protocols', { timeoutMs: 60_000 }) })],
+    // Real candles from the exchange first; DefiLlama's prices for every other token (ADR 0021).
+    candles: [binance, new DefiLlamaCandles({ http: ctx.http('defillama', { timeoutMs: 30_000 }) })],
+    liveCandles: [binance],
     positions: positionRouter([...families.flatMap((f) => f.positions ?? []), ...evmPositions(ctx)]),
   };
 }

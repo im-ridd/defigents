@@ -75,6 +75,10 @@ export const HISTORY_JOB = {
   refreshYields: 'refresh-yields',
   /** Facts about DeFi protocols, for the risk tiers of the suggestions (block 3e-2). */
   refreshProtocols: 'refresh-protocols',
+  /** Price candles of the coin charts (ADR 0021). */
+  refreshCandles: 'refresh-candles',
+  /** The open candles of the exchange, every minute: the coin's price follows the market. */
+  refreshLiveCandles: 'refresh-live-candles',
 } as const;
 
 export const historyRefSchema = z.object({

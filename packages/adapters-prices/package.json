@@ -14,7 +14,8 @@
     "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts",
     "record-fixtures:history": "node scripts/record-history.ts",
     "record-fixtures:yields": "node scripts/record-yields.ts",
-    "record-fixtures:protocols": "node scripts/record-protocols.ts"
+    "record-fixtures:protocols": "node scripts/record-protocols.ts",
+    "record-fixtures:candles": "node scripts/record-candles.ts"
   },
   "dependencies": {
     "@defigents/bitcoin": "workspace:*",

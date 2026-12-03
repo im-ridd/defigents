@@ -20,10 +20,10 @@ import { cn } from '@/components/ui.tsx';
 import { formatDay, formatUsd } from '@/lib/format.ts';
 
 /**
- * Price candles (coin page): open, high, low and close of each period. Up and down differ by
- * shape as well as color, so color is never the only cue: a rising candle is hollow and green, a
- * falling one filled and red. Same frame as the line chart: levels inside the plot, crosshair and
- * O/H/L/C on pointer, touch and keyboard, a table for screen readers.
+ * Price candles (coin page): open, high, low and close of each period, rising ones filled green
+ * and falling ones filled red (the user's choice of 2026-12-03, as exchanges draw them). Color is
+ * not the only cue: the pointer shows O/H/L/C and a table carries them for screen readers. Same
+ * frame as the line chart: levels inside the plot, crosshair on pointer, touch and keyboard.
  */
 export interface Candle {
   ts: string;
@@ -174,10 +174,7 @@ export function CandleChart({ candles, busy, onActive }: CandleChartProps): JSX.
                   width={body}
                   height={Math.max(1, scale.y(Math.min(open, close)) - top)}
                   rx={body > 4 ? 1 : 0}
-                  // Bodies too thin to be hollow are filled: the color alone tells them apart.
-                  fill={up && body > 2 ? 'transparent' : color}
-                  stroke={color}
-                  strokeWidth={up && body > 2 ? 1 : 0}
+                  fill={color}
                 />
               </g>
             );

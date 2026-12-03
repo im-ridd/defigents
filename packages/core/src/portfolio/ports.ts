@@ -95,6 +95,45 @@ export interface PriceHistoryProvider extends ChainScopedProvider {
   getDailyPrices(request: DailyPriceRequest): Promise<readonly Price[]>;
 }
 
+/** Width of a candle: an hour, or a day (UTC). */
+export type CandleInterval = '1h' | '1d';
+
+/** Open, high, low and close of one interval, in USD (ADR 0021). */
+export interface Candle {
+  /** Start of the interval. */
+  readonly start: Date;
+  readonly open: DecimalString;
+  readonly high: DecimalString;
+  readonly low: DecimalString;
+  readonly close: DecimalString;
+}
+
+/** An asset whose price chart is wanted, with its symbol (an exchange knows coins by symbol). */
+export interface ChartAsset {
+  readonly asset: AssetId;
+  readonly symbol: string | null;
+}
+
+export interface CandleRequest {
+  readonly assets: readonly ChartAsset[];
+  readonly interval: CandleInterval;
+  /** First interval wanted; the provider may start later (it has no older data). */
+  readonly from: Date;
+  /** Intervals wanted from `from`, at most the provider's `maxCandles`. */
+  readonly count: number;
+}
+
+/**
+ * Price candles (ADR 0021): real ones from an exchange, or points of a price feed as candles. The
+ * answer has the assets the provider could read; the others are absent, for the next provider.
+ */
+export interface CandleProvider extends Provider {
+  /** Candles one request can return per asset. */
+  readonly maxCandles: number;
+  supports(asset: ChartAsset): boolean;
+  getCandles(request: CandleRequest): Promise<ReadonlyMap<AssetId, readonly Candle[]>>;
+}
+
 /**
  * A yield-bearing pool of a DeFi protocol (Fase 3, block 3d): what it pays per year, for the
  * yearly return of positions and for suggestions. Percentages, not fractions.

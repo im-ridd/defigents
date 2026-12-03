@@ -1,0 +1,137 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://coins.llama.fi/chart/coingecko:ethereum,arbitrum:0x82af49447d8a07e3bd95bd0d56f35241523fbab1,coingecko:steem,ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48?start=1796169600&span=6&period=1h"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "coins": {
+          "coingecko:ethereum": {
+            "symbol": "ETH",
+            "confidence": 0.99,
+            "prices": [
+              {
+                "timestamp": 1796169600,
+                "price": 1661.8703326442437
+              },
+              {
+                "timestamp": 1796173200,
+                "price": 1664.3211111115018
+              },
+              {
+                "timestamp": 1796176800,
+                "price": 1659.3082102151404
+              },
+              {
+                "timestamp": 1796180400,
+                "price": 1661.4505416042607
+              },
+              {
+                "timestamp": 1796184000,
+                "price": 1663.7193116847686
+              },
+              {
+                "timestamp": 1796187600,
+                "price": 1672.413084038052
+              }
+            ]
+          },
+          "arbitrum:0x82af49447d8a07e3bd95bd0d56f35241523fbab1": {
+            "symbol": "WETH",
+            "confidence": 0.99,
+            "decimals": 18,
+            "prices": [
+              {
+                "timestamp": 1796169413,
+                "price": 1663.0071760160415
+              },
+              {
+                "timestamp": 1796173018,
+                "price": 1660.6751495177377
+              },
+              {
+                "timestamp": 1796176616,
+                "price": 1659.9864058102446
+              },
+              {
+                "timestamp": 1796180226,
+                "price": 1660.589869174048
+              },
+              {
+                "timestamp": 1796183815,
+                "price": 1662.286789081724
+              },
+              {
+                "timestamp": 1796187416,
+                "price": 1673.4280419506827
+              }
+            ]
+          },
+          "coingecko:steem": {
+            "symbol": "STEEM",
+            "confidence": 0.99,
+            "prices": [
+              {
+                "timestamp": 1796169629,
+                "price": 0.043722509550000004
+              },
+              {
+                "timestamp": 1796173193,
+                "price": 0.0436517115
+              },
+              {
+                "timestamp": 1796176800,
+                "price": 0.04356224705
+              },
+              {
+                "timestamp": 1796180403,
+                "price": 0.0437205399
+              },
+              {
+                "timestamp": 1796183977,
+                "price": 0.043869492
+              },
+              {
+                "timestamp": 1796187809,
+                "price": 0.044067276600000004
+              }
+            ]
+          },
+          "ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "symbol": "USDC",
+            "confidence": 0.99,
+            "decimals": 6,
+            "prices": [
+              {
+                "timestamp": 1796169600,
+                "price": 0.9995927592535463
+              },
+              {
+                "timestamp": 1796173200,
+                "price": 0.999576072761468
+              },
+              {
+                "timestamp": 1796176800,
+                "price": 0.9995389619772032
+              },
+              {
+                "timestamp": 1796180400,
+                "price": 0.9995670993927419
+              },
+              {
+                "timestamp": 1796184000,
+                "price": 0.9995652852731639
+              },
+              {
+                "timestamp": 1796187600,
+                "price": 0.9995850433041944
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+]

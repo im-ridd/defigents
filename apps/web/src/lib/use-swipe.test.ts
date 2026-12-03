@@ -11,10 +11,18 @@ describe('swipe', () => {
     expect(swipeAxis(2, 40)).toBe('y');
   });
 
-  it('switches past a quarter of the width (at most 80px): finger left is the next section', () => {
-    expect(swipeStep(-90, 390)).toBe(1);
-    expect(swipeStep(90, 390)).toBe(-1);
-    expect(swipeStep(-60, 390)).toBeNull();
-    expect(swipeStep(-60, 200)).toBe(1);
+  it('switches past a sixth of the width (at most 60px): finger left is the next section', () => {
+    expect(swipeStep(-60, 390)).toBe(1);
+    expect(swipeStep(60, 390)).toBe(-1);
+    expect(swipeStep(-45, 390)).toBeNull();
+    expect(swipeStep(-40, 200)).toBe(1);
+  });
+
+  it('switches on a quick flick, even a short one', () => {
+    expect(swipeStep(-40, 390, 80)).toBe(1);
+    expect(swipeStep(30, 390, 60)).toBe(-1);
+    // Slow and short, or too short whatever the speed: nothing.
+    expect(swipeStep(-40, 390, 400)).toBeNull();
+    expect(swipeStep(-15, 390, 10)).toBeNull();
   });
 });

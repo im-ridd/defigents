@@ -1,4 +1,12 @@
-import { assetId, evmChainId, nativeAssetId, type AssetId, type DailyPriceRequest } from '@defigents/core';
+import {
+  assetId,
+  evmChainId,
+  nativeAssetId,
+  type AssetId,
+  type CandleRequest,
+  type ChartAsset,
+  type DailyPriceRequest,
+} from '@defigents/core';
 import { HIVE, STEEM } from '@defigents/graphene';
 import { BTC } from '@defigents/bitcoin';
 import { SOL, splToken } from '@defigents/solana';
@@ -54,3 +62,25 @@ export const HISTORY_REQUESTS: readonly DailyPriceRequest[] = [
   { asset: STEEM.native, from: new Date(Date.UTC(2020, 0, 1)), days: 3 },
   { asset: UNKNOWN_TOKEN, from: new Date(Date.UTC(2024, 0, 1)), days: 3 },
 ];
+
+/**
+ * Candle requests of the recorded fixtures (shared by scripts/record-candles.ts and the tests):
+ * ETH on two networks (one Binance market), STEEM, USDC (no market: DefiLlama), and a token no
+ * source knows. Fixed start, so the recorded URLs replay.
+ */
+export const CANDLE_FROM = new Date(Date.UTC(2026, 11, 2, 0));
+export const CANDLE_ASSETS: readonly ChartAsset[] = [
+  { asset: nativeAssetId(evmChainId(1), 60), symbol: 'ETH' },
+  { asset: assetId(evmChainId(42161), 'erc20', '0x82af49447d8a07e3bd95bd0d56f35241523fbab1'), symbol: 'WETH' },
+  { asset: STEEM.native, symbol: 'STEEM' },
+  { asset: assetId(evmChainId(1), 'erc20', '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'), symbol: 'USDC' },
+];
+export const CANDLE_REQUEST: CandleRequest = { assets: CANDLE_ASSETS, interval: '1h', from: CANDLE_FROM, count: 6 };
+/** A coin no longer traded on Binance: its last candle is months old. */
+export const STALE_CANDLE_REQUEST: CandleRequest = {
+  assets: [{ asset: TON, symbol: 'TON' }],
+  interval: '1d',
+  // Its last days of trading.
+  from: new Date(Date.UTC(2026, 5, 25)),
+  count: 3,
+};

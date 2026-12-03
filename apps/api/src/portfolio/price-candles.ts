@@ -41,3 +41,20 @@ export function toCandles(buckets: number, rows: readonly BucketPrices[]): Candl
   }
   return candles;
 }
+
+/**
+ * Candles of the providers where there are (ADR 0021), our own price readings before the first of
+ * them (a provider that answered only the last weeks) or instead of them (an asset not charted
+ * yet). Rows are per bucket start; null is the last one before the chart's window.
+ */
+export function withReadings<R extends { readonly bucketStart: Date | null }>(
+  candles: readonly R[],
+  readings: readonly R[],
+): R[] {
+  const starts = candles.flatMap((r) => (r.bucketStart === null ? [] : [r.bucketStart.getTime()]));
+  if (starts.length === 0) return [...readings];
+  const first = Math.min(...starts);
+  const carried = candles.some((r) => r.bucketStart === null);
+  const before = readings.filter((r) => (r.bucketStart === null ? !carried : r.bucketStart.getTime() < first));
+  return [...before, ...candles];
+}

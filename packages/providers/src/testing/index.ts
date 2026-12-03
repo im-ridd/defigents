@@ -2,6 +2,7 @@
 export {
   describeActivityProviderContract,
   describeBalanceProviderContract,
+  describeCandleProviderContract,
   describePriceProviderContract,
   describeProtocolInfoProviderContract,
   describeYieldPoolProviderContract,
@@ -10,6 +11,7 @@ export {
   type AdapterFactory,
   type BalanceCase,
   type BalanceContract,
+  type CandleContract,
   type PriceCase,
   type PriceContract,
   type ProtocolInfoContract,

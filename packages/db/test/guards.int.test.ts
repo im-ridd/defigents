@@ -9,7 +9,7 @@ import { ownerClient } from './helpers.ts';
 /** Reference data shared by every tenant (ADR 0004): no RLS, never writable by the app role. */
 const GLOBAL_TABLES = new Set(['chains', 'bootstrap_tokens', 'assets', 'latest_prices', 'yield_pools', 'protocols']);
 /** Global hypertables (no tenant data): readable by the app role, never writable. */
-const GLOBAL_HYPERTABLES = new Set(['prices']);
+const GLOBAL_HYPERTABLES = new Set(['prices', 'price_candles']);
 /** Every SECURITY DEFINER function and the narrow role that must own it. */
 const DEFINER_OWNERS: Record<string, string> = {
   bootstrap_token_check: 'defigents_auth',
@@ -27,6 +27,7 @@ const DEFINER_OWNERS: Record<string, string> = {
   session_resolve: 'defigents_auth',
   track_latest_price: 'defigents_refdata',
   upsert_assets: 'defigents_refdata',
+  upsert_price_candles: 'defigents_refdata',
   wallet_refs: 'defigents_scheduler',
 };
 

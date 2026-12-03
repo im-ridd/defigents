@@ -1,0 +1,113 @@
+import {
+  coinOfSymbol,
+  decimal,
+  type AssetId,
+  type Candle,
+  type CandleInterval,
+  type CandleProvider,
+  type CandleRequest,
+  type ChartAsset,
+} from '@defigents/core';
+import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
+import { z } from 'zod';
+
+export const BINANCE_KLINES_URL = 'https://api.binance.com/api/v3/klines';
+
+/**
+ * Markets in USDT of the listed coins (`core` coins), checked live on 2026-12-03. TON is listed
+ * but no longer traded: the freshness check below drops it.
+ */
+const MARKETS: Readonly<Record<string, string>> = {
+  bitcoin: 'BTCUSDT',
+  ethereum: 'ETHUSDT',
+  solana: 'SOLUSDT',
+  steem: 'STEEMUSDT',
+  hive: 'HIVEUSDT',
+  bnb: 'BNBUSDT',
+  polygon: 'POLUSDT',
+  avalanche: 'AVAXUSDT',
+  tron: 'TRXUSDT',
+  toncoin: 'TONUSDT',
+};
+
+/** A series whose last candle is older than this is a coin no longer traded there. */
+const STALE_MS = 2 * 86_400_000;
+
+/** [open time, open, high, low, close, …volume and the rest]. */
+const KlineSchema = z.tuple([z.number().int(), z.string(), z.string(), z.string(), z.string()]).rest(z.unknown());
+const KlinesSchema = z.array(z.unknown());
+
+export interface BinanceCandlesOptions {
+  readonly http: HttpClient;
+  readonly clock?: Clock | undefined;
+}
+
+const marketOf = (asset: ChartAsset): string | undefined => {
+  const coin = coinOfSymbol(asset.symbol);
+  return coin === undefined ? undefined : MARKETS[coin.key];
+};
+
+function toCandle(raw: unknown): Candle | undefined {
+  const row = KlineSchema.safeParse(raw);
+  if (!row.success) return undefined;
+  const [start, open, high, low, close] = row.data;
+  try {
+    return {
+      start: new Date(start),
+      open: decimal(open),
+      high: decimal(high),
+      low: decimal(low),
+      close: decimal(close),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Real candles from Binance's public market data (no key, ADR 0021): the coins of `core` with a
+ * USDT market, one request per market even when several assets are the same coin (ETH on every
+ * network). USDT is taken as a dollar.
+ */
+export class BinanceCandles implements CandleProvider {
+  readonly id = 'binance-candles';
+  readonly maxCandles = 1000;
+  readonly #options: BinanceCandlesOptions;
+
+  constructor(options: BinanceCandlesOptions) {
+    this.#options = options;
+  }
+
+  supports(asset: ChartAsset): boolean {
+    return marketOf(asset) !== undefined;
+  }
+
+  async getCandles(request: CandleRequest): Promise<ReadonlyMap<AssetId, readonly Candle[]>> {
+    const byMarket = new Map<string, AssetId[]>();
+    for (const asset of request.assets) {
+      const market = marketOf(asset);
+      if (market !== undefined) byMarket.set(market, [...(byMarket.get(market) ?? []), asset.asset]);
+    }
+    const out = new Map<AssetId, readonly Candle[]>();
+    for (const [market, assets] of byMarket) {
+      const candles = await this.#read(market, request.interval, request.from, request.count);
+      if (candles.length === 0) continue;
+      for (const asset of assets) out.set(asset, candles);
+    }
+    return out;
+  }
+
+  async #read(market: string, interval: CandleInterval, from: Date, count: number): Promise<Candle[]> {
+    const { http } = this.#options;
+    const limit = Math.max(1, Math.min(count, this.maxCandles));
+    const url = `${BINANCE_KLINES_URL}?symbol=${market}&interval=${interval}&startTime=${String(from.getTime())}&limit=${String(limit)}`;
+    const parsed = KlinesSchema.safeParse(await http.json({ url }));
+    if (!parsed.success) throw new ProviderError(http.service, 'invalid-response', 'invalid klines');
+    const candles = parsed.data.flatMap((raw) => toCandle(raw) ?? []);
+    const last = candles.at(-1);
+    const now = (this.#options.clock ?? systemClock).now();
+    // Nothing new since `from`, or a coin no longer traded: the next provider answers.
+    if (last === undefined || now - last.start.getTime() > STALE_MS) return [];
+    return candles;
+  }
+}

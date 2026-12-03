@@ -291,6 +291,19 @@ describe('portfolio', () => {
       .body as PriceHistoryResponse;
     expect(hourly.points.length).toBeGreaterThanOrEqual(24);
     expect(hourly.points.at(-1)).toMatchObject({ usd: '3000', open: '3000', high: '3000', low: '3000' });
+    expect(hourly.source).toBeNull();
+    // Candles of an exchange, once the worker stored them, replace our own readings (ADR 0021).
+    await queryAsOwner(
+      owner,
+      `INSERT INTO price_candles (asset_id, interval, start_at, open, high, low, close, source)
+       SELECT $1, '1h', date_trunc('hour', now()) - make_interval(hours => i), 3010, 3100, 2900, 3050, 'binance-candles'
+         FROM generate_series(0, 30) AS i`,
+      [ETH],
+    );
+    const real = (await alice.client.get(`${base()}/prices/history?assetId=${encodeURIComponent(ETH)}&range=1d`))
+      .body as PriceHistoryResponse;
+    expect(real.source).toBe('binance-candles');
+    expect(real.points.at(-1)).toMatchObject({ usd: '3050', high: '3100', low: '2900' });
 
     // One wallet's own view.
     const others = wallet.wallets.filter((w) => w.id !== vitalik.id);

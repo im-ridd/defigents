@@ -1,6 +1,6 @@
 export { auditLog } from './audit.ts';
 export { authEvents, bootstrapTokens, deviceLinks, passkeys, recoveryCodes, sessions } from './auth.ts';
-export { assets, chains, latestPrices, prices, protocols, yieldPools } from './global.ts';
+export { assets, chains, latestPrices, priceCandles, prices, protocols, yieldPools } from './global.ts';
 export { balanceSnapshotRuns, balanceSnapshots, walletChains, walletKind, wallets } from './portfolio.ts';
 export { membershipRole, memberships, tenants, users } from './tenancy.ts';
 export { historySync, walletMovements, walletTransactions } from './history.ts';

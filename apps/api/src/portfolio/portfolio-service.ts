@@ -25,7 +25,7 @@ import type { PortfolioRepository } from './portfolio-repository.ts';
 import type { SnapshotTrigger } from './snapshot-trigger.ts';
 import { afterAnchors, pastValue, reasonsView } from './past-value.ts';
 import { POWER_UNITS } from './power-units.ts';
-import { toCandles } from './price-candles.ts';
+import { toCandles, withReadings } from './price-candles.ts';
 import { isSpam, valueHistory, valuePortfolio } from './valuation.ts';
 import type { WalletLookups } from './wallet-lookups.ts';
 import type { WalletRepository, WalletRow } from './wallet-repository.ts';
@@ -348,12 +348,18 @@ export class PortfolioService {
     const spec =
       query.range === 'all' ? allRange(await this.#deps.portfolio.firstPrice(query.assetId), to) : RANGES[query.range];
     const { buckets, window, index, at } = chartWindow(spec, to);
-    const rows = await this.#deps.portfolio.priceCandles(query.assetId, window);
+    // The exchange's or the feed's candles (ADR 0021): hourly under a day per bucket, daily above.
+    const [stored, readings] = await Promise.all([
+      this.#deps.portfolio.chartCandles(query.assetId, window, spec.stepMs < DAY ? '1h' : '1d'),
+      this.#deps.portfolio.priceCandles(query.assetId, window),
+    ]);
+    const fromCandles = stored.rows.some((r) => r.bucketStart !== null);
+    const rows = withReadings(stored.rows, readings);
     const candles = toCandles(
       buckets.length,
       rows.map((r) => ({ ...r, bucket: index(r.bucketStart) })),
     );
     const points = candles.map(({ bucket, close, ...candle }) => ({ ts: at(bucket), usd: close, ...candle }));
-    return { range: query.range, assetId: query.assetId, points };
+    return { range: query.range, assetId: query.assetId, source: fromCandles ? stored.source : null, points };
   }
 }

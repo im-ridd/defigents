@@ -3,7 +3,7 @@
 import type { AssetHolding, CoinHolding, HistoryRange, PortfolioResponse } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useState, type JSX } from 'react';
+import { Suspense, useCallback, useEffect, useState, type JSX } from 'react';
 import { ActivityList } from '@/components/activity-list.tsx';
 import { Change, RangePicker } from '@/components/range-picker.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
@@ -12,7 +12,7 @@ import { Alert, Card, ShowMore, Toggle } from '@/components/ui.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { bestApy, firstOf } from '@/lib/earn-view.ts';
-import { formatAmount, formatPercent, formatUsd } from '@/lib/format.ts';
+import { formatAmount, formatPercent, formatUsd, formatUsdFine } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -29,6 +29,22 @@ const KINDS: readonly { value: ChartKind; label: string }[] = [
   { value: 'candles', label: 'Candles' },
 ];
 
+/** How often the chart is read again while the exchange keeps its last candle open (ADR 0021). */
+const LIVE_RELOAD_MS = 30_000;
+
+/** Reads the chart again every 30 seconds while it follows the market and the page is in view. */
+function useLivePrice(reload: () => Promise<unknown>, live: boolean): void {
+  useEffect(() => {
+    if (!live) return undefined;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') void reload();
+    }, LIVE_RELOAD_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [reload, live]);
+}
+
 function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHolding }>): JSX.Element | null {
   const [range, setRange] = useState<HistoryRange>('30d');
   const [kind, setKind] = useState<ChartKind>('line');
@@ -39,11 +55,14 @@ function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHo
     [tenantId, assetId, range],
   );
   const history = useApiData(load, cacheKey('price', tenantId, assetId, range));
+  const live = history.data?.source === 'binance-candles';
+  useLivePrice(history.reload, live);
   const prices = history.data?.points ?? [];
   const points: ChartPoint[] = prices.map((p) => ({ ts: p.ts, totalUsd: p.usd }));
   const candles: Candle[] = prices.map((p) => ({ ts: p.ts, open: p.open, high: p.high, low: p.low, close: p.usd }));
   const busy = history.data?.range !== range;
-  const shownPrice = hovered?.totalUsd ?? coin.priceUsd;
+  // The newest close: with the exchange's candles, the price of the last minute.
+  const shownPrice = hovered?.totalUsd ?? points.at(-1)?.totalUsd ?? coin.priceUsd;
   const upTo = hovered ? points.slice(0, points.indexOf(hovered) + 1) : points;
   return (
     <Card className="overflow-hidden">
@@ -59,7 +78,23 @@ function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHo
           }}
         />
       </div>
-      <p className="mt-1 text-3xl font-semibold tracking-tight text-zinc-50 tabular-nums">{formatUsd(shownPrice)}</p>
+      <p className="mt-1 flex items-baseline gap-3">
+        <span className="text-3xl font-semibold tracking-tight text-zinc-50 tabular-nums">
+          {shownPrice === null ? '—' : formatUsdFine(shownPrice)}
+        </span>
+        {live && !hovered ? (
+          <span
+            className="flex items-center gap-1.5 text-xs text-emerald-300"
+            title="Updated every minute from Binance"
+          >
+            <span
+              aria-hidden
+              className="size-1.5 animate-pulse rounded-full bg-emerald-400 motion-reduce:animate-none"
+            />
+            Live
+          </span>
+        ) : null}
+      </p>
       <div className="mt-2 min-h-6">
         <Change points={upTo} range={range} />
       </div>
@@ -73,8 +108,18 @@ function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHo
       <div className="mt-3 flex justify-center">
         <RangePicker value={range} onChange={setRange} />
       </div>
+      {history.data ? (
+        <p className="mt-3 text-center text-xs text-zinc-500">{sourceLine(history.data.source)}</p>
+      ) : null}
     </Card>
   );
+}
+
+/** Where the chart's prices come from (ADR 0021). */
+function sourceLine(source: string | null): string {
+  if (source === 'binance-candles') return 'Prices from Binance';
+  if (source === 'defillama-candles') return 'Prices from DefiLlama';
+  return 'Prices from our own readings every 15 minutes';
 }
 
 function PriceChart({

@@ -55,6 +55,28 @@ export const prices = pgTable(
 );
 
 /**
+ * Price candles of the coin charts (ADR 0021): hourly and daily, from an exchange or a price feed.
+ * GLOBAL hypertable, written only by `app.upsert_price_candles`; the last candle is still open and
+ * is replaced until it closes.
+ */
+export const priceCandles = pgTable(
+  'price_candles',
+  {
+    assetId: text('asset_id').notNull(),
+    /** `1h` or `1d`. */
+    interval: text('interval').notNull(),
+    startAt: timestamp('start_at', { withTimezone: true }).notNull(),
+    open: numeric('open').notNull(),
+    high: numeric('high').notNull(),
+    low: numeric('low').notNull(),
+    close: numeric('close').notNull(),
+    source: text('source').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.assetId, t.interval, t.startAt] })],
+);
+
+/**
  * The newest price of each asset, kept by `app.record_prices` with every write: a primary-key
  * lookup instead of a search through every chunk of the `prices` hypertable.
  */
