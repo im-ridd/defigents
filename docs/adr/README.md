@@ -29,5 +29,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0022](0022-saldi-manuali.md) | Saldi inseriti a mano (Monero) | Accettato |
 | [0023](0023-dogecoin.md) | Dogecoin (BlockCypher, famiglia bip122) | Accettato |
 | [0024](0024-cosmos-thorchain.md) | Cosmos Hub e THORChain (LCD pubblici, staking e bond) | Accettato |
+| [0025](0025-kaspa.md) | Kaspa (API della community) | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

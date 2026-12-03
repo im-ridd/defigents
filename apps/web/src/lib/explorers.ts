@@ -21,6 +21,7 @@ const TX_URL: Readonly<Record<string, string>> = {
   'bip122:000000000019d6689c085ae165831e93': 'https://mempool.space/tx/',
   'bip122:1a91e3dace36e2be3bf030a65679fe82': 'https://blockchair.com/dogecoin/transaction/',
   'cosmos:cosmoshub-4': 'https://www.mintscan.io/cosmos/tx/',
+  'kaspa:mainnet': 'https://explorer.kaspa.org/txs/',
   'tron:728126428': 'https://tronscan.org/#/transaction/',
   'ton:-239': 'https://tonviewer.com/transaction/',
 };

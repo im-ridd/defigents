@@ -1,6 +1,7 @@
 import type { WalletFamily } from '@defigents/api-contract';
 import { isValidBip122Wallet } from '@defigents/bitcoin';
 import { isValidCosmosAddress } from '@defigents/cosmos';
+import { isValidKaspaAddress } from '@defigents/kaspa';
 import { InvalidIdentifierError, walletAddress } from '@defigents/core';
 import { isValidSolanaAddress } from '@defigents/solana';
 import { isValidTronAddress } from '@defigents/tron';
@@ -12,7 +13,17 @@ export interface WalletCandidate {
   name: string | null;
 }
 
-const FAMILIES: readonly WalletFamily[] = ['eip155', 'bip122', 'tron', 'solana', 'ton', 'cosmos', 'steem', 'hive'];
+const FAMILIES: readonly WalletFamily[] = [
+  'eip155',
+  'bip122',
+  'tron',
+  'solana',
+  'ton',
+  'cosmos',
+  'kaspa',
+  'steem',
+  'hive',
+];
 
 /** Families whose accounts are names: the same name may exist on one chain, both or neither. */
 export const NAMED_ACCOUNT_FAMILIES: ReadonlySet<WalletFamily> = new Set(['steem', 'hive']);
@@ -44,7 +55,7 @@ export function nameServiceOf(text: string): string | undefined {
 }
 
 /**
- * Checks the shape cannot do: checksums (Bitcoin, Dogecoin, Tron) and the 32-byte key of Solana. Without
+ * Checks the shape cannot do: checksums (Bitcoin, Dogecoin, Tron, Cosmos, Kaspa) and the 32-byte key of Solana. Without
  * them a Bitcoin or Tron address would also look like a Solana one (all base58).
  */
 const CHECKSUMS: Readonly<Partial<Record<WalletFamily, (address: string) => boolean>>> = {
@@ -52,6 +63,7 @@ const CHECKSUMS: Readonly<Partial<Record<WalletFamily, (address: string) => bool
   tron: isValidTronAddress,
   solana: isValidSolanaAddress,
   cosmos: isValidCosmosAddress,
+  kaspa: isValidKaspaAddress,
 };
 
 function normalized(family: WalletFamily, text: string): string | undefined {

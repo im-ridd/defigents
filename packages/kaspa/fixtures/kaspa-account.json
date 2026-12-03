@@ -1,0 +1,27 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.kaspa.org/addresses/kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz/balance"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+        "balance": 58147764422537045
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.kaspa.org/addresses/kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz/transactions-count"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "total": 690333
+      }
+    }
+  }
+]

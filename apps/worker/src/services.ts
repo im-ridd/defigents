@@ -79,6 +79,7 @@ import {
   THORCHAIN_LCDS,
   ThorchainBonds,
 } from '@defigents/cosmos';
+import { KASPA_API, KASPA_MAINNET, KaspaActivity, KaspaApi, KaspaBalances, KaspaHistory } from '@defigents/kaspa';
 import {
   GrapheneActivity,
   GrapheneBalances,
@@ -144,6 +145,7 @@ export const BALANCE_ORDER = [
   'cosmoshub-polkachu',
   'cosmoshub-cosmos-directory',
   'thorchain-liquify',
+  'kaspa-api',
   'trongrid',
   'tonapi',
 ];
@@ -160,6 +162,7 @@ export const ACTIVITY_ORDER = [
   'cosmoshub-polkachu',
   'cosmoshub-cosmos-directory',
   'thorchain-liquify',
+  'kaspa-api',
   'trongrid',
   'tonapi',
 ];
@@ -251,6 +254,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     polkachu: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     'cosmos-directory': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     liquify: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    // The Kaspa community's API: no published limits.
+    'kaspa-api': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     trongrid: { ...DEFAULT_GATE_POLICY, ...TRONGRID_GATE },
     // TonAPI without a key: 1 request/s.
     tonapi: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100 },
@@ -411,6 +416,17 @@ function cosmosAdapters(ctx: BuildContext): FamilyAdapters {
   }
   const yields = [new CosmosStakingYields({ lcds: hub.map((h) => h.lcd), nativePrice: ctx.nativePrice })];
   return { ...out, yields };
+}
+
+/** Kaspa through the community's public API (ADR 0025). Sompi exceed 2^53: precise integers. */
+function kaspaAdapters(ctx: BuildContext): FamilyAdapters {
+  const api = new KaspaApi(ctx.http('kaspa-api', { precise: true }), KASPA_API);
+  const options = { id: 'kaspa-api', api, clock: ctx.clock };
+  return {
+    balances: [new KaspaBalances(options)],
+    activity: [new KaspaActivity(options)],
+    history: [new KaspaHistory({ ...options, id: 'kaspa-history' })],
+  };
 }
 
 function tronAdapters(ctx: BuildContext): FamilyAdapters {
@@ -600,6 +616,7 @@ const FAMILY_CHAINS: Readonly<Record<string, readonly ChainId[]>> = {
   tron: [TRON_MAINNET],
   ton: [TON_MAINNET],
   cosmos: [COSMOS_HUB.chainId, THORCHAIN.chainId],
+  kaspa: [KASPA_MAINNET],
 };
 
 /**
@@ -652,6 +669,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     tronAdapters(ctx),
     tonAdapters(ctx),
     cosmosAdapters(ctx),
+    kaspaAdapters(ctx),
   ];
   const balances = families.flatMap((f) => f.balances);
   const activity = families.flatMap((f) => f.activity);

@@ -146,6 +146,7 @@ const FAMILY_LABELS: Readonly<Record<string, string>> = {
   tron: 'Tron',
   ton: 'TON',
   cosmos: 'Cosmos',
+  kaspa: 'Kaspa',
   manual: 'Entered by hand',
 };
 

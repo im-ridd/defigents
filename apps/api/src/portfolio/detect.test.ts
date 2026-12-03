@@ -12,6 +12,12 @@ describe('detectWalletFamilies', () => {
     // Cosmos chains share one family; the prefix tells the chain (ADR 0024). Public accounts.
     ['cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk', 'cosmos', 'cosmos1qe2s0gguw2khnpfteqy8mhsh5qtmmujfcwaguk'],
     ['thor1456ja57j5wasf23mhgjpskq8mwhxzxejplh0z5', 'cosmos', 'thor1456ja57j5wasf23mhgjpskq8mwhxzxejplh0z5'],
+    // Kaspa: stored without its `kaspa:` prefix (ADR 0025); a public rich-list address.
+    [
+      'kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz',
+      'kaspa',
+      'qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz',
+    ],
     ['TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', 'tron', 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'],
     ['EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'solana', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'],
     [

@@ -42,6 +42,12 @@ describe('walletAddress', () => {
     expect(() => walletAddress('cosmos', '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045')).toThrow();
   });
 
+  it('accepts Kaspa addresses with or without their prefix, stored without (ADR 0025)', () => {
+    const payload = 'qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz';
+    expect(walletAddress('kaspa', `kaspa:${payload}`).address).toBe(payload);
+    expect(walletAddress('kaspa', payload.toUpperCase()).address).toBe(payload);
+  });
+
   it('accepts Dogecoin addresses in the same family (ADR 0023)', () => {
     expect(walletAddress('bip122', 'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L').address).toBe(
       'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L',

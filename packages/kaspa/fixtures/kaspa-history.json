@@ -1,0 +1,365 @@
+{
+  "states": {
+    "first": "{\"v\":1,\"newest\":1796328123716,\"cursor\":1796327703338,\"done\":false,\"checkedAt\":1796328314546}"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.kaspa.org/addresses/kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz/full-transactions-page?limit=4&resolve_previous_outpoints=light&fields=transaction_id%2Cblock_time%2Cis_accepted%2Caccepting_block_blue_score%2Cinputs%2Coutputs"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "transaction_id": "6796e14c3c8e4e6b9c3b4352e7a895454f76d346f099c04e6407dba3beb5928e",
+            "block_time": 1796328123716,
+            "is_accepted": true,
+            "accepting_block_blue_score": 606961791,
+            "inputs": [
+              {
+                "transaction_id": "6796e14c3c8e4e6b9c3b4352e7a895454f76d346f099c04e6407dba3beb5928e",
+                "index": 0,
+                "previous_outpoint_hash": "c6a100cb3b4d4135577b651995f91265ac446a31def794af9356017d9d5a8139",
+                "previous_outpoint_index": "1",
+                "previous_outpoint_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "previous_outpoint_amount": 58147828419740645,
+                "signature_script": "41a8acbf182116e44d5fe6acf7dfe789ce38e3cff49edba1893465eb02afeba1eadf12435cdeb7712c6dda38e905c57dd5a4cc10da4a6c8ca664c8972f99667f4501",
+                "sig_op_count": "1",
+                "compute_budget": null,
+                "covenant_id": null
+              }
+            ],
+            "outputs": [
+              {
+                "transaction_id": "6796e14c3c8e4e6b9c3b4352e7a895454f76d346f099c04e6407dba3beb5928e",
+                "index": 0,
+                "amount": 63997000000,
+                "script_public_key": "201d67c186c895f7fc5f8b0060e42b51aa83ca7c769a62fca38b77ec793442c834ac",
+                "script_public_key_address": "kaspa:qqwk0svxez2l0lzl3vqxpept2x4g8jnuw6dx9l9r3dm7c7f5gtyrgtfgye968",
+                "script_public_key_type": "pubkey",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              },
+              {
+                "transaction_id": "6796e14c3c8e4e6b9c3b4352e7a895454f76d346f099c04e6407dba3beb5928e",
+                "index": 1,
+                "amount": 58147764422537045,
+                "script_public_key": "204414bb10040d733b8156874a25af45c1fb938811f01d122e371adc3d4cc19724ac",
+                "script_public_key_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "script_public_key_type": "pubkey",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              }
+            ]
+          },
+          {
+            "transaction_id": "c6a100cb3b4d4135577b651995f91265ac446a31def794af9356017d9d5a8139",
+            "block_time": 1796328000742,
+            "is_accepted": true,
+            "accepting_block_blue_score": 606960632,
+            "inputs": [
+              {
+                "transaction_id": "c6a100cb3b4d4135577b651995f91265ac446a31def794af9356017d9d5a8139",
+                "index": 0,
+                "previous_outpoint_hash": "c2d1118ad531adb32db31c6d873787c5112cc453264fb8a69f4269dfce1ba333",
+                "previous_outpoint_index": "1",
+                "previous_outpoint_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "previous_outpoint_amount": 58148328310945345,
+                "signature_script": "41022fb17e5efb3f08eb6292768a47993a1203274d923d87e0ec6f8ab3f9ae9b77d73fdb1603f55fbaf8bca63fc6ff9ef36ca01dedf3fc70591125af18e97be67a01",
+                "sig_op_count": "1",
+                "compute_budget": null,
+                "covenant_id": null
+              }
+            ],
+            "outputs": [
+              {
+                "transaction_id": "c6a100cb3b4d4135577b651995f91265ac446a31def794af9356017d9d5a8139",
+                "index": 0,
+                "amount": 499891000000,
+                "script_public_key": "2102a60776387ea7ffd5944dbac16a5ae209bf80f9c63c0b5beeffaf1274c573f985ab",
+                "script_public_key_address": "kaspa:qyp2vpmk8pl20l74j3xm4st2tt3qn0uql8rrcz6maml67yn5c4elnpgr0rrkl3t",
+                "script_public_key_type": "pubkeyecdsa",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              },
+              {
+                "transaction_id": "c6a100cb3b4d4135577b651995f91265ac446a31def794af9356017d9d5a8139",
+                "index": 1,
+                "amount": 58147828419740645,
+                "script_public_key": "204414bb10040d733b8156874a25af45c1fb938811f01d122e371adc3d4cc19724ac",
+                "script_public_key_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "script_public_key_type": "pubkey",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              }
+            ]
+          },
+          {
+            "transaction_id": "c2d1118ad531adb32db31c6d873787c5112cc453264fb8a69f4269dfce1ba333",
+            "block_time": 1796327763910,
+            "is_accepted": true,
+            "accepting_block_blue_score": 606958027,
+            "inputs": [
+              {
+                "transaction_id": "c2d1118ad531adb32db31c6d873787c5112cc453264fb8a69f4269dfce1ba333",
+                "index": 0,
+                "previous_outpoint_hash": "0f4340a7498c81ee35ad4a14695c869b3ab02fbe110fea56dce87efee18193b6",
+                "previous_outpoint_index": "1",
+                "previous_outpoint_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "previous_outpoint_amount": 58169686209150045,
+                "signature_script": "411ec860f765ed9a9cdd119410716923ff8e25ee0ad7cc8673400e34942b9935c7d6f9f5daad2b2972b42c5d69af09c229e913d998b0bea851d098903ac325112201",
+                "sig_op_count": "1",
+                "compute_budget": null,
+                "covenant_id": null
+              }
+            ],
+            "outputs": [
+              {
+                "transaction_id": "c2d1118ad531adb32db31c6d873787c5112cc453264fb8a69f4269dfce1ba333",
+                "index": 0,
+                "amount": 21357898000000,
+                "script_public_key": "2102d640921f258a6a05c31ec4f8f6609a5df268c9c8d420be1726060204dbe955ceab",
+                "script_public_key_address": "kaspa:qypdvsyjrujc56s9cv0vf78kvzd9munge8ydgg97zunqvqsym054tns9tfdu5nm",
+                "script_public_key_type": "pubkeyecdsa",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              },
+              {
+                "transaction_id": "c2d1118ad531adb32db31c6d873787c5112cc453264fb8a69f4269dfce1ba333",
+                "index": 1,
+                "amount": 58148328310945345,
+                "script_public_key": "204414bb10040d733b8156874a25af45c1fb938811f01d122e371adc3d4cc19724ac",
+                "script_public_key_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "script_public_key_type": "pubkey",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              }
+            ]
+          },
+          {
+            "transaction_id": "0f4340a7498c81ee35ad4a14695c869b3ab02fbe110fea56dce87efee18193b6",
+            "block_time": 1796327703337,
+            "is_accepted": true,
+            "accepting_block_blue_score": 606957395,
+            "inputs": [
+              {
+                "transaction_id": "0f4340a7498c81ee35ad4a14695c869b3ab02fbe110fea56dce87efee18193b6",
+                "index": 0,
+                "previous_outpoint_hash": "86a38ff9244239b5e10ccde71afd0af4bae54adf9b900108e29a538a673f1674",
+                "previous_outpoint_index": "1",
+                "previous_outpoint_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "previous_outpoint_amount": 58175951944353645,
+                "signature_script": "41f42d7a0df2ffc152cc271276bde3626d4f1f2020443d6eaccd7aa1b3499f4143a2c84e3b6cb6ad7b8010f05d941697852e524ec4d6a4cc1f93e40322038ee8d601",
+                "sig_op_count": "1",
+                "compute_budget": null,
+                "covenant_id": null
+              }
+            ],
+            "outputs": [
+              {
+                "transaction_id": "0f4340a7498c81ee35ad4a14695c869b3ab02fbe110fea56dce87efee18193b6",
+                "index": 0,
+                "amount": 6265735000000,
+                "script_public_key": "2049be3933e4e93ccabda79946fca6a7100ed54823c12f14e2c88b0bfcb57919dfac",
+                "script_public_key_address": "kaspa:qpymuwfnun5nej4a57v5dl9x5ugqa42gy0qj798zez9shl940yva7d37kjhgt",
+                "script_public_key_type": "pubkey",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              },
+              {
+                "transaction_id": "0f4340a7498c81ee35ad4a14695c869b3ab02fbe110fea56dce87efee18193b6",
+                "index": 1,
+                "amount": 58169686209150045,
+                "script_public_key": "204414bb10040d733b8156874a25af45c1fb938811f01d122e371adc3d4cc19724ac",
+                "script_public_key_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "script_public_key_type": "pubkey",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.kaspa.org/addresses/kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz/full-transactions-page?limit=4&resolve_previous_outpoints=light&fields=transaction_id%2Cblock_time%2Cis_accepted%2Caccepting_block_blue_score%2Cinputs%2Coutputs&before=1796327703338"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "transaction_id": "0f4340a7498c81ee35ad4a14695c869b3ab02fbe110fea56dce87efee18193b6",
+            "block_time": 1796327703337,
+            "is_accepted": true,
+            "accepting_block_blue_score": 606957395,
+            "inputs": [
+              {
+                "transaction_id": "0f4340a7498c81ee35ad4a14695c869b3ab02fbe110fea56dce87efee18193b6",
+                "index": 0,
+                "previous_outpoint_hash": "86a38ff9244239b5e10ccde71afd0af4bae54adf9b900108e29a538a673f1674",
+                "previous_outpoint_index": "1",
+                "previous_outpoint_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "previous_outpoint_amount": 58175951944353645,
+                "signature_script": "41f42d7a0df2ffc152cc271276bde3626d4f1f2020443d6eaccd7aa1b3499f4143a2c84e3b6cb6ad7b8010f05d941697852e524ec4d6a4cc1f93e40322038ee8d601",
+                "sig_op_count": "1",
+                "compute_budget": null,
+                "covenant_id": null
+              }
+            ],
+            "outputs": [
+              {
+                "transaction_id": "0f4340a7498c81ee35ad4a14695c869b3ab02fbe110fea56dce87efee18193b6",
+                "index": 0,
+                "amount": 6265735000000,
+                "script_public_key": "2049be3933e4e93ccabda79946fca6a7100ed54823c12f14e2c88b0bfcb57919dfac",
+                "script_public_key_address": "kaspa:qpymuwfnun5nej4a57v5dl9x5ugqa42gy0qj798zez9shl940yva7d37kjhgt",
+                "script_public_key_type": "pubkey",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              },
+              {
+                "transaction_id": "0f4340a7498c81ee35ad4a14695c869b3ab02fbe110fea56dce87efee18193b6",
+                "index": 1,
+                "amount": 58169686209150045,
+                "script_public_key": "204414bb10040d733b8156874a25af45c1fb938811f01d122e371adc3d4cc19724ac",
+                "script_public_key_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "script_public_key_type": "pubkey",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              }
+            ]
+          },
+          {
+            "transaction_id": "86a38ff9244239b5e10ccde71afd0af4bae54adf9b900108e29a538a673f1674",
+            "block_time": 1796327584775,
+            "is_accepted": true,
+            "accepting_block_blue_score": 606956155,
+            "inputs": [
+              {
+                "transaction_id": "86a38ff9244239b5e10ccde71afd0af4bae54adf9b900108e29a538a673f1674",
+                "index": 0,
+                "previous_outpoint_hash": "78ca3e15a00b7e13565238c93754da416677901736000143ab9c00177fc06675",
+                "previous_outpoint_index": "1",
+                "previous_outpoint_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "previous_outpoint_amount": 58175954335558345,
+                "signature_script": "41b58f2af5e36ac88afa4e89e709667dd1712afc332044900b40ff434193ae2d4a7b913fdbe2145d0a29f6f6d38d9c249d3499597704c07a86407cb65c1ce97ee301",
+                "sig_op_count": "1",
+                "compute_budget": null,
+                "covenant_id": null
+              }
+            ],
+            "outputs": [
+              {
+                "transaction_id": "86a38ff9244239b5e10ccde71afd0af4bae54adf9b900108e29a538a673f1674",
+                "index": 0,
+                "amount": 2391000000,
+                "script_public_key": "2102d640921f258a6a05c31ec4f8f6609a5df268c9c8d420be1726060204dbe955ceab",
+                "script_public_key_address": "kaspa:qypdvsyjrujc56s9cv0vf78kvzd9munge8ydgg97zunqvqsym054tns9tfdu5nm",
+                "script_public_key_type": "pubkeyecdsa",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              },
+              {
+                "transaction_id": "86a38ff9244239b5e10ccde71afd0af4bae54adf9b900108e29a538a673f1674",
+                "index": 1,
+                "amount": 58175951944353645,
+                "script_public_key": "204414bb10040d733b8156874a25af45c1fb938811f01d122e371adc3d4cc19724ac",
+                "script_public_key_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "script_public_key_type": "pubkey",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              }
+            ]
+          },
+          {
+            "transaction_id": "78ca3e15a00b7e13565238c93754da416677901736000143ab9c00177fc06675",
+            "block_time": 1796327343709,
+            "is_accepted": true,
+            "accepting_block_blue_score": 606953683,
+            "inputs": [
+              {
+                "transaction_id": "78ca3e15a00b7e13565238c93754da416677901736000143ab9c00177fc06675",
+                "index": 0,
+                "previous_outpoint_hash": "6288d50ac3ea74220520b2a8090e7e89b88c9c02153f296b9198ca047adc196b",
+                "previous_outpoint_index": "1",
+                "previous_outpoint_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "previous_outpoint_amount": 58186721920761945,
+                "signature_script": "41aa883bf315fe4b282864b2e83b290b6b0d5392271fc03a71ac5ac0f67fcc75f861e29fd9a790e7f13d162a6c988e0d2f6861c614c4b35082a52994d2a8130edd01",
+                "sig_op_count": "1",
+                "compute_budget": null,
+                "covenant_id": null
+              }
+            ],
+            "outputs": [
+              {
+                "transaction_id": "78ca3e15a00b7e13565238c93754da416677901736000143ab9c00177fc06675",
+                "index": 0,
+                "amount": 10767585000000,
+                "script_public_key": "20e1510368e20699a5bed0364e5ebc67d389fed6180f45201666de1bd37ad3ae8cac",
+                "script_public_key_address": "kaspa:qrs4zqmgugrfnfd76qmyuh4uvlfcnlkkrq852gqkvm0ph5m66whgcxky6e0h4",
+                "script_public_key_type": "pubkey",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              },
+              {
+                "transaction_id": "78ca3e15a00b7e13565238c93754da416677901736000143ab9c00177fc06675",
+                "index": 1,
+                "amount": 58175954335558345,
+                "script_public_key": "204414bb10040d733b8156874a25af45c1fb938811f01d122e371adc3d4cc19724ac",
+                "script_public_key_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "script_public_key_type": "pubkey",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              }
+            ]
+          },
+          {
+            "transaction_id": "6288d50ac3ea74220520b2a8090e7e89b88c9c02153f296b9198ca047adc196b",
+            "block_time": 1796327163738,
+            "is_accepted": true,
+            "accepting_block_blue_score": 606951918,
+            "inputs": [
+              {
+                "transaction_id": "6288d50ac3ea74220520b2a8090e7e89b88c9c02153f296b9198ca047adc196b",
+                "index": 0,
+                "previous_outpoint_hash": "03fd66057a603ac1bd885c0d6e2f4b9e4e03fac28ae1c69dddc45ec8bc41f6c5",
+                "previous_outpoint_index": "1",
+                "previous_outpoint_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "previous_outpoint_amount": 58195395496965545,
+                "signature_script": "416e2026f9eb917c498b54023ec6050c6df7b472b57af50204e8ae520a040efaa557eb1323e8c00feed8ce60f61165ffa22389e31cedd6020f04fa9026c2abf06201",
+                "sig_op_count": "1",
+                "compute_budget": null,
+                "covenant_id": null
+              }
+            ],
+            "outputs": [
+              {
+                "transaction_id": "6288d50ac3ea74220520b2a8090e7e89b88c9c02153f296b9198ca047adc196b",
+                "index": 0,
+                "amount": 8673576000000,
+                "script_public_key": "2049be3933e4e93ccabda79946fca6a7100ed54823c12f14e2c88b0bfcb57919dfac",
+                "script_public_key_address": "kaspa:qpymuwfnun5nej4a57v5dl9x5ugqa42gy0qj798zez9shl940yva7d37kjhgt",
+                "script_public_key_type": "pubkey",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              },
+              {
+                "transaction_id": "6288d50ac3ea74220520b2a8090e7e89b88c9c02153f296b9198ca047adc196b",
+                "index": 1,
+                "amount": 58186721920761945,
+                "script_public_key": "204414bb10040d733b8156874a25af45c1fb938811f01d122e371adc3d4cc19724ac",
+                "script_public_key_address": "kaspa:qpzpfwcsqsxhxwup26r55fd0ghqlhyugz8cp6y3wxuddc02vcxtjg75pspnwz",
+                "script_public_key_type": "pubkey",
+                "covenant_authorizing_input": null,
+                "covenant_id": null
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
