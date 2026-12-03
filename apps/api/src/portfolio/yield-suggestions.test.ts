@@ -371,6 +371,20 @@ describe('suggestYields', () => {
     });
   });
 
+  it('suggests the tokens of the coin family as similar coins: wstETH for ETH, LBTC for BTC (block 3g)', () => {
+    const eth = [holding(ARB_ETH, ARB, 'ETH', '3000', { priceUsd: '1500', amount: '2' })];
+    const suggestions = suggestYields(
+      input(eth, [
+        offer('aave-v3', ARB, [[`${ARB}/erc20:0x5979d7b546e38e414f7e9822514be443a4800529`, 'WSTETH', '1800']], '1'),
+        // Same mark, price far away: a lookalike.
+        offer('compound-v3', ARB, [[`${ARB}/erc20:0x00000000000000000000000000000000000000e7`, 'ETHX2', '3']], '9'),
+      ]),
+    );
+    expect(suggestions.map((s) => [s.protocol, s.distance, s.tokenSymbol])).toEqual([
+      ['aave-v3', 'similar-coin', 'WSTETH'],
+    ]);
+  });
+
   describe('rate quality (block 3e-3)', () => {
     const usdc = [holding(USDC, ARB, 'USDC', '1000', { priceUsd: '1', amount: '1000' })];
     const lend = (project: string, apy: string, over: Partial<YieldOffer> = {}): YieldOffer =>

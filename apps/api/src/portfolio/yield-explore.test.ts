@@ -143,4 +143,58 @@ describe('explorePools', () => {
     const hidden = explorePools(input(offers, { preferences: new Map([['aave-v3', 'hidden']]), limit: 1 }));
     expect(hidden.pools.map((p) => p.protocol)).toEqual(['euler-v2']);
   });
+
+  describe('wider search (block 3g)', () => {
+    it("counts a coin's family: LBTC and SolvBTC are BTC; a cheap BTC lookalike is not", () => {
+      const offers = [
+        offer('aave-v3', ETHEREUM, [['WBTC', '52000']], '0.6'),
+        offer('lombard-lbtc', ETHEREUM, [['LBTC', '51900']], '1.2'),
+        offer('euler-v2', BASE, [['SOLVBTC', '51800']], '0.9'),
+        offer('compound-v3', BASE, [['BTCX', '3']], '20'),
+      ];
+      const protocols = new Map([facts('euler-v2'), facts('lombard-lbtc', { category: 'Restaked BTC' })]);
+      const { pools } = explorePools(input(offers, { kind: 'bitcoin', protocols }));
+      expect(pools.map((p) => [p.protocol, p.tokenSymbol, p.mechanism])).toEqual([
+        ['lombard-lbtc', 'LBTC', 'staking'],
+        ['euler-v2', 'SOLVBTC', 'lending'],
+        ['aave-v3', 'WBTC', 'lending'],
+      ]);
+    });
+
+    it('finds any token by symbol, near the price most pools give it', () => {
+      const offers = [
+        offer('aave-v3', ARB, [['CAKE', '2']], '3'),
+        offer('euler-v2', BASE, [['CAKE', '2.02']], '4'),
+        offer('compound-v3', ETHEREUM, [['CAKE', '0.001']], '30'),
+      ];
+      expect(explorePools(input(offers, { symbol: 'cake' })).pools.map((p) => p.protocol)).toEqual([
+        'euler-v2',
+        'aave-v3',
+      ]);
+      expect(explorePools(input(offers, { symbol: 'NOPE' })).pools).toEqual([]);
+    });
+
+    it('shows farms with impermanent loss and smaller pools only when asked, with the warning', () => {
+      const farm = offer(
+        'uniswap-v3',
+        ETHEREUM,
+        [
+          ['USDC', '1'],
+          ['WETH', '3000'],
+        ],
+        '12',
+        { ilRisk: true, stablecoin: false },
+      );
+      const small = stable('aave-v3', ARB, '6', { tvlUsd: decimal('3000000') });
+      expect(explorePools(input([farm, small], { kind: 'ethereum' })).pools).toEqual([]);
+      const wide = explorePools(
+        input([farm, small], { kind: 'ethereum', priceRisk: true, minTvlUsd: decimal('1000000') }),
+      );
+      expect(wide.pools.map((p) => [p.protocol, p.warnings[0]?.startsWith('Impermanent loss')])).toEqual([
+        ['uniswap-v3', true],
+      ]);
+      const stables = explorePools(input([small], { minTvlUsd: decimal('1000000') }));
+      expect(stables.pools.map((p) => p.protocol)).toEqual(['aave-v3']);
+    });
+  });
 });

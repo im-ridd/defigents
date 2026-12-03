@@ -131,17 +131,45 @@ export type YieldSuggestionsResponse = z.infer<typeof yieldSuggestionsResponse>;
  * The Explore tab (block 3e-4): the best pools for a kind of coin, held or not: every dollar
  * stablecoin, or a listed coin by its key (as on the home page).
  */
-export const exploreKind = z.enum(['stablecoins', 'ethereum', 'bitcoin', 'solana']);
+export const exploreKind = z.enum([
+  'stablecoins',
+  'ethereum',
+  'bitcoin',
+  'solana',
+  'bnb',
+  'avalanche',
+  'polygon',
+  'tron',
+  'toncoin',
+]);
 export type ExploreKind = z.infer<typeof exploreKind>;
 /** Risk accepted: blue chips only, also established protocols, or every tier (emerging with warnings). */
 export const exploreRisk = z.enum(['blue-chip', 'established', 'all']);
 export type ExploreRisk = z.infer<typeof exploreRisk>;
 
+/** Smallest pool shown, in USD of deposits. */
+export const exploreMinTvl = z.enum(['1m', '10m', '100m']);
+export type ExploreMinTvl = z.infer<typeof exploreMinTvl>;
+
 export const exploreQuery = z.object({
   kind: exploreKind.default('stablecoins'),
+  /** Any token by its symbol (`CAKE`) instead of a kind; lookalikes priced apart are left out. */
+  symbol: z
+    .string()
+    .trim()
+    .min(1)
+    .max(20)
+    .regex(/^[A-Za-z0-9.+-]+$/)
+    .optional(),
   chainId: z.string().min(3).max(80).optional(),
   mechanism: earnMechanism.optional(),
   risk: exploreRisk.default('all'),
+  minTvl: exploreMinTvl.default('1m'),
+  /** Also farms whose two tokens can drift apart (impermanent loss): only here, never in the ideas. */
+  priceRisk: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   limit: z.coerce.number().int().min(1).max(60).default(30),
 });
 export type ExploreQuery = z.input<typeof exploreQuery>;

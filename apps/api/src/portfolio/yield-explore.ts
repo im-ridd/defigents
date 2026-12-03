@@ -1,5 +1,12 @@
 import type { EarnMechanism, ExploreKind, ExplorePool, ExploreRisk, ProtocolTier } from '@defigents/api-contract';
-import { coinOfSymbol, compareDecimals, pricedAsDollar, sameCoinPrice, type DecimalString } from '@defigents/core';
+import {
+  coinOfSymbol,
+  compareDecimals,
+  inFamilyOf,
+  pricedAsDollar,
+  sameCoinPrice,
+  type DecimalString,
+} from '@defigents/core';
 import {
   acceptable,
   bySteadyRate,
@@ -20,7 +27,13 @@ export interface ExploreInput extends ProtocolContext {
   readonly offers: readonly YieldOffer[];
   readonly chainNames: ReadonlyMap<string, string>;
   readonly kind: ExploreKind;
+  /** Any token by symbol instead of the kind (block 3g). */
+  readonly symbol?: string | undefined;
   readonly chainId?: string | undefined;
+  /** Smallest pool shown; the ideas' 10 million when absent. */
+  readonly minTvlUsd?: DecimalString | undefined;
+  /** Also farms with impermanent loss (block 3g, Explore only). */
+  readonly priceRisk?: boolean | undefined;
   readonly mechanism?: EarnMechanism | undefined;
   readonly risk: ExploreRisk;
   readonly limit: number;
@@ -46,41 +59,70 @@ interface Candidate {
   readonly token: number;
 }
 
-/**
- * The coin's price as the pools see it: the median price of the tokens named like it. No holding
- * is needed, and it is read with the pools, so the two never drift apart.
- */
-export function referencePrice(offers: readonly YieldOffer[], key: string): DecimalString | undefined {
+/** The median of the prices of the tokens whose symbol matches, as the pools see them. */
+function medianPrice(offers: readonly YieldOffer[], named: (symbol: string) => boolean): DecimalString | undefined {
   const prices = offers
     .flatMap((offer) =>
       offer.underlyingSymbols.flatMap((symbol, i) => {
         const price = offer.underlyingPrices[i] ?? null;
-        return coinOfSymbol(symbol)?.key === key && price !== null ? [price] : [];
+        return symbol !== null && named(symbol) && price !== null ? [price] : [];
       }),
     )
     .toSorted(compareDecimals);
   return prices[Math.floor(prices.length / 2)];
 }
 
-/** The token of the pool that is of the kind asked for, or -1. */
-function tokenOf(offer: YieldOffer, kind: ExploreKind, reference: DecimalString | undefined): number {
+/**
+ * The coin's price as the pools see it: the median price of the tokens named like it. No holding
+ * is needed, and it is read with the pools, so the two never drift apart.
+ */
+export function referencePrice(offers: readonly YieldOffer[], key: string): DecimalString | undefined {
+  return medianPrice(offers, (symbol) => coinOfSymbol(symbol)?.key === key);
+}
+
+/** Whether a token of a pool is what the tab asks for, by its symbol and price. */
+type Target = (symbol: string, price: DecimalString, offer: YieldOffer) => boolean;
+
+/**
+ * What the tab looks for: dollar stablecoins; a coin with its official tokens and its family
+ * (LBTC for BTC, wstETH for ETH; block 3g); or any token by symbol, near the price most pools give
+ * it (a lookalike with the same symbol is priced apart).
+ */
+function targetOf(input: ExploreInput): Target | undefined {
+  if (input.symbol !== undefined) {
+    const wanted = input.symbol.toUpperCase();
+    const reference = medianPrice(input.offers, (symbol) => symbol === wanted);
+    return reference === undefined
+      ? undefined
+      : (symbol, price) => symbol === wanted && sameCoinPrice(price, reference);
+  }
+  const kind = input.kind;
+  if (kind === 'stablecoins') return (_symbol, price, offer) => offer.stablecoin && pricedAsDollar(price);
+  const reference = referencePrice(input.offers, kind);
+  if (reference === undefined) return undefined;
+  return (symbol, price) =>
+    (coinOfSymbol(symbol)?.key === kind && sameCoinPrice(price, reference)) ||
+    inFamilyOf(kind, symbol, price, reference);
+}
+
+/** The token of the pool the tab looks for, or -1. */
+function tokenOf(offer: YieldOffer, target: Target): number {
   return offer.underlying.findIndex((_, i) => {
     const price = offer.underlyingPrices[i] ?? null;
     const symbol = offer.underlyingSymbols[i] ?? null;
-    if (price === null || symbol === null) return false;
-    // A dollar stablecoin in a pool DefiLlama marks as stablecoin; a coin by symbol and price.
-    if (kind === 'stablecoins') return offer.stablecoin && pricedAsDollar(price);
-    return reference !== undefined && coinOfSymbol(symbol)?.key === kind && sameCoinPrice(price, reference);
+    return price !== null && symbol !== null && target(symbol, price, offer);
   });
 }
 
 function candidates(input: ExploreInput): Candidate[] {
+  const target = targetOf(input);
+  if (target === undefined) return [];
   const resolve = protocolResolver(input);
-  const reference = input.kind === 'stablecoins' ? undefined : referencePrice(input.offers, input.kind);
+  const filter = { minTvlUsd: input.minTvlUsd, priceRisk: input.priceRisk };
   return input.offers.flatMap((offer) => {
     const protocol = resolve(offer.project);
-    if (!protocol || !acceptable(offer, protocol)) return [];
-    const token = tokenOf(offer, input.kind, reference);
+    if (!protocol || !acceptable(offer, protocol, filter)) return [];
+    const token = tokenOf(offer, target);
     return token < 0 ? [] : [{ offer, protocol, token }];
   });
 }

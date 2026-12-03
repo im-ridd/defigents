@@ -99,5 +99,13 @@ export {
   type RiskNote,
   type YieldMechanism,
 } from './portfolio/protocol-risk.ts';
-export { COINS, coinOfSymbol, pricedAsDollar, sameCoinPrice, type CoinDefinition } from './portfolio/coins.ts';
+export {
+  COINS,
+  coinOfSymbol,
+  FAMILY_COINS,
+  inFamilyOf,
+  pricedAsDollar,
+  sameCoinPrice,
+  type CoinDefinition,
+} from './portfolio/coins.ts';
 export { walletAccount, walletAddress, walletCovers, type WalletAddress } from './portfolio/wallet.ts';

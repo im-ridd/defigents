@@ -1,4 +1,5 @@
 import type {
+  ExploreMinTvl,
   ExploreOptions,
   ExploreResponse,
   MembershipRole,
@@ -8,7 +9,7 @@ import type {
   ProtocolPreferencesResponse,
   YieldSuggestionsResponse,
 } from '@defigents/api-contract';
-import { assessProtocol, type ProtocolInfo } from '@defigents/core';
+import { assessProtocol, decimal, type DecimalString, type ProtocolInfo } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
 import { ForbiddenError, NotFoundError } from '../errors.ts';
@@ -35,6 +36,13 @@ export interface YieldSuggestionsDeps {
 }
 
 const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
+
+/** Smallest pool of each choice of the Explore tab, in USD. */
+const MIN_TVL: Readonly<Record<ExploreMinTvl, DecimalString>> = {
+  '1m': decimal('1000000'),
+  '10m': decimal('10000000'),
+  '100m': decimal('100000000'),
+};
 
 /** Where the coins held could earn (Fase 3, blocks 3d and 3e), and the workspace's choices on protocols. */
 export class YieldSuggestionsService {
@@ -96,9 +104,12 @@ export class YieldSuggestionsService {
       preferences,
       now: this.#now(),
       kind,
+      symbol: query.symbol,
       chainId: query.chainId,
       mechanism: query.mechanism,
       risk: query.risk,
+      minTvlUsd: MIN_TVL[query.minTvl],
+      priceRisk: query.priceRisk,
       limit: query.limit,
     });
     return { kind, ...result };

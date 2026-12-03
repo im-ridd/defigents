@@ -9,7 +9,7 @@ import {
   type ProtocolInfo,
   type RiskNote,
 } from '@defigents/core';
-import { isExpertPool, warningsOf } from './protocol-warnings.ts';
+import { compactUsd, isExpertPool, warningsOf } from './protocol-warnings.ts';
 import { rateNotes, steadyApy } from './rate-quality.ts';
 
 /**
@@ -66,6 +66,14 @@ const MAX_APY = decimal('50');
 /** Below this a pool is not worth the move (and the transaction fees). */
 const MIN_APY = decimal('0.5');
 
+/** The caution of a farm whose two tokens can drift apart. */
+const IMPERMANENT_LOSS =
+  'Impermanent loss: if the two tokens move apart in price, you get back less than holding them would be worth';
+
+/** Below the ideas' size (Explore can show it): a few large withdrawals move the rate a lot. */
+const smallPool = (offer: YieldOffer, protocol: Protocol): boolean =>
+  !protocol.native && compareDecimals(offer.tvlUsd, MIN_SUGGESTED_TVL_USD) < 0;
+
 /** A link the page may open: a valid https URL, or nothing. */
 export function httpsOnly(url: string | null | undefined): string | null {
   if (!url?.startsWith('https://') || !URL.canParse(url)) return null;
@@ -98,15 +106,23 @@ export function protocolResolver(context: ProtocolContext): (slug: string) => Pr
   };
 }
 
+/** What a list accepts beyond the defaults: Explore can show smaller pools and farms with price risk. */
+export interface OfferFilter {
+  readonly minTvlUsd?: DecimalString | undefined;
+  /** Farms whose two tokens can drift apart (impermanent loss): only in Explore (block 3g). */
+  readonly priceRisk?: boolean | undefined;
+}
+
 /**
- * Large enough, a sane positive rate that is not an outlier, no impermanent loss, in the shape its
- * mechanism needs. The bounds apply to the steady rate (block 3e-3).
+ * Large enough, a sane positive rate that is not an outlier, no impermanent loss unless asked for,
+ * in the shape its mechanism needs. The bounds apply to the steady rate (block 3e-3).
  */
-export function acceptable(offer: YieldOffer, protocol: Protocol): boolean {
-  if (offer.ilRisk || offer.outlier) return false;
+export function acceptable(offer: YieldOffer, protocol: Protocol, filter: OfferFilter = {}): boolean {
+  if ((offer.ilRisk && filter.priceRisk !== true) || offer.outlier) return false;
   const rate = steadyApy(offer);
   if (compareDecimals(rate, MIN_APY) < 0 || compareDecimals(rate, MAX_APY) > 0) return false;
-  if (!protocol.native && compareDecimals(offer.tvlUsd, MIN_SUGGESTED_TVL_USD) < 0) return false;
+  const minTvl = filter.minTvlUsd ?? MIN_SUGGESTED_TVL_USD;
+  if (!protocol.native && compareDecimals(offer.tvlUsd, minTvl) < 0) return false;
   if (protocol.mechanism === 'liquidity') return offer.underlying.length > 1;
   return protocol.native || offer.underlying.length === 1;
 }
@@ -125,7 +141,11 @@ export function poolFacts(offer: YieldOffer, protocol: Protocol, token: number, 
     tier: tierOf(offer, protocol),
     trusted: protocol.trusted,
     // Trusted: the protocol's warnings are known and accepted; the pool's own flag still shows.
-    warnings: warningsOf(protocol.trusted ? [] : protocol.notes, offer.poolMeta),
+    warnings: [
+      ...(offer.ilRisk ? [IMPERMANENT_LOSS] : []),
+      ...(smallPool(offer, protocol) ? [`Small pool: ${compactUsd(offer.tvlUsd)} deposited`] : []),
+      ...warningsOf(protocol.trusted ? [] : protocol.notes, offer.poolMeta),
+    ],
     rateNotes: rateNotes(offer),
     chainId: offer.chainId,
     chainName,

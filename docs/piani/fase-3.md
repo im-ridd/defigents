@@ -120,11 +120,19 @@ la lettura era ogni 6 ore.
   SOL, STEEM, HIVE, BNB, POL, AVAX, TRX; DefiLlama per gli altri token), l'API le aggrega negli intervalli del
   grafico e usa i nostri prezzi solo dove mancano; sotto il grafico si legge la fonte. Sul database locale: 20 asset
   da Binance, 86 da DefiLlama, circa 40.000 candele in un minuto alla prima lettura.
-- **3g — Ricerca dei rendimenti più larga (prossimo, scelta dell'utente del 2026-12-03):** famiglie di coin (BTC e
-  derivati come LBTC, SolvBTC; ETH e i suoi token di staking) come coin simili; categorie mancanti ("Restaked BTC")
-  e reti di DefiLlama come Bitcoin (Babylon); farm con perdita impermanente **solo in Explore**, con un interruttore
-  e un avviso; filtro per la dimensione dei pool; più coin in Explore (BNB, AVAX, POL, TRX, TON) e ricerca per
-  simbolo; Merkl come seconda fonte per gli incentivi.
+- **3g — Ricerca dei rendimenti più larga (scelta dell'utente del 2026-12-03).** Fatto il 2026-12-03:
+  - famiglie di coin come coin simili: i derivati del BTC (LBTC, SolvBTC… con il segno "BTC" e il prezzo entro il
+    3% del BTC) e i token di staking di ETH (stETH, wstETH, weETH… con "ETH" e tra 0,97 e 1,4 volte l'ETH);
+  - categorie "Restaked BTC" (staking) e "Leveraged Farming" (liquidità);
+  - in Explore: farm con perdita impermanente solo con l'interruttore e con l'avviso; pool da 1 milione in su
+    (scelta: 1, 10 o 100 milioni; sotto i 10 l'avviso "Small pool"); BNB, AVAX, POL, TRX, TON e la ricerca di
+    qualsiasi token per simbolo, vicino al prezzo che gli danno i pool.
+  Risultato sul database locale: BTC passa da 1 a 20 pool, ETH con i farm 30.
+  Scartato: la rete Bitcoin di DefiLlama (ha solo due pool Chainflip da pochi milioni a 0%; Babylon non c'è).
+  Resta: **Merkl** come seconda fonte (660 campagne di incentivi attive), da decidere con l'utente: dà solo il
+  rendimento in incentivi, parte dei premi sono punti e non token, e i nomi dei protocolli non sono quelli di
+  DefiLlama. CAKE non ha pool utili in DefiLlama (Venus allo 0,01%): lo staking di PancakeSwap richiederebbe la
+  sua API.
 - **Dopo, facoltativo:** staking nativo di SOL, TRX e TON letto dalla chain, come per Steem/Hive.
 
 ## Fuori da questa fase

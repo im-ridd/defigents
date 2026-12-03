@@ -10,6 +10,7 @@ import {
   COINS,
   coinOfSymbol,
   compareDecimals,
+  inFamilyOf,
   decimal,
   divideDecimals,
   multiplyDecimals,
@@ -92,12 +93,17 @@ function isTheCoin(held: HeldCoin, offer: YieldOffer, token: number): boolean {
   );
 }
 
-/** Another dollar stablecoin, in a pool DefiLlama marks as stablecoin. */
+/**
+ * A similar coin: another dollar stablecoin in a pool DefiLlama marks as stablecoin, or a token of
+ * the coin's family (LBTC for BTC, wstETH for ETH; block 3g). Both need a swap first.
+ */
 function isSimilar(held: HeldCoin, offer: YieldOffer, token: number): boolean {
   const price = offer.underlyingPrices[token] ?? null;
   const symbol = offer.underlyingSymbols[token] ?? null;
-  if (!held.usdStable || !offer.stablecoin || price === null || symbol === null) return false;
-  return coinOfSymbol(symbol)?.key !== held.coin.key && pricedAsDollar(price);
+  if (price === null || symbol === null) return false;
+  if (held.usdStable) return offer.stablecoin && coinOfSymbol(symbol)?.key !== held.coin.key && pricedAsDollar(price);
+  const reference = held.coin.priceUsd;
+  return held.listed && reference !== null && inFamilyOf(held.coin.key, symbol, price, decimal(reference));
 }
 
 function sameCoin(held: HeldCoin, offer: YieldOffer): Match | undefined {

@@ -56,6 +56,8 @@ const MECHANISM_BY_CATEGORY: Readonly<Record<string, YieldMechanism>> = {
   'Liquid Staking': 'staking',
   'Liquid Restaking': 'staking',
   Restaking: 'staking',
+  // LBTC, SolvBTC and the like: BTC that earns staking yield (block 3g).
+  'Restaked BTC': 'staking',
   'Staking Pool': 'staking',
   Lending: 'lending',
   CDP: 'lending',
@@ -68,6 +70,7 @@ const MECHANISM_BY_CATEGORY: Readonly<Record<string, YieldMechanism>> = {
   Farm: 'liquidity',
   'Basis Trading': 'liquidity',
   'Liquidity Manager': 'liquidity',
+  'Leveraged Farming': 'liquidity',
   Derivatives: 'liquidity',
 };
 

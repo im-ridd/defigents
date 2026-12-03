@@ -63,6 +63,14 @@ L'utente vuole una ricerca più ampia, automatica e frequente; ha scelto di vede
   rete, meccanismo e rischio accettato (solo blue chip, anche consolidati, tutti); al massimo due pool per
   protocollo. Il prezzo di riferimento della coin è la mediana dei prezzi dei token con il suo simbolo nei pool.
 
+- **Ricerca più larga** (blocco 3g, 2026-12-03):
+  - *famiglie*: i derivati del BTC e i token di staking di ETH sono coin simili (serve uno swap), riconosciuti dal
+    segno nel simbolo e dal prezzo (BTC entro il 3%, ETH tra 0,97 e 1,4 volte);
+  - in Explore soltanto: farm con perdita impermanente se l'utente lo chiede (con l'avviso), pool da 1 milione in
+    su con l'avviso "Small pool" sotto i 10, più coin e la ricerca per simbolo (i token con lo stesso simbolo ma un
+    prezzo lontano dalla mediana restano fuori). Le idee per le coin tenute restano a 10 milioni e senza perdita
+    impermanente.
+
 ## Alternative scartate
 - **Un elenco di alias per token (WETH→ETH, wSOL→SOL):** risolve solo la stessa rete; le coin servono comunque per le
   altre reti e sono già la regola della home.
