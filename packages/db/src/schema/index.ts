@@ -14,3 +14,4 @@ export { balanceSnapshotRuns, balanceSnapshots, walletChains, walletKind, wallet
 export { membershipRole, memberships, tenants, users } from './tenancy.ts';
 export { historySync, walletMovements, walletTransactions } from './history.ts';
 export * from './positions.ts';
+export { exchangeAccounts } from './exchanges.ts';

@@ -1,0 +1,45 @@
+# Fase 8a (anticipata) — Exchange in sola lettura
+
+- **Stato:** confermata dall'utente il 2026-12-03: tutti e quattro gli exchange (HTX, Binance, Bybit, OKX), adapter
+  nostri invece di CCXT; in corso
+- **Base:** richiesta dell'utente del 2026-12-03 ("api degli exchange"), [brief §7 e Fase 8](../PROJECT_BRIEF.md),
+  [ADR 0002](../adr/0002-capacita-e-registro-fornitori.md), [ADR 0004](../adr/0004-multi-tenancy-rls.md),
+  [ADR 0006](../adr/0006-autenticazione-passkey.md)
+
+## Obiettivo
+Vedere nel portafoglio quello che sta sugli exchange centralizzati — saldi spot, prodotti di rendimento (Earn,
+savings, staking) e, dove serve, futures — accanto ai wallet on-chain: nel totale, nelle coin, nel grafico e in
+Earn. Solo lettura: nessun ordine, nessun prelievo.
+
+## Decisioni dell'utente (2026-12-03)
+1. **Exchange:** HTX, Binance, Bybit e OKX (l'utente ha fondi su tutti); si parte da HTX (il brief), poi Binance,
+   Bybit, OKX.
+2. **Adapter nostri invece di CCXT.** Il brief diceva CCXT. Per la sola lettura bastano adapter nostri: per
+   ogni exchange bastano poche chiamate firmate (HMAC), passano dal nostro HttpClient (gate, limiti, errori
+   tipizzati) e hanno i contract test con fixture registrate come tutti gli altri. CCXT conviene quando serviranno
+   gli ordini (Fase 8 vera) o molti exchange.
+
+## Blocchi, uno alla volta
+1. **8a-1 — Custodia delle chiavi API (fatto il 2026-12-03, [ADR 0027](../adr/0027-custodia-chiavi-exchange.md)).** Tabella `exchange_accounts` del tenant (RLS), chiave e segreto
+   cifrati con *envelope encryption* asimmetrica: l'API cifra con la chiave pubblica del worker, solo il worker
+   (che ha la chiave privata, fuori dal database e dal codice) può decifrare. Così un'API compromessa non legge le
+   chiavi. Mai mostrate dopo l'inserimento, mai nei log, nel registro delle attività solo exchange ed etichetta.
+   Aggiungere richiede la ri-autenticazione con passkey (eliminare no: riduce il rischio).
+2. **8a-2 — Verifica dei permessi.** Appena inserita, il worker chiede all'exchange i permessi della chiave:
+   rifiutata se può prelevare, avviso se può fare trading (consigliata una chiave di sola lettura). Il risultato si
+   mostra accanto all'account.
+3. **8a-3 — Saldi del primo exchange.** Adapter con contract test: saldi spot e prodotti di rendimento come saldi
+   di un "wallet" dell'exchange (famiglia `cex`), prezzi dai ticker dell'exchange stesso e dai fornitori che usiamo
+   già; Earn mostra i prodotti di rendimento come posizioni.
+4. **8a-4 — Gli altri exchange:** Binance, Bybit, OKX, uno per volta.
+5. **8a-5 — Storico** (depositi, prelievi, trade, ricompense): solo dopo aver visto i saldi; senza storico il
+   grafico dell'exchange parte dal giorno in cui lo si aggiunge.
+
+## Fuori da questa fase
+Ordini, prelievi, trasferimenti fra exchange e wallet (Fase 8 vera, con il signer e le whitelist del brief).
+
+## Criteri di completamento
+- Le chiavi non sono leggibili né dal database né dall'API; nessuna chiave in log, fixture o commit.
+- Un account con permesso di prelievo viene rifiutato con un messaggio chiaro.
+- I saldi degli exchange entrano in totale, coin, grafico ed Earn.
+- `pnpm check` verde, README e STATO aggiornati, cosa non verificato scritto.

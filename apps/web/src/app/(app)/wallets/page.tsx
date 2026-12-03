@@ -4,6 +4,7 @@ import type { DetectWalletResponse, WalletFamily, WalletSummary } from '@defigen
 import Link from 'next/link';
 import { useCallback, useState, type JSX, type SubmitEvent } from 'react';
 import { Alert, Badge, Button, Card, cn, Field, Page } from '@/components/ui.tsx';
+import { ExchangeAccounts } from '@/components/exchange-accounts.tsx';
 import { ManualEntries } from '@/components/manual-entries.tsx';
 import { api } from '@/lib/api.ts';
 import { familyLabel, formatDateTime, shortAddress } from '@/lib/format.ts';
@@ -305,6 +306,11 @@ export default function WalletsPage(): JSX.Element {
     [tenantId],
   );
   const manual = useApiData(loadManual, cacheKey('manual-entries', tenantId));
+  const loadExchanges = useCallback(
+    () => (tenantId ? api.exchangeAccounts(tenantId) : Promise.resolve(undefined)),
+    [tenantId],
+  );
+  const exchanges = useApiData(loadExchanges, cacheKey('exchange-accounts', tenantId));
   const manualReload = manual.reload;
   // An entry changes the manual wallet too (created with the first one, new totals).
   const reloadBoth = useCallback(async () => {
@@ -328,6 +334,9 @@ export default function WalletsPage(): JSX.Element {
       </Card>
       {tenantId ? (
         <ManualEntries tenantId={tenantId} data={manual.data} canEdit={canEdit} onChanged={reloadBoth} />
+      ) : null}
+      {tenantId ? (
+        <ExchangeAccounts tenantId={tenantId} data={exchanges.data} canEdit={canEdit} onChanged={exchanges.reload} />
       ) : null}
     </Page>
   );

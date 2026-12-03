@@ -41,6 +41,8 @@ import { ManualEntriesService } from './portfolio/manual-entries.ts';
 import { ManualRepository } from './portfolio/manual-repository.ts';
 import { noSnapshotTrigger, type SnapshotTrigger } from './portfolio/snapshot-trigger.ts';
 import { manualRoutes } from './routes/manual-routes.ts';
+import { exchangeRoutes } from './routes/exchange-routes.ts';
+import { ExchangeAccountsService } from './exchanges/exchange-accounts.ts';
 import { noWalletLookups, type WalletLookups } from './portfolio/wallet-lookups.ts';
 import { WalletRepository } from './portfolio/wallet-repository.ts';
 import { accountRoutes } from './routes/account-routes.ts';
@@ -157,6 +159,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     requestPastPrices: (tenantId) => trigger.refresh({ tenantId }),
     newId: () => randomUUID(),
   });
+  const exchangeAccounts = new ExchangeAccountsService({
+    db: deps.db,
+    membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
+    sealKey: config.exchangeSealKey,
+    policy: config.session,
+    newId: () => randomUUID(),
+    ...(deps.now ? { now: deps.now } : {}),
+  });
   const suggestions = new YieldSuggestionsService({
     portfolio: (session, tenantId, walletId) =>
       portfolio.portfolio(session, tenantId, { walletId, includeHidden: false }),
@@ -184,6 +194,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(portfolioRoutes(portfolio, activity), { prefix: '/api' });
   await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
+  await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });
   app.get(
     '/api/health',
     { config: { rateLimit: false }, schema: { response: { 200: z.object({ status: z.literal('ok') }) } } },

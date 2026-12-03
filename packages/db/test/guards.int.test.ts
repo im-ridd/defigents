@@ -71,6 +71,7 @@ describe('security guards', () => {
       expect.arrayContaining([
         'audit_log',
         'balance_snapshot_runs',
+        'exchange_accounts',
         'memberships',
         'passkeys',
         'sessions',

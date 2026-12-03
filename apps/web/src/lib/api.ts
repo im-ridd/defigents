@@ -10,6 +10,11 @@ import {
   positionsResponse,
   yieldSuggestionsResponse,
   manualEntriesResponse,
+  exchangeAccountsResponse,
+  exchangeAccountView,
+  type AddExchangeAccountBody,
+  type ExchangeAccountsResponse,
+  type ExchangeAccountView,
   exploreResponse,
   protocolPreferencesResponse,
   refreshResponse,
@@ -187,6 +192,12 @@ export const api = {
     request('POST', `/tenants/${tenantId}/manual-entries`, ok, body),
   removeManualEntry: (tenantId: string, entryId: string): Promise<unknown> =>
     request('DELETE', `/tenants/${tenantId}/manual-entries/${encodeURIComponent(entryId)}`, ok),
+  exchangeAccounts: (tenantId: string): Promise<ExchangeAccountsResponse> =>
+    request('GET', `/tenants/${tenantId}/exchange-accounts`, exchangeAccountsResponse),
+  addExchangeAccount: (tenantId: string, body: AddExchangeAccountBody): Promise<ExchangeAccountView> =>
+    request('POST', `/tenants/${tenantId}/exchange-accounts`, exchangeAccountView, body),
+  removeExchangeAccount: (tenantId: string, accountId: string): Promise<unknown> =>
+    request('DELETE', `/tenants/${tenantId}/exchange-accounts/${encodeURIComponent(accountId)}`, ok),
   removeWallet: (tenantId: string, walletId: string): Promise<unknown> =>
     request('DELETE', `/tenants/${tenantId}/wallets/${walletId}`, ok),
   portfolio: (tenantId: string, query: PortfolioQuery): Promise<PortfolioResponse> =>

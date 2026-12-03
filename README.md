@@ -32,6 +32,7 @@ cp .env.example .env      # poi compila .env: mai committarlo
 pnpm infra:up             # Postgres + TimescaleDB e Valkey, solo su 127.0.0.1
 pnpm db:migrate           # crea tabelle, ruoli e regole di isolamento
 pnpm db:setup-app-role    # abilita il login del ruolo applicativo (password da .env)
+pnpm --filter @defigents/secrets init-keys   # chiavi che proteggono le API key degli exchange (in .env, senza stamparle)
 pnpm check                # lint, typecheck, test, formattazione (i test del DB usano Docker)
 pnpm dev                  # API su :3001, web su http://localhost:3000 e worker (snapshot e prezzi)
 pnpm setup-link           # in un altro terminale: stampa il link di primo accesso
@@ -65,6 +66,7 @@ packages/
                  Dogecoin: indirizzi, saldi e storico (BlockCypher)
   cosmos/        Cosmos Hub e THORChain: saldi con staking e bond, posizioni, tasso di staking, storico (LCD pubblici)
   kaspa/         Kaspa: indirizzi con checksum, saldi e storico (api.kaspa.org)
+  secrets/       Sealed box per le chiavi API degli exchange: l'API cifra, solo il worker apre (ADR 0027)
   config/        tsconfig, ESLint, Prettier condivisi
   core/          modello di dominio: identificativi CAIP, importi e decimali esatti, wallet, porte per capacità
   db/            schema Drizzle, migrazioni, isolamento tra tenant (RLS + viste protette), audit log

@@ -27,6 +27,11 @@ const envSchema = z.object({
   TRUST_PROXY: z.string().default('loopback'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  /** The worker's public key for exchange credentials (ADR 0027); without it exchanges are off. */
+  EXCHANGE_SEAL_PUBLIC_KEY: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]*$/)
+    .optional(),
 });
 
 export interface SessionPolicy {
@@ -51,6 +56,8 @@ export interface ApiConfig {
   session: SessionPolicy;
   authRateLimitPerMinute: number;
   exposeOpenApi: boolean;
+  /** Seals exchange credentials for the worker (ADR 0027); undefined: exchanges are off. */
+  exchangeSealKey: string | undefined;
 }
 
 export class ConfigError extends Error {}
@@ -80,5 +87,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): ApiConfig {
     },
     authRateLimitPerMinute: e.AUTH_RATE_LIMIT_PER_MINUTE,
     exposeOpenApi: e.NODE_ENV !== 'production',
+    exchangeSealKey: e.EXCHANGE_SEAL_PUBLIC_KEY === '' ? undefined : e.EXCHANGE_SEAL_PUBLIC_KEY,
   };
 }

@@ -26,6 +26,7 @@ export function testConfig(overrides: Partial<ApiConfig> = {}): ApiConfig {
     session: { idleSeconds: 1800, maxSeconds: 43_200, reauthSeconds: 300 },
     authRateLimitPerMinute: 1000,
     exposeOpenApi: true,
+    exchangeSealKey: undefined,
     ...overrides,
   };
 }

@@ -93,6 +93,8 @@ services:
       API_PORT: '3001'
       # nginx runs on the host and reaches the container through the Docker bridge gateway.
       TRUST_PROXY: 172.16.0.0/12,192.168.0.0/16,10.0.0.0/8
+      # Seals exchange credentials for the worker (ADR 0027): the API gets the public key only.
+      EXCHANGE_SEAL_PUBLIC_KEY: ${EXCHANGE_SEAL_PUBLIC_KEY:-}
     ports:
       - '127.0.0.1:3311:3001'
     healthcheck:
@@ -123,6 +125,8 @@ services:
       DRPC_API_KEY: ${DRPC_API_KEY:-}
       ZERION_API_KEY: ${ZERION_API_KEY:-}
       COINGECKO_DEMO_API_KEY: ${COINGECKO_DEMO_API_KEY:-}
+      # Opens exchange credentials (ADR 0027): only the worker has the private key.
+      EXCHANGE_SEAL_PRIVATE_KEY: ${EXCHANGE_SEAL_PRIVATE_KEY:-}
       HELIUS_API_KEY: ${HELIUS_API_KEY:-}
       TRONGRID_API_KEY: ${TRONGRID_API_KEY:-}
       TONAPI_API_KEY: ${TONAPI_API_KEY:-}

@@ -1,6 +1,7 @@
 # Fase 1b — Più reti, staking nativo e saldi manuali (proposta)
 
-- **Stato:** confermata dall'utente il 2026-12-03 (ordine compreso), in corso
+- **Stato:** confermata dall'utente il 2026-12-03 (ordine compreso); chiusa il 2026-12-03 senza Polkadot (scelta
+  dell'utente) e con Cronos in attesa della chiave dell'explorer
 - **Base:** richiesta dell'utente del 2026-12-03 ("prima di proseguire con la fase successiva ampliare coin e reti
   supportate"), [STATO](../STATO.md), ADR [0008](../adr/0008-wallet-per-famiglia-worker-e-code.md),
   [0010](../adr/0010-bitcoin-tron.md), [0011](../adr/0011-ton.md)
@@ -33,8 +34,8 @@ Già supportate e quindi fuori: Bitcoin (xpub, tutti i tipi di indirizzo) e Opti
    [ADR 0026](../adr/0026-staking-nativo-tron-solana-ton.md)):** TRX in staking, voti e ricompense (TronGrid), stake
    account di Solana, nominator pool di TON (TonAPI). Posizioni in Earn come lo Steem Power; le coin in staking
    contano nel saldo. Restano da fare i tassi (APR).
-7. **1b-7 — Polkadot** (rete nuova, Substrate): saldi e staking (nomination pool). Da verificare il fornitore
-   (Subscan chiede una chiave gratuita).
+7. **1b-7 — Polkadot: tolto il 2026-12-03.** L'utente non ha DOT; rete in calo e costosa da integrare (formato di
+   indirizzo proprio, saldi e staking spostati su Asset Hub, storico solo con la chiave di Subscan).
 
 Ogni rete nuova: ADR breve (fornitore, identificativi CAIP), adapter con contract test e fixture registrate su
 indirizzi pubblici noti, prezzi del nativo, logo.

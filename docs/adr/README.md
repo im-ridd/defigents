@@ -31,5 +31,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0024](0024-cosmos-thorchain.md) | Cosmos Hub e THORChain (LCD pubblici, staking e bond) | Accettato |
 | [0025](0025-kaspa.md) | Kaspa (API della community) | Accettato |
 | [0026](0026-staking-nativo-tron-solana-ton.md) | Staking nativo di Tron, Solana e TON | Accettato |
+| [0027](0027-custodia-chiavi-exchange.md) | Custodia delle chiavi API degli exchange (sealed box per il worker) | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.
