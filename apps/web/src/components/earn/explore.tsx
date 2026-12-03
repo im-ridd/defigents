@@ -1,9 +1,17 @@
 'use client';
 
-import type { EarnMechanism, ExploreKind, ExploreMinTvl, ExplorePool, ExploreRisk } from '@defigents/api-contract';
+import type {
+  EarnMechanism,
+  ExploreKind,
+  ExploreMinTvl,
+  ExplorePool,
+  ExploreRisk,
+  IncentiveCampaign,
+} from '@defigents/api-contract';
 import { useCallback, useState, type JSX } from 'react';
 import { PoolCard, poolKey, type ChooseProtocol } from '@/components/earn/idea-card.tsx';
-import { Alert, Card, cn, Toggle } from '@/components/ui.tsx';
+import { Alert, Card, cn, SectionTitle, Toggle } from '@/components/ui.tsx';
+import { CampaignCard } from '@/components/earn/campaign-card.tsx';
 import { api } from '@/lib/api.ts';
 import { MECHANISM_TABS } from '@/lib/earn-view.ts';
 import { formatUsd } from '@/lib/format.ts';
@@ -297,6 +305,28 @@ export function Explore({
           <ExploreCard key={poolKey(pool)} pool={pool} onChoose={choose} />
         ))}
       </div>
+      <Campaigns campaigns={explore.data?.campaigns ?? []} />
     </div>
+  );
+}
+
+/** Incentive campaigns for the same coins (block 3h), apart from the pools: they end. */
+function Campaigns({ campaigns }: Readonly<{ campaigns: readonly IncentiveCampaign[] }>): JSX.Element | null {
+  // Read once per render of the list: the "ends in" lines only need the day.
+  const [now] = useState(() => Date.now());
+  if (campaigns.length === 0) return null;
+  return (
+    <section className="pt-4">
+      <SectionTitle
+        title="Incentive campaigns"
+        count={campaigns.length}
+        hint="Rewards in tokens that a protocol or its partners pay for a limited time, on top of the pool's own rate. From Merkl; campaigns paying points are left for the airdrops."
+      />
+      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {campaigns.map((c) => (
+          <CampaignCard key={c.id} campaign={c} now={now} />
+        ))}
+      </div>
+    </section>
   );
 }

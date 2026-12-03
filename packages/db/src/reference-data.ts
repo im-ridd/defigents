@@ -193,3 +193,51 @@ export async function upsertPriceCandles(
   }
   return written;
 }
+
+/** An incentive campaign (block 3h); decimals as exact strings. */
+export interface CampaignRecord {
+  id: string;
+  chainId: string;
+  name: string;
+  action: 'lend' | 'pool' | 'hold' | 'stake';
+  protocol: string | null;
+  protocolName: string | null;
+  protocolUrl: string | null;
+  depositSymbols: readonly string[];
+  depositPrices: readonly (string | null)[];
+  tvlUsd: string;
+  apr: string;
+  nativeApr: string | null;
+  rewardSymbols: readonly string[];
+  endsAt: Date | null;
+  url: string | null;
+}
+
+/** Replaces every campaign of one source with its latest reading; returns the campaigns written. */
+export async function replaceIncentiveCampaigns(
+  db: Executor,
+  source: string,
+  campaigns: readonly CampaignRecord[],
+): Promise<number> {
+  const payload = campaigns.map((c) => ({
+    id: c.id,
+    chain_id: c.chainId,
+    name: c.name,
+    action: c.action,
+    protocol: c.protocol,
+    protocol_name: c.protocolName,
+    protocol_url: c.protocolUrl,
+    deposit_symbols: c.depositSymbols,
+    deposit_prices: c.depositPrices,
+    tvl_usd: c.tvlUsd,
+    apr: c.apr,
+    native_apr: c.nativeApr,
+    reward_symbols: c.rewardSymbols,
+    ends_at: c.endsAt?.toISOString() ?? null,
+    url: c.url,
+  }));
+  const result = await db.execute<{ written: number }>(
+    sql`select app.replace_incentive_campaigns(${source}, ${JSON.stringify(payload)}::jsonb) as written`,
+  );
+  return result.rows[0]?.written ?? 0;
+}

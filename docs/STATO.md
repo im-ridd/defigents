@@ -62,7 +62,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   ([ADR 0018](adr/0018-earn-e-posizioni.md)).
 - Scheda **Explore**: i pool migliori per stablecoin, ETH, BTC, SOL, BNB, AVAX, POL, TRX, TON o qualsiasi token
   cercato per simbolo, anche senza averli, filtrabili per rete, meccanismo, rischio accettato e dimensione del pool;
-  i farm con perdita impermanente solo con l'interruttore ([ADR 0020](adr/0020-ricerca-dei-rendimenti.md)).
+  i farm con perdita impermanente solo con l'interruttore ([ADR 0020](adr/0020-ricerca-dei-rendimenti.md)). Sotto,
+  le campagne di incentivi di Merkl pagate in token, con la data di fine. Ogni card ha come sfondo il logo della
+  coin (quando lo conosciamo).
 - Guadagni nel periodo al prezzo del giorno; le ricompense di contenuto di Steem/Hive sono fuori; i pagamenti di
   cur8 sono la rendita della delega, con l'APR effettivo.
 - Posizioni: Steem/Hive Power (APR base della chain), posizioni DeFi su EVM da Zerion con APR da DefiLlama Yields e
@@ -79,7 +81,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - Ogni fornitore è un adapter dietro una capacità con contract test ([ADR 0002](adr/0002-capacita-e-registro-fornitori.md)):
   Alchemy e dRPC (EVM), Helius e RPC pubbliche (Solana), nodi Steem/Hive, Blockstream (Bitcoin), TronGrid,
   TonAPI, Zerion (posizioni), DefiLlama e CoinGecko (prezzi), DefiLlama Yields (rendimenti), DefiLlama protocolli e
-  hack (livelli di rischio), Binance e DefiLlama (candele dei grafici delle coin).
+  hack (livelli di rischio), Binance e DefiLlama (candele dei grafici delle coin), Merkl (campagne di incentivi).
 
 ## Cosa resta da fare
 
@@ -113,7 +115,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
    rischio), 3e-3 (qualità dei tassi, lettura ogni ora, link e pagina Earn riorganizzata) e 3e-4 (scheda
    Explore). Fatto anche **3f: grafici delle coin dai fornitori** ([ADR 0021](adr/0021-grafici-di-prezzo.md)).
    **3g, ricerca dei rendimenti più larga**: fatte famiglie BTC/ETH, farm con perdita impermanente solo in Explore,
-   pool da 1 milione, più coin e ricerca per simbolo; resta da decidere Merkl ([piano](piani/fase-3.md)).
+   pool da 1 milione, più coin e ricerca per simbolo; **3h, campagne di incentivi di Merkl** in Explore
+   ([piano](piani/fase-3.md)).
+   Prossima: **Fase 1b, più reti, staking nativo e saldi manuali** ([proposta](piani/fase-1b.md), da confermare),
+   poi exchange in sola lettura.
 2. **Studio della sezione Airdrop e dell'agente** che aggiorna dati, news e X (ordine scelto dall'utente il
    2026-12-02): la [Fase 2](piani/fase-2.md) è sospesa. Gli airdrop saranno soprattutto un raccoglitore di quelli
    più seguiti, di tipi diversi; i claim di Steem/Hive non ne fanno parte. Firma dal wallet esterno

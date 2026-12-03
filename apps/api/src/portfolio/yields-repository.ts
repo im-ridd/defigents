@@ -1,8 +1,9 @@
-import type { Database } from '@defigents/db';
+import { schema, type Database } from '@defigents/db';
+import { displayLogoUrl } from './logo-url.ts';
 import { decimal } from '@defigents/core';
 import { sql } from 'drizzle-orm';
 import type { PoolYield } from './position-yield.ts';
-import type { YieldOffer } from './yield-offers.ts';
+import type { CampaignOffer, YieldOffer } from './yield-offers.ts';
 
 interface OfferRow extends Row {
   pool_id: string;
@@ -81,5 +82,53 @@ export class YieldsRepository {
       apyReward: r.apy_reward === null ? null : decimal(r.apy_reward),
       ilRisk: r.il_risk,
     }));
+  }
+
+  /** Incentive campaigns paid in tokens (block 3h). */
+  async campaigns(): Promise<CampaignOffer[]> {
+    const rows = await this.#db.select().from(schema.incentiveCampaigns);
+    return rows.map((r) => ({
+      id: r.id,
+      chainId: r.chainId,
+      name: r.name,
+      action: r.action === 'pool' || r.action === 'hold' || r.action === 'stake' ? r.action : 'lend',
+      protocol: r.protocol,
+      protocolName: r.protocolName,
+      depositSymbols: r.depositSymbols,
+      // A price the provider did not know is stored as null inside the array.
+      depositPrices: r.depositPrices.map((p: string | null) => (p === null ? null : decimal(p))),
+      tvlUsd: decimal(r.tvlUsd),
+      apr: decimal(r.apr),
+      nativeApr: r.nativeApr === null ? null : decimal(r.nativeApr),
+      rewardSymbols: r.rewardSymbols,
+      endsAt: r.endsAt,
+      url: r.url,
+    }));
+  }
+
+  /**
+   * Logos we know, by asset and by (upper-case) symbol, for the cards of the pools: the token's own
+   * when we have seen it, else one of a token with the same symbol that is not spam.
+   */
+  async logos(
+    assetIds: readonly string[],
+    symbols: readonly string[],
+  ): Promise<{ byAsset: Map<string, string>; bySymbol: Map<string, string> }> {
+    const byAsset = new Map<string, string>();
+    const bySymbol = new Map<string, string>();
+    if (assetIds.length === 0 && symbols.length === 0) return { byAsset, bySymbol };
+    const ids = assetIds.length === 0 ? [''] : [...new Set(assetIds)];
+    const names = symbols.length === 0 ? [''] : [...new Set(symbols.map((s) => s.toUpperCase()))];
+    const { rows } = await this.#db.execute<{ id: string; symbol: string | null; logo_url: string }>(sql`
+      SELECT id, upper(symbol) AS symbol, logo_url FROM assets
+      WHERE logo_url IS NOT NULL AND spam IS DISTINCT FROM true
+        AND (id IN ${ids} OR upper(symbol) IN ${names})`);
+    for (const row of rows) {
+      const logo = displayLogoUrl(row.logo_url);
+      if (logo === null) continue;
+      byAsset.set(row.id, logo);
+      if (row.symbol !== null && !bySymbol.has(row.symbol)) bySymbol.set(row.symbol, logo);
+    }
+    return { byAsset, bySymbol };
   }
 }

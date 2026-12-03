@@ -7,6 +7,7 @@ import {
   type CandleRequest,
   type ChartAsset,
   type DecimalString,
+  type IncentiveProvider,
   type ProtocolInfoProvider,
   type YieldPool,
   type YieldPoolProvider,
@@ -395,6 +396,44 @@ export function describeCandleProviderContract(name: string, contract: CandleCon
         await expectCleanFailure(async () => {
           const answer = await provider.getCandles(contract.request);
           return { failedCount: answer.size === 0 ? 1 : 0, requested: 1 };
+        }, scenario.kinds);
+      },
+    );
+  });
+}
+
+export interface IncentiveContract {
+  readonly create: AdapterFactory<IncentiveProvider>;
+  readonly fixtures: readonly RecordedExchange[];
+  readonly minTvlUsd: DecimalString;
+  /** Chains the adapter may answer for. */
+  readonly chains: readonly ChainId[];
+}
+
+/** Incentive campaigns (block 3h): our chains only, above the minimum TVL, token rewards, not over. */
+export function describeIncentiveProviderContract(name: string, contract: IncentiveContract): void {
+  describe(`IncentiveProvider contract: ${name}`, () => {
+    it('returns live campaigns on our chains, paid in tokens, above the minimum TVL', async () => {
+      const clock = new ManualClock();
+      const campaigns = await contract.create(replayFetch(contract.fixtures), clock).getCampaigns(contract.minTvlUsd);
+      expect(campaigns.length).toBeGreaterThan(0);
+      for (const campaign of campaigns) {
+        expect(contract.chains).toContain(campaign.chainId);
+        expect(compareDecimals(campaign.tvlUsd, contract.minTvlUsd)).toBeGreaterThanOrEqual(0);
+        expect(campaign.apr).toMatch(/^-?\d+(?:\.\d+)?$/);
+        expect(campaign.rewardSymbols.length).toBeGreaterThan(0);
+        expect(campaign.depositSymbols).toHaveLength(campaign.depositPrices.length);
+        if (campaign.endsAt) expect(campaign.endsAt.getTime()).toBeGreaterThan(clock.now());
+      }
+    });
+
+    it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s',
+      async (_label, scenario) => {
+        const provider = contract.create(scenario.fetch, new ManualClock());
+        await expectCleanFailure(async () => {
+          const campaigns = await provider.getCampaigns(contract.minTvlUsd);
+          return { failedCount: campaigns.length === 0 ? 1 : 0, requested: 1 };
         }, scenario.kinds);
       },
     );

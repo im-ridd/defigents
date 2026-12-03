@@ -149,3 +149,27 @@ export const protocols = pgTable('protocols', {
   source: text('source').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Incentive campaigns (block 3h): rewards in tokens for a limited time, from Merkl. Global reference
+ * data replaced as a whole by `app.replace_incentive_campaigns`.
+ */
+export const incentiveCampaigns = pgTable('incentive_campaigns', {
+  id: text('id').primaryKey(),
+  chainId: text('chain_id').notNull(),
+  name: text('name').notNull(),
+  action: text('action').notNull(),
+  protocol: text('protocol'),
+  protocolName: text('protocol_name'),
+  protocolUrl: text('protocol_url'),
+  depositSymbols: text('deposit_symbols').array().notNull(),
+  depositPrices: numeric('deposit_prices').array().notNull(),
+  tvlUsd: numeric('tvl_usd').notNull(),
+  apr: numeric('apr').notNull(),
+  nativeApr: numeric('native_apr'),
+  rewardSymbols: text('reward_symbols').array().notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true }),
+  url: text('url'),
+  source: text('source').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});

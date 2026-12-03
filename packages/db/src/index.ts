@@ -30,11 +30,13 @@ export { enableAppLogin, MIGRATIONS_FOLDER, runMigrations } from './migrate.ts';
 export {
   listWalletRefs,
   recordPrices,
+  replaceIncentiveCampaigns,
   replaceProtocols,
   replaceYieldPools,
   upsertAssets,
   upsertPriceCandles,
   type AssetRecord,
+  type CampaignRecord,
   type CandleRecord,
   type PriceRecord,
   type ProtocolRecord,

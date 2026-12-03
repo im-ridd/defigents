@@ -1,6 +1,8 @@
 import {
   decimal,
   type DecimalString,
+  type IncentiveCampaign,
+  type IncentiveProvider,
   type ProtocolInfo,
   type ProtocolInfoProvider,
   type YieldPool,
@@ -45,6 +47,18 @@ export interface YieldsDependencies {
 /** Yields of DeFi pools (blocks 3d and 3e). */
 export function refreshYields(deps: YieldsDependencies): Promise<number> {
   const sources = deps.providers.map((p) => ({ id: p.id, read: (min: DecimalString) => p.getPools(min) }));
+  return refreshEach(sources, MIN_POOL_TVL_USD, deps.save);
+}
+
+export interface CampaignsDependencies {
+  readonly providers: readonly IncentiveProvider[];
+  /** Replaces the stored campaigns of a source; returns how many were written. */
+  readonly save: (source: string, campaigns: readonly IncentiveCampaign[]) => Promise<number>;
+}
+
+/** Incentive campaigns paid in tokens (block 3h), from $1 million of deposits. */
+export function refreshCampaigns(deps: CampaignsDependencies): Promise<number> {
+  const sources = deps.providers.map((p) => ({ id: p.id, read: (min: DecimalString) => p.getCampaigns(min) }));
   return refreshEach(sources, MIN_POOL_TVL_USD, deps.save);
 }
 

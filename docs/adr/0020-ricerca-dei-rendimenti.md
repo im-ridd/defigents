@@ -71,6 +71,14 @@ L'utente vuole una ricerca più ampia, automatica e frequente; ha scelto di vede
     prezzo lontano dalla mediana restano fuori). Le idee per le coin tenute restano a 10 milioni e senza perdita
     impermanente.
 
+- **Campagne di incentivi** (blocco 3h): Merkl, letto ogni ora in una tabella globale `incentive_campaigns`;
+  solo premi in token, niente prestiti né RWA; in Explore a parte dai pool, con data di fine e livello del
+  protocollo (slug di Merkl → slug di DefiLlama, il più grande con quel nome).
+
+- **Indirizzo zero:** DefiLlama lo usa per la coin che un pool mette in staking, di solito quella della rete; ma
+  per lo staked ETH di Binance su BSC (WBETH) indica ETH. Un pool che porta "ETH" nel nome su una rete la cui coin
+  non è ETH non prende quella coin: il token resta sconosciuto (prima risultava uno staking di BNB).
+
 ## Alternative scartate
 - **Un elenco di alias per token (WETH→ETH, wSOL→SOL):** risolve solo la stessa rete; le coin servono comunque per le
   altre reti e sono già la regola della home.

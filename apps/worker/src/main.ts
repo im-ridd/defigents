@@ -1,4 +1,4 @@
-import { createDatabase, replaceProtocols, replaceYieldPools } from '@defigents/db';
+import { createDatabase, replaceIncentiveCampaigns, replaceProtocols, replaceYieldPools } from '@defigents/db';
 import { systemClock } from '@defigents/providers';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
@@ -11,7 +11,7 @@ import { PostgresHistoryStore } from './history-store.ts';
 import { createHistoryProcessor, planHistory } from './jobs/history-jobs.ts';
 import { backfillPrices } from './jobs/price-backfill.ts';
 import { refreshCandles } from './jobs/candles.ts';
-import { refreshProtocols, refreshYields } from './jobs/yields.ts';
+import { refreshCampaigns, refreshProtocols, refreshYields } from './jobs/yields.ts';
 import { PostgresCandleStore } from './candle-store.ts';
 import { PostgresPriceHistoryStore } from './price-history-store.ts';
 import { createLookupProcessor } from './jobs/lookup-jobs.ts';
@@ -120,6 +120,11 @@ async function main(): Promise<void> {
     { every: LIVE_CANDLES_INTERVAL_MS },
     { name: HISTORY_JOB.refreshLiveCandles, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
+  await historyQueue.upsertJobScheduler(
+    HISTORY_JOB.refreshCampaigns,
+    { every: YIELDS_INTERVAL_MS },
+    { name: HISTORY_JOB.refreshCampaigns, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
   const candleStore = new PostgresCandleStore(database.db);
   const candles = { store: candleStore, providers: services.candles };
   const liveCandles = { store: candleStore, providers: services.liveCandles };
@@ -141,6 +146,11 @@ async function main(): Promise<void> {
         }),
       [HISTORY_JOB.refreshCandles]: () => refreshCandles(candles),
       [HISTORY_JOB.refreshLiveCandles]: () => refreshCandles(liveCandles),
+      [HISTORY_JOB.refreshCampaigns]: () =>
+        refreshCampaigns({
+          providers: services.campaigns,
+          save: (source, campaigns) => replaceIncentiveCampaigns(database.db, source, campaigns),
+        }),
       [HISTORY_JOB.refreshProtocols]: () =>
         refreshProtocols({
           providers: services.protocols,

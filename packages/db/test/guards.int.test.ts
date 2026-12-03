@@ -7,7 +7,15 @@ import { ownerClient } from './helpers.ts';
  * e.g. a new tenant table without forced RLS.
  */
 /** Reference data shared by every tenant (ADR 0004): no RLS, never writable by the app role. */
-const GLOBAL_TABLES = new Set(['chains', 'bootstrap_tokens', 'assets', 'latest_prices', 'yield_pools', 'protocols']);
+const GLOBAL_TABLES = new Set([
+  'chains',
+  'bootstrap_tokens',
+  'assets',
+  'latest_prices',
+  'yield_pools',
+  'protocols',
+  'incentive_campaigns',
+]);
 /** Global hypertables (no tenant data): readable by the app role, never writable. */
 const GLOBAL_HYPERTABLES = new Set(['prices', 'price_candles']);
 /** Every SECURITY DEFINER function and the narrow role that must own it. */
@@ -22,6 +30,7 @@ const DEFINER_OWNERS: Record<string, string> = {
   invites_list: 'defigents_auth',
   record_prices: 'defigents_refdata',
   recovery_code_redeem: 'defigents_auth',
+  replace_incentive_campaigns: 'defigents_refdata',
   replace_protocols: 'defigents_refdata',
   replace_yield_pools: 'defigents_refdata',
   session_resolve: 'defigents_auth',

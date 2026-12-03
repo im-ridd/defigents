@@ -79,6 +79,8 @@ export const HISTORY_JOB = {
   refreshCandles: 'refresh-candles',
   /** The open candles of the exchange, every minute: the coin's price follows the market. */
   refreshLiveCandles: 'refresh-live-candles',
+  /** Incentive campaigns of Merkl (block 3h). */
+  refreshCampaigns: 'refresh-campaigns',
 } as const;
 
 export const historyRefSchema = z.object({

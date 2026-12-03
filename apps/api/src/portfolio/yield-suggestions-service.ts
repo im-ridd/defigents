@@ -13,8 +13,8 @@ import { assessProtocol, decimal, type DecimalString, type ProtocolInfo } from '
 import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
 import { ForbiddenError, NotFoundError } from '../errors.ts';
-import type { YieldOffer } from './yield-offers.ts';
-import { explorePools } from './yield-explore.ts';
+import type { CampaignOffer, YieldOffer } from './yield-offers.ts';
+import { exploreCampaigns, explorePools } from './yield-explore.ts';
 import { suggestYields } from './yield-suggestions.ts';
 
 export interface YieldSuggestionsDeps {
@@ -22,6 +22,13 @@ export interface YieldSuggestionsDeps {
   portfolio: (session: SessionContext, tenantId: string, walletId?: string) => Promise<PortfolioResponse>;
   positions: (session: SessionContext, tenantId: string, walletId?: string) => Promise<PositionsResponse>;
   offers: () => Promise<YieldOffer[]>;
+  /** Incentive campaigns paid in tokens (block 3h). */
+  campaigns: () => Promise<CampaignOffer[]>;
+  /** Logos we know by asset and by upper-case symbol: the cards' backgrounds. */
+  logos: (
+    assetIds: readonly string[],
+    symbols: readonly string[],
+  ) => Promise<{ byAsset: Map<string, string>; bySymbol: Map<string, string> }>;
   /** Names of every network we read: suggestions may point to one where nothing is held. */
   chainNames: () => Promise<Map<string, string>>;
   /** Facts about the protocols (ADR 0020). */
@@ -62,6 +69,22 @@ export class YieldSuggestionsService {
     return { tenantId, userId: session.userId };
   }
 
+  /** The logo of each card's token: its own when we know the asset, else one of the same symbol. */
+  async #withLogos<T extends { readonly tokenSymbol: string | null; readonly logoUrl: string | null }>(
+    items: readonly T[],
+  ): Promise<T[]> {
+    const assetOf = (item: T): string | undefined => ('assetId' in item ? String(item.assetId) : undefined);
+    const assets = items.flatMap((i) => assetOf(i) ?? []);
+    const symbols = items.flatMap((i) => i.tokenSymbol ?? []);
+    if (items.length === 0) return [];
+    const { byAsset, bySymbol } = await this.#deps.logos(assets, symbols);
+    return items.map((item) => {
+      const asset = assetOf(item);
+      const logo = (asset ? byAsset.get(asset) : undefined) ?? bySymbol.get(item.tokenSymbol?.toUpperCase() ?? '');
+      return logo === undefined ? item : { ...item, logoUrl: logo };
+    });
+  }
+
   /** Read-only, any member. */
   async list(session: SessionContext, tenantId: string, walletId?: string): Promise<YieldSuggestionsResponse> {
     const portfolio = await this.#deps.portfolio(session, tenantId, walletId);
@@ -74,7 +97,7 @@ export class YieldSuggestionsService {
       this.#deps.protocols(),
       this.#deps.preferences.list(ctx),
     ]);
-    const suggestions = suggestYields({
+    const found = suggestYields({
       holdings: portfolio.assets,
       coins: portfolio.coins,
       offers,
@@ -84,20 +107,21 @@ export class YieldSuggestionsService {
       preferences,
       now: this.#now(),
     });
-    return { suggestions };
+    return { suggestions: await this.#withLogos(found) };
   }
 
   /** The best pools for a kind of coin, held or not (Explore tab). Read-only, any member. */
   async explore(session: SessionContext, tenantId: string, query: ExploreOptions): Promise<ExploreResponse> {
     const ctx = await this.#access(session, tenantId, false);
-    const [offers, chainNames, protocols, preferences] = await Promise.all([
+    const [offers, campaigns, chainNames, protocols, preferences] = await Promise.all([
       this.#deps.offers(),
+      this.#deps.campaigns(),
       this.#deps.chainNames(),
       this.#deps.protocols(),
       this.#deps.preferences.list(ctx),
     ]);
     const { kind } = query;
-    const result = explorePools({
+    const input = {
       offers,
       chainNames,
       protocols,
@@ -111,8 +135,14 @@ export class YieldSuggestionsService {
       minTvlUsd: MIN_TVL[query.minTvl],
       priceRisk: query.priceRisk,
       limit: query.limit,
-    });
-    return { kind, ...result };
+    };
+    const { pools, networks } = explorePools(input);
+    return {
+      kind,
+      networks,
+      pools: await this.#withLogos(pools),
+      campaigns: await this.#withLogos(exploreCampaigns(input, campaigns)),
+    };
   }
 
   /** The protocols the workspace trusts or hides, by name. Any member. */

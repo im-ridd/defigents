@@ -149,6 +149,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       portfolio.portfolio(session, tenantId, { walletId, includeHidden: false }),
     positions: (session, tenantId, walletId) => positions.list(session, tenantId, walletId),
     offers: () => yieldsRepository.offers(),
+    campaigns: () => yieldsRepository.campaigns(),
+    logos: (assetIds, symbols) => yieldsRepository.logos(assetIds, symbols),
     chainNames: () => portfolioRepository.chainNames(),
     protocols: () => protocolsRepository.infos(),
     preferences: {

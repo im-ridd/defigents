@@ -62,19 +62,30 @@ const ResponseSchema = z.object({ data: z.array(z.unknown()) });
 
 interface Chain {
   readonly chainId: ChainId;
-  readonly token: (address: string) => AssetId | undefined;
+  /** Our id of a token of the pool; the pool's symbol tells the zero address apart (see below). */
+  readonly token: (address: string, poolSymbol: string) => AssetId | undefined;
 }
 
 /** DefiLlama Yields writes the native coin of a pool (Lido's ETH) as the zero address. */
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 
+/**
+ * DefiLlama writes the zero address for the coin a pool stakes, which is usually the chain's own
+ * (BNB staking on BSC) but not always: Binance's staked ETH on BSC (WBETH) also says zero. A pool
+ * named after ETH on a chain whose coin is not ETH takes ETH, not that coin: left unknown.
+ */
+function stakesForeignEth(chain: EvmChain, poolSymbol: string): boolean {
+  const symbol = poolSymbol.toUpperCase();
+  return chain.nativeSymbol !== 'ETH' && symbol.includes('ETH') && !symbol.includes(chain.nativeSymbol);
+}
+
 function evmChain(chain: EvmChain): Chain {
   return {
     chainId: chain.chainId,
-    token: (address) =>
-      address === ZERO_ADDRESS || isNativeAlias(chain, address)
-        ? chain.nativeAsset
-        : assetId(chain.chainId, 'erc20', address.toLowerCase()),
+    token: (address, poolSymbol) => {
+      if (address === ZERO_ADDRESS) return stakesForeignEth(chain, poolSymbol) ? undefined : chain.nativeAsset;
+      return isNativeAlias(chain, address) ? chain.nativeAsset : assetId(chain.chainId, 'erc20', address.toLowerCase());
+    },
   };
 }
 
@@ -91,10 +102,10 @@ const percent = (value: number | null | undefined): DecimalString | null =>
   value === null || value === undefined || !Number.isFinite(value) ? null : decimalFromNumber(value);
 
 /** Our ids of the tokens; an address the chain's format refuses is skipped, the others are kept. */
-function tokensOf(addresses: readonly string[] | null | undefined, chain: Chain): AssetId[] {
+function tokensOf(addresses: readonly string[] | null | undefined, chain: Chain, poolSymbol: string): AssetId[] {
   return (addresses ?? []).flatMap((address) => {
     try {
-      const id = chain.token(address);
+      const id = chain.token(address, poolSymbol);
       return id ? [id] : [];
     } catch {
       return [];
@@ -114,7 +125,7 @@ function toPool(raw: RawPool, chain: Chain): ReadPool {
     chainId: chain.chainId,
     project: raw.project,
     symbol: raw.symbol,
-    underlying: tokensOf(raw.underlyingTokens, chain),
+    underlying: tokensOf(raw.underlyingTokens, chain, raw.symbol),
     underlyingSymbols: [],
     underlyingPrices: [],
     tvlUsd: decimalFromNumber(raw.tvlUsd),
@@ -131,7 +142,7 @@ function toPool(raw: RawPool, chain: Chain): ReadPool {
     rewardSymbols: [],
     url: `${POOL_PAGE_URL}${encodeURIComponent(raw.pool)}`,
   };
-  return { pool, rewards: tokensOf(raw.rewardTokens, chain) };
+  return { pool, rewards: tokensOf(raw.rewardTokens, chain, '') };
 }
 
 const coinOf = (coins: ReadonlyMap<string, LlamaCoin>, asset: AssetId): LlamaCoin | undefined => {

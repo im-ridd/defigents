@@ -1,0 +1,606 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.merkl.xyz/v4/opportunities?status=LIVE&items=100&page=0"
+    },
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "id": "11521673201667687989",
+          "chainId": 1,
+          "name": "Lend USDe on Aave (looping required)",
+          "status": "LIVE",
+          "action": "LEND",
+          "tvl": 779817511.9566292,
+          "apr": 4.75,
+          "nativeApr": 0.0570819482167478,
+          "latestCampaignEnd": "1796342400",
+          "depositUrl": "https://app.aave.com/reserve-overview/?underlyingAsset=0x4c9EDD5852cd905f086C759E8383e09bff1E68B3&marketName=proto_mainnet_v3",
+          "tokens": [
+            {
+              "symbol": "aEthUSDe",
+              "price": 0.9995985999999998,
+              "type": "TOKEN"
+            },
+            {
+              "symbol": "USDe",
+              "price": 0.9995985999999998,
+              "type": "TOKEN"
+            }
+          ],
+          "protocol": {
+            "id": "aave",
+            "name": "Aave",
+            "url": "https://app.aave.com/"
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "aEthUSDe",
+                  "price": 0.9995985999999998,
+                  "type": "TOKEN"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "15756149298305157490",
+          "chainId": 1,
+          "name": "Provide liquidity to Curve PYUSD-crvUSD",
+          "status": "LIVE",
+          "action": "POOL",
+          "tvl": 36831364.311905935,
+          "apr": 61.95732149631168,
+          "nativeApr": 0.33,
+          "latestCampaignEnd": "1816459079",
+          "depositUrl": "https://www.curve.finance/dex/Ethereum/pools",
+          "tokens": [
+            {
+              "symbol": "PYUSD",
+              "price": 1,
+              "type": "TOKEN"
+            },
+            {
+              "symbol": "crvUSD",
+              "price": 0.9959370993807174,
+              "type": "TOKEN"
+            },
+            {
+              "symbol": "PYcrvUSD",
+              "price": 1.0059083617097193,
+              "type": "TOKEN"
+            }
+          ],
+          "protocol": {
+            "id": "curve",
+            "name": "Curve",
+            "url": "https://curve.fi/"
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "crvUSD",
+                  "price": 0.9959370993807174,
+                  "type": "TOKEN"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "14602706373113016666",
+          "chainId": 1,
+          "name": "Stake into the Curve PYcrvUSD gauge",
+          "status": "LIVE",
+          "action": "POOL",
+          "tvl": 33929555.31711878,
+          "apr": 65.04061132788549,
+          "latestCampaignEnd": "1816459079",
+          "depositUrl": "https://www.curve.finance/dex/Ethereum/pools",
+          "tokens": [
+            {
+              "symbol": "PYcrvUSD",
+              "price": 1.0059083617097193,
+              "type": "TOKEN"
+            },
+            {
+              "symbol": "PYcrvUSD-gauge",
+              "price": 1.005068883558156,
+              "type": "TOKEN"
+            }
+          ],
+          "protocol": {
+            "id": "curve",
+            "name": "Curve",
+            "url": "https://curve.fi/"
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "crvUSD",
+                  "price": 0.9959370993807174,
+                  "type": "TOKEN"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "8633755326171014660",
+          "chainId": 1,
+          "name": "Stake pyUSD/crvUSD in Stake DAO Gauge",
+          "status": "LIVE",
+          "action": "STAKE",
+          "tvl": 20554905.526774846,
+          "apr": 64.56197280404238,
+          "latestCampaignEnd": "1816459079",
+          "depositUrl": "https://www.stakedao.org/lockers",
+          "tokens": [
+            {
+              "symbol": "PYcrvUSD",
+              "price": 1.0059083617097193,
+              "type": "TOKEN"
+            },
+            {
+              "symbol": "sd-PYcrvUSD-vault",
+              "price": 1.0050270567911084,
+              "type": "TOKEN"
+            }
+          ],
+          "protocol": {
+            "id": "Stake DAO",
+            "name": "Stake DAO",
+            "url": ""
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "crvUSD",
+                  "price": 0.9959370993807174,
+                  "type": "TOKEN"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "18030207387280065324",
+          "chainId": 1,
+          "name": "Supply to Paypal USD Main V2 vault on Morpho on Ethereum",
+          "status": "LIVE",
+          "action": "LEND",
+          "tvl": 319504010.79493475,
+          "apr": 3.5365306205521145,
+          "nativeApr": 1.8275590038292882,
+          "latestCampaignEnd": "1796929200",
+          "depositUrl": "https://app.morpho.org/ethereum/vault/0xb576765fB15505433aF24FEe2c0325895C559FB2",
+          "tokens": [
+            {
+              "symbol": "PYUSD",
+              "price": 1,
+              "type": "TOKEN"
+            },
+            {
+              "symbol": "senPYUSDmain",
+              "price": 2.0308120721546534,
+              "type": "TOKEN"
+            }
+          ],
+          "protocol": {
+            "id": "morpho",
+            "name": "Morpho",
+            "url": "https://morpho.org/"
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "PYUSD",
+                  "price": 1,
+                  "type": "TOKEN"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "2433802672589613459",
+          "chainId": 1,
+          "name": "Supply to Sentora RLUSD Main V2 vault on Morpho on Ethereum",
+          "status": "LIVE",
+          "action": "LEND",
+          "tvl": 248865918.04812112,
+          "apr": 3.7,
+          "nativeApr": 2.2506183114507006,
+          "latestCampaignEnd": "1796929200",
+          "depositUrl": "https://app.morpho.org/ethereum/vault/0x6dC58a0FdfC8D694e571DC59B9A52EEEa780E6bf",
+          "tokens": [
+            {
+              "symbol": "senRLUSDv2",
+              "price": 1.0181320912116127,
+              "type": "TOKEN"
+            },
+            {
+              "symbol": "RLUSD",
+              "price": 0.99999804,
+              "type": "TOKEN"
+            }
+          ],
+          "protocol": {
+            "id": "morpho",
+            "name": "Morpho",
+            "url": "https://morpho.org/"
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "RLUSD",
+                  "price": 0.99999804,
+                  "type": "TOKEN"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "18116444309950979912",
+          "chainId": 1,
+          "name": "Supply RLUSD to the Aave V4 Sentora Hub",
+          "status": "LIVE",
+          "action": "LEND",
+          "tvl": 97006916.51935866,
+          "apr": 7,
+          "latestCampaignEnd": "1796929200",
+          "depositUrl": "https://pro.aave.com/explore/asset/1/0x8292Bb45bf1Ee4d140127049757C2E0fF06317eD",
+          "tokens": [
+            {
+              "symbol": "RLUSD",
+              "price": 0.99999804,
+              "type": "TOKEN"
+            }
+          ],
+          "protocol": {
+            "id": "aave",
+            "name": "Aave",
+            "url": "https://app.aave.com/"
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "RLUSD",
+                  "price": 0.99999804,
+                  "type": "TOKEN"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "4215250630939934511",
+          "chainId": 43114,
+          "name": "Supply USDe to the Aave V4 Ethena Ecosystem Spoke",
+          "status": "LIVE",
+          "action": "LEND",
+          "tvl": 121998276.94065423,
+          "apr": 5.503916272865413,
+          "latestCampaignEnd": "1796342400",
+          "depositUrl": "https://pro.aave.com/explore/asset/43114/0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34",
+          "tokens": [
+            {
+              "symbol": "USDe",
+              "price": 0.9995985999999998,
+              "type": "TOKEN"
+            }
+          ],
+          "protocol": {
+            "id": "aave",
+            "name": "Aave",
+            "url": "https://app.aave.com/"
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "USDe",
+                  "price": 0.9995985999999998,
+                  "type": "TOKEN"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "2127420231405898813",
+          "chainId": 43114,
+          "name": "Supply USDe to the Aave V4 Core Hub",
+          "status": "LIVE",
+          "action": "LEND",
+          "tvl": 121998276.94065425,
+          "apr": 5.5,
+          "latestCampaignEnd": "1796342400",
+          "depositUrl": "https://pro.aave.com/explore/asset/43114/0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34",
+          "tokens": [
+            {
+              "symbol": "USDe",
+              "price": 0.9995985999999998,
+              "type": "TOKEN"
+            }
+          ],
+          "protocol": {
+            "id": "aave",
+            "name": "Aave",
+            "url": "https://app.aave.com/"
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "USDe",
+                  "price": 0.9995985999999998,
+                  "type": "TOKEN"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "16069439808187088621",
+          "chainId": 1,
+          "name": "Lend RLUSD on Aave Horizon",
+          "status": "LIVE",
+          "action": "LEND",
+          "tvl": 148049902.66641876,
+          "apr": 5.6000000000000005,
+          "nativeApr": 2.639512290654733,
+          "latestCampaignEnd": "1796929200",
+          "depositUrl": "https://app.aave.com/reserve-overview/?underlyingAsset=0x8292bb45bf1ee4d140127049757c2e0ff06317ed&marketName=proto_horizon_v3",
+          "tokens": [
+            {
+              "symbol": "aHorRwaRLUSD",
+              "price": 0.99999804,
+              "type": "TOKEN"
+            }
+          ],
+          "protocol": {
+            "id": "aave",
+            "name": "Aave",
+            "url": "https://app.aave.com/"
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "aHorRwaRLUSD",
+                  "price": 0.99999804,
+                  "type": "TOKEN"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "17828422272826478848",
+          "chainId": 8453,
+          "name": "Supply to Steakhouse High Yield USDC Edition V2 vault on Morpho from Coinbase",
+          "status": "LIVE",
+          "action": "LEND",
+          "tvl": 396492041.2811863,
+          "apr": 1.1619596066644857,
+          "nativeApr": 3.3139890028011534,
+          "latestCampaignEnd": "1799424000",
+          "depositUrl": "https://app.morpho.org/base/vault/0xbeeff2490FEffa212faC2f6553682C219E6a8845",
+          "tokens": [
+            {
+              "symbol": "sirloinUSDC",
+              "price": 1.0178221541372763,
+              "type": "TOKEN"
+            },
+            {
+              "symbol": "USDC",
+              "price": 0.9997733549999999,
+              "type": "TOKEN"
+            }
+          ],
+          "protocol": {
+            "id": "morpho",
+            "name": "Morpho",
+            "url": "https://morpho.org/"
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "USDC",
+                  "price": 1,
+                  "type": "TOKEN"
+                }
+              },
+              {
+                "token": {
+                  "symbol": "MORPHO",
+                  "price": 1.62587059,
+                  "type": "TOKEN"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "16103329905303288034",
+          "chainId": 1,
+          "name": "Supply to Sentora PRIME Main V2 vault on Morpho on Ethereum",
+          "status": "LIVE",
+          "action": "LEND",
+          "tvl": 144886005.8494859,
+          "apr": 2.5999999999954215,
+          "nativeApr": 4.521760994216171,
+          "latestCampaignEnd": "1796929200",
+          "depositUrl": "https://app.morpho.org/ethereum/vault/0xC21b08C16458202593D4D9B26b9984Ee67b38BbD",
+          "tokens": [
+            {
+              "symbol": "PYUSD",
+              "price": 1,
+              "type": "TOKEN"
+            },
+            {
+              "symbol": "senPYUSDPRIMEv2",
+              "price": 2.039924771966312,
+              "type": "TOKEN"
+            }
+          ],
+          "protocol": {
+            "id": "morpho",
+            "name": "Morpho",
+            "url": "https://morpho.org/"
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "PYUSD",
+                  "price": 1,
+                  "type": "TOKEN"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "5795911975956628091",
+          "chainId": 1,
+          "name": "Panoptic volUSDC Vault",
+          "status": "LIVE",
+          "action": "POOL",
+          "tvl": 1282526.2129603403,
+          "apr": 45.6003076852,
+          "latestCampaignEnd": "1797552000",
+          "depositUrl": "https://app.panoptic.xyz/vaults/ethereum/0x236d0558f06cd60780b232d4ec4c92d2cb7e4d18?utm_source=merkl&utm_medium=referral&utm_campaign=volusdc-vault",
+          "tokens": [
+            {
+              "symbol": "Pips",
+              "type": "POINT"
+            }
+          ],
+          "protocol": {
+            "id": "panoptic",
+            "name": "Panoptic",
+            "url": "https://panoptic.xyz"
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "Pips",
+                  "type": "POINT"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "6480753085017024194",
+          "chainId": 1,
+          "name": "Deposit USDe as collateral on USDe/RLUSD 91.5%",
+          "status": "LIVE",
+          "action": "BORROW",
+          "tvl": 63907999.03890254,
+          "apr": 4.75,
+          "latestCampaignEnd": "1796947200",
+          "depositUrl": "https://app.morpho.org/ethereum/market/0xd9d2fc090bdbab1804ea960dd6669b62357787e5816f575f14ca4e6d999614bf",
+          "tokens": [
+            {
+              "symbol": "USDe",
+              "price": 0.9995985999999998,
+              "type": "TOKEN"
+            }
+          ],
+          "protocol": {
+            "id": "morpho",
+            "name": "Morpho",
+            "url": "https://morpho.org/"
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "USDe",
+                  "price": 0.9995985999999998,
+                  "type": "TOKEN"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "17591455322888672734",
+          "chainId": 747474,
+          "name": "Deposit vbUSDC in vbUSDC yVault",
+          "status": "LIVE",
+          "action": "HOLD",
+          "tvl": 6102800.204083648,
+          "apr": 5.9634765863804935,
+          "latestCampaignEnd": "1798761600",
+          "depositUrl": "https://yearn.fi/",
+          "tokens": [
+            {
+              "symbol": "vbUSDC",
+              "price": 1,
+              "type": "TOKEN"
+            },
+            {
+              "symbol": "yvvbUSDC",
+              "price": 1.0306207945168024,
+              "type": "TOKEN"
+            }
+          ],
+          "protocol": {
+            "id": "yearn",
+            "name": "Yearn Finance",
+            "url": "https://yearn.fi/"
+          },
+          "rewardsRecord": {
+            "breakdowns": [
+              {
+                "token": {
+                  "symbol": "KAT",
+                  "price": 0.0028065653,
+                  "type": "TOKEN"
+                }
+              },
+              {
+                "token": {
+                  "symbol": "KAT",
+                  "price": 0.0028065653,
+                  "type": "TOKEN"
+                }
+              },
+              {
+                "token": {
+                  "symbol": "KAT",
+                  "price": 0.0028065653,
+                  "type": "TOKEN"
+                }
+              },
+              {
+                "token": {
+                  "symbol": "KAT",
+                  "price": 0.0028065653,
+                  "type": "TOKEN"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

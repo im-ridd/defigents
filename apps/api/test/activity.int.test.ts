@@ -398,7 +398,7 @@ describe('positions', () => {
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     const body = response.body as ExploreResponse;
     expect(body.kind).toBe('ethereum');
-    expect(Array.isArray(body.pools) && Array.isArray(body.networks)).toBe(true);
+    expect(Array.isArray(body.pools) && Array.isArray(body.networks) && Array.isArray(body.campaigns)).toBe(true);
     expect(errorCode(await alice.client.get(`${base()}/earn/explore?kind=dogecoin`))).toBe('INVALID_INPUT');
     const bob = await setupAccount(t.app, 'Bob explore');
     expect(errorCode(await bob.client.get(`${base()}/earn/explore`))).toBe('NOT_FOUND');

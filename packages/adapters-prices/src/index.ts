@@ -14,3 +14,4 @@ export { DEFILLAMA_YIELDS_URL, DefiLlamaYields, type DefiLlamaYieldsOptions } fr
 export { DEFILLAMA_HACKS_URL, DEFILLAMA_PROTOCOLS_URL, DefiLlamaProtocols } from './defillama-protocols.ts';
 export { BINANCE_KLINES_URL, BinanceCandles, type BinanceCandlesOptions } from './binance-candles.ts';
 export { DefiLlamaCandles, type DefiLlamaCandlesOptions } from './defillama-candles.ts';
+export { MERKL_OPPORTUNITIES_URL, MerklCampaigns, type MerklCampaignsOptions } from './merkl-campaigns.ts';

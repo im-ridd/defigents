@@ -129,10 +129,14 @@ la lettura era ogni 6 ore.
     qualsiasi token per simbolo, vicino al prezzo che gli danno i pool.
   Risultato sul database locale: BTC passa da 1 a 20 pool, ETH con i farm 30.
   Scartato: la rete Bitcoin di DefiLlama (ha solo due pool Chainflip da pochi milioni a 0%; Babylon non c'è).
-  Resta: **Merkl** come seconda fonte (660 campagne di incentivi attive), da decidere con l'utente: dà solo il
-  rendimento in incentivi, parte dei premi sono punti e non token, e i nomi dei protocolli non sono quelli di
-  DefiLlama. CAKE non ha pool utili in DefiLlama (Venus allo 0,01%): lo staking di PancakeSwap richiederebbe la
-  sua API.
+  CAKE non ha pool utili in DefiLlama (Venus allo 0,01%): lo staking di PancakeSwap richiederebbe la sua API,
+  lasciato fuori (scelta dell'utente).
+- **3h — Campagne di incentivi (fatto il 2026-12-03):** Merkl (API pubblica, ogni ora) in una sezione a parte di
+  Explore, "Incentive campaigns": solo premi in token (le campagne a punti restano per lo studio degli airdrop),
+  niente campagne per chi prende in prestito né mercati RWA; data di fine, tasso del pool, livello del protocollo
+  (lo slug di Merkl collegato a quello di DefiLlama; un protocollo che DefiLlama non conosce è "emergente" con
+  l'avviso), pool di liquidità solo con l'interruttore della perdita impermanente. Sul database locale: 98
+  campagne lette.
 - **Dopo, facoltativo:** staking nativo di SOL, TRX e TON letto dalla chain, come per Steem/Hive.
 
 ## Fuori da questa fase

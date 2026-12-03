@@ -1,18 +1,32 @@
-import type { EarnMechanism, ExploreKind, ExplorePool, ExploreRisk, ProtocolTier } from '@defigents/api-contract';
+import type {
+  EarnMechanism,
+  ExploreKind,
+  ExplorePool,
+  ExploreRisk,
+  IncentiveCampaign,
+  ProtocolTier,
+} from '@defigents/api-contract';
 import {
   coinOfSymbol,
   compareDecimals,
+  decimal,
   inFamilyOf,
   pricedAsDollar,
+  roundDecimal,
   sameCoinPrice,
   type DecimalString,
 } from '@defigents/core';
+import { warningsOf } from './protocol-warnings.ts';
 import {
   acceptable,
   bySteadyRate,
+  httpsOnly,
+  IMPERMANENT_LOSS,
+  MIN_SUGGESTED_TVL_USD,
   poolFacts,
   protocolResolver,
   tierOf,
+  type CampaignOffer,
   type Protocol,
   type ProtocolContext,
   type YieldOffer,
@@ -80,8 +94,11 @@ export function referencePrice(offers: readonly YieldOffer[], key: string): Deci
   return medianPrice(offers, (symbol) => coinOfSymbol(symbol)?.key === key);
 }
 
-/** Whether a token of a pool is what the tab asks for, by its symbol and price. */
-type Target = (symbol: string, price: DecimalString, offer: YieldOffer) => boolean;
+/**
+ * Whether a token is what the tab asks for, by its symbol and price; `stablePool` says the pool is
+ * one of stablecoins (DefiLlama's flag; campaigns have none and pass true).
+ */
+type Target = (symbol: string, price: DecimalString, stablePool: boolean) => boolean;
 
 /**
  * What the tab looks for: dollar stablecoins; a coin with its official tokens and its family
@@ -97,7 +114,7 @@ function targetOf(input: ExploreInput): Target | undefined {
       : (symbol, price) => symbol === wanted && sameCoinPrice(price, reference);
   }
   const kind = input.kind;
-  if (kind === 'stablecoins') return (_symbol, price, offer) => offer.stablecoin && pricedAsDollar(price);
+  if (kind === 'stablecoins') return (_symbol, price, stablePool) => stablePool && pricedAsDollar(price);
   const reference = referencePrice(input.offers, kind);
   if (reference === undefined) return undefined;
   return (symbol, price) =>
@@ -110,7 +127,7 @@ function tokenOf(offer: YieldOffer, target: Target): number {
   return offer.underlying.findIndex((_, i) => {
     const price = offer.underlyingPrices[i] ?? null;
     const symbol = offer.underlyingSymbols[i] ?? null;
-    return price !== null && symbol !== null && target(symbol, price, offer);
+    return price !== null && symbol !== null && target(symbol, price, offer.stablecoin);
   });
 }
 
@@ -154,4 +171,116 @@ export function explorePools(input: ExploreInput): ExploreResult {
     pools: picked.map(({ offer, protocol, token }) => poolFacts(offer, protocol, token, chainName(offer.chainId))),
     networks,
   };
+}
+
+/** Campaigns shown: the best reward rates, at most this many and two per protocol. */
+const CAMPAIGNS_SHOWN = 12;
+
+/**
+ * DefiLlama's slug of a campaign's protocol: Merkl says `morpho` or `Stake DAO`, DefiLlama
+ * `morpho-blue` or `stake-dao`; the largest protocol of that name wins.
+ */
+export function protocolSlug(id: string | null, protocols: ProtocolContext['protocols']): string | undefined {
+  if (id === null) return undefined;
+  const wanted = id.toLowerCase().trim().replaceAll(/\s+/g, '-');
+  if (protocols.has(wanted)) return wanted;
+  let best: { slug: string; tvl: number } | undefined;
+  for (const [slug, info] of protocols) {
+    // Display only: the TVL chooses among names, it is not a value shown.
+    const tvl = Number(info.tvlUsd ?? '0');
+    if (slug.startsWith(`${wanted}-`) && (best === undefined || tvl > best.tvl)) best = { slug, tvl };
+  }
+  return best?.slug;
+}
+
+/** The token of the campaign the tab looks for, or undefined. */
+function campaignToken(campaign: CampaignOffer, target: Target): string | undefined {
+  return campaign.depositSymbols.find((symbol, i) => {
+    const price = campaign.depositPrices[i] ?? null;
+    return price !== null && target(symbol, price, true);
+  });
+}
+
+const UNASSESSED = 'Not assessed: DefiLlama has no data on this protocol to judge its size, age and audits';
+
+/** A trusted protocol's warnings are known and accepted. */
+const protocolWarnings = (protocol: Protocol): string[] => warningsOf(protocol.trusted ? [] : protocol.notes, null);
+
+/** The campaign as the page shows it, or undefined when its protocol is hidden or left out. */
+function campaignView(
+  campaign: CampaignOffer,
+  token: string,
+  input: ExploreInput,
+  resolve: (slug: string) => Protocol | undefined,
+): IncentiveCampaign | undefined {
+  const slug = protocolSlug(campaign.protocol, input.protocols);
+  const protocol = slug === undefined ? undefined : resolve(slug);
+  // A protocol DefiLlama knows but the workspace hid, or the rules leave out: not shown.
+  if (slug !== undefined && protocol === undefined) return undefined;
+  const ofProtocol = protocol ? protocolWarnings(protocol) : [UNASSESSED];
+  const warnings = campaign.action === 'pool' ? [IMPERMANENT_LOSS, ...ofProtocol] : ofProtocol;
+  return {
+    id: campaign.id,
+    chainId: campaign.chainId,
+    chainName: input.chainNames.get(campaign.chainId) ?? campaign.chainId,
+    name: campaign.name,
+    action: campaign.action,
+    protocolName: protocol?.name ?? campaign.protocolName ?? campaign.protocol ?? 'Unknown protocol',
+    tier: protocol?.tier ?? 'emerging',
+    trusted: protocol?.trusted ?? false,
+    warnings,
+    tokenSymbol: token,
+    logoUrl: null,
+    apr: roundDecimal(campaign.apr, 2),
+    nativeApr: campaign.nativeApr === null ? null : roundDecimal(campaign.nativeApr, 2),
+    rewardSymbols: [...campaign.rewardSymbols],
+    tvlUsd: roundDecimal(campaign.tvlUsd, 0),
+    endsAt: campaign.endsAt?.toISOString() ?? null,
+    url: httpsOnly(campaign.url),
+  };
+}
+
+/** Whether the campaign passes the tab's filters: network, pool size, risk accepted, price risk. */
+function campaignWanted(input: ExploreInput, campaign: CampaignOffer, view: IncentiveCampaign): boolean {
+  // A campaign with no protocol named, or a reward too small to matter or too large to last, is noise.
+  if (campaign.protocol === null || !saneReward(campaign.apr)) return false;
+  if (input.chainId !== undefined && campaign.chainId !== input.chainId) return false;
+  if (compareDecimals(campaign.tvlUsd, input.minTvlUsd ?? MIN_SUGGESTED_TVL_USD) < 0) return false;
+  if (campaign.action === 'pool' && input.priceRisk !== true) return false;
+  if (input.mechanism !== undefined && input.mechanism !== MECHANISM_OF_ACTION[campaign.action]) return false;
+  return TIERS_ACCEPTED[input.risk].includes(view.tier);
+}
+
+/** Campaign rewards shown: from half a point (less is not worth a move) to 100% a year. */
+const saneReward = (apr: DecimalString): boolean =>
+  compareDecimals(apr, decimal('0.5')) >= 0 && compareDecimals(apr, decimal('100')) <= 0;
+
+const MECHANISM_OF_ACTION: Readonly<Record<CampaignOffer['action'], EarnMechanism>> = {
+  lend: 'lending',
+  pool: 'liquidity',
+  hold: 'liquidity',
+  stake: 'staking',
+};
+
+/**
+ * Incentive campaigns for the coins the tab looks for (block 3h): highest reward rate first, at
+ * most two per protocol, with the same filters and risk tiers as the pools.
+ */
+export function exploreCampaigns(input: ExploreInput, campaigns: readonly CampaignOffer[]): IncentiveCampaign[] {
+  const target = targetOf(input);
+  if (target === undefined) return [];
+  const resolve = protocolResolver(input);
+  const perProtocol = new Map<string, number>();
+  const shown: IncentiveCampaign[] = [];
+  for (const campaign of campaigns.toSorted((a, b) => compareDecimals(b.apr, a.apr))) {
+    if (shown.length >= CAMPAIGNS_SHOWN) break;
+    const token = campaignToken(campaign, target);
+    const view = token === undefined ? undefined : campaignView(campaign, token, input, resolve);
+    if (!view || !campaignWanted(input, campaign, view)) continue;
+    const count = perProtocol.get(view.protocolName) ?? 0;
+    if (count >= PER_PROTOCOL) continue;
+    perProtocol.set(view.protocolName, count + 1);
+    shown.push(view);
+  }
+  return shown;
 }

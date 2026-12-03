@@ -43,6 +43,25 @@ export interface YieldOffer {
   readonly url: string | null;
 }
 
+/** An incentive campaign as read (block 3h). */
+export interface CampaignOffer {
+  readonly id: string;
+  readonly chainId: string;
+  readonly name: string;
+  readonly action: 'lend' | 'pool' | 'hold' | 'stake';
+  /** The provider's protocol id (`morpho`, `aave`), not DefiLlama's slug. */
+  readonly protocol: string | null;
+  readonly protocolName: string | null;
+  readonly depositSymbols: readonly string[];
+  readonly depositPrices: readonly (DecimalString | null)[];
+  readonly tvlUsd: DecimalString;
+  readonly apr: DecimalString;
+  readonly nativeApr: DecimalString | null;
+  readonly rewardSymbols: readonly string[];
+  readonly endsAt: Date | null;
+  readonly url: string | null;
+}
+
 /** A protocol assessed, with the workspace's choice applied. */
 export interface Protocol {
   readonly name: string;
@@ -67,7 +86,7 @@ const MAX_APY = decimal('50');
 const MIN_APY = decimal('0.5');
 
 /** The caution of a farm whose two tokens can drift apart. */
-const IMPERMANENT_LOSS =
+export const IMPERMANENT_LOSS =
   'Impermanent loss: if the two tokens move apart in price, you get back less than holding them would be worth';
 
 /** Below the ideas' size (Explore can show it): a few large withdrawals move the rate a lot. */
@@ -151,6 +170,8 @@ export function poolFacts(offer: YieldOffer, protocol: Protocol, token: number, 
     chainName,
     assetId: offer.underlying[token] ?? '',
     tokenSymbol: offer.underlyingSymbols[token] ?? null,
+    // Filled from the assets we know, once the list is chosen.
+    logoUrl: null,
     protocol: offer.project,
     protocolName: protocol.name,
     poolSymbol: offer.symbol,

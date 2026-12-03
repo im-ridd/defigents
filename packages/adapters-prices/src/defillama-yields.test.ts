@@ -86,4 +86,28 @@ describe('DefiLlamaYields', () => {
     expect(big.map((p) => p.symbol)).toContain('STETH');
     expect(big.every((p) => p.underlyingSymbols.every((symbol) => symbol === null))).toBe(true);
   });
+
+  it("takes the zero address as the chain's coin, except for a pool of ETH on a chain whose coin is not ETH", async () => {
+    const pool = (symbol: string, chain: string) => ({
+      pool: `${symbol}-${chain}`,
+      chain,
+      project: 'test',
+      symbol,
+      tvlUsd: 50_000_000,
+      apy: 2,
+      underlyingTokens: ['0x0000000000000000000000000000000000000000'],
+    });
+    const fetch: FetchFn = (url) =>
+      Promise.resolve(
+        url.startsWith(DEFILLAMA_BASE_URL)
+          ? jsonResponse(200, { coins: {} })
+          : jsonResponse(200, { data: [pool('WBETH', 'BSC'), pool('STKBNB', 'BSC'), pool('STETH', 'Ethereum')] }),
+      );
+    const pools = await create(fetch).getPools(decimal('1000000'));
+    expect(pools.map((p) => [p.symbol, p.underlying])).toEqual([
+      ['WBETH', []],
+      ['STKBNB', ['eip155:56/slip44:714']],
+      ['STETH', ['eip155:1/slip44:60']],
+    ]);
+  });
 });

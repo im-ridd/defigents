@@ -95,6 +95,42 @@ export interface PriceHistoryProvider extends ChainScopedProvider {
   getDailyPrices(request: DailyPriceRequest): Promise<readonly Price[]>;
 }
 
+/** What a campaign pays for: supplying to a lending market, a liquidity pool, holding or staking a token. */
+export type CampaignAction = 'lend' | 'pool' | 'hold' | 'stake';
+
+/**
+ * An incentive campaign (block 3h): rewards in tokens that a protocol or its partners pay for a
+ * limited time on top of a pool's own rate. Campaigns paying points are not here (airdrops).
+ */
+export interface IncentiveCampaign {
+  /** The provider's id of the campaign. */
+  readonly id: string;
+  readonly chainId: ChainId;
+  /** The provider's title (`Supply to Gauntlet USDG vault on Morpho`). */
+  readonly name: string;
+  readonly action: CampaignAction;
+  /** The provider's protocol id (`morpho`, `aave`), its name and site. */
+  readonly protocol: string | null;
+  readonly protocolName: string | null;
+  readonly protocolUrl: string | null;
+  /** Tokens deposited (upper-case symbols and USD prices, same order; a vault's share token included). */
+  readonly depositSymbols: readonly string[];
+  readonly depositPrices: readonly (DecimalString | null)[];
+  readonly tvlUsd: DecimalString;
+  /** Yearly percent paid in reward tokens; the pool's own rate apart, when known. */
+  readonly apr: DecimalString;
+  readonly nativeApr: DecimalString | null;
+  readonly rewardSymbols: readonly string[];
+  /** When the last campaign on it ends. */
+  readonly endsAt: Date | null;
+  /** Where to deposit, on the protocol's site. */
+  readonly url: string | null;
+}
+
+export interface IncentiveProvider extends Provider {
+  getCampaigns(minTvlUsd: DecimalString): Promise<readonly IncentiveCampaign[]>;
+}
+
 /** Width of a candle: an hour, or a day (UTC). */
 export type CandleInterval = '1h' | '1d';
 

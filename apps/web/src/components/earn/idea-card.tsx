@@ -1,5 +1,6 @@
 import type { ExplorePool, ProtocolChoice, ProtocolTier, YieldSuggestion } from '@defigents/api-contract';
 import { useState, type JSX, type ReactNode } from 'react';
+import { CardLogo } from '@/components/earn/card-logo.tsx';
 import { Badge, cn } from '@/components/ui.tsx';
 import { formatAmount, formatPercent, formatUsd } from '@/lib/format.ts';
 
@@ -47,7 +48,7 @@ function TierBadge({ pool: s }: Readonly<{ pool: ExplorePool }>): JSX.Element {
 const external = 'inline-flex items-center gap-1 font-medium text-emerald-300 hover:text-emerald-200';
 
 /** Opens in a new tab. */
-function ExternalIcon(): JSX.Element {
+export function ExternalIcon(): JSX.Element {
   return (
     <svg aria-hidden viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.6">
       <path d="M6 3H3.5A1.5 1.5 0 0 0 2 4.5v8A1.5 1.5 0 0 0 3.5 14h8a1.5 1.5 0 0 0 1.5-1.5V10" />
@@ -195,7 +196,13 @@ export function PoolCard({
   const [open, setOpen] = useState(false);
   const cautions = [...s.rateNotes, ...s.warnings];
   return (
-    <article className={cn('rounded-xl border border-l-2 border-zinc-800 bg-zinc-950/50', TIERS[s.tier].edge)}>
+    <article
+      className={cn(
+        'relative isolate overflow-hidden rounded-xl border border-l-2 border-zinc-800 bg-zinc-950/50',
+        TIERS[s.tier].edge,
+      )}
+    >
+      <CardLogo url={s.logoUrl} />
       <button
         type="button"
         aria-expanded={open}

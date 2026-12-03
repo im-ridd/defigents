@@ -13,6 +13,7 @@ import {
   DefiLlamaProtocols,
   DefiLlamaYields,
   JupiterPrices,
+  MerklCampaigns,
 } from '@defigents/adapters-prices';
 import type {
   AccountDirectory,
@@ -24,6 +25,7 @@ import type {
   ChainId,
   DecimalString,
   HistoryProvider,
+  IncentiveProvider,
   NameResolver,
   NativeBalanceReader,
   Position,
@@ -200,6 +202,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly candles: readonly CandleProvider[];
   /** The candle providers worth asking every minute: an exchange's open candle follows the price live. */
   readonly liveCandles: readonly CandleProvider[];
+  /** Incentive campaigns paid in tokens (block 3h). */
+  readonly campaigns: readonly IncentiveProvider[];
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -221,6 +225,7 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'defillama-protocols': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     // Binance's public market data allows far more (6000 weight a minute); a few calls a run suffice.
     binance: { ...DEFAULT_GATE_POLICY, minIntervalMs: 250 },
+    merkl: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     coingecko: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2100, quota: { perMonth: config.coingeckoCallsPerMonth } },
   };
 }
@@ -580,6 +585,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     // Real candles from the exchange first; DefiLlama's prices for every other token (ADR 0021).
     candles: [binance, new DefiLlamaCandles({ http: ctx.http('defillama', { timeoutMs: 30_000 }) })],
     liveCandles: [binance],
+    campaigns: [new MerklCampaigns({ http: ctx.http('merkl', { timeoutMs: 30_000 }), clock })],
     positions: positionRouter([...families.flatMap((f) => f.positions ?? []), ...evmPositions(ctx)]),
   };
 }

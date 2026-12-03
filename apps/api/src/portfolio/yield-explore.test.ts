@@ -1,7 +1,7 @@
 import { decimal, type ProtocolInfo } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
-import { explorePools, referencePrice, type ExploreInput } from './yield-explore.ts';
-import type { YieldOffer } from './yield-offers.ts';
+import { exploreCampaigns, explorePools, protocolSlug, referencePrice, type ExploreInput } from './yield-explore.ts';
+import type { CampaignOffer, YieldOffer } from './yield-offers.ts';
 
 const ARB = 'eip155:42161';
 const BASE = 'eip155:8453';
@@ -195,6 +195,67 @@ describe('explorePools', () => {
       ]);
       const stables = explorePools(input([small], { minTvlUsd: decimal('1000000') }));
       expect(stables.pools.map((p) => p.protocol)).toEqual(['aave-v3']);
+    });
+  });
+
+  describe('incentive campaigns (block 3h)', () => {
+    const campaign = (
+      id: string,
+      protocol: string | null,
+      apr: string,
+      over: Partial<CampaignOffer> = {},
+    ): CampaignOffer => ({
+      id,
+      chainId: ETHEREUM,
+      name: `Supply USDC on ${protocol ?? 'something'}`,
+      action: 'lend',
+      protocol,
+      protocolName: protocol,
+      depositSymbols: ['USDC', 'AUSDC'],
+      depositPrices: [decimal('1'), decimal('1.01')],
+      tvlUsd: decimal('50000000'),
+      apr: decimal(apr),
+      nativeApr: decimal('4'),
+      rewardSymbols: ['ARB'],
+      endsAt: new Date('2026-12-31T00:00:00Z'),
+      url: 'https://app.example.org',
+      ...over,
+    });
+    const protocols = new Map([
+      facts('euler-v2'),
+      facts('morpho-blue'),
+      facts('morpho-v0', { tvlUsd: decimal('20000000') }),
+    ]);
+
+    it("finds DefiLlama's slug of a campaign's protocol, the largest of that name", () => {
+      expect(protocolSlug('morpho', protocols)).toBe('morpho-blue');
+      expect(protocolSlug('Euler V2', protocols)).toBe('euler-v2');
+      expect(protocolSlug('panoptic', protocols)).toBeUndefined();
+    });
+
+    it('shows campaigns for the coins asked, best reward first, with the tier of their protocol', () => {
+      const shown = exploreCampaigns(input([], { protocols }), [
+        campaign('a', 'morpho', '3'),
+        campaign('b', 'panoptic', '9'),
+        campaign('c', 'euler', '5', { depositSymbols: ['WETH'], depositPrices: [decimal('3000')] }),
+      ]);
+      expect(shown.map((c) => [c.id, c.protocolName, c.tier, c.tokenSymbol, c.endsAt])).toEqual([
+        ['b', 'panoptic', 'emerging', 'USDC', '2026-12-31T00:00:00.000Z'],
+        ['a', 'Morpho', 'blue-chip', 'USDC', '2026-12-31T00:00:00.000Z'],
+      ]);
+      expect(shown[0]?.warnings[0]).toMatch(/^Not assessed/);
+    });
+
+    it('leaves out hidden protocols, liquidity pools without the price-risk switch, and riskier tiers when asked', () => {
+      const all = [campaign('a', 'morpho', '3'), campaign('p', 'euler', '7', { action: 'pool' })];
+      const hidden = new Map([['morpho-blue', 'hidden' as const]]);
+      expect(exploreCampaigns(input([], { protocols, preferences: hidden }), all)).toEqual([]);
+      const withPools = exploreCampaigns(input([], { protocols, priceRisk: true }), all);
+      expect(withPools.map((c) => c.id)).toEqual(['p', 'a']);
+      expect(withPools[0]?.warnings[0]).toMatch(/^Impermanent loss/);
+      expect(
+        exploreCampaigns(input([], { protocols, risk: 'blue-chip', priceRisk: true }), all).map((c) => c.id),
+      ).toEqual(['a']);
     });
   });
 });

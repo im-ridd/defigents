@@ -6,6 +6,7 @@ import { withTenant } from '../src/context.ts';
 import {
   listWalletRefs,
   recordPrices,
+  replaceIncentiveCampaigns,
   replaceProtocols,
   replaceYieldPools,
   upsertAssets,
@@ -14,6 +15,7 @@ import {
 import {
   assets,
   balanceSnapshotRuns,
+  incentiveCampaigns,
   latestPrices,
   priceCandles,
   prices,
@@ -240,6 +242,47 @@ describe('reference data (assets, prices)', () => {
     ]);
     await expectDbRefusal(
       handle.db.execute(sql`delete from price_candles`),
+      /permission denied/,
+      INSUFFICIENT_PRIVILEGE,
+    );
+  });
+
+  it('replaces the incentive campaigns of a source, keeping https links only; read-only for the app', async () => {
+    const campaign = (id: string, url: string) => ({
+      id,
+      chainId: 'eip155:1',
+      name: `Supply ${id}`,
+      action: 'lend' as const,
+      protocol: 'aave',
+      protocolName: 'Aave',
+      protocolUrl: 'https://aave.com',
+      depositSymbols: ['USDE'],
+      depositPrices: ['1.0001'],
+      tvlUsd: '780000000',
+      apr: '4.75',
+      nativeApr: null,
+      rewardSymbols: ['USDE'],
+      endsAt: new Date('2026-12-31T00:00:00Z'),
+      url,
+    });
+    expect(
+      await replaceIncentiveCampaigns(handle.db, 'test-campaigns', [
+        campaign('a', 'https://app.aave.com'),
+        campaign('b', 'javascript:alert(1)'),
+      ]),
+    ).toBe(2);
+    // A plain http link is not kept either.
+    // eslint-disable-next-line sonarjs/no-clear-text-protocols -- checks that a plain http link is refused
+    expect(await replaceIncentiveCampaigns(handle.db, 'test-campaigns', [campaign('b', 'http://x.y')])).toBe(1);
+    const rows = await handle.db
+      .select()
+      .from(incentiveCampaigns)
+      .where(eq(incentiveCampaigns.source, 'test-campaigns'));
+    expect(rows.map((r) => [r.id, r.url, r.depositPrices, r.endsAt?.toISOString()])).toEqual([
+      ['b', null, ['1.0001'], '2026-12-31T00:00:00.000Z'],
+    ]);
+    await expectDbRefusal(
+      handle.db.execute(sql`delete from incentive_campaigns`),
       /permission denied/,
       INSUFFICIENT_PRIVILEGE,
     );
