@@ -184,50 +184,6 @@ export function Toggle<T extends string>({
   );
 }
 
-/** Tabs of a page's sections: larger than a Toggle, scrolling sideways on phones. */
-export function Tabs<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: Readonly<{
-  label: string;
-  options: readonly { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}>): JSX.Element {
-  return (
-    // The base line is an inset shadow, not a border the active tab overlaps with a negative margin: that
-    // pixel of overflow gave the row a vertical scrollbar. Sideways scrolling on phones, without a bar.
-    <div
-      role="tablist"
-      aria-label={label}
-      className="flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-zinc-800)] [scrollbar-width:none]"
-    >
-      {options.map((o) => {
-        const active = value === o.value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => {
-              onChange(o.value);
-            }}
-            className={cn(
-              'shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition',
-              active ? 'border-emerald-400 text-zinc-50' : 'border-transparent text-zinc-400 hover:text-zinc-100',
-            )}
-          >
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 /** One figure with its label and a line under it (totals at the top of a page). */
 export function Stat({
   label,

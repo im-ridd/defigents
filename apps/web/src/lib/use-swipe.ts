@@ -61,11 +61,15 @@ function settle(element: HTMLElement, animate: boolean): void {
  */
 export function useSwipe(
   onStep: (step: SwipeStep) => boolean,
+  /** How far the finger went, as a share of the width (negative: toward the next section); 0 at the end. */
+  onDrag?: (share: number) => void,
 ): (element: HTMLElement | null) => (() => void) | undefined {
   const step = useRef(onStep);
-  // The latest handler, read when a gesture ends (the listeners stay attached between renders).
+  const drag = useRef(onDrag);
+  // The latest handlers, read during a gesture (the listeners stay attached between renders).
   useLayoutEffect(() => {
     step.current = onStep;
+    drag.current = onDrag;
   });
   return useCallback((element: HTMLElement | null) => {
     if (!element) return undefined;
@@ -88,6 +92,7 @@ export function useSwipe(
       event.preventDefault();
       element.style.transition = 'none';
       element.style.transform = `translateX(${String(gesture.dx)}px)`;
+      drag.current?.(gesture.dx / Math.max(element.clientWidth, 1));
     };
     const end = (event: TouchEvent): void => {
       const done = gesture;
@@ -97,6 +102,7 @@ export function useSwipe(
       const moved = next !== null && step.current(next);
       // A new section slides in on its own; otherwise the content springs back.
       settle(element, !moved);
+      drag.current?.(0);
     };
     element.addEventListener('touchstart', start, { passive: true });
     element.addEventListener('touchmove', move, { passive: false });

@@ -8,8 +8,8 @@ import type {
   ProtocolChoice,
   YieldSuggestion,
 } from '@defigents/api-contract';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, type JSX } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useState, type JSX } from 'react';
 import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { DailyBars, toBars } from '@/components/daily-bars.tsx';
 import { MechanismPanel } from '@/components/earn/earn-parts.tsx';
@@ -190,18 +190,23 @@ function Earn(): JSX.Element {
   const walletId = useSelectedWallet();
   const [range, setRange] = useRangePreference('earn');
   // The tab lives in the address (`/earn?tab=lending`): a link opens it, and coming back to the
-  // page finds the tab that was open.
+  // page finds the tab that was open. It changes at once (a swipe must not wait for a navigation):
+  // the address follows with `history.replaceState`, which Next keeps in step with the params.
   const params = useSearchParams();
-  const router = useRouter();
-  const tab: Tab = TABS.find((t) => t.value === params.get('tab'))?.value ?? 'overview';
-  const setTab = useCallback(
-    (next: Tab) => {
-      const query = new URLSearchParams(params.toString());
-      query.set('tab', next);
-      router.replace(`?${query.toString()}`, { scroll: false });
-    },
-    [params, router],
-  );
+  const linked: Tab = TABS.find((t) => t.value === params.get('tab'))?.value ?? 'overview';
+  const [tab, setShownTab] = useState<Tab>(linked);
+  const [seen, setSeen] = useState<Tab>(linked);
+  if (linked !== seen) {
+    // A link to another tab while the page is open (the coin page's hint).
+    setSeen(linked);
+    setShownTab(linked);
+  }
+  const setTab = useCallback((next: Tab) => {
+    setShownTab(next);
+    const query = new URLSearchParams(window.location.search);
+    query.set('tab', next);
+    window.history.replaceState(null, '', `?${query.toString()}`);
+  }, []);
   const load = useCallback(
     () => (tenant ? api.earn(tenant.id, { walletId, range }) : Promise.resolve(undefined)),
     [tenant, walletId, range],
