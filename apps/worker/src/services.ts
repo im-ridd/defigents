@@ -40,7 +40,16 @@ import type {
   ExchangeReader,
 } from '@defigents/core';
 import { CEX_NAMESPACE, cexChainId, exchangeOfAddress } from '@defigents/core';
-import { HtxPrices, HtxReader } from '@defigents/exchanges';
+import {
+  BinancePrices,
+  BinanceReader,
+  BybitPrices,
+  BybitReader,
+  HtxPrices,
+  HtxReader,
+  OkxPrices,
+  OkxReader,
+} from '@defigents/exchanges';
 import {
   AaveHealth,
   AlchemyHistory,
@@ -195,7 +204,16 @@ export const ACTIVITY_ORDER = [
   'trongrid',
   'tonapi',
 ];
-export const PRICE_ORDER = ['defillama', 'coingecko', 'steem-power-prices', 'hive-power-prices', 'htx-tickers'];
+export const PRICE_ORDER = [
+  'defillama',
+  'coingecko',
+  'steem-power-prices',
+  'hive-power-prices',
+  'htx-tickers',
+  'binance-tickers',
+  'bybit-tickers',
+  'okx-tickers',
+];
 /** Solana: Jupiter first, it knows the long tail of SPL tokens and their logos (ADR 0012). */
 export const PRICE_ORDER_BY_CHAIN: Readonly<Record<string, readonly string[]>> = {
   [SOLANA_MAINNET]: ['jupiter', 'defillama', 'coingecko'],
@@ -289,6 +307,9 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'kaspa-api': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // HTX allows 100 calls every 2 s per user on the account endpoints (Fase 8a).
     htx: { ...DEFAULT_GATE_POLICY, minIntervalMs: 100 },
+    // Bybit and OKX account endpoints allow a few calls a second per user (Fase 8a).
+    bybit: { ...DEFAULT_GATE_POLICY, minIntervalMs: 200 },
+    okx: { ...DEFAULT_GATE_POLICY, minIntervalMs: 250 },
     trongrid: { ...DEFAULT_GATE_POLICY, ...TRONGRID_GATE },
     // TonAPI without a key: 1 request/s.
     tonapi: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100 },
@@ -632,6 +653,9 @@ function priceAdapters(ctx: BuildContext, families: readonly FamilyAdapters[]): 
     new JupiterPrices({ http: ctx.http('jupiter'), clock: ctx.clock }),
     // Coins held on exchanges, priced by the exchange's own tickers (Fase 8a).
     new HtxPrices({ http: ctx.http('htx'), clock: ctx.clock }),
+    new BinancePrices({ http: ctx.http('binance'), clock: ctx.clock }),
+    new BybitPrices({ http: ctx.http('bybit'), clock: ctx.clock }),
+    new OkxPrices({ http: ctx.http('okx'), clock: ctx.clock }),
   ];
   const key = ctx.config.keys.coingecko;
   if (key) adapters.push(new CoinGeckoPrices({ apiKey: key, http: ctx.http('coingecko'), clock: ctx.clock }));
@@ -748,7 +772,12 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     // Real candles from the exchange first; DefiLlama's prices for every other token (ADR 0021).
     candles: [binance, new DefiLlamaCandles({ http: ctx.http('defillama', { timeoutMs: 30_000 }) })],
     liveCandles: [binance],
-    exchangeReaders: new Map<ExchangeId, ExchangeReader>([['htx', new HtxReader({ http: ctx.http('htx'), clock })]]),
+    exchangeReaders: new Map<ExchangeId, ExchangeReader>([
+      ['htx', new HtxReader({ http: ctx.http('htx'), clock })],
+      ['binance', new BinanceReader({ http: ctx.http('binance'), clock })],
+      ['bybit', new BybitReader({ http: ctx.http('bybit'), clock })],
+      ['okx', new OkxReader({ http: ctx.http('okx'), clock })],
+    ]),
     campaigns: [new MerklCampaigns({ http: ctx.http('merkl', { timeoutMs: 30_000 }), clock })],
     positions: positionRouter([...families.flatMap((f) => f.positions ?? []), ...evmPositions(ctx)]),
   };

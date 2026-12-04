@@ -1,0 +1,29 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.binance.com/api/v3/ticker/price"
+    },
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "symbol": "BTCUSDT",
+          "price": "52672.00000000"
+        },
+        {
+          "symbol": "ETHUSDT",
+          "price": "1614.34000000"
+        },
+        {
+          "symbol": "TRXUSDT",
+          "price": "0.28240000"
+        },
+        {
+          "symbol": "USDCUSDT",
+          "price": "1.00129000"
+        }
+      ]
+    }
+  }
+]

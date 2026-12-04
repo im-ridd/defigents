@@ -102,6 +102,13 @@ export class InvalidWalletError extends DomainError {
   }
 }
 
+export class InvalidExchangeAccountError extends DomainError {
+  readonly code = 'INVALID_EXCHANGE_ACCOUNT';
+  constructor(message = 'Invalid exchange account') {
+    super(message);
+  }
+}
+
 export class ExchangesDisabledError extends DomainError {
   readonly code = 'EXCHANGES_DISABLED';
   constructor(message = 'Exchange accounts are not enabled on this server') {

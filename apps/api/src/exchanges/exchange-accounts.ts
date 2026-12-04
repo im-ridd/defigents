@@ -9,7 +9,7 @@ import { credentialsPlace, seal } from '@defigents/secrets';
 import { and, desc, eq } from 'drizzle-orm';
 import type { SessionPolicy } from '../config.ts';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
-import { ExchangesDisabledError, ForbiddenError, NotFoundError } from '../errors.ts';
+import { ExchangesDisabledError, ForbiddenError, InvalidExchangeAccountError, NotFoundError } from '../errors.ts';
 
 const { exchangeAccounts, wallets } = schema;
 const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
@@ -78,6 +78,9 @@ export class ExchangeAccountsService {
     requireRecentReauth(session, this.#deps.policy, this.#now());
     const key = this.#deps.sealKey;
     if (key === undefined) throw new ExchangesDisabledError();
+    if (body.exchange === 'okx' && !body.passphrase) {
+      throw new InvalidExchangeAccountError('OKX keys need the passphrase chosen when creating them');
+    }
     const id = this.#deps.newId();
     const secrets = {
       apiKey: body.apiKey,

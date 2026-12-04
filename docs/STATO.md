@@ -126,6 +126,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
    di Tron, Solana e TON, [ADR 0026](adr/0026-staking-nativo-tron-solana-ton.md)); 1b-2 (Cronos) aspetta la chiave
    dell'explorer di Cronos; Polkadot tolto (l'utente non ha DOT). In corso: **exchange in sola lettura**
    ([piano](piani/fase-8a-exchange.md), HTX, Binance, Bybit, OKX).
+   **Dopo gli exchange, prima degli airdrop:** studio delle analisi sui dati delle coin (richiesta dell'utente del
+   2026-12-04): PnL e prezzo medio di carico, composizione e concentrazione, rendimento contro BTC/ETH, rischio
+   (volatilità, drawdown, correlazioni), soldi fermi e rendite, commissioni pagate, segnali di mercato. Consigliati
+   per primi PnL e composizione.
 2. **Studio della sezione Airdrop e dell'agente** che aggiorna dati, news e X (ordine scelto dall'utente il
    2026-12-02): la [Fase 2](piani/fase-2.md) è sospesa. Gli airdrop saranno soprattutto un raccoglitore di quelli
    più seguiti, di tipi diversi; i claim di Steem/Hive non ne fanno parte. Firma dal wallet esterno

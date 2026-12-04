@@ -1,0 +1,82 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.bybit.com/v5/market/tickers?category=spot"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "retCode": 0,
+        "retMsg": "OK",
+        "result": {
+          "category": "spot",
+          "list": [
+            {
+              "symbol": "USDCUSDT",
+              "bid1Price": "1.0013",
+              "bid1Size": "3145536.47",
+              "ask1Price": "1.0014",
+              "ask1Size": "3390542.81",
+              "lastPrice": "1.0013",
+              "prevPrice24h": "1.001",
+              "price24hPcnt": "0.0003",
+              "highPrice24h": "1.0019",
+              "lowPrice24h": "1.0008",
+              "turnover24h": "499947675.828531",
+              "volume24h": "499284030.32",
+              "usdIndexPrice": "0.999722"
+            },
+            {
+              "symbol": "TRXUSDT",
+              "bid1Price": "0.2824",
+              "bid1Size": "24553.5",
+              "ask1Price": "0.2825",
+              "ask1Size": "6344.31",
+              "lastPrice": "0.2824",
+              "prevPrice24h": "0.2917",
+              "price24hPcnt": "-0.0319",
+              "highPrice24h": "0.2921",
+              "lowPrice24h": "0.2806",
+              "turnover24h": "4337587.5585456",
+              "volume24h": "15177317.76",
+              "usdIndexPrice": "0.281958"
+            },
+            {
+              "symbol": "BTCUSDT",
+              "bid1Price": "52671.3",
+              "bid1Size": "0.277426",
+              "ask1Price": "52671.4",
+              "ask1Size": "0.266287",
+              "lastPrice": "52671.4",
+              "prevPrice24h": "59059.5",
+              "price24hPcnt": "-0.1082",
+              "highPrice24h": "59648.4",
+              "lowPrice24h": "50848",
+              "turnover24h": "2409904472.61059026",
+              "volume24h": "44569.200933",
+              "usdIndexPrice": "52586.224894"
+            },
+            {
+              "symbol": "ETHUSDT",
+              "bid1Price": "1614.45",
+              "bid1Size": "24.60388",
+              "ask1Price": "1614.46",
+              "ask1Size": "2.409",
+              "lastPrice": "1614.34",
+              "prevPrice24h": "1650.03",
+              "price24hPcnt": "-0.0216",
+              "highPrice24h": "1671.15",
+              "lowPrice24h": "1479.75",
+              "turnover24h": "528410874.0851418",
+              "volume24h": "334721.47871",
+              "usdIndexPrice": "1611.639719"
+            }
+          ]
+        },
+        "retExtInfo": {},
+        "time": 1796343491515
+      }
+    }
+  }
+]

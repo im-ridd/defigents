@@ -1,29 +1,22 @@
 import { createHmac } from 'node:crypto';
 import {
   addDecimals,
-  cexChainId,
   decimal,
   decimalFromNumber,
-  parseAssetId,
-  type ChainId,
   type DecimalString,
   type ExchangeCredentials,
   type ExchangeHolding,
   type ExchangePermissions,
   type ExchangePlace,
   type ExchangeReader,
-  type Price,
-  type PriceProvider,
-  type PriceReport,
-  type PriceRequest,
 } from '@defigents/core';
 import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
+import { ExchangePrices, invalid, usdtPairs } from './common.ts';
 
 /** HTX's REST host (the API documentation still names it after Huobi). */
 export const HTX_HOST = 'api.huobi.pro';
 export const HTX_API = `https://${HTX_HOST}`;
-const HTX_CHAIN: ChainId = cexChainId('htx');
 
 /** Byte order (ASCII), as HTX sorts the parameters; `localeCompare` would not. */
 function byCodeUnits(a: string, b: string): number {
@@ -178,63 +171,20 @@ const TickersSchema = z.object({
   status: z.literal('ok'),
   data: z.array(z.object({ symbol: z.string(), close: z.number().nullish() })),
 });
-/** Tickers change every second; one reading a minute is plenty for hourly snapshots. */
-const TICKERS_TTL_MS = 60_000;
-/** Dollar stablecoins quoted against USDT on HTX; USDT itself counts as one dollar. */
-const QUOTE = 'USDT';
 
-/**
- * Prices of the coins held on HTX from HTX's own public tickers (`/market/tickers`, no key): each
- * coin's last price in USDT, USDT counted as one dollar.
- */
-export class HtxPrices implements PriceProvider {
+/** Prices of the coins held on HTX from HTX's public tickers (`/market/tickers`, no key; numbers). */
+export class HtxPrices extends ExchangePrices {
   readonly id = 'htx-tickers';
-  readonly #http: HttpClient;
-  readonly #clock: Clock;
-  #cache: { at: number; prices: Promise<Map<string, DecimalString>> } | undefined;
+  protected readonly exchange = 'htx' as const;
 
-  constructor(options: HtxOptions) {
-    this.#http = options.http;
-    this.#clock = options.clock ?? systemClock;
-  }
-
-  supportsChain(chain: ChainId): boolean {
-    return chain === HTX_CHAIN;
-  }
-
-  async getPrices(request: PriceRequest): Promise<PriceReport> {
-    const wanted = request.assets.filter((a) => parseAssetId(a).chainId === HTX_CHAIN);
-    if (wanted.length === 0) return { prices: [], assets: [] };
-    const tickers = await this.#tickers();
-    const provenance = { source: this.id, fetchedAt: new Date(this.#clock.now()) };
-    const prices: Price[] = wanted.flatMap((assetId) => {
-      const symbol = parseAssetId(assetId).assetReference;
-      const usd = symbol === QUOTE ? decimal('1') : tickers.get(`${symbol}${QUOTE}`);
-      return usd === undefined ? [] : [{ assetId, usd, provenance }];
-    });
-    return { prices, assets: [] };
-  }
-
-  #tickers(): Promise<Map<string, DecimalString>> {
-    const now = this.#clock.now();
-    if (this.#cache && now - this.#cache.at < TICKERS_TTL_MS) return this.#cache.prices;
-    const prices = this.#read();
-    this.#cache = { at: now, prices };
-    prices.catch(() => {
-      this.#cache = undefined;
-    });
-    return prices;
-  }
-
-  async #read(): Promise<Map<string, DecimalString>> {
-    const parsed = TickersSchema.safeParse(await this.#http.json({ url: `${HTX_API}/market/tickers` }));
-    if (!parsed.success) throw new ProviderError(this.#http.service, 'invalid-response', 'tickers');
-    return new Map(
-      parsed.data.data.flatMap((t) =>
-        t.close === null || t.close === undefined || t.close <= 0
-          ? []
-          : [[t.symbol.toUpperCase(), decimalFromNumber(t.close)] as const],
-      ),
+  protected async load(): Promise<Map<string, DecimalString>> {
+    const parsed = TickersSchema.safeParse(await this.http.json({ url: `${HTX_API}/market/tickers` }));
+    if (!parsed.success) throw invalid(this.http, 'tickers');
+    return usdtPairs(
+      parsed.data.data.map((t) => ({
+        pair: t.symbol,
+        price: t.close === null || t.close === undefined ? null : decimalFromNumber(t.close),
+      })),
     );
   }
 }

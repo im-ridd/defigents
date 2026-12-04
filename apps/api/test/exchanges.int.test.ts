@@ -82,6 +82,9 @@ describe('exchange accounts (ADR 0027)', () => {
     expect(errorCode(await add({ exchange: 'okx', label: 'x', apiKey: 'short', secret: SECRET }))).toBe(
       'INVALID_INPUT',
     );
+    expect(errorCode(await add({ exchange: 'okx', label: 'x', apiKey: API_KEY, secret: SECRET }))).toBe(
+      'INVALID_EXCHANGE_ACCOUNT',
+    );
     expect(errorCode(await add({ exchange: 'okx', label: 'x', apiKey: 'with space key', secret: SECRET }))).toBe(
       'INVALID_INPUT',
     );

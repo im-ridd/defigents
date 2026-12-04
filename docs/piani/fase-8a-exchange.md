@@ -35,7 +35,17 @@ Earn. Solo lettura: nessun ordine, nessun prelievo.
    spot, margin (senza i debiti) e Earn (`deposit-earning`, `investment`); prezzi dai ticker pubblici di HTX (USDT
    = 1 dollaro). Futures non ancora (altro host). Le risposte private nei test sono costruite dagli esempi della
    documentazione: registrarle vorrebbe dire salvare i saldi dell'utente.
-4. **8a-4 — Gli altri exchange:** Binance, Bybit, OKX, uno per volta.
+4. **8a-4 — Gli altri exchange (fatto il 2026-12-04; da provare con le chiavi dell'utente):**
+   - *Binance:* firma HMAC-SHA256 in hex sulla query; permessi da `/sapi/v1/account/apiRestrictions`; spot
+     (`/api/v3/account`, senza i token `LD…` già contati come Simple Earn), funding, Simple Earn flessibile e
+     bloccato; prezzi da `/api/v3/ticker/price`.
+   - *Bybit:* firma `timestamp + chiave + recv window + query` in hex; permessi da `/v5/user/query-api`
+     (prelievo = `Withdraw` in `Wallet`); conto unificato, funding, Earn flessibile, on-chain e a termine; prezzi
+     dai ticker spot.
+   - *OKX:* firma Base64 di `timestamp + GET + percorso con query`, passphrase obbligatoria; permessi da
+     `/api/v5/account/config`; conto trading (`eq`), funding, Simple Earn (savings), on-chain earn; prezzi dai
+     ticker spot. Errori 501xx = chiave rifiutata.
+   - Un prodotto Earn che la chiave non può leggere non blocca gli altri saldi.
 5. **8a-5 — Storico** (depositi, prelievi, trade, ricompense): solo dopo aver visto i saldi; senza storico il
    grafico dell'exchange parte dal giorno in cui lo si aggiunge.
 
