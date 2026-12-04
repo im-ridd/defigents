@@ -118,7 +118,7 @@ function TopIdeas({ ideas }: Readonly<{ ideas: readonly YieldSuggestion[] }>): J
         title="Top ideas"
         hint="The ones that would bring the most in a year. Every idea is in its mechanism's tab."
       />
-      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {distinctPools(ideas)
           .slice(0, 3)
           .map((s) => (
@@ -146,7 +146,7 @@ function Overview({
   const top = ideas[0];
   return (
     <div className="space-y-8">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat
           label="In Earn now"
           value={summary ? money.format(summary.valueUsd) : '…'}
@@ -174,7 +174,7 @@ function Overview({
           }
         />
       </div>
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card title="Earned per day" className="lg:col-span-2">
           {data ? <DailyBars points={toBars(data.days, data.from, new Date())} /> : <ChartSkeleton short />}
         </Card>

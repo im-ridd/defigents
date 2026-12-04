@@ -1,7 +1,7 @@
 'use client';
 
 import type { ActivityItem, ActivityKind, ActivityMovement, ActivityReward } from '@defigents/api-contract';
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
 import { explorerTxUrl } from '@/lib/explorers.ts';
 import { formatAmount, formatDay, formatPercent, shortAddress } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
@@ -85,10 +85,11 @@ function iconTone(kind: ActivityKind): string {
 
 /**
  * A swap measured today: what was received is worth now against what was given had it been kept
- * (the user's request of 2026-12-04). Green ahead, red behind; the details on hover.
+ * (the user's request of 2026-12-04). Green ahead, red behind; a click or a tap opens the figures.
  */
 function SwapResult({ item }: Readonly<{ item: ActivityItem }>): JSX.Element | null {
   const money = useMoney();
+  const [open, setOpen] = useState(false);
   const swap = item.swap;
   if (!swap) return null;
   const result = Number(swap.resultUsd);
@@ -105,14 +106,39 @@ function SwapResult({ item }: Readonly<{ item: ActivityItem }>): JSX.Element | n
     .filter((m) => m.raw.startsWith('-') && !m.spam)
     .map((m) => m.symbol ?? '?')
     .join(' + ');
-  const then = swap.thenUsd === null ? '' : `Worth ${money.format(swap.thenUsd)} when swapped. `;
-  const title = `${then}Received, worth now: ${money.format(swap.receivedUsd)}. Kept, it would be worth ${money.format(swap.keptUsd)}.`;
   return (
-    <div className={cn('text-right text-xs tabular-nums', tone)} title={title}>
-      Today {sign}
-      {money.format(swap.resultUsd.replace('-', ''), 'fine')}
-      {pct === null ? '' : ` (${sign}${formatPercent(String(Math.abs(rounded)))})`}
-      <span className="text-zinc-500"> vs keeping {given}</span>
+    <div className="text-right text-xs tabular-nums">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+        }}
+        className={cn('rounded px-1 transition hover:bg-zinc-800', tone)}
+      >
+        Today {sign}
+        {money.format(swap.resultUsd.replace('-', ''), 'fine')}
+        {pct === null ? '' : ` (${sign}${formatPercent(String(Math.abs(rounded)))})`}
+        <span className="text-zinc-500"> vs keeping {given}</span>
+      </button>
+      {open ? (
+        <dl className="mt-1 space-y-0.5 text-zinc-500">
+          {swap.thenUsd === null ? null : (
+            <div>
+              <dt className="inline">Given, worth when swapped: </dt>
+              <dd className="inline text-zinc-300">{money.format(swap.thenUsd)}</dd>
+            </div>
+          )}
+          <div>
+            <dt className="inline">Given, if kept, worth now: </dt>
+            <dd className="inline text-zinc-300">{money.format(swap.keptUsd)}</dd>
+          </div>
+          <div>
+            <dt className="inline">Received, worth now: </dt>
+            <dd className="inline text-zinc-300">{money.format(swap.receivedUsd)}</dd>
+          </div>
+        </dl>
+      ) : null}
     </div>
   );
 }

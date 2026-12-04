@@ -161,7 +161,7 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
         </div>
       ) : null}
       {candidates && candidates.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             label="Name"
             value={label}
@@ -286,7 +286,7 @@ function WalletRow({
         </div>
       </div>
       {editing ? (
-        <div className="mt-3 grid gap-3 rounded-lg bg-zinc-950/40 p-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
+        <div className="mt-3 grid grid-cols-1 gap-3 rounded-lg bg-zinc-950/40 p-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
           <Field
             label="Name"
             value={label}

@@ -368,7 +368,7 @@ export function Explore({
       {explore.data?.pools.length === 0 ? (
         <p className="text-sm text-zinc-500">No pool of this kind with these filters.</p>
       ) : null}
-      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {(explore.data?.pools ?? []).map((pool) => (
           <ExploreCard key={poolKey(pool)} pool={pool} onChoose={choose} />
         ))}
@@ -390,7 +390,7 @@ function Campaigns({ campaigns }: Readonly<{ campaigns: readonly IncentiveCampai
         count={campaigns.length}
         hint="Rewards in tokens that a protocol or its partners pay for a limited time, on top of the pool's own rate. From Merkl; campaigns paying points are left for the airdrops."
       />
-      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {campaigns.map((c) => (
           <CampaignCard key={c.id} campaign={c} now={now} />
         ))}

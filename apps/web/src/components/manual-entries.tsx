@@ -39,7 +39,7 @@ export function AddEntry({
   };
   return (
     <form
-      className="grid gap-3 sm:grid-cols-[auto_1fr_auto_auto] sm:items-end"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-[auto_1fr_auto_auto] sm:items-end"
       onSubmit={(event) => {
         event.preventDefault();
         submit();

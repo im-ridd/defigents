@@ -36,7 +36,7 @@ function CoinIdeas({
           {count === 1 ? '1 idea' : `${String(count)} ideas`} · up to {formatPercent(bestApy(group.ideas))} APR
         </p>
       </header>
-      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((s) => (
           <IdeaCard key={ideaKey(s)} suggestion={s} onChoose={onChoose} />
         ))}

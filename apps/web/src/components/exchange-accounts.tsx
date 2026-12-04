@@ -68,7 +68,7 @@ export function AddExchangeAccount({
   const ready = apiKey.trim() !== '' && secret.trim() !== '' && (!okx || passphrase !== '');
   return (
     <form
-      className="grid gap-3 sm:grid-cols-2"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2"
       autoComplete="off"
       onSubmit={(event) => {
         event.preventDefault();

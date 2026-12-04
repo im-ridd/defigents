@@ -49,7 +49,7 @@ function returnLabel(d: Delegation): string {
 function DelegationRow({ delegation: d }: Readonly<{ delegation: Delegation }>): JSX.Element {
   const money = useMoney();
   return (
-    <li className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t border-zinc-800 py-3 first:border-t-0 sm:grid-cols-[1fr_auto_auto]">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-t border-zinc-800 py-3 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
       <div className="min-w-0">
         <p className="truncate font-medium text-zinc-100">@{d.account}</p>
         <p className="truncate text-xs text-zinc-500">
@@ -82,7 +82,7 @@ function PositionGroups({
       {byEcosystem(positions).map((group) => (
         <div key={group.ecosystem}>
           <h3 className="mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">{group.ecosystem}</h3>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {group.items.map((p) => (
               <PositionCard key={`${p.walletId}|${p.chainId}|${p.key}`} position={p} delegations={delegations} />
             ))}
