@@ -305,6 +305,9 @@ describe('portfolio', () => {
       .body as PriceHistoryResponse;
     expect(real.source).toBe('binance-candles');
     expect(real.points.at(-1)).toMatchObject({ usd: '3050', high: '3100', low: '2900' });
+    // The 24h change takes the price a day ago from those hourly candles: 2 ETH × (3000 − 3010).
+    const withCandles = (await alice.client.get(`${base()}/portfolio`)).body as PortfolioResponse;
+    expect(withCandles.coins.find((c) => c.key === 'ethereum')?.change24hUsd).toBe('-20');
 
     // One wallet's own view.
     const others = wallet.wallets.filter((w) => w.id !== vitalik.id);

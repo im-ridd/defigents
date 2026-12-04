@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useState, type JSX } from 'react';
 import { Alert, Badge, Button, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { formatDate, formatUsd } from '@/lib/format.ts';
+import { formatDate } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { walletHref } from '@/lib/wallet-scope.ts';
 
@@ -148,11 +148,13 @@ export function AddExchangeAccount({
 function AccountRow({
   account,
   valueUsd,
+  format,
   canEdit,
   onRemove,
 }: Readonly<{
   account: ExchangeAccountView;
   valueUsd: string | undefined;
+  format: (usd: string) => string;
   canEdit: boolean;
   onRemove: (id: string) => void;
 }>): JSX.Element {
@@ -181,7 +183,7 @@ function AccountRow({
         {account.statusDetail ? <span className="block text-xs text-zinc-400">{account.statusDetail}</span> : null}
       </span>
       <span className="flex shrink-0 items-center gap-3">
-        {valueUsd === undefined ? null : <span className="tabular-nums text-zinc-300">{formatUsd(valueUsd)}</span>}
+        {valueUsd === undefined ? null : <span className="tabular-nums text-zinc-300">{format(valueUsd)}</span>}
         {canEdit ? (
           <button
             type="button"
@@ -206,12 +208,15 @@ export function ExchangeAccountsList({
   tenantId,
   accounts,
   values,
+  format,
   canEdit,
   onChanged,
 }: Readonly<{
   tenantId: string;
   accounts: readonly ExchangeAccountView[];
   values: ReadonlyMap<string, string>;
+  /** A dollar value in the currency chosen on the home page. */
+  format: (usd: string) => string;
   canEdit: boolean;
   onChanged: () => Promise<void>;
 }>): JSX.Element | null {
@@ -236,6 +241,7 @@ export function ExchangeAccountsList({
             key={a.id}
             account={a}
             valueUsd={a.walletId === null ? undefined : values.get(a.walletId)}
+            format={format}
             canEdit={canEdit}
             onRemove={remove}
           />

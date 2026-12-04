@@ -7,9 +7,12 @@ import {
   XMR,
   EUR_REFERENCE,
   BTC_REFERENCE,
+  cexAssetId,
   type AssetId,
   type AssetInfo,
   type ChainId,
+  type CoinDescriber,
+  type DecimalString,
   type Price,
 } from '@defigents/core';
 import type { RoutedBalanceReport } from '@defigents/providers';
@@ -67,6 +70,8 @@ class MemoryStore implements PortfolioStore {
   unjudgedAssets = (): Promise<AssetInfo[]> => Promise.resolve([]);
   assetsToPrice = (): Promise<AssetId[]> => Promise.resolve(this.toPrice);
   knownTokens = (): Promise<AssetId[]> => Promise.resolve([]);
+  undescribed: { assetId: AssetId; symbol: string; usd: DecimalString }[] = [];
+  exchangeCoinsToDescribe = () => Promise.resolve(this.undescribed);
   savePrices = (prices: readonly Price[]) => {
     this.prices.push(...prices);
     return Promise.resolve();
@@ -166,6 +171,33 @@ describe('refreshPrices', () => {
     expect(store.prices.map((p) => p.assetId)).toEqual([USDC_BASE, XMR, EUR_REFERENCE, BTC_REFERENCE]);
     expect(store.prices[0]?.usd).toBe('0.9998');
     expect(store.assets[0]?.logoUrl).toBe('https://example.test/logo.png');
+  });
+
+  it('names the coins held on an exchange and gives them a logo; a failure there keeps the prices', async () => {
+    const clock = new ManualClock();
+    const store = new MemoryStore(undefined);
+    const near = cexAssetId('htx', 'NEAR');
+    store.undescribed = [
+      { assetId: near, symbol: 'NEAR', usd: decimal('3.2') },
+      { assetId: cexAssetId('htx', 'NOPE'), symbol: 'NOPE', usd: decimal('1') },
+    ];
+    const asked: string[][] = [];
+    const coins: CoinDescriber = {
+      id: 'fake-tickers',
+      describe: (wanted) => {
+        asked.push(wanted.map((c) => c.symbol));
+        return Promise.resolve([{ symbol: 'NEAR', name: 'NEAR Protocol', logoUrl: 'https://example.test/near.png' }]);
+      },
+    };
+    const services = { ...fakeServices(clock).services, coins };
+    await refreshPrices({ store, services, clock });
+    expect(asked).toEqual([['NEAR', 'NOPE']]);
+    expect(store.assets.find((a) => a.assetId === near)).toMatchObject({
+      name: 'NEAR Protocol',
+      logoUrl: 'https://example.test/near.png',
+    });
+    const failing: CoinDescriber = { id: 'down', describe: () => Promise.reject(new Error('down')) };
+    expect(await refreshPrices({ store, services: { ...services, coins: failing }, clock })).toBe(3);
   });
 });
 

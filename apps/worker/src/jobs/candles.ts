@@ -21,7 +21,16 @@ export interface CandleDependencies {
   /** In order of preference: an exchange's real candles first. */
   readonly providers: readonly CandleProvider[];
   readonly now?: () => Date;
+  /**
+   * Older daily candles, a window per asset and run, back to the first one any provider has:
+   * the full history of a coin, not only since it was held. Assets whose start was reached are
+   * remembered here (for this process). Left out by the every-minute refresh of open candles.
+   */
+  readonly older?: Set<AssetId> | undefined;
 }
+
+/** Assets given an older window per run: every coin's full history arrives over a few hours. */
+const OLDER_PER_RUN = 20;
 
 const STEP_MS: Readonly<Record<CandleInterval, number>> = { '1h': 3_600_000, '1d': 86_400_000 };
 /** Candles read the first time: a month of hours, about three years of days. */
@@ -110,8 +119,11 @@ async function readWith(
   const from = new Date(window.from.getTime() + (window.count - count) * STEP_MS[interval]);
   try {
     const answer = await provider.getCandles({ assets: asked, interval, from, count });
+    // A window of the past ends where it ends: later candles (a provider answering from its
+    // first day on) are the stored ones already.
+    const end = window.from.getTime() + window.count * STEP_MS[interval];
     const kept = asked.flatMap((a) => {
-      const candles = answer.get(a.asset);
+      const candles = answer.get(a.asset)?.filter((c) => c.start.getTime() < end);
       return candles && believable(candles, a.priceUsd) ? records(a.asset, interval, candles) : [];
     });
     for (const record of kept) answered.add(record.assetId as AssetId);
@@ -146,6 +158,43 @@ export async function refreshCandles(deps: CandleDependencies): Promise<number> 
       interval,
     );
     for (const window of plan(assets, newest, interval, now)) saved += await readWindow(deps, window, interval);
+  }
+  if (deps.older) saved += await readOlder(deps, deps.older, assets);
+  return saved;
+}
+
+/**
+ * One window of daily candles before the oldest one stored, for a few assets. The candles must
+ * end near that oldest candle's open (the same coin, joined without a jump). An asset whose oldest
+ * candle did not move has reached the start of every provider's history.
+ */
+async function readOlder(
+  deps: CandleDependencies,
+  reached: Set<AssetId>,
+  assets: readonly PricedChartAsset[],
+): Promise<number> {
+  const step = STEP_MS['1d'];
+  const count = FIRST_READ['1d'];
+  const oldest = await deps.store.oldestCandles(
+    assets.filter((a) => !reached.has(a.asset)).map((a) => a.asset),
+    '1d',
+  );
+  const due = assets
+    .flatMap((a) => {
+      const first = oldest.get(a.asset);
+      return first ? [{ asset: { ...a, priceUsd: first.open }, before: first.start.getTime() }] : [];
+    })
+    .slice(0, OLDER_PER_RUN);
+  let saved = 0;
+  for (const { asset, before } of due) {
+    saved += await readWindow(deps, { assets: [asset], from: new Date(before - count * step), count }, '1d');
+  }
+  const after = await deps.store.oldestCandles(
+    due.map((d) => d.asset.asset),
+    '1d',
+  );
+  for (const { asset, before } of due) {
+    if ((after.get(asset.asset)?.start.getTime() ?? before) >= before) reached.add(asset.asset);
   }
   return saved;
 }

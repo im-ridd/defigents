@@ -14,6 +14,11 @@ export interface CandleStore {
   chartAssets(since: Date): Promise<PricedChartAsset[]>;
   /** Start of the newest candle stored per asset; assets without candles are absent. */
   newestCandles(assets: readonly AssetId[], interval: CandleInterval): Promise<Map<AssetId, Date>>;
+  /** The oldest candle stored per asset (its start and open); assets without candles are absent. */
+  oldestCandles(
+    assets: readonly AssetId[],
+    interval: CandleInterval,
+  ): Promise<Map<AssetId, { start: Date; open: DecimalString }>>;
   saveCandles(source: string, candles: readonly CandleRecord[]): Promise<number>;
 }
 
@@ -44,6 +49,19 @@ export class PostgresCandleStore implements CandleStore {
       .where(and(eq(priceCandles.interval, interval), inArray(priceCandles.assetId, [...assets])))
       .groupBy(priceCandles.assetId);
     return new Map(rows.flatMap((r) => (r.newest === null ? [] : [[r.asset as AssetId, r.newest] as const])));
+  }
+
+  async oldestCandles(
+    assets: readonly AssetId[],
+    interval: CandleInterval,
+  ): Promise<Map<AssetId, { start: Date; open: DecimalString }>> {
+    if (assets.length === 0) return new Map();
+    const { rows } = await this.#db.execute<{ asset_id: string; start_at: Date | string; open: string }>(sql`
+      SELECT DISTINCT ON (asset_id) asset_id, start_at, open::text AS open
+        FROM price_candles
+       WHERE interval = ${interval} AND asset_id IN ${[...assets]}
+       ORDER BY asset_id, start_at`);
+    return new Map(rows.map((r) => [r.asset_id as AssetId, { start: new Date(r.start_at), open: decimal(r.open) }]));
   }
 
   saveCandles(source: string, candles: readonly CandleRecord[]): Promise<number> {

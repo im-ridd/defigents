@@ -213,6 +213,19 @@ export class PortfolioRepository {
     return new Map(rows.map((r) => [r.asset_id, decimal(r.usd)]));
   }
 
+  /**
+   * Each asset's price at the start of `hour` from the providers' hourly candles (ADR 0021): the
+   * exchange's or the price feed's own record, rather than our readings. Assets without that
+   * candle are absent.
+   */
+  async candleOpensAt(assetIds: readonly string[], hour: Date): Promise<Map<string, DecimalString>> {
+    if (assetIds.length === 0) return new Map();
+    const { rows } = await this.#db.execute<{ asset_id: string; open: string }>(sql`
+      SELECT asset_id, open::text AS open FROM price_candles
+       WHERE interval = '1h' AND start_at = ${hour} AND asset_id IN ${[...assetIds]}`);
+    return new Map(rows.map((r) => [r.asset_id, decimal(r.open)]));
+  }
+
   async assetMeta(assetIds: readonly string[]): Promise<Map<string, AssetMeta>> {
     if (assetIds.length === 0) return new Map();
     const rows = await this.#db

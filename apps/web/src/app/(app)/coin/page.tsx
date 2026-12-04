@@ -64,11 +64,11 @@ function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHo
   const live = history.data?.source === 'binance-candles';
   useLivePrice(history.reload, live);
   const prices = history.data?.points ?? [];
-  const points: ChartPoint[] = prices.map((p) => ({ ts: p.ts, totalUsd: p.usd }));
+  const points: ChartPoint[] = prices.map((p) => ({ ts: p.ts, value: p.usd }));
   const candles: Candle[] = prices.map((p) => ({ ts: p.ts, open: p.open, high: p.high, low: p.low, close: p.usd }));
   const busy = history.data?.range !== range;
   // The newest close: with the exchange's candles, the price of the last minute.
-  const shownPrice = hovered?.totalUsd ?? points.at(-1)?.totalUsd ?? coin.priceUsd;
+  const shownPrice = hovered?.value ?? points.at(-1)?.value ?? coin.priceUsd;
   const upTo = hovered ? points.slice(0, points.indexOf(hovered) + 1) : points;
   return (
     <Card className="overflow-hidden">
@@ -182,10 +182,10 @@ function Holding({
         <ul className="mt-2 space-y-1 pl-11 text-xs">
           {asset.wallets.map((w) => (
             <li key={w.walletId} className="flex justify-between gap-4">
-              <Link href={walletHref(w.walletId)} className="truncate text-zinc-400 hover:text-zinc-200">
+              <Link href={walletHref(w.walletId)} className="min-w-0 truncate text-zinc-400 hover:text-zinc-200">
                 {labels.get(w.walletId) ?? 'Wallet'}
               </Link>
-              <span className="tabular-nums text-zinc-400">
+              <span className="shrink-0 tabular-nums text-zinc-400">
                 {formatAmount(w.amount)} · {formatUsd(w.valueUsd)}
               </span>
             </li>

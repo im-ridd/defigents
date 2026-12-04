@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { assetId, evmChainId, nativeAssetId } from '@defigents/core';
+import { assetId, decimal, evmChainId, nativeAssetId } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
 import {
   constantFetch,
@@ -16,7 +16,7 @@ import { BTC } from '@defigents/bitcoin';
 import { SOL, splToken } from '@defigents/solana';
 import { jettonToken, TON } from '@defigents/ton';
 import { trc20Token, TRX } from '@defigents/tron';
-import { CoinGeckoPrices } from './coingecko.ts';
+import { CoinGeckoPrices, CoinGeckoTickers } from './coingecko.ts';
 import { DefiLlamaPriceHistory, DefiLlamaPrices, llamaKey } from './defillama.ts';
 import { JupiterPrices } from './jupiter.ts';
 import {
@@ -204,5 +204,36 @@ describe('DefiLlamaPriceHistory', () => {
     expect(Number(prices[0]?.usd)).toBeGreaterThan(30_000);
     expect(await history.getDailyPrices(steem)).toHaveLength(steem.days);
     expect(await history.getDailyPrices(unknown)).toEqual([]);
+  });
+});
+
+describe('CoinGeckoTickers', () => {
+  const tickers = (fetch: FetchFn): CoinGeckoTickers =>
+    new CoinGeckoTickers({ apiKey: TEST_API_KEY, http: http('coingecko', fetch, new ManualClock()) });
+  const coins = (zec: string) => [
+    { symbol: 'NEAR', usd: decimal('3.25') },
+    { symbol: 'ZEC', usd: decimal(zec) },
+    { symbol: 'NOPEX', usd: decimal('1') },
+  ];
+
+  it('names the coins held on an exchange, with their logo, by symbol and price', async () => {
+    const found = await tickers(replayFetch(fixture('coingecko-tickers.json'))).describe(coins('905'));
+    expect(found.map((f) => [f.symbol, f.name])).toEqual([
+      ['NEAR', 'NEAR Protocol'],
+      ['ZEC', 'Zcash'],
+    ]);
+    expect(found[0]?.logoUrl).toMatch(/^https:\/\/coin-images\.coingecko\.com\//);
+  });
+
+  it('refuses a coin of the same ticker at another price, and does not ask again for what it could not match', async () => {
+    const urls: string[] = [];
+    const replay = replayFetch(fixture('coingecko-tickers.json'));
+    const provider = tickers((url, init) => {
+      urls.push(url);
+      return replay(url, init);
+    });
+    expect((await provider.describe(coins('2'))).map((f) => f.symbol)).toEqual(['NEAR']);
+    expect(await provider.describe([{ symbol: 'NOPEX', usd: decimal('1') }])).toEqual([]);
+    expect(urls).toHaveLength(1);
   });
 });

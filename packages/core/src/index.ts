@@ -50,6 +50,7 @@ export type {
   BalanceRequest,
   ChainActivityProvider,
   ChainScopedProvider,
+  CoinDescriber,
   DailyPriceRequest,
   HistoryProvider,
   HistoryRequest,
@@ -72,6 +73,8 @@ export type {
   Provider,
   ProtocolInfo,
   ProtocolInfoProvider,
+  TickerCoin,
+  TickerCoinInfo,
   YieldPool,
   YieldPoolProvider,
 } from './portfolio/ports.ts';

@@ -1,5 +1,6 @@
 import {
   decimal,
+  EUR_REFERENCE,
   nativeAssetId,
   evmChainId,
   type AssetId,
@@ -20,10 +21,13 @@ class MemoryStore implements PriceHistoryStore {
   readonly prices: Price[] = [];
   readonly starts: Map<AssetId, Date>;
   readonly today: Date;
+  /** Priced today without having moved (the reference assets). */
+  readonly pricedToo: readonly AssetId[];
 
-  constructor(starts: Map<AssetId, Date>, today: Date) {
+  constructor(starts: Map<AssetId, Date>, today: Date, pricedToo: readonly AssetId[] = []) {
     this.starts = starts;
     this.today = today;
+    this.pricedToo = pricedToo;
   }
 
   assetStarts(): Promise<Map<AssetId, Date>> {
@@ -33,6 +37,8 @@ class MemoryStore implements PriceHistoryStore {
   earliestPrices(assets: readonly AssetId[]): Promise<Map<AssetId, Date>> {
     const out = new Map<AssetId, Date>();
     for (const asset of assets) {
+      // Assets never priced are absent.
+      if (!this.starts.has(asset) && !this.pricedToo.includes(asset)) continue;
       const times = this.prices.filter((p) => p.assetId === asset).map((p) => p.provenance.fetchedAt.getTime());
       // Every asset priced today has at least today's price.
       out.set(asset, new Date(Math.min(this.today.getTime(), ...times)));
@@ -81,6 +87,13 @@ describe('backfillPrices', () => {
     const days = store.prices.map((p) => p.provenance.fetchedAt.getTime());
     expect(Math.min(...days)).toBe(day('2026-01-10').getTime());
     expect(new Set(days).size).toBe(22);
+  });
+
+  it('fills the euro and bitcoin references back to the oldest movement of any asset', async () => {
+    const store = new MemoryStore(new Map([[ETH, day('2026-01-10')]]), day('2026-01-20'), [EUR_REFERENCE]);
+    const fake = provider(day('2020-01-01'), 100);
+    expect(await backfillPrices({ store, providers: [fake], asked: new Set() })).toBe(20);
+    expect([...new Set(fake.requests.map((r) => r.asset))]).toEqual([ETH, EUR_REFERENCE]);
   });
 
   it('does not ask again in the same process for days the provider does not know', async () => {

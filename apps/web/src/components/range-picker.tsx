@@ -23,22 +23,32 @@ export function RangePicker({
   return <Toggle label="Period" options={RANGES} value={value} onChange={onChange} />;
 }
 
+const inDollars = (amount: number): string => formatUsdFine(String(amount));
+
 /**
- * Change over the range: in percent, or in dollars after a click (the choice is remembered on this
- * device). Display only: the exact values are in the header and the table.
+ * Change over the range: in percent, or as an amount after a click (the choice is remembered on
+ * this device). The points are in dollars unless `format` writes another currency (`unit` names
+ * it). Display only: the exact values are in the header and the table.
  */
 export function Change({
   points,
   range,
-}: Readonly<{ points: readonly { totalUsd: string }[]; range: HistoryRange }>): JSX.Element | null {
+  format = inDollars,
+  unit = 'dollars',
+}: Readonly<{
+  points: readonly { value: string }[];
+  range: HistoryRange;
+  format?: (amount: number) => string;
+  unit?: string;
+}>): JSX.Element | null {
   const [inUsd, setInUsd] = useFlagPreference('change-in-usd', false);
-  const first = Number(points[0]?.totalUsd ?? '0');
-  const last = Number(points.at(-1)?.totalUsd ?? '0');
+  const first = Number(points[0]?.value ?? '0');
+  const last = Number(points.at(-1)?.value ?? '0');
   if (points.length < 2 || first === 0) return null;
   const delta = last - first;
   const up = delta >= 0;
   const shown = inUsd
-    ? formatUsdFine(String(Math.abs(delta)))
+    ? format(Math.abs(delta))
     : `${Math.abs((delta / first) * 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
   return (
     <button
@@ -46,7 +56,7 @@ export function Change({
       onClick={() => {
         setInUsd(!inUsd);
       }}
-      title={inUsd ? 'Show the change in percent' : 'Show the change in dollars'}
+      title={inUsd ? 'Show the change in percent' : `Show the change in ${unit}`}
       className={cn(
         'rounded-full px-2 py-0.5 text-sm font-medium tabular-nums transition',
         up

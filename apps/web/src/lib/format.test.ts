@@ -4,6 +4,8 @@ import {
   eventLabel,
   formatDateTime,
   formatPercent,
+  formatMoment,
+  formatMoney,
   formatUsdFine,
   sessionMethodLabel,
 } from './format.ts';
@@ -43,5 +45,18 @@ describe('format helpers', () => {
     expect(formatUsdFine('0.004567')).toBe('$0.00457');
     expect(formatUsdFine('12.345')).toBe('$12.35');
     expect(formatUsdFine('1234')).toBe('$1,234.00');
+  });
+
+  it('writes the moment of a chart point with its year, and the time only for hours', () => {
+    expect(formatMoment('2026-12-04T10:00:00Z', true)).toMatch(/^Dec 4, 2026, \d{1,2}:00 [AP]M$/);
+    expect(formatMoment('2026-12-04T00:00:00Z', false)).toMatch(/^Dec [34], 2026$/);
+  });
+
+  it('shows amounts in euros and bitcoin', () => {
+    expect(formatMoney('eur', 1234.5)).toBe('€1,234.50');
+    expect(formatMoney('eur', 0.004567, 'fine')).toBe('€0.00457');
+    expect(formatMoney('eur', 12500, 'compact')).toBe('€12.5K');
+    expect(formatMoney('btc', 0.0123456789)).toBe('₿0.0123457');
+    expect(formatMoney('btc', 0.0123456789, 'compact')).toBe('₿0.0123');
   });
 });

@@ -1,9 +1,12 @@
 import {
+  CEX_NAMESPACE,
+  decimal,
   parseAssetId,
   walletAddress,
   type AssetId,
   type AssetInfo,
   type ChainId,
+  type DecimalString,
   type Position,
   type Price,
 } from '@defigents/core';
@@ -16,7 +19,7 @@ import {
   withTenant,
   type Database,
 } from '@defigents/db';
-import { and, eq, gte, inArray, isNull, like, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, isNull, like, sql } from 'drizzle-orm';
 import type { PortfolioStore, Snapshot, WalletRecord, WalletRef } from './store.ts';
 
 const ROWS_PER_INSERT = 500;
@@ -194,6 +197,18 @@ export class PostgresPortfolioStore implements PortfolioStore {
       .from(schema.assets)
       .where(and(sql`${schema.assets.spam} IS DISTINCT FROM true`, gte(schema.assets.updatedAt, since)));
     return rows.map((r) => r.id as AssetId);
+  }
+
+  async exchangeCoinsToDescribe(): Promise<{ assetId: AssetId; symbol: string; usd: DecimalString }[]> {
+    const { assets, latestPrices } = schema;
+    const rows = await this.#db
+      .select({ id: assets.id, symbol: assets.symbol, usd: latestPrices.usd })
+      .from(assets)
+      .innerJoin(latestPrices, eq(latestPrices.assetId, assets.id))
+      .where(and(like(assets.chainId, `${CEX_NAMESPACE}:%`), isNull(assets.logoUrl), isNotNull(assets.symbol)));
+    return rows.flatMap((r) =>
+      r.symbol === null ? [] : [{ assetId: r.id as AssetId, symbol: r.symbol, usd: decimal(r.usd) }],
+    );
   }
 
   async knownTokens(chain: ChainId, limit: number): Promise<AssetId[]> {

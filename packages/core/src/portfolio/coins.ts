@@ -38,7 +38,8 @@ export const COINS: readonly CoinDefinition[] = [
   { key: 'polygon', name: 'Polygon', symbol: 'POL', symbols: ['POL', 'WPOL', 'MATIC', 'WMATIC'] },
   { key: 'avalanche', name: 'Avalanche', symbol: 'AVAX', symbols: ['AVAX', 'WAVAX'] },
   { key: 'tron', name: 'TRON', symbol: 'TRX', symbols: ['TRX', 'WTRX'] },
-  { key: 'toncoin', name: 'Toncoin', symbol: 'TON', symbols: ['TON'] },
+  // Toncoin trades as GRAM since 2026 (HTX, Binance, and the price feeds' symbol).
+  { key: 'toncoin', name: 'Toncoin', symbol: 'TON', symbols: ['TON', 'GRAM'] },
   { key: 'dogecoin', name: 'Dogecoin', symbol: 'DOGE', symbols: ['DOGE'] },
   { key: 'cosmos', name: 'Cosmos Hub', symbol: 'ATOM', symbols: ['ATOM'] },
   { key: 'thorchain', name: 'THORChain', symbol: 'RUNE', symbols: ['RUNE'] },

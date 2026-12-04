@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, type JSX } from 'react';
+import { useState, type JSX, type PointerEvent } from 'react';
 import { formatDate, formatMonth, formatUsd } from '@/lib/format.ts';
 
 /**
  * Value earned per day (or per month on long periods): one series of thin bars, so no legend (the
  * card title names it). Same rules as the value chart: one validated hue on the dark surface,
- * hairline baseline, hover tooltip with the exact value, and a table for screen readers.
+ * hairline baseline, tooltip with the exact value under the pointer or the finger (sliding along
+ * the bars moves it, as on the value chart), and a table for screen readers.
  */
 export interface BarPoint {
   /** `YYYY-MM-DD` or `YYYY-MM`. */
@@ -39,41 +40,43 @@ export function DailyBars({ points }: Readonly<{ points: BarPoint[] }>): JSX.Ele
   if (points.length === 0) return <p className="text-sm text-zinc-500">No income in this period.</p>;
   const max = Math.max(...points.map((p) => Number(p.valueUsd)), 0.01);
   const shown = active === null ? undefined : points[active];
+  // The bar under the pointer, from its position across the chart: a finger sliding while pressed
+  // stays captured by the chart, so the bars themselves would never hear it.
+  const pick = (event: PointerEvent<SVGSVGElement>): void => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const at = Math.floor(((event.clientX - box.left) / box.width) * points.length);
+    setActive(Math.min(points.length - 1, Math.max(0, at)));
+  };
   return (
     <div>
       <div className="relative">
         <svg
           viewBox={`0 0 ${String(points.length * 10)} ${String(HEIGHT)}`}
           preserveAspectRatio="none"
-          className="h-40 w-full"
+          className="h-40 w-full touch-pan-y"
           role="img"
           aria-label={`Earned per ${points[0]?.label.length === 7 ? 'month' : 'day'}`}
-          onPointerLeave={() => {
-            setActive(null);
+          onPointerDown={pick}
+          onPointerMove={pick}
+          // A finger lifted keeps its day in view; a mouse leaving clears it.
+          onPointerLeave={(event) => {
+            if (event.pointerType === 'mouse') setActive(null);
           }}
         >
           <line x1={0} x2={points.length * 10} y1={HEIGHT - 0.5} y2={HEIGHT - 0.5} stroke={GRID} strokeWidth={1} />
           {points.map((p, i) => {
             const h = Math.max(1, (Number(p.valueUsd) / max) * (HEIGHT - 8));
             return (
-              <g
+              <rect
                 key={p.label}
-                onPointerEnter={() => {
-                  setActive(i);
-                }}
-              >
-                {/* Hit target taller and wider than the bar. */}
-                <rect x={i * 10} y={0} width={10} height={HEIGHT} fill="transparent" />
-                <rect
-                  x={i * 10 + 2}
-                  y={HEIGHT - h}
-                  width={6}
-                  height={h}
-                  rx={1}
-                  fill={SERIES}
-                  opacity={active === i ? 1 : 0.8}
-                />
-              </g>
+                x={i * 10 + 2}
+                y={HEIGHT - h}
+                width={6}
+                height={h}
+                rx={1}
+                fill={SERIES}
+                opacity={active === i ? 1 : 0.8}
+              />
             );
           })}
         </svg>

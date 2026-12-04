@@ -8,6 +8,7 @@ import {
   type AssetInfo,
   type Balance,
   type ChainId,
+  type CoinDescriber,
   type Position,
   type PositionReport,
   type Price,
@@ -30,6 +31,8 @@ export interface PortfolioServices {
   };
   /** Staking and other positions (Fase 3); chains without a provider are simply not read. */
   positions?: { getPositions(wallet: WalletAddress, chains: readonly ChainId[]): Promise<PositionReport> };
+  /** Names and logos of the coins held on exchanges, known only by their ticker (Fase 8a). */
+  coins?: CoinDescriber;
   /** Exchange accounts (Fase 8a): read with the account's own key, not through the routers. */
   exchanges?: { read(ref: WalletRef): Promise<{ report: RoutedBalanceReport; positions: Position[] }> };
 }
@@ -204,7 +207,31 @@ export async function refreshPrices(deps: Pick<JobDependencies, 'store' | 'servi
   const routed = await deps.services.prices.getPrices(assets);
   await deps.store.saveAssets(describeAssets(routed.assets));
   await deps.store.savePrices(routed.prices);
+  await describeExchangeCoins(deps);
   return routed.prices.length;
+}
+
+/**
+ * Coins held on an exchange have only a ticker: their name and logo are looked up once they have a
+ * price (to tell apart two coins of the same ticker). Never fails the price round.
+ */
+async function describeExchangeCoins(deps: Pick<JobDependencies, 'store' | 'services' | 'clock'>): Promise<void> {
+  const describer = deps.services.coins;
+  if (!describer) return;
+  try {
+    const coins = await deps.store.exchangeCoinsToDescribe();
+    if (coins.length === 0) return;
+    const found = new Map((await describer.describe(coins)).map((c) => [c.symbol, c]));
+    const provenance = { source: describer.id, fetchedAt: new Date(deps.clock.now()) };
+    await deps.store.saveAssets(
+      coins.flatMap((c) => {
+        const info = found.get(c.symbol);
+        return info ? [{ assetId: c.assetId, name: info.name, logoUrl: info.logoUrl, provenance }] : [];
+      }),
+    );
+  } catch (error) {
+    log.warn('exchange coins not described', { error: errorText(error) });
+  }
 }
 
 /**

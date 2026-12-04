@@ -1,9 +1,14 @@
 import {
   decimalFromNumber,
   parseAssetId,
+  sameCoinPrice,
   type AssetId,
   type AssetInfo,
   type ChainId,
+  type CoinDescriber,
+  type DecimalString,
+  type TickerCoin,
+  type TickerCoinInfo,
   type Price,
   type PriceProvider,
   type PriceReport,
@@ -226,4 +231,57 @@ export class CoinGeckoPrices implements PriceProvider {
       provenance,
     });
   }
+}
+
+/** Tickers per `/coins/markets` request: CoinGecko accepts a long list of symbols. */
+const MAX_SYMBOLS_PER_REQUEST = 50;
+
+/**
+ * Names and logos of coins held on an exchange (Fase 8a), from CoinGecko's `/coins/markets` by
+ * symbol (`include_tokens=top`: the largest coin of each ticker). A coin is taken only when its
+ * price is within 5% of the exchange's, so a ticker shared by two coins never gets the wrong logo.
+ * Tickers it could not match are not asked again in this process.
+ */
+export class CoinGeckoTickers implements CoinDescriber {
+  readonly id = 'coingecko-tickers';
+  readonly #options: CoinGeckoOptions;
+  readonly #unknown = new Set<string>();
+
+  constructor(options: CoinGeckoOptions) {
+    this.#options = options;
+  }
+
+  async describe(coins: readonly TickerCoin[]): Promise<TickerCoinInfo[]> {
+    const wanted = new Map(coins.filter((c) => !this.#unknown.has(c.symbol)).map((c) => [c.symbol.toLowerCase(), c]));
+    const out: TickerCoinInfo[] = [];
+    const symbols = [...wanted.keys()];
+    for (let i = 0; i < symbols.length; i += MAX_SYMBOLS_PER_REQUEST) {
+      const batch = symbols.slice(i, i + MAX_SYMBOLS_PER_REQUEST);
+      const query = new URLSearchParams({ vs_currency: 'usd', symbols: batch.join(','), include_tokens: 'top' });
+      const raw = await this.#options.http.json({
+        url: `${COINGECKO_DEMO_BASE_URL}/coins/markets?${query.toString()}`,
+        headers: { 'x-cg-demo-api-key': this.#options.apiKey },
+      });
+      const parsed = MarketsSchema.safeParse(raw);
+      if (!parsed.success)
+        throw new ProviderError(this.#options.http.service, 'invalid-response', 'invalid market data');
+      const found = parsed.data.flatMap((item) => MarketSchema.safeParse(item).data ?? []);
+      for (const symbol of batch) {
+        const coin = wanted.get(symbol);
+        const match = found.find((m) => m.symbol?.toLowerCase() === symbol && samePrice(m.current_price, coin?.usd));
+        if (coin && match?.name) out.push({ symbol: coin.symbol, name: match.name, logoUrl: match.image ?? undefined });
+        else if (coin) this.#unknown.add(coin.symbol);
+      }
+    }
+    return out;
+  }
+}
+
+function samePrice(price: number | null | undefined, reference: DecimalString | undefined): boolean {
+  return (
+    price !== null &&
+    price !== undefined &&
+    reference !== undefined &&
+    sameCoinPrice(decimalFromNumber(price), reference)
+  );
 }

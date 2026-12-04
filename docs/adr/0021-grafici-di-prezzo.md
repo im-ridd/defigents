@@ -60,6 +60,22 @@ Prove fatte il 2026-12-03:
 - Circa 20 chiamate a Binance e qualche decina a DefiLlama ogni 15 minuti; la prima lettura di un asset ne costa
   qualcuna in più.
 - Un'altra borsa (OKX, Kraken) si aggiunge come adapter, senza toccare il resto.
+- Aggiunta del 2026-12-04 (Fase 8a): le coin tenute su un exchange hanno le candele dei mercati in USDT di quello
+  stesso exchange (HTX, Binance, Bybit, OKX; pacchetto `exchanges`), dopo Binance per le coin principali e prima di
+  DefiLlama. HTX non accetta un'ora di inizio e i suoi giorni partono alla mezzanotte di UTC+8: le candele
+  giornaliere si ricavano da quelle di 4 ore (al massimo 333 giorni).
+- Aggiunta del 2026-12-04 (richiesta dell'utente: "sempre lo storico prezzi esterno"):
+  - **storico completo:** a ogni giro il worker legge, per 20 asset, una finestra di candele giornaliere prima
+    della più vecchia salvata, finché nessun fornitore ne ha di più vecchie; le candele devono chiudere vicino
+    all'apertura della più vecchia (stessa coin, senza salti). Prima si leggevano solo 1000 giorni (Binance) o
+    500 (DefiLlama), e prima di quelli c'erano solo i nostri prezzi, dal primo movimento nel wallet;
+  - **Binance per ogni token che quota:** non solo le coin di `core`, ma qualsiasi ticker con un mercato in USDT
+    il cui ultimo prezzo è entro il 5% di quello del token (LTC e DOT su BNB Chain, coin degli exchange). Le
+    stablecoin in dollari restano a DefiLlama;
+  - **buchi riempiti:** nel grafico della coin le nostre letture riempiono le ore in cui il fornitore non ha
+    candele (DefiLlama ha pochi punti orari per i token piccoli: prima comparivano candele piatte);
+  - **variazione 24h dai fornitori:** il prezzo di 24 ore fa è l'apertura della candela oraria di quel momento
+    (Binance, l'exchange o DefiLlama); le nostre letture solo per gli asset senza candele.
 
 ## Quando rivederla
 - Se Binance non fosse raggiungibile dal server o limitasse le richieste: un'altra borsa come primo adapter.

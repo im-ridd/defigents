@@ -7,7 +7,8 @@ import { Alert, Badge, Button, Card, cn, Field, Page, Toggle } from '@/component
 import { AddExchangeAccount, ExchangeAccountsList } from '@/components/exchange-accounts.tsx';
 import { AddEntry, ManualEntriesList } from '@/components/manual-entries.tsx';
 import { api } from '@/lib/api.ts';
-import { familyLabel, formatDateTime, formatUsd, shortAddress } from '@/lib/format.ts';
+import { familyLabel, formatDateTime, shortAddress } from '@/lib/format.ts';
+import { useMoney } from '@/lib/money.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -193,12 +194,15 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
 function WalletRow({
   wallet,
   valueUsd,
+  format,
   tenantId,
   canEdit,
   onChanged,
 }: Readonly<{
   wallet: WalletSummary;
   valueUsd: string | undefined;
+  /** A dollar value in the currency chosen on the home page. */
+  format: (usd: string) => string;
   tenantId: string;
   canEdit: boolean;
   onChanged: () => Promise<void>;
@@ -236,8 +240,8 @@ function WalletRow({
 
   const status =
     wallet.lastSnapshotAt === null
-      ? 'first check in progress…'
-      : `checked ${formatDateTime(wallet.lastSnapshotAt)} · ${plural(wallet.activeChains.length, 'network')}`;
+      ? ['first check in progress…']
+      : [`checked ${formatDateTime(wallet.lastSnapshotAt)}`, plural(wallet.activeChains.length, 'network')];
   return (
     <li className="py-2.5">
       <div className="flex items-center justify-between gap-3">
@@ -255,17 +259,18 @@ function WalletRow({
               </Badge>
             ))}
           </div>
-          <p className="truncate text-xs text-zinc-500">
+          {/* Wraps on phones instead of cutting the date and the networks off. */}
+          <p className="flex flex-wrap gap-x-1.5 text-xs text-zinc-500">
             <span className="font-mono text-zinc-400" title={wallet.address}>
               {shortAddress(wallet.address)}
-            </span>{' '}
-            · {status}
+            </span>
+            {status.map((part) => (
+              <span key={part}>· {part}</span>
+            ))}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <span className="text-sm tabular-nums text-zinc-300">
-            {valueUsd === undefined ? '' : formatUsd(valueUsd)}
-          </span>
+          <span className="text-sm tabular-nums text-zinc-300">{valueUsd === undefined ? '' : format(valueUsd)}</span>
           {canEdit ? (
             <button
               type="button"
@@ -322,9 +327,9 @@ function plural(count: number, word: string): string {
 function Group({
   title,
   count,
-  totalUsd,
+  total,
   children,
-}: Readonly<{ title: string; count: number; totalUsd: string | null; children: ReactNode }>): JSX.Element {
+}: Readonly<{ title: string; count: number; total: string | null; children: ReactNode }>): JSX.Element {
   return (
     <details open className="group">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2 text-xs font-medium uppercase tracking-wide text-zinc-500 hover:text-zinc-300">
@@ -332,7 +337,7 @@ function Group({
           <span className="mr-1 inline-block transition group-open:rotate-90">›</span>
           {title} · {count}
         </span>
-        {totalUsd === null ? null : <span className="tabular-nums normal-case">{formatUsd(totalUsd)}</span>}
+        {total === null ? null : <span className="tabular-nums normal-case">{total}</span>}
       </summary>
       {children}
     </details>
@@ -343,7 +348,7 @@ type AddKind = 'wallet' | 'exchange' | 'manual';
 const ADD_OPTIONS: readonly { value: AddKind; label: string }[] = [
   { value: 'wallet', label: 'Wallet' },
   { value: 'exchange', label: 'Exchange' },
-  { value: 'manual', label: 'Entered by hand' },
+  { value: 'manual', label: 'Manual' },
 ];
 
 /** Adding anything in one place: a wallet, an exchange account or coins entered by hand. */
@@ -423,6 +428,8 @@ export default function WalletsPage(): JSX.Element {
     [tenantId],
   );
   const portfolio = useApiData(loadPortfolio, cacheKey('portfolio', tenantId, undefined, false));
+  const money = useMoney(portfolio.data);
+  const formatTotal = (usd: string | null): string | null => (usd === null ? null : money.format(usd));
   const [search, setSearch] = useState('');
   const { reload: manualReload } = manual;
   const { reload: exchangesReload } = exchanges;
@@ -462,7 +469,7 @@ export default function WalletsPage(): JSX.Element {
       ) : null}
       <Card
         title="Your wallets"
-        description={`${plural(all.length, 'wallet')} · total ${formatUsd(portfolio.data?.totalUsd ?? null)}`}
+        description={`${plural(all.length, 'wallet')} · total ${money.format(portfolio.data?.totalUsd ?? null)}`}
       >
         {many ? (
           <div className="mb-2">
@@ -483,7 +490,7 @@ export default function WalletsPage(): JSX.Element {
               key={family}
               title={family}
               count={wallets.length}
-              totalUsd={sumUsd(wallets.map((w) => values.get(w.id)))}
+              total={formatTotal(sumUsd(wallets.map((w) => values.get(w.id))))}
             >
               <ul className="divide-y divide-zinc-800/60">
                 {wallets.map((wallet) =>
@@ -492,6 +499,7 @@ export default function WalletsPage(): JSX.Element {
                       key={wallet.id}
                       wallet={wallet}
                       valueUsd={values.get(wallet.id)}
+                      format={money.format}
                       tenantId={tenantId}
                       canEdit={canEdit}
                       onChanged={reload}
@@ -505,12 +513,15 @@ export default function WalletsPage(): JSX.Element {
             <Group
               title="Exchanges"
               count={accounts.length}
-              totalUsd={sumUsd(accounts.map((a) => (a.walletId === null ? undefined : values.get(a.walletId))))}
+              total={formatTotal(
+                sumUsd(accounts.map((a) => (a.walletId === null ? undefined : values.get(a.walletId)))),
+              )}
             >
               <ExchangeAccountsList
                 tenantId={tenantId}
                 accounts={accounts}
                 values={values}
+                format={money.format}
                 canEdit={canEdit}
                 onChanged={reloadAll}
               />
@@ -518,9 +529,9 @@ export default function WalletsPage(): JSX.Element {
           ) : null}
           {tenantId && (manual.data?.entries.length ?? 0) > 0 ? (
             <Group
-              title="Entered by hand"
+              title="Manual"
               count={manual.data?.entries.length ?? 0}
-              totalUsd={manualWallet ? (values.get(manualWallet.id) ?? null) : null}
+              total={formatTotal(manualWallet ? (values.get(manualWallet.id) ?? null) : null)}
             >
               <ManualEntriesList tenantId={tenantId} data={manual.data} canEdit={canEdit} onChanged={reloadAll} />
             </Group>

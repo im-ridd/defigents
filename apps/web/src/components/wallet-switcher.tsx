@@ -1,11 +1,12 @@
 'use client';
 
-import type { WalletSummary } from '@defigents/api-contract';
+import type { PortfolioResponse, WalletSummary } from '@defigents/api-contract';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useState, type JSX } from 'react';
 import { api } from '@/lib/api.ts';
-import { familyLabel, formatUsd, shortAddress } from '@/lib/format.ts';
+import { familyLabel, shortAddress } from '@/lib/format.ts';
+import { useMoney } from '@/lib/money.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useSelectedWallet, walletHref } from '@/lib/wallet-scope.ts';
@@ -58,7 +59,7 @@ function Row({
         <span className="block truncate font-medium text-zinc-100">{title}</span>
         {detail ? <span className="block truncate text-xs text-zinc-500">{detail}</span> : null}
       </span>
-      <span className="tabular-nums text-zinc-300">{value === undefined ? '…' : formatUsd(value)}</span>
+      <span className="tabular-nums text-zinc-300">{value ?? '…'}</span>
       <span aria-hidden className={cn('w-3 text-emerald-400', selected ? '' : 'invisible')}>
         ✓
       </span>
@@ -83,7 +84,10 @@ export function WalletSwitcher(): JSX.Element | null {
   const pathname = usePathname();
   const loadWallets = useCallback(() => (tenantId ? api.wallets(tenantId) : Promise.resolve(undefined)), [tenantId]);
   const { data, reload } = useApiData(loadWallets, cacheKey('wallets', tenantId));
-  const [values, setValues] = useState<{ total: string; byWallet: Map<string, string> } | undefined>();
+  const [values, setValues] = useState<PortfolioResponse | undefined>();
+  // In the currency chosen on the home page.
+  const money = useMoney(values);
+  const byWallet = new Map((values?.byWallet ?? []).map((w) => [w.walletId, money.format(w.valueUsd)]));
 
   const loadValues = (): void => {
     if (!tenantId) return;
@@ -91,10 +95,7 @@ export function WalletSwitcher(): JSX.Element | null {
     reload().catch(() => undefined);
     api.portfolio(tenantId, {}).then(
       (portfolio) => {
-        setValues({
-          total: portfolio.totalUsd,
-          byWallet: new Map(portfolio.byWallet.map((w) => [w.walletId, w.valueUsd])),
-        });
+        setValues(portfolio);
       },
       () => {
         setValues(undefined);
@@ -127,7 +128,7 @@ export function WalletSwitcher(): JSX.Element | null {
             avatar={<Avatar text="All" all />}
             title="All wallets"
             detail={`${String(wallets.length)} wallets`}
-            value={values?.total}
+            value={values === undefined ? undefined : money.format(values.totalUsd)}
           />
           <div className="my-1 border-t border-zinc-800" />
           <div className="sm:max-h-80 sm:overflow-y-auto">
@@ -140,7 +141,7 @@ export function WalletSwitcher(): JSX.Element | null {
                 avatar={<Avatar text={wallet.label} />}
                 title={wallet.label}
                 detail={walletDetail(wallet)}
-                value={values ? (values.byWallet.get(wallet.id) ?? '0') : undefined}
+                value={values ? (byWallet.get(wallet.id) ?? money.format('0')) : undefined}
               />
             ))}
           </div>

@@ -1,4 +1,4 @@
-import { parseAssetId, type AssetId, type PriceHistoryProvider } from '@defigents/core';
+import { parseAssetId, REFERENCE_ASSETS, type AssetId, type PriceHistoryProvider } from '@defigents/core';
 import { errorText, log } from '../log.ts';
 import type { PriceHistoryStore } from '../price-history-store.ts';
 
@@ -46,9 +46,25 @@ export async function backfillPrices(deps: PriceBackfillDependencies): Promise<n
   return run.saved;
 }
 
+/**
+ * The reference assets (EURC, BTC) back to the oldest movement of any asset: the chart in euros or
+ * bitcoin needs their rate at every point.
+ */
+function withReferences(starts: ReadonlyMap<AssetId, Date>): Map<AssetId, Date> {
+  const out = new Map(starts);
+  const times = [...starts.values()].map((d) => d.getTime());
+  if (times.length === 0) return out;
+  const oldest = new Date(Math.min(...times));
+  for (const asset of REFERENCE_ASSETS) {
+    const own = out.get(asset);
+    if (own === undefined || oldest < own) out.set(asset, oldest);
+  }
+  return out;
+}
+
 /** Assets whose prices do not reach back to their first movement, with the gap to fill. */
 async function gaps(deps: PriceBackfillDependencies): Promise<Window[]> {
-  const starts = await deps.store.assetStarts();
+  const starts = withReferences(await deps.store.assetStarts());
   const earliest = await deps.store.earliestPrices([...starts.keys()]);
   const windows: Window[] = [];
   for (const [asset, first] of starts) {

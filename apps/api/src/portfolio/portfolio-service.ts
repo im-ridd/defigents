@@ -13,7 +13,7 @@ import type { SessionPolicy } from '../config.ts';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import { ForbiddenError, InvalidWalletError, NotFoundError } from '../errors.ts';
 import type { NameStatus } from '@defigents/api-contract';
-import { BTC_REFERENCE, EUR_REFERENCE, REFERENCE_ASSETS } from '@defigents/core';
+import { REFERENCE_ASSETS } from '@defigents/core';
 import {
   accountNameCandidates,
   detectWalletFamilies,
@@ -27,9 +27,13 @@ import type { SnapshotTrigger } from './snapshot-trigger.ts';
 import { afterAnchors, pastValue, reasonsView } from './past-value.ts';
 import { POWER_UNITS } from './power-units.ts';
 import { toCandles, withReadings } from './price-candles.ts';
+import { rateSeries, ratesOf } from './rates.ts';
 import { isSpam, valueHistory, valuePortfolio } from './valuation.ts';
 import type { WalletLookups } from './wallet-lookups.ts';
 import type { WalletRepository, WalletRow } from './wallet-repository.ts';
+
+const REFERENCE_SET: ReadonlySet<string> = new Set(REFERENCE_ASSETS);
+const NO_RATES = { eur: null, btc: null };
 
 /** Who may change wallets; viewers only read (brief §7, RBAC). */
 const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
@@ -259,12 +263,18 @@ export class PortfolioService {
       const unit = POWER_UNITS.get(id);
       return unit ? [unit.nativeAssetId] : [];
     });
-    const [prices, pricesDayAgo, meta, chainNames] = await Promise.all([
-      repo.latestPrices([...new Set([...assetIds, ...natives, ...REFERENCE_ASSETS])]),
-      repo.pricesAt(assetIds, new Date(this.#now().getTime() - DAY_MS), DAY_AGO_TOLERANCE_MS),
+    const withReferences = [...new Set([...assetIds, ...REFERENCE_ASSETS])];
+    const dayAgo = new Date(this.#now().getTime() - DAY_MS);
+    const [prices, readingsDayAgo, candlesDayAgo, meta, chainNames] = await Promise.all([
+      repo.latestPrices([...new Set([...withReferences, ...natives])]),
+      repo.pricesAt(withReferences, dayAgo, DAY_AGO_TOLERANCE_MS),
+      repo.candleOpensAt(withReferences, new Date(Math.floor(dayAgo.getTime() / HOUR) * HOUR)),
       repo.assetMeta(assetIds),
       repo.chainNames(),
     ]);
+    // The price a day ago from the exchange's or the feed's hourly candles, like the 24h change of
+    // the markets; our own readings only for assets without them.
+    const pricesDayAgo = new Map([...readingsDayAgo, ...candlesDayAgo]);
     const valued = valuePortfolio({
       holdings,
       prices,
@@ -278,7 +288,8 @@ export class PortfolioService {
     return {
       ...valued,
       asOf: asOf?.toISOString() ?? null,
-      rates: { eur: prices.get(EUR_REFERENCE) ?? null, btc: prices.get(BTC_REFERENCE) ?? null },
+      rates: ratesOf(prices),
+      ratesDayAgo: ratesOf(pricesDayAgo),
     };
   }
 
@@ -310,7 +321,9 @@ export class PortfolioService {
     const spam = new Set([...meta].filter(([, m]) => isSpam(m)).map(([id]) => id));
     // Most assets of a busy wallet are spam or never priced: only the others have a price history.
     const valued = new Set(assetIds.filter((id) => !spam.has(id) && latestPrices.has(id)));
-    const prices = await this.#deps.portfolio.priceHistory([...valued], window);
+    // The reference assets too: each point's rates, for the chart in euros or bitcoin.
+    const prices = await this.#deps.portfolio.priceHistory([...new Set([...valued, ...REFERENCE_ASSETS])], window);
+    const bucketed = prices.map((p) => ({ assetId: p.assetId, usd: p.usd, bucket: index(p.bucketStart) }));
     // Spam and never-priced assets add nothing to any total: dropped before the per-bucket work.
     const keep = <T extends { assetId: string }>(rows: readonly T[]): T[] => rows.filter((r) => valued.has(r.assetId));
     const kept = {
@@ -328,14 +341,18 @@ export class PortfolioService {
           rebuilt.anchors,
         ),
       ],
-      prices: prices.map((p) => ({ assetId: p.assetId, usd: p.usd, bucket: index(p.bucketStart) })),
+      prices: bucketed.filter((p) => valued.has(p.assetId)),
       spam,
     });
+    const rates = rateSeries(
+      bucketed.filter((p) => REFERENCE_SET.has(p.assetId)),
+      points.map((p) => p.index),
+    );
     const names = (ids: Set<string>): string[] =>
       [...ids].map((id) => chainNames.get(id) ?? id).sort((a, b) => a.localeCompare(b));
     return {
       range,
-      points: points.map((p) => ({ ts: at(p.index), totalUsd: p.totalUsd })),
+      points: points.map((p, i) => ({ ts: at(p.index), totalUsd: p.totalUsd, rates: rates[i] ?? NO_RATES })),
       rebuilt: {
         before: rebuilt.rebuiltBefore === null ? null : at(rebuilt.rebuiltBefore),
         approximate: names(rebuilt.approximate),

@@ -76,6 +76,27 @@ export interface PriceProvider extends ChainScopedProvider {
   getPrices(request: PriceRequest): Promise<PriceReport>;
 }
 
+/** A coin known only by its ticker (held on an exchange, Fase 8a) and its price there. */
+export interface TickerCoin {
+  readonly symbol: string;
+  readonly usd: DecimalString;
+}
+
+/** The name and logo of a coin known only by its ticker. */
+export interface TickerCoinInfo {
+  readonly symbol: string;
+  readonly name: string;
+  readonly logoUrl: string | undefined;
+}
+
+/**
+ * Names and logos of coins known only by their ticker: matched by symbol AND by price, since a
+ * ticker alone may name several coins. Coins it cannot match are left out.
+ */
+export interface CoinDescriber extends Provider {
+  describe(coins: readonly TickerCoin[]): Promise<TickerCoinInfo[]>;
+}
+
 export interface DailyPriceRequest {
   readonly asset: AssetId;
   /** First day wanted (UTC). */
@@ -148,6 +169,8 @@ export interface Candle {
 export interface ChartAsset {
   readonly asset: AssetId;
   readonly symbol: string | null;
+  /** Today's price when known: a market found by ticker alone must trade near it. */
+  readonly priceUsd?: DecimalString | undefined;
 }
 
 export interface CandleRequest {

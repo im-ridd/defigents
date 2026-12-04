@@ -1,4 +1,11 @@
-import { decimal, type AssetId, type Candle, type CandleProvider, type CandleRequest } from '@defigents/core';
+import {
+  decimal,
+  type AssetId,
+  type Candle,
+  type CandleProvider,
+  type CandleRequest,
+  type DecimalString,
+} from '@defigents/core';
 import type { CandleRecord } from '@defigents/db';
 import { describe, expect, it } from 'vitest';
 import type { CandleStore, PricedChartAsset } from '../candle-store.ts';
@@ -42,15 +49,24 @@ function provider(id: string, symbols: readonly string[], close: string, fail = 
 
 function memoryStore(assets: PricedChartAsset[], newest = new Map<AssetId, Date>()) {
   const saved: { source: string; candles: readonly CandleRecord[] }[] = [];
+  /** The oldest daily candle per asset, moved back by what is saved. */
+  const oldest = new Map<AssetId, { start: Date; open: DecimalString }>();
   const store: CandleStore = {
     chartAssets: () => Promise.resolve(assets),
     newestCandles: () => Promise.resolve(newest),
+    oldestCandles: (ids) => Promise.resolve(new Map([...oldest].filter(([id]) => ids.includes(id)))),
     saveCandles: (source, candles) => {
       saved.push({ source, candles });
+      for (const c of candles) {
+        const known = oldest.get(c.assetId as AssetId);
+        if (c.interval === '1d' && (!known || c.start < known.start)) {
+          oldest.set(c.assetId as AssetId, { start: c.start, open: decimal(c.open) });
+        }
+      }
       return Promise.resolve(candles.length);
     },
   };
-  return { store, saved };
+  return { store, saved, oldest };
 }
 
 describe('candle plan', () => {
@@ -98,6 +114,48 @@ describe('refreshCandles', () => {
     await refreshCandles({ store, providers: [exchange.provider, broken.provider, feed.provider], now: () => NOW });
     expect(saved.map((s) => s.source)).toEqual(['feed', 'feed']);
     expect(broken.requests).toHaveLength(2);
+  });
+});
+
+describe('older daily candles', () => {
+  it('reads a window before the oldest day stored, until no provider has older ones', async () => {
+    const DAY = 86_400_000;
+    const first = new Date('2025-07-22T00:00:00Z');
+    // Knows days from 2024-01-01 on, answering the window asked from that day.
+    let since = new Date('2024-01-01T00:00:00Z').getTime();
+    const requests: CandleRequest[] = [];
+    const feed: CandleProvider = {
+      id: 'feed',
+      maxCandles: 500,
+      supports: () => true,
+      getCandles: (request) => {
+        requests.push(request);
+        if (request.interval === '1h') return Promise.resolve(new Map());
+        const start = Math.max(request.from.getTime(), since);
+        const days = Array.from({ length: request.count }, (_, i) => start + i * DAY).filter(
+          (t) => t >= since && t < request.from.getTime() + request.count * DAY,
+        );
+        return Promise.resolve(new Map(request.assets.map((a) => [a.asset, days.map((t) => candle(t, '3000'))])));
+      },
+    };
+    const { store, oldest } = memoryStore([priced(ETH, 'ETH', '3000')], new Map([[ETH, NOW]]));
+    oldest.set(ETH, { start: first, open: decimal('3000') });
+    const older = new Set<AssetId>();
+    await refreshCandles({ store, providers: [feed], now: () => NOW, older });
+    // The newest 500 days of the window before 2025-07-22.
+    expect(oldest.get(ETH)?.start.toISOString()).toBe(new Date(first.getTime() - 500 * DAY).toISOString());
+    expect(older.has(ETH)).toBe(false);
+    await refreshCandles({ store, providers: [feed], now: () => NOW, older });
+    expect(oldest.get(ETH)?.start.toISOString()).toBe('2024-01-01T00:00:00.000Z');
+    // Nothing older: the start of the history is reached, and not asked again.
+    since = Number.MAX_SAFE_INTEGER;
+    await refreshCandles({ store, providers: [feed], now: () => NOW, older });
+    expect(older.has(ETH)).toBe(true);
+    const asked = requests.length;
+    await refreshCandles({ store, providers: [feed], now: () => NOW, older });
+    expect(requests.filter((r) => r.interval === '1d')).toHaveLength(
+      requests.slice(0, asked).filter((r) => r.interval === '1d').length + 1,
+    );
   });
 });
 

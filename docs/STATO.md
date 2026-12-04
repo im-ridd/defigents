@@ -40,8 +40,12 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   non tornano sono segnate "approssimate" con il motivo, in una nota che si apre. La variazione del periodo si
   legge in percentuale o in dollari (un clic la cambia; la scelta resta sul dispositivo). Mentre i dati arrivano
   il grafico mostra una linea che si disegna, non "nessun dato".
+- Un clic sul totale passa da dollari a euro a bitcoin (scelta salvata sul dispositivo) e cambia tutta la pagina:
+  grafico, variazione del periodo, valori e variazioni 24h delle coin, reti, wallet, Earn, e i valori di Manage
+  wallets. La variazione 24h usa il prezzo di 24 ore fa delle candele orarie dei fornitori. Cambi da EURC e BTC: ogni punto del grafico al cambio del suo momento (i prezzi passati di EURC e BTC si
+  recuperano fino alla prima transazione), la variazione 24h di una coin conta anche il movimento del cambio.
 - Asset raggruppati per coin (BTC con WBTC e cbBTC, STEEM con lo Steem Power, USDC di tutte le reti), con la
-  pagina della coin: prezzo a linea o a candele (la scelta resta salvata sul dispositivo; candele vere di Binance per le coin principali, DefiLlama per gli
+  pagina della coin: prezzo a linea o a candele (la scelta resta salvata sul dispositivo; candele vere di Binance per le coin principali, dell'exchange stesso per le coin tenute su un exchange, DefiLlama per gli
   altri token, aggiornate ogni 15 minuti, e ogni minuto la candela aperta di Binance: prezzo "Live";
   [ADR 0021](adr/0021-grafici-di-prezzo.md)), dove la si tiene (le tre posizioni più grandi, le altre su
   richiesta), un piccolo suggerimento di Earn che porta alla scheda giusta, ultime transazioni.
@@ -125,7 +129,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
    [ADR 0024](adr/0024-cosmos-thorchain.md)), 1b-5 (Kaspa, [ADR 0025](adr/0025-kaspa.md)) e 1b-6 (staking nativo
    di Tron, Solana e TON, [ADR 0026](adr/0026-staking-nativo-tron-solana-ton.md)); 1b-2 (Cronos) aspetta la chiave
    dell'explorer di Cronos; Polkadot tolto (l'utente non ha DOT). In corso: **exchange in sola lettura**
-   ([piano](piani/fase-8a-exchange.md), HTX, Binance, Bybit, OKX).
+   ([piano](piani/fase-8a-exchange.md), HTX, Binance, Bybit, OKX). Le coin degli exchange prendono nome e logo da
+   CoinGecko (per simbolo e prezzo entro il 5%) e si uniscono alle stesse coin dei wallet; GRAM è Toncoin.
    **Dopo gli exchange, prima degli airdrop:** studio delle analisi sui dati delle coin (richiesta dell'utente del
    2026-12-04): PnL e prezzo medio di carico, composizione e concentrazione, rendimento contro BTC/ETH, rischio
    (volatilità, drawdown, correlazioni), soldi fermi e rendite, commissioni pagate, segnali di mercato. Consigliati

@@ -66,38 +66,50 @@ export function sessionMethodLabel(method: string): string {
   }
 }
 
-/**
- * Display only: values travel as exact decimal strings (ADR 0003) and become numbers here, at the
- * very last step, for Intl formatting. Never do arithmetic on the result.
- */
-const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const usdCompact = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  notation: 'compact',
-  maximumFractionDigits: 1,
+/** What values are shown in: dollars, or euros and bitcoin at their rate (display only). */
+export type Currency = 'usd' | 'eur' | 'btc';
+
+/** How much room the figure has: in full, short on chart axes, or small amounts kept readable. */
+export type MoneyStyle = 'full' | 'compact' | 'fine';
+
+const fiat = (currency: 'USD' | 'EUR'): Record<MoneyStyle, Intl.NumberFormat> => ({
+  full: new Intl.NumberFormat('en-US', { style: 'currency', currency }),
+  compact: new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }),
+  fine: new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumSignificantDigits: 3 }),
 });
+const FIAT = { usd: fiat('USD'), eur: fiat('EUR') };
+const bitcoin: Record<MoneyStyle, Intl.NumberFormat> = {
+  full: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumSignificantDigits: 6 }),
+  compact: new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3 }),
+  fine: new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3 }),
+};
+
+/**
+ * An amount already in `currency`. Display only: values travel as exact decimal strings (ADR 0003)
+ * and become numbers here, at the very last step, for Intl formatting. Never do arithmetic on the
+ * result.
+ */
+export function formatMoney(currency: Currency, amount: number, style: MoneyStyle = 'full'): string {
+  if (currency === 'btc') return `₿${bitcoin[style].format(amount)}`;
+  const formats = FIAT[currency];
+  // Below one unit, cents would hide the change of a cheap coin.
+  if (style === 'fine' && Math.abs(amount) >= 1) return formats.full.format(amount);
+  return formats[style].format(amount);
+}
 
 export function formatUsd(value: string | null, compact = false): string {
   if (value === null) return '—';
-  return (compact ? usdCompact : usd).format(Number(value));
+  return formatMoney('usd', Number(value), compact ? 'compact' : 'full');
 }
-
-const eur = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' });
-const btc = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumSignificantDigits: 6 });
-
-/** A total shown in euros or bitcoin, from dollars and the dollars per unit (display only). */
-export function formatIn(currency: 'eur' | 'btc', usd: string, usdPerUnit: string): string {
-  const amount = Number(usd) / Number(usdPerUnit);
-  return currency === 'eur' ? eur.format(amount) : `₿${btc.format(amount)}`;
-}
-
-const usdSmall = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 3 });
 
 /** A dollar amount that may be tiny (the change of a $0.07 price): cents above a dollar, 3 digits below. */
 export function formatUsdFine(value: string): string {
-  const number = Number(value);
-  return Math.abs(number) < 1 ? usdSmall.format(number) : usd.format(number);
+  return formatMoney('usd', Number(value), 'fine');
 }
 
 const percent = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
@@ -141,6 +153,11 @@ export function formatDate(iso: string): string {
   return fullDate.format(new Date(iso));
 }
 
+/** A moment of a chart: day and year ("Dec 4, 2026"), with the time when the points are hours. */
+export function formatMoment(iso: string, withTime: boolean): string {
+  return (withTime ? dateTime : fullDate).format(new Date(iso));
+}
+
 /** Month and year ("Apr 2026"), for axes spanning years. */
 export function formatMonth(iso: string): string {
   return monthYear.format(new Date(iso));
@@ -156,7 +173,7 @@ const FAMILY_LABELS: Readonly<Record<string, string>> = {
   ton: 'TON',
   cosmos: 'Cosmos',
   kaspa: 'Kaspa',
-  manual: 'Entered by hand',
+  manual: 'Manual',
   cex: 'Exchange',
 };
 

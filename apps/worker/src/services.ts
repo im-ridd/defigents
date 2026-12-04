@@ -7,6 +7,7 @@ import {
 import {
   BinanceCandles,
   CoinGeckoPrices,
+  CoinGeckoTickers,
   DefiLlamaCandles,
   DefiLlamaPriceHistory,
   DefiLlamaPrices,
@@ -41,12 +42,16 @@ import type {
 } from '@defigents/core';
 import { CEX_NAMESPACE, cexChainId, exchangeOfAddress } from '@defigents/core';
 import {
+  BinanceExchangeCandles,
   BinancePrices,
   BinanceReader,
+  BybitExchangeCandles,
   BybitPrices,
   BybitReader,
+  HtxExchangeCandles,
   HtxPrices,
   HtxReader,
+  OkxExchangeCandles,
   OkxPrices,
   OkxReader,
 } from '@defigents/exchanges';
@@ -769,9 +774,21 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       ...families.flatMap((f) => f.yields ?? []),
     ],
     protocols: [new DefiLlamaProtocols({ http: ctx.http('defillama-protocols', { timeoutMs: 60_000 }) })],
-    // Real candles from the exchange first; DefiLlama's prices for every other token (ADR 0021).
-    candles: [binance, new DefiLlamaCandles({ http: ctx.http('defillama', { timeoutMs: 30_000 }) })],
+    // Real candles from the exchange first; coins held on an exchange from that exchange's own
+    // markets; DefiLlama's prices for every other token (ADR 0021).
+    candles: [
+      binance,
+      new HtxExchangeCandles({ http: ctx.http('htx') }),
+      new BinanceExchangeCandles({ http: ctx.http('binance') }),
+      new BybitExchangeCandles({ http: ctx.http('bybit') }),
+      new OkxExchangeCandles({ http: ctx.http('okx') }),
+      new DefiLlamaCandles({ http: ctx.http('defillama', { timeoutMs: 30_000 }) }),
+    ],
     liveCandles: [binance],
+    // Names and logos of the coins held on exchanges: CoinGecko only (it needs the key).
+    ...(ctx.config.keys.coingecko
+      ? { coins: new CoinGeckoTickers({ apiKey: ctx.config.keys.coingecko, http: ctx.http('coingecko') }) }
+      : {}),
     exchangeReaders: new Map<ExchangeId, ExchangeReader>([
       ['htx', new HtxReader({ http: ctx.http('htx'), clock })],
       ['binance', new BinanceReader({ http: ctx.http('binance'), clock })],

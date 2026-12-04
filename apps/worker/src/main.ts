@@ -1,3 +1,4 @@
+import type { AssetId } from '@defigents/core';
 import { createDatabase, replaceIncentiveCampaigns, replaceProtocols, replaceYieldPools } from '@defigents/db';
 import { systemClock } from '@defigents/providers';
 import { Queue, Worker } from 'bullmq';
@@ -155,7 +156,8 @@ async function main(): Promise<void> {
     { name: HISTORY_JOB.refreshCampaigns, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
   const candleStore = new PostgresCandleStore(database.db);
-  const candles = { store: candleStore, providers: services.candles };
+  // Older daily candles too (every coin's full history); the every-minute refresh only the newest.
+  const candles = { store: candleStore, providers: services.candles, older: new Set<AssetId>() };
   const liveCandles = { store: candleStore, providers: services.liveCandles };
   const backfill = {
     store: new PostgresPriceHistoryStore(database.db),

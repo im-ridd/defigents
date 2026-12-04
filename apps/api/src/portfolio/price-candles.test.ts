@@ -39,16 +39,17 @@ describe('withReadings', () => {
     source,
   });
 
-  it("uses the provider's candles, and our readings only before the first of them", () => {
+  it("uses the provider's candles, and our readings in the buckets they leave empty", () => {
     const merged = withReadings(
-      [at(3, 'exchange'), at(4, 'exchange')],
-      [at(null, 'ours'), at(1, 'ours'), at(3, 'ours'), at(4, 'ours')],
+      [at(3, 'exchange'), at(5, 'exchange')],
+      [at(null, 'ours'), at(1, 'ours'), at(3, 'ours'), at(4, 'ours'), at(5, 'ours')],
     );
     expect(merged.map((r) => [r.bucketStart?.getUTCHours() ?? null, r.source])).toEqual([
       [null, 'ours'],
       [1, 'ours'],
       [3, 'exchange'],
-      [4, 'exchange'],
+      [4, 'ours'],
+      [5, 'exchange'],
     ]);
   });
 

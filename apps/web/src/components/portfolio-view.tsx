@@ -7,15 +7,18 @@ import { Alert, Badge, Card, cn } from '@/components/ui.tsx';
 import { Change, RangePicker } from '@/components/range-picker.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
-import { formatAmount, formatDateTime, formatIn, formatPercent, formatUsd, formatUsdFine } from '@/lib/format.ts';
+import { formatAmount, formatDateTime, formatPercent } from '@/lib/format.ts';
 import { incomeKey, incomeLabel } from '@/lib/income.ts';
 import { reasonText } from '@/lib/rebuilt.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
-import { useChoicePreference, useFlagPreference } from '@/lib/preferences.ts';
+import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.ts';
+import { useFlagPreference } from '@/lib/preferences.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { coinHref, walletHref } from '@/lib/wallet-scope.ts';
 import { ActivityList } from './activity-list.tsx';
 import { TokenLogo } from './token-logo.tsx';
+
+const NO_POINTS: HistoryResponse['points'] = [];
 
 /** Networks and assets listed before "Show all": the long tail is usually dust. */
 const TOP_NETWORKS = 6;
@@ -67,35 +70,19 @@ function RebuiltNote({ rebuilt }: Readonly<{ rebuilt: HistoryResponse['rebuilt']
   );
 }
 
-type Currency = 'usd' | 'eur' | 'btc';
-const CURRENCIES: readonly Currency[] = ['usd', 'eur', 'btc'];
-const NEXT: Readonly<Record<Currency, Currency>> = { usd: 'eur', eur: 'btc', btc: 'usd' };
-const CURRENCY_NAMES: Readonly<Record<Currency, string>> = { usd: 'dollars', eur: 'euros', btc: 'bitcoin' };
-
 /**
- * The total in dollars, euros or bitcoin: a click moves to the next (remembered on this device).
- * Euros and bitcoin at today's rate, also for past points of the chart; without a rate, dollars.
+ * The total in dollars, euros or bitcoin: a click moves to the next, for every value of the page
+ * (remembered on this device).
  */
-function TotalValue({
-  value,
-  rates,
-}: Readonly<{ value: string | undefined; rates: PortfolioResponse['rates'] | undefined }>): JSX.Element {
-  const [currency, setCurrency] = useChoicePreference<Currency>('total-currency', CURRENCIES, 'usd');
-  const rate = currency === 'usd' ? undefined : (rates?.[currency] ?? undefined);
-  let shown = '…';
-  if (value !== undefined) shown = formatUsd(value);
-  if (value !== undefined && rate !== undefined && currency !== 'usd') shown = formatIn(currency, value, rate);
-  const next = NEXT[currency];
+function TotalValue({ value, money }: Readonly<{ value: string | undefined; money: Money }>): JSX.Element {
   return (
     <button
       type="button"
-      onClick={() => {
-        setCurrency(next);
-      }}
-      title={`Show in ${CURRENCY_NAMES[next]}`}
+      onClick={money.cycle}
+      title={`Show in ${CURRENCY_NAMES[money.next]}`}
       className="mt-1 block rounded-lg text-left text-4xl font-semibold tracking-tight text-zinc-50 tabular-nums transition hover:text-emerald-200 sm:text-5xl"
     >
-      {shown}
+      {value ?? '…'}
     </button>
   );
 }
@@ -104,7 +91,8 @@ function TotalValue({
 function SummaryCard({
   label,
   data,
-  points,
+  money,
+  history,
   range,
   onRange,
   busy,
@@ -112,27 +100,39 @@ function SummaryCard({
 }: Readonly<{
   label: string;
   data: PortfolioResponse | undefined;
-  points: ChartPoint[];
+  money: Money;
+  history: HistoryResponse['points'];
   rebuilt: HistoryResponse['rebuilt'] | undefined;
   range: HistoryRange;
   onRange: (r: HistoryRange) => void;
   busy: boolean;
 }>): JSX.Element {
   const [hovered, setHovered] = useState<ChartPoint | null>(null);
-  const value = hovered?.totalUsd ?? data?.totalUsd;
-  const upTo = hovered ? points.slice(0, points.indexOf(hovered) + 1) : points;
+  // Each point in the currency shown, at the rate of its moment.
+  const points: ChartPoint[] = history.map((p) => ({ ts: p.ts, value: String(money.convert(p.totalUsd, p.rates)) }));
+  // Found again by time: the points are rebuilt at every render (and on a change of currency).
+  const at = hovered === null ? -1 : points.findIndex((p) => p.ts === hovered.ts);
+  const active = points[at];
+  const now = data === undefined ? undefined : money.format(data.totalUsd);
+  const value = active ? money.formatAmount(Number(active.value)) : now;
+  const upTo = active ? points.slice(0, at + 1) : points;
   const updated = data?.asOf ? `Updated ${formatDateTime(data.asOf)}` : null;
-  const when = hovered ? formatDateTime(hovered.ts) : updated;
+  const when = active ? formatDateTime(active.ts) : updated;
   return (
     <Card className="overflow-hidden">
       <p className="text-sm text-zinc-400">{label}</p>
-      <TotalValue value={value} rates={data?.rates} />
+      <TotalValue value={value} money={money} />
       <div className="mt-2 flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1">
-        <Change points={upTo} range={range} />
+        <Change
+          points={upTo}
+          range={range}
+          format={(amount) => money.formatAmount(amount, 'fine')}
+          unit={CURRENCY_NAMES[money.currency]}
+        />
         {when ? <span className="text-xs text-zinc-500">{when}</span> : null}
       </div>
       <div className="-mx-4 mt-4 sm:-mx-6">
-        <ValueChart points={points} busy={busy} onActive={setHovered} />
+        <ValueChart points={points} busy={busy} onActive={setHovered} format={money.formatAmount} />
       </div>
       <div className="mt-3 flex justify-center">
         <RangePicker value={range} onChange={onRange} />
@@ -150,7 +150,7 @@ interface BarRow {
 }
 
 /** Horizontal bars of one magnitude: label and value as text, a thin bar for the proportion. */
-function BarList({ rows }: Readonly<{ rows: BarRow[] }>): JSX.Element {
+function BarList({ rows, money }: Readonly<{ rows: BarRow[]; money: Money }>): JSX.Element {
   const max = Math.max(...rows.map((r) => Number(r.valueUsd)), 0);
   if (rows.length === 0) return <p className="text-sm text-zinc-500">Nothing valued yet.</p>;
   return (
@@ -165,7 +165,7 @@ function BarList({ rows }: Readonly<{ rows: BarRow[] }>): JSX.Element {
             ) : (
               <span className="truncate text-zinc-200">{row.label}</span>
             )}
-            <span className="tabular-nums text-zinc-300">{formatUsd(row.valueUsd)}</span>
+            <span className="tabular-nums text-zinc-300">{money.format(row.valueUsd)}</span>
           </div>
           <div className="mt-1 h-1.5 rounded-full bg-zinc-800">
             <div
@@ -179,14 +179,14 @@ function BarList({ rows }: Readonly<{ rows: BarRow[] }>): JSX.Element {
   );
 }
 
-function NetworksCard({ portfolio }: Readonly<{ portfolio: PortfolioResponse }>): JSX.Element {
+function NetworksCard({ portfolio, money }: Readonly<{ portfolio: PortfolioResponse; money: Money }>): JSX.Element {
   const [all, setAll] = useState(false);
   const rows = portfolio.byChain.map((c) => ({ key: c.chainId, label: c.name, valueUsd: c.valueUsd }));
   const shown = all ? rows : rows.slice(0, TOP_NETWORKS);
   const more = rows.length - TOP_NETWORKS;
   return (
     <Card title="Networks">
-      <BarList rows={shown} />
+      <BarList rows={shown} money={money} />
       {more > 0 ? (
         <button
           type="button"
@@ -202,7 +202,7 @@ function NetworksCard({ portfolio }: Readonly<{ portfolio: PortfolioResponse }>)
   );
 }
 
-function WalletsCard({ portfolio }: Readonly<{ portfolio: PortfolioResponse }>): JSX.Element {
+function WalletsCard({ portfolio, money }: Readonly<{ portfolio: PortfolioResponse; money: Money }>): JSX.Element {
   const rows = portfolio.byWallet.map((w) => ({
     key: w.walletId,
     label: w.label,
@@ -218,7 +218,7 @@ function WalletsCard({ portfolio }: Readonly<{ portfolio: PortfolioResponse }>):
         </Link>
       }
     >
-      <BarList rows={rows} />
+      <BarList rows={rows} money={money} />
     </Card>
   );
 }
@@ -252,7 +252,11 @@ function RecentActivityCard({ tenantId, walletId }: Readonly<{ tenantId: string;
 const TOP_SOURCES = 3;
 
 /** Income of the last 30 days: the total and the largest sources, with a link to the Earn page. */
-function EarnCard({ tenantId, walletId }: Readonly<{ tenantId: string; walletId: string | undefined }>) {
+function EarnCard({
+  tenantId,
+  walletId,
+  money,
+}: Readonly<{ tenantId: string; walletId: string | undefined; money: Money }>) {
   const load = useCallback(() => api.earn(tenantId, { walletId, range: '30d' }), [tenantId, walletId]);
   const { data, error } = useApiData(load, cacheKey('earn', tenantId, walletId, '30d'));
   if (error !== undefined || !data || data.sources.length === 0) return null;
@@ -265,14 +269,14 @@ function EarnCard({ tenantId, walletId }: Readonly<{ tenantId: string; walletId:
         </Link>
       }
     >
-      <p className="text-2xl font-semibold tracking-tight text-zinc-50">{formatUsd(data.totalUsd)}</p>
+      <p className="text-2xl font-semibold tracking-tight text-zinc-50">{money.format(data.totalUsd)}</p>
       <ul className="mt-3 space-y-2 text-sm">
         {data.sources.slice(0, TOP_SOURCES).map((s) => (
           <li key={incomeKey(s)} className="flex justify-between gap-4">
             <span className="min-w-0 truncate text-zinc-400">
               {incomeLabel(s)} · {s.chainName}
             </span>
-            <span className="tabular-nums text-zinc-100">{s.valueUsd === null ? '—' : formatUsd(s.valueUsd)}</span>
+            <span className="tabular-nums text-zinc-100">{money.format(s.valueUsd)}</span>
           </li>
         ))}
       </ul>
@@ -307,29 +311,42 @@ function CoinName({ coin, where }: Readonly<{ coin: CoinHolding; where: string }
 }
 
 /**
- * The day's change, green up and red down: in percent, or in dollars after a click (remembered on
- * this device, for every row). Nothing without yesterday's price.
+ * The day's change, green up and red down: in percent, or as an amount after a click (remembered
+ * on this device, for every row). In euros or bitcoin it counts the rate's move too. Nothing
+ * without yesterday's price.
  */
 function DayChange({
   coin,
-  inUsd,
+  money,
+  asAmount,
   onToggle,
   className,
-}: Readonly<{ coin: CoinHolding; inUsd: boolean; onToggle: () => void; className?: string }>): JSX.Element | null {
-  if (coin.change24hPct === null || coin.change24hUsd === null) return null;
-  const pct = Number(coin.change24hPct);
+}: Readonly<{
+  coin: CoinHolding;
+  money: Money;
+  asAmount: boolean;
+  onToggle: () => void;
+  className?: string;
+}>): JSX.Element | null {
+  if (coin.change24hUsd === null || coin.valueUsd === null) return null;
+  const change = money.dayChange(coin.valueUsd, coin.change24hUsd);
+  if (change === null) return null;
+  // As shown (two decimals): a change that rounds to 0% is neither up nor down.
+  const pct = Math.round(change.pct * 100) / 100;
   let tone = 'text-zinc-500 hover:bg-zinc-800';
   if (pct > 0) tone = 'text-emerald-400 hover:bg-emerald-500/10';
   else if (pct < 0) tone = 'text-red-400 hover:bg-red-500/10';
-  const sign = pct > 0 ? '+' : '';
-  const usd = coin.change24hUsd.startsWith('-') ? coin.change24hUsd.slice(1) : coin.change24hUsd;
-  const usdSign = pct < 0 ? '−' : sign;
-  const shown = inUsd ? `${usdSign}${formatUsdFine(usd)}` : `${sign}${formatPercent(coin.change24hPct)}`;
+  let sign = '';
+  if (pct > 0) sign = '+';
+  else if (pct < 0) sign = '−';
+  const shown = asAmount
+    ? `${sign}${money.formatAmount(Math.abs(change.amount), 'fine')}`
+    : `${sign}${formatPercent(String(Math.abs(pct)))}`;
   return (
     <button
       type="button"
       onClick={onToggle}
-      title={inUsd ? 'Show the 24h change in percent' : 'Show the 24h change in dollars'}
+      title={asAmount ? 'Show the 24h change in percent' : `Show the 24h change in ${CURRENCY_NAMES[money.currency]}`}
       className={cn('relative z-10 rounded px-1 tabular-nums transition', tone, className)}
     >
       {shown}
@@ -345,11 +362,12 @@ function CoinList({
   coins,
   chains,
   walletId,
-}: Readonly<{ coins: CoinHolding[]; chains: Map<string, string>; walletId: string | undefined }>) {
-  const [inUsd, setInUsd] = useFlagPreference('day-change-in-usd', false);
+  money,
+}: Readonly<{ coins: CoinHolding[]; chains: Map<string, string>; walletId: string | undefined; money: Money }>) {
+  const [asAmount, setAsAmount] = useFlagPreference('day-change-in-usd', false);
   if (coins.length === 0) return <p className="text-sm text-zinc-500">No assets.</p>;
   const toggle = (): void => {
-    setInUsd(!inUsd);
+    setAsAmount(!asAmount);
   };
   return (
     <div>
@@ -363,21 +381,30 @@ function CoinList({
         {coins.map((coin) => (
           <li
             key={coin.key}
-            className="relative -mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-2 py-3 hover:bg-zinc-800/40 sm:grid-cols-[minmax(0,1fr)_7rem_6rem_8rem]"
+            // `isolate`: the change button's z-index stays inside the row, under menus and sticky bars.
+            className="relative isolate -mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-2 py-3 hover:bg-zinc-800/40 sm:grid-cols-[minmax(0,1fr)_7rem_6rem_8rem]"
           >
             <Link href={coinHref(coin.key, walletId)} aria-label={coin.name} className="absolute inset-0 rounded-lg" />
             <CoinName coin={coin} where={whereLabel(coin, chains)} />
             <span className="hidden text-right text-sm tabular-nums text-zinc-400 sm:block">
-              {formatUsd(coin.priceUsd)}
+              {money.format(coin.priceUsd, 'fine')}
             </span>
             <span className="hidden text-right text-sm sm:block">
-              <DayChange coin={coin} inUsd={inUsd} onToggle={toggle} />
+              <DayChange coin={coin} money={money} asAmount={asAmount} onToggle={toggle} />
             </span>
             <div className="text-right">
-              <div className="text-sm font-medium tabular-nums text-zinc-100">{formatUsd(coin.valueUsd)}</div>
+              <div className="text-sm font-medium tabular-nums text-zinc-100">
+                {/* On phones the 24h column is not there: the change sits next to the value. */}
+                <DayChange
+                  coin={coin}
+                  money={money}
+                  asAmount={asAmount}
+                  onToggle={toggle}
+                  className="mr-1 text-xs font-normal sm:hidden"
+                />
+                {money.format(coin.valueUsd)}
+              </div>
               <div className="text-xs tabular-nums text-zinc-500">
-                {/* On phones the 24h column is not there: the change sits next to the amount. */}
-                <DayChange coin={coin} inUsd={inUsd} onToggle={toggle} className="mr-1 sm:hidden" />
                 {formatAmount(coin.amount)} {coin.symbol ?? ''}
               </div>
             </div>
@@ -425,11 +452,13 @@ function HiddenTokensToggle({
 
 function AssetsCard({
   data,
+  money,
   walletId,
   includeHidden,
   onToggle,
 }: Readonly<{
   data: PortfolioResponse | undefined;
+  money: Money;
   walletId: string | undefined;
   includeHidden: boolean;
   onToggle: (on: boolean) => void;
@@ -466,7 +495,7 @@ function AssetsCard({
     >
       {data ? (
         <>
-          <CoinList coins={listed} chains={chainNames} walletId={walletId} />
+          <CoinList coins={listed} chains={chainNames} walletId={walletId} money={money} />
           {shown.length > TOP_ASSETS ? (
             <button
               type="button"
@@ -512,12 +541,12 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
   const loadHistory = useCallback(() => api.history(tenantId, { walletId, range }), [tenantId, walletId, range]);
   const portfolio = useApiData(loadPortfolio, cacheKey('portfolio', tenantId, walletId, includeHidden));
   const history = useApiData(loadHistory, cacheKey('history', tenantId, walletId, range));
+  const money = useMoney(portfolio.data);
 
   const failure = portfolio.error ?? history.error;
   if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;
   const data = portfolio.data;
-  const points = history.data?.points ?? [];
-  const side = aside ?? (data && walletId === undefined ? <WalletsCard portfolio={data} /> : null);
+  const side = aside ?? (data && walletId === undefined ? <WalletsCard portfolio={data} money={money} /> : null);
 
   return (
     <div className="space-y-6">
@@ -532,7 +561,8 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
             <SummaryCard
               label={totalLabel}
               data={data}
-              points={points}
+              money={money}
+              history={history.data?.points ?? NO_POINTS}
               rebuilt={history.data?.rebuilt}
               range={range}
               onRange={setRange}
@@ -540,7 +570,13 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
             />
           </div>
           <div className="order-2 min-w-0 lg:order-none">
-            <AssetsCard data={data} walletId={walletId} includeHidden={includeHidden} onToggle={setIncludeHidden} />
+            <AssetsCard
+              data={data}
+              money={money}
+              walletId={walletId}
+              includeHidden={includeHidden}
+              onToggle={setIncludeHidden}
+            />
           </div>
           <div className="order-4 min-w-0 lg:order-none">
             <RecentActivityCard tenantId={tenantId} walletId={walletId} />
@@ -548,8 +584,8 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
         </div>
         <div className="order-3 flex min-w-0 flex-col gap-6 lg:order-none lg:sticky lg:top-20 lg:self-start">
           {side}
-          {data ? <NetworksCard portfolio={data} /> : null}
-          <EarnCard tenantId={tenantId} walletId={walletId} />
+          {data ? <NetworksCard portfolio={data} money={money} /> : null}
+          <EarnCard tenantId={tenantId} walletId={walletId} money={money} />
         </div>
       </div>
     </div>

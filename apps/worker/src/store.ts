@@ -4,6 +4,7 @@ import type {
   Balance,
   ChainFailure,
   ChainId,
+  DecimalString,
   Position,
   Price,
   WalletAddress,
@@ -47,6 +48,8 @@ export interface PortfolioStore {
   unjudgedAssets(limit: number): Promise<AssetInfo[]>;
   /** Global: non-spam assets seen since `since`, to be priced. */
   assetsToPrice(since: Date): Promise<AssetId[]>;
+  /** Global: coins held on an exchange, priced, still without a logo (Fase 8a). */
+  exchangeCoinsToDescribe(): Promise<{ assetId: AssetId; symbol: string; usd: DecimalString }[]>;
   /** Global: non-spam ERC-20 tokens known on a chain, read by the RPC fallback. */
   knownTokens(chain: ChainId, limit: number): Promise<AssetId[]>;
   savePrices(prices: readonly Price[]): Promise<void>;

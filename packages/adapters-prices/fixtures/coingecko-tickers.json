@@ -1,0 +1,27 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&symbols=near%2Czec%2Cnopex&include_tokens=top"
+    },
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "id": "zcash",
+          "symbol": "zec",
+          "name": "Zcash",
+          "image": "https://coin-images.coingecko.com/coins/images/486/large/Brandmark-Yellow_%281%29.png?1785810558",
+          "current_price": 903.55
+        },
+        {
+          "id": "near",
+          "symbol": "near",
+          "name": "NEAR Protocol",
+          "image": "https://coin-images.coingecko.com/coins/images/10365/large/near.jpg?1696510367",
+          "current_price": 3.24
+        }
+      ]
+    }
+  }
+]

@@ -52,7 +52,7 @@ function Select<T extends string>({
   onChange: (value: T) => void;
 }>): JSX.Element {
   return (
-    <label className="flex min-w-0 items-center gap-2 text-xs text-zinc-400">
+    <label className="flex min-w-0 flex-col gap-1 text-xs text-zinc-400 sm:flex-row sm:items-center sm:gap-2">
       {label}
       <select
         value={value}
@@ -60,7 +60,7 @@ function Select<T extends string>({
           const picked = options.find((o) => o.value === event.target.value);
           if (picked) onChange(picked.value);
         }}
-        className="min-w-0 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-sm text-zinc-100"
+        className="w-full min-w-0 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-sm text-zinc-100 sm:w-auto"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -119,7 +119,7 @@ function SymbolSearch({ value, onSearch }: Readonly<{ value: string; onSearch: (
   const [text, setText] = useState(value);
   return (
     <form
-      className="flex items-center gap-2"
+      className="flex min-w-0 items-center gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         onSearch(text.trim().toUpperCase());
@@ -133,18 +133,18 @@ function SymbolSearch({ value, onSearch }: Readonly<{ value: string; onSearch: (
         placeholder="Any coin: BTC, CAKE, ARB…"
         aria-label="Token symbol"
         maxLength={20}
-        className="w-40 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-sm text-zinc-100 placeholder:text-zinc-600"
+        className="w-full min-w-0 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-sm text-zinc-100 placeholder:text-zinc-600 sm:w-40"
       />
       <button
         type="submit"
-        className="rounded-md bg-zinc-800 px-2 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
+        className="shrink-0 rounded-md bg-zinc-800 px-2 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
       >
         Search
       </button>
       {value ? (
         <button
           type="button"
-          className="text-xs text-zinc-500 hover:text-zinc-200"
+          className="shrink-0 text-xs text-zinc-500 hover:text-zinc-200"
           onClick={() => {
             setText('');
             onSearch('');
@@ -184,6 +184,7 @@ function ExploreFilters({
   networks: readonly { chainId: string; name: string }[];
   onChange: (next: Partial<Filters>) => void;
 }>): JSX.Element {
+  const [open, setOpen] = useState(false);
   const networkOptions = [
     { value: '', label: 'All networks' },
     ...networks.map((n) => ({ value: n.chainId, label: n.name })),
@@ -192,32 +193,51 @@ function ExploreFilters({
     { value: '' as const, label: 'All' },
     ...MECHANISMS.map((t) => ({ value: t.mechanism, label: t.label })),
   ];
+  const changed = changedFilters(filters);
   return (
     <Card>
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
-          {kinds.length > 0 ? (
-            <Toggle
-              label="Coin"
-              options={KINDS.filter((k) => kinds.includes(k.value))}
-              value={filters.kind}
-              // Another kind of coin lives on other networks; a kind replaces a search.
-              onChange={(kind) => {
-                onChange({ kind, symbol: '', chainId: '' });
-              }}
-              className={cn('max-w-full overflow-x-auto', filters.symbol ? 'opacity-50' : '')}
-            />
-          ) : null}
-          <SymbolSearch
-            // A kind chosen clears the search box too.
-            key={filters.symbol}
-            value={filters.symbol}
-            onSearch={(symbol) => {
-              onChange({ symbol, chainId: '' });
+        {kinds.length > 0 ? (
+          <Toggle
+            label="Coin"
+            options={KINDS.filter((k) => kinds.includes(k.value))}
+            value={filters.kind}
+            // Another kind of coin lives on other networks; a kind replaces a search.
+            onChange={(kind) => {
+              onChange({ kind, symbol: '', chainId: '' });
             }}
+            className={cn('max-w-full overflow-x-auto', filters.symbol ? 'opacity-50' : '')}
           />
+        ) : null}
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1 sm:flex-none">
+            <SymbolSearch
+              // A kind chosen clears the search box too.
+              key={filters.symbol}
+              value={filters.symbol}
+              onSearch={(symbol) => {
+                onChange({ symbol, chainId: '' });
+              }}
+            />
+          </div>
+          {/* Phones: the other filters fold behind a button that counts the ones changed. */}
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => {
+              setOpen(!open);
+            }}
+            className={cn(
+              'shrink-0 rounded-md border px-2.5 py-1 text-xs font-medium sm:hidden',
+              changed > 0 ? 'border-emerald-700 text-emerald-300' : 'border-zinc-800 text-zinc-300',
+            )}
+          >
+            Filters{changed > 0 ? ` · ${String(changed)}` : ''} {open ? '▴' : '▾'}
+          </button>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div
+          className={cn('grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center', open ? '' : 'hidden sm:flex')}
+        >
           <Select
             label="Network"
             value={filters.chainId}
@@ -259,7 +279,7 @@ function ExploreFilters({
             }}
           />
           <label
-            className="flex items-center gap-2 text-xs text-zinc-400"
+            className="col-span-2 flex items-center gap-2 text-xs text-zinc-400"
             title="Pools of two tokens that can drift apart in price: you can get back less than holding them would be worth."
           >
             <input
@@ -276,6 +296,12 @@ function ExploreFilters({
       </div>
     </Card>
   );
+}
+
+/** Filters set away from where Explore starts (coin and search aside: they are always in view). */
+function changedFilters(filters: Filters): number {
+  const keys = ['chainId', 'mechanism', 'risk', 'minTvl', 'priceRisk', 'sort'] as const;
+  return keys.filter((k) => filters[k] !== START[k]).length;
 }
 
 /**

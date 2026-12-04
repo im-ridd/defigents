@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { assetId, evmChainId, type AssetId } from '@defigents/core';
+import { assetId, decimal, evmChainId, type AssetId } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
 import {
   describeCandleProviderContract,
@@ -56,9 +56,49 @@ describe('BinanceCandles', () => {
     expect(Number(first?.high)).toBeGreaterThan(Number(first?.low));
   });
 
-  it('leaves a coin no longer traded to the next source', async () => {
-    const answer = await binance(replayFetch(fixtures('binance-candles'))).getCandles(STALE_CANDLE_REQUEST);
+  it('reads any other token Binance lists at its price, never a lookalike or a dollar stablecoin', async () => {
+    const urls: string[] = [];
+    const now = Date.UTC(2026, 11, 4, 10);
+    const fetch: FetchFn = (url) => {
+      urls.push(url);
+      if (url.includes('/ticker/price')) {
+        const prices = [
+          { symbol: 'LTCUSDT', price: '84.10' },
+          { symbol: 'DOGUSDT', price: '0.0021' },
+        ];
+        return Promise.resolve(new Response(JSON.stringify(prices), { status: 200 }));
+      }
+      const kline = [now - 3_600_000, '84', '85', '83', '84.2', '1'];
+      return Promise.resolve(new Response(JSON.stringify([kline]), { status: 200 }));
+    };
+    const provider = binance(fetch, new ManualClock(now));
+    const ltc = assetId(evmChainId(56), 'erc20', '0x4338665cbb7b2485a8855a139b75d5e34ab0db94');
+    const dog = assetId(evmChainId(8453), 'erc20', '0xafb89a09d82fbde58f18ac6437b3fc81724e4df6');
+    const usdc = assetId(evmChainId(1), 'erc20', '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48');
+    expect(provider.supports({ asset: usdc, symbol: 'USDC' })).toBe(false);
+    const answer = await provider.getCandles({
+      assets: [
+        { asset: ltc, symbol: 'LTC', priceUsd: decimal('84.3') },
+        // Another DOG, priced like something else.
+        { asset: dog, symbol: 'DOG', priceUsd: decimal('0.9') },
+      ],
+      interval: '1h',
+      from: new Date(now - 3_600_000),
+      count: 1,
+    });
+    expect([...answer.keys()]).toEqual([ltc]);
+    expect(urls.filter((u) => u.includes('klines'))).toEqual([expect.stringContaining('symbol=LTCUSDT')]);
+  });
+
+  it('leaves a coin no longer traded to the next source, but reads the past of any coin', async () => {
+    // Asked up to now (the last days of trading, three days later): no longer traded.
+    const now = new ManualClock(Date.UTC(2026, 5, 30));
+    const answer = await binance(replayFetch(fixtures('binance-candles')), now).getCandles(STALE_CANDLE_REQUEST);
     expect(answer.size).toBe(0);
+    // The same days asked as the past (older history), months later: they are what they are.
+    const later = new ManualClock(Date.UTC(2026, 11, 1));
+    const past = await binance(replayFetch(fixtures('binance-candles')), later).getCandles(STALE_CANDLE_REQUEST);
+    expect(past.size).toBe(1);
   });
 });
 

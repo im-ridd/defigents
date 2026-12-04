@@ -9,6 +9,8 @@ import {
   EDGE,
   GRID,
   levelLabels,
+  MEASURING,
+  momentFormatter,
   PAD,
   usePointer,
   useWidth,
@@ -22,7 +24,8 @@ import { formatDay, formatUsd } from '@/lib/format.ts';
 /**
  * Price candles (coin page): open, high, low and close of each period, rising ones filled green
  * and falling ones filled red (the user's choice of 2026-12-03, as exchanges draw them). Color is
- * not the only cue: the pointer shows O/H/L/C and a table carries them for screen readers. Same
+ * not the only cue: a table carries O/H/L/C for screen readers. The pointer shows the moment (day,
+ * year, time), the price is in the page's header. Same
  * frame as the line chart: levels inside the plot, crosshair on pointer, touch and keyboard.
  */
 export interface Candle {
@@ -38,18 +41,6 @@ const DOWN = '#f43f5e';
 /** Body width as a share of each candle's band, and its limits in pixels. */
 const BODY_SHARE = 0.6;
 const BODY_MAX = 12;
-
-function Tooltip({ candle }: Readonly<{ candle: Candle }>): JSX.Element {
-  return (
-    <>
-      <span className="text-zinc-400">{formatDay(candle.ts, true)}</span>{' '}
-      <span className="tabular-nums">
-        O {formatUsd(candle.open)} · H {formatUsd(candle.high)} · L {formatUsd(candle.low)} · C{' '}
-        {formatUsd(candle.close)}
-      </span>
-    </>
-  );
-}
 
 function ScreenReaderTable({ candles }: Readonly<{ candles: Candle[] }>): JSX.Element {
   return (
@@ -92,6 +83,7 @@ export function CandleChart({ candles, busy, onActive }: CandleChartProps): JSX.
     if (busy) return <ChartSkeleton />;
     return <p className="py-12 text-center text-sm text-zinc-500">No prices in this period yet.</p>;
   }
+  if (width === 0) return <div ref={ref} className={MEASURING} />;
   const { height, narrow } = chartHeight(width);
   // Display only: the exact prices stay in the tooltip and the table.
   const highs = candles.map((c) => Number(c.high));
@@ -105,6 +97,7 @@ export function CandleChart({ candles, busy, onActive }: CandleChartProps): JSX.
   const axisDate = axisFormatter(candles[0]?.ts ?? '', candles[lastIndex]?.ts ?? '');
   const active = pointer.index;
   const shown = active === null ? undefined : candles[active];
+  const moment = momentFormatter(candles.map((c) => c.ts));
   const bottom = height - PAD.bottom;
 
   return (
@@ -191,9 +184,13 @@ export function CandleChart({ candles, busy, onActive }: CandleChartProps): JSX.
             </text>
           ))}
         </svg>
-        {shown ? (
-          <div className="pointer-events-none absolute top-0 left-0 rounded-md bg-zinc-900/90 px-2 py-1 text-[11px] text-zinc-300">
-            <Tooltip candle={shown} />
+        {shown && active !== null ? (
+          // The moment only: the price is in the header above the chart.
+          <div
+            className="pointer-events-none absolute top-0 rounded-md bg-zinc-900/90 px-2 py-1 text-[11px] whitespace-nowrap text-zinc-300"
+            style={{ left: Math.min(Math.max(center(active) - 70, 0), width - 140) }}
+          >
+            {moment(shown.ts)}
           </div>
         ) : null}
       </div>

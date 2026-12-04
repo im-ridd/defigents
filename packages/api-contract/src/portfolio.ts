@@ -130,10 +130,16 @@ export const coinHolding = z.object({
 });
 export type CoinHolding = z.infer<typeof coinHolding>;
 
+/** Dollars per euro and per bitcoin, to show values in those too; null without a price. */
+export const exchangeRates = z.object({ eur: decimalString.nullable(), btc: decimalString.nullable() });
+export type ExchangeRates = z.infer<typeof exchangeRates>;
+
 export const portfolioResponse = z.object({
   totalUsd: decimalString,
-  /** Dollars per euro and per bitcoin now, to show the total in those too; null without a price. */
-  rates: z.object({ eur: decimalString.nullable(), btc: decimalString.nullable() }),
+  /** The rates now. */
+  rates: exchangeRates,
+  /** The rates about a day ago: the 24h change of each coin in euros or bitcoin. */
+  ratesDayAgo: exchangeRates,
   /** Oldest snapshot used for the total: the figure is at least this fresh. */
   asOf: isoDate.nullable(),
   byChain: z.array(z.object({ chainId: z.string(), name: z.string(), valueUsd: decimalString })),
@@ -160,7 +166,8 @@ export type HistoryQuery = z.input<typeof historyQuery>;
 
 export const historyResponse = z.object({
   range: historyRange,
-  points: z.array(z.object({ ts: isoDate, totalUsd: decimalString })),
+  /** Each point with the rates of its moment (carried forward; null before the first one known). */
+  points: z.array(z.object({ ts: isoDate, totalUsd: decimalString, rates: exchangeRates })),
   /** Values before the wallets were added are rebuilt from their transaction history (block 4d). */
   rebuilt: z.object({
     /** Points before this moment include rebuilt balances; null when none do. */

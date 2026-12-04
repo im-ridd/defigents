@@ -146,9 +146,10 @@ export async function readExchangeWallet(
         amount: amount(raw, CEX_DECIMALS),
         provenance,
       }));
+    // No name: the coin's full name comes with its logo from the price round (CoinGecko).
     const assets: AssetInfo[] = balances.map((b) => {
       const symbol = b.assetId.slice(b.assetId.lastIndexOf(':') + 1);
-      return { assetId: b.assetId, decimals: CEX_DECIMALS, symbol, name: symbol, spam: false, provenance };
+      return { assetId: b.assetId, decimals: CEX_DECIMALS, symbol, spam: false, provenance };
     });
     const position = earnPosition(account.exchange, holdings);
     return {

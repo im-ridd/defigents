@@ -1,6 +1,8 @@
 import {
   coinOfSymbol,
   decimal,
+  sameCoinPrice,
+  type DecimalString,
   type AssetId,
   type Candle,
   type CandleInterval,
@@ -12,6 +14,8 @@ import { ProviderError, systemClock, type Clock, type HttpClient } from '@defige
 import { z } from 'zod';
 
 export const BINANCE_KLINES_URL = 'https://api.binance.com/api/v3/klines';
+/** Last price of every market (weight 4): which tickers Binance lists. */
+export const BINANCE_PRICES_URL = 'https://api.binance.com/api/v3/ticker/price';
 
 /**
  * Markets in USDT of the listed coins (`core` coins), checked live on 2026-12-03. TON is listed
@@ -33,6 +37,8 @@ const MARKETS: Readonly<Record<string, string>> = {
   thorchain: 'RUNEUSDT',
 };
 
+const INTERVAL_MS: Readonly<Record<CandleInterval, number>> = { '1h': 3_600_000, '1d': 86_400_000 };
+
 /** A series whose last candle is older than this is a coin no longer traded there. */
 const STALE_MS = 2 * 86_400_000;
 
@@ -45,10 +51,23 @@ export interface BinanceCandlesOptions {
   readonly clock?: Clock | undefined;
 }
 
-const marketOf = (asset: ChartAsset): string | undefined => {
+/** The market of a listed coin (`core` coins), checked by hand. */
+const listedMarket = (asset: ChartAsset): string | undefined => {
   const coin = coinOfSymbol(asset.symbol);
   return coin === undefined ? undefined : MARKETS[coin.key];
 };
+
+/** A ticker that may have a market of its own: letters and digits, not a dollar stablecoin. */
+const TICKER = /^[A-Z0-9]{2,12}$/;
+function tickerOf(asset: ChartAsset): string | undefined {
+  const symbol = (asset.symbol ?? '').toUpperCase();
+  if (!TICKER.test(symbol) || symbol === 'USDT') return undefined;
+  return coinOfSymbol(symbol)?.usdStable === true ? undefined : symbol;
+}
+
+/** The list of markets and their last price changes slowly: read again after this. */
+const MARKETS_TTL_MS = 6 * 3_600_000;
+const TickerPrices = z.array(z.object({ symbol: z.string(), price: z.string() }));
 
 function toCandle(raw: unknown): Candle | undefined {
   const row = KlineSchema.safeParse(raw);
@@ -69,26 +88,72 @@ function toCandle(raw: unknown): Candle | undefined {
 
 /**
  * Real candles from Binance's public market data (no key, ADR 0021): the coins of `core` with a
- * USDT market, one request per market even when several assets are the same coin (ETH on every
- * network). USDT is taken as a dollar.
+ * USDT market, and any other token Binance lists at the token's price (LTC or DOT bridged to BNB
+ * Chain, NEAR held on an exchange). One request per market even when several assets are the same
+ * coin (ETH on every network). USDT is taken as a dollar.
  */
 export class BinanceCandles implements CandleProvider {
   readonly id = 'binance-candles';
   readonly maxCandles = 1000;
   readonly #options: BinanceCandlesOptions;
 
+  #markets: { at: number; prices: Promise<Map<string, DecimalString>> } | undefined;
+
   constructor(options: BinanceCandlesOptions) {
     this.#options = options;
   }
 
+  /** The listed coins, and any other ticker that may have a USDT market (checked when read). */
   supports(asset: ChartAsset): boolean {
-    return marketOf(asset) !== undefined;
+    return listedMarket(asset) !== undefined || tickerOf(asset) !== undefined;
+  }
+
+  /**
+   * A listed coin's market; for any other token, `<ticker>USDT` when Binance lists it and its
+   * last price is within 5% of the token's (a lookalike of the same ticker trades elsewhere).
+   */
+  async #marketOf(asset: ChartAsset): Promise<string | undefined> {
+    const listed = listedMarket(asset);
+    if (listed !== undefined) return listed;
+    const ticker = tickerOf(asset);
+    if (ticker === undefined || asset.priceUsd === undefined) return undefined;
+    const market = `${ticker}USDT`;
+    // Without the list of markets, only the listed coins are read this time.
+    const prices = await this.#marketPrices().catch(() => undefined);
+    const price = prices?.get(market);
+    return price !== undefined && sameCoinPrice(price, asset.priceUsd) ? market : undefined;
+  }
+
+  #marketPrices(): Promise<Map<string, DecimalString>> {
+    const now = (this.#options.clock ?? systemClock).now();
+    if (this.#markets && now - this.#markets.at < MARKETS_TTL_MS) return this.#markets.prices;
+    const prices = this.#loadMarkets();
+    this.#markets = { at: now, prices };
+    prices.catch(() => {
+      this.#markets = undefined;
+    });
+    return prices;
+  }
+
+  async #loadMarkets(): Promise<Map<string, DecimalString>> {
+    const { http } = this.#options;
+    const parsed = TickerPrices.safeParse(await http.json({ url: BINANCE_PRICES_URL }));
+    if (!parsed.success) throw new ProviderError(http.service, 'invalid-response', 'invalid prices');
+    const out = new Map<string, DecimalString>();
+    for (const t of parsed.data) {
+      try {
+        out.set(t.symbol, decimal(t.price));
+      } catch {
+        // A malformed price leaves that market out.
+      }
+    }
+    return out;
   }
 
   async getCandles(request: CandleRequest): Promise<ReadonlyMap<AssetId, readonly Candle[]>> {
     const byMarket = new Map<string, AssetId[]>();
     for (const asset of request.assets) {
-      const market = marketOf(asset);
+      const market = await this.#marketOf(asset);
       if (market !== undefined) byMarket.set(market, [...(byMarket.get(market) ?? []), asset.asset]);
     }
     const out = new Map<AssetId, readonly Candle[]>();
@@ -109,8 +174,10 @@ export class BinanceCandles implements CandleProvider {
     const candles = parsed.data.flatMap((raw) => toCandle(raw) ?? []);
     const last = candles.at(-1);
     const now = (this.#options.clock ?? systemClock).now();
-    // Nothing new since `from`, or a coin no longer traded: the next provider answers.
-    if (last === undefined || now - last.start.getTime() > STALE_MS) return [];
+    // A window up to now whose last candle is old: a coin no longer traded. Windows of the past
+    // (older history) end where they end.
+    const upToNow = from.getTime() + limit * INTERVAL_MS[interval] >= now - STALE_MS;
+    if (last === undefined || (upToNow && now - last.start.getTime() > STALE_MS)) return [];
     return candles;
   }
 }

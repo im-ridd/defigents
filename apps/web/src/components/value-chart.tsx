@@ -8,6 +8,8 @@ import {
   CROSSHAIR,
   EDGE,
   levelLabels,
+  MEASURING,
+  momentFormatter,
   PAD,
   SURFACE,
   GRID,
@@ -18,7 +20,7 @@ import {
 } from '@/components/chart-frame.tsx';
 import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { cn } from '@/components/ui.tsx';
-import { formatDay, formatUsd } from '@/lib/format.ts';
+import { formatDay, formatUsd, type MoneyStyle } from '@/lib/format.ts';
 
 /**
  * Value over time: one series, so no legend (the card names it). Edge to edge, as consumer apps
@@ -29,8 +31,13 @@ import { formatDay, formatUsd } from '@/lib/format.ts';
  */
 export interface ChartPoint {
   ts: string;
-  totalUsd: string;
+  /** In dollars, or in the currency of `format`. */
+  value: string;
 }
+
+/** How a value of the chart is written; dollars when not given. */
+export type ChartFormat = (value: number, style: MoneyStyle) => string;
+const inDollars: ChartFormat = (value, style) => formatUsd(String(value), style === 'compact');
 
 const SERIES = '#10b981';
 
@@ -50,14 +57,14 @@ function buildScale(values: number[], width: number, height: number): Scale {
   };
 }
 
-function ScreenReaderTable({ points }: Readonly<{ points: ChartPoint[] }>): JSX.Element {
+function ScreenReaderTable({ points, format }: Readonly<{ points: ChartPoint[]; format: ChartFormat }>): JSX.Element {
   return (
     <table className="sr-only">
       <tbody>
         {points.map((p) => (
           <tr key={p.ts}>
             <td>{formatDay(p.ts, true)}</td>
-            <td>{formatUsd(p.totalUsd)}</td>
+            <td>{format(Number(p.value), 'full')}</td>
           </tr>
         ))}
       </tbody>
@@ -70,9 +77,10 @@ export interface ValueChartProps {
   readonly busy: boolean;
   /** The point under the pointer (null when it leaves): the header shows it. */
   readonly onActive?: ((point: ChartPoint | null) => void) | undefined;
+  readonly format?: ChartFormat | undefined;
 }
 
-export function ValueChart({ points, busy, onActive }: ValueChartProps): JSX.Element {
+export function ValueChart({ points, busy, onActive, format = inDollars }: ValueChartProps): JSX.Element {
   const [ref, width] = useWidth();
   const gradient = useId();
   const pointer = usePointer(points.length, (index) => onActive?.(index === null ? null : (points[index] ?? null)));
@@ -80,11 +88,12 @@ export function ValueChart({ points, busy, onActive }: ValueChartProps): JSX.Ele
     if (busy) return <ChartSkeleton />;
     return <p className="py-12 text-center text-sm text-zinc-500">No snapshots in this period yet.</p>;
   }
+  if (width === 0) return <div ref={ref} className={MEASURING} />;
   const { height, narrow } = chartHeight(width);
   // Display only: the chart needs numbers; the exact values stay in the header and the table.
-  const values = points.map((p) => Number(p.totalUsd));
+  const values = points.map((p) => Number(p.value));
   const scale = buildScale(values, width, height);
-  const labels = levelLabels(scale.levels);
+  const labels = levelLabels(scale.levels, format);
   const lastIndex = points.length - 1;
   const line = values.map((v, i) => `${i === 0 ? 'M' : 'L'}${scale.x(i).toFixed(1)},${scale.y(v).toFixed(1)}`);
   const bottom = height - PAD.bottom;
@@ -101,7 +110,7 @@ export function ValueChart({ points, busy, onActive }: ValueChartProps): JSX.Ele
           width={width}
           height={height}
           role="img"
-          aria-label={`Value over time: from ${formatUsd(points[0]?.totalUsd ?? '0')} to ${formatUsd(points[lastIndex]?.totalUsd ?? '0')}`}
+          aria-label={`Value over time: from ${format(values[0] ?? 0, 'full')} to ${format(values[lastIndex] ?? 0, 'full')}`}
           tabIndex={0}
           className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
           onPointerMove={pointer.pick}
@@ -182,14 +191,14 @@ export function ValueChart({ points, busy, onActive }: ValueChartProps): JSX.Ele
         </svg>
         {shown && active !== null ? (
           <div
-            className="pointer-events-none absolute top-0 rounded-md bg-zinc-900/90 px-2 py-1 text-[11px] text-zinc-300"
-            style={{ left: Math.min(Math.max(scale.x(active) - 50, 0), width - 100) }}
+            className="pointer-events-none absolute top-0 rounded-md bg-zinc-900/90 px-2 py-1 text-[11px] whitespace-nowrap text-zinc-300"
+            style={{ left: Math.min(Math.max(scale.x(active) - 70, 0), width - 140) }}
           >
-            {formatDay(shown.ts, true)}
+            {momentFormatter(points.map((p) => p.ts))(shown.ts)}
           </div>
         ) : null}
       </div>
-      <ScreenReaderTable points={points} />
+      <ScreenReaderTable points={points} format={format} />
     </div>
   );
 }

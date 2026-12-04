@@ -1,4 +1,4 @@
-export { COINGECKO_DEMO_BASE_URL, CoinGeckoPrices, type CoinGeckoOptions } from './coingecko.ts';
+export { COINGECKO_DEMO_BASE_URL, CoinGeckoPrices, CoinGeckoTickers, type CoinGeckoOptions } from './coingecko.ts';
 export {
   DEFILLAMA_BASE_URL,
   DefiLlamaPriceHistory,

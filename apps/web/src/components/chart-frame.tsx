@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { formatDay, formatMonth, formatTime, formatUsd } from '@/lib/format.ts';
+import { formatDay, formatMoment, formatMonth, formatTime, formatUsd, type MoneyStyle } from '@/lib/format.ts';
 
 /** Shared by the line and candle charts: sizes, axis labels, width tracking and pointer handling. */
 export const SURFACE = '#141416';
@@ -32,8 +32,13 @@ export function axisFormatter(first: string, last: string): (iso: string) => str
 }
 
 /** Width of the container, followed with a ResizeObserver (callback ref: it mounts late). */
+/**
+ * The chart's width, measured from its container: 0 until measured. A chart drawn at a guessed
+ * width would be wider than a phone's screen on its first frame, and the browser would zoom the
+ * whole page out to fit it (the coin page opened "expanded").
+ */
 export function useWidth(): [(element: HTMLDivElement | null) => (() => void) | undefined, number] {
-  const [width, setWidth] = useState(640);
+  const [width, setWidth] = useState(0);
   const ref = useCallback((element: HTMLDivElement | null) => {
     if (!element) return undefined;
     const observer = new ResizeObserver(([entry]) => {
@@ -46,6 +51,9 @@ export function useWidth(): [(element: HTMLDivElement | null) => (() => void) | 
   }, []);
   return [ref, width];
 }
+
+/** Where a chart goes while its width is measured: as wide as the card, the chart's height. */
+export const MEASURING = 'h-[200px] w-full sm:h-[260px]';
 
 /** Evenly spread axis marks; a mark that would repeat the previous label (few points in a long range) is dropped. */
 export function xTickIndexes(count: number, narrow: boolean, label: (index: number) => string): number[] {
@@ -61,9 +69,24 @@ export function anchorFor(index: number, lastIndex: number): 'start' | 'middle' 
 }
 
 /** Distinct compact labels for the levels ("$1.8K"), full ones when compact would repeat. */
-export function levelLabels(levels: number[]): string[] {
-  const compact = levels.map((v) => formatUsd(String(v), true));
-  return new Set(compact).size === compact.length ? compact : levels.map((v) => formatUsd(String(v)));
+const DAY_MS = 86_400_000;
+
+/**
+ * How the pointer's moment is written: day and year, plus the time when the points are less than
+ * a day apart (a daily point's time would only be midnight).
+ */
+export function momentFormatter(times: readonly string[]): (iso: string) => string {
+  const [first, second] = times;
+  const step = first !== undefined && second !== undefined ? Date.parse(second) - Date.parse(first) : DAY_MS;
+  return (iso) => formatMoment(iso, step < DAY_MS);
+}
+
+export function levelLabels(
+  levels: number[],
+  format: (value: number, style: MoneyStyle) => string = (v, style) => formatUsd(String(v), style === 'compact'),
+): string[] {
+  const compact = levels.map((v) => format(v, 'compact'));
+  return new Set(compact).size === compact.length ? compact : levels.map((v) => format(v, 'full'));
 }
 
 /** Vertical scale with a little room above and below; three levels: highest, middle, lowest. */
