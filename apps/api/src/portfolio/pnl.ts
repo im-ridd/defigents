@@ -50,6 +50,11 @@ export interface PnlInput {
 }
 
 const ZERO = decimal('0');
+/** Below this share of the coins held, an unexplained or unpriced part is dust, not worth a mention. */
+const MATERIAL = decimal('0.01');
+/** Coins without a price when they came in: mentioned from this share of the coin's value. */
+const UNPRICED_MATERIAL = decimal('0.05');
+const min = (a: DecimalString, b: DecimalString): DecimalString => (compareDecimals(a, b) <= 0 ? a : b);
 const TRADES = new Set(['swap', 'trade']);
 const CONVERSIONS = new Set(['stake', 'contract']);
 
@@ -173,7 +178,7 @@ export function profitAndLoss(input: PnlInput): PnlResponse {
   const ledger = new CostLedger(UNITS);
   for (const tx of transactions(input.rows)) for (const event of eventsOf(tx, input)) ledger.apply(event);
   // Coins held beyond what the history explains: bought the first day the app saw them (decision 3).
-  const since = new Map<string, Date>();
+  const since = new Map<string, { at: Date; amount: DecimalString }>();
   for (const [assetId, now] of input.held) {
     if (!input.tracked.has(assetId)) continue;
     const held = decimal(formatUnits(toAmount(now.raw, now.decimals)));
@@ -181,7 +186,8 @@ export function profitAndLoss(input: PnlInput): PnlResponse {
     const seen = input.firstSeen.get(assetId);
     if (compareDecimals(gap, ZERO) > 0 && seen) {
       ledger.apply({ type: 'acquire', assetId, amount: gap, value: valueAt(assetId, gap, seen, input) });
-      since.set(assetId, seen);
+      // Dust (staking rewards paid without a transaction, rounding) is not worth a mention.
+      if (compareDecimals(gap, multiplyDecimals(held, MATERIAL)) >= 0) since.set(assetId, { at: seen, amount: gap });
     } else if (compareDecimals(gap, ZERO) < 0) {
       ledger.apply({ type: 'remove', assetId, amount: decimal(gap.slice(1)) });
     }
@@ -204,10 +210,28 @@ export function profitAndLoss(input: PnlInput): PnlResponse {
       };
       const per = (total: DecimalString | null): DecimalString | null =>
         total === null ? null : (divideDecimals(total, decimal(coin.amount), 12) ?? null);
-      const dates = coin.assetIds.flatMap((id) => {
-        const d = since.get(id);
-        return d ? [d.getTime()] : [];
+      const seen = coin.assetIds.flatMap((id) => {
+        const s = since.get(id);
+        return s ? [{ id, ...s }] : [];
       });
+      const now = new Date();
+      const seenValue = seen.reduce<DecimalString>((total, s) => {
+        const price = input.priceAt(s.id, now);
+        return price === undefined ? total : addDecimals(total, multiplyDecimals(s.amount, price));
+      }, ZERO);
+      const coinValue = decimal(coin.valueUsd ?? '0');
+      const share = divideDecimals(seenValue, coinValue, 8);
+      // Coins that came in without a price, valued today, as a share of the coin.
+      const unpricedValue = coin.assetIds.reduce<DecimalString>((total, id) => {
+        const h = holdings.get(id);
+        const price = input.priceAt(id, now);
+        return h === undefined || price === undefined
+          ? total
+          : addDecimals(total, multiplyDecimals(min(h.unpriced, h.amount), price));
+      }, ZERO);
+      const unpricedShare = divideDecimals(unpricedValue, coinValue, 8);
+      const material = (part: DecimalString | undefined, floor: DecimalString): boolean =>
+        part !== undefined && compareDecimals(part, floor) >= 0;
       return {
         key: coin.key,
         name: coin.name,
@@ -219,8 +243,15 @@ export function profitAndLoss(input: PnlInput): PnlResponse {
         unrealized: view(unrealized),
         realized: view(realized),
         averagePrice: { usd: cents(per(cost.usd), 6), eur: cents(per(cost.eur), 6), btc: cents(per(cost.btc), 10) },
-        partial: members.some((m) => m.partial),
-        since: dates.length === 0 ? null : new Date(Math.min(...dates)).toISOString(),
+        partial: material(unpricedShare, UNPRICED_MATERIAL),
+        since:
+          seen.length > 0 && material(share, MATERIAL)
+            ? new Date(Math.min(...seen.map((s) => s.at.getTime()))).toISOString()
+            : null,
+        sinceShare:
+          seen.length > 0 && share !== undefined && material(share, MATERIAL)
+            ? roundDecimal(multiplyDecimals(min(share, decimal('1')), decimal('100')), 0)
+            : null,
       };
     });
   const allRealized = sumMeasures([...holdings.values()].map((h) => h.realized));

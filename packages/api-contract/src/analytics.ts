@@ -77,10 +77,15 @@ export const pnlResponse = z.object({
       amount: decimalString,
       /** What one coin cost on average, in each unit. */
       averagePrice: measures,
-      /** Part of the cost is not known: coins without a price when they came in, or history missing. */
+      /** Over 1% of the coins came in without a known price: counted at zero cost. */
       partial: z.boolean(),
-      /** Coins seen before their history: their cost is the price of the first day the app saw them. */
+      /**
+       * Over 1% of the coins held are not explained by the history (an exchange, a network without it):
+       * they cost the price of this day, the first the app saw them. `sinceShare`: their share of the
+       * coin's value now, in percent.
+       */
       since: isoDate.nullable(),
+      sinceShare: decimalString.nullable(),
     }),
   ),
 });

@@ -55,15 +55,22 @@ function PnlHeadline({ data, money }: Readonly<{ data: PnlResponse; money: Money
         {signed(unrealized, money)}
       </p>
       <p className={cn('mt-1 text-sm tabular-nums', tone(unrealized))}>{signedPercent(pct)} on what they cost</p>
-      <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
-        <Stat label="Value" value={value === null ? '—' : money.formatAmount(value)} hint="Now" />
-        <Stat label="Cost" value={cost === null ? '—' : money.formatAmount(cost)} hint="Average cost" />
-        <Stat
-          label="Realized"
-          value={<span className={tone(realized)}>{signed(realized, money)}</span>}
-          hint="Sales and swaps"
-        />
-      </div>
+      <dl className="mt-5 divide-y divide-zinc-800 text-sm">
+        {[
+          { label: 'Value now', value: value === null ? '—' : money.formatAmount(value), className: 'text-zinc-100' },
+          {
+            label: 'Cost (average cost)',
+            value: cost === null ? '—' : money.formatAmount(cost),
+            className: 'text-zinc-100',
+          },
+          { label: 'Realized by sales and swaps', value: signed(realized, money), className: tone(realized) },
+        ].map((row) => (
+          <div key={row.label} className="flex items-baseline justify-between gap-4 py-2">
+            <dt className="text-zinc-400">{row.label}</dt>
+            <dd className={cn('font-medium tabular-nums', row.className)}>{row.value}</dd>
+          </div>
+        ))}
+      </dl>
       <ValueAgainstCost value={value} cost={cost} money={money} />
     </div>
   );
@@ -153,9 +160,9 @@ function Concentration({ data, money }: Readonly<{ data: CompositionResponse; mo
       />
       <Stat label="Top five" value={formatPercent(data.concentration.top5)} hint="Of the total" />
       <Stat
-        label="Spread"
-        value={data.concentration.effectiveCoins}
-        hint="As spread as this many coins of equal weight"
+        label="Diversification"
+        value={`${data.concentration.effectiveCoins} coins`}
+        hint="Your mix counts like this many coins of the same weight"
       />
       <Stat
         label="Stablecoins"
@@ -227,7 +234,7 @@ function Analytics(): JSX.Element {
     <Page
       width="wide"
       title="Analytics"
-      description="Profit and loss of your coins, and how the portfolio is made."
+      description="How the portfolio is made, and the profit and loss of your coins."
       actions={
         <Link href={walletHref(walletId)} className="text-sm text-zinc-400 hover:text-zinc-100">
           ← Portfolio
@@ -235,12 +242,12 @@ function Analytics(): JSX.Element {
       }
     >
       <section className="space-y-6">
-        <SectionTitle title="Profit and loss" />
-        <ProfitAndLoss tenantId={tenant?.id} walletId={walletId} money={money} />
-      </section>
-      <section className="space-y-6 pt-2">
         <SectionTitle title="Composition" />
         <Composition tenantId={tenant?.id} walletId={walletId} money={money} />
+      </section>
+      <section className="space-y-6 pt-2">
+        <SectionTitle title="Profit and loss" />
+        <ProfitAndLoss tenantId={tenant?.id} walletId={walletId} money={money} />
       </section>
     </Page>
   );

@@ -341,7 +341,9 @@ function CoinPnl({
       </dl>
       {figures.since === null ? null : (
         <p className="mt-3 text-xs text-amber-300/80">
-          Part held before its history: its cost is the price of {formatDate(figures.since)}, when the app first saw it.
+          {figures.sinceShare === null ? 'Part' : `${figures.sinceShare}%`} of it is not in the transaction history (an
+          exchange, a network without history): its cost is the price of {formatDate(figures.since)}, when the app first
+          saw it.
         </p>
       )}
     </Card>
@@ -438,8 +440,8 @@ function CoinDetail(): JSX.Element {
           </div>
         </div>
         <div className="order-3 flex min-w-0 flex-col gap-6 lg:order-none">
-          <CoinPnl tenantId={tenantId} walletId={walletId} coin={coin} />
           <HoldingsCard coin={coin} data={data} />
+          <CoinPnl tenantId={tenantId} walletId={walletId} coin={coin} />
         </div>
       </div>
     </div>

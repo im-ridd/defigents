@@ -52,8 +52,8 @@ export interface CostHolding {
   readonly cost: Measures;
   /** Profit or loss realized by sales and swaps, in each unit. */
   readonly realized: Measures;
-  /** Some coins came in without a known price (counted at zero cost), or left beyond what was held. */
-  readonly partial: boolean;
+  /** Coins that came in without a known price (counted at zero cost), in total. */
+  readonly unpriced: DecimalString;
 }
 
 const ZERO = decimal('0');
@@ -107,7 +107,7 @@ export class CostLedger {
   }
 
   holding(assetId: string): CostHolding {
-    return this.#holdings.get(assetId) ?? { amount: ZERO, cost: this.#zero(), realized: this.#zero(), partial: false };
+    return this.#holdings.get(assetId) ?? { amount: ZERO, cost: this.#zero(), realized: this.#zero(), unpriced: ZERO };
   }
 
   holdings(): ReadonlyMap<string, CostHolding> {
@@ -140,7 +140,7 @@ export class CostLedger {
       amount: roundDecimal(addDecimals(h.amount, amount), AMOUNT_PLACES),
       cost: combine(h.cost, value, addDecimals),
       realized: h.realized,
-      partial: h.partial || unknown,
+      unpriced: unknown ? roundDecimal(addDecimals(h.unpriced, amount), AMOUNT_PLACES) : h.unpriced,
     });
   }
 
@@ -150,13 +150,11 @@ export class CostLedger {
     const taken = min(amount, h.amount);
     const share = fraction(taken, amount);
     const cost = scale(h.cost, fraction(taken, h.amount));
-    const beyond = compareDecimals(amount, h.amount) > 0;
+    // More going out than the ledger holds (history read in a different order, dust) is left out.
     this.#holdings.set(assetId, {
+      ...h,
       amount: roundDecimal(minus(h.amount, taken), AMOUNT_PLACES),
       cost: combine(h.cost, cost, minus),
-      realized: h.realized,
-      // More went out than the ledger held: some history is missing.
-      partial: h.partial || beyond,
     });
     return { cost, share };
   }
@@ -164,10 +162,8 @@ export class CostLedger {
   #dispose(assetId: string, amount: DecimalString, value: Measures | null): void {
     const { cost, share } = this.#take(assetId, amount);
     const h = this.holding(assetId);
-    if (value === null) {
-      this.#holdings.set(assetId, { ...h, partial: true });
-      return;
-    }
+    // Proceeds unknown: the coins leave at their cost, nothing realized.
+    if (value === null) return;
     // Only the coins the ledger held realize: proceeds of the rest have no known cost.
     const proceeds = scale(value, share);
     this.#holdings.set(assetId, { ...h, realized: combine(h.realized, combine(proceeds, cost, minus), addDecimals) });
@@ -179,10 +175,10 @@ export class CostLedger {
     if (isZero(left)) {
       // Nothing left to carry the cost: it is lost.
       this.#holdings.set(assetId, {
+        ...h,
         amount: ZERO,
         cost: this.#zero(),
         realized: combine(h.realized, h.cost, minus),
-        partial: h.partial,
       });
       return;
     }

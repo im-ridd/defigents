@@ -27,7 +27,10 @@ function sortValue(coin: PnlCoin, sort: Sort, money: Money): number {
 
 /** Where a coin's cost comes from, when it is not the whole history. */
 function costNote(coin: PnlCoin): string | null {
-  if (coin.since !== null) return `cost from ${formatDate(coin.since)}`;
+  if (coin.since !== null) {
+    const share = coin.sinceShare === null ? '' : `${coin.sinceShare}% `;
+    return `${share}priced at ${formatDate(coin.since)}, first seen`;
+  }
   return coin.partial ? 'part of the cost unknown' : null;
 }
 

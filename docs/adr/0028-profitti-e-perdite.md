@@ -21,7 +21,9 @@
   - commissioni di rete: le coin escono, il loro costo resta sulle altre (scelta dell'utente).
 - **Coin senza storico** (exchange, reti approssimate): quello che si tiene oltre ciò che lo storico spiega è
   comprato al prezzo del primo giorno in cui l'app l'ha visto in un saldo (scelta dell'utente); la pagina lo dice
-  ("cost from …").
+  con la quota ("18% priced at Nov 30, first seen") solo da 1% del valore della coin in su: sotto è polvere
+  (ricompense di staking pagate senza transazione, arrotondamenti). Le coin arrivate senza prezzo sono segnate da
+  5% del valore in su.
 - **Prezzi:** l'ultimo prezzo dell'asset prima del movimento, al massimo 4 giorni prima. Le serie dei prezzi si
   leggono intere in una query (una ricerca per movimento nella hypertable era molto più lenta); il risultato resta
   in memoria 2 minuti per workspace e wallet.

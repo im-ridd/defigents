@@ -158,7 +158,7 @@ async function main(): Promise<void> {
   const candleStore = new PostgresCandleStore(database.db);
   // Older daily candles too (every coin's full history); the every-minute refresh only the newest.
   const candles = { store: candleStore, providers: services.candles, older: new Set<AssetId>() };
-  const liveCandles = { store: candleStore, providers: services.liveCandles };
+  const liveCandles = { store: candleStore, providers: services.liveCandles, live: true };
   const backfill = {
     store: new PostgresPriceHistoryStore(database.db),
     providers: services.priceHistory,

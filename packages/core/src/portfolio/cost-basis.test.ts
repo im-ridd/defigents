@@ -14,7 +14,7 @@ describe('CostLedger', () => {
     l.apply({ type: 'acquire', assetId: BTC, amount: amount('1'), value: usd('300') });
     // Average 200; selling one at 250 realizes 50.
     l.apply({ type: 'dispose', assetId: BTC, amount: amount('1'), value: usd('250') });
-    expect(l.holding(BTC)).toEqual({ amount: '1', cost: { usd: '200' }, realized: { usd: '50' }, partial: false });
+    expect(l.holding(BTC)).toEqual({ amount: '1', cost: { usd: '200' }, realized: { usd: '50' }, unpriced: '0' });
   });
 
   it('sends coins away at their average cost, without a profit or loss', () => {
@@ -45,15 +45,15 @@ describe('CostLedger', () => {
     expect(l.holding('vests')).toMatchObject({ amount: '90000', cost: { usd: '5' }, realized: { usd: '0' } });
   });
 
-  it('marks coins of unknown price or beyond what was held, and realizes only what it held', () => {
+  it('counts coins of unknown price, and realizes only what it held', () => {
     const l = ledger();
     l.apply({ type: 'acquire', assetId: BTC, amount: amount('1'), value: null });
-    expect(l.holding(BTC)).toMatchObject({ cost: { usd: '0' }, partial: true });
+    expect(l.holding(BTC)).toMatchObject({ cost: { usd: '0' }, unpriced: '1' });
     const m = ledger();
     m.apply({ type: 'acquire', assetId: BTC, amount: amount('1'), value: usd('100') });
     // Two sold for 300: only the one held realizes (150 − 100).
     m.apply({ type: 'dispose', assetId: BTC, amount: amount('2'), value: usd('300') });
-    expect(m.holding(BTC)).toEqual({ amount: '0', cost: { usd: '0' }, realized: { usd: '50' }, partial: true });
+    expect(m.holding(BTC)).toEqual({ amount: '0', cost: { usd: '0' }, realized: { usd: '50' }, unpriced: '0' });
   });
 
   it('keeps every unit apart, and a unit without a rate becomes unknown', () => {

@@ -85,6 +85,36 @@ describe('candle plan', () => {
   });
 });
 
+describe('candle plan, per asset', () => {
+  it('reads each known asset from its own newest candle: a coin no longer traded drags nobody back', () => {
+    const windows = plan(
+      [priced(ETH, 'ETH', '3000'), priced(USDC, 'USDC', '1')],
+      new Map([
+        [ETH, new Date('2026-12-03T09:00:00Z')],
+        [USDC, new Date('2026-11-01T00:00:00Z')],
+      ]),
+      '1h',
+      NOW,
+    );
+    const eth = windows.find((w) => w.assets.some((a) => a.asset === ETH));
+    expect(eth).toMatchObject({ from: new Date('2026-12-03T09:00:00Z'), count: 2 });
+  });
+
+  it('follows only the markets with a recent candle in the every-minute refresh, nothing new', () => {
+    const windows = plan(
+      [priced(ETH, 'ETH', '3000'), priced(USDC, 'USDC', '1'), priced(FAKE_ETH, 'ETH', '0.02')],
+      new Map([
+        [ETH, new Date('2026-12-03T09:00:00Z')],
+        [USDC, new Date('2026-11-01T00:00:00Z')],
+      ]),
+      '1h',
+      NOW,
+      true,
+    );
+    expect(windows.map((w) => w.assets.map((a) => a.asset))).toEqual([[ETH]]);
+  });
+});
+
 describe('refreshCandles', () => {
   it('takes real candles from the exchange first and the rest from the price feed', async () => {
     const exchange = provider('exchange', ['ETH'], '3010');

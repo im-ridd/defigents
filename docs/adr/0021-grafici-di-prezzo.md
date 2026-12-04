@@ -74,6 +74,10 @@ Prove fatte il 2026-12-03:
     stablecoin in dollari restano a DefiLlama;
   - **buchi riempiti:** nel grafico della coin le nostre letture riempiono le ore in cui il fornitore non ha
     candele (DefiLlama ha pochi punti orari per i token piccoli: prima comparivano candele piatte);
+  - **finestre per asset** (correzione del 2026-12-04): ogni asset riparte dalla sua candela più recente; prima
+    una coin non più scambiata trascinava indietro la finestra di tutte, e con Binance allargato a ogni token la
+    rilettura di ogni minuto riscriveva 137 mila candele (Postgres al 150% di CPU). La rilettura di ogni minuto segue
+    solo i mercati con una candela recente; lo storico completo passa prima per le coin principali, 30 per giro;
   - **variazione 24h dai fornitori:** il prezzo di 24 ore fa è l'apertura della candela oraria di quel momento
     (Binance, l'exchange o DefiLlama); le nostre letture solo per gli asset senza candele.
 

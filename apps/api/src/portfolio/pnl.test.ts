@@ -115,7 +115,20 @@ describe('profitAndLoss', () => {
       cost: { usd: '600' },
       unrealized: { usd: '300' },
       since: new Date(T0 + DAY).toISOString(),
+      sinceShare: '100',
     });
+  });
+
+  it('does not mention dust the history does not explain (staking rewards paid without a transaction)', () => {
+    const result = profitAndLoss(
+      input(row('a', 0, 'receive', [[ETH, '1000']]), {
+        held: new Map([[ETH, { raw: 1001n, decimals: 0 }]]),
+        firstSeen: new Map([[ETH, new Date(T0 + DAY)]]),
+        coins: [coin('ethereum', ETH, '1001', '300300')],
+      }),
+    );
+    // 1,000 bought at 100 and the extra one at 200: the cost counts it, the label does not.
+    expect(result.coins[0]).toMatchObject({ cost: { usd: '100200' }, since: null, sinceShare: null, partial: false });
   });
 
   it('keeps the cost of a fee on the coins left', () => {

@@ -8,7 +8,6 @@ import { Change, RangePicker, useRangePreference } from '@/components/range-pick
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAmount, formatDateTime, formatPercent } from '@/lib/format.ts';
-import { incomeKey, incomeLabel } from '@/lib/income.ts';
 import { reasonText } from '@/lib/rebuilt.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.tsx';
@@ -313,42 +312,6 @@ function RecentActivityCard({ tenantId, walletId }: Readonly<{ tenantId: string;
       {data ? <ActivityList items={data.items} showWallet={walletId === undefined} /> : null}
       {data?.syncing ? <p className="mt-3 text-xs text-zinc-500">Older transactions are still being read.</p> : null}
       {data === undefined && error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
-    </Card>
-  );
-}
-
-/** Sources listed in the home card; the Earn page has them all. */
-const TOP_SOURCES = 3;
-
-/** Income of the last 30 days: the total and the largest sources, with a link to the Earn page. */
-function EarnCard({
-  tenantId,
-  walletId,
-  money,
-}: Readonly<{ tenantId: string; walletId: string | undefined; money: Money }>) {
-  const load = useCallback(() => api.earn(tenantId, { walletId, range: '30d' }), [tenantId, walletId]);
-  const { data, error } = useApiData(load, cacheKey('earn', tenantId, walletId, '30d'));
-  if (error !== undefined || !data || data.sources.length === 0) return null;
-  return (
-    <Card
-      title="Earned in 30 days"
-      actions={
-        <Link href={walletHref(walletId, '/earn')} className="text-sm text-zinc-400 hover:text-zinc-100">
-          See all
-        </Link>
-      }
-    >
-      <p className="text-2xl font-semibold tracking-tight text-zinc-50">{money.format(data.totalUsd)}</p>
-      <ul className="mt-3 space-y-2 text-sm">
-        {data.sources.slice(0, TOP_SOURCES).map((s) => (
-          <li key={incomeKey(s)} className="flex justify-between gap-4">
-            <span className="min-w-0 truncate text-zinc-400">
-              {incomeLabel(s)} · {s.chainName}
-            </span>
-            <span className="tabular-nums text-zinc-100">{money.format(s.valueUsd)}</span>
-          </li>
-        ))}
-      </ul>
     </Card>
   );
 }
@@ -714,7 +677,6 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
         <div className="order-3 flex min-w-0 flex-col gap-6 lg:order-none lg:sticky lg:top-20 lg:self-start">
           {side}
           {data ? <NetworksCard portfolio={data} money={money} /> : null}
-          <EarnCard tenantId={tenantId} walletId={walletId} money={money} />
         </div>
       </div>
     </div>

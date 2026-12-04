@@ -1,4 +1,5 @@
 import {
+  coinOfSymbol,
   compareDecimals,
   decimal,
   divideDecimals,
@@ -27,10 +28,12 @@ export interface CandleDependencies {
    * remembered here (for this process). Left out by the every-minute refresh of open candles.
    */
   readonly older?: Set<AssetId> | undefined;
+  /** The every-minute refresh of open candles: only markets already followed, nothing new or old. */
+  readonly live?: boolean | undefined;
 }
 
 /** Assets given an older window per run: every coin's full history arrives over a few hours. */
-const OLDER_PER_RUN = 20;
+const OLDER_PER_RUN = 30;
 
 const STEP_MS: Readonly<Record<CandleInterval, number>> = { '1h': 3_600_000, '1d': 86_400_000 };
 /** Candles read the first time: a month of hours, about three years of days. */
@@ -38,6 +41,8 @@ const FIRST_READ: Readonly<Record<CandleInterval, number>> = { '1h': 750, '1d': 
 /** Assets seen in a wallet within this time are charted. */
 const SEEN_WITHIN_MS = 7 * 86_400_000;
 const INTERVALS: readonly CandleInterval[] = ['1h', '1d'];
+/** The every-minute refresh follows markets whose newest candle is at most this many steps old. */
+const LIVE_STEPS = 3;
 
 /** A group of assets read from the same start. */
 export interface CandleWindow {
@@ -49,31 +54,39 @@ export interface CandleWindow {
 const floorTo = (time: number, step: number): number => Math.floor(time / step) * step;
 
 /**
- * What to read: assets never read get the first window; the others start again from their newest
- * candle (it may have been still open), all from the oldest of them.
+ * What to read: assets never read get the first window; the others start again from their own
+ * newest candle (it may have been still open), grouped by that start. One asset whose candles stopped
+ * long ago (a coin no longer traded) no longer drags every other asset's window back with it.
+ * `live`: only the markets being followed (a recent newest candle), for the every-minute refresh.
  */
 export function plan(
   assets: readonly PricedChartAsset[],
   newest: ReadonlyMap<AssetId, Date>,
   interval: CandleInterval,
   now: Date,
+  live = false,
 ): CandleWindow[] {
   const step = STEP_MS[interval];
   const end = floorTo(now.getTime(), step);
-  const fresh = assets.filter((a) => !newest.has(a.asset));
-  const known = assets.filter((a) => newest.has(a.asset));
   const windows: CandleWindow[] = [];
-  if (fresh.length > 0) {
+  const fresh = assets.filter((a) => !newest.has(a.asset));
+  if (fresh.length > 0 && !live) {
     windows.push({
       assets: fresh,
       from: new Date(end - (FIRST_READ[interval] - 1) * step),
       count: FIRST_READ[interval],
     });
   }
-  if (known.length > 0) {
-    const oldest = Math.min(...known.map((a) => newest.get(a.asset)?.getTime() ?? end));
-    const count = Math.min(Math.floor((end - oldest) / step) + 1, FIRST_READ[interval]);
-    windows.push({ assets: known, from: new Date(end - (count - 1) * step), count });
+  const byStart = new Map<number, PricedChartAsset[]>();
+  for (const asset of assets) {
+    const last = newest.get(asset.asset);
+    if (last === undefined) continue;
+    const start = Math.max(floorTo(last.getTime(), step), end - (FIRST_READ[interval] - 1) * step);
+    if (live && end - start > LIVE_STEPS * step) continue;
+    byStart.set(start, [...(byStart.get(start) ?? []), asset]);
+  }
+  for (const [start, group] of [...byStart].toSorted(([a], [b]) => a - b)) {
+    windows.push({ assets: group, from: new Date(start), count: Math.floor((end - start) / step) + 1 });
   }
   return windows;
 }
@@ -157,7 +170,9 @@ export async function refreshCandles(deps: CandleDependencies): Promise<number> 
       assets.map((a) => a.asset),
       interval,
     );
-    for (const window of plan(assets, newest, interval, now)) saved += await readWindow(deps, window, interval);
+    for (const window of plan(assets, newest, interval, now, deps.live === true)) {
+      saved += await readWindow(deps, window, interval);
+    }
   }
   if (deps.older) saved += await readOlder(deps, deps.older, assets);
   return saved;
@@ -184,6 +199,10 @@ async function readOlder(
       const first = oldest.get(a.asset);
       return first ? [{ asset: { ...a, priceUsd: first.open }, before: first.start.getTime() }] : [];
     })
+    // The main coins first (Bitcoin, Ether, Steem…), then every other token.
+    .toSorted(
+      (a, b) => Number(coinOfSymbol(b.asset.symbol) !== undefined) - Number(coinOfSymbol(a.asset.symbol) !== undefined),
+    )
     .slice(0, OLDER_PER_RUN);
   let saved = 0;
   for (const { asset, before } of due) {
