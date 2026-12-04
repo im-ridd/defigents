@@ -1,8 +1,32 @@
 'use client';
 
 import type { ExchangeRates } from '@defigents/api-contract';
+import { createContext, use, useCallback, useMemo, type JSX, type ReactNode } from 'react';
+import { api } from '@/lib/api.ts';
 import { formatMoney, type Currency, type MoneyStyle } from '@/lib/format.ts';
 import { useChoicePreference } from '@/lib/preferences.ts';
+import { useSession } from '@/lib/session.tsx';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+
+type Rates = Readonly<{ rates: ExchangeRates; ratesDayAgo: ExchangeRates }>;
+
+const RatesContext = createContext<Rates | undefined>(undefined);
+
+/**
+ * The workspace's rates for every page (the same request and cache as the home page), so any
+ * value of the app follows the currency chosen on the total.
+ */
+export function MoneyProvider({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
+  const { tenant } = useSession();
+  const tenantId = tenant?.id;
+  const load = useCallback(
+    () => (tenantId ? api.portfolio(tenantId, { includeHidden: 'false' }) : Promise.resolve(undefined)),
+    [tenantId],
+  );
+  const { data } = useApiData(load, cacheKey('portfolio', tenantId, undefined, false));
+  const rates = useMemo(() => (data ? { rates: data.rates, ratesDayAgo: data.ratesDayAgo } : undefined), [data]);
+  return <RatesContext value={rates}>{children}</RatesContext>;
+}
 
 const CURRENCIES: readonly Currency[] = ['usd', 'eur', 'btc'];
 const NEXT: Readonly<Record<Currency, Currency>> = { usd: 'eur', eur: 'btc', btc: 'usd' };
@@ -30,7 +54,10 @@ export interface Money {
   dayChange: (usd: string, changeUsd: string) => { amount: number; pct: number } | null;
 }
 
-export function useMoney(data: Readonly<{ rates: ExchangeRates; ratesDayAgo: ExchangeRates }> | undefined): Money {
+/** The currency chosen, with the rates of `given` when there are, else the workspace's. */
+export function useMoney(given?: Rates): Money {
+  const shared = use(RatesContext);
+  const data = given ?? shared;
   const [chosen, setChosen] = useChoicePreference<Currency>('total-currency', CURRENCIES, 'usd');
   const now = chosen === 'usd' ? null : (data?.rates[chosen] ?? null);
   const currency: Currency = now === null ? 'usd' : chosen;

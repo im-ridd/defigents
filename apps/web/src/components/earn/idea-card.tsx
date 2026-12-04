@@ -2,7 +2,8 @@ import type { ExplorePool, ProtocolChoice, ProtocolTier, YieldSuggestion } from 
 import { useState, type JSX, type ReactNode } from 'react';
 import { CardLogo } from '@/components/earn/card-logo.tsx';
 import { Badge, cn } from '@/components/ui.tsx';
-import { formatAmount, formatPercent, formatUsd } from '@/lib/format.ts';
+import { formatAmount, formatPercent } from '@/lib/format.ts';
+import { useMoney } from '@/lib/money.tsx';
 
 /** Changes the workspace's choice on a protocol (null forgets it); absent for viewers. */
 export type ChooseProtocol = (protocol: string, choice: ProtocolChoice | null) => Promise<void>;
@@ -152,12 +153,13 @@ function Details({
   step: string | null;
   onChoose: ChooseProtocol | undefined;
 }>) {
+  const money = useMoney();
   const rewards = rewardPart(s);
   return (
     <div className="space-y-3 border-t border-zinc-800 px-3 py-3 text-xs">
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
         <Fact label="30-day average">{s.apyMean30d === null ? 'Not known' : formatPercent(s.apyMean30d)}</Fact>
-        <Fact label="Deposited in the pool">{formatUsd(s.tvlUsd, true)}</Fact>
+        <Fact label="Deposited in the pool">{money.format(s.tvlUsd, 'compact')}</Fact>
         {depositTokens(s).length > 1 ? (
           <Fact label="You deposit">{`${depositTokens(s).join(' and ')}, in the pool's ratio`}</Fact>
         ) : null}
@@ -271,12 +273,13 @@ export function IdeaCard({
   onChoose?: ChooseProtocol | undefined;
   mechanism?: { label: string; accent: string } | undefined;
 }>): JSX.Element {
+  const money = useMoney();
   return (
     <PoolCard
       pool={s}
       subtitle={[tokensLabel(s, s.symbol), s.chainName, stepShort(s)].filter(Boolean).join(' · ')}
-      aside={`≈ ${formatUsd(s.yearlyUsd)} a year`}
-      facts={<Fact label="Your amount">{`${formatUsd(s.heldUsd)} (${held(s)})`}</Fact>}
+      aside={`≈ ${money.format(s.yearlyUsd)} a year`}
+      facts={<Fact label="Your amount">{`${money.format(s.heldUsd)} (${held(s)})`}</Fact>}
       step={stepFirst(s)}
       onChoose={onChoose}
       mechanism={mechanism}

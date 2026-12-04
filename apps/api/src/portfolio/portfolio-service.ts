@@ -377,9 +377,10 @@ export class PortfolioService {
       query.range === 'all' ? allRange(await this.#deps.portfolio.firstPrice(query.assetId), to) : RANGES[query.range];
     const { buckets, window, index, at } = chartWindow(spec, to);
     // The exchange's or the feed's candles (ADR 0021): hourly under a day per bucket, daily above.
-    const [stored, readings] = await Promise.all([
+    const [stored, readings, references] = await Promise.all([
       this.#deps.portfolio.chartCandles(query.assetId, window, spec.stepMs < DAY ? '1h' : '1d'),
       this.#deps.portfolio.priceCandles(query.assetId, window),
+      this.#deps.portfolio.priceHistory(REFERENCE_ASSETS, window),
     ]);
     const fromCandles = stored.rows.some((r) => r.bucketStart !== null);
     const rows = withReadings(stored.rows, readings);
@@ -387,7 +388,16 @@ export class PortfolioService {
       buckets.length,
       rows.map((r) => ({ ...r, bucket: index(r.bucketStart) })),
     );
-    const points = candles.map(({ bucket, close, ...candle }) => ({ ts: at(bucket), usd: close, ...candle }));
+    const rates = rateSeries(
+      references.map((p) => ({ assetId: p.assetId, usd: p.usd, bucket: index(p.bucketStart) })),
+      candles.map((c) => c.bucket),
+    );
+    const points = candles.map(({ bucket, close, ...candle }, i) => ({
+      ts: at(bucket),
+      usd: close,
+      ...candle,
+      rates: rates[i] ?? NO_RATES,
+    }));
     return { range: query.range, assetId: query.assetId, source: fromCandles ? stored.source : null, points };
   }
 }

@@ -4,7 +4,8 @@ import type { ManualEntriesResponse } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { Alert, Button, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { formatAmount, formatDate, formatUsd } from '@/lib/format.ts';
+import { useMoney } from '@/lib/money.tsx';
+import { formatAmount, formatDate } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 
 const today = (): string => new Date().toISOString().slice(0, 10);
@@ -105,6 +106,7 @@ export function ManualEntriesList({
   canEdit: boolean;
   onChanged: () => Promise<void>;
 }>): JSX.Element | null {
+  const money = useMoney();
   const [error, setError] = useState<string | null>(null);
   if (!data || data.entries.length === 0) return null;
   const remove = (entryId: string): void => {
@@ -130,7 +132,7 @@ export function ManualEntriesList({
               <span className="block text-xs text-zinc-500">Acquired on {formatDate(e.acquiredAt)}</span>
             </span>
             <span className="flex items-center gap-3">
-              <span className="tabular-nums text-zinc-300">{formatUsd(e.valueUsd)}</span>
+              <span className="tabular-nums text-zinc-300">{money.format(e.valueUsd)}</span>
               {canEdit ? (
                 <button
                   type="button"

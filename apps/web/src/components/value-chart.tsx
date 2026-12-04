@@ -37,7 +37,7 @@ export interface ChartPoint {
 
 /** How a value of the chart is written; dollars when not given. */
 export type ChartFormat = (value: number, style: MoneyStyle) => string;
-const inDollars: ChartFormat = (value, style) => formatUsd(String(value), style === 'compact');
+export const inDollars: ChartFormat = (value, style) => formatUsd(String(value), style === 'compact');
 
 const SERIES = '#10b981';
 

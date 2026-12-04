@@ -16,12 +16,14 @@ import {
   type MechanismTab,
 } from '@/lib/earn-view.ts';
 import { formatAmount, formatPercent, formatUsd } from '@/lib/format.ts';
+import { useMoney } from '@/lib/money.tsx';
 import { incomeKey, incomeLabel } from '@/lib/income.ts';
 
 const amounts = (source: EarnSource): string =>
   source.amounts.map((a) => `${formatAmount(a.amount)} ${a.symbol ?? ''}`.trim()).join(' · ');
 
 function SourceRow({ source }: Readonly<{ source: EarnSource }>): JSX.Element {
+  const money = useMoney();
   return (
     <li className="flex items-start justify-between gap-4 border-t border-zinc-800 py-3 first:border-t-0">
       <div className="min-w-0">
@@ -30,7 +32,7 @@ function SourceRow({ source }: Readonly<{ source: EarnSource }>): JSX.Element {
       </div>
       <div className="text-right">
         <p className="font-medium tabular-nums text-zinc-100">
-          {source.valueUsd === null ? 'No price' : formatUsd(source.valueUsd)}
+          {source.valueUsd === null ? 'No price' : money.format(source.valueUsd)}
         </p>
         <p className="text-xs tabular-nums text-zinc-500">{amounts(source)}</p>
       </div>
@@ -45,6 +47,7 @@ function returnLabel(d: Delegation): string {
 }
 
 function DelegationRow({ delegation: d }: Readonly<{ delegation: Delegation }>): JSX.Element {
+  const money = useMoney();
   return (
     <li className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t border-zinc-800 py-3 first:border-t-0 sm:grid-cols-[1fr_auto_auto]">
       <div className="min-w-0">
@@ -57,11 +60,13 @@ function DelegationRow({ delegation: d }: Readonly<{ delegation: Delegation }>):
         <p className="tabular-nums text-zinc-100">
           {formatAmount(d.amount)} {d.symbol ?? ''}
         </p>
-        <p className="text-xs tabular-nums text-zinc-500">{formatUsd(d.valueUsd)}</p>
+        <p className="text-xs tabular-nums text-zinc-500">{money.format(d.valueUsd)}</p>
       </div>
       <div className="col-span-2 flex justify-between gap-4 text-xs sm:col-span-1 sm:block sm:min-w-28 sm:text-right">
         <p className={d.apr === null ? 'text-zinc-500' : 'font-medium text-emerald-300'}>{returnLabel(d)}</p>
-        {d.earned ? <p className="tabular-nums text-zinc-400">+{formatUsd(d.earned.valueUsd)} in the period</p> : null}
+        {d.earned ? (
+          <p className="tabular-nums text-zinc-400">+{money.format(d.earned.valueUsd)} in the period</p>
+        ) : null}
       </div>
     </li>
   );
@@ -160,12 +165,13 @@ function TabFigures({
   ideas: readonly YieldSuggestion[];
 }>): JSX.Element {
   const noun = tab.mechanism === 'delegation' ? 'Delegations' : 'Positions';
+  const money = useMoney();
   return (
     <div className="grid grid-cols-3 gap-2 sm:gap-3">
       <Stat
         label="Earned"
         accent={tab.accent}
-        value={earnedUsd === undefined ? '…' : formatUsd(earnedUsd)}
+        value={earnedUsd === undefined ? '…' : money.format(earnedUsd)}
         hint="In the period"
       />
       <Stat label={noun} value={working} hint={working === 0 ? 'None yet' : 'In your wallets'} />

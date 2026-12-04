@@ -19,7 +19,8 @@ import {
 } from '@/components/chart-frame.tsx';
 import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { cn } from '@/components/ui.tsx';
-import { formatDay, formatUsd } from '@/lib/format.ts';
+import { formatDay } from '@/lib/format.ts';
+import { inDollars, type ChartFormat } from './value-chart.tsx';
 
 /**
  * Price candles (coin page): open, high, low and close of each period, rising ones filled green
@@ -42,7 +43,7 @@ const DOWN = '#f43f5e';
 const BODY_SHARE = 0.6;
 const BODY_MAX = 12;
 
-function ScreenReaderTable({ candles }: Readonly<{ candles: Candle[] }>): JSX.Element {
+function ScreenReaderTable({ candles, format }: Readonly<{ candles: Candle[]; format: ChartFormat }>): JSX.Element {
   // A table ignores the 1px width of `sr-only` and would widen the page on phones: a div holds it.
   return (
     <div className="sr-only">
@@ -60,10 +61,10 @@ function ScreenReaderTable({ candles }: Readonly<{ candles: Candle[] }>): JSX.El
           {candles.map((c) => (
             <tr key={c.ts}>
               <td>{formatDay(c.ts, true)}</td>
-              <td>{formatUsd(c.open)}</td>
-              <td>{formatUsd(c.high)}</td>
-              <td>{formatUsd(c.low)}</td>
-              <td>{formatUsd(c.close)}</td>
+              <td>{format(Number(c.open), 'full')}</td>
+              <td>{format(Number(c.high), 'full')}</td>
+              <td>{format(Number(c.low), 'full')}</td>
+              <td>{format(Number(c.close), 'full')}</td>
             </tr>
           ))}
         </tbody>
@@ -77,9 +78,11 @@ export interface CandleChartProps {
   readonly busy: boolean;
   /** Index of the candle under the pointer (null when it leaves): the header shows it. */
   readonly onActive?: ((index: number | null) => void) | undefined;
+  /** How a price is written; dollars when not given. */
+  readonly format?: ChartFormat | undefined;
 }
 
-export function CandleChart({ candles, busy, onActive }: CandleChartProps): JSX.Element {
+export function CandleChart({ candles, busy, onActive, format = inDollars }: CandleChartProps): JSX.Element {
   const [ref, width] = useWidth();
   const pointer = usePointer(candles.length, onActive, true);
   if (candles.length === 0) {
@@ -92,7 +95,7 @@ export function CandleChart({ candles, busy, onActive }: CandleChartProps): JSX.
   const highs = candles.map((c) => Number(c.high));
   const lows = candles.map((c) => Number(c.low));
   const scale = valueScale(Math.min(...lows), Math.max(...highs), height);
-  const labels = levelLabels(scale.levels);
+  const labels = levelLabels(scale.levels, format);
   const band = width / candles.length;
   const body = Math.max(1, Math.min(BODY_MAX, band * BODY_SHARE));
   const center = (index: number): number => (index + 0.5) * band;
@@ -110,7 +113,7 @@ export function CandleChart({ candles, busy, onActive }: CandleChartProps): JSX.
           width={width}
           height={height}
           role="img"
-          aria-label={`Price candles: from ${formatUsd(candles[0]?.open ?? '0')} to ${formatUsd(candles[lastIndex]?.close ?? '0')}`}
+          aria-label={`Price candles: from ${format(Number(candles[0]?.open ?? '0'), 'full')} to ${format(Number(candles[lastIndex]?.close ?? '0'), 'full')}`}
           tabIndex={0}
           className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
           onPointerMove={pointer.pick}
@@ -197,7 +200,7 @@ export function CandleChart({ candles, busy, onActive }: CandleChartProps): JSX.
           </div>
         ) : null}
       </div>
-      <ScreenReaderTable candles={candles} />
+      <ScreenReaderTable candles={candles} format={format} />
     </div>
   );
 }

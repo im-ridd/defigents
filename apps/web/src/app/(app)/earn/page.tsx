@@ -20,7 +20,8 @@ import { SwipeSections } from '@/components/swipe-sections.tsx';
 import { Alert, Card, Page, SectionTitle, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { delegationsOf, distinctPools, MECHANISM_TABS, positionsOf, type MechanismTab } from '@/lib/earn-view.ts';
-import { formatDate, formatPercent, formatUsd } from '@/lib/format.ts';
+import { formatDate, formatPercent } from '@/lib/format.ts';
+import { useMoney, type Money } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -39,12 +40,12 @@ const TABS: readonly { value: Tab; label: string }[] = [
 ];
 
 /** "4.1% APR on average", or why there is no rate. */
-function averageLine(summary: PositionsResponse['summary'] | undefined): string {
+function averageLine(summary: PositionsResponse['summary'] | undefined, money: Money): string {
   if (!summary) return '';
   if (!summary.apy) return 'No known rate yet';
   const average = `${formatPercent(summary.apy)} APR on average`;
   const partial = Number(summary.ratedUsd) < Number(summary.valueUsd);
-  return partial ? `${average} on ${formatUsd(summary.ratedUsd)}` : average;
+  return partial ? `${average} on ${money.format(summary.ratedUsd)}` : average;
 }
 
 const plural = (count: number, noun: string): string => `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
@@ -64,6 +65,7 @@ function ByMechanism({
   ideas: readonly YieldSuggestion[];
   onOpen: (tab: Tab) => void;
 }>): JSX.Element {
+  const money = useMoney();
   return (
     <Card title="By mechanism">
       <ul className="text-sm">
@@ -93,7 +95,7 @@ function ByMechanism({
                   </span>
                 </span>
                 <span className="tabular-nums text-zinc-100">
-                  {value === undefined ? '…' : formatUsd(value)}
+                  {value === undefined ? '…' : money.format(value)}
                   <span aria-hidden className="ml-2 text-zinc-600 group-hover:text-zinc-300">
                     ›
                   </span>
@@ -139,6 +141,7 @@ function Overview({
   ideas: readonly YieldSuggestion[];
   onOpen: (tab: Tab) => void;
 }>) {
+  const money = useMoney();
   const summary = positions?.summary;
   const top = ideas[0];
   return (
@@ -146,12 +149,12 @@ function Overview({
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat
           label="In Earn now"
-          value={summary ? formatUsd(summary.valueUsd) : '…'}
-          hint={<span className="text-emerald-300">{averageLine(summary)}</span>}
+          value={summary ? money.format(summary.valueUsd) : '…'}
+          hint={<span className="text-emerald-300">{averageLine(summary, money)}</span>}
         />
         <Stat
           label="Earned"
-          value={data ? formatUsd(data.totalUsd) : '…'}
+          value={data ? money.format(data.totalUsd) : '…'}
           hint={data ? `Since ${formatDate(data.from)}` : ''}
         />
         <Stat
@@ -159,7 +162,7 @@ function Overview({
           value={top ? `${formatPercent(top.apy)} APR` : '—'}
           hint={
             top
-              ? `${top.tokenSymbol ?? top.symbol ?? ''} on ${top.protocolName} · about ${formatUsd(top.yearlyUsd)} a year`
+              ? `${top.tokenSymbol ?? top.symbol ?? ''} on ${top.protocolName} · about ${money.format(top.yearlyUsd)} a year`
               : 'None for your coins now'
           }
           onClick={

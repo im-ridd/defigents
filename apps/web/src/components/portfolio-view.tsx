@@ -11,7 +11,7 @@ import { formatAmount, formatDateTime, formatPercent } from '@/lib/format.ts';
 import { incomeKey, incomeLabel } from '@/lib/income.ts';
 import { reasonText } from '@/lib/rebuilt.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
-import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.ts';
+import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.tsx';
 import { useFlagPreference } from '@/lib/preferences.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { coinHref, walletHref } from '@/lib/wallet-scope.ts';
@@ -38,6 +38,7 @@ function noteSummary(rebuilt: HistoryResponse['rebuilt']): string {
 
 /** How the chart was built before the wallets were added (rebuilt from the history, block 4d). */
 function RebuiltNote({ rebuilt }: Readonly<{ rebuilt: HistoryResponse['rebuilt'] | undefined }>): JSX.Element | null {
+  const money = useMoney();
   if (!rebuilt) return null;
   const lines: string[] = [];
   if (rebuilt.before !== null) {
@@ -45,7 +46,7 @@ function RebuiltNote({ rebuilt }: Readonly<{ rebuilt: HistoryResponse['rebuilt']
   }
   if (rebuilt.reasons.length > 0) {
     lines.push(`Approximate on ${list(rebuilt.approximate)}, compared with the latest balance read:`);
-    lines.push(...rebuilt.reasons.map(reasonText));
+    lines.push(...rebuilt.reasons.map((r) => reasonText(r, (usd) => money.format(usd))));
   }
   if (rebuilt.loading.length > 0) {
     lines.push(

@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useState, type JSX } from 'react';
 import { api } from '@/lib/api.ts';
 import { familyLabel, shortAddress } from '@/lib/format.ts';
-import { useMoney } from '@/lib/money.ts';
+import { useMoney } from '@/lib/money.tsx';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useSelectedWallet, walletHref } from '@/lib/wallet-scope.ts';

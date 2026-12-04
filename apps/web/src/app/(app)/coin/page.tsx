@@ -9,11 +9,12 @@ import { Change, RangePicker, useRangePreference } from '@/components/range-pick
 import { TokenLogo } from '@/components/token-logo.tsx';
 import { CandleChart, type Candle } from '@/components/candle-chart.tsx';
 import { Alert, Card, ShowMore, Toggle } from '@/components/ui.tsx';
-import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
+import { ValueChart, type ChartFormat, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { useFlagPreference } from '@/lib/preferences.ts';
 import { bestApy, firstOf } from '@/lib/earn-view.ts';
-import { formatAmount, formatPercent, formatUsd, formatUsdFine } from '@/lib/format.ts';
+import { formatAmount, formatPercent } from '@/lib/format.ts';
+import { CURRENCY_NAMES, useMoney } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -63,13 +64,26 @@ function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHo
   const history = useApiData(load, cacheKey('price', tenantId, assetId, range));
   const live = history.data?.source === 'binance-candles';
   useLivePrice(history.reload, live);
+  const money = useMoney();
   const prices = history.data?.points ?? [];
-  const points: ChartPoint[] = prices.map((p) => ({ ts: p.ts, value: p.usd }));
-  const candles: Candle[] = prices.map((p) => ({ ts: p.ts, open: p.open, high: p.high, low: p.low, close: p.usd }));
+  // In the currency chosen on the total, each point at the rate of its moment.
+  const at = (usd: string, rates: (typeof prices)[number]['rates']): string => String(money.convert(usd, rates));
+  const points: ChartPoint[] = prices.map((p) => ({ ts: p.ts, value: at(p.usd, p.rates) }));
+  const candles: Candle[] = prices.map((p) => ({
+    ts: p.ts,
+    open: at(p.open, p.rates),
+    high: at(p.high, p.rates),
+    low: at(p.low, p.rates),
+    close: at(p.usd, p.rates),
+  }));
   const busy = history.data?.range !== range;
+  // Found again by time: the points are rebuilt at every render.
+  const index = hovered === null ? -1 : points.findIndex((p) => p.ts === hovered.ts);
+  const active = points[index];
   // The newest close: with the exchange's candles, the price of the last minute.
-  const shownPrice = hovered?.value ?? points.at(-1)?.value ?? coin.priceUsd;
-  const upTo = hovered ? points.slice(0, points.indexOf(hovered) + 1) : points;
+  const fallback = coin.priceUsd === null ? null : String(money.convert(coin.priceUsd));
+  const shownPrice = active?.value ?? points.at(-1)?.value ?? fallback;
+  const upTo = active ? points.slice(0, index + 1) : points;
   return (
     <Card className="overflow-hidden">
       <div className="flex items-start justify-between gap-4">
@@ -86,7 +100,7 @@ function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHo
       </div>
       <p className="mt-1 flex items-baseline gap-3">
         <span className="text-3xl font-semibold tracking-tight text-zinc-50 tabular-nums">
-          {shownPrice === null ? '—' : formatUsdFine(shownPrice)}
+          {shownPrice === null ? '—' : money.formatAmount(Number(shownPrice), 'fine')}
         </span>
         {live && !hovered ? (
           <span
@@ -102,11 +116,23 @@ function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHo
         ) : null}
       </p>
       <div className="mt-2 min-h-6">
-        <Change points={upTo} range={range} />
+        <Change
+          points={upTo}
+          range={range}
+          format={(amount) => money.formatAmount(amount, 'fine')}
+          unit={CURRENCY_NAMES[money.currency]}
+        />
       </div>
       <div className="-mx-4 mt-4 sm:-mx-6">
         {history.error === undefined ? (
-          <PriceChart kind={kind} points={points} candles={candles} busy={busy} onActive={setHovered} />
+          <PriceChart
+            kind={kind}
+            points={points}
+            candles={candles}
+            busy={busy}
+            onActive={setHovered}
+            format={money.formatAmount}
+          />
         ) : (
           <p className="px-6 text-sm text-zinc-500">{errorMessage(history.error)}</p>
         )}
@@ -134,18 +160,21 @@ function PriceChart({
   candles,
   busy,
   onActive,
+  format,
 }: Readonly<{
   kind: ChartKind;
   points: ChartPoint[];
   candles: Candle[];
   busy: boolean;
   onActive: (point: ChartPoint | null) => void;
+  format: ChartFormat;
 }>): JSX.Element {
-  if (kind === 'line') return <ValueChart points={points} busy={busy} onActive={onActive} />;
+  if (kind === 'line') return <ValueChart points={points} busy={busy} onActive={onActive} format={format} />;
   return (
     <CandleChart
       candles={candles}
       busy={busy}
+      format={format}
       onActive={(index) => {
         onActive(index === null ? null : (points[index] ?? null));
       }}
@@ -159,6 +188,7 @@ function Holding({
   network,
   labels,
 }: Readonly<{ asset: AssetHolding; network: string; labels: ReadonlyMap<string, string> }>): JSX.Element {
+  const money = useMoney();
   return (
     <li className="border-t border-zinc-800 py-3 first:border-t-0">
       <div className="flex items-center justify-between gap-4">
@@ -172,7 +202,7 @@ function Holding({
           </div>
         </div>
         <div className="text-right">
-          <p className="text-sm font-medium tabular-nums text-zinc-100">{formatUsd(asset.valueUsd)}</p>
+          <p className="text-sm font-medium tabular-nums text-zinc-100">{money.format(asset.valueUsd)}</p>
           <p className="text-xs tabular-nums text-zinc-500">
             {formatAmount(asset.amount)} {asset.symbol ?? ''}
           </p>
@@ -186,7 +216,7 @@ function Holding({
                 {labels.get(w.walletId) ?? 'Wallet'}
               </Link>
               <span className="shrink-0 tabular-nums text-zinc-400">
-                {formatAmount(w.amount)} · {formatUsd(w.valueUsd)}
+                {formatAmount(w.amount)} · {money.format(w.valueUsd)}
               </span>
             </li>
           ))}
@@ -243,6 +273,7 @@ function EarnHint({
 }: Readonly<{ tenantId: string; walletId: string | undefined; coin: CoinHolding }>): JSX.Element | null {
   const load = useCallback(() => api.yieldSuggestions(tenantId, { walletId }), [tenantId, walletId]);
   const { data } = useApiData(load, cacheKey('yield-suggestions', tenantId, walletId));
+  const money = useMoney();
   const ideas = (data?.suggestions ?? []).filter((s) => s.coinKey === coin.key);
   // The API sends the ideas paying the most in a year first.
   const best = ideas[0];
@@ -257,7 +288,7 @@ function EarnHint({
           Your {coin.symbol ?? 'coin'} could earn up to {formatPercent(bestApy(ideas))} APR
         </span>
         <span className="block truncate text-xs text-zinc-400">
-          {best.protocolName}: about {formatUsd(best.yearlyUsd)} a year · {plural(ideas.length, 'idea')}
+          {best.protocolName}: about {money.format(best.yearlyUsd)} a year · {plural(ideas.length, 'idea')}
         </span>
       </span>
       <span className="shrink-0 text-xs font-medium text-zinc-300">See ideas ›</span>
@@ -308,6 +339,7 @@ function CoinDetail(): JSX.Element {
     [tenantId, walletId],
   );
   const portfolio = useApiData(load, cacheKey('portfolio', tenantId, walletId, false));
+  const money = useMoney(portfolio.data);
   if (portfolio.error !== undefined) return <Alert tone="error">{errorMessage(portfolio.error)}</Alert>;
   const data = portfolio.data;
   if (!tenantId || !data) return <p className="text-sm text-zinc-500">Loading…</p>;
@@ -334,7 +366,7 @@ function CoinDetail(): JSX.Element {
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">{coin.name}</h1>
           <p className="text-sm text-zinc-400 tabular-nums">
-            {formatAmount(coin.amount)} {coin.symbol ?? ''} · {formatUsd(coin.valueUsd)}
+            {formatAmount(coin.amount)} {coin.symbol ?? ''} · {money.format(coin.valueUsd)}
           </p>
         </div>
       </div>

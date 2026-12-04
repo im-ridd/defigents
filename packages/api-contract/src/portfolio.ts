@@ -210,9 +210,17 @@ export const priceHistoryResponse = z.object({
   /**
    * One point per bucket: `usd` is the last price (the close); open, high and low make the candle.
    * The open is the previous close, so candles join; buckets without a price repeat the last one.
+   * `rates`: dollars per euro and per bitcoin at that moment, to show the price in those too.
    */
   points: z.array(
-    z.object({ ts: isoDate, usd: decimalString, open: decimalString, high: decimalString, low: decimalString }),
+    z.object({
+      ts: isoDate,
+      usd: decimalString,
+      open: decimalString,
+      high: decimalString,
+      low: decimalString,
+      rates: exchangeRates,
+    }),
   ),
 });
 export type PriceHistoryResponse = z.infer<typeof priceHistoryResponse>;

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, type JSX, type PointerEvent } from 'react';
-import { formatDate, formatMonth, formatUsd } from '@/lib/format.ts';
+import { formatDate, formatMonth } from '@/lib/format.ts';
+import { useMoney } from '@/lib/money.tsx';
 
 /**
  * Value earned per day (or per month on long periods): one series of thin bars, so no legend (the
@@ -37,6 +38,8 @@ function describe(label: string): string {
 
 export function DailyBars({ points }: Readonly<{ points: BarPoint[] }>): JSX.Element {
   const [active, setActive] = useState<number | null>(null);
+  // In the currency chosen on the total, at today's rate.
+  const money = useMoney();
   if (points.length === 0) return <p className="text-sm text-zinc-500">No income in this period.</p>;
   const max = Math.max(...points.map((p) => Number(p.valueUsd)), 0.01);
   const shown = active === null ? undefined : points[active];
@@ -82,7 +85,7 @@ export function DailyBars({ points }: Readonly<{ points: BarPoint[] }>): JSX.Ele
         </svg>
         {shown ? (
           <div className="pointer-events-none absolute top-0 right-0 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-xs">
-            <div className="font-semibold text-zinc-100">{formatUsd(shown.valueUsd)}</div>
+            <div className="font-semibold text-zinc-100">{money.format(shown.valueUsd)}</div>
             <div className="text-zinc-400">{describe(shown.label)}</div>
           </div>
         ) : null}
@@ -95,7 +98,7 @@ export function DailyBars({ points }: Readonly<{ points: BarPoint[] }>): JSX.Ele
             {points.map((p) => (
               <tr key={p.label}>
                 <td>{describe(p.label)}</td>
-                <td>{formatUsd(p.valueUsd)}</td>
+                <td>{money.format(p.valueUsd)}</td>
               </tr>
             ))}
           </tbody>

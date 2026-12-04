@@ -14,8 +14,8 @@ import { PoolCard, poolKey, tokensLabel, type ChooseProtocol } from '@/component
 import { Alert, Card, cn, SectionTitle, Toggle } from '@/components/ui.tsx';
 import { CampaignCard } from '@/components/earn/campaign-card.tsx';
 import { api } from '@/lib/api.ts';
+import { useMoney } from '@/lib/money.tsx';
 import { MECHANISM_TABS } from '@/lib/earn-view.ts';
-import { formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
@@ -73,12 +73,13 @@ function Select<T extends string>({
 }
 
 function ExploreCard({ pool, onChoose }: Readonly<{ pool: ExplorePool; onChoose: ChooseProtocol | undefined }>) {
+  const money = useMoney();
   const mechanism = MECHANISM_TABS.find((t) => t.mechanism === pool.mechanism);
   return (
     <PoolCard
       pool={pool}
       subtitle={`${tokensLabel(pool)} · ${pool.chainName}`}
-      aside={`${formatUsd(pool.tvlUsd, true)} deposited`}
+      aside={`${money.format(pool.tvlUsd, 'compact')} deposited`}
       onChoose={onChoose}
       mechanism={mechanism}
     />

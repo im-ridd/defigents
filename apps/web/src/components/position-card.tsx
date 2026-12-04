@@ -1,7 +1,8 @@
 import type { PositionRoleView, PositionView } from '@defigents/api-contract';
 import type { JSX } from 'react';
 import { Card } from '@/components/ui.tsx';
-import { formatAmount, formatDate, formatPercent, formatUsd } from '@/lib/format.ts';
+import { formatAmount, formatDate, formatPercent } from '@/lib/format.ts';
+import { useMoney } from '@/lib/money.tsx';
 
 const ROLE_LABEL: Readonly<Record<PositionRoleView, string>> = {
   staked: 'Staked',
@@ -79,6 +80,7 @@ export function PositionCard({
   /** False on the Staking tab: the accounts delegated to are listed on the Delegations tab. */
   delegations?: boolean;
 }>): JSX.Element {
+  const money = useMoney();
   const { next } = position;
   const wording = WORDING[position.protocol] ?? DEFAULT_WORDING;
   const delegatedOut = position.lines.some((l) => l.role === 'delegated-out');
@@ -92,7 +94,7 @@ export function PositionCard({
             <dd className="text-right tabular-nums text-zinc-100">
               {shown(line)}
               {line.valueUsd === null ? null : (
-                <span className="ml-2 text-xs text-zinc-500">{formatUsd(line.valueUsd)}</span>
+                <span className="ml-2 text-xs text-zinc-500">{money.format(line.valueUsd)}</span>
               )}
               {line.apy === null ? null : (
                 <span className="ml-2 text-xs text-emerald-300">{formatPercent(line.apy)}</span>

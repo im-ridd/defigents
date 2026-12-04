@@ -3,7 +3,8 @@ import { useState, type JSX } from 'react';
 import { CardLogo } from '@/components/earn/card-logo.tsx';
 import { ExternalIcon } from '@/components/earn/idea-card.tsx';
 import { Badge, cn } from '@/components/ui.tsx';
-import { formatDate, formatPercent, formatUsd } from '@/lib/format.ts';
+import { formatDate, formatPercent } from '@/lib/format.ts';
+import { useMoney } from '@/lib/money.tsx';
 
 const TIERS: Readonly<Record<ProtocolTier, { label: string; tone: 'good' | 'neutral' | 'warn'; edge: string }>> = {
   'blue-chip': { label: 'Blue chip', tone: 'good', edge: 'border-l-emerald-400/70' },
@@ -30,6 +31,7 @@ export function CampaignCard({
   campaign: c,
   now,
 }: Readonly<{ campaign: IncentiveCampaign; now: number }>): JSX.Element {
+  const money = useMoney();
   const [open, setOpen] = useState(false);
   const tier = TIERS[c.tier];
   return (
@@ -74,7 +76,7 @@ export function CampaignCard({
           <p className="text-zinc-300">{c.name}</p>
           <p className="text-zinc-400">
             {c.nativeApr === null ? '' : `The pool's own rate: ${formatPercent(c.nativeApr)}. `}
-            {formatUsd(c.tvlUsd, true)} deposited.
+            {money.format(c.tvlUsd, 'compact')} deposited.
           </p>
           {c.warnings.length > 0 ? (
             <ul className="space-y-1 text-amber-200/90">

@@ -8,7 +8,7 @@ import { AddExchangeAccount, ExchangeAccountsList } from '@/components/exchange-
 import { AddEntry, ManualEntriesList } from '@/components/manual-entries.tsx';
 import { api } from '@/lib/api.ts';
 import { familyLabel, formatDateTime, shortAddress } from '@/lib/format.ts';
-import { useMoney } from '@/lib/money.ts';
+import { useMoney } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
