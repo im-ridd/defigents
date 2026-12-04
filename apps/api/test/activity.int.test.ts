@@ -2,6 +2,7 @@ import type {
   ActivityResponse,
   EarnResponse,
   ExploreResponse,
+  FeesResponse,
   HistoryResponse,
   PositionsResponse,
   WalletSummary,
@@ -482,5 +483,40 @@ describe('positions', () => {
     expect(errorCode(await alice.client.put(`${url}/Not%20A%20Slug`, { choice: 'hidden' }))).toBe('INVALID_INPUT');
     const bob = await setupAccount(t.app, 'Bob protocols');
     expect(errorCode(await bob.client.put(`${url}/lido`, { choice: 'hidden' }))).toBe('NOT_FOUND');
+  });
+});
+
+describe('network fees', () => {
+  it('sums the fees the wallet paid at the price of their day, per network and month, to members only', async () => {
+    const owner = inject('ownerUrl');
+    // Daily ETH prices just before the two transactions that paid a fee (0.000021 ETH each).
+    await queryAsOwner(
+      owner,
+      `INSERT INTO prices (asset_id, ts, usd, source) VALUES
+         ($1, '2026-02-28T12:00:00Z', '2000', 'test'), ($1, '2025-09-30T12:00:00Z', '1000', 'test')
+       ON CONFLICT DO NOTHING`,
+      [ETH],
+    );
+    const response = await alice.client.get(`${base()}/analytics/fees`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    const body = response.body as FeesResponse;
+    expect(body).toMatchObject({
+      totalUsd: '0.063',
+      transactions: 2,
+      failed: { valueUsd: '0', transactions: 0 },
+      unpriced: 0,
+      since: '2025-10-01T00:00:00.000Z',
+    });
+    expect(body.networks).toEqual([
+      { chainId: ETHEREUM, name: 'Ethereum', valueUsd: '0.063', share: '100', transactions: 2 },
+    ]);
+    expect(body.months[0]).toEqual({ month: '2025-10', valueUsd: '0.021' });
+    expect(body.months.find((m) => m.month === '2026-03')).toEqual({ month: '2026-03', valueUsd: '0.042' });
+    const one = await alice.client.get(`${base()}/analytics/fees?walletId=${wallet.id}`);
+    expect((one.body as FeesResponse).totalUsd).toBe('0.063');
+    const unknown = await alice.client.get(`${base()}/analytics/fees?walletId=00000000-0000-4000-8000-000000000000`);
+    expect(errorCode(unknown)).toBe('NOT_FOUND');
+    const bob = await setupAccount(t.app, 'Bob fees');
+    expect(errorCode(await bob.client.get(`${base()}/analytics/fees`))).toBe('NOT_FOUND');
   });
 });

@@ -3,6 +3,7 @@
 import type { CompositionResponse, PnlResponse } from '@defigents/api-contract';
 import Link from 'next/link';
 import { Suspense, useCallback, type JSX } from 'react';
+import { NetworkFees } from '@/components/analytics/network-fees.tsx';
 import { PnlBars } from '@/components/analytics/pnl-bars.tsx';
 import { PnlTable } from '@/components/analytics/pnl-table.tsx';
 import { PART_COLORS, SegmentBar } from '@/components/analytics/segment-bar.tsx';
@@ -234,7 +235,7 @@ function Analytics(): JSX.Element {
     <Page
       width="wide"
       title="Analytics"
-      description="How the portfolio is made, and the profit and loss of your coins."
+      description="How the portfolio is made, the profit and loss of your coins and the fees you paid."
       actions={
         <Link href={walletHref(walletId)} className="text-sm text-zinc-400 hover:text-zinc-100">
           ← Portfolio
@@ -248,6 +249,10 @@ function Analytics(): JSX.Element {
       <section className="space-y-6 pt-2">
         <SectionTitle title="Profit and loss" />
         <ProfitAndLoss tenantId={tenant?.id} walletId={walletId} money={money} />
+      </section>
+      <section className="space-y-6 pt-2">
+        <SectionTitle title="Network fees" />
+        <NetworkFees tenantId={tenant?.id} walletId={walletId} />
       </section>
     </Page>
   );

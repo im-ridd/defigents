@@ -1,6 +1,7 @@
 import type {
   AnalyticsQuery,
   CompositionResponse,
+  FeesResponse,
   PnlResponse,
   PortfolioResponse,
   PositionsResponse,
@@ -8,7 +9,10 @@ import type {
 import { BTC_REFERENCE, decimal, EUR_REFERENCE, type DecimalString } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
+import { NotFoundError } from '../errors.ts';
 import { composition } from './composition.ts';
+import type { FeeRow } from './fee-repository.ts';
+import { networkFees } from './fees.ts';
 import { profitAndLoss } from './pnl.ts';
 import { priceIn, type LedgerRow, type PriceSeries } from './pnl-repository.ts';
 import type { Holding } from './valuation.ts';
@@ -46,6 +50,8 @@ export interface AnalyticsServiceDeps {
   /** Addresses of the workspace's wallets, lower case. */
   ownAddresses: (session: SessionContext, tenantId: string) => Promise<Set<string>>;
   pnl: PnlReads;
+  /** Fees the wallets in view paid, oldest first. */
+  fees: (ctx: TenantContext, walletId: string | undefined) => Promise<FeeRow[]>;
 }
 
 /**
@@ -89,6 +95,23 @@ export class AnalyticsService {
     this.#pnl.set(key, { at: now, result });
     result.catch(() => this.#pnl.delete(key));
     return result;
+  }
+
+  /** Network fees the wallets paid (Fase 4b), at the price of each fee's day. */
+  async fees(session: SessionContext, tenantId: string, query: AnalyticsQuery): Promise<FeesResponse> {
+    // The wallet list checks the access; a wallet of another workspace is not found.
+    const families = await this.#deps.walletFamilies(session, tenantId);
+    if (query.walletId !== undefined && !families.has(query.walletId)) throw new NotFoundError('Wallet not found');
+    const ctx: TenantContext = { tenantId, userId: session.userId };
+    const rows = await this.#deps.fees(ctx, query.walletId);
+    const assets = [...new Set(rows.map((r) => r.feeAssetId))];
+    const [decimals, series] = await Promise.all([this.#deps.pnl.decimals(assets), this.#deps.pnl.priceSeries(assets)]);
+    return networkFees({
+      rows,
+      decimals,
+      priceAt: (assetId, at) => priceIn(series.get(assetId), at.getTime(), PRICE_AGE_MS),
+      now: new Date(),
+    });
   }
 
   async #computePnl(

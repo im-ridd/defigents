@@ -5,8 +5,8 @@ import { formatDate, formatMonth } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
 
 /**
- * Value earned per day (or per month on long periods): one series of thin bars, so no legend (the
- * card title names it). Same rules as the value chart: one validated hue on the dark surface,
+ * A value per day (or per month on long periods), such as the income in Earn or the fees paid: one
+ * series of thin bars, so no legend (the card title names it). Same rules as the value chart: one validated hue on the dark surface,
  * hairline baseline, tooltip with the exact value under the pointer or the finger (sliding along
  * the bars moves it, as on the value chart), and a table for screen readers.
  */
@@ -36,11 +36,20 @@ function describe(label: string): string {
   return label.length === 7 ? formatMonth(`${label}-01T00:00:00Z`) : formatDate(`${label}T00:00:00Z`);
 }
 
-export function DailyBars({ points }: Readonly<{ points: BarPoint[] }>): JSX.Element {
+export function DailyBars({
+  points,
+  what = 'Earned',
+  empty = 'No income in this period.',
+}: Readonly<{
+  points: BarPoint[];
+  /** What the bars measure, for screen readers: "Earned" reads "Earned per day". */
+  what?: string;
+  empty?: string;
+}>): JSX.Element {
   const [active, setActive] = useState<number | null>(null);
   // In the currency chosen on the total, at today's rate.
   const money = useMoney();
-  if (points.length === 0) return <p className="text-sm text-zinc-500">No income in this period.</p>;
+  if (points.length === 0) return <p className="text-sm text-zinc-500">{empty}</p>;
   const max = Math.max(...points.map((p) => Number(p.valueUsd)), 0.01);
   const shown = active === null ? undefined : points[active];
   // The bar under the pointer, from its position across the chart: a finger sliding while pressed
@@ -58,7 +67,7 @@ export function DailyBars({ points }: Readonly<{ points: BarPoint[] }>): JSX.Ele
           preserveAspectRatio="none"
           className="h-40 w-full touch-pan-y"
           role="img"
-          aria-label={`Earned per ${points[0]?.label.length === 7 ? 'month' : 'day'}`}
+          aria-label={`${what} per ${points[0]?.label.length === 7 ? 'month' : 'day'}`}
           onPointerDown={pick}
           onPointerMove={pick}
           // A finger lifted keeps its day in view; a mouse leaving clears it.

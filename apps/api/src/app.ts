@@ -32,6 +32,7 @@ import { EarnService } from './portfolio/earn-service.ts';
 import { PositionsRepository } from './portfolio/positions-repository.ts';
 import { PositionsService } from './portfolio/positions-service.ts';
 import { AnalyticsService } from './portfolio/analytics-service.ts';
+import { FeeRepository } from './portfolio/fee-repository.ts';
 import { PnlRepository } from './portfolio/pnl-repository.ts';
 import { analyticsRoutes } from './routes/analytics-routes.ts';
 import { YieldSuggestionsService } from './portfolio/yield-suggestions-service.ts';
@@ -117,6 +118,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const portfolioRepository = new PortfolioRepository(deps.db);
   const activityRepository = new ActivityRepository(deps.db);
   const pnlRepository = new PnlRepository(deps.db);
+  const feeRepository = new FeeRepository(deps.db);
   const activity = new ActivityService({
     activity: activityRepository,
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
@@ -209,6 +211,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       latestPrices: (ids) => portfolioRepository.latestPrices(ids),
       priceSeries: (ids) => pnlRepository.priceSeries(ids),
     },
+    fees: (ctx, walletId) => feeRepository.fees(ctx, walletId),
   });
 
   registerErrorHandling(app);

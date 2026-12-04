@@ -1,8 +1,10 @@
 import {
   compositionResponse,
+  feesResponse,
   pnlResponse,
   type AnalyticsQuery,
   type CompositionResponse,
+  type FeesResponse,
   type PnlResponse,
   activityNetworksResponse,
   activityResponse,
@@ -211,6 +213,8 @@ export const api = {
     request('GET', `/tenants/${tenantId}/analytics/pnl?${queryString(toStrings(query))}`, pnlResponse),
   composition: (tenantId: string, query: AnalyticsQuery): Promise<CompositionResponse> =>
     request('GET', `/tenants/${tenantId}/analytics/composition?${queryString(toStrings(query))}`, compositionResponse),
+  fees: (tenantId: string, query: AnalyticsQuery): Promise<FeesResponse> =>
+    request('GET', `/tenants/${tenantId}/analytics/fees?${queryString(toStrings(query))}`, feesResponse),
   positions: (tenantId: string, query: PositionsQuery): Promise<PositionsResponse> =>
     request('GET', `/tenants/${tenantId}/positions?${queryString(toStrings(query))}`, positionsResponse),
   yieldSuggestions: (tenantId: string, query: YieldSuggestionsQuery): Promise<YieldSuggestionsResponse> =>

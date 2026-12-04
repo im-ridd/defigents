@@ -1,9 +1,9 @@
-import { analyticsQuery, compositionResponse, pnlResponse, tenantParams } from '@defigents/api-contract';
+import { analyticsQuery, compositionResponse, feesResponse, pnlResponse, tenantParams } from '@defigents/api-contract';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { requireSession } from '../http/session.ts';
 import type { AnalyticsService } from '../portfolio/analytics-service.ts';
 
-/** Analytics of the coins (Fase 4b): how the portfolio is made, profit and loss. */
+/** Analytics of the coins (Fase 4b): how the portfolio is made, profit and loss, network fees. */
 export function analyticsRoutes(analytics: AnalyticsService): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get(
@@ -29,6 +29,18 @@ export function analyticsRoutes(analytics: AnalyticsService): FastifyPluginCallb
         },
       },
       async (request) => analytics.pnl(requireSession(request), request.params.tenantId, request.query),
+    );
+    app.get(
+      '/tenants/:tenantId/analytics/fees',
+      {
+        schema: {
+          tags: ['analytics'],
+          params: tenantParams,
+          querystring: analyticsQuery,
+          response: { 200: feesResponse },
+        },
+      },
+      async (request) => analytics.fees(requireSession(request), request.params.tenantId, request.query),
     );
     done();
   };

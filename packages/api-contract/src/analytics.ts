@@ -91,3 +91,35 @@ export const pnlResponse = z.object({
 });
 export type PnlResponse = z.infer<typeof pnlResponse>;
 export type PnlCoin = PnlResponse['coins'][number];
+
+/**
+ * Network fees the wallets paid (Fase 4b): each at the dollar price of its day, like the income in
+ * Earn. Only fees paid on chain: exchanges' trading fees are not read.
+ */
+export const feesResponse = z.object({
+  totalUsd: decimalString,
+  /** Transactions the wallets sent and paid a fee for (priced or not). */
+  transactions: z.number().int().nonnegative(),
+  /** Per transaction with a priced fee; null without one. */
+  averageUsd: decimalString.nullable(),
+  last30DaysUsd: decimalString,
+  /** Fees of transactions that failed: paid for nothing. */
+  failed: z.object({ valueUsd: decimalString, transactions: z.number().int().nonnegative() }),
+  /** Transactions whose fee had no price on its day: left out of every value. */
+  unpriced: z.number().int().nonnegative(),
+  /** The first fee paid, null without any. */
+  since: isoDate.nullable(),
+  /** Largest first; `share` in percent of the total. */
+  networks: z.array(
+    z.object({
+      chainId: z.string(),
+      name: z.string(),
+      valueUsd: decimalString,
+      share: decimalString,
+      transactions: z.number().int().nonnegative(),
+    }),
+  ),
+  /** Every month from the first fee to this one (`YYYY-MM`), months without fees at zero. */
+  months: z.array(z.object({ month: z.string().regex(/^\d{4}-\d{2}$/), valueUsd: decimalString })),
+});
+export type FeesResponse = z.infer<typeof feesResponse>;

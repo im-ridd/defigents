@@ -205,6 +205,36 @@ describe('DefiLlamaPriceHistory', () => {
     expect(await history.getDailyPrices(steem)).toHaveLength(steem.days);
     expect(await history.getDailyPrices(unknown)).toEqual([]);
   });
+
+  it("reads MATIC's chart before POL replaced it, and POL's after", async () => {
+    const urls: string[] = [];
+    // One point a day from `start`, at 1 dollar for MATIC and 2 for POL.
+    const fetch: FetchFn = (url) => {
+      urls.push(url);
+      const parsed = new URL(url);
+      const key = decodeURIComponent(parsed.pathname.split('/').at(-1) ?? '');
+      const start = Number(parsed.searchParams.get('start'));
+      const span = Number(parsed.searchParams.get('span'));
+      const price = key === 'coingecko:matic-network' ? 1 : 2;
+      const prices = Array.from({ length: span }, (_, i) => ({ timestamp: start + i * 86_400 + 60, price }));
+      return Promise.resolve(Response.json({ coins: { [key]: { prices } } }));
+    };
+    const polygon = new DefiLlamaPriceHistory({
+      http: new HttpClient(new ProviderGate('defillama', DEFAULT_GATE_POLICY), { fetch }),
+    });
+    const pol = nativeAssetId(evmChainId(137), 966);
+    const prices = await polygon.getDailyPrices({ asset: pol, from: new Date('2023-10-24T00:00:00Z'), days: 4 });
+    expect(prices.map((p) => [p.provenance.fetchedAt.toISOString().slice(0, 10), p.usd, p.assetId])).toEqual([
+      ['2023-10-24', '1', pol],
+      ['2023-10-25', '1', pol],
+      ['2023-10-26', '2', pol],
+      ['2023-10-27', '2', pol],
+    ]);
+    expect(urls).toHaveLength(2);
+    const old = await polygon.getDailyPrices({ asset: pol, from: new Date('2022-01-01T00:00:00Z'), days: 2 });
+    expect(old.map((p) => p.usd)).toEqual(['1', '1']);
+    expect(urls[2]).toContain('coingecko:matic-network');
+  });
 });
 
 describe('CoinGeckoTickers', () => {

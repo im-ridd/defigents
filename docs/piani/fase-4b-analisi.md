@@ -12,8 +12,9 @@ Rispondere a due domande che oggi l'app non sa rispondere:
 2. **Com'è fatto il portafoglio**: quanto pesa ogni coin, ogni categoria e ogni posto (wallet, exchange, staking,
    DeFi), e quanto è concentrato.
 
-Le altre analisi proposte (soldi fermi e rendite, confronto con BTC/ETH, rischio, commissioni, segnali) vengono
-dopo, ognuna con il suo piano breve.
+Delle altre analisi proposte sono state aggiunte le **commissioni** (4b-5). Soldi fermi e rendite, confronto con
+BTC/ETH, rischio e segnali sono rimandati: per l'utente (2026-12-04) sono utili ma non prioritari, prima vengono
+gli airdrop.
 
 ## Cosa abbiamo già
 - **Movimenti di ogni transazione** per wallet, con data e tipo (invio, ricezione, swap, ricompensa, staking).
@@ -49,7 +50,15 @@ Cosa manca: **lo storico degli exchange** (leggiamo solo i saldi, non gli ordini
    valore, non realizzato e realizzato). Nella pagina della coin: le sue cifre. Nella lista delle coin: una colonna
    PnL (al tocco, come la variazione 24h); nella card Analytics della home: il PnL totale. ADR sul metodo.
    Se il calcolo a ogni richiesta è lento (migliaia di movimenti), il worker lo salva e lo aggiorna con lo storico.
-4. **4b-4 (dopo, se serve) — Costo corretto a mano** per una coin: il prezzo del primo giorno (decisione 3) è
+4. **4b-5 — Commissioni di rete (fatto il 2026-12-04).** Nella pagina Analytics, sezione "Network fees": totale
+   pagato, ultimi 30 giorni, media per transazione, commissioni delle transazioni fallite, quota per rete e barre
+   per mese (`GET /tenants/:id/analytics/fees`). Ogni commissione al prezzo del suo giorno, mostrata nella valuta
+   scelta al cambio di oggi, come le rendite di Earn. Solo le commissioni pagate on chain dai wallet: quelle di
+   trading degli exchange non le leggiamo. Le commissioni senza un prezzo del giorno sono contate a parte.
+   Trovato nel farlo: il POL di Polygon ha prezzi solo dal 2023-10-26 (prima era MATIC, cambio 1:1), quindi le
+   commissioni e i movimenti su Polygon precedenti non avevano prezzo; ora lo storico dei prezzi usa MATIC prima
+   di quel giorno.
+5. **4b-4 (dopo, se serve) — Costo corretto a mano** per una coin: il prezzo del primo giorno (decisione 3) è
    un'approssimazione, chi sa quanto ha pagato potrà scriverlo.
 
 ## Decisioni dell'utente (2026-12-04)

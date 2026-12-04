@@ -184,6 +184,34 @@ const ChartCoinSchema = z.object({
   prices: z.array(z.object({ timestamp: z.number().int(), price: z.number().nonnegative() })),
 });
 
+/**
+ * Coins that replaced an older one 1:1, whose chart starts at the swap: before that day the older
+ * coin's price stands in. Polygon's native coin is POL since 2023-10-26 (checked live 2026-12-04:
+ * DefiLlama's POL chart starts then), MATIC before (fees paid in 2022 had no price).
+ */
+const PREDECESSORS: Readonly<Record<string, { key: string; until: number }>> = {
+  'coingecko:polygon-ecosystem-token': { key: 'coingecko:matic-network', until: Date.UTC(2023, 9, 26) / 1000 },
+};
+
+interface ChartSpan {
+  readonly key: string;
+  readonly start: number;
+  readonly days: number;
+}
+
+/** The chart requests of a window: the older coin's part before a swap, the coin's own after it. */
+function chartSpans(key: string, start: number, days: number): ChartSpan[] {
+  const before = PREDECESSORS[key];
+  const end = start + days * DAY_SECONDS;
+  if (before === undefined || start >= before.until) return [{ key, start, days }];
+  if (end <= before.until) return [{ key: before.key, start, days }];
+  const split = Math.ceil((before.until - start) / DAY_SECONDS);
+  return [
+    { key: before.key, start, days: split },
+    { key, start: start + split * DAY_SECONDS, days: days - split },
+  ];
+}
+
 /** Daily past prices from DefiLlama's chart (free, no key), one asset per request. */
 export class DefiLlamaPriceHistory implements PriceHistoryProvider {
   readonly id = 'defillama-history';
@@ -203,6 +231,12 @@ export class DefiLlamaPriceHistory implements PriceHistoryProvider {
     if (key === undefined || request.days <= 0) return [];
     const days = Math.min(request.days, this.maxDays);
     const start = Math.floor(request.from.getTime() / 1000);
+    const prices: Price[] = [];
+    for (const span of chartSpans(key, start, days)) prices.push(...(await this.#chart(request.asset, span)));
+    return prices;
+  }
+
+  async #chart(asset: AssetId, { key, start, days }: ChartSpan): Promise<Price[]> {
     const url = `${DEFILLAMA_BASE_URL}/chart/${key}?start=${String(start)}&span=${String(days)}&period=1d`;
     const parsed = ChartSchema.safeParse(await this.#options.http.json({ url }));
     if (!parsed.success) throw new ProviderError(this.#options.http.service, 'invalid-response', 'invalid chart');
@@ -214,7 +248,7 @@ export class DefiLlamaPriceHistory implements PriceHistoryProvider {
     return coin.prices
       .filter((p) => p.timestamp >= start - SLACK_SECONDS && p.timestamp < end)
       .map((p) => ({
-        assetId: request.asset,
+        assetId: asset,
         usd: decimalFromNumber(p.price),
         // Dated at the start of the day it refers to.
         provenance: {

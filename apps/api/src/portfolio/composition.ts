@@ -33,7 +33,7 @@ const ZERO = decimal('0');
 const HUNDRED = decimal('100');
 
 /** A share of the total in percent, two decimals; 0 without a total. */
-function shareOf(value: DecimalString, total: DecimalString): DecimalString {
+export function shareOf(value: DecimalString, total: DecimalString): DecimalString {
   const ratio = divideDecimals(value, total, 8);
   return ratio === undefined ? ZERO : roundDecimal(multiplyDecimals(ratio, HUNDRED), 2);
 }
