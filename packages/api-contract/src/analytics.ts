@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { uuid } from './common.ts';
+import { isoDate, uuid } from './common.ts';
 import { decimalString } from './portfolio.ts';
 
 /** Analytics of the coins (Fase 4b): the workspace, or one wallet. */
@@ -42,3 +42,47 @@ export const compositionResponse = z.object({
   }),
 });
 export type CompositionResponse = z.infer<typeof compositionResponse>;
+
+/**
+ * A value in dollars, euros and bitcoin, each at the rate of the moment of every movement that
+ * made it (so a profit in euros is the one an investor in euros had); null without that rate.
+ */
+export const measures = z.object({
+  usd: decimalString.nullable(),
+  eur: decimalString.nullable(),
+  btc: decimalString.nullable(),
+});
+export type MeasuresView = z.infer<typeof measures>;
+
+const pnlFigures = z.object({
+  /** What the coins held are worth now. */
+  value: measures,
+  /** What they cost (average cost; network fees included). */
+  cost: measures,
+  /** Value minus cost: the profit or loss on what is still held. */
+  unrealized: measures,
+  /** The profit or loss of what was sold or swapped away. */
+  realized: measures,
+});
+
+/** Profit and loss of the coins (Fase 4b, ADR 0028), at the average cost. */
+export const pnlResponse = z.object({
+  total: pnlFigures,
+  coins: z.array(
+    pnlFigures.extend({
+      key: z.string(),
+      name: z.string(),
+      symbol: z.string().nullable(),
+      logoUrl: z.string().nullable(),
+      amount: decimalString,
+      /** What one coin cost on average, in each unit. */
+      averagePrice: measures,
+      /** Part of the cost is not known: coins without a price when they came in, or history missing. */
+      partial: z.boolean(),
+      /** Coins seen before their history: their cost is the price of the first day the app saw them. */
+      since: isoDate.nullable(),
+    }),
+  ),
+});
+export type PnlResponse = z.infer<typeof pnlResponse>;
+export type PnlCoin = PnlResponse['coins'][number];

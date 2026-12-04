@@ -1,5 +1,6 @@
 import type {
   CompositionResponse,
+  PnlResponse,
   DetectWalletResponse,
   HistoryResponse,
   PortfolioResponse,
@@ -337,5 +338,22 @@ describe('portfolio', () => {
     expect(body.places.map((p) => p.place)).toEqual(['wallets']);
     const bob = await setupAccount(t.app, 'Bob analytics');
     expect(errorCode(await bob.client.get(`${base()}/analytics/composition`))).toBe('NOT_FOUND');
+    expect(errorCode(await bob.client.get(`${base()}/analytics/pnl`))).toBe('NOT_FOUND');
+  });
+
+  it('gives the profit and loss of the coins: without history, the cost is the price of the first day seen', async () => {
+    // A daily price near the first snapshot (the same 2,000 as the week before).
+    await queryAsOwner(
+      inject('ownerUrl'),
+      `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, now() - interval '3 days 1 hour', '2000', 'test')`,
+      [ETH],
+    );
+    const response = await alice.client.get(`${base()}/analytics/pnl`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    const body = response.body as PnlResponse;
+    const eth = body.coins.find((c) => c.key === 'ethereum');
+    // 2 ETH held, first seen three days ago at 2,000 each: 4,000 of cost, 6,000 of value now.
+    expect(eth).toMatchObject({ value: { usd: '6000' }, cost: { usd: '4000' }, unrealized: { usd: '2000' } });
+    expect(eth?.since).not.toBeNull();
   });
 });

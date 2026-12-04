@@ -140,3 +140,4 @@ export {
   type ExchangeReader,
 } from './portfolio/exchanges.ts';
 export { BTC_REFERENCE, EUR_REFERENCE, REFERENCE_ASSETS } from './portfolio/reference.ts';
+export { CostLedger, type CostHolding, type LedgerEvent, type Measures } from './portfolio/cost-basis.ts';

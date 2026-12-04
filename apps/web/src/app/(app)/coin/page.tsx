@@ -8,12 +8,14 @@ import { ActivityList } from '@/components/activity-list.tsx';
 import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
 import { CandleChart, type Candle } from '@/components/candle-chart.tsx';
-import { Alert, Card, ShowMore, Toggle } from '@/components/ui.tsx';
+import { Alert, Card, cn, ShowMore, Toggle } from '@/components/ui.tsx';
 import { ValueChart, type ChartFormat, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { useFlagPreference, usePageState } from '@/lib/preferences.ts';
 import { bestApy, firstOf } from '@/lib/earn-view.ts';
-import { formatAmount, formatPercent } from '@/lib/format.ts';
+import { formatAmount, formatDate, formatPercent } from '@/lib/format.ts';
+import { inCurrency, percentOf, signed, signedPercent, tone } from '@/lib/pnl.ts';
+import { usePnl } from '@/lib/use-pnl.ts';
 import { CURRENCY_NAMES, useMoney } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
@@ -296,6 +298,56 @@ function EarnHint({
   );
 }
 
+/** The coin's profit and loss (Fase 4b): average price, cost, value, on what is held and realized. */
+function CoinPnl({
+  tenantId,
+  walletId,
+  coin,
+}: Readonly<{ tenantId: string; walletId: string | undefined; coin: CoinHolding }>): JSX.Element | null {
+  const money = useMoney();
+  const { data } = usePnl(tenantId, walletId);
+  const figures = data?.coins.find((c) => c.key === coin.key);
+  if (!figures) return null;
+  const unrealized = inCurrency(figures.unrealized, money);
+  const cost = inCurrency(figures.cost, money);
+  const average = inCurrency(figures.averagePrice, money);
+  const realized = inCurrency(figures.realized, money);
+  const rows: { label: string; value: string; className?: string }[] = [
+    { label: 'Average price', value: average === null ? '—' : money.formatAmount(average, 'fine') },
+    { label: 'Cost', value: cost === null ? '—' : money.formatAmount(cost) },
+    { label: 'Realized', value: signed(realized, money), className: tone(realized) },
+  ];
+  return (
+    <Card
+      title="Profit and loss"
+      actions={
+        <Link href={walletHref(walletId, '/analytics')} className="text-sm text-zinc-400 hover:text-zinc-100">
+          All coins
+        </Link>
+      }
+    >
+      <p className={cn('text-2xl font-semibold tracking-tight tabular-nums', tone(unrealized))}>
+        {signed(unrealized, money)}
+        <span className="ml-2 text-sm font-normal">{signedPercent(percentOf(unrealized, cost))}</span>
+      </p>
+      <p className="text-xs text-zinc-500">On what you hold, against its average cost</p>
+      <dl className="mt-4 space-y-2 text-sm">
+        {rows.map((r) => (
+          <div key={r.label} className="flex justify-between gap-4">
+            <dt className="text-zinc-400">{r.label}</dt>
+            <dd className={cn('tabular-nums text-zinc-100', r.className)}>{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {figures.since === null ? null : (
+        <p className="mt-3 text-xs text-amber-300/80">
+          Part held before its history: its cost is the price of {formatDate(figures.since)}, when the app first saw it.
+        </p>
+      )}
+    </Card>
+  );
+}
+
 /** How many of the coin's latest transactions the page shows; the Activity page has the rest. */
 const RECENT = 15;
 
@@ -385,7 +437,8 @@ function CoinDetail(): JSX.Element {
             <RecentActivity tenantId={tenantId} walletId={walletId} coin={coin} />
           </div>
         </div>
-        <div className="order-3 min-w-0 lg:order-none">
+        <div className="order-3 flex min-w-0 flex-col gap-6 lg:order-none">
+          <CoinPnl tenantId={tenantId} walletId={walletId} coin={coin} />
           <HoldingsCard coin={coin} data={data} />
         </div>
       </div>

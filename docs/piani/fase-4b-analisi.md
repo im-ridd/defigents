@@ -32,7 +32,7 @@ Cosa manca: **lo storico degli exchange** (leggiamo solo i saldi, non gli ordini
    - concentrazione: peso della prima coin e delle prime cinque, "numero effettivo di coin" (quante coin di uguale
      peso darebbero la stessa concentrazione), quota in stablecoin;
    - nella valuta scelta sul totale. Calcolo nell'API, funzioni pure in `core` con test.
-2. **4b-2 — Motore del PnL (in `core`, puro, con test).** Un registro per coin di tutti i wallet del workspace,
+2. **4b-2 — Motore del PnL (fatto il 2026-12-04, [ADR 0028](../adr/0028-profitti-e-perdite.md)).** Un registro per coin di tutti i wallet del workspace,
    movimento per movimento in ordine di tempo:
    - **acquisto:** ricezione da fuori, swap in entrata, voce manuale → il costo è il valore al prezzo di quel giorno;
    - **trasferimento interno** tra due wallet del workspace → nessun acquisto né vendita, il costo segue le coin;
@@ -45,7 +45,7 @@ Cosa manca: **lo storico degli exchange** (leggiamo solo i saldi, non gli ordini
      prezzo del primo giorno in cui l'app le ha viste;
    - nella valuta scelta con il cambio del giorno di ogni movimento, così il PnL in euro di chi ha comprato quando
      l'euro valeva di più è quello vero.
-3. **4b-3 — PnL nell'app.** Nella pagina Analytics: il PnL totale e la tabella per coin (prezzo medio, investito,
+3. **4b-3 — PnL nell'app (fatto il 2026-12-04).** Nella pagina Analytics: il PnL totale e la tabella per coin (prezzo medio, investito,
    valore, non realizzato e realizzato). Nella pagina della coin: le sue cifre. Nella lista delle coin: una colonna
    PnL (al tocco, come la variazione 24h); nella card Analytics della home: il PnL totale. ADR sul metodo.
    Se il calcolo a ogni richiesta è lento (migliaia di movimenti), il worker lo salva e lo aggiorna con lo storico.
@@ -60,9 +60,9 @@ Cosa manca: **lo storico degli exchange** (leggiamo solo i saldi, non gli ordini
 3. **Coin senza storico (exchange, reti approssimate): costo = prezzo del giorno in cui l'app le ha viste la prima
    volta.** Il loro PnL parte da quel giorno; la pagina della coin lo dice.
 4. **Dove: dentro Portfolio, senza una voce nuova nella barra.** Una pagina Analytics raggiunta da una card
-   riassuntiva della home (proposta accettata dall'utente): composizione e, dopo, il PnL per coin; il PnL della singola
-   coin anche nella sua pagina e come colonna nella lista. Le card Wallets e Networks della home si chiudono per fare
-   spazio (aperte a richiesta, la scelta resta sul dispositivo).
+   riassuntiva della home, poi (scelta dell'utente del 2026-12-04) da un pulsante con un grafico a torta accanto al
+   valore totale, senza cifre prima del clic: composizione e PnL per coin; il PnL della singola coin anche nella sua
+   pagina e come colonna nella lista. Wallets e Networks restano card aperte, con "Show all".
 5. **Commissioni di rete nel costo** (proposta, nessuna obiezione dell'utente).
 
 ## Fuori da questa fase

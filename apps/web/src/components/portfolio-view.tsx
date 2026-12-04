@@ -1,9 +1,9 @@
 'use client';
 
-import type { CoinHolding, HistoryRange, HistoryResponse, PortfolioResponse } from '@defigents/api-contract';
+import type { CoinHolding, HistoryRange, HistoryResponse, PnlCoin, PortfolioResponse } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, useState, type JSX, type ReactNode } from 'react';
-import { Alert, Badge, Card, cn } from '@/components/ui.tsx';
+import { Alert, Badge, Card, cn, Toggle } from '@/components/ui.tsx';
 import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
@@ -12,7 +12,9 @@ import { incomeKey, incomeLabel } from '@/lib/income.ts';
 import { reasonText } from '@/lib/rebuilt.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.tsx';
-import { useFlagPreference, usePageState } from '@/lib/preferences.ts';
+import { inCurrency, percentOf } from '@/lib/pnl.ts';
+import { useChoicePreference, useFlagPreference, usePageState } from '@/lib/preferences.ts';
+import { usePnl } from '@/lib/use-pnl.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { coinHref, walletHref } from '@/lib/wallet-scope.ts';
 import { ActivityList } from './activity-list.tsx';
@@ -107,6 +109,32 @@ function TotalValue({ value, money }: Readonly<{ value: string | undefined; mone
   );
 }
 
+/** The way to the analytics (profit and loss, composition): a pie chart, no figures before the click. */
+function AnalyticsButton({ href }: Readonly<{ href: string }>): JSX.Element {
+  return (
+    <Link
+      href={href}
+      aria-label="Analytics"
+      title="Analytics"
+      className="-mt-1 -mr-1 flex size-9 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 transition hover:border-zinc-700 hover:text-emerald-300"
+    >
+      <svg
+        aria-hidden
+        viewBox="0 0 24 24"
+        className="size-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M21 12a9 9 0 1 1-9-9v9z" />
+        <path d="M15 3.5A9 9 0 0 1 20.5 9H15z" />
+      </svg>
+    </Link>
+  );
+}
+
 /** Total, change and the value chart: the first thing on the page. Hovering shows that point. */
 function SummaryCard({
   label,
@@ -117,8 +145,10 @@ function SummaryCard({
   onRange,
   busy,
   rebuilt,
+  analyticsHref,
 }: Readonly<{
   label: string;
+  analyticsHref: string;
   data: PortfolioResponse | undefined;
   money: Money;
   history: HistoryResponse['points'];
@@ -140,7 +170,10 @@ function SummaryCard({
   const when = active ? formatDateTime(active.ts) : null;
   return (
     <Card className="overflow-hidden">
-      <p className="text-sm text-zinc-400">{label}</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm text-zinc-400">{label}</p>
+        <AnalyticsButton href={analyticsHref} />
+      </div>
       <TotalValue value={value} money={money} />
       <div className="mt-2 flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1">
         <Change
@@ -199,50 +232,13 @@ function BarList({ rows, money }: Readonly<{ rows: BarRow[]; money: Money }>): J
   );
 }
 
-/**
- * A card of the side column that folds to its title and a short line (the user's request of
- * 2026-12-04: a lighter home). Folded until opened; the choice is remembered on this device.
- */
-function FoldCard({
-  id,
-  title,
-  summary,
-  actions,
-  children,
-}: Readonly<{ id: string; title: string; summary: string; actions?: ReactNode; children: ReactNode }>): JSX.Element {
-  const [open, setOpen] = useFlagPreference(`home-${id}-open`, false);
-  return (
-    <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 sm:p-6">
-      <header className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => {
-            setOpen(!open);
-          }}
-          className="group flex min-w-0 flex-1 items-baseline gap-2 text-left"
-        >
-          <span aria-hidden className={cn('text-zinc-500 transition', open ? 'rotate-90' : '')}>
-            ›
-          </span>
-          <span className="text-base font-semibold text-zinc-100 group-hover:text-white">{title}</span>
-          <span className="truncate text-sm text-zinc-500">{summary}</span>
-        </button>
-        {actions}
-      </header>
-      {open ? <div className="mt-4">{children}</div> : null}
-    </section>
-  );
-}
-
 function NetworksCard({ portfolio, money }: Readonly<{ portfolio: PortfolioResponse; money: Money }>): JSX.Element {
   const [all, setAll] = usePageState('networks-all', false);
   const rows = portfolio.byChain.map((c) => ({ key: c.chainId, label: c.name, valueUsd: c.valueUsd }));
   const shown = all ? rows : rows.slice(0, TOP_NETWORKS);
   const more = rows.length - TOP_NETWORKS;
-  const top = rows[0];
   return (
-    <FoldCard id="networks" title="Networks" summary={`${String(rows.length)} · most on ${top?.label ?? '—'}`}>
+    <Card title="Networks">
       <BarList rows={shown} money={money} />
       {more > 0 ? (
         <button
@@ -255,68 +251,43 @@ function NetworksCard({ portfolio, money }: Readonly<{ portfolio: PortfolioRespo
           {all ? 'Show fewer' : `Show all ${String(rows.length)} networks`}
         </button>
       ) : null}
-    </FoldCard>
+    </Card>
   );
 }
 
+/** Wallets listed before "Show all", the largest first. */
+const TOP_WALLETS = 6;
+
 function WalletsCard({ portfolio, money }: Readonly<{ portfolio: PortfolioResponse; money: Money }>): JSX.Element {
+  const [all, setAll] = usePageState('wallets-all', false);
   const rows = portfolio.byWallet.map((w) => ({
     key: w.walletId,
     label: w.label,
     valueUsd: w.valueUsd,
     href: walletHref(w.walletId),
   }));
+  const shown = all ? rows : rows.slice(0, TOP_WALLETS);
   return (
-    <FoldCard
-      id="wallets"
+    <Card
       title="Wallets"
-      summary={String(rows.length)}
       actions={
-        <Link href="/wallets" className="shrink-0 text-sm text-zinc-400 hover:text-zinc-100">
+        <Link href="/wallets" className="text-sm text-zinc-400 hover:text-zinc-100">
           Manage
         </Link>
       }
     >
-      <BarList rows={rows} money={money} />
-    </FoldCard>
-  );
-}
-
-/** A glance at the analytics (Fase 4b): the largest coin, stablecoins, Earn; the page has the rest. */
-function AnalyticsCard({
-  tenantId,
-  walletId,
-  money,
-}: Readonly<{ tenantId: string; walletId: string | undefined; money: Money }>): JSX.Element | null {
-  const load = useCallback(() => api.composition(tenantId, { walletId }), [tenantId, walletId]);
-  const { data, error } = useApiData(load, cacheKey('composition', tenantId, walletId));
-  if (error !== undefined || !data || data.coins.length === 0) return null;
-  const top = data.coins[0];
-  const stable = data.categories.find((c) => c.category === 'stablecoins');
-  const rows = [
-    { label: top ? `Largest: ${top.name}` : 'Largest coin', value: formatPercent(top?.share ?? '0') },
-    { label: 'Top five coins', value: formatPercent(data.concentration.top5) },
-    { label: 'Stablecoins', value: formatPercent(stable?.share ?? '0') },
-    { label: 'At work in Earn', value: formatPercent(data.earning.share) },
-  ];
-  return (
-    <Card
-      title="Analytics"
-      actions={
-        <Link href={walletHref(walletId, '/analytics')} className="text-sm text-zinc-400 hover:text-zinc-100">
-          See all
-        </Link>
-      }
-    >
-      <ul className="space-y-2 text-sm">
-        {rows.map((r) => (
-          <li key={r.label} className="flex justify-between gap-4">
-            <span className="min-w-0 truncate text-zinc-400">{r.label}</span>
-            <span className="tabular-nums text-zinc-100">{r.value}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 text-xs text-zinc-500">Of {money.format(data.totalUsd)}</p>
+      <BarList rows={shown} money={money} />
+      {rows.length > TOP_WALLETS ? (
+        <button
+          type="button"
+          onClick={() => {
+            setAll(!all);
+          }}
+          className="mt-4 text-sm text-zinc-500 hover:text-zinc-200"
+        >
+          {all ? 'Show fewer' : `Show all ${String(rows.length)} wallets`}
+        </button>
+      ) : null}
     </Card>
   );
 }
@@ -408,48 +379,72 @@ function CoinName({ coin, where }: Readonly<{ coin: CoinHolding; where: string }
   );
 }
 
+/** What the list's column shows: the day's change, or the profit or loss on what is held. */
+type ListFigure = '24h' | 'pnl';
+const LIST_FIGURES: readonly { value: ListFigure; label: string }[] = [
+  { value: '24h', label: '24h' },
+  { value: 'pnl', label: 'P&L' },
+];
+
 /**
- * The day's change, green up and red down: in percent, or as an amount after a click (remembered
- * on this device, for every row). In euros or bitcoin it counts the rate's move too. Nothing
- * without yesterday's price.
+ * The list's figure for a coin, green up and red down: in percent, or as an amount after a click
+ * (remembered on this device, for every row). The day's change counts the rate's move in euros or
+ * bitcoin; the profit or loss is against the average cost (Analytics). Nothing without the figures.
  */
-function DayChange({
+function CoinFigure({
   coin,
+  figure,
+  pnl,
   money,
   asAmount,
   onToggle,
   className,
 }: Readonly<{
   coin: CoinHolding;
+  figure: ListFigure;
+  pnl: PnlCoin | undefined;
   money: Money;
   asAmount: boolean;
   onToggle: () => void;
   className?: string;
 }>): JSX.Element | null {
-  if (coin.change24hUsd === null || coin.valueUsd === null) return null;
-  const change = money.dayChange(coin.valueUsd, coin.change24hUsd);
+  const change = figure === 'pnl' ? pnlChange(pnl, money) : dayChangeOf(coin, money);
   if (change === null) return null;
   // As shown (two decimals): a change that rounds to 0% is neither up nor down.
-  const pct = Math.round(change.pct * 100) / 100;
+  const pct = change.pct === null ? null : Math.round(change.pct * 100) / 100;
+  const direction = pct ?? change.amount;
   let tone = 'text-zinc-500 hover:bg-zinc-800';
-  if (pct > 0) tone = 'text-emerald-400 hover:bg-emerald-500/10';
-  else if (pct < 0) tone = 'text-red-400 hover:bg-red-500/10';
+  if (direction > 0) tone = 'text-emerald-400 hover:bg-emerald-500/10';
+  else if (direction < 0) tone = 'text-red-400 hover:bg-red-500/10';
   let sign = '';
-  if (pct > 0) sign = '+';
-  else if (pct < 0) sign = '−';
-  const shown = asAmount
+  if (direction > 0) sign = '+';
+  else if (direction < 0) sign = '−';
+  const amount = asAmount || pct === null;
+  const shown = amount
     ? `${sign}${money.formatAmount(Math.abs(change.amount), 'fine')}`
     : `${sign}${formatPercent(String(Math.abs(pct)))}`;
+  const what = figure === 'pnl' ? 'profit or loss' : '24h change';
   return (
     <button
       type="button"
       onClick={onToggle}
-      title={asAmount ? 'Show the 24h change in percent' : `Show the 24h change in ${CURRENCY_NAMES[money.currency]}`}
+      title={asAmount ? `Show the ${what} in percent` : `Show the ${what} in ${CURRENCY_NAMES[money.currency]}`}
       className={cn('relative z-10 rounded px-1 tabular-nums transition', tone, className)}
     >
       {shown}
     </button>
   );
+}
+
+function dayChangeOf(coin: CoinHolding, money: Money): { amount: number; pct: number | null } | null {
+  if (coin.change24hUsd === null || coin.valueUsd === null) return null;
+  return money.dayChange(coin.valueUsd, coin.change24hUsd);
+}
+
+function pnlChange(pnl: PnlCoin | undefined, money: Money): { amount: number; pct: number | null } | null {
+  if (!pnl) return null;
+  const amount = inCurrency(pnl.unrealized, money);
+  return amount === null ? null : { amount, pct: percentOf(amount, inCurrency(pnl.cost, money)) };
 }
 
 /**
@@ -461,7 +456,16 @@ function CoinList({
   chains,
   walletId,
   money,
-}: Readonly<{ coins: CoinHolding[]; chains: Map<string, string>; walletId: string | undefined; money: Money }>) {
+  figure,
+  pnl,
+}: Readonly<{
+  coins: CoinHolding[];
+  chains: Map<string, string>;
+  walletId: string | undefined;
+  money: Money;
+  figure: ListFigure;
+  pnl: ReadonlyMap<string, PnlCoin>;
+}>) {
   const [asAmount, setAsAmount] = useFlagPreference('day-change-in-usd', false);
   if (coins.length === 0) return <p className="text-sm text-zinc-500">No assets.</p>;
   const toggle = (): void => {
@@ -472,7 +476,7 @@ function CoinList({
       <div className="hidden grid-cols-[minmax(0,1fr)_7rem_6rem_8rem] gap-4 pb-2 text-xs uppercase text-zinc-500 sm:grid">
         <span>Asset</span>
         <span className="text-right">Price</span>
-        <span className="text-right">24h</span>
+        <span className="text-right">{figure === 'pnl' ? 'P&L' : '24h'}</span>
         <span className="text-right">Value</span>
       </div>
       <ul className="divide-y divide-zinc-800">
@@ -488,13 +492,22 @@ function CoinList({
               {money.format(coin.priceUsd, 'fine')}
             </span>
             <span className="hidden text-right text-sm sm:block">
-              <DayChange coin={coin} money={money} asAmount={asAmount} onToggle={toggle} />
+              <CoinFigure
+                coin={coin}
+                figure={figure}
+                pnl={pnl.get(coin.key)}
+                money={money}
+                asAmount={asAmount}
+                onToggle={toggle}
+              />
             </span>
             <div className="text-right">
               <div className="text-sm font-medium tabular-nums text-zinc-100">
-                {/* On phones the 24h column is not there: the change sits next to the value. */}
-                <DayChange
+                {/* On phones the column is not there: the figure sits next to the value. */}
+                <CoinFigure
                   coin={coin}
+                  figure={figure}
+                  pnl={pnl.get(coin.key)}
                   money={money}
                   asAmount={asAmount}
                   onToggle={toggle}
@@ -549,12 +562,14 @@ function HiddenTokensToggle({
 }
 
 function AssetsCard({
+  tenantId,
   data,
   money,
   walletId,
   includeHidden,
   onToggle,
 }: Readonly<{
+  tenantId: string;
   data: PortfolioResponse | undefined;
   money: Money;
   walletId: string | undefined;
@@ -563,6 +578,10 @@ function AssetsCard({
 }>) {
   const [hideSmall, setHideSmall] = useFlagPreference('hide-small-balances', true);
   const [all, setAll] = usePageState('assets-all', false);
+  const [figure, setFigure] = useChoicePreference<ListFigure>('coin-list-figure', ['24h', 'pnl'], '24h');
+  // The profit and loss is read only when shown (it goes through the whole history).
+  const pnl = usePnl(figure === 'pnl' ? tenantId : undefined, walletId).data;
+  const pnlByCoin = new Map((pnl?.coins ?? []).map((c) => [c.key, c]));
   const chainNames = new Map((data?.byChain ?? []).map((c) => [c.chainId, c.name]));
   const coins = data?.coins ?? [];
   const shown = hideSmall ? coins.filter((c) => !isSmall(c)) : coins;
@@ -577,23 +596,33 @@ function AssetsCard({
           : undefined
       }
       actions={
-        <label className="flex items-center gap-2 text-sm text-zinc-400">
-          <input
-            type="checkbox"
-            checked={hideSmall}
-            onChange={(event) => {
-              setHideSmall(event.target.checked);
-            }}
-            className="size-4 accent-emerald-500"
-          />
-          Hide under ${SMALL_BALANCE_USD.toFixed(2)}
-          {hideSmall && small > 0 ? ` (${String(small)})` : ''}
-        </label>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Toggle label="Figure" options={LIST_FIGURES} value={figure} onChange={setFigure} />
+          <label className="flex items-center gap-2 text-sm text-zinc-400">
+            <input
+              type="checkbox"
+              checked={hideSmall}
+              onChange={(event) => {
+                setHideSmall(event.target.checked);
+              }}
+              className="size-4 accent-emerald-500"
+            />
+            Hide under ${SMALL_BALANCE_USD.toFixed(2)}
+            {hideSmall && small > 0 ? ` (${String(small)})` : ''}
+          </label>
+        </div>
       }
     >
       {data ? (
         <>
-          <CoinList coins={listed} chains={chainNames} walletId={walletId} money={money} />
+          <CoinList
+            coins={listed}
+            chains={chainNames}
+            walletId={walletId}
+            money={money}
+            figure={figure}
+            pnl={pnlByCoin}
+          />
           {shown.length > TOP_ASSETS ? (
             <button
               type="button"
@@ -658,6 +687,7 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
           <div className="order-1 min-w-0 lg:order-none">
             <SummaryCard
               label={totalLabel}
+              analyticsHref={walletHref(walletId, '/analytics')}
               data={data}
               money={money}
               history={history.data?.points ?? NO_POINTS}
@@ -669,6 +699,7 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
           </div>
           <div className="order-2 min-w-0 lg:order-none">
             <AssetsCard
+              tenantId={tenantId}
               data={data}
               money={money}
               walletId={walletId}
@@ -681,7 +712,6 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
           </div>
         </div>
         <div className="order-3 flex min-w-0 flex-col gap-6 lg:order-none lg:sticky lg:top-20 lg:self-start">
-          <AnalyticsCard tenantId={tenantId} walletId={walletId} money={money} />
           {side}
           {data ? <NetworksCard portfolio={data} money={money} /> : null}
           <EarnCard tenantId={tenantId} walletId={walletId} money={money} />

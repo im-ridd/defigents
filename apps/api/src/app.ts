@@ -32,6 +32,7 @@ import { EarnService } from './portfolio/earn-service.ts';
 import { PositionsRepository } from './portfolio/positions-repository.ts';
 import { PositionsService } from './portfolio/positions-service.ts';
 import { AnalyticsService } from './portfolio/analytics-service.ts';
+import { PnlRepository } from './portfolio/pnl-repository.ts';
 import { analyticsRoutes } from './routes/analytics-routes.ts';
 import { YieldSuggestionsService } from './portfolio/yield-suggestions-service.ts';
 import { YieldsRepository } from './portfolio/yields-repository.ts';
@@ -114,8 +115,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const accountRepository = new AccountRepository(deps.db);
   const account = new AccountService(accountRepository);
   const portfolioRepository = new PortfolioRepository(deps.db);
+  const activityRepository = new ActivityRepository(deps.db);
+  const pnlRepository = new PnlRepository(deps.db);
   const activity = new ActivityService({
-    activity: new ActivityRepository(deps.db),
+    activity: activityRepository,
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     walletLabels: (ctx) => portfolioRepository.walletLabels(ctx),
     latestPrices: (ids) => portfolioRepository.latestPrices(ids),
@@ -194,6 +197,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     positions: (session, tenantId, walletId) => positions.list(session, tenantId, walletId),
     walletFamilies: async (session, tenantId) =>
       new Map((await portfolio.listWallets(session, tenantId)).map((w) => [w.id, w.family])),
+    ownAddresses: async (session, tenantId) =>
+      new Set((await portfolio.listWallets(session, tenantId)).map((w) => w.address.toLowerCase())),
+    pnl: {
+      ledger: (ctx, walletId) => pnlRepository.ledger(ctx, walletId),
+      firstSeen: (ctx, walletId, assetIds) => pnlRepository.firstSeen(ctx, walletId, assetIds),
+      current: (ctx, walletId) => portfolioRepository.current(ctx, walletId),
+      decimals: (ids) => portfolioRepository.assetDecimals(ids),
+      spam: async (ids) =>
+        new Set([...(await portfolioRepository.assetMeta(ids))].filter(([, m]) => m.spam === true).map(([id]) => id)),
+      latestPrices: (ids) => portfolioRepository.latestPrices(ids),
+      priceSeries: (ids) => pnlRepository.priceSeries(ids),
+    },
   });
 
   registerErrorHandling(app);
