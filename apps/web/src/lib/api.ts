@@ -1,4 +1,7 @@
 import {
+  compositionResponse,
+  type AnalyticsQuery,
+  type CompositionResponse,
   activityNetworksResponse,
   activityResponse,
   detectWalletResponse,
@@ -202,6 +205,8 @@ export const api = {
     request('DELETE', `/tenants/${tenantId}/wallets/${walletId}`, ok),
   portfolio: (tenantId: string, query: PortfolioQuery): Promise<PortfolioResponse> =>
     request('GET', `/tenants/${tenantId}/portfolio?${queryString(query)}`, portfolioResponse),
+  composition: (tenantId: string, query: AnalyticsQuery): Promise<CompositionResponse> =>
+    request('GET', `/tenants/${tenantId}/analytics/composition?${queryString(toStrings(query))}`, compositionResponse),
   positions: (tenantId: string, query: PositionsQuery): Promise<PositionsResponse> =>
     request('GET', `/tenants/${tenantId}/positions?${queryString(toStrings(query))}`, positionsResponse),
   yieldSuggestions: (tenantId: string, query: YieldSuggestionsQuery): Promise<YieldSuggestionsResponse> =>

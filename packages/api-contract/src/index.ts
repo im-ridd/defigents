@@ -10,3 +10,4 @@ export * from './earn.ts';
 export * from './positions.ts';
 export * from './manual.ts';
 export * from './exchanges.ts';
+export * from './analytics.ts';

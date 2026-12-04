@@ -29,17 +29,9 @@ const SMALL_BALANCE_USD = 0.1;
 
 const list = (names: readonly string[]): string => new Intl.ListFormat('en-US').format(names);
 
-/** One line on how the chart was built; the details open on request (they can be long). */
-function noteSummary(rebuilt: HistoryResponse['rebuilt']): string {
-  if (rebuilt.loading.length > 0) return `Still reading the history of ${list(rebuilt.loading)}`;
-  if (rebuilt.approximate.length > 0) return `Approximate on ${list(rebuilt.approximate)}`;
-  return 'Earlier values rebuilt from the transaction history';
-}
-
-/** How the chart was built before the wallets were added (rebuilt from the history, block 4d). */
-function RebuiltNote({ rebuilt }: Readonly<{ rebuilt: HistoryResponse['rebuilt'] | undefined }>): JSX.Element | null {
-  const money = useMoney();
-  if (!rebuilt) return null;
+/** How the chart was built before the wallets were added (rebuilt from the history, block 4d), line by line. */
+function rebuiltLines(rebuilt: HistoryResponse['rebuilt'] | undefined, money: Money): string[] {
+  if (!rebuilt) return [];
   const lines: string[] = [];
   if (rebuilt.before !== null) {
     lines.push('Past values are rebuilt from the transaction history, backwards from the latest balances read.');
@@ -53,21 +45,48 @@ function RebuiltNote({ rebuilt }: Readonly<{ rebuilt: HistoryResponse['rebuilt']
       `Still reading the history of ${list(rebuilt.loading)}: until it is done, earlier values hold today's balance flat.`,
     );
   }
-  if (lines.length === 0) return null;
+  return lines;
+}
+
+/**
+ * Under the chart: when it was last updated, always in place (the line no longer comes and goes
+ * while another period loads), and how it was built behind a small button: the notes on networks
+ * still being read or approximate, marked with an amber dot.
+ */
+function ChartFooter({
+  asOf,
+  rebuilt,
+  money,
+}: Readonly<{ asOf: string | null | undefined; rebuilt: HistoryResponse['rebuilt'] | undefined; money: Money }>) {
+  const [open, setOpen] = useState(false);
+  const lines = rebuiltLines(rebuilt, money);
+  const caveat = (rebuilt?.approximate.length ?? 0) > 0 || (rebuilt?.loading.length ?? 0) > 0;
   return (
-    <details className="group mt-3 text-xs text-zinc-500">
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 hover:text-zinc-300">
-        <span aria-hidden className="transition group-open:rotate-90">
-          ›
-        </span>
-        <span className="truncate">{noteSummary(rebuilt)}</span>
-      </summary>
-      <div className="mt-2 space-y-1 pl-3">
-        {lines.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
+    <div className="mt-3 text-xs text-zinc-500">
+      <div className="flex min-h-5 flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <span>{asOf ? `Updated ${formatDateTime(asOf)}` : 'Not read yet'}</span>
+        {lines.length > 0 ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => {
+              setOpen(!open);
+            }}
+            className="flex items-center gap-1.5 rounded hover:text-zinc-300"
+          >
+            {caveat ? <span aria-hidden className="size-1.5 rounded-full bg-amber-400" /> : null}
+            About this chart
+          </button>
+        ) : null}
       </div>
-    </details>
+      {open && lines.length > 0 ? (
+        <div className="mt-2 space-y-1">
+          {lines.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -117,8 +136,8 @@ function SummaryCard({
   const now = data === undefined ? undefined : money.format(data.totalUsd);
   const value = active ? money.formatAmount(Number(active.value)) : now;
   const upTo = active ? points.slice(0, at + 1) : points;
-  const updated = data?.asOf ? `Updated ${formatDateTime(data.asOf)}` : null;
-  const when = active ? formatDateTime(active.ts) : updated;
+  // The moment under the pointer; the last update is under the chart.
+  const when = active ? formatDateTime(active.ts) : null;
   return (
     <Card className="overflow-hidden">
       <p className="text-sm text-zinc-400">{label}</p>
@@ -138,7 +157,7 @@ function SummaryCard({
       <div className="mt-3 flex justify-center">
         <RangePicker value={range} onChange={onRange} />
       </div>
-      {busy ? null : <RebuiltNote rebuilt={rebuilt} />}
+      <ChartFooter asOf={data?.asOf} rebuilt={rebuilt} money={money} />
     </Card>
   );
 }
@@ -180,13 +199,50 @@ function BarList({ rows, money }: Readonly<{ rows: BarRow[]; money: Money }>): J
   );
 }
 
+/**
+ * A card of the side column that folds to its title and a short line (the user's request of
+ * 2026-12-04: a lighter home). Folded until opened; the choice is remembered on this device.
+ */
+function FoldCard({
+  id,
+  title,
+  summary,
+  actions,
+  children,
+}: Readonly<{ id: string; title: string; summary: string; actions?: ReactNode; children: ReactNode }>): JSX.Element {
+  const [open, setOpen] = useFlagPreference(`home-${id}-open`, false);
+  return (
+    <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 sm:p-6">
+      <header className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => {
+            setOpen(!open);
+          }}
+          className="group flex min-w-0 flex-1 items-baseline gap-2 text-left"
+        >
+          <span aria-hidden className={cn('text-zinc-500 transition', open ? 'rotate-90' : '')}>
+            ›
+          </span>
+          <span className="text-base font-semibold text-zinc-100 group-hover:text-white">{title}</span>
+          <span className="truncate text-sm text-zinc-500">{summary}</span>
+        </button>
+        {actions}
+      </header>
+      {open ? <div className="mt-4">{children}</div> : null}
+    </section>
+  );
+}
+
 function NetworksCard({ portfolio, money }: Readonly<{ portfolio: PortfolioResponse; money: Money }>): JSX.Element {
   const [all, setAll] = usePageState('networks-all', false);
   const rows = portfolio.byChain.map((c) => ({ key: c.chainId, label: c.name, valueUsd: c.valueUsd }));
   const shown = all ? rows : rows.slice(0, TOP_NETWORKS);
   const more = rows.length - TOP_NETWORKS;
+  const top = rows[0];
   return (
-    <Card title="Networks">
+    <FoldCard id="networks" title="Networks" summary={`${String(rows.length)} · most on ${top?.label ?? '—'}`}>
       <BarList rows={shown} money={money} />
       {more > 0 ? (
         <button
@@ -199,7 +255,7 @@ function NetworksCard({ portfolio, money }: Readonly<{ portfolio: PortfolioRespo
           {all ? 'Show fewer' : `Show all ${String(rows.length)} networks`}
         </button>
       ) : null}
-    </Card>
+    </FoldCard>
   );
 }
 
@@ -211,15 +267,56 @@ function WalletsCard({ portfolio, money }: Readonly<{ portfolio: PortfolioRespon
     href: walletHref(w.walletId),
   }));
   return (
-    <Card
+    <FoldCard
+      id="wallets"
       title="Wallets"
+      summary={String(rows.length)}
       actions={
-        <Link href="/wallets" className="text-sm text-zinc-400 hover:text-zinc-100">
+        <Link href="/wallets" className="shrink-0 text-sm text-zinc-400 hover:text-zinc-100">
           Manage
         </Link>
       }
     >
       <BarList rows={rows} money={money} />
+    </FoldCard>
+  );
+}
+
+/** A glance at the analytics (Fase 4b): the largest coin, stablecoins, Earn; the page has the rest. */
+function AnalyticsCard({
+  tenantId,
+  walletId,
+  money,
+}: Readonly<{ tenantId: string; walletId: string | undefined; money: Money }>): JSX.Element | null {
+  const load = useCallback(() => api.composition(tenantId, { walletId }), [tenantId, walletId]);
+  const { data, error } = useApiData(load, cacheKey('composition', tenantId, walletId));
+  if (error !== undefined || !data || data.coins.length === 0) return null;
+  const top = data.coins[0];
+  const stable = data.categories.find((c) => c.category === 'stablecoins');
+  const rows = [
+    { label: top ? `Largest: ${top.name}` : 'Largest coin', value: formatPercent(top?.share ?? '0') },
+    { label: 'Top five coins', value: formatPercent(data.concentration.top5) },
+    { label: 'Stablecoins', value: formatPercent(stable?.share ?? '0') },
+    { label: 'At work in Earn', value: formatPercent(data.earning.share) },
+  ];
+  return (
+    <Card
+      title="Analytics"
+      actions={
+        <Link href={walletHref(walletId, '/analytics')} className="text-sm text-zinc-400 hover:text-zinc-100">
+          See all
+        </Link>
+      }
+    >
+      <ul className="space-y-2 text-sm">
+        {rows.map((r) => (
+          <li key={r.label} className="flex justify-between gap-4">
+            <span className="min-w-0 truncate text-zinc-400">{r.label}</span>
+            <span className="tabular-nums text-zinc-100">{r.value}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-zinc-500">Of {money.format(data.totalUsd)}</p>
     </Card>
   );
 }
@@ -584,6 +681,7 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
           </div>
         </div>
         <div className="order-3 flex min-w-0 flex-col gap-6 lg:order-none lg:sticky lg:top-20 lg:self-start">
+          <AnalyticsCard tenantId={tenantId} walletId={walletId} money={money} />
           {side}
           {data ? <NetworksCard portfolio={data} money={money} /> : null}
           <EarnCard tenantId={tenantId} walletId={walletId} money={money} />

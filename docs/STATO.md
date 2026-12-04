@@ -137,7 +137,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
    ([piano](piani/fase-8a-exchange.md), HTX, Binance, Bybit, OKX). Le coin degli exchange prendono nome e logo da
    CoinGecko (per simbolo e prezzo entro il 5%) e si uniscono alle stesse coin dei wallet; GRAM è Toncoin.
    **Dopo gli exchange, prima degli airdrop:** studio delle analisi sui dati delle coin (richiesta dell'utente del
-   2026-12-04): PnL e prezzo medio di carico, composizione e concentrazione, rendimento contro BTC/ETH, rischio
+   2026-12-04; [piano di PnL e composizione](piani/fase-4b-analisi.md), decisioni prese, si parte da 4b-1): PnL e prezzo medio di carico, composizione e concentrazione, rendimento contro BTC/ETH, rischio
    (volatilità, drawdown, correlazioni), soldi fermi e rendite, commissioni pagate, segnali di mercato. Consigliati
    per primi PnL e composizione.
 2. **Studio della sezione Airdrop e dell'agente** che aggiorna dati, news e X (ordine scelto dall'utente il

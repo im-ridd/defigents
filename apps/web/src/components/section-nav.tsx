@@ -41,11 +41,18 @@ function SectionIcon({ icon }: Readonly<{ icon: Icon }>): JSX.Element {
   );
 }
 
+const PORTFOLIO_PAGES: ReadonlySet<string> = new Set(['/analytics', '/coin']);
+
 /** Section links keep the wallet picked in the switcher. Needs a Suspense boundary above it. */
 function useSections(): { href: string; label: string; icon: Icon; active: boolean }[] {
   const pathname = usePathname();
   const wallet = useSelectedWallet();
-  return SECTIONS.map((s) => ({ ...s, href: walletHref(wallet, s.href), active: pathname === s.href }));
+  return SECTIONS.map((s) => ({
+    ...s,
+    href: walletHref(wallet, s.href),
+    // The analytics and a coin's page belong to the portfolio.
+    active: pathname === s.href || (s.href === '/' && PORTFOLIO_PAGES.has(pathname)),
+  }));
 }
 
 /** Sections in the header, from the small breakpoint up. */

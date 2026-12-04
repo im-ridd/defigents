@@ -31,6 +31,8 @@ import { EarnRepository } from './portfolio/earn-repository.ts';
 import { EarnService } from './portfolio/earn-service.ts';
 import { PositionsRepository } from './portfolio/positions-repository.ts';
 import { PositionsService } from './portfolio/positions-service.ts';
+import { AnalyticsService } from './portfolio/analytics-service.ts';
+import { analyticsRoutes } from './routes/analytics-routes.ts';
 import { YieldSuggestionsService } from './portfolio/yield-suggestions-service.ts';
 import { YieldsRepository } from './portfolio/yields-repository.ts';
 import { ProtocolsRepository } from './portfolio/protocols-repository.ts';
@@ -186,6 +188,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...(deps.now ? { now: deps.now } : {}),
   });
 
+  const analytics = new AnalyticsService({
+    portfolio: (session, tenantId, walletId) =>
+      portfolio.portfolio(session, tenantId, { walletId, includeHidden: false }),
+    positions: (session, tenantId, walletId) => positions.list(session, tenantId, walletId),
+    walletFamilies: async (session, tenantId) =>
+      new Map((await portfolio.listWallets(session, tenantId)).map((w) => [w.id, w.family])),
+  });
+
   registerErrorHandling(app);
   registerOriginGuard(app, config.webOrigin);
   registerSessionResolution(app, auth);
@@ -193,6 +203,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
   await app.register(accountRoutes({ auth, credentials, account, invites, deviceLinks }), { prefix: '/api' });
   await app.register(portfolioRoutes(portfolio, activity), { prefix: '/api' });
+  await app.register(analyticsRoutes(analytics), { prefix: '/api' });
   await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });

@@ -1,4 +1,5 @@
 import type {
+  CompositionResponse,
   DetectWalletResponse,
   HistoryResponse,
   PortfolioResponse,
@@ -324,5 +325,17 @@ describe('portfolio', () => {
     expect(otherHistory.points).toEqual([]);
     const unknown = await alice.client.get(`${base()}/portfolio?walletId=00000000-0000-4000-8000-000000000000`);
     expect(errorCode(unknown)).toBe('NOT_FOUND');
+  });
+
+  it('weighs the portfolio for the analytics, with the same total as the home page, to members only', async () => {
+    const response = await alice.client.get(`${base()}/analytics/composition`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    const body = response.body as CompositionResponse;
+    const home = (await alice.client.get(`${base()}/portfolio`)).body as PortfolioResponse;
+    expect(body.totalUsd).toBe(home.totalUsd);
+    expect(body.coins[0]).toMatchObject({ key: 'ethereum' });
+    expect(body.places.map((p) => p.place)).toEqual(['wallets']);
+    const bob = await setupAccount(t.app, 'Bob analytics');
+    expect(errorCode(await bob.client.get(`${base()}/analytics/composition`))).toBe('NOT_FOUND');
   });
 });
