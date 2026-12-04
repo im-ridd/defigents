@@ -143,6 +143,7 @@ import {
   SnsResolver,
   SolanaHistory,
   SolanaPositions,
+  SolanaStakingYields,
   SolanaRpcActivity,
   SolanaRpcBalances,
   SolanaStakes,
@@ -163,6 +164,7 @@ import {
   TronGridBalances,
   TronGridHistory,
   TronGridPositions,
+  TronStakingYields,
 } from '@defigents/tron';
 import type { WorkerConfig } from './config.ts';
 import type { LookupServices } from './jobs/lookup-jobs.ts';
@@ -371,6 +373,14 @@ function solanaAdapters(ctx: BuildContext): FamilyAdapters {
     balances,
     activity: rpc.map((r) => new SolanaRpcActivity(options(r))),
     positions: stakes ? [new SolanaPositions({ id: 'solana-stake', stakes })] : [],
+    // The staking rate from the chain's figures, on the public RPC (an hourly read of every validator).
+    yields: [
+      new SolanaStakingYields({
+        http: ctx.http('solana-public', { rpc: true, precise: true }),
+        url: SOLANA_PUBLIC_RPC,
+        nativePrice: ctx.nativePrice,
+      }),
+    ],
   };
 }
 
@@ -502,6 +512,7 @@ function tronAdapters(ctx: BuildContext): FamilyAdapters {
     activity: [new TronGridActivity(options)],
     history: [new TronGridHistory(options)],
     positions: [new TronGridPositions(options)],
+    yields: [new TronStakingYields({ ...options, nativePrice: ctx.nativePrice })],
   };
 }
 

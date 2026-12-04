@@ -8,8 +8,8 @@ import type {
   ProtocolChoice,
   YieldSuggestion,
 } from '@defigents/api-contract';
-import { useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useState, type JSX } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, type JSX } from 'react';
 import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { DailyBars, toBars } from '@/components/daily-bars.tsx';
 import { MechanismPanel } from '@/components/earn/earn-parts.tsx';
@@ -189,9 +189,19 @@ function Earn(): JSX.Element {
   const { tenant } = useSession();
   const walletId = useSelectedWallet();
   const [range, setRange] = useRangePreference('earn');
-  // A link can open a tab (`/earn?tab=lending`, from a coin's page); the tabs change it from there.
-  const asked = useSearchParams().get('tab');
-  const [tab, setTab] = useState<Tab>(() => TABS.find((t) => t.value === asked)?.value ?? 'overview');
+  // The tab lives in the address (`/earn?tab=lending`): a link opens it, and coming back to the
+  // page finds the tab that was open.
+  const params = useSearchParams();
+  const router = useRouter();
+  const tab: Tab = TABS.find((t) => t.value === params.get('tab'))?.value ?? 'overview';
+  const setTab = useCallback(
+    (next: Tab) => {
+      const query = new URLSearchParams(params.toString());
+      query.set('tab', next);
+      router.replace(`?${query.toString()}`, { scroll: false });
+    },
+    [params, router],
+  );
   const load = useCallback(
     () => (tenant ? api.earn(tenant.id, { walletId, range }) : Promise.resolve(undefined)),
     [tenant, walletId, range],

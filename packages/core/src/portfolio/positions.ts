@@ -1,4 +1,5 @@
 import type { Amount } from '../amount.ts';
+import type { DecimalString } from '../decimal.ts';
 import type { AssetId, ChainId } from '../ids/caip.ts';
 import type { ChainFailure } from './model.ts';
 
@@ -36,6 +37,11 @@ export interface PositionEntry {
   readonly name: string;
   readonly assetId: AssetId;
   readonly amount: Amount;
+  /**
+   * The yearly rate this counterparty pays, in percent, when the source gives it (a TON nominator
+   * pool's APY): the position's rate where no pool of the yields has one.
+   */
+  readonly apr?: DecimalString | undefined;
 }
 
 export interface Position {

@@ -1,0 +1,2106 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.mainnet-beta.solana.com",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "getInflationRate",
+        "params": []
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "result": {
+          "epoch": 1105,
+          "foundation": 0,
+          "total": 0.03527145236084992,
+          "validator": 0.03527145236084992
+        },
+        "id": 1
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.mainnet-beta.solana.com",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "getSupply",
+        "params": [
+          {
+            "excludeNonCirculatingAccountsList": true
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "result": {
+          "context": {
+            "apiVersion": "4.4.2",
+            "slot": 477408922
+          },
+          "value": {
+            "circulating": 593002458293839982,
+            "nonCirculating": 45708233347337149,
+            "nonCirculatingAccounts": [],
+            "total": 638710691641177131
+          }
+        },
+        "id": 1
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.mainnet-beta.solana.com",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "getVoteAccounts",
+        "params": []
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "result": {
+          "current": [
+            {
+              "activatedStake": 801977722366467
+            },
+            {
+              "activatedStake": 103703078518328
+            },
+            {
+              "activatedStake": 129419735047751
+            },
+            {
+              "activatedStake": 154429961118548
+            },
+            {
+              "activatedStake": 227146398270279
+            },
+            {
+              "activatedStake": 182424339996017
+            },
+            {
+              "activatedStake": 153941378610510
+            },
+            {
+              "activatedStake": 108356170022924
+            },
+            {
+              "activatedStake": 180585632859783
+            },
+            {
+              "activatedStake": 137862464833500
+            },
+            {
+              "activatedStake": 9122521513691703
+            },
+            {
+              "activatedStake": 92682442820264
+            },
+            {
+              "activatedStake": 108929437090662
+            },
+            {
+              "activatedStake": 890457849628388
+            },
+            {
+              "activatedStake": 133635987586310
+            },
+            {
+              "activatedStake": 3598007067995900
+            },
+            {
+              "activatedStake": 212367054031603
+            },
+            {
+              "activatedStake": 315670358302698
+            },
+            {
+              "activatedStake": 209941488079957
+            },
+            {
+              "activatedStake": 41777086569157
+            },
+            {
+              "activatedStake": 1517782544379
+            },
+            {
+              "activatedStake": 2500001937382560
+            },
+            {
+              "activatedStake": 97277386516079
+            },
+            {
+              "activatedStake": 184683364698405
+            },
+            {
+              "activatedStake": 10056173050406
+            },
+            {
+              "activatedStake": 98161960307682
+            },
+            {
+              "activatedStake": 87702367755554
+            },
+            {
+              "activatedStake": 1000000000
+            },
+            {
+              "activatedStake": 2214282375585680
+            },
+            {
+              "activatedStake": 140760856075833
+            },
+            {
+              "activatedStake": 138096151565852
+            },
+            {
+              "activatedStake": 184813248996508
+            },
+            {
+              "activatedStake": 170787414303798
+            },
+            {
+              "activatedStake": 103846549404904
+            },
+            {
+              "activatedStake": 1658595086184278
+            },
+            {
+              "activatedStake": 193372935983497
+            },
+            {
+              "activatedStake": 660969002266387
+            },
+            {
+              "activatedStake": 464963403636145
+            },
+            {
+              "activatedStake": 1151435307766692
+            },
+            {
+              "activatedStake": 177097276604355
+            },
+            {
+              "activatedStake": 93485825428719
+            },
+            {
+              "activatedStake": 102061590328973
+            },
+            {
+              "activatedStake": 157995496386670
+            },
+            {
+              "activatedStake": 762001767621
+            },
+            {
+              "activatedStake": 53104465525197
+            },
+            {
+              "activatedStake": 111103189838173
+            },
+            {
+              "activatedStake": 284570006819333
+            },
+            {
+              "activatedStake": 310319720378163
+            },
+            {
+              "activatedStake": 7134800316596
+            },
+            {
+              "activatedStake": 40410186121452
+            },
+            {
+              "activatedStake": 2486747588179955
+            },
+            {
+              "activatedStake": 4367333792073860
+            },
+            {
+              "activatedStake": 197518901387401
+            },
+            {
+              "activatedStake": 1013618165865666
+            },
+            {
+              "activatedStake": 18825598639108
+            },
+            {
+              "activatedStake": 80012818949730
+            },
+            {
+              "activatedStake": 232655670568642
+            },
+            {
+              "activatedStake": 112198427284474
+            },
+            {
+              "activatedStake": 168300001358881
+            },
+            {
+              "activatedStake": 6473753788839118
+            },
+            {
+              "activatedStake": 1443866072040883
+            },
+            {
+              "activatedStake": 73164851579336
+            },
+            {
+              "activatedStake": 645659162845908
+            },
+            {
+              "activatedStake": 59900338357901
+            },
+            {
+              "activatedStake": 262192449904157
+            },
+            {
+              "activatedStake": 59282670207654
+            },
+            {
+              "activatedStake": 1462336759083496
+            },
+            {
+              "activatedStake": 131024105395269
+            },
+            {
+              "activatedStake": 166709018045679
+            },
+            {
+              "activatedStake": 224062551966370
+            },
+            {
+              "activatedStake": 167889724375111
+            },
+            {
+              "activatedStake": 3751836134108603
+            },
+            {
+              "activatedStake": 228432057594116
+            },
+            {
+              "activatedStake": 303182032450340
+            },
+            {
+              "activatedStake": 119100582441105
+            },
+            {
+              "activatedStake": 769070833469214
+            },
+            {
+              "activatedStake": 251030171972377
+            },
+            {
+              "activatedStake": 124569388806605
+            },
+            {
+              "activatedStake": 153219539144814
+            },
+            {
+              "activatedStake": 60350705500129
+            },
+            {
+              "activatedStake": 205069850104832
+            },
+            {
+              "activatedStake": 125176207057510
+            },
+            {
+              "activatedStake": 2322630005990086
+            },
+            {
+              "activatedStake": 59054869116375
+            },
+            {
+              "activatedStake": 91696549641814
+            },
+            {
+              "activatedStake": 352280524484017
+            },
+            {
+              "activatedStake": 110807520969938
+            },
+            {
+              "activatedStake": 288727747684611
+            },
+            {
+              "activatedStake": 354841187435858
+            },
+            {
+              "activatedStake": 3077675545736107
+            },
+            {
+              "activatedStake": 114434924887717
+            },
+            {
+              "activatedStake": 277252536549217
+            },
+            {
+              "activatedStake": 237841090920436
+            },
+            {
+              "activatedStake": 77380947163334
+            },
+            {
+              "activatedStake": 88379949016886
+            },
+            {
+              "activatedStake": 2502416680489477
+            },
+            {
+              "activatedStake": 122377050717413
+            },
+            {
+              "activatedStake": 216550893389008
+            },
+            {
+              "activatedStake": 170128872146736
+            },
+            {
+              "activatedStake": 178662793984866
+            },
+            {
+              "activatedStake": 164696030499853
+            },
+            {
+              "activatedStake": 205831566340952
+            },
+            {
+              "activatedStake": 2005489249610397
+            },
+            {
+              "activatedStake": 199846260371673
+            },
+            {
+              "activatedStake": 10148857503754340
+            },
+            {
+              "activatedStake": 186385019113902
+            },
+            {
+              "activatedStake": 180902646382213
+            },
+            {
+              "activatedStake": 216928590385869
+            },
+            {
+              "activatedStake": 3994069634073341
+            },
+            {
+              "activatedStake": 84205914364323
+            },
+            {
+              "activatedStake": 89446789448242
+            },
+            {
+              "activatedStake": 76810736710530
+            },
+            {
+              "activatedStake": 1056632116244117
+            },
+            {
+              "activatedStake": 171808812235341
+            },
+            {
+              "activatedStake": 194807774361749
+            },
+            {
+              "activatedStake": 331625754321681
+            },
+            {
+              "activatedStake": 2973007002539592
+            },
+            {
+              "activatedStake": 6015391717975951
+            },
+            {
+              "activatedStake": 532858155126495
+            },
+            {
+              "activatedStake": 99830617304851
+            },
+            {
+              "activatedStake": 1037413296758486
+            },
+            {
+              "activatedStake": 140691594217054
+            },
+            {
+              "activatedStake": 411338440966151
+            },
+            {
+              "activatedStake": 910903734841755
+            },
+            {
+              "activatedStake": 2083335280438320
+            },
+            {
+              "activatedStake": 2500000939665440
+            },
+            {
+              "activatedStake": 58934114791730
+            },
+            {
+              "activatedStake": 159223722125492
+            },
+            {
+              "activatedStake": 121454100274731
+            },
+            {
+              "activatedStake": 77241041323211
+            },
+            {
+              "activatedStake": 10217604308927
+            },
+            {
+              "activatedStake": 143557728184454
+            },
+            {
+              "activatedStake": 141688397650024
+            },
+            {
+              "activatedStake": 122247075906974
+            },
+            {
+              "activatedStake": 168822339592423
+            },
+            {
+              "activatedStake": 442810139264
+            },
+            {
+              "activatedStake": 1108673041789834
+            },
+            {
+              "activatedStake": 388389470585061
+            },
+            {
+              "activatedStake": 1067963739545947
+            },
+            {
+              "activatedStake": 3739170122411977
+            },
+            {
+              "activatedStake": 990724023626397
+            },
+            {
+              "activatedStake": 184251898020964
+            },
+            {
+              "activatedStake": 105100572195310
+            },
+            {
+              "activatedStake": 297831342999627
+            },
+            {
+              "activatedStake": 312909209322599
+            },
+            {
+              "activatedStake": 244874105007323
+            },
+            {
+              "activatedStake": 237591367860290
+            },
+            {
+              "activatedStake": 1007595927251970
+            },
+            {
+              "activatedStake": 165711803234718
+            },
+            {
+              "activatedStake": 636214468538243
+            },
+            {
+              "activatedStake": 514786547737964
+            },
+            {
+              "activatedStake": 107148344448989
+            },
+            {
+              "activatedStake": 1156806329638005
+            },
+            {
+              "activatedStake": 3292959172986551
+            },
+            {
+              "activatedStake": 1928393914791340
+            },
+            {
+              "activatedStake": 223626414881303
+            },
+            {
+              "activatedStake": 60715650268600
+            },
+            {
+              "activatedStake": 137904499934568
+            },
+            {
+              "activatedStake": 92305573251773
+            },
+            {
+              "activatedStake": 133558520683317
+            },
+            {
+              "activatedStake": 91850018658421
+            },
+            {
+              "activatedStake": 191813847290369
+            },
+            {
+              "activatedStake": 155121781878959
+            },
+            {
+              "activatedStake": 147580431909328
+            },
+            {
+              "activatedStake": 446487901756495
+            },
+            {
+              "activatedStake": 2502416693398342
+            },
+            {
+              "activatedStake": 259238429522118
+            },
+            {
+              "activatedStake": 304384136678942
+            },
+            {
+              "activatedStake": 282854870566697
+            },
+            {
+              "activatedStake": 106031475209351
+            },
+            {
+              "activatedStake": 97558554107860
+            },
+            {
+              "activatedStake": 2502396555572177
+            },
+            {
+              "activatedStake": 61340783953564
+            },
+            {
+              "activatedStake": 1623354765031942
+            },
+            {
+              "activatedStake": 114478268626710
+            },
+            {
+              "activatedStake": 72544590681113
+            },
+            {
+              "activatedStake": 119670872059557
+            },
+            {
+              "activatedStake": 259887263967114
+            },
+            {
+              "activatedStake": 74876558950692
+            },
+            {
+              "activatedStake": 83211161981635
+            },
+            {
+              "activatedStake": 1057216265600373
+            },
+            {
+              "activatedStake": 47773425429164
+            },
+            {
+              "activatedStake": 94289841394505
+            },
+            {
+              "activatedStake": 1328758385189697
+            },
+            {
+              "activatedStake": 59326650131064
+            },
+            {
+              "activatedStake": 3973946019542718
+            },
+            {
+              "activatedStake": 2488792100309747
+            },
+            {
+              "activatedStake": 124886598666938
+            },
+            {
+              "activatedStake": 169089870556774
+            },
+            {
+              "activatedStake": 288375952328678
+            },
+            {
+              "activatedStake": 533616260543921
+            },
+            {
+              "activatedStake": 1694048164803167
+            },
+            {
+              "activatedStake": 15767615123285
+            },
+            {
+              "activatedStake": 124949439283782
+            },
+            {
+              "activatedStake": 1246429295440184
+            },
+            {
+              "activatedStake": 207389907675824
+            },
+            {
+              "activatedStake": 452983126276339
+            },
+            {
+              "activatedStake": 114867171474845
+            },
+            {
+              "activatedStake": 192997079815078
+            },
+            {
+              "activatedStake": 378351393402944
+            },
+            {
+              "activatedStake": 58244122173853
+            },
+            {
+              "activatedStake": 901007897171154
+            },
+            {
+              "activatedStake": 114015984219862
+            },
+            {
+              "activatedStake": 193748268878798
+            },
+            {
+              "activatedStake": 108153470710179
+            },
+            {
+              "activatedStake": 603366952847816
+            },
+            {
+              "activatedStake": 138301038246892
+            },
+            {
+              "activatedStake": 40092091012094
+            },
+            {
+              "activatedStake": 1401360687926255
+            },
+            {
+              "activatedStake": 146775980254206
+            },
+            {
+              "activatedStake": 148844673891127
+            },
+            {
+              "activatedStake": 215794490052053
+            },
+            {
+              "activatedStake": 40493101425766
+            },
+            {
+              "activatedStake": 299952644082830
+            },
+            {
+              "activatedStake": 156138019316559
+            },
+            {
+              "activatedStake": 84927516254817
+            },
+            {
+              "activatedStake": 58667704365557
+            },
+            {
+              "activatedStake": 11406112182714
+            },
+            {
+              "activatedStake": 1265525228603798
+            },
+            {
+              "activatedStake": 187937867430403
+            },
+            {
+              "activatedStake": 146319504231290
+            },
+            {
+              "activatedStake": 462006023858679
+            },
+            {
+              "activatedStake": 104303331995586
+            },
+            {
+              "activatedStake": 15961737204254138
+            },
+            {
+              "activatedStake": 88215367614961
+            },
+            {
+              "activatedStake": 57462892971292
+            },
+            {
+              "activatedStake": 450001012302570
+            },
+            {
+              "activatedStake": 166550404478538
+            },
+            {
+              "activatedStake": 635577398245671
+            },
+            {
+              "activatedStake": 47287375962586
+            },
+            {
+              "activatedStake": 447584230345192
+            },
+            {
+              "activatedStake": 91383151973618
+            },
+            {
+              "activatedStake": 1312021841333737
+            },
+            {
+              "activatedStake": 8883101897571717
+            },
+            {
+              "activatedStake": 137429479996192
+            },
+            {
+              "activatedStake": 644482266224633
+            },
+            {
+              "activatedStake": 102518554990297
+            },
+            {
+              "activatedStake": 255323422668550
+            },
+            {
+              "activatedStake": 1937410076641576
+            },
+            {
+              "activatedStake": 195814118727736
+            },
+            {
+              "activatedStake": 31317756637607
+            },
+            {
+              "activatedStake": 72148773367760
+            },
+            {
+              "activatedStake": 402053379055623
+            },
+            {
+              "activatedStake": 382543368828462
+            },
+            {
+              "activatedStake": 293893544095069
+            },
+            {
+              "activatedStake": 809845070137710
+            },
+            {
+              "activatedStake": 2435520796696593
+            },
+            {
+              "activatedStake": 127360489354
+            },
+            {
+              "activatedStake": 94723572752356
+            },
+            {
+              "activatedStake": 344830768911240
+            },
+            {
+              "activatedStake": 145602718261355
+            },
+            {
+              "activatedStake": 208921350279064
+            },
+            {
+              "activatedStake": 115965184130
+            },
+            {
+              "activatedStake": 152467975520994
+            },
+            {
+              "activatedStake": 65791914630592
+            },
+            {
+              "activatedStake": 773823412199966
+            },
+            {
+              "activatedStake": 75924794799943
+            },
+            {
+              "activatedStake": 84232249013784
+            },
+            {
+              "activatedStake": 16534505095128349
+            },
+            {
+              "activatedStake": 133138392582075
+            },
+            {
+              "activatedStake": 136239107524650
+            },
+            {
+              "activatedStake": 57086353457085
+            },
+            {
+              "activatedStake": 162998342303724
+            },
+            {
+              "activatedStake": 776457891970269
+            },
+            {
+              "activatedStake": 93158625214807
+            },
+            {
+              "activatedStake": 109430223540847
+            },
+            {
+              "activatedStake": 29592912913314
+            },
+            {
+              "activatedStake": 93772677339492
+            },
+            {
+              "activatedStake": 120322734260845
+            },
+            {
+              "activatedStake": 124743369861332
+            },
+            {
+              "activatedStake": 1324632001000000
+            },
+            {
+              "activatedStake": 215633456687529
+            },
+            {
+              "activatedStake": 82751539711897
+            },
+            {
+              "activatedStake": 8082522228509911
+            },
+            {
+              "activatedStake": 298063756357751
+            },
+            {
+              "activatedStake": 184916212045824
+            },
+            {
+              "activatedStake": 90402583452419
+            },
+            {
+              "activatedStake": 130066535081478
+            },
+            {
+              "activatedStake": 268578440376469
+            },
+            {
+              "activatedStake": 6950724908717033
+            },
+            {
+              "activatedStake": 74064018604791
+            },
+            {
+              "activatedStake": 59272080975406
+            },
+            {
+              "activatedStake": 81144468481063
+            },
+            {
+              "activatedStake": 81438060617150
+            },
+            {
+              "activatedStake": 31831355873126
+            },
+            {
+              "activatedStake": 388882135018158
+            },
+            {
+              "activatedStake": 165014292740242
+            },
+            {
+              "activatedStake": 83939359333357
+            },
+            {
+              "activatedStake": 191391248556271
+            },
+            {
+              "activatedStake": 786182028488791
+            },
+            {
+              "activatedStake": 177204286161551
+            },
+            {
+              "activatedStake": 3779202347346186
+            },
+            {
+              "activatedStake": 123385856169105
+            },
+            {
+              "activatedStake": 391944105943712
+            },
+            {
+              "activatedStake": 3902482426827225
+            },
+            {
+              "activatedStake": 142844166886431
+            },
+            {
+              "activatedStake": 152040895868053
+            },
+            {
+              "activatedStake": 439852971113461
+            },
+            {
+              "activatedStake": 186930659646768
+            },
+            {
+              "activatedStake": 112231354974368
+            },
+            {
+              "activatedStake": 68256551757255
+            },
+            {
+              "activatedStake": 668047087390445
+            },
+            {
+              "activatedStake": 93823244285560
+            },
+            {
+              "activatedStake": 37508149049151
+            },
+            {
+              "activatedStake": 20610859127845
+            },
+            {
+              "activatedStake": 125669257119654
+            },
+            {
+              "activatedStake": 92503623731181
+            },
+            {
+              "activatedStake": 76461600152858
+            },
+            {
+              "activatedStake": 52716963084708
+            },
+            {
+              "activatedStake": 54591193169206
+            },
+            {
+              "activatedStake": 128971793918640
+            },
+            {
+              "activatedStake": 1506731486643890
+            },
+            {
+              "activatedStake": 143584433495522
+            },
+            {
+              "activatedStake": 1837001183558720
+            },
+            {
+              "activatedStake": 79296795639159
+            },
+            {
+              "activatedStake": 89155998333761
+            },
+            {
+              "activatedStake": 1462536627669817
+            },
+            {
+              "activatedStake": 78463112709766
+            },
+            {
+              "activatedStake": 157177311664742
+            },
+            {
+              "activatedStake": 56264125905028
+            },
+            {
+              "activatedStake": 133558565521169
+            },
+            {
+              "activatedStake": 2037847695039766
+            },
+            {
+              "activatedStake": 650697446406681
+            },
+            {
+              "activatedStake": 144675199702267
+            },
+            {
+              "activatedStake": 355691445958132
+            },
+            {
+              "activatedStake": 1250983745555040
+            },
+            {
+              "activatedStake": 58189887710033
+            },
+            {
+              "activatedStake": 198787567845491
+            },
+            {
+              "activatedStake": 14023151879232
+            },
+            {
+              "activatedStake": 2916668655378480
+            },
+            {
+              "activatedStake": 2500000939665440
+            },
+            {
+              "activatedStake": 97237044507881
+            },
+            {
+              "activatedStake": 95848540837226
+            },
+            {
+              "activatedStake": 66855025748115
+            },
+            {
+              "activatedStake": 285707806893200
+            },
+            {
+              "activatedStake": 112556730613324
+            },
+            {
+              "activatedStake": 140000596053419
+            },
+            {
+              "activatedStake": 128320063017440
+            },
+            {
+              "activatedStake": 63497084457133
+            },
+            {
+              "activatedStake": 385596491377300
+            },
+            {
+              "activatedStake": 121397088258939
+            },
+            {
+              "activatedStake": 363760416701735
+            },
+            {
+              "activatedStake": 207863903044759
+            },
+            {
+              "activatedStake": 71155675152718
+            },
+            {
+              "activatedStake": 110816805777439
+            },
+            {
+              "activatedStake": 1318065415386940
+            },
+            {
+              "activatedStake": 488300361466803
+            },
+            {
+              "activatedStake": 127708475290233
+            },
+            {
+              "activatedStake": 207708966823256
+            },
+            {
+              "activatedStake": 503024093193540
+            },
+            {
+              "activatedStake": 88810080228350
+            },
+            {
+              "activatedStake": 216196616935913
+            },
+            {
+              "activatedStake": 279337612053707
+            },
+            {
+              "activatedStake": 113201020197588
+            },
+            {
+              "activatedStake": 58264357371385
+            },
+            {
+              "activatedStake": 113258340264114
+            },
+            {
+              "activatedStake": 131972682773075
+            },
+            {
+              "activatedStake": 11261625069727
+            },
+            {
+              "activatedStake": 1783626810922366
+            },
+            {
+              "activatedStake": 175364492367052
+            },
+            {
+              "activatedStake": 97687180132610
+            },
+            {
+              "activatedStake": 142940999305624
+            },
+            {
+              "activatedStake": 4339455123637118
+            },
+            {
+              "activatedStake": 296877439819495
+            },
+            {
+              "activatedStake": 109451119268185
+            },
+            {
+              "activatedStake": 23737144119417
+            },
+            {
+              "activatedStake": 204658187350387
+            },
+            {
+              "activatedStake": 11793303596111
+            },
+            {
+              "activatedStake": 114233959850353
+            },
+            {
+              "activatedStake": 14167600675227
+            },
+            {
+              "activatedStake": 270265314379671
+            },
+            {
+              "activatedStake": 50902876313102
+            },
+            {
+              "activatedStake": 56648234121528
+            },
+            {
+              "activatedStake": 128692421938435
+            },
+            {
+              "activatedStake": 121518449178353
+            },
+            {
+              "activatedStake": 132374569809624
+            },
+            {
+              "activatedStake": 618576320389322
+            },
+            {
+              "activatedStake": 106908528347993
+            },
+            {
+              "activatedStake": 281765625809785
+            },
+            {
+              "activatedStake": 1432731021030823
+            },
+            {
+              "activatedStake": 4131173482745025
+            },
+            {
+              "activatedStake": 180943934921648
+            },
+            {
+              "activatedStake": 70090104547092
+            },
+            {
+              "activatedStake": 342858523775414
+            },
+            {
+              "activatedStake": 475650253454069
+            },
+            {
+              "activatedStake": 326578668093587
+            },
+            {
+              "activatedStake": 72579022197282
+            },
+            {
+              "activatedStake": 194560496664164
+            },
+            {
+              "activatedStake": 12329899085102
+            },
+            {
+              "activatedStake": 1497717120
+            },
+            {
+              "activatedStake": 98737127893553
+            },
+            {
+              "activatedStake": 285746686842108
+            },
+            {
+              "activatedStake": 211781515106124
+            },
+            {
+              "activatedStake": 224144176901872
+            },
+            {
+              "activatedStake": 111452920929010
+            },
+            {
+              "activatedStake": 13539104903135
+            },
+            {
+              "activatedStake": 202161577811754
+            },
+            {
+              "activatedStake": 93813088115995
+            },
+            {
+              "activatedStake": 132893056982846
+            },
+            {
+              "activatedStake": 2013801997122051
+            },
+            {
+              "activatedStake": 42540913371806
+            },
+            {
+              "activatedStake": 605905469303521
+            },
+            {
+              "activatedStake": 827732160823864
+            },
+            {
+              "activatedStake": 95319620068286
+            },
+            {
+              "activatedStake": 1002143004735554
+            },
+            {
+              "activatedStake": 296423474479836
+            },
+            {
+              "activatedStake": 1153897681529411
+            },
+            {
+              "activatedStake": 23541510531065
+            },
+            {
+              "activatedStake": 15469416409330
+            },
+            {
+              "activatedStake": 132621756947593
+            },
+            {
+              "activatedStake": 59203527827150
+            },
+            {
+              "activatedStake": 111467585509893
+            },
+            {
+              "activatedStake": 178161196265592
+            },
+            {
+              "activatedStake": 2182666921629860
+            },
+            {
+              "activatedStake": 16998333761
+            },
+            {
+              "activatedStake": 244401117909999
+            },
+            {
+              "activatedStake": 581212755866838
+            },
+            {
+              "activatedStake": 97419721580194
+            },
+            {
+              "activatedStake": 25037614070277
+            },
+            {
+              "activatedStake": 112472426228642
+            },
+            {
+              "activatedStake": 229006037302072
+            },
+            {
+              "activatedStake": 1592423505626537
+            },
+            {
+              "activatedStake": 88173444402867
+            },
+            {
+              "activatedStake": 66495313075417
+            },
+            {
+              "activatedStake": 171360868484223
+            },
+            {
+              "activatedStake": 122965858986927
+            },
+            {
+              "activatedStake": 143401748691789
+            },
+            {
+              "activatedStake": 317253830921233
+            },
+            {
+              "activatedStake": 754578018256
+            },
+            {
+              "activatedStake": 343855538470404
+            },
+            {
+              "activatedStake": 756840517628277
+            },
+            {
+              "activatedStake": 130422353730692
+            },
+            {
+              "activatedStake": 258700780359745
+            },
+            {
+              "activatedStake": 139236663776454
+            },
+            {
+              "activatedStake": 52686646333710
+            },
+            {
+              "activatedStake": 1881605315279939
+            },
+            {
+              "activatedStake": 139704063688413
+            },
+            {
+              "activatedStake": 56969001545961
+            },
+            {
+              "activatedStake": 413405315062455
+            },
+            {
+              "activatedStake": 551985164605951
+            },
+            {
+              "activatedStake": 78942043660814
+            },
+            {
+              "activatedStake": 262096054370809
+            },
+            {
+              "activatedStake": 173778959220379
+            },
+            {
+              "activatedStake": 218496783404025
+            },
+            {
+              "activatedStake": 183284599619979
+            },
+            {
+              "activatedStake": 196654251982005
+            },
+            {
+              "activatedStake": 136528450482117
+            },
+            {
+              "activatedStake": 409141481822678
+            },
+            {
+              "activatedStake": 1384199961421395
+            },
+            {
+              "activatedStake": 87076817256804
+            },
+            {
+              "activatedStake": 696521192191390
+            },
+            {
+              "activatedStake": 192391854892817
+            },
+            {
+              "activatedStake": 274775874513013
+            },
+            {
+              "activatedStake": 100596007392327
+            },
+            {
+              "activatedStake": 2502392141874190
+            },
+            {
+              "activatedStake": 909387187566406
+            },
+            {
+              "activatedStake": 4044149285511146
+            },
+            {
+              "activatedStake": 286238190602719
+            },
+            {
+              "activatedStake": 300001997717120
+            },
+            {
+              "activatedStake": 271664707633518
+            },
+            {
+              "activatedStake": 49387417183336
+            },
+            {
+              "activatedStake": 79905374030348
+            },
+            {
+              "activatedStake": 210315026075824
+            },
+            {
+              "activatedStake": 315165512733582
+            },
+            {
+              "activatedStake": 1460465806312193
+            },
+            {
+              "activatedStake": 140431240856930
+            },
+            {
+              "activatedStake": 502056860081841
+            },
+            {
+              "activatedStake": 121481686472794
+            },
+            {
+              "activatedStake": 67487756400864
+            },
+            {
+              "activatedStake": 158915009272314
+            },
+            {
+              "activatedStake": 102987405908622
+            },
+            {
+              "activatedStake": 211915033288191
+            },
+            {
+              "activatedStake": 59196495764689
+            },
+            {
+              "activatedStake": 78025759946
+            },
+            {
+              "activatedStake": 299998996434260
+            },
+            {
+              "activatedStake": 415913895945740
+            },
+            {
+              "activatedStake": 36391756057951
+            },
+            {
+              "activatedStake": 97798804534094
+            },
+            {
+              "activatedStake": 367026500408810
+            },
+            {
+              "activatedStake": 175259796725921
+            },
+            {
+              "activatedStake": 100125574079201
+            },
+            {
+              "activatedStake": 213772369675906
+            },
+            {
+              "activatedStake": 778002760336902
+            },
+            {
+              "activatedStake": 299345190758900
+            },
+            {
+              "activatedStake": 1207980324911175
+            },
+            {
+              "activatedStake": 246658338081887
+            },
+            {
+              "activatedStake": 1938453327796699
+            },
+            {
+              "activatedStake": 59189466248717
+            },
+            {
+              "activatedStake": 145628064013831
+            },
+            {
+              "activatedStake": 830369867018895
+            },
+            {
+              "activatedStake": 2500000992171680
+            },
+            {
+              "activatedStake": 1875001953466200
+            },
+            {
+              "activatedStake": 2624170784988093
+            },
+            {
+              "activatedStake": 116022892496825
+            },
+            {
+              "activatedStake": 1336880715419143
+            },
+            {
+              "activatedStake": 377453186711349
+            },
+            {
+              "activatedStake": 183173060141738
+            },
+            {
+              "activatedStake": 409457142891519
+            },
+            {
+              "activatedStake": 75642198543597
+            },
+            {
+              "activatedStake": 238359596601356
+            },
+            {
+              "activatedStake": 11618887208836578
+            },
+            {
+              "activatedStake": 49351596772747
+            },
+            {
+              "activatedStake": 255341638343003
+            },
+            {
+              "activatedStake": 93108841910437
+            },
+            {
+              "activatedStake": 138256626352816
+            },
+            {
+              "activatedStake": 1298765026264302
+            },
+            {
+              "activatedStake": 2409418943075628
+            },
+            {
+              "activatedStake": 354541193793466
+            },
+            {
+              "activatedStake": 11572894625705
+            },
+            {
+              "activatedStake": 1148428985376528
+            },
+            {
+              "activatedStake": 117243720998316
+            },
+            {
+              "activatedStake": 388304229276259
+            },
+            {
+              "activatedStake": 68887050774984
+            },
+            {
+              "activatedStake": 202267258750860
+            },
+            {
+              "activatedStake": 185877691410578
+            },
+            {
+              "activatedStake": 9407804431265
+            },
+            {
+              "activatedStake": 166415414729125
+            },
+            {
+              "activatedStake": 107476980059870
+            },
+            {
+              "activatedStake": 95843695839043
+            },
+            {
+              "activatedStake": 100284731878690
+            },
+            {
+              "activatedStake": 1324632001000000
+            },
+            {
+              "activatedStake": 109568164346184
+            },
+            {
+              "activatedStake": 1231348341194609
+            },
+            {
+              "activatedStake": 70567470788240
+            },
+            {
+              "activatedStake": 126238483126353
+            },
+            {
+              "activatedStake": 777470661889540
+            },
+            {
+              "activatedStake": 224642893946401
+            },
+            {
+              "activatedStake": 151282931047656
+            },
+            {
+              "activatedStake": 148599301993267
+            },
+            {
+              "activatedStake": 2502384460422850
+            },
+            {
+              "activatedStake": 620591055078290
+            },
+            {
+              "activatedStake": 519972917058807
+            },
+            {
+              "activatedStake": 700865558190107
+            },
+            {
+              "activatedStake": 74954906984574
+            },
+            {
+              "activatedStake": 219937740365189
+            },
+            {
+              "activatedStake": 268726486430825
+            },
+            {
+              "activatedStake": 126203582104541
+            },
+            {
+              "activatedStake": 168936046026183
+            },
+            {
+              "activatedStake": 2364728947201471
+            },
+            {
+              "activatedStake": 168913811770627
+            },
+            {
+              "activatedStake": 81594638807028
+            },
+            {
+              "activatedStake": 138392912272643
+            },
+            {
+              "activatedStake": 37241366015366
+            },
+            {
+              "activatedStake": 181361411826722
+            },
+            {
+              "activatedStake": 167258473394489
+            },
+            {
+              "activatedStake": 167700397454610
+            },
+            {
+              "activatedStake": 58156055066828
+            },
+            {
+              "activatedStake": 251642517437193
+            },
+            {
+              "activatedStake": 117876428304852
+            },
+            {
+              "activatedStake": 102841678128441
+            },
+            {
+              "activatedStake": 4715352784592047
+            },
+            {
+              "activatedStake": 73023879577206
+            },
+            {
+              "activatedStake": 3302409839267431
+            },
+            {
+              "activatedStake": 506681976911337
+            },
+            {
+              "activatedStake": 159442745975270
+            },
+            {
+              "activatedStake": 21310897907031
+            },
+            {
+              "activatedStake": 200173290698321
+            },
+            {
+              "activatedStake": 67869877341832
+            },
+            {
+              "activatedStake": 435267272886364
+            },
+            {
+              "activatedStake": 57551050005717
+            },
+            {
+              "activatedStake": 748577067600882
+            },
+            {
+              "activatedStake": 151461032204830
+            },
+            {
+              "activatedStake": 9761216494251
+            },
+            {
+              "activatedStake": 151663107687261
+            },
+            {
+              "activatedStake": 40926976427436
+            },
+            {
+              "activatedStake": 162590235632067
+            },
+            {
+              "activatedStake": 347662246504299
+            },
+            {
+              "activatedStake": 74242586483076
+            },
+            {
+              "activatedStake": 149020387558056
+            },
+            {
+              "activatedStake": 503920927660243
+            },
+            {
+              "activatedStake": 221183469341442
+            },
+            {
+              "activatedStake": 307798767399205
+            },
+            {
+              "activatedStake": 345384349993967
+            },
+            {
+              "activatedStake": 170846622686835
+            },
+            {
+              "activatedStake": 989230276006768
+            },
+            {
+              "activatedStake": 2500001947676992
+            },
+            {
+              "activatedStake": 123999527366427
+            },
+            {
+              "activatedStake": 9214748721249
+            },
+            {
+              "activatedStake": 10916546712177
+            },
+            {
+              "activatedStake": 528657930170758
+            },
+            {
+              "activatedStake": 119193616499553
+            },
+            {
+              "activatedStake": 6315698120626985
+            },
+            {
+              "activatedStake": 288608082627077
+            },
+            {
+              "activatedStake": 830095455046901
+            },
+            {
+              "activatedStake": 79379992956699
+            },
+            {
+              "activatedStake": 225984206079062
+            },
+            {
+              "activatedStake": 208999410096960
+            },
+            {
+              "activatedStake": 86228676457389
+            },
+            {
+              "activatedStake": 494923836723486
+            },
+            {
+              "activatedStake": 372256494804403
+            },
+            {
+              "activatedStake": 4477329987787841
+            },
+            {
+              "activatedStake": 545438232887076
+            },
+            {
+              "activatedStake": 70618364239573
+            },
+            {
+              "activatedStake": 169948331619798
+            },
+            {
+              "activatedStake": 25542319599293
+            },
+            {
+              "activatedStake": 9955169947899304
+            },
+            {
+              "activatedStake": 74883304998952
+            },
+            {
+              "activatedStake": 168905375261632
+            },
+            {
+              "activatedStake": 658730842643
+            },
+            {
+              "activatedStake": 172085138020297
+            },
+            {
+              "activatedStake": 82359313088741
+            },
+            {
+              "activatedStake": 325754854803967
+            },
+            {
+              "activatedStake": 179954995457332
+            },
+            {
+              "activatedStake": 116489474521637
+            },
+            {
+              "activatedStake": 297363780758314
+            },
+            {
+              "activatedStake": 4007193491913798
+            },
+            {
+              "activatedStake": 198040357482672
+            },
+            {
+              "activatedStake": 313478515443162
+            },
+            {
+              "activatedStake": 4363016496973445
+            },
+            {
+              "activatedStake": 41559916459
+            },
+            {
+              "activatedStake": 92440892732135
+            },
+            {
+              "activatedStake": 125469291844740
+            },
+            {
+              "activatedStake": 212238201857171
+            },
+            {
+              "activatedStake": 127315142462224
+            },
+            {
+              "activatedStake": 86440630023115
+            },
+            {
+              "activatedStake": 234917990933190
+            },
+            {
+              "activatedStake": 92716615518846
+            },
+            {
+              "activatedStake": 198607553622042
+            },
+            {
+              "activatedStake": 89990642458327
+            },
+            {
+              "activatedStake": 100086021974879
+            },
+            {
+              "activatedStake": 179226562603219
+            },
+            {
+              "activatedStake": 181158697715392
+            },
+            {
+              "activatedStake": 1835665800728540
+            },
+            {
+              "activatedStake": 110582442849431
+            },
+            {
+              "activatedStake": 98487923947445
+            },
+            {
+              "activatedStake": 191426122089421
+            },
+            {
+              "activatedStake": 246134384572366
+            },
+            {
+              "activatedStake": 2178824717154
+            },
+            {
+              "activatedStake": 213281944295645
+            },
+            {
+              "activatedStake": 106543566880483
+            },
+            {
+              "activatedStake": 122646158855537
+            },
+            {
+              "activatedStake": 2394288280763560
+            },
+            {
+              "activatedStake": 203876553164377
+            },
+            {
+              "activatedStake": 1363137998392816
+            },
+            {
+              "activatedStake": 58088579273053
+            },
+            {
+              "activatedStake": 147356156480018
+            },
+            {
+              "activatedStake": 300587273567696
+            },
+            {
+              "activatedStake": 97553348764184
+            }
+          ],
+          "delinquent": [
+            {
+              "activatedStake": 213651299640
+            },
+            {
+              "activatedStake": 1106954290
+            },
+            {
+              "activatedStake": 25553421648
+            },
+            {
+              "activatedStake": 53526643731
+            },
+            {
+              "activatedStake": 129226518701938
+            },
+            {
+              "activatedStake": 1001626211
+            },
+            {
+              "activatedStake": 22847399402
+            },
+            {
+              "activatedStake": 6180956741
+            },
+            {
+              "activatedStake": 34589839247126
+            },
+            {
+              "activatedStake": 2029638161
+            },
+            {
+              "activatedStake": 513813233761
+            },
+            {
+              "activatedStake": 665452724090
+            },
+            {
+              "activatedStake": 41276298681
+            },
+            {
+              "activatedStake": 305374085260
+            },
+            {
+              "activatedStake": 24441500630136
+            },
+            {
+              "activatedStake": 46230847139
+            },
+            {
+              "activatedStake": 2002256647
+            },
+            {
+              "activatedStake": 22664932403
+            },
+            {
+              "activatedStake": 123731514912
+            },
+            {
+              "activatedStake": 71689176871
+            },
+            {
+              "activatedStake": 3089721060955
+            },
+            {
+              "activatedStake": 85464975807
+            },
+            {
+              "activatedStake": 1000000000
+            },
+            {
+              "activatedStake": 3005974097
+            },
+            {
+              "activatedStake": 1000000000
+            },
+            {
+              "activatedStake": 2002105123
+            },
+            {
+              "activatedStake": 1000000000
+            },
+            {
+              "activatedStake": 43622992966
+            },
+            {
+              "activatedStake": 490774911655
+            },
+            {
+              "activatedStake": 2075966075
+            },
+            {
+              "activatedStake": 30084423808035
+            },
+            {
+              "activatedStake": 248234195924
+            },
+            {
+              "activatedStake": 1000000000
+            },
+            {
+              "activatedStake": 24003337691766
+            },
+            {
+              "activatedStake": 2522628991
+            }
+          ]
+        },
+        "id": 1
+      }
+    }
+  }
+]

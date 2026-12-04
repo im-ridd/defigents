@@ -112,6 +112,37 @@ describe('activity', () => {
     expect(all.items.map((i) => i.hash)).toEqual(['0x03', '0x02', '0x01', '0x00', '0x0a', '0x0b']);
   });
 
+  it('measures a swap today: what was received is worth now, against the coins given had they been kept', async () => {
+    const owner = inject('ownerUrl');
+    // Coins of this test only (other files price ETH and USDC at the same time).
+    const given = 'eip155:1/erc20:0x00000000000000000000000000000000000000c1';
+    const got = 'eip155:1/erc20:0x00000000000000000000000000000000000000c2';
+    await queryAsOwner(
+      owner,
+      `INSERT INTO assets (id, chain_id, symbol, decimals, spam, source) VALUES ($1, 'eip155:1', 'GIVE', 0, false, 'test'),
+         ($2, 'eip155:1', 'GOT', 0, false, 'test') ON CONFLICT (id) DO NOTHING`,
+      [given, got],
+    );
+    await queryAsOwner(
+      owner,
+      `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, '2026-03-31T12:00:00Z', '2', 'test'),
+         ($1, now(), '3', 'test'), ($2, now(), '7', 'test')`,
+      [given, got],
+    );
+    await transaction('0x0c', '2026-04-01T00:00:00Z', null, [
+      [given, '-10'],
+      [got, '4'],
+    ]);
+    try {
+      const swap = (await activity()).items.find((i) => i.hash === '0x0c')?.swap;
+      // 10 GIVE were worth $20 then; kept they would be worth $30, the 4 GOT received are worth $28.
+      expect(swap).toEqual({ thenUsd: '20', keptUsd: '30', receivedUsd: '28', resultUsd: '-2' });
+    } finally {
+      await queryAsOwner(owner, `DELETE FROM wallet_movements WHERE hash = '0x0c'`, []);
+      await queryAsOwner(owner, `DELETE FROM wallet_transactions WHERE hash = '0x0c'`, []);
+    }
+  });
+
   it('pages with a cursor', async () => {
     const first = await activity('?limit=1');
     expect(first.items.map((i) => i.hash)).toEqual(['0x03']);
@@ -387,6 +418,32 @@ describe('positions', () => {
     const bob = await setupAccount(t.app, 'Bob positions');
     const foreign = await bob.client.get(`${base()}/positions`);
     expect(errorCode(foreign)).toBe('NOT_FOUND');
+  });
+
+  it("rates a TON position by its pools' own rates, weighted by what is in each", async () => {
+    const owner = inject('ownerUrl');
+    const ton = 'ton:-239/slip44:607';
+    await queryAsOwner(owner, `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, now(), '2', 'test')`, [ton]);
+    const data = {
+      lines: [{ role: 'staked', assetId: ton, raw: '400000000000', decimals: 9 }],
+      entries: [
+        { name: 'Pool A', assetId: ton, raw: '300000000000', decimals: 9, apr: '4' },
+        { name: 'Pool B', assetId: ton, raw: '100000000000', decimals: 9, apr: '8' },
+      ],
+      next: null,
+    };
+    await queryAsOwner(
+      owner,
+      `INSERT INTO positions (tenant_id, wallet_id, chain_id, key, kind, protocol, label, data, source)
+       VALUES ($1, $2, 'ton:-239', 'staking', 'staking', 'ton-staking', 'TON staking', $3, 'test')`,
+      [tenant, wallet.id, JSON.stringify(data)],
+    );
+    const { positions } = (await alice.client.get(`${base()}/positions`)).body as PositionsResponse;
+    const position = positions.find((p) => p.protocol === 'ton-staking');
+    expect(position?.entries.map((e) => e.apr)).toEqual(['4', '8']);
+    // (300 × 4 + 100 × 8) / 400.
+    expect(position).toMatchObject({ apy: '5' });
+    expect(position?.lines[0]?.apy).toBe('5');
   });
 
   it('suggests where the coins held could earn, to members only', async () => {

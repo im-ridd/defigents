@@ -16,3 +16,9 @@ export {
   type TronTransaction,
   type TronTransactionInfo,
 } from './history.ts';
+export {
+  TronStakingYields,
+  tronStakingApr,
+  type TronStakingFigures,
+  type TronStakingYieldsOptions,
+} from './staking-yields.ts';

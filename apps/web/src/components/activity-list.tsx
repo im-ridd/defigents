@@ -3,7 +3,8 @@
 import type { ActivityItem, ActivityKind, ActivityMovement, ActivityReward } from '@defigents/api-contract';
 import type { JSX } from 'react';
 import { explorerTxUrl } from '@/lib/explorers.ts';
-import { formatAmount, formatDay, shortAddress } from '@/lib/format.ts';
+import { formatAmount, formatDay, formatPercent, shortAddress } from '@/lib/format.ts';
+import { useMoney } from '@/lib/money.tsx';
 import { TokenLogo } from './token-logo.tsx';
 import { Badge, cn } from './ui.tsx';
 
@@ -82,6 +83,40 @@ function iconTone(kind: ActivityKind): string {
   return kind === 'reward' ? 'bg-emerald-500/10 text-emerald-300' : 'bg-zinc-800 text-zinc-200';
 }
 
+/**
+ * A swap measured today: what was received is worth now against what was given had it been kept
+ * (the user's request of 2026-12-04). Green ahead, red behind; the details on hover.
+ */
+function SwapResult({ item }: Readonly<{ item: ActivityItem }>): JSX.Element | null {
+  const money = useMoney();
+  const swap = item.swap;
+  if (!swap) return null;
+  const result = Number(swap.resultUsd);
+  const kept = Number(swap.keptUsd);
+  const pct = kept === 0 ? null : (result / kept) * 100;
+  const rounded = pct === null ? 0 : Math.round(pct * 100) / 100;
+  let tone = 'text-zinc-500';
+  if (rounded > 0) tone = 'text-emerald-300';
+  else if (rounded < 0) tone = 'text-red-300';
+  let sign = '';
+  if (rounded > 0) sign = '+';
+  else if (rounded < 0) sign = '−';
+  const given = item.movements
+    .filter((m) => m.raw.startsWith('-') && !m.spam)
+    .map((m) => m.symbol ?? '?')
+    .join(' + ');
+  const then = swap.thenUsd === null ? '' : `Worth ${money.format(swap.thenUsd)} when swapped. `;
+  const title = `${then}Received, worth now: ${money.format(swap.receivedUsd)}. Kept, it would be worth ${money.format(swap.keptUsd)}.`;
+  return (
+    <div className={cn('text-right text-xs tabular-nums', tone)} title={title}>
+      Today {sign}
+      {money.format(swap.resultUsd.replace('-', ''), 'fine')}
+      {pct === null ? '' : ` (${sign}${formatPercent(String(Math.abs(rounded)))})`}
+      <span className="text-zinc-500"> vs keeping {given}</span>
+    </div>
+  );
+}
+
 function ActivityRow({ item, showWallet }: Readonly<{ item: ActivityItem; showWallet: boolean }>): JSX.Element {
   const url = explorerTxUrl(item.chainId, item.hash, item.block);
   const preposition = item.kind === 'receive' || item.kind === 'reward' ? 'from' : 'with';
@@ -119,6 +154,7 @@ function ActivityRow({ item, showWallet }: Readonly<{ item: ActivityItem; showWa
         {item.movements.map((m) => (
           <MovementLine key={m.assetId} movement={m} />
         ))}
+        <SwapResult item={item} />
         {item.fee ? (
           <div className="text-right text-xs tabular-nums text-zinc-500">
             fee {formatAmount(item.fee.amount)} {item.fee.symbol ?? ''}

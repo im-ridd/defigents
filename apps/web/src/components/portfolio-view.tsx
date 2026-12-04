@@ -12,7 +12,7 @@ import { incomeKey, incomeLabel } from '@/lib/income.ts';
 import { reasonText } from '@/lib/rebuilt.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.tsx';
-import { useFlagPreference } from '@/lib/preferences.ts';
+import { useFlagPreference, usePageState } from '@/lib/preferences.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { coinHref, walletHref } from '@/lib/wallet-scope.ts';
 import { ActivityList } from './activity-list.tsx';
@@ -181,7 +181,7 @@ function BarList({ rows, money }: Readonly<{ rows: BarRow[]; money: Money }>): J
 }
 
 function NetworksCard({ portfolio, money }: Readonly<{ portfolio: PortfolioResponse; money: Money }>): JSX.Element {
-  const [all, setAll] = useState(false);
+  const [all, setAll] = usePageState('networks-all', false);
   const rows = portfolio.byChain.map((c) => ({ key: c.chainId, label: c.name, valueUsd: c.valueUsd }));
   const shown = all ? rows : rows.slice(0, TOP_NETWORKS);
   const more = rows.length - TOP_NETWORKS;
@@ -465,7 +465,7 @@ function AssetsCard({
   onToggle: (on: boolean) => void;
 }>) {
   const [hideSmall, setHideSmall] = useFlagPreference('hide-small-balances', true);
-  const [all, setAll] = useState(false);
+  const [all, setAll] = usePageState('assets-all', false);
   const chainNames = new Map((data?.byChain ?? []).map((c) => [c.chainId, c.name]));
   const coins = data?.coins ?? [];
   const shown = hideSmall ? coins.filter((c) => !isSmall(c)) : coins;
@@ -534,7 +534,7 @@ export type PortfolioViewProps = Readonly<{
  */
 export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }: PortfolioViewProps): JSX.Element {
   const [range, setRange] = useRangePreference('portfolio');
-  const [includeHidden, setIncludeHidden] = useState(false);
+  const [includeHidden, setIncludeHidden] = usePageState('assets-hidden', false);
   const loadPortfolio = useCallback(
     () => api.portfolio(tenantId, { walletId, includeHidden: includeHidden ? 'true' : 'false' }),
     [tenantId, walletId, includeHidden],

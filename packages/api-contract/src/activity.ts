@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isoDate, uuid } from './common.ts';
+import { decimalString } from './portfolio.ts';
 
 /** Transaction history of the workspace or of one wallet (Fase 4, ADR 0017), newest first. */
 export const activityQuery = z.object({
@@ -81,6 +82,19 @@ export const activityItem = z.object({
   /** False when native movements may be missing. */
   complete: z.boolean(),
   movements: z.array(activityMovement),
+  /**
+   * A swap (or a market trade) measured today: what was received is worth `receivedUsd` now, what
+   * was given would be worth `keptUsd` had it been kept; `resultUsd` is the difference. `thenUsd`:
+   * what was given was worth at the time. Null for other kinds, or when a coin has no price.
+   */
+  swap: z
+    .object({
+      thenUsd: decimalString.nullable(),
+      keptUsd: decimalString,
+      receivedUsd: decimalString,
+      resultUsd: decimalString,
+    })
+    .nullable(),
 });
 export type ActivityItem = z.infer<typeof activityItem>;
 

@@ -55,6 +55,11 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   installate riprendono l'icona.
 
 ### Activity
+- Ogni swap (e scambio sul mercato interno di Steem/Hive) mostra il risultato di oggi: quanto vale ora ciò che si è
+  ricevuto contro ciò che si è dato se lo si fosse tenuto ("Today −$0.38 (−3.8%) vs keeping USDC"), con il valore
+  al momento dello swap nel dettaglio.
+- Tornando indietro a una pagina la si ritrova com'era (liste aperte, filtri di Activity ed Explore, scheda di Earn,
+  posizione dello scorrimento), per la scheda del browser aperta.
 - Tutte le transazioni dei wallet, filtrabili per rete (l'elenco contiene ogni rete con transazioni). Dal
   2026-12-03 anche ricompense, power up/down, mercato interno di Steem/Hive (richiesta dell'utente): le ricompense
   sono totali giornalieri per tipo ("Delegation reward" da cur8, "Curation rewards"…). Micro-transazioni (sotto $0,05)

@@ -2,6 +2,7 @@
 
 import type { ActivityItem, ActivityResponse, SpamMode } from '@defigents/api-contract';
 import { Suspense, useCallback, useState, type JSX } from 'react';
+import { usePageState } from '@/lib/preferences.ts';
 import { ActivityList } from '@/components/activity-list.tsx';
 import { Alert, Button, Card, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
@@ -116,9 +117,10 @@ function SpamToggle({ shown, onToggle }: Readonly<{ shown: boolean; onToggle: ()
 function Activity(): JSX.Element {
   const { tenant } = useSession();
   const walletId = useSelectedWallet();
-  const [chainId, setChainId] = useState('');
-  const [includeDust, setIncludeDust] = useState(false);
-  const [showSpam, setShowSpam] = useState(false);
+  // Kept for this tab: coming back to the page finds the same filters.
+  const [chainId, setChainId] = usePageState('activity-network', '');
+  const [includeDust, setIncludeDust] = usePageState('activity-dust', false);
+  const [showSpam, setShowSpam] = usePageState('activity-spam', false);
   // Every network with transactions of the wallets in view, not only those of the pages read.
   const loadNetworks = useCallback(
     () => (tenant ? api.activityNetworks(tenant.id, { walletId }) : Promise.resolve(undefined)),

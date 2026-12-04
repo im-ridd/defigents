@@ -1,5 +1,8 @@
 import {
   amount,
+  decimalFromNumber,
+  roundDecimal,
+  type DecimalString,
   type BalanceRequest,
   type ChainFailure,
   type ChainId,
@@ -34,6 +37,8 @@ const POOLS_TTL_MS = 3_600_000;
 
 export interface PoolInfo {
   readonly name: string;
+  /** The pool's yearly rate in percent, as TonAPI computes it from its last rounds. */
+  readonly apy: DecimalString | undefined;
   /** Liquid staking: the wallet holds the pool's jetton instead, already among its balances. */
   readonly liquid: boolean;
 }
@@ -45,6 +50,7 @@ export interface Nomination {
   readonly staked: bigint;
   /** Asked back, or ready to withdraw. */
   readonly leaving: bigint;
+  readonly apy: DecimalString | undefined;
 }
 
 export interface TonStakingOptions {
@@ -88,6 +94,7 @@ export class TonStaking {
         {
           pool: n.pool,
           name: info?.name ?? n.pool,
+          apy: info?.apy,
           staked: BigInt(n.amount) - withdrawing + BigInt(n.pending_deposit),
           leaving: withdrawing + BigInt(n.ready_withdraw),
         },
@@ -114,7 +121,16 @@ export class TonStaking {
   async #readPools(): Promise<Map<string, PoolInfo>> {
     const parsed = PoolsSchema.safeParse(await this.#get('/v2/staking/pools'));
     if (!parsed.success) throw new ProviderError(this.#options.http.service, 'invalid-response', 'staking pools');
-    return new Map(parsed.data.pools.map((p) => [p.address, { name: p.name, liquid: !!p.liquid_jetton_master }]));
+    return new Map(
+      parsed.data.pools.map((p) => [
+        p.address,
+        {
+          name: p.name,
+          liquid: !!p.liquid_jetton_master,
+          apy: p.apy === null || p.apy === undefined ? undefined : roundDecimal(decimalFromNumber(p.apy), 2),
+        },
+      ]),
+    );
   }
 }
 
@@ -172,6 +188,7 @@ function staking(nominations: readonly Nomination[]): Position {
       name: n.name,
       assetId: TON,
       amount: amount(n.staked + n.leaving, TON_DECIMALS),
+      apr: n.apy,
     })),
   };
 }

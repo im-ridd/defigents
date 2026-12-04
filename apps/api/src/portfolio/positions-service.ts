@@ -75,12 +75,32 @@ function assetsOf(rows: readonly PositionRow[], payouts: readonly RewardRow[]): 
   return [...new Set([...ids, ...powerPriceIds(ids)])];
 }
 
-/** A position with the APY of each earning line, its own yearly return and its value. */
-function withYield(position: Omit<PositionView, 'valueUsd' | 'apy'>, pools: readonly PoolYield[]): PositionView {
+/**
+ * A position with the APY of each earning line, its own yearly return and its value. `own`: the
+ * rate its counterparties pay by the source (TON pools), for staked lines no pool has a rate for.
+ */
+function withYield(
+  position: Omit<PositionView, 'valueUsd' | 'apy'>,
+  pools: readonly PoolYield[],
+  own: DecimalString | null,
+): PositionView {
   const base: PositionView = { ...position, valueUsd: positionValue(position.lines), apy: null };
-  const yields = lineYields(base, pools);
+  const yields = lineYields(base, pools).map((y, i) => y ?? (base.lines[i]?.role === 'staked' ? own : null));
   const lines = base.lines.map((l, i) => ({ ...l, apy: yields[i] ?? null }));
   return { ...base, lines, apy: positionApy({ ...base, lines }, yields) };
+}
+
+/** The value-weighted rate the source gave for the position's counterparties (TON pools); null without. */
+function sourceRate(
+  row: PositionRow | undefined,
+  entries: readonly { valueUsd: DecimalString | null; apr: DecimalString | null }[],
+): DecimalString | null {
+  const given = (row?.data.entries ?? []).map((e) => e.apr !== undefined);
+  return weightedApy(
+    entries.flatMap((e, i) =>
+      given[i] === true && e.apr !== null && e.valueUsd !== null ? [{ valueUsd: decimal(e.valueUsd), apy: e.apr }] : [],
+    ),
+  );
 }
 
 /**
@@ -145,13 +165,13 @@ export class PositionsService {
       lines: r.data.lines.map((l) => ({ ...show(l), role: l.role, apy: null })),
       entries: r.data.entries.map((e) => {
         const shown = show(e);
-        return { ...shown, name: e.name, apr: aprOf(r, e.name, shown.valueUsd) };
+        return { ...shown, name: e.name, apr: e.apr === undefined ? aprOf(r, e.name, shown.valueUsd) : decimal(e.apr) };
       }),
       next: r.data.next ? { ...show(r.data.next), at: new Date(r.data.next.at).toISOString() } : null,
       health: r.data.health ? healthView(r.data.health) : null,
       updatedAt: r.updatedAt.toISOString(),
     }));
-    const positions: PositionView[] = shown.map((p) => withYield(p, pools));
+    const positions: PositionView[] = shown.map((p, i) => withYield(p, pools, sourceRate(rows[i], p.entries)));
     return { positions, summary: summarize(positions) };
   }
 }

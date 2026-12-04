@@ -36,6 +36,8 @@ describe('TonPositions', () => {
     const [position] = report.positions;
     expect(position).toMatchObject({ key: 'staking', protocol: 'ton-staking', kind: 'staking' });
     expect(position?.entries[0]?.name).toBe('Tonkeeper Queue #1');
+    // The pool's own rate, from TonAPI's list of pools.
+    expect(Number(position?.entries[0]?.apr)).toBeGreaterThan(1);
   });
 
   it('leaves out liquid staking pools: their jettons are in the balances already', async () => {

@@ -11,7 +11,7 @@ import { CandleChart, type Candle } from '@/components/candle-chart.tsx';
 import { Alert, Card, ShowMore, Toggle } from '@/components/ui.tsx';
 import { ValueChart, type ChartFormat, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
-import { useFlagPreference } from '@/lib/preferences.ts';
+import { useFlagPreference, usePageState } from '@/lib/preferences.ts';
 import { bestApy, firstOf } from '@/lib/earn-view.ts';
 import { formatAmount, formatPercent } from '@/lib/format.ts';
 import { CURRENCY_NAMES, useMoney } from '@/lib/money.tsx';
@@ -232,7 +232,7 @@ const plural = (count: number, noun: string): string => `${String(count)} ${noun
 const SHOWN_HOLDINGS = 3;
 
 function HoldingsCard({ coin, data }: Readonly<{ coin: CoinHolding; data: PortfolioResponse }>): JSX.Element {
-  const [all, setAll] = useState(false);
+  const [all, setAll] = usePageState('coin-holdings-all', false);
   const networks = new Map(data.byChain.map((c) => [c.chainId, c.name]));
   const labels = new Map(data.byWallet.map((w) => [w.walletId, w.label]));
   // The API sends the holdings largest first.

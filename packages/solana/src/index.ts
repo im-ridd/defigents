@@ -26,3 +26,4 @@ export {
   type StakeAccount,
   type StakeState,
 } from './stake.ts';
+export { SolanaStakingYields, solanaStakingApr, type SolanaStakingYieldsOptions } from './staking-yields.ts';

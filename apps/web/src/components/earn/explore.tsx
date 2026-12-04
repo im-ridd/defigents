@@ -10,6 +10,7 @@ import type {
   IncentiveCampaign,
 } from '@defigents/api-contract';
 import { useCallback, useState, type JSX } from 'react';
+import { usePageState } from '@/lib/preferences.ts';
 import { PoolCard, poolKey, tokensLabel, type ChooseProtocol } from '@/components/earn/idea-card.tsx';
 import { Alert, Card, cn, SectionTitle, Toggle } from '@/components/ui.tsx';
 import { CampaignCard } from '@/components/earn/campaign-card.tsx';
@@ -314,7 +315,8 @@ export function Explore({
   tenantId,
   onChoose,
 }: Readonly<{ tenantId: string; onChoose: ChooseProtocol | undefined }>): JSX.Element {
-  const [chosen, setFilters] = useState<Filters>(START);
+  // Kept for this tab: coming back to Explore finds the same filters.
+  const [chosen, setFilters] = usePageState<Filters>('explore-filters', START);
   // The chips are the coins held (the same request as the home page); the rest is searched.
   const loadCoins = useCallback(() => api.portfolio(tenantId, { includeHidden: 'false' }), [tenantId]);
   const kinds = heldKinds(useApiData(loadCoins, cacheKey('portfolio', tenantId, undefined, false)).data?.coins ?? []);

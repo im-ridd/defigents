@@ -1,9 +1,10 @@
 import { schema, withTenant, type Database, type TenantContext } from '@defigents/db';
 import type { SpamMode } from '@defigents/api-contract';
 import { and, desc, eq, inArray, isNotNull, lt, or, sql, type SQL } from 'drizzle-orm';
+import { decimal, type DecimalString } from '@defigents/core';
 import { displayLogoUrl } from './logo-url.ts';
 
-const { assets, chains, historySync, latestPrices, walletMovements, walletTransactions, wallets } = schema;
+const { assets, chains, historySync, latestPrices, prices, walletMovements, walletTransactions, wallets } = schema;
 
 export interface ActivityFilter {
   readonly walletId?: string | undefined;
@@ -176,6 +177,29 @@ export class ActivityRepository {
       .from(assets)
       .where(inArray(assets.id, [...ids]));
     return rows.map((row) => ({ ...row, logoUrl: displayLogoUrl(row.logoUrl) }));
+  }
+
+  /**
+   * Each asset's last price at or before its moment, at most `maxAgeMs` older (the value of a swap
+   * when it was made). Global prices: no tenant data. Keyed `assetId|ISO time`.
+   */
+  async pricesBefore(
+    moments: readonly { assetId: string; at: Date }[],
+    maxAgeMs: number,
+  ): Promise<Map<string, DecimalString>> {
+    if (moments.length === 0) return new Map();
+    const wanted = JSON.stringify(moments.map((m) => ({ asset_id: m.assetId, at: m.at.toISOString() })));
+    const { rows } = await this.#db.execute<{ asset_id: string; at: Date | string; usd: string | null }>(sql`
+      SELECT q.asset_id, q.at, p.usd::text AS usd
+        FROM jsonb_to_recordset(${wanted}::jsonb) AS q(asset_id text, at timestamptz)
+        LEFT JOIN LATERAL (
+          SELECT usd FROM ${prices} WHERE asset_id = q.asset_id AND ts <= q.at
+             AND ts > q.at - make_interval(secs => ${maxAgeMs / 1000})
+           ORDER BY ts DESC LIMIT 1
+        ) p ON true`);
+    return new Map(
+      rows.flatMap((r) => (r.usd === null ? [] : [[`${r.asset_id}|${new Date(r.at).toISOString()}`, decimal(r.usd)]])),
+    );
   }
 
   /** Networks with at least one transaction the Activity lists, for the wallets (or wallet) in view. */

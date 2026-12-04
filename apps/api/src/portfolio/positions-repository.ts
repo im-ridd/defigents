@@ -8,7 +8,16 @@ const Units = Raw.extend({ assetId: z.string() });
 /** What the worker stores in `positions.data` (apps/worker postgres-store). */
 export const PositionDataSchema = z.object({
   lines: z.array(Units.extend({ role: positionRole })),
-  entries: z.array(Units.extend({ name: z.string() })),
+  /** `apr`: the rate the counterparty pays, when the source gives it (TON pools). */
+  entries: z.array(
+    Units.extend({
+      name: z.string(),
+      apr: z
+        .string()
+        .regex(/^\d+(\.\d+)?$/)
+        .optional(),
+    }),
+  ),
   next: Units.extend({ at: z.string() }).nullable(),
   health: z.object({ factor: Raw.nullable(), collateralUsd: Raw, debtUsd: Raw }).nullish(),
 });

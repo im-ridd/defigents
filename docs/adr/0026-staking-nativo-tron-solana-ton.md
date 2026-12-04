@@ -29,8 +29,15 @@ L'utente (2026-12-03) vuole lo staking nativo delle reti che leggiamo già, in E
     TON escono (si riceve il jetton).
   - Tron: le operazioni di staking e voto sono `stake`, i premi riscossi `reward` (contano in Earn).
   - La migrazione 0048 fa rileggere gli storici di Tron, Solana e TON.
-- **Nessun tasso per ora:** né Tron né Solana né TON danno un tasso pronto per la posizione; la card mostra le
-  quantità senza APR.
+- **Tassi (aggiunta del 2026-12-04, richiesta dell'utente):** come per Cosmos, un "pool" per rete accanto ai pool
+  DeFi, letto dalla chain ogni ora:
+  - Solana: inflazione destinata ai validatori ÷ quota della supply in staking (`getInflationRate`, `getSupply`,
+    `getVoteAccounts`), prima della commissione del validatore e senza le mance MEV (circa 5,4% al 2026-12-04);
+  - Tron: premio di voto per blocco su tutti i voti più premio di blocco sui voti dei 27 produttori
+    (`getchainparameters`, `listwitnesses`), prima della quota che il rappresentante trattiene (circa 3,3%);
+  - TON: il tasso di ciascun nominator pool dell'utente (l'APY che TonAPI calcola dagli ultimi round), salvato
+    sulla controparte della posizione (`apr` delle entry); la posizione ha la media pesata sul valore;
+  - THORChain (bond): ancora senza tasso, Midgard dà un `bondingAPY` di unità non chiara (4,6 il 2026-12-04).
 
 ## Alternative scartate
 - **Staking solo come posizione, fuori dal saldo:** totale più basso del vero per chi fa staking.
@@ -44,5 +51,5 @@ L'utente (2026-12-03) vuole lo staking nativo delle reti che leggiamo già, in E
 - Ogni lettura del saldo di Solana costa una chiamata in più (`getProgramAccounts`), quella di TON una o due.
 
 ## Quando rivederla
-Per aggiungere i tassi (APR di Tron dai voti, rendimento degli stake account da `getInflationReward`, APY dei pool
-TON) o le ricompense di Solana come movimenti datati.
+Per tassi per validatore (rendimento reale degli stake account da `getInflationReward`, commissione e brokerage
+compresi), l'APY dei pool TON, o le ricompense di Solana come movimenti datati.

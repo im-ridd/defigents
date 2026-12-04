@@ -60,9 +60,25 @@ const WORDING: Readonly<Record<string, Wording>> = {
     note: 'The chain’s rate before the validator’s commission (usually 5–10% of the rewards).',
   },
   'thor-bond': { ...DEFAULT_WORDING, staked: 'Bonded', entries: ['node', 'nodes'] },
-  'tron-staking': { ...DEFAULT_WORDING, next: 'Unstaking', entries: ['representative voted', 'representatives voted'] },
-  'solana-staking': { ...DEFAULT_WORDING, entries: ['validator', 'validators'] },
-  'ton-staking': { ...DEFAULT_WORDING, entries: ['pool', 'pools'] },
+  'tron-staking': {
+    ...DEFAULT_WORDING,
+    next: 'Unstaking',
+    entries: ['representative voted', 'representatives voted'],
+    yieldLabel: 'Staking yield',
+    note: 'The chain’s voting and block rewards before the representative’s share (usually 0–20%).',
+  },
+  'solana-staking': {
+    ...DEFAULT_WORDING,
+    entries: ['validator', 'validators'],
+    yieldLabel: 'Staking yield',
+    note: 'The chain’s inflation paid to stakers, before the validator’s commission (usually 0–10%).',
+  },
+  'ton-staking': {
+    ...DEFAULT_WORDING,
+    entries: ['pool', 'pools'],
+    yieldLabel: 'Staking yield',
+    note: 'The rate of your pools, from their last rounds (TonAPI).',
+  },
 };
 
 const shown = (a: { amount: string; symbol: string | null }): string =>
@@ -107,8 +123,11 @@ export function PositionCard({
             ? []
             : [
                 <div key={`apr-${e.name}`} className="flex items-baseline justify-between gap-4">
-                  <dt className="text-zinc-400">Return from @{e.name}</dt>
-                  <dd className="text-right tabular-nums text-emerald-300">{formatPercent(e.apr)} APR</dd>
+                  <dt className="min-w-0 truncate text-zinc-400">
+                    Return from {wording.at}
+                    {e.name}
+                  </dt>
+                  <dd className="shrink-0 text-right tabular-nums text-emerald-300">{formatPercent(e.apr)} APR</dd>
                 </div>,
               ],
         )}
@@ -149,11 +168,12 @@ export function PositionCard({
           <ul className="mt-2 space-y-1">
             {entries.map((e) => (
               <li key={e.name} className="flex justify-between gap-4 tabular-nums">
-                <span className="truncate text-zinc-300">
+                {/* min-w-0: a long validator address is cut, instead of widening the card on phones. */}
+                <span className="min-w-0 truncate text-zinc-300">
                   {wording.at}
                   {e.name}
                 </span>
-                <span className="text-zinc-100">{shown(e)}</span>
+                <span className="shrink-0 text-zinc-100">{shown(e)}</span>
               </li>
             ))}
           </ul>

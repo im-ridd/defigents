@@ -15,6 +15,7 @@ import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
 import type { ActivityRepository, ActivityRow, AssetMetaRow, MovementRow } from './activity-repository.ts';
 import { inPowerUnit, powerPriceIds } from './power-units.ts';
+import { swapResult } from './swap-result.ts';
 
 export interface ActivityOptions {
   readonly walletId?: string | undefined;
@@ -30,7 +31,7 @@ export interface ActivityServiceDeps {
   activity: ActivityRepository;
   membershipRole: (userId: string, tenantId: string) => Promise<MembershipRole | undefined>;
   walletLabels: (ctx: TenantContext) => Promise<Map<string, string>>;
-  /** Today's prices, for Steem/Hive Power shown in SP/HP. */
+  /** Today's prices, for Steem/Hive Power shown in SP/HP and for what swaps are worth now. */
   latestPrices: (assetIds: readonly string[]) => Promise<ReadonlyMap<string, DecimalString>>;
 }
 
@@ -121,7 +122,19 @@ export function toActivityItem(
       .filter((m) => key(m) === key(row))
       .map((m) => movementOf(m, meta, prices))
       .sort((a, b) => outFirst(a) - outFirst(b)),
+    swap: null,
   };
+}
+
+/** A swap's coins and the moment it was made, for the price each was worth then. */
+const SWAP_PRICE_AGE_MS = 3 * 86_400_000;
+
+function tradeMoments(items: readonly ActivityItem[]): { assetId: string; at: Date }[] {
+  return items.flatMap((item) =>
+    item.kind === 'swap' || item.kind === 'trade'
+      ? item.movements.filter((m) => m.raw.startsWith('-')).map((m) => ({ assetId: m.assetId, at: new Date(item.ts) }))
+      : [],
+  );
 }
 
 /**
@@ -189,12 +202,24 @@ export class ActivityService {
     const assetIds = [...new Set([...movements.map((m) => m.assetId), ...page.map((r) => r.feeAssetId)])];
     const [metaRows, prices, syncing] = await Promise.all([
       repo.assetMeta(assetIds),
-      this.#deps.latestPrices(powerPriceIds(assetIds)),
+      this.#deps.latestPrices([...new Set([...assetIds, ...powerPriceIds(assetIds)])]),
       repo.syncing(ctx, options.walletId),
     ]);
     const meta = new Map(metaRows.map((a) => [a.id, a]));
     const last = page.at(-1);
-    const items = page.map((row) => toActivityItem(row, movements, meta, prices));
+    const shown = page.map((row) => toActivityItem(row, movements, meta, prices));
+    // Swaps measured today, against what was given had it been kept (and what it was worth then).
+    const then = await repo.pricesBefore(tradeMoments(shown), SWAP_PRICE_AGE_MS);
+    const items = shown.map((item) => {
+      const at = new Date(item.ts).toISOString();
+      const before = new Map(
+        item.movements.flatMap((m) => {
+          const usd = then.get(`${m.assetId}|${at}`);
+          return usd === undefined ? [] : [[m.assetId, usd] as const];
+        }),
+      );
+      return { ...item, swap: swapResult(item, prices, before) };
+    });
     return {
       // Assets nobody judged yet are checked here too; the cursor still follows the rows read.
       items: keepFor(options.spam, items, meta),
