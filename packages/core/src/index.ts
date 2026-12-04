@@ -112,6 +112,7 @@ export {
   inFamilyOf,
   pricedAsDollar,
   sameCoinPrice,
+  sameListedCoinPrice,
   type CoinDefinition,
 } from './portfolio/coins.ts';
 export { walletAccount, walletAddress, walletCovers, type WalletAddress } from './portfolio/wallet.ts';

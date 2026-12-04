@@ -9,6 +9,7 @@ import {
   multiplyDecimals,
   roundDecimal,
   sameCoinPrice,
+  sameListedCoinPrice,
   sumDecimals,
   type DecimalString,
 } from '@defigents/core';
@@ -36,20 +37,53 @@ function groupKey(asset: AssetHolding): string {
   return `token:${symbol}|${(asset.name ?? '').toLowerCase()}`;
 }
 
-/** Splits a group by price: members far from the largest holding's price become rows of their own. */
-function splitByPrice(members: AssetHolding[]): AssetHolding[][] {
+const isPriced = (m: AssetHolding): boolean => !m.spam && m.priceUsd !== null;
+
+/**
+ * The price the group is measured against: a listed coin's own (ETH for WETH, from the coin's
+ * feed), otherwise the largest priced holding's.
+ */
+function referencePrice(key: string, sorted: readonly AssetHolding[]): string | null {
+  const own = COINS.find((c) => c.key === key)?.symbol;
+  const coin = sorted.find((m) => isPriced(m) && (m.symbol ?? '').toUpperCase() === own);
+  return (coin ?? sorted.find(isPriced))?.priceUsd ?? null;
+}
+
+/**
+ * Splits a group by price: the members near the reference price stay together; the others join
+ * the first apart group near their own price, so a lagging feed makes one more row, not one row
+ * per network. Spam and unpriced lookalikes never join a priced coin.
+ */
+function splitByPrice(key: string, members: AssetHolding[]): AssetHolding[][] {
   const sorted = members.toSorted(byValue);
-  const reference = sorted.find((m) => m.priceUsd !== null && !m.spam)?.priceUsd ?? null;
+  const reference = referencePrice(key, sorted);
   if (reference === null) return [sorted];
+  const listed = COINS.some((c) => c.key === key);
+  const near = (price: string, to: string): boolean =>
+    listed ? sameListedCoinPrice(decimal(price), decimal(to)) : sameCoinPrice(decimal(price), decimal(to));
   const kept: AssetHolding[] = [];
   const apart: AssetHolding[][] = [];
   for (const m of sorted) {
-    // Spam and unpriced lookalikes never join a priced coin.
-    const same = !m.spam && m.priceUsd !== null && sameCoinPrice(decimal(m.priceUsd), decimal(reference));
-    if (same) kept.push(m);
-    else apart.push([m]);
+    if (m.priceUsd === null || m.spam) apart.push([m]);
+    else if (near(m.priceUsd, reference)) kept.push(m);
+    else joinApart(apart, m, m.priceUsd, near);
   }
   return [kept, ...apart];
+}
+
+/** Adds a priced member to the first apart group of priced members near its price, or a new one. */
+function joinApart(
+  apart: AssetHolding[][],
+  member: AssetHolding,
+  price: string,
+  near: (price: string, to: string) => boolean,
+): void {
+  const group = apart.find((g) => {
+    const first = g[0];
+    return first !== undefined && isPriced(first) && near(price, first.priceUsd ?? '0');
+  });
+  if (group) group.push(member);
+  else apart.push([member]);
 }
 
 /**
@@ -98,11 +132,11 @@ export function groupCoins(assets: readonly AssetHolding[]): CoinHolding[] {
   const groups = Map.groupBy(assets, groupKey);
   const coins: CoinHolding[] = [];
   for (const [key, members] of groups) {
-    const [kept, ...apart] = splitByPrice(members);
+    const [kept, ...apart] = splitByPrice(key, members);
     if (kept && kept.length > 0) coins.push(toCoin(key, kept));
-    for (const single of apart) {
-      const [asset] = single;
-      if (asset) coins.push(toCoin(asset.assetId, single));
+    for (const group of apart) {
+      const [first] = group;
+      if (first) coins.push(toCoin(first.assetId, group));
     }
   }
   return coins.toSorted((a, b) => compareDecimals(decimal(b.valueUsd ?? '0'), decimal(a.valueUsd ?? '0')));

@@ -66,6 +66,20 @@ export function sameCoinPrice(price: DecimalString, reference: DecimalString): b
   return ratio !== undefined && compareDecimals(ratio, LOW) >= 0 && compareDecimals(ratio, HIGH) <= 0;
 }
 
+/**
+ * A wider band for the official tokens of a listed coin on the home page (WETH beside ETH): in a
+ * fast market the feeds of wrapped tokens lag the coin's (seen 2026-12-04: ETH fell 7% in an hour
+ * and DefiLlama's WETH stayed 5.5% apart). A lookalike sits far further off, or has no price.
+ */
+const LISTED_LOW = decimal('0.9');
+const LISTED_HIGH = decimal('1.1');
+
+/** The price of an official token of a listed coin is within 10% of the coin's: the same coin. */
+export function sameListedCoinPrice(price: DecimalString, reference: DecimalString): boolean {
+  const ratio = divideDecimals(price, reference, 6);
+  return ratio !== undefined && compareDecimals(ratio, LISTED_LOW) >= 0 && compareDecimals(ratio, LISTED_HIGH) <= 0;
+}
+
 /** Trades within 2% of one US dollar. */
 export function pricedAsDollar(price: DecimalString): boolean {
   return compareDecimals(price, USD_LOW) >= 0 && compareDecimals(price, USD_HIGH) <= 0;

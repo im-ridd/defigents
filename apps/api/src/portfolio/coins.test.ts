@@ -91,6 +91,36 @@ describe('groupCoins', () => {
     expect(coins.map((c) => c.key)).toEqual(expect.arrayContaining([fake.assetId, unpriced.assetId, spam.assetId]));
   });
 
+  it('keeps a coin on one row when the feed of its wrapped tokens lags in a fast market', () => {
+    // Seen 2026-12-04: ETH at 1,390.68 and WETH at 1,324 (Base 1,314), the WETH holding the largest.
+    const eth = (chainId: string, valueUsd: string) =>
+      asset({ assetId: `${chainId}/slip44:60`, chainId, symbol: 'ETH', priceUsd: '1390.68', valueUsd });
+    const weth = (chainId: string, priceUsd: string) =>
+      asset({ assetId: `${chainId}/erc20:0xweth`, chainId, symbol: 'WETH', priceUsd, valueUsd: '500' });
+    const coins = groupCoins([
+      eth('eip155:1', '20'),
+      eth('eip155:10', '5'),
+      eth('eip155:8453', '3'),
+      weth('eip155:42161', '1324.24'),
+      weth('eip155:8453', '1314.42'),
+    ]);
+    expect(coins.map((c) => [c.key, c.assetIds.length])).toEqual([['ethereum', 5]]);
+  });
+
+  it('puts the members far from the coin together on one more row, not one row per network', () => {
+    const token = (chainId: string, priceUsd: string) =>
+      asset({ assetId: `${chainId}/erc20:0xweth`, chainId, symbol: 'WETH', name: 'Wrapped Ether', priceUsd });
+    const coins = groupCoins([
+      asset({ assetId: 'eip155:1/slip44:60', chainId: 'eip155:1', symbol: 'ETH', priceUsd: '2000', valueUsd: '2' }),
+      token('eip155:10', '1500'),
+      token('eip155:137', '1510'),
+    ]);
+    expect(coins.map((c) => [c.name, c.assetIds.length])).toEqual([
+      ['Ethereum', 1],
+      ['Wrapped Ether', 2],
+    ]);
+  });
+
   it('groups other tokens by symbol and name across networks', () => {
     const aave = (chainId: string) =>
       asset({
