@@ -115,7 +115,7 @@ export function WalletSwitcher(): JSX.Element | null {
       trigger={
         <>
           <Avatar text={current?.label ?? 'All'} all={current === undefined} />
-          <span className="max-w-28 truncate sm:max-w-36">{current?.label ?? 'All wallets'}</span>
+          <span className="min-w-0 max-w-28 truncate sm:max-w-36">{current?.label ?? 'All wallets'}</span>
         </>
       }
     >

@@ -4,7 +4,7 @@ import type { CoinHolding, HistoryRange, HistoryResponse, PortfolioResponse } fr
 import Link from 'next/link';
 import { useCallback, useState, type JSX, type ReactNode } from 'react';
 import { Alert, Badge, Card, cn } from '@/components/ui.tsx';
-import { Change, RangePicker } from '@/components/range-picker.tsx';
+import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAmount, formatDateTime, formatPercent } from '@/lib/format.ts';
@@ -532,7 +532,7 @@ export type PortfolioViewProps = Readonly<{
  * wallets and networks on the right (1/3). Phones: one column, in reading order.
  */
 export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }: PortfolioViewProps): JSX.Element {
-  const [range, setRange] = useState<HistoryRange>('30d');
+  const [range, setRange] = useRangePreference('portfolio');
   const [includeHidden, setIncludeHidden] = useState(false);
   const loadPortfolio = useCallback(
     () => api.portfolio(tenantId, { walletId, includeHidden: includeHidden ? 'true' : 'false' }),

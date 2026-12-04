@@ -47,7 +47,7 @@ export function Popover({ trigger, label, children, onOpen, panelClassName }: Po
   useDismiss(ref, open, close);
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative min-w-0">
       <button
         type="button"
         aria-label={label}
@@ -56,7 +56,7 @@ export function Popover({ trigger, label, children, onOpen, panelClassName }: Po
           if (!open) onOpen?.();
           setOpen(!open);
         }}
-        className="flex min-w-0 items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-100 hover:border-zinc-700 focus-visible:outline-2 focus-visible:outline-emerald-400"
+        className="flex min-w-0 items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-sm sm:gap-2 sm:px-3 text-zinc-100 hover:border-zinc-700 focus-visible:outline-2 focus-visible:outline-emerald-400"
       >
         {trigger}
         <span aria-hidden className={cn('text-xs text-zinc-500 transition', open ? 'rotate-180' : '')}>

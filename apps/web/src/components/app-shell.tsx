@@ -104,7 +104,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.E
         ref={headerHeight}
         className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950/80 pt-[env(safe-area-inset-top)] backdrop-blur"
       >
-        <div className="mx-auto flex max-w-6xl items-center gap-x-4 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center gap-x-3 px-4 py-3 sm:gap-x-4">
           <Link href="/" className="shrink-0 font-semibold tracking-tight text-zinc-100">
             DeFi<span className="text-emerald-400">Gents</span>
           </Link>

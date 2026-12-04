@@ -4,7 +4,7 @@ import type { HistoryRange } from '@defigents/api-contract';
 import type { JSX } from 'react';
 import { cn, Toggle } from '@/components/ui.tsx';
 import { formatUsdFine } from '@/lib/format.ts';
-import { useFlagPreference } from '@/lib/preferences.ts';
+import { useChoicePreference, useFlagPreference } from '@/lib/preferences.ts';
 
 const RANGES: { value: HistoryRange; label: string }[] = [
   { value: '1d', label: '1D' },
@@ -14,6 +14,16 @@ const RANGES: { value: HistoryRange; label: string }[] = [
   { value: '1y', label: '1Y' },
   { value: 'all', label: 'All' },
 ];
+
+const RANGE_VALUES: readonly HistoryRange[] = RANGES.map((r) => r.value);
+
+/**
+ * The period chosen for a kind of chart (the portfolio, the coins, Earn), remembered on this
+ * device: the next visit opens on it. A month until one is chosen.
+ */
+export function useRangePreference(chart: 'portfolio' | 'coin' | 'earn'): [HistoryRange, (r: HistoryRange) => void] {
+  return useChoicePreference<HistoryRange>(`range-${chart}`, RANGE_VALUES, '30d');
+}
 
 /** Period of a chart: the same ranges everywhere. */
 export function RangePicker({

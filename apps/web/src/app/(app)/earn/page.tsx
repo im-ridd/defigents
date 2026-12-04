@@ -3,7 +3,6 @@
 import type {
   EarnMechanism,
   EarnResponse,
-  HistoryRange,
   PositionsResponse,
   PositionView,
   ProtocolChoice,
@@ -16,7 +15,7 @@ import { DailyBars, toBars } from '@/components/daily-bars.tsx';
 import { MechanismPanel } from '@/components/earn/earn-parts.tsx';
 import { Explore } from '@/components/earn/explore.tsx';
 import { IdeaCard, ideaKey } from '@/components/earn/idea-card.tsx';
-import { RangePicker } from '@/components/range-picker.tsx';
+import { RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { SwipeSections } from '@/components/swipe-sections.tsx';
 import { Alert, Card, Page, SectionTitle, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
@@ -186,7 +185,7 @@ function Overview({
 function Earn(): JSX.Element {
   const { tenant } = useSession();
   const walletId = useSelectedWallet();
-  const [range, setRange] = useState<HistoryRange>('30d');
+  const [range, setRange] = useRangePreference('earn');
   // A link can open a tab (`/earn?tab=lending`, from a coin's page); the tabs change it from there.
   const asked = useSearchParams().get('tab');
   const [tab, setTab] = useState<Tab>(() => TABS.find((t) => t.value === asked)?.value ?? 'overview');

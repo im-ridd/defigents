@@ -87,17 +87,20 @@ export function DailyBars({ points }: Readonly<{ points: BarPoint[] }>): JSX.Ele
           </div>
         ) : null}
       </div>
-      {/* For screen readers: every bar's exact value, without the visual table. */}
-      <table className="sr-only">
-        <tbody>
-          {points.map((p) => (
-            <tr key={p.label}>
-              <td>{describe(p.label)}</td>
-              <td>{formatUsd(p.valueUsd)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* For screen readers: every bar's exact value. In a div: a table ignores the 1px width of
+          `sr-only` and would widen the page on phones. */}
+      <div className="sr-only">
+        <table>
+          <tbody>
+            {points.map((p) => (
+              <tr key={p.label}>
+                <td>{describe(p.label)}</td>
+                <td>{formatUsd(p.valueUsd)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

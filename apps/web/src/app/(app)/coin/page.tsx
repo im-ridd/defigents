@@ -1,11 +1,11 @@
 'use client';
 
-import type { AssetHolding, CoinHolding, HistoryRange, PortfolioResponse } from '@defigents/api-contract';
+import type { AssetHolding, CoinHolding, PortfolioResponse } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState, type JSX } from 'react';
 import { ActivityList } from '@/components/activity-list.tsx';
-import { Change, RangePicker } from '@/components/range-picker.tsx';
+import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
 import { CandleChart, type Candle } from '@/components/candle-chart.tsx';
 import { Alert, Card, ShowMore, Toggle } from '@/components/ui.tsx';
@@ -47,7 +47,7 @@ function useLivePrice(reload: () => Promise<unknown>, live: boolean): void {
 }
 
 function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHolding }>): JSX.Element | null {
-  const [range, setRange] = useState<HistoryRange>('30d');
+  const [range, setRange] = useRangePreference('coin');
   // Line or candles: the choice is remembered on this device for every coin's chart.
   const [candlesChosen, setCandlesChosen] = useFlagPreference('chart-candles', false);
   const kind: ChartKind = candlesChosen ? 'candles' : 'line';

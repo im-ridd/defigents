@@ -43,29 +43,32 @@ const BODY_SHARE = 0.6;
 const BODY_MAX = 12;
 
 function ScreenReaderTable({ candles }: Readonly<{ candles: Candle[] }>): JSX.Element {
+  // A table ignores the 1px width of `sr-only` and would widen the page on phones: a div holds it.
   return (
-    <table className="sr-only">
-      <thead>
-        <tr>
-          <th>Time</th>
-          <th>Open</th>
-          <th>High</th>
-          <th>Low</th>
-          <th>Close</th>
-        </tr>
-      </thead>
-      <tbody>
-        {candles.map((c) => (
-          <tr key={c.ts}>
-            <td>{formatDay(c.ts, true)}</td>
-            <td>{formatUsd(c.open)}</td>
-            <td>{formatUsd(c.high)}</td>
-            <td>{formatUsd(c.low)}</td>
-            <td>{formatUsd(c.close)}</td>
+    <div className="sr-only">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Open</th>
+            <th>High</th>
+            <th>Low</th>
+            <th>Close</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {candles.map((c) => (
+            <tr key={c.ts}>
+              <td>{formatDay(c.ts, true)}</td>
+              <td>{formatUsd(c.open)}</td>
+              <td>{formatUsd(c.high)}</td>
+              <td>{formatUsd(c.low)}</td>
+              <td>{formatUsd(c.close)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
