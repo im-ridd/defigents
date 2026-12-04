@@ -78,6 +78,10 @@ function chartWindow(spec: RangeSpec, to: Date) {
   };
 }
 
+const DAY_MS = 86_400_000;
+/** The day-ago price may be a few hours older (prices are read every 15 minutes, past ones daily). */
+const DAY_AGO_TOLERANCE_MS = 6 * 3_600_000;
+
 export interface PortfolioOptions {
   /** One wallet's view; the whole workspace when absent. */
   readonly walletId?: string | undefined;
@@ -254,14 +258,16 @@ export class PortfolioService {
       const unit = POWER_UNITS.get(id);
       return unit ? [unit.nativeAssetId] : [];
     });
-    const [prices, meta, chainNames] = await Promise.all([
+    const [prices, pricesDayAgo, meta, chainNames] = await Promise.all([
       repo.latestPrices([...new Set([...assetIds, ...natives])]),
+      repo.pricesAt(assetIds, new Date(this.#now().getTime() - DAY_MS), DAY_AGO_TOLERANCE_MS),
       repo.assetMeta(assetIds),
       repo.chainNames(),
     ]);
     const valued = valuePortfolio({
       holdings,
       prices,
+      pricesDayAgo,
       meta,
       chainNames,
       wallets,

@@ -3,11 +3,11 @@
 import type { CoinHolding, HistoryRange, HistoryResponse, PortfolioResponse } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, useState, type JSX, type ReactNode } from 'react';
-import { Alert, Badge, Card } from '@/components/ui.tsx';
+import { Alert, Badge, Card, cn } from '@/components/ui.tsx';
 import { Change, RangePicker } from '@/components/range-picker.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
-import { formatAmount, formatDateTime, formatUsd } from '@/lib/format.ts';
+import { formatAmount, formatDateTime, formatPercent, formatUsd } from '@/lib/format.ts';
 import { incomeKey, incomeLabel } from '@/lib/income.ts';
 import { reasonText } from '@/lib/rebuilt.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -275,6 +275,22 @@ function CoinName({ coin, where }: Readonly<{ coin: CoinHolding; where: string }
   );
 }
 
+/** The day's change in percent, green up and red down; nothing without yesterday's price. */
+function DayChange({ coin, className }: Readonly<{ coin: CoinHolding; className?: string }>): JSX.Element | null {
+  if (coin.change24hPct === null) return null;
+  const pct = Number(coin.change24hPct);
+  let tone = 'text-zinc-500';
+  if (pct > 0) tone = 'text-emerald-400';
+  else if (pct < 0) tone = 'text-red-400';
+  const sign = pct > 0 ? '+' : '';
+  return (
+    <span className={cn('tabular-nums', tone, className)} title={`${formatUsd(coin.change24hUsd)} in 24h`}>
+      {sign}
+      {formatPercent(coin.change24hPct)}
+    </span>
+  );
+}
+
 /** One row per coin (every network and wrapper together); a click opens where it is held. */
 function CoinList({
   coins,
@@ -284,9 +300,10 @@ function CoinList({
   if (coins.length === 0) return <p className="text-sm text-zinc-500">No assets.</p>;
   return (
     <div>
-      <div className="hidden grid-cols-[minmax(0,1fr)_7rem_8rem] gap-4 pb-2 text-xs uppercase text-zinc-500 sm:grid">
+      <div className="hidden grid-cols-[minmax(0,1fr)_7rem_5rem_8rem] gap-4 pb-2 text-xs uppercase text-zinc-500 sm:grid">
         <span>Asset</span>
         <span className="text-right">Price</span>
+        <span className="text-right">24h</span>
         <span className="text-right">Value</span>
       </div>
       <ul className="divide-y divide-zinc-800">
@@ -294,15 +311,20 @@ function CoinList({
           <li key={coin.key}>
             <Link
               href={coinHref(coin.key, walletId)}
-              className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-2 py-3 hover:bg-zinc-800/40 sm:grid-cols-[minmax(0,1fr)_7rem_8rem]"
+              className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-2 py-3 hover:bg-zinc-800/40 sm:grid-cols-[minmax(0,1fr)_7rem_5rem_8rem]"
             >
               <CoinName coin={coin} where={whereLabel(coin, chains)} />
               <span className="hidden text-right text-sm tabular-nums text-zinc-400 sm:block">
                 {formatUsd(coin.priceUsd)}
               </span>
+              <span className="hidden text-right text-sm sm:block">
+                <DayChange coin={coin} />
+              </span>
               <div className="text-right">
                 <div className="text-sm font-medium tabular-nums text-zinc-100">{formatUsd(coin.valueUsd)}</div>
                 <div className="text-xs tabular-nums text-zinc-500">
+                  {/* On phones the 24h column is not there: the change sits next to the amount. */}
+                  <DayChange coin={coin} className="mr-1.5 sm:hidden" />
                   {formatAmount(coin.amount)} {coin.symbol ?? ''}
                 </div>
               </div>

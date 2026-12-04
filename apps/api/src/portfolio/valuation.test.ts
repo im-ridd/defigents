@@ -89,6 +89,19 @@ describe('valuePortfolio', () => {
   });
 });
 
+describe('day change', () => {
+  it("is what the price did to today's amount since a day ago", () => {
+    const result = valuePortfolio({
+      ...input,
+      includeHidden: false,
+      pricesDayAgo: new Map([[ETH, decimal('3100.125')]]),
+    });
+    // 2 ETH on Ethereum: 3000.125 now, 3100.125 a day ago: -200 USD (Arbitrum's ETH has no price of then).
+    expect(result.assets.find((a) => a.assetId === ETH)?.change24hUsd).toBe('-200');
+    expect(result.coins.find((c) => c.symbol === 'ETH')).toMatchObject({ change24hUsd: '-200' });
+  });
+});
+
 describe('valueHistory', () => {
   const buckets = [0, 1, 2, 3].map((d) => new Date(Date.UTC(2026, 10, 27 + d)));
   const balance = (raw: bigint) => [{ assetId: ETH, raw, decimals: 18 }];

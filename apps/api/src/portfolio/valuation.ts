@@ -1,5 +1,6 @@
 import type { AssetHolding, PortfolioResponse } from '@defigents/api-contract';
 import {
+  addDecimals,
   amount,
   compareDecimals,
   decimal,
@@ -41,6 +42,8 @@ export interface AssetMeta {
 export interface ValuationInput {
   readonly holdings: readonly Holding[];
   readonly prices: ReadonlyMap<string, DecimalString>;
+  /** Prices of 24 hours ago, for the day's change; assets without one show no change. */
+  readonly pricesDayAgo?: ReadonlyMap<string, DecimalString> | undefined;
   readonly meta: ReadonlyMap<string, AssetMeta>;
   readonly chainNames: ReadonlyMap<string, string>;
   readonly wallets: ReadonlyMap<string, string>;
@@ -125,7 +128,24 @@ function inUnit(holding: AssetHolding, unit: DisplayUnit, unitPrice: DecimalStri
 const RAW_DECIMALS = 18;
 const toRaw = (value: string): bigint => parseUnits(value, RAW_DECIMALS).raw;
 
-function toHolding(group: AssetGroup, meta: AssetMeta, price: DecimalString | undefined): AssetHolding {
+/** Value now minus the same amount at the price of a day ago: what the market did today. */
+function dayChange(
+  group: AssetGroup,
+  price: DecimalString | undefined,
+  dayAgo: DecimalString | undefined,
+): DecimalString | null {
+  if (price === undefined || dayAgo === undefined) return null;
+  const held = amount(group.raw, group.decimals);
+  const before = valueOf(held, dayAgo);
+  return addDecimals(valueOf(held, price), decimal(before.startsWith('-') ? before.slice(1) : `-${before}`));
+}
+
+function toHolding(
+  group: AssetGroup,
+  meta: AssetMeta,
+  price: DecimalString | undefined,
+  dayAgo?: DecimalString,
+): AssetHolding {
   return {
     assetId: group.assetId,
     chainId: group.chainId,
@@ -134,6 +154,7 @@ function toHolding(group: AssetGroup, meta: AssetMeta, price: DecimalString | un
     amount: formatUnits(amount(group.raw, group.decimals)),
     priceUsd: price ?? null,
     valueUsd: priced(group.raw, group.decimals, price),
+    change24hUsd: dayChange(group, price, dayAgo),
     wallets: [...group.perWallet].map(([walletId, raw]) => ({
       walletId,
       amount: formatUnits(amount(raw, group.decimals)),
@@ -168,7 +189,7 @@ export function valuePortfolio(input: ValuationInput): Omit<PortfolioResponse, '
     const seen = visibility(group.assetId, meta, price);
     if (seen !== 'shown') hidden[seen] += 1;
     const unit = input.units?.get(group.assetId);
-    const holding = toHolding(group, meta, price);
+    const holding = toHolding(group, meta, price, input.pricesDayAgo?.get(group.assetId));
     const shown = unit ? inUnit(holding, unit, input.prices.get(unit.nativeAssetId)) : holding;
     if (seen === 'shown' || input.includeHidden) assets.push(shown);
     if (seen === 'spam' || price === undefined) continue;

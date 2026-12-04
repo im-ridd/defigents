@@ -198,6 +198,21 @@ export class PortfolioRepository {
     return new Map(rows.map((r) => [r.asset_id, decimal(r.usd)]));
   }
 
+  /**
+   * Each asset's last price at `at`, only when it is at most `maxAgeMs` older: a price from much
+   * earlier would make "the last 24 hours" a longer period.
+   */
+  async pricesAt(assetIds: readonly string[], at: Date, maxAgeMs: number): Promise<Map<string, DecimalString>> {
+    if (assetIds.length === 0) return new Map();
+    const from = new Date(at.getTime() - maxAgeMs);
+    const { rows } = await this.#db.execute<PriceRow>(sql`
+      SELECT DISTINCT ON (asset_id) asset_id, usd::text AS usd, NULL AS bucket
+        FROM prices
+       WHERE asset_id IN ${[...assetIds]} AND ts <= ${at} AND ts > ${from}
+       ORDER BY asset_id, ts DESC`);
+    return new Map(rows.map((r) => [r.asset_id, decimal(r.usd)]));
+  }
+
   async assetMeta(assetIds: readonly string[]): Promise<Map<string, AssetMeta>> {
     if (assetIds.length === 0) return new Map();
     const rows = await this.#db

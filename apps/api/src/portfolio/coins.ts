@@ -1,5 +1,17 @@
 import type { AssetHolding, CoinHolding } from '@defigents/api-contract';
-import { COINS, coinOfSymbol, compareDecimals, decimal, sameCoinPrice, sumDecimals } from '@defigents/core';
+import {
+  addDecimals,
+  COINS,
+  coinOfSymbol,
+  compareDecimals,
+  decimal,
+  divideDecimals,
+  multiplyDecimals,
+  roundDecimal,
+  sameCoinPrice,
+  sumDecimals,
+  type DecimalString,
+} from '@defigents/core';
 
 /**
  * The home page lists coins, not tokens (the user's request of 2026-12-02): BTC, WBTC, cbBTC and
@@ -40,10 +52,28 @@ function splitByPrice(members: AssetHolding[]): AssetHolding[][] {
   return [kept, ...apart];
 }
 
+/**
+ * The day's change of a coin: the sum of its members' changes, and in percent of the value a day
+ * ago (value now minus the change). Members without yesterday's price leave it out.
+ */
+function dayChange(members: readonly AssetHolding[]): { usd: DecimalString | null; pct: DecimalString | null } {
+  const counted = members.filter((m) => m.change24hUsd !== null && m.valueUsd !== null);
+  if (counted.length === 0) return { usd: null, pct: null };
+  const usd = sumDecimals(counted.map((m) => decimal(m.change24hUsd ?? '0')));
+  const before = addDecimals(sumDecimals(counted.map((m) => decimal(m.valueUsd ?? '0'))), negate(usd));
+  const share = divideDecimals(usd, before, 8);
+  return { usd, pct: share === undefined ? null : roundDecimal(multiplyDecimals(share, decimal('100')), 2) };
+}
+
+function negate(value: DecimalString): DecimalString {
+  return decimal(value.startsWith('-') ? value.slice(1) : `-${value}`);
+}
+
 function toCoin(key: string, members: AssetHolding[]): CoinHolding {
   const [top] = members;
   const definition = COINS.find((c) => c.key === key);
   const values = members.flatMap((m) => (m.valueUsd === null ? [] : [decimal(m.valueUsd)]));
+  const change = dayChange(members);
   return {
     key,
     name: definition?.name ?? top?.name ?? top?.symbol ?? '?',
@@ -56,6 +86,8 @@ function toCoin(key: string, members: AssetHolding[]): CoinHolding {
     amount: sumDecimals(members.map((m) => decimal(m.amount))),
     priceUsd: top?.priceUsd ?? null,
     valueUsd: values.length === 0 ? null : sumDecimals(values),
+    change24hUsd: change.usd,
+    change24hPct: change.pct,
     assetIds: members.map((m) => m.assetId),
     chainIds: [...new Set(members.map((m) => m.chainId))],
   };

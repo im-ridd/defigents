@@ -35,6 +35,7 @@ const holding = (
   amount: '1',
   priceUsd: valueUsd,
   valueUsd,
+  change24hUsd: null,
   wallets: [],
   ...over,
 });

@@ -100,6 +100,8 @@ export const assetHolding = z.object({
   priceUsd: decimalString.nullable(),
   /** null when the asset has no price yet. */
   valueUsd: decimalString.nullable(),
+  /** What the price did to the value in the last 24 hours; null without a price from then. */
+  change24hUsd: decimalString.nullable(),
   /** Value per wallet holding the asset. */
   wallets: z.array(z.object({ walletId: uuid, amount: decimalString, valueUsd: decimalString.nullable() })),
 });
@@ -120,6 +122,9 @@ export const coinHolding = z.object({
   amount: decimalString,
   priceUsd: decimalString.nullable(),
   valueUsd: decimalString.nullable(),
+  /** Change of the value from price moves in the last 24 hours, in USD and in percent. */
+  change24hUsd: decimalString.nullable(),
+  change24hPct: decimalString.nullable(),
   assetIds: z.array(z.string()),
   chainIds: z.array(z.string()),
 });

@@ -10,6 +10,7 @@ const asset = (over: Partial<AssetHolding> & Pick<AssetHolding, 'assetId' | 'cha
   amount: '1',
   priceUsd: '1',
   valueUsd: '1',
+  change24hUsd: null,
   wallets: [],
   ...over,
 });
@@ -103,5 +104,23 @@ describe('groupCoins', () => {
     const coins = groupCoins([aave('eip155:1'), aave('eip155:137')]);
     expect(coins).toHaveLength(1);
     expect(coins[0]).toMatchObject({ key: 'token:AAVE|aave', valueUsd: '60', amount: '2' });
+  });
+});
+
+describe('day change', () => {
+  it('adds up the members and gives the percent of the value a day ago', () => {
+    const [coin] = groupCoins([
+      asset({ assetId: 'a', chainId: 'c1', symbol: 'ETH', priceUsd: '2200', valueUsd: '2200', change24hUsd: '200' }),
+      asset({ assetId: 'b', chainId: 'c2', symbol: 'WETH', priceUsd: '2200', valueUsd: '1100', change24hUsd: '100' }),
+    ]);
+    // 3300 now, 3000 a day ago: +300, +10%.
+    expect(coin).toMatchObject({ change24hUsd: '300', change24hPct: '10' });
+  });
+
+  it('shows no change without yesterday prices', () => {
+    const [coin] = groupCoins([
+      asset({ assetId: 'a', chainId: 'c1', symbol: 'ETH', priceUsd: '2200', valueUsd: '2200' }),
+    ]);
+    expect(coin).toMatchObject({ change24hUsd: null, change24hPct: null });
   });
 });
