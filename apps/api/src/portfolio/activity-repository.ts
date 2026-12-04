@@ -199,20 +199,29 @@ export class ActivityRepository {
     );
   }
 
-  /** Whether older history is still being read for the wallets (or wallet) in view. */
-  async syncing(ctx: TenantContext, walletId: string | undefined): Promise<boolean> {
-    const [row] = await withTenant(this.#db, ctx, (tx) =>
+  /** The wallets (or wallet) in view whose older history is still being read, with their networks. */
+  async syncing(
+    ctx: TenantContext,
+    walletId: string | undefined,
+  ): Promise<{ walletId: string; label: string; chains: string[] }[]> {
+    const rows = await withTenant(this.#db, ctx, (tx) =>
       tx
-        .select({ id: historySync.walletId })
+        .select({ walletId: historySync.walletId, label: wallets.label, chain: chains.name })
         .from(historySync)
+        .innerJoin(wallets, eq(wallets.id, historySync.walletId))
+        .innerJoin(chains, eq(chains.id, historySync.chainId))
         .where(
           and(
             eq(historySync.complete, false),
             walletId ? eq(historySync.walletId, walletId) : isNotNull(historySync.walletId),
           ),
         )
-        .limit(1),
+        .orderBy(wallets.label, chains.name),
     );
-    return row !== undefined;
+    return [...Map.groupBy(rows, (r) => r.walletId)].map(([id, group]) => ({
+      walletId: id,
+      label: group[0]?.label ?? '',
+      chains: group.map((g) => g.chain),
+    }));
   }
 }

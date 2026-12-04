@@ -83,6 +83,15 @@ export function formatUsd(value: string | null, compact = false): string {
   return (compact ? usdCompact : usd).format(Number(value));
 }
 
+const eur = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' });
+const btc = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumSignificantDigits: 6 });
+
+/** A total shown in euros or bitcoin, from dollars and the dollars per unit (display only). */
+export function formatIn(currency: 'eur' | 'btc', usd: string, usdPerUnit: string): string {
+  const amount = Number(usd) / Number(usdPerUnit);
+  return currency === 'eur' ? eur.format(amount) : `₿${btc.format(amount)}`;
+}
+
 const usdSmall = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 3 });
 
 /** A dollar amount that may be tiny (the change of a $0.07 price): cents above a dollar, 3 digits below. */

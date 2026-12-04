@@ -47,3 +47,24 @@ export function useFlagPreference(key: string, fallback: boolean): [boolean, (va
   );
   return [stored === null ? fallback : stored === 'true', set];
 }
+
+/** One of a few string choices; anything else stored (an old value) falls back. */
+export function useChoicePreference<T extends string>(
+  key: string,
+  choices: readonly T[],
+  fallback: T,
+): [T, (value: T) => void] {
+  const stored = useSyncExternalStore(
+    subscribe,
+    () => read(key),
+    () => null,
+  );
+  const set = useCallback(
+    (value: T) => {
+      write(key, value);
+    },
+    [key],
+  );
+  const chosen = choices.find((c) => c === stored);
+  return [chosen ?? fallback, set];
+}

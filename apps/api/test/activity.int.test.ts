@@ -140,6 +140,10 @@ describe('activity', () => {
       [tenant, wallet.id, ETHEREUM],
     );
     expect(await networks(`?walletId=${wallet.id}`)).toEqual({ networks: [{ chainId: ETHEREUM, name: 'Ethereum' }] });
+    // The activity tells which wallets still have older transactions to read, and on which networks.
+    const activity = (await alice.client.get(`/api/tenants/${tenant}/activity`)).body as ActivityResponse;
+    expect(activity.syncing).toBe(true);
+    expect(activity.syncingWallets).toEqual([{ walletId: wallet.id, label: wallet.label, chains: ['Ethereum'] }]);
     await queryAsOwner(owner, `DELETE FROM history_sync WHERE wallet_id = $1`, [wallet.id]);
   });
 

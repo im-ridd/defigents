@@ -1,11 +1,13 @@
 'use client';
 
-import type { ExchangeAccountsResponse, ExchangeAccountView, ExchangeId } from '@defigents/api-contract';
+import type { ExchangeAccountView, ExchangeId } from '@defigents/api-contract';
+import Link from 'next/link';
 import { useState, type JSX } from 'react';
-import { Alert, Badge, Button, Card, Field } from '@/components/ui.tsx';
+import { Alert, Badge, Button, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { formatDate } from '@/lib/format.ts';
+import { formatDate, formatUsd } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
+import { walletHref } from '@/lib/wallet-scope.ts';
 
 export const EXCHANGE_NAMES: Readonly<Record<ExchangeId, string>> = {
   htx: 'HTX',
@@ -25,7 +27,10 @@ const STATUS: Readonly<
 };
 
 /** The form: exchange, a name, the key and its secret (and OKX's passphrase). Sealed on arrival. */
-function AddAccount({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: () => Promise<void> }>) {
+export function AddExchangeAccount({
+  tenantId,
+  onAdded,
+}: Readonly<{ tenantId: string; onAdded: () => Promise<void> }>): JSX.Element {
   const [exchange, setExchange] = useState<ExchangeId>('htx');
   const [label, setLabel] = useState('');
   const [apiKey, setApiKey] = useState('');
@@ -142,21 +147,41 @@ function AddAccount({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded:
 
 function AccountRow({
   account,
+  valueUsd,
   canEdit,
   onRemove,
-}: Readonly<{ account: ExchangeAccountView; canEdit: boolean; onRemove: (id: string) => void }>): JSX.Element {
+}: Readonly<{
+  account: ExchangeAccountView;
+  valueUsd: string | undefined;
+  canEdit: boolean;
+  onRemove: (id: string) => void;
+}>): JSX.Element {
   const status = STATUS[account.status];
+  const name =
+    account.walletId === null ? (
+      <span className="font-medium text-zinc-100">{account.label}</span>
+    ) : (
+      <Link
+        href={walletHref(account.walletId)}
+        className="font-medium text-zinc-100 hover:text-emerald-300 hover:underline"
+      >
+        {account.label}
+      </Link>
+    );
   return (
     <li className="flex items-center justify-between gap-3 py-2.5 text-sm">
       <span className="min-w-0">
-        <span className="font-medium text-zinc-100">{account.label}</span>
+        <span className="flex flex-wrap items-center gap-2">
+          {name}
+          <Badge tone={status.tone}>{status.label}</Badge>
+        </span>
         <span className="block text-xs text-zinc-500">
           {EXCHANGE_NAMES[account.exchange]} · key …{account.keyHint} · added {formatDate(account.createdAt)}
         </span>
         {account.statusDetail ? <span className="block text-xs text-zinc-400">{account.statusDetail}</span> : null}
       </span>
       <span className="flex shrink-0 items-center gap-3">
-        <Badge tone={status.tone}>{status.label}</Badge>
+        {valueUsd === undefined ? null : <span className="tabular-nums text-zinc-300">{formatUsd(valueUsd)}</span>}
         {canEdit ? (
           <button
             type="button"
@@ -175,22 +200,25 @@ function AccountRow({
 
 /**
  * Exchange accounts (Fase 8a, ADR 0027): read-only API keys, sealed for the worker as soon as they
- * arrive and never shown again.
+ * arrive and never shown again. Each row: the key's state and, once accepted, its wallet's value.
  */
-export function ExchangeAccounts({
+export function ExchangeAccountsList({
   tenantId,
-  data,
+  accounts,
+  values,
   canEdit,
   onChanged,
 }: Readonly<{
   tenantId: string;
-  data: ExchangeAccountsResponse | undefined;
+  accounts: readonly ExchangeAccountView[];
+  values: ReadonlyMap<string, string>;
   canEdit: boolean;
   onChanged: () => Promise<void>;
-}>): JSX.Element {
+}>): JSX.Element | null {
   const [error, setError] = useState<string | null>(null);
+  if (accounts.length === 0) return null;
   const remove = (accountId: string): void => {
-    if (!window.confirm('Remove this exchange account? Its key is deleted from the app.')) return;
+    if (!window.confirm('Remove this exchange account? Its key and balances are deleted from the app.')) return;
     setError(null);
     api
       .removeExchangeAccount(tenantId, accountId)
@@ -200,24 +228,19 @@ export function ExchangeAccounts({
       });
   };
   return (
-    <Card
-      title="Exchange accounts"
-      description="Balances and Earn of HTX, Binance, Bybit and OKX through a read-only API key. The key is encrypted for the background worker as soon as it arrives and is never shown again."
-    >
-      <div className="space-y-4">
-        {data && !data.enabled ? (
-          <Alert tone="info">Exchange accounts are not enabled on this server yet.</Alert>
-        ) : null}
-        {canEdit && data?.enabled ? <AddAccount tenantId={tenantId} onAdded={onChanged} /> : null}
-        {error ? <Alert tone="error">{error}</Alert> : null}
-        {data && data.accounts.length > 0 ? (
-          <ul className="divide-y divide-zinc-800">
-            {data.accounts.map((a) => (
-              <AccountRow key={a.id} account={a} canEdit={canEdit} onRemove={remove} />
-            ))}
-          </ul>
-        ) : null}
-      </div>
-    </Card>
+    <>
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      <ul className="divide-y divide-zinc-800">
+        {accounts.map((a) => (
+          <AccountRow
+            key={a.id}
+            account={a}
+            valueUsd={a.walletId === null ? undefined : values.get(a.walletId)}
+            canEdit={canEdit}
+            onRemove={remove}
+          />
+        ))}
+      </ul>
+    </>
   );
 }

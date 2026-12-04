@@ -132,6 +132,8 @@ export type CoinHolding = z.infer<typeof coinHolding>;
 
 export const portfolioResponse = z.object({
   totalUsd: decimalString,
+  /** Dollars per euro and per bitcoin now, to show the total in those too; null without a price. */
+  rates: z.object({ eur: decimalString.nullable(), btc: decimalString.nullable() }),
   /** Oldest snapshot used for the total: the figure is at least this fresh. */
   asOf: isoDate.nullable(),
   byChain: z.array(z.object({ chainId: z.string(), name: z.string(), valueUsd: decimalString })),

@@ -136,3 +136,4 @@ export {
   type ExchangePlace,
   type ExchangeReader,
 } from './portfolio/exchanges.ts';
+export { BTC_REFERENCE, EUR_REFERENCE, REFERENCE_ASSETS } from './portfolio/reference.ts';

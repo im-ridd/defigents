@@ -1,13 +1,13 @@
 'use client';
 
-import type { DetectWalletResponse, WalletFamily, WalletSummary } from '@defigents/api-contract';
+import type { DetectWalletResponse, ManualEntriesResponse, WalletFamily, WalletSummary } from '@defigents/api-contract';
 import Link from 'next/link';
-import { useCallback, useState, type JSX, type SubmitEvent } from 'react';
-import { Alert, Badge, Button, Card, cn, Field, Page } from '@/components/ui.tsx';
-import { ExchangeAccounts } from '@/components/exchange-accounts.tsx';
-import { ManualEntries } from '@/components/manual-entries.tsx';
+import { useCallback, useState, type JSX, type ReactNode, type SubmitEvent } from 'react';
+import { Alert, Badge, Button, Card, cn, Field, Page, Toggle } from '@/components/ui.tsx';
+import { AddExchangeAccount, ExchangeAccountsList } from '@/components/exchange-accounts.tsx';
+import { AddEntry, ManualEntriesList } from '@/components/manual-entries.tsx';
 import { api } from '@/lib/api.ts';
-import { familyLabel, formatDateTime, shortAddress } from '@/lib/format.ts';
+import { familyLabel, formatDateTime, formatUsd, shortAddress } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -48,6 +48,7 @@ function candidateDetail(c: Candidate): string {
   return c.family === 'steem' || c.family === 'hive' ? `account @${c.address}` : '';
 }
 
+/** A wallet by address, key or name: recognised first, then named. */
 function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: () => Promise<void> }>): JSX.Element {
   const [address, setAddress] = useState('');
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
@@ -105,95 +106,103 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
   };
 
   return (
-    <Card
-      title="Add a wallet"
-      description="Paste a public address, an xpub/zpub (Bitcoin) or kpub (Kaspa), an ENS, SNS or TON name, or a Steem/Hive account name. Never private keys or seed phrases."
-    >
-      <form onSubmit={submit} className="space-y-4">
-        <Field
-          label="Address"
-          value={address}
-          onChange={(event) => {
-            setAddress(event.target.value);
-            setCandidates(null);
-            setFamily(null);
-          }}
-          placeholder="0x…, bc1…, D…, cosmos1…, thor1…, kaspa:…, name.eth, account name"
-          autoComplete="off"
-          spellCheck={false}
-          required
-        />
-        {candidates && candidates.length > 1 ? (
-          <fieldset className="space-y-2 text-sm">
-            <legend className="font-medium text-zinc-200">Which one?</legend>
-            {candidates.map((c) => (
-              <label key={c.family} className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="family"
-                  checked={family === c.family}
-                  onChange={() => {
-                    setFamily(c.family);
-                  }}
-                  className="accent-emerald-500"
-                />
-                <span>
-                  {familyLabel(c.family, c.address)}
-                  <span className="ml-2 text-xs text-zinc-500">{candidateDetail(c)}</span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-        ) : null}
-        {candidates?.length === 1 && family ? (
-          <div className="space-y-1 text-sm text-zinc-400">
+    <form onSubmit={submit} className="space-y-4">
+      <p className="text-sm text-zinc-400">
+        Paste a public address, an xpub/zpub (Bitcoin) or kpub (Kaspa), an ENS, SNS or TON name, or a Steem/Hive account
+        name. Never private keys or seed phrases.
+      </p>
+      <Field
+        label="Address"
+        value={address}
+        onChange={(event) => {
+          setAddress(event.target.value);
+          setCandidates(null);
+          setFamily(null);
+        }}
+        placeholder="0x…, bc1…, D…, cosmos1…, thor1…, kaspa:…, name.eth, account name"
+        autoComplete="off"
+        spellCheck={false}
+        required
+      />
+      {candidates && candidates.length > 1 ? (
+        <fieldset className="space-y-2 text-sm">
+          <legend className="font-medium text-zinc-200">Which one?</legend>
+          {candidates.map((c) => (
+            <label key={c.family} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="family"
+                checked={family === c.family}
+                onChange={() => {
+                  setFamily(c.family);
+                }}
+                className="accent-emerald-500"
+              />
+              <span>
+                {familyLabel(c.family, c.address)}
+                <span className="ml-2 text-xs text-zinc-500">{candidateDetail(c)}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+      {candidates?.length === 1 && family ? (
+        <div className="space-y-1 text-sm text-zinc-400">
+          <p>
+            Recognized: <Badge tone="good">{familyLabel(family, candidates[0]?.address)}</Badge>
+          </p>
+          {candidates[0]?.name ? (
             <p>
-              Recognized: <Badge tone="good">{familyLabel(family, candidates[0]?.address)}</Badge>
+              {candidates[0].name} points to{' '}
+              <code className="break-all font-mono text-xs text-zinc-300">{candidates[0].address}</code>
             </p>
-            {candidates[0]?.name ? (
-              <p>
-                {candidates[0].name} points to{' '}
-                <code className="break-all font-mono text-xs text-zinc-300">{candidates[0].address}</code>
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-        {candidates && candidates.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Name"
-              value={label}
-              onChange={(event) => {
-                setLabel(event.target.value);
-              }}
-              placeholder="e.g. Main MetaMask"
-              maxLength={80}
-              required
-            />
-            <Field
-              label="Tags"
-              hint="Comma separated, e.g. hot, airdrop"
-              value={tags}
-              onChange={(event) => {
-                setTags(event.target.value);
-              }}
-            />
-          </div>
-        ) : null}
-        {error ? <Alert tone="error">{error}</Alert> : null}
-        <Button type="submit" busy={busy} disabled={candidates !== null && (family === null || label.trim() === '')}>
-          {candidates === null ? 'Recognize' : 'Add'}
-        </Button>
-      </form>
-    </Card>
+          ) : null}
+        </div>
+      ) : null}
+      {candidates && candidates.length > 0 ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Name"
+            value={label}
+            onChange={(event) => {
+              setLabel(event.target.value);
+            }}
+            placeholder="e.g. Main MetaMask"
+            maxLength={80}
+            required
+          />
+          <Field
+            label="Tags"
+            hint="Comma separated, e.g. hot, airdrop"
+            value={tags}
+            onChange={(event) => {
+              setTags(event.target.value);
+            }}
+          />
+        </div>
+      ) : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      <Button type="submit" busy={busy} disabled={candidates !== null && (family === null || label.trim() === '')}>
+        {candidates === null ? 'Recognize' : 'Add'}
+      </Button>
+    </form>
   );
 }
 
+/** One wallet on one line: name, network, tags, value; editing and deleting behind "Edit". */
 function WalletRow({
   wallet,
+  valueUsd,
   tenantId,
+  canEdit,
   onChanged,
-}: Readonly<{ wallet: WalletSummary; tenantId: string; onChanged: () => Promise<void> }>): JSX.Element {
+}: Readonly<{
+  wallet: WalletSummary;
+  valueUsd: string | undefined;
+  tenantId: string;
+  canEdit: boolean;
+  onChanged: () => Promise<void>;
+}>): JSX.Element {
   const [editing, setEditing] = useState(false);
   const [label, setLabel] = useState(wallet.label);
   const [tags, setTags] = useState(wallet.tags.join(', '));
@@ -225,51 +234,54 @@ function WalletRow({
     run(() => withReauth(() => api.removeWallet(tenantId, wallet.id)));
   };
 
+  const status =
+    wallet.lastSnapshotAt === null
+      ? 'first check in progress…'
+      : `checked ${formatDateTime(wallet.lastSnapshotAt)} · ${plural(wallet.activeChains.length, 'network')}`;
   return (
-    <li className="space-y-3 py-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <li className="py-2.5">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <Link
               href={walletHref(wallet.id)}
-              className="font-medium text-zinc-100 hover:text-emerald-300 hover:underline"
+              className="truncate font-medium text-zinc-100 hover:text-emerald-300 hover:underline"
             >
               {wallet.label}
             </Link>
-            <Badge>{familyLabel(wallet.family, wallet.address)}</Badge>
             {wallet.tags.map((tag) => (
               <Badge key={tag} tone="good">
                 {tag}
               </Badge>
             ))}
           </div>
-          {wallet.family === 'manual' || wallet.family === 'cex' ? null : (
-            <p className="mt-1 font-mono text-xs text-zinc-400" title={wallet.address}>
+          <p className="truncate text-xs text-zinc-500">
+            <span className="font-mono text-zinc-400" title={wallet.address}>
               {shortAddress(wallet.address)}
-            </p>
-          )}
-          <p className="mt-1 text-xs text-zinc-500">
-            {wallet.lastSnapshotAt === null
-              ? 'First check in progress…'
-              : `Last snapshot ${formatDateTime(wallet.lastSnapshotAt)} · active networks: ${String(wallet.activeChains.length)}`}
+            </span>{' '}
+            · {status}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button
-            variant="ghost"
-            onClick={() => {
-              setEditing((value) => !value);
-            }}
-          >
-            {editing ? 'Cancel' : 'Edit'}
-          </Button>
-          <Button variant="danger" busy={busy && !editing} onClick={remove}>
-            Delete
-          </Button>
+        <div className="flex shrink-0 items-center gap-3">
+          <span className="text-sm tabular-nums text-zinc-300">
+            {valueUsd === undefined ? '' : formatUsd(valueUsd)}
+          </span>
+          {canEdit ? (
+            <button
+              type="button"
+              className="text-xs text-zinc-500 hover:text-zinc-200"
+              aria-expanded={editing}
+              onClick={() => {
+                setEditing((value) => !value);
+              }}
+            >
+              {editing ? 'Close' : 'Edit'}
+            </button>
+          ) : null}
         </div>
       </div>
       {editing ? (
-        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <div className="mt-3 grid gap-3 rounded-lg bg-zinc-950/40 p-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
           <Field
             label="Name"
             value={label}
@@ -288,12 +300,106 @@ function WalletRow({
           <Button busy={busy} onClick={save} disabled={label.trim() === ''}>
             Save
           </Button>
+          <Button variant="danger" busy={busy} onClick={remove}>
+            Delete
+          </Button>
         </div>
       ) : null}
-      {error ? <Alert tone="error">{error}</Alert> : null}
+      {error ? (
+        <div className="mt-2">
+          <Alert tone="error">{error}</Alert>
+        </div>
+      ) : null}
     </li>
   );
 }
+
+function plural(count: number, word: string): string {
+  return `${String(count)} ${word}${count === 1 ? '' : 's'}`;
+}
+
+/** A group of the list, folded by the user; its total next to the title. */
+function Group({
+  title,
+  count,
+  totalUsd,
+  children,
+}: Readonly<{ title: string; count: number; totalUsd: string | null; children: ReactNode }>): JSX.Element {
+  return (
+    <details open className="group">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2 text-xs font-medium uppercase tracking-wide text-zinc-500 hover:text-zinc-300">
+        <span>
+          <span className="mr-1 inline-block transition group-open:rotate-90">›</span>
+          {title} · {count}
+        </span>
+        {totalUsd === null ? null : <span className="tabular-nums normal-case">{formatUsd(totalUsd)}</span>}
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+type AddKind = 'wallet' | 'exchange' | 'manual';
+const ADD_OPTIONS: readonly { value: AddKind; label: string }[] = [
+  { value: 'wallet', label: 'Wallet' },
+  { value: 'exchange', label: 'Exchange' },
+  { value: 'manual', label: 'Entered by hand' },
+];
+
+/** Adding anything in one place: a wallet, an exchange account or coins entered by hand. */
+function AddCard({
+  tenantId,
+  coins,
+  exchangesEnabled,
+  onAdded,
+}: Readonly<{
+  tenantId: string;
+  coins: ManualEntriesResponse['coins'];
+  exchangesEnabled: boolean;
+  onAdded: (kind: AddKind) => Promise<void>;
+}>): JSX.Element {
+  const [kind, setKind] = useState<AddKind>('wallet');
+  return (
+    <Card title="Add" actions={<Toggle label="What to add" options={ADD_OPTIONS} value={kind} onChange={setKind} />}>
+      {kind === 'wallet' ? <AddWallet tenantId={tenantId} onAdded={() => onAdded('wallet')} /> : null}
+      {kind === 'exchange' && exchangesEnabled ? (
+        <div className="space-y-3">
+          <p className="text-sm text-zinc-400">
+            Balances and Earn of HTX, Binance, Bybit and OKX through a read-only API key. The key is encrypted for the
+            background worker as soon as it arrives and is never shown again.
+          </p>
+          <AddExchangeAccount tenantId={tenantId} onAdded={() => onAdded('exchange')} />
+        </div>
+      ) : null}
+      {kind === 'exchange' && !exchangesEnabled ? (
+        <Alert tone="info">Exchange accounts are not enabled on this server yet.</Alert>
+      ) : null}
+      {kind === 'manual' ? (
+        <div className="space-y-3">
+          <p className="text-sm text-zinc-400">
+            Coins no network can show, such as Monero (its addresses are private): enter the amount and the day you got
+            it, and the value is followed from then on.
+          </p>
+          <AddEntry tenantId={tenantId} coins={coins} onAdded={() => onAdded('manual')} />
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+/** Wallets of a group whose label, address or tags contain the search. */
+function matches(wallet: WalletSummary, search: string): boolean {
+  const text = search.trim().toLowerCase();
+  if (text === '') return true;
+  return [wallet.label, wallet.address, ...wallet.tags, familyLabel(wallet.family, wallet.address)].some((v) =>
+    v.toLowerCase().includes(text),
+  );
+}
+
+const sumUsd = (values: readonly (string | undefined)[]): string | null => {
+  const known = values.filter((v): v is string => v !== undefined);
+  return known.length === 0 ? null : String(known.reduce((t, v) => t + Number(v), 0));
+};
 
 export default function WalletsPage(): JSX.Element {
   const { tenant } = useSession();
@@ -311,11 +417,34 @@ export default function WalletsPage(): JSX.Element {
     [tenantId],
   );
   const exchanges = useApiData(loadExchanges, cacheKey('exchange-accounts', tenantId));
-  const manualReload = manual.reload;
-  // An entry changes the manual wallet too (created with the first one, new totals).
-  const reloadBoth = useCallback(async () => {
-    await Promise.all([manualReload(), reload()]);
-  }, [manualReload, reload]);
+  // Values per wallet: the same reading as the home page.
+  const loadPortfolio = useCallback(
+    () => (tenantId ? api.portfolio(tenantId, { includeHidden: 'false' }) : Promise.resolve(undefined)),
+    [tenantId],
+  );
+  const portfolio = useApiData(loadPortfolio, cacheKey('portfolio', tenantId, undefined, false));
+  const [search, setSearch] = useState('');
+  const { reload: manualReload } = manual;
+  const { reload: exchangesReload } = exchanges;
+  const reloadAll = useCallback(async () => {
+    await Promise.all([reload(), manualReload(), exchangesReload()]);
+  }, [reload, manualReload, exchangesReload]);
+
+  const values = new Map((portfolio.data?.byWallet ?? []).map((w) => [w.walletId, w.valueUsd]));
+  const byValue = (a: WalletSummary, b: WalletSummary): number =>
+    Number(values.get(b.id) ?? '0') - Number(values.get(a.id) ?? '0');
+  const all = data?.wallets ?? [];
+  const onChain = all
+    .filter((w) => w.family !== 'cex' && w.family !== 'manual' && matches(w, search))
+    .toSorted(byValue);
+  // One group per network family (EVM, Solana, Steem…), the most valuable first.
+  const groups = [...Map.groupBy(onChain, (w) => familyLabel(w.family, w.address))].toSorted(
+    ([, a], [, b]) =>
+      Number(sumUsd(b.map((w) => values.get(w.id))) ?? '0') - Number(sumUsd(a.map((w) => values.get(w.id))) ?? '0'),
+  );
+  const manualWallet = all.find((w) => w.family === 'manual');
+  const accounts = exchanges.data?.accounts ?? [];
+  const many = all.length > 6;
 
   return (
     <Page
@@ -323,21 +452,81 @@ export default function WalletsPage(): JSX.Element {
       description="One EVM address covers every EVM network: the app finds the ones where it is active. Addresses stay private to your workspace. To see one wallet on its own, pick it from the selector at the top right."
     >
       {error ? <Alert tone="error">{errorMessage(error)}</Alert> : null}
-      {tenantId && canEdit ? <AddWallet tenantId={tenantId} onAdded={reload} /> : null}
-      <Card title="Your wallets">
-        {data?.wallets.length === 0 ? <p className="text-sm text-zinc-500">No wallets yet.</p> : null}
-        <ul className={cn('divide-y divide-zinc-800', data ? '' : 'opacity-60')}>
-          {(data?.wallets ?? []).map((wallet) =>
-            tenantId ? <WalletRow key={wallet.id} wallet={wallet} tenantId={tenantId} onChanged={reload} /> : null,
-          )}
-        </ul>
+      {tenantId && canEdit ? (
+        <AddCard
+          tenantId={tenantId}
+          coins={manual.data?.coins ?? []}
+          exchangesEnabled={exchanges.data?.enabled ?? false}
+          onAdded={reloadAll}
+        />
+      ) : null}
+      <Card
+        title="Your wallets"
+        description={`${plural(all.length, 'wallet')} · total ${formatUsd(portfolio.data?.totalUsd ?? null)}`}
+      >
+        {many ? (
+          <div className="mb-2">
+            <Field
+              label="Search"
+              placeholder="Name, address, network or tag"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+              }}
+            />
+          </div>
+        ) : null}
+        {data && all.length === 0 ? <p className="text-sm text-zinc-500">No wallets yet.</p> : null}
+        <div className={cn('divide-y divide-zinc-800', data ? '' : 'opacity-60')}>
+          {groups.map(([family, wallets]) => (
+            <Group
+              key={family}
+              title={family}
+              count={wallets.length}
+              totalUsd={sumUsd(wallets.map((w) => values.get(w.id)))}
+            >
+              <ul className="divide-y divide-zinc-800/60">
+                {wallets.map((wallet) =>
+                  tenantId ? (
+                    <WalletRow
+                      key={wallet.id}
+                      wallet={wallet}
+                      valueUsd={values.get(wallet.id)}
+                      tenantId={tenantId}
+                      canEdit={canEdit}
+                      onChanged={reload}
+                    />
+                  ) : null,
+                )}
+              </ul>
+            </Group>
+          ))}
+          {tenantId && accounts.length > 0 ? (
+            <Group
+              title="Exchanges"
+              count={accounts.length}
+              totalUsd={sumUsd(accounts.map((a) => (a.walletId === null ? undefined : values.get(a.walletId))))}
+            >
+              <ExchangeAccountsList
+                tenantId={tenantId}
+                accounts={accounts}
+                values={values}
+                canEdit={canEdit}
+                onChanged={reloadAll}
+              />
+            </Group>
+          ) : null}
+          {tenantId && (manual.data?.entries.length ?? 0) > 0 ? (
+            <Group
+              title="Entered by hand"
+              count={manual.data?.entries.length ?? 0}
+              totalUsd={manualWallet ? (values.get(manualWallet.id) ?? null) : null}
+            >
+              <ManualEntriesList tenantId={tenantId} data={manual.data} canEdit={canEdit} onChanged={reloadAll} />
+            </Group>
+          ) : null}
+        </div>
       </Card>
-      {tenantId ? (
-        <ManualEntries tenantId={tenantId} data={manual.data} canEdit={canEdit} onChanged={reloadBoth} />
-      ) : null}
-      {tenantId ? (
-        <ExchangeAccounts tenantId={tenantId} data={exchanges.data} canEdit={canEdit} onChanged={exchanges.reload} />
-      ) : null}
     </Page>
   );
 }

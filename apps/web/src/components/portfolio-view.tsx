@@ -7,11 +7,11 @@ import { Alert, Badge, Card, cn } from '@/components/ui.tsx';
 import { Change, RangePicker } from '@/components/range-picker.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
-import { formatAmount, formatDateTime, formatPercent, formatUsd } from '@/lib/format.ts';
+import { formatAmount, formatDateTime, formatIn, formatPercent, formatUsd, formatUsdFine } from '@/lib/format.ts';
 import { incomeKey, incomeLabel } from '@/lib/income.ts';
 import { reasonText } from '@/lib/rebuilt.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
-import { useFlagPreference } from '@/lib/preferences.ts';
+import { useChoicePreference, useFlagPreference } from '@/lib/preferences.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { coinHref, walletHref } from '@/lib/wallet-scope.ts';
 import { ActivityList } from './activity-list.tsx';
@@ -67,6 +67,39 @@ function RebuiltNote({ rebuilt }: Readonly<{ rebuilt: HistoryResponse['rebuilt']
   );
 }
 
+type Currency = 'usd' | 'eur' | 'btc';
+const CURRENCIES: readonly Currency[] = ['usd', 'eur', 'btc'];
+const NEXT: Readonly<Record<Currency, Currency>> = { usd: 'eur', eur: 'btc', btc: 'usd' };
+const CURRENCY_NAMES: Readonly<Record<Currency, string>> = { usd: 'dollars', eur: 'euros', btc: 'bitcoin' };
+
+/**
+ * The total in dollars, euros or bitcoin: a click moves to the next (remembered on this device).
+ * Euros and bitcoin at today's rate, also for past points of the chart; without a rate, dollars.
+ */
+function TotalValue({
+  value,
+  rates,
+}: Readonly<{ value: string | undefined; rates: PortfolioResponse['rates'] | undefined }>): JSX.Element {
+  const [currency, setCurrency] = useChoicePreference<Currency>('total-currency', CURRENCIES, 'usd');
+  const rate = currency === 'usd' ? undefined : (rates?.[currency] ?? undefined);
+  let shown = '…';
+  if (value !== undefined) shown = formatUsd(value);
+  if (value !== undefined && rate !== undefined && currency !== 'usd') shown = formatIn(currency, value, rate);
+  const next = NEXT[currency];
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setCurrency(next);
+      }}
+      title={`Show in ${CURRENCY_NAMES[next]}`}
+      className="mt-1 block rounded-lg text-left text-4xl font-semibold tracking-tight text-zinc-50 tabular-nums transition hover:text-emerald-200 sm:text-5xl"
+    >
+      {shown}
+    </button>
+  );
+}
+
 /** Total, change and the value chart: the first thing on the page. Hovering shows that point. */
 function SummaryCard({
   label,
@@ -93,9 +126,7 @@ function SummaryCard({
   return (
     <Card className="overflow-hidden">
       <p className="text-sm text-zinc-400">{label}</p>
-      <p className="mt-1 text-4xl font-semibold tracking-tight text-zinc-50 tabular-nums sm:text-5xl">
-        {value === undefined ? '…' : formatUsd(value)}
-      </p>
+      <TotalValue value={value} rates={data?.rates} />
       <div className="mt-2 flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1">
         <Change points={upTo} range={range} />
         {when ? <span className="text-xs text-zinc-500">{when}</span> : null}
@@ -275,32 +306,54 @@ function CoinName({ coin, where }: Readonly<{ coin: CoinHolding; where: string }
   );
 }
 
-/** The day's change in percent, green up and red down; nothing without yesterday's price. */
-function DayChange({ coin, className }: Readonly<{ coin: CoinHolding; className?: string }>): JSX.Element | null {
-  if (coin.change24hPct === null) return null;
+/**
+ * The day's change, green up and red down: in percent, or in dollars after a click (remembered on
+ * this device, for every row). Nothing without yesterday's price.
+ */
+function DayChange({
+  coin,
+  inUsd,
+  onToggle,
+  className,
+}: Readonly<{ coin: CoinHolding; inUsd: boolean; onToggle: () => void; className?: string }>): JSX.Element | null {
+  if (coin.change24hPct === null || coin.change24hUsd === null) return null;
   const pct = Number(coin.change24hPct);
-  let tone = 'text-zinc-500';
-  if (pct > 0) tone = 'text-emerald-400';
-  else if (pct < 0) tone = 'text-red-400';
+  let tone = 'text-zinc-500 hover:bg-zinc-800';
+  if (pct > 0) tone = 'text-emerald-400 hover:bg-emerald-500/10';
+  else if (pct < 0) tone = 'text-red-400 hover:bg-red-500/10';
   const sign = pct > 0 ? '+' : '';
+  const usd = coin.change24hUsd.startsWith('-') ? coin.change24hUsd.slice(1) : coin.change24hUsd;
+  const usdSign = pct < 0 ? '−' : sign;
+  const shown = inUsd ? `${usdSign}${formatUsdFine(usd)}` : `${sign}${formatPercent(coin.change24hPct)}`;
   return (
-    <span className={cn('tabular-nums', tone, className)} title={`${formatUsd(coin.change24hUsd)} in 24h`}>
-      {sign}
-      {formatPercent(coin.change24hPct)}
-    </span>
+    <button
+      type="button"
+      onClick={onToggle}
+      title={inUsd ? 'Show the 24h change in percent' : 'Show the 24h change in dollars'}
+      className={cn('relative z-10 rounded px-1 tabular-nums transition', tone, className)}
+    >
+      {shown}
+    </button>
   );
 }
 
-/** One row per coin (every network and wrapper together); a click opens where it is held. */
+/**
+ * One row per coin (every network and wrapper together); a click opens where it is held. The row's
+ * link lies under its content, so the 24h change can be a button of its own.
+ */
 function CoinList({
   coins,
   chains,
   walletId,
 }: Readonly<{ coins: CoinHolding[]; chains: Map<string, string>; walletId: string | undefined }>) {
+  const [inUsd, setInUsd] = useFlagPreference('day-change-in-usd', false);
   if (coins.length === 0) return <p className="text-sm text-zinc-500">No assets.</p>;
+  const toggle = (): void => {
+    setInUsd(!inUsd);
+  };
   return (
     <div>
-      <div className="hidden grid-cols-[minmax(0,1fr)_7rem_5rem_8rem] gap-4 pb-2 text-xs uppercase text-zinc-500 sm:grid">
+      <div className="hidden grid-cols-[minmax(0,1fr)_7rem_6rem_8rem] gap-4 pb-2 text-xs uppercase text-zinc-500 sm:grid">
         <span>Asset</span>
         <span className="text-right">Price</span>
         <span className="text-right">24h</span>
@@ -308,27 +361,26 @@ function CoinList({
       </div>
       <ul className="divide-y divide-zinc-800">
         {coins.map((coin) => (
-          <li key={coin.key}>
-            <Link
-              href={coinHref(coin.key, walletId)}
-              className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-2 py-3 hover:bg-zinc-800/40 sm:grid-cols-[minmax(0,1fr)_7rem_5rem_8rem]"
-            >
-              <CoinName coin={coin} where={whereLabel(coin, chains)} />
-              <span className="hidden text-right text-sm tabular-nums text-zinc-400 sm:block">
-                {formatUsd(coin.priceUsd)}
-              </span>
-              <span className="hidden text-right text-sm sm:block">
-                <DayChange coin={coin} />
-              </span>
-              <div className="text-right">
-                <div className="text-sm font-medium tabular-nums text-zinc-100">{formatUsd(coin.valueUsd)}</div>
-                <div className="text-xs tabular-nums text-zinc-500">
-                  {/* On phones the 24h column is not there: the change sits next to the amount. */}
-                  <DayChange coin={coin} className="mr-1.5 sm:hidden" />
-                  {formatAmount(coin.amount)} {coin.symbol ?? ''}
-                </div>
+          <li
+            key={coin.key}
+            className="relative -mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-2 py-3 hover:bg-zinc-800/40 sm:grid-cols-[minmax(0,1fr)_7rem_6rem_8rem]"
+          >
+            <Link href={coinHref(coin.key, walletId)} aria-label={coin.name} className="absolute inset-0 rounded-lg" />
+            <CoinName coin={coin} where={whereLabel(coin, chains)} />
+            <span className="hidden text-right text-sm tabular-nums text-zinc-400 sm:block">
+              {formatUsd(coin.priceUsd)}
+            </span>
+            <span className="hidden text-right text-sm sm:block">
+              <DayChange coin={coin} inUsd={inUsd} onToggle={toggle} />
+            </span>
+            <div className="text-right">
+              <div className="text-sm font-medium tabular-nums text-zinc-100">{formatUsd(coin.valueUsd)}</div>
+              <div className="text-xs tabular-nums text-zinc-500">
+                {/* On phones the 24h column is not there: the change sits next to the amount. */}
+                <DayChange coin={coin} inUsd={inUsd} onToggle={toggle} className="mr-1 sm:hidden" />
+                {formatAmount(coin.amount)} {coin.symbol ?? ''}
               </div>
-            </Link>
+            </div>
           </li>
         ))}
       </ul>

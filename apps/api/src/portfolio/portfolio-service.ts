@@ -13,6 +13,7 @@ import type { SessionPolicy } from '../config.ts';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import { ForbiddenError, InvalidWalletError, NotFoundError } from '../errors.ts';
 import type { NameStatus } from '@defigents/api-contract';
+import { BTC_REFERENCE, EUR_REFERENCE, REFERENCE_ASSETS } from '@defigents/core';
 import {
   accountNameCandidates,
   detectWalletFamilies,
@@ -259,7 +260,7 @@ export class PortfolioService {
       return unit ? [unit.nativeAssetId] : [];
     });
     const [prices, pricesDayAgo, meta, chainNames] = await Promise.all([
-      repo.latestPrices([...new Set([...assetIds, ...natives])]),
+      repo.latestPrices([...new Set([...assetIds, ...natives, ...REFERENCE_ASSETS])]),
       repo.pricesAt(assetIds, new Date(this.#now().getTime() - DAY_MS), DAY_AGO_TOLERANCE_MS),
       repo.assetMeta(assetIds),
       repo.chainNames(),
@@ -274,7 +275,11 @@ export class PortfolioService {
       includeHidden: options.includeHidden,
       units: POWER_UNITS,
     });
-    return { ...valued, asOf: asOf?.toISOString() ?? null };
+    return {
+      ...valued,
+      asOf: asOf?.toISOString() ?? null,
+      rates: { eur: prices.get(EUR_REFERENCE) ?? null, btc: prices.get(BTC_REFERENCE) ?? null },
+    };
   }
 
   async history(session: SessionContext, tenantId: string, options: HistoryOptions): Promise<HistoryResponse> {

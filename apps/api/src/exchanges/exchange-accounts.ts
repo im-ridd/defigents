@@ -41,6 +41,7 @@ function view(row: Row): ExchangeAccountView {
     permissions: permissions ?? null,
     checkedAt: row.checkedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
+    walletId: row.walletId,
   };
 }
 

@@ -90,6 +90,8 @@ export const activityResponse = z.object({
   next: z.string().nullable(),
   /** Older history is still being read for some wallet or network in view. */
   syncing: z.boolean(),
+  /** Which: each wallet whose history is still being read, with its networks. */
+  syncingWallets: z.array(z.object({ walletId: z.uuid(), label: z.string(), chains: z.array(z.string()) })),
 });
 export type ActivityResponse = z.infer<typeof activityResponse>;
 

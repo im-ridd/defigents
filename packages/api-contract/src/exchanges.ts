@@ -41,6 +41,8 @@ export const exchangeAccountView = z.object({
   permissions: exchangePermissions.nullable(),
   checkedAt: isoDate.nullable(),
   createdAt: isoDate,
+  /** The wallet its balances are stored under, once the key is accepted. */
+  walletId: uuid.nullable(),
 });
 export type ExchangeAccountView = z.infer<typeof exchangeAccountView>;
 

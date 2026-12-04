@@ -3,6 +3,7 @@ import {
   looksLikeSpam,
   MANUAL_COINS,
   MANUAL_NAMESPACE,
+  REFERENCE_ASSETS,
   type AssetId,
   type AssetInfo,
   type Balance,
@@ -191,8 +192,15 @@ export async function sweepSpam(store: Pick<PortfolioStore, 'unjudgedAssets' | '
 export async function refreshPrices(deps: Pick<JobDependencies, 'store' | 'services' | 'clock'>): Promise<number> {
   await sweepSpam(deps.store);
   const since = new Date(deps.clock.now() - PRICE_LOOKBACK_MS);
-  // Coins entered by hand are priced whether or not a wallet moved them lately (ADR 0022).
-  const assets = [...new Set([...(await deps.store.assetsToPrice(since)), ...MANUAL_COINS.map((c) => c.assetId)])];
+  // Coins entered by hand are priced whether or not a wallet moved them lately (ADR 0022), and so
+  // are the euro and bitcoin references the totals can be shown in.
+  const assets = [
+    ...new Set([
+      ...(await deps.store.assetsToPrice(since)),
+      ...MANUAL_COINS.map((c) => c.assetId),
+      ...REFERENCE_ASSETS,
+    ]),
+  ];
   const routed = await deps.services.prices.getPrices(assets);
   await deps.store.saveAssets(describeAssets(routed.assets));
   await deps.store.savePrices(routed.prices);

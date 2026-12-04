@@ -187,9 +187,10 @@ export class ActivityService {
     const page = rows.slice(0, options.limit);
     const movements = await repo.movements(ctx, page);
     const assetIds = [...new Set([...movements.map((m) => m.assetId), ...page.map((r) => r.feeAssetId)])];
-    const [metaRows, prices] = await Promise.all([
+    const [metaRows, prices, syncing] = await Promise.all([
       repo.assetMeta(assetIds),
       this.#deps.latestPrices(powerPriceIds(assetIds)),
+      repo.syncing(ctx, options.walletId),
     ]);
     const meta = new Map(metaRows.map((a) => [a.id, a]));
     const last = page.at(-1);
@@ -198,7 +199,8 @@ export class ActivityService {
       // Assets nobody judged yet are checked here too; the cursor still follows the rows read.
       items: keepFor(options.spam, items, meta),
       next: rows.length > options.limit && last ? encodeCursor(last) : null,
-      syncing: await repo.syncing(ctx, options.walletId),
+      syncing: syncing.length > 0,
+      syncingWallets: syncing,
     };
   }
 }

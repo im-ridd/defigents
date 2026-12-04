@@ -2,7 +2,7 @@
 
 import type { ManualEntriesResponse } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Button, Card, Field } from '@/components/ui.tsx';
+import { Alert, Button, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAmount, formatDate, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -10,11 +10,11 @@ import { errorMessage } from '@/lib/passkeys.ts';
 const today = (): string => new Date().toISOString().slice(0, 10);
 
 /** The form: coin, amount and the day it was acquired (the value over time counts it from then). */
-function AddEntry({
+export function AddEntry({
   tenantId,
   coins,
   onAdded,
-}: Readonly<{ tenantId: string; coins: ManualEntriesResponse['coins']; onAdded: () => Promise<void> }>) {
+}: Readonly<{ tenantId: string; coins: ManualEntriesResponse['coins']; onAdded: () => Promise<void> }>): JSX.Element {
   const [assetId, setAssetId] = useState(coins[0]?.assetId ?? '');
   const [amount, setAmount] = useState('');
   const [acquiredAt, setAcquiredAt] = useState(today());
@@ -92,9 +92,9 @@ function AddEntry({
 
 /**
  * Coins that no network we read can show (Monero), entered by hand with the day they were
- * acquired (ADR 0022). They make a wallet of their own, "Manual entries", in every total.
+ * acquired (ADR 0022): the list, with each entry's value today.
  */
-export function ManualEntries({
+export function ManualEntriesList({
   tenantId,
   data,
   canEdit,
@@ -104,8 +104,9 @@ export function ManualEntries({
   data: ManualEntriesResponse | undefined;
   canEdit: boolean;
   onChanged: () => Promise<void>;
-}>): JSX.Element {
+}>): JSX.Element | null {
   const [error, setError] = useState<string | null>(null);
+  if (!data || data.entries.length === 0) return null;
   const remove = (entryId: string): void => {
     if (!window.confirm('Delete this entry? The value over time is recomputed without it.')) return;
     setError(null);
@@ -116,46 +117,35 @@ export function ManualEntries({
         setError(errorMessage(failure));
       });
   };
-  const coins = data?.coins ?? [];
   return (
-    <Card
-      title="Entered by hand"
-      description={`Coins no network can show, such as Monero (its addresses are private): enter the amount and the day you got it, and the value is followed from then on. Supported: ${coins.map((c) => c.symbol).join(', ')}.`}
-    >
-      <div className="space-y-4">
-        {canEdit && coins.length > 0 ? <AddEntry tenantId={tenantId} coins={coins} onAdded={onChanged} /> : null}
-        {error ? <Alert tone="error">{error}</Alert> : null}
-        {data && data.entries.length > 0 ? (
-          <ul className="divide-y divide-zinc-800 text-sm">
-            {data.entries.map((e) => (
-              <li key={e.id} className="flex items-center justify-between gap-3 py-2.5">
-                <span className="min-w-0">
-                  <span className="font-medium text-zinc-100">
-                    {formatAmount(e.amount)} {e.symbol}
-                  </span>
-                  <span className="block text-xs text-zinc-500">Acquired on {formatDate(e.acquiredAt)}</span>
-                </span>
-                <span className="flex items-center gap-3">
-                  <span className="tabular-nums text-zinc-300">{formatUsd(e.valueUsd)}</span>
-                  {canEdit ? (
-                    <button
-                      type="button"
-                      className="text-xs text-zinc-500 hover:text-red-300"
-                      onClick={() => {
-                        remove(e.id);
-                      }}
-                    >
-                      Delete
-                    </button>
-                  ) : null}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-zinc-500">No entries yet.</p>
-        )}
-      </div>
-    </Card>
+    <>
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      <ul className="divide-y divide-zinc-800 text-sm">
+        {data.entries.map((e) => (
+          <li key={e.id} className="flex items-center justify-between gap-3 py-2.5">
+            <span className="min-w-0">
+              <span className="font-medium text-zinc-100">
+                {formatAmount(e.amount)} {e.symbol}
+              </span>
+              <span className="block text-xs text-zinc-500">Acquired on {formatDate(e.acquiredAt)}</span>
+            </span>
+            <span className="flex items-center gap-3">
+              <span className="tabular-nums text-zinc-300">{formatUsd(e.valueUsd)}</span>
+              {canEdit ? (
+                <button
+                  type="button"
+                  className="text-xs text-zinc-500 hover:text-red-300"
+                  onClick={() => {
+                    remove(e.id);
+                  }}
+                >
+                  Delete
+                </button>
+              ) : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
