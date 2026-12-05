@@ -21,16 +21,21 @@
      in mosse (`open`, `increase`, `reduce`, `close`, `flip`).
    - Pacchetto `packages/hyperliquid`: client dell'API `info` con budget di peso, adapter, fixture registrate (vault
      HLP, classifica ridotta), contract test in `@defigents/providers/testing`.
-2. **SM-1b — Database, analisi e worker.**
+2. **SM-1b — Database, analisi e worker (fatto il 2026-12-05).**
    - Ruolo `defigents_tracker`, tabelle `followed_wallets` (tenant) e `tracked_*` e `trader_candidates`
-     (globali, `tracked_events` hypertable), funzioni definer, test di guardia.
+     (globali, `tracked_events` hypertable), funzioni definer, test di guardia. `tracked_balances` e
+     `tracked_sync` servono solo agli EVM: passano a SM-1c.
    - In `core`: metriche dei trader (quindicine in profitto, drawdown, stile, direzione), funzioni pure dallo spike.
    - Lavori: classifica ogni giorno, analisi dei candidati distribuita nella giornata, posizioni dei seguiti ogni
      minuto, trade ogni 2 minuti, curve ogni ora; stop per gli indirizzi non più seguiti; righe in `job_status`.
    - Registrazione in `apps/worker/src/services.ts`.
+   - Prova dal vivo (2026-12-05): 47.328 trader in classifica, 9.320 candidati (conto ≥ 25.000 $ e volume nel
+     mese), download in 8 s, ~5 s per analisi; memoria del processo a **515 MB** durante la lettura del file:
+     da guardare sul VPS al deploy.
 3. **SM-1c — Nansen ed EVM.**
    - Pacchetto `packages/adapters-smart-money` con Nansen, chiave facoltativa: lista smart money Hyperliquid ed EVM
      ogni giorno, entro i 10 crediti gratuiti.
+   - Tabelle `tracked_balances` e `tracked_sync` con le loro funzioni definer.
    - `HistoryRequest.notBefore` e il suo rispetto in `AlchemyHistory`, con il contract test; per i seguiti EVM:
      scoperta delle reti, storico dal giorno in cui si segue, mosse swap/send/receive con filtri spam e soglia,
      saldi ogni ora.

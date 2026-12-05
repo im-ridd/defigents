@@ -16,9 +16,12 @@ const GLOBAL_TABLES = new Set([
   'protocols',
   'incentive_campaigns',
   'job_status',
+  'tracked_addresses',
+  'tracked_perp_positions',
+  'trader_candidates',
 ]);
 /** Global hypertables (no tenant data): readable by the app role, never writable. */
-const GLOBAL_HYPERTABLES = new Set(['prices', 'price_candles']);
+const GLOBAL_HYPERTABLES = new Set(['prices', 'price_candles', 'tracked_events']);
 /** Every SECURITY DEFINER function and the narrow role that must own it. */
 const DEFINER_OWNERS: Record<string, string> = {
   bootstrap_token_check: 'defigents_auth',
@@ -30,14 +33,23 @@ const DEFINER_OWNERS: Record<string, string> = {
   invite_revoke: 'defigents_auth',
   invites_list: 'defigents_auth',
   operator_scans: 'defigents_operator',
+  record_candidate_error: 'defigents_tracker',
   record_job_run: 'defigents_scheduler',
+  record_perp_moves: 'defigents_tracker',
   record_prices: 'defigents_refdata',
+  record_tracker_error: 'defigents_tracker',
   recovery_code_redeem: 'defigents_auth',
   replace_incentive_campaigns: 'defigents_refdata',
   replace_protocols: 'defigents_refdata',
+  replace_trader_candidates: 'defigents_tracker',
   replace_yield_pools: 'defigents_refdata',
+  save_candidate_analysis: 'defigents_tracker',
+  save_perp_account: 'defigents_tracker',
+  save_perp_curves: 'defigents_tracker',
   session_resolve: 'defigents_auth',
+  track_address: 'defigents_tracker',
   track_latest_price: 'defigents_refdata',
+  tracked_followed: 'defigents_tracker',
   upsert_assets: 'defigents_refdata',
   upsert_price_candles: 'defigents_refdata',
   wallet_refs: 'defigents_scheduler',

@@ -205,6 +205,9 @@ importers:
       '@defigents/graphene':
         specifier: workspace:*
         version: link:../../packages/graphene
+      '@defigents/hyperliquid':
+        specifier: workspace:*
+        version: link:../../packages/hyperliquid
       '@defigents/jobs':
         specifier: workspace:*
         version: link:../../packages/jobs

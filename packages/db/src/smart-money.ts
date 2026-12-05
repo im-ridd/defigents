@@ -1,0 +1,199 @@
+import { sql } from 'drizzle-orm';
+import type { Database, Transaction } from './client.ts';
+
+/**
+ * Typed wrappers around the smart money definer functions of migration 0060 (ADR 0032): the app
+ * role reads the global tables, and writes them only through these functions. Numbers are exact
+ * decimal strings (ADR 0003).
+ */
+type Executor = Database | Transaction;
+
+export interface PerpPositionRecord {
+  readonly asset: string;
+  readonly side: 'long' | 'short';
+  readonly size: string;
+  readonly entryPrice: string | null;
+  readonly value: string;
+  readonly unrealizedPnl: string;
+  readonly leverage: string | null;
+  readonly liquidationPrice: string | null;
+}
+
+export interface PerpMoveRecord {
+  readonly ts: Date;
+  /** The order id. */
+  readonly ref: string;
+  readonly kind: 'open' | 'increase' | 'reduce' | 'close' | 'flip';
+  readonly asset: string;
+  readonly side: 'long' | 'short';
+  readonly quantity: string;
+  readonly price: string;
+  readonly valueUsd: string;
+  readonly positionAfter: string;
+  readonly realizedPnl: string;
+  readonly fee: string;
+  readonly hash: string;
+}
+
+export interface TraderCandidateRecord {
+  readonly address: string;
+  readonly displayName: string | null;
+  readonly accountValue: string;
+  readonly pnlDay: string;
+  readonly roiDay: string;
+  readonly pnlWeek: string;
+  readonly roiWeek: string;
+  readonly pnlMonth: string;
+  readonly roiMonth: string;
+  readonly volumeMonth: string;
+  readonly pnlAllTime: string;
+  readonly roiAllTime: string;
+  readonly volumeAllTime: string;
+  /** Position in the analysis order; null when it is not analysed. */
+  readonly analysisRank: number | null;
+}
+
+export interface CandidateAnalysisRecord {
+  readonly positiveFortnights: number;
+  readonly fortnights: number;
+  readonly return30d: string | null;
+  readonly return90d: string | null;
+  readonly maxDrawdown: string | null;
+  readonly direction: 'long' | 'short' | 'neutral' | 'flat';
+  readonly leverage: string | null;
+  readonly openPositions: number;
+  readonly style: string;
+  readonly fillsPerDay: string;
+  readonly medianHoldHours: string | null;
+  readonly makerShare: string | null;
+}
+
+async function written(db: Executor, query: ReturnType<typeof sql>): Promise<number> {
+  const result = await db.execute<{ written: number }>(query);
+  return result.rows[0]?.written ?? 0;
+}
+
+/** Addresses at least one workspace follows (never who follows them). */
+export async function trackedFollowed(db: Executor): Promise<string[]> {
+  const result = await db.execute<{ address: string }>(sql`select address from app.tracked_followed()`);
+  return result.rows.map((r) => r.address);
+}
+
+/** The Hyperliquid account as read now; its positions replace the stored ones. Returns positions written. */
+export function savePerpAccount(
+  db: Executor,
+  address: string,
+  accountValue: string,
+  positions: readonly PerpPositionRecord[],
+): Promise<number> {
+  const payload = positions.map((p) => ({
+    asset: p.asset,
+    side: p.side,
+    size: p.size,
+    entry_price: p.entryPrice,
+    value: p.value,
+    unrealized_pnl: p.unrealizedPnl,
+    leverage: p.leverage,
+    liquidation_price: p.liquidationPrice,
+  }));
+  return written(
+    db,
+    sql`select app.save_perp_account(${address}, ${accountValue}::numeric, ${JSON.stringify(payload)}::jsonb) as written`,
+  );
+}
+
+/**
+ * New moves, and the time to read fills from next time (null keeps the stored one). A move already
+ * stored is kept. Returns the moves written.
+ */
+export function recordPerpMoves(
+  db: Executor,
+  address: string,
+  moves: readonly PerpMoveRecord[],
+  cursor: Date | null,
+): Promise<number> {
+  const payload = moves.map((m) => ({
+    ts: m.ts.toISOString(),
+    ref: m.ref,
+    kind: m.kind,
+    asset: m.asset,
+    side: m.side,
+    quantity: m.quantity,
+    price: m.price,
+    value_usd: m.valueUsd,
+    position_after: m.positionAfter,
+    realized_pnl: m.realizedPnl,
+    fee: m.fee,
+    hash: m.hash,
+  }));
+  return written(
+    db,
+    sql`select app.record_perp_moves(${address}, ${JSON.stringify(payload)}::jsonb,
+      ${cursor?.toISOString() ?? null}::timestamptz) as written`,
+  );
+}
+
+/** Curves per window as `[[ms, accountValue, pnl], ...]`, and the PnL of the last 7 and 30 days. */
+export async function savePerpCurves(
+  db: Executor,
+  address: string,
+  curves: Readonly<Record<string, readonly (readonly [number, string, string])[]>>,
+  pnlWeek: string | null,
+  pnlMonth: string | null,
+): Promise<void> {
+  await db.execute(
+    sql`select app.save_perp_curves(${address}, ${JSON.stringify(curves)}::jsonb, ${pnlWeek}::numeric,
+      ${pnlMonth}::numeric)`,
+  );
+}
+
+export async function recordTrackerError(db: Executor, address: string, error: string): Promise<void> {
+  await db.execute(sql`select app.record_tracker_error(${address}, ${error})`);
+}
+
+/** Today's candidates: the others are removed, the analysis of those kept stays. Returns rows written. */
+export function replaceTraderCandidates(db: Executor, candidates: readonly TraderCandidateRecord[]): Promise<number> {
+  const payload = candidates.map((c) => ({
+    address: c.address,
+    display_name: c.displayName,
+    account_value: c.accountValue,
+    pnl_day: c.pnlDay,
+    roi_day: c.roiDay,
+    pnl_week: c.pnlWeek,
+    roi_week: c.roiWeek,
+    pnl_month: c.pnlMonth,
+    roi_month: c.roiMonth,
+    volume_month: c.volumeMonth,
+    pnl_all_time: c.pnlAllTime,
+    roi_all_time: c.roiAllTime,
+    volume_all_time: c.volumeAllTime,
+    analysis_rank: c.analysisRank,
+  }));
+  return written(db, sql`select app.replace_trader_candidates(${JSON.stringify(payload)}::jsonb) as written`);
+}
+
+export async function saveCandidateAnalysis(
+  db: Executor,
+  address: string,
+  analysis: CandidateAnalysisRecord,
+): Promise<void> {
+  const payload = {
+    positive_fortnights: analysis.positiveFortnights,
+    fortnights: analysis.fortnights,
+    return_30d: analysis.return30d,
+    return_90d: analysis.return90d,
+    max_drawdown: analysis.maxDrawdown,
+    direction: analysis.direction,
+    leverage: analysis.leverage,
+    open_positions: analysis.openPositions,
+    style: analysis.style,
+    fills_per_day: analysis.fillsPerDay,
+    median_hold_hours: analysis.medianHoldHours,
+    maker_share: analysis.makerShare,
+  };
+  await db.execute(sql`select app.save_candidate_analysis(${address}, ${JSON.stringify(payload)}::jsonb)`);
+}
+
+export async function recordCandidateError(db: Executor, address: string, error: string): Promise<void> {
+  await db.execute(sql`select app.record_candidate_error(${address}, ${error})`);
+}

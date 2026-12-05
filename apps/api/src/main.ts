@@ -1,5 +1,12 @@
 import { createDatabase } from '@defigents/db';
-import { HISTORY_QUEUE, LOOKUP_QUEUE, PORTFOLIO_QUEUE, WORKER_STATUS_KEY } from '@defigents/jobs';
+import {
+  DISCOVERY_QUEUE,
+  HISTORY_QUEUE,
+  LOOKUP_QUEUE,
+  PORTFOLIO_QUEUE,
+  SMART_MONEY_QUEUE,
+  WORKER_STATUS_KEY,
+} from '@defigents/jobs';
 import { Queue, QueueEvents } from 'bullmq';
 import { Redis } from 'ioredis';
 import { buildApp } from './app.ts';
@@ -20,10 +27,14 @@ function openQueues(redis: Redis) {
   const lookupEvents = new QueueEvents(LOOKUP_QUEUE, { connection: redis.duplicate({ maxRetriesPerRequest: null }) });
   // The admin page reads the queues' counts and schedules, and the worker's report (ADR 0031).
   const historyQueue = new Queue(HISTORY_QUEUE, { connection: redis });
-  const background = new QueueBackground([queue, historyQueue, lookupQueue], () => redis.get(WORKER_STATUS_KEY));
+  const smartMoneyQueues = [SMART_MONEY_QUEUE, DISCOVERY_QUEUE].map((name) => new Queue(name, { connection: redis }));
+  const background = new QueueBackground([queue, historyQueue, lookupQueue, ...smartMoneyQueues], () =>
+    redis.get(WORKER_STATUS_KEY),
+  );
   const close = async (): Promise<void> => {
     await queue.close();
     await historyQueue.close();
+    for (const smartMoney of smartMoneyQueues) await smartMoney.close();
     await lookupEvents.close();
     await lookupQueue.close();
   };

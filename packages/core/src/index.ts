@@ -161,5 +161,22 @@ export {
   type TraderAddress,
   type WindowStats,
 } from './smart-money/model.ts';
+export {
+  ANALYSIS_FORTNIGHTS,
+  analysisOrder,
+  analyzeCurve,
+  analyzeExposure,
+  analyzeStyle,
+  CANDIDATE_MIN_ACCOUNT_USD,
+  holdingHours,
+  isTraderCandidate,
+  STYLE_WINDOW_DAYS,
+  UNFOLLOWABLE_STYLES,
+  type CurveAnalysis,
+  type ExposureAnalysis,
+  type StyleAnalysis,
+  type TraderDirection,
+  type TraderStyle,
+} from './smart-money/metrics.ts';
 export { moveKind, perpMoves, type PerpMove, type PerpMoveKind } from './smart-money/moves.ts';
 export type { PerpAccountReader, TraderLeaderboardProvider } from './smart-money/ports.ts';

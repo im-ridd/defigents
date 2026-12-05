@@ -21,6 +21,7 @@
     "@defigents/evm": "workspace:*",
     "@defigents/exchanges": "workspace:*",
     "@defigents/graphene": "workspace:*",
+    "@defigents/hyperliquid": "workspace:*",
     "@defigents/jobs": "workspace:*",
     "@defigents/kaspa": "workspace:*",
     "@defigents/providers": "workspace:*",

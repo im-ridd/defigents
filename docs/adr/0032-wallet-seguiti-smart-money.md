@@ -123,6 +123,19 @@ Nuova sezione **Smart Money** nella barra delle sezioni (quarta voce, anche nell
 - la pagina di un wallet seguito: posizioni, saldi, curva del PnL, mosse;
 - l'aggiunta: indirizzo e nome. L'app dice dove ha trovato attività.
 
+## Note di implementazione (SM-1b, 2026-12-05)
+- Il limite di 30 e la registrazione in `tracked_addresses` li fa il database con due trigger su
+  `followed_wallets`, così l'API non può dimenticarli; l'indirizzo di un wallet seguito non si cambia (si possono
+  cambiare solo nome e nota).
+- Le curve dei seguiti stanno in `tracked_addresses` (JSON con decimali esatti come stringhe), con il PnL a 7 e
+  30 giorni già calcolato per la lista. Le posizioni e le curve dei candidati non si salvano: la pagina di un
+  candidato le chiederà al worker al momento (SM-1d).
+- Il rendimento a 30 e 90 giorni si divide per il maggiore tra il valore del conto all'inizio e alla fine: con un
+  piccolo conto riempito da depositi la prova dal vivo dava un +12.748%.
+- Due code: `smart-money` (posizioni, trade, curve dei seguiti) e `smart-money-discovery` (classifica e analisi,
+  5 candidati ogni 10 minuti), con lo stesso budget di peso.
+- Prima lettura dei trade: l'ultima settimana, così il feed non è vuoto il giorno in cui si segue un trader.
+
 ## Alternative scartate
 - **Wallet seguiti come `wallets` con un tipo nuovo:** riusa tutto, ma ogni somma (home, PnL, Earn, Analytics,
   coin, snapshot) dovrebbe escluderli, e uno sbaglio mescola i soldi di altri nei propri. Inoltre lo stesso trader

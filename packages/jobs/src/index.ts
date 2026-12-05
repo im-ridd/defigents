@@ -105,6 +105,27 @@ export function historyJobId(data: HistoryJobData): string {
 }
 
 /**
+ * Smart money (ADR 0032): the followed addresses are read on their own queue, so they never wait
+ * behind the portfolio; the discovery (leaderboard and analysis of the candidates) on another, so
+ * its long reads never delay the followed ones.
+ */
+export const SMART_MONEY_QUEUE = 'smart-money';
+export const DISCOVERY_QUEUE = 'smart-money-discovery';
+
+export const SMART_MONEY_JOB = {
+  /** Open positions of every followed address (every minute). */
+  readPositions: 'read-followed-positions',
+  /** New fills of every followed address, as moves (every 2 minutes). */
+  readFills: 'read-followed-fills',
+  /** Account curves of every followed address (every hour). */
+  readCurves: 'read-followed-curves',
+  /** The venue's leaderboard, filtered into the candidates (every day). */
+  refreshCandidates: 'refresh-trader-candidates',
+  /** A few candidates analysed at a time, so the day's analysis is spread out. */
+  analyzeCandidates: 'analyze-trader-candidates',
+} as const;
+
+/**
  * What the worker tells the admin page every minute (ADR 0031), kept in Valkey for a few minutes:
  * when it started, its version and how each external service's calls are going. A missing key
  * means the worker is not running.

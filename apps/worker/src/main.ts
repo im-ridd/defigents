@@ -21,6 +21,7 @@ import { createLookupProcessor } from './jobs/lookup-jobs.ts';
 import { watchJobRuns } from './job-status.ts';
 import { publishWorkerStatus } from './worker-status.ts';
 import { createProcessor, QUEUE_NAME, scheduleRecurringJobs } from './queue.ts';
+import { startSmartMoney } from './smart-money.ts';
 import { buildServices, KNOWN_TOKENS_PER_CHAIN } from './services.ts';
 import { ValkeyQuotaStore } from './valkey-quota-store.ts';
 
@@ -195,6 +196,14 @@ async function main(): Promise<void> {
       concurrency: HISTORY_CONCURRENCY,
     },
   );
+  // Smart money (ADR 0032): followed traders and the discovery, on their own queues.
+  const stopSmartMoney = await startSmartMoney({
+    redis,
+    db: database.db,
+    reader: services.perpAccounts,
+    leaderboard: services.traderLeaderboard,
+    clock: systemClock,
+  });
   // The admin page (ADR 0031): how the external services are doing, and every finished job.
   const stopStatus = publishWorkerStatus(redis, services.providerStatus, process.env.APP_VERSION ?? 'dev');
   watchJobRuns(worker, QUEUE_NAME, database.db);
@@ -219,6 +228,7 @@ async function main(): Promise<void> {
     await worker.close();
     await lookups.close();
     await history.close();
+    await stopSmartMoney();
     await historyQueue.close();
     await queue.close();
     await redis.quit();

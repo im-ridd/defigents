@@ -44,4 +44,18 @@ export {
   type YieldPoolRecord,
 } from './reference-data.ts';
 export * as schema from './schema/index.ts';
+export {
+  recordCandidateError,
+  recordPerpMoves,
+  recordTrackerError,
+  replaceTraderCandidates,
+  saveCandidateAnalysis,
+  savePerpAccount,
+  savePerpCurves,
+  trackedFollowed,
+  type CandidateAnalysisRecord,
+  type PerpMoveRecord,
+  type PerpPositionRecord,
+  type TraderCandidateRecord,
+} from './smart-money.ts';
 export { tenantBalanceSnapshots } from './views.ts';

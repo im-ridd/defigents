@@ -39,6 +39,8 @@ import type {
   YieldPoolProvider,
   ExchangeId,
   ExchangeReader,
+  PerpAccountReader,
+  TraderLeaderboardProvider,
 } from '@defigents/core';
 import { CEX_NAMESPACE, cexChainId, evmChainId, exchangeOfAddress } from '@defigents/core';
 import {
@@ -108,6 +110,13 @@ import {
   ThorchainHistory,
   MidgardApi,
 } from '@defigents/cosmos';
+import {
+  HYPERLIQUID_WEIGHT_PER_MINUTE,
+  HyperliquidAccounts,
+  HyperliquidApi,
+  HyperliquidLeaderboard,
+  WeightBudget,
+} from '@defigents/hyperliquid';
 import {
   KASPA_API,
   KASPA_MAINNET,
@@ -311,6 +320,10 @@ export interface WorkerServices extends PortfolioServices {
   readonly exchangeReaders: ReadonlyMap<ExchangeId, ExchangeReader>;
   /** How each external service's calls are going in this process (admin page, ADR 0031). */
   readonly providerStatus: () => Promise<GateStatus[]>;
+  /** Perp accounts of the followed traders and of the candidates (ADR 0032). */
+  readonly perpAccounts: PerpAccountReader;
+  /** The venue's public ranking of traders, for the discovery (ADR 0032). */
+  readonly traderLeaderboard: TraderLeaderboardProvider;
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -550,6 +563,22 @@ function kaspaAdapters(ctx: BuildContext): FamilyAdapters {
     balances: [new KaspaBalances(options)],
     activity: [new KaspaActivity(options)],
     history: [new KaspaHistory({ ...options, id: 'kaspa-history' })],
+  };
+}
+
+/**
+ * Hyperliquid, read-only and without a key (ADR 0032): one weight budget for every call of this
+ * process, as the venue limits by IP. The leaderboard file is ~40 MB: its own client, a long timeout.
+ */
+function hyperliquidAdapters(ctx: BuildContext): Pick<WorkerServices, 'perpAccounts' | 'traderLeaderboard'> {
+  const api = new HyperliquidApi({
+    info: ctx.http('hyperliquid'),
+    stats: ctx.http('hyperliquid-stats', { timeoutMs: 120_000 }),
+    budget: new WeightBudget(HYPERLIQUID_WEIGHT_PER_MINUTE, ctx.clock),
+  });
+  return {
+    perpAccounts: new HyperliquidAccounts({ id: 'hyperliquid', api, clock: ctx.clock }),
+    traderLeaderboard: new HyperliquidLeaderboard({ id: 'hyperliquid-leaderboard', api }),
   };
 }
 
@@ -831,6 +860,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   });
   return {
     providerStatus: () => gates.statuses(),
+    ...hyperliquidAdapters(ctx),
     familyChains,
     balances: new BalanceRouter(new ProviderRegistry('balances', balances, { order: only(BALANCE_ORDER, balances) })),
     activity: new ActivityRouter(new ProviderRegistry('activity', activity, { order: only(ACTIVITY_ORDER, activity) })),

@@ -1,0 +1,277 @@
+import {
+  decimal,
+  HYPERLIQUID,
+  perpAssetId,
+  traderAddress,
+  type CurvePoint,
+  type LeaderboardEntry,
+  type PerpAccount,
+  type PerpAccountReader,
+  type PerpCurves,
+  type PerpFill,
+  type PerpFillPage,
+  type PerpMove,
+  type TraderAddress,
+  type WindowStats,
+} from '@defigents/core';
+import type { CandidateAnalysisRecord, TraderCandidateRecord } from '@defigents/db';
+import { ManualClock } from '@defigents/providers/testing';
+import { describe, expect, it } from 'vitest';
+import { createSmartMoneyProcessor } from '../smart-money.ts';
+import type { FollowedState, SmartMoneyStore } from '../smart-money-store.ts';
+import {
+  analyzeCandidates,
+  FIRST_MOVES_DAYS,
+  fillsStart,
+  readFollowedCurves,
+  readFollowedFills,
+  readFollowedPositions,
+  refreshCandidates,
+} from './smart-money-jobs.ts';
+
+const DAY = 86_400_000;
+const NOW = Date.UTC(2026, 11, 5, 12);
+const BTC = perpAssetId(HYPERLIQUID, 'BTC');
+const A = traderAddress('0x' + 'a'.repeat(40));
+const B = traderAddress('0x' + 'b'.repeat(40));
+const C = traderAddress('0x' + 'c'.repeat(40));
+
+/** In-memory store recording what the jobs write. */
+class MemoryStore implements SmartMoneyStore {
+  states: FollowedState[] = [];
+  accounts: PerpAccount[] = [];
+  moves: { address: TraderAddress; moves: readonly PerpMove[]; cursor: Date | null }[] = [];
+  curves: TraderAddress[] = [];
+  errors: [TraderAddress, string][] = [];
+  candidates: readonly TraderCandidateRecord[] = [];
+  due: TraderAddress[] = [];
+  analyses = new Map<TraderAddress, CandidateAnalysisRecord>();
+  analysisErrors: TraderAddress[] = [];
+
+  followed(): Promise<FollowedState[]> {
+    return Promise.resolve(this.states);
+  }
+  saveAccount(account: PerpAccount): Promise<void> {
+    this.accounts.push(account);
+    return Promise.resolve();
+  }
+  saveMoves(address: TraderAddress, moves: readonly PerpMove[], cursor: Date | null): Promise<number> {
+    this.moves.push({ address, moves, cursor });
+    return Promise.resolve(moves.length);
+  }
+  saveCurves(address: TraderAddress): Promise<void> {
+    this.curves.push(address);
+    return Promise.resolve();
+  }
+  recordError(address: TraderAddress, error: string): Promise<void> {
+    this.errors.push([address, error]);
+    return Promise.resolve();
+  }
+  replaceCandidates(candidates: readonly TraderCandidateRecord[]): Promise<number> {
+    this.candidates = candidates;
+    return Promise.resolve(candidates.length);
+  }
+  candidatesToAnalyze(limit: number): Promise<TraderAddress[]> {
+    return Promise.resolve(this.due.slice(0, limit));
+  }
+  saveAnalysis(address: TraderAddress, analysis: CandidateAnalysisRecord): Promise<void> {
+    this.analyses.set(address, analysis);
+    return Promise.resolve();
+  }
+  recordAnalysisError(address: TraderAddress): Promise<void> {
+    this.analysisErrors.push(address);
+    return Promise.resolve();
+  }
+}
+
+function fill(time: number, orderId: string, startPosition = '0'): PerpFill {
+  return {
+    asset: BTC,
+    time: new Date(time),
+    side: 'buy',
+    size: decimal('1'),
+    price: decimal('100'),
+    startPosition: decimal(startPosition),
+    closedPnl: decimal('0'),
+    fee: decimal('0.05'),
+    orderId,
+    hash: '0x0',
+    taker: true,
+  };
+}
+
+function point(daysAgo: number, pnl: string): CurvePoint {
+  return { time: new Date(NOW - daysAgo * DAY), accountValue: decimal('100000'), pnl: decimal(pnl) };
+}
+
+const CURVES: PerpCurves = {
+  day: [],
+  week: [point(7, '0'), point(0, '50')],
+  month: [point(30, '0'), point(0, '500')],
+  allTime: [point(90, '0'), point(30, '1000'), point(0, '11000')],
+};
+
+/** A reader serving the same account to everyone, except the addresses told to fail. */
+function reader(failing: readonly TraderAddress[] = [], fills: readonly PerpFill[] = []) {
+  const asked: { address: TraderAddress; since: Date }[] = [];
+  const fail = (address: TraderAddress): void => {
+    if (failing.includes(address)) throw new Error('venue down');
+  };
+  const perp: PerpAccountReader = {
+    id: 'fake',
+    venue: HYPERLIQUID,
+    account: (address) => {
+      fail(address);
+      return Promise.resolve({
+        venue: HYPERLIQUID,
+        address,
+        accountValue: decimal('100000'),
+        positions: [
+          {
+            asset: BTC,
+            side: 'long',
+            size: decimal('2'),
+            entryPrice: decimal('90000'),
+            value: decimal('200000'),
+            unrealizedPnl: decimal('100'),
+            leverage: 5,
+            liquidationPrice: undefined,
+          },
+        ],
+        provenance: { source: 'fake', fetchedAt: new Date(NOW) },
+      });
+    },
+    fills: (address, since) => {
+      fail(address);
+      asked.push({ address, since });
+      return Promise.resolve<PerpFillPage>({ fills, truncated: false });
+    },
+    curves: (address) => {
+      fail(address);
+      return Promise.resolve(CURVES);
+    },
+  };
+  return { perp, asked };
+}
+
+function deps(store: MemoryStore, perp: PerpAccountReader) {
+  const leaderboard = { id: 'fake-board', venue: HYPERLIQUID, leaderboard: () => Promise.resolve([]) };
+  return { store, reader: perp, clock: new ManualClock(NOW), leaderboard };
+}
+
+describe('followed traders', () => {
+  it('saves each account; a failing address is recorded and fails the job after the others', async () => {
+    const store = new MemoryStore();
+    store.states = [A, B, C].map((address) => ({ address, fillsCursor: null }));
+    const { perp } = reader([B]);
+    await expect(readFollowedPositions(deps(store, perp))).rejects.toThrow('venue down');
+    expect(store.accounts.map((a) => a.address)).toEqual([A, C]);
+    expect(store.errors).toEqual([[B, 'Error: venue down']]);
+  });
+
+  it('reads fills from the cursor, never more than a week back', () => {
+    const now = new Date(NOW);
+    const floor = NOW - FIRST_MOVES_DAYS * DAY;
+    expect(fillsStart({ address: A, fillsCursor: null }, now).getTime()).toBe(floor);
+    expect(fillsStart({ address: A, fillsCursor: new Date(floor - DAY) }, now).getTime()).toBe(floor);
+    expect(fillsStart({ address: A, fillsCursor: new Date(NOW - 60_000) }, now).getTime()).toBe(NOW - 60_000);
+  });
+
+  it('stores the fills as moves and moves the cursor just after the last one', async () => {
+    const store = new MemoryStore();
+    const cursor = new Date(NOW - 3_600_000);
+    store.states = [{ address: A, fillsCursor: cursor }];
+    const t = NOW - 600_000;
+    const { perp, asked } = reader([], [fill(t, '7'), fill(t + 5, '7', '1'), fill(t + 9_000, '8', '2')]);
+    expect(await readFollowedFills(deps(store, perp))).toBe(2);
+    expect(asked).toEqual([{ address: A, since: cursor }]);
+    expect(store.moves[0]?.cursor?.getTime()).toBe(t + 9_001);
+    expect(store.moves[0]?.moves.map((m) => [m.orderId, m.kind, m.size])).toEqual([
+      ['7', 'open', '2'],
+      ['8', 'increase', '1'],
+    ]);
+  });
+
+  it('keeps the cursor when there is nothing new', async () => {
+    const store = new MemoryStore();
+    store.states = [{ address: A, fillsCursor: null }];
+    await readFollowedFills(deps(store, reader().perp));
+    expect(store.moves).toEqual([{ address: A, moves: [], cursor: null }]);
+  });
+
+  it('saves the curves of every followed address', async () => {
+    const store = new MemoryStore();
+    store.states = [{ address: A, fillsCursor: null }];
+    expect(await readFollowedCurves(deps(store, reader().perp))).toBe(1);
+    expect(store.curves).toEqual([A]);
+  });
+});
+
+function stats(pnl: string, roi: string, volume: string): WindowStats {
+  return { pnl: decimal(pnl), roi: decimal(roi), volume: decimal(volume) };
+}
+
+function entry(address: TraderAddress, accountValue: string, allTimePnl: string, monthRoi: string): LeaderboardEntry {
+  return {
+    address,
+    displayName: undefined,
+    accountValue: decimal(accountValue),
+    windows: {
+      day: stats('1', '0.01', '10'),
+      week: stats('2', '0.02', '20'),
+      month: stats('3', monthRoi, '30'),
+      allTime: stats(allTimePnl, '0.5', '40'),
+    },
+  };
+}
+
+describe('discovery', () => {
+  it('keeps the big enough accounts as candidates, in the analysis order', async () => {
+    const store = new MemoryStore();
+    const board = [entry(A, '30000', '10', '0.01'), entry(B, '1000', '99999', '9'), entry(C, '80000', '500', '0.03')];
+    const d = {
+      ...deps(store, reader().perp),
+      leaderboard: { id: 'board', venue: HYPERLIQUID, leaderboard: () => Promise.resolve(board) },
+    };
+    expect(await refreshCandidates(d)).toBe(2);
+    expect(store.candidates.map((c) => [c.address, c.analysisRank, c.pnlMonth, c.volumeAllTime])).toEqual([
+      [A, 1, '3', '40'],
+      [C, 0, '3', '40'],
+    ]);
+  });
+
+  it('changes nothing when the leaderboard has no candidate', async () => {
+    const store = new MemoryStore();
+    expect(await refreshCandidates(deps(store, reader().perp))).toBe(0);
+    expect(store.candidates).toEqual([]);
+  });
+
+  it('analyses the candidates due, recording the ones that fail', async () => {
+    const store = new MemoryStore();
+    store.due = [A, B];
+    const { perp } = reader([B], [fill(NOW - DAY, '1')]);
+    await expect(analyzeCandidates(deps(store, perp), 5)).rejects.toThrow('venue down');
+    expect(store.analysisErrors).toEqual([B]);
+    expect(store.analyses.get(A)).toEqual({
+      positiveFortnights: 2,
+      fortnights: 6,
+      return30d: '0.1',
+      return90d: '0.11',
+      maxDrawdown: '0',
+      direction: 'long',
+      leverage: '2',
+      openPositions: 1,
+      style: 'holder',
+      fillsPerDay: '0.14',
+      medianHoldHours: null,
+      makerShare: '0',
+    });
+  });
+});
+
+describe('createSmartMoneyProcessor', () => {
+  it('refuses a job it does not know', async () => {
+    const processor = createSmartMoneyProcessor(deps(new MemoryStore(), reader().perp));
+    await expect(processor({ name: 'nope' })).rejects.toThrow('unknown smart money job');
+  });
+});
