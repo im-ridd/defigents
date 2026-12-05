@@ -138,8 +138,8 @@ Nuova sezione **Smart Money** nella barra delle sezioni (quarta voce, anche nell
 
 ## Note di implementazione (SM-1c, 2026-12-05)
 - Le liste di Nansen (Hyperliquid ed EVM) stanno in `smart_money_lists`, una per fonte, sostituita ogni giorno;
-  una risposta vuota lascia quella del giorno prima. Due chiamate al giorno (10 crediti l'una), senza tentativi
-  ripetuti: il limite lo fa il gate del fornitore.
+  una risposta vuota lascia quella del giorno prima. Due chiamate al giorno (5 crediti l'una, i 10 del piano
+  gratuito), senza tentativi ripetuti: il limite lo fa il gate del fornitore.
 - Le mosse EVM stanno in `tracked_events` come quelle perp, con la quantità **con segno** (negativa se esce dal
   wallet); uno swap è una riga per asset ("venduto X, comprato Y"), con `ref` = hash e asset. Il valore in USD usa
   il prezzo del momento della lettura: le mosse lette più di un'ora dopo sono segnate `approximate`.

@@ -39,7 +39,9 @@ services:
       retries: 30
     deploy:
       resources:
-        limits: { cpus: '1.5', memory: 2g }
+        # CPU caps sized on 2026-12-05 throttling (API at 0.5 was throttled in half its periods);
+        # all together they stay well below the VPS's 8 cores, shared with the other services.
+        limits: { cpus: '2', memory: 2g }
 
   valkey:
     <<: *defaults
@@ -114,7 +116,7 @@ services:
       valkey: { condition: service_healthy }
     deploy:
       resources:
-        limits: { cpus: '0.5', memory: 512m }
+        limits: { cpus: '1.5', memory: 512m }
 
   worker:
     <<: *defaults
@@ -142,7 +144,8 @@ services:
       valkey: { condition: service_healthy }
     deploy:
       resources:
-        limits: { cpus: '0.5', memory: 512m }
+        # Smart Money reads Hyperliquid's leaderboard (~47k traders): ~515 MB at its peak.
+        limits: { cpus: '1', memory: 1536m }
 
   web:
     <<: *defaults
@@ -163,7 +166,7 @@ services:
       api: { condition: service_healthy }
     deploy:
       resources:
-        limits: { cpus: '0.5', memory: 512m }
+        limits: { cpus: '1', memory: 512m }
 
 volumes:
   postgres-data:

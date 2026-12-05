@@ -17,9 +17,6 @@ export const NANSEN_API = 'https://api.nansen.ai/api/v1';
 export const SMART_HL_LABEL = 'Smart HL Perps Trader';
 /** EVM chains of the smart money PnL leaderboard (the ones tested in the SM-0 spike). */
 export const NANSEN_EVM_CHAINS = ['ethereum', 'base', 'arbitrum'] as const;
-/** Each list costs 5 credits: the two together use the 10 a day of the free plan. */
-export const NANSEN_CREDITS_PER_READ = 10;
-
 const DAY_MS = 86_400_000;
 const WINDOW_DAYS = 30;
 const HL_ROWS = 200;
