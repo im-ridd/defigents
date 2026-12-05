@@ -51,7 +51,8 @@ storico di THORChain), ATOM (i nodi tengono circa cinque mesi) e il wallet Tron 
    prezzi e candele come le altre coin (LTC ha il mercato su Binance).
 10. **1b-2 — Cronos (fatto il 2026-12-05, [ADR 0030](../adr/0030-cronos.md))**: saldi da dRPC, storico dall'explorer
     (`explorer-api.cronos.org`, chiave gratuita in `CRONOS_EXPLORER_API_KEY`).
-11. **Piccoli:** prezzo di `autoSUSDai` (se una fonte lo ha) e nota sui limiti di ATOM e del wallet Tron di prova.
+11. **Cronos POS (fatto il 2026-12-05, [ADR 0024](../adr/0024-cosmos-thorchain.md))**: gli account `cro1…` (rete Cosmos SDK, ex Crypto.org Chain) con staking e storico.
+12. **Piccoli:** prezzo di `autoSUSDai` (se una fonte lo ha) e nota sui limiti di ATOM e del wallet Tron di prova.
 
 Ogni rete nuova: ADR breve (fornitore, identificativi CAIP), adapter con contract test e fixture registrate su
 indirizzi pubblici noti, prezzi del nativo, logo.

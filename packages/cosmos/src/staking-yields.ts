@@ -35,8 +35,17 @@ export class CosmosStakingYields implements YieldPoolProvider {
       this.#options.lcds.filter((l) => l.chain.staking),
       (l) => l.chain.chainId,
     );
+    // One chain whose endpoints all fail does not hide the others' rates.
     const pools: YieldPool[] = [];
-    for (const lcds of chains.values()) pools.push(await this.#pool(lcds));
+    let failure: Error | undefined;
+    for (const lcds of chains.values()) {
+      try {
+        pools.push(await this.#pool(lcds));
+      } catch (error) {
+        failure = error instanceof Error ? error : new ProviderError('cosmos-staking', 'transient', 'no rate');
+      }
+    }
+    if (pools.length === 0 && failure !== undefined) throw failure;
     return pools;
   }
 

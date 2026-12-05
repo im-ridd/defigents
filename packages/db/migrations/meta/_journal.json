@@ -379,6 +379,13 @@
       "when": 1796431763329,
       "tag": "0053_cronos_chain",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796464693188,
+      "tag": "0054_cronos_pos_chain",
+      "breakpoints": true
     }
   ]
 }

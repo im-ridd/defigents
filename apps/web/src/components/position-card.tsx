@@ -48,17 +48,19 @@ const POWER_WORDING: Wording = {
   yieldLabel: 'Base staking yield',
   note: 'What power earns by itself from the chain’s inflation, without curating or delegating.',
 };
+const VALIDATOR_WORDING: Wording = {
+  staked: 'Staked',
+  next: 'Unbonding',
+  entries: ['validator', 'validators'],
+  at: '',
+  yieldLabel: 'Staking yield',
+  note: 'The chain’s rate before the validator’s commission (usually 5–10% of the rewards).',
+};
 const WORDING: Readonly<Record<string, Wording>> = {
   'steem-power': POWER_WORDING,
   'hive-power': POWER_WORDING,
-  'cosmos-staking': {
-    staked: 'Staked',
-    next: 'Unbonding',
-    entries: ['validator', 'validators'],
-    at: '',
-    yieldLabel: 'Staking yield',
-    note: 'The chain’s rate before the validator’s commission (usually 5–10% of the rewards).',
-  },
+  'cosmos-staking': VALIDATOR_WORDING,
+  'cro-staking': VALIDATOR_WORDING,
   'thor-bond': { ...DEFAULT_WORDING, staked: 'Bonded', entries: ['node', 'nodes'] },
   'tron-staking': {
     ...DEFAULT_WORDING,

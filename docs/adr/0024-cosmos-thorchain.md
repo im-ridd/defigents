@@ -72,3 +72,14 @@ loro LCD).
 - **Limiti:** le ricompense dei nodi crescono dentro il bond senza azioni, quindi un operatore o un bond provider
   vede la differenza come non spiegata. Asset sintetici, "trade" e "secured" restano fuori come prima.
 
+
+## Aggiornamento 2026-12-05 — Cronos POS
+- L'utente ha provato a inserire un wallet CRO `cro1…`: è un account di **Cronos POS Chain** (prima Crypto.org
+  Chain), una rete Cosmos SDK distinta dalla rete EVM Cronos ([ADR 0030](0030-cronos.md)). Entra come terza rete
+  della famiglia: `cosmos:crypto-org-chain-mainnet-1`, coin `slip44:394` (CRO, 8 decimali, denominazione
+  `basecro`), prefisso `cro`.
+- Stessi adapter di Cosmos Hub: saldi con delegati e unbonding, staking in Earn (`cro-staking`, tasso letto dalla
+  rete, circa 3,7% il 2026-12-05), storico dalla ricerca delle transazioni. LCD pubblici di Polkachu e
+  cosmos.directory, che tengono circa un anno di blocchi (dal 28.000.999).
+- Il CRO di Cronos POS e quello di Cronos EVM sono la stessa coin nella home.
+- Se una rete di staking non risponde, i tassi delle altre restano (prima un errore li nascondeva tutti).

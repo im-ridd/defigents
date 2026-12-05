@@ -92,6 +92,8 @@ import {
 import {
   COSMOS_HUB,
   COSMOS_HUB_LCDS,
+  CRONOS_POS,
+  CRONOS_POS_LCDS,
   cosmosChainOf,
   CosmosActivity,
   CosmosBalances,
@@ -199,6 +201,8 @@ export const BALANCE_ORDER = [
   'litecoinspace',
   'cosmoshub-polkachu',
   'cosmoshub-cosmos-directory',
+  'cronospos-polkachu',
+  'cronospos-cosmos-directory',
   'thorchain-liquify',
   'kaspa-api',
   'trongrid',
@@ -217,6 +221,8 @@ export const ACTIVITY_ORDER = [
   'litecoinspace',
   'cosmoshub-polkachu',
   'cosmoshub-cosmos-directory',
+  'cronospos-polkachu',
+  'cronospos-cosmos-directory',
   'thorchain-liquify',
   'kaspa-api',
   'trongrid',
@@ -489,9 +495,9 @@ function bitcoinAdapters(ctx: BuildContext): FamilyAdapters {
 }
 
 /**
- * Cosmos Hub and THORChain through public LCDs (ADR 0024): balances with staked and bonded coins,
- * staking and bonds as positions, Cosmos Hub's staking rate and history; THORChain's history from
- * Midgard.
+ * Cosmos Hub, Cronos POS and THORChain through public LCDs (ADR 0024): balances with staked and
+ * bonded coins, staking and bonds as positions, the staking chains' rates and history; THORChain's
+ * history from Midgard.
  */
 function cosmosAdapters(ctx: BuildContext): FamilyAdapters {
   const out = {
@@ -500,13 +506,19 @@ function cosmosAdapters(ctx: BuildContext): FamilyAdapters {
     positions: [] as PositionProvider[],
     history: [] as HistoryProvider[],
   };
-  const hub = COSMOS_HUB_LCDS.map((e) => ({ id: e.id, lcd: new CosmosLcd(COSMOS_HUB, ctx.http(e.id), e.url) }));
-  for (const { id, lcd } of hub) {
-    const options = { id: `cosmoshub-${id}`, lcd, clock: ctx.clock };
+  const stakingChains = [
+    { name: 'cosmoshub', chain: COSMOS_HUB, endpoints: COSMOS_HUB_LCDS },
+    { name: 'cronospos', chain: CRONOS_POS, endpoints: CRONOS_POS_LCDS },
+  ];
+  const staking = stakingChains.flatMap(({ name, chain, endpoints }) =>
+    endpoints.map((e) => ({ name, endpoint: e.id, lcd: new CosmosLcd(chain, ctx.http(e.id), e.url) })),
+  );
+  for (const { name, endpoint, lcd } of staking) {
+    const options = { id: `${name}-${endpoint}`, lcd, clock: ctx.clock };
     out.balances.push(new CosmosBalances(options));
     out.activity.push(new CosmosActivity(options));
     out.positions.push(new CosmosPositions(options));
-    out.history.push(new CosmosHistory({ id: `cosmoshub-history-${id}`, lcd, clock: ctx.clock }));
+    out.history.push(new CosmosHistory({ id: `${name}-history-${endpoint}`, lcd, clock: ctx.clock }));
   }
   for (const endpoint of THORCHAIN_LCDS) {
     // The node list is large: a longer timeout, and read once an hour for every wallet.
@@ -520,7 +532,7 @@ function cosmosAdapters(ctx: BuildContext): FamilyAdapters {
     const midgard = new MidgardApi(ctx.http(THORCHAIN_MIDGARD.id, { timeoutMs: 60_000 }), THORCHAIN_MIDGARD.url);
     out.history.push(new ThorchainHistory({ id: `thorchain-history-${endpoint.id}`, midgard, lcd, clock: ctx.clock }));
   }
-  const yields = [new CosmosStakingYields({ lcds: hub.map((h) => h.lcd), nativePrice: ctx.nativePrice })];
+  const yields = [new CosmosStakingYields({ lcds: staking.map((h) => h.lcd), nativePrice: ctx.nativePrice })];
   return { ...out, yields };
 }
 
@@ -743,7 +755,7 @@ const FAMILY_CHAINS: Readonly<Record<string, readonly ChainId[]>> = {
   bip122: [BITCOIN_MAINNET, DOGECOIN_MAINNET, LITECOIN_MAINNET],
   tron: [TRON_MAINNET],
   ton: [TON_MAINNET],
-  cosmos: [COSMOS_HUB.chainId, THORCHAIN.chainId],
+  cosmos: [COSMOS_HUB.chainId, THORCHAIN.chainId, CRONOS_POS.chainId],
   kaspa: [KASPA_MAINNET],
 };
 

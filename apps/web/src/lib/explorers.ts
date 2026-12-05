@@ -23,6 +23,7 @@ const TX_URL: Readonly<Record<string, string>> = {
   'bip122:1a91e3dace36e2be3bf030a65679fe82': 'https://blockchair.com/dogecoin/transaction/',
   'bip122:12a765e31ffd4059bada1e25190f6e98': 'https://litecoinspace.org/tx/',
   'cosmos:cosmoshub-4': 'https://www.mintscan.io/cosmos/tx/',
+  'cosmos:crypto-org-chain-mainnet-1': 'https://www.mintscan.io/crypto-org/tx/',
   'kaspa:mainnet': 'https://explorer.kaspa.org/txs/',
   'tron:728126428': 'https://tronscan.org/#/transaction/',
   'ton:-239': 'https://tonviewer.com/transaction/',

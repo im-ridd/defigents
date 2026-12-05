@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "record-fixtures": "node scripts/record-fixtures.ts",
-    "record-fixtures:midgard": "node scripts/record-midgard.ts"
+    "record-fixtures:midgard": "node scripts/record-midgard.ts",
+    "record-fixtures:cronos-pos": "node scripts/record-cronos-pos.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",

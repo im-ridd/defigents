@@ -1,5 +1,5 @@
 import { MONERO_MAINNET, tonFriendlyAddress, XMR, type AssetId, type ChainId } from '@defigents/core';
-import { COSMOS_HUB, THORCHAIN } from '@defigents/cosmos';
+import { COSMOS_HUB, CRONOS_POS, THORCHAIN } from '@defigents/cosmos';
 import { HIVE, STEEM } from '@defigents/graphene';
 import { KAS, KASPA_MAINNET } from '@defigents/kaspa';
 import { BITCOIN_MAINNET, BTC, DOGE, DOGECOIN_MAINNET, LITECOIN_MAINNET, LTC } from '@defigents/bitcoin';
@@ -20,6 +20,7 @@ export const COINGECKO_COIN_IDS: Readonly<Partial<Record<AssetId, string>>> = {
   [LTC]: 'litecoin',
   [COSMOS_HUB.native]: 'cosmos',
   [THORCHAIN.native]: 'thorchain',
+  [CRONOS_POS.native]: 'crypto-com-chain',
   [KAS]: 'kaspa',
   [TRX]: 'tron',
   [TON]: 'the-open-network',
@@ -64,6 +65,7 @@ export const NON_EVM_CHAINS: ReadonlySet<ChainId> = new Set([
   LITECOIN_MAINNET,
   COSMOS_HUB.chainId,
   THORCHAIN.chainId,
+  CRONOS_POS.chainId,
   KASPA_MAINNET,
   TRON_MAINNET,
   TON_MAINNET,

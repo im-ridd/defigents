@@ -188,7 +188,11 @@ const LITECOIN_ADDRESS = /^(L|M|ltc1)/;
 const EXCHANGE_NAMES: Readonly<Record<string, string>> = { htx: 'HTX', binance: 'Binance', bybit: 'Bybit', okx: 'OKX' };
 
 /** Cosmos chains by the prefix of their addresses (ADR 0024). */
-const COSMOS_PREFIXES: Readonly<Record<string, string>> = { cosmos: 'Cosmos Hub', thor: 'THORChain' };
+const COSMOS_PREFIXES: Readonly<Record<string, string>> = {
+  cosmos: 'Cosmos Hub',
+  thor: 'THORChain',
+  cro: 'Cronos POS',
+};
 
 /** The network family of a wallet, told apart by the address where the family holds several. */
 export function familyLabel(family: string, address?: string): string {

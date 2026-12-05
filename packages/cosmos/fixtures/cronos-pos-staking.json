@@ -1,0 +1,46 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://cryptocom-api.polkachu.com/cosmos/mint/v1beta1/annual_provisions"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "annual_provisions": "62917274547089489.957724805898794688"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://cryptocom-api.polkachu.com/cosmos/staking/v1beta1/pool"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "pool": {
+          "not_bonded_tokens": "58660004641792302",
+          "bonded_tokens": "1457984802436036519"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://cryptocom-api.polkachu.com/cosmos/distribution/v1beta1/params"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "params": {
+          "community_tax": "0.150000000000000000",
+          "base_proposer_reward": "0.000000000000000000",
+          "bonus_proposer_reward": "0.000000000000000000",
+          "withdraw_addr_enabled": true
+        }
+      }
+    }
+  }
+]

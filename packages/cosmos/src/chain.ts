@@ -49,7 +49,25 @@ export const THORCHAIN: CosmosChain = {
   staking: false,
 };
 
-export const COSMOS_CHAINS: readonly CosmosChain[] = [COSMOS_HUB, THORCHAIN];
+const CRONOS_POS_ID = chainId('cosmos', 'crypto-org-chain-mainnet-1');
+/**
+ * Cronos POS Chain (formerly Crypto.org Chain): CRO on a Cosmos SDK chain, `cro1…` accounts,
+ * 8 decimals; the same coin as CRO on the Cronos EVM chain (CoinGecko `crypto-com-chain`).
+ */
+export const CRONOS_POS: CosmosChain = {
+  chainId: CRONOS_POS_ID,
+  name: 'Cronos POS',
+  prefix: 'cro',
+  denom: 'basecro',
+  native: nativeAssetId(CRONOS_POS_ID, 394),
+  decimals: 8,
+  symbol: 'CRO',
+  coinName: 'Cronos',
+  logoUrl: 'https://coin-images.coingecko.com/coins/images/7310/large/cro_token_logo.png',
+  staking: true,
+};
+
+export const COSMOS_CHAINS: readonly CosmosChain[] = [COSMOS_HUB, THORCHAIN, CRONOS_POS];
 
 /**
  * Public LCD (REST) endpoints, checked on 2026-12-03. Cosmos Hub: these accept height ranges in
@@ -58,6 +76,11 @@ export const COSMOS_CHAINS: readonly CosmosChain[] = [COSMOS_HUB, THORCHAIN];
 export const COSMOS_HUB_LCDS: readonly { id: string; url: string }[] = [
   { id: 'polkachu', url: 'https://cosmos-api.polkachu.com' },
   { id: 'cosmos-directory', url: 'https://rest.cosmos.directory/cosmoshub' },
+];
+/** Cronos POS: both accept height ranges in searches and keep about a year of blocks (checked 2026-12-05). */
+export const CRONOS_POS_LCDS: readonly { id: string; url: string }[] = [
+  { id: 'polkachu', url: 'https://cryptocom-api.polkachu.com' },
+  { id: 'cosmos-directory', url: 'https://rest.cosmos.directory/cryptoorgchain' },
 ];
 /** THORChain's node API through Liquify's public gateway (Nine Realms did not answer on 2026-12-03). */
 export const THORCHAIN_LCDS: readonly { id: string; url: string }[] = [
