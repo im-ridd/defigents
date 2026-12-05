@@ -13,6 +13,7 @@ const KNOWN_KEYS = [
   'GOPLUS_APP_SECRET',
   'STEEM_NODE_URL',
   'HIVE_NODE_URL',
+  'NANSEN_API_KEY',
 ] as const;
 
 export type EnvKey = (typeof KNOWN_KEYS)[number];

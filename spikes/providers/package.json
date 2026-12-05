@@ -10,7 +10,10 @@
     "start": "node src/main.ts",
     "typecheck": "tsc --noEmit",
     "history": "node src/history-main.ts",
-    "receipts": "node src/receipts-main.ts"
+    "receipts": "node src/receipts-main.ts",
+    "smart-money": "node src/smart-money-main.ts",
+    "smart-money-oos": "node src/smart-money-oos.ts",
+    "smart-money-forward": "node src/smart-money-forward.ts"
   },
   "dependencies": {
     "viem": "^2.58.8",

@@ -34,6 +34,22 @@ npm run history    # storico transazioni dei wallet EVM
 npm run receipts   # ricostruisce dalle receipt le tx più interessanti dello storico (richiede prima `history`)
 ```
 
+### Smart money (SM-0)
+```bash
+npm run smart-money                      # 40 candidati dalla classifica Hyperliquid
+npm run smart-money -- --candidates=60   # più candidati (circa 1 minuto ogni 4-5)
+npm run smart-money -- --force-nansen    # rispende i crediti Nansen anche se oggi c'è già un risultato
+npm run smart-money-oos                  # scelta sui 30 giorni prima, risultato nei 14 dopo (400 trader a caso)
+npm run smart-money-oos -- --nansen-pool --skip-copy   # stesso test sui trader smart money di Nansen
+npm run smart-money-forward -- --save    # congela oggi i gruppi da confrontare (dopo smart-money-oos)
+npm run smart-money-forward              # fra qualche settimana: rendimento di ogni gruppo da quel giorno
+```
+Scarica la classifica pubblica di Hyperliquid (~40 MB), filtra i candidati, legge trade e posizioni degli ultimi
+14 giorni, calcola le metriche e simula chi li copia con 0, 5, 15 e 60 minuti di ritardo. Con `NANSEN_API_KEY`
+nel `.env` fa anche un solo giro sugli endpoint smart money di Nansen (circa 50 dei 100 crediti di prova, si ferma
+con meno di 15 crediti) e lo salva in `output/nansen-<data>.json`: rilanciando nello stesso giorno lo riusa.
+Ricerca: [docs/research/03-smart-money.md](../../docs/research/03-smart-money.md).
+
 `npm start` usa circa 7 chiamate Zerion su ~300 al giorno; `npm run history` ne usa fino a 10.
 I risultati finiscono in `spikes/providers/output/` (escluso da git):
 - `report-<data>.md`: confronto leggibile;

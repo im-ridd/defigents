@@ -54,6 +54,7 @@ const MIN_INTERVAL_MS: Record<string, number> = {
   'solana-rpc': 300,
   defillama: 200,
   hyperliquid: 250,
+  nansen: 250,
   steem: 100,
   hive: 100,
 };
@@ -64,6 +65,9 @@ const QUOTA_HEADERS = [
   'ratelimit-org-day-remaining',
   'ratelimit-org-month-remaining',
   'ratelimit-org-tier',
+  'x-nansen-credits-cost',
+  'x-nansen-credits-used',
+  'x-nansen-credits-remaining',
 ];
 
 const metrics = new Map<string, ProviderMetrics>();
