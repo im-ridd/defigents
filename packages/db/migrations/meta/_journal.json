@@ -386,6 +386,13 @@
       "when": 1796464693188,
       "tag": "0054_cronos_pos_chain",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796466559319,
+      "tag": "0055_rediscover_new_chains",
+      "breakpoints": true
     }
   ]
 }

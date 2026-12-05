@@ -28,6 +28,17 @@ function save(file: string, data: unknown): void {
   console.warn(`saved fixtures/${file}`);
 }
 
+/** Public keys are never read, and secret scanners take them for credentials: left out. */
+function withoutKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutKeys);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => key !== 'pub_key' && key !== 'consensus_pubkey')
+      .map(([key, inner]) => [key, withoutKeys(inner)]),
+  );
+}
+
 /** Only what the history reads: messages' types and transfer events. */
 function trim(exchange: RecordedExchange): RecordedExchange {
   const body = exchange.response.body as { tx_responses?: Record<string, unknown>[] } | null;
@@ -64,7 +75,7 @@ const balances = await new CosmosBalances(options).getBalances({ wallet, chains 
 await new CosmosActivity(options).getActivity({ wallet, chains });
 const positions = await new CosmosPositions(options).getPositions({ wallet, chains });
 console.warn(`balances ${String(balances.balances.length)}, positions ${String(positions.positions.length)}`);
-save('cronos-pos-account.json', [...recorder.exchanges]);
+save('cronos-pos-account.json', withoutKeys([...recorder.exchanges]));
 
 recorder.exchanges.length = 0;
 const pools = await new CosmosStakingYields({ lcds: [lcd], nativePrice: () => Promise.resolve(undefined) }).getPools();
