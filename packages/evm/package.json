@@ -13,7 +13,8 @@
     "test": "vitest run",
     "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts",
     "record-fixtures:names": "node --env-file=../../.env scripts/record-names.ts",
-    "record-fixtures:history": "node --env-file=../../.env scripts/record-history.ts"
+    "record-fixtures:history": "node --env-file=../../.env scripts/record-history.ts",
+    "record-fixtures:cronos": "node --env-file=../../.env scripts/record-cronos.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",

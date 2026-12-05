@@ -10,7 +10,7 @@ import { normalizeTonAddress } from '../ids/ton-address.ts';
  * `namespace` is the CAIP-2 namespace of the family (`eip155`, `solana`, `steem`, `hive`, `bip122`,
  * `tron`, `ton`, `cosmos`, `kaspa`).
  * `address` is the address, the account name (Steem/Hive) or, for Bitcoin, an extended public key.
- * The bip122 family holds Bitcoin and Dogecoin: the address tells the chain (ADR 0023).
+ * The bip122 family holds Bitcoin, Litecoin and Dogecoin: the address tells the chain (ADR 0023, 0029).
  */
 export interface WalletAddress {
   readonly namespace: string;
@@ -32,6 +32,11 @@ const BITCOIN_BECH32 = /^bc1[02-9ac-hj-np-z]{8,87}$/;
 const BITCOIN_EXTENDED = /^[xyz]pub[1-9A-HJ-NP-Za-km-z]{107}$/;
 /** Dogecoin base58 addresses (same bip122 family, ADR 0023): P2PKH (D...) and P2SH (A... or 9...). */
 const DOGECOIN_BASE58 = /^[DA9][1-9A-HJ-NP-Za-km-z]{24,33}$/;
+/** Litecoin (same bip122 family, ADR 0029): L... P2PKH, M... P2SH, ltc1... SegWit (lower case). */
+const LITECOIN_BASE58 = /^[LM][1-9A-HJ-NP-Za-km-z]{25,33}$/;
+const LITECOIN_BECH32 = /^ltc1[02-9ac-hj-np-z]{8,87}$/;
+/** Litecoin account keys: Ltub (legacy and SegWit), Mtub (nested SegWit). Private data. */
+const LITECOIN_EXTENDED = /^[LM]tub[1-9A-HJ-NP-Za-km-z]{107}$/;
 /** Cosmos SDK accounts (ADR 0024): bech32 with the chain's prefix (cosmos1..., thor1...), lower case. */
 const COSMOS_ADDRESS = /^[a-z]{2,10}1[02-9ac-hj-np-z]{38,58}$/;
 /** Kaspa (ADR 0025): stored without the `kaspa:` prefix, lower case; `q` keys, `p` scripts. */
@@ -46,9 +51,10 @@ const TRON_ADDRESS = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
 /** Checksums need hashing and live in the family packages; here only the shape is checked. */
 function bitcoin(address: string): string | undefined {
   const lower = address.toLowerCase();
-  if (BITCOIN_BECH32.test(lower)) return lower;
-  const base58 = BITCOIN_BASE58.test(address) || DOGECOIN_BASE58.test(address);
-  return base58 || BITCOIN_EXTENDED.test(address) ? address : undefined;
+  if (BITCOIN_BECH32.test(lower) || LITECOIN_BECH32.test(lower)) return lower;
+  const base58 = BITCOIN_BASE58.test(address) || DOGECOIN_BASE58.test(address) || LITECOIN_BASE58.test(address);
+  const key = BITCOIN_EXTENDED.test(address) || LITECOIN_EXTENDED.test(address);
+  return base58 || key ? address : undefined;
 }
 
 /** Family-specific rules: normalised address, or undefined when invalid. */

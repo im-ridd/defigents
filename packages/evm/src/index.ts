@@ -11,6 +11,16 @@ export {
 } from './rpc.ts';
 export { ENS_REGISTRY, EnsResolver, type EnsResolverOptions } from './ens.ts';
 export { AlchemyHistory, HISTORY_PAGE, type AlchemyHistoryOptions } from './history/alchemy-history.ts';
+export {
+  CRONOS_EXPLORER_API,
+  ExplorerHistory,
+  explorerMovements,
+  windowOf,
+  type ExplorerHistoryOptions,
+  type ExplorerInternalTx,
+  type ExplorerNormalTx,
+  type ExplorerTokenTx,
+} from './history/explorer-history.ts';
 export { EvmNativeBalanceReader, type EvmNativeBalanceReaderOptions } from './history/native-balance-reader.ts';
 export {
   rebuildTransaction,

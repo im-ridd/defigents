@@ -2,7 +2,8 @@ import { chainId, nativeAssetId, type AssetId, type ChainId } from '@defigents/c
 import { sha256 } from '@noble/hashes/sha2';
 import { createBase58check } from '@scure/base';
 import { BITCOIN_MAINNET } from './chain.ts';
-import { isValidBitcoinWallet } from './derivation.ts';
+import { isExtendedKey, isValidBitcoinWallet, isValidLitecoinWallet } from './derivation.ts';
+import { LITECOIN, LITECOIN_MAINNET } from './network.ts';
 
 /**
  * Dogecoin mainnet (CAIP-2 bip122: first 32 hex characters of the genesis block hash) and DOGE
@@ -31,12 +32,22 @@ export function isValidDogecoinAddress(text: string): boolean {
   }
 }
 
-/** A wallet of the bip122 family as the user may paste it: Bitcoin (address or key) or a Dogecoin address. */
+/** A wallet of the bip122 family as the user may paste it: Bitcoin, Litecoin (address or key) or a Dogecoin address. */
 export function isValidBip122Wallet(text: string): boolean {
-  return isValidDogecoinAddress(text) || isValidBitcoinWallet(text);
+  return isValidDogecoinAddress(text) || isValidBitcoinWallet(text) || isValidLitecoinWallet(text);
 }
 
-/** The chain a bip122 wallet lives on: its address tells (Dogecoin's start with D, A or 9). */
-export function bip122ChainOf(address: string): ChainId {
-  return /^[DA9]/.test(address) ? DOGECOIN_MAINNET : BITCOIN_MAINNET;
+/** Litecoin's own addresses and keys: `L…`, `M…`, `ltc1…`, `Ltub`, `Mtub`. */
+const LITECOIN_ONLY = /^(L|M|ltc1)/i;
+
+/**
+ * The chains a bip122 wallet may live on (ADR 0023): its address tells, except for an account key
+ * with a Bitcoin prefix (`xpub`, `ypub`, `zpub`), which some wallets use for Litecoin too: such a
+ * key is looked for on both, and the chains with transactions count.
+ */
+export function bip122ChainsOf(address: string): ChainId[] {
+  if (/^[DA9]/.test(address)) return [DOGECOIN_MAINNET];
+  if (LITECOIN_ONLY.test(address)) return [LITECOIN_MAINNET];
+  if (isExtendedKey(address) && isExtendedKey(address, LITECOIN)) return [BITCOIN_MAINNET, LITECOIN_MAINNET];
+  return [BITCOIN_MAINNET];
 }

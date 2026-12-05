@@ -49,6 +49,7 @@ const TxResponseSchema = z.object({
 });
 export type CosmosTx = z.infer<typeof TxResponseSchema>;
 const TxSearchSchema = z.object({ tx_responses: z.array(TxResponseSchema).nullish() });
+const TxByHashSchema = z.object({ tx_response: TxResponseSchema });
 
 const YieldSchemas = {
   provisions: z.object({ annual_provisions: Decimal }),
@@ -159,6 +160,17 @@ export class CosmosLcd {
     } catch (error) {
       // An address nobody ever paid is "not found" (HTTP 404): unused, not a failure.
       if (error instanceof ProviderError && error.kind === 'rejected') return false;
+      throw error;
+    }
+  }
+
+  /** One transaction by hash; undefined when the node does not keep it (any more). */
+  async getTx(hash: string): Promise<CosmosTx | undefined> {
+    try {
+      const data = await this.#get(`/cosmos/tx/v1beta1/txs/${hash}`, TxByHashSchema, 'transaction');
+      return data.tx_response;
+    } catch (error) {
+      if (error instanceof ProviderError && error.kind === 'rejected') return undefined;
       throw error;
     }
   }

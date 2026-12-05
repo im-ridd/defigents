@@ -1,0 +1,204 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { assetId, evmChainId, walletAddress, type HistoryRequest } from '@defigents/core';
+import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type FetchFn } from '@defigents/providers';
+import {
+  jsonResponse,
+  ManualClock,
+  parsePreciseJson,
+  replayFetch,
+  type RecordedExchange,
+} from '@defigents/providers/testing';
+import { describe, expect, it } from 'vitest';
+import { findEvmChain } from '../chains.ts';
+import {
+  CRONOS_EXPLORER_API,
+  ExplorerHistory,
+  explorerMovements,
+  windowOf,
+  type ExplorerInternalTx,
+  type ExplorerNormalTx,
+  type ExplorerTokenTx,
+} from './explorer-history.ts';
+
+const CRONOS = findEvmChain(evmChainId(25));
+if (!CRONOS) throw new Error('Cronos missing');
+const chain = CRONOS;
+const ME = '0x00000000000000000000000000000000000000aa';
+const OTHER = '0x00000000000000000000000000000000000000bb';
+const ROUTER = '0x00000000000000000000000000000000000000cc';
+const USDC = '0x00000000000000000000000000000000000000dd';
+const WCRO = chain.wrappedNative ?? '';
+const none: HistoryRequest['known'] = () => Promise.resolve(new Set());
+
+const base = { blockNumber: '100', timeStamp: '1796431252', hash: '0xabc' };
+const normal = (over: Partial<ExplorerNormalTx>): ExplorerNormalTx => ({
+  ...base,
+  from: ME,
+  to: OTHER,
+  value: '0',
+  gasUsed: '21000',
+  gasPrice: '1000',
+  isError: '0',
+  ...over,
+});
+const token = (over: Partial<ExplorerTokenTx>): ExplorerTokenTx => ({
+  ...base,
+  from: OTHER,
+  to: ME,
+  value: '5',
+  contractAddress: USDC,
+  tokenSymbol: 'USDC',
+  tokenDecimal: '6',
+  ...over,
+});
+const internal = (over: Partial<ExplorerInternalTx>): ExplorerInternalTx => ({
+  ...base,
+  from: ROUTER,
+  to: ME,
+  value: '7',
+  isError: '0',
+  ...over,
+});
+
+describe('explorerMovements', () => {
+  it('a payment sent: the coins out and the fee apart', () => {
+    const tx = explorerMovements(chain, ME, { normal: normal({ value: '1000000' }), internal: [], token: [] }, 'test');
+    expect(tx).toMatchObject({ kind: 'send', status: 'success', fee: 21_000_000n, counterparty: OTHER });
+    expect(tx.movements).toEqual([{ assetId: chain.nativeAsset, delta: -1_000_000n }]);
+    expect(tx.timestamp.toISOString()).toBe(new Date(1_796_431_252_000).toISOString());
+  });
+
+  it('a swap: tokens out, native coins paid back by the router inside the transaction', () => {
+    const tx = explorerMovements(
+      chain,
+      ME,
+      {
+        normal: normal({ to: ROUTER }),
+        internal: [internal({})],
+        token: [token({ from: ME, to: ROUTER, value: '5' })],
+      },
+      'test',
+    );
+    expect(tx.kind).toBe('swap');
+    expect(tx.movements).toEqual([
+      { assetId: chain.nativeAsset, delta: 7n },
+      { assetId: assetId(chain.chainId, 'erc20', USDC), delta: -5n },
+    ]);
+  });
+
+  it('tokens received from someone else: no fee', () => {
+    const tx = explorerMovements(chain, ME, { internal: [], token: [token({})] }, 'test');
+    expect(tx).toMatchObject({ kind: 'receive', fee: null, counterparty: OTHER });
+  });
+
+  it('a failed transaction moves nothing but pays its fee', () => {
+    const tx = explorerMovements(
+      chain,
+      ME,
+      { normal: normal({ value: '9', isError: '1' }), internal: [], token: [] },
+      'test',
+    );
+    expect(tx).toMatchObject({ kind: 'failed', status: 'failed', movements: [], fee: 21_000_000n });
+  });
+
+  it('wrapping and unwrapping at the wrapped token: coins in or out, tokens the other way', () => {
+    const wrapped = assetId(chain.chainId, 'erc20', WCRO);
+    const wrap = explorerMovements(
+      chain,
+      ME,
+      { normal: normal({ to: WCRO, value: '50' }), internal: [], token: [] },
+      'test',
+    );
+    expect(wrap.movements).toEqual([
+      { assetId: chain.nativeAsset, delta: -50n },
+      { assetId: wrapped, delta: 50n },
+    ]);
+    const unwrap = explorerMovements(
+      chain,
+      ME,
+      { normal: normal({ to: WCRO }), internal: [internal({ from: WCRO, value: '30' })], token: [] },
+      'test',
+    );
+    expect(unwrap.movements).toEqual([
+      { assetId: chain.nativeAsset, delta: 30n },
+      { assetId: wrapped, delta: -30n },
+    ]);
+  });
+});
+
+describe('windowOf', () => {
+  const page = (...blocks: number[]) => blocks.map((b) => ({ blockNumber: String(b) }));
+  it('a full page is complete above its lowest block; a short one down to the first transaction', () => {
+    expect(windowOf({ normal: page(50, 40), token: page(45) }, 100, 2)).toBe(41);
+    expect(windowOf({ normal: page(50), token: page(45) }, 100, 2)).toBe(0);
+    expect(windowOf({ normal: page(50, 40), token: page(60, 55) }, 100, 2)).toBe(56);
+    // A whole page of one block: taken whole.
+    expect(windowOf({ normal: page(100, 100), token: [] }, 100, 2)).toBe(100);
+  });
+});
+
+describe('ExplorerHistory (recorded on Cronos, WCRO contract)', () => {
+  const recorded = parsePreciseJson(
+    readFileSync(resolve(import.meta.dirname, '../../fixtures/cronos-explorer-history.json'), 'utf8'),
+  ) as { states: { first: string }; exchanges: RecordedExchange[] };
+  const { checkedAt } = JSON.parse(recorded.states.first) as { checkedAt: number };
+  const history = (fetch: FetchFn, clock: ManualClock) =>
+    new ExplorerHistory({
+      id: 'cronos-explorer-history',
+      http: new HttpClient(new ProviderGate('cronos-explorer', DEFAULT_GATE_POLICY, { clock }), { fetch }),
+      baseUrl: CRONOS_EXPLORER_API,
+      apiKey: 'test-key',
+      chain,
+      clock,
+      pageSize: 5,
+      backfillWindows: 1,
+    });
+  const wallet = walletAddress('eip155', WCRO);
+
+  it('reads windows going back, each complete on transactions and token transfers', async () => {
+    const adapter = history(replayFetch(recorded.exchanges), new ManualClock(checkedAt));
+    const first = await adapter.syncStep({ wallet, chain: chain.chainId, known: none });
+    expect(first.state).toBe(recorded.states.first);
+    expect(first.complete).toBe(false);
+    expect(first.transactions.length).toBeGreaterThan(0);
+    for (const t of first.transactions) expect(t.chainId).toBe(chain.chainId);
+    const second = await adapter.syncStep({ wallet, chain: chain.chainId, known: none, state: first.state });
+    expect(second.transactions.length).toBeGreaterThan(0);
+    const firstHashes = new Set(first.transactions.map((t) => t.hash));
+    expect(second.transactions.some((t) => firstHashes.has(t.hash))).toBe(false);
+  });
+
+  it('asks the native coins moved inside each transaction the wallet sent, by hash', async () => {
+    const urls: string[] = [];
+    const sentTx = normal({ hash: '0xfeed', to: ROUTER });
+    const fetch: FetchFn = (url) => {
+      urls.push(url);
+      const action = new URL(url).searchParams.get('action');
+      if (action === 'txlist')
+        return Promise.resolve(jsonResponse(200, { status: '1', message: 'OK', result: [sentTx] }));
+      if (action === 'txlistinternal') {
+        return Promise.resolve(
+          jsonResponse(200, { status: '1', message: 'OK', result: [internal({ hash: '0xfeed' })] }),
+        );
+      }
+      return Promise.resolve(jsonResponse(200, { status: '0', message: 'No transactions found', result: [] }));
+    };
+    const step = await history(fetch, new ManualClock(checkedAt)).syncStep({
+      wallet: walletAddress('eip155', ME),
+      chain: chain.chainId,
+      known: none,
+    });
+    expect(step.complete).toBe(true);
+    expect(step.transactions[0]?.movements).toEqual([{ assetId: chain.nativeAsset, delta: 7n }]);
+    expect(urls.some((u) => new URL(u).searchParams.get('txhash') === '0xfeed')).toBe(true);
+  });
+
+  it('turns a refusal into a provider error, a rate limit into a pause', async () => {
+    const limited: FetchFn = () =>
+      Promise.resolve(jsonResponse(200, { status: '0', message: 'NOTOK', result: 'Max rate limit reached' }));
+    await expect(
+      history(limited, new ManualClock(checkedAt)).syncStep({ wallet, chain: chain.chainId, known: none }),
+    ).rejects.toMatchObject({ kind: 'rate-limited' });
+  });
+});

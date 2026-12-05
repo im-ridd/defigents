@@ -11,8 +11,8 @@ import {
 } from '@defigents/core';
 import { failureReason, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { BITCOIN_MAINNET, BTC, BTC_DECIMALS, BTC_LOGO } from './chain.ts';
 import { accountKeys, isExtendedKey, type AccountKey } from './derivation.ts';
+import { BITCOIN, type UtxoNetwork } from './network.ts';
 
 /** BIP44 standard: stop after this many consecutive unused addresses on a branch. */
 export const GAP_LIMIT = 20;
@@ -69,6 +69,8 @@ export interface EsploraOptions {
   /** Share one memo between the balance and activity adapters of the same API. */
   readonly memo?: ScanMemo | undefined;
   readonly clock?: Clock | undefined;
+  /** The chain the API serves: Bitcoin by default, Litecoin for litecoinspace.org. */
+  readonly network?: UtxoNetwork | undefined;
 }
 
 /**
@@ -80,17 +82,19 @@ abstract class EsploraAdapter {
   readonly id: string;
   protected readonly options: EsploraOptions;
   protected readonly clock: Clock;
+  protected readonly network: UtxoNetwork;
   readonly #memo: ScanMemo;
 
   constructor(options: EsploraOptions) {
     this.id = options.id;
     this.options = options;
     this.clock = options.clock ?? systemClock;
+    this.network = options.network ?? BITCOIN;
     this.#memo = options.memo ?? new ScanMemo();
   }
 
   supportsChain(chain: ChainId): boolean {
-    return chain === BITCOIN_MAINNET;
+    return chain === this.network.chainId;
   }
 
   protected scope(request: { wallet: { namespace: string }; chains: readonly ChainId[] }): {
@@ -98,7 +102,7 @@ abstract class EsploraAdapter {
     failed: ChainFailure[];
   } {
     const failed = request.chains
-      .filter((c) => c !== BITCOIN_MAINNET || request.wallet.namespace !== 'bip122')
+      .filter((c) => c !== this.network.chainId || request.wallet.namespace !== 'bip122')
       .map((chainId) => ({ chainId, reason: `${this.id}: chain or wallet not supported` }));
     return { read: failed.length < request.chains.length, failed };
   }
@@ -135,12 +139,12 @@ abstract class EsploraAdapter {
   }
 
   async #scan(wallet: string): Promise<WalletUsage> {
-    if (!isExtendedKey(wallet)) {
+    if (!isExtendedKey(wallet, this.network)) {
       const usage = await this.#address(wallet);
       return { ...usage, addressesChecked: 1 };
     }
     let total: WalletUsage = { sats: 0n, used: false, addressesChecked: 0 };
-    for (const account of accountKeys(wallet)) {
+    for (const account of accountKeys(wallet, this.network)) {
       const usage = await this.#account(account);
       total = {
         sats: total.sats + usage.sats,
@@ -171,39 +175,36 @@ export class EsploraBalances extends EsploraAdapter implements BalanceProvider {
     try {
       const usage = await this.usage(request.wallet.address);
       const provenance = { source: this.id, fetchedAt: new Date(this.clock.now()) };
+      const { chainId, native, decimals, symbol, name, logoUrl } = this.network;
       const balances =
-        usage.sats > 0n
-          ? [{ chainId: BITCOIN_MAINNET, assetId: BTC, amount: amount(usage.sats, BTC_DECIMALS), provenance }]
-          : [];
-      const assets =
-        balances.length > 0
-          ? [{ assetId: BTC, decimals: BTC_DECIMALS, symbol: 'BTC', name: 'Bitcoin', logoUrl: BTC_LOGO, provenance }]
-          : [];
-      return { balances, assets, covered: [BITCOIN_MAINNET], failed };
+        usage.sats > 0n ? [{ chainId, assetId: native, amount: amount(usage.sats, decimals), provenance }] : [];
+      const assets = balances.length > 0 ? [{ assetId: native, decimals, symbol, name, logoUrl, provenance }] : [];
+      return { balances, assets, covered: [chainId], failed };
     } catch (error) {
       return {
         balances: [],
         assets: [],
         covered: [],
-        failed: [...failed, { chainId: BITCOIN_MAINNET, reason: failureReason(error) }],
+        failed: [...failed, { chainId: this.network.chainId, reason: failureReason(error) }],
       };
     }
   }
 }
 
-/** A Bitcoin wallet is active when any of its addresses has a confirmed transaction. */
+/** A wallet is active on the chain when any of its addresses has a confirmed transaction. */
 export class EsploraActivity extends EsploraAdapter implements ChainActivityProvider {
   async getActivity(request: ActivityRequest): Promise<ActivityReport> {
     const { read, failed } = this.scope(request);
     if (!read) return { active: [], checked: [], failed };
     try {
       const usage = await this.usage(request.wallet.address);
-      return { active: usage.used ? [BITCOIN_MAINNET] : [], checked: [BITCOIN_MAINNET], failed };
+      const { chainId } = this.network;
+      return { active: usage.used ? [chainId] : [], checked: [chainId], failed };
     } catch (error) {
       return {
         active: [],
         checked: [],
-        failed: [...failed, { chainId: BITCOIN_MAINNET, reason: failureReason(error) }],
+        failed: [...failed, { chainId: this.network.chainId, reason: failureReason(error) }],
       };
     }
   }

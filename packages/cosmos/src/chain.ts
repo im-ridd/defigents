@@ -63,3 +63,9 @@ export const COSMOS_HUB_LCDS: readonly { id: string; url: string }[] = [
 export const THORCHAIN_LCDS: readonly { id: string; url: string }[] = [
   { id: 'liquify', url: 'https://gateway.liquify.com/chain/thorchain_api' },
 ];
+
+/** THORChain's indexer (Midgard) through the same public gateway, checked on 2026-12-05. */
+export const THORCHAIN_MIDGARD: { id: string; url: string } = {
+  id: 'liquify-midgard',
+  url: 'https://gateway.liquify.com/chain/thorchain_midgard',
+};

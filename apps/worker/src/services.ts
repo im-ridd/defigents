@@ -40,7 +40,7 @@ import type {
   ExchangeId,
   ExchangeReader,
 } from '@defigents/core';
-import { CEX_NAMESPACE, cexChainId, exchangeOfAddress } from '@defigents/core';
+import { CEX_NAMESPACE, cexChainId, evmChainId, exchangeOfAddress } from '@defigents/core';
 import {
   BinanceExchangeCandles,
   BinancePrices,
@@ -58,6 +58,9 @@ import {
 import {
   AaveHealth,
   AlchemyHistory,
+  CRONOS_EXPLORER_API,
+  ExplorerHistory,
+  findEvmChain,
   alchemyRpcUrl,
   EvmNativeBalanceReader,
   drpcUrl,
@@ -70,13 +73,16 @@ import {
 } from '@defigents/evm';
 import {
   BITCOIN_MAINNET,
-  bip122ChainOf,
+  bip122ChainsOf,
   BLOCKCYPHER_DOGE_API,
   BlockCypherActivity,
   BlockCypherBalances,
   BlockCypherHistory,
   BLOCKSTREAM_API,
   DOGECOIN_MAINNET,
+  LITECOIN,
+  LITECOIN_MAINNET,
+  LITECOINSPACE_API,
   EsploraActivity,
   EsploraBalances,
   EsploraHistory,
@@ -95,7 +101,10 @@ import {
   CosmosStakingYields,
   THORCHAIN,
   THORCHAIN_LCDS,
+  THORCHAIN_MIDGARD,
   ThorchainBonds,
+  ThorchainHistory,
+  MidgardApi,
 } from '@defigents/cosmos';
 import {
   KASPA_API,
@@ -187,6 +196,7 @@ export const BALANCE_ORDER = [
   'blockstream',
   'mempool-space',
   'blockcypher',
+  'litecoinspace',
   'cosmoshub-polkachu',
   'cosmoshub-cosmos-directory',
   'thorchain-liquify',
@@ -204,6 +214,7 @@ export const ACTIVITY_ORDER = [
   'blockstream',
   'mempool-space',
   'blockcypher',
+  'litecoinspace',
   'cosmoshub-polkachu',
   'cosmoshub-cosmos-directory',
   'thorchain-liquify',
@@ -304,12 +315,17 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     // Measured 2026-11-30: mempool.space answers 429 after ~25 quick calls; Blockstream is more tolerant.
     blockstream: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     'mempool-space': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
+    // litecoinspace.org (a mempool.space instance): no published limits, kept as gentle as mempool.space.
+    litecoinspace: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     // BlockCypher without a key: 3 calls a second and 100 an hour (ADR 0023); the day's budget keeps under it.
     blockcypher: { ...DEFAULT_GATE_POLICY, minIntervalMs: 400, quota: { perDay: 2000 } },
     // Public Cosmos LCDs (ADR 0024): no published limits; a few calls a second at most.
     polkachu: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     'cosmos-directory': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     liquify: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    'liquify-midgard': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    // Cronos's explorer: no published limits for the free key; a few calls a second at most.
+    'cronos-explorer': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // The Kaspa community's API: no published limits.
     'kaspa-api': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // HTX allows 100 calls every 2 s per user on the account endpoints (Fase 8a).
@@ -444,10 +460,23 @@ function bitcoinAdapters(ctx: BuildContext): FamilyAdapters {
     memo: new ScanMemo(),
     clock: ctx.clock,
   };
+  // Litecoin (ADR 0029): the same Esplora interface at litecoinspace.org, for balances, activity and history.
+  const litecoin = {
+    id: 'litecoinspace',
+    http: ctx.http('litecoinspace'),
+    baseUrl: LITECOINSPACE_API,
+    memo: new ScanMemo(),
+    clock: ctx.clock,
+    network: LITECOIN,
+  };
   const out: FamilyAdapters = {
-    balances: [],
-    activity: [],
-    history: [history, new BlockCypherHistory({ ...doge, id: 'blockcypher-history' })],
+    balances: [new EsploraBalances(litecoin)],
+    activity: [new EsploraActivity(litecoin)],
+    history: [
+      history,
+      new BlockCypherHistory({ ...doge, id: 'blockcypher-history' }),
+      new EsploraHistory({ ...litecoin, id: 'litecoinspace-history' }),
+    ],
   };
   for (const operator of operators) {
     const options = { ...operator, http: ctx.http(operator.id), memo: new ScanMemo(), clock: ctx.clock };
@@ -461,8 +490,8 @@ function bitcoinAdapters(ctx: BuildContext): FamilyAdapters {
 
 /**
  * Cosmos Hub and THORChain through public LCDs (ADR 0024): balances with staked and bonded coins,
- * staking and bonds as positions, Cosmos Hub's staking rate and history (THORChain's history is
- * not read yet).
+ * staking and bonds as positions, Cosmos Hub's staking rate and history; THORChain's history from
+ * Midgard.
  */
 function cosmosAdapters(ctx: BuildContext): FamilyAdapters {
   const out = {
@@ -488,6 +517,8 @@ function cosmosAdapters(ctx: BuildContext): FamilyAdapters {
     out.balances.push(new CosmosBalances(options));
     out.activity.push(new CosmosActivity(options));
     out.positions.push(new CosmosPositions(options));
+    const midgard = new MidgardApi(ctx.http(THORCHAIN_MIDGARD.id, { timeoutMs: 60_000 }), THORCHAIN_MIDGARD.url);
+    out.history.push(new ThorchainHistory({ id: `thorchain-history-${endpoint.id}`, midgard, lcd, clock: ctx.clock }));
   }
   const yields = [new CosmosStakingYields({ lcds: hub.map((h) => h.lcd), nativePrice: ctx.nativePrice })];
   return { ...out, yields };
@@ -562,12 +593,25 @@ function nameResolvers(ctx: BuildContext): NameResolver[] {
 }
 
 /**
- * Transaction history (ADR 0017): Alchemy for the EVM chains it serves (Transfers API + receipts);
- * Solana from its RPC (Helius when configured, else the public one).
+ * Transaction history (ADR 0017): Alchemy for the EVM chains it serves (Transfers API + receipts),
+ * Cronos from its explorer (ADR 0030); Solana from its RPC (Helius when configured, else the public one).
  */
 function historyAdapters(ctx: BuildContext): HistoryProvider[] {
-  const { alchemy, helius } = ctx.config.keys;
+  const { alchemy, helius, cronosExplorer } = ctx.config.keys;
   const adapters: HistoryProvider[] = [];
+  const cronos = findEvmChain(evmChainId(25));
+  if (cronosExplorer && cronos) {
+    adapters.push(
+      new ExplorerHistory({
+        id: 'cronos-explorer-history',
+        http: ctx.http('cronos-explorer'),
+        baseUrl: CRONOS_EXPLORER_API,
+        apiKey: cronosExplorer,
+        chain: cronos,
+        clock: ctx.clock,
+      }),
+    );
+  }
   if (alchemy) {
     adapters.push(
       new AlchemyHistory({
@@ -696,7 +740,7 @@ const FAMILY_CHAINS: Readonly<Record<string, readonly ChainId[]>> = {
   solana: [SOLANA_MAINNET],
   steem: [STEEM.chainId],
   hive: [HIVE.chainId],
-  bip122: [BITCOIN_MAINNET, DOGECOIN_MAINNET],
+  bip122: [BITCOIN_MAINNET, DOGECOIN_MAINNET, LITECOIN_MAINNET],
   tron: [TRON_MAINNET],
   ton: [TON_MAINNET],
   cosmos: [COSMOS_HUB.chainId, THORCHAIN.chainId],
@@ -704,11 +748,12 @@ const FAMILY_CHAINS: Readonly<Record<string, readonly ChainId[]>> = {
 };
 
 /**
- * The chains a wallet may be on. Families whose chains have their own address formats (Bitcoin
- * and Dogecoin, ADR 0023; Cosmos chains by prefix, ADR 0024) give the address's chain only.
+ * The chains a wallet may be on. Families whose chains have their own address formats (Bitcoin,
+ * Litecoin and Dogecoin, ADR 0023 and 0029; Cosmos chains by prefix, ADR 0024) give the address's
+ * chain only (both Bitcoin and Litecoin for a key with a Bitcoin prefix).
  */
 function familyChains(wallet: WalletAddress): readonly ChainId[] {
-  if (wallet.namespace === 'bip122') return [bip122ChainOf(wallet.address)];
+  if (wallet.namespace === 'bip122') return bip122ChainsOf(wallet.address);
   if (wallet.namespace === CEX_NAMESPACE) {
     const exchange = exchangeOfAddress(wallet.address);
     return exchange ? [cexChainId(exchange)] : [];

@@ -40,6 +40,7 @@ const CHAINS: Readonly<Record<number, { llama: string; native: string }>> = {
   130: { llama: 'unichain', native: 'ethereum' },
   81457: { llama: 'blast', native: 'ethereum' },
   100: { llama: 'xdai', native: 'xdai' },
+  25: { llama: 'cronos', native: 'crypto-com-chain' },
 };
 
 /** The envelope is checked as a whole, each coin on its own: one bad coin must not hide the others. */

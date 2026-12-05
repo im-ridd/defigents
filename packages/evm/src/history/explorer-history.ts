@@ -1,0 +1,377 @@
+import {
+  assetId,
+  classifyTransaction,
+  type AssetInfo,
+  type ChainId,
+  type HistoryProvider,
+  type HistoryRequest,
+  type HistoryStep,
+  type LedgerMovement,
+  type LedgerTransaction,
+} from '@defigents/core';
+import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
+import { z } from 'zod';
+import type { EvmChain } from '../chains.ts';
+
+/**
+ * EVM history from an Etherscan-style block explorer API (Cronos, ADR 0030): the explorer lists
+ * the wallet's transactions and token transfers, and the native coins contracts moved in each
+ * transaction the wallet sent, so a transaction is rebuilt without asking the chain for receipts.
+ * (Cronos's explorer lists those by address only within 10,000 blocks: they are asked per hash.)
+ */
+
+/** Cronos's explorer, Etherscan-compatible (v2, checked 2026-12-05); a free key from explorer.cronos.com. */
+export const CRONOS_EXPLORER_API = 'https://explorer-api.cronos.org/mainnet/api/v2';
+
+const Integer = z.string().regex(/^\d+$/);
+const Base = z.object({ blockNumber: Integer, timeStamp: Integer, hash: z.string(), from: z.string(), to: z.string() });
+const NormalTx = Base.extend({ value: Integer, gasUsed: Integer, gasPrice: Integer, isError: z.string() });
+const InternalTx = Base.extend({ value: Integer, isError: z.string(), traceId: z.string().nullish() });
+const TokenTx = Base.extend({
+  value: Integer,
+  logIndex: z.string().nullish(),
+  contractAddress: z.string(),
+  tokenSymbol: z.string().nullish(),
+  tokenName: z.string().nullish(),
+  tokenDecimal: z.string().regex(/^\d*$/).nullish(),
+});
+export type ExplorerNormalTx = z.infer<typeof NormalTx>;
+export type ExplorerInternalTx = z.infer<typeof InternalTx>;
+export type ExplorerTokenTx = z.infer<typeof TokenTx>;
+
+const ACTIONS = { normal: 'txlist', token: 'tokentx' } as const;
+type Stream = keyof typeof ACTIONS;
+const STREAMS: readonly Stream[] = ['normal', 'token'];
+const SCHEMAS = { normal: NormalTx, token: TokenTx } as const;
+
+interface Rows {
+  normal: ExplorerNormalTx[];
+  token: ExplorerTokenTx[];
+}
+
+const Envelope = z.object({ status: z.string(), message: z.string(), result: z.unknown() });
+
+/** Rows per explorer page. */
+const PAGE_SIZE = 100;
+/** Windows going back per step. */
+const BACKFILL_WINDOWS_PER_STEP = 2;
+/** Windows of new transactions per step at most (a few hundred transactions an hour). */
+const MAX_CATCH_UP_WINDOWS = 5;
+const CATCH_UP_INTERVAL_MS = 3_600_000;
+/** Above any block the chain will reach soon. */
+const TOP_BLOCK = 999_999_999;
+
+/**
+ * A wallet's transaction rebuilt from the explorer's rows of one hash: native coins sent and
+ * received (by the transaction itself and by contracts), tokens moved, and the fee when the wallet
+ * sent it. A failed transaction moves nothing but its fee.
+ */
+export function explorerMovements(
+  chain: EvmChain,
+  owner: string,
+  rows: {
+    normal?: ExplorerNormalTx | undefined;
+    internal: readonly ExplorerInternalTx[];
+    token: readonly ExplorerTokenTx[];
+  },
+  source: string,
+): LedgerTransaction {
+  const me = owner.toLowerCase();
+  const first = rows.normal ?? rows.token[0] ?? rows.internal[0];
+  if (!first) throw new Error('no rows');
+  const failed = rows.normal?.isError === '1';
+  const deltas = new Map<string, bigint>();
+  const add = (asset: string, from: string, to: string, value: bigint): void => {
+    const signed = (to.toLowerCase() === me ? value : 0n) - (from.toLowerCase() === me ? value : 0n);
+    if (signed !== 0n) deltas.set(asset, (deltas.get(asset) ?? 0n) + signed);
+  };
+  if (!failed) {
+    if (rows.normal) add(chain.nativeAsset, rows.normal.from, rows.normal.to, BigInt(rows.normal.value));
+    const internal = rows.internal.filter((i) => i.isError !== '1');
+    for (const r of internal) add(chain.nativeAsset, r.from, r.to, BigInt(r.value));
+    for (const r of rows.token)
+      add(assetId(chain.chainId, 'erc20', r.contractAddress.toLowerCase()), r.from, r.to, BigInt(r.value));
+    wrapped(chain, rows.normal, internal, add);
+  }
+  const movements: LedgerMovement[] = [...deltas]
+    .filter(([, d]) => d !== 0n)
+    .map(([asset, delta]) => ({ assetId: asset as LedgerMovement['assetId'], delta }));
+  const sent = rows.normal?.from.toLowerCase() === me;
+  const fee = sent && rows.normal ? BigInt(rows.normal.gasUsed) * BigInt(rows.normal.gasPrice) : null;
+  const status = failed ? 'failed' : 'success';
+  return {
+    chainId: chain.chainId,
+    hash: first.hash.toLowerCase(),
+    blockNumber: BigInt(first.blockNumber),
+    timestamp: new Date(Number(first.timeStamp) * 1000),
+    status,
+    movements,
+    fee,
+    feeAsset: chain.nativeAsset,
+    counterparty: counterpartyOf(me, rows),
+    kind: classifyTransaction(status, movements),
+    complete: true,
+    source,
+  };
+}
+
+/**
+ * Wrapping and unwrapping the native coin at its wrapped token's contract emit Deposit and
+ * Withdrawal, not Transfer, so the explorer lists no token movement: the coins sent in (wrap) or
+ * paid back by the contract (unwrap) are the token's change.
+ */
+function wrapped(
+  chain: EvmChain,
+  normal: ExplorerNormalTx | undefined,
+  internal: readonly ExplorerInternalTx[],
+  add: (asset: string, from: string, to: string, value: bigint) => void,
+): void {
+  const token = chain.wrappedNative;
+  if (!token || normal?.to.toLowerCase() !== token) return;
+  const id = assetId(chain.chainId, 'erc20', token);
+  // Wrap: the coins sent to the contract come back as tokens.
+  add(id, normal.to, normal.from, BigInt(normal.value));
+  // Unwrap: the coins the contract pays out leave as tokens.
+  for (const r of internal.filter((i) => i.from.toLowerCase() === token)) add(id, r.to, r.from, BigInt(r.value));
+}
+
+function counterpartyOf(
+  me: string,
+  rows: { normal?: ExplorerNormalTx | undefined; token: readonly ExplorerTokenTx[] },
+): string | null {
+  const other = (from: string, to: string): string => (from.toLowerCase() === me ? to : from).toLowerCase();
+  if (rows.normal) return other(rows.normal.from, rows.normal.to) || null;
+  const [token] = rows.token;
+  return token ? other(token.from, token.to) : null;
+}
+
+interface HashRows {
+  normal?: ExplorerNormalTx;
+  token: ExplorerTokenTx[];
+}
+
+/** Rows of both lists grouped by transaction. */
+function byHash(rows: Rows): Map<string, HashRows> {
+  const out = new Map<string, HashRows>();
+  const entry = (hash: string): HashRows => {
+    const key = hash.toLowerCase();
+    let e = out.get(key);
+    if (!e) {
+      e = { token: [] };
+      out.set(key, e);
+    }
+    return e;
+  };
+  for (const r of rows.normal) entry(r.hash).normal = r;
+  for (const r of rows.token) entry(r.hash).token.push(r);
+  return out;
+}
+
+const StateSchema = z.object({
+  v: z.literal(1),
+  /** Highest block read. */
+  newest: z.number().int().nullable(),
+  checkedAt: z.number().nullable(),
+  /** Next window going back ends at this block; null before the first. */
+  cursor: z.number().int().nullable(),
+  done: z.boolean(),
+});
+type SyncState = z.infer<typeof StateSchema>;
+
+function parseState(raw: string | undefined): SyncState {
+  const initial: SyncState = { v: 1, newest: null, checkedAt: null, cursor: null, done: false };
+  if (raw === undefined) return initial;
+  try {
+    const parsed = StateSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : initial;
+  } catch {
+    return initial;
+  }
+}
+
+/** A window of blocks read completely on every stream, and its rows. */
+interface Window {
+  readonly rows: Rows;
+  /** Lowest block read completely; 0 when the window reached the wallet's first transaction. */
+  readonly low: number;
+}
+
+/**
+ * The newest full window at or below `high`: one page of each stream, newest first. A full page
+ * may stop inside a block, so every stream is complete only above the highest of the lowest blocks
+ * of the full pages; rows below are read again with the next window.
+ */
+export function windowOf(
+  pages: Readonly<Record<Stream, readonly { blockNumber: string }[]>>,
+  high: number,
+  limit: number,
+): number {
+  let low = 0;
+  for (const stream of STREAMS) {
+    const page = pages[stream];
+    if (page.length < limit) continue;
+    const lowest = Math.min(...page.map((r) => Number(r.blockNumber)));
+    low = Math.max(low, lowest + 1);
+  }
+  // A single block with more rows than a page (never seen for a wallet): accept it whole.
+  return Math.min(low, high);
+}
+
+export interface ExplorerHistoryOptions {
+  /** Adapter id, e.g. `cronos-explorer-history`. */
+  readonly id: string;
+  readonly http: HttpClient;
+  /** Etherscan-style endpoint, e.g. https://explorer-api.cronos.org/mainnet/api/v2 */
+  readonly baseUrl: string;
+  readonly apiKey: string;
+  readonly chain: EvmChain;
+  readonly clock?: Clock | undefined;
+  /** Smaller in fixtures. */
+  readonly pageSize?: number | undefined;
+  readonly backfillWindows?: number | undefined;
+}
+
+export class ExplorerHistory implements HistoryProvider {
+  readonly id: string;
+  readonly #options: ExplorerHistoryOptions;
+  readonly #clock: Clock;
+
+  constructor(options: ExplorerHistoryOptions) {
+    this.id = options.id;
+    this.#options = options;
+    this.#clock = options.clock ?? systemClock;
+  }
+
+  supportsChain(chain: ChainId): boolean {
+    return chain === this.#options.chain.chainId;
+  }
+
+  async syncStep(request: HistoryRequest): Promise<HistoryStep> {
+    const { chain } = this.#options;
+    if (request.chain !== chain.chainId || request.wallet.namespace !== 'eip155') {
+      throw new ProviderError(this.#options.http.service, 'rejected', `${this.id}: chain or wallet not supported`);
+    }
+    const owner = request.wallet.address.toLowerCase();
+    const state = parseState(request.state);
+    const now = this.#clock.now();
+    const rows: Rows = { normal: [], token: [] };
+    const due = state.checkedAt === null || now - state.checkedAt >= CATCH_UP_INTERVAL_MS;
+    if (state.checkedAt !== null && due && state.newest !== null) await this.#catchUp(owner, state.newest, rows);
+    if (due) state.checkedAt = now;
+    await this.#back(owner, state, rows);
+    const groups = byHash(rows);
+    const blocks = [...groups.values()].map((g) => Number((g.normal ?? g.token[0])?.blockNumber ?? 0));
+    if (blocks.length > 0) state.newest = Math.max(state.newest ?? 0, ...blocks);
+    const known = await request.known([...groups.keys()]);
+    const transactions: LedgerTransaction[] = [];
+    for (const [hash, g] of groups) {
+      if (known.has(hash)) continue;
+      // Coins contracts paid out: only in transactions the wallet sent (swaps, unwraps, refunds).
+      const sent = g.normal?.from.toLowerCase() === owner && g.normal.isError !== '1';
+      const internal = sent ? await this.#internal(hash) : [];
+      transactions.push(explorerMovements(chain, owner, { ...g, internal }, this.id));
+    }
+    return {
+      transactions,
+      assets: this.#assets(rows.token, now),
+      state: JSON.stringify(state),
+      complete: state.done,
+    };
+  }
+
+  #assets(tokens: readonly ExplorerTokenTx[], now: number): AssetInfo[] {
+    const out = new Map<string, AssetInfo>();
+    for (const t of tokens) {
+      const id = assetId(this.#options.chain.chainId, 'erc20', t.contractAddress.toLowerCase());
+      out.set(id, {
+        assetId: id,
+        symbol: t.tokenSymbol ?? undefined,
+        name: t.tokenName ?? undefined,
+        decimals: t.tokenDecimal ? Number(t.tokenDecimal) : undefined,
+        provenance: { source: this.id, fetchedAt: new Date(now) },
+      });
+    }
+    return [...out.values()];
+  }
+
+  /** Windows going back from the cursor, a few per step, down to the wallet's first transaction. */
+  async #back(owner: string, state: SyncState, rows: Rows): Promise<void> {
+    const windows = this.#options.backfillWindows ?? BACKFILL_WINDOWS_PER_STEP;
+    for (let i = 0; i < windows && !state.done; i++) {
+      const window = await this.#window(owner, state.cursor ?? TOP_BLOCK);
+      append(rows, window.rows);
+      state.done = window.low === 0;
+      state.cursor = window.low - 1;
+    }
+  }
+
+  /** New transactions: windows from the top down to the newest block read (that block again). */
+  async #catchUp(owner: string, newest: number, rows: Rows): Promise<void> {
+    let high = TOP_BLOCK;
+    for (let i = 0; i < MAX_CATCH_UP_WINDOWS; i++) {
+      const window = await this.#window(owner, high, newest);
+      append(rows, window.rows);
+      if (window.low <= newest) return;
+      high = window.low - 1;
+    }
+  }
+
+  async #window(owner: string, high: number, floor = 0): Promise<Window> {
+    const limit = this.#options.pageSize ?? PAGE_SIZE;
+    const pages = {
+      normal: await this.#page('normal', owner, floor, high, limit),
+      token: await this.#page('token', owner, floor, high, limit),
+    };
+    const low = Math.max(windowOf(pages, high, limit), floor);
+    const keep = <T extends { blockNumber: string }>(list: readonly T[]): T[] =>
+      list.filter((r) => Number(r.blockNumber) >= low);
+    return { rows: { normal: keep(pages.normal), token: keep(pages.token) }, low };
+  }
+
+  async #page<S extends Stream>(stream: S, owner: string, start: number, end: number, limit: number): Promise<Rows[S]> {
+    const params = {
+      action: ACTIONS[stream],
+      address: owner,
+      startblock: String(start),
+      endblock: String(end),
+      page: '1',
+      offset: String(limit),
+      sort: 'desc',
+    };
+    return (await this.#get(params, SCHEMAS[stream])) as Rows[S];
+  }
+
+  /** Native coins moved by contracts inside one transaction. */
+  #internal(hash: string): Promise<ExplorerInternalTx[]> {
+    return this.#get({ action: 'txlistinternal', txhash: hash }, InternalTx);
+  }
+
+  async #get<T extends z.ZodType>(query: Record<string, string>, schema: T): Promise<z.infer<T>[]> {
+    const params = new URLSearchParams({ module: 'account', ...query, apikey: this.#options.apiKey });
+    const what = query.action ?? 'account';
+    const raw = await this.#options.http.json({ url: `${this.#options.baseUrl}?${params.toString()}` });
+    const envelope = Envelope.safeParse(raw);
+    if (!envelope.success) throw new ProviderError(this.#options.http.service, 'invalid-response', what);
+    const { status, message, result } = envelope.data;
+    if (status !== '1') {
+      // "No transactions found" is an empty list; anything else is a refusal.
+      if (Array.isArray(result) && result.length === 0) return [];
+      const text = typeof result === 'string' ? result : message;
+      const kind = /rate limit/i.test(text) ? 'rate-limited' : 'rejected';
+      throw new ProviderError(this.#options.http.service, kind, `${what}: ${message}`);
+    }
+    const parsed = z.array(schema).safeParse(result);
+    if (!parsed.success) throw new ProviderError(this.#options.http.service, 'invalid-response', what);
+    return parsed.data;
+  }
+}
+
+/** Windows may read a block twice (the newest one when catching up): each row once. */
+function append(into: Rows, rows: Rows): void {
+  const add = <T extends object>(list: T[], extra: readonly T[]): void => {
+    const seen = new Set(list.map((r) => JSON.stringify(r)));
+    for (const r of extra) if (!seen.has(JSON.stringify(r))) list.push(r);
+  };
+  add(into.normal, rows.normal);
+  add(into.token, rows.token);
+}

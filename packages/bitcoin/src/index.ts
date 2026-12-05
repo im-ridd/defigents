@@ -6,6 +6,9 @@ export {
   isExtendedKey,
   isValidBitcoinAddress,
   isValidBitcoinWallet,
+  isValidLitecoinAddress,
+  isValidLitecoinWallet,
+  isValidUtxoAddress,
   type AccountKey,
   type ScriptType,
 } from './derivation.ts';
@@ -21,7 +24,7 @@ export {
 export { bitcoinMovements, EsploraHistory, type EsploraHistoryOptions, type EsploraTx } from './history.ts';
 export {
   BLOCKCYPHER_DOGE_API,
-  bip122ChainOf,
+  bip122ChainsOf,
   DOGE,
   DOGE_DECIMALS,
   DOGE_LOGO,
@@ -37,3 +40,4 @@ export {
   type BlockCypherHistoryOptions,
   type BlockCypherOptions,
 } from './blockcypher.ts';
+export { BITCOIN, LITECOIN, LITECOIN_MAINNET, LITECOINSPACE_API, LTC, type UtxoNetwork } from './network.ts';

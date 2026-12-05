@@ -33,5 +33,7 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0026](0026-staking-nativo-tron-solana-ton.md) | Staking nativo di Tron, Solana e TON | Accettato |
 | [0027](0027-custodia-chiavi-exchange.md) | Custodia delle chiavi API degli exchange (sealed box per il worker) | Accettato |
 | [0028](0028-profitti-e-perdite.md) | Profitti e perdite delle coin (costo medio, valori in dollari, euro e bitcoin) | Accettato |
+| [0029](0029-litecoin.md) | Litecoin (famiglia bip122, litecoinspace.org, chiavi Ltub/Mtub) | Accettato |
+| [0030](0030-cronos.md) | Cronos (dRPC per i saldi, storico dall'explorer in formato Etherscan) | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

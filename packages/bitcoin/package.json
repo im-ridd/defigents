@@ -13,7 +13,8 @@
     "test": "vitest run",
     "record-fixtures": "node scripts/record-fixtures.ts",
     "record-fixtures:history": "node scripts/record-history.ts",
-    "record-fixtures:dogecoin": "node scripts/record-dogecoin.ts"
+    "record-fixtures:dogecoin": "node scripts/record-dogecoin.ts",
+    "record-fixtures:litecoin": "node scripts/record-litecoin.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",

@@ -41,6 +41,8 @@ export const COINS: readonly CoinDefinition[] = [
   // Toncoin trades as GRAM since 2026 (HTX, Binance, and the price feeds' symbol).
   { key: 'toncoin', name: 'Toncoin', symbol: 'TON', symbols: ['TON', 'GRAM'] },
   { key: 'dogecoin', name: 'Dogecoin', symbol: 'DOGE', symbols: ['DOGE'] },
+  { key: 'litecoin', name: 'Litecoin', symbol: 'LTC', symbols: ['LTC'] },
+  { key: 'cronos', name: 'Cronos', symbol: 'CRO', symbols: ['CRO', 'WCRO'] },
   { key: 'cosmos', name: 'Cosmos Hub', symbol: 'ATOM', symbols: ['ATOM'] },
   { key: 'thorchain', name: 'THORChain', symbol: 'RUNE', symbols: ['RUNE'] },
   { key: 'kaspa', name: 'Kaspa', symbol: 'KAS', symbols: ['KAS'] },

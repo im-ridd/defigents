@@ -175,6 +175,14 @@ export const EVM_CHAINS: readonly EvmChain[] = [
     wrappedNative: '0x4300000000000000000000000000000000000004',
   }),
   defineChain(100, { name: 'Gnosis', symbol: 'XDAI', slip44: 700, drpc: 'gnosis' }),
+  // Cronos (block 1b-2, ADR 0030): no Alchemy; history from its explorer, CRO is SLIP-44 394.
+  defineChain(25, {
+    name: 'Cronos',
+    symbol: 'CRO',
+    slip44: 394,
+    drpc: 'cronos',
+    wrappedNative: '0x5c7f8a570d578ed84e63fdfa7b1ee72deae1ae23',
+  }),
 ];
 
 const BY_ID = new Map(EVM_CHAINS.map((chain) => [chain.chainId, chain]));

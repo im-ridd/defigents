@@ -109,8 +109,8 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
   return (
     <form onSubmit={submit} className="space-y-4">
       <p className="text-sm text-zinc-400">
-        Paste a public address, an xpub/zpub (Bitcoin) or kpub (Kaspa), an ENS, SNS or TON name, or a Steem/Hive account
-        name. Never private keys or seed phrases.
+        Paste a public address, an xpub/zpub (Bitcoin), Ltub (Litecoin) or kpub (Kaspa), an ENS, SNS or TON name, or a
+        Steem/Hive account name. Never private keys or seed phrases.
       </p>
       <Field
         label="Address"
@@ -120,7 +120,7 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
           setCandidates(null);
           setFamily(null);
         }}
-        placeholder="0x…, bc1…, D…, cosmos1…, thor1…, kaspa:…, name.eth, account name"
+        placeholder="0x…, bc1…, ltc1…, D…, cosmos1…, thor1…, kaspa:…, name.eth, account name"
         autoComplete="off"
         spellCheck={false}
         required

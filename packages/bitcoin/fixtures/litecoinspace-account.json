@@ -1,0 +1,54 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://litecoinspace.org/api/address/LfdYLbP9F9CpmCX6atZnHZb8KkS8T6x4DK"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "LfdYLbP9F9CpmCX6atZnHZb8KkS8T6x4DK",
+        "chain_stats": {
+          "funded_txo_count": 111295,
+          "funded_txo_sum": 72842958064923,
+          "spent_txo_count": 106207,
+          "spent_txo_sum": 69875852769735,
+          "tx_count": 111295
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://litecoinspace.org/api/address/LfdYLbP9F9CpmCX6atZnHZb8KkS8T6x4DK"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "address": "LfdYLbP9F9CpmCX6atZnHZb8KkS8T6x4DK",
+        "chain_stats": {
+          "funded_txo_count": 111295,
+          "funded_txo_sum": 72842958064923,
+          "spent_txo_count": 106207,
+          "spent_txo_sum": 69875852769735,
+          "tx_count": 111295
+        },
+        "mempool_stats": {
+          "funded_txo_count": 0,
+          "funded_txo_sum": 0,
+          "spent_txo_count": 0,
+          "spent_txo_sum": 0,
+          "tx_count": 0
+        }
+      }
+    }
+  }
+]

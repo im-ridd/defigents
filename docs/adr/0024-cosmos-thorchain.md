@@ -56,3 +56,19 @@ API REST pubbliche (LCD), senza chiave. Verificato il 2026-12-03:
 Se l'utente usa token IBC o asset di THORChain, se serve lo storico di THORChain (Midgard) o più di cinque mesi di
 Cosmos Hub (un indicizzatore), o se aggiungiamo altre reti Cosmos (Osmosis, Celestia...: basta un descrittore e i
 loro LCD).
+
+## Aggiornamento 2026-12-05 — storico di THORChain da Midgard
+- **Fonte:** Midgard (`/v2/actions?address=`) dallo stesso gateway pubblico di Liquify, senza chiave: azioni
+  dalla più recente, 50 per pagina, poi le più vecchie con il token della pagina; le nuove una volta l'ora da
+  `fromHeight`.
+- **Movimenti:** RUNE ricevuti meno RUNE inviati dall'indirizzo in ogni azione. Bond e unbond non spostano nulla (il
+  bond è già nel saldo) e sono `stake`; uno swap fra RUNE e una coin di un'altra rete è uno `swap` con la sola gamba
+  in RUNE (l'altra, se è un wallet del workspace, la legge la sua rete); depositi e ritiri dai pool sono `contract`;
+  le azioni fallite pagano solo la commissione. Più azioni con la stessa transazione (uno swap e il suo rimborso)
+  diventano un movimento solo.
+- **Commissioni:** un invio la riporta (`networkFees`). Per le altre azioni mandate dal wallet (depositi) si legge
+  la transazione dal nodo, che però tiene circa un mese: per le più vecchie la commissione non si conosce e la
+  transazione è segnata incompleta, quindi la rete può risultare "approssimata" per qualche frazione di RUNE.
+- **Limiti:** le ricompense dei nodi crescono dentro il bond senza azioni, quindi un operatore o un bond provider
+  vede la differenza come non spiegata. Asset sintetici, "trade" e "secured" restano fuori come prima.
+

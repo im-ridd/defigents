@@ -12,3 +12,8 @@ export const BIP84_TEST_ZPUB =
  * 2026-12-03), still receiving often. Public data only.
  */
 export const DOGE_RICH_ADDRESS = 'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L';
+/**
+ * Litecoin: the payout address of a large public mining pool (coinbase of the tip block, read
+ * 2026-12-05), receiving every few minutes. Public data only.
+ */
+export const LTC_POOL_ADDRESS = 'LfdYLbP9F9CpmCX6atZnHZb8KkS8T6x4DK';

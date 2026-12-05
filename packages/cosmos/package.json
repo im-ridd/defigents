@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "record-fixtures": "node scripts/record-fixtures.ts"
+    "record-fixtures": "node scripts/record-fixtures.ts",
+    "record-fixtures:midgard": "node scripts/record-midgard.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",

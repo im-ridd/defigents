@@ -55,7 +55,7 @@ export function nameServiceOf(text: string): string | undefined {
 }
 
 /**
- * Checks the shape cannot do: checksums (Bitcoin, Dogecoin, Tron, Cosmos, Kaspa) and the 32-byte key of Solana. Without
+ * Checks the shape cannot do: checksums (Bitcoin, Litecoin, Dogecoin, Tron, Cosmos, Kaspa) and the 32-byte key of Solana. Without
  * them a Bitcoin or Tron address would also look like a Solana one (all base58).
  */
 const CHECKSUMS: Readonly<Partial<Record<WalletFamily, (address: string) => boolean>>> = {

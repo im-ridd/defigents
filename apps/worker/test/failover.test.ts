@@ -38,6 +38,7 @@ const CONFIG: WorkerConfig = {
     helius: undefined,
     trongrid: undefined,
     tonapi: undefined,
+    cronosExplorer: undefined,
   },
   nodes: { steem: undefined, hive: undefined },
   snapshotIntervalMs: 3_600_000,

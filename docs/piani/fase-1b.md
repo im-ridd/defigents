@@ -37,6 +37,22 @@ Già supportate e quindi fuori: Bitcoin (xpub, tutti i tipi di indirizzo) e Opti
 7. **1b-7 — Polkadot: tolto il 2026-12-03.** L'utente non ha DOT; rete in calo e costosa da integrare (formato di
    indirizzo proprio, saldi e staking spostati su Asset Hub, storico solo con la chiave di Subscan).
 
+### Seconda parte (confermata dall'utente il 2026-12-05, senza Sui)
+Richiesta dell'utente: chiudere le reti rimaste a metà e aggiungere Litecoin (indirizzi singoli e chiavi estese).
+Sui tolto dall'utente lo stesso giorno. Ordine: THORChain, Litecoin, Cronos (l'utente ha la chiave). Controllo in produzione del
+2026-12-05: a parte gli exchange (niente storico, per scelta), i saldi che lo storico non spiega sono RUNE (nessuno
+storico di THORChain), ATOM (i nodi tengono circa cinque mesi) e il wallet Tron di prova (pagamenti di dapp del
+2020). Le coin tenute senza prezzo sono quasi tutte spam; l'unica reale è `autoSUSDai` su Arbitrum (~200 unità).
+
+8. **1b-8 — Storico di THORChain (fatto il 2026-12-05, [ADR 0024](../adr/0024-cosmos-thorchain.md))** da Midgard (`/v2/actions?address=`, gateway Liquify che già usiamo): invii,
+   ricezioni, swap, bond e unbond, ricompense. Il bond resta letto dal nodo (Midgard non è la fonte critica).
+9. **1b-9 — Litecoin (fatto il 2026-12-05, [ADR 0029](../adr/0029-litecoin.md))** nella famiglia `bip122` come Dogecoin: indirizzi (legacy, P2SH, `ltc1`) e chiavi estese
+   (`Ltub`/`Mtub`/`zpub`), saldi e storico da un'API in stile Esplora (litecoinspace.org, verificata il 2026-12-05);
+   prezzi e candele come le altre coin (LTC ha il mercato su Binance).
+10. **1b-2 — Cronos (fatto il 2026-12-05, [ADR 0030](../adr/0030-cronos.md))**: saldi da dRPC, storico dall'explorer
+    (`explorer-api.cronos.org`, chiave gratuita in `CRONOS_EXPLORER_API_KEY`).
+11. **Piccoli:** prezzo di `autoSUSDai` (se una fonte lo ha) e nota sui limiti di ATOM e del wallet Tron di prova.
+
 Ogni rete nuova: ADR breve (fornitore, identificativi CAIP), adapter con contract test e fixture registrate su
 indirizzi pubblici noti, prezzi del nativo, logo.
 

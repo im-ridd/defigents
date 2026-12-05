@@ -33,6 +33,7 @@ const MARKETS: Readonly<Record<string, string>> = {
   tron: 'TRXUSDT',
   toncoin: 'TONUSDT',
   dogecoin: 'DOGEUSDT',
+  litecoin: 'LTCUSDT',
   cosmos: 'ATOMUSDT',
   thorchain: 'RUNEUSDT',
 };

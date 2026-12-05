@@ -8,8 +8,8 @@ import {
 } from '@defigents/core';
 import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { BITCOIN_MAINNET, BTC, BTC_DECIMALS, BTC_LOGO } from './chain.ts';
 import { accountKeys, isExtendedKey, type AccountKey, type ScriptType } from './derivation.ts';
+import { BITCOIN, type UtxoNetwork } from './network.ts';
 import { GAP_LIMIT } from './esplora.ts';
 
 /** Older pages (25 transactions each, fixed by Esplora) read per step, over all the addresses. */
@@ -87,27 +87,32 @@ const sum = (outputs: readonly { value: number }[]): bigint => outputs.reduce((t
  * fee and it is kept apart; when only some are (a coinjoin), the share of the fee cannot be told
  * and stays inside the movement.
  */
-export function bitcoinMovements(tx: EsploraTx, mine: ReadonlySet<string>, source: string): LedgerTransaction {
+export function bitcoinMovements(
+  tx: EsploraTx,
+  mine: ReadonlySet<string>,
+  source: string,
+  network: UtxoNetwork = BITCOIN,
+): LedgerTransaction {
   const isMine = (o: { scriptpubkey_address?: string | null | undefined }): boolean =>
     mine.has(o.scriptpubkey_address ?? '');
   const spent = tx.vin.flatMap((i) => (i.prevout && isMine(i.prevout) ? [i.prevout] : []));
   const paidAll = spent.length > 0 && spent.length === tx.vin.length;
   const fee = paidAll ? BigInt(tx.fee) : null;
   const delta = sum(tx.vout.filter(isMine)) - sum(spent) + (fee ?? 0n);
-  const movements = delta === 0n ? [] : [{ assetId: BTC, delta }];
+  const movements = delta === 0n ? [] : [{ assetId: network.native, delta }];
   const others =
     spent.length > 0
       ? tx.vout.filter((o) => !isMine(o))
       : tx.vin.flatMap((i) => (i.prevout && !isMine(i.prevout) ? [i.prevout] : []));
   return {
-    chainId: BITCOIN_MAINNET,
+    chainId: network.chainId,
     hash: tx.txid,
     blockNumber: BigInt(tx.status.block_height),
     timestamp: new Date(tx.status.block_time * 1000),
     status: 'success',
     movements,
     fee,
-    feeAsset: BTC,
+    feeAsset: network.native,
     counterparty: others.find((o) => o.scriptpubkey_address)?.scriptpubkey_address ?? null,
     kind: classifyTransaction('success', movements),
     complete: true,
@@ -137,6 +142,8 @@ export interface EsploraHistoryOptions {
   readonly clock?: Clock | undefined;
   /** Older pages per step; smaller in fixtures. */
   readonly backfillPages?: number | undefined;
+  /** The chain the API serves: Bitcoin by default, Litecoin for litecoinspace.org. */
+  readonly network?: UtxoNetwork | undefined;
 }
 
 /**
@@ -149,23 +156,26 @@ export class EsploraHistory implements HistoryProvider {
   readonly id: string;
   readonly #options: EsploraHistoryOptions;
   readonly #clock: Clock;
+  readonly #network: UtxoNetwork;
 
   constructor(options: EsploraHistoryOptions) {
     this.id = options.id;
     this.#options = options;
     this.#clock = options.clock ?? systemClock;
+    this.#network = options.network ?? BITCOIN;
   }
 
   supportsChain(chain: ChainId): boolean {
-    return chain === BITCOIN_MAINNET;
+    return chain === this.#network.chainId;
   }
 
   async syncStep(request: HistoryRequest): Promise<HistoryStep> {
-    if (request.chain !== BITCOIN_MAINNET || request.wallet.namespace !== 'bip122') {
+    if (request.chain !== this.#network.chainId || request.wallet.namespace !== 'bip122') {
       throw new ProviderError(this.#options.http.service, 'rejected', `${this.id}: chain or wallet not supported`);
     }
     const wallet = request.wallet.address;
-    const accounts = isExtendedKey(wallet) ? accountKeys(wallet) : [];
+    const network = this.#network;
+    const accounts = isExtendedKey(wallet, network) ? accountKeys(wallet, network) : [];
     const state = parseState(request.state, wallet);
     const found = new Map<string, EsploraTx>();
     const now = this.#clock.now();
@@ -178,20 +188,10 @@ export class EsploraHistory implements HistoryProvider {
     const known = await request.known([...found.keys()]);
     const transactions = [...found.values()]
       .filter((tx) => !known.has(tx.txid))
-      .map((tx) => bitcoinMovements(tx, mine, this.id));
-    const assets =
-      transactions.length > 0
-        ? [
-            {
-              assetId: BTC,
-              decimals: BTC_DECIMALS,
-              symbol: 'BTC',
-              name: 'Bitcoin',
-              logoUrl: BTC_LOGO,
-              provenance: { source: this.id, fetchedAt: new Date(now) },
-            },
-          ]
-        : [];
+      .map((tx) => bitcoinMovements(tx, mine, this.id, network));
+    const { native, decimals, symbol, name, logoUrl } = network;
+    const provenance = { source: this.id, fetchedAt: new Date(now) };
+    const assets = transactions.length > 0 ? [{ assetId: native, decimals, symbol, name, logoUrl, provenance }] : [];
     const complete = Object.values(state.addresses).every((a) => a.done);
     return { transactions, assets, state: JSON.stringify(state), complete };
   }
