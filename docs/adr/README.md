@@ -36,5 +36,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0029](0029-litecoin.md) | Litecoin (famiglia bip122, litecoinspace.org, chiavi Ltub/Mtub) | Accettato |
 | [0030](0030-cronos.md) | Cronos (dRPC per i saldi, storico dall'explorer in formato Etherscan) | Accettato |
 | [0031](0031-pagina-operatore.md) | Pagina admin per l'account della piattaforma (funzione definer, senza indirizzi) | Accettato |
+| [0032](0032-wallet-seguiti-smart-money.md) | Wallet seguiti e scoperta (Smart Money): Hyperliquid ed EVM, dati globali per indirizzo | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

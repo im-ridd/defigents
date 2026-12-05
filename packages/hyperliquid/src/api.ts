@@ -1,0 +1,140 @@
+import { decimal, type DecimalString } from '@defigents/core';
+import { ProviderError, type HttpClient } from '@defigents/providers';
+import { z } from 'zod';
+import type { WeightBudget } from './weight.ts';
+
+export const HYPERLIQUID_INFO_URL = 'https://api.hyperliquid.xyz/info';
+/** Not documented: the file the leaderboard page of the app loads (ADR 0032). */
+export const HYPERLIQUID_LEADERBOARD_URL = 'https://stats-data.hyperliquid.xyz/Mainnet/leaderboard';
+
+/** Weights from the venue's docs: most info requests weigh 20, a few light ones 2. */
+const WEIGHT_LIGHT = 2;
+const WEIGHT_DEFAULT = 20;
+/** Fill lists add 1 weight per 20 items returned. */
+const ITEMS_PER_EXTRA_WEIGHT = 20;
+
+const DECIMAL_TEXT = /^-?\d+(?:\.\d+)?$/;
+/** Hyperliquid sends numbers as decimal strings; some fields come as JSON numbers. */
+const Dec = z
+  .union([z.string().regex(DECIMAL_TEXT), z.number().int()])
+  .transform((v): DecimalString => decimal(String(v)));
+
+const PositionSchema = z.object({
+  position: z.object({
+    coin: z.string(),
+    szi: Dec,
+    entryPx: Dec.nullish(),
+    positionValue: Dec,
+    unrealizedPnl: Dec,
+    liquidationPx: Dec.nullish(),
+    leverage: z.object({ value: z.number() }).nullish(),
+  }),
+});
+const ClearinghouseSchema = z.object({
+  marginSummary: z.object({ accountValue: Dec }),
+  assetPositions: z.array(PositionSchema),
+});
+export type RawClearinghouse = z.infer<typeof ClearinghouseSchema>;
+
+const FillSchema = z.object({
+  coin: z.string(),
+  px: Dec,
+  sz: Dec,
+  side: z.enum(['A', 'B']),
+  time: z.number().int(),
+  startPosition: Dec,
+  closedPnl: Dec,
+  fee: Dec,
+  oid: z.number().int(),
+  hash: z.string(),
+  crossed: z.boolean(),
+});
+export type RawFill = z.infer<typeof FillSchema>;
+const FillsSchema = z.array(FillSchema);
+
+const HistorySchema = z.array(z.tuple([z.number().int(), Dec]));
+const PortfolioSchema = z.array(
+  z.tuple([z.string(), z.object({ accountValueHistory: HistorySchema, pnlHistory: HistorySchema })]),
+);
+export type RawPortfolio = z.infer<typeof PortfolioSchema>;
+
+const WindowSchema = z.object({ pnl: Dec, roi: Dec, vlm: Dec });
+/** Rows are checked one by one: one odd row never drops the whole leaderboard. */
+const LeaderboardRowSchema = z.object({
+  ethAddress: z.string(),
+  accountValue: Dec,
+  displayName: z.string().nullish(),
+  windowPerformances: z.array(z.tuple([z.string(), WindowSchema])),
+});
+export type RawLeaderboardRow = z.infer<typeof LeaderboardRowSchema>;
+const LeaderboardSchema = z.object({ leaderboardRows: z.array(z.unknown()) });
+
+/** The venue serves at most 2000 fills per request and only the 10000 most recent of an address. */
+export const FILLS_PER_PAGE = 2000;
+export const MAX_FILLS = 10_000;
+
+export interface HyperliquidApiOptions {
+  readonly info: HttpClient;
+  /** A separate client: the leaderboard file is ~40 MB and needs a longer timeout. */
+  readonly stats: HttpClient;
+  readonly budget: WeightBudget;
+}
+
+/** Reads of the public Hyperliquid API, each answer checked, within the weight budget. */
+export class HyperliquidApi {
+  readonly #info: HttpClient;
+  readonly #stats: HttpClient;
+  readonly #budget: WeightBudget;
+
+  constructor(options: HyperliquidApiOptions) {
+    this.#info = options.info;
+    this.#stats = options.stats;
+    this.#budget = options.budget;
+  }
+
+  get service(): string {
+    return this.#info.service;
+  }
+
+  async #call<T>(
+    body: { readonly type: string } & Record<string, unknown>,
+    weight: number,
+    schema: z.ZodType<T>,
+  ): Promise<T> {
+    await this.#budget.reserve(weight);
+    const raw = await this.#info.json({ url: HYPERLIQUID_INFO_URL, method: 'POST', body });
+    const parsed = schema.safeParse(raw);
+    if (!parsed.success) throw new ProviderError(this.#info.service, 'invalid-response', body.type);
+    return parsed.data;
+  }
+
+  clearinghouse(user: string): Promise<RawClearinghouse> {
+    return this.#call({ type: 'clearinghouseState', user }, WEIGHT_LIGHT, ClearinghouseSchema);
+  }
+
+  /** One page of fills from `startTime`, oldest first; partial fills at the same time merged. */
+  async fillsPage(user: string, startTime: number): Promise<RawFill[]> {
+    const fills = await this.#call(
+      { type: 'userFillsByTime', user, startTime, aggregateByTime: true },
+      WEIGHT_DEFAULT,
+      FillsSchema,
+    );
+    this.#budget.charge(Math.floor(fills.length / ITEMS_PER_EXTRA_WEIGHT));
+    return fills;
+  }
+
+  portfolio(user: string): Promise<RawPortfolio> {
+    return this.#call({ type: 'portfolio', user }, WEIGHT_DEFAULT, PortfolioSchema);
+  }
+
+  /** Every ranked trader; rows that do not match the expected shape are left out. */
+  async leaderboard(): Promise<RawLeaderboardRow[]> {
+    const raw = await this.#stats.json({ url: HYPERLIQUID_LEADERBOARD_URL });
+    const parsed = LeaderboardSchema.safeParse(raw);
+    if (!parsed.success) throw new ProviderError(this.#stats.service, 'invalid-response', 'leaderboard');
+    return parsed.data.leaderboardRows.flatMap((row) => {
+      const checked = LeaderboardRowSchema.safeParse(row);
+      return checked.success ? [checked.data] : [];
+    });
+  }
+}

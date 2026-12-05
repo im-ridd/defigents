@@ -1,5 +1,11 @@
 /** Test-only helpers: recorded fixtures, virtual clock and capability contract suites. */
 export {
+  describePerpAccountReaderContract,
+  describeTraderLeaderboardContract,
+  type LeaderboardContract,
+  type PerpAccountContract,
+} from './contracts-smart-money.ts';
+export {
   describeActivityProviderContract,
   describeBalanceProviderContract,
   describeCandleProviderContract,

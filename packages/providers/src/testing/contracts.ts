@@ -31,13 +31,13 @@ import { constantFetch, ManualClock, replayFetch, type RecordedExchange } from '
 /** Builds the adapter under test with an injected fetch and clock (no live calls, no waiting). */
 export type AdapterFactory<P> = (fetch: FetchFn, clock: Clock) => P;
 
-interface FailureScenario {
+export interface FailureScenario {
   readonly name: string;
   readonly fetch: FetchFn;
   readonly kinds: readonly ProviderFailureKind[];
 }
 
-function failureScenarios(rateLimitBody: unknown): FailureScenario[] {
+export function failureScenarios(rateLimitBody: unknown): FailureScenario[] {
   const scenarios: FailureScenario[] = [
     { name: 'HTTP 429', fetch: constantFetch(429, { error: 'too many requests' }), kinds: ['rate-limited'] },
     { name: 'HTTP 503', fetch: constantFetch(503, { error: 'unavailable' }), kinds: ['transient'] },
@@ -62,7 +62,7 @@ function failureScenarios(rateLimitBody: unknown): FailureScenario[] {
  * A failing provider must either reject with a classified ProviderError or report every requested
  * item as failed: both let the router move on to the next adapter.
  */
-async function expectCleanFailure(
+export async function expectCleanFailure(
   run: () => Promise<{ failedCount: number; requested: number }>,
   kinds: readonly ProviderFailureKind[],
 ): Promise<void> {
