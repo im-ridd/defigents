@@ -8,6 +8,7 @@ import { MoneyProvider } from '@/lib/money.tsx';
 import { useSession } from '@/lib/session.tsx';
 import { clearApiCache } from '@/lib/use-api-data.ts';
 import { Popover } from './popover.tsx';
+import { PnlWarmup } from '@/lib/use-pnl.ts';
 import { RefreshButton } from './refresh-button.tsx';
 import { BottomNav, HeaderNav } from './section-nav.tsx';
 import { WalletSwitcher } from './wallet-switcher.tsx';
@@ -131,6 +132,9 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.E
         </main>
         <Suspense fallback={null}>
           <BottomNav />
+        </Suspense>
+        <Suspense fallback={null}>
+          <PnlWarmup />
         </Suspense>
       </div>
     </MoneyProvider>

@@ -37,10 +37,22 @@ const DAY_MS = 86_400_000;
 const PRICE_AGE_MS = 4 * DAY_MS;
 const REFERENCES = { eur: EUR_REFERENCE, btc: BTC_REFERENCE } as const;
 /**
- * The profit and loss reads the whole history (about a second for thousands of movements): kept
- * this long per workspace and wallet. Balances change every hour and prices every 15 minutes.
+ * The profit and loss reads the whole history: a second for thousands of movements, 5 to 15 s in
+ * production (2026-12-05). A result is fresh for 2 minutes (balances change every hour, prices
+ * every 15 minutes); for an hour after that it is still answered at once while a new one is
+ * worked out behind it, so pages never wait for it again once it was worked out.
  */
-const PNL_TTL_MS = 2 * 60_000;
+const PNL_FRESH_MS = 2 * 60_000;
+const PNL_STALE_MS = 60 * 60_000;
+
+interface KeptPnl {
+  readonly at: number;
+  readonly result: Promise<PnlResponse>;
+  /** The answer, once the work is done. */
+  done?: PnlResponse;
+  /** A newer one is being worked out. */
+  refreshing?: boolean;
+}
 
 export interface AnalyticsServiceDeps {
   portfolio: (session: SessionContext, tenantId: string, walletId?: string) => Promise<PortfolioResponse>;
@@ -60,7 +72,7 @@ export interface AnalyticsServiceDeps {
  */
 export class AnalyticsService {
   readonly #deps: AnalyticsServiceDeps;
-  readonly #pnl = new Map<string, { at: number; result: Promise<PnlResponse> }>();
+  readonly #pnl = new Map<string, KeptPnl>();
 
   constructor(deps: AnalyticsServiceDeps) {
     this.#deps = deps;
@@ -90,10 +102,38 @@ export class AnalyticsService {
     const key = `${tenantId}|${query.walletId ?? ''}`;
     const now = Date.now();
     const kept = this.#pnl.get(key);
-    if (kept && now - kept.at < PNL_TTL_MS) return kept.result;
-    const result = this.#computePnl(session, tenantId, query.walletId, portfolio);
-    this.#pnl.set(key, { at: now, result });
-    result.catch(() => this.#pnl.delete(key));
+    if (kept && now - kept.at < PNL_FRESH_MS) return kept.result;
+    if (kept?.done && now - kept.at < PNL_STALE_MS) {
+      if (!kept.refreshing) {
+        kept.refreshing = true;
+        this.#startPnl(key, session, tenantId, query.walletId, portfolio).catch(() => {
+          kept.refreshing = false;
+        });
+      }
+      return kept.done;
+    }
+    return this.#startPnl(key, session, tenantId, query.walletId, portfolio);
+  }
+
+  /** Works the profit and loss out and keeps it; a failure forgets it (the stale one stays meanwhile). */
+  #startPnl(
+    key: string,
+    session: SessionContext,
+    tenantId: string,
+    walletId: string | undefined,
+    portfolio: PortfolioResponse,
+  ): Promise<PnlResponse> {
+    const result = this.#computePnl(session, tenantId, walletId, portfolio);
+    result.then(
+      (done) => {
+        this.#pnl.set(key, { at: Date.now(), result, done });
+      },
+      () => {
+        if (this.#pnl.get(key)?.result === result) this.#pnl.delete(key);
+      },
+    );
+    // A first request waits for it; a refresh behind a stale answer does not replace that until done.
+    if (!this.#pnl.get(key)?.done) this.#pnl.set(key, { at: Date.now(), result });
     return result;
   }
 

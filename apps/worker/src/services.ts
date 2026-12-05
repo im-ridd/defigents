@@ -321,9 +321,11 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     // Helius free tier: 10 requests/s; the public Solana RPC: 100 requests per 10 s per IP.
     helius: { ...DEFAULT_GATE_POLICY, minIntervalMs: 150 },
     'solana-public': { ...DEFAULT_GATE_POLICY, minIntervalMs: 250 },
-    // Measured 2026-11-30: mempool.space answers 429 after ~25 quick calls; Blockstream is more tolerant.
-    blockstream: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
-    'mempool-space': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
+    // Measured 2026-11-30: mempool.space answers 429 after ~25 quick calls. On 2026-12-05 the admin
+    // page showed Blockstream answering 429 to every call at one call each 500 ms (its circuit open)
+    // and mempool.space to one call in ten: both slowed down.
+    blockstream: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1200 },
+    'mempool-space': { ...DEFAULT_GATE_POLICY, minIntervalMs: 2000 },
     // litecoinspace.org (a mempool.space instance): no published limits, kept as gentle as mempool.space.
     litecoinspace: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     // BlockCypher without a key: 3 calls a second and 100 an hour (ADR 0023); the day's budget keeps under it.

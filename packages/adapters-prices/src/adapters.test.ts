@@ -186,6 +186,26 @@ describe('CoinGeckoPrices', () => {
     expect(usdc?.logoUrl).toMatch(/^https:\/\//);
     expect(report.assets.find((a) => a.assetId === ETH_ARBITRUM)?.logoUrl).toMatch(/^https:\/\//);
   });
+
+  it('does not ask again for a week about a token CoinGecko does not know', async () => {
+    const replay = replayFetch(fixture('coingecko.json'));
+    const contracts: string[] = [];
+    const fetch: FetchFn = (url, init) => {
+      if (url.includes('/contract/')) {
+        contracts.push(url);
+        return Promise.resolve(new Response('{"error":"coin not found"}', { status: 404 }));
+      }
+      return replay(url, init);
+    };
+    const clock = new ManualClock();
+    const provider = gecko(fetch, clock);
+    await provider.getPrices({ assets: [UNKNOWN_TOKEN] });
+    await provider.getPrices({ assets: [UNKNOWN_TOKEN] });
+    expect(contracts).toHaveLength(1);
+    clock.advance(8 * 86_400_000);
+    await provider.getPrices({ assets: [UNKNOWN_TOKEN] });
+    expect(contracts).toHaveLength(2);
+  });
 });
 
 describe('DefiLlamaPriceHistory', () => {

@@ -305,8 +305,16 @@ function CoinPnl({
   coin,
 }: Readonly<{ tenantId: string; walletId: string | undefined; coin: CoinHolding }>): JSX.Element | null {
   const money = useMoney();
-  const { data } = usePnl(tenantId, walletId);
-  const figures = data?.coins.find((c) => c.key === coin.key);
+  const { data, error } = usePnl(tenantId, walletId);
+  if (!data) {
+    // Worked out on the server the first time (several seconds): say so instead of showing nothing.
+    return error === undefined ? (
+      <Card title="Profit and loss">
+        <p className="text-sm text-zinc-500">Working out the profit and loss…</p>
+      </Card>
+    ) : null;
+  }
+  const figures = data.coins.find((c) => c.key === coin.key);
   if (!figures) return null;
   const unrealized = inCurrency(figures.unrealized, money);
   const cost = inCurrency(figures.cost, money);

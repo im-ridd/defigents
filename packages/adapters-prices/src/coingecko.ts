@@ -21,6 +21,8 @@ import { z } from 'zod';
 import { COINGECKO_COIN_IDS, NON_EVM_CHAINS, TOKEN_PLATFORMS } from './non-evm.ts';
 
 export const COINGECKO_DEMO_BASE_URL = 'https://api.coingecko.com/api/v3';
+/** A token CoinGecko does not know is asked again after this long (new listings are rare). */
+const UNKNOWN_TOKEN_MS = 7 * 86_400_000;
 /** Small budget (30 calls/min, 10k/month on Demo): tokens are asked one by one, so cap a run. */
 const MAX_TOKENS_PER_RUN = 25;
 const MAX_IDS_PER_REQUEST = 100;
@@ -91,6 +93,12 @@ export class CoinGeckoPrices implements PriceProvider {
   readonly id = 'coingecko';
   readonly #options: CoinGeckoOptions;
   readonly #clock: Clock;
+  /**
+   * Tokens CoinGecko answered 404 for, until when they are not asked again. Seen in production
+   * (2026-12-05): the same unknown tokens asked at every price round spent 50 calls a round, more
+   * than half of the free month in five days.
+   */
+  readonly #unknown = new Map<string, number>();
   #platforms: Promise<Map<number, Platform>> | undefined;
 
   constructor(options: CoinGeckoOptions) {
@@ -113,7 +121,9 @@ export class CoinGeckoPrices implements PriceProvider {
       if (target?.kind === 'token') tokens.push({ asset, platform: target.platform, address: target.address });
     }
     await this.#readNatives(natives, report);
-    await this.#readTokens(tokens.slice(0, MAX_TOKENS_PER_RUN), report);
+    const now = this.#clock.now();
+    const asked = tokens.filter((t) => (this.#unknown.get(`${t.platform}/${t.address}`) ?? 0) <= now);
+    await this.#readTokens(asked.slice(0, MAX_TOKENS_PER_RUN), report);
     return report;
   }
 
@@ -201,7 +211,10 @@ export class CoinGeckoPrices implements PriceProvider {
           headers: this.#headers(),
         });
       } catch (error) {
-        if (error instanceof ProviderError && error.kind === 'rejected') continue;
+        if (error instanceof ProviderError && error.kind === 'rejected') {
+          this.#unknown.set(`${token.platform}/${token.address}`, this.#clock.now() + UNKNOWN_TOKEN_MS);
+          continue;
+        }
         if (report.prices.length === 0 && report.assets.length === 0) throw error;
         return;
       }
