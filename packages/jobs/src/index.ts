@@ -103,3 +103,34 @@ export type HistoryJobData = z.infer<typeof historyRefSchema>;
 export function historyJobId(data: HistoryJobData): string {
   return `history-${data.walletId}-${data.chainId.replaceAll(':', '_')}`;
 }
+
+/**
+ * What the worker tells the admin page every minute (ADR 0031), kept in Valkey for a few minutes:
+ * when it started, its version and how each external service's calls are going. A missing key
+ * means the worker is not running.
+ */
+export const WORKER_STATUS_KEY = 'operator:worker-status';
+export const WORKER_STATUS_TTL_SECONDS = 300;
+
+export const workerStatusSchema = z.object({
+  at: z.iso.datetime(),
+  startedAt: z.iso.datetime(),
+  version: z.string(),
+  providers: z.array(
+    z.object({
+      service: z.string(),
+      breaker: z.enum(['closed', 'open', 'half-open']),
+      calls: z.number().int().nonnegative(),
+      failures: z.number().int().nonnegative(),
+      lastFailure: z.object({ at: z.iso.datetime(), kind: z.string(), message: z.string() }).nullable(),
+      quota: z.array(
+        z.object({
+          period: z.enum(['day', 'month']),
+          used: z.number().int().nonnegative(),
+          limit: z.number().int().nonnegative(),
+        }),
+      ),
+    }),
+  ),
+});
+export type WorkerStatus = z.infer<typeof workerStatusSchema>;

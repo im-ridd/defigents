@@ -18,6 +18,8 @@ import { refreshCampaigns, refreshProtocols, refreshYields } from './jobs/yields
 import { PostgresCandleStore } from './candle-store.ts';
 import { PostgresPriceHistoryStore } from './price-history-store.ts';
 import { createLookupProcessor } from './jobs/lookup-jobs.ts';
+import { watchJobRuns } from './job-status.ts';
+import { publishWorkerStatus } from './worker-status.ts';
 import { createProcessor, QUEUE_NAME, scheduleRecurringJobs } from './queue.ts';
 import { buildServices, KNOWN_TOKENS_PER_CHAIN } from './services.ts';
 import { ValkeyQuotaStore } from './valkey-quota-store.ts';
@@ -193,6 +195,10 @@ async function main(): Promise<void> {
       concurrency: HISTORY_CONCURRENCY,
     },
   );
+  // The admin page (ADR 0031): how the external services are doing, and every finished job.
+  const stopStatus = publishWorkerStatus(redis, services.providerStatus, process.env.APP_VERSION ?? 'dev');
+  watchJobRuns(worker, QUEUE_NAME, database.db);
+  watchJobRuns(history, HISTORY_QUEUE, database.db);
   history.on('failed', (job, error) => {
     log.warn('history step failed', { job: job?.name, error: errorText(error) });
   });
@@ -209,6 +215,7 @@ async function main(): Promise<void> {
 
   const shutdown = async (signal: string): Promise<void> => {
     log.info('arresto del worker', { signal });
+    stopStatus();
     await worker.close();
     await lookups.close();
     await history.close();

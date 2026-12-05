@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   describeDevice,
   eventLabel,
+  formatAgo,
   formatDateTime,
   formatPercent,
   formatMoment,
@@ -58,5 +59,16 @@ describe('format helpers', () => {
     expect(formatMoney('eur', 12500, 'compact')).toBe('€12.5K');
     expect(formatMoney('btc', 0.0123456789)).toBe('₿0.0123457');
     expect(formatMoney('btc', 0.0123456789, 'compact')).toBe('₿0.0123');
+  });
+});
+
+describe('formatAgo', () => {
+  const now = Date.parse('2026-12-05T12:00:00Z');
+  it('says roughly how long ago', () => {
+    expect(formatAgo(null, now)).toBe('—');
+    expect(formatAgo('2026-12-05T11:59:50Z', now)).toBe('just now');
+    expect(formatAgo('2026-12-05T11:48:00Z', now)).toBe('12 min ago');
+    expect(formatAgo('2026-12-05T09:00:00Z', now)).toBe('3 h ago');
+    expect(formatAgo('2026-12-03T12:00:00Z', now)).toBe('2 d ago');
   });
 });

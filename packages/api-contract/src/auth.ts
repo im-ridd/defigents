@@ -53,6 +53,8 @@ export const meResponse = z.object({
   user: z.object({ id: uuid, displayName: z.string() }),
   /** Whether this account may invite other people (ADR 0014). */
   canInvite: z.boolean(),
+  /** The platform's own account (opened with the setup link): it sees the operator page (ADR 0031). */
+  operator: z.boolean(),
   session: z.object({
     id: uuid,
     method: z.string(),

@@ -1,6 +1,10 @@
 import {
   compositionResponse,
   feesResponse,
+  operatorScansResponse,
+  operatorSystemResponse,
+  type OperatorSystemResponse,
+  type OperatorScansResponse,
   pnlResponse,
   type AnalyticsQuery,
   type CompositionResponse,
@@ -213,6 +217,8 @@ export const api = {
     request('GET', `/tenants/${tenantId}/analytics/pnl?${queryString(toStrings(query))}`, pnlResponse),
   composition: (tenantId: string, query: AnalyticsQuery): Promise<CompositionResponse> =>
     request('GET', `/tenants/${tenantId}/analytics/composition?${queryString(toStrings(query))}`, compositionResponse),
+  operatorScans: (): Promise<OperatorScansResponse> => request('GET', '/operator/scans', operatorScansResponse),
+  operatorSystem: (): Promise<OperatorSystemResponse> => request('GET', '/operator/system', operatorSystemResponse),
   fees: (tenantId: string, query: AnalyticsQuery): Promise<FeesResponse> =>
     request('GET', `/tenants/${tenantId}/analytics/fees?${queryString(toStrings(query))}`, feesResponse),
   positions: (tenantId: string, query: PositionsQuery): Promise<PositionsResponse> =>

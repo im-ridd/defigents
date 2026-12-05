@@ -15,6 +15,7 @@ const GLOBAL_TABLES = new Set([
   'yield_pools',
   'protocols',
   'incentive_campaigns',
+  'job_status',
 ]);
 /** Global hypertables (no tenant data): readable by the app role, never writable. */
 const GLOBAL_HYPERTABLES = new Set(['prices', 'price_candles']);
@@ -28,6 +29,8 @@ const DEFINER_OWNERS: Record<string, string> = {
   invite_create: 'defigents_auth',
   invite_revoke: 'defigents_auth',
   invites_list: 'defigents_auth',
+  operator_scans: 'defigents_operator',
+  record_job_run: 'defigents_scheduler',
   record_prices: 'defigents_refdata',
   recovery_code_redeem: 'defigents_auth',
   replace_incentive_campaigns: 'defigents_refdata',
@@ -123,7 +126,7 @@ describe('security guards', () => {
        FROM pg_roles WHERE rolname = ANY($1::text[]) ORDER BY rolname`,
       [[...new Set(Object.values(DEFINER_OWNERS))]],
     );
-    expect(roles).toHaveLength(3);
+    expect(roles).toHaveLength(new Set(Object.values(DEFINER_OWNERS)).size);
     for (const role of roles) {
       expect(role, role.rolname).toEqual({
         rolname: role.rolname,

@@ -41,6 +41,9 @@ FROM ${NODE_IMAGE} AS node-app
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=node-deps /app ./
+# The commit the image was built from, shown on the admin page (ADR 0031); last, so it never busts the cache.
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
 USER node
 
 FROM ${NODE_IMAGE} AS web

@@ -393,6 +393,27 @@
       "when": 1796466559319,
       "tag": "0055_rediscover_new_chains",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796472541966,
+      "tag": "0056_operator_scans",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796473897946,
+      "tag": "0057_job_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796473902018,
+      "tag": "0058_job_status_security",
+      "breakpoints": true
     }
   ]
 }

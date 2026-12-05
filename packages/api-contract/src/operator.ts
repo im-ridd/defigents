@@ -1,0 +1,99 @@
+import { z } from 'zod';
+import { isoDate, uuid } from './common.ts';
+
+/**
+ * The operator page (ADR 0031): how the scans of every workspace are going, for the platform's own
+ * account only. Never addresses: names, networks, times and errors.
+ */
+/**
+ * `not-started`: found less than an hour ago, its first history step still to come; `none`: no
+ * step after that (a network the app reads no history of, such as Gnosis).
+ */
+export const scanChainState = z.enum(['complete', 'reading', 'failing', 'not-started', 'none']);
+export type ScanChainState = z.infer<typeof scanChainState>;
+
+export const operatorScansResponse = z.object({
+  wallets: z.array(
+    z.object({
+      id: uuid,
+      workspace: z.string(),
+      label: z.string(),
+      family: z.string(),
+      createdAt: isoDate,
+      /** Last search for the networks the wallet is active on; null before the first. */
+      chainsCheckedAt: isoDate.nullable(),
+      /** Last balance reading; null while the first one is pending. */
+      lastSnapshotAt: isoDate.nullable(),
+      chains: z.array(
+        z.object({
+          chainId: z.string(),
+          name: z.string(),
+          state: scanChainState,
+          /** The last error of the history step, when it failed. */
+          error: z.string().nullable(),
+          /** Last history step, and up to when the history was last read whole. */
+          updatedAt: isoDate.nullable(),
+          syncedAt: isoDate.nullable(),
+          transactions: z.number().int().nonnegative(),
+        }),
+      ),
+    }),
+  ),
+});
+export type OperatorScansResponse = z.infer<typeof operatorScansResponse>;
+export type OperatorWallet = OperatorScansResponse['wallets'][number];
+
+const quotaUsage = z.object({
+  period: z.enum(['day', 'month']),
+  used: z.number().int().nonnegative(),
+  limit: z.number().int().nonnegative(),
+});
+
+/** The background work and the services behind it (ADR 0031, blocks A2 and A3). */
+export const operatorSystemResponse = z.object({
+  api: z.object({ version: z.string() }),
+  /** Null when the worker has not reported for a few minutes: it is not running. */
+  worker: z.object({ version: z.string(), startedAt: isoDate, reportedAt: isoDate }).nullable(),
+  /** Every kind of job: its last run, its counts and, for the recurring ones, when it runs again. */
+  jobs: z.array(
+    z.object({
+      job: z.string(),
+      queue: z.string(),
+      lastStartedAt: isoDate.nullable(),
+      lastFinishedAt: isoDate.nullable(),
+      durationMs: z.number().int().nonnegative().nullable(),
+      lastOk: z.boolean().nullable(),
+      lastResult: z.number().int().nullable(),
+      lastError: z.string().nullable(),
+      lastSuccessAt: isoDate.nullable(),
+      lastFailureAt: isoDate.nullable(),
+      runs: z.number().int().nonnegative(),
+      failures: z.number().int().nonnegative(),
+      /** Recurring jobs only. */
+      everyMs: z.number().int().positive().nullable(),
+      nextAt: isoDate.nullable(),
+    }),
+  ),
+  queues: z.array(
+    z.object({
+      name: z.string(),
+      waiting: z.number().int().nonnegative(),
+      active: z.number().int().nonnegative(),
+      delayed: z.number().int().nonnegative(),
+      failed: z.number().int().nonnegative(),
+    }),
+  ),
+  /** As the worker last reported them: calls since it started, failures, budgets used. */
+  providers: z.array(
+    z.object({
+      service: z.string(),
+      breaker: z.enum(['closed', 'open', 'half-open']),
+      calls: z.number().int().nonnegative(),
+      failures: z.number().int().nonnegative(),
+      lastFailure: z.object({ at: isoDate, kind: z.string(), message: z.string() }).nullable(),
+      quota: z.array(quotaUsage),
+    }),
+  ),
+  database: z.object({ sizeBytes: z.number().int().nonnegative() }),
+});
+export type OperatorSystemResponse = z.infer<typeof operatorSystemResponse>;

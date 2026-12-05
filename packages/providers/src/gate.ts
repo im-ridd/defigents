@@ -1,7 +1,14 @@
 import { CircuitBreaker, type BreakerPolicy, type BreakerState } from './circuit-breaker.ts';
 import { systemClock, type Clock } from './clock.ts';
 import { asProviderError, countsAgainstHealth, isRetryable, type ProviderError } from './errors.ts';
-import { consumeQuota, MemoryQuotaStore, type QuotaLimits, type QuotaStore } from './quota.ts';
+import {
+  consumeQuota,
+  MemoryQuotaStore,
+  quotaUsage,
+  type QuotaLimits,
+  type QuotaStore,
+  type QuotaUsage,
+} from './quota.ts';
 import { IntervalRateLimiter } from './rate-limiter.ts';
 
 /** How one external service (Alchemy, Zerion, DefiLlama...) may be called. */
@@ -24,6 +31,17 @@ export const DEFAULT_GATE_POLICY: GatePolicy = {
   maxDelayMs: 10_000,
   breaker: { failureThreshold: 5, cooldownMs: 60_000 },
 };
+
+/** How a service's calls are going in this process (admin page, ADR 0031). */
+export interface GateStatus {
+  readonly service: string;
+  readonly breaker: BreakerState;
+  /** Calls and failed calls since the process started. */
+  readonly calls: number;
+  readonly failures: number;
+  readonly lastFailure: { readonly at: string; readonly kind: string; readonly message: string } | null;
+  readonly quota: readonly QuotaUsage[];
+}
 
 export interface GateDependencies {
   readonly clock?: Clock | undefined;
@@ -52,8 +70,25 @@ export class ProviderGate {
     this.#breaker = new CircuitBreaker(service, this.#clock, policy.breaker);
   }
 
+  #calls = 0;
+  #failures = 0;
+  #lastFailure: GateStatus['lastFailure'] = null;
+
   breakerState(): BreakerState {
     return this.#breaker.state();
+  }
+
+  async status(): Promise<GateStatus> {
+    return {
+      service: this.service,
+      breaker: this.#breaker.state(),
+      calls: this.#calls,
+      failures: this.#failures,
+      lastFailure: this.#lastFailure,
+      quota: this.#policy.quota
+        ? await quotaUsage(this.service, this.#policy.quota, this.#quotaStore, this.#clock)
+        : [],
+    };
   }
 
   async run<T>(call: () => Promise<T>): Promise<T> {
@@ -71,11 +106,14 @@ export class ProviderGate {
     try {
       if (this.#policy.quota) await consumeQuota(this.service, this.#policy.quota, this.#quotaStore, this.#clock);
       await this.#limiter.acquire();
+      this.#calls += 1;
       const value = await call();
       this.#breaker.recordSuccess();
       return { ok: true, value };
     } catch (thrown) {
       const error = asProviderError(this.service, thrown);
+      this.#failures += 1;
+      this.#lastFailure = { at: new Date(this.#clock.now()).toISOString(), kind: error.kind, message: error.message };
       if (countsAgainstHealth(error)) this.#breaker.recordFailure();
       else this.#breaker.recordNeutral();
       return { ok: false, error };
@@ -99,6 +137,11 @@ export class GateRegistry {
   constructor(policies: Readonly<Record<string, GatePolicy>>, deps: GateDependencies = {}) {
     this.#policies = policies;
     this.#deps = deps;
+  }
+
+  /** Status of every gate used so far. */
+  statuses(): Promise<GateStatus[]> {
+    return Promise.all([...this.#gates.values()].map((gate) => gate.status()));
   }
 
   gate(service: string): ProviderGate {

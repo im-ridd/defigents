@@ -17,10 +17,24 @@ export {
   type ItemFailure,
   type RoundOutcome,
 } from './fallback.ts';
-export { DEFAULT_GATE_POLICY, GateRegistry, ProviderGate, type GateDependencies, type GatePolicy } from './gate.ts';
+export {
+  DEFAULT_GATE_POLICY,
+  GateRegistry,
+  ProviderGate,
+  type GateDependencies,
+  type GatePolicy,
+  type GateStatus,
+} from './gate.ts';
 export { HttpClient, type FetchFn, type HttpClientOptions, type HttpRequest } from './http.ts';
 export { isJsonRpcRateLimit, jsonRpc } from './json-rpc.ts';
-export { consumeQuota, MemoryQuotaStore, type QuotaLimits, type QuotaStore } from './quota.ts';
+export {
+  consumeQuota,
+  MemoryQuotaStore,
+  quotaUsage,
+  type QuotaLimits,
+  type QuotaStore,
+  type QuotaUsage,
+} from './quota.ts';
 export { IntervalRateLimiter } from './rate-limiter.ts';
 export { ProviderRegistry, type RegistryConfig } from './registry.ts';
 export {

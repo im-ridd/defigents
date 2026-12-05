@@ -1,4 +1,4 @@
-import { boolean, index, integer, numeric, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
+import { bigint, boolean, index, integer, numeric, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 /**
@@ -172,4 +172,24 @@ export const incentiveCampaigns = pgTable('incentive_campaigns', {
   url: text('url'),
   source: text('source').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * How each kind of background job went the last time (admin page, ADR 0031): one row per job name,
+ * kept by the worker through `app.record_job_run`. Global and technical: no tenant data.
+ */
+export const jobStatus = pgTable('job_status', {
+  job: text('job').primaryKey(),
+  /** Queue it runs on. */
+  queue: text('queue').notNull(),
+  lastStartedAt: timestamp('last_started_at', { withTimezone: true }).notNull(),
+  lastFinishedAt: timestamp('last_finished_at', { withTimezone: true }).notNull(),
+  lastOk: boolean('last_ok').notNull(),
+  /** What the job reports it did (assets priced, candles written...), when it reports a number. */
+  lastResult: bigint('last_result', { mode: 'number' }),
+  lastError: text('last_error'),
+  lastSuccessAt: timestamp('last_success_at', { withTimezone: true }),
+  lastFailureAt: timestamp('last_failure_at', { withTimezone: true }),
+  runs: bigint('runs', { mode: 'number' }).notNull().default(0),
+  failures: bigint('failures', { mode: 'number' }).notNull().default(0),
 });

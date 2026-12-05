@@ -1,4 +1,4 @@
-import type { CreateInviteResponse, InvitesResponse } from '@defigents/api-contract';
+import type { CreateInviteResponse, InvitesResponse, OperatorScansResponse } from '@defigents/api-contract';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SoftAuthenticator } from './support/authenticator.ts';
 import {
@@ -74,6 +74,26 @@ describe('invites from the site', () => {
     expect(bobMe.tenants.map((tenant) => tenant.id)).not.toContain(alice.me.tenants[0]?.id);
     expect(errorCode(await bob.client.post('/api/invites', {}))).toBe('FORBIDDEN');
     expect((await listInvites(bob.client)).allowed).toBe(false);
+
+    // The operator page: the platform's own account sees every workspace's wallets, without addresses.
+    expect(alice.me.operator).toBe(true);
+    expect(bobMe.operator).toBe(false);
+    const added = await bob.client.post(`/api/tenants/${bobMe.tenants[0]?.id ?? ''}/wallets`, {
+      family: 'eip155',
+      address: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+      label: 'Bob main',
+    });
+    expect(added.status, JSON.stringify(added.body)).toBe(201);
+    const scans = await alice.client.get('/api/operator/scans');
+    expect(scans.status, JSON.stringify(scans.body)).toBe(200);
+    const bobWallet = (scans.body as OperatorScansResponse).wallets.find((w) => w.label === 'Bob main');
+    expect(bobWallet).toMatchObject({ workspace: 'Bob workspace', family: 'eip155', lastSnapshotAt: null });
+    expect(JSON.stringify(scans.body).toLowerCase()).not.toContain('0xd8da6bf26964af9d7eed9e03e53415d37aa96045');
+    expect(errorCode(await bob.client.get('/api/operator/scans'))).toBe('NOT_FOUND');
+    const system = await alice.client.get('/api/operator/system');
+    expect(system.status, JSON.stringify(system.body)).toBe(200);
+    expect((system.body as { database: { sizeBytes: number } }).database.sizeBytes).toBeGreaterThan(0);
+    expect(errorCode(await bob.client.get('/api/operator/system'))).toBe('NOT_FOUND');
 
     const listed = (await listInvites(alice.client)).invites.find((i) => i.id === invite.id);
     expect(listed?.status).toBe('used');

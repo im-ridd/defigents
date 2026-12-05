@@ -26,6 +26,11 @@ export class ValkeyQuotaStore implements QuotaStore {
     this.#now = now;
   }
 
+  async used(key: string): Promise<number> {
+    const value = await this.#client.get(this.#prefix + key);
+    return value === null ? 0 : Number(value);
+  }
+
   async tryConsume(key: string, limit: number, expiresAtMs: number): Promise<boolean> {
     const ttlMs = Math.max(1, Math.trunc(expiresAtMs - this.#now()));
     const result = await this.#client.eval(TRY_CONSUME, 1, this.#prefix + key, limit, ttlMs);

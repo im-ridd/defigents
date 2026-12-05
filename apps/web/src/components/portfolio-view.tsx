@@ -626,15 +626,19 @@ function AssetsCard({
   const chainNames = new Map((data?.byChain ?? []).map((c) => [c.chainId, c.name]));
   const { shown, listed, small } = coinsToList(data?.coins ?? [], { hideSmall, search, all });
   return (
-    <Card
-      title="Assets"
-      description={
-        data && data.unpriced > 0
-          ? `${String(data.unpriced)} coin(s) not priced yet are not counted in the total.`
-          : undefined
-      }
-      actions={<CoinSearch value={search} onChange={setSearch} />}
-    >
+    <Card>
+      {/* The search sits on the title's line, centred on it (a card header aligns to the top). */}
+      <header className="mb-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-zinc-100">Assets</h2>
+          <CoinSearch value={search} onChange={setSearch} />
+        </div>
+        {data && data.unpriced > 0 ? (
+          <p className="mt-1 text-sm text-zinc-400">
+            {data.unpriced} coin(s) not priced yet are not counted in the total.
+          </p>
+        ) : null}
+      </header>
       <AssetFilters
         figure={figure}
         onFigure={setFigure}

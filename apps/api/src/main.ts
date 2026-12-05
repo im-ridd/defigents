@@ -1,14 +1,34 @@
 import { createDatabase } from '@defigents/db';
-import { LOOKUP_QUEUE, PORTFOLIO_QUEUE } from '@defigents/jobs';
+import { HISTORY_QUEUE, LOOKUP_QUEUE, PORTFOLIO_QUEUE, WORKER_STATUS_KEY } from '@defigents/jobs';
 import { Queue, QueueEvents } from 'bullmq';
 import { Redis } from 'ioredis';
 import { buildApp } from './app.ts';
 import { MemoryFlowStore, type FlowStore } from './auth/flows.ts';
 import { ValkeyFlowStore } from './auth/valkey-flow-store.ts';
 import { loadConfig } from './config.ts';
+import { QueueBackground } from './operator/background.ts';
 import { QueueSnapshotTrigger } from './portfolio/snapshot-trigger.ts';
 import { QueueWalletLookups } from './portfolio/wallet-lookups.ts';
 import { redactUrls } from './redact.ts';
+
+/** The queues the API produces to or reads (ADR 0008, 0016, 0031); none without Valkey (development). */
+function openQueues(redis: Redis) {
+  // Producer side of the worker's queue: new wallets are snapshotted right away.
+  const queue = new Queue(PORTFOLIO_QUEUE, { connection: redis });
+  // Lookups answered by the worker (ADR 0016); QueueEvents blocks, so it gets its own connection.
+  const lookupQueue = new Queue(LOOKUP_QUEUE, { connection: redis });
+  const lookupEvents = new QueueEvents(LOOKUP_QUEUE, { connection: redis.duplicate({ maxRetriesPerRequest: null }) });
+  // The admin page reads the queues' counts and schedules, and the worker's report (ADR 0031).
+  const historyQueue = new Queue(HISTORY_QUEUE, { connection: redis });
+  const background = new QueueBackground([queue, historyQueue, lookupQueue], () => redis.get(WORKER_STATUS_KEY));
+  const close = async (): Promise<void> => {
+    await queue.close();
+    await historyQueue.close();
+    await lookupEvents.close();
+    await lookupQueue.close();
+  };
+  return { queue, lookupQueue, lookupEvents, background, close };
+}
 
 /** Composition root: reads the environment, wires the adapters and starts listening. */
 async function main(): Promise<void> {
@@ -22,13 +42,7 @@ async function main(): Promise<void> {
   if (redis) await redis.connect();
   const flows: FlowStore = redis ? new ValkeyFlowStore(redis) : new MemoryFlowStore();
 
-  // Producer side of the worker's queue: new wallets are snapshotted right away.
-  const queue = redis ? new Queue(PORTFOLIO_QUEUE, { connection: redis }) : undefined;
-  // Lookups answered by the worker (ADR 0016); QueueEvents blocks, so it gets its own connection.
-  const lookupQueue = redis ? new Queue(LOOKUP_QUEUE, { connection: redis }) : undefined;
-  const lookupEvents = redis
-    ? new QueueEvents(LOOKUP_QUEUE, { connection: redis.duplicate({ maxRetriesPerRequest: null }) })
-    : undefined;
+  const queues = redis ? openQueues(redis) : undefined;
   // The app's logger exists only once the app is built: lookups that fail before that are not logged.
   const logger: { warn?: (error: unknown) => void } = {};
   const app = await buildApp({
@@ -36,9 +50,14 @@ async function main(): Promise<void> {
     db: database.db,
     flows,
     ...(redis ? { redis } : {}),
-    ...(queue ? { snapshotTrigger: new QueueSnapshotTrigger(queue) } : {}),
-    ...(lookupQueue && lookupEvents
-      ? { walletLookups: new QueueWalletLookups(lookupQueue, lookupEvents, (error) => logger.warn?.(error)) }
+    ...(queues
+      ? {
+          background: queues.background,
+          snapshotTrigger: new QueueSnapshotTrigger(queues.queue),
+          walletLookups: new QueueWalletLookups(queues.lookupQueue, queues.lookupEvents, (error) =>
+            logger.warn?.(error),
+          ),
+        }
       : {}),
   });
   logger.warn = (error) => {
@@ -49,9 +68,7 @@ async function main(): Promise<void> {
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info({ signal }, 'shutting down');
     await app.close();
-    await queue?.close();
-    await lookupEvents?.close();
-    await lookupQueue?.close();
+    await queues?.close();
     await database.close();
     if (redis) await redis.quit();
   };

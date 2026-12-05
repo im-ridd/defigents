@@ -331,3 +331,30 @@ describe('scheduler', () => {
     expect(await handle.db.select().from(wallets)).toEqual([]);
   });
 });
+
+describe('job status (admin page, ADR 0031)', () => {
+  it('keeps the last run of each job, its last success and failure, and the counts; the app only reads it', async () => {
+    const run = (ok: boolean, at: string, error: string | null) =>
+      handle.db.execute(
+        sql`SELECT app.record_job_run('test-job', 'portfolio', ${at}::timestamptz, ${at}::timestamptz, ${ok}, ${ok ? 7 : null}, ${error})`,
+      );
+    await run(true, '2026-12-05T10:00:00Z', null);
+    await run(false, '2026-12-05T11:00:00Z', 'boom');
+    const { rows } = await handle.db.execute<{
+      last_ok: boolean;
+      last_error: string | null;
+      last_result: string | null;
+      last_success_at: Date;
+      runs: string;
+      failures: string;
+    }>(
+      sql`SELECT last_ok, last_error, last_result, last_success_at, runs, failures FROM job_status WHERE job = 'test-job'`,
+    );
+    expect(rows[0]).toMatchObject({ last_ok: false, last_error: 'boom', last_result: null, runs: '2', failures: '1' });
+    expect(new Date(rows[0]?.last_success_at ?? 0).toISOString()).toBe('2026-12-05T10:00:00.000Z');
+    await expectDbRefusal(
+      handle.db.execute(sql`UPDATE job_status SET runs = 0 WHERE job = 'test-job'`),
+      /permission denied/,
+    );
+  });
+});

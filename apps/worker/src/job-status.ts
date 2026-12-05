@@ -1,0 +1,61 @@
+import type { Database } from '@defigents/db';
+import type { Job, Worker } from 'bullmq';
+import { sql } from 'drizzle-orm';
+import { errorText, log } from './log.ts';
+
+/** One run of a job, as the admin page shows it (ADR 0031). */
+export interface JobRun {
+  readonly job: string;
+  readonly queue: string;
+  readonly startedAt: Date;
+  readonly finishedAt: Date;
+  readonly ok: boolean;
+  /** What the job did, when it answers with a number (assets priced, candles written...). */
+  readonly result: number | null;
+  readonly error: string | null;
+}
+
+/** The run of a finished BullMQ job; undefined when it never started (removed while waiting). */
+export function jobRun(
+  job: Pick<Job, 'name' | 'processedOn' | 'finishedOn'>,
+  queue: string,
+  outcome: { result?: unknown; error?: unknown },
+): JobRun | undefined {
+  if (job.processedOn === undefined) return undefined;
+  const finished = job.finishedOn ?? Date.now();
+  const ok = outcome.error === undefined;
+  return {
+    job: job.name,
+    queue,
+    startedAt: new Date(job.processedOn),
+    finishedAt: new Date(finished),
+    ok,
+    result:
+      ok && typeof outcome.result === 'number' && Number.isFinite(outcome.result) ? Math.trunc(outcome.result) : null,
+    error: ok ? null : errorText(outcome.error),
+  };
+}
+
+export async function recordJobRun(db: Database, run: JobRun): Promise<void> {
+  await db.execute(sql`SELECT app.record_job_run(${run.job}, ${run.queue}, ${run.startedAt.toISOString()}::timestamptz,
+    ${run.finishedAt.toISOString()}::timestamptz, ${run.ok}, ${run.result}, ${run.error})`);
+}
+
+/**
+ * Records every finished job of a worker. Best effort: a failed write is logged and never fails or
+ * slows the job (it runs after the job is done).
+ */
+export function watchJobRuns(worker: Worker, queue: string, db: Database): void {
+  const save = (run: JobRun | undefined): void => {
+    if (run === undefined) return;
+    recordJobRun(db, run).catch((error: unknown) => {
+      log.warn('job run not recorded', { job: run.job, error: errorText(error) });
+    });
+  };
+  worker.on('completed', (job, result) => {
+    save(jobRun(job, queue, { result }));
+  });
+  worker.on('failed', (job, error) => {
+    if (job) save(jobRun(job, queue, { error }));
+  });
+}

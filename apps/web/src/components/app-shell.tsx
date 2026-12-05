@@ -20,11 +20,13 @@ const ACCOUNT_LINKS = [
 ] as const;
 
 const INVITE_LINK = { href: '/invites', label: 'Invite people' } as const;
+/** The operator page (ADR 0031): only for the platform's own account. */
+const ADMIN_LINK = { href: '/admin', label: 'Admin' } as const;
 
 function AccountMenu(): JSX.Element {
   const { me, tenant } = useSession();
   const router = useRouter();
-  const links = me.canInvite ? [...ACCOUNT_LINKS, INVITE_LINK] : ACCOUNT_LINKS;
+  const links = [...ACCOUNT_LINKS, ...(me.canInvite ? [INVITE_LINK] : []), ...(me.operator ? [ADMIN_LINK] : [])];
 
   const logout = (): void => {
     clearApiCache();

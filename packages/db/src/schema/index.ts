@@ -4,6 +4,7 @@ export {
   assets,
   chains,
   incentiveCampaigns,
+  jobStatus,
   latestPrices,
   priceCandles,
   prices,

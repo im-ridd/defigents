@@ -35,6 +35,9 @@ import { AnalyticsService } from './portfolio/analytics-service.ts';
 import { FeeRepository } from './portfolio/fee-repository.ts';
 import { PnlRepository } from './portfolio/pnl-repository.ts';
 import { analyticsRoutes } from './routes/analytics-routes.ts';
+import type { BackgroundReads } from './operator/background.ts';
+import { OperatorRepository } from './operator/operator-repository.ts';
+import { operatorRoutes } from './routes/operator-routes.ts';
 import { YieldSuggestionsService } from './portfolio/yield-suggestions-service.ts';
 import { YieldsRepository } from './portfolio/yields-repository.ts';
 import { ProtocolsRepository } from './portfolio/protocols-repository.ts';
@@ -63,6 +66,8 @@ export interface AppDeps {
   snapshotTrigger?: SnapshotTrigger;
   /** Name resolution and account checks through the worker; absent = not checked. */
   walletLookups?: WalletLookups;
+  /** Queues, schedules and the worker's report for the admin page (ADR 0031); absent without Valkey. */
+  background?: BackgroundReads;
   /** Clock override for tests. */
   now?: () => Date;
 }
@@ -222,6 +227,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(accountRoutes({ auth, credentials, account, invites, deviceLinks }), { prefix: '/api' });
   await app.register(portfolioRoutes(portfolio, activity), { prefix: '/api' });
   await app.register(analyticsRoutes(analytics), { prefix: '/api' });
+  await app.register(
+    operatorRoutes(new OperatorRepository(deps.db), deps.background, process.env.APP_VERSION ?? 'dev'),
+    { prefix: '/api' },
+  );
   await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });

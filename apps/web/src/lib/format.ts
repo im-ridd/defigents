@@ -208,3 +208,14 @@ export function familyLabel(family: string, address?: string): string {
 export function shortAddress(address: string): string {
   return address.length <= 16 ? address : `${address.slice(0, 8)}…${address.slice(-6)}`;
 }
+
+/** How long ago, roughly: "just now", "12 min ago", "3 h ago", "2 d ago"; "—" without a date. */
+export function formatAgo(iso: string | null, now: number = Date.now()): string {
+  if (iso === null) return '—';
+  const minutes = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${String(minutes)} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${String(hours)} h ago`;
+  return `${String(Math.round(hours / 24))} d ago`;
+}

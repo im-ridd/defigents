@@ -143,6 +143,7 @@ import {
   systemClock,
   type Clock,
   type FetchFn,
+  type GateStatus,
   type GatePolicy,
   type QuotaStore,
   type RegistryConfig,
@@ -308,6 +309,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly campaigns: readonly IncentiveProvider[];
   /** Read-only access to the exchanges, one reader each (Fase 8a). */
   readonly exchangeReaders: ReadonlyMap<ExchangeId, ExchangeReader>;
+  /** How each external service's calls are going in this process (admin page, ADR 0031). */
+  readonly providerStatus: () => Promise<GateStatus[]>;
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -825,6 +828,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     clock,
   });
   return {
+    providerStatus: () => gates.statuses(),
     familyChains,
     balances: new BalanceRouter(new ProviderRegistry('balances', balances, { order: only(BALANCE_ORDER, balances) })),
     activity: new ActivityRouter(new ProviderRegistry('activity', activity, { order: only(ACTIVITY_ORDER, activity) })),

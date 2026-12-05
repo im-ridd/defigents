@@ -35,5 +35,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0028](0028-profitti-e-perdite.md) | Profitti e perdite delle coin (costo medio, valori in dollari, euro e bitcoin) | Accettato |
 | [0029](0029-litecoin.md) | Litecoin (famiglia bip122, litecoinspace.org, chiavi Ltub/Mtub) | Accettato |
 | [0030](0030-cronos.md) | Cronos (dRPC per i saldi, storico dall'explorer in formato Etherscan) | Accettato |
+| [0031](0031-pagina-operatore.md) | Pagina admin per l'account della piattaforma (funzione definer, senza indirizzi) | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

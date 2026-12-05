@@ -7,6 +7,8 @@ const { auditLog, memberships, tenants, users } = schema;
 export interface Profile {
   user: { id: string; displayName: string };
   canInvite: boolean;
+  /** The platform's own account (ADR 0031): the same one that may invite. */
+  operator: boolean;
   tenants: { id: string; name: string; role: MembershipRole }[];
 }
 
@@ -45,7 +47,8 @@ export class AccountRepository {
         .innerJoin(tenants, eq(tenants.id, memberships.tenantId))
         .where(eq(memberships.userId, userId))
         .orderBy(tenants.createdAt);
-      return { user, canInvite: await inviteAllowed(tx), tenants: rows };
+      const own = await inviteAllowed(tx);
+      return { user, canInvite: own, operator: own, tenants: rows };
     });
   }
 

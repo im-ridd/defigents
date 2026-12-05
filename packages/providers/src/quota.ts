@@ -14,6 +14,8 @@ export interface QuotaLimits {
  */
 export interface QuotaStore {
   tryConsume(key: string, limit: number, expiresAtMs: number): Promise<boolean>;
+  /** Units taken so far under a key (0 once it expired): what the admin page shows. */
+  used(key: string): Promise<number>;
 }
 
 export class MemoryQuotaStore implements QuotaStore {
@@ -31,6 +33,11 @@ export class MemoryQuotaStore implements QuotaStore {
     if (count >= limit) return Promise.resolve(false);
     this.#counters.set(key, { count: count + 1, expiresAtMs: live?.expiresAtMs ?? expiresAtMs });
     return Promise.resolve(true);
+  }
+
+  used(key: string): Promise<number> {
+    const current = this.#counters.get(key);
+    return Promise.resolve(current !== undefined && current.expiresAtMs > this.#clock.now() ? current.count : 0);
   }
 }
 
@@ -56,6 +63,30 @@ function periods(provider: string, limits: QuotaLimits, nowMs: number): Period[]
       key: `quota:${provider}:month:${stamp}`,
       limit: limits.perMonth,
       endsAtMs: Date.UTC(year, month + 1, 1),
+    });
+  }
+  return out;
+}
+
+export interface QuotaUsage {
+  readonly period: 'day' | 'month';
+  readonly used: number;
+  readonly limit: number;
+}
+
+/** How much of each budget period of the provider is used now. */
+export async function quotaUsage(
+  provider: string,
+  limits: QuotaLimits,
+  store: QuotaStore,
+  clock: Clock,
+): Promise<QuotaUsage[]> {
+  const out: QuotaUsage[] = [];
+  for (const period of periods(provider, limits, clock.now())) {
+    out.push({
+      period: period.key.includes(':day:') ? 'day' : 'month',
+      used: await store.used(period.key),
+      limit: period.limit,
     });
   }
   return out;
