@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { assetId, evmChainId, walletAddress, type HistoryRequest, type HistoryStep } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, isJsonRpcRateLimit, ProviderGate, type FetchFn } from '@defigents/providers';
-import { replayFetch, type RecordedExchange } from '@defigents/providers/testing';
+import { describeHistoryLowerBoundContract, replayFetch, type RecordedExchange } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import { evmChainByEvmId, type EvmChain } from '../chains.ts';
 import { alchemyRpcUrl } from '../rpc.ts';
@@ -213,6 +213,31 @@ describe('AlchemyHistory (recorded on Ethereum)', () => {
     expect(history.supportsChain(ETHEREUM.chainId)).toBe(true);
     expect(history.supportsChain(evmChainId(100))).toBe(false);
   });
+});
+
+describeHistoryLowerBoundContract('AlchemyHistory', {
+  create: (fetch, clock) =>
+    new AlchemyHistory({
+      id: 'alchemy-history',
+      http: new HttpClient(new ProviderGate('alchemy', DEFAULT_GATE_POLICY, { clock }), {
+        fetch,
+        detectRateLimit: isJsonRpcRateLimit,
+      }),
+      url: alchemyRpcUrl('test-key'),
+      pageSize: HISTORY_FIXTURE.pageSize,
+      clock,
+    }),
+  fixtures: (
+    JSON.parse(readFileSync(resolve(import.meta.dirname, '../../fixtures/alchemy-history.json'), 'utf8')) as {
+      exchanges: RecordedExchange[];
+    }
+  ).exchanges,
+  // Inside the first recorded page of each side: the older transfers of that page are left out.
+  request: {
+    wallet: walletAddress('eip155', HISTORY_FIXTURE.wallet),
+    chain: ETHEREUM.chainId,
+    notBefore: new Date('2026-12-01T00:00:00Z'),
+  },
 });
 
 describe('AlchemyHistory native balance changes', () => {

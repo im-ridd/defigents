@@ -46,16 +46,24 @@ export {
 export * as schema from './schema/index.ts';
 export {
   recordCandidateError,
+  recordEvmError,
+  recordEvmMoves,
   recordPerpMoves,
   recordTrackerError,
+  replaceSmartMoneyList,
   replaceTraderCandidates,
   saveCandidateAnalysis,
   savePerpAccount,
   savePerpCurves,
+  saveTrackedBalances,
+  saveTrackedChains,
   trackedFollowed,
   type CandidateAnalysisRecord,
+  type EvmMoveRecord,
   type PerpMoveRecord,
   type PerpPositionRecord,
+  type SmartMoneyListRecord,
+  type TrackedBalanceRecord,
   type TraderCandidateRecord,
 } from './smart-money.ts';
 export { tenantBalanceSnapshots } from './views.ts';

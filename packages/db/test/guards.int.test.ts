@@ -19,6 +19,9 @@ const GLOBAL_TABLES = new Set([
   'tracked_addresses',
   'tracked_perp_positions',
   'trader_candidates',
+  'tracked_balances',
+  'tracked_sync',
+  'smart_money_lists',
 ]);
 /** Global hypertables (no tenant data): readable by the app role, never writable. */
 const GLOBAL_HYPERTABLES = new Set(['prices', 'price_candles', 'tracked_events']);
@@ -34,6 +37,8 @@ const DEFINER_OWNERS: Record<string, string> = {
   invites_list: 'defigents_auth',
   operator_scans: 'defigents_operator',
   record_candidate_error: 'defigents_tracker',
+  record_evm_error: 'defigents_tracker',
+  record_evm_moves: 'defigents_tracker',
   record_job_run: 'defigents_scheduler',
   record_perp_moves: 'defigents_tracker',
   record_prices: 'defigents_refdata',
@@ -41,11 +46,14 @@ const DEFINER_OWNERS: Record<string, string> = {
   recovery_code_redeem: 'defigents_auth',
   replace_incentive_campaigns: 'defigents_refdata',
   replace_protocols: 'defigents_refdata',
+  replace_smart_money_list: 'defigents_tracker',
   replace_trader_candidates: 'defigents_tracker',
   replace_yield_pools: 'defigents_refdata',
   save_candidate_analysis: 'defigents_tracker',
   save_perp_account: 'defigents_tracker',
   save_perp_curves: 'defigents_tracker',
+  save_tracked_balances: 'defigents_tracker',
+  save_tracked_chains: 'defigents_tracker',
   session_resolve: 'defigents_auth',
   track_address: 'defigents_tracker',
   track_latest_price: 'defigents_refdata',

@@ -1,0 +1,920 @@
+{
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.nansen.ai/api/v1/smart-money/pnl-leaderboard",
+        "body": {
+          "chains": ["ethereum", "base", "arbitrum"],
+          "timeframe": 30,
+          "filters": {
+            "n_trades": {
+              "min": 10
+            }
+          },
+          "pagination": {
+            "page": 1,
+            "per_page": 50
+          },
+          "order_by": [
+            {
+              "field": "total_pnl_usd",
+              "direction": "DESC"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": [
+            {
+              "address": "0x3a2be1afb22a8289ca0712f88f1351400655f061",
+              "address_label": "Token Millionaire",
+              "realized_pnl_usd": 166594.1966931461,
+              "unrealized_pnl_usd": 553009.7763070061,
+              "total_pnl_usd": 719603.9730001523,
+              "avg_trade_roi": 0.6330425783665401,
+              "roi_percent_unrealised": 0.7126883667698584,
+              "win_rate": 0.8,
+              "n_trades": 34,
+              "n_tokens": 4,
+              "open_trades": 3,
+              "held_tokens_count": 3,
+              "top_5_balance_tokens_info": [
+                {
+                  "token_address": "0x19640000000ba88d36206beb10d0e86011c8d08c",
+                  "symbol": "RALLY",
+                  "name": "Rally",
+                  "logo": "https://coin-images.coingecko.com/coins/images/66842/large/rallytoken.png?1750764317",
+                  "chain": "ethereum",
+                  "usd_value": "651357.8741494163"
+                },
+                {
+                  "token_address": "0x600d601d8b9eb5de5ac90fefc68d0d08801bfd3f",
+                  "symbol": "ELMT",
+                  "name": "Element",
+                  "logo": "https://coin-images.coingecko.com/coins/images/33775/large/ELMT_Logo_Mark_Filled_-_Neon_LG.png?1702970207",
+                  "chain": "ethereum",
+                  "usd_value": "8454.034238790995"
+                },
+                {
+                  "token_address": "0xb10cb07ca2cdac77fbb5707f6690301f9d036f45",
+                  "symbol": "WIN",
+                  "name": "Win",
+                  "logo": "https://coin-images.coingecko.com/coins/images/68785/large/WIN_Token_200_x_200.png?1756565056",
+                  "chain": "ethereum",
+                  "usd_value": "736.5463796825969"
+                }
+              ]
+            },
+            {
+              "address": "0x5a1486cf8f47d1df4b136fd58262e78d4c173d1d",
+              "address_label": "High Balance",
+              "realized_pnl_usd": 334416.6800118759,
+              "unrealized_pnl_usd": 52951.92061983666,
+              "total_pnl_usd": 387368.6006317126,
+              "avg_trade_roi": 1.5984551576034134,
+              "roi_percent_unrealised": 0.3181003984977156,
+              "win_rate": 0.8,
+              "n_trades": 57,
+              "n_tokens": 9,
+              "open_trades": 6,
+              "held_tokens_count": 6,
+              "top_5_balance_tokens_info": [
+                {
+                  "token_address": "0x19640000000ba88d36206beb10d0e86011c8d08c",
+                  "symbol": "RALLY",
+                  "name": "Rally",
+                  "logo": "https://coin-images.coingecko.com/coins/images/66842/large/rallytoken.png?1750764317",
+                  "chain": "ethereum",
+                  "usd_value": "122055.29221224644"
+                },
+                {
+                  "token_address": "0xb2089a7069861c8d90c8da3aacab8e9188c0c531",
+                  "symbol": "GREEN",
+                  "name": "Green",
+                  "logo": "https://coin-images.coingecko.com/coins/images/67136/large/GREEN_logo_200_x_200.png?1751868854",
+                  "chain": "ethereum",
+                  "usd_value": "39931.280963345846"
+                },
+                {
+                  "token_address": "0x40aaf75454036bed56f3266ccf18f6b7befd6aca",
+                  "symbol": "CDXR",
+                  "name": "Codex",
+                  "logo": "https://cdn.dexscreener.com/cms/images/AMht6kpE_OQ1YQ8L",
+                  "chain": "ethereum",
+                  "usd_value": "35354.90949629833"
+                },
+                {
+                  "token_address": "0x600d601d8b9eb5de5ac90fefc68d0d08801bfd3f",
+                  "symbol": "ELMT",
+                  "name": "Element",
+                  "logo": "https://coin-images.coingecko.com/coins/images/33775/large/ELMT_Logo_Mark_Filled_-_Neon_LG.png?1702970207",
+                  "chain": "ethereum",
+                  "usd_value": "139.59147923992126"
+                },
+                {
+                  "token_address": "0xb10cb07ca2cdac77fbb5707f6690301f9d036f45",
+                  "symbol": "WIN",
+                  "name": "Win",
+                  "logo": "https://coin-images.coingecko.com/coins/images/68785/large/WIN_Token_200_x_200.png?1756565056",
+                  "chain": "ethereum",
+                  "usd_value": "98.97284721068375"
+                }
+              ]
+            },
+            {
+              "address": "0x2bb7c033999891153467db6030260963e6a32eda",
+              "address_label": "High Balance",
+              "realized_pnl_usd": -560.8178572355728,
+              "unrealized_pnl_usd": 302041.9216828183,
+              "total_pnl_usd": 301481.1038255828,
+              "avg_trade_roi": -0.01337846239689349,
+              "roi_percent_unrealised": 7.355261925754803,
+              "win_rate": 0.6,
+              "n_trades": 61,
+              "n_tokens": 5,
+              "open_trades": 5,
+              "held_tokens_count": 5,
+              "top_5_balance_tokens_info": [
+                {
+                  "token_address": "0x19640000000ba88d36206beb10d0e86011c8d08c",
+                  "symbol": "RALLY",
+                  "name": "Rally",
+                  "logo": "https://coin-images.coingecko.com/coins/images/66842/large/rallytoken.png?1750764317",
+                  "chain": "ethereum",
+                  "usd_value": "334011.10982726375"
+                },
+                {
+                  "token_address": "0xb2089a7069861c8d90c8da3aacab8e9188c0c531",
+                  "symbol": "GREEN",
+                  "name": "Green",
+                  "logo": "https://coin-images.coingecko.com/coins/images/67136/large/GREEN_logo_200_x_200.png?1751868854",
+                  "chain": "ethereum",
+                  "usd_value": "5361.327152499147"
+                },
+                {
+                  "token_address": "0x1223334444a7466fbf985b14e1f4edaf3883bca6",
+                  "symbol": "GROW",
+                  "name": "Grow",
+                  "logo": "https://coin-images.coingecko.com/coins/images/67327/large/grow-logo-128px-circle.png?1752402240",
+                  "chain": "ethereum",
+                  "usd_value": "2786.486642627088"
+                },
+                {
+                  "token_address": "0x14d6c649292c5c9790c5196d1a9ea039307947a1",
+                  "symbol": "GULD",
+                  "name": "GULD",
+                  "logo": "https://coin-images.coingecko.com/coins/images/102173593/large/250x250_GULD_icon.png?1780327048",
+                  "chain": "ethereum",
+                  "usd_value": "929.789596751581"
+                },
+                {
+                  "token_address": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                  "symbol": "ETH",
+                  "name": "Ethereum",
+                  "logo": "https://coin-images.coingecko.com/coins/images/279/large/ethereum.png?1696501628",
+                  "chain": "ethereum",
+                  "usd_value": "9.701152647222631"
+                }
+              ]
+            },
+            {
+              "address": "0x3dbc208f2e93198bb2171a1c126e6f6be3bd5a20",
+              "address_label": "",
+              "realized_pnl_usd": 117442.00186858092,
+              "unrealized_pnl_usd": -254.45094330948683,
+              "total_pnl_usd": 117187.55092527143,
+              "avg_trade_roi": 0.5772346969796198,
+              "roi_percent_unrealised": -0.42982125312392716,
+              "win_rate": 1,
+              "n_trades": 70,
+              "n_tokens": 2,
+              "open_trades": 1,
+              "held_tokens_count": 1,
+              "top_5_balance_tokens_info": [
+                {
+                  "token_address": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                  "symbol": "ETH",
+                  "name": "Ethereum",
+                  "logo": "https://coin-images.coingecko.com/coins/images/279/large/ethereum.png?1696501628",
+                  "chain": "base",
+                  "usd_value": "337.54152207035537"
+                }
+              ]
+            },
+            {
+              "address": "0x48421e62bc6a337e50bb6069891abb521527f8b1",
+              "address_label": "High Balance",
+              "realized_pnl_usd": 2179.356518531431,
+              "unrealized_pnl_usd": 35160.44462295581,
+              "total_pnl_usd": 37339.80114148724,
+              "avg_trade_roi": 25.364494186308608,
+              "roi_percent_unrealised": 91.25105375171775,
+              "win_rate": 0.6,
+              "n_trades": 17,
+              "n_tokens": 4,
+              "open_trades": 4,
+              "held_tokens_count": 5,
+              "top_5_balance_tokens_info": [
+                {
+                  "token_address": "0xb2089a7069861c8d90c8da3aacab8e9188c0c531",
+                  "symbol": "GREEN",
+                  "name": "Green",
+                  "logo": "https://coin-images.coingecko.com/coins/images/67136/large/GREEN_logo_200_x_200.png?1751868854",
+                  "chain": "ethereum",
+                  "usd_value": "332198.7552433989"
+                },
+                {
+                  "token_address": "0x19640000000ba88d36206beb10d0e86011c8d08c",
+                  "symbol": "RALLY",
+                  "name": "Rally",
+                  "logo": "https://coin-images.coingecko.com/coins/images/66842/large/rallytoken.png?1750764317",
+                  "chain": "ethereum",
+                  "usd_value": "24748.830933911784"
+                },
+                {
+                  "token_address": "0x40aaf75454036bed56f3266ccf18f6b7befd6aca",
+                  "symbol": "CDXR",
+                  "name": "Codex",
+                  "logo": "https://cdn.dexscreener.com/cms/images/AMht6kpE_OQ1YQ8L",
+                  "chain": "ethereum",
+                  "usd_value": "2476.9383760200494"
+                },
+                {
+                  "token_address": "0xb10cc888cb2cce7036f4c7ecad8a57da16161338",
+                  "symbol": "SWITCH",
+                  "name": "Switch",
+                  "logo": "https://coin-images.coingecko.com/coins/images/30140/large/SWITCH-200x200-Circle_Token.jpg?1696529061",
+                  "chain": "ethereum",
+                  "usd_value": "3.0102295688761123"
+                },
+                {
+                  "token_address": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                  "symbol": "ETH",
+                  "name": "Ethereum",
+                  "logo": "https://coin-images.coingecko.com/coins/images/279/large/ethereum.png?1696501628",
+                  "chain": "ethereum",
+                  "usd_value": "2.97311205537"
+                }
+              ]
+            },
+            {
+              "address": "0x16ff70ec302d2419728b8225a606cf2b860c83c7",
+              "address_label": "",
+              "realized_pnl_usd": 9211.0033815366,
+              "unrealized_pnl_usd": 18771.96855583685,
+              "total_pnl_usd": 27982.97193737345,
+              "avg_trade_roi": 37.39371442102123,
+              "roi_percent_unrealised": 106.70296494104191,
+              "win_rate": 0.7142857142857143,
+              "n_trades": 36,
+              "n_tokens": 7,
+              "open_trades": 7,
+              "held_tokens_count": 7,
+              "top_5_balance_tokens_info": [
+                {
+                  "token_address": "0xb2089a7069861c8d90c8da3aacab8e9188c0c531",
+                  "symbol": "GREEN",
+                  "name": "Green",
+                  "logo": "https://coin-images.coingecko.com/coins/images/67136/large/GREEN_logo_200_x_200.png?1751868854",
+                  "chain": "ethereum",
+                  "usd_value": "6338.936946017205"
+                },
+                {
+                  "token_address": "0x19640000000ba88d36206beb10d0e86011c8d08c",
+                  "symbol": "RALLY",
+                  "name": "Rally",
+                  "logo": "https://coin-images.coingecko.com/coins/images/66842/large/rallytoken.png?1750764317",
+                  "chain": "ethereum",
+                  "usd_value": "3912.7354436344067"
+                },
+                {
+                  "token_address": "0x1223334444a7466fbf985b14e1f4edaf3883bca6",
+                  "symbol": "GROW",
+                  "name": "Grow",
+                  "logo": "https://coin-images.coingecko.com/coins/images/67327/large/grow-logo-128px-circle.png?1752402240",
+                  "chain": "ethereum",
+                  "usd_value": "3362.6108396437467"
+                },
+                {
+                  "token_address": "0x40aaf75454036bed56f3266ccf18f6b7befd6aca",
+                  "symbol": "CDXR",
+                  "name": "Codex",
+                  "logo": "https://cdn.dexscreener.com/cms/images/AMht6kpE_OQ1YQ8L",
+                  "chain": "ethereum",
+                  "usd_value": "2848.409470670151"
+                },
+                {
+                  "token_address": "0x14d6c649292c5c9790c5196d1a9ea039307947a1",
+                  "symbol": "GULD",
+                  "name": "GULD",
+                  "logo": "https://coin-images.coingecko.com/coins/images/102173593/large/250x250_GULD_icon.png?1780327048",
+                  "chain": "ethereum",
+                  "usd_value": "2467.6054785979945"
+                }
+              ]
+            },
+            {
+              "address": "0x1f876d9252596fcaf8d651a6f443ce21ead7f1e1",
+              "address_label": "Uses \"RABBYWALLET\" HL Referral Code",
+              "realized_pnl_usd": 19947.965190512292,
+              "unrealized_pnl_usd": -9993.124436188169,
+              "total_pnl_usd": 9954.840754324123,
+              "avg_trade_roi": 0.23232048063579427,
+              "roi_percent_unrealised": -0.2981913833002247,
+              "win_rate": 0.48148148148148145,
+              "n_trades": 62,
+              "n_tokens": 16,
+              "open_trades": 9,
+              "held_tokens_count": 10,
+              "top_5_balance_tokens_info": [
+                {
+                  "token_address": "0x02f92800f57bcd74066f5709f1daa1a4302df875",
+                  "symbol": "PEAS",
+                  "name": "Peapods",
+                  "logo": "https://coin-images.coingecko.com/coins/images/33711/large/PEAS-icon-2025-200x200px.png?1751181210",
+                  "chain": "ethereum",
+                  "usd_value": "2694.163625971358"
+                },
+                {
+                  "token_address": "0x02f92800f57bcd74066f5709f1daa1a4302df875",
+                  "symbol": "PEAS",
+                  "name": "Peapods",
+                  "logo": "https://coin-images.coingecko.com/coins/images/33711/large/PEAS-icon-2025-200x200px.png?1751181210",
+                  "chain": "arbitrum",
+                  "usd_value": "2227.342665013658"
+                },
+                {
+                  "token_address": "0x1bbe973bef3a977fc51cbed703e8ffdefe001fed",
+                  "symbol": "PORTAL",
+                  "name": "PORTAL",
+                  "logo": "https://coin-images.coingecko.com/coins/images/35436/large/portal.jpeg?1708590254",
+                  "chain": "ethereum",
+                  "usd_value": "1503.7933839837845"
+                },
+                {
+                  "token_address": "0x6f40d4a6237c257fff2db00fa0510deeecd303eb",
+                  "symbol": "FLUID",
+                  "name": "Fluid",
+                  "logo": "https://coin-images.coingecko.com/coins/images/14688/large/Frame_1686566116_%281%29_%281%29.png?1784708239",
+                  "chain": "ethereum",
+                  "usd_value": "1290.6099506632504"
+                },
+                {
+                  "token_address": "0x3419875b4d3bca7f3fdda2db7a476a79fd31b4fe",
+                  "symbol": "DZHV",
+                  "name": "DizzyHavoc",
+                  "logo": "https://coin-images.coingecko.com/coins/images/35575/large/dizzyhavoc_circle_3_200_200_transparentBg.png?1709194317",
+                  "chain": "ethereum",
+                  "usd_value": "1029.5529415910667"
+                }
+              ]
+            },
+            {
+              "address": "0x708f0168421213987db4a666f083a17e570c08dd",
+              "address_label": "",
+              "realized_pnl_usd": 6226.654141266466,
+              "unrealized_pnl_usd": 565.6663631086784,
+              "total_pnl_usd": 6792.320504375144,
+              "avg_trade_roi": 0.8842076797644635,
+              "roi_percent_unrealised": 0.374536769050319,
+              "win_rate": 0.3333333333333333,
+              "n_trades": 24,
+              "n_tokens": 2,
+              "open_trades": 6,
+              "held_tokens_count": 6,
+              "top_5_balance_tokens_info": [
+                {
+                  "token_address": "0xe014d2a4da6e450f21b5050120d291e63c8940fd",
+                  "symbol": "SOGNI",
+                  "name": "Sogni AI",
+                  "logo": "https://coin-images.coingecko.com/coins/images/67008/large/sogni.jpg?1751450446",
+                  "chain": "base",
+                  "usd_value": "1917.3146663929872"
+                },
+                {
+                  "token_address": "0xdd78523217390bb0d49c7601e7e54c36d71622f0",
+                  "symbol": "EVAL",
+                  "name": "Chromia's EVAL by Virtuals",
+                  "logo": "https://coin-images.coingecko.com/coins/images/54016/large/token1_%281%29.png?1737993873",
+                  "chain": "base",
+                  "usd_value": "56.713488506019615"
+                },
+                {
+                  "token_address": "0xfac77f01957ed1b3dd1cbea992199b8f85b6e886",
+                  "symbol": "FACY",
+                  "name": "ArAIstotle by Virtuals",
+                  "logo": "https://coin-images.coingecko.com/coins/images/68121/large/fnho0s0oz5m2lie56vly5oxdx2fn.?1754810530",
+                  "chain": "base",
+                  "usd_value": "45.99708770792101"
+                },
+                {
+                  "token_address": "0xc44141a684f6aa4e36cd9264ab55550b03c88643",
+                  "symbol": "ETHY",
+                  "name": "Ethy AI by Virtuals",
+                  "logo": "https://coin-images.coingecko.com/coins/images/55963/large/Profile-Desktop-modified_%282%29.png?1778859498",
+                  "chain": "base",
+                  "usd_value": "35.66732232098055"
+                },
+                {
+                  "token_address": "0x10c56f005a379f8eafc88ff5c3f40d30f0031ac9",
+                  "symbol": "SR",
+                  "name": "Strike Robot",
+                  "logo": "https://coin-images.coingecko.com/coins/images/102172833/large/l77PL76u_400x400_%281%29.jpg?1776150240",
+                  "chain": "base",
+                  "usd_value": "19.163029761376166"
+                }
+              ]
+            },
+            {
+              "address": "0xed586886bb186ee12c5e5ece3caaeab66d6504be",
+              "address_label": "",
+              "realized_pnl_usd": 6760.290269572046,
+              "unrealized_pnl_usd": -56.06275476988361,
+              "total_pnl_usd": 6704.227514802163,
+              "avg_trade_roi": 0.7751542704786074,
+              "roi_percent_unrealised": -0.44752387102198116,
+              "win_rate": 1,
+              "n_trades": 14,
+              "n_tokens": 1,
+              "open_trades": 0,
+              "held_tokens_count": 0,
+              "top_5_balance_tokens_info": []
+            },
+            {
+              "address": "0x72fe708527b3191790295a45f978b6b459da15ef",
+              "address_label": "tuesdaytacos.eth",
+              "realized_pnl_usd": -83.5999862097589,
+              "unrealized_pnl_usd": 1207.793398599926,
+              "total_pnl_usd": 1124.193412390167,
+              "avg_trade_roi": -0.06186229610772084,
+              "roi_percent_unrealised": 0.2097403338268179,
+              "win_rate": 1,
+              "n_trades": 18,
+              "n_tokens": 1,
+              "open_trades": 1,
+              "held_tokens_count": 1,
+              "top_5_balance_tokens_info": [
+                {
+                  "token_address": "0xa1313eb9f3a445606d9583bcac3ebeb56a858279",
+                  "symbol": "TAC",
+                  "name": "Tacit Token",
+                  "logo": "https://coin-images.coingecko.com/coins/images/102180330/large/tac-logo.png?1795054885",
+                  "chain": "ethereum",
+                  "usd_value": "6966.48190928893"
+                }
+              ]
+            },
+            {
+              "address": "0x3755fb7d413aa15d33e2f09d833381072954a914",
+              "address_label": "",
+              "realized_pnl_usd": 370.14531520287665,
+              "unrealized_pnl_usd": -0.6556610672189654,
+              "total_pnl_usd": 369.4896541356577,
+              "avg_trade_roi": 0.016677980768960522,
+              "roi_percent_unrealised": -0.027087255568228007,
+              "win_rate": 1,
+              "n_trades": 33,
+              "n_tokens": 2,
+              "open_trades": 1,
+              "held_tokens_count": 1,
+              "top_5_balance_tokens_info": [
+                {
+                  "token_address": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                  "symbol": "ETH",
+                  "name": "Ethereum",
+                  "logo": "https://coin-images.coingecko.com/coins/images/279/large/ethereum.png?1696501628",
+                  "chain": "base",
+                  "usd_value": "23.279763252998727"
+                }
+              ]
+            },
+            {
+              "address": "0xd2aaf7380310721cc48bffe41bf821a67f64561c",
+              "address_label": "",
+              "realized_pnl_usd": 848.5625047766805,
+              "unrealized_pnl_usd": -626.6922629302342,
+              "total_pnl_usd": 221.87024184644633,
+              "avg_trade_roi": 0.859616593994983,
+              "roi_percent_unrealised": -0.3869848533881766,
+              "win_rate": 0.2857142857142857,
+              "n_trades": 456,
+              "n_tokens": 7,
+              "open_trades": 6,
+              "held_tokens_count": 6,
+              "top_5_balance_tokens_info": [
+                {
+                  "token_address": "0xc6405d7a226e1c18e559be2f335f74c01ad07bf5",
+                  "symbol": "STFY",
+                  "name": "Stockify",
+                  "logo": "https://coin-images.coingecko.com/coins/images/102176941/large/stfy.jpg?1789051024",
+                  "chain": "base",
+                  "usd_value": "980.4617561122665"
+                },
+                {
+                  "token_address": "0xb200000000000000000000c2e324d24d7eecd1fb",
+                  "symbol": "AAPL",
+                  "name": "Apple Inc.",
+                  "logo": "https://coin-images.coingecko.com/coins/images/102175597/large/aapl_200x200.png?1787068801",
+                  "chain": "base",
+                  "usd_value": "1.8861274908907975"
+                },
+                {
+                  "token_address": "0xb2000000000000000000002d0ba3164cc74f58b7",
+                  "symbol": "GOOGL",
+                  "name": "Alphabet Inc.",
+                  "logo": "https://coin-images.coingecko.com/coins/images/102175598/large/goog_200x200.png?1787068802",
+                  "chain": "base",
+                  "usd_value": "1.8538538684544834"
+                },
+                {
+                  "token_address": "0xb2000000000000000000008bc8786b856e61707c",
+                  "symbol": "META",
+                  "name": "Meta Platforms Inc.",
+                  "logo": "https://coin-images.coingecko.com/coins/images/102175599/large/meta_200x200.png?1787068803",
+                  "chain": "base",
+                  "usd_value": "1.8494720437606695"
+                },
+                {
+                  "token_address": "0xb2000000000000000000007b9fcbd005511acbd5",
+                  "symbol": "SPCX",
+                  "name": "Space Exploration Technologies Corp.",
+                  "logo": "https://coin-images.coingecko.com/coins/images/102178284/large/spcx-200.png?1789234077",
+                  "chain": "base",
+                  "usd_value": "1.8418841117987705"
+                }
+              ]
+            },
+            {
+              "address": "0xc0ad993c76000a950782ab0561a524732cb27c7d",
+              "address_label": "givency.eth*",
+              "realized_pnl_usd": 172.90512180603722,
+              "unrealized_pnl_usd": -43.69479277190602,
+              "total_pnl_usd": 129.21032903413118,
+              "avg_trade_roi": 0.2772732139226426,
+              "roi_percent_unrealised": -0.28846980170843245,
+              "win_rate": 0.75,
+              "n_trades": 10,
+              "n_tokens": 3,
+              "open_trades": 1,
+              "held_tokens_count": 1,
+              "top_5_balance_tokens_info": [
+                {
+                  "token_address": "0x411099c0b413f4feddb10edf6a8be63bd321311c",
+                  "symbol": "HELLO",
+                  "name": "Hello",
+                  "logo": "https://coin-images.coingecko.com/coins/images/27891/large/uFXN2S1N_400x400.jpeg?1696526908",
+                  "chain": "ethereum",
+                  "usd_value": "106.2503958209772"
+                }
+              ]
+            },
+            {
+              "address": "0x7bdc58f5b622d851adfef23b541cc7ebe1ffb325",
+              "address_label": "",
+              "realized_pnl_usd": 11.767194130004347,
+              "unrealized_pnl_usd": -2.337091112235525,
+              "total_pnl_usd": 9.430103017768822,
+              "avg_trade_roi": 0.002340372352857247,
+              "roi_percent_unrealised": -0.3300059307051629,
+              "win_rate": 1,
+              "n_trades": 26,
+              "n_tokens": 1,
+              "open_trades": 1,
+              "held_tokens_count": 1,
+              "top_5_balance_tokens_info": [
+                {
+                  "token_address": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                  "symbol": "ETH",
+                  "name": "Ethereum",
+                  "logo": "https://coin-images.coingecko.com/coins/images/279/large/ethereum.png?1696501628",
+                  "chain": "ethereum",
+                  "usd_value": "4.74487589133191"
+                }
+              ]
+            }
+          ],
+          "pagination": {
+            "page": 1,
+            "per_page": 50,
+            "is_last_page": true
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.nansen.ai/api/v1/perp-leaderboard",
+        "body": {
+          "date": {
+            "from": "2026-11-05",
+            "to": "2026-12-05"
+          },
+          "filters": {
+            "include_smart_money_labels": ["Smart HL Perps Trader"]
+          },
+          "pagination": {
+            "page": 1,
+            "per_page": 200
+          },
+          "order_by": [
+            {
+              "field": "total_pnl",
+              "direction": "DESC"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": [
+            {
+              "trader_address": "0x45d26f28196d226497130c4bac709d808fed4029",
+              "trader_address_label": "HL Perps Whale",
+              "total_pnl": 23431088.845716,
+              "realized_pnl_usd": 1975000.931947,
+              "unrealized_pnl_usd": 21456087.913769,
+              "roi": 0.41589880402832996,
+              "volume_usd": 9651998.139043,
+              "total_trades": 4678,
+              "account_value": 21905018.309131
+            },
+            {
+              "trader_address": "0xeced0f0c7ba03f7e583b56104a42a54f2b8e6210",
+              "trader_address_label": "HL Perps Whale",
+              "total_pnl": 20257543.592137,
+              "realized_pnl_usd": 6088806.425125,
+              "unrealized_pnl_usd": 14168737.167012,
+              "roi": 0.18312366184984064,
+              "volume_usd": 69268541.750971,
+              "total_trades": 5671,
+              "account_value": 3568012.216089
+            },
+            {
+              "trader_address": "0xfb1898bb5955fdd11704e397104c6a0e0725eb17",
+              "trader_address_label": "Token Millionaire",
+              "total_pnl": 11850369.430626001,
+              "realized_pnl_usd": 1055979.791975,
+              "unrealized_pnl_usd": 10794389.638651002,
+              "roi": 0.192416199068228,
+              "volume_usd": 24442561.438309997,
+              "total_trades": 16708,
+              "account_value": 2819077.499456
+            },
+            {
+              "trader_address": "0x6859da14835424957a1e6b397d8026b1d9ff7e1e",
+              "trader_address_label": "bergspyder.eth",
+              "total_pnl": 10288318.796678001,
+              "realized_pnl_usd": 2534938.919065,
+              "unrealized_pnl_usd": 7753379.8776130015,
+              "roi": 0.21966797167932872,
+              "volume_usd": 24776850.095767997,
+              "total_trades": 12989,
+              "account_value": 1958622.701444
+            },
+            {
+              "trader_address": "0x9df286bcee3b6b20eddcbe763ddd3a30ef3bc665",
+              "trader_address_label": "HL Perps Whale",
+              "total_pnl": 7437046.228699001,
+              "realized_pnl_usd": 1317202.990323,
+              "unrealized_pnl_usd": 6119843.238376001,
+              "roi": 0.09569664603159624,
+              "volume_usd": 39505465.900997,
+              "total_trades": 65559,
+              "account_value": 9525136.460724
+            },
+            {
+              "trader_address": "0xd1dd6d99c5fb5d31ff52eacce5046c7158859e85",
+              "trader_address_label": "Uses \"MERCURYLM5\" HL Referral Code",
+              "total_pnl": 6781618.598619001,
+              "realized_pnl_usd": 3727298.022736,
+              "unrealized_pnl_usd": 3054320.575883001,
+              "roi": 0.024961647417368765,
+              "volume_usd": 248572082.764222,
+              "total_trades": 153618,
+              "account_value": 3793918.6240109997
+            },
+            {
+              "trader_address": "0x418aa6bf98a2b2bc93779f810330d88cde488888",
+              "trader_address_label": "Uses \"37BRO\" HL Referral Code",
+              "total_pnl": 6679683.890519001,
+              "realized_pnl_usd": 5105736.611855,
+              "unrealized_pnl_usd": 1573947.278664,
+              "roi": 0.10226908282734724,
+              "volume_usd": 57041792.17229101,
+              "total_trades": 6968,
+              "account_value": 413696.9675
+            },
+            {
+              "trader_address": "0x5f94a51948d2376ad34a6fadfa2544e651b74b96",
+              "trader_address_label": "HL Perps Whale",
+              "total_pnl": 5166288.293856,
+              "realized_pnl_usd": 328994.730212,
+              "unrealized_pnl_usd": 4837293.563643999,
+              "roi": 0.16924980905804216,
+              "volume_usd": 9785423.081959,
+              "total_trades": 3881,
+              "account_value": 2212590.314425
+            },
+            {
+              "trader_address": "0xbfc79c444c41a74516bf31237ebf586a231480b4",
+              "trader_address_label": "Uses \"CP0X\" HL Referral Code",
+              "total_pnl": 5058187.463144001,
+              "realized_pnl_usd": 3296312.922994,
+              "unrealized_pnl_usd": 1761874.5401500002,
+              "roi": 0.27657322891095965,
+              "volume_usd": 12390011.4284,
+              "total_trades": 30066,
+              "account_value": 934289.809666
+            },
+            {
+              "trader_address": "0x9946e6adf95809a5fc9b7f6f9f887c98e0000852",
+              "trader_address_label": "HL Perps Whale",
+              "total_pnl": 4929949.427389,
+              "realized_pnl_usd": 4929949.427389,
+              "unrealized_pnl_usd": 0,
+              "roi": 0.048368996583309794,
+              "volume_usd": 101923748.17819,
+              "total_trades": 12506,
+              "account_value": 0
+            },
+            {
+              "trader_address": "0xb46bf797b3efd9ae28642bbcd6f7bb6f7b52538e",
+              "trader_address_label": "HL Perps Whale",
+              "total_pnl": 4048391.316309,
+              "realized_pnl_usd": 2427500.722319,
+              "unrealized_pnl_usd": 1620890.59399,
+              "roi": 0.1671366415910232,
+              "volume_usd": 17511749.662563,
+              "total_trades": 48492,
+              "account_value": 6156851.356384001
+            },
+            {
+              "trader_address": "0xc435249d0e837efa5eb431ad74c9fa8889f2c905",
+              "trader_address_label": "High Balance",
+              "total_pnl": 3868849.288556,
+              "realized_pnl_usd": 1655659.686245,
+              "unrealized_pnl_usd": 2213189.602311,
+              "roi": 0.42315427891532725,
+              "volume_usd": 4423476.697141,
+              "total_trades": 17007,
+              "account_value": 727794.41595
+            },
+            {
+              "trader_address": "0x8af700ba841f30e0a3fcb0ee4c4a9d223e1efa05",
+              "trader_address_label": "Uses \"TRADEXYZ1\" HL Referral Code",
+              "total_pnl": 3813367.271281002,
+              "realized_pnl_usd": 901716.8286159995,
+              "unrealized_pnl_usd": 2911650.4426650023,
+              "roi": 0.015598017011688727,
+              "volume_usd": 172206947.83547598,
+              "total_trades": 10923,
+              "account_value": 7735518.386106
+            },
+            {
+              "trader_address": "0xfce053a5e461683454bf37ad66d20344c0e3f4c0",
+              "trader_address_label": "HL Perps Whale",
+              "total_pnl": 3691929.4954659995,
+              "realized_pnl_usd": 193970.38586,
+              "unrealized_pnl_usd": 3497959.1096059997,
+              "roi": 0.14043886723922516,
+              "volume_usd": 15938260.41967,
+              "total_trades": 7042,
+              "account_value": 658695.955827
+            },
+            {
+              "trader_address": "0x7a6d5fc57f6906f337c48fe2763c3a501304f79c",
+              "trader_address_label": "Uses \"HYPERSALE\" HL Referral Code",
+              "total_pnl": 3485529.444269,
+              "realized_pnl_usd": 1635870.454568,
+              "unrealized_pnl_usd": 1849658.989701,
+              "roi": 0.11659713776024384,
+              "volume_usd": 11381950.492904998,
+              "total_trades": 8006,
+              "account_value": 1971830.5861250001
+            },
+            {
+              "trader_address": "0x47f5a6397b79deaaca5c456503e7c1a49357b942",
+              "trader_address_label": "Uses \"DEFILLAMAO\" HL Referral Code",
+              "total_pnl": 3429422.9478680007,
+              "realized_pnl_usd": 589407.983617,
+              "unrealized_pnl_usd": 2840014.9642510004,
+              "roi": 0.14901681288535887,
+              "volume_usd": 13418709.245738998,
+              "total_trades": 5681,
+              "account_value": 1620072.899951
+            },
+            {
+              "trader_address": "0xc6aa7b1f1dbe24ca2f12c193b60eb05230270e75",
+              "trader_address_label": "HL Perps Whale",
+              "total_pnl": 3213994.420096,
+              "realized_pnl_usd": 2925378.985136,
+              "unrealized_pnl_usd": 288615.43496000004,
+              "roi": 0.07018308260613691,
+              "volume_usd": 40847655.606943004,
+              "total_trades": 59976,
+              "account_value": 649154.496857
+            },
+            {
+              "trader_address": "0x28bbaaa5b431ed61ea6a9b3394f76616e00cfca6",
+              "trader_address_label": "Uses \"MMREFCSI\" HL Referral Code",
+              "total_pnl": 3141493.579011,
+              "realized_pnl_usd": 1654717.38235,
+              "unrealized_pnl_usd": 1486776.1966610001,
+              "roi": 0.05683802503720611,
+              "volume_usd": 43490756.65578,
+              "total_trades": 2223,
+              "account_value": 994665.408128
+            },
+            {
+              "trader_address": "0xa20fb0c9e04063eec5be286e9269028d966646fa",
+              "trader_address_label": "HL Perps Whale",
+              "total_pnl": 3101587.927838,
+              "realized_pnl_usd": 854755.356082,
+              "unrealized_pnl_usd": 2246832.571756,
+              "roi": 0.20002850674753395,
+              "volume_usd": 7986154.597529001,
+              "total_trades": 3403,
+              "account_value": 1078890.5922090001
+            },
+            {
+              "trader_address": "0xfb941d2344b72ea9101400392b818173772d0ddf",
+              "trader_address_label": "Uses \"HANZO\" HL Referral Code",
+              "total_pnl": 2993859.5661020004,
+              "realized_pnl_usd": 2936702.223998,
+              "unrealized_pnl_usd": 57157.34210400049,
+              "roi": 0.03137213590218177,
+              "volume_usd": 83473896.73875,
+              "total_trades": 7248,
+              "account_value": 1106221.998678
+            },
+            {
+              "trader_address": "0xbe19541903f64af97bcf8436f4d15bf3a56b8bd1",
+              "trader_address_label": "Uses \"RABBYWALLET\" HL Referral Code",
+              "total_pnl": 2426738.6216689995,
+              "realized_pnl_usd": 48940.502457,
+              "unrealized_pnl_usd": 2377798.1192119997,
+              "roi": 0.21488011892154288,
+              "volume_usd": 3512656.1044090004,
+              "total_trades": 8325,
+              "account_value": 4527765.753303
+            },
+            {
+              "trader_address": "0x9606f4e2f924cb0216b83ca7deca2ab486e64e5d",
+              "trader_address_label": "HL Perps Whale",
+              "total_pnl": 2265295.7708289996,
+              "realized_pnl_usd": 852558.908447,
+              "unrealized_pnl_usd": 1412736.8623819998,
+              "roi": 0.3792456117788183,
+              "volume_usd": 3197754.322574,
+              "total_trades": 7787,
+              "account_value": 1082736.4688159998
+            },
+            {
+              "trader_address": "0xaea8e3bd369217cc6e3e6abddf0da318fba8e59b",
+              "trader_address_label": "Uses \"8325\" HL Referral Code",
+              "total_pnl": 2244921.9812279996,
+              "realized_pnl_usd": 1124532.708094,
+              "unrealized_pnl_usd": 1120389.273134,
+              "roi": 0.18310211612345323,
+              "volume_usd": 9301421.15558,
+              "total_trades": 5923,
+              "account_value": 317774.630719
+            },
+            {
+              "trader_address": "0xe657c2b5c2c985f40d1dda3bab6b10220cf3f300",
+              "trader_address_label": "HL Perps Whale",
+              "total_pnl": 2241072.7312579993,
+              "realized_pnl_usd": -683793.1401649999,
+              "unrealized_pnl_usd": 2924865.871422999,
+              "roi": 0.012987665835014248,
+              "volume_usd": 147051494.83218,
+              "total_trades": 7235,
+              "account_value": 6655155.506694
+            },
+            {
+              "trader_address": "0x577586e7460f83ce4f30ded0ea2e44e7579de25d",
+              "trader_address_label": "HL Perps Whale",
+              "total_pnl": 2074969.996423,
+              "realized_pnl_usd": 798947.476838,
+              "unrealized_pnl_usd": 1276022.519585,
+              "roi": 0.11527463407973976,
+              "volume_usd": 14042889.231460001,
+              "total_trades": 54737,
+              "account_value": 283955.088972
+            }
+          ],
+          "pagination": {
+            "page": 1,
+            "per_page": 200,
+            "is_last_page": false
+          }
+        }
+      }
+    }
+  ]
+}

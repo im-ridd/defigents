@@ -94,6 +94,12 @@ export interface AlchemyHistoryOptions {
 
 const hex = (value: bigint): string => `0x${value.toString(16)}`;
 
+/** Time of a transfer's block; a transfer without one counts as new (never dropped by a lower bound). */
+function transferTime(transfer: Transfer): number {
+  const stamp = transfer.metadata?.blockTimestamp;
+  return stamp ? Date.parse(stamp) : Number.POSITIVE_INFINITY;
+}
+
 function parseState(raw: string | undefined): SyncState | undefined {
   if (raw === undefined) return undefined;
   try {
@@ -143,16 +149,24 @@ export class AlchemyHistory implements HistoryProvider {
     };
     const found = new Map<string, Discovered>();
     const assets = new Map<string, AssetInfo>();
-    const collect = (transfers: readonly Transfer[]): void => {
-      for (const transfer of transfers) this.#collect(chain, transfer, found, assets);
+    const notBefore = request.notBefore?.getTime();
+    /** Collects the transfers in the period; true when some were older (the lower bound is reached). */
+    const collect = (transfers: readonly Transfer[]): boolean => {
+      let older = false;
+      for (const transfer of transfers) {
+        if (notBefore !== undefined && transferTime(transfer) < notBefore) older = true;
+        else this.#collect(chain, transfer, found, assets);
+      }
+      return older;
     };
     const head = await this.#catchUp(chain, url, owner, BigInt(state.head), latest, collect);
     const back = await this.#backfill(chain, url, owner, state, collect);
     const nonces: Record<string, string> = { ...state.sent?.nonces };
     const transactions = await this.#rebuildAll(chain, url, owner, found, request, nonces);
     let sent = { nonces, scanned: state.sent?.scanned ?? 0 };
-    let scanDone = false;
-    if (back.fromDone && back.toDone) {
+    // With a lower bound only transfers matter (ADR 0032): the nonce scan reads the whole past.
+    let scanDone = notBefore !== undefined;
+    if (back.fromDone && back.toDone && !scanDone) {
       const scan = await this.#scanSent(chain, url, owner, sent, head, request);
       transactions.push(...scan.transactions);
       sent = scan.sent;
@@ -236,7 +250,7 @@ export class AlchemyHistory implements HistoryProvider {
     owner: string,
     head: bigint,
     latest: bigint,
-    collect: (transfers: readonly Transfer[]) => void,
+    collect: (transfers: readonly Transfer[]) => boolean,
   ): Promise<bigint> {
     if (latest <= head) return head;
     let covered = latest;
@@ -250,13 +264,13 @@ export class AlchemyHistory implements HistoryProvider {
     return covered;
   }
 
-  /** One more page backwards from the anchor block, per side. */
+  /** One more page backwards from the anchor block, per side; a side ends at the lower bound too. */
   async #backfill(
     chain: EvmChain,
     url: string,
     owner: string,
     state: SyncState,
-    collect: (transfers: readonly Transfer[]) => void,
+    collect: (transfers: readonly Transfer[]) => boolean,
   ): Promise<SyncState['back']> {
     const back = { ...state.back };
     for (const side of SIDES) {
@@ -270,9 +284,9 @@ export class AlchemyHistory implements HistoryProvider {
         order: 'desc',
         pageKey: back[side] ?? undefined,
       });
-      collect(page.transfers);
-      back[side] = page.pageKey ?? null;
-      if (!page.pageKey) {
+      const reachedBound = collect(page.transfers);
+      back[side] = reachedBound ? null : (page.pageKey ?? null);
+      if (back[side] === null) {
         if (side === 'fromAddress') back.fromDone = true;
         else back.toDone = true;
       }

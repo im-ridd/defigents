@@ -1,6 +1,7 @@
 import { createDatabase } from '@defigents/db';
 import {
   DISCOVERY_QUEUE,
+  FOLLOWED_EVM_QUEUE,
   HISTORY_QUEUE,
   LOOKUP_QUEUE,
   PORTFOLIO_QUEUE,
@@ -27,7 +28,9 @@ function openQueues(redis: Redis) {
   const lookupEvents = new QueueEvents(LOOKUP_QUEUE, { connection: redis.duplicate({ maxRetriesPerRequest: null }) });
   // The admin page reads the queues' counts and schedules, and the worker's report (ADR 0031).
   const historyQueue = new Queue(HISTORY_QUEUE, { connection: redis });
-  const smartMoneyQueues = [SMART_MONEY_QUEUE, DISCOVERY_QUEUE].map((name) => new Queue(name, { connection: redis }));
+  const smartMoneyQueues = [SMART_MONEY_QUEUE, DISCOVERY_QUEUE, FOLLOWED_EVM_QUEUE].map(
+    (name) => new Queue(name, { connection: redis }),
+  );
   const background = new QueueBackground([queue, historyQueue, lookupQueue, ...smartMoneyQueues], () =>
     redis.get(WORKER_STATUS_KEY),
   );

@@ -27,6 +27,8 @@ const envSchema = z.object({
   TONAPI_API_KEY: optionalKey,
   /** Optional: Cronos's explorer (free key, ADR 0030); without it Cronos has no history. */
   CRONOS_EXPLORER_API_KEY: optionalKey,
+  /** Optional: Nansen's smart money lists in the discovery (ADR 0032), 10 credits a day. */
+  NANSEN_API_KEY: optionalKey,
   /** The user's own Steem/Hive nodes, asked before the public ones. */
   STEEM_NODE_URL: optionalKey.pipe(z.url().optional()),
   HIVE_NODE_URL: optionalKey.pipe(z.url().optional()),
@@ -52,6 +54,7 @@ export interface ProviderKeys {
   trongrid: string | undefined;
   tonapi: string | undefined;
   cronosExplorer: string | undefined;
+  nansen: string | undefined;
 }
 
 /** Own nodes of chains without API keys (Steem, Hive). */
@@ -97,6 +100,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
       trongrid: e.TRONGRID_API_KEY,
       tonapi: e.TONAPI_API_KEY,
       cronosExplorer: e.CRONOS_EXPLORER_API_KEY,
+      nansen: e.NANSEN_API_KEY,
     },
     nodes: { steem: e.STEEM_NODE_URL, hive: e.HIVE_NODE_URL },
     snapshotIntervalMs: e.SNAPSHOT_INTERVAL_MINUTES * 60_000,

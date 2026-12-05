@@ -1,9 +1,12 @@
 /** Test-only helpers: recorded fixtures, virtual clock and capability contract suites. */
+export { describeHistoryLowerBoundContract, type HistoryLowerBoundContract } from './contracts-history.ts';
 export {
   describePerpAccountReaderContract,
+  describeSmartTraderListContract,
   describeTraderLeaderboardContract,
   type LeaderboardContract,
   type PerpAccountContract,
+  type SmartTraderListContract,
 } from './contracts-smart-money.ts';
 export {
   describeActivityProviderContract,

@@ -202,6 +202,9 @@ async function main(): Promise<void> {
     db: database.db,
     reader: services.perpAccounts,
     leaderboard: services.traderLeaderboard,
+    smartTraderLists: services.smartTraderLists,
+    followedEvm: services.followedEvm,
+    prices: services.prices,
     clock: systemClock,
   });
   // The admin page (ADR 0031): how the external services are doing, and every finished job.

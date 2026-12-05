@@ -290,6 +290,11 @@ export interface HistoryRequest {
   readonly state?: string | undefined;
   /** Of the given hashes, those already stored: the adapter does not rebuild them again. */
   readonly known: (hashes: readonly string[]) => Promise<ReadonlySet<string>>;
+  /**
+   * Nothing older is read, and the history is complete once it gets there (followed wallets,
+   * ADR 0032). Adapters that do not support it read the whole history: callers pick those that do.
+   */
+  readonly notBefore?: Date | undefined;
 }
 
 export interface HistoryStep {

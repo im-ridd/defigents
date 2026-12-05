@@ -136,6 +136,19 @@ Nuova sezione **Smart Money** nella barra delle sezioni (quarta voce, anche nell
   5 candidati ogni 10 minuti), con lo stesso budget di peso.
 - Prima lettura dei trade: l'ultima settimana, così il feed non è vuoto il giorno in cui si segue un trader.
 
+## Note di implementazione (SM-1c, 2026-12-05)
+- Le liste di Nansen (Hyperliquid ed EVM) stanno in `smart_money_lists`, una per fonte, sostituita ogni giorno;
+  una risposta vuota lascia quella del giorno prima. Due chiamate al giorno (10 crediti l'una), senza tentativi
+  ripetuti: il limite lo fa il gate del fornitore.
+- Le mosse EVM stanno in `tracked_events` come quelle perp, con la quantità **con segno** (negativa se esce dal
+  wallet); uno swap è una riga per asset ("venduto X, comprato Y"), con `ref` = hash e asset. Il valore in USD usa
+  il prezzo del momento della lettura: le mosse lette più di un'ora dopo sono segnate `approximate`.
+- Si mostrano solo swap, invii e ricezioni riusciti, senza spam e asset di decimali ignoti, se qualcosa di prezzato
+  vale almeno 100 $; i saldi sotto 1 $ o senza prezzo non si salvano.
+- Per i seguiti EVM solo Alchemy (`AlchemyHistory` con `notBefore`, attività via RPC, saldi Alchemy): Zerion e lo
+  storico da explorer leggerebbero tutto all'indietro o consumerebbero il budget dell'utente. Terza coda
+  `smart-money-evm`, così una lettura EVM lenta non ritarda le posizioni Hyperliquid.
+
 ## Alternative scartate
 - **Wallet seguiti come `wallets` con un tipo nuovo:** riusa tutto, ma ogni somma (home, PnL, Earn, Analytics,
   coin, snapshot) dovrebbe escluderli, e uno sbaglio mescola i soldi di altri nei propri. Inoltre lo stesso trader

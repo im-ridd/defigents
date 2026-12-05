@@ -158,9 +158,18 @@ export {
   type PerpFillPage,
   type PerpPosition,
   type PerpSide,
+  type SmartTrader,
+  type SmartTraderScope,
   type TraderAddress,
   type WindowStats,
 } from './smart-money/model.ts';
+export {
+  evmMoves,
+  MIN_MOVE_VALUE_USD,
+  type EvmMove,
+  type EvmMoveKind,
+  type MoveAsset,
+} from './smart-money/evm-moves.ts';
 export {
   ANALYSIS_FORTNIGHTS,
   analysisOrder,
@@ -179,4 +188,4 @@ export {
   type TraderStyle,
 } from './smart-money/metrics.ts';
 export { moveKind, perpMoves, type PerpMove, type PerpMoveKind } from './smart-money/moves.ts';
-export type { PerpAccountReader, TraderLeaderboardProvider } from './smart-money/ports.ts';
+export type { PerpAccountReader, SmartTraderListProvider, TraderLeaderboardProvider } from './smart-money/ports.ts';

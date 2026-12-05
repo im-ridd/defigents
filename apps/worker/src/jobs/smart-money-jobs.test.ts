@@ -15,10 +15,12 @@ import {
   type WindowStats,
 } from '@defigents/core';
 import type { CandidateAnalysisRecord, TraderCandidateRecord } from '@defigents/db';
+import { DISCOVERY_QUEUE, FOLLOWED_EVM_QUEUE, SMART_MONEY_JOB } from '@defigents/jobs';
 import { ManualClock } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
-import { createSmartMoneyProcessor } from '../smart-money.ts';
+import { createSmartMoneyProcessor, smartMoneySchedules } from '../smart-money.ts';
 import type { FollowedState, SmartMoneyStore } from '../smart-money-store.ts';
+import type { FollowedEvmDependencies } from './followed-evm-jobs.ts';
 import {
   analyzeCandidates,
   FIRST_MOVES_DAYS,
@@ -269,9 +271,38 @@ describe('discovery', () => {
   });
 });
 
-describe('createSmartMoneyProcessor', () => {
-  it('refuses a job it does not know', async () => {
-    const processor = createSmartMoneyProcessor(deps(new MemoryStore(), reader().perp));
-    await expect(processor({ name: 'nope' })).rejects.toThrow('unknown smart money job');
+describe('smart money schedules', () => {
+  const lists = { providers: [], save: () => Promise.resolve(0) };
+
+  it('schedules only what the keys allow, and refuses a job it does not know', async () => {
+    const jobs = smartMoneySchedules({ discovery: deps(new MemoryStore(), reader().perp), lists, evm: undefined });
+    expect([...jobs.keys()]).toEqual([
+      SMART_MONEY_JOB.readPositions,
+      SMART_MONEY_JOB.readFills,
+      SMART_MONEY_JOB.readCurves,
+      SMART_MONEY_JOB.refreshCandidates,
+      SMART_MONEY_JOB.analyzeCandidates,
+    ]);
+    const processor = createSmartMoneyProcessor(jobs);
+    await expect(processor({ name: SMART_MONEY_JOB.readEvmMoves })).rejects.toThrow('unknown smart money job');
+  });
+
+  it('adds the lists and the EVM jobs, each on its queue', () => {
+    const provider = { id: 'nansen', smartTraders: () => Promise.resolve([]) };
+    const evm = {} as FollowedEvmDependencies;
+    const jobs = smartMoneySchedules({
+      discovery: deps(new MemoryStore(), reader().perp),
+      lists: { ...lists, providers: [provider] },
+      evm,
+    });
+    expect(jobs.get(SMART_MONEY_JOB.refreshSmartLists)?.queue).toBe(DISCOVERY_QUEUE);
+    for (const job of [
+      SMART_MONEY_JOB.discoverEvmChains,
+      SMART_MONEY_JOB.readEvmMoves,
+      SMART_MONEY_JOB.readEvmBalances,
+    ]) {
+      expect(jobs.get(job)?.queue).toBe(FOLLOWED_EVM_QUEUE);
+    }
+    expect(jobs.size).toBe(Object.keys(SMART_MONEY_JOB).length);
   });
 });

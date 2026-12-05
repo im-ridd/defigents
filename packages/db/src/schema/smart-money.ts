@@ -70,6 +70,13 @@ export const trackedAddresses = pgTable(
     curvesAt: timestamp('curves_at', { withTimezone: true }),
     perpError: text('perp_error'),
     perpErrorAt: timestamp('perp_error_at', { withTimezone: true }),
+    /** EVM chains where the address is active (Alchemy chains only, ADR 0032), checked once a day. */
+    evmChains: text('evm_chains').array(),
+    chainsCheckedAt: timestamp('chains_checked_at', { withTimezone: true }),
+    balancesAt: timestamp('balances_at', { withTimezone: true }),
+    /** Last failure of the chain check or of the balances (a history step records its own). */
+    evmError: text('evm_error'),
+    evmErrorAt: timestamp('evm_error_at', { withTimezone: true }),
   },
   (t) => [check('tracked_addresses_address', sql`${t.address} ~ ${TRACKED_ADDRESS}`)],
 );
@@ -119,7 +126,7 @@ export const trackedEvents = pgTable(
     asset: text('asset').notNull(),
     /** `long` or `short` for perps (the side opened, grown or closed). */
     side: text('side'),
-    /** Coins or tokens, positive. */
+    /** Coins, positive, for perps; tokens, signed (negative left the wallet), for EVM. */
     quantity: numeric('quantity').notNull(),
     price: numeric('price'),
     valueUsd: numeric('value_usd'),
@@ -183,5 +190,69 @@ export const traderCandidates = pgTable(
   (t) => [
     check('trader_candidates_address', sql`${t.address} ~ ${TRACKED_ADDRESS}`),
     index('trader_candidates_rank_idx').on(t.analysisRank),
+  ],
+);
+
+/** Latest EVM balances of the tracked addresses, replaced every hour (priced, without spam). */
+export const trackedBalances = pgTable(
+  'tracked_balances',
+  {
+    address: text('address')
+      .notNull()
+      .references(() => trackedAddresses.address, { onDelete: 'cascade' }),
+    chainId: text('chain_id').notNull(),
+    /** CAIP-19 asset id. */
+    asset: text('asset').notNull(),
+    /** Tokens, exact decimal. */
+    quantity: numeric('quantity').notNull(),
+    priceUsd: numeric('price_usd'),
+    valueUsd: numeric('value_usd'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.address, t.asset] })],
+);
+
+/** Progress of the EVM history of a tracked address on one chain (the adapter's opaque state). */
+export const trackedSync = pgTable(
+  'tracked_sync',
+  {
+    address: text('address')
+      .notNull()
+      .references(() => trackedAddresses.address, { onDelete: 'cascade' }),
+    chainId: text('chain_id').notNull(),
+    state: text('state'),
+    /** Read down to the day the address was first followed. */
+    complete: boolean('complete').notNull().default(false),
+    lastError: text('last_error'),
+    syncedAt: timestamp('synced_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.address, t.chainId] })],
+);
+
+/**
+ * Traders a provider labels as smart money (Nansen, ADR 0032), with the provider's numbers:
+ * replaced as a whole for each source every day.
+ */
+export const smartMoneyLists = pgTable(
+  'smart_money_lists',
+  {
+    source: text('source').notNull(),
+    /** `hyperliquid` or `evm`. */
+    scope: text('scope').notNull(),
+    address: text('address').notNull(),
+    label: text('label'),
+    /** PnL over the provider's window (30 days), USD. */
+    pnlUsd: numeric('pnl_usd').notNull(),
+    roi: numeric('roi'),
+    trades: integer('trades'),
+    /** Position in the provider's list (0 first). */
+    rank: integer('rank').notNull(),
+    listedAt: timestamp('listed_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.source, t.scope, t.address] }),
+    check('smart_money_lists_scope', sql`${t.scope} IN ('hyperliquid', 'evm')`),
+    check('smart_money_lists_address', sql`${t.address} ~ ${TRACKED_ADDRESS}`),
   ],
 );

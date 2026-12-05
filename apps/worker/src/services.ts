@@ -40,6 +40,7 @@ import type {
   ExchangeId,
   ExchangeReader,
   PerpAccountReader,
+  SmartTraderListProvider,
   TraderLeaderboardProvider,
 } from '@defigents/core';
 import { CEX_NAMESPACE, cexChainId, evmChainId, exchangeOfAddress } from '@defigents/core';
@@ -110,6 +111,7 @@ import {
   ThorchainHistory,
   MidgardApi,
 } from '@defigents/cosmos';
+import { NansenSmartTraders } from '@defigents/adapters-smart-money';
 import {
   HYPERLIQUID_WEIGHT_PER_MINUTE,
   HyperliquidAccounts,
@@ -188,6 +190,7 @@ import {
   TronStakingYields,
 } from '@defigents/tron';
 import type { WorkerConfig } from './config.ts';
+import type { FollowedEvmServices } from './jobs/followed-evm-jobs.ts';
 import type { LookupServices } from './jobs/lookup-jobs.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
 
@@ -324,6 +327,10 @@ export interface WorkerServices extends PortfolioServices {
   readonly perpAccounts: PerpAccountReader;
   /** The venue's public ranking of traders, for the discovery (ADR 0032). */
   readonly traderLeaderboard: TraderLeaderboardProvider;
+  /** Smart money lists of paid providers (Nansen), only with their key. */
+  readonly smartTraderLists: readonly SmartTraderListProvider[];
+  /** Readers of followed EVM wallets (ADR 0032); undefined without an Alchemy key. */
+  readonly followedEvm: FollowedEvmServices | undefined;
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -367,6 +374,9 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     binance: { ...DEFAULT_GATE_POLICY, minIntervalMs: 250 },
     merkl: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     coingecko: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2100, quota: { perMonth: config.coingeckoCallsPerMonth } },
+    // Nansen's free plan: 10 credits a day, the two lists of 5 (ADR 0032). No retries: a retried
+    // call may be charged again.
+    nansen: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000, maxAttempts: 1, quota: { perDay: 2 } },
   };
 }
 
@@ -579,6 +589,49 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<WorkerServices, 'perpAccou
   return {
     perpAccounts: new HyperliquidAccounts({ id: 'hyperliquid', api, clock: ctx.clock }),
     traderLeaderboard: new HyperliquidLeaderboard({ id: 'hyperliquid-leaderboard', api }),
+  };
+}
+
+/** Nansen's smart money lists in the discovery (ADR 0032), only with its key. */
+function smartTraderLists(ctx: BuildContext): SmartTraderListProvider[] {
+  const key = ctx.config.keys.nansen;
+  if (!key) return [];
+  return [
+    new NansenSmartTraders({
+      id: 'nansen',
+      apiKey: key,
+      http: ctx.http('nansen', { timeoutMs: 60_000 }),
+      clock: ctx.clock,
+    }),
+  ];
+}
+
+/**
+ * Readers of followed EVM wallets (ADR 0032): Alchemy only, so a whale never spends Zerion's
+ * daily budget nor goes through history adapters that would read its whole past.
+ */
+function followedEvmServices(ctx: BuildContext): FollowedEvmServices | undefined {
+  const key = ctx.config.keys.alchemy;
+  if (!key) return undefined;
+  const url = alchemyRpcUrl(key);
+  const history = new AlchemyHistory({
+    id: 'alchemy-history',
+    http: ctx.http('alchemy', { rpc: true }),
+    url,
+    clock: ctx.clock,
+  });
+  const activity = new EvmRpcActivity({
+    id: 'alchemy-rpc',
+    http: ctx.http('alchemy', { rpc: true }),
+    url,
+    clock: ctx.clock,
+  });
+  const balances = new AlchemyPortfolioBalances({ apiKey: key, http: ctx.http('alchemy'), clock: ctx.clock });
+  return {
+    history,
+    chains: EVM_CHAINS.map((c) => c.chainId).filter((c) => history.supportsChain(c)),
+    activity: new ActivityRouter(new ProviderRegistry('followed-activity', [activity], { order: [activity.id] })),
+    balances: new BalanceRouter(new ProviderRegistry('followed-balances', [balances], { order: [balances.id] })),
   };
 }
 
@@ -861,6 +914,8 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   return {
     providerStatus: () => gates.statuses(),
     ...hyperliquidAdapters(ctx),
+    smartTraderLists: smartTraderLists(ctx),
+    followedEvm: followedEvmServices(ctx),
     familyChains,
     balances: new BalanceRouter(new ProviderRegistry('balances', balances, { order: only(BALANCE_ORDER, balances) })),
     activity: new ActivityRouter(new ProviderRegistry('activity', activity, { order: only(ACTIVITY_ORDER, activity) })),

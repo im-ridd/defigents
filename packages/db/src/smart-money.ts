@@ -197,3 +197,111 @@ export async function saveCandidateAnalysis(
 export async function recordCandidateError(db: Executor, address: string, error: string): Promise<void> {
   await db.execute(sql`select app.record_candidate_error(${address}, ${error})`);
 }
+
+export interface TrackedBalanceRecord {
+  readonly chainId: string;
+  readonly asset: string;
+  readonly quantity: string;
+  readonly priceUsd: string | null;
+  readonly valueUsd: string | null;
+}
+
+export interface EvmMoveRecord {
+  readonly ts: Date;
+  /** Unique within the address and chain: the transaction hash and the asset. */
+  readonly ref: string;
+  readonly kind: 'swap' | 'send' | 'receive';
+  readonly asset: string;
+  /** Signed: negative left the wallet. */
+  readonly quantity: string;
+  readonly price: string | null;
+  readonly valueUsd: string | null;
+  readonly hash: string;
+  /** The USD value uses a later price than the moment of the move. */
+  readonly approximate: boolean;
+}
+
+export interface SmartMoneyListRecord {
+  readonly scope: 'hyperliquid' | 'evm';
+  readonly address: string;
+  readonly label: string | null;
+  readonly pnlUsd: string;
+  readonly roi: string | null;
+  readonly trades: number | null;
+  readonly rank: number;
+}
+
+export async function saveTrackedChains(db: Executor, address: string, chains: readonly string[]): Promise<void> {
+  const literal = '{' + chains.join(',') + '}';
+  await db.execute(sql`select app.save_tracked_chains(${address}, ${literal}::text[])`);
+}
+
+/** The EVM balances as read now; they replace the stored ones. Returns the balances written. */
+export function saveTrackedBalances(
+  db: Executor,
+  address: string,
+  balances: readonly TrackedBalanceRecord[],
+): Promise<number> {
+  const payload = balances.map((b) => ({
+    chain_id: b.chainId,
+    asset: b.asset,
+    quantity: b.quantity,
+    price_usd: b.priceUsd,
+    value_usd: b.valueUsd,
+  }));
+  return written(db, sql`select app.save_tracked_balances(${address}, ${JSON.stringify(payload)}::jsonb) as written`);
+}
+
+/** One history step on a chain: its moves (a move already stored is kept) and the adapter's state. */
+export function recordEvmMoves(
+  db: Executor,
+  address: string,
+  chain: string,
+  moves: readonly EvmMoveRecord[],
+  step: { readonly state: string; readonly complete: boolean },
+): Promise<number> {
+  const payload = moves.map((m) => ({
+    ts: m.ts.toISOString(),
+    ref: m.ref,
+    kind: m.kind,
+    asset: m.asset,
+    quantity: m.quantity,
+    price: m.price,
+    value_usd: m.valueUsd,
+    hash: m.hash,
+    approximate: m.approximate,
+  }));
+  return written(
+    db,
+    sql`select app.record_evm_moves(${address}, ${chain}, ${JSON.stringify(payload)}::jsonb, ${step.state},
+      ${step.complete}) as written`,
+  );
+}
+
+/** A failed EVM reading: a chain's history step, or (chain null) the chains or the balances. */
+export async function recordEvmError(
+  db: Executor,
+  address: string,
+  chain: string | null,
+  error: string,
+): Promise<void> {
+  await db.execute(sql`select app.record_evm_error(${address}, ${chain}, ${error})`);
+}
+
+/** Today's list of a source (Nansen); an empty list keeps the previous one. Returns rows written. */
+export function replaceSmartMoneyList(
+  db: Executor,
+  source: string,
+  traders: readonly SmartMoneyListRecord[],
+): Promise<number> {
+  const payload = traders.map((t) => ({
+    scope: t.scope,
+    address: t.address,
+    label: t.label,
+    pnl_usd: t.pnlUsd,
+    roi: t.roi,
+    trades: t.trades,
+    rank: t.rank,
+  }));
+  return written(db, sql`select app.replace_smart_money_list(${source}, ${JSON.stringify(payload)}::jsonb) as written`);
+}

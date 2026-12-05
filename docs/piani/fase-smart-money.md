@@ -32,13 +32,18 @@
    - Prova dal vivo (2026-12-05): 47.328 trader in classifica, 9.320 candidati (conto ≥ 25.000 $ e volume nel
      mese), download in 8 s, ~5 s per analisi; memoria del processo a **515 MB** durante la lettura del file:
      da guardare sul VPS al deploy.
-3. **SM-1c — Nansen ed EVM.**
+3. **SM-1c — Nansen ed EVM (fatto il 2026-12-05).**
    - Pacchetto `packages/adapters-smart-money` con Nansen, chiave facoltativa: lista smart money Hyperliquid ed EVM
      ogni giorno, entro i 10 crediti gratuiti.
    - Tabelle `tracked_balances` e `tracked_sync` con le loro funzioni definer.
    - `HistoryRequest.notBefore` e il suo rispetto in `AlchemyHistory`, con il contract test; per i seguiti EVM:
      scoperta delle reti, storico dal giorno in cui si segue, mosse swap/send/receive con filtri spam e soglia,
      saldi ogni ora.
+   - Fatto così: liste di Nansen in una tabella a parte (`smart_money_lists`, per fonte) invece di una colonna
+     "fonti" sui candidati; terza coda `smart-money-evm` (reti dei seguiti ogni ora, ciascun indirizzo una volta al
+     giorno; mosse ogni 15 minuti; saldi ogni ora); per i seguiti EVM solo Alchemy (storico, attività, saldi), così
+     il budget di Zerion resta all'utente. Senza la chiave Alchemy o Nansen i lavori relativi non partono.
+   - **Prima del deploy:** aggiungere `NANSEN_API_KEY` al `.env` del VPS (facoltativa: senza, niente liste Nansen).
 4. **SM-1d — API e interfaccia.**
    - Contratto in `api-contract`, rotte per scoperta, seguire, smettere, rinominare, lista, dettaglio e feed.
    - Sezione Smart Money: Discover con le lenti, feed, lista, pagina del trader, aggiunta. Controllo a 390 px e

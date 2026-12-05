@@ -1,10 +1,21 @@
-import type { Database } from '@defigents/db';
-import { DISCOVERY_QUEUE, SMART_MONEY_JOB, SMART_MONEY_QUEUE } from '@defigents/jobs';
-import type { PerpAccountReader, TraderLeaderboardProvider } from '@defigents/core';
+import { replaceSmartMoneyList, type Database, type SmartMoneyListRecord } from '@defigents/db';
+import { DISCOVERY_QUEUE, FOLLOWED_EVM_QUEUE, SMART_MONEY_JOB, SMART_MONEY_QUEUE } from '@defigents/jobs';
+import type { PerpAccountReader, SmartTraderListProvider, TraderLeaderboardProvider } from '@defigents/core';
 import type { Clock } from '@defigents/providers';
 import { Queue, Worker, type Job } from 'bullmq';
 import type { Redis } from 'ioredis';
+import { PostgresFollowedEvmStore } from './followed-evm-store.ts';
 import { watchJobRuns } from './job-status.ts';
+import {
+  discoverFollowedChains,
+  readFollowedBalances,
+  readFollowedEvm,
+  refreshSmartTraderLists,
+  type FollowedEvmDependencies,
+  type FollowedEvmServices,
+  type SmartTraderListDependencies,
+} from './jobs/followed-evm-jobs.ts';
+import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
 import {
   analyzeCandidates,
   readFollowedCurves,
@@ -25,32 +36,83 @@ const CANDIDATES_EVERY_MS = 24 * 3_600_000;
 const ANALYSIS_EVERY_MS = 10 * 60_000;
 const ANALYSIS_BATCH = 5;
 
-const SCHEDULES: Readonly<Record<string, { readonly queue: string; readonly every: number }>> = {
-  [SMART_MONEY_JOB.readPositions]: { queue: SMART_MONEY_QUEUE, every: POSITIONS_EVERY_MS },
-  [SMART_MONEY_JOB.readFills]: { queue: SMART_MONEY_QUEUE, every: FILLS_EVERY_MS },
-  [SMART_MONEY_JOB.readCurves]: { queue: SMART_MONEY_QUEUE, every: CURVES_EVERY_MS },
-  [SMART_MONEY_JOB.refreshCandidates]: { queue: DISCOVERY_QUEUE, every: CANDIDATES_EVERY_MS },
-  [SMART_MONEY_JOB.analyzeCandidates]: { queue: DISCOVERY_QUEUE, every: ANALYSIS_EVERY_MS },
-};
+/** The followed EVM wallets: chains checked every hour (each address once a day), moves, balances. */
+const EVM_CHAINS_EVERY_MS = 3_600_000;
+const EVM_MOVES_EVERY_MS = 15 * 60_000;
+const EVM_BALANCES_EVERY_MS = 3_600_000;
+const SMART_LISTS_EVERY_MS = 24 * 3_600_000;
 
-/** BullMQ processor of both smart money queues; each job answers how many items it handled. */
-export function createSmartMoneyProcessor(deps: DiscoveryDependencies): (job: Pick<Job, 'name'>) => Promise<number> {
-  return (job) => {
-    switch (job.name) {
-      case SMART_MONEY_JOB.readPositions:
-        return readFollowedPositions(deps);
-      case SMART_MONEY_JOB.readFills:
-        return readFollowedFills(deps);
-      case SMART_MONEY_JOB.readCurves:
-        return readFollowedCurves(deps);
-      case SMART_MONEY_JOB.refreshCandidates:
-        return refreshCandidates(deps);
-      case SMART_MONEY_JOB.analyzeCandidates:
-        return analyzeCandidates(deps, ANALYSIS_BATCH);
-      default:
-        return Promise.reject(new Error(`unknown smart money job: ${job.name}`));
-    }
-  };
+/** A recurring job: its queue, its rhythm and what it does (answering how many items it handled). */
+export interface ScheduledJob {
+  readonly queue: string;
+  readonly every: number;
+  readonly run: () => Promise<number>;
+}
+
+export interface SmartMoneyJobDependencies {
+  readonly discovery: DiscoveryDependencies;
+  readonly lists: SmartTraderListDependencies;
+  /** Absent without an Alchemy key: the followed wallets are then read on Hyperliquid only. */
+  readonly evm: FollowedEvmDependencies | undefined;
+}
+
+/** Every smart money job this worker can run with the keys it has. */
+export function smartMoneySchedules(deps: SmartMoneyJobDependencies): Map<string, ScheduledJob> {
+  const { discovery, lists, evm } = deps;
+  const jobs = new Map<string, ScheduledJob>([
+    [
+      SMART_MONEY_JOB.readPositions,
+      { queue: SMART_MONEY_QUEUE, every: POSITIONS_EVERY_MS, run: () => readFollowedPositions(discovery) },
+    ],
+    [
+      SMART_MONEY_JOB.readFills,
+      { queue: SMART_MONEY_QUEUE, every: FILLS_EVERY_MS, run: () => readFollowedFills(discovery) },
+    ],
+    [
+      SMART_MONEY_JOB.readCurves,
+      { queue: SMART_MONEY_QUEUE, every: CURVES_EVERY_MS, run: () => readFollowedCurves(discovery) },
+    ],
+    [
+      SMART_MONEY_JOB.refreshCandidates,
+      { queue: DISCOVERY_QUEUE, every: CANDIDATES_EVERY_MS, run: () => refreshCandidates(discovery) },
+    ],
+    [
+      SMART_MONEY_JOB.analyzeCandidates,
+      { queue: DISCOVERY_QUEUE, every: ANALYSIS_EVERY_MS, run: () => analyzeCandidates(discovery, ANALYSIS_BATCH) },
+    ],
+  ]);
+  if (lists.providers.length > 0) {
+    jobs.set(SMART_MONEY_JOB.refreshSmartLists, {
+      queue: DISCOVERY_QUEUE,
+      every: SMART_LISTS_EVERY_MS,
+      run: () => refreshSmartTraderLists(lists),
+    });
+  }
+  if (evm) {
+    jobs.set(SMART_MONEY_JOB.discoverEvmChains, {
+      queue: FOLLOWED_EVM_QUEUE,
+      every: EVM_CHAINS_EVERY_MS,
+      run: () => discoverFollowedChains(evm),
+    });
+    jobs.set(SMART_MONEY_JOB.readEvmMoves, {
+      queue: FOLLOWED_EVM_QUEUE,
+      every: EVM_MOVES_EVERY_MS,
+      run: () => readFollowedEvm(evm),
+    });
+    jobs.set(SMART_MONEY_JOB.readEvmBalances, {
+      queue: FOLLOWED_EVM_QUEUE,
+      every: EVM_BALANCES_EVERY_MS,
+      run: () => readFollowedBalances(evm),
+    });
+  }
+  return jobs;
+}
+
+/** BullMQ processor of the smart money queues. */
+export function createSmartMoneyProcessor(
+  jobs: ReadonlyMap<string, ScheduledJob>,
+): (job: Pick<Job, 'name'>) => Promise<number> {
+  return (job) => jobs.get(job.name)?.run() ?? Promise.reject(new Error(`unknown smart money job: ${job.name}`));
 }
 
 export interface SmartMoneyOptions {
@@ -58,33 +120,54 @@ export interface SmartMoneyOptions {
   readonly db: Database;
   readonly reader: PerpAccountReader;
   readonly leaderboard: TraderLeaderboardProvider;
+  readonly smartTraderLists: readonly SmartTraderListProvider[];
+  readonly followedEvm: FollowedEvmServices | undefined;
+  readonly prices: PortfolioServices['prices'];
   readonly clock: Clock;
 }
 
+const QUEUES = [SMART_MONEY_QUEUE, DISCOVERY_QUEUE, FOLLOWED_EVM_QUEUE];
+
 /**
- * The two smart money queues with their schedules and workers, one job at a time each: the
- * venue's weight budget is shared in this process. Returns what closes them.
+ * The smart money queues with their schedules and workers, one job at a time each: the venue's
+ * weight budget is shared in this process. A job this worker cannot run (a key missing) has its
+ * schedule removed. Returns what closes them.
  */
 export async function startSmartMoney(options: SmartMoneyOptions): Promise<() => Promise<void>> {
-  const { redis, db } = options;
-  const processor = createSmartMoneyProcessor({
+  const { redis, db, clock } = options;
+  const discovery = {
     store: new PostgresSmartMoneyStore(db),
     reader: options.reader,
     leaderboard: options.leaderboard,
-    clock: options.clock,
-  });
-  const queues = new Map(
-    [SMART_MONEY_QUEUE, DISCOVERY_QUEUE].map((name) => [name, new Queue(name, { connection: redis })]),
-  );
-  for (const [job, schedule] of Object.entries(SCHEDULES)) {
-    await queues
-      .get(schedule.queue)
-      ?.upsertJobScheduler(
-        job,
-        { every: schedule.every },
-        { name: job, opts: { removeOnComplete: true, removeOnFail: 50 } },
-      );
+    clock,
+  };
+  const lists = {
+    providers: options.smartTraderLists,
+    save: (source: string, traders: readonly SmartMoneyListRecord[]) => replaceSmartMoneyList(db, source, traders),
+  };
+  const evm = options.followedEvm && {
+    store: new PostgresFollowedEvmStore(db),
+    services: options.followedEvm,
+    prices: options.prices,
+    clock,
+  };
+  const jobs = smartMoneySchedules({ discovery, lists, evm });
+  const queues = new Map(QUEUES.map((name) => [name, new Queue(name, { connection: redis })]));
+  for (const job of Object.values(SMART_MONEY_JOB)) {
+    const scheduled = jobs.get(job);
+    for (const [name, queue] of queues) {
+      if (scheduled?.queue === name) {
+        await queue.upsertJobScheduler(
+          job,
+          { every: scheduled.every },
+          { name: job, opts: { removeOnComplete: true, removeOnFail: 50 } },
+        );
+      } else {
+        await queue.removeJobScheduler(job);
+      }
+    }
   }
+  const processor = createSmartMoneyProcessor(jobs);
   const workers = [...queues.keys()].map((name) => {
     const worker = new Worker(name, processor, { connection: redis, concurrency: 1 });
     watchJobRuns(worker, name, db);

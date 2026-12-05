@@ -37,7 +37,7 @@ export interface SmartMoneyDependencies {
 }
 
 /** Runs `read` for each address; returns how many worked, or throws the first failure after all ran. */
-async function eachAddress<T extends { readonly address: TraderAddress }>(
+export async function eachAddress<T extends { readonly address: TraderAddress }>(
   items: readonly T[],
   read: (item: T) => Promise<void>,
   recordError: (address: TraderAddress, error: string) => Promise<void>,

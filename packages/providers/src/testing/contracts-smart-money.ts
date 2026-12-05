@@ -5,6 +5,7 @@ import {
   parseAssetId,
   type ChainId,
   type PerpAccountReader,
+  type SmartTraderListProvider,
   type TraderAddress,
   type TraderLeaderboardProvider,
 } from '@defigents/core';
@@ -123,6 +124,38 @@ export function describeTraderLeaderboardContract(name: string, contract: Leader
         await expectCleanFailure(async () => {
           const entries = await provider.leaderboard();
           return { failedCount: entries.length === 0 ? 1 : 0, requested: 1 };
+        }, scenario.kinds);
+      },
+    );
+  });
+}
+
+export interface SmartTraderListContract {
+  readonly create: AdapterFactory<SmartTraderListProvider>;
+  readonly fixtures: readonly RecordedExchange[];
+}
+
+/** A provider's smart money list: lower-case addresses, a known scope, the PnL as a decimal. */
+export function describeSmartTraderListContract(name: string, contract: SmartTraderListContract): void {
+  describe(`SmartTraderListProvider contract: ${name}`, () => {
+    it('lists traders with an address, a scope and their PnL', async () => {
+      const traders = await contract.create(replayFetch(contract.fixtures), new ManualClock()).smartTraders();
+      expect(traders.length).toBeGreaterThan(0);
+      for (const trader of traders) {
+        expect(trader.address).toMatch(ADDRESS);
+        expect(['hyperliquid', 'evm']).toContain(trader.scope);
+        expect(trader.pnl).toMatch(DECIMAL);
+        if (trader.roi !== undefined) expect(trader.roi).toMatch(DECIMAL);
+      }
+    });
+
+    it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s',
+      async (_label, scenario) => {
+        const provider = contract.create(scenario.fetch, new ManualClock());
+        await expectCleanFailure(async () => {
+          const traders = await provider.smartTraders();
+          return { failedCount: traders.length === 0 ? 1 : 0, requested: 1 };
         }, scenario.kinds);
       },
     );

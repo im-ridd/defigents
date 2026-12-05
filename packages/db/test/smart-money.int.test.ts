@@ -4,14 +4,22 @@ import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant } from '../src/context.ts';
 import {
   followedWallets,
+  smartMoneyLists,
   trackedAddresses,
+  trackedBalances,
   trackedEvents,
   trackedPerpPositions,
+  trackedSync,
   traderCandidates,
 } from '../src/schema/index.ts';
 import {
   recordCandidateError,
+  recordEvmError,
+  recordEvmMoves,
   recordPerpMoves,
+  replaceSmartMoneyList,
+  saveTrackedBalances,
+  saveTrackedChains,
   recordTrackerError,
   replaceTraderCandidates,
   saveCandidateAnalysis,
@@ -268,5 +276,88 @@ describe('trader candidates', () => {
       handle.db.execute(sql`select app.save_candidate_analysis(${address}, '{"style":"wizard"}'::jsonb)`),
       /trader_candidates_style/,
     );
+  });
+});
+
+describe('followed wallets on EVM chains', () => {
+  const ETHEREUM = 'eip155:1';
+  const USDC = `${ETHEREUM}/erc20:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48`;
+  const ETH = `${ETHEREUM}/slip44:60`;
+
+  it('keep their chains, balances and the error of the last reading that failed', async () => {
+    const address = randomAddress();
+    await follow(alice, address);
+    await recordEvmError(handle.db, address, null, 'chains not read');
+    await saveTrackedChains(handle.db, address, [ETHEREUM, 'eip155:8453']);
+    const balance = { chainId: ETHEREUM, asset: USDC, quantity: '1500.123456', priceUsd: '1', valueUsd: '1500.123456' };
+    expect(await saveTrackedBalances(handle.db, address, [balance, { ...balance, asset: 'eip155:10/slip44:60' }])).toBe(
+      1,
+    );
+    const [state] = await handle.db.select().from(trackedAddresses).where(eq(trackedAddresses.address, address));
+    expect(state).toMatchObject({ evmChains: [ETHEREUM, 'eip155:8453'], evmError: null });
+    const balances = await handle.db.select().from(trackedBalances).where(eq(trackedBalances.address, address));
+    expect(balances).toMatchObject([{ asset: USDC, quantity: '1500.123456' }]);
+  });
+
+  it('keep each move once with the history progress, and the error of a chain apart', async () => {
+    const address = randomAddress();
+    await follow(bob, address);
+    const move = {
+      ts: new Date('2026-12-05T10:00:00Z'),
+      ref: `0xabc:${USDC}`,
+      kind: 'swap' as const,
+      asset: USDC,
+      quantity: '-2500',
+      price: '1',
+      valueUsd: '2500',
+      hash: '0xabc',
+      approximate: false,
+    };
+    const bought = { ...move, ref: `0xabc:${ETH}`, asset: ETH, quantity: '0.8', price: null, valueUsd: null };
+    const step = { state: '{"v":1}', complete: true };
+    expect(await recordEvmMoves(handle.db, address, ETHEREUM, [move, bought], step)).toBe(2);
+    expect(await recordEvmMoves(handle.db, address, ETHEREUM, [move], step)).toBe(0);
+    // An asset of another chain, a perp kind: refused.
+    const wrong = [
+      { ...move, ref: 'x', asset: 'eip155:10/slip44:60' },
+      { ...move, ref: 'y', kind: 'open' as never },
+    ];
+    expect(await recordEvmMoves(handle.db, address, ETHEREUM, wrong, step)).toBe(0);
+    await recordEvmError(handle.db, address, 'eip155:8453', 'timeout');
+    const sync = await handle.db
+      .select()
+      .from(trackedSync)
+      .where(eq(trackedSync.address, address))
+      .orderBy(trackedSync.chainId);
+    expect(sync.map((s) => [s.chainId, s.complete, s.lastError])).toEqual([
+      [ETHEREUM, true, null],
+      ['eip155:8453', false, 'timeout'],
+    ]);
+    const events = await handle.db.select().from(trackedEvents).where(eq(trackedEvents.address, address));
+    expect(events).toHaveLength(2);
+    expect(events.map((e) => [e.quantity, e.side, e.source])).toEqual(
+      expect.arrayContaining([
+        ['-2500', null, ETHEREUM],
+        ['0.8', null, ETHEREUM],
+      ]),
+    );
+  });
+});
+
+describe('smart money lists', () => {
+  it('are replaced for each source, and kept when the new list is empty', async () => {
+    const [a, b] = [randomAddress(), randomAddress()];
+    const row = {
+      scope: 'hyperliquid' as const,
+      label: 'Smart HL Perps Trader',
+      pnlUsd: '23431088.845716',
+      roi: '0.41',
+      trades: 4678,
+    };
+    expect(await replaceSmartMoneyList(handle.db, 'nansen', [{ ...row, address: a, rank: 0 }])).toBe(1);
+    expect(await replaceSmartMoneyList(handle.db, 'nansen', [{ ...row, address: b, rank: 0, scope: 'evm' }])).toBe(1);
+    expect(await replaceSmartMoneyList(handle.db, 'nansen', [])).toBe(0);
+    const rows = await handle.db.select().from(smartMoneyLists).where(eq(smartMoneyLists.source, 'nansen'));
+    expect(rows.map((r) => [r.address, r.scope, r.pnlUsd])).toEqual([[b, 'evm', '23431088.845716']]);
   });
 });

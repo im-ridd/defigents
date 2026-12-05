@@ -31,6 +31,10 @@ const JOB_LABEL: Readonly<Record<string, string>> = {
   'read-followed-curves': 'Followed traders: PnL curves',
   'refresh-trader-candidates': 'Trader leaderboard',
   'analyze-trader-candidates': 'Trader analysis',
+  'refresh-smart-money-lists': 'Nansen smart money lists',
+  'discover-followed-chains': 'Followed wallets: EVM networks',
+  'read-followed-evm-moves': 'Followed wallets: EVM moves',
+  'read-followed-evm-balances': 'Followed wallets: EVM balances',
   'resolve-name': 'Name lookup',
   'accounts-exist': 'Account lookup',
 };

@@ -112,3 +112,19 @@ export interface LeaderboardEntry {
   readonly accountValue: DecimalString;
   readonly windows: Readonly<Record<CurveWindow, WindowStats>>;
 }
+
+/** Where a provider's smart money label applies: Hyperliquid perps or EVM chains. */
+export type SmartTraderScope = 'hyperliquid' | 'evm';
+
+/** A trader a provider labels as smart money, with the provider's own numbers (ADR 0032). */
+export interface SmartTrader {
+  readonly address: TraderAddress;
+  readonly scope: SmartTraderScope;
+  /** The provider's label, e.g. "Smart HL Perps Trader" or "Token Millionaire". */
+  readonly label: string | undefined;
+  /** PnL over the provider's window (30 days), USD. */
+  readonly pnl: DecimalString;
+  /** Return over the window as a fraction, when the provider gives one. */
+  readonly roi: DecimalString | undefined;
+  readonly trades: number | undefined;
+}

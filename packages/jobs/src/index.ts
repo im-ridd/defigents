@@ -105,12 +105,14 @@ export function historyJobId(data: HistoryJobData): string {
 }
 
 /**
- * Smart money (ADR 0032): the followed addresses are read on their own queue, so they never wait
- * behind the portfolio; the discovery (leaderboard and analysis of the candidates) on another, so
- * its long reads never delay the followed ones.
+ * Smart money (ADR 0032): the followed addresses are read on their own queues, so they never wait
+ * behind the portfolio; the discovery (leaderboard, analysis of the candidates, smart money lists)
+ * on another, so its long reads never delay the followed ones.
  */
 export const SMART_MONEY_QUEUE = 'smart-money';
 export const DISCOVERY_QUEUE = 'smart-money-discovery';
+/** Followed wallets on EVM chains: Alchemy's pace, apart from Hyperliquid's every-minute reads. */
+export const FOLLOWED_EVM_QUEUE = 'smart-money-evm';
 
 export const SMART_MONEY_JOB = {
   /** Open positions of every followed address (every minute). */
@@ -123,6 +125,14 @@ export const SMART_MONEY_JOB = {
   refreshCandidates: 'refresh-trader-candidates',
   /** A few candidates analysed at a time, so the day's analysis is spread out. */
   analyzeCandidates: 'analyze-trader-candidates',
+  /** Smart money lists of paid providers (Nansen), once a day. */
+  refreshSmartLists: 'refresh-smart-money-lists',
+  /** EVM chains where the followed addresses are active (each once a day). */
+  discoverEvmChains: 'discover-followed-chains',
+  /** One history step per chain of every followed address (every 15 minutes). */
+  readEvmMoves: 'read-followed-evm-moves',
+  /** EVM balances of the followed addresses (every hour). */
+  readEvmBalances: 'read-followed-evm-balances',
 } as const;
 
 /**

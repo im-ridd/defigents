@@ -18,8 +18,11 @@ export * from './positions.ts';
 export { exchangeAccounts } from './exchanges.ts';
 export {
   followedWallets,
+  smartMoneyLists,
   trackedAddresses,
+  trackedBalances,
   trackedEvents,
   trackedPerpPositions,
+  trackedSync,
   traderCandidates,
 } from './smart-money.ts';
