@@ -1,4 +1,4 @@
-# Stato del progetto (2026-12-02)
+# Stato del progetto (2026-12-06)
 
 Riepilogo di cosa c'è e di cosa resta, per riprendere il lavoro (anche in una nuova sessione). Le decisioni
 motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani/), le convenzioni in
@@ -89,11 +89,22 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   media a 30 giorni), scrivono salti, pool giovani e ricompense, e portano alla pagina del pool e al sito del
   protocollo. In Overview i numeri chiave, ogni meccanismo e le idee migliori.
 
+### Smart Money
+- Sezione per guardare trader bravi e le loro mosse ([ADR 0032](adr/0032-wallet-seguiti-smart-money.md)); i
+  wallet seguiti sono di altri e non contano mai nel portfolio.
+- **Discover**: candidati dalla classifica di Hyperliquid con tre lenti (costanti nel tempo, migliori del mese,
+  liste smart money di Nansen) e filtri per dimensione, stile e direzione; bot e market maker nascosti di default.
+- **Feed** delle mosse dei seguiti (trade su Hyperliquid; swap, invii e ricezioni su EVM), con filtri per fonte,
+  tipo e valore; gli eseguiti dello stesso ordine in una riga.
+- **Following**: fino a 30 wallet per workspace, con conto Hyperliquid, PnL a 7 e 30 giorni e token EVM.
+- **Pagina del trader**: curva del PnL o del conto, posizioni aperte, analisi, etichette, token, gestione.
+
 ### Dati e fornitori
 - Ogni fornitore è un adapter dietro una capacità con contract test ([ADR 0002](adr/0002-capacita-e-registro-fornitori.md)):
   Alchemy e dRPC (EVM), Helius e RPC pubbliche (Solana), nodi Steem/Hive, Blockstream (Bitcoin), TronGrid,
   TonAPI, Zerion (posizioni), DefiLlama e CoinGecko (prezzi), DefiLlama Yields (rendimenti), DefiLlama protocolli e
-  hack (livelli di rischio), Binance e DefiLlama (candele dei grafici delle coin), Merkl (campagne di incentivi).
+  hack (livelli di rischio), Binance e DefiLlama (candele dei grafici delle coin), Merkl (campagne di incentivi),
+  Hyperliquid (classifica, conti e trade dei trader) e Nansen (liste smart money, piano gratuito).
 
 ## Cosa resta da fare
 
@@ -144,7 +155,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
    2026-12-02): la [Fase 2](piani/fase-2.md) è sospesa. Gli airdrop saranno soprattutto un raccoglitore di quelli
    più seguiti, di tipi diversi; i claim di Steem/Hive non ne fanno parte. Firma dal wallet esterno
    ([ADR 0007](adr/0007-esecuzione-ibrida.md)) da ridecidere nello studio.
-3. Perp DEX e Hyperliquid: sessione dedicata (l'utente non usa Lighter).
+3. Perp DEX e Hyperliquid: sessione dedicata (l'utente non usa Lighter). **Smart Money SM-1 fatto** (seguire
+   trader Hyperliquid ed EVM, [piano](piani/fase-smart-money.md)); il copy trading viene dopo.
 4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 8 Exchange (HTX),
    Fase 9 SaaS.
 

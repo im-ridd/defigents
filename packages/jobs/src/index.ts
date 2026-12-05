@@ -49,6 +49,8 @@ export const LOOKUP_QUEUE = 'lookups';
 export const LOOKUP_JOB = {
   resolveName: 'resolve-name',
   accountsExist: 'accounts-exist',
+  /** A trader's Hyperliquid account read now (positions and curves), for a page of someone not followed. */
+  traderAccount: 'trader-account',
 } as const;
 
 export const resolveNameData = z.object({ name: z.string().trim().min(1).max(200) });
@@ -68,6 +70,36 @@ export type AccountsExistData = z.infer<typeof accountsExistData>;
 /** Per family (`steem`, `hive`): whether the account exists; `null` when no node answered. */
 export const accountsExistResult = z.object({ exists: z.record(z.string(), z.boolean().nullable()) });
 export type AccountsExistResult = z.infer<typeof accountsExistResult>;
+
+export const traderAccountData = z.object({ address: z.string().regex(/^0x[0-9a-f]{40}$/) });
+export type TraderAccountData = z.infer<typeof traderAccountData>;
+
+/** Exact decimals as strings (ADR 0003). */
+const exactDecimal = z.string().regex(/^-?\d+(?:\.\d+)?$/);
+
+export const perpPositionResult = z.object({
+  /** `venue:hyperliquid/perp:BTC`. */
+  asset: z.string(),
+  side: z.enum(['long', 'short']),
+  size: exactDecimal,
+  entryPrice: exactDecimal.nullable(),
+  value: exactDecimal,
+  unrealizedPnl: exactDecimal,
+  leverage: exactDecimal.nullable(),
+  liquidationPrice: exactDecimal.nullable(),
+});
+export type PerpPositionResult = z.infer<typeof perpPositionResult>;
+
+/** `[ms, accountValue, pnl]`, as the followed addresses' curves are stored. */
+export const curvePointResult = z.tuple([z.number().int(), exactDecimal, exactDecimal]);
+
+export const traderAccountResult = z.object({
+  accountValue: exactDecimal,
+  positions: z.array(perpPositionResult),
+  /** Per window: `day`, `week`, `month`, `allTime`. */
+  curves: z.record(z.string(), z.array(curvePointResult)),
+});
+export type TraderAccountResult = z.infer<typeof traderAccountResult>;
 
 /**
  * Transaction history (Fase 4, ADR 0017): its own queue, so long backfills never delay snapshots.
@@ -134,6 +166,29 @@ export const SMART_MONEY_JOB = {
   /** EVM balances of the followed addresses (every hour). */
   readEvmBalances: 'read-followed-evm-balances',
 } as const;
+
+/**
+ * What the API adds once when a workspace follows a new address, so its page does not wait for the
+ * next round: its chains, then its EVM moves and balances, and its Hyperliquid curves. A job the
+ * worker cannot run (a key missing) is skipped.
+ */
+export const FOLLOW_KICKOFF: readonly { readonly queue: string; readonly job: string }[] = [
+  { queue: FOLLOWED_EVM_QUEUE, job: SMART_MONEY_JOB.discoverEvmChains },
+  { queue: FOLLOWED_EVM_QUEUE, job: SMART_MONEY_JOB.readEvmMoves },
+  { queue: FOLLOWED_EVM_QUEUE, job: SMART_MONEY_JOB.readEvmBalances },
+  { queue: SMART_MONEY_QUEUE, job: SMART_MONEY_JOB.readCurves },
+];
+
+/**
+ * Follows within the same few seconds share one kickoff of each kind: its id names the window, and
+ * it waits for the window's end. A follow after that gets a new one, never a job already running.
+ */
+export const KICKOFF_WINDOW_MS = 10_000;
+
+export function kickoffSchedule(job: string, now: number): { jobId: string; delay: number } {
+  const window = Math.floor(now / KICKOFF_WINDOW_MS);
+  return { jobId: `kickoff-${job}-${String(window)}`, delay: (window + 1) * KICKOFF_WINDOW_MS - now + 1000 };
+}
 
 /**
  * What the worker tells the admin page every minute (ADR 0031), kept in Valkey for a few minutes:

@@ -1,0 +1,69 @@
+import {
+  discoverQuery,
+  discoverResponse,
+  followBody,
+  followedListResponse,
+  followedParams,
+  followedWalletView,
+  movesQuery,
+  movesResponse,
+  tenantParams,
+  traderParams,
+  traderResponse,
+  updateFollowedBody,
+} from '@defigents/api-contract';
+import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { requireSession } from '../http/session.ts';
+import type { SmartMoneyService } from '../smart-money/smart-money-service.ts';
+
+const ok = z.object({ ok: z.literal(true) });
+const TAGS = ['smart-money'];
+
+/** Smart money (ADR 0032): Discover, followed wallets, their moves, a trader's page. */
+export function smartMoneyRoutes(smartMoney: SmartMoneyService): FastifyPluginCallbackZod {
+  return (app, _options, done) => {
+    app.get(
+      '/tenants/:tenantId/smart-money/discover',
+      { schema: { tags: TAGS, params: tenantParams, querystring: discoverQuery, response: { 200: discoverResponse } } },
+      async (request) => smartMoney.discover(requireSession(request), request.params.tenantId, request.query),
+    );
+    app.get(
+      '/tenants/:tenantId/smart-money/followed',
+      { schema: { tags: TAGS, params: tenantParams, response: { 200: followedListResponse } } },
+      async (request) => smartMoney.list(requireSession(request), request.params.tenantId),
+    );
+    app.post(
+      '/tenants/:tenantId/smart-money/followed',
+      { schema: { tags: TAGS, params: tenantParams, body: followBody, response: { 200: followedWalletView } } },
+      async (request) => smartMoney.follow(requireSession(request), request.params.tenantId, request.body),
+    );
+    app.patch(
+      '/tenants/:tenantId/smart-money/followed/:followedId',
+      {
+        schema: { tags: TAGS, params: followedParams, body: updateFollowedBody, response: { 200: followedWalletView } },
+      },
+      async (request) =>
+        smartMoney.update(requireSession(request), request.params.tenantId, request.params.followedId, request.body),
+    );
+    app.delete(
+      '/tenants/:tenantId/smart-money/followed/:followedId',
+      { schema: { tags: TAGS, params: followedParams, response: { 200: ok } } },
+      async (request) => {
+        await smartMoney.unfollow(requireSession(request), request.params.tenantId, request.params.followedId);
+        return { ok: true as const };
+      },
+    );
+    app.get(
+      '/tenants/:tenantId/smart-money/moves',
+      { schema: { tags: TAGS, params: tenantParams, querystring: movesQuery, response: { 200: movesResponse } } },
+      async (request) => smartMoney.moves(requireSession(request), request.params.tenantId, request.query),
+    );
+    app.get(
+      '/tenants/:tenantId/smart-money/traders/:address',
+      { schema: { tags: TAGS, params: traderParams, response: { 200: traderResponse } } },
+      async (request) => smartMoney.trader(requireSession(request), request.params.tenantId, request.params.address),
+    );
+    done();
+  };
+}

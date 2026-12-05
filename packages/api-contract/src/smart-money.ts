@@ -1,0 +1,291 @@
+import { z } from 'zod';
+import { isoDate, uuid } from './common.ts';
+import { decimalString, tenantParams } from './portfolio.ts';
+
+/**
+ * Smart money (ADR 0032): traders to discover, wallets a workspace follows, their moves. Followed
+ * wallets are someone else's: they never count in the workspace's net worth.
+ */
+
+/** A 0x address, in lower case. */
+export const traderAddressParam = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^0x[0-9a-f]{40}$/, 'Enter a 0x address of 40 hex characters');
+
+export const traderParams = tenantParams.extend({ address: traderAddressParam });
+export const followedParams = tenantParams.extend({ followedId: uuid });
+
+/** At most this many followed wallets per workspace (the providers' free limits). */
+export const FOLLOWED_LIMIT = 30;
+
+export const traderStyle = z.enum(['holder', 'swing', 'day-trader', 'scalper', 'market-maker', 'bot', 'inactive']);
+export type TraderStyle = z.infer<typeof traderStyle>;
+
+export const traderDirection = z.enum(['long', 'short', 'neutral', 'flat']);
+export type TraderDirection = z.infer<typeof traderDirection>;
+
+/**
+ * Discover lenses: `steady` (more profitable fortnights, small drawdowns), `month` (best PnL of the
+ * month: the trend of the moment), `nansen` (traders Nansen labels smart money).
+ */
+export const discoverLens = z.enum(['steady', 'month', 'nansen']);
+export type DiscoverLens = z.infer<typeof discoverLens>;
+
+/** Account value: under $100k, up to $1M, more. */
+export const accountSize = z.enum(['any', 'small', 'medium', 'large']);
+export type AccountSize = z.infer<typeof accountSize>;
+
+export const smartMoneyScope = z.enum(['hyperliquid', 'evm']);
+export type SmartMoneyScope = z.infer<typeof smartMoneyScope>;
+
+const queryFlag = z
+  .enum(['true', 'false'])
+  .default('false')
+  .transform((value) => value === 'true');
+
+export const discoverQuery = z.object({
+  lens: discoverLens.default('steady'),
+  /** Nansen's list: Hyperliquid traders or EVM wallets. */
+  scope: smartMoneyScope.default('hyperliquid'),
+  style: traderStyle.optional(),
+  direction: traderDirection.optional(),
+  size: accountSize.default('any'),
+  /** Bots, market makers, scalpers and inactive accounts are hidden unless asked for. */
+  showAll: queryFlag,
+});
+export type DiscoverQuery = z.input<typeof discoverQuery>;
+
+/** What the analysis of a candidate found (curve, positions, a week of trades). */
+export const traderAnalysis = z.object({
+  /** Profitable fortnights among the last ones read (up to six). */
+  positiveFortnights: z.number().int(),
+  fortnights: z.number().int(),
+  return30d: decimalString.nullable(),
+  return90d: decimalString.nullable(),
+  /** Largest fall of the account from a peak, as a fraction. */
+  maxDrawdown: decimalString.nullable(),
+  direction: traderDirection,
+  /** Open positions' value over the account value. */
+  leverage: decimalString.nullable(),
+  openPositions: z.number().int(),
+  style: traderStyle,
+  fillsPerDay: decimalString,
+  medianHoldHours: decimalString.nullable(),
+  analyzedAt: isoDate,
+});
+export type TraderAnalysis = z.infer<typeof traderAnalysis>;
+
+/** The venue's leaderboard numbers. */
+export const leaderboardStats = z.object({
+  accountValue: decimalString,
+  pnlWeek: decimalString,
+  pnlMonth: decimalString,
+  roiMonth: decimalString,
+  volumeMonth: decimalString,
+  pnlAllTime: decimalString,
+  roiAllTime: decimalString,
+});
+export type LeaderboardStats = z.infer<typeof leaderboardStats>;
+
+/** A provider's smart money label (Nansen), with its own numbers over 30 days. */
+export const smartMoneyLabel = z.object({
+  source: z.string(),
+  scope: smartMoneyScope,
+  label: z.string().nullable(),
+  pnlUsd: decimalString,
+  roi: decimalString.nullable(),
+  trades: z.number().int().nullable(),
+});
+export type SmartMoneyLabel = z.infer<typeof smartMoneyLabel>;
+
+export const discoverTrader = z.object({
+  address: z.string(),
+  /** The venue's public name, if the trader set one. */
+  displayName: z.string().nullable(),
+  leaderboard: leaderboardStats.nullable(),
+  analysis: traderAnalysis.nullable(),
+  smartMoney: smartMoneyLabel.nullable(),
+  /** The workspace's followed wallet with this address, if any. */
+  followedId: uuid.nullable(),
+});
+export type DiscoverTrader = z.infer<typeof discoverTrader>;
+
+export const discoverResponse = z.object({
+  lens: discoverLens,
+  traders: z.array(discoverTrader),
+  /** When the leaderboard was last read; null before the first time. */
+  listedAt: isoDate.nullable(),
+  candidates: z.number().int(),
+  analyzed: z.number().int(),
+  /** Whether a Nansen list exists (the worker has its key). */
+  smartMoneyLists: z.boolean(),
+});
+export type DiscoverResponse = z.infer<typeof discoverResponse>;
+
+export const followBody = z.object({
+  address: traderAddressParam,
+  label: z.string().trim().min(1).max(100),
+  note: z.string().trim().max(1000).optional(),
+});
+export type FollowBody = z.infer<typeof followBody>;
+
+export const updateFollowedBody = z
+  .object({
+    label: z.string().trim().min(1).max(100).optional(),
+    /** Empty clears it. */
+    note: z.string().trim().max(1000).optional(),
+  })
+  .refine((body) => body.label !== undefined || body.note !== undefined, 'Nothing to change');
+export type UpdateFollowedBody = z.infer<typeof updateFollowedBody>;
+
+/** A Hyperliquid position, open now. */
+export const perpPositionView = z.object({
+  /** The coin (`BTC`, `xyz.TSLA`). */
+  coin: z.string(),
+  side: z.enum(['long', 'short']),
+  size: decimalString,
+  entryPrice: decimalString.nullable(),
+  valueUsd: decimalString,
+  unrealizedPnl: decimalString,
+  leverage: decimalString.nullable(),
+  liquidationPrice: decimalString.nullable(),
+});
+export type PerpPositionView = z.infer<typeof perpPositionView>;
+
+export const followedWalletView = z.object({
+  id: uuid,
+  address: z.string(),
+  label: z.string(),
+  note: z.string().nullable(),
+  createdAt: isoDate,
+  /** The Hyperliquid account; null before the first reading. */
+  perp: z
+    .object({
+      accountValue: decimalString,
+      pnlWeek: decimalString.nullable(),
+      pnlMonth: decimalString.nullable(),
+      /** Open positions, largest first. */
+      positions: z.array(perpPositionView),
+      updatedAt: isoDate,
+    })
+    .nullable(),
+  evm: z.object({
+    /** Chains where it is active; null until they are checked. */
+    chains: z.array(z.object({ id: z.string(), name: z.string() })).nullable(),
+    /** Value of its tokens (priced, without spam and dust); null before the first reading. */
+    valueUsd: decimalString.nullable(),
+    updatedAt: isoDate.nullable(),
+  }),
+  /** The last reading that failed, if the next one did not succeed yet. */
+  error: z.string().nullable(),
+});
+export type FollowedWalletView = z.infer<typeof followedWalletView>;
+
+export const followedListResponse = z.object({
+  wallets: z.array(followedWalletView),
+  limit: z.number().int(),
+});
+export type FollowedListResponse = z.infer<typeof followedListResponse>;
+
+export const moveKind = z.enum(['open', 'increase', 'reduce', 'close', 'flip', 'swap', 'send', 'receive']);
+export type MoveKind = z.infer<typeof moveKind>;
+
+export const moveSource = z.enum(['all', 'hyperliquid', 'evm']);
+export type MoveSource = z.infer<typeof moveSource>;
+
+export const movesQuery = z.object({
+  /** One followed wallet only. */
+  followedId: uuid.optional(),
+  source: moveSource.default('all'),
+  kind: moveKind.optional(),
+  /** Only moves worth at least this many dollars. */
+  minValue: decimalString.optional(),
+  /** Older than this (the `nextBefore` of the previous page). */
+  before: isoDate.optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type MovesQuery = z.input<typeof movesQuery>;
+
+export const traderMove = z.object({
+  ts: isoDate,
+  followedId: uuid,
+  /** The followed wallet's address and label. */
+  address: z.string(),
+  label: z.string(),
+  /** `venue:hyperliquid` or an EVM chain (CAIP-2). */
+  source: z.string(),
+  sourceName: z.string(),
+  kind: moveKind,
+  asset: z.string(),
+  symbol: z.string().nullable(),
+  logoUrl: z.string().nullable(),
+  /** Perps: the side opened, grown or closed. */
+  side: z.enum(['long', 'short']).nullable(),
+  /** Perps: coins, positive. EVM: tokens, negative when they left the wallet. */
+  quantity: decimalString,
+  price: decimalString.nullable(),
+  valueUsd: decimalString.nullable(),
+  realizedPnl: decimalString.nullable(),
+  hash: z.string().nullable(),
+  /** The dollar value uses a later price than the moment of the move. */
+  approximate: z.boolean(),
+});
+export type TraderMove = z.infer<typeof traderMove>;
+
+export const movesResponse = z.object({
+  moves: z.array(traderMove),
+  /** Pass as `before` for the next page; null at the end. */
+  nextBefore: isoDate.nullable(),
+});
+export type MovesResponse = z.infer<typeof movesResponse>;
+
+/** `[ms, accountValue, pnl]`. */
+export const curvePointView = z.tuple([z.number().int(), decimalString, decimalString]);
+export const curveWindow = z.enum(['day', 'week', 'month', 'allTime']);
+export type CurveWindow = z.infer<typeof curveWindow>;
+
+export const tokenBalanceView = z.object({
+  chainId: z.string(),
+  chainName: z.string(),
+  asset: z.string(),
+  symbol: z.string().nullable(),
+  logoUrl: z.string().nullable(),
+  quantity: decimalString,
+  priceUsd: decimalString.nullable(),
+  valueUsd: decimalString.nullable(),
+});
+export type TokenBalanceView = z.infer<typeof tokenBalanceView>;
+
+/**
+ * A trader's page: followed or not. The Hyperliquid account of a followed wallet is the stored one;
+ * of anyone else it is read now (`live`), and missing when it could not be read.
+ */
+export const traderResponse = z.object({
+  address: z.string(),
+  followed: z.object({ id: uuid, label: z.string(), note: z.string().nullable(), createdAt: isoDate }).nullable(),
+  displayName: z.string().nullable(),
+  leaderboard: leaderboardStats.nullable(),
+  analysis: traderAnalysis.nullable(),
+  smartMoney: z.array(smartMoneyLabel),
+  perp: z
+    .object({
+      accountValue: decimalString,
+      positions: z.array(perpPositionView),
+      curves: z.record(curveWindow, z.array(curvePointView)),
+      updatedAt: isoDate,
+      live: z.boolean(),
+    })
+    .nullable(),
+  evm: z
+    .object({
+      chains: z.array(z.object({ id: z.string(), name: z.string() })).nullable(),
+      balances: z.array(tokenBalanceView),
+      valueUsd: decimalString,
+      updatedAt: isoDate.nullable(),
+    })
+    .nullable(),
+  error: z.string().nullable(),
+});
+export type TraderResponse = z.infer<typeof traderResponse>;

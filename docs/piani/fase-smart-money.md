@@ -44,10 +44,24 @@
      giorno; mosse ogni 15 minuti; saldi ogni ora); per i seguiti EVM solo Alchemy (storico, attività, saldi), così
      il budget di Zerion resta all'utente. Senza la chiave Alchemy o Nansen i lavori relativi non partono.
    - **Prima del deploy:** aggiungere `NANSEN_API_KEY` al `.env` del VPS (facoltativa: senza, niente liste Nansen).
-4. **SM-1d — API e interfaccia.**
+4. **SM-1d — API e interfaccia (fatto il 2026-12-06).**
    - Contratto in `api-contract`, rotte per scoperta, seguire, smettere, rinominare, lista, dettaglio e feed.
    - Sezione Smart Money: Discover con le lenti, feed, lista, pagina del trader, aggiunta. Controllo a 390 px e
      su desktop con gli screenshot.
+   - Fatto così: tre schede (Discover, Feed, Following; si apre sul feed se si segue qualcuno) e la pagina
+     `/smart-money/trader?address=0x…`, per i seguiti e per i candidati. Per un candidato non seguito conto,
+     posizioni e curve arrivano dal worker al momento (lavoro `trader-account` della coda `lookups`, 8 s al
+     massimo); per un seguito si leggono dal database.
+   - Appena si segue un wallet partono le letture (reti EVM, mosse, saldi, curve) invece di aspettare il giro
+     periodico: un lavoro per finestra di 10 secondi, così chi segue cinque wallet di fila fa una sola lettura.
+   - Nel feed gli eseguiti dello stesso ordine (stesso wallet, asset e tipo, a meno di 15 minuti l'uno
+     dall'altro) diventano una riga con il totale: un ordine di una balena arriva in decine di pezzi.
+   - Solo owner e admin seguono, rinominano e smettono; tutti i membri vedono. Niente riautenticazione: seguire
+     non muove soldi.
+   - **Costi da sapere:** la prima lettura dei saldi EVM di una balena cerca il prezzo di molti token (per
+     `0x45d2…` 250 saldi, 54 s e 11 prezzi trovati); i prezzi mancanti si ricordano per 7 giorni, ma la prima
+     volta consuma budget di CoinGecko. Il worker di sviluppo chiama Nansen all'avvio come quello di produzione:
+     insieme possono superare i 10 crediti gratuiti al giorno, quindi in locale conviene togliere la chiave.
 
 Ogni blocco si chiude con `pnpm check` verde e un commit. **Deploy a fine SM-1d.**
 

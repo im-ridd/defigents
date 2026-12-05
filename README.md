@@ -15,6 +15,7 @@ Piattaforma crypto self-hosted: portfolio multi-chain, airdrop e point farming, 
 | 0c | Accesso con passkey, API e interfaccia base | ✅ fatto |
 | 1 | Portfolio multi-chain e primo deploy ([piano](docs/piani/fase-1.md)) | ✅ fatto: online su defigents.example.com, deploy con GitHub Actions ([procedura](docs/deploy.md)) |
 | 4 (anticipata) | Storico delle transazioni ([piano](docs/piani/fase-4.md), [ADR 0017](docs/adr/0017-storico-transazioni.md)) | ✅ fatto: storico di EVM, Solana, Steem/Hive, Bitcoin, Tron e TON; valore del portafoglio nel passato ricostruito dallo storico |
+| Smart Money | Trader da seguire e le loro mosse ([piano](docs/piani/fase-smart-money.md), [ADR 0032](docs/adr/0032-wallet-seguiti-smart-money.md)) | ✅ SM-1 fatto: Hyperliquid (classifica, analisi, posizioni, trade), liste smart money di Nansen, wallet EVM seguiti; sezione con Discover, feed, wallet seguiti e pagina del trader |
 | 3 (anticipata) | Earn e staking ([piano](docs/piani/fase-3.md), [ADR 0018](docs/adr/0018-earn-e-posizioni.md), [ADR 0019](docs/adr/0019-rendimenti-dei-pool.md)) | ✅ fatto: guadagni per meccanismo, Steem/Hive Power con APR base e deleghe con l'APR effettivo, posizioni DeFi su EVM con APR e health factor di Aave, suggerimenti di rendimento (stessa rete, altre reti, stablecoin simili: [ADR 0020](docs/adr/0020-ricerca-dei-rendimenti.md)); in corso il blocco 3e |
 
 Il riepilogo di cosa c'è e cosa resta da fare è in [docs/STATO.md](docs/STATO.md).

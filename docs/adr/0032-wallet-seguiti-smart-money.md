@@ -149,6 +149,18 @@ Nuova sezione **Smart Money** nella barra delle sezioni (quarta voce, anche nell
   storico da explorer leggerebbero tutto all'indietro o consumerebbero il budget dell'utente. Terza coda
   `smart-money-evm`, così una lettura EVM lenta non ritarda le posizioni Hyperliquid.
 
+## Note di implementazione (SM-1d, 2026-12-06)
+- La pagina di un trader è una sola per seguiti e candidati (`/smart-money/trader?address=0x…`). Per un candidato
+  non seguito conto, posizioni e curve le legge il worker al momento (lavoro `trader-account` della coda
+  `lookups`, come le altre ricerche dell'API): l'API non chiama Hyperliquid e i dati di chi non si segue non si
+  salvano.
+- Seguire un wallet avvia subito le prime letture (reti EVM, mosse, saldi, curve) con un `jobId` per finestra di
+  10 secondi e un ritardo fino alla fine della finestra: più wallet seguiti di fila condividono una lettura, e
+  nessuno resta fuori da un lavoro già partito.
+- Il feed raggruppa gli eseguiti dello stesso ordine (stesso wallet, fonte, asset, tipo e lato, a meno di 15
+  minuti l'uno dall'altro) in una riga con i totali; il raggruppamento è solo di presentazione, nel web.
+- Errori: `ALREADY_FOLLOWED` e `FOLLOW_LIMIT` (409), mappati dagli SQLSTATE 23505 e 54000 dei trigger.
+
 ## Alternative scartate
 - **Wallet seguiti come `wallets` con un tipo nuovo:** riusa tutto, ma ogni somma (home, PnL, Earn, Analytics,
   coin, snapshot) dovrebbe escluderli, e uno sbaglio mescola i soldi di altri nei propri. Inoltre lo stesso trader

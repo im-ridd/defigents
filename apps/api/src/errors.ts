@@ -122,3 +122,17 @@ export class InvalidManualEntryError extends DomainError {
     super(message);
   }
 }
+
+export class AlreadyFollowedError extends DomainError {
+  readonly code = 'ALREADY_FOLLOWED';
+  constructor(message = 'This workspace already follows this address') {
+    super(message);
+  }
+}
+
+export class FollowLimitError extends DomainError {
+  readonly code = 'FOLLOW_LIMIT';
+  constructor(limit: number) {
+    super(`A workspace can follow up to ${String(limit)} wallets: stop following one first`);
+  }
+}

@@ -12,3 +12,4 @@ export * from './manual.ts';
 export * from './exchanges.ts';
 export * from './analytics.ts';
 export * from './operator.ts';
+export * from './smart-money.ts';

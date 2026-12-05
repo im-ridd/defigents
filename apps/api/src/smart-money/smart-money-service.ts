@@ -1,0 +1,288 @@
+import {
+  FOLLOWED_LIMIT,
+  type discoverQuery,
+  type movesQuery,
+  type DiscoverResponse,
+  type DiscoverTrader,
+  type FollowBody,
+  type FollowedListResponse,
+  type FollowedWalletView,
+  type MembershipRole,
+  type MovesResponse,
+  type TraderResponse,
+  type UpdateFollowedBody,
+} from '@defigents/api-contract';
+import { compareDecimals, decimal, sumDecimals } from '@defigents/core';
+import type { TenantContext } from '@defigents/db';
+import type { TraderAccountResult } from '@defigents/jobs';
+import type { z } from 'zod';
+import type { SessionContext } from '../auth/session.ts';
+import { ForbiddenError, NotFoundError } from '../errors.ts';
+import type { CandidateRow, FollowedRow, SmartMoneyListRow, SmartMoneyRepository } from './smart-money-repository.ts';
+import {
+  analysisView,
+  chainList,
+  curvesView,
+  followedView,
+  labelView,
+  leaderboardView,
+  moveView,
+  positionView,
+} from './smart-money-views.ts';
+
+const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
+/** Traders shown by a Discover lens. */
+const DISCOVER_LIMIT = 50;
+
+export interface SmartMoneyDeps {
+  readonly repository: SmartMoneyRepository;
+  readonly membershipRole: (userId: string, tenantId: string) => Promise<MembershipRole | undefined>;
+  readonly assetMeta: (
+    ids: readonly string[],
+  ) => Promise<Map<string, { symbol: string | null; logoUrl: string | null }>>;
+  readonly chainNames: () => Promise<Map<string, string>>;
+  /** A trader's Hyperliquid account read now by the worker; undefined when it could not be read. */
+  readonly traderAccount: (address: string) => Promise<TraderAccountResult | undefined>;
+  /** Asks the worker to read a newly followed address now (best effort). */
+  readonly kickoff: () => Promise<void>;
+}
+
+function discoverTrader(
+  candidate: CandidateRow | undefined,
+  smartMoney: SmartMoneyListRow | undefined,
+  followed: ReadonlyMap<string, FollowedRow>,
+  address: string,
+): DiscoverTrader {
+  return {
+    address,
+    displayName: candidate?.displayName ?? null,
+    leaderboard: candidate ? leaderboardView(candidate) : null,
+    analysis: candidate ? analysisView(candidate) : null,
+    smartMoney: smartMoney ? labelView(smartMoney) : null,
+    followedId: followed.get(address)?.id ?? null,
+  };
+}
+
+function liveAccount(account: TraderAccountResult): NonNullable<TraderResponse['perp']> {
+  return {
+    accountValue: account.accountValue,
+    positions: account.positions
+      .map(positionView)
+      .sort((a, b) => compareDecimals(decimal(b.valueUsd), decimal(a.valueUsd))),
+    curves: curvesView(account.curves),
+    updatedAt: new Date().toISOString(),
+    live: true,
+  };
+}
+
+/**
+ * Smart money of a workspace (ADR 0032): any member discovers traders and reads the followed
+ * wallets and their moves; owners and admins follow, rename and stop following. Following a public
+ * address moves no money: no passkey check.
+ */
+export class SmartMoneyService {
+  readonly #deps: SmartMoneyDeps;
+
+  constructor(deps: SmartMoneyDeps) {
+    this.#deps = deps;
+  }
+
+  async #access(session: SessionContext, tenantId: string, write: boolean): Promise<TenantContext> {
+    const role = await this.#deps.membershipRole(session.userId, tenantId);
+    if (role === undefined) throw new NotFoundError('Workspace not found');
+    if (write && !WRITERS.has(role)) throw new ForbiddenError('Only owners and admins can change followed wallets');
+    return { tenantId, userId: session.userId };
+  }
+
+  async #followedByAddress(ctx: TenantContext): Promise<Map<string, FollowedRow>> {
+    return new Map((await this.#deps.repository.followed(ctx)).map((f) => [f.address, f]));
+  }
+
+  async discover(
+    session: SessionContext,
+    tenantId: string,
+    query: z.output<typeof discoverQuery>,
+  ): Promise<DiscoverResponse> {
+    const ctx = await this.#access(session, tenantId, false);
+    const repo = this.#deps.repository;
+    const [followed, counts, hasLists] = await Promise.all([
+      this.#followedByAddress(ctx),
+      repo.candidateCounts(),
+      repo.hasSmartMoneyLists(),
+    ]);
+    let traders: DiscoverTrader[];
+    if (query.lens === 'nansen') {
+      const list = await repo.smartMoneyList(query.scope, DISCOVER_LIMIT);
+      const candidates = await repo.candidatesOf(list.map((r) => r.address));
+      traders = list.map((r) => discoverTrader(candidates.get(r.address), r, followed, r.address));
+    } else {
+      const rows = await repo.candidates({ ...query, lens: query.lens }, DISCOVER_LIMIT);
+      const labels = await repo.smartMoneyOf(rows.map((r) => r.address));
+      traders = rows.map((r) => discoverTrader(r, labels.get(r.address)?.[0], followed, r.address));
+    }
+    return {
+      lens: query.lens,
+      traders,
+      listedAt: counts.listedAt?.toISOString() ?? null,
+      candidates: counts.candidates,
+      analyzed: counts.analyzed,
+      smartMoneyLists: hasLists,
+    };
+  }
+
+  async list(session: SessionContext, tenantId: string): Promise<FollowedListResponse> {
+    const ctx = await this.#access(session, tenantId, false);
+    const rows = await this.#deps.repository.followed(ctx);
+    return { wallets: await this.#views(rows), limit: FOLLOWED_LIMIT };
+  }
+
+  async #views(rows: readonly FollowedRow[]): Promise<FollowedWalletView[]> {
+    const repo = this.#deps.repository;
+    const addresses = rows.map((r) => r.address);
+    const [tracked, positions, evmTotals, syncErrors, chainNames] = await Promise.all([
+      repo.tracked(addresses),
+      repo.positions(addresses),
+      repo.evmTotals(addresses),
+      repo.syncErrors(addresses),
+      this.#deps.chainNames(),
+    ]);
+    return rows.map((row) =>
+      followedView(row, {
+        tracked: tracked.get(row.address),
+        positions: positions.filter((p) => p.address === row.address),
+        evmValue: evmTotals.get(row.address),
+        syncError: syncErrors.get(row.address),
+        chainNames,
+      }),
+    );
+  }
+
+  async follow(session: SessionContext, tenantId: string, body: FollowBody): Promise<FollowedWalletView> {
+    const ctx = await this.#access(session, tenantId, true);
+    const row = await this.#deps.repository.follow(
+      ctx,
+      {
+        address: body.address,
+        label: body.label,
+        note: body.note === undefined || body.note === '' ? null : body.note,
+      },
+      FOLLOWED_LIMIT,
+    );
+    await this.#deps.kickoff().catch(() => undefined);
+    const [view] = await this.#views([row]);
+    if (!view) throw new Error('followed wallet view missing');
+    return view;
+  }
+
+  async update(
+    session: SessionContext,
+    tenantId: string,
+    id: string,
+    body: UpdateFollowedBody,
+  ): Promise<FollowedWalletView> {
+    const ctx = await this.#access(session, tenantId, true);
+    const row = await this.#deps.repository.update(ctx, id, {
+      ...(body.label === undefined ? {} : { label: body.label }),
+      ...(body.note === undefined ? {} : { note: body.note === '' ? null : body.note }),
+    });
+    const [view] = await this.#views([row]);
+    if (!view) throw new Error('followed wallet view missing');
+    return view;
+  }
+
+  async unfollow(session: SessionContext, tenantId: string, id: string): Promise<void> {
+    const ctx = await this.#access(session, tenantId, true);
+    await this.#deps.repository.unfollow(ctx, id);
+  }
+
+  async moves(session: SessionContext, tenantId: string, query: z.output<typeof movesQuery>): Promise<MovesResponse> {
+    const ctx = await this.#access(session, tenantId, false);
+    const followed = await this.#followedByAddress(ctx);
+    const addresses = [...followed.values()]
+      .filter((f) => query.followedId === undefined || f.id === query.followedId)
+      .map((f) => f.address);
+    const rows = await this.#deps.repository.moves({
+      addresses,
+      source: query.source,
+      kind: query.kind,
+      minValue: query.minValue,
+      before: query.before === undefined ? undefined : new Date(query.before),
+      limit: query.limit,
+    });
+    const page = rows.slice(0, query.limit);
+    const [assets, chainNames] = await Promise.all([
+      this.#deps.assetMeta([...new Set(page.map((r) => r.asset))]),
+      this.#deps.chainNames(),
+    ]);
+    const moves = page.flatMap((r) => moveView(r, { followed, assets, chainNames }) ?? []);
+    const last = page.at(-1);
+    return { moves, nextBefore: rows.length > query.limit && last ? last.ts.toISOString() : null };
+  }
+
+  async trader(session: SessionContext, tenantId: string, address: string): Promise<TraderResponse> {
+    const ctx = await this.#access(session, tenantId, false);
+    const repo = this.#deps.repository;
+    const followed = (await this.#followedByAddress(ctx)).get(address);
+    const [candidates, labels] = await Promise.all([repo.candidatesOf([address]), repo.smartMoneyOf([address])]);
+    const candidate = candidates.get(address);
+    const base = {
+      address,
+      followed: followed
+        ? { id: followed.id, label: followed.label, note: followed.note, createdAt: followed.createdAt.toISOString() }
+        : null,
+      displayName: candidate?.displayName ?? null,
+      leaderboard: candidate ? leaderboardView(candidate) : null,
+      analysis: candidate ? analysisView(candidate) : null,
+      smartMoney: (labels.get(address) ?? []).map(labelView),
+    };
+    if (!followed) {
+      const account = await this.#deps.traderAccount(address);
+      return { ...base, perp: account ? liveAccount(account) : null, evm: null, error: null };
+    }
+    return { ...base, ...(await this.#followedDetail(address)) };
+  }
+
+  /** What is stored about a followed address: its Hyperliquid account and its EVM tokens. */
+  async #followedDetail(address: string): Promise<Pick<TraderResponse, 'perp' | 'evm' | 'error'>> {
+    const repo = this.#deps.repository;
+    const [tracked, positions, balances, syncErrors, chainNames] = await Promise.all([
+      repo.tracked([address]),
+      repo.positions([address]),
+      repo.balances(address),
+      repo.syncErrors([address]),
+      this.#deps.chainNames(),
+    ]);
+    const state = tracked.get(address);
+    const assets = await this.#deps.assetMeta(balances.map((b) => b.asset));
+    const perp =
+      state?.positionsAt && state.perpAccountValue !== null
+        ? {
+            accountValue: state.perpAccountValue,
+            positions: positions.map(positionView),
+            curves: curvesView(state.perpCurves),
+            updatedAt: state.positionsAt.toISOString(),
+            live: false,
+          }
+        : null;
+    const total = sumDecimals(balances.flatMap((b) => (b.valueUsd === null ? [] : [decimal(b.valueUsd)])));
+    return {
+      perp,
+      evm: {
+        chains: chainList(state?.evmChains ?? null, chainNames),
+        balances: balances.map((b) => ({
+          chainId: b.chainId,
+          chainName: chainNames.get(b.chainId) ?? b.chainId,
+          asset: b.asset,
+          symbol: assets.get(b.asset)?.symbol ?? null,
+          logoUrl: assets.get(b.asset)?.logoUrl ?? null,
+          quantity: b.quantity,
+          priceUsd: b.priceUsd,
+          valueUsd: b.valueUsd,
+        })),
+        valueUsd: total,
+        updatedAt: state?.balancesAt?.toISOString() ?? null,
+      },
+      error: state?.perpError ?? state?.evmError ?? syncErrors.get(address) ?? null,
+    };
+  }
+}

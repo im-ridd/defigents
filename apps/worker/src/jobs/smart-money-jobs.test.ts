@@ -274,7 +274,7 @@ describe('discovery', () => {
 describe('smart money schedules', () => {
   const lists = { providers: [], save: () => Promise.resolve(0) };
 
-  it('schedules only what the keys allow, and refuses a job it does not know', async () => {
+  it('schedules only what the keys allow, skips the others and refuses a job it does not know', async () => {
     const jobs = smartMoneySchedules({ discovery: deps(new MemoryStore(), reader().perp), lists, evm: undefined });
     expect([...jobs.keys()]).toEqual([
       SMART_MONEY_JOB.readPositions,
@@ -284,7 +284,8 @@ describe('smart money schedules', () => {
       SMART_MONEY_JOB.analyzeCandidates,
     ]);
     const processor = createSmartMoneyProcessor(jobs);
-    await expect(processor({ name: SMART_MONEY_JOB.readEvmMoves })).rejects.toThrow('unknown smart money job');
+    expect(await processor({ name: SMART_MONEY_JOB.readEvmMoves })).toBe(0);
+    await expect(processor({ name: 'nope' })).rejects.toThrow('unknown smart money job');
   });
 
   it('adds the lists and the EVM jobs, each on its queue', () => {

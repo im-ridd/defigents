@@ -1,4 +1,18 @@
 import {
+  discoverResponse,
+  followedListResponse,
+  followedWalletView,
+  movesResponse,
+  traderResponse,
+  type DiscoverQuery,
+  type DiscoverResponse,
+  type FollowBody,
+  type FollowedListResponse,
+  type FollowedWalletView,
+  type MovesQuery,
+  type MovesResponse,
+  type TraderResponse,
+  type UpdateFollowedBody,
   compositionResponse,
   feesResponse,
   operatorScansResponse,
@@ -236,6 +250,21 @@ export const api = {
 
   earn: (tenantId: string, query: EarnQuery): Promise<EarnResponse> =>
     request('GET', `/tenants/${tenantId}/earn?${queryString(toStrings(query))}`, earnResponse),
+
+  discover: (tenantId: string, query: DiscoverQuery): Promise<DiscoverResponse> =>
+    request('GET', `/tenants/${tenantId}/smart-money/discover?${queryString(toStrings(query))}`, discoverResponse),
+  followed: (tenantId: string): Promise<FollowedListResponse> =>
+    request('GET', `/tenants/${tenantId}/smart-money/followed`, followedListResponse),
+  follow: (tenantId: string, body: FollowBody): Promise<FollowedWalletView> =>
+    request('POST', `/tenants/${tenantId}/smart-money/followed`, followedWalletView, body),
+  updateFollowed: (tenantId: string, followedId: string, body: UpdateFollowedBody): Promise<FollowedWalletView> =>
+    request('PATCH', `/tenants/${tenantId}/smart-money/followed/${followedId}`, followedWalletView, body),
+  unfollow: (tenantId: string, followedId: string): Promise<unknown> =>
+    request('DELETE', `/tenants/${tenantId}/smart-money/followed/${followedId}`, ok),
+  moves: (tenantId: string, query: MovesQuery): Promise<MovesResponse> =>
+    request('GET', `/tenants/${tenantId}/smart-money/moves?${queryString(toStrings(query))}`, movesResponse),
+  trader: (tenantId: string, address: string): Promise<TraderResponse> =>
+    request('GET', `/tenants/${tenantId}/smart-money/traders/${encodeURIComponent(address)}`, traderResponse),
 
   history: (tenantId: string, query: HistoryQuery): Promise<HistoryResponse> =>
     request('GET', `/tenants/${tenantId}/portfolio/history?${queryString(query)}`, historyResponse),

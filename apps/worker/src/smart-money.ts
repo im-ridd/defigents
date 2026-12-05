@@ -108,11 +108,21 @@ export function smartMoneySchedules(deps: SmartMoneyJobDependencies): Map<string
   return jobs;
 }
 
-/** BullMQ processor of the smart money queues. */
+const KNOWN_JOBS: ReadonlySet<string> = new Set(Object.values(SMART_MONEY_JOB));
+
+/**
+ * BullMQ processor of the smart money queues. A job this worker cannot run (a key missing, asked
+ * by the API when a wallet is followed) is skipped; an unknown one fails.
+ */
 export function createSmartMoneyProcessor(
   jobs: ReadonlyMap<string, ScheduledJob>,
 ): (job: Pick<Job, 'name'>) => Promise<number> {
-  return (job) => jobs.get(job.name)?.run() ?? Promise.reject(new Error(`unknown smart money job: ${job.name}`));
+  return (job) => {
+    const scheduled = jobs.get(job.name);
+    if (scheduled) return scheduled.run();
+    if (KNOWN_JOBS.has(job.name)) return Promise.resolve(0);
+    return Promise.reject(new Error(`unknown smart money job: ${job.name}`));
+  };
 }
 
 export interface SmartMoneyOptions {

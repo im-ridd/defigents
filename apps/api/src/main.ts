@@ -17,6 +17,7 @@ import { loadConfig } from './config.ts';
 import { QueueBackground } from './operator/background.ts';
 import { QueueSnapshotTrigger } from './portfolio/snapshot-trigger.ts';
 import { QueueWalletLookups } from './portfolio/wallet-lookups.ts';
+import { kickoffFollowed } from './smart-money/follow-kickoff.ts';
 import { redactUrls } from './redact.ts';
 
 /** The queues the API produces to or reads (ADR 0008, 0016, 0031); none without Valkey (development). */
@@ -28,20 +29,25 @@ function openQueues(redis: Redis) {
   const lookupEvents = new QueueEvents(LOOKUP_QUEUE, { connection: redis.duplicate({ maxRetriesPerRequest: null }) });
   // The admin page reads the queues' counts and schedules, and the worker's report (ADR 0031).
   const historyQueue = new Queue(HISTORY_QUEUE, { connection: redis });
-  const smartMoneyQueues = [SMART_MONEY_QUEUE, DISCOVERY_QUEUE, FOLLOWED_EVM_QUEUE].map(
-    (name) => new Queue(name, { connection: redis }),
+  // The smart money queues: read by the admin page, and a followed address is read at once.
+  const smartMoneyQueues = new Map(
+    [SMART_MONEY_QUEUE, DISCOVERY_QUEUE, FOLLOWED_EVM_QUEUE].map((name) => [
+      name,
+      new Queue(name, { connection: redis }),
+    ]),
   );
-  const background = new QueueBackground([queue, historyQueue, lookupQueue, ...smartMoneyQueues], () =>
+  const background = new QueueBackground([queue, historyQueue, lookupQueue, ...smartMoneyQueues.values()], () =>
     redis.get(WORKER_STATUS_KEY),
   );
+  const followKickoff = (): Promise<void> => kickoffFollowed(smartMoneyQueues);
   const close = async (): Promise<void> => {
     await queue.close();
     await historyQueue.close();
-    for (const smartMoney of smartMoneyQueues) await smartMoney.close();
+    for (const smartMoney of smartMoneyQueues.values()) await smartMoney.close();
     await lookupEvents.close();
     await lookupQueue.close();
   };
-  return { queue, lookupQueue, lookupEvents, background, close };
+  return { queue, lookupQueue, lookupEvents, background, followKickoff, close };
 }
 
 /** Composition root: reads the environment, wires the adapters and starts listening. */
@@ -67,6 +73,7 @@ async function main(): Promise<void> {
     ...(queues
       ? {
           background: queues.background,
+          followKickoff: queues.followKickoff,
           snapshotTrigger: new QueueSnapshotTrigger(queues.queue),
           walletLookups: new QueueWalletLookups(queues.lookupQueue, queues.lookupEvents, (error) =>
             logger.warn?.(error),

@@ -911,16 +911,21 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     missTtlMs: PRICE_MISS_TTL_MS,
     clock,
   });
+  const hyperliquid = hyperliquidAdapters(ctx);
   return {
     providerStatus: () => gates.statuses(),
-    ...hyperliquidAdapters(ctx),
+    ...hyperliquid,
     smartTraderLists: smartTraderLists(ctx),
     followedEvm: followedEvmServices(ctx),
     familyChains,
     balances: new BalanceRouter(new ProviderRegistry('balances', balances, { order: only(BALANCE_ORDER, balances) })),
     activity: new ActivityRouter(new ProviderRegistry('activity', activity, { order: only(ACTIVITY_ORDER, activity) })),
     prices: router.prices,
-    lookups: { names: nameResolvers(ctx), directories: families.flatMap((f) => f.directories ?? []) },
+    lookups: {
+      names: nameResolvers(ctx),
+      directories: families.flatMap((f) => f.directories ?? []),
+      perpAccounts: hyperliquid.perpAccounts,
+    },
     history: [...historyAdapters(ctx), ...families.flatMap((f) => f.history ?? [])],
     // Chains that derive some prices come first: they pass the others through to DefiLlama.
     priceHistory: [...families.flatMap((f) => f.priceHistory ?? []), llamaHistory],

@@ -47,6 +47,7 @@ const lookups: WalletLookups = {
     if (name === 'vitalik.eth') return Promise.resolve({ exists: { steem: false, hive: true } });
     return Promise.resolve(undefined);
   },
+  traderAccount: () => Promise.resolve(undefined),
 };
 
 let t: TestApp;

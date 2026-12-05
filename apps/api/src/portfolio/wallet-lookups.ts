@@ -2,8 +2,10 @@ import {
   accountsExistResult,
   LOOKUP_JOB,
   resolveNameResult,
+  traderAccountResult,
   type AccountsExistResult,
   type ResolveNameResult,
+  type TraderAccountResult,
 } from '@defigents/jobs';
 import type { Queue, QueueEvents } from 'bullmq';
 import type { z } from 'zod';
@@ -15,6 +17,8 @@ import type { z } from 'zod';
 export interface WalletLookups {
   resolveName(name: string): Promise<ResolveNameResult | undefined>;
   accountsExist(name: string): Promise<AccountsExistResult | undefined>;
+  /** A trader's Hyperliquid account now, for the page of someone not followed (ADR 0032). */
+  traderAccount(address: string): Promise<TraderAccountResult | undefined>;
 }
 
 /** The user is waiting on the form: past this, the API answers without the lookup. */
@@ -41,6 +45,10 @@ export class QueueWalletLookups implements WalletLookups {
     return this.#ask(LOOKUP_JOB.accountsExist, { name }, accountsExistResult);
   }
 
+  traderAccount(address: string): Promise<TraderAccountResult | undefined> {
+    return this.#ask(LOOKUP_JOB.traderAccount, { address }, traderAccountResult);
+  }
+
   async #ask<T extends z.ZodType>(job: string, data: unknown, schema: T): Promise<z.infer<T> | undefined> {
     try {
       const added = await this.#queue.add(job, data, { attempts: 1, removeOnComplete: KEEP, removeOnFail: KEEP });
@@ -57,4 +65,5 @@ export class QueueWalletLookups implements WalletLookups {
 export const noWalletLookups: WalletLookups = {
   resolveName: () => Promise.resolve(undefined),
   accountsExist: () => Promise.resolve(undefined),
+  traderAccount: () => Promise.resolve(undefined),
 };

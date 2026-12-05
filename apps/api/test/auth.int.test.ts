@@ -66,7 +66,7 @@ describe('first access with a bootstrap link', () => {
     expect(unknown.status).toBe(400);
     expect(errorCode(unknown)).toBe('INVALID_BOOTSTRAP_LINK');
     const expired = await client.post('/api/auth/setup/options', {
-      token: await newBootstrapToken(-1000),
+      token: await newBootstrapToken(-60_000), // well past: the database clock may run ahead of or behind the host
       displayName: 'Eve',
       workspaceName: 'Eve',
     });

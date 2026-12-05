@@ -1,10 +1,18 @@
-import type { AccountDirectory, NameResolver } from '@defigents/core';
+import {
+  CURVE_WINDOWS,
+  traderAddress,
+  type AccountDirectory,
+  type NameResolver,
+  type PerpAccountReader,
+} from '@defigents/core';
 import {
   accountsExistData,
   LOOKUP_JOB,
   resolveNameData,
+  traderAccountData,
   type AccountsExistResult,
   type ResolveNameResult,
+  type TraderAccountResult,
 } from '@defigents/jobs';
 import type { Job } from 'bullmq';
 
@@ -13,6 +21,8 @@ export interface LookupServices {
   /** In order of preference: for one name, the first resolver that answers decides. */
   readonly names: readonly NameResolver[];
   readonly directories: readonly AccountDirectory[];
+  /** Hyperliquid accounts of traders not followed (their pages, ADR 0032). */
+  readonly perpAccounts?: PerpAccountReader | undefined;
 }
 
 /**
@@ -47,6 +57,33 @@ export async function accountsExist(services: LookupServices, name: string): Pro
   return { exists: Object.fromEntries(entries) };
 }
 
+/** A trader's Hyperliquid account now: positions and curves, as the followed ones are stored. */
+export async function traderAccount(services: LookupServices, address: string): Promise<TraderAccountResult> {
+  const reader = services.perpAccounts;
+  if (!reader) throw new Error('no perp account reader');
+  const trader = traderAddress(address);
+  const [account, curves] = await Promise.all([reader.account(trader), reader.curves(trader)]);
+  return {
+    accountValue: account.accountValue,
+    positions: account.positions.map((p) => ({
+      asset: p.asset,
+      side: p.side,
+      size: p.size,
+      entryPrice: p.entryPrice ?? null,
+      value: p.value,
+      unrealizedPnl: p.unrealizedPnl,
+      leverage: p.leverage === undefined ? null : String(p.leverage),
+      liquidationPrice: p.liquidationPrice ?? null,
+    })),
+    curves: Object.fromEntries(
+      CURVE_WINDOWS.map((w) => [
+        w,
+        curves[w].map((c): [number, string, string] => [c.time.getTime(), c.accountValue, c.pnl]),
+      ]),
+    ),
+  };
+}
+
 /** BullMQ processor of the lookup queue: validates job data at the boundary. */
 export function createLookupProcessor(services: LookupServices): (job: Job) => Promise<unknown> {
   return async (job) => {
@@ -55,6 +92,8 @@ export function createLookupProcessor(services: LookupServices): (job: Job) => P
         return resolveName(services, resolveNameData.parse(job.data).name);
       case LOOKUP_JOB.accountsExist:
         return accountsExist(services, accountsExistData.parse(job.data).name);
+      case LOOKUP_JOB.traderAccount:
+        return traderAccount(services, traderAccountData.parse(job.data).address);
       default:
         throw new Error(`unknown lookup job: ${job.name}`);
     }
