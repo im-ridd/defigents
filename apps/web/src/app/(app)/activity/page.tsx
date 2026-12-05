@@ -1,6 +1,6 @@
 'use client';
 
-import type { ActivityItem, ActivityResponse, SpamMode } from '@defigents/api-contract';
+import type { ActivityItem, SpamMode } from '@defigents/api-contract';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { usePageState } from '@/lib/preferences.ts';
 import { ActivityList } from '@/components/activity-list.tsx';
@@ -19,23 +19,6 @@ interface Scope {
   readonly chainId: string;
   readonly spam: SpamMode;
   readonly includeDust: boolean;
-}
-
-/** Which wallets (and networks) still have older transactions to read. */
-function SyncingNotice({ wallets }: Readonly<{ wallets: ActivityResponse['syncingWallets'] }>): JSX.Element {
-  return (
-    <Alert tone="info">
-      <p>Older transactions are still being read, so the list grows over the next hours:</p>
-      <ul className="mt-1.5 space-y-0.5">
-        {wallets.map((w) => (
-          <li key={w.walletId}>
-            <span className="font-medium">{w.label}</span>
-            <span className="text-sky-200/70"> · {w.chains.join(', ')}</span>
-          </li>
-        ))}
-      </ul>
-    </Alert>
-  );
 }
 
 function query(scope: Scope, before?: string) {
@@ -86,7 +69,6 @@ function Results({ scope }: Readonly<{ scope: Scope }>): JSX.Element {
 
   return (
     <>
-      {first.data.syncing ? <SyncingNotice wallets={first.data.syncingWallets} /> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Card>
         <ActivityList items={items} showWallet={scope.walletId === undefined} />

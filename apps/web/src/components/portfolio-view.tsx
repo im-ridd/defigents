@@ -3,6 +3,7 @@
 import type { CoinHolding, HistoryRange, HistoryResponse, PnlCoin, PortfolioResponse } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, useState, type JSX, type ReactNode } from 'react';
+import { matchesCoin } from '@/lib/coin-search.ts';
 import { Alert, Badge, Card, cn, Toggle } from '@/components/ui.tsx';
 import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
@@ -524,6 +525,81 @@ function HiddenTokensToggle({
   );
 }
 
+/** Search of the coin list, at the right of the card's title. */
+function CoinSearch({ value, onChange }: Readonly<{ value: string; onChange: (value: string) => void }>) {
+  return (
+    <div className="relative w-40 sm:w-56">
+      <input
+        type="search"
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+        placeholder="Search coins"
+        aria-label="Search coins"
+        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 py-1.5 pr-8 pl-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+      />
+      {value === '' ? null : (
+        <button
+          type="button"
+          onClick={() => {
+            onChange('');
+          }}
+          aria-label="Clear the search"
+          className="absolute inset-y-0 right-0 px-2.5 text-zinc-500 hover:text-zinc-200"
+        >
+          ×
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** What the list shows: the figure next to each coin, and whether small balances are folded away. */
+function AssetFilters({
+  figure,
+  onFigure,
+  hideSmall,
+  onHideSmall,
+  small,
+}: Readonly<{
+  figure: ListFigure;
+  onFigure: (figure: ListFigure) => void;
+  hideSmall: boolean;
+  onHideSmall: (on: boolean) => void;
+  small: number;
+}>) {
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <Toggle label="Figure" options={LIST_FIGURES} value={figure} onChange={onFigure} />
+      <label className="flex items-center gap-2 text-sm text-zinc-400">
+        <input
+          type="checkbox"
+          checked={hideSmall}
+          onChange={(event) => {
+            onHideSmall(event.target.checked);
+          }}
+          className="size-4 accent-emerald-500"
+        />
+        Hide under ${SMALL_BALANCE_USD.toFixed(2)}
+        {hideSmall && small > 0 ? ` (${String(small)})` : ''}
+      </label>
+    </div>
+  );
+}
+
+/** The coins to list: a search looks through every coin, small ones included, and lists every match. */
+function coinsToList(
+  coins: readonly CoinHolding[],
+  options: { hideSmall: boolean; search: string; all: boolean },
+): { shown: CoinHolding[]; listed: CoinHolding[]; small: number } {
+  const visible = options.hideSmall ? coins.filter((c) => !isSmall(c)) : [...coins];
+  const searching = options.search.trim() !== '';
+  const shown = searching ? coins.filter((c) => matchesCoin(c, options.search)) : visible;
+  const listed = options.all || searching ? shown : shown.slice(0, TOP_ASSETS);
+  return { shown, listed, small: coins.length - visible.length };
+}
+
 function AssetsCard({
   tenantId,
   data,
@@ -542,14 +618,13 @@ function AssetsCard({
   const [hideSmall, setHideSmall] = useFlagPreference('hide-small-balances', true);
   const [all, setAll] = usePageState('assets-all', false);
   const [figure, setFigure] = useChoicePreference<ListFigure>('coin-list-figure', ['24h', 'pnl'], '24h');
+  const [search, setSearch] = useState('');
+  const searching = search.trim() !== '';
   // The profit and loss is read only when shown (it goes through the whole history).
   const pnl = usePnl(figure === 'pnl' ? tenantId : undefined, walletId).data;
   const pnlByCoin = new Map((pnl?.coins ?? []).map((c) => [c.key, c]));
   const chainNames = new Map((data?.byChain ?? []).map((c) => [c.chainId, c.name]));
-  const coins = data?.coins ?? [];
-  const shown = hideSmall ? coins.filter((c) => !isSmall(c)) : coins;
-  const small = coins.length - shown.length;
-  const listed = all ? shown : shown.slice(0, TOP_ASSETS);
+  const { shown, listed, small } = coinsToList(data?.coins ?? [], { hideSmall, search, all });
   return (
     <Card
       title="Assets"
@@ -558,35 +633,30 @@ function AssetsCard({
           ? `${String(data.unpriced)} coin(s) not priced yet are not counted in the total.`
           : undefined
       }
-      actions={
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Toggle label="Figure" options={LIST_FIGURES} value={figure} onChange={setFigure} />
-          <label className="flex items-center gap-2 text-sm text-zinc-400">
-            <input
-              type="checkbox"
-              checked={hideSmall}
-              onChange={(event) => {
-                setHideSmall(event.target.checked);
-              }}
-              className="size-4 accent-emerald-500"
-            />
-            Hide under ${SMALL_BALANCE_USD.toFixed(2)}
-            {hideSmall && small > 0 ? ` (${String(small)})` : ''}
-          </label>
-        </div>
-      }
+      actions={<CoinSearch value={search} onChange={setSearch} />}
     >
+      <AssetFilters
+        figure={figure}
+        onFigure={setFigure}
+        hideSmall={hideSmall}
+        onHideSmall={setHideSmall}
+        small={small}
+      />
       {data ? (
         <>
-          <CoinList
-            coins={listed}
-            chains={chainNames}
-            walletId={walletId}
-            money={money}
-            figure={figure}
-            pnl={pnlByCoin}
-          />
-          {shown.length > TOP_ASSETS ? (
+          {searching && shown.length === 0 ? (
+            <p className="text-sm text-zinc-500">No coin matches “{search.trim()}”.</p>
+          ) : (
+            <CoinList
+              coins={listed}
+              chains={chainNames}
+              walletId={walletId}
+              money={money}
+              figure={figure}
+              pnl={pnlByCoin}
+            />
+          )}
+          {!searching && shown.length > TOP_ASSETS ? (
             <button
               type="button"
               onClick={() => {
@@ -611,8 +681,6 @@ export type PortfolioViewProps = Readonly<{
   /** One wallet's view; the whole workspace when absent. */
   walletId?: string;
   totalLabel: string;
-  /** A wallet's first snapshot is still running. */
-  pending: boolean;
   /** Card at the top of the side column (e.g. the selected wallet); the wallets breakdown when absent. */
   aside?: ReactNode;
 }>;
@@ -621,7 +689,7 @@ export type PortfolioViewProps = Readonly<{
  * Dashboard of the workspace or of one wallet. Wide screens: summary and assets on the left (2/3),
  * wallets and networks on the right (1/3). Phones: one column, in reading order.
  */
-export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }: PortfolioViewProps): JSX.Element {
+export function PortfolioView({ tenantId, walletId, totalLabel, aside }: PortfolioViewProps): JSX.Element {
   const [range, setRange] = useRangePreference('portfolio');
   const [includeHidden, setIncludeHidden] = usePageState('assets-hidden', false);
   const loadPortfolio = useCallback(
@@ -640,9 +708,6 @@ export function PortfolioView({ tenantId, walletId, totalLabel, pending, aside }
 
   return (
     <div className="space-y-6">
-      {pending ? (
-        <Alert tone="info">First check of newly added wallets in progress: balances arrive within a few minutes.</Alert>
-      ) : null}
       {/* Phones: one column in this order (chart, assets, wallets and networks, activity); the two
           column wrappers dissolve (display: contents) so their cards can be ordered together. */}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-3">

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type JSX, type ReactNode, typ
 import { cn } from './ui.tsx';
 
 /** Closes a popover on a click outside of it or on Escape. */
-function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, close: () => void): void {
+export function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, close: () => void): void {
   useEffect(() => {
     if (!open) return undefined;
     const onPointer = (event: PointerEvent): void => {

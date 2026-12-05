@@ -176,6 +176,19 @@ describe('activity', () => {
     const activity = (await alice.client.get(`/api/tenants/${tenant}/activity`)).body as ActivityResponse;
     expect(activity.syncing).toBe(true);
     expect(activity.syncingWallets).toEqual([{ walletId: wallet.id, label: wallet.label, chains: ['Ethereum'] }]);
+    // The wallet list says it too, for the notice on every page: only on networks the wallet is active on.
+    const listed = async (): Promise<WalletSummary | undefined> =>
+      ((await alice.client.get(`${base()}/wallets`)).body as { wallets: WalletSummary[] }).wallets.find(
+        (w) => w.id === wallet.id,
+      );
+    expect((await listed())?.historyPending).toEqual([]);
+    await queryAsOwner(
+      owner,
+      `INSERT INTO wallet_chains (tenant_id, wallet_id, chain_id, source) VALUES ($1, $2, $3, 'test') ON CONFLICT DO NOTHING`,
+      [tenant, wallet.id, ETHEREUM],
+    );
+    expect((await listed())?.historyPending).toEqual(['Ethereum']);
+    await queryAsOwner(owner, `DELETE FROM wallet_chains WHERE wallet_id = $1`, [wallet.id]);
     await queryAsOwner(owner, `DELETE FROM history_sync WHERE wallet_id = $1`, [wallet.id]);
   });
 

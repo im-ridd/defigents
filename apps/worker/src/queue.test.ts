@@ -97,3 +97,54 @@ describe('manual refresh', () => {
     expect(promoted).toEqual([snapshotJobId(W1)]);
   });
 });
+
+describe('snapshot of a wallet', () => {
+  /** A wallet whose networks are looked for (first snapshot) or not (discovered an hour ago). */
+  async function snapshot(checkedAt: Date | undefined): Promise<string[][]> {
+    const { queue } = fakeQueue();
+    const empty = { balances: [], assets: [], covered: [], failed: [], sources: {} };
+    const deps = {
+      store: {
+        loadWallet: () =>
+          Promise.resolve({
+            ref: { tenantId: TENANT, walletId: W1 },
+            wallet: { namespace: 'eip155', address: '0x0000000000000000000000000000000000000001' },
+            chainsCheckedAt: checkedAt,
+          }),
+        saveDiscovery: () => Promise.resolve(),
+        activeChains: () => Promise.resolve([]),
+        saveAssets: () => Promise.resolve(),
+        saveSnapshot: () => Promise.resolve(),
+      },
+      services: {
+        familyChains: () => [],
+        activity: { getActivity: () => Promise.resolve({ active: [], checked: [], failed: [] }) },
+        balances: { getBalances: () => Promise.resolve(empty) },
+      },
+      clock: { now: () => Date.UTC(2026, 11, 5, 12) },
+      discoveryIntervalMs: 86_400_000,
+    } as unknown as JobDependencies;
+    const history: string[][] = [];
+    const process = createProcessor(
+      queue,
+      deps,
+      { snapshotIntervalMs: 3_600_000, pricesIntervalMs: 900_000 },
+      {
+        catchUpHistory: (asked) => {
+          history.push(asked.map((r) => r.walletId));
+          return Promise.resolve(asked.length);
+        },
+      },
+    );
+    await process({ name: JOB.snapshotWallet, data: { tenantId: TENANT, walletId: W1 } } as unknown as Job);
+    return history;
+  }
+
+  it('starts reading the history of the networks it just found, without waiting for the next plan', async () => {
+    expect(await snapshot(undefined)).toEqual([[W1]]);
+  });
+
+  it('leaves the history to its plan when the networks were not looked for', async () => {
+    expect(await snapshot(new Date(Date.UTC(2026, 11, 5, 11)))).toEqual([]);
+  });
+});

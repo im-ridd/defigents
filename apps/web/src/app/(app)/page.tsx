@@ -96,18 +96,11 @@ function Home(): JSX.Element {
         tenantId={tenantId}
         walletId={wallet.id}
         totalLabel={`${wallet.label} · value`}
-        pending={wallet.lastSnapshotAt === null}
         aside={<WalletCard wallet={wallet} />}
       />
     );
   }
-  return (
-    <PortfolioView
-      tenantId={tenantId}
-      totalLabel="Total net worth"
-      pending={list.some((w) => w.lastSnapshotAt === null)}
-    />
-  );
+  return <PortfolioView tenantId={tenantId} totalLabel="Total net worth" />;
 }
 
 /** Home: the whole portfolio, or one wallet picked from the header switcher (`/?wallet=<id>`). */

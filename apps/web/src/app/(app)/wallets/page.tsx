@@ -49,8 +49,17 @@ function candidateDetail(c: Candidate): string {
   return c.family === 'steem' || c.family === 'hive' ? `account @${c.address}` : '';
 }
 
-/** A wallet by address, key or name: recognised first, then named. */
-function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: () => Promise<void> }>): JSX.Element {
+/** The wallet of the workspace a candidate already is (same network family and address), if any. */
+function existingWallet(c: Candidate, wallets: readonly WalletSummary[]): WalletSummary | undefined {
+  return wallets.find((w) => w.family === c.family && w.address === c.address);
+}
+
+/** A wallet by address, key or name: recognised first, then named. Wallets already added are pointed out. */
+function AddWallet({
+  tenantId,
+  wallets,
+  onAdded,
+}: Readonly<{ tenantId: string; wallets: readonly WalletSummary[]; onAdded: () => Promise<void> }>): JSX.Element {
   const [address, setAddress] = useState('');
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [family, setFamily] = useState<WalletFamily | null>(null);
@@ -85,9 +94,12 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
     }
   };
 
+  const chosenCandidate = candidates?.find((c) => c.family === family);
+  const already = chosenCandidate ? existingWallet(chosenCandidate, wallets) : undefined;
+
   const add = async (): Promise<void> => {
-    const chosen = candidates?.find((c) => c.family === family);
-    if (!chosen) return;
+    const chosen = chosenCandidate;
+    if (!chosen || already) return;
     await api.addWallet(tenantId, { family: chosen.family, address: chosen.address, label, tags: parseTags(tags) });
     reset();
     await onAdded();
@@ -142,6 +154,7 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
               <span>
                 {familyLabel(c.family, c.address)}
                 <span className="ml-2 text-xs text-zinc-500">{candidateDetail(c)}</span>
+                {existingWallet(c, wallets) ? <span className="ml-2 text-xs text-amber-300">already added</span> : null}
               </span>
             </label>
           ))}
@@ -160,7 +173,12 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
           ) : null}
         </div>
       ) : null}
-      {candidates && candidates.length > 0 ? (
+      {already ? (
+        <Alert tone="warning">
+          This wallet is already in your workspace as “{already.label}”: it is read already, no need to add it again.
+        </Alert>
+      ) : null}
+      {candidates && candidates.length > 0 && !already ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             label="Name"
@@ -183,7 +201,11 @@ function AddWallet({ tenantId, onAdded }: Readonly<{ tenantId: string; onAdded: 
         </div>
       ) : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <Button type="submit" busy={busy} disabled={candidates !== null && (family === null || label.trim() === '')}>
+      <Button
+        type="submit"
+        busy={busy}
+        disabled={candidates !== null && (family === null || already !== undefined || label.trim() === '')}
+      >
         {candidates === null ? 'Recognize' : 'Add'}
       </Button>
     </form>
@@ -241,7 +263,11 @@ function WalletRow({
   const status =
     wallet.lastSnapshotAt === null
       ? ['first check in progress…']
-      : [`checked ${formatDateTime(wallet.lastSnapshotAt)}`, plural(wallet.activeChains.length, 'network')];
+      : [
+          `checked ${formatDateTime(wallet.lastSnapshotAt)}`,
+          plural(wallet.activeChains.length, 'network'),
+          ...(wallet.historyPending.length > 0 ? ['reading history…'] : []),
+        ];
   return (
     <li className="py-2.5">
       <div className="flex items-center justify-between gap-3">
@@ -354,11 +380,13 @@ const ADD_OPTIONS: readonly { value: AddKind; label: string }[] = [
 /** Adding anything in one place: a wallet, an exchange account or coins entered by hand. */
 function AddCard({
   tenantId,
+  wallets,
   coins,
   exchangesEnabled,
   onAdded,
 }: Readonly<{
   tenantId: string;
+  wallets: readonly WalletSummary[];
   coins: ManualEntriesResponse['coins'];
   exchangesEnabled: boolean;
   onAdded: (kind: AddKind) => Promise<void>;
@@ -366,7 +394,7 @@ function AddCard({
   const [kind, setKind] = useState<AddKind>('wallet');
   return (
     <Card title="Add" actions={<Toggle label="What to add" options={ADD_OPTIONS} value={kind} onChange={setKind} />}>
-      {kind === 'wallet' ? <AddWallet tenantId={tenantId} onAdded={() => onAdded('wallet')} /> : null}
+      {kind === 'wallet' ? <AddWallet tenantId={tenantId} wallets={wallets} onAdded={() => onAdded('wallet')} /> : null}
       {kind === 'exchange' && exchangesEnabled ? (
         <div className="space-y-3">
           <p className="text-sm text-zinc-400">
@@ -462,6 +490,7 @@ export default function WalletsPage(): JSX.Element {
       {tenantId && canEdit ? (
         <AddCard
           tenantId={tenantId}
+          wallets={all}
           coins={manual.data?.coins ?? []}
           exchangesEnabled={exchanges.data?.enabled ?? false}
           onAdded={reloadAll}

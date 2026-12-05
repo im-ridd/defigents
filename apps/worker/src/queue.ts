@@ -124,13 +124,16 @@ export function createProcessor(
         const ref = walletRefSchema.parse(job.data);
         const summary = await snapshotWallet(ref, deps);
         log.info('snapshot salvato', { walletId: ref.walletId, ...summary });
-        // A freshly discovered wallet brings new assets: price them now, not at the next round.
+        // A freshly discovered wallet brings new assets: price them now, not at the next round,
+        // and start reading the history of its networks instead of waiting for the next plan.
         if (summary.discovered) {
           await queue.add(
             JOB.refreshPrices,
             {},
             { jobId: PRICES_AFTER_DISCOVERY, removeOnComplete: true, removeOnFail: 50 },
           );
+          // Best effort: the planned round reads it anyway.
+          await hooks.catchUpHistory([ref]).catch(() => 0);
         }
         return summary;
       }

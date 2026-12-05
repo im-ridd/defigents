@@ -69,6 +69,8 @@ export const walletSummary = z.object({
   activeChains: z.array(z.string()),
   /** Last balance snapshot; null while the first one is pending. */
   lastSnapshotAt: isoDate.nullable(),
+  /** Networks whose older transactions are still being read (activity, coins and chart still filling in). */
+  historyPending: z.array(z.string()),
 });
 export type WalletSummary = z.infer<typeof walletSummary>;
 

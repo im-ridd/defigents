@@ -1,9 +1,9 @@
 import type { WalletFamily } from '@defigents/api-contract';
 import { databaseError, recordAudit, schema, withTenant, type Database, type TenantContext } from '@defigents/db';
-import { eq, max } from 'drizzle-orm';
+import { and, eq, max } from 'drizzle-orm';
 import { NotFoundError, WalletExistsError } from '../errors.ts';
 
-const { balanceSnapshotRuns, walletChains, wallets } = schema;
+const { balanceSnapshotRuns, chains, historySync, walletChains, wallets } = schema;
 const UNIQUE_VIOLATION = '23505';
 
 export interface WalletRow {
@@ -16,6 +16,8 @@ export interface WalletRow {
   chainsCheckedAt: Date | null;
   activeChains: string[];
   lastSnapshotAt: Date | null;
+  /** Names of the networks whose older transactions are still being read. */
+  historyPending: string[];
 }
 
 export interface NewWallet {
@@ -35,14 +37,20 @@ const columns = {
   chainsCheckedAt: wallets.chainsCheckedAt,
 };
 
-type BaseRow = Omit<WalletRow, 'activeChains' | 'lastSnapshotAt' | 'family'> & { family: string };
+type BaseRow = Omit<WalletRow, 'activeChains' | 'lastSnapshotAt' | 'family' | 'historyPending'> & { family: string };
 
-function complete(row: BaseRow, chains: string[] = [], lastSnapshotAt: Date | null = null): WalletRow {
+function complete(
+  row: BaseRow,
+  chains: string[] = [],
+  lastSnapshotAt: Date | null = null,
+  historyPending: string[] = [],
+): WalletRow {
   return {
     ...row,
     family: row.family as WalletFamily,
     activeChains: chains.toSorted((a, b) => a.localeCompare(b)),
     lastSnapshotAt,
+    historyPending: historyPending.toSorted((a, b) => a.localeCompare(b)),
   };
 }
 
@@ -57,20 +65,32 @@ export class WalletRepository {
   list(ctx: TenantContext): Promise<WalletRow[]> {
     return withTenant(this.#db, ctx, async (tx) => {
       const rows = await tx.select(columns).from(wallets).orderBy(wallets.createdAt);
-      const chains = await tx
+      const active = await tx
         .select({ walletId: walletChains.walletId, chainId: walletChains.chainId })
         .from(walletChains);
       const runs = await tx
         .select({ walletId: balanceSnapshotRuns.walletId, last: max(balanceSnapshotRuns.ts) })
         .from(balanceSnapshotRuns)
         .groupBy(balanceSnapshotRuns.walletId);
-      const chainsOf = Map.groupBy(chains, (c) => c.walletId);
+      // Histories still going back: only on the networks the wallet is active on.
+      const reading = await tx
+        .select({ walletId: historySync.walletId, name: chains.name })
+        .from(historySync)
+        .innerJoin(chains, eq(chains.id, historySync.chainId))
+        .innerJoin(
+          walletChains,
+          and(eq(walletChains.walletId, historySync.walletId), eq(walletChains.chainId, historySync.chainId)),
+        )
+        .where(eq(historySync.complete, false));
+      const chainsOf = Map.groupBy(active, (c) => c.walletId);
       const lastOf = new Map(runs.map((r) => [r.walletId, r.last]));
+      const readingOf = Map.groupBy(reading, (r) => r.walletId);
       return rows.map((row) =>
         complete(
           row,
           (chainsOf.get(row.id) ?? []).map((c) => c.chainId),
           lastOf.get(row.id) ?? null,
+          (readingOf.get(row.id) ?? []).map((r) => r.name),
         ),
       );
     });
