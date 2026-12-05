@@ -21,6 +21,9 @@ services:
   postgres:
     <<: *defaults
     image: timescale/timescaledb:2.32.1-pg17
+    # Parallel queries share memory through /dev/shm: Docker's default 64 MB ran out on the candle
+    # queries (2026-12-05, "could not resize shared memory segment", the candle jobs failed every minute).
+    shm_size: 1g
     environment:
       POSTGRES_USER: defigents_owner
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing in /opt/defigents/.env}
