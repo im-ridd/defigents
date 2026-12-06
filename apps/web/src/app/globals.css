@@ -2,6 +2,9 @@
 
 :root {
   color-scheme: dark;
+  /* Room for the scrollbar kept even when a sheet locks the page: the page does not move sideways
+     when one opens (on desktop; phones have overlay scrollbars). */
+  scrollbar-gutter: stable;
 }
 
 body {
