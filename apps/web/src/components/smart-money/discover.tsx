@@ -26,8 +26,8 @@ import {
   traderName,
 } from '@/lib/smart-money.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { FilterButton, InfoButton } from '../sheet.tsx';
-import { Alert, Badge, Toggle } from '../ui.tsx';
+import { FilterButton, FilterGroup } from '../sheet.tsx';
+import { Alert, Badge, cn, Toggle } from '../ui.tsx';
 import { FollowButton } from './follow-button.tsx';
 
 const LENSES: readonly { value: DiscoverLens; label: string }[] = [
@@ -245,17 +245,34 @@ function Filters({
   );
 }
 
-/** What each lens shows, behind the "i" next to the lenses. */
-function LensInfo(): JSX.Element {
+/** The lenses, each with what it shows: the first choice of the filter panel. */
+function LensChoice({
+  lens,
+  onChange,
+}: Readonly<{ lens: DiscoverLens; onChange: (lens: DiscoverLens) => void }>): JSX.Element {
   return (
-    <InfoButton title="The lenses">
-      {LENSES.map((l) => (
-        <p key={l.value}>
-          <span className="font-medium text-zinc-100">{l.label}</span>: {LENS_HINTS[l.value]}
-        </p>
-      ))}
-      <p className="text-zinc-500">Never a single score: last month&apos;s best are mostly the trend&apos;s.</p>
-    </InfoButton>
+    <FilterGroup label="Lens">
+      <div role="group" aria-label="Lens" className="space-y-2">
+        {LENSES.map((l) => (
+          <button
+            key={l.value}
+            type="button"
+            aria-pressed={lens === l.value}
+            onClick={() => {
+              onChange(l.value);
+            }}
+            className={cn(
+              'block w-full rounded-xl border px-3 py-2 text-left',
+              lens === l.value ? 'border-emerald-400/60 bg-emerald-400/5' : 'border-zinc-800 hover:border-zinc-700',
+            )}
+          >
+            <span className="block font-medium text-zinc-100">{l.label}</span>
+            <span className="block text-xs text-zinc-400">{LENS_HINTS[l.value]}</span>
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-zinc-500">Never a single score: last month&apos;s best are mostly the trend&apos;s.</p>
+    </FilterGroup>
   );
 }
 
@@ -307,32 +324,29 @@ export function Discover({
     await Promise.all([reload(), onFollowed()]);
   }, [reload, onFollowed]);
   const data = discover.data;
-  const active = [style !== '', direction !== '', size !== 'any', showAll].filter(Boolean).length;
+  // The filters changed from their default; the lens is named on the button instead.
+  const active =
+    lens === 'nansen'
+      ? Number(scope !== 'hyperliquid')
+      : [style !== '', direction !== '', size !== 'any', showAll].filter(Boolean).length;
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Toggle
-          label="Lens"
-          options={LENSES}
-          value={lens}
-          onChange={setLens}
-          className="w-fit max-w-full overflow-x-auto"
-        />
-        <LensInfo />
-      </div>
+      <FilterButton label={LENSES.find((l) => l.value === lens)?.label ?? 'Filters'} active={active}>
+        <LensChoice lens={lens} onChange={setLens} />
+        {lens === 'nansen' ? (
+          <FilterGroup label="Market">
+            <Toggle label="Market" options={SCOPES} value={scope} onChange={setScope} className="w-fit" />
+          </FilterGroup>
+        ) : (
+          <Filters {...{ style, setStyle, direction, setDirection, size, setSize, showAll, setShowAll }} />
+        )}
+      </FilterButton>
       {lens === 'month' ? (
         <Alert tone="warning">
           Last month&apos;s winners are mostly the traders on the right side of the trend: when it turns, they can lose
           as fast. Look at the steady ones before following.
         </Alert>
       ) : null}
-      {lens === 'nansen' ? (
-        <Toggle label="Market" options={SCOPES} value={scope} onChange={setScope} className="w-fit" />
-      ) : (
-        <FilterButton active={active}>
-          <Filters {...{ style, setStyle, direction, setDirection, size, setSize, showAll, setShowAll }} />
-        </FilterButton>
-      )}
       {discover.error === undefined ? null : <Alert tone="error">{errorMessage(discover.error)}</Alert>}
       {data ? <Source data={data} lens={lens} /> : null}
       {data && lens === 'nansen' && !data.smartMoneyLists ? (

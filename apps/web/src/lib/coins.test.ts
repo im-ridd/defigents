@@ -1,6 +1,6 @@
 import type { CoinPositioningView, MarketCoinView, MarketSignalView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { betWords, coinItems, sortCoins } from './coins.ts';
+import { betWords, byBets, coinItems } from './coins.ts';
 
 const market = (coin: string, volume: string, funding: string | null): MarketCoinView => ({
   asset: `perp:${coin}`,
@@ -43,12 +43,8 @@ describe('coins of Smart Money', () => {
     ]);
   });
 
-  it('sorts by each measure, largest first and missing figures last', () => {
-    const order = (sort: Parameters<typeof sortCoins>[1]): string[] => sortCoins(items, sort).map((i) => i.coin);
-    expect(order('traded')).toEqual(['BTC', 'ETH', 'HYPE', 'FARTCOIN']);
-    expect(order('bets')).toEqual(['FARTCOIN', 'ETH', 'BTC', 'HYPE']);
-    expect(order('funding')).toEqual(['ETH', 'BTC', 'HYPE', 'FARTCOIN']);
-    expect(order('signals')).toEqual(['ETH', 'HYPE', 'BTC', 'FARTCOIN']);
+  it('puts the biggest bets first, long or short, and the coins nobody holds last', () => {
+    expect(byBets(items).map((i) => i.coin)).toEqual(['FARTCOIN', 'ETH', 'BTC', 'HYPE']);
   });
 
   it('says which side the best traders take, by money', () => {

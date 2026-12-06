@@ -3,7 +3,7 @@
 :root {
   color-scheme: dark;
   /* Room for the scrollbar kept even when a sheet locks the page: the page does not move sideways
-     when one opens (on desktop; phones have overlay scrollbars). */
+     when one opens (with a mouse; phones have overlay scrollbars). */
   scrollbar-gutter: stable;
 }
 
@@ -23,9 +23,13 @@ body {
   }
 }
 
-/* The page behind an open sheet stays still. */
-html:has(dialog[open]) {
-  overflow: hidden;
+/* With a mouse, the page behind an open sheet stays still under the wheel. Not on touch screens:
+   switching the page's overflow there is a suspect of taps getting lost after a sheet closes, and
+   the sheet holds its own scrolling (overscroll-contain). */
+@media (hover: hover) and (pointer: fine) {
+  html:has(dialog:modal) {
+    overflow: hidden;
+  }
 }
 
 /* A chart line drawing itself while the data loads. */

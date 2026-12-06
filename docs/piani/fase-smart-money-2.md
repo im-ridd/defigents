@@ -108,7 +108,18 @@
      più il prefetch di Next (decine di richieste quando la lista entra in vista); i formati delle percentuali
      non si ricreano a ogni numero. Misura sulla build di produzione con CPU rallentata 4 volte: prima apertura di
      Discover da circa 2 s a circa 0,4 s, ritorno su una scheda già vista circa 50 ms.
-6. **Dopo il 19/12 — SM-3: punteggio rivisto e copy simulato** (vecchi SM-2 e SM-3 del primo piano), con i
+7. **SM-2g — Tocchi persi e meno bottoni** (chiesto dall'utente il 2026-12-06: nell'app installata, dopo un po',
+   soprattutto passando da Coins a Following, i tocchi dentro la pagina non aprivano più niente; si cambiava ancora
+   scheda e la barra in basso funzionava).
+   - I pannelli (`Sheet`) esistono solo mentre sono aperti, in un portale sul `body`: mai dentro una scheda nascosta o
+     che scorre di lato, e chiusi prima di sparire. Sui telefoni la pagina dietro non si blocca più con
+     `overflow: hidden` (resta solo con il mouse, dove serve contro la rotella): era un sospetto dei tocchi persi.
+     La causa esatta non si è potuta riprodurre sul telefono: verifica dell'utente dopo il deploy.
+   - **Coins** senza ordinamento: sempre "Biggest bets", con la cifra "Net" sotto il prezzo.
+   - **Discover**: le lenti (Steady, Hot this month, Nansen) non sono più una seconda riga orizzontale sotto le
+     schede, ma la prima scelta del pannello dei filtri, ognuna con la sua spiegazione; il pulsante porta il nome
+     della lente scelta.
+8. **Dopo il 19/12 — SM-3: punteggio rivisto e copy simulato** (vecchi SM-2 e SM-3 del primo piano), con i
    risultati del test in avanti.
 
 Ogni blocco si chiude con `pnpm check` verde, screenshot a 390 px e desktop **cliccando dalla barra delle sezioni**

@@ -1,40 +1,57 @@
 'use client';
 
-import { use, useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
+import { use, useEffect, useId, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { SectionShown } from './section-shown.ts';
 import { Button, cn } from './ui.tsx';
+
+type SheetProps = Readonly<{ open: boolean; onClose: () => void; title: ReactNode; children: ReactNode }>;
 
 /**
  * A panel over the page: rising from the bottom edge on phones, centred on wider screens. A native
  * modal dialog, so focus stays inside, Escape closes it and the page behind cannot be clicked;
- * a tap on the dimmed backdrop closes it too. The content mounts only while it is open.
+ * a tap on the dimmed backdrop closes it too.
+ *
+ * The dialog exists only while it shows, in a portal on the body: never inside a hidden section or
+ * a section sliding sideways, and closed before it leaves the page. A modal dialog left open where
+ * it cannot be seen would keep the page behind it from taking any tap.
  */
-export function Sheet({
-  open,
-  onClose,
-  title,
-  children,
-}: Readonly<{ open: boolean; onClose: () => void; title: ReactNode; children: ReactNode }>): JSX.Element {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  // In a section that got hidden, the panel would stay modal but invisible: every touch on the
-  // page would land nowhere. It closes instead.
+export function Sheet({ open, onClose, title, children }: SheetProps): JSX.Element | null {
+  // In a section that got hidden, the panel closes.
   const shown = use(SectionShown);
-  const visible = open && shown;
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (visible && !dialog.open) dialog.showModal();
-    if (!visible && dialog.open) dialog.close();
-  }, [visible]);
   useEffect(() => {
     if (open && !shown) onClose();
   }, [open, shown, onClose]);
+  if (!open || !shown || typeof document === 'undefined') return null;
+  return createPortal(
+    <SheetDialog onClose={onClose} title={title}>
+      {children}
+    </SheetDialog>,
+    document.body,
+  );
+}
+
+function SheetDialog({ onClose, title, children }: Omit<SheetProps, 'open'>): JSX.Element {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return undefined;
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      // Runs before React takes the element off the page.
+      if (dialog.open) dialog.close();
+    };
+  }, []);
   return (
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={onClose}
+      onClose={(event) => {
+        // Closed by the browser (Escape, the back gesture). The event comes a moment later: when the
+        // panel showed again meanwhile (the effect running twice in development), it is stale.
+        if (!event.currentTarget.open) onClose();
+      }}
       onClick={(event) => {
         // The dialog itself is only hit on the backdrop: its content fills it.
         if (event.target === event.currentTarget) onClose();
@@ -60,7 +77,7 @@ export function Sheet({
           </svg>
         </button>
       </header>
-      <div className="space-y-5 px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{open ? children : null}</div>
+      <div className="space-y-5 px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
     </dialog>
   );
 }

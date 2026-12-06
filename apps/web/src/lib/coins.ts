@@ -48,33 +48,19 @@ export function coinItems(
   ];
 }
 
-export const COIN_SORTS = [
-  { value: 'bets', label: 'Biggest bets' },
-  { value: 'traded', label: 'Most traded' },
-  { value: 'funding', label: 'Funding' },
-  { value: 'signals', label: 'Signals' },
-] as const;
-export type CoinSort = (typeof COIN_SORTS)[number]['value'];
-
-const size = (value: string | null | undefined): number | null =>
-  value === null || value === undefined ? null : Math.abs(Number(value));
-
-/** What each order sorts on, largest first; null goes last. */
-const SORT_KEYS: Readonly<Record<CoinSort, (item: CoinItem) => number | null>> = {
-  traded: (item) => size(item.market?.volume24hUsd),
-  // Where the best traders have the most money on one side, long or short.
-  bets: (item) => size(item.positioning?.top?.netUsd),
-  // How far funding is from zero: the most crowded side pays the most.
-  funding: (item) => size(item.market?.funding.hyperliquid),
-  signals: (item) => (item.signals.length > 0 ? item.signals.length : null),
+const betSize = (item: CoinItem): number | null => {
+  const net = item.positioning?.top?.netUsd;
+  return net === undefined ? null : Math.abs(Number(net));
 };
 
-/** The list in the chosen order; ties keep the market's order. */
-export function sortCoins(items: readonly CoinItem[], sort: CoinSort): CoinItem[] {
-  const key = SORT_KEYS[sort];
+/**
+ * Biggest bets first: where the best traders have the most money on one side, long or short
+ * (net, long minus short). Coins none of them holds go last; ties keep the market's order.
+ */
+export function byBets(items: readonly CoinItem[]): CoinItem[] {
   return items.toSorted((a, b) => {
-    const x = key(a);
-    const y = key(b);
+    const x = betSize(a);
+    const y = betSize(b);
     if (x === null || y === null) return (x === null ? 1 : 0) - (y === null ? 1 : 0);
     return y - x;
   });
