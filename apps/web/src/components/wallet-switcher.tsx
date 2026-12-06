@@ -9,7 +9,7 @@ import { familyLabel, shortAddress } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { useSelectedWallet, walletHref } from '@/lib/wallet-scope.ts';
+import { useNavWallet, walletHref } from '@/lib/wallet-scope.ts';
 import { Popover } from './popover.tsx';
 import { cn } from './ui.tsx';
 
@@ -80,7 +80,7 @@ function walletDetail(wallet: WalletSummary): string {
 export function WalletSwitcher(): JSX.Element | null {
   const { tenant } = useSession();
   const tenantId = tenant?.id;
-  const selected = useSelectedWallet();
+  const selected = useNavWallet();
   const pathname = usePathname();
   const loadWallets = useCallback(() => (tenantId ? api.wallets(tenantId) : Promise.resolve(undefined)), [tenantId]);
   const { data, reload } = useApiData(loadWallets, cacheKey('wallets', tenantId));

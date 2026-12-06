@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { JSX } from 'react';
-import { sectionHref, useSelectedWallet } from '@/lib/wallet-scope.ts';
+import { sectionHref, useNavWallet } from '@/lib/wallet-scope.ts';
 import { cn } from './ui.tsx';
 
 /** Outline icons, 24×24, drawn with the text colour. */
@@ -49,7 +49,7 @@ const PORTFOLIO_PAGES: ReadonlySet<string> = new Set(['/analytics', '/coin']);
 /** Section links keep the wallet picked in the switcher. Needs a Suspense boundary above it. */
 function useSections(): { href: string; label: string; icon: Icon; active: boolean }[] {
   const pathname = usePathname();
-  const wallet = useSelectedWallet();
+  const wallet = useNavWallet();
   return SECTIONS.map((s) => ({
     ...s,
     href: sectionHref(wallet, s.href),

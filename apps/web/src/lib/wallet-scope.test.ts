@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sectionHref, walletHref } from './wallet-scope.ts';
+import { navWallet, sectionHref, walletHref } from './wallet-scope.ts';
 
 describe('section links', () => {
   it('keep the picked wallet on the pages that show it', () => {
@@ -12,5 +12,19 @@ describe('section links', () => {
     expect(sectionHref(undefined, '/smart-money')).toBe('/smart-money');
     // The switcher still goes home from a page that does not show wallets.
     expect(walletHref('w1', '/smart-money')).toBe('/?wallet=w1');
+  });
+});
+
+describe('the wallet of the header', () => {
+  it('follows the address on the pages that show wallets', () => {
+    expect(navWallet('/', 'w1', 'w2')).toBe('w1');
+    expect(navWallet('/earn', undefined, 'w2')).toBeUndefined();
+    expect(navWallet('/coin', 'w1', null)).toBe('w1');
+  });
+
+  it('keeps the last pick on the other pages, Smart Money too', () => {
+    expect(navWallet('/smart-money', undefined, 'w1')).toBe('w1');
+    expect(navWallet('/smart-money/trader', undefined, '')).toBeUndefined();
+    expect(navWallet('/wallets', undefined, null)).toBeUndefined();
   });
 });
