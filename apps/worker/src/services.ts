@@ -149,6 +149,7 @@ import {
   GateRegistry,
   HttpClient,
   isJsonRpcRateLimit,
+  MemoryRecallStore,
   PriceRouter,
   ProviderRegistry,
   systemClock,
@@ -157,6 +158,7 @@ import {
   type GateStatus,
   type GatePolicy,
   type QuotaStore,
+  type RecallStore,
   type RegistryConfig,
 } from '@defigents/providers';
 import {
@@ -262,6 +264,8 @@ export const KNOWN_TOKENS_PER_CHAIN = 300;
 
 export interface ServiceDependencies {
   readonly quotaStore: QuotaStore;
+  /** Answers not worth asking again for a while (CoinGecko's tokens); in memory if not given. */
+  readonly recallStore?: RecallStore | undefined;
   /** Non-spam ERC-20 tokens known on a chain: what the RPC fallback reads. */
   readonly knownTokens: (chain: ChainId) => Promise<readonly AssetId[]>;
   readonly clock?: Clock | undefined;
@@ -281,6 +285,7 @@ interface HttpOptions {
 interface BuildContext {
   readonly config: WorkerConfig;
   readonly clock: Clock;
+  readonly recall: RecallStore;
   readonly http: (service: string, options?: HttpOptions) => HttpClient;
   readonly tokenHints: (wallet: WalletAddress, chain: ChainId) => Promise<readonly AssetId[]>;
   /** Current USD price of an asset from the price router (Steem/Hive Power is priced from its native coin). */
@@ -331,6 +336,11 @@ export interface WorkerServices extends PortfolioServices {
   readonly smartTraderLists: readonly SmartTraderListProvider[];
   /** Readers of followed EVM wallets (ADR 0032); undefined without an Alchemy key. */
   readonly followedEvm: FollowedEvmServices | undefined;
+  /**
+   * Prices for the wallets of others (ADR 0032): every price source but CoinGecko, whose small
+   * monthly budget is kept for the user's own coins (a whale holds hundreds of unknown tokens).
+   */
+  readonly trackedPrices: PriceRouter;
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -817,13 +827,25 @@ function priceAdapters(ctx: BuildContext, families: readonly FamilyAdapters[]): 
     new OkxPrices({ http: ctx.http('okx'), clock: ctx.clock }),
   ];
   const key = ctx.config.keys.coingecko;
-  if (key) adapters.push(new CoinGeckoPrices({ apiKey: key, http: ctx.http('coingecko'), clock: ctx.clock }));
+  if (key) {
+    adapters.push(
+      new CoinGeckoPrices({ apiKey: key, http: ctx.http('coingecko'), clock: ctx.clock, recall: ctx.recall }),
+    );
+  }
   return adapters;
 }
 
 function only(order: readonly string[], adapters: readonly { id: string }[]): string[] {
   const available = new Set(adapters.map((a) => a.id));
   return order.filter((id) => available.has(id));
+}
+
+function priceRouter(adapters: readonly PriceProvider[], clock: Clock): PriceRouter {
+  return new PriceRouter(new ProviderRegistry('prices', adapters, priceRegistryConfig(adapters)), {
+    ttlMs: PRICE_TTL_MS,
+    missTtlMs: PRICE_MISS_TTL_MS,
+    clock,
+  });
 }
 
 /** Price order, with per-chain overrides limited to the adapters actually configured. */
@@ -878,6 +900,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   const ctx: BuildContext = {
     config,
     clock,
+    recall: deps.recallStore ?? new MemoryRecallStore(clock),
     nativePrice,
     http: (service, options = {}) =>
       new HttpClient(gates.gate(service), {
@@ -906,11 +929,11 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   const balances = families.flatMap((f) => f.balances);
   const activity = families.flatMap((f) => f.activity);
   const prices = priceAdapters(ctx, families);
-  router.prices = new PriceRouter(new ProviderRegistry('prices', prices, priceRegistryConfig(prices)), {
-    ttlMs: PRICE_TTL_MS,
-    missTtlMs: PRICE_MISS_TTL_MS,
+  router.prices = priceRouter(prices, clock);
+  const trackedPrices = priceRouter(
+    prices.filter((p) => p.id !== 'coingecko'),
     clock,
-  });
+  );
   const hyperliquid = hyperliquidAdapters(ctx);
   return {
     providerStatus: () => gates.statuses(),
@@ -921,6 +944,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     balances: new BalanceRouter(new ProviderRegistry('balances', balances, { order: only(BALANCE_ORDER, balances) })),
     activity: new ActivityRouter(new ProviderRegistry('activity', activity, { order: only(ACTIVITY_ORDER, activity) })),
     prices: router.prices,
+    trackedPrices,
     lookups: {
       names: nameResolvers(ctx),
       directories: families.flatMap((f) => f.directories ?? []),

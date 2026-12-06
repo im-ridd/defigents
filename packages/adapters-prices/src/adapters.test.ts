@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { assetId, decimal, evmChainId, nativeAssetId } from '@defigents/core';
-import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
+import {
+  DEFAULT_GATE_POLICY,
+  HttpClient,
+  MemoryRecallStore,
+  ProviderGate,
+  type Clock,
+  type FetchFn,
+  type RecallStore,
+} from '@defigents/providers';
 import {
   constantFetch,
   describePriceProviderContract,
@@ -43,8 +51,8 @@ const llama = (fetch: FetchFn, clock: Clock): DefiLlamaPrices =>
   new DefiLlamaPrices({ http: http('defillama', fetch, clock), clock });
 const jupiter = (fetch: FetchFn, clock: Clock): JupiterPrices =>
   new JupiterPrices({ http: http('jupiter', fetch, clock), clock });
-const gecko = (fetch: FetchFn, clock: Clock): CoinGeckoPrices =>
-  new CoinGeckoPrices({ apiKey: TEST_API_KEY, http: http('coingecko', fetch, clock), clock });
+const gecko = (fetch: FetchFn, clock: Clock, recall?: RecallStore): CoinGeckoPrices =>
+  new CoinGeckoPrices({ apiKey: TEST_API_KEY, http: http('coingecko', fetch, clock), clock, recall });
 
 describePriceProviderContract('DefiLlamaPrices', {
   create: llama,
@@ -205,6 +213,28 @@ describe('CoinGeckoPrices', () => {
     clock.advance(8 * 86_400_000);
     await provider.getPrices({ assets: [UNKNOWN_TOKEN] });
     expect(contracts).toHaveLength(2);
+  });
+
+  it('asks again about a token it priced only after six hours, even from a new process', async () => {
+    const usdc = assetId(evmChainId(1), 'erc20', '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48');
+    const replay = replayFetch(fixture('coingecko.json'));
+    let contracts = 0;
+    const fetch: FetchFn = (url, init) => {
+      if (url.includes('/contract/')) contracts += 1;
+      return replay(url, init);
+    };
+    const clock = new ManualClock();
+    const recall = new MemoryRecallStore(clock);
+    const first = await gecko(fetch, clock, recall).getPrices({ assets: [usdc] });
+    expect(first.prices.map((p) => p.assetId)).toEqual([usdc]);
+    // A restart: a new adapter on the same store (Valkey in the worker) does not ask again.
+    const restarted = gecko(fetch, clock, recall);
+    clock.advance(5 * 3_600_000);
+    expect((await restarted.getPrices({ assets: [usdc] })).prices).toEqual([]);
+    expect(contracts).toBe(1);
+    clock.advance(3_600_000 + 1);
+    expect((await restarted.getPrices({ assets: [usdc] })).prices.map((p) => p.assetId)).toEqual([usdc]);
+    expect(contracts).toBe(2);
   });
 });
 

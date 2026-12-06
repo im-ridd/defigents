@@ -24,6 +24,7 @@ import { createProcessor, QUEUE_NAME, scheduleRecurringJobs } from './queue.ts';
 import { startSmartMoney } from './smart-money.ts';
 import { buildServices, KNOWN_TOKENS_PER_CHAIN } from './services.ts';
 import { ValkeyQuotaStore } from './valkey-quota-store.ts';
+import { ValkeyRecallStore } from './valkey-recall-store.ts';
 
 /**
  * Worker process (ADR 0008): one process, concurrency 1. Providers are rate-limited anyway, and a
@@ -56,6 +57,7 @@ async function main(): Promise<void> {
   const store = new PostgresPortfolioStore(database.db);
   const services = buildServices(config, {
     quotaStore: new ValkeyQuotaStore(redis),
+    recallStore: new ValkeyRecallStore(redis),
     knownTokens: (chain) => store.knownTokens(chain, KNOWN_TOKENS_PER_CHAIN),
   });
   // Exchange accounts (Fase 8a, ADR 0027): read with their own keys, which only this worker opens.
@@ -204,7 +206,7 @@ async function main(): Promise<void> {
     leaderboard: services.traderLeaderboard,
     smartTraderLists: services.smartTraderLists,
     followedEvm: services.followedEvm,
-    prices: services.prices,
+    prices: services.trackedPrices,
     clock: systemClock,
   });
   // The admin page (ADR 0031): how the external services are doing, and every finished job.

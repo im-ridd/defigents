@@ -16,13 +16,26 @@ import {
   type Provenance,
 } from '@defigents/core';
 import { findEvmChain } from '@defigents/evm';
-import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
+import {
+  MemoryRecallStore,
+  ProviderError,
+  systemClock,
+  type Clock,
+  type HttpClient,
+  type RecallStore,
+} from '@defigents/providers';
 import { z } from 'zod';
 import { COINGECKO_COIN_IDS, NON_EVM_CHAINS, TOKEN_PLATFORMS } from './non-evm.ts';
 
 export const COINGECKO_DEMO_BASE_URL = 'https://api.coingecko.com/api/v3';
-/** A token CoinGecko does not know is asked again after this long (new listings are rare). */
+/** A token CoinGecko does not know (or does not price) is asked again after this long: new listings are rare. */
 const UNKNOWN_TOKEN_MS = 7 * 86_400_000;
+/**
+ * A token CoinGecko priced is asked again after this long. The tokens that reach CoinGecko are the
+ * ones DefiLlama does not price: at every round (15 minutes) they took ~950 calls a day, three times
+ * the free month (production, 2026-12-05). Meanwhile the app shows their last price.
+ */
+const PRICED_TOKEN_MS = 6 * 3_600_000;
 /** Small budget (30 calls/min, 10k/month on Demo): tokens are asked one by one, so cap a run. */
 const MAX_TOKENS_PER_RUN = 25;
 const MAX_IDS_PER_REQUEST = 100;
@@ -83,6 +96,14 @@ export interface CoinGeckoOptions {
   readonly apiKey: string;
   readonly http: HttpClient;
   readonly clock?: Clock | undefined;
+  /** Tokens not to ask again yet; on Valkey in the worker, so restarts do not ask them again. */
+  readonly recall?: RecallStore | undefined;
+}
+
+interface TokenTarget {
+  readonly asset: AssetId;
+  readonly platform: string;
+  readonly address: string;
 }
 
 /**
@@ -93,17 +114,13 @@ export class CoinGeckoPrices implements PriceProvider {
   readonly id = 'coingecko';
   readonly #options: CoinGeckoOptions;
   readonly #clock: Clock;
-  /**
-   * Tokens CoinGecko answered 404 for, until when they are not asked again. Seen in production
-   * (2026-12-05): the same unknown tokens asked at every price round spent 50 calls a round, more
-   * than half of the free month in five days.
-   */
-  readonly #unknown = new Map<string, number>();
+  readonly #recall: RecallStore;
   #platforms: Promise<Map<number, Platform>> | undefined;
 
   constructor(options: CoinGeckoOptions) {
     this.#options = options;
     this.#clock = options.clock ?? systemClock;
+    this.#recall = options.recall ?? new MemoryRecallStore(this.#clock);
   }
 
   supportsChain(chain: ChainId): boolean {
@@ -114,15 +131,15 @@ export class CoinGeckoPrices implements PriceProvider {
     const platforms = await this.#platformMap();
     const report: { prices: Price[]; assets: AssetInfo[] } = { prices: [], assets: [] };
     const natives = new Map<string, AssetId[]>();
-    const tokens: { asset: AssetId; platform: string; address: string }[] = [];
+    const tokens: TokenTarget[] = [];
     for (const asset of new Set(request.assets)) {
       const target = classify(asset, platforms);
       if (target?.kind === 'coin') natives.set(target.id, [...(natives.get(target.id) ?? []), asset]);
       if (target?.kind === 'token') tokens.push({ asset, platform: target.platform, address: target.address });
     }
     await this.#readNatives(natives, report);
-    const now = this.#clock.now();
-    const asked = tokens.filter((t) => (this.#unknown.get(`${t.platform}/${t.address}`) ?? 0) <= now);
+    const held = await this.#recall.held(tokens.map(recallKey));
+    const asked = tokens.filter((t) => !held.has(recallKey(t)));
     await this.#readTokens(asked.slice(0, MAX_TOKENS_PER_RUN), report);
     return report;
   }
@@ -198,10 +215,7 @@ export class CoinGeckoPrices implements PriceProvider {
    * Tokens one by one (`/coins/{platform}/contract/{address}`). A token CoinGecko does not know (404)
    * is skipped; any other failure stops the run and keeps what was already read.
    */
-  async #readTokens(
-    tokens: readonly { asset: AssetId; platform: string; address: string }[],
-    report: { prices: Price[]; assets: AssetInfo[] },
-  ): Promise<void> {
+  async #readTokens(tokens: readonly TokenTarget[], report: { prices: Price[]; assets: AssetInfo[] }): Promise<void> {
     const query = 'localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false';
     for (const token of tokens) {
       let raw: unknown;
@@ -212,29 +226,27 @@ export class CoinGeckoPrices implements PriceProvider {
         });
       } catch (error) {
         if (error instanceof ProviderError && error.kind === 'rejected') {
-          this.#unknown.set(`${token.platform}/${token.address}`, this.#clock.now() + UNKNOWN_TOKEN_MS);
+          await this.#recall.hold(recallKey(token), this.#clock.now() + UNKNOWN_TOKEN_MS);
           continue;
         }
         if (report.prices.length === 0 && report.assets.length === 0) throw error;
         return;
       }
-      this.#addToken(token, raw, report);
+      const priced = this.#addToken(token, raw, report);
+      await this.#recall.hold(recallKey(token), this.#clock.now() + (priced ? PRICED_TOKEN_MS : UNKNOWN_TOKEN_MS));
     }
   }
 
-  #addToken(
-    token: { asset: AssetId; platform: string },
-    raw: unknown,
-    report: { prices: Price[]; assets: AssetInfo[] },
-  ): void {
+  /** Adds what CoinGecko said about a token; returns whether it gave a price. */
+  #addToken(token: TokenTarget, raw: unknown, report: { prices: Price[]; assets: AssetInfo[] }): boolean {
     const parsed = ContractSchema.safeParse(raw);
     // A malformed token answer only loses that token.
-    if (!parsed.success) return;
+    if (!parsed.success) return false;
     const coin = parsed.data;
     const provenance = this.#provenance();
     const usd = coin.market_data?.current_price?.usd;
-    if (usd !== null && usd !== undefined)
-      report.prices.push({ assetId: token.asset, usd: decimalFromNumber(usd), provenance });
+    const priced = usd !== null && usd !== undefined;
+    if (priced) report.prices.push({ assetId: token.asset, usd: decimalFromNumber(usd), provenance });
     report.assets.push({
       assetId: token.asset,
       decimals: coin.detail_platforms?.[token.platform]?.decimal_place ?? undefined,
@@ -243,7 +255,12 @@ export class CoinGeckoPrices implements PriceProvider {
       logoUrl: coin.image?.large ?? coin.image?.small ?? undefined,
       provenance,
     });
+    return priced;
   }
+}
+
+function recallKey(token: TokenTarget): string {
+  return `coingecko:${token.platform}/${token.address}`;
 }
 
 /** Tickers per `/coins/markets` request: CoinGecko accepts a long list of symbols. */

@@ -160,6 +160,8 @@ Nuova sezione **Smart Money** nella barra delle sezioni (quarta voce, anche nell
 - Il feed raggruppa gli eseguiti dello stesso ordine (stesso wallet, fonte, asset, tipo e lato, a meno di 15
   minuti l'uno dall'altro) in una riga con i totali; il raggruppamento è solo di presentazione, nel web.
 - Errori: `ALREADY_FOLLOWED` e `FOLLOW_LIMIT` (409), mappati dagli SQLSTATE 23505 e 54000 dei trigger.
+- I saldi dei wallet seguiti si prezzano con tutte le fonti tranne CoinGecko (`trackedPrices` nel worker): il suo
+  budget mensile resta per le coin dell'utente ([ADR 0005](0005-fornitori-dati-v1.md)).
 
 ## Alternative scartate
 - **Wallet seguiti come `wallets` con un tipo nuovo:** riusa tutto, ma ogni somma (home, PnL, Earn, Analytics,
