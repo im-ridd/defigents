@@ -8,7 +8,7 @@ import { useMoney } from '@/lib/money.tsx';
 import { perpCoinName, shareText, sidesText, traderHref, tradersSides } from '@/lib/smart-money.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { Card } from '../ui.tsx';
-import { SideBar } from './positioning.tsx';
+import { SideBar } from './holders.tsx';
 
 /** Traders listed on the coin page. */
 const SHOWN = 5;
@@ -40,10 +40,10 @@ function Traders({ tenantId, coin }: Readonly<{ tenantId: string; coin: string }
         ))}
       </ul>
       <Link
-        href="/smart-money?tab=positioning"
+        href="/smart-money?tab=coins"
         className="mt-3 inline-block text-xs text-zinc-400 hover:text-zinc-100 hover:underline"
       >
-        Positioning of the best traders →
+        All coins in Smart Money →
       </Link>
     </Card>
   );

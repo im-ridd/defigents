@@ -1,5 +1,15 @@
+import type { MarketSignalKind, MarketSignalView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { averageText, briefLines, crowdVerdict, fearGreedLabel, sharePercent, signalText } from './market.ts';
+import {
+  averageText,
+  crowdVerdict,
+  fearGreedLabel,
+  sharePercent,
+  signalGroups,
+  signalLean,
+  signalText,
+  volatilityWord,
+} from './market.ts';
 
 const crowd = (topTraders: string | null) => ({
   topTraders,
@@ -43,7 +53,7 @@ describe('market words', () => {
   });
 });
 
-describe('signal and brief words', () => {
+describe('signal words', () => {
   it('tells each signal with its figures', () => {
     expect(
       signalText({
@@ -66,24 +76,34 @@ describe('signal and brief words', () => {
     ).toBe('SOL: price −5% with open interest +10%: new money going short');
     expect(signalText({ kind: 'trend', coin: 'ETH', direction: 'down', facts: {} })).toBe('ETH is in a downtrend');
   });
+});
 
-  it('sums up the day in a few sentences, leaving out what is missing', () => {
-    expect(
-      briefLines({
-        regimes: [
-          { coin: 'BTC', regime: 'bear', return30d: '-0.4', sma200Distance: '-0.37' },
-          { coin: 'ETH', regime: 'range', return30d: '0', sma200Distance: '0' },
-        ],
-        fearGreed: { value: '8', weekAgo: null, monthAgo: null, history: [] },
-        stablecoins: { valueUsd: '279000000000', change7d: '-0.0096', change30d: '-0.0447' },
-        volatility: [{ coin: 'BTC', value: '92.11', dayAgo: null }],
-        fed: { meeting: '2026-12-09', outcomes: [{ outcome: '25 bps increase', probability: '0.97' }] },
-      }),
-    ).toEqual([
-      'Trend: BTC downtrend, ETH sideways; mood: extreme fear (8).',
-      'Money is leaving: stablecoins −4% in 30 days.',
-      'Watch: options expect big moves (BTC 92% a year); the Fed on Dec 9: 25 bps increase at 97%.',
+describe('signal groups', () => {
+  const at = (coin: string, direction: 'up' | 'down', kind: MarketSignalKind = 'trend'): MarketSignalView => ({
+    kind,
+    coin,
+    direction,
+    facts: {},
+  });
+
+  it('groups the signals by coin, the clearest first', () => {
+    const groups = signalGroups([
+      at('BTC', 'up', 'extreme-fear'),
+      at('BTC', 'down'),
+      at('ETH', 'down'),
+      at('SOL', 'down', 'crowd-long'),
+      at('SOL', 'down', 'funding-high'),
     ]);
-    expect(briefLines({ regimes: [], fearGreed: null, stablecoins: null, volatility: [], fed: null })).toEqual([]);
+    expect(groups.map((g) => [g.coin, g.lean, g.signals.length])).toEqual([
+      ['SOL', 'down', 2],
+      ['ETH', 'down', 1],
+      ['BTC', 'mixed', 2],
+    ]);
+  });
+
+  it('says which way a coin leans, nothing without signals', () => {
+    expect(signalLean([at('X', 'up'), at('X', 'up', 'crowd-short'), at('X', 'down', 'crowd-long')])).toBe('up');
+    expect(signalLean([])).toBeUndefined();
+    expect([volatilityWord('45.2'), volatilityWord('60')]).toEqual(['Calm', 'Big swings']);
   });
 });

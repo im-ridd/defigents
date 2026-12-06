@@ -1,0 +1,342 @@
+'use client';
+
+import type { FearGreedView, FedView, MarketResponse, RegimeView, StablecoinsView } from '@defigents/api-contract';
+import { useState, type JSX, type ReactNode } from 'react';
+import { formatAgo, formatDay } from '@/lib/format.ts';
+import {
+  averageText,
+  fearGreedLabel,
+  fearGreedTone,
+  REGIME_WORDS,
+  sharePercent,
+  volatilityWord,
+} from '@/lib/market.ts';
+import { useMoney } from '@/lib/money.tsx';
+import { plainPercent } from '@/lib/smart-money.ts';
+import { Sheet } from '../sheet.tsx';
+import { Change } from './figures.tsx';
+
+/**
+ * The market's mood (SM-2e): one row of small tiles, sideways on phones (trend, Fear & Greed, money
+ * waiting, expected swings, the Fed). A tap opens the figures behind a tile and what it means.
+ */
+
+const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+/** "Dec 9": the meeting is a day, read at noon UTC so no time zone moves it. */
+const meetingDay = (fed: FedView): string => formatDay(fed.meeting + 'T12:00:00Z');
+
+function Tile({
+  label,
+  value,
+  hint,
+  onOpen,
+}: Readonly<{ label: string; value: ReactNode; hint: ReactNode; onOpen: () => void }>): JSX.Element {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-[9.25rem] shrink-0 snap-start flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 text-left transition hover:border-zinc-700 sm:w-auto sm:min-w-0 sm:flex-1"
+    >
+      <span className="truncate text-[0.7rem] font-medium tracking-wide text-zinc-400 uppercase">{label}</span>
+      <span className="mt-1 flex items-center gap-1.5 text-base font-semibold text-zinc-50 tabular-nums">{value}</span>
+      <span className="mt-0.5 truncate text-xs text-zinc-400 tabular-nums">{hint}</span>
+    </button>
+  );
+}
+
+/** Fear & Greed on a half dial, coloured as its band. */
+function Gauge({ value }: Readonly<{ value: string }>): JSX.Element {
+  const arc = 'M4 30 A26 26 0 0 1 56 30';
+  const filled = Math.min(100, Math.max(0, Number(value)));
+  return (
+    <svg viewBox="0 0 60 34" className="h-5 w-9" aria-hidden="true">
+      <path d={arc} pathLength={100} fill="none" stroke="currentColor" strokeWidth="7" className="text-zinc-800" />
+      <path
+        d={arc}
+        pathLength={100}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="7"
+        strokeDasharray={`${String(filled)} 100`}
+        className={fearGreedTone(value)}
+      />
+    </svg>
+  );
+}
+
+/** A month of Fear & Greed, on its 0 to 100 scale. */
+function FearHistory({ history }: Readonly<{ history: FearGreedView['history'] }>): JSX.Element | null {
+  if (history.length < 2) return null;
+  const points = history
+    .map((h, i) => `${String((i / (history.length - 1)) * 100)},${String(40 - (Number(h.value) / 100) * 40)}`)
+    .join(' ');
+  return (
+    <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-14 w-full" role="img" aria-label="Last month">
+      <line x1="0" x2="100" y1="20" y2="20" className="stroke-zinc-800" strokeWidth="0.5" />
+      <polyline
+        points={points}
+        fill="none"
+        className="stroke-sky-400"
+        strokeWidth="1.5"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
+function Explain({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
+  return <p className="text-sm text-zinc-400">{children}</p>;
+}
+
+function TrendDetail({ regime }: Readonly<{ regime: RegimeView }>): JSX.Element {
+  const words = REGIME_WORDS[regime.regime];
+  return (
+    <>
+      <p className="text-2xl font-semibold">
+        <span className={words.tone}>{words.label}</span>
+      </p>
+      <p className="text-sm text-zinc-200">
+        <Change value={regime.return30d} /> in 30 days · {averageText(regime.sma200Distance)}
+      </p>
+      <Explain>
+        Read from the daily closes: the price against its 200-day average and its last 30 days. Traders&apos; results
+        depend a lot on it, so a good trader in an uptrend may do poorly in a downtrend.
+      </Explain>
+    </>
+  );
+}
+
+function FearDetail({ fear }: Readonly<{ fear: FearGreedView }>): JSX.Element {
+  const before = [
+    fear.weekAgo === null ? null : `A week ago ${fear.weekAgo}`,
+    fear.monthAgo === null ? null : `a month ago ${fear.monthAgo}`,
+  ].filter(Boolean);
+  return (
+    <>
+      <p className="text-2xl font-semibold">
+        <span className={fearGreedTone(fear.value)}>
+          {fear.value} {fearGreedLabel(fear.value)}
+        </span>
+      </p>
+      {before.length > 0 ? <p className="text-sm text-zinc-300">{before.join(' · ')}</p> : null}
+      <FearHistory history={fear.history} />
+      <Explain>
+        The mood of the crypto market from 0 (extreme fear) to 100 (extreme greed), by alternative.me. Extreme fear
+        often comes near lows and extreme greed near highs, but it is never a timing tool.
+      </Explain>
+    </>
+  );
+}
+
+function StableDetail({ stable }: Readonly<{ stable: StablecoinsView }>): JSX.Element {
+  const money = useMoney();
+  return (
+    <>
+      <p className="text-2xl font-semibold tabular-nums">{money.format(stable.valueUsd, 'compact')}</p>
+      <p className="text-sm text-zinc-300">
+        {stable.change7d === null ? null : (
+          <>
+            <Change value={stable.change7d} places={2} /> in 7 days
+          </>
+        )}
+        {stable.change7d !== null && stable.change30d !== null ? ' · ' : null}
+        {stable.change30d === null ? null : (
+          <>
+            <Change value={stable.change30d} places={2} /> in 30 days
+          </>
+        )}
+      </p>
+      <Explain>
+        Stablecoins in circulation, from DefiLlama: money parked in dollars, ready to buy. A growing supply means money
+        coming into crypto; a shrinking one, money leaving.
+      </Explain>
+    </>
+  );
+}
+
+function VolatilityDetail({ volatility }: Readonly<{ volatility: MarketResponse['volatility'] }>): JSX.Element {
+  return (
+    <>
+      <ul className="space-y-1.5">
+        {volatility.map((v) => (
+          <li key={v.coin} className="flex items-baseline justify-between text-sm tabular-nums">
+            <span className="text-zinc-300">{v.coin}</span>
+            <span>
+              <span className="text-lg font-semibold">{whole.format(Number(v.value))}%</span>{' '}
+              <span className="text-xs text-zinc-500">
+                {v.dayAgo === null ? '' : `${whole.format(Number(v.dayAgo))}% a day ago`}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Explain>
+        How big the moves the options market expects on Deribit (DVOL), over a year: 60% or more means big swings ahead,
+        in either direction.
+      </Explain>
+    </>
+  );
+}
+
+function FedDetail({ fed }: Readonly<{ fed: FedView }>): JSX.Element {
+  const shown = fed.outcomes.filter((o) => Number(o.probability) >= 0.01);
+  return (
+    <>
+      <p className="text-sm text-zinc-300">Decision on {meetingDay(fed)}</p>
+      <ul className="space-y-2">
+        {shown.map((o) => (
+          <li key={o.outcome} className="grid grid-cols-[minmax(0,1fr)_3rem] items-center gap-3 text-sm">
+            <div className="min-w-0">
+              <p className="truncate text-zinc-100">{o.outcome}</p>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-zinc-800" aria-hidden="true">
+                <div className="h-1.5 bg-sky-400/70" style={{ width: `${String(sharePercent(o.probability))}%` }} />
+              </div>
+            </div>
+            <span className="text-right text-zinc-300 tabular-nums">{plainPercent(o.probability)}</span>
+          </li>
+        ))}
+      </ul>
+      <Explain>Odds on Polymarket. Higher rates usually weigh on crypto, cuts help it.</Explain>
+    </>
+  );
+}
+
+/** The tile open in the panel: a trend by coin, or one of the others. */
+type Open = { kind: 'trend'; coin: string } | { kind: 'fear' | 'stable' | 'vol' | 'fed' };
+
+const TITLES: Readonly<Record<Exclude<Open['kind'], 'trend'>, string>> = {
+  fear: 'Fear & Greed',
+  stable: 'Stablecoins',
+  vol: 'Expected swings',
+  fed: 'Next Fed decision',
+};
+
+function Detail({ open, data }: Readonly<{ open: Open; data: MarketResponse }>): JSX.Element | null {
+  switch (open.kind) {
+    case 'trend': {
+      const regime = data.regimes.find((r) => r.coin === open.coin);
+      return regime ? <TrendDetail regime={regime} /> : null;
+    }
+    case 'fear':
+      return data.fearGreed ? <FearDetail fear={data.fearGreed} /> : null;
+    case 'stable':
+      return data.stablecoins ? <StableDetail stable={data.stablecoins} /> : null;
+    case 'vol':
+      return <VolatilityDetail volatility={data.volatility} />;
+    case 'fed':
+      return data.fed ? <FedDetail fed={data.fed} /> : null;
+  }
+}
+
+function StableTile({ stable, onOpen }: Readonly<{ stable: StablecoinsView; onOpen: () => void }>): JSX.Element {
+  const money = useMoney();
+  const month = stable.change30d !== null;
+  return (
+    <Tile
+      label="Stablecoins"
+      value={money.format(stable.valueUsd, 'compact')}
+      hint={
+        <>
+          <Change value={stable.change30d ?? stable.change7d} places={1} /> in {month ? '30d' : '7d'}
+        </>
+      }
+      onOpen={onOpen}
+    />
+  );
+}
+
+/** The tiles that exist in this reading, in reading order. */
+function Tiles({ data, onOpen }: Readonly<{ data: MarketResponse; onOpen: (open: Open) => void }>): JSX.Element {
+  const btcVol = data.volatility[0];
+  const fedTop = data.fed?.outcomes[0];
+  return (
+    <>
+      {data.regimes.map((r) => (
+        <Tile
+          key={r.coin}
+          label={`${r.coin} trend`}
+          value={<span className={REGIME_WORDS[r.regime].tone}>{REGIME_WORDS[r.regime].label}</span>}
+          hint={
+            <>
+              <Change value={r.return30d} /> in 30d
+            </>
+          }
+          onOpen={() => {
+            onOpen({ kind: 'trend', coin: r.coin });
+          }}
+        />
+      ))}
+      {data.fearGreed ? (
+        <Tile
+          label="Fear & Greed"
+          value={
+            <>
+              <Gauge value={data.fearGreed.value} />
+              <span className={fearGreedTone(data.fearGreed.value)}>{data.fearGreed.value}</span>
+            </>
+          }
+          hint={fearGreedLabel(data.fearGreed.value)}
+          onOpen={() => {
+            onOpen({ kind: 'fear' });
+          }}
+        />
+      ) : null}
+      {data.stablecoins ? (
+        <StableTile
+          stable={data.stablecoins}
+          onOpen={() => {
+            onOpen({ kind: 'stable' });
+          }}
+        />
+      ) : null}
+      {btcVol ? (
+        <Tile
+          label={`${btcVol.coin} swings`}
+          value={`${whole.format(Number(btcVol.value))}%`}
+          hint={volatilityWord(btcVol.value)}
+          onOpen={() => {
+            onOpen({ kind: 'vol' });
+          }}
+        />
+      ) : null}
+      {data.fed && fedTop ? (
+        <Tile
+          label={`Fed · ${meetingDay(data.fed)}`}
+          value={plainPercent(fedTop.probability)}
+          hint={fedTop.outcome}
+          onOpen={() => {
+            onOpen({ kind: 'fed' });
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** The market's mood in a strip of tiles, each opening its figures. */
+export function MoodStrip({ data }: Readonly<{ data: MarketResponse }>): JSX.Element {
+  const [open, setOpen] = useState<Open | null>(null);
+  let title = '';
+  if (open) title = open.kind === 'trend' ? `${open.coin} trend` : TITLES[open.kind];
+  return (
+    <section className="space-y-2">
+      <p className="flex items-baseline justify-between gap-3 text-xs text-zinc-500">
+        <span className="font-medium tracking-wide text-zinc-400 uppercase">The market today</span>
+        {data.updatedAt ? <span>Updated {formatAgo(data.updatedAt)}</span> : null}
+      </p>
+      <div className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        <Tiles data={data} onOpen={setOpen} />
+      </div>
+      <Sheet
+        open={open !== null}
+        onClose={() => {
+          setOpen(null);
+        }}
+        title={title}
+      >
+        {open ? <Detail open={open} data={data} /> : null}
+      </Sheet>
+    </section>
+  );
+}

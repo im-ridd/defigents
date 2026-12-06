@@ -9,7 +9,8 @@ import { useMoney } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { signed, tone } from '@/lib/pnl.ts';
 import { traderHref } from '@/lib/smart-money.ts';
-import { Alert, Badge, Button, Card, Field } from '../ui.tsx';
+import { Sheet } from '../sheet.tsx';
+import { Alert, Badge, Button, Field } from '../ui.tsx';
 
 /** Address and name: the app finds by itself where the wallet is active. */
 function FollowForm({
@@ -41,11 +42,11 @@ function FollowForm({
       });
   };
   return (
-    <Card
-      title="Follow a wallet"
-      description="Paste a 0x address. The app looks for it on Hyperliquid and on the EVM networks by itself."
-    >
-      <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-end">
+    <div className="space-y-3">
+      <p className="text-sm text-zinc-400">
+        Paste a 0x address. The app looks for it on Hyperliquid and on the EVM networks by itself.
+      </p>
+      <form onSubmit={submit} className="grid gap-3">
         <Field
           label="Address"
           value={address}
@@ -70,12 +71,8 @@ function FollowForm({
           Follow
         </Button>
       </form>
-      {error ? (
-        <div className="mt-3">
-          <Alert tone="error">{error}</Alert>
-        </div>
-      ) : null}
-    </Card>
+      {error ? <Alert tone="error">{error}</Alert> : null}
+    </div>
   );
 }
 
@@ -168,13 +165,39 @@ export function Following({
   onChange: () => Promise<void>;
 }>): JSX.Element {
   const full = data.wallets.length >= data.limit;
+  const [adding, setAdding] = useState(false);
+  const close = (): void => {
+    setAdding(false);
+  };
   return (
-    <div className="space-y-6">
-      {canEdit ? <FollowForm tenantId={tenantId} full={full} onFollowed={onChange} /> : null}
-      <p className="text-sm text-zinc-400">
-        {data.wallets.length} of {data.limit} wallets followed.
-        {full ? ' Stop following one to add another.' : ''} They never count in your portfolio.
-      </p>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-zinc-400">
+          {data.wallets.length} of {data.limit} wallets followed{full ? ': stop following one to add another.' : '.'}
+        </p>
+        {canEdit ? (
+          <Button
+            variant="secondary"
+            className="px-3 py-1.5"
+            disabled={full}
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            Follow a wallet
+          </Button>
+        ) : null}
+      </div>
+      <Sheet open={adding} onClose={close} title="Follow a wallet">
+        <FollowForm
+          tenantId={tenantId}
+          full={full}
+          onFollowed={async () => {
+            await onChange();
+            close();
+          }}
+        />
+      </Sheet>
       {data.wallets.length > 0 ? (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {data.wallets.map((w) => (

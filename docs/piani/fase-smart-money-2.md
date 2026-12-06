@@ -67,7 +67,30 @@
      indovinato la direzione e il rendimento medio nella direzione attesa. I campioni giornalieri si sovrappongono
      (un segnale che dura una settimana conta sette volte): lo si dice accanto ai numeri.
    - Le soglie sono una prima scelta, da rivedere con i risultati; nessun consiglio d'investimento.
-5. **Dopo il 19/12 — SM-3: punteggio rivisto e copy simulato** (vecchi SM-2 e SM-3 del primo piano), con i
+5. **SM-2e — Riordino della sezione** (chiesto dall'utente il 2026-12-06: "senza ripetere dati e più intuitiva,
+   soprattutto su mobile"). *Fatto il 2026-12-06*: componente `Sheet` (dialog nativo, dal basso sui telefoni),
+   schede `overview`, `coins`, `traders` nuove; in Traders anche il modulo "Follow a wallet" e i filtri di Discover
+   sono passati in un pannello, le spiegazioni delle lenti dietro la "i". Da cinque schede a quattro, ogni dato in un solo posto:
+   - **Overview** (scheda d'apertura): una striscia di tessere sull'umore del mercato (tendenza, Fear & Greed a
+     mezzo quadrante, stablecoin, volatilità, Fed) che sostituisce sia "Today" sia "The market today", con i
+     dettagli in un pannello al tocco; i **segnali di adesso raggruppati per coin** (i primi quattro, il resto e la
+     resa delle regole in un pannello); **trader migliori contro folla** sulle cinque maggiori, con l'avviso ambra
+     quando sono su lati opposti; **le ultime 24 ore dei seguiti** (il riepilogo esce dal feed) con le prime tre
+     storie e il link al feed.
+   - **Feed**: com'era, senza il riepilogo.
+   - **Coins**: Positioning e "Most traded perps" in un'unica lista ordinabile (più scambiate, dove si muovono i
+     trader migliori, funding estremo, con segnali). Ogni riga: prezzo e variazione, barra long/short dei trader
+     migliori, freccia dei segnali. Al tocco un **pannello dal basso** con chi la tiene (e il tasto Follow), trader
+     migliori contro folla, funding per piattaforma, open interest, esposizione dei trader migliori in 7 giorni e i
+     segnali attivi. "Più affollate" diventa "con segnali": la folla si legge solo sulle cinque maggiori.
+   - **Traders**: Discover e Following insieme, con un selettore *Following | Discover* (parte da Following se si
+     segue qualcuno).
+   - Regole grafiche: verde long o su, rosso short o giù, ambra avviso; pannelli dal basso invece di righe che si
+     aprono; numeri corti e spiegazioni dietro un'icona "i"; barra delle schede fissa (lo era già).
+   - I vecchi link `?tab=` portano alla scheda nuova (positioning → coins, market → overview, discover e following
+     → traders). Nessun cambio di API: la scheda Coins unisce `market` e `positioning` nel browser.
+   - Due giri: prima Overview e Coins, poi Traders e la pulizia grafica; screenshot a 390 px a ogni giro.
+6. **Dopo il 19/12 — SM-3: punteggio rivisto e copy simulato** (vecchi SM-2 e SM-3 del primo piano), con i
    risultati del test in avanti.
 
 Ogni blocco si chiude con `pnpm check` verde, screenshot a 390 px e desktop **cliccando dalla barra delle sezioni**

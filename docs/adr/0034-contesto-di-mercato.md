@@ -34,6 +34,8 @@ un po' di storico.
 7. **La scheda "Market"** mette i trader migliori (posizionamento di SM-2b, quota dei trader long) accanto alla
    folla di Binance e Bybit (quota dei conti long) sulle cinque coin maggiori, con una frase che dice se sono
    d'accordo. Le parole e le soglie sono solo di presentazione, nel web.
+   Dal SM-2e la scheda "Market" non c'è più: l'umore e il confronto sulle maggiori stanno in Overview, le perp e il
+   dettaglio di ogni coin in Coins.
 
 8. **Segnali misurati (SM-2d, 2026-12-06).** Regole semplici e spiegabili, una funzione pura in `core` sulla
    stessa lettura del mercato usata dall'API, ognuna con la direzione che si aspetta. Il worker le registra ogni

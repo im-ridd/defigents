@@ -10,7 +10,7 @@ import type {
   TraderStyle,
 } from '@defigents/api-contract';
 import Link from 'next/link';
-import { useCallback, type JSX, type ReactNode } from 'react';
+import { useCallback, useState, type JSX, type ReactNode } from 'react';
 import { api } from '@/lib/api.ts';
 import { formatAgo, shortAddress } from '@/lib/format.ts';
 import { useMoney, type Money } from '@/lib/money.tsx';
@@ -26,7 +26,8 @@ import {
   traderName,
 } from '@/lib/smart-money.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { Alert, Badge, cn, Toggle } from '../ui.tsx';
+import { InfoButton, Sheet } from '../sheet.tsx';
+import { Alert, Badge, Button, Toggle } from '../ui.tsx';
 import { FollowButton } from './follow-button.tsx';
 
 const LENSES: readonly { value: DiscoverLens; label: string }[] = [
@@ -60,7 +61,7 @@ const DIRECTIONS = Object.entries(DIRECTION_LABELS) as [TraderDirection, string]
 /** Below this many analysed traders, an empty Steady lens means "not yet", not "none". */
 const EARLY_ANALYSIS = 50;
 
-const SELECT = 'rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-sm text-zinc-100';
+const SELECT = 'w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100';
 
 function Metric({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
   return (
@@ -131,7 +132,7 @@ function TraderCard({
   const name = traderName(trader);
   const { analysis, leaderboard } = trader;
   return (
-    <li className="flex min-w-0 flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
+    <li className="flex min-w-0 flex-col gap-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3 sm:gap-3 sm:p-4">
       <div className="flex items-start justify-between gap-3">
         <Link href={traderHref(trader.address)} className="group min-w-0">
           <p className="truncate font-medium text-zinc-100 group-hover:underline">
@@ -150,11 +151,13 @@ function TraderCard({
           onFollowed={onFollowed}
         />
       </div>
-      <div className="flex flex-wrap gap-1.5">
-        {analysis ? <Badge>{STYLE_LABELS[analysis.style]}</Badge> : null}
-        {analysis ? <Badge>{DIRECTION_LABELS[analysis.direction]}</Badge> : null}
-        {trader.smartMoney && lens !== 'nansen' ? <Badge tone="good">Nansen smart money</Badge> : null}
-      </div>
+      {analysis || (trader.smartMoney && lens !== 'nansen') ? (
+        <div className="flex flex-wrap gap-1.5">
+          {analysis ? <Badge>{STYLE_LABELS[analysis.style]}</Badge> : null}
+          {analysis ? <Badge>{DIRECTION_LABELS[analysis.direction]}</Badge> : null}
+          {trader.smartMoney && lens !== 'nansen' ? <Badge tone="good">Nansen smart money</Badge> : null}
+        </div>
+      ) : null}
       <dl className="grid grid-cols-3 gap-3">
         <LensMetrics trader={trader} lens={lens} />
       </dl>
@@ -188,10 +191,13 @@ function Filters({
   setShowAll: (value: boolean) => void;
 }>): JSX.Element {
   return (
-    <div className="flex flex-wrap items-center gap-3 text-sm">
-      <Toggle label="Account size" options={SIZES} value={size} onChange={setSize} />
-      <label>
-        <span className="sr-only">Style</span>
+    <div className="space-y-4 text-sm">
+      <div className="space-y-1.5">
+        <p className="text-zinc-400">Account size</p>
+        <Toggle label="Account size" options={SIZES} value={size} onChange={setSize} className="w-fit max-w-full" />
+      </div>
+      <label className="block space-y-1.5">
+        <span className="block text-zinc-400">Style</span>
         <select
           value={style}
           onChange={(event) => {
@@ -207,8 +213,8 @@ function Filters({
           ))}
         </select>
       </label>
-      <label>
-        <span className="sr-only">Direction</span>
+      <label className="block space-y-1.5">
+        <span className="block text-zinc-400">Direction</span>
         <select
           value={direction}
           onChange={(event) => {
@@ -236,6 +242,50 @@ function Filters({
         Show bots and market makers
       </label>
     </div>
+  );
+}
+
+/** What each lens shows, behind the "i" next to the lenses. */
+function LensInfo(): JSX.Element {
+  return (
+    <InfoButton title="The lenses">
+      {LENSES.map((l) => (
+        <p key={l.value}>
+          <span className="font-medium text-zinc-100">{l.label}</span>: {LENS_HINTS[l.value]}
+        </p>
+      ))}
+      <p className="text-zinc-500">Never a single score: last month&apos;s best are mostly the trend&apos;s.</p>
+    </InfoButton>
+  );
+}
+
+/** The filters in a panel, behind one button that counts the ones in use. */
+function FilterSheet({ active, children }: Readonly<{ active: number; children: ReactNode }>): JSX.Element {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        variant="secondary"
+        className="px-3 py-1.5"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        Filters
+        {active > 0 ? (
+          <span className="rounded-full bg-emerald-400/15 px-1.5 text-xs text-emerald-300 tabular-nums">{active}</span>
+        ) : null}
+      </Button>
+      <Sheet
+        open={open}
+        onClose={() => {
+          setOpen(false);
+        }}
+        title="Filters"
+      >
+        {children}
+      </Sheet>
+    </>
   );
 }
 
@@ -287,9 +337,10 @@ export function Discover({
     await Promise.all([reload(), onFollowed()]);
   }, [reload, onFollowed]);
   const data = discover.data;
+  const active = [style !== '', direction !== '', size !== 'any', showAll].filter(Boolean).length;
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
+      <div className="flex items-center gap-2">
         <Toggle
           label="Lens"
           options={LENSES}
@@ -297,7 +348,7 @@ export function Discover({
           onChange={setLens}
           className="w-fit max-w-full overflow-x-auto"
         />
-        <p className="text-sm text-zinc-400">{LENS_HINTS[lens]}</p>
+        <LensInfo />
       </div>
       {lens === 'month' ? (
         <Alert tone="warning">
@@ -308,7 +359,9 @@ export function Discover({
       {lens === 'nansen' ? (
         <Toggle label="Market" options={SCOPES} value={scope} onChange={setScope} className="w-fit" />
       ) : (
-        <Filters {...{ style, setStyle, direction, setDirection, size, setSize, showAll, setShowAll }} />
+        <FilterSheet active={active}>
+          <Filters {...{ style, setStyle, direction, setDirection, size, setSize, showAll, setShowAll }} />
+        </FilterSheet>
       )}
       {discover.error === undefined ? null : <Alert tone="error">{errorMessage(discover.error)}</Alert>}
       {data ? <Source data={data} lens={lens} /> : null}
@@ -349,7 +402,7 @@ function TraderGrid({
     );
   }
   return (
-    <ul className={cn('grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3')}>
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {data.traders.map((t) => (
         <TraderCard
           key={t.address}

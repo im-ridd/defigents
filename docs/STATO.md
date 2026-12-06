@@ -91,20 +91,26 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 
 ### Smart Money
 - Sezione per guardare trader bravi e le loro mosse ([ADR 0032](adr/0032-wallet-seguiti-smart-money.md)); i
-  wallet seguiti sono di altri e non contano mai nel portfolio.
+  wallet seguiti sono di altri e non contano mai nel portfolio. Quattro schede (SM-2e), ogni dato in un solo
+  posto; i dettagli si aprono in pannelli dal basso e le spiegazioni dietro un'icona "i".
+- **Overview** (scheda d'apertura): striscia dell'umore del mercato (tendenza di BTC ed ETH, Fear & Greed,
+  stablecoin, volatilità attesa, Fed), segnali di adesso raggruppati per coin (tutti e la loro resa in un
+  pannello), trader migliori contro folla sulle cinque maggiori, le ultime 24 ore dei wallet seguiti.
+- **Coins**: le perp più scambiate su Hyperliquid e le altre coin tenute dai trader migliori in una lista
+  ordinabile (volume, mosse dei trader migliori, funding, segnali); il pannello della coin ha prezzo, segnali,
+  folla per piattaforma, funding, chi la tiene (con "Follow") e la settimana dell'esposizione netta.
+- **Traders**: *Following* (fino a 30 wallet, il modulo per seguirne uno in un pannello) e *Discover*.
 - **Discover**: candidati dalla classifica di Hyperliquid con tre lenti (costanti nel tempo, migliori del mese,
   liste smart money di Nansen) e filtri per dimensione, stile e direzione; bot e market maker nascosti di default.
 - **Feed a storie** ([ADR 0033](adr/0033-smart-money-storie-posizionamento-contesto.md)): gli ordini di un trader
   sulla stessa coin, a meno di 4 ore l'uno dall'altro, sono una storia (aperto, aumentato, ridotto, chiuso, girato)
   con valore, peso sul conto, leva, prezzo medio, PnL o commissioni e come è andata da allora. Di default solo le
-  storie che pesano sul trader; sopra, il riassunto delle 24 ore (esposizione netta per coin). "All transactions"
+  storie che pesano sul trader; il riassunto delle 24 ore sta in Overview. "All transactions"
   mostra ancora ogni ordine, swap e trasferimento, con i filtri per tipo e valore. Le storie anche nella pagina del
   trader.
-- **Positioning**: come sono posizionati su ogni coin i 100 migliori trader analizzati (letti ogni 15 minuti) e i
-  wallet seguiti: trader long e short, esposizione netta, variazione a 24 ore e 7 giorni; un tocco sulla coin
-  mostra chi la tiene (con "Follow") e la settimana dell'esposizione netta. La pagina della coin ha la sua scheda
-  "Smart money".
-- **Following**: fino a 30 wallet per workspace, con conto Hyperliquid, PnL a 7 e 30 giorni e token EVM.
+- **Posizionamento** (in Coins): i 100 migliori trader analizzati (letti ogni 15 minuti) e i wallet seguiti, long e
+  short, esposizione netta, variazione a 24 ore e 7 giorni. La pagina della coin ha la sua scheda "Smart money".
+- **Wallet seguiti**: conto Hyperliquid, PnL a 7 e 30 giorni e token EVM.
 - **Pagina del trader**: curva del PnL o del conto, posizioni aperte, analisi, etichette, token, gestione.
 
 ### Dati e fornitori
@@ -166,7 +172,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 3. Perp DEX e Hyperliquid: sessione dedicata (l'utente non usa Lighter). **Smart Money SM-1 fatto** (seguire
    trader Hyperliquid ed EVM, [piano](piani/fase-smart-money.md)); **SM-2a, SM-2b e SM-2c fatti** (feed a storie,
    posizionamento, contesto di mercato, [piano](piani/fase-smart-money-2.md), [ADR 0034](adr/0034-contesto-di-mercato.md)).
-   **SM-2d fatto** (riassunto del giorno e segnali misurati a 1, 3 e 7 giorni). Poi il copy simulato (SM-3)
+   **SM-2d fatto** (riassunto del giorno e segnali misurati a 1, 3 e 7 giorni); **SM-2e fatto** (sezione
+   riordinata in Overview, Feed, Coins, Traders). Poi il copy simulato (SM-3)
    dopo il test in avanti del 19/12, insieme a una prima lettura dei risultati dei segnali; le news con l'agente.
 4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 8 Exchange (HTX),
    Fase 9 SaaS.

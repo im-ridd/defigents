@@ -31,6 +31,23 @@ body {
   }
 }
 
+/* A sheet rising into view (Smart Money's coin and info panels). */
+@keyframes sheet-in {
+  from {
+    transform: translateY(24%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* The page behind an open sheet stays still. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 /* A chart line drawing itself while the data loads. */
 @keyframes chart-draw {
   from {

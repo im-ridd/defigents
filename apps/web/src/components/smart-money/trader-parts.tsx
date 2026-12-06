@@ -295,7 +295,7 @@ export function ManageCard({
     if (!window.confirm(`Stop following ${followed.label}? Its moves leave your feed.`)) return;
     run('stop', async () => {
       await api.unfollow(tenantId, followed.id);
-      router.push('/smart-money?tab=following');
+      router.push('/smart-money?tab=traders');
     });
   };
   return (

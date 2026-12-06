@@ -41,52 +41,49 @@ function query(filters: StoryFilters, before?: string): StoriesQuery {
   };
 }
 
-/** Where the followed traders moved their money in the last day, coin by coin. */
-function SummaryCard({ summary }: Readonly<{ summary: StorySummaryView }>): JSX.Element {
-  const money = useMoney();
-  const largest = Math.max(...summary.flows.map((f) => Math.abs(Number(f.netUsd))), 0);
-  const counts = [
+/** "3 traders moved · 2 opened · 1 closed": the last day of the followed traders in one line. */
+export function summaryCounts(summary: StorySummaryView): string {
+  return [
     `${String(summary.traders)} ${summary.traders === 1 ? 'trader' : 'traders'} moved`,
     `${String(summary.opened)} opened`,
     `${String(summary.closed)} closed`,
   ].join(' · ');
+}
+
+/** Where the followed traders moved their money in the last day, coin by coin, the largest first. */
+export function SummaryFlows({ summary, limit }: Readonly<{ summary: StorySummaryView; limit: number }>): JSX.Element {
+  const money = useMoney();
+  const flows = summary.flows.slice(0, limit);
+  const largest = Math.max(...flows.map((f) => Math.abs(Number(f.netUsd))), 0);
+  if (flows.length === 0) return <p className="text-sm text-zinc-400">No change of exposure on perps.</p>;
   return (
-    <Card title="Last 24 hours" description={counts}>
-      {summary.flows.length === 0 ? (
-        <p className="text-sm text-zinc-400">No change of exposure on perps.</p>
-      ) : (
-        <ul className="space-y-3">
-          {summary.flows.map((flow) => {
-            const words = flowWords(flow);
-            const net = money.convert(flow.netUsd);
-            const width = largest > 0 ? Math.max((Math.abs(Number(flow.netUsd)) / largest) * 100, 2) : 0;
-            return (
-              <li key={flow.asset} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3">
-                <TokenLogo url={flow.logoUrl} symbol={flow.symbol} />
-                <div className="min-w-0">
-                  <p className="truncate text-sm text-zinc-100">
-                    {flow.symbol ?? '?'} <span className="text-zinc-500">· {words.traders}</span>
-                  </p>
-                  <div className="mt-1 h-1.5 rounded-full bg-zinc-800" aria-hidden="true">
-                    <div
-                      className={cn('h-1.5 rounded-full', net < 0 ? 'bg-red-400/70' : 'bg-emerald-400/70')}
-                      style={{ width: `${String(width)}%` }}
-                    />
-                  </div>
-                </div>
-                <div className="text-right tabular-nums">
-                  <p className={cn('text-sm', tone(net))}>{signed(net, money, 'compact')}</p>
-                  <p className="text-xs text-zinc-500">{words.direction}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <p className="mt-4 text-xs text-zinc-500">
-        Change of exposure on Hyperliquid at the price of each move: more long or less short counts up.
-      </p>
-    </Card>
+    <ul className="space-y-3">
+      {flows.map((flow) => {
+        const words = flowWords(flow);
+        const net = money.convert(flow.netUsd);
+        const width = largest > 0 ? Math.max((Math.abs(Number(flow.netUsd)) / largest) * 100, 2) : 0;
+        return (
+          <li key={flow.asset} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3">
+            <TokenLogo url={flow.logoUrl} symbol={flow.symbol} />
+            <div className="min-w-0">
+              <p className="truncate text-sm text-zinc-100">
+                {flow.symbol ?? '?'} <span className="text-zinc-500">· {words.traders}</span>
+              </p>
+              <div className="mt-1 h-1.5 rounded-full bg-zinc-800" aria-hidden="true">
+                <div
+                  className={cn('h-1.5 rounded-full', net < 0 ? 'bg-red-400/70' : 'bg-emerald-400/70')}
+                  style={{ width: `${String(width)}%` }}
+                />
+              </div>
+            </div>
+            <div className="text-right tabular-nums">
+              <p className={cn('text-sm', tone(net))}>{signed(net, money, 'compact')}</p>
+              <p className="text-xs text-zinc-500">{words.direction}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -115,7 +112,7 @@ function PerpFacts({ perp }: Readonly<{ perp: NonNullable<StoryView['perp']> }>)
   );
 }
 
-function StoryRow({ story, showTrader }: Readonly<{ story: StoryView; showTrader: boolean }>): JSX.Element {
+export function StoryRow({ story, showTrader }: Readonly<{ story: StoryView; showTrader: boolean }>): JSX.Element {
   const money = useMoney();
   const title = storyTitle(story);
   const logo = storyLogo(story);
@@ -172,7 +169,7 @@ function StoryRow({ story, showTrader }: Readonly<{ story: StoryView; showTrader
 
 /**
  * The feed told as stories (ADR 0033): a trader's orders on one market become one story, weighed on
- * their own account. Pages of three days, newest first; the summary of the last day on top.
+ * their own account. Pages of three days, newest first (the summary of the last day is on the overview).
  */
 export function StoryFeed({
   filters,
@@ -194,7 +191,6 @@ export function StoryFeed({
   const stories = [...first.data.stories, ...(older?.stories ?? [])];
   const next = older ? older.next : first.data.nextBefore;
   const from = older?.from ?? first.data.from;
-  const summary = followedId === undefined && first.data.summary?.traders ? first.data.summary : null;
   if (stories.length === 0 && next === null && !notable) return empty;
 
   const loadOlder = (): void => {
@@ -216,7 +212,6 @@ export function StoryFeed({
 
   return (
     <>
-      {summary ? <SummaryCard summary={summary} /> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Card>
         {stories.length === 0 ? (

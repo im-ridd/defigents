@@ -2,11 +2,10 @@
 
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
-import { Discover } from '@/components/smart-money/discover.tsx';
+import { Coins } from '@/components/smart-money/coins.tsx';
 import { Feed } from '@/components/smart-money/feed.tsx';
-import { Following } from '@/components/smart-money/following.tsx';
-import { Market } from '@/components/smart-money/market.tsx';
-import { Positioning } from '@/components/smart-money/positioning.tsx';
+import { Overview } from '@/components/smart-money/overview.tsx';
+import { Traders } from '@/components/smart-money/traders.tsx';
 import { SwipeSections } from '@/components/swipe-sections.tsx';
 import { Alert, Button, Card, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
@@ -14,25 +13,36 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
-type Tab = 'discover' | 'feed' | 'positioning' | 'market' | 'following';
+type Tab = 'overview' | 'feed' | 'coins' | 'traders';
 
 const TABS: readonly { value: Tab; label: string }[] = [
-  { value: 'discover', label: 'Discover' },
+  { value: 'overview', label: 'Overview' },
   { value: 'feed', label: 'Feed' },
-  { value: 'positioning', label: 'Positioning' },
-  { value: 'market', label: 'Market' },
-  { value: 'following', label: 'Following' },
+  { value: 'coins', label: 'Coins' },
+  { value: 'traders', label: 'Traders' },
 ];
+
+/** The tabs before SM-2e, so an old link still opens where its content went. */
+const FORMER_TABS: Readonly<Record<string, Tab>> = {
+  market: 'overview',
+  positioning: 'coins',
+  discover: 'traders',
+  following: 'traders',
+};
+
+function linkedTab(value: string | null): Tab | undefined {
+  if (value === null) return undefined;
+  return TABS.find((t) => t.value === value)?.value ?? FORMER_TABS[value];
+}
 
 function SmartMoney(): JSX.Element {
   const { tenant } = useSession();
   const loadFollowed = useCallback(() => (tenant ? api.followed(tenant.id) : Promise.resolve(undefined)), [tenant]);
   const followed = useApiData(loadFollowed, cacheKey('smart-followed', tenant?.id));
   // The tab lives in the address (`/smart-money?tab=feed`), as Earn's: a link opens it. Without
-  // one, Discover until the workspace follows someone, then the feed (ADR 0032).
+  // one, the overview (SM-2e).
   const params = useSearchParams();
-  const linked = TABS.find((t) => t.value === params.get('tab'))?.value;
-  const [chosen, setChosen] = useState<Tab | undefined>(linked);
+  const [tab, setChosen] = useState<Tab>(linkedTab(params.get('tab')) ?? 'overview');
   const setTab = useCallback((next: Tab) => {
     setChosen(next);
     const query = new URLSearchParams(window.location.search);
@@ -44,7 +54,6 @@ function SmartMoney(): JSX.Element {
   if (followed.error !== undefined) return <Alert tone="error">{errorMessage(followed.error)}</Alert>;
   const count = followed.data?.wallets.length;
   if (count === undefined) return <p className="text-sm text-zinc-500">Loading…</p>;
-  const tab: Tab = chosen ?? (count > 0 ? 'feed' : 'discover');
   const canEdit = tenant.role === 'owner' || tenant.role === 'admin';
   const emptyFeed = (
     <Card>
@@ -58,7 +67,7 @@ function SmartMoney(): JSX.Element {
           <Button
             variant="secondary"
             onClick={() => {
-              setTab('discover');
+              setTab('traders');
             }}
           >
             Find traders to follow
@@ -74,14 +83,19 @@ function SmartMoney(): JSX.Element {
       description="Traders worth watching and what they do. Followed wallets are someone else's: they never count in your portfolio."
     >
       <SwipeSections label="Section" options={TABS} value={tab} onChange={setTab}>
-        {tab === 'discover' ? <Discover tenantId={tenant.id} canEdit={canEdit} onFollowed={reloadFollowed} /> : null}
-        {tab === 'feed' ? <Feed tenantId={tenant.id} empty={emptyFeed} /> : null}
-        {tab === 'positioning' ? (
-          <Positioning tenantId={tenant.id} canEdit={canEdit} onFollowed={reloadFollowed} />
+        {tab === 'overview' ? (
+          <Overview
+            tenantId={tenant.id}
+            canEdit={canEdit}
+            following={count > 0}
+            onFollowed={reloadFollowed}
+            onTab={setTab}
+          />
         ) : null}
-        {tab === 'market' ? <Market tenantId={tenant.id} /> : null}
-        {tab === 'following' && followed.data ? (
-          <Following tenantId={tenant.id} canEdit={canEdit} data={followed.data} onChange={reloadFollowed} />
+        {tab === 'feed' ? <Feed tenantId={tenant.id} empty={emptyFeed} /> : null}
+        {tab === 'coins' ? <Coins tenantId={tenant.id} canEdit={canEdit} onFollowed={reloadFollowed} /> : null}
+        {tab === 'traders' && followed.data ? (
+          <Traders tenantId={tenant.id} canEdit={canEdit} data={followed.data} onChange={reloadFollowed} />
         ) : null}
       </SwipeSections>
     </Page>
@@ -89,8 +103,8 @@ function SmartMoney(): JSX.Element {
 }
 
 /**
- * Smart Money (ADR 0032, 0033, 0034): Discover, the feed of the followed wallets' moves, the
- * positioning of the best traders, the market context, and the wallets.
+ * Smart Money (ADR 0032, 0033, 0034; SM-2e): the overview of the market and of the followed
+ * traders, the feed of their moves, the coins, and the traders to follow or followed.
  */
 export default function SmartMoneyPage(): JSX.Element {
   return (

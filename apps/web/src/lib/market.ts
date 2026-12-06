@@ -1,11 +1,4 @@
-import { formatDay } from './format.ts';
-import type {
-  MarketCoinView,
-  MarketResponse,
-  MarketSignalKind,
-  MarketSignalView,
-  RegimeView,
-} from '@defigents/api-contract';
+import type { MarketCoinView, MarketSignalKind, MarketSignalView, RegimeView } from '@defigents/api-contract';
 
 /** Display words of the market tab (ADR 0034). Display only: the figures come exact from the API. */
 
@@ -50,9 +43,13 @@ const LEANS = 0.6;
 const AGREE = 0.15;
 
 /** The crowd's share of accounts long: Binance's top traders first, the widest measure after. */
-function crowdShare(coin: Pick<MarketCoinView, 'crowd'>): number | undefined {
+export function crowdLongShare(coin: Pick<MarketCoinView, 'crowd'>): string | null {
   const crowd = coin.crowd;
-  const share = crowd?.topTraders ?? crowd?.binanceAccounts ?? crowd?.bybitAccounts ?? null;
+  return crowd?.topTraders ?? crowd?.binanceAccounts ?? crowd?.bybitAccounts ?? null;
+}
+
+function crowdShare(coin: Pick<MarketCoinView, 'crowd'>): number | undefined {
+  const share = crowdLongShare(coin);
   return share === null ? undefined : Number(share);
 }
 
@@ -133,41 +130,44 @@ export function signalText(signal: MarketSignalView): string {
   }
 }
 
-type BriefData = Pick<MarketResponse, 'regimes' | 'fearGreed' | 'stablecoins' | 'volatility' | 'fed'>;
+/** Options imply big swings from this yearly volatility up (bitcoin's DVOL, in percent). */
+const BIG_SWINGS = 60;
 
-const regimeWords = (r: RegimeView): string => `${r.coin} ${REGIME_WORDS[r.regime].label.toLowerCase()}`;
-
-function trendLine(data: BriefData): string | null {
-  const parts = [
-    data.regimes.length > 0 ? `Trend: ${data.regimes.map(regimeWords).join(', ')}` : null,
-    data.fearGreed ? `mood: ${fearGreedLabel(data.fearGreed.value).toLowerCase()} (${data.fearGreed.value})` : null,
-  ].filter(Boolean);
-  return parts.length > 0 ? `${parts.join('; ')}.` : null;
+/** What the options market expects, in two words. */
+export function volatilityWord(value: string): string {
+  return Number(value) >= BIG_SWINGS ? 'Big swings' : 'Calm';
 }
 
-function moneyLine(stablecoins: BriefData['stablecoins']): string | null {
-  if (!stablecoins) return null;
-  const month = stablecoins.change30d !== null;
-  const change = stablecoins.change30d ?? stablecoins.change7d;
-  if (change === null) return null;
-  const verb = Number(change) < 0 ? 'leaving' : 'arriving';
-  return `Money is ${verb}: stablecoins ${signedPercentOf(change)} in ${month ? '30' : '7'} days.`;
+/** Which way a set of signals points: more up than down, the reverse, or as many each way. */
+export type SignalLean = 'up' | 'down' | 'mixed';
+
+export interface SignalGroup {
+  readonly coin: string;
+  readonly signals: readonly MarketSignalView[];
+  readonly lean: SignalLean;
 }
 
-function watchLine(data: BriefData): string | null {
-  const btc = data.volatility.find((v) => v.coin === 'BTC');
-  const top = data.fed?.outcomes[0];
-  const size = btc && Number(btc.value) >= 60 ? 'big' : 'calm';
-  const watch = [
-    btc ? `options expect ${size} moves (BTC ${percentOf(String(Number(btc.value) / 100))} a year)` : null,
-    top && data.fed
-      ? `the Fed on ${formatDay(data.fed.meeting + 'T12:00:00Z')}: ${top.outcome.toLowerCase()} at ${percentOf(top.probability)}`
-      : null,
-  ].filter(Boolean);
-  return watch.length > 0 ? `Watch: ${watch.join('; ')}.` : null;
+/** Signals pointing up minus those pointing down. */
+function balanceOf(signals: readonly MarketSignalView[]): number {
+  return signals.reduce((sum, s) => sum + (s.direction === 'up' ? 1 : -1), 0);
 }
 
-/** The day in two or three sentences: the trend and the mood, the money, then what may move it. */
-export function briefLines(data: BriefData): string[] {
-  return [trendLine(data), moneyLine(data.stablecoins), watchLine(data)].filter((l): l is string => l !== null);
+export function signalLean(signals: readonly MarketSignalView[]): SignalLean | undefined {
+  if (signals.length === 0) return undefined;
+  const balance = balanceOf(signals);
+  if (balance === 0) return 'mixed';
+  return balance > 0 ? 'up' : 'down';
+}
+
+/**
+ * The signals coin by coin, the clearest first: the most signals agreeing on one direction, then
+ * the most signals; ties keep the API's order (the whole market first, then by volume).
+ */
+export function signalGroups(signals: readonly MarketSignalView[]): SignalGroup[] {
+  const byCoin = new Map<string, MarketSignalView[]>();
+  for (const s of signals) byCoin.set(s.coin, [...(byCoin.get(s.coin) ?? []), s]);
+  const groups = [...byCoin].map(([coin, list]) => ({ coin, signals: list, lean: signalLean(list) ?? 'mixed' }));
+  return groups.toSorted(
+    (a, b) => Math.abs(balanceOf(b.signals)) - Math.abs(balanceOf(a.signals)) || b.signals.length - a.signals.length,
+  );
 }
