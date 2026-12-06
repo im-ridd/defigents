@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { swipeAxis, swipeStep } from './use-swipe.ts';
+import { OWN_GESTURES, swipeAxis, swipeStep } from './use-swipe.ts';
 
 describe('swipe', () => {
   it('waits for a clear direction before taking the gesture', () => {
@@ -24,5 +24,12 @@ describe('swipe', () => {
     // Slow and short, or too short whatever the speed: nothing.
     expect(swipeStep(-40, 390, 400)).toBeNull();
     expect(swipeStep(-15, 390, 10)).toBeNull();
+  });
+});
+
+describe('touches the swipe leaves alone', () => {
+  it('leaves panels over the page to themselves', () => {
+    // A sheet sits inside the section in the DOM: swiping on it must not change the section behind.
+    expect(OWN_GESTURES.split(',').map((s) => s.trim())).toContain('dialog');
   });
 });

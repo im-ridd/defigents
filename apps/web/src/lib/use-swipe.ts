@@ -38,8 +38,12 @@ export function swipeStep(dx: number, width: number, ms = Number.POSITIVE_INFINI
   return dx < 0 ? 1 : -1;
 }
 
-/** Touches that belong to something else: charts, rows scrolling sideways, form fields. */
-const OWN_GESTURES = 'svg, input, select, textarea, .overflow-x-auto, [data-no-swipe]';
+/**
+ * Touches that belong to something else: charts, rows scrolling sideways, form fields, and panels
+ * over the page (a dialog sits inside the section in the DOM: a swipe on it must not change section
+ * behind it).
+ */
+export const OWN_GESTURES = 'svg, input, select, textarea, dialog, .overflow-x-auto, [data-no-swipe]';
 
 interface Gesture {
   readonly x: number;

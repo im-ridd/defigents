@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
+import { use, useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
+import { SectionShown } from './section-shown.ts';
 import { Button, cn } from './ui.tsx';
 
 /**
@@ -16,12 +17,19 @@ export function Sheet({
 }: Readonly<{ open: boolean; onClose: () => void; title: ReactNode; children: ReactNode }>): JSX.Element {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // In a section that got hidden, the panel would stay modal but invisible: every touch on the
+  // page would land nowhere. It closes instead.
+  const shown = use(SectionShown);
+  const visible = open && shown;
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+    if (visible && !dialog.open) dialog.showModal();
+    if (!visible && dialog.open) dialog.close();
+  }, [visible]);
+  useEffect(() => {
+    if (open && !shown) onClose();
+  }, [open, shown, onClose]);
   return (
     <dialog
       ref={ref}

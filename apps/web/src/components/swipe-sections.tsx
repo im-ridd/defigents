@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { cn } from '@/components/ui.tsx';
 import { useSwipe, type SwipeStep } from '@/lib/use-swipe.ts';
+import { SectionShown } from './section-shown.ts';
 
 /**
  * The slide of a section coming in: from the right when moving forward, from the left going back.
@@ -248,5 +249,9 @@ export function KeptSection({
   children,
 }: Readonly<{ shown: boolean; visited: boolean; children: ReactNode }>): JSX.Element | null {
   if (!visited) return null;
-  return <div hidden={!shown}>{children}</div>;
+  return (
+    <div hidden={!shown}>
+      <SectionShown value={shown}>{children}</SectionShown>
+    </div>
+  );
 }
