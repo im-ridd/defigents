@@ -8,13 +8,15 @@ import {
   type SmartMoneyListRecord,
 } from '@defigents/db';
 import { DISCOVERY_QUEUE, FOLLOWED_EVM_QUEUE, SMART_MONEY_JOB, SMART_MONEY_QUEUE } from '@defigents/jobs';
-import type {
-  CandleProvider,
-  MarketMetric,
-  MarketMetricsProvider,
-  PerpAccountReader,
-  SmartTraderListProvider,
-  TraderLeaderboardProvider,
+import {
+  describedCoins,
+  FigureIndex,
+  type CandleProvider,
+  type MarketMetric,
+  type MarketMetricsProvider,
+  type PerpAccountReader,
+  type SmartTraderListProvider,
+  type TraderLeaderboardProvider,
 } from '@defigents/core';
 import type { Clock } from '@defigents/providers';
 import { Queue, Worker, type Job } from 'bullmq';
@@ -70,6 +72,8 @@ const SMART_LISTS_EVERY_MS = 24 * 3_600_000;
 /** Market context (ADR 0034): Hyperliquid with the positioning, the other sources every hour. */
 const MARKET_FAST_EVERY_MS = 15 * 60_000;
 const MARKET_HOURLY_EVERY_MS = 3_600_000;
+/** Hyperliquid's coins are read every 15 minutes: the newest reading within this. */
+const COINS_FRESH_MS = 3 * 3_600_000;
 
 /** A recurring job: its queue, its rhythm and what it does (answering how many items it handled). */
 export interface ScheduledJob {
@@ -227,7 +231,19 @@ export async function startSmartMoney(options: SmartMoneyOptions): Promise<() =>
   const save = (metrics: readonly MarketMetric[]): Promise<number> => recordMarketMetrics(db, metrics);
   const market = {
     fast: { providers: options.market.fast, save, clock },
-    hourly: { providers: options.market.hourly, candles: options.market.candles, save, clock },
+    hourly: {
+      providers: options.market.hourly,
+      candles: options.market.candles,
+      save,
+      // The coins of Hyperliquid's newest reading (every 15 minutes).
+      coins: async () => {
+        const now = clock.now();
+        return describedCoins(
+          new FigureIndex(await marketFiguresBetween(db, new Date(now - COINS_FRESH_MS), new Date(now))),
+        );
+      },
+      clock,
+    },
     signals: {
       figures: (since: Date, at: Date) => marketFiguresBetween(db, since, at),
       positioning: (since: Date, at: Date) => positioningBetween(db, since, at),

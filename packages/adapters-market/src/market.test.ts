@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { WHOLE_MARKET, type MarketMetric } from '@defigents/core';
+import { WHOLE_MARKET, type MarketMetric, type MarketScope } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
 import {
   describeMarketMetricsContract,
@@ -12,12 +12,20 @@ import {
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import {
+  AsterFunding,
   BinanceFutures,
+  BinanceOpenInterest,
+  BitgetMarket,
   BybitAccountRatio,
+  BybitOpenInterest,
   DefiLlamaStablecoins,
   DeribitVolatility,
+  DydxMarket,
   FearGreedIndex,
+  GateMarket,
+  LighterFunding,
   MARKET_MAJORS,
+  OkxMarket,
   PolymarketFed,
 } from './index.ts';
 
@@ -40,7 +48,7 @@ const http = (fetch: FetchFn, clock: Clock): HttpClient =>
 const SOURCES = {
   'binance-futures': {
     create: (fetch: FetchFn, clock: Clock) => new BinanceFutures({ http: http(fetch, clock) }),
-    metrics: ['top-trader-long-share', 'account-long-share', 'taker-buy-sell-ratio', 'open-interest'],
+    metrics: ['top-trader-long-share', 'account-long-share', 'taker-buy-sell-ratio'],
   },
   'bybit-account-ratio': {
     create: (fetch: FetchFn, clock: Clock) => new BybitAccountRatio({ http: http(fetch, clock) }),
@@ -63,6 +71,41 @@ const SOURCES = {
     create: (fetch: FetchFn, clock: Clock) => new PolymarketFed({ http: http(fetch, clock), clock }),
     metrics: ['fed-decision'],
   },
+  'okx-market': {
+    create: (fetch: FetchFn, clock: Clock) => new OkxMarket({ http: http(fetch, clock) }),
+    metrics: ['funding', 'open-interest', 'account-long-share', 'taker-buy-sell-ratio'],
+    rateLimitBody: { code: '50011', msg: 'Too Many Requests', data: [] },
+  },
+  'bybit-open-interest': {
+    create: (fetch: FetchFn, clock: Clock) => new BybitOpenInterest({ http: http(fetch, clock) }),
+    metrics: ['open-interest'],
+    rateLimitBody: { retCode: 10006, retMsg: 'Too many visits!', result: {} },
+  },
+  'binance-open-interest': {
+    create: (fetch: FetchFn, clock: Clock) => new BinanceOpenInterest({ http: http(fetch, clock) }),
+    metrics: ['open-interest'],
+  },
+  'bitget-market': {
+    create: (fetch: FetchFn, clock: Clock) => new BitgetMarket({ http: http(fetch, clock) }),
+    metrics: ['funding', 'open-interest'],
+    rateLimitBody: { code: '429', msg: 'Too Many Requests', data: [] },
+  },
+  'gate-market': {
+    create: (fetch: FetchFn, clock: Clock) => new GateMarket({ http: http(fetch, clock), clock }),
+    metrics: ['funding', 'open-interest'],
+  },
+  'aster-funding': {
+    create: (fetch: FetchFn, clock: Clock) => new AsterFunding({ http: http(fetch, clock) }),
+    metrics: ['funding'],
+  },
+  'dydx-market': {
+    create: (fetch: FetchFn, clock: Clock) => new DydxMarket({ http: http(fetch, clock), clock }),
+    metrics: ['funding', 'open-interest'],
+  },
+  'lighter-funding': {
+    create: (fetch: FetchFn, clock: Clock) => new LighterFunding({ http: http(fetch, clock), clock }),
+    metrics: ['funding'],
+  },
 } as const;
 
 for (const [file, source] of Object.entries(SOURCES)) {
@@ -76,10 +119,13 @@ for (const [file, source] of Object.entries(SOURCES)) {
   });
 }
 
-async function read(file: keyof typeof SOURCES): Promise<readonly MarketMetric[]> {
+async function read(file: keyof typeof SOURCES, scope?: MarketScope): Promise<readonly MarketMetric[]> {
   const { recordedAt, exchanges } = fixture(file);
-  return SOURCES[file].create(replayFetch(exchanges), new ManualClock(recordedAt.getTime())).metrics();
+  return SOURCES[file].create(replayFetch(exchanges), new ManualClock(recordedAt.getTime())).metrics(scope);
 }
+
+const valueOf = (figures: readonly MarketMetric[], metric: string, subject: string): string | undefined =>
+  figures.find((f) => f.metric === metric && f.subject === subject)?.value;
 
 const subjects = (figures: readonly MarketMetric[]): Set<string> => new Set(figures.map((f) => f.subject));
 
@@ -90,8 +136,7 @@ describe('market context sources', () => {
     const shares = figures.filter((f) => f.metric === 'top-trader-long-share').map((f) => Number(f.value));
     expect(Math.min(...shares)).toBeGreaterThan(0);
     expect(Math.max(...shares)).toBeLessThan(1);
-    const btc = figures.filter((f) => f.metric === 'open-interest' && f.subject === 'BTC');
-    expect(btc).toHaveLength(25);
+    expect(figures.filter((f) => f.metric === 'account-long-share' && f.subject === 'BTC')).toHaveLength(25);
   });
 
   it('reads the share of long accounts on Bybit for every major', async () => {
@@ -139,5 +184,57 @@ describe('market context sources', () => {
     const figures = await fed(events).metrics();
     expect(figures.map((f) => [f.subject, f.value])).toEqual([['2027-01-27|No change', '0.8']]);
     expect(await fed(events.slice(0, 1)).metrics()).toEqual([]);
+  });
+});
+
+describe('funding and open interest on every venue (SM-2h)', () => {
+  const scope: MarketScope = { coins: ['BTC', 'kPEPE', 'HYPE'] };
+  const VENUE_WIDE = [
+    'okx-market',
+    'bybit-open-interest',
+    'bitget-market',
+    'gate-market',
+    'aster-funding',
+    'dydx-market',
+    'lighter-funding',
+  ] as const;
+
+  it.each(VENUE_WIDE)('%s keeps the coins of the scope, under their Hyperliquid name', async (file) => {
+    const figures = await read(file, scope);
+    expect(figures.length).toBeGreaterThan(0);
+    for (const f of figures) expect(scope.coins).toContain(f.subject);
+    // Funding per hour: a fraction of a percent, never a rate of 8 hours read as one of an hour.
+    for (const f of figures.filter((x) => x.metric === 'funding'))
+      expect(Math.abs(Number(f.value))).toBeLessThan(0.003);
+    // The small coins counted by the thousand elsewhere (1000PEPE) are Hyperliquid's kPEPE.
+    if (file !== 'lighter-funding' && file !== 'aster-funding') expect(subjects(figures)).toContain('kPEPE');
+  });
+
+  it('turns each rate into a rate per hour, from the interval the venue states', async () => {
+    // OKX: 8 hours between the last funding and the next.
+    expect(valueOf(await read('okx-market', scope), 'funding', 'BTC')).toBe('0.000003338832');
+    // Gate: 28800 seconds.
+    expect(valueOf(await read('gate-market', scope), 'funding', 'BTC')).toBe('0.000005625');
+    // Lighter states its hourly rate for 8 hours (as a JSON number); the other venues it lists are left out.
+    const lighter = await read('lighter-funding', scope);
+    expect(lighter.every((f) => f.venue === 'lighter')).toBe(true);
+    expect(valueOf(lighter, 'funding', 'BTC')).toBe('0.000011999999');
+  });
+
+  it('values open interest in dollars', async () => {
+    // Gate: contracts held, times the coins in one, times the mark price.
+    expect(valueOf(await read('gate-market', scope), 'open-interest', 'BTC')).toBe('1421929665.97752');
+    const binance = await read('binance-open-interest');
+    expect(subjects(binance)).toEqual(new Set(MARKET_MAJORS));
+    expect(Number(valueOf(binance, 'open-interest', 'BTC'))).toBeGreaterThan(1e9);
+    // OKX adds the swaps paid in USDT and in coins.
+    expect(Number(valueOf(await read('okx-market', scope), 'open-interest', 'BTC'))).toBeGreaterThan(1e9);
+  });
+
+  it('reads the OKX crowd of the majors as a share of accounts long', async () => {
+    const shares = (await read('okx-market')).filter((f) => f.metric === 'account-long-share');
+    expect(subjects(shares)).toEqual(new Set(MARKET_MAJORS));
+    for (const s of shares) expect(Number(s.value)).toBeGreaterThan(0.3);
+    for (const s of shares) expect(Number(s.value)).toBeLessThan(0.95);
   });
 });

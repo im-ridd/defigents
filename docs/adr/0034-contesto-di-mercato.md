@@ -60,6 +60,12 @@ un po' di storico.
   VPS (`record-fixtures --polymarket=<file>`), e in sviluppo la riga della Fed non compare.
 - Binance Futures blocca alcuni paesi: dal VPS (Germania) risponde; se un giorno smettesse, la folla resta con
   Bybit.
+- **Aggiornamento SM-2h (2026-12-07):** funding e open interest anche da OKX, Bitget, Gate, Aster, dYdX e Lighter
+  (più l'open interest di Binance e Bybit), nella stessa serie. Le fonti che danno tutte le coin della piattaforma
+  in una chiamata ricevono dal job orario un ambito (`MarketScope`: le coin descritte da Hyperliquid) e salvano solo
+  quelle, sotto il nome di Hyperliquid: `kPEPE` è `1000PEPE` su Binance e `PEPE` su OKX (`core/market/symbols.ts`).
+  Il funding è sempre all'ora, convertito con l'intervallo che ogni piattaforma dichiara. Circa 300 serie in più.
+  Gate non risponde dalla rete di casa: fixture dal VPS (`record-fixtures --gate=<file>`).
 
 ## Quando rivederla
 - Se la scheda serve per decidere (segnali, avvisi), le soglie della frase "folla contro trader migliori" vanno

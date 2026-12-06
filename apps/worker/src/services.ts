@@ -122,11 +122,19 @@ import {
   WeightBudget,
 } from '@defigents/hyperliquid';
 import {
+  AsterFunding,
   BinanceFutures,
+  BinanceOpenInterest,
+  BitgetMarket,
   BybitAccountRatio,
+  BybitOpenInterest,
   DefiLlamaStablecoins,
   DeribitVolatility,
+  DydxMarket,
   FearGreedIndex,
+  GateMarket,
+  LighterFunding,
+  OkxMarket,
   PolymarketFed,
 } from '@defigents/adapters-market';
 import {
@@ -408,6 +416,14 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'alternative-me': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     'defillama-stablecoins': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     polymarket: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
+    // Funding and open interest on the other venues (SM-2h): public, one to a few calls an hour each,
+    // apart from the exchanges' own gates (the accounts read with keys).
+    'okx-public': { ...DEFAULT_GATE_POLICY, minIntervalMs: 250 },
+    bitget: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    gate: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
+    aster: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    dydx: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    lighter: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     merkl: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     coingecko: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2100, quota: { perMonth: config.coingeckoCallsPerMonth } },
     // Nansen's free plan: 10 credits a day, the two lists of 5 (ADR 0032). No retries: a retried
@@ -631,7 +647,10 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<WorkerServices, 'perpAccou
   };
 }
 
-/** Public market context without a key (ADR 0034), read every hour. */
+/**
+ * Public market context without a key (ADR 0034), read every hour; the venue-wide lists (SM-2h) kept
+ * to the coins Hyperliquid describes.
+ */
 function marketSources(ctx: BuildContext): MarketMetricsProvider[] {
   return [
     new BinanceFutures({ http: ctx.http('binance-futures') }),
@@ -640,6 +659,14 @@ function marketSources(ctx: BuildContext): MarketMetricsProvider[] {
     new FearGreedIndex({ http: ctx.http('alternative-me') }),
     new DefiLlamaStablecoins({ http: ctx.http('defillama-stablecoins', { timeoutMs: 60_000 }) }),
     new PolymarketFed({ http: ctx.http('polymarket'), clock: ctx.clock }),
+    new BinanceOpenInterest({ http: ctx.http('binance-futures') }),
+    new BybitOpenInterest({ http: ctx.http('bybit', { timeoutMs: 30_000 }) }),
+    new OkxMarket({ http: ctx.http('okx-public') }),
+    new BitgetMarket({ http: ctx.http('bitget', { timeoutMs: 30_000 }) }),
+    new GateMarket({ http: ctx.http('gate', { timeoutMs: 60_000 }), clock: ctx.clock }),
+    new AsterFunding({ http: ctx.http('aster', { timeoutMs: 30_000 }) }),
+    new DydxMarket({ http: ctx.http('dydx', { timeoutMs: 30_000 }), clock: ctx.clock }),
+    new LighterFunding({ http: ctx.http('lighter'), clock: ctx.clock }),
   ];
 }
 

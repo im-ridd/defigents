@@ -98,8 +98,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   stablecoin, volatilità attesa, Fed), segnali di adesso raggruppati per coin (tutti e la loro resa in un
   pannello), trader migliori contro folla sulle cinque maggiori, le ultime 24 ore dei wallet seguiti.
 - **Coins** ("Where the best traders bet"): le perp più scambiate su Hyperliquid e le altre coin tenute dai trader
-  migliori, con il loro lato in parole ("80% short · 12 traders"), le scommesse più grosse per prime; il pannello della coin ha prezzo, segnali, folla per piattaforma, funding, chi la tiene (con
-  "Follow") e la settimana della scommessa netta (verde long, rosso short).
+  migliori, con il loro lato in parole ("80% short · 12 traders"), le scommesse più grosse per prime; il pannello
+  della coin ha prezzo, segnali, folla per piattaforma (anche OKX), funding su nove piattaforme con la differenza
+  più larga, open interest totale per piattaforma, chi la tiene (con "Follow") e la settimana della scommessa netta
+  (verde long, rosso short).
 - **Following**: striscia dei wallet seguiti (fino a 30; un tocco filtra il feed su quel trader, "+" ne segue un
   altro) e sotto il feed, con le scelte in un solo pannello di filtri.
 - **Discover**: candidati dalla classifica di Hyperliquid con tre lenti (costanti nel tempo, migliori del mese,

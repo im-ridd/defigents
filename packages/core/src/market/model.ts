@@ -55,7 +55,18 @@ export interface MarketMetric {
   readonly at: Date;
 }
 
-/** A source of market figures; one call reads all it gives, failures are the caller's to isolate. */
+/**
+ * The coins a reading is about: the Hyperliquid coins described (`BTC`, `kPEPE`). A source listing
+ * every coin of its venue keeps only these, under their Hyperliquid name.
+ */
+export interface MarketScope {
+  readonly coins: readonly string[];
+}
+
+/**
+ * A source of market figures; one call reads all it gives, failures are the caller's to isolate.
+ * Without a scope, a venue-wide source gives every coin it lists, under its own name.
+ */
 export interface MarketMetricsProvider extends Provider {
-  metrics(): Promise<readonly MarketMetric[]>;
+  metrics(scope?: MarketScope): Promise<readonly MarketMetric[]>;
 }

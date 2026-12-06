@@ -1,0 +1,315 @@
+{
+  "recordedAt": "2026-12-06T22:58:50.473Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://fapi.asterdex.com/fapi/v1/premiumIndex"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "symbol": "BTCUSD",
+            "markPrice": "45778.88808280",
+            "indexPrice": "45778.88808280",
+            "estimatedSettlePrice": "46045.25782608",
+            "lastFundingRate": "0",
+            "interestRate": "0",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "ETHUSDC",
+            "markPrice": "1425.62242931",
+            "indexPrice": "1425.60431226",
+            "estimatedSettlePrice": "1432.55867196",
+            "lastFundingRate": "0.00010000",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "markPrice": "1426.23476744",
+            "indexPrice": "1426.76651163",
+            "estimatedSettlePrice": "1433.71614735",
+            "lastFundingRate": "0.00001430",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "1000PEPEUSDT",
+            "markPrice": "0.00349810",
+            "indexPrice": "0.00349956",
+            "estimatedSettlePrice": "0.00350970",
+            "lastFundingRate": "-0.00035655",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "markPrice": "0.76540000",
+            "indexPrice": "0.76552890",
+            "estimatedSettlePrice": "0.76901014",
+            "lastFundingRate": "0.00000082",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "BTCUSDC",
+            "markPrice": "45767.50000000",
+            "indexPrice": "45783.38046212",
+            "estimatedSettlePrice": "46052.84831659",
+            "lastFundingRate": "0.00010000",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "markPrice": "45803.60032246",
+            "indexPrice": "45815.96869565",
+            "estimatedSettlePrice": "46085.25848388",
+            "lastFundingRate": "0.00007885",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "SOLUSD",
+            "markPrice": "60.64896345",
+            "indexPrice": "60.64896345",
+            "estimatedSettlePrice": "61.14453320",
+            "lastFundingRate": "0",
+            "interestRate": "0",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "1000PEPEUSD",
+            "markPrice": "0.00349638",
+            "indexPrice": "0.00349638",
+            "estimatedSettlePrice": "0.00350593",
+            "lastFundingRate": "0",
+            "interestRate": "0",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "HYPEUSDT",
+            "markPrice": "62.10163125",
+            "indexPrice": "62.13062500",
+            "estimatedSettlePrice": "62.62338900",
+            "lastFundingRate": "0.00004509",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "SOLUSDC",
+            "markPrice": "60.57122724",
+            "indexPrice": "60.57045749",
+            "estimatedSettlePrice": "61.06661888",
+            "lastFundingRate": "0.00010000",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "markPrice": "60.60262864",
+            "indexPrice": "60.62401328",
+            "estimatedSettlePrice": "61.11091163",
+            "lastFundingRate": "0.00010000",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "DOGEUSD",
+            "markPrice": "0.04848633",
+            "indexPrice": "0.04848633",
+            "estimatedSettlePrice": "0.04874977",
+            "lastFundingRate": "0",
+            "interestRate": "0",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "markPrice": "0.04850076",
+            "indexPrice": "0.04852707",
+            "estimatedSettlePrice": "0.04879238",
+            "lastFundingRate": "0.00006517",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "XRPUSD",
+            "markPrice": "0.76578501",
+            "indexPrice": "0.76578501",
+            "estimatedSettlePrice": "0.76920541",
+            "lastFundingRate": "0",
+            "interestRate": "0",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          },
+          {
+            "symbol": "ETHUSD",
+            "markPrice": "1426.98055887",
+            "indexPrice": "1426.98055887",
+            "estimatedSettlePrice": "1433.91165791",
+            "lastFundingRate": "0",
+            "interestRate": "0",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597941000
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://fapi.asterdex.com/fapi/v1/fundingInfo"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "symbol": "BTCUSD",
+            "interestRate": "0",
+            "time": 1796597879000,
+            "fundingIntervalHours": 2,
+            "fundingFeeCap": 0.02,
+            "fundingFeeFloor": -0.02
+          },
+          {
+            "symbol": "ETHUSDC",
+            "interestRate": "0.00010000",
+            "time": 1796597879000,
+            "fundingIntervalHours": 8,
+            "fundingFeeCap": 0.003,
+            "fundingFeeFloor": -0.003
+          },
+          {
+            "symbol": "ETHUSDT",
+            "interestRate": "0.00010000",
+            "time": 1796597879000,
+            "fundingIntervalHours": 8,
+            "fundingFeeCap": 0.003,
+            "fundingFeeFloor": -0.003
+          },
+          {
+            "symbol": "1000PEPEUSDT",
+            "interestRate": "0.00010000",
+            "time": 1796597879000,
+            "fundingIntervalHours": 8,
+            "fundingFeeCap": 0.02,
+            "fundingFeeFloor": -0.02
+          },
+          {
+            "symbol": "XRPUSDT",
+            "interestRate": "0.00010000",
+            "time": 1796597879000,
+            "fundingIntervalHours": 8,
+            "fundingFeeCap": 0.00375,
+            "fundingFeeFloor": -0.00375
+          },
+          {
+            "symbol": "BTCUSDC",
+            "interestRate": "0.00010000",
+            "time": 1796597879000,
+            "fundingIntervalHours": 8,
+            "fundingFeeCap": 0.003,
+            "fundingFeeFloor": -0.003
+          },
+          {
+            "symbol": "BTCUSDT",
+            "interestRate": "0.00010000",
+            "time": 1796597879000,
+            "fundingIntervalHours": 8,
+            "fundingFeeCap": 0.003,
+            "fundingFeeFloor": -0.003
+          },
+          {
+            "symbol": "SOLUSD",
+            "interestRate": "0",
+            "time": 1796597879000,
+            "fundingIntervalHours": 8,
+            "fundingFeeCap": 0.02,
+            "fundingFeeFloor": -0.02
+          },
+          {
+            "symbol": "1000PEPEUSD",
+            "interestRate": "0",
+            "time": 1796597879000,
+            "fundingIntervalHours": 8,
+            "fundingFeeCap": 0.02,
+            "fundingFeeFloor": -0.02
+          },
+          {
+            "symbol": "HYPEUSDT",
+            "interestRate": "0.00010000",
+            "time": 1796597879000,
+            "fundingIntervalHours": 4,
+            "fundingFeeCap": 0.02,
+            "fundingFeeFloor": -0.02
+          },
+          {
+            "symbol": "SOLUSDC",
+            "interestRate": "0.00010000",
+            "time": 1796597879000,
+            "fundingIntervalHours": 8,
+            "fundingFeeCap": 0.00375,
+            "fundingFeeFloor": -0.00375
+          },
+          {
+            "symbol": "SOLUSDT",
+            "interestRate": "0.00010000",
+            "time": 1796597879000,
+            "fundingIntervalHours": 8,
+            "fundingFeeCap": 0.00375,
+            "fundingFeeFloor": -0.00375
+          },
+          {
+            "symbol": "DOGEUSD",
+            "interestRate": "0",
+            "time": 1796597879000,
+            "fundingIntervalHours": 8,
+            "fundingFeeCap": 0.02,
+            "fundingFeeFloor": -0.02
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "interestRate": "0.00010000",
+            "time": 1796597879000,
+            "fundingIntervalHours": 8,
+            "fundingFeeCap": 0.004875,
+            "fundingFeeFloor": -0.004875
+          },
+          {
+            "symbol": "XRPUSD",
+            "interestRate": "0",
+            "time": 1796597879000,
+            "fundingIntervalHours": 8,
+            "fundingFeeCap": 0.02,
+            "fundingFeeFloor": -0.02
+          },
+          {
+            "symbol": "ETHUSD",
+            "interestRate": "0",
+            "time": 1796597879000,
+            "fundingIntervalHours": 2,
+            "fundingFeeCap": 0.02,
+            "fundingFeeFloor": -0.02
+          }
+        ]
+      }
+    }
+  ]
+}

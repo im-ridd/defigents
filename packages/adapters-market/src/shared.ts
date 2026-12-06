@@ -1,6 +1,7 @@
 import {
   decimal,
   decimalFromNumber,
+  divideDecimals,
   type DecimalString,
   type MarketMetric,
   type MarketMetricKind,
@@ -44,4 +45,32 @@ export function figure(
   atMs: number,
 ): MarketMetric {
   return { venue, metric, subject, value, at: new Date(atMs) };
+}
+
+const RATE_PLACES = 12;
+const HOUR_MS = 3_600_000;
+
+/** A funding rate paid every `hours` hours, per hour (the unit of the `funding` metric). */
+export function perHour(rate: DecimalString, hours: number): DecimalString | undefined {
+  if (!Number.isFinite(hours) || hours <= 0) return undefined;
+  return divideDecimals(rate, decimalFromNumber(hours), RATE_PLACES);
+}
+
+/** Whole hours between two moments in milliseconds; undefined when not a positive whole number. */
+export function hoursBetween(fromMs: number, toMs: number): number | undefined {
+  const hours = (toMs - fromMs) / HOUR_MS;
+  return Number.isInteger(hours) && hours > 0 ? hours : undefined;
+}
+
+/**
+ * The rows of a venue-wide list that have the shape read: one of another shape (a kind of market
+ * not read) is left out; a list without any is the provider's fault.
+ */
+export function rowsOf<T>(rows: readonly unknown[], schema: z.ZodType<T>, service: string, what: string): T[] {
+  const kept = rows.flatMap((row) => {
+    const parsed = schema.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  });
+  if (kept.length === 0) throw new ProviderError(service, 'invalid-response', `no ${what}`);
+  return kept;
 }

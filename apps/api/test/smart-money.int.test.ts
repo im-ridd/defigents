@@ -620,6 +620,7 @@ describe('market context (ADR 0034)', () => {
         figure('binance', 'funding', coin, '0.000002', hour(0)),
         figure('hyperliquid', 'open-interest', coin, '1100', hour(0)),
         figure('hyperliquid', 'open-interest', coin, '1000', hour(24)),
+        figure('okx', 'open-interest', coin, '2900', hour(0)),
         figure('binance', 'top-trader-long-share', coin, '0.7', hour(0)),
         figure('bybit', 'account-long-share', coin, '0.65', hour(0)),
         figure('alternative.me', 'fear-greed', 'market', '20', day(0)),
@@ -672,8 +673,24 @@ describe('market context (ADR 0034)', () => {
       volume24hUsd: '9000000000000',
       openInterestUsd: '1100',
       openInterestChange24h: '0.1',
-      funding: { hyperliquid: '0.0876', binance: '0.01752', bybit: null },
-      crowd: { topTraders: '0.7', binanceAccounts: null, bybitAccounts: '0.65', takerBuySell: null },
+      funding: [
+        { venue: 'hyperliquid', yearly: '0.0876' },
+        { venue: 'binance', yearly: '0.01752' },
+      ],
+      openInterestTotal: {
+        usd: '4000',
+        venues: [
+          { venue: 'okx', usd: '2900' },
+          { venue: 'hyperliquid', usd: '1100' },
+        ],
+      },
+      crowd: {
+        topTraders: '0.7',
+        binanceAccounts: null,
+        bybitAccounts: '0.65',
+        okxAccounts: null,
+        takerBuySell: null,
+      },
       smartMoney: { longs: 1, shorts: 3, longShare: '0.25', netUsd: '-3000' },
     });
     expect(body.regimes).toEqual([{ coin: 'BTC', regime: 'bear', return30d: '-0.3', sma200Distance: '-0.25' }]);

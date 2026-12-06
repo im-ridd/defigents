@@ -4,13 +4,16 @@ import type {
   FedView,
   MarketCoinView,
   MarketSignalView,
+  OpenInterestTotalView,
   RegimeView,
   SignalRecordView,
   SmartSideView,
   StablecoinsView,
+  VenueFundingView,
   VolatilityView,
 } from '@defigents/api-contract';
 import {
+  addDecimals,
   compareDecimals,
   decimal,
   describedCoins,
@@ -34,6 +37,10 @@ import type { MetricRow } from './market-repository.ts';
 import type { AssetMeta } from './positioning-views.ts';
 
 const REGIME_COINS = ['BTC', 'ETH'] as const;
+/** The venues whose funding is read (SM-2h), per hour in the figures. */
+const FUNDING_VENUES = ['hyperliquid', 'binance', 'bybit', 'okx', 'bitget', 'gate', 'aster', 'dydx', 'lighter'];
+/** The venues whose open interest is read, in USD. */
+const OPEN_INTEREST_VENUES = ['binance', 'bybit', 'okx', 'hyperliquid', 'bitget', 'gate', 'dydx'];
 const SHARE_PLACES = 4;
 
 /** The moments the market tab compares. */
@@ -115,6 +122,7 @@ function crowdOf(now: FigureIndex, coin: string): CrowdView | null {
     topTraders: now.get('binance', 'top-trader-long-share', coin),
     binanceAccounts: now.get('binance', 'account-long-share', coin),
     bybitAccounts: now.get('bybit', 'account-long-share', coin),
+    okxAccounts: now.get('okx', 'account-long-share', coin),
     takerBuySell: now.get('binance', 'taker-buy-sell-ratio', coin),
   };
   return Object.values(crowd).every((v) => v === null) ? null : crowd;
@@ -129,6 +137,24 @@ function smartOf(row: SmartRow | undefined): SmartSideView | null {
     longShare: longShare ?? decimal('0'),
     netUsd: netExposure({ longUsd: decimal(row.longUsd), shortUsd: decimal(row.shortUsd) }),
   };
+}
+
+/** Yearly funding on each venue that lists the coin, the highest first. */
+export function fundingsOf(now: FigureIndex, coin: string): VenueFundingView[] {
+  return FUNDING_VENUES.flatMap((venue) => {
+    const yearly = yearlyFunding(now.get(venue, 'funding', coin));
+    return yearly === null ? [] : [{ venue, yearly }];
+  }).toSorted((a, b) => compareDecimals(decimal(b.yearly), decimal(a.yearly)));
+}
+
+/** Open interest over the venues read, null when none is. */
+export function openInterestTotalOf(now: FigureIndex, coin: string): OpenInterestTotalView | null {
+  const venues = OPEN_INTEREST_VENUES.flatMap((venue) => {
+    const usd = now.get(venue, 'open-interest', coin);
+    return usd === null ? [] : [{ venue, usd }];
+  }).toSorted((a, b) => compareDecimals(decimal(b.usd), decimal(a.usd)));
+  if (venues.length === 0) return null;
+  return { usd: venues.reduce((sum, v) => addDecimals(sum, v.usd), decimal('0')), venues };
 }
 
 /** The coins described on Hyperliquid, the most traded first, with the crowd and the best traders. */
@@ -152,11 +178,8 @@ export function coinsView(
       volume24hUsd: now.get('hyperliquid', 'volume-24h', coin),
       openInterestUsd: openInterest,
       openInterestChange24h: relativeChange(openInterest, dayAgo.get('hyperliquid', 'open-interest', coin)),
-      funding: {
-        hyperliquid: yearlyFunding(now.get('hyperliquid', 'funding', coin)),
-        binance: yearlyFunding(now.get('binance', 'funding', coin)),
-        bybit: yearlyFunding(now.get('bybit', 'funding', coin)),
-      },
+      funding: fundingsOf(now, coin),
+      openInterestTotal: openInterestTotalOf(now, coin),
       crowd: crowdOf(now, coin),
       smartMoney: smartOf(smart.get(asset)),
     };

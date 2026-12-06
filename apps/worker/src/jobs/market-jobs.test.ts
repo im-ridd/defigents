@@ -64,6 +64,25 @@ describe('market jobs', () => {
     expect(saved.map((f) => f.venue)).toEqual(['one', 'two', ...Array<string>(6).fill('binance')]);
   });
 
+  it('gives every source the coins Hyperliquid describes, as the scope of the venue-wide lists', async () => {
+    const scopes: unknown[] = [];
+    await readMarket({
+      providers: [
+        {
+          id: 'venue',
+          metrics: (scope) => {
+            scopes.push(scope);
+            return Promise.resolve([]);
+          },
+        },
+      ],
+      save: () => Promise.resolve(0),
+      coins: () => Promise.resolve(['BTC', 'kPEPE']),
+      clock: new ManualClock(NOW),
+    });
+    expect(scopes).toEqual([{ coins: ['BTC', 'kPEPE'] }]);
+  });
+
   it('writes nothing when nothing was read', async () => {
     let saves = 0;
     const written = await readMarket({

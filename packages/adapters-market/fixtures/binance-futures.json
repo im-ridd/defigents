@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-06T09:26:30.586Z",
+  "recordedAt": "2026-12-06T22:58:50.473Z",
   "exchanges": [
     {
       "request": {
@@ -9,97 +9,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7831",
-            "longShortRatio": "3.6104",
-            "shortAccount": "0.2169",
-            "timestamp": 1796461200000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7805",
-            "longShortRatio": "3.5558",
-            "shortAccount": "0.2195",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7930",
-            "longShortRatio": "3.8309",
-            "shortAccount": "0.2070",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7924",
-            "longShortRatio": "3.8170",
-            "shortAccount": "0.2076",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7896",
-            "longShortRatio": "3.7529",
-            "shortAccount": "0.2104",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7856",
-            "longShortRatio": "3.6642",
-            "shortAccount": "0.2144",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7856",
-            "longShortRatio": "3.6642",
-            "shortAccount": "0.2144",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7856",
-            "longShortRatio": "3.6642",
-            "shortAccount": "0.2144",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7889",
-            "longShortRatio": "3.7371",
-            "shortAccount": "0.2111",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7817",
-            "longShortRatio": "3.5809",
-            "shortAccount": "0.2183",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7780",
-            "longShortRatio": "3.5045",
-            "shortAccount": "0.2220",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7795",
-            "longShortRatio": "3.5351",
-            "shortAccount": "0.2205",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7810",
-            "longShortRatio": "3.5662",
-            "shortAccount": "0.2190",
-            "timestamp": 1796504400000
-          },
           {
             "symbol": "BTCUSDT",
             "longAccount": "0.7858",
@@ -183,6 +92,97 @@
             "longShortRatio": "3.3649",
             "shortAccount": "0.2291",
             "timestamp": 1796547600000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7713",
+            "longShortRatio": "3.3725",
+            "shortAccount": "0.2287",
+            "timestamp": 1796551200000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7585",
+            "longShortRatio": "3.1408",
+            "shortAccount": "0.2415",
+            "timestamp": 1796554800000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7533",
+            "longShortRatio": "3.0535",
+            "shortAccount": "0.2467",
+            "timestamp": 1796558400000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7597",
+            "longShortRatio": "3.1615",
+            "shortAccount": "0.2403",
+            "timestamp": 1796562000000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7572",
+            "longShortRatio": "3.1186",
+            "shortAccount": "0.2428",
+            "timestamp": 1796565600000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7624",
+            "longShortRatio": "3.2088",
+            "shortAccount": "0.2376",
+            "timestamp": 1796569200000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7604",
+            "longShortRatio": "3.1736",
+            "shortAccount": "0.2396",
+            "timestamp": 1796572800000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7594",
+            "longShortRatio": "3.1563",
+            "shortAccount": "0.2406",
+            "timestamp": 1796576400000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7553",
+            "longShortRatio": "3.0866",
+            "shortAccount": "0.2447",
+            "timestamp": 1796580000000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7563",
+            "longShortRatio": "3.1034",
+            "shortAccount": "0.2437",
+            "timestamp": 1796583600000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7615",
+            "longShortRatio": "3.1929",
+            "shortAccount": "0.2385",
+            "timestamp": 1796587200000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7589",
+            "longShortRatio": "3.1477",
+            "shortAccount": "0.2411",
+            "timestamp": 1796590800000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7567",
+            "longShortRatio": "3.1102",
+            "shortAccount": "0.2433",
+            "timestamp": 1796594400000
           }
         ]
       }
@@ -195,97 +195,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7526",
-            "longShortRatio": "3.0420",
-            "shortAccount": "0.2474",
-            "timestamp": 1796461200000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7510",
-            "longShortRatio": "3.0161",
-            "shortAccount": "0.2490",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7589",
-            "longShortRatio": "3.1477",
-            "shortAccount": "0.2411",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7604",
-            "longShortRatio": "3.1736",
-            "shortAccount": "0.2396",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7577",
-            "longShortRatio": "3.1271",
-            "shortAccount": "0.2423",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7540",
-            "longShortRatio": "3.0650",
-            "shortAccount": "0.2460",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7519",
-            "longShortRatio": "3.0306",
-            "shortAccount": "0.2481",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7519",
-            "longShortRatio": "3.0306",
-            "shortAccount": "0.2481",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7563",
-            "longShortRatio": "3.1034",
-            "shortAccount": "0.2437",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7496",
-            "longShortRatio": "2.9936",
-            "shortAccount": "0.2504",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7453",
-            "longShortRatio": "2.9262",
-            "shortAccount": "0.2547",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7480",
-            "longShortRatio": "2.9683",
-            "shortAccount": "0.2520",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "longAccount": "0.7494",
-            "longShortRatio": "2.9904",
-            "shortAccount": "0.2506",
-            "timestamp": 1796504400000
-          },
           {
             "symbol": "BTCUSDT",
             "longAccount": "0.7551",
@@ -369,6 +278,97 @@
             "longShortRatio": "2.8835",
             "shortAccount": "0.2575",
             "timestamp": 1796547600000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7446",
+            "longShortRatio": "2.9154",
+            "shortAccount": "0.2554",
+            "timestamp": 1796551200000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7317",
+            "longShortRatio": "2.7272",
+            "shortAccount": "0.2683",
+            "timestamp": 1796554800000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7274",
+            "longShortRatio": "2.6684",
+            "shortAccount": "0.2726",
+            "timestamp": 1796558400000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7392",
+            "longShortRatio": "2.8344",
+            "shortAccount": "0.2608",
+            "timestamp": 1796562000000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7340",
+            "longShortRatio": "2.7594",
+            "shortAccount": "0.2660",
+            "timestamp": 1796565600000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7399",
+            "longShortRatio": "2.8447",
+            "shortAccount": "0.2601",
+            "timestamp": 1796569200000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7372",
+            "longShortRatio": "2.8052",
+            "shortAccount": "0.2628",
+            "timestamp": 1796572800000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7370",
+            "longShortRatio": "2.8023",
+            "shortAccount": "0.2630",
+            "timestamp": 1796576400000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7315",
+            "longShortRatio": "2.7244",
+            "shortAccount": "0.2685",
+            "timestamp": 1796580000000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7309",
+            "longShortRatio": "2.7161",
+            "shortAccount": "0.2691",
+            "timestamp": 1796583600000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7377",
+            "longShortRatio": "2.8124",
+            "shortAccount": "0.2623",
+            "timestamp": 1796587200000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7343",
+            "longShortRatio": "2.7636",
+            "shortAccount": "0.2657",
+            "timestamp": 1796590800000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "longAccount": "0.7319",
+            "longShortRatio": "2.7300",
+            "shortAccount": "0.2681",
+            "timestamp": 1796594400000
           }
         ]
       }
@@ -381,84 +381,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "buySellRatio": "1.1187",
-            "sellVol": "7381.6090",
-            "buyVol": "8258.0700",
-            "timestamp": 1796457600000
-          },
-          {
-            "buySellRatio": "0.8966",
-            "sellVol": "10796.2370",
-            "buyVol": "9680.3390",
-            "timestamp": 1796461200000
-          },
-          {
-            "buySellRatio": "0.8937",
-            "sellVol": "57917.2000",
-            "buyVol": "51760.2720",
-            "timestamp": 1796464800000
-          },
-          {
-            "buySellRatio": "0.9232",
-            "sellVol": "18823.4320",
-            "buyVol": "17377.2310",
-            "timestamp": 1796468400000
-          },
-          {
-            "buySellRatio": "0.8651",
-            "sellVol": "38964.1130",
-            "buyVol": "33706.1660",
-            "timestamp": 1796472000000
-          },
-          {
-            "buySellRatio": "1.0951",
-            "sellVol": "27878.4640",
-            "buyVol": "30530.3840",
-            "timestamp": 1796475600000
-          },
-          {
-            "buySellRatio": "1.1143",
-            "sellVol": "25713.0790",
-            "buyVol": "28651.5910",
-            "timestamp": 1796479200000
-          },
-          {
-            "buySellRatio": "0.8533",
-            "sellVol": "20483.5400",
-            "buyVol": "17478.8420",
-            "timestamp": 1796482800000
-          },
-          {
-            "buySellRatio": "0.9708",
-            "sellVol": "18674.8630",
-            "buyVol": "18128.7820",
-            "timestamp": 1796486400000
-          },
-          {
-            "buySellRatio": "1.1180",
-            "sellVol": "25963.3240",
-            "buyVol": "29027.8720",
-            "timestamp": 1796490000000
-          },
-          {
-            "buySellRatio": "0.7875",
-            "sellVol": "15791.9460",
-            "buyVol": "12435.9310",
-            "timestamp": 1796493600000
-          },
-          {
-            "buySellRatio": "0.6665",
-            "sellVol": "12089.3730",
-            "buyVol": "8057.8880",
-            "timestamp": 1796497200000
-          },
-          {
-            "buySellRatio": "0.9561",
-            "sellVol": "5677.7180",
-            "buyVol": "5428.2840",
-            "timestamp": 1796500800000
-          },
           {
             "buySellRatio": "0.9428",
             "sellVol": "5976.6890",
@@ -530,192 +452,84 @@
             "sellVol": "4357.4720",
             "buyVol": "4138.9100",
             "timestamp": 1796544000000
-          }
-        ]
-      }
-    },
-    {
-      "request": {
-        "method": "GET",
-        "url": "https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=25"
-      },
-      "response": {
-        "status": 200,
-        "body": [
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "115002.92200000",
-            "sumOpenInterestValue": "5195820515.66780000",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796461200000
           },
           {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "114518.94300000",
-            "sumOpenInterestValue": "5079697044.11547800",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "115082.24500000",
-            "sumOpenInterestValue": "5075679399.27600000",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "116115.93800000",
-            "sumOpenInterestValue": "5050432892.45205500",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "118162.03900000",
-            "sumOpenInterestValue": "4883194649.81171600",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "118281.26100000",
-            "sumOpenInterestValue": "4995928417.73970000",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "118836.61600000",
-            "sumOpenInterestValue": "5103338318.96466200",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "117850.55200000",
-            "sumOpenInterestValue": "4979235469.20138200",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "118070.24300000",
-            "sumOpenInterestValue": "5117962543.99358700",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "120132.13400000",
-            "sumOpenInterestValue": "5333758630.67940000",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "118281.72400000",
-            "sumOpenInterestValue": "5152623945.40520000",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "116652.06900000",
-            "sumOpenInterestValue": "5038494490.28250000",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "116053.16900000",
-            "sumOpenInterestValue": "5015637894.23309200",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796504400000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "115290.54600000",
-            "sumOpenInterestValue": "5033469947.81400000",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796508000000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "114963.27800000",
-            "sumOpenInterestValue": "4931920973.91782600",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796511600000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "114698.44000000",
-            "sumOpenInterestValue": "4940337087.05600000",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796515200000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "114878.56000000",
-            "sumOpenInterestValue": "4951603643.17139000",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796518800000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "115037.38500000",
-            "sumOpenInterestValue": "5006176808.06090600",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796522400000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "115203.16800000",
-            "sumOpenInterestValue": "5037223959.84960000",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796526000000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "116157.12500000",
-            "sumOpenInterestValue": "5126246240.50000000",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796529600000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "116740.15200000",
-            "sumOpenInterestValue": "5139134971.34400000",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796533200000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "117036.48700000",
-            "sumOpenInterestValue": "5144901878.30675100",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796536800000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "117008.55900000",
-            "sumOpenInterestValue": "5102595359.17142400",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796540400000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "117121.75900000",
-            "sumOpenInterestValue": "5152396997.57620000",
-            "CMCCirculatingSupply": "20119925.00000000",
-            "timestamp": 1796544000000
-          },
-          {
-            "symbol": "BTCUSDT",
-            "sumOpenInterest": "117209.49800000",
-            "sumOpenInterestValue": "5151383340.04742900",
-            "CMCCirculatingSupply": "20119925.00000000",
+            "buySellRatio": "0.9979",
+            "sellVol": "8953.0590",
+            "buyVol": "8934.4190",
             "timestamp": 1796547600000
+          },
+          {
+            "buySellRatio": "0.9895",
+            "sellVol": "11385.9400",
+            "buyVol": "11266.2110",
+            "timestamp": 1796551200000
+          },
+          {
+            "buySellRatio": "1.0137",
+            "sellVol": "9815.8370",
+            "buyVol": "9949.9700",
+            "timestamp": 1796554800000
+          },
+          {
+            "buySellRatio": "1.2382",
+            "sellVol": "30280.7280",
+            "buyVol": "37492.1690",
+            "timestamp": 1796558400000
+          },
+          {
+            "buySellRatio": "0.9198",
+            "sellVol": "18726.5460",
+            "buyVol": "17225.5310",
+            "timestamp": 1796562000000
+          },
+          {
+            "buySellRatio": "0.9804",
+            "sellVol": "10444.3220",
+            "buyVol": "10239.5770",
+            "timestamp": 1796565600000
+          },
+          {
+            "buySellRatio": "1.1198",
+            "sellVol": "11155.3040",
+            "buyVol": "12492.0090",
+            "timestamp": 1796569200000
+          },
+          {
+            "buySellRatio": "1.0252",
+            "sellVol": "7354.5100",
+            "buyVol": "7539.9850",
+            "timestamp": 1796572800000
+          },
+          {
+            "buySellRatio": "1.0640",
+            "sellVol": "5842.3850",
+            "buyVol": "6216.1890",
+            "timestamp": 1796576400000
+          },
+          {
+            "buySellRatio": "0.8669",
+            "sellVol": "8461.7290",
+            "buyVol": "7335.3440",
+            "timestamp": 1796580000000
+          },
+          {
+            "buySellRatio": "1.1641",
+            "sellVol": "5274.7830",
+            "buyVol": "6140.3760",
+            "timestamp": 1796583600000
+          },
+          {
+            "buySellRatio": "0.8035",
+            "sellVol": "5999.2890",
+            "buyVol": "4820.5920",
+            "timestamp": 1796587200000
+          },
+          {
+            "buySellRatio": "1.1335",
+            "sellVol": "2943.3100",
+            "buyVol": "3336.2470",
+            "timestamp": 1796590800000
           }
         ]
       }
@@ -728,97 +542,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.8037",
-            "longShortRatio": "4.0942",
-            "shortAccount": "0.1963",
-            "timestamp": 1796461200000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.8029",
-            "longShortRatio": "4.0736",
-            "shortAccount": "0.1971",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.8079",
-            "longShortRatio": "4.2056",
-            "shortAccount": "0.1921",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.8146",
-            "longShortRatio": "4.3937",
-            "shortAccount": "0.1854",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.8173",
-            "longShortRatio": "4.4735",
-            "shortAccount": "0.1827",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.8098",
-            "longShortRatio": "4.2576",
-            "shortAccount": "0.1902",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.8035",
-            "longShortRatio": "4.0891",
-            "shortAccount": "0.1965",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.8011",
-            "longShortRatio": "4.0277",
-            "shortAccount": "0.1989",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.8057",
-            "longShortRatio": "4.1467",
-            "shortAccount": "0.1943",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.7915",
-            "longShortRatio": "3.7962",
-            "shortAccount": "0.2085",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.7946",
-            "longShortRatio": "3.8685",
-            "shortAccount": "0.2054",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.7969",
-            "longShortRatio": "3.9237",
-            "shortAccount": "0.2031",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.7978",
-            "longShortRatio": "3.9456",
-            "shortAccount": "0.2022",
-            "timestamp": 1796504400000
-          },
           {
             "symbol": "ETHUSDT",
             "longAccount": "0.7993",
@@ -902,6 +625,97 @@
             "longShortRatio": "3.3141",
             "shortAccount": "0.2318",
             "timestamp": 1796547600000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.7666",
+            "longShortRatio": "3.2845",
+            "shortAccount": "0.2334",
+            "timestamp": 1796551200000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.7638",
+            "longShortRatio": "3.2337",
+            "shortAccount": "0.2362",
+            "timestamp": 1796554800000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.7629",
+            "longShortRatio": "3.2176",
+            "shortAccount": "0.2371",
+            "timestamp": 1796558400000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.7763",
+            "longShortRatio": "3.4703",
+            "shortAccount": "0.2237",
+            "timestamp": 1796562000000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.7795",
+            "longShortRatio": "3.5351",
+            "shortAccount": "0.2205",
+            "timestamp": 1796565600000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.7767",
+            "longShortRatio": "3.4783",
+            "shortAccount": "0.2233",
+            "timestamp": 1796569200000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.7754",
+            "longShortRatio": "3.4524",
+            "shortAccount": "0.2246",
+            "timestamp": 1796572800000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.7728",
+            "longShortRatio": "3.4014",
+            "shortAccount": "0.2272",
+            "timestamp": 1796576400000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.7702",
+            "longShortRatio": "3.3516",
+            "shortAccount": "0.2298",
+            "timestamp": 1796580000000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.7699",
+            "longShortRatio": "3.3459",
+            "shortAccount": "0.2301",
+            "timestamp": 1796583600000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.7661",
+            "longShortRatio": "3.2753",
+            "shortAccount": "0.2339",
+            "timestamp": 1796587200000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.7669",
+            "longShortRatio": "3.2900",
+            "shortAccount": "0.2331",
+            "timestamp": 1796590800000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.7673",
+            "longShortRatio": "3.2974",
+            "shortAccount": "0.2327",
+            "timestamp": 1796594400000
           }
         ]
       }
@@ -914,97 +728,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.7056",
-            "longShortRatio": "2.3967",
-            "shortAccount": "0.2944",
-            "timestamp": 1796461200000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.7035",
-            "longShortRatio": "2.3727",
-            "shortAccount": "0.2965",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.7070",
-            "longShortRatio": "2.4130",
-            "shortAccount": "0.2930",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.7158",
-            "longShortRatio": "2.5186",
-            "shortAccount": "0.2842",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.7116",
-            "longShortRatio": "2.4674",
-            "shortAccount": "0.2884",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.7078",
-            "longShortRatio": "2.4223",
-            "shortAccount": "0.2922",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.7000",
-            "longShortRatio": "2.3333",
-            "shortAccount": "0.3000",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.6972",
-            "longShortRatio": "2.3025",
-            "shortAccount": "0.3028",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.7054",
-            "longShortRatio": "2.3944",
-            "shortAccount": "0.2946",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.6906",
-            "longShortRatio": "2.2321",
-            "shortAccount": "0.3094",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.6951",
-            "longShortRatio": "2.2798",
-            "shortAccount": "0.3049",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.6970",
-            "longShortRatio": "2.3003",
-            "shortAccount": "0.3030",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "longAccount": "0.6996",
-            "longShortRatio": "2.3289",
-            "shortAccount": "0.3004",
-            "timestamp": 1796504400000
-          },
           {
             "symbol": "ETHUSDT",
             "longAccount": "0.7021",
@@ -1088,6 +811,97 @@
             "longShortRatio": "2.0998",
             "shortAccount": "0.3226",
             "timestamp": 1796547600000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.6764",
+            "longShortRatio": "2.0902",
+            "shortAccount": "0.3236",
+            "timestamp": 1796551200000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.6750",
+            "longShortRatio": "2.0769",
+            "shortAccount": "0.3250",
+            "timestamp": 1796554800000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.6734",
+            "longShortRatio": "2.0618",
+            "shortAccount": "0.3266",
+            "timestamp": 1796558400000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.6854",
+            "longShortRatio": "2.1786",
+            "shortAccount": "0.3146",
+            "timestamp": 1796562000000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.6867",
+            "longShortRatio": "2.1918",
+            "shortAccount": "0.3133",
+            "timestamp": 1796565600000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.6848",
+            "longShortRatio": "2.1726",
+            "shortAccount": "0.3152",
+            "timestamp": 1796569200000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.6833",
+            "longShortRatio": "2.1576",
+            "shortAccount": "0.3167",
+            "timestamp": 1796572800000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.6812",
+            "longShortRatio": "2.1368",
+            "shortAccount": "0.3188",
+            "timestamp": 1796576400000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.6773",
+            "longShortRatio": "2.0989",
+            "shortAccount": "0.3227",
+            "timestamp": 1796580000000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.6773",
+            "longShortRatio": "2.0989",
+            "shortAccount": "0.3227",
+            "timestamp": 1796583600000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.6759",
+            "longShortRatio": "2.0855",
+            "shortAccount": "0.3241",
+            "timestamp": 1796587200000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.6762",
+            "longShortRatio": "2.0883",
+            "shortAccount": "0.3238",
+            "timestamp": 1796590800000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "longAccount": "0.6757",
+            "longShortRatio": "2.0836",
+            "shortAccount": "0.3243",
+            "timestamp": 1796594400000
           }
         ]
       }
@@ -1100,84 +914,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "buySellRatio": "0.9726",
-            "sellVol": "93204.5140",
-            "buyVol": "90650.6220",
-            "timestamp": 1796457600000
-          },
-          {
-            "buySellRatio": "0.8465",
-            "sellVol": "199507.8290",
-            "buyVol": "168874.4540",
-            "timestamp": 1796461200000
-          },
-          {
-            "buySellRatio": "0.9617",
-            "sellVol": "578809.2430",
-            "buyVol": "556637.9010",
-            "timestamp": 1796464800000
-          },
-          {
-            "buySellRatio": "0.8048",
-            "sellVol": "282721.8350",
-            "buyVol": "227525.8280",
-            "timestamp": 1796468400000
-          },
-          {
-            "buySellRatio": "0.8553",
-            "sellVol": "778971.4280",
-            "buyVol": "666234.2200",
-            "timestamp": 1796472000000
-          },
-          {
-            "buySellRatio": "1.0435",
-            "sellVol": "565996.2340",
-            "buyVol": "590621.9980",
-            "timestamp": 1796475600000
-          },
-          {
-            "buySellRatio": "0.9624",
-            "sellVol": "396918.4200",
-            "buyVol": "382003.4060",
-            "timestamp": 1796479200000
-          },
-          {
-            "buySellRatio": "0.9391",
-            "sellVol": "289316.8550",
-            "buyVol": "271701.2530",
-            "timestamp": 1796482800000
-          },
-          {
-            "buySellRatio": "1.0794",
-            "sellVol": "313964.0190",
-            "buyVol": "338890.2560",
-            "timestamp": 1796486400000
-          },
-          {
-            "buySellRatio": "1.0516",
-            "sellVol": "421086.6190",
-            "buyVol": "442822.6360",
-            "timestamp": 1796490000000
-          },
-          {
-            "buySellRatio": "0.8604",
-            "sellVol": "217663.5000",
-            "buyVol": "187284.7070",
-            "timestamp": 1796493600000
-          },
-          {
-            "buySellRatio": "0.8117",
-            "sellVol": "173336.9810",
-            "buyVol": "140691.7100",
-            "timestamp": 1796497200000
-          },
-          {
-            "buySellRatio": "0.9011",
-            "sellVol": "82986.5670",
-            "buyVol": "74775.0640",
-            "timestamp": 1796500800000
-          },
           {
             "buySellRatio": "1.0379",
             "sellVol": "116905.2240",
@@ -1249,192 +985,84 @@
             "sellVol": "125404.5300",
             "buyVol": "126779.3900",
             "timestamp": 1796544000000
-          }
-        ]
-      }
-    },
-    {
-      "request": {
-        "method": "GET",
-        "url": "https://fapi.binance.com/futures/data/openInterestHist?symbol=ETHUSDT&period=1h&limit=25"
-      },
-      "response": {
-        "status": 200,
-        "body": [
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2745801.31200000",
-            "sumOpenInterestValue": "3868147598.28000000",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796461200000
           },
           {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2719445.83000000",
-            "sumOpenInterestValue": "3782346545.06573440",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2760384.55300000",
-            "sumOpenInterestValue": "3861971216.56571000",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2744157.99400000",
-            "sumOpenInterestValue": "3784234844.63600700",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2721726.06600000",
-            "sumOpenInterestValue": "3488314966.99312100",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2702648.48700000",
-            "sumOpenInterestValue": "3497605512.96618000",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2668313.00500000",
-            "sumOpenInterestValue": "3497178768.41072900",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2650399.83200000",
-            "sumOpenInterestValue": "3412641878.36180450",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2635662.31100000",
-            "sumOpenInterestValue": "3462153298.48338000",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2630333.35400000",
-            "sumOpenInterestValue": "3568809991.37366000",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2625802.14400000",
-            "sumOpenInterestValue": "3493473882.40344600",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2611500.12300000",
-            "sumOpenInterestValue": "3427411106.42889000",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2602134.48400000",
-            "sumOpenInterestValue": "3433788102.37820430",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796504400000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2588229.00600000",
-            "sumOpenInterestValue": "3467175084.00943330",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796508000000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2578987.88300000",
-            "sumOpenInterestValue": "3404626770.09621330",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796511600000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2582931.89900000",
-            "sumOpenInterestValue": "3433026445.59888000",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796515200000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2587621.10000000",
-            "sumOpenInterestValue": "3449868202.94200000",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796518800000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2587333.22000000",
-            "sumOpenInterestValue": "3497949298.54325150",
-            "CMCCirculatingSupply": "122276673.53875590",
-            "timestamp": 1796522400000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2608506.88400000",
-            "sumOpenInterestValue": "3571619795.71048000",
-            "CMCCirculatingSupply": "122277553.08647557",
-            "timestamp": 1796526000000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2658528.58400000",
-            "sumOpenInterestValue": "3699843255.41090350",
-            "CMCCirculatingSupply": "122277553.08647557",
-            "timestamp": 1796529600000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2665830.10600000",
-            "sumOpenInterestValue": "3708836134.97250000",
-            "CMCCirculatingSupply": "122277553.08647557",
-            "timestamp": 1796533200000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2670884.78500000",
-            "sumOpenInterestValue": "3707352537.67823300",
-            "CMCCirculatingSupply": "122277553.08647557",
-            "timestamp": 1796536800000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2681568.22500000",
-            "sumOpenInterestValue": "3729783993.78793530",
-            "CMCCirculatingSupply": "122277553.08647557",
-            "timestamp": 1796540400000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2683750.50500000",
-            "sumOpenInterestValue": "3760363857.58580000",
-            "CMCCirculatingSupply": "122277553.08647557",
-            "timestamp": 1796544000000
-          },
-          {
-            "symbol": "ETHUSDT",
-            "sumOpenInterest": "2685569.16600000",
-            "sumOpenInterestValue": "3752120551.80721200",
-            "CMCCirculatingSupply": "122277553.08647557",
+            "buySellRatio": "1.0106",
+            "sellVol": "118385.1040",
+            "buyVol": "119643.5100",
             "timestamp": 1796547600000
+          },
+          {
+            "buySellRatio": "0.9814",
+            "sellVol": "142619.6650",
+            "buyVol": "139974.0220",
+            "timestamp": 1796551200000
+          },
+          {
+            "buySellRatio": "0.9349",
+            "sellVol": "126842.2920",
+            "buyVol": "118586.0530",
+            "timestamp": 1796554800000
+          },
+          {
+            "buySellRatio": "1.1099",
+            "sellVol": "321066.3920",
+            "buyVol": "356361.8630",
+            "timestamp": 1796558400000
+          },
+          {
+            "buySellRatio": "0.9362",
+            "sellVol": "221621.9050",
+            "buyVol": "207489.4870",
+            "timestamp": 1796562000000
+          },
+          {
+            "buySellRatio": "1.1266",
+            "sellVol": "148972.0530",
+            "buyVol": "167827.6310",
+            "timestamp": 1796565600000
+          },
+          {
+            "buySellRatio": "0.9596",
+            "sellVol": "137623.4050",
+            "buyVol": "132064.8690",
+            "timestamp": 1796569200000
+          },
+          {
+            "buySellRatio": "0.9620",
+            "sellVol": "170554.8160",
+            "buyVol": "164076.7970",
+            "timestamp": 1796572800000
+          },
+          {
+            "buySellRatio": "0.8097",
+            "sellVol": "90833.2880",
+            "buyVol": "73549.9430",
+            "timestamp": 1796576400000
+          },
+          {
+            "buySellRatio": "1.1604",
+            "sellVol": "76329.3120",
+            "buyVol": "88574.9040",
+            "timestamp": 1796580000000
+          },
+          {
+            "buySellRatio": "1.3188",
+            "sellVol": "81100.6380",
+            "buyVol": "106956.4370",
+            "timestamp": 1796583600000
+          },
+          {
+            "buySellRatio": "0.9034",
+            "sellVol": "68139.4820",
+            "buyVol": "61554.6770",
+            "timestamp": 1796587200000
+          },
+          {
+            "buySellRatio": "0.8409",
+            "sellVol": "59020.3100",
+            "buyVol": "49631.7950",
+            "timestamp": 1796590800000
           }
         ]
       }
@@ -1447,97 +1075,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.8047",
-            "longShortRatio": "4.1203",
-            "shortAccount": "0.1953",
-            "timestamp": 1796461200000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.8014",
-            "longShortRatio": "4.0352",
-            "shortAccount": "0.1986",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.8016",
-            "longShortRatio": "4.0403",
-            "shortAccount": "0.1984",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.8003",
-            "longShortRatio": "4.0075",
-            "shortAccount": "0.1997",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7990",
-            "longShortRatio": "3.9751",
-            "shortAccount": "0.2010",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.8008",
-            "longShortRatio": "4.0201",
-            "shortAccount": "0.1992",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7994",
-            "longShortRatio": "3.9850",
-            "shortAccount": "0.2006",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7972",
-            "longShortRatio": "3.9310",
-            "shortAccount": "0.2028",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7988",
-            "longShortRatio": "3.9702",
-            "shortAccount": "0.2012",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7988",
-            "longShortRatio": "3.9702",
-            "shortAccount": "0.2012",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7942",
-            "longShortRatio": "3.8591",
-            "shortAccount": "0.2058",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7937",
-            "longShortRatio": "3.8473",
-            "shortAccount": "0.2063",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7930",
-            "longShortRatio": "3.8309",
-            "shortAccount": "0.2070",
-            "timestamp": 1796504400000
-          },
           {
             "symbol": "SOLUSDT",
             "longAccount": "0.7944",
@@ -1621,6 +1158,97 @@
             "longShortRatio": "3.6948",
             "shortAccount": "0.2130",
             "timestamp": 1796547600000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7875",
+            "longShortRatio": "3.7059",
+            "shortAccount": "0.2125",
+            "timestamp": 1796551200000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7907",
+            "longShortRatio": "3.7778",
+            "shortAccount": "0.2093",
+            "timestamp": 1796554800000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7886",
+            "longShortRatio": "3.7304",
+            "shortAccount": "0.2114",
+            "timestamp": 1796558400000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7937",
+            "longShortRatio": "3.8473",
+            "shortAccount": "0.2063",
+            "timestamp": 1796562000000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7901",
+            "longShortRatio": "3.7642",
+            "shortAccount": "0.2099",
+            "timestamp": 1796565600000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7860",
+            "longShortRatio": "3.6729",
+            "shortAccount": "0.2140",
+            "timestamp": 1796569200000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7810",
+            "longShortRatio": "3.5662",
+            "shortAccount": "0.2190",
+            "timestamp": 1796572800000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7813",
+            "longShortRatio": "3.5725",
+            "shortAccount": "0.2187",
+            "timestamp": 1796576400000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7797",
+            "longShortRatio": "3.5393",
+            "shortAccount": "0.2203",
+            "timestamp": 1796580000000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7792",
+            "longShortRatio": "3.5290",
+            "shortAccount": "0.2208",
+            "timestamp": 1796583600000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7805",
+            "longShortRatio": "3.5558",
+            "shortAccount": "0.2195",
+            "timestamp": 1796587200000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7811",
+            "longShortRatio": "3.5683",
+            "shortAccount": "0.2189",
+            "timestamp": 1796590800000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7797",
+            "longShortRatio": "3.5393",
+            "shortAccount": "0.2203",
+            "timestamp": 1796594400000
           }
         ]
       }
@@ -1633,97 +1261,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7765",
-            "longShortRatio": "3.4743",
-            "shortAccount": "0.2235",
-            "timestamp": 1796461200000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7713",
-            "longShortRatio": "3.3725",
-            "shortAccount": "0.2287",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7696",
-            "longShortRatio": "3.3403",
-            "shortAccount": "0.2304",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7692",
-            "longShortRatio": "3.3328",
-            "shortAccount": "0.2308",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7645",
-            "longShortRatio": "3.2463",
-            "shortAccount": "0.2355",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7697",
-            "longShortRatio": "3.3422",
-            "shortAccount": "0.2303",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7685",
-            "longShortRatio": "3.3197",
-            "shortAccount": "0.2315",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7674",
-            "longShortRatio": "3.2992",
-            "shortAccount": "0.2326",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7710",
-            "longShortRatio": "3.3668",
-            "shortAccount": "0.2290",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7707",
-            "longShortRatio": "3.3611",
-            "shortAccount": "0.2293",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7655",
-            "longShortRatio": "3.2644",
-            "shortAccount": "0.2345",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7652",
-            "longShortRatio": "3.2589",
-            "shortAccount": "0.2348",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "longAccount": "0.7649",
-            "longShortRatio": "3.2535",
-            "shortAccount": "0.2351",
-            "timestamp": 1796504400000
-          },
           {
             "symbol": "SOLUSDT",
             "longAccount": "0.7668",
@@ -1807,6 +1344,97 @@
             "longShortRatio": "3.0800",
             "shortAccount": "0.2451",
             "timestamp": 1796547600000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7560",
+            "longShortRatio": "3.0984",
+            "shortAccount": "0.2440",
+            "timestamp": 1796551200000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7619",
+            "longShortRatio": "3.1999",
+            "shortAccount": "0.2381",
+            "timestamp": 1796554800000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7592",
+            "longShortRatio": "3.1528",
+            "shortAccount": "0.2408",
+            "timestamp": 1796558400000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7686",
+            "longShortRatio": "3.3215",
+            "shortAccount": "0.2314",
+            "timestamp": 1796562000000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7630",
+            "longShortRatio": "3.2194",
+            "shortAccount": "0.2370",
+            "timestamp": 1796565600000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7597",
+            "longShortRatio": "3.1615",
+            "shortAccount": "0.2403",
+            "timestamp": 1796569200000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7531",
+            "longShortRatio": "3.0502",
+            "shortAccount": "0.2469",
+            "timestamp": 1796572800000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7530",
+            "longShortRatio": "3.0486",
+            "shortAccount": "0.2470",
+            "timestamp": 1796576400000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7491",
+            "longShortRatio": "2.9857",
+            "shortAccount": "0.2509",
+            "timestamp": 1796580000000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7481",
+            "longShortRatio": "2.9698",
+            "shortAccount": "0.2519",
+            "timestamp": 1796583600000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7505",
+            "longShortRatio": "3.0080",
+            "shortAccount": "0.2495",
+            "timestamp": 1796587200000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7526",
+            "longShortRatio": "3.0420",
+            "shortAccount": "0.2474",
+            "timestamp": 1796590800000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "longAccount": "0.7502",
+            "longShortRatio": "3.0032",
+            "shortAccount": "0.2498",
+            "timestamp": 1796594400000
           }
         ]
       }
@@ -1819,84 +1447,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "buySellRatio": "0.9647",
-            "sellVol": "476352.3000",
-            "buyVol": "459522.8100",
-            "timestamp": 1796457600000
-          },
-          {
-            "buySellRatio": "0.8875",
-            "sellVol": "845537.0500",
-            "buyVol": "750384.4400",
-            "timestamp": 1796461200000
-          },
-          {
-            "buySellRatio": "0.9645",
-            "sellVol": "2834529.7400",
-            "buyVol": "2733886.9500",
-            "timestamp": 1796464800000
-          },
-          {
-            "buySellRatio": "0.9008",
-            "sellVol": "1125769.8800",
-            "buyVol": "1014136.5500",
-            "timestamp": 1796468400000
-          },
-          {
-            "buySellRatio": "0.8634",
-            "sellVol": "2274038.2300",
-            "buyVol": "1963340.8600",
-            "timestamp": 1796472000000
-          },
-          {
-            "buySellRatio": "1.0739",
-            "sellVol": "1752761.9500",
-            "buyVol": "1882335.6900",
-            "timestamp": 1796475600000
-          },
-          {
-            "buySellRatio": "1.0104",
-            "sellVol": "1410541.9200",
-            "buyVol": "1425166.7300",
-            "timestamp": 1796479200000
-          },
-          {
-            "buySellRatio": "0.8535",
-            "sellVol": "1212274.3100",
-            "buyVol": "1034724.5600",
-            "timestamp": 1796482800000
-          },
-          {
-            "buySellRatio": "1.1256",
-            "sellVol": "1576756.2300",
-            "buyVol": "1774783.8500",
-            "timestamp": 1796486400000
-          },
-          {
-            "buySellRatio": "0.9753",
-            "sellVol": "1870854.3600",
-            "buyVol": "1824692.1200",
-            "timestamp": 1796490000000
-          },
-          {
-            "buySellRatio": "0.9222",
-            "sellVol": "724357.9900",
-            "buyVol": "668019.0400",
-            "timestamp": 1796493600000
-          },
-          {
-            "buySellRatio": "0.8477",
-            "sellVol": "639796.7800",
-            "buyVol": "542371.2400",
-            "timestamp": 1796497200000
-          },
-          {
-            "buySellRatio": "0.8423",
-            "sellVol": "450802.5700",
-            "buyVol": "379705.0000",
-            "timestamp": 1796500800000
-          },
           {
             "buySellRatio": "1.2319",
             "sellVol": "553127.0000",
@@ -1968,192 +1518,84 @@
             "sellVol": "538109.6100",
             "buyVol": "456810.7100",
             "timestamp": 1796544000000
-          }
-        ]
-      }
-    },
-    {
-      "request": {
-        "method": "GET",
-        "url": "https://fapi.binance.com/futures/data/openInterestHist?symbol=SOLUSDT&period=1h&limit=25"
-      },
-      "response": {
-        "status": 200,
-        "body": [
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10005499.48000000",
-            "sumOpenInterestValue": "576216715.05320000",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796461200000
           },
           {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10052143.82000000",
-            "sumOpenInterestValue": "571263877.91575220",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10131520.91000000",
-            "sumOpenInterestValue": "574355920.38790000",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10184588.10000000",
-            "sumOpenInterestValue": "574882414.46691810",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10282030.68000000",
-            "sumOpenInterestValue": "554690935.17199770",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10232563.72000000",
-            "sumOpenInterestValue": "564325889.15800000",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10236682.02000000",
-            "sumOpenInterestValue": "566154902.73860290",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10163564.01000000",
-            "sumOpenInterestValue": "550255355.50140000",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10330057.23000000",
-            "sumOpenInterestValue": "575694089.42790000",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10296077.64000000",
-            "sumOpenInterestValue": "586155700.04520000",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10308878.95000000",
-            "sumOpenInterestValue": "579049730.62150000",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10340746.00000000",
-            "sumOpenInterestValue": "581253332.66000000",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10375296.76000000",
-            "sumOpenInterestValue": "586723031.77800000",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796504400000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10364503.36000000",
-            "sumOpenInterestValue": "593056882.25920000",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796508000000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10281443.51000000",
-            "sumOpenInterestValue": "577330224.37133610",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796511600000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10330915.75000000",
-            "sumOpenInterestValue": "584729831.45000000",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796515200000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10309398.98000000",
-            "sumOpenInterestValue": "590740064.16281800",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796518800000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10316795.12000000",
-            "sumOpenInterestValue": "607246560.76320000",
-            "CMCCirculatingSupply": "593002550.03818040",
-            "timestamp": 1796522400000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10311905.63000000",
-            "sumOpenInterestValue": "609135356.84355750",
-            "CMCCirculatingSupply": "593057074.57348380",
-            "timestamp": 1796526000000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10259253.91000000",
-            "sumOpenInterestValue": "606937461.31560000",
-            "CMCCirculatingSupply": "593057074.57348380",
-            "timestamp": 1796529600000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10214131.64000000",
-            "sumOpenInterestValue": "599263103.31880000",
-            "CMCCirculatingSupply": "593057074.57348380",
-            "timestamp": 1796533200000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10244568.23000000",
-            "sumOpenInterestValue": "601798652.21971150",
-            "CMCCirculatingSupply": "593057074.57348380",
-            "timestamp": 1796536800000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10243596.54000000",
-            "sumOpenInterestValue": "599176317.64123420",
-            "CMCCirculatingSupply": "593057074.57348380",
-            "timestamp": 1796540400000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10252812.58000000",
-            "sumOpenInterestValue": "607581673.49080000",
-            "CMCCirculatingSupply": "593057074.57348380",
-            "timestamp": 1796544000000
-          },
-          {
-            "symbol": "SOLUSDT",
-            "sumOpenInterest": "10322693.33000000",
-            "sumOpenInterestValue": "608411363.00023970",
-            "CMCCirculatingSupply": "593057074.57348380",
+            "buySellRatio": "1.1139",
+            "sellVol": "426212.0600",
+            "buyVol": "474751.3200",
             "timestamp": 1796547600000
+          },
+          {
+            "buySellRatio": "1.1805",
+            "sellVol": "696726.1400",
+            "buyVol": "822471.5200",
+            "timestamp": 1796551200000
+          },
+          {
+            "buySellRatio": "0.9854",
+            "sellVol": "514058.0000",
+            "buyVol": "506573.3800",
+            "timestamp": 1796554800000
+          },
+          {
+            "buySellRatio": "1.0242",
+            "sellVol": "1573998.3400",
+            "buyVol": "1612011.7400",
+            "timestamp": 1796558400000
+          },
+          {
+            "buySellRatio": "0.8834",
+            "sellVol": "1233797.3900",
+            "buyVol": "1089997.1400",
+            "timestamp": 1796562000000
+          },
+          {
+            "buySellRatio": "1.1464",
+            "sellVol": "651524.6700",
+            "buyVol": "746880.0800",
+            "timestamp": 1796565600000
+          },
+          {
+            "buySellRatio": "0.9956",
+            "sellVol": "725900.8500",
+            "buyVol": "722728.6500",
+            "timestamp": 1796569200000
+          },
+          {
+            "buySellRatio": "0.9886",
+            "sellVol": "961739.9000",
+            "buyVol": "950746.5600",
+            "timestamp": 1796572800000
+          },
+          {
+            "buySellRatio": "0.9273",
+            "sellVol": "585911.7000",
+            "buyVol": "543336.9300",
+            "timestamp": 1796576400000
+          },
+          {
+            "buySellRatio": "0.9025",
+            "sellVol": "562009.9100",
+            "buyVol": "507224.8400",
+            "timestamp": 1796580000000
+          },
+          {
+            "buySellRatio": "1.0379",
+            "sellVol": "363964.7400",
+            "buyVol": "377757.5100",
+            "timestamp": 1796583600000
+          },
+          {
+            "buySellRatio": "0.7814",
+            "sellVol": "593602.2700",
+            "buyVol": "463814.6300",
+            "timestamp": 1796587200000
+          },
+          {
+            "buySellRatio": "1.1345",
+            "sellVol": "356173.3300",
+            "buyVol": "404086.4800",
+            "timestamp": 1796590800000
           }
         ]
       }
@@ -2166,97 +1608,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.7102",
-            "longShortRatio": "2.4507",
-            "shortAccount": "0.2898",
-            "timestamp": 1796461200000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.7065",
-            "longShortRatio": "2.4072",
-            "shortAccount": "0.2935",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.7072",
-            "longShortRatio": "2.4153",
-            "shortAccount": "0.2928",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.7042",
-            "longShortRatio": "2.3807",
-            "shortAccount": "0.2958",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.7025",
-            "longShortRatio": "2.3613",
-            "shortAccount": "0.2975",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.7077",
-            "longShortRatio": "2.4211",
-            "shortAccount": "0.2923",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.7082",
-            "longShortRatio": "2.4270",
-            "shortAccount": "0.2918",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.7081",
-            "longShortRatio": "2.4258",
-            "shortAccount": "0.2919",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.7119",
-            "longShortRatio": "2.4710",
-            "shortAccount": "0.2881",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.7113",
-            "longShortRatio": "2.4638",
-            "shortAccount": "0.2887",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.7123",
-            "longShortRatio": "2.4758",
-            "shortAccount": "0.2877",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.7141",
-            "longShortRatio": "2.4977",
-            "shortAccount": "0.2859",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.7145",
-            "longShortRatio": "2.5026",
-            "shortAccount": "0.2855",
-            "timestamp": 1796504400000
-          },
           {
             "symbol": "XRPUSDT",
             "longAccount": "0.7161",
@@ -2340,6 +1691,97 @@
             "longShortRatio": "2.7051",
             "shortAccount": "0.2699",
             "timestamp": 1796547600000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7317",
+            "longShortRatio": "2.7272",
+            "shortAccount": "0.2683",
+            "timestamp": 1796551200000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7323",
+            "longShortRatio": "2.7355",
+            "shortAccount": "0.2677",
+            "timestamp": 1796554800000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7349",
+            "longShortRatio": "2.7722",
+            "shortAccount": "0.2651",
+            "timestamp": 1796558400000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7351",
+            "longShortRatio": "2.7750",
+            "shortAccount": "0.2649",
+            "timestamp": 1796562000000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7307",
+            "longShortRatio": "2.7133",
+            "shortAccount": "0.2693",
+            "timestamp": 1796565600000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7307",
+            "longShortRatio": "2.7133",
+            "shortAccount": "0.2693",
+            "timestamp": 1796569200000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7304",
+            "longShortRatio": "2.7092",
+            "shortAccount": "0.2696",
+            "timestamp": 1796572800000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7322",
+            "longShortRatio": "2.7341",
+            "shortAccount": "0.2678",
+            "timestamp": 1796576400000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7321",
+            "longShortRatio": "2.7327",
+            "shortAccount": "0.2679",
+            "timestamp": 1796580000000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7310",
+            "longShortRatio": "2.7175",
+            "shortAccount": "0.2690",
+            "timestamp": 1796583600000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7313",
+            "longShortRatio": "2.7216",
+            "shortAccount": "0.2687",
+            "timestamp": 1796587200000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7289",
+            "longShortRatio": "2.6887",
+            "shortAccount": "0.2711",
+            "timestamp": 1796590800000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7296",
+            "longShortRatio": "2.6982",
+            "shortAccount": "0.2704",
+            "timestamp": 1796594400000
           }
         ]
       }
@@ -2352,97 +1794,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.6757",
-            "longShortRatio": "2.0836",
-            "shortAccount": "0.3243",
-            "timestamp": 1796461200000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.6709",
-            "longShortRatio": "2.0386",
-            "shortAccount": "0.3291",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.6696",
-            "longShortRatio": "2.0266",
-            "shortAccount": "0.3304",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.6671",
-            "longShortRatio": "2.0039",
-            "shortAccount": "0.3329",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.6609",
-            "longShortRatio": "1.9490",
-            "shortAccount": "0.3391",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.6681",
-            "longShortRatio": "2.0130",
-            "shortAccount": "0.3319",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.6698",
-            "longShortRatio": "2.0285",
-            "shortAccount": "0.3302",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.6708",
-            "longShortRatio": "2.0377",
-            "shortAccount": "0.3292",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.6775",
-            "longShortRatio": "2.1008",
-            "shortAccount": "0.3225",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.6759",
-            "longShortRatio": "2.0855",
-            "shortAccount": "0.3241",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.6762",
-            "longShortRatio": "2.0883",
-            "shortAccount": "0.3238",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.6785",
-            "longShortRatio": "2.1104",
-            "shortAccount": "0.3215",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "longAccount": "0.6797",
-            "longShortRatio": "2.1221",
-            "shortAccount": "0.3203",
-            "timestamp": 1796504400000
-          },
           {
             "symbol": "XRPUSDT",
             "longAccount": "0.6818",
@@ -2526,6 +1877,97 @@
             "longShortRatio": "2.2185",
             "shortAccount": "0.3107",
             "timestamp": 1796547600000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.6928",
+            "longShortRatio": "2.2552",
+            "shortAccount": "0.3072",
+            "timestamp": 1796551200000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.6937",
+            "longShortRatio": "2.2648",
+            "shortAccount": "0.3063",
+            "timestamp": 1796554800000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.6967",
+            "longShortRatio": "2.2971",
+            "shortAccount": "0.3033",
+            "timestamp": 1796558400000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7017",
+            "longShortRatio": "2.3523",
+            "shortAccount": "0.2983",
+            "timestamp": 1796562000000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.6967",
+            "longShortRatio": "2.2971",
+            "shortAccount": "0.3033",
+            "timestamp": 1796565600000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.6980",
+            "longShortRatio": "2.3113",
+            "shortAccount": "0.3020",
+            "timestamp": 1796569200000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.6975",
+            "longShortRatio": "2.3058",
+            "shortAccount": "0.3025",
+            "timestamp": 1796572800000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.7004",
+            "longShortRatio": "2.3378",
+            "shortAccount": "0.2996",
+            "timestamp": 1796576400000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.6980",
+            "longShortRatio": "2.3113",
+            "shortAccount": "0.3020",
+            "timestamp": 1796580000000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.6966",
+            "longShortRatio": "2.2960",
+            "shortAccount": "0.3034",
+            "timestamp": 1796583600000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.6979",
+            "longShortRatio": "2.3102",
+            "shortAccount": "0.3021",
+            "timestamp": 1796587200000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.6970",
+            "longShortRatio": "2.3003",
+            "shortAccount": "0.3030",
+            "timestamp": 1796590800000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "longAccount": "0.6971",
+            "longShortRatio": "2.3014",
+            "shortAccount": "0.3029",
+            "timestamp": 1796594400000
           }
         ]
       }
@@ -2538,84 +1980,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "buySellRatio": "1.0336",
-            "sellVol": "23090553.5000",
-            "buyVol": "23866540.8000",
-            "timestamp": 1796457600000
-          },
-          {
-            "buySellRatio": "0.9358",
-            "sellVol": "22287869.3000",
-            "buyVol": "20856482.8000",
-            "timestamp": 1796461200000
-          },
-          {
-            "buySellRatio": "1.0799",
-            "sellVol": "97069433.4000",
-            "buyVol": "104827233.8000",
-            "timestamp": 1796464800000
-          },
-          {
-            "buySellRatio": "1.0653",
-            "sellVol": "39861009.9000",
-            "buyVol": "42463857.4000",
-            "timestamp": 1796468400000
-          },
-          {
-            "buySellRatio": "0.9577",
-            "sellVol": "82161382.9000",
-            "buyVol": "78687806.5000",
-            "timestamp": 1796472000000
-          },
-          {
-            "buySellRatio": "1.0925",
-            "sellVol": "55984323.8000",
-            "buyVol": "61164191.5000",
-            "timestamp": 1796475600000
-          },
-          {
-            "buySellRatio": "0.9411",
-            "sellVol": "65049631.3000",
-            "buyVol": "61216314.9000",
-            "timestamp": 1796479200000
-          },
-          {
-            "buySellRatio": "0.9005",
-            "sellVol": "39533207.0000",
-            "buyVol": "35599500.9000",
-            "timestamp": 1796482800000
-          },
-          {
-            "buySellRatio": "0.9977",
-            "sellVol": "41338086.2000",
-            "buyVol": "41242655.0000",
-            "timestamp": 1796486400000
-          },
-          {
-            "buySellRatio": "1.0032",
-            "sellVol": "57058221.4000",
-            "buyVol": "57238206.1000",
-            "timestamp": 1796490000000
-          },
-          {
-            "buySellRatio": "0.8825",
-            "sellVol": "28290714.3000",
-            "buyVol": "24967120.7000",
-            "timestamp": 1796493600000
-          },
-          {
-            "buySellRatio": "1.0024",
-            "sellVol": "19999815.2000",
-            "buyVol": "20048675.1000",
-            "timestamp": 1796497200000
-          },
-          {
-            "buySellRatio": "1.1141",
-            "sellVol": "10743819.9000",
-            "buyVol": "11969538.2000",
-            "timestamp": 1796500800000
-          },
           {
             "buySellRatio": "1.1476",
             "sellVol": "17654945.5000",
@@ -2687,192 +2051,84 @@
             "sellVol": "11227275.8000",
             "buyVol": "11035459.0000",
             "timestamp": 1796544000000
-          }
-        ]
-      }
-    },
-    {
-      "request": {
-        "method": "GET",
-        "url": "https://fapi.binance.com/futures/data/openInterestHist?symbol=XRPUSDT&period=1h&limit=25"
-      },
-      "response": {
-        "status": 200,
-        "body": [
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "280048868.70000000",
-            "sumOpenInterestValue": "210708768.80988000",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796461200000
           },
           {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "278363892.80000000",
-            "sumOpenInterestValue": "209020897.29026195",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "273983951.00000000",
-            "sumOpenInterestValue": "204923380.96121135",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "272299607.60000000",
-            "sumOpenInterestValue": "200311651.41894495",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "272455680.70000000",
-            "sumOpenInterestValue": "194056831.03425570",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "263402809.70000000",
-            "sumOpenInterestValue": "191098738.43735000",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "266249079.00000000",
-            "sumOpenInterestValue": "192502016.61589682",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "264541807.10000000",
-            "sumOpenInterestValue": "187745320.49887000",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "262384876.90000000",
-            "sumOpenInterestValue": "190871618.93987685",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "259523937.30000000",
-            "sumOpenInterestValue": "193085809.35120000",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "258195604.50000000",
-            "sumOpenInterestValue": "189386475.90075000",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "257251569.50000000",
-            "sumOpenInterestValue": "188436774.65875000",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "256972859.50000000",
-            "sumOpenInterestValue": "188001344.01020000",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796504400000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "254922634.50000000",
-            "sumOpenInterestValue": "189127102.53555000",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796508000000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "253345309.90000000",
-            "sumOpenInterestValue": "184891407.16502000",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796511600000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "251864842.50000000",
-            "sumOpenInterestValue": "185775507.82800000",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796515200000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "250399072.80000000",
-            "sumOpenInterestValue": "184235449.71655944",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796518800000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "248565221.20000000",
-            "sumOpenInterestValue": "185136713.44505915",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796522400000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "247974664.80000000",
-            "sumOpenInterestValue": "183775080.45535204",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796526000000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "249626463.40000000",
-            "sumOpenInterestValue": "185415337.78631553",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796529600000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "249447638.30000000",
-            "sumOpenInterestValue": "184366749.46753000",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796533200000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "249225089.40000000",
-            "sumOpenInterestValue": "184576101.20964000",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796536800000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "249581729.30000000",
-            "sumOpenInterestValue": "184765354.20079000",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796540400000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "249058929.30000000",
-            "sumOpenInterestValue": "186395702.68812000",
-            "CMCCirculatingSupply": "63516606953.00000000",
-            "timestamp": 1796544000000
-          },
-          {
-            "symbol": "XRPUSDT",
-            "sumOpenInterest": "249391912.30000000",
-            "sumOpenInterestValue": "185150872.54238528",
-            "CMCCirculatingSupply": "63516606953.00000000",
+            "buySellRatio": "0.8984",
+            "sellVol": "14436538.1000",
+            "buyVol": "12969777.3000",
             "timestamp": 1796547600000
+          },
+          {
+            "buySellRatio": "0.9960",
+            "sellVol": "16764575.4000",
+            "buyVol": "16697916.6000",
+            "timestamp": 1796551200000
+          },
+          {
+            "buySellRatio": "0.8800",
+            "sellVol": "19973004.0000",
+            "buyVol": "17575827.5000",
+            "timestamp": 1796554800000
+          },
+          {
+            "buySellRatio": "0.9956",
+            "sellVol": "61503730.5000",
+            "buyVol": "61234850.9000",
+            "timestamp": 1796558400000
+          },
+          {
+            "buySellRatio": "0.9246",
+            "sellVol": "42972541.2000",
+            "buyVol": "39734086.9000",
+            "timestamp": 1796562000000
+          },
+          {
+            "buySellRatio": "0.9681",
+            "sellVol": "20934644.5000",
+            "buyVol": "20265802.7000",
+            "timestamp": 1796565600000
+          },
+          {
+            "buySellRatio": "1.0848",
+            "sellVol": "23875486.3000",
+            "buyVol": "25899541.2000",
+            "timestamp": 1796569200000
+          },
+          {
+            "buySellRatio": "1.0926",
+            "sellVol": "20258167.7000",
+            "buyVol": "22134428.2000",
+            "timestamp": 1796572800000
+          },
+          {
+            "buySellRatio": "0.8201",
+            "sellVol": "16583862.1000",
+            "buyVol": "13600384.5000",
+            "timestamp": 1796576400000
+          },
+          {
+            "buySellRatio": "0.8842",
+            "sellVol": "15235716.2000",
+            "buyVol": "13471537.5000",
+            "timestamp": 1796580000000
+          },
+          {
+            "buySellRatio": "1.0385",
+            "sellVol": "10058900.9000",
+            "buyVol": "10446145.3000",
+            "timestamp": 1796583600000
+          },
+          {
+            "buySellRatio": "0.9230",
+            "sellVol": "12963799.4000",
+            "buyVol": "11965983.9000",
+            "timestamp": 1796587200000
+          },
+          {
+            "buySellRatio": "0.7341",
+            "sellVol": "8807299.7000",
+            "buyVol": "6465081.5000",
+            "timestamp": 1796590800000
           }
         ]
       }
@@ -2885,97 +2141,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.7337",
-            "longShortRatio": "2.7552",
-            "shortAccount": "0.2663",
-            "timestamp": 1796461200000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.7317",
-            "longShortRatio": "2.7272",
-            "shortAccount": "0.2683",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.7356",
-            "longShortRatio": "2.7821",
-            "shortAccount": "0.2644",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.7350",
-            "longShortRatio": "2.7736",
-            "shortAccount": "0.2650",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.7351",
-            "longShortRatio": "2.7750",
-            "shortAccount": "0.2649",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.7315",
-            "longShortRatio": "2.7244",
-            "shortAccount": "0.2685",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.7291",
-            "longShortRatio": "2.6914",
-            "shortAccount": "0.2709",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.7260",
-            "longShortRatio": "2.6496",
-            "shortAccount": "0.2740",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.7202",
-            "longShortRatio": "2.5740",
-            "shortAccount": "0.2798",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.7193",
-            "longShortRatio": "2.5625",
-            "shortAccount": "0.2807",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.7208",
-            "longShortRatio": "2.5817",
-            "shortAccount": "0.2792",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.7189",
-            "longShortRatio": "2.5575",
-            "shortAccount": "0.2811",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.7186",
-            "longShortRatio": "2.5537",
-            "shortAccount": "0.2814",
-            "timestamp": 1796504400000
-          },
           {
             "symbol": "DOGEUSDT",
             "longAccount": "0.7150",
@@ -3059,6 +2224,97 @@
             "longShortRatio": "2.5842",
             "shortAccount": "0.2790",
             "timestamp": 1796547600000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.7199",
+            "longShortRatio": "2.5702",
+            "shortAccount": "0.2801",
+            "timestamp": 1796551200000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.7208",
+            "longShortRatio": "2.5817",
+            "shortAccount": "0.2792",
+            "timestamp": 1796554800000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.7188",
+            "longShortRatio": "2.5562",
+            "shortAccount": "0.2812",
+            "timestamp": 1796558400000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.7196",
+            "longShortRatio": "2.5663",
+            "shortAccount": "0.2804",
+            "timestamp": 1796562000000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.7169",
+            "longShortRatio": "2.5323",
+            "shortAccount": "0.2831",
+            "timestamp": 1796565600000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.7160",
+            "longShortRatio": "2.5211",
+            "shortAccount": "0.2840",
+            "timestamp": 1796569200000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.7174",
+            "longShortRatio": "2.5386",
+            "shortAccount": "0.2826",
+            "timestamp": 1796572800000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.7185",
+            "longShortRatio": "2.5524",
+            "shortAccount": "0.2815",
+            "timestamp": 1796576400000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.7181",
+            "longShortRatio": "2.5474",
+            "shortAccount": "0.2819",
+            "timestamp": 1796580000000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.7181",
+            "longShortRatio": "2.5474",
+            "shortAccount": "0.2819",
+            "timestamp": 1796583600000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.7174",
+            "longShortRatio": "2.5386",
+            "shortAccount": "0.2826",
+            "timestamp": 1796587200000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.7191",
+            "longShortRatio": "2.5600",
+            "shortAccount": "0.2809",
+            "timestamp": 1796590800000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.7213",
+            "longShortRatio": "2.5881",
+            "shortAccount": "0.2787",
+            "timestamp": 1796594400000
           }
         ]
       }
@@ -3071,97 +2327,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.6871",
-            "longShortRatio": "2.1959",
-            "shortAccount": "0.3129",
-            "timestamp": 1796461200000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.6833",
-            "longShortRatio": "2.1576",
-            "shortAccount": "0.3167",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.6855",
-            "longShortRatio": "2.1797",
-            "shortAccount": "0.3145",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.6865",
-            "longShortRatio": "2.1898",
-            "shortAccount": "0.3135",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.6844",
-            "longShortRatio": "2.1686",
-            "shortAccount": "0.3156",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.6821",
-            "longShortRatio": "2.1456",
-            "shortAccount": "0.3179",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.6801",
-            "longShortRatio": "2.1260",
-            "shortAccount": "0.3199",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.6793",
-            "longShortRatio": "2.1182",
-            "shortAccount": "0.3207",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.6766",
-            "longShortRatio": "2.0921",
-            "shortAccount": "0.3234",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.6744",
-            "longShortRatio": "2.0713",
-            "shortAccount": "0.3256",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.6758",
-            "longShortRatio": "2.0845",
-            "shortAccount": "0.3242",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.6756",
-            "longShortRatio": "2.0826",
-            "shortAccount": "0.3244",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "longAccount": "0.6757",
-            "longShortRatio": "2.0836",
-            "shortAccount": "0.3243",
-            "timestamp": 1796504400000
-          },
           {
             "symbol": "DOGEUSDT",
             "longAccount": "0.6729",
@@ -3245,6 +2410,97 @@
             "longShortRatio": "2.0460",
             "shortAccount": "0.3283",
             "timestamp": 1796547600000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.6709",
+            "longShortRatio": "2.0386",
+            "shortAccount": "0.3291",
+            "timestamp": 1796551200000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.6729",
+            "longShortRatio": "2.0572",
+            "shortAccount": "0.3271",
+            "timestamp": 1796554800000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.6715",
+            "longShortRatio": "2.0441",
+            "shortAccount": "0.3285",
+            "timestamp": 1796558400000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.6726",
+            "longShortRatio": "2.0544",
+            "shortAccount": "0.3274",
+            "timestamp": 1796562000000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.6672",
+            "longShortRatio": "2.0048",
+            "shortAccount": "0.3328",
+            "timestamp": 1796565600000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.6677",
+            "longShortRatio": "2.0093",
+            "shortAccount": "0.3323",
+            "timestamp": 1796569200000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.6677",
+            "longShortRatio": "2.0093",
+            "shortAccount": "0.3323",
+            "timestamp": 1796572800000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.6698",
+            "longShortRatio": "2.0285",
+            "shortAccount": "0.3302",
+            "timestamp": 1796576400000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.6670",
+            "longShortRatio": "2.0030",
+            "shortAccount": "0.3330",
+            "timestamp": 1796580000000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.6670",
+            "longShortRatio": "2.0030",
+            "shortAccount": "0.3330",
+            "timestamp": 1796583600000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.6662",
+            "longShortRatio": "1.9958",
+            "shortAccount": "0.3338",
+            "timestamp": 1796587200000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.6681",
+            "longShortRatio": "2.0130",
+            "shortAccount": "0.3319",
+            "timestamp": 1796590800000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "longAccount": "0.6711",
+            "longShortRatio": "2.0404",
+            "shortAccount": "0.3289",
+            "timestamp": 1796594400000
           }
         ]
       }
@@ -3257,84 +2513,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "buySellRatio": "0.9635",
-            "sellVol": "142592286.0000",
-            "buyVol": "137387286.0000",
-            "timestamp": 1796457600000
-          },
-          {
-            "buySellRatio": "1.0446",
-            "sellVol": "238330633.0000",
-            "buyVol": "248971061.0000",
-            "timestamp": 1796461200000
-          },
-          {
-            "buySellRatio": "0.9299",
-            "sellVol": "978963827.0000",
-            "buyVol": "910295858.0000",
-            "timestamp": 1796464800000
-          },
-          {
-            "buySellRatio": "0.9595",
-            "sellVol": "334457554.0000",
-            "buyVol": "320902880.0000",
-            "timestamp": 1796468400000
-          },
-          {
-            "buySellRatio": "0.8198",
-            "sellVol": "932004079.0000",
-            "buyVol": "764041249.0000",
-            "timestamp": 1796472000000
-          },
-          {
-            "buySellRatio": "1.0128",
-            "sellVol": "585083516.0000",
-            "buyVol": "592566329.0000",
-            "timestamp": 1796475600000
-          },
-          {
-            "buySellRatio": "0.9787",
-            "sellVol": "429078690.0000",
-            "buyVol": "419960374.0000",
-            "timestamp": 1796479200000
-          },
-          {
-            "buySellRatio": "0.8948",
-            "sellVol": "474959459.0000",
-            "buyVol": "425012209.0000",
-            "timestamp": 1796482800000
-          },
-          {
-            "buySellRatio": "1.1199",
-            "sellVol": "441364605.0000",
-            "buyVol": "494269710.0000",
-            "timestamp": 1796486400000
-          },
-          {
-            "buySellRatio": "1.0790",
-            "sellVol": "491332741.0000",
-            "buyVol": "530155096.0000",
-            "timestamp": 1796490000000
-          },
-          {
-            "buySellRatio": "0.8315",
-            "sellVol": "289513433.0000",
-            "buyVol": "240730772.0000",
-            "timestamp": 1796493600000
-          },
-          {
-            "buySellRatio": "0.9197",
-            "sellVol": "161285486.0000",
-            "buyVol": "148333550.0000",
-            "timestamp": 1796497200000
-          },
-          {
-            "buySellRatio": "0.9175",
-            "sellVol": "106443645.0000",
-            "buyVol": "97665909.0000",
-            "timestamp": 1796500800000
-          },
           {
             "buySellRatio": "1.0830",
             "sellVol": "158034252.0000",
@@ -3406,192 +2584,84 @@
             "sellVol": "138407735.0000",
             "buyVol": "122937862.0000",
             "timestamp": 1796544000000
-          }
-        ]
-      }
-    },
-    {
-      "request": {
-        "method": "GET",
-        "url": "https://fapi.binance.com/futures/data/openInterestHist?symbol=DOGEUSDT&period=1h&limit=25"
-      },
-      "response": {
-        "status": 200,
-        "body": [
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2298345975.00000000",
-            "sumOpenInterestValue": "106045683.28650000",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796461200000
           },
           {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2304241871.00000000",
-            "sumOpenInterestValue": "104819962.71179000",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796464800000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2320028085.00000000",
-            "sumOpenInterestValue": "104401263.82500000",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796468400000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2301416663.00000000",
-            "sumOpenInterestValue": "102857974.38695780",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796472000000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2382359145.00000000",
-            "sumOpenInterestValue": "101119686.55776255",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796475600000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2349620126.00000000",
-            "sumOpenInterestValue": "102396445.09108000",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796479200000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2333541197.00000000",
-            "sumOpenInterestValue": "100976504.63293263",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796482800000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2352129125.00000000",
-            "sumOpenInterestValue": "99377455.53125000",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796486400000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2313051982.00000000",
-            "sumOpenInterestValue": "100258775.54939360",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796490000000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2339604154.00000000",
-            "sumOpenInterestValue": "104650493.80842000",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796493600000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2321582407.00000000",
-            "sumOpenInterestValue": "101197777.12113000",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796497200000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2313189332.00000000",
-            "sumOpenInterestValue": "101497843.92677616",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796500800000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2304148011.00000000",
-            "sumOpenInterestValue": "101467765.96040700",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796504400000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2290191369.00000000",
-            "sumOpenInterestValue": "102852494.38179000",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796508000000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2283928652.00000000",
-            "sumOpenInterestValue": "100858289.27232000",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796511600000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2290847583.00000000",
-            "sumOpenInterestValue": "102045416.14064589",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796515200000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2288358116.00000000",
-            "sumOpenInterestValue": "102180613.28813492",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796518800000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2295933244.00000000",
-            "sumOpenInterestValue": "103799141.96124000",
-            "CMCCirculatingSupply": "157024292859.06805000",
-            "timestamp": 1796522400000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2293678963.00000000",
-            "sumOpenInterestValue": "103383932.30767383",
-            "CMCCirculatingSupply": "157037832859.06805000",
-            "timestamp": 1796526000000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2306964178.00000000",
-            "sumOpenInterestValue": "104620825.47230000",
-            "CMCCirculatingSupply": "157037832859.06805000",
-            "timestamp": 1796529600000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2316527248.00000000",
-            "sumOpenInterestValue": "104879334.90630624",
-            "CMCCirculatingSupply": "157037832859.06805000",
-            "timestamp": 1796533200000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2319816796.00000000",
-            "sumOpenInterestValue": "105445439.80691116",
-            "CMCCirculatingSupply": "157037832859.06805000",
-            "timestamp": 1796536800000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2321202836.00000000",
-            "sumOpenInterestValue": "106104317.14016911",
-            "CMCCirculatingSupply": "157037832859.06805000",
-            "timestamp": 1796540400000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2336180098.00000000",
-            "sumOpenInterestValue": "107819313.79749306",
-            "CMCCirculatingSupply": "157037832859.06805000",
-            "timestamp": 1796544000000
-          },
-          {
-            "symbol": "DOGEUSDT",
-            "sumOpenInterest": "2357162778.00000000",
-            "sumOpenInterestValue": "108028770.11574000",
-            "CMCCirculatingSupply": "157037832859.06805000",
+            "buySellRatio": "1.1475",
+            "sellVol": "134452398.0000",
+            "buyVol": "154287145.0000",
             "timestamp": 1796547600000
+          },
+          {
+            "buySellRatio": "1.0342",
+            "sellVol": "155234526.0000",
+            "buyVol": "160537773.0000",
+            "timestamp": 1796551200000
+          },
+          {
+            "buySellRatio": "0.8635",
+            "sellVol": "147682705.0000",
+            "buyVol": "127530135.0000",
+            "timestamp": 1796554800000
+          },
+          {
+            "buySellRatio": "1.2836",
+            "sellVol": "510245295.0000",
+            "buyVol": "654969429.0000",
+            "timestamp": 1796558400000
+          },
+          {
+            "buySellRatio": "0.8776",
+            "sellVol": "380951582.0000",
+            "buyVol": "334316336.0000",
+            "timestamp": 1796562000000
+          },
+          {
+            "buySellRatio": "0.8552",
+            "sellVol": "252693521.0000",
+            "buyVol": "216092371.0000",
+            "timestamp": 1796565600000
+          },
+          {
+            "buySellRatio": "1.0805",
+            "sellVol": "379246463.0000",
+            "buyVol": "409765294.0000",
+            "timestamp": 1796569200000
+          },
+          {
+            "buySellRatio": "1.1153",
+            "sellVol": "198111299.0000",
+            "buyVol": "220962434.0000",
+            "timestamp": 1796572800000
+          },
+          {
+            "buySellRatio": "0.7989",
+            "sellVol": "121073951.0000",
+            "buyVol": "96727998.0000",
+            "timestamp": 1796576400000
+          },
+          {
+            "buySellRatio": "0.9004",
+            "sellVol": "137095611.0000",
+            "buyVol": "123446622.0000",
+            "timestamp": 1796580000000
+          },
+          {
+            "buySellRatio": "1.3370",
+            "sellVol": "90924737.0000",
+            "buyVol": "121563386.0000",
+            "timestamp": 1796583600000
+          },
+          {
+            "buySellRatio": "0.9896",
+            "sellVol": "74408794.0000",
+            "buyVol": "73632923.0000",
+            "timestamp": 1796587200000
+          },
+          {
+            "buySellRatio": "0.8157",
+            "sellVol": "62615318.0000",
+            "buyVol": "51075227.0000",
+            "timestamp": 1796590800000
           }
         ]
       }

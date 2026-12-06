@@ -1,11 +1,29 @@
-export { BINANCE_FUTURES_DATA_URL, BinanceFutures, type BinanceFuturesOptions } from './binance-futures.ts';
-export { BYBIT_ACCOUNT_RATIO_URL, BybitAccountRatio, type BybitOptions } from './bybit.ts';
+export { AsterFunding, ASTER_API_URL, type AsterOptions } from './aster.ts';
+export {
+  BINANCE_FUTURES_API_URL,
+  BINANCE_FUTURES_DATA_URL,
+  BinanceFutures,
+  BinanceOpenInterest,
+  type BinanceFuturesOptions,
+} from './binance-futures.ts';
+export { BITGET_MIX_URL, BitgetMarket, type BitgetOptions } from './bitget.ts';
+export {
+  BYBIT_ACCOUNT_RATIO_URL,
+  BYBIT_TICKERS_URL,
+  BybitAccountRatio,
+  BybitOpenInterest,
+  type BybitOptions,
+} from './bybit.ts';
 export {
   DEFILLAMA_STABLECOINS_URL,
   DefiLlamaStablecoins,
   type DefiLlamaStablecoinsOptions,
 } from './defillama-stablecoins.ts';
 export { DERIBIT_DVOL_URL, DeribitVolatility, type DeribitOptions } from './deribit.ts';
+export { DYDX_MARKETS_URL, DydxMarket, type DydxOptions } from './dydx.ts';
 export { FEAR_GREED_URL, FearGreedIndex, type FearGreedOptions } from './fear-greed.ts';
+export { GATE_CONTRACTS_URL, GateMarket, type GateOptions } from './gate.ts';
+export { LIGHTER_FUNDING_URL, LighterFunding, type LighterOptions } from './lighter.ts';
+export { OKX_API_URL, OkxMarket, type OkxOptions } from './okx.ts';
 export { POLYMARKET_FED_URL, PolymarketFed, type PolymarketOptions } from './polymarket.ts';
 export { MARKET_MAJORS } from './shared.ts';

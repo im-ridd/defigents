@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MetricRow } from './market-repository.ts';
 import { FigureIndex, SIGNAL_KINDS } from '@defigents/core';
 import { marketSignalKinds } from '@defigents/api-contract';
-import { fedView, trackRecordView } from './market-views.ts';
+import { fedView, fundingsOf, openInterestTotalOf, trackRecordView } from './market-views.ts';
 
 const row = (subject: string, value: string): MetricRow => ({
   venue: 'polymarket',
@@ -53,5 +53,31 @@ describe('market views', () => {
         after7d: { count: 0, hitRate: null, averageReturn: null },
       },
     ]);
+  });
+
+  it('lists the funding of every venue a year, the highest first, and adds up the open interest', () => {
+    const f = (venue: string, metric: string, value: string) => ({ venue, metric, subject: 'BTC', value });
+    const now = new FigureIndex([
+      f('hyperliquid', 'funding', '0.0000125'),
+      f('okx', 'funding', '-0.000001'),
+      f('lighter', 'funding', '0.00002'),
+      f('binance', 'open-interest', '5000000000'),
+      f('hyperliquid', 'open-interest', '2000000000'),
+      f('okx', 'open-interest', '3000000000'),
+    ]);
+    expect(fundingsOf(now, 'BTC')).toEqual([
+      { venue: 'lighter', yearly: '0.1752' },
+      { venue: 'hyperliquid', yearly: '0.1095' },
+      { venue: 'okx', yearly: '-0.00876' },
+    ]);
+    expect(openInterestTotalOf(now, 'BTC')).toEqual({
+      usd: '10000000000',
+      venues: [
+        { venue: 'binance', usd: '5000000000' },
+        { venue: 'okx', usd: '3000000000' },
+        { venue: 'hyperliquid', usd: '2000000000' },
+      ],
+    });
+    expect(openInterestTotalOf(now, 'ETH')).toBeNull();
   });
 });

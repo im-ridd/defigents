@@ -119,7 +119,42 @@
    - **Discover**: le lenti (Steady, Hot this month, Nansen) non sono più una seconda riga orizzontale sotto le
      schede, ma la prima scelta del pannello dei filtri, ognuna con la sua spiegazione; il pulsante porta il nome
      della lente scelta.
-8. **Dopo il 19/12 — SM-3: punteggio rivisto e copy simulato** (vecchi SM-2 e SM-3 del primo piano), con i
+8. **SM-2h — Più contesto di mercato** (chiesto dall'utente il 2026-12-06 dopo il confronto con coinperps: sì a
+   liquidazioni, OKX, Coinbase premium, opzioni, funding su più piattaforme, vault di Hyperliquid, stablecoin per
+   rete; no a Polymarket sulle crypto; "senza appesantire troppo l'app"). **Confermato dall'utente il 2026-12-07.** Fonti provate dal VPS
+   il 2026-12-06, tutte pubbliche e senza chiave:
+   - **2h-1 — OKX e funding ovunque** (solo REST, una chiamata per fonte dove si può). *Fatto il 2026-12-07*:
+     - OKX: open interest di tutti i perp (77 KB), quota dei conti long e acquisti/vendite aggressivi per le coin
+       maggiori (rubik), funding delle coin seguite;
+     - funding da Binance (`premiumIndex`, tutte le coin), Bybit (`tickers`, anche l'open interest), Bitget, Gate
+       (1,3 MB: solo ogni ora), Aster, dYdX e Lighter, sempre portato all'ora come oggi;
+     - nel pannello della coin: open interest **totale** (Binance + Bybit + OKX + Hyperliquid) con la quota di
+       ciascuna, la barra "OKX accounts" fra le folle, il funding di ogni piattaforma in ordine con la **differenza
+       massima** fra due piattaforme (base per il delta neutral della Fase 7).
+   - **2h-2 — Coinbase premium e opzioni:**
+     - premium di BTC ed ETH ogni ora: Coinbase BTC-USD contro Binance BTCUSDT corretto per USDT-USD;
+     - Deribit (una chiamata per BTC e una per ETH, ~650 KB): rapporto put/call sull'open interest e **skew a
+       25 delta** a circa 30 giorni, calcolato in `core` (Black-Scholes sul `mark_iv` delle opzioni);
+     - due tessere nella striscia dell'Overview ("US demand", "Options"), con il dettaglio nel pannello.
+   - **2h-3 — Liquidazioni:** Binance (`!forceOrder@arr`) e Bybit (`allLiquidation` delle coin seguite) via
+     WebSocket in un servizio leggero del worker che si riconnette da solo, OKX via REST ogni 5 minuti; si salvano
+     solo i **totali per coin e ora** (long liquidati, short liquidati, in USD) in `market_metrics`. Binance manda
+     al massimo una liquidazione al secondo per coin: nei crolli il totale è per difetto, lo si dice. Tessera
+     "Liquidations 24h" nell'Overview e riga nel pannello della coin. Hyperliquid non ha un flusso pubblico.
+     Un ADR per il primo collegamento sempre aperto del worker.
+   - **2h-4 — Vault di Hyperliquid:** la lista dei vault (14 MB, una volta al giorno, tenuti solo i maggiori)
+     diventa una lente "Vaults" in Discover con rendimento e cadute come per i trader; un vault si segue come un
+     wallet.
+   - **Stablecoin per rete** (DefiLlama, gratis): la variazione a 7 giorni per rete nel dettaglio della tessera
+     delle stablecoin.
+   - **Segnali nuovi**, misurati come gli altri e con soglie da rivedere: ondata di liquidazioni dei long (su) o
+     degli short (giù), premium di Coinbase forte, skew estremo (paura dei professionisti).
+   - Leggerezza: niente schede nuove, solo tessere, righe del pannello e una lente; letture orarie nel job che c'è
+     già (le liquidazioni sono l'unico flusso continuo); nel database solo totali orari.
+   - **Fuori:** flussi degli ETF (Farside blocca i programmi con Cloudflare; SoSoValue vuole una chiave con
+     registrazione), volumi dei perp DEX e ponti di DefiLlama (ora a pagamento), Polymarket sulle crypto (scelta
+     dell'utente), Coinglass, CryptoQuant, Glassnode (a pagamento).
+9. **Dopo il 19/12 — SM-3: punteggio rivisto e copy simulato** (vecchi SM-2 e SM-3 del primo piano), con i
    risultati del test in avanti.
 
 Ogni blocco si chiude con `pnpm check` verde, screenshot a 390 px e desktop **cliccando dalla barra delle sezioni**

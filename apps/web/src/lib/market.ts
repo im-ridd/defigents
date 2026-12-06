@@ -33,6 +33,43 @@ export function averageText(distance: string): string {
   return `${size}% ${n < 0 ? 'below' : 'above'} its 200-day average`;
 }
 
+/** How each venue is named. */
+const VENUE_NAMES: Readonly<Record<string, string>> = {
+  hyperliquid: 'Hyperliquid',
+  binance: 'Binance',
+  bybit: 'Bybit',
+  okx: 'OKX',
+  bitget: 'Bitget',
+  gate: 'Gate',
+  aster: 'Aster',
+  dydx: 'dYdX',
+  lighter: 'Lighter',
+};
+
+export function venueName(venue: string): string {
+  return VENUE_NAMES[venue] ?? venue;
+}
+
+/**
+ * The widest funding gap between two venues (the list comes highest first): a short where funding
+ * is highest is paid the most, a long where it is lowest pays the least. Undefined with fewer than
+ * two venues.
+ */
+export function fundingGap(
+  funding: MarketCoinView['funding'],
+): { high: string; low: string; yearly: number } | undefined {
+  const high = funding[0];
+  const low = funding.at(-1);
+  if (funding.length < 2 || !high || !low) return undefined;
+  return { high: high.venue, low: low.venue, yearly: Number(high.yearly) - Number(low.yearly) };
+}
+
+/** A venue's part of the total open interest, 0 to 100. */
+export function openInterestPart(usd: string, total: string): number {
+  const all = Number(total);
+  return all > 0 ? (Number(usd) / all) * 100 : 0;
+}
+
 /** A share of accounts long, as the share bar shows it: 0 to 100. */
 export function sharePercent(share: string): number {
   return Math.min(100, Math.max(0, Number(share) * 100));

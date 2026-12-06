@@ -4,10 +4,13 @@ import {
   averageText,
   crowdVerdict,
   fearGreedLabel,
+  fundingGap,
+  openInterestPart,
   sharePercent,
   signalGroups,
   signalLean,
   signalText,
+  venueName,
   volatilityWord,
 } from './market.ts';
 
@@ -15,6 +18,7 @@ const crowd = (topTraders: string | null) => ({
   topTraders,
   binanceAccounts: '0.5',
   bybitAccounts: null,
+  okxAccounts: null,
   takerBuySell: null,
 });
 const smart = (longs: number, shorts: number, longShare: string) => ({ longs, shorts, longShare, netUsd: '0' });
@@ -105,5 +109,20 @@ describe('signal groups', () => {
     expect(signalLean([at('X', 'up'), at('X', 'up', 'crowd-short'), at('X', 'down', 'crowd-long')])).toBe('up');
     expect(signalLean([])).toBeUndefined();
     expect([volatilityWord('45.2'), volatilityWord('60')]).toEqual(['Calm', 'Big swings']);
+  });
+
+  it('finds the widest funding gap between two venues, and names the venues', () => {
+    const gap = fundingGap([
+      { venue: 'lighter', yearly: '0.18' },
+      { venue: 'hyperliquid', yearly: '0.11' },
+      { venue: 'okx', yearly: '-0.02' },
+    ]);
+    expect(gap?.high).toBe('lighter');
+    expect(gap?.low).toBe('okx');
+    expect(gap?.yearly).toBeCloseTo(0.2);
+    expect(fundingGap([{ venue: 'okx', yearly: '0.1' }])).toBeUndefined();
+    expect([venueName('dydx'), venueName('new-venue')]).toEqual(['dYdX', 'new-venue']);
+    expect(openInterestPart('25', '100')).toBe(25);
+    expect(openInterestPart('25', '0')).toBe(0);
   });
 });

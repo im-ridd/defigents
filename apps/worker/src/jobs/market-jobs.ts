@@ -41,6 +41,8 @@ export interface MarketDependencies {
   /** Daily candles for the regime; absent in the jobs that do not read it. */
   readonly candles?: CandleProvider | undefined;
   readonly save: (metrics: readonly MarketMetric[]) => Promise<number>;
+  /** The coins Hyperliquid describes now, the scope of the venue-wide sources; absent: no scope. */
+  readonly coins?: (() => Promise<readonly string[]>) | undefined;
   readonly clock: Clock;
 }
 
@@ -76,8 +78,10 @@ export async function regimeMetrics(candles: CandleProvider, clock: Clock): Prom
 export async function readMarket(deps: MarketDependencies): Promise<number> {
   const figures: MarketMetric[] = [];
   let firstFailure: Error | undefined;
+  const coins = deps.coins ? await deps.coins() : undefined;
+  const scope = coins === undefined ? undefined : { coins };
   const reads: { id: string; read: () => Promise<readonly MarketMetric[]> }[] = [
-    ...deps.providers.map((p) => ({ id: p.id, read: () => p.metrics() })),
+    ...deps.providers.map((p) => ({ id: p.id, read: () => p.metrics(scope) })),
   ];
   const { candles } = deps;
   if (candles) reads.push({ id: 'regime', read: () => regimeMetrics(candles, deps.clock) });

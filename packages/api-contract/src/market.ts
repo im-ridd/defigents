@@ -57,12 +57,16 @@ export const fedView = z.object({
 });
 export type FedView = z.infer<typeof fedView>;
 
-/** Funding per year as a fraction (positive: longs pay shorts), on each venue that lists the coin. */
-export const fundingView = z.object({
-  hyperliquid: decimalString.nullable(),
-  binance: decimalString.nullable(),
-  bybit: decimalString.nullable(),
+/** Funding per year as a fraction (positive: longs pay shorts) on one venue (`okx`, `hyperliquid`...). */
+export const venueFundingView = z.object({ venue: z.string(), yearly: decimalString });
+export type VenueFundingView = z.infer<typeof venueFundingView>;
+
+/** Open interest in USD over the venues read (SM-2h), each venue's part the largest first. */
+export const openInterestTotalView = z.object({
+  usd: decimalString,
+  venues: z.array(z.object({ venue: z.string(), usd: decimalString })),
 });
+export type OpenInterestTotalView = z.infer<typeof openInterestTotalView>;
 
 /** The crowd's side on the largest venues: shares of accounts long, 0 to 1. Majors only. */
 export const crowdView = z.object({
@@ -72,6 +76,8 @@ export const crowdView = z.object({
   binanceAccounts: decimalString.nullable(),
   /** Every Bybit account. */
   bybitAccounts: decimalString.nullable(),
+  /** Every OKX account. */
+  okxAccounts: decimalString.nullable(),
   /** Binance taker buy over sell volume in the last hour (above 1: buyers press). */
   takerBuySell: decimalString.nullable(),
 });
@@ -95,7 +101,10 @@ export const marketCoinView = storyAsset.extend({
   /** Open interest on Hyperliquid, and its change in a day as a fraction. */
   openInterestUsd: decimalString.nullable(),
   openInterestChange24h: decimalString.nullable(),
-  funding: fundingView,
+  /** On each venue that lists the coin, the highest first. */
+  funding: z.array(venueFundingView),
+  /** Null before any venue's open interest is read. */
+  openInterestTotal: openInterestTotalView.nullable(),
   /** Null for the coins whose crowd is not read. */
   crowd: crowdView.nullable(),
   /** Null when none of the best traders holds it. */

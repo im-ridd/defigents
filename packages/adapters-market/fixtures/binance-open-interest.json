@@ -1,0 +1,226 @@
+{
+  "recordedAt": "2026-12-06T22:58:50.473Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://fapi.binance.com/fapi/v1/premiumIndex"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "symbol": "1000PEPEUSDT",
+            "markPrice": "0.00349771",
+            "indexPrice": "0.00349946",
+            "estimatedSettlePrice": "0.00350450",
+            "lastFundingRate": "-0.00025329",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597938000
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "markPrice": "0.04851000",
+            "indexPrice": "0.04852707",
+            "estimatedSettlePrice": "0.04860495",
+            "lastFundingRate": "0.00009165",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597938000
+          },
+          {
+            "symbol": "XRPUSDC",
+            "markPrice": "0.76457142",
+            "indexPrice": "0.76496089",
+            "estimatedSettlePrice": "0.76606695",
+            "lastFundingRate": "-0.00000753",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597938000
+          },
+          {
+            "symbol": "BTCUSDT",
+            "markPrice": "45803.10000000",
+            "indexPrice": "45815.32521739",
+            "estimatedSettlePrice": "45841.75040593",
+            "lastFundingRate": "0.00002068",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597938000
+          },
+          {
+            "symbol": "HYPEUSDC",
+            "markPrice": "61.99334120",
+            "indexPrice": "62.09010044",
+            "estimatedSettlePrice": "62.22410122",
+            "lastFundingRate": "0.00005000",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597938000
+          },
+          {
+            "symbol": "ETHUSDC",
+            "markPrice": "1424.91000000",
+            "indexPrice": "1425.44933494",
+            "estimatedSettlePrice": "1428.23160403",
+            "lastFundingRate": "-0.00008386",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597938000
+          },
+          {
+            "symbol": "BTCUSDC",
+            "markPrice": "45767.30000000",
+            "indexPrice": "45778.16066169",
+            "estimatedSettlePrice": "45810.37437989",
+            "lastFundingRate": "-0.00000233",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597938000
+          },
+          {
+            "symbol": "SOLUSDC",
+            "markPrice": "60.53874253",
+            "indexPrice": "60.56127904",
+            "estimatedSettlePrice": "60.78583885",
+            "lastFundingRate": "-0.00004761",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597938000
+          },
+          {
+            "symbol": "1000PEPEUSDC",
+            "markPrice": "0.00349494",
+            "indexPrice": "0.00349701",
+            "estimatedSettlePrice": "0.00350114",
+            "lastFundingRate": "-0.00003735",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597938000
+          },
+          {
+            "symbol": "HYPEUSDT",
+            "markPrice": "62.08544444",
+            "indexPrice": "62.13062500",
+            "estimatedSettlePrice": "62.27104824",
+            "lastFundingRate": "0.00000494",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597938000
+          },
+          {
+            "symbol": "SOLUSDT",
+            "markPrice": "60.59000000",
+            "indexPrice": "60.61420761",
+            "estimatedSettlePrice": "60.83015025",
+            "lastFundingRate": "0.00009325",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597938000
+          },
+          {
+            "symbol": "DOGEUSDC",
+            "markPrice": "0.04846000",
+            "indexPrice": "0.04849704",
+            "estimatedSettlePrice": "0.04856829",
+            "lastFundingRate": "0.00004869",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597938000
+          },
+          {
+            "symbol": "XRPUSDT",
+            "markPrice": "0.76510000",
+            "indexPrice": "0.76552848",
+            "estimatedSettlePrice": "0.76670150",
+            "lastFundingRate": "-0.00004963",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597938000
+          },
+          {
+            "symbol": "ETHUSDT",
+            "markPrice": "1426.18000000",
+            "indexPrice": "1426.76651163",
+            "estimatedSettlePrice": "1429.28479075",
+            "lastFundingRate": "-0.00000909",
+            "interestRate": "0.00010000",
+            "nextFundingTime": 1796601600000,
+            "time": 1796597938000
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://fapi.binance.com/fapi/v1/openInterest?symbol=DOGEUSDT"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "symbol": "DOGEUSDT",
+          "openInterest": "2346917023",
+          "time": 1796597933898
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "symbol": "BTCUSDT",
+          "openInterest": "110482.980",
+          "time": 1796597936248
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://fapi.binance.com/fapi/v1/openInterest?symbol=SOLUSDT"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "symbol": "SOLUSDT",
+          "openInterest": "10015477.13",
+          "time": 1796597936541
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://fapi.binance.com/fapi/v1/openInterest?symbol=XRPUSDT"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "symbol": "XRPUSDT",
+          "openInterest": "250601150.7",
+          "time": 1796597937227
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://fapi.binance.com/fapi/v1/openInterest?symbol=ETHUSDT"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "symbol": "ETHUSDT",
+          "openInterest": "2680580.842",
+          "time": 1796597931729
+        }
+      }
+    }
+  ]
+}

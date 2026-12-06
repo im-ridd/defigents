@@ -1,11 +1,11 @@
 'use client';
 
-import type { MarketCoinView } from '@defigents/api-contract';
+import type { MarketCoinView, OpenInterestTotalView } from '@defigents/api-contract';
 import type { JSX } from 'react';
 import type { CoinItem } from '@/lib/coins.ts';
-import { crowdVerdict } from '@/lib/market.ts';
+import { crowdVerdict, fundingGap, openInterestPart, venueName } from '@/lib/market.ts';
 import { useMoney } from '@/lib/money.tsx';
-import { signed, tone } from '@/lib/pnl.ts';
+import { percentFormat, signed, tone } from '@/lib/pnl.ts';
 import { sidesText } from '@/lib/smart-money.ts';
 import { Sheet, SheetSection } from '../sheet.tsx';
 import { TokenLogo } from '../token-logo.tsx';
@@ -26,11 +26,11 @@ function MarketFacts({ coin }: Readonly<{ coin: MarketCoinView }>): JSX.Element 
       </div>
       <dl className="space-y-1 text-right text-xs text-zinc-400 tabular-nums">
         <div>
-          <dt className="inline">Volume </dt>
+          <dt className="inline">Volume (HL) </dt>
           <dd className="inline text-zinc-200">{money.format(coin.volume24hUsd, 'compact')}</dd>
         </div>
         <div>
-          <dt className="inline">Open interest </dt>
+          <dt className="inline">Open interest (HL) </dt>
           <dd className="inline text-zinc-200">{money.format(coin.openInterestUsd, 'compact')}</dd>{' '}
           <Change value={coin.openInterestChange24h} />
         </div>
@@ -57,32 +57,65 @@ function Sides({ coin }: Readonly<{ coin: MarketCoinView }>): JSX.Element | null
         <ShareBar label="Binance top traders" share={coin.crowd?.topTraders ?? null} />
         <ShareBar label="Binance accounts" share={coin.crowd?.binanceAccounts ?? null} />
         <ShareBar label="Bybit accounts" share={coin.crowd?.bybitAccounts ?? null} />
+        <ShareBar label="OKX accounts" share={coin.crowd?.okxAccounts ?? null} />
       </ul>
     </SheetSection>
   );
 }
 
-const VENUES = [
-  ['Hyperliquid', 'hyperliquid'],
-  ['Binance', 'binance'],
-  ['Bybit', 'bybit'],
-] as const;
-
-/** Funding a year on each venue that lists the coin: what longs pay shorts (negative: the reverse). */
-function Funding({ funding }: Readonly<{ funding: MarketCoinView['funding'] }>): JSX.Element {
+/**
+ * Funding a year on each venue that lists the coin, the highest first: what longs pay shorts
+ * (negative: the reverse), and the widest gap between two venues.
+ */
+function Funding({ funding }: Readonly<{ funding: MarketCoinView['funding'] }>): JSX.Element | null {
+  if (funding.length === 0) return null;
+  const gap = fundingGap(funding);
   return (
     <SheetSection title="Funding a year">
-      <div className="grid grid-cols-3 gap-2">
-        {VENUES.map(([name, key]) => (
-          <div key={key} className="rounded-xl border border-zinc-800 px-3 py-2">
-            <p className="text-xs text-zinc-500">{name}</p>
-            <p className="text-sm font-medium tabular-nums">
-              {funding[key] === null ? <span className="text-zinc-600">—</span> : <Change value={funding[key]} />}
-            </p>
-          </div>
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+        {funding.map((f) => (
+          <li key={f.venue} className="flex justify-between gap-2 tabular-nums">
+            <span className="text-zinc-400">{venueName(f.venue)}</span>
+            <Change value={f.yearly} />
+          </li>
         ))}
-      </div>
+      </ul>
+      {gap ? (
+        <p className="text-xs text-zinc-400">
+          Widest gap <span className="text-zinc-100 tabular-nums">{percentFormat(1).format(gap.yearly * 100)}%</span> a
+          year: short on {venueName(gap.high)}, long on {venueName(gap.low)}.
+        </p>
+      ) : null}
       <p className="text-xs text-zinc-500">Positive: longs pay shorts. Very high means a crowded long side.</p>
+    </SheetSection>
+  );
+}
+
+/** Open interest over the venues read, each venue's part of it. */
+function OpenInterest({ total }: Readonly<{ total: OpenInterestTotalView }>): JSX.Element {
+  const money = useMoney();
+  return (
+    <SheetSection title="Open interest">
+      <p className="text-sm">
+        <span className="font-medium tabular-nums">{money.format(total.usd, 'compact')}</span>{' '}
+        <span className="text-xs text-zinc-500">
+          on {total.venues.length} {total.venues.length === 1 ? 'venue' : 'venues'}
+        </span>
+      </p>
+      <ul className="space-y-1.5">
+        {total.venues.map((v) => {
+          const part = openInterestPart(v.usd, total.usd);
+          return (
+            <li key={v.venue} className="grid grid-cols-[6rem_minmax(0,1fr)_4.5rem] items-center gap-2 text-xs">
+              <span className="truncate text-zinc-400">{venueName(v.venue)}</span>
+              <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800" aria-hidden="true">
+                <div className="h-1.5 bg-sky-400/70" style={{ width: `${String(part)}%` }} />
+              </div>
+              <span className="text-right text-zinc-300 tabular-nums">{money.format(v.usd, 'compact')}</span>
+            </li>
+          );
+        })}
+      </ul>
     </SheetSection>
   );
 }
@@ -164,6 +197,7 @@ export function CoinSheet({
           ) : null}
           {item.market ? <Sides coin={item.market} /> : null}
           {item.market ? <Funding funding={item.market.funding} /> : null}
+          {item.market?.openInterestTotal ? <OpenInterest total={item.market.openInterestTotal} /> : null}
           <SheetSection title="Who holds it">
             <Exposure item={item} />
             <CoinTraders tenantId={tenantId} symbol={item.coin} canEdit={canEdit} onFollowed={onFollowed} />
