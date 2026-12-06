@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageText, crowdVerdict, fearGreedLabel, sharePercent } from './market.ts';
+import { averageText, briefLines, crowdVerdict, fearGreedLabel, sharePercent, signalText } from './market.ts';
 
 const crowd = (topTraders: string | null) => ({
   topTraders,
@@ -40,5 +40,50 @@ describe('market words', () => {
     );
     expect(crowdVerdict({ crowd: crowd('0.8'), smartMoney: smart(1, 1, '0.5') })).toBeUndefined();
     expect(crowdVerdict({ crowd: null, smartMoney: smart(5, 5, '0.5') })).toBeUndefined();
+  });
+});
+
+describe('signal and brief words', () => {
+  it('tells each signal with its figures', () => {
+    expect(
+      signalText({
+        kind: 'smart-vs-crowd',
+        coin: 'BTC',
+        direction: 'down',
+        facts: { smartLongShare: '0.25', crowdLongShare: '0.771' },
+      }),
+    ).toBe('BTC: the best traders lean short (25% long), the crowd long (77%)');
+    expect(signalText({ kind: 'funding-low', coin: 'STRK', direction: 'up', facts: { fundingYearly: '-1.32' } })).toBe(
+      'STRK: shorts pay 132% a year to stay short',
+    );
+    expect(
+      signalText({
+        kind: 'new-shorts',
+        coin: 'SOL',
+        direction: 'down',
+        facts: { change24h: '-0.051', openInterestChange24h: '0.1' },
+      }),
+    ).toBe('SOL: price −5% with open interest +10%: new money going short');
+    expect(signalText({ kind: 'trend', coin: 'ETH', direction: 'down', facts: {} })).toBe('ETH is in a downtrend');
+  });
+
+  it('sums up the day in a few sentences, leaving out what is missing', () => {
+    expect(
+      briefLines({
+        regimes: [
+          { coin: 'BTC', regime: 'bear', return30d: '-0.4', sma200Distance: '-0.37' },
+          { coin: 'ETH', regime: 'range', return30d: '0', sma200Distance: '0' },
+        ],
+        fearGreed: { value: '8', weekAgo: null, monthAgo: null, history: [] },
+        stablecoins: { valueUsd: '279000000000', change7d: '-0.0096', change30d: '-0.0447' },
+        volatility: [{ coin: 'BTC', value: '92.11', dayAgo: null }],
+        fed: { meeting: '2026-12-09', outcomes: [{ outcome: '25 bps increase', probability: '0.97' }] },
+      }),
+    ).toEqual([
+      'Trend: BTC downtrend, ETH sideways; mood: extreme fear (8).',
+      'Money is leaving: stablecoins −4% in 30 days.',
+      'Watch: options expect big moves (BTC 92% a year); the Fed on Dec 9: 25 bps increase at 97%.',
+    ]);
+    expect(briefLines({ regimes: [], fearGreed: null, stablecoins: null, volatility: [], fed: null })).toEqual([]);
   });
 });

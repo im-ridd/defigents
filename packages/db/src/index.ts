@@ -73,3 +73,13 @@ export {
   type TraderCandidateRecord,
 } from './smart-money.ts';
 export { tenantBalanceSnapshots } from './views.ts';
+export {
+  marketFiguresBetween,
+  positioningBetween,
+  recordMarketSignals,
+  signalObservations,
+  type MarketFigureRow,
+  type MarketSignalRecord,
+  type PositioningSidesRow,
+  type SignalObservationRow,
+} from './market.ts';

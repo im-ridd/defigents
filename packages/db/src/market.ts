@@ -1,0 +1,126 @@
+import { and, desc, eq, gte, lte, max, sql } from 'drizzle-orm';
+import type { Database, Transaction } from './client.ts';
+import { marketMetrics, marketSignals } from './schema/global.ts';
+import { positioningHistory } from './schema/smart-money.ts';
+
+/**
+ * Reads and writes of the market context (ADR 0034) and of the market signals (SM-2d), shared by the
+ * worker and the API. Global tables: nothing here belongs to a workspace.
+ */
+type Executor = Database | Transaction;
+
+export interface MarketFigureRow {
+  readonly venue: string;
+  readonly metric: string;
+  readonly subject: string;
+  readonly ts: Date;
+  readonly value: string;
+  readonly updatedAt: Date;
+}
+
+/** The newest figure of every series measured between `since` and `at`. */
+export function marketFiguresBetween(db: Executor, since: Date, at: Date): Promise<MarketFigureRow[]> {
+  const m = marketMetrics;
+  return db
+    .selectDistinctOn([m.metric, m.subject, m.venue], {
+      venue: m.venue,
+      metric: m.metric,
+      subject: m.subject,
+      ts: m.ts,
+      value: m.value,
+      updatedAt: m.updatedAt,
+    })
+    .from(m)
+    .where(and(gte(m.ts, since), lte(m.ts, at)))
+    .orderBy(m.metric, m.subject, m.venue, desc(m.ts));
+}
+
+export interface PositioningSidesRow {
+  readonly asset: string;
+  readonly longs: number;
+  readonly shorts: number;
+  readonly longUsd: string;
+  readonly shortUsd: string;
+  readonly traders: number;
+  readonly ts: Date;
+}
+
+/** The best traders' sides per coin at the newest positioning reading between `since` and `at`. */
+export async function positioningBetween(db: Executor, since: Date, at: Date): Promise<PositioningSidesRow[]> {
+  const p = positioningHistory;
+  const top = and(eq(p.cohort, 'top'), gte(p.ts, since), lte(p.ts, at));
+  const [latest] = await db
+    .select({ ts: max(p.ts) })
+    .from(p)
+    .where(top);
+  const ts = latest?.ts;
+  if (!ts) return [];
+  return db
+    .select({
+      asset: p.asset,
+      longs: p.longs,
+      shorts: p.shorts,
+      longUsd: p.longUsd,
+      shortUsd: p.shortUsd,
+      traders: p.traders,
+      ts: p.ts,
+    })
+    .from(p)
+    .where(and(eq(p.cohort, 'top'), eq(p.ts, ts)));
+}
+
+export interface MarketSignalRecord {
+  readonly kind: string;
+  readonly subject: string;
+  readonly direction: 'up' | 'down';
+  readonly price: string;
+  readonly facts: Readonly<Record<string, string>>;
+  readonly at: Date;
+}
+
+/** Records the signals of a reading; one per rule, coin and day (the first wins). Returns rows written. */
+export async function recordMarketSignals(db: Executor, signals: readonly MarketSignalRecord[]): Promise<number> {
+  if (signals.length === 0) return 0;
+  const payload = signals.map((s) => ({ ...s, at: s.at.toISOString() }));
+  const result = await db.execute<{ written: number }>(
+    sql`select app.record_market_signals(${JSON.stringify(payload)}::jsonb) as written`,
+  );
+  return result.rows[0]?.written ?? 0;
+}
+
+export interface SignalObservationRow {
+  readonly kind: string;
+  readonly subject: string;
+  readonly direction: string;
+  readonly detectedAt: Date;
+  readonly price: string;
+  readonly after1d: string | null;
+  readonly after3d: string | null;
+  readonly after7d: string | null;
+}
+
+/** The coin's Hyperliquid price in the first 3 hours from `days` days after the signal. */
+const priceAfter = (days: number) => sql<string | null>`(
+  select m.value::text from market_metrics m
+   where m.venue = 'hyperliquid' and m.metric = 'price' and m.subject = ${marketSignals.subject}
+     and m.ts >= ${marketSignals.detectedAt} + make_interval(days => ${days})
+     and m.ts < ${marketSignals.detectedAt} + make_interval(days => ${days}, hours => 3)
+   order by m.ts limit 1)`;
+
+/** Every signal since `since` with the coin's price 1, 3 and 7 days later (null before that day). */
+export function signalObservations(db: Executor, since: string): Promise<SignalObservationRow[]> {
+  const s = marketSignals;
+  return db
+    .select({
+      kind: s.kind,
+      subject: s.subject,
+      direction: s.direction,
+      detectedAt: s.detectedAt,
+      price: s.price,
+      after1d: priceAfter(1),
+      after3d: priceAfter(3),
+      after7d: priceAfter(7),
+    })
+    .from(s)
+    .where(gte(s.day, since));
+}

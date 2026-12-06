@@ -163,6 +163,8 @@ export const SMART_MONEY_JOB = {
   readMarketFast: 'read-market-fast',
   /** Market context of the other sources and the regime (every hour, ADR 0034). */
   readMarketHourly: 'read-market-hourly',
+  /** The market signals active now, recorded to measure them (every hour, SM-2d). */
+  recordMarketSignals: 'record-market-signals',
   /** Smart money lists of paid providers (Nansen), once a day. */
   refreshSmartLists: 'refresh-smart-money-lists',
   /** EVM chains where the followed addresses are active (each once a day). */

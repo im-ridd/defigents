@@ -13,6 +13,7 @@ import {
   recordMarketMetrics,
   upsertPriceCandles,
 } from '../src/reference-data.ts';
+import { recordMarketSignals, signalObservations } from '../src/market.ts';
 import {
   assets,
   balanceSnapshotRuns,
@@ -266,6 +267,41 @@ describe('reference data (assets, prices)', () => {
     expect(rows.map((r) => [r.ts.toISOString(), r.value])).toEqual([['2026-12-02T10:00:00.000Z', '0.0003']]);
     await expectDbRefusal(
       handle.db.execute(sql`delete from market_metrics`),
+      /permission denied/,
+      INSUFFICIENT_PRIVILEGE,
+    );
+  });
+
+  it('records one market signal per rule, coin and day, and reads the price after it', async () => {
+    const subject = `S${randomAddress().slice(2, 10)}`;
+    const at = (day: number, hour: number) => new Date(Date.UTC(2026, 10, day, hour, 20));
+    const signal = (hour: number, price: string, direction: 'up' | 'down' = 'down') => ({
+      kind: 'crowd-long',
+      subject,
+      direction,
+      price,
+      facts: { crowdLongShare: '0.77' },
+      at: at(1, hour),
+    });
+    // The first reading of the day wins; a later one, and a malformed one, are left out.
+    expect(await recordMarketSignals(handle.db, [signal(10, '100'), signal(9, '99'), signal(12, '0')])).toBe(1);
+    expect(await recordMarketSignals(handle.db, [signal(15, '101')])).toBe(0);
+    const price = (day: number, hour: number, value: string) => ({
+      venue: 'hyperliquid',
+      metric: 'price',
+      subject,
+      value,
+      at: at(day, hour),
+    });
+    await recordMarketMetrics(handle.db, [price(2, 9, '95'), price(4, 11, '90'), price(8, 15, '80')]);
+    const rows = (await signalObservations(handle.db, '2026-11-01')).filter((r) => r.subject === subject);
+    // Detected at 09:00: a day later is 09:00 of the 2nd; three days later within 3 hours; the 7th
+    // day's price came too late.
+    expect(rows.map((r) => [r.detectedAt.toISOString(), r.price, r.after1d, r.after3d, r.after7d])).toEqual([
+      ['2026-11-01T09:00:00.000Z', '99', '95', '90', null],
+    ]);
+    await expectDbRefusal(
+      handle.db.execute(sql`delete from market_signals`),
       /permission denied/,
       INSUFFICIENT_PRIVILEGE,
     );

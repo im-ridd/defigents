@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import { decimal } from '../decimal.ts';
+import { FigureIndex, marketReading } from './reading.ts';
+import { marketSignals, signalTrackRecord, type CoinReading, type SignalObservation } from './signals.ts';
+
+const d = decimal;
+const coin = (over: Partial<CoinReading>): CoinReading => ({
+  coin: 'BTC',
+  price: d('100'),
+  change24h: d('0'),
+  openInterestChange24h: d('0'),
+  fundingYearly: d('0.11'),
+  crowdLongShare: d('0.5'),
+  smart: null,
+  ...over,
+});
+const kinds = (c: CoinReading, fearGreed: string | null = null) =>
+  marketSignals({ fearGreed: fearGreed === null ? null : d(fearGreed), regimes: [], coins: [c] }).map((s) => [
+    s.kind,
+    s.direction,
+  ]);
+
+describe('market signals', () => {
+  it('reads a crowd leaning long against the best traders as a warning, with its figures', () => {
+    const signals = marketSignals({
+      fearGreed: null,
+      regimes: [],
+      coins: [coin({ crowdLongShare: d('0.77'), smart: { longs: 1, shorts: 3 } })],
+    });
+    expect(signals).toEqual([
+      {
+        kind: 'smart-vs-crowd',
+        subject: 'BTC',
+        direction: 'down',
+        facts: { crowdLongShare: '0.77', smartLongShare: '0.25' },
+      },
+      { kind: 'crowd-long', subject: 'BTC', direction: 'down', facts: { crowdLongShare: '0.77' } },
+    ]);
+  });
+
+  it('needs at least three of the best traders, and a leaning crowd', () => {
+    expect(kinds(coin({ crowdLongShare: d('0.77'), smart: { longs: 0, shorts: 2 } }))).toEqual([
+      ['crowd-long', 'down'],
+    ]);
+    expect(kinds(coin({ crowdLongShare: d('0.3'), smart: { longs: 4, shorts: 0 } }))).toEqual([
+      ['smart-vs-crowd', 'up'],
+      ['crowd-short', 'up'],
+    ]);
+    expect(kinds(coin({ crowdLongShare: d('0.5'), smart: { longs: 0, shorts: 5 } }))).toEqual([]);
+  });
+
+  it('flags extreme funding, and price with open interest moving together', () => {
+    expect(kinds(coin({ fundingYearly: d('0.6') }))).toEqual([['funding-high', 'down']]);
+    expect(kinds(coin({ fundingYearly: d('-1.32') }))).toEqual([['funding-low', 'up']]);
+    expect(kinds(coin({ change24h: d('0.04'), openInterestChange24h: d('0.06') }))).toEqual([['new-longs', 'up']]);
+    expect(kinds(coin({ change24h: d('-0.05'), openInterestChange24h: d('0.1') }))).toEqual([['new-shorts', 'down']]);
+    // Open interest falling: positions closing, not new money.
+    expect(kinds(coin({ change24h: d('0.05'), openInterestChange24h: d('-0.1') }))).toEqual([]);
+  });
+
+  it('reads extreme fear on bitcoin and the trends of the majors', () => {
+    const signals = marketSignals({
+      fearGreed: d('8'),
+      regimes: [
+        { coin: 'BTC', regime: 'bear' },
+        { coin: 'ETH', regime: 'range' },
+      ],
+      coins: [],
+    });
+    expect(signals.map((s) => [s.kind, s.subject, s.direction])).toEqual([
+      ['extreme-fear', 'BTC', 'up'],
+      ['trend', 'BTC', 'down'],
+    ]);
+  });
+
+  it('builds the reading from the stored figures of now and a day ago', () => {
+    const f = (venue: string, metric: string, subject: string, value: string) => ({ venue, metric, subject, value });
+    const now = new FigureIndex([
+      f('hyperliquid', 'volume-24h', 'ETH', '10'),
+      f('hyperliquid', 'volume-24h', 'BTC', '20'),
+      f('hyperliquid', 'funding', 'BTC', '0.0001'),
+      f('hyperliquid', 'open-interest', 'BTC', '110'),
+      f('bybit', 'account-long-share', 'BTC', '0.6'),
+      f('binance', 'regime', 'BTC', '-1'),
+      f('alternative.me', 'fear-greed', 'market', '8'),
+    ]);
+    const dayAgo = new FigureIndex([f('hyperliquid', 'open-interest', 'BTC', '100')]);
+    const reading = marketReading(now, dayAgo, [{ coin: 'BTC', longs: 2, shorts: 1 }]);
+    expect(reading.coins.map((c) => c.coin)).toEqual(['BTC', 'ETH']);
+    expect(reading.coins[0]).toMatchObject({
+      fundingYearly: '0.876',
+      openInterestChange24h: '0.1',
+      crowdLongShare: '0.6',
+      smart: { longs: 2, shorts: 1 },
+    });
+    expect(reading.regimes).toEqual([{ coin: 'BTC', regime: 'bear' }]);
+    expect(reading.fearGreed).toBe('8');
+  });
+});
+
+describe('signal track record', () => {
+  const seen = (direction: 'up' | 'down', price: string, d1: string | null, d7: string | null): SignalObservation => ({
+    kind: 'crowd-long',
+    direction,
+    price: d(price),
+    after: { '1d': d1 === null ? null : d(d1), '3d': null, '7d': d7 === null ? null : d(d7) },
+  });
+
+  it('counts how often a rule guessed the direction and its average return in that direction', () => {
+    const record = signalTrackRecord([seen('down', '100', '90', '110'), seen('down', '100', '105', null)]);
+    expect(record).toEqual([
+      {
+        kind: 'crowd-long',
+        observations: 2,
+        horizons: {
+          '1d': { count: 2, hitRate: '0.5', averageReturn: '0.025' },
+          '3d': { count: 0, hitRate: null, averageReturn: null },
+          '7d': { count: 1, hitRate: '0', averageReturn: '-0.1' },
+        },
+      },
+    ]);
+    expect(signalTrackRecord([])).toEqual([]);
+  });
+});

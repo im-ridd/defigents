@@ -35,11 +35,19 @@ un po' di storico.
    folla di Binance e Bybit (quota dei conti long) sulle cinque coin maggiori, con una frase che dice se sono
    d'accordo. Le parole e le soglie sono solo di presentazione, nel web.
 
+8. **Segnali misurati (SM-2d, 2026-12-06).** Regole semplici e spiegabili, una funzione pura in `core` sulla
+   stessa lettura del mercato usata dall'API, ognuna con la direzione che si aspetta. Il worker le registra ogni
+   ora in `market_signals` (globale, funzione `app.record_market_signals`), **una per regola, coin e giorno**: vince
+   la prima ora, con il prezzo di Hyperliquid di quel momento. La resa a 1, 3 e 7 giorni **non si salva**: si legge
+   dalla serie dei prezzi quando serve, così una regola cambiata non lascia numeri vecchi da ricalcolare. Le regole
+   sono una prima scelta e si giudicano solo con i risultati.
+
 ## Alternative scartate
 - **Una tabella per fonte:** sette tabelle, sette funzioni definer e sette query per la stessa vista.
 - **Salvare all'ora della lettura:** lo storico che le fonti danno andrebbe perso o duplicato.
 - **Coinglass e simili:** i dati aggregati della folla sono a pagamento; Binance e Bybit danno gli stessi numeri
   per le loro piattaforme, gratis.
+- **Segnali scritti da un modello o con un punteggio unico:** non si spiegano e non si misurano regola per regola.
 - **ETF e CoinGecko:** gli ETF non sono gratuiti in forma utile, il budget di CoinGecko è già stretto.
 
 ## Conseguenze

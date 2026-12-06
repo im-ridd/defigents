@@ -34,6 +34,7 @@ const JOB_LABEL: Readonly<Record<string, string>> = {
   'read-top-positioning': 'Top traders positioning',
   'read-market-fast': 'Market: Hyperliquid',
   'read-market-hourly': 'Market: crowd, sentiment, macro',
+  'record-market-signals': 'Market signals',
   'refresh-smart-money-lists': 'Nansen smart money lists',
   'discover-followed-chains': 'Followed wallets: EVM networks',
   'read-followed-evm-moves': 'Followed wallets: EVM moves',

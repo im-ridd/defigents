@@ -45,7 +45,29 @@
    - un'etichetta del **regime** (rialzo, ribasso, laterale) calcolata da prezzo e tendenza: la ricerca SM-0 ha
      visto che i risultati dei trader dipendono molto da questo.
    - Fuori: ETF (DefiLlama non li dà gratis), CoinGecko (budget già stretto).
-4. **Dopo il 19/12 — SM-3: punteggio rivisto e copy simulato** (vecchi SM-2 e SM-3 del primo piano), con i
+4. **SM-2d — Segnali di mercato** (chiesto dall'utente il 2026-12-06: "a + b"). *Fatto il 2026-12-06*: regole in
+   `core/market/signals.ts`, tabella `market_signals`, job orario "Market signals", schede "Today" e "Do the signals
+   work?" nella scheda Market. Il primo giro sui dati veri ha acceso 16 segnali: la folla di Binance è long oltre il
+   70% su tutte e cinque le maggiori, quindi "folla long" scatterà quasi sempre in questa fase; la misura dirà se la
+   soglia va alzata o resa relativa (rispetto alla media della coin).
+   - **Regole spiegabili in `core`**, una funzione pura sulla lettura del mercato, ognuna con una direzione attesa
+     (su o giù) e i numeri che l'hanno fatta scattare:
+     - *folla long* (quota dei conti long ≥ 70%: giù) e *folla short* (≤ 35%: su), sulle coin maggiori;
+     - *trader migliori contro la folla* (almeno 3 trader migliori, loro long ≤ 40% e folla ≥ 60%: giù; il contrario: su);
+     - *funding estremo* su Hyperliquid (≥ +50% all'anno: giù; ≤ −30%: su), sulle 40 coin più scambiate;
+     - *open interest e prezzo* (prezzo ±3% e open interest ±5% in un giorno nella stessa direzione per i nuovi long,
+       opposta per i nuovi short);
+     - *paura o avidità estreme* (Fear & Greed ≤ 20: su; ≥ 80: giù, misurato su BTC);
+     - *tendenza* (regime di BTC ed ETH: rialzo su, ribasso giù).
+   - **A — Riassunto del giorno** in cima alla scheda Market: due o tre frasi sul contesto (regime, umore, soldi,
+     volatilità, Fed) e i segnali attivi adesso, in parole.
+   - **B — Misura:** il worker, dopo ogni lettura oraria, salva i segnali attivi in una tabella globale, **uno per
+     segnale, coin e giorno** (vince il primo dell'ora, con il prezzo di quel momento). La resa si calcola leggendo:
+     prezzo dopo 1, 3 e 7 giorni dalla serie di Hyperliquid; per ogni regola quante volte, quante volte ha
+     indovinato la direzione e il rendimento medio nella direzione attesa. I campioni giornalieri si sovrappongono
+     (un segnale che dura una settimana conta sette volte): lo si dice accanto ai numeri.
+   - Le soglie sono una prima scelta, da rivedere con i risultati; nessun consiglio d'investimento.
+5. **Dopo il 19/12 — SM-3: punteggio rivisto e copy simulato** (vecchi SM-2 e SM-3 del primo piano), con i
    risultati del test in avanti.
 
 Ogni blocco si chiude con `pnpm check` verde, screenshot a 390 px e desktop **cliccando dalla barra delle sezioni**

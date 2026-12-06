@@ -626,6 +626,17 @@ describe('market context (ADR 0034)', () => {
         figure('polymarket', 'fed-decision', `${meeting}|No change`, '0.3', hour(0)),
         figure('polymarket', 'fed-decision', `${meeting}|25 bps cut`, '0.7', hour(0)),
       ]);
+    // A signal recorded two days ago, and the price a day after it: one result to measure.
+    await owner.db.insert(schema.marketSignals).values({
+      kind: 'funding-high',
+      subject: coin,
+      day: hour(48).toISOString().slice(0, 10),
+      detectedAt: hour(48),
+      direction: 'down',
+      price: '100',
+      facts: { fundingYearly: '0.6' },
+    });
+    await owner.db.insert(schema.marketMetrics).values(figure('hyperliquid', 'price', coin, '90', hour(24)));
     await owner.db.insert(schema.positioningHistory).values({
       ts: hour(0),
       cohort: 'top',
@@ -665,6 +676,21 @@ describe('market context (ADR 0034)', () => {
       ['25 bps cut', '0.7'],
       ['No change', '0.3'],
     ]);
+  });
+
+  it('shows the signals firing now and how the recorded ones went', async () => {
+    const body = (await alice.client.get(`${base()}/market`)).body as MarketResponse;
+    const mine = body.signals.filter((s) => s.coin === coin).map((s) => [s.kind, s.direction]);
+    expect(mine).toEqual([
+      ['smart-vs-crowd', 'down'],
+      ['crowd-long', 'down'],
+    ]);
+    expect(body.signals.filter((s) => s.coin === 'BTC').map((s) => s.kind)).toEqual(
+      expect.arrayContaining(['extreme-fear', 'trend']),
+    );
+    const funding = body.trackRecord.rules.find((r) => r.kind === 'funding-high');
+    expect(funding?.after1d).toEqual({ count: 1, hitRate: '1', averageReturn: '0.1' });
+    expect(body.trackRecord.since).not.toBeNull();
   });
 
   it('is only for members of the workspace', async () => {

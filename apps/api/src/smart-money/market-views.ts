@@ -3,70 +3,59 @@ import type {
   FearGreedView,
   FedView,
   MarketCoinView,
+  MarketSignalView,
   RegimeView,
+  SignalRecordView,
   SmartSideView,
   StablecoinsView,
   VolatilityView,
 } from '@defigents/api-contract';
 import {
-  addDecimals,
   compareDecimals,
   decimal,
+  describedCoins,
   divideDecimals,
   HYPERLIQUID,
-  multiplyDecimals,
   netExposure,
   perpAssetId,
+  regimeOf,
+  relativeChange,
+  SIGNAL_KINDS,
+  signalTrackRecord,
   WHOLE_MARKET,
+  yearlyFunding,
   type DecimalString,
+  type FigureIndex,
+  type MarketSignal,
+  type SignalKind,
+  type SignalObservation,
 } from '@defigents/core';
 import type { MetricRow } from './market-repository.ts';
-import type { HistoryRow } from './positioning-repository.ts';
 import type { AssetMeta } from './positioning-views.ts';
 
-const PLACES = 8;
-const MINUS_ONE = decimal('-1');
-const HOURS_PER_YEAR = decimal('8760');
 const REGIME_COINS = ['BTC', 'ETH'] as const;
-const REGIMES: Readonly<Record<string, RegimeView['regime']>> = { '1': 'bull', '0': 'range', '-1': 'bear' };
-
-/** The figures of one moment, by venue, metric and subject. */
-export class Snapshot {
-  readonly #values = new Map<string, DecimalString>();
-  readonly rows: readonly MetricRow[];
-
-  constructor(rows: readonly MetricRow[]) {
-    this.rows = rows;
-    for (const row of rows) this.#values.set(Snapshot.#key(row.venue, row.metric, row.subject), decimal(row.value));
-  }
-
-  static #key(venue: string, metric: string, subject: string): string {
-    return `${venue}|${metric}|${subject}`;
-  }
-
-  get(venue: string, metric: string, subject: string): DecimalString | null {
-    return this.#values.get(Snapshot.#key(venue, metric, subject)) ?? null;
-  }
-}
+const SHARE_PLACES = 4;
 
 /** The moments the market tab compares. */
 export interface MarketSnapshots {
-  readonly now: Snapshot;
-  readonly dayAgo: Snapshot;
-  readonly weekAgo: Snapshot;
-  readonly monthAgo: Snapshot;
+  readonly now: FigureIndex;
+  readonly dayAgo: FigureIndex;
+  readonly weekAgo: FigureIndex;
+  readonly monthAgo: FigureIndex;
 }
 
-/** `now` over `before`, minus one; null without both or from zero. */
-export function relativeChange(now: DecimalString | null, before: DecimalString | null): DecimalString | null {
-  if (now === null || before === null) return null;
-  const ratio = divideDecimals(now, before, PLACES);
-  return ratio === undefined ? null : addDecimals(ratio, MINUS_ONE);
+/** The best traders on a coin at the last positioning reading. */
+export interface SmartRow {
+  readonly asset: string;
+  readonly longs: number;
+  readonly shorts: number;
+  readonly longUsd: string;
+  readonly shortUsd: string;
 }
 
-export function regimesView(now: Snapshot): RegimeView[] {
+export function regimesView(now: FigureIndex): RegimeView[] {
   return REGIME_COINS.flatMap((coin) => {
-    const regime = REGIMES[now.get('binance', 'regime', coin) ?? ''];
+    const regime = regimeOf(now, coin);
     const return30d = now.get('binance', 'return-30d', coin);
     const sma200Distance = now.get('binance', 'sma-200-distance', coin);
     if (regime === undefined || return30d === null || sma200Distance === null) return [];
@@ -75,7 +64,7 @@ export function regimesView(now: Snapshot): RegimeView[] {
 }
 
 export function fearGreedView(snapshots: MarketSnapshots, history: readonly MetricRow[]): FearGreedView | null {
-  const read = (s: Snapshot): DecimalString | null => s.get('alternative.me', 'fear-greed', WHOLE_MARKET);
+  const read = (s: FigureIndex): DecimalString | null => s.get('alternative.me', 'fear-greed', WHOLE_MARKET);
   const value = read(snapshots.now);
   if (value === null) return null;
   return {
@@ -87,7 +76,7 @@ export function fearGreedView(snapshots: MarketSnapshots, history: readonly Metr
 }
 
 export function stablecoinsView(snapshots: MarketSnapshots): StablecoinsView | null {
-  const read = (s: Snapshot): DecimalString | null => s.get('defillama', 'stablecoin-supply', WHOLE_MARKET);
+  const read = (s: FigureIndex): DecimalString | null => s.get('defillama', 'stablecoin-supply', WHOLE_MARKET);
   const valueUsd = read(snapshots.now);
   if (valueUsd === null) return null;
   return {
@@ -105,9 +94,9 @@ export function volatilityView(snapshots: MarketSnapshots): VolatilityView[] {
 }
 
 /** The next meeting with odds (`today` as `YYYY-MM-DD`): the soonest not past, else the last one. */
-export function fedView(now: Snapshot, today: string): FedView | null {
+export function fedView(now: FigureIndex, today: string): FedView | null {
   const meetings = new Map<string, FedView['outcomes']>();
-  for (const row of now.rows) {
+  for (const row of now.figures) {
     if (row.metric !== 'fed-decision' || row.venue !== 'polymarket') continue;
     const [meeting = '', outcome = ''] = row.subject.split('|');
     meetings.set(meeting, [...(meetings.get(meeting) ?? []), { outcome, probability: decimal(row.value) }]);
@@ -121,7 +110,7 @@ export function fedView(now: Snapshot, today: string): FedView | null {
   return { meeting, outcomes };
 }
 
-function crowdOf(now: Snapshot, coin: string): CrowdView | null {
+function crowdOf(now: FigureIndex, coin: string): CrowdView | null {
   const crowd = {
     topTraders: now.get('binance', 'top-trader-long-share', coin),
     binanceAccounts: now.get('binance', 'account-long-share', coin),
@@ -131,9 +120,9 @@ function crowdOf(now: Snapshot, coin: string): CrowdView | null {
   return Object.values(crowd).every((v) => v === null) ? null : crowd;
 }
 
-function smartOf(row: HistoryRow | undefined): SmartSideView | null {
+function smartOf(row: SmartRow | undefined): SmartSideView | null {
   if (row === undefined || row.longs + row.shorts === 0) return null;
-  const longShare = divideDecimals(decimal(String(row.longs)), decimal(String(row.longs + row.shorts)), 4);
+  const longShare = divideDecimals(decimal(String(row.longs)), decimal(String(row.longs + row.shorts)), SHARE_PLACES);
   return {
     longs: row.longs,
     shorts: row.shorts,
@@ -142,40 +131,74 @@ function smartOf(row: HistoryRow | undefined): SmartSideView | null {
   };
 }
 
-const yearly = (hourly: DecimalString | null): DecimalString | null =>
-  hourly === null ? null : multiplyDecimals(hourly, HOURS_PER_YEAR);
-
 /** The coins described on Hyperliquid, the most traded first, with the crowd and the best traders. */
 export function coinsView(
   snapshots: MarketSnapshots,
-  positioning: readonly HistoryRow[],
+  positioning: readonly SmartRow[],
   meta: AssetMeta,
 ): MarketCoinView[] {
   const { now, dayAgo } = snapshots;
   const smart = new Map(positioning.map((r) => [r.asset, r]));
-  const volumes = now.rows.filter((r) => r.venue === 'hyperliquid' && r.metric === 'volume-24h');
-  return volumes
-    .toSorted((a, b) => compareDecimals(decimal(b.value), decimal(a.value)) || a.subject.localeCompare(b.subject))
-    .map(({ subject: coin }) => {
-      const asset = perpAssetId(HYPERLIQUID, coin);
-      const openInterest = now.get('hyperliquid', 'open-interest', coin);
-      return {
-        asset,
-        symbol: coin,
-        logoUrl: meta.get(asset)?.logoUrl ?? null,
-        coin,
-        price: now.get('hyperliquid', 'price', coin),
-        change24h: now.get('hyperliquid', 'price-change-24h', coin),
-        volume24hUsd: now.get('hyperliquid', 'volume-24h', coin),
-        openInterestUsd: openInterest,
-        openInterestChange24h: relativeChange(openInterest, dayAgo.get('hyperliquid', 'open-interest', coin)),
-        funding: {
-          hyperliquid: yearly(now.get('hyperliquid', 'funding', coin)),
-          binance: yearly(now.get('binance', 'funding', coin)),
-          bybit: yearly(now.get('bybit', 'funding', coin)),
-        },
-        crowd: crowdOf(now, coin),
-        smartMoney: smartOf(smart.get(asset)),
-      };
-    });
+  return describedCoins(now).map((coin) => {
+    const asset = perpAssetId(HYPERLIQUID, coin);
+    const openInterest = now.get('hyperliquid', 'open-interest', coin);
+    return {
+      asset,
+      symbol: coin,
+      logoUrl: meta.get(asset)?.logoUrl ?? null,
+      coin,
+      price: now.get('hyperliquid', 'price', coin),
+      change24h: now.get('hyperliquid', 'price-change-24h', coin),
+      volume24hUsd: now.get('hyperliquid', 'volume-24h', coin),
+      openInterestUsd: openInterest,
+      openInterestChange24h: relativeChange(openInterest, dayAgo.get('hyperliquid', 'open-interest', coin)),
+      funding: {
+        hyperliquid: yearlyFunding(now.get('hyperliquid', 'funding', coin)),
+        binance: yearlyFunding(now.get('binance', 'funding', coin)),
+        bybit: yearlyFunding(now.get('bybit', 'funding', coin)),
+      },
+      crowd: crowdOf(now, coin),
+      smartMoney: smartOf(smart.get(asset)),
+    };
+  });
+}
+
+export function signalsView(signals: readonly MarketSignal[]): MarketSignalView[] {
+  return signals.map((s) => ({ kind: s.kind, coin: s.subject, direction: s.direction, facts: { ...s.facts } }));
+}
+
+/** A recorded signal as the track record reads it; rows of an unknown rule or side are left out. */
+export interface ObservationRow {
+  readonly kind: string;
+  readonly direction: string;
+  readonly price: string;
+  readonly after1d: string | null;
+  readonly after3d: string | null;
+  readonly after7d: string | null;
+}
+
+const KNOWN: ReadonlySet<string> = new Set(SIGNAL_KINDS);
+const isKind = (kind: string): kind is SignalKind => KNOWN.has(kind);
+
+const orNull = (value: string | null): DecimalString | null => (value === null ? null : decimal(value));
+
+export function trackRecordView(rows: readonly ObservationRow[]): SignalRecordView[] {
+  const observations = rows.flatMap((r): SignalObservation[] => {
+    if (!isKind(r.kind) || (r.direction !== 'up' && r.direction !== 'down')) return [];
+    return [
+      {
+        kind: r.kind,
+        direction: r.direction,
+        price: decimal(r.price),
+        after: { '1d': orNull(r.after1d), '3d': orNull(r.after3d), '7d': orNull(r.after7d) },
+      },
+    ];
+  });
+  return signalTrackRecord(observations).map((r) => ({
+    kind: r.kind,
+    observations: r.observations,
+    after1d: r.horizons['1d'],
+    after3d: r.horizons['3d'],
+    after7d: r.horizons['7d'],
+  }));
 }

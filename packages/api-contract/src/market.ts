@@ -103,6 +103,50 @@ export const marketCoinView = storyAsset.extend({
 });
 export type MarketCoinView = z.infer<typeof marketCoinView>;
 
+/** The rules of the market signals (SM-2d); the same list as `SIGNAL_KINDS` in core. */
+export const marketSignalKinds = [
+  'crowd-long',
+  'crowd-short',
+  'smart-vs-crowd',
+  'funding-high',
+  'funding-low',
+  'new-longs',
+  'new-shorts',
+  'extreme-fear',
+  'extreme-greed',
+  'trend',
+] as const;
+export type MarketSignalKind = (typeof marketSignalKinds)[number];
+
+/** A rule that fires now: the move it expects on a coin, and the figures behind it. */
+export const marketSignalView = z.object({
+  kind: z.enum(marketSignalKinds),
+  coin: z.string(),
+  direction: z.enum(['up', 'down']),
+  facts: z.record(z.string(), decimalString),
+});
+export type MarketSignalView = z.infer<typeof marketSignalView>;
+
+/** How the signals of one rule went after a number of days. */
+export const horizonResultView = z.object({
+  count: z.number().int(),
+  /** Share that moved the expected way, 0 to 1. */
+  hitRate: decimalString.nullable(),
+  /** Average return in the expected direction (positive: the rule was right on average). */
+  averageReturn: decimalString.nullable(),
+});
+export type HorizonResultView = z.infer<typeof horizonResultView>;
+
+export const signalRecordView = z.object({
+  kind: z.enum(marketSignalKinds),
+  /** Days and coins it fired on. */
+  observations: z.number().int(),
+  after1d: horizonResultView,
+  after3d: horizonResultView,
+  after7d: horizonResultView,
+});
+export type SignalRecordView = z.infer<typeof signalRecordView>;
+
 export const marketResponse = z.object({
   /** The newest figure; null before the first reading. */
   updatedAt: isoDate.nullable(),
@@ -113,5 +157,9 @@ export const marketResponse = z.object({
   fed: fedView.nullable(),
   /** The most traded on Hyperliquid first. */
   coins: z.array(marketCoinView),
+  /** The rules that fire now, the whole market's first. */
+  signals: z.array(marketSignalView),
+  /** How the recorded signals went; `since` is the first one recorded, null before any. */
+  trackRecord: z.object({ since: isoDate.nullable(), rules: z.array(signalRecordView) }),
 });
 export type MarketResponse = z.infer<typeof marketResponse>;

@@ -166,9 +166,13 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 3. Perp DEX e Hyperliquid: sessione dedicata (l'utente non usa Lighter). **Smart Money SM-1 fatto** (seguire
    trader Hyperliquid ed EVM, [piano](piani/fase-smart-money.md)); **SM-2a, SM-2b e SM-2c fatti** (feed a storie,
    posizionamento, contesto di mercato, [piano](piani/fase-smart-money-2.md), [ADR 0034](adr/0034-contesto-di-mercato.md)).
-   Prossimo: il copy simulato (SM-3) dopo il test in avanti del 19/12; le news con l'agente.
+   **SM-2d fatto** (riassunto del giorno e segnali misurati a 1, 3 e 7 giorni). Poi il copy simulato (SM-3)
+   dopo il test in avanti del 19/12, insieme a una prima lettura dei risultati dei segnali; le news con l'agente.
 4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 8 Exchange (HTX),
    Fase 9 SaaS.
+   - Idea dell'utente (2026-12-06) per le Strategie: una sezione **delta neutral che incassa il funding** fra
+     piattaforme diverse (es. long da una parte, short dove il funding paga gli short). Le serie del funding per
+     venue ci sono già da SM-2c (`market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 
 ## Come ripartire in una nuova sessione
 1. Leggere [CLAUDE.md](../CLAUDE.md), il [brief](PROJECT_BRIEF.md) e questo file.

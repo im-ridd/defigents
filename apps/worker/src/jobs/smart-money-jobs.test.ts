@@ -328,12 +328,22 @@ describe('smart money schedules', () => {
       discovery: deps(new MemoryStore(), reader().perp),
       lists: { ...lists, providers: [provider] },
       evm,
-      market: { fast: market, hourly: market },
+      market: {
+        fast: market,
+        hourly: market,
+        signals: {
+          figures: () => Promise.resolve([]),
+          positioning: () => Promise.resolve([]),
+          save: () => Promise.resolve(0),
+          clock: new ManualClock(),
+        },
+      },
     });
     for (const job of [
       SMART_MONEY_JOB.refreshSmartLists,
       SMART_MONEY_JOB.readMarketFast,
       SMART_MONEY_JOB.readMarketHourly,
+      SMART_MONEY_JOB.recordMarketSignals,
     ]) {
       expect(jobs.get(job)?.queue).toBe(DISCOVERY_QUEUE);
     }

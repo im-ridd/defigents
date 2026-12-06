@@ -470,6 +470,20 @@
       "when": 1796549354218,
       "tag": "0066_market_metrics_security",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796558357405,
+      "tag": "0067_market_signals",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796558366703,
+      "tag": "0068_market_signals_security",
+      "breakpoints": true
     }
   ]
 }

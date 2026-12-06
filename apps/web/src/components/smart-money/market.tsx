@@ -11,6 +11,7 @@ import { tone } from '@/lib/pnl.ts';
 import { fractionPercent, plainPercent } from '@/lib/smart-money.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { TokenLogo } from '../token-logo.tsx';
+import { Today, TrackRecord } from './market-signals.tsx';
 import { Alert, Card, cn, ShowMore, Stat } from '../ui.tsx';
 
 /** Perps shown before "Show more". */
@@ -302,9 +303,11 @@ export function Market({ tenantId }: Readonly<{ tenantId: string }>): JSX.Elemen
   }
   return (
     <div className="space-y-4">
+      <Today data={data.data} />
       <Overview data={data.data} />
       <Crowd coins={data.data.coins} />
       <Perps coins={data.data.coins} />
+      <TrackRecord record={data.data.trackRecord} />
     </div>
   );
 }

@@ -1,4 +1,16 @@
-import { bigint, boolean, index, integer, numeric, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 /**
@@ -212,4 +224,25 @@ export const marketMetrics = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.metric, t.subject, t.venue, t.ts] })],
+);
+
+/**
+ * Market signals (SM-2d): each rule that fired, once per coin and day, with the coin's price at the
+ * first hour it fired; how it went afterwards is read from the price series. GLOBAL table, written
+ * only by `app.record_market_signals`.
+ */
+export const marketSignals = pgTable(
+  'market_signals',
+  {
+    kind: text('kind').notNull(),
+    subject: text('subject').notNull(),
+    day: date('day', { mode: 'string' }).notNull(),
+    detectedAt: timestamp('detected_at', { withTimezone: true }).notNull(),
+    /** `up` or `down`: the move the rule expects. */
+    direction: text('direction').notNull(),
+    price: numeric('price').notNull(),
+    /** The figures that triggered it, as exact decimal strings. */
+    facts: jsonb('facts').$type<Record<string, string>>().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.kind, t.subject, t.day] }), index('market_signals_day_idx').on(t.day)],
 );

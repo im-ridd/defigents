@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { MetricRow } from './market-repository.ts';
-import { fedView, relativeChange, Snapshot } from './market-views.ts';
-import { decimal } from '@defigents/core';
+import { FigureIndex, SIGNAL_KINDS } from '@defigents/core';
+import { marketSignalKinds } from '@defigents/api-contract';
+import { fedView, trackRecordView } from './market-views.ts';
 
 const row = (subject: string, value: string): MetricRow => ({
   venue: 'polymarket',
@@ -14,7 +15,7 @@ const row = (subject: string, value: string): MetricRow => ({
 
 describe('market views', () => {
   it('shows the next Fed meeting, not one already past, the most likely outcome first', () => {
-    const now = new Snapshot([
+    const now = new FigureIndex([
       row('2026-11-01|No change', '1'),
       row('2026-12-09|No change', '0.2'),
       row('2026-12-09|25 bps increase', '0.8'),
@@ -29,12 +30,28 @@ describe('market views', () => {
     });
     // After the last meeting with odds, that one stays until new odds arrive.
     expect(fedView(now, '2027-02-01')?.meeting).toBe('2027-01-27');
-    expect(fedView(new Snapshot([]), '2026-12-06')).toBeNull();
+    expect(fedView(new FigureIndex([]), '2026-12-06')).toBeNull();
   });
 
-  it('computes a change only with both values and from a non-zero one', () => {
-    expect(relativeChange(decimal('110'), decimal('100'))).toBe('0.1');
-    expect(relativeChange(decimal('110'), null)).toBeNull();
-    expect(relativeChange(decimal('110'), decimal('0'))).toBeNull();
+  it('keeps the list of signal rules of the contract equal to the one of core', () => {
+    expect(marketSignalKinds).toEqual(SIGNAL_KINDS);
+  });
+
+  it('measures the recorded signals, leaving out rows of an unknown rule', () => {
+    const row = { direction: 'down', price: '100', after1d: '95', after3d: null, after7d: null };
+    expect(
+      trackRecordView([
+        { ...row, kind: 'crowd-long' },
+        { ...row, kind: 'retired-rule' },
+      ]),
+    ).toEqual([
+      {
+        kind: 'crowd-long',
+        observations: 1,
+        after1d: { count: 1, hitRate: '1', averageReturn: '0.05' },
+        after3d: { count: 0, hitRate: null, averageReturn: null },
+        after7d: { count: 0, hitRate: null, averageReturn: null },
+      },
+    ]);
   });
 });

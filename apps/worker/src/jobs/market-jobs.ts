@@ -1,7 +1,13 @@
 import {
   chainId,
+  describedCoins,
   evmChainId,
+  FigureIndex,
+  marketReading,
   marketRegime,
+  marketSignals,
+  READING_WINDOWS,
+  sidesOfCoins,
   nativeAssetId,
   REGIME_DAYS,
   regimeValue,
@@ -9,6 +15,8 @@ import {
   type ChartAsset,
   type MarketMetric,
   type MarketMetricsProvider,
+  type MarketSignal,
+  type MetricFigure,
 } from '@defigents/core';
 import type { Clock } from '@defigents/providers';
 import { errorText, log } from '../log.ts';
@@ -84,4 +92,38 @@ export async function readMarket(deps: MarketDependencies): Promise<number> {
   const written = figures.length > 0 ? await deps.save(figures) : 0;
   if (firstFailure !== undefined) throw firstFailure;
   return written;
+}
+
+/** A signal as recorded: with the coin's price and the moment it was read. */
+export type RecordedSignal = MarketSignal & { readonly price: MarketMetric['value']; readonly at: Date };
+
+export interface SignalDependencies {
+  /** The newest figure of every series measured between `since` and `at`. */
+  readonly figures: (since: Date, at: Date) => Promise<readonly MetricFigure[]>;
+  /** The best traders' positioning rows at the newest reading between `since` and `at`. */
+  readonly positioning: (since: Date, at: Date) => Promise<readonly { asset: string; longs: number; shorts: number }[]>;
+  readonly save: (signals: readonly RecordedSignal[]) => Promise<number>;
+  readonly clock: Clock;
+}
+
+/**
+ * The market signals active now (SM-2d), with the coin's price, recorded so their results can be
+ * measured; the database keeps one per rule, coin and day. Returns the signals written.
+ */
+export async function recordMarketSignals(deps: SignalDependencies): Promise<number> {
+  const now = deps.clock.now();
+  const { freshMs, dayMs, daySlackMs } = READING_WINDOWS;
+  const [current, dayAgo, positioning] = await Promise.all([
+    deps.figures(new Date(now - freshMs), new Date(now)),
+    deps.figures(new Date(now - dayMs - daySlackMs), new Date(now - dayMs)),
+    deps.positioning(new Date(now - dayMs), new Date(now)),
+  ]);
+  const index = new FigureIndex(current);
+  const sides = sidesOfCoins(describedCoins(index), positioning);
+  const at = new Date(now);
+  const signals = marketSignals(marketReading(index, new FigureIndex(dayAgo), sides)).flatMap((signal) => {
+    const price = index.get('hyperliquid', 'price', signal.subject);
+    return price === null ? [] : [{ ...signal, price, at }];
+  });
+  return deps.save(signals);
 }

@@ -7,6 +7,7 @@ export {
   jobStatus,
   latestPrices,
   marketMetrics,
+  marketSignals,
   priceCandles,
   prices,
   protocols,

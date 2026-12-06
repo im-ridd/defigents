@@ -1,7 +1,7 @@
 import { decimal, type Candle, type CandleProvider, type MarketMetric } from '@defigents/core';
 import { ManualClock } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
-import { readMarket, REGIME_COINS, regimeMetrics } from './market-jobs.ts';
+import { readMarket, recordMarketSignals, REGIME_COINS, regimeMetrics, type RecordedSignal } from './market-jobs.ts';
 
 const NOW = Date.UTC(2026, 11, 6, 10);
 const DAY_MS = 86_400_000;
@@ -75,5 +75,44 @@ describe('market jobs', () => {
       clock: new ManualClock(NOW),
     });
     expect([written, saves]).toEqual([0, 0]);
+  });
+});
+
+describe('market signals job', () => {
+  const f = (venue: string, metric: string, subject: string, value: string) => ({ venue, metric, subject, value });
+
+  it('records the signals active now with the price of their coin', async () => {
+    const saved: RecordedSignal[] = [];
+    const asked: number[] = [];
+    const written = await recordMarketSignals({
+      figures: (since, at) => {
+        asked.push(at.getTime() - since.getTime());
+        const now = at.getTime() === NOW;
+        return Promise.resolve(
+          now
+            ? [
+                f('hyperliquid', 'volume-24h', 'BTC', '100'),
+                f('hyperliquid', 'price', 'BTC', '44000'),
+                f('binance', 'top-trader-long-share', 'BTC', '0.77'),
+                f('hyperliquid', 'volume-24h', 'STRK', '10'),
+                f('hyperliquid', 'funding', 'STRK', '-0.00015'),
+              ]
+            : [],
+        );
+      },
+      positioning: () => Promise.resolve([{ asset: 'venue:hyperliquid/perp:BTC', longs: 1, shorts: 3 }]),
+      save: (signals) => {
+        saved.push(...signals);
+        return Promise.resolve(signals.length);
+      },
+      clock: new ManualClock(NOW),
+    });
+    // STRK has no price: its funding signal cannot be measured, so it is not recorded.
+    expect(saved.map((s) => [s.kind, s.subject, s.direction, s.price])).toEqual([
+      ['smart-vs-crowd', 'BTC', 'down', '44000'],
+      ['crowd-long', 'BTC', 'down', '44000'],
+    ]);
+    expect(written).toBe(2);
+    expect(asked).toEqual([72 * 3_600_000, 3 * 3_600_000]);
   });
 });

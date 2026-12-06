@@ -246,7 +246,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   const market = new MarketService({
     market: new MarketRepository(deps.db),
-    positioning: new PositioningRepository(deps.db),
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     assetMeta: (ids) => portfolioRepository.assetMeta(ids),
   });

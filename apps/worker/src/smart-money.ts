@@ -1,4 +1,12 @@
-import { recordMarketMetrics, replaceSmartMoneyList, type Database, type SmartMoneyListRecord } from '@defigents/db';
+import {
+  marketFiguresBetween,
+  positioningBetween,
+  recordMarketMetrics,
+  recordMarketSignals as saveMarketSignals,
+  replaceSmartMoneyList,
+  type Database,
+  type SmartMoneyListRecord,
+} from '@defigents/db';
 import { DISCOVERY_QUEUE, FOLLOWED_EVM_QUEUE, SMART_MONEY_JOB, SMART_MONEY_QUEUE } from '@defigents/jobs';
 import type {
   CandleProvider,
@@ -22,7 +30,13 @@ import {
   type FollowedEvmServices,
   type SmartTraderListDependencies,
 } from './jobs/followed-evm-jobs.ts';
-import { readMarket, type MarketDependencies } from './jobs/market-jobs.ts';
+import {
+  readMarket,
+  recordMarketSignals,
+  type MarketDependencies,
+  type RecordedSignal,
+  type SignalDependencies,
+} from './jobs/market-jobs.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
 import {
   analyzeCandidates,
@@ -70,7 +84,13 @@ export interface SmartMoneyJobDependencies {
   /** Absent without an Alchemy key: the followed wallets are then read on Hyperliquid only. */
   readonly evm: FollowedEvmDependencies | undefined;
   /** The market context: Hyperliquid every 15 minutes, the other sources and the regime every hour. */
-  readonly market?: { readonly fast: MarketDependencies; readonly hourly: MarketDependencies } | undefined;
+  readonly market?:
+    | {
+        readonly fast: MarketDependencies;
+        readonly hourly: MarketDependencies;
+        readonly signals: SignalDependencies;
+      }
+    | undefined;
 }
 
 /** Every smart money job this worker can run with the keys it has. */
@@ -119,6 +139,11 @@ export function smartMoneySchedules(deps: SmartMoneyJobDependencies): Map<string
       queue: DISCOVERY_QUEUE,
       every: MARKET_HOURLY_EVERY_MS,
       run: () => readMarket(market.hourly),
+    });
+    jobs.set(SMART_MONEY_JOB.recordMarketSignals, {
+      queue: DISCOVERY_QUEUE,
+      every: MARKET_HOURLY_EVERY_MS,
+      run: () => recordMarketSignals(market.signals),
     });
   }
   if (evm) {
@@ -203,6 +228,12 @@ export async function startSmartMoney(options: SmartMoneyOptions): Promise<() =>
   const market = {
     fast: { providers: options.market.fast, save, clock },
     hourly: { providers: options.market.hourly, candles: options.market.candles, save, clock },
+    signals: {
+      figures: (since: Date, at: Date) => marketFiguresBetween(db, since, at),
+      positioning: (since: Date, at: Date) => positioningBetween(db, since, at),
+      save: (signals: readonly RecordedSignal[]) => saveMarketSignals(db, signals),
+      clock,
+    },
   };
   const jobs = smartMoneySchedules({ discovery, lists, evm, market });
   const queues = new Map(QUEUES.map((name) => [name, new Queue(name, { connection: redis })]));

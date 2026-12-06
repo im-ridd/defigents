@@ -225,3 +225,33 @@ export {
   type MarketMetricsProvider,
 } from './market/model.ts';
 export { marketRegime, REGIME_DAYS, regimeValue, type MarketRegime, type RegimeReading } from './market/regime.ts';
+export {
+  marketSignals,
+  SIGNAL_HORIZONS,
+  SIGNAL_KINDS,
+  SIGNAL_THRESHOLDS,
+  signalTrackRecord,
+  smartLongShare,
+  type CoinReading,
+  type HorizonResult,
+  type MarketReading,
+  type MarketSignal,
+  type SignalDirection,
+  type SignalHorizon,
+  type SignalKind,
+  type SignalObservation,
+  type SignalTrackRecord,
+} from './market/signals.ts';
+export {
+  crowdLongShare,
+  describedCoins,
+  FigureIndex,
+  marketReading,
+  READING_WINDOWS,
+  regimeOf,
+  sidesOfCoins,
+  relativeChange,
+  yearlyFunding,
+  type CoinSides,
+  type MetricFigure,
+} from './market/reading.ts';
