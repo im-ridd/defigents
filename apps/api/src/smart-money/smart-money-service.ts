@@ -11,6 +11,7 @@ import {
   type MembershipRole,
   type MovesResponse,
   type StoriesResponse,
+  type StoryView,
   type TraderResponse,
   type UpdateFollowedBody,
 } from '@defigents/api-contract';
@@ -57,6 +58,11 @@ const DISCOVER_LIMIT = 50;
 const STORY_PAGE_MS = 3 * 86_400_000;
 /** The summary on top of the feed: the last day. */
 const SUMMARY_MS = 86_400_000;
+/**
+ * A page whose three days hold no story to show (only small moves, with "what matters") reads the
+ * three days before the next older move, up to this many times: "Load older" never comes back empty.
+ */
+const STORY_READS_MAX = 10;
 
 export interface SmartMoneyDeps {
   readonly repository: SmartMoneyRepository;
@@ -294,34 +300,64 @@ export class SmartMoneyService {
     const addresses = [...followed.values()]
       .filter((f) => query.followedId === undefined || f.id === query.followedId)
       .map((f) => f.address);
-    const to = query.before === undefined ? (this.#deps.now?.() ?? new Date()) : new Date(query.before);
+    const now = query.before === undefined ? (this.#deps.now?.() ?? new Date()) : new Date(query.before);
     const repo = this.#deps.repository;
-    const [rows, tracked, evmTotals, positions, chainNames] = await Promise.all([
-      repo.eventsBetween({ addresses, source: query.source, from: new Date(to.getTime() - STORY_PAGE_MS), to }),
+    const [tracked, evmTotals, positions, chainNames] = await Promise.all([
       repo.tracked(addresses),
       repo.evmTotals(addresses),
       repo.positions(addresses),
       this.#deps.chainNames(),
     ]);
-    const page = pageStart(rows, new Date(to.getTime() - STORY_PAGE_MS));
-    const older = await repo.latestEventBefore(addresses, query.source, page.from);
-    const stories = buildStories(page.rows.flatMap((r) => recordedMove(r) ?? []));
-    const context: StoryContext = {
+    const base = {
       followed,
-      assets: await this.#deps.assetMeta(storyAssets(stories)),
       chainNames,
       accounts: accountValues(tracked, evmTotals),
       positions: positionMap(positions),
     };
-    const since = new Date(to.getTime() - SUMMARY_MS);
+    const views: StoryView[] = [];
+    let first: { stories: Story[]; context: StoryContext } | undefined;
+    let to = now;
+    let from = now;
+    let older: Date | undefined;
+    for (let read = 0; read < STORY_READS_MAX; read++) {
+      const page = await this.#storyPage(addresses, query.source, to);
+      const context: StoryContext = { ...base, assets: await this.#deps.assetMeta(storyAssets(page.stories)) };
+      first ??= { stories: page.stories, context };
+      views.push(
+        ...page.stories.flatMap((s) => storyView(s, context) ?? []).filter((v) => !query.notable || v.notable),
+      );
+      from = page.from;
+      older = page.older;
+      if (views.length > 0 || older === undefined) break;
+      to = new Date(older.getTime() + 1);
+    }
+    const since = new Date(now.getTime() - SUMMARY_MS);
     return {
-      stories: stories.flatMap((s) => storyView(s, context) ?? []).filter((v) => !query.notable || v.notable),
+      stories: views,
       summary:
-        query.before === undefined
-          ? summaryView(summarizeStories(stories.filter((s) => s.end >= since)), since, context)
+        query.before === undefined && first
+          ? summaryView(summarizeStories(first.stories.filter((s) => s.end >= since)), since, first.context)
           : null,
       nextBefore: older ? new Date(older.getTime() + 1).toISOString() : null,
-      from: page.from.toISOString(),
+      from: from.toISOString(),
+    };
+  }
+
+  /** Three days of moves before `to` told as stories, and the instant of the next older move. */
+  async #storyPage(
+    addresses: readonly string[],
+    source: z.output<typeof storiesQuery>['source'],
+    to: Date,
+  ): Promise<{ stories: Story[]; from: Date; older: Date | undefined }> {
+    const repo = this.#deps.repository;
+    const start = new Date(to.getTime() - STORY_PAGE_MS);
+    const rows = await repo.eventsBetween({ addresses, source, from: start, to });
+    const page = pageStart(rows, start);
+    const older = await repo.latestEventBefore(addresses, source, page.from);
+    return {
+      stories: buildStories(page.rows.flatMap((r) => recordedMove(r) ?? [])),
+      from: page.from,
+      older: older ?? undefined,
     };
   }
 

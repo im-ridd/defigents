@@ -487,6 +487,14 @@ describe('stories (ADR 0033)', () => {
     expect(older.nextBefore).toBeNull();
   });
 
+  it('reads further back when three days hold only small moves', async () => {
+    // Before 2.5 hours ago the last three days hold only the small swap: the page reaches the BTC long.
+    const page = await stories(`&before=${encodeURIComponent(ago(2.5).toISOString())}`);
+    expect(page.stories.map((s) => [s.kind, s.perp?.symbol])).toEqual([['opened', 'BTC']]);
+    expect(page.nextBefore).toBeNull();
+    expect(new Date(page.from).getTime()).toBeLessThan(ago(120).getTime());
+  });
+
   it('keeps the stories inside the workspace', async () => {
     const carol = await setupAccount(t.app, 'Carol smart money');
     const response = await carol.client.get(`${base()}/stories`);
