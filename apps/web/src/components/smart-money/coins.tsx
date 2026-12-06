@@ -2,7 +2,7 @@
 
 import { useCallback, useState, type JSX } from 'react';
 import { api } from '@/lib/api.ts';
-import { coinItems, COIN_SORTS, sortCoins, type CoinItem, type CoinSort } from '@/lib/coins.ts';
+import { betWords, coinItems, COIN_SORTS, sortCoins, type CoinItem, type CoinSort } from '@/lib/coins.ts';
 import { formatAgo } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -11,7 +11,7 @@ import { usePageState } from '@/lib/preferences.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { InfoButton } from '../sheet.tsx';
 import { TokenLogo } from '../token-logo.tsx';
-import { Alert, Card, ShowMore, Toggle } from '../ui.tsx';
+import { Alert, Card, cn, ShowMore, Toggle } from '../ui.tsx';
 import { CoinSheet } from './coin-sheet.tsx';
 import { Change, SignalMark } from './figures.tsx';
 import { SideBar } from './holders.tsx';
@@ -26,11 +26,11 @@ function SortFigure({ item, sort }: Readonly<{ item: CoinItem; sort: CoinSort }>
   switch (sort) {
     case 'traded':
       return market ? <>Vol {money.format(market.volume24hUsd, 'compact')}</> : null;
-    case 'smart': {
-      const change = positioning?.top?.change24h;
-      if (change === null || change === undefined) return null;
-      const value = money.convert(change);
-      return <span className={tone(value)}>{signed(value, money, 'compact')} 24h</span>;
+    case 'bets': {
+      const net = positioning?.top?.netUsd;
+      if (net === undefined) return null;
+      const value = money.convert(net);
+      return <span className={tone(value)}>Net {signed(value, money, 'compact')}</span>;
     }
     case 'funding':
       return market?.funding.hyperliquid ? (
@@ -54,6 +54,7 @@ function CoinRow({
 }: Readonly<{ item: CoinItem; sort: CoinSort; onOpen: () => void }>): JSX.Element {
   const money = useMoney();
   const top = item.positioning?.top;
+  const bet = betWords(top);
   return (
     <li>
       <button
@@ -62,12 +63,19 @@ function CoinRow({
         className="grid w-full grid-cols-[auto_minmax(0,1fr)_8.5rem] items-center gap-x-3 py-3 text-left sm:grid-cols-[auto_minmax(0,1fr)_11rem]"
       >
         <TokenLogo url={item.logoUrl} symbol={item.coin} />
-        <div className="min-w-0 space-y-1.5">
+        <div className="min-w-0 space-y-1">
           <p className="flex items-center gap-2 text-sm font-medium text-zinc-100">
             <span className="truncate">{item.coin}</span>
             <SignalMark signals={item.signals} />
           </p>
-          {top ? <SideBar side={top} /> : <div className="h-1.5 rounded-full bg-zinc-800" aria-hidden="true" />}
+          {bet && top ? (
+            <>
+              <p className={cn('text-xs', bet.side === 'long' ? 'text-emerald-300' : 'text-red-300')}>{bet.text}</p>
+              <SideBar side={top} />
+            </>
+          ) : (
+            <p className="text-xs text-zinc-500">No best trader holds it</p>
+          )}
         </div>
         <div className="text-right tabular-nums">
           <p className="text-sm text-zinc-100">
@@ -84,8 +92,8 @@ function CoinRow({
 }
 
 /**
- * Coins (SM-2e): the most traded perps and the coins the best traders hold, in one list sorted on
- * demand; each row opens the coin's panel with everything about it.
+ * Coins (SM-2e, SM-2f): where the best traders bet, coin by coin: the most traded perps and the
+ * coins they hold, each with their side in words, sorted on demand; a row opens the coin's panel.
  */
 export function Coins({
   tenantId,
@@ -96,7 +104,7 @@ export function Coins({
   const market = useApiData(loadMarket, cacheKey('smart-market', tenantId));
   const loadPositioning = useCallback(() => api.positioning(tenantId), [tenantId]);
   const positioning = useApiData(loadPositioning, cacheKey('smart-positioning', tenantId));
-  const [sort, setSort] = usePageState<CoinSort>('smart-coins-sort', 'traded');
+  const [sort, setSort] = usePageState<CoinSort>('smart-coins-order', 'bets');
   const [openAsset, setOpenAsset] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const reloadPositioning = positioning.reload;
@@ -115,25 +123,27 @@ export function Coins({
   const updated = market.data.updatedAt ?? positioning.data.updatedAt;
   return (
     <Card
-      title="Coins"
-      description={updated ? `Hyperliquid perps · read ${formatAgo(updated)}` : 'Hyperliquid perps'}
+      title="Where the best traders bet"
+      description={updated ? `On Hyperliquid · read ${formatAgo(updated)}` : 'On Hyperliquid'}
       actions={
         <InfoButton title="Reading the list">
           <p>
-            The most traded perps on Hyperliquid, then the other coins the best analysed traders hold. Tap a coin to see
-            who holds it, the crowd on Binance and Bybit, funding and the signals on it.
+            Which coins the best analysed traders on Hyperliquid bet on, and which way. The list holds the most traded
+            perps and every other coin they hold. Tap a coin to see who holds it (and follow them), the crowd on Binance
+            and Bybit, funding and the signals on it.
           </p>
           <p>
-            The bar is the money of the best traders: <span className="text-emerald-300">green long</span>,{' '}
-            <span className="text-red-300">red short</span>. A gray bar: none of them holds it.
+            &quot;80% short · 12 traders&quot;: of the money the 12 best traders holding the coin have on it, 80% is
+            short. The bar says the same: <span className="text-emerald-300">green long</span>,{' '}
+            <span className="text-red-300">red short</span>.
           </p>
           <p>
             The chip counts the signals firing on the coin: <span className="text-emerald-300">▲ up</span>,{' '}
             <span className="text-red-300">▼ down</span>, ◆ both ways.
           </p>
           <p>
-            Sort by volume, by where the best traders moved the most money in a day, by how far funding is from zero (a
-            crowded side pays the most), or by signals.
+            Biggest bets: where they have the most money on one side (Net, long minus short). Most traded: by volume.
+            Funding: how far it is from zero, where a crowded side pays the most. Signals: the most signals first.
           </p>
         </InfoButton>
       }

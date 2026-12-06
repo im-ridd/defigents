@@ -37,6 +37,18 @@ export function tone(value: number | null): string {
   return value > 0 ? 'text-emerald-300' : 'text-red-300';
 }
 
+/** One formatter per number of decimals: building an `Intl.NumberFormat` is slow, long lists call this a lot. */
+const percentFormats = new Map<number, Intl.NumberFormat>();
+
+export function percentFormat(places: number): Intl.NumberFormat {
+  let format = percentFormats.get(places);
+  if (!format) {
+    format = new Intl.NumberFormat('en-US', { maximumFractionDigits: places });
+    percentFormats.set(places, format);
+  }
+  return format;
+}
+
 /** A percentage with its sign ("+12.5%", "−3.1%"), empty without one. */
 export function signedPercent(value: number | null, places = 2): string {
   if (value === null) return '';
@@ -46,5 +58,5 @@ export function signedPercent(value: number | null, places = 2): string {
   let sign = '';
   if (rounded > 0) sign = '+';
   else if (rounded < 0) sign = '−';
-  return `${sign}${new Intl.NumberFormat('en-US', { maximumFractionDigits: places }).format(Math.abs(rounded))}%`;
+  return `${sign}${percentFormat(places).format(Math.abs(rounded))}%`;
 }

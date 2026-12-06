@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
-import { cn } from './ui.tsx';
+import { Button, cn } from './ui.tsx';
 
 /**
  * A panel over the page: rising from the bottom edge on phones, centred on wider screens. A native
@@ -92,5 +92,55 @@ export function SheetSection({ title, children }: Readonly<{ title: string; chil
       <h3 className="text-xs font-medium tracking-wide text-zinc-400 uppercase">{title}</h3>
       {children}
     </section>
+  );
+}
+
+/**
+ * The filters of a list in a panel, behind one button: it names what is shown (`label`) or just
+ * "Filters", and counts the filters changed from their default.
+ */
+export function FilterButton({
+  label = 'Filters',
+  active,
+  children,
+}: Readonly<{ label?: string; active: number; children: ReactNode }>): JSX.Element {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        variant="secondary"
+        className="px-3 py-1.5"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
+          <path d="M2 4h12M4.5 8h7M7 12h2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+        {label}
+        {active > 0 ? (
+          <span className="rounded-full bg-emerald-400/15 px-1.5 text-xs text-emerald-300 tabular-nums">{active}</span>
+        ) : null}
+      </Button>
+      <Sheet
+        open={open}
+        onClose={() => {
+          setOpen(false);
+        }}
+        title="Filters"
+      >
+        <div className="space-y-4 text-sm">{children}</div>
+      </Sheet>
+    </>
+  );
+}
+
+/** One group of choices inside a filter panel, with its name above. */
+export function FilterGroup({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-zinc-400">{label}</p>
+      {children}
+    </div>
   );
 }

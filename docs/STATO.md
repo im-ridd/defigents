@@ -91,15 +91,18 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 
 ### Smart Money
 - Sezione per guardare trader bravi e le loro mosse ([ADR 0032](adr/0032-wallet-seguiti-smart-money.md)); i
-  wallet seguiti sono di altri e non contano mai nel portfolio. Quattro schede (SM-2e), ogni dato in un solo
-  posto; i dettagli si aprono in pannelli dal basso e le spiegazioni dietro un'icona "i".
+  wallet seguiti sono di altri e non contano mai nel portfolio. Quattro schede (Overview, Following, Discover,
+  Coins; SM-2e e SM-2f), ogni dato in un solo posto; i dettagli si aprono in pannelli dal basso e le spiegazioni
+  dietro un'icona "i". Le schede restano montate una volta aperte, così passare dall'una all'altra non scatta.
 - **Overview** (scheda d'apertura): striscia dell'umore del mercato (tendenza di BTC ed ETH, Fear & Greed,
   stablecoin, volatilità attesa, Fed), segnali di adesso raggruppati per coin (tutti e la loro resa in un
   pannello), trader migliori contro folla sulle cinque maggiori, le ultime 24 ore dei wallet seguiti.
-- **Coins**: le perp più scambiate su Hyperliquid e le altre coin tenute dai trader migliori in una lista
-  ordinabile (volume, mosse dei trader migliori, funding, segnali); il pannello della coin ha prezzo, segnali,
-  folla per piattaforma, funding, chi la tiene (con "Follow") e la settimana dell'esposizione netta.
-- **Traders**: *Following* (fino a 30 wallet, il modulo per seguirne uno in un pannello) e *Discover*.
+- **Coins** ("Where the best traders bet"): le perp più scambiate su Hyperliquid e le altre coin tenute dai trader
+  migliori, con il loro lato in parole ("80% short · 12 traders"), ordinabili (scommesse più grosse, volume,
+  funding, segnali); il pannello della coin ha prezzo, segnali, folla per piattaforma, funding, chi la tiene (con
+  "Follow") e la settimana della scommessa netta (verde long, rosso short).
+- **Following**: striscia dei wallet seguiti (fino a 30; un tocco filtra il feed su quel trader, "+" ne segue un
+  altro) e sotto il feed, con le scelte in un solo pannello di filtri.
 - **Discover**: candidati dalla classifica di Hyperliquid con tre lenti (costanti nel tempo, migliori del mese,
   liste smart money di Nansen) e filtri per dimensione, stile e direzione; bot e market maker nascosti di default.
 - **Feed a storie** ([ADR 0033](adr/0033-smart-money-storie-posizionamento-contesto.md)): gli ordini di un trader
@@ -173,7 +176,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
    trader Hyperliquid ed EVM, [piano](piani/fase-smart-money.md)); **SM-2a, SM-2b e SM-2c fatti** (feed a storie,
    posizionamento, contesto di mercato, [piano](piani/fase-smart-money-2.md), [ADR 0034](adr/0034-contesto-di-mercato.md)).
    **SM-2d fatto** (riassunto del giorno e segnali misurati a 1, 3 e 7 giorni); **SM-2e fatto** (sezione
-   riordinata in Overview, Feed, Coins, Traders). Poi il copy simulato (SM-3)
+   riordinata) e **SM-2f** (Following con feed e trader insieme, Coins più chiara, scatti fra le schede). Poi il copy simulato (SM-3)
    dopo il test in avanti del 19/12, insieme a una prima lettura dei risultati dei segnali; le news con l'agente.
 4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 8 Exchange (HTX),
    Fase 9 SaaS.

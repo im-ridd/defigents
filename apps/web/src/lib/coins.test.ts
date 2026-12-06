@@ -1,6 +1,6 @@
 import type { CoinPositioningView, MarketCoinView, MarketSignalView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { coinItems, sortCoins } from './coins.ts';
+import { betWords, coinItems, sortCoins } from './coins.ts';
 
 const market = (coin: string, volume: string, funding: string | null): MarketCoinView => ({
   asset: `perp:${coin}`,
@@ -17,11 +17,11 @@ const market = (coin: string, volume: string, funding: string | null): MarketCoi
   smartMoney: null,
 });
 
-const held = (coin: string, change24h: string | null): CoinPositioningView => ({
+const held = (coin: string, netUsd: string): CoinPositioningView => ({
   asset: `perp:${coin}`,
   symbol: coin,
   logoUrl: null,
-  top: { longs: 3, shorts: 1, longUsd: '300', shortUsd: '100', netUsd: '200', change24h, change7d: null },
+  top: { longs: 3, shorts: 1, longUsd: '300', shortUsd: '100', netUsd, change24h: null, change7d: null },
   followed: null,
 });
 
@@ -46,8 +46,17 @@ describe('coins of Smart Money', () => {
   it('sorts by each measure, largest first and missing figures last', () => {
     const order = (sort: Parameters<typeof sortCoins>[1]): string[] => sortCoins(items, sort).map((i) => i.coin);
     expect(order('traded')).toEqual(['BTC', 'ETH', 'HYPE', 'FARTCOIN']);
-    expect(order('smart')).toEqual(['FARTCOIN', 'ETH', 'BTC', 'HYPE']);
+    expect(order('bets')).toEqual(['FARTCOIN', 'ETH', 'BTC', 'HYPE']);
     expect(order('funding')).toEqual(['ETH', 'BTC', 'HYPE', 'FARTCOIN']);
     expect(order('signals')).toEqual(['ETH', 'HYPE', 'BTC', 'FARTCOIN']);
+  });
+
+  it('says which side the best traders take, by money', () => {
+    expect(betWords({ longs: 2, shorts: 10, longUsd: '200', shortUsd: '800' })).toEqual({
+      side: 'short',
+      text: '80% short · 12 traders',
+    });
+    expect(betWords({ longs: 1, shorts: 0, longUsd: '50', shortUsd: '0' })?.text).toBe('100% long · 1 trader');
+    expect(betWords(null)).toBeUndefined();
   });
 });

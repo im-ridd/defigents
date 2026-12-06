@@ -10,7 +10,7 @@ import type {
   TraderStyle,
 } from '@defigents/api-contract';
 import Link from 'next/link';
-import { useCallback, useState, type JSX, type ReactNode } from 'react';
+import { useCallback, type JSX, type ReactNode } from 'react';
 import { api } from '@/lib/api.ts';
 import { formatAgo, shortAddress } from '@/lib/format.ts';
 import { useMoney, type Money } from '@/lib/money.tsx';
@@ -26,8 +26,8 @@ import {
   traderName,
 } from '@/lib/smart-money.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { InfoButton, Sheet } from '../sheet.tsx';
-import { Alert, Badge, Button, Toggle } from '../ui.tsx';
+import { FilterButton, InfoButton } from '../sheet.tsx';
+import { Alert, Badge, Toggle } from '../ui.tsx';
 import { FollowButton } from './follow-button.tsx';
 
 const LENSES: readonly { value: DiscoverLens; label: string }[] = [
@@ -134,7 +134,7 @@ function TraderCard({
   return (
     <li className="flex min-w-0 flex-col gap-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3 sm:gap-3 sm:p-4">
       <div className="flex items-start justify-between gap-3">
-        <Link href={traderHref(trader.address)} className="group min-w-0">
+        <Link prefetch={false} href={traderHref(trader.address)} className="group min-w-0">
           <p className="truncate font-medium text-zinc-100 group-hover:underline">
             {name ?? shortAddress(trader.address)}
           </p>
@@ -259,36 +259,6 @@ function LensInfo(): JSX.Element {
   );
 }
 
-/** The filters in a panel, behind one button that counts the ones in use. */
-function FilterSheet({ active, children }: Readonly<{ active: number; children: ReactNode }>): JSX.Element {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button
-        variant="secondary"
-        className="px-3 py-1.5"
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        Filters
-        {active > 0 ? (
-          <span className="rounded-full bg-emerald-400/15 px-1.5 text-xs text-emerald-300 tabular-nums">{active}</span>
-        ) : null}
-      </Button>
-      <Sheet
-        open={open}
-        onClose={() => {
-          setOpen(false);
-        }}
-        title="Filters"
-      >
-        {children}
-      </Sheet>
-    </>
-  );
-}
-
 /** Where the list comes from and how fresh it is. */
 function Source({ data, lens }: Readonly<{ data: DiscoverResponse; lens: DiscoverLens }>): JSX.Element | null {
   if (lens === 'nansen') return null;
@@ -359,9 +329,9 @@ export function Discover({
       {lens === 'nansen' ? (
         <Toggle label="Market" options={SCOPES} value={scope} onChange={setScope} className="w-fit" />
       ) : (
-        <FilterSheet active={active}>
+        <FilterButton active={active}>
           <Filters {...{ style, setStyle, direction, setDirection, size, setSize, showAll, setShowAll }} />
-        </FilterSheet>
+        </FilterButton>
       )}
       {discover.error === undefined ? null : <Alert tone="error">{errorMessage(discover.error)}</Alert>}
       {data ? <Source data={data} lens={lens} /> : null}

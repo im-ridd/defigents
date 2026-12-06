@@ -121,7 +121,7 @@ function FollowedDay({ tenantId, onFeed }: Readonly<{ tenantId: string; onFeed: 
         </>
       ) : null}
       <Button variant="secondary" className="mt-3" onClick={onFeed}>
-        Open the feed
+        See all their moves
       </Button>
     </Card>
   );
@@ -153,7 +153,7 @@ function OverviewBody({
   canEdit: boolean;
   following: boolean;
   onFollowed: () => Promise<void>;
-  onTab: (tab: 'feed' | 'traders') => void;
+  onTab: (tab: 'following' | 'discover') => void;
 }>): JSX.Element {
   const loadPositioning = useCallback(() => api.positioning(tenantId), [tenantId]);
   const positioning = useApiData(loadPositioning, cacheKey('smart-positioning', tenantId));
@@ -180,13 +180,13 @@ function OverviewBody({
         <FollowedDay
           tenantId={tenantId}
           onFeed={() => {
-            onTab('feed');
+            onTab('following');
           }}
         />
       ) : (
         <FollowSomeone
           onTraders={() => {
-            onTab('traders');
+            onTab('discover');
           }}
         />
       )}
@@ -211,7 +211,7 @@ export function Overview({
   canEdit: boolean;
   following: boolean;
   onFollowed: () => Promise<void>;
-  onTab: (tab: 'feed' | 'traders') => void;
+  onTab: (tab: 'following' | 'discover') => void;
 }>): JSX.Element {
   const load = useCallback(() => api.market(tenantId), [tenantId]);
   const market = useApiData(load, cacheKey('smart-market', tenantId));

@@ -90,6 +90,24 @@
    - I vecchi link `?tab=` portano alla scheda nuova (positioning → coins, market → overview, discover e following
      → traders). Nessun cambio di API: la scheda Coins unisce `market` e `positioning` nel browser.
    - Due giri: prima Overview e Coins, poi Traders e la pulizia grafica; screenshot a 390 px a ogni giro.
+6. **SM-2f — Ritocchi dopo l'uso** (chiesti dall'utente il 2026-12-06). *Fatto il 2026-12-06*:
+   - "Load older" a volte non caricava niente: con "What matters" tre giorni di sole mosse piccole davano una pagina
+     vuota. Ora la pagina legge i tre giorni prima della mossa più vecchia successiva, fino a dieci volte, finché
+     ha una storia.
+   - Feed e wallet seguiti insieme nella scheda **Following**: in alto una striscia con "All", ogni trader seguito
+     (valore del conto, PnL a 7 giorni; un tocco mostra solo le sue mosse) e "+" per seguirne un altro; sotto il
+     feed. **Discover** torna una scheda sua. Schede: Overview · Following · Discover · Coins.
+   - Meno sotto-selezioni: le scelte del feed (Main moves, All moves, Every transaction; fonte; tipo e valore)
+     stanno in un solo pulsante con pannello.
+   - Coins dice cosa mostra: "Where the best traders bet", per ogni coin "80% short · 12 traders" in parole,
+     ordinamento predefinito "Biggest bets" (soldi netti su un lato).
+   - Grafico dell'esposizione: area verde sopra lo zero (long) e rossa sotto (short), con la cifra di oggi e di
+     una settimana fa in parole.
+   - Scatti passando da una scheda all'altra: le schede restano montate una volta aperte e le altre si preparano
+     quando la pagina è ferma; l'animazione non ricostruisce più la scheda; i link ai trader nelle liste non fanno
+     più il prefetch di Next (decine di richieste quando la lista entra in vista); i formati delle percentuali
+     non si ricreano a ogni numero. Misura sulla build di produzione con CPU rallentata 4 volte: prima apertura di
+     Discover da circa 2 s a circa 0,4 s, ritorno su una scheda già vista circa 50 ms.
 6. **Dopo il 19/12 — SM-3: punteggio rivisto e copy simulato** (vecchi SM-2 e SM-3 del primo piano), con i
    risultati del test in avanti.
 

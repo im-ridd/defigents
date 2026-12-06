@@ -1,4 +1,5 @@
 import type { MarketCoinView, MarketSignalKind, MarketSignalView, RegimeView } from '@defigents/api-contract';
+import { percentFormat } from './pnl.ts';
 
 /** Display words of the market tab (ADR 0034). Display only: the figures come exact from the API. */
 
@@ -28,7 +29,7 @@ export const REGIME_WORDS: Readonly<Record<RegimeView['regime'], { label: string
 /** "37% below its 200-day average". */
 export function averageText(distance: string): string {
   const n = Number(distance) * 100;
-  const size = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.abs(n));
+  const size = percentFormat(0).format(Math.abs(n));
   return `${size}% ${n < 0 ? 'below' : 'above'} its 200-day average`;
 }
 
@@ -75,14 +76,12 @@ export function crowdVerdict(
 }
 
 const percentOf = (fraction: string | undefined, places = 0): string =>
-  fraction === undefined
-    ? '?'
-    : `${new Intl.NumberFormat('en-US', { maximumFractionDigits: places }).format(Number(fraction) * 100)}%`;
+  fraction === undefined ? '?' : `${percentFormat(places).format(Number(fraction) * 100)}%`;
 
 const signedPercentOf = (fraction: string | undefined): string => {
   if (fraction === undefined) return '?';
   const n = Number(fraction) * 100;
-  const size = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.abs(n));
+  const size = percentFormat(0).format(Math.abs(n));
   return `${n < 0 ? '−' : '+'}${size}%`;
 };
 

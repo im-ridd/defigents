@@ -15,13 +15,19 @@ import { useSwipe, type SwipeStep } from '@/lib/use-swipe.ts';
 
 /**
  * The slide of a section coming in: from the right when moving forward, from the left going back.
- * Whole class names, so Tailwind finds them in the source.
+ * Played on the element that stays, not by mounting it again: a page that keeps its sections
+ * mounted (Smart Money) switches without rebuilding them.
  */
-const SLIDE: Readonly<Record<SwipeStep | 0, string>> = {
-  0: '',
-  1: 'animate-[slide-in-from-right_220ms_ease-out] motion-reduce:animate-none',
-  [-1]: 'animate-[slide-in-from-left_220ms_ease-out] motion-reduce:animate-none',
-};
+function slideIn(element: HTMLElement, direction: SwipeStep): void {
+  if (typeof element.animate !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  element.animate(
+    [
+      { transform: `translateX(${String(direction * 32)}%)`, opacity: 0 },
+      { transform: 'none', opacity: 1 },
+    ],
+    { duration: 220, easing: 'ease-out' },
+  );
+}
 
 /** Height of the sticky header, published by the app shell. */
 function headerHeight(): number {
@@ -154,6 +160,7 @@ export function SwipeSections<T extends string>({
   children: ReactNode;
 }>): JSX.Element {
   const anchor = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const dragTabs = useRef<((share: number) => void) | null>(null);
   const index = options.findIndex((o) => o.value === value);
   // The direction of the last change, whatever made it (a tab, a swipe, a link in the section).
@@ -173,6 +180,9 @@ export function SwipeSections<T extends string>({
       dragTabs.current?.(share);
     },
   );
+  useLayoutEffect(() => {
+    if (shown.direction !== 0 && content.current) slideIn(content.current, shown.direction);
+  }, [shown]);
   useEffect(() => {
     // Tabs stuck under the header: the new section starts from its top, right under them.
     const element = anchor.current;
@@ -186,11 +196,57 @@ export function SwipeSections<T extends string>({
       </div>
       <div className="overflow-x-clip">
         <div ref={swipe}>
-          <div key={value} className={SLIDE[shown.direction]}>
-            {children}
-          </div>
+          <div ref={content}>{children}</div>
         </div>
       </div>
     </>
   );
+}
+
+/** Wait before preparing the next hidden section, so the shown one loads first. */
+const WARM_DELAY_MS = 1200;
+
+/**
+ * The sections to keep mounted: the ones opened so far, plus, one at a time while the page is
+ * idle, the others (`warm`). A page that keeps them mounted (hidden when not shown) switches at
+ * once, instead of building the section and reading its data when the finger lifts.
+ */
+export function useVisited<T>(value: T, warm: readonly T[] = []): ReadonlySet<T> {
+  const [visited, setVisited] = useState<ReadonlySet<T>>(() => new Set([value]));
+  const pending = warm.find((w) => !visited.has(w));
+  useEffect(() => {
+    if (pending === undefined) return undefined;
+    const add = (): void => {
+      setVisited((now) => new Set(now).add(pending));
+    };
+    // After a pause, then when the browser has nothing else to do.
+    let idle: number | undefined;
+    const timer = window.setTimeout(() => {
+      idle =
+        typeof window.requestIdleCallback === 'function'
+          ? window.requestIdleCallback(add, { timeout: WARM_DELAY_MS })
+          : undefined;
+      if (idle === undefined) add();
+    }, WARM_DELAY_MS);
+    return () => {
+      window.clearTimeout(timer);
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+    };
+  }, [pending]);
+  if (!visited.has(value)) {
+    const next = new Set(visited).add(value);
+    setVisited(next);
+    return next;
+  }
+  return visited;
+}
+
+/** A section kept mounted once opened: hidden while another one shows, absent before its first visit. */
+export function KeptSection({
+  shown,
+  visited,
+  children,
+}: Readonly<{ shown: boolean; visited: boolean; children: ReactNode }>): JSX.Element | null {
+  if (!visited) return null;
+  return <div hidden={!shown}>{children}</div>;
 }

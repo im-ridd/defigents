@@ -8,9 +8,11 @@ import { shortAddress } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { signed, tone } from '@/lib/pnl.ts';
+import { usePageState } from '@/lib/preferences.ts';
 import { traderHref } from '@/lib/smart-money.ts';
 import { Sheet } from '../sheet.tsx';
-import { Alert, Badge, Button, Field } from '../ui.tsx';
+import { Alert, Button, Card, cn, Field } from '../ui.tsx';
+import { Feed } from './feed.tsx';
 
 /** Address and name: the app finds by itself where the wallet is active. */
 function FollowForm({
@@ -76,118 +78,163 @@ function FollowForm({
   );
 }
 
-/** Where the reading of a wallet is, when there is nothing to show yet. */
-function status(wallet: FollowedWalletView): string | null {
-  if (wallet.perp === null && wallet.evm.chains === null) return 'Looking for activity…';
-  return null;
+/** What the strip shows of a wallet: its Hyperliquid account, else its EVM tokens. */
+function walletValue(wallet: FollowedWalletView): string | null {
+  const perp = wallet.perp;
+  if (perp && Number(perp.accountValue) > 0) return perp.accountValue;
+  return wallet.evm.valueUsd;
 }
 
-function PerpSummary({ perp }: Readonly<{ perp: NonNullable<FollowedWalletView['perp']> }>): JSX.Element {
+const CHIP = 'flex shrink-0 snap-start flex-col rounded-xl border p-3 text-left transition hover:border-zinc-600';
+/** Width of a trader's card and of the "+" card. */
+const WIDE = 'w-36 sm:w-40';
+
+function chipTone(selected: boolean): string {
+  return selected ? 'border-emerald-400/60 bg-emerald-400/5' : 'border-zinc-800 bg-zinc-900/60';
+}
+
+function WalletChip({
+  wallet,
+  selected,
+  onSelect,
+}: Readonly<{ wallet: FollowedWalletView; selected: boolean; onSelect: () => void }>): JSX.Element {
   const money = useMoney();
-  const week = perp.pnlWeek === null ? null : money.convert(perp.pnlWeek);
-  const month = perp.pnlMonth === null ? null : money.convert(perp.pnlMonth);
-  const extra = perp.positions.length > 3 ? ` · +${String(perp.positions.length - 3)}` : '';
+  const week = wallet.perp?.pnlWeek ?? null;
+  const pnl = week === null ? null : money.convert(week);
   return (
-    <div className="space-y-1">
-      <p className="text-xs font-medium tracking-wide text-zinc-500 uppercase">Hyperliquid</p>
-      <p className="text-lg font-semibold tabular-nums text-zinc-50">{money.format(perp.accountValue)}</p>
-      <p className="text-xs tabular-nums text-zinc-400">
-        7d <span className={tone(week)}>{signed(week, money, 'compact')}</span> · 30d{' '}
-        <span className={tone(month)}>{signed(month, money, 'compact')}</span>
-      </p>
-      {perp.positions.length > 0 ? (
-        <p className="truncate text-xs text-zinc-400">
-          {perp.positions
-            .slice(0, 3)
-            .map((p) => `${p.coin} ${p.side} ${money.format(p.valueUsd, 'compact')}`)
-            .join(' · ')}
-          {extra}
+    <button type="button" aria-pressed={selected} onClick={onSelect} className={cn(CHIP, WIDE, chipTone(selected))}>
+      <span className="truncate text-sm font-medium text-zinc-100">{wallet.label}</span>
+      <span className="mt-1 truncate text-xs text-zinc-300 tabular-nums">
+        {money.format(walletValue(wallet), 'compact')}
+      </span>
+      <span className="truncate text-xs text-zinc-500 tabular-nums">
+        {pnl === null ? (
+          shortAddress(wallet.address)
+        ) : (
+          <>
+            7d <span className={tone(pnl)}>{signed(pnl, money, 'compact')}</span>
+          </>
+        )}
+      </span>
+      {wallet.error ? <span className="mt-1 text-xs text-amber-300">Read failed</span> : null}
+    </button>
+  );
+}
+
+/** The followed traders in a row: "All", each one (a tap shows only their moves), and "+". */
+function TraderStrip({
+  data,
+  selected,
+  onSelect,
+  onAdd,
+}: Readonly<{
+  data: FollowedListResponse;
+  selected: string;
+  onSelect: (id: string) => void;
+  onAdd: (() => void) | undefined;
+}>): JSX.Element {
+  return (
+    <div className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      {data.wallets.length > 0 ? (
+        <button
+          type="button"
+          aria-pressed={selected === ''}
+          onClick={() => {
+            onSelect('');
+          }}
+          className={cn(CHIP, 'w-24', chipTone(selected === ''))}
+        >
+          <span className="text-sm font-medium text-zinc-100">All</span>
+          <span className="mt-1 text-xs text-zinc-400 tabular-nums">
+            {data.wallets.length} of {data.limit}
+          </span>
+        </button>
+      ) : null}
+      {data.wallets.map((w) => (
+        <WalletChip
+          key={w.id}
+          wallet={w}
+          selected={selected === w.id}
+          onSelect={() => {
+            onSelect(w.id);
+          }}
+        />
+      ))}
+      {onAdd ? (
+        <button
+          type="button"
+          onClick={onAdd}
+          className={cn(
+            CHIP,
+            'items-center justify-center border-dashed border-zinc-700 text-zinc-400 hover:text-zinc-100',
+          )}
+        >
+          <span className="text-xl leading-none">+</span>
+          <span className="mt-1 text-xs">Follow a wallet</span>
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function EmptyFeed({ count, onDiscover }: Readonly<{ count: number; onDiscover: () => void }>): JSX.Element {
+  return (
+    <Card>
+      <div className="space-y-3 text-sm text-zinc-400">
+        <p>
+          {count === 0
+            ? 'Follow a wallet to see its moves here: trades on Hyperliquid, swaps and transfers on EVM networks.'
+            : 'No moves yet. New trades show up within a few minutes; EVM moves from the day you followed the wallet.'}
         </p>
-      ) : (
-        <p className="text-xs text-zinc-500">No open positions</p>
-      )}
-    </div>
-  );
-}
-
-function EvmSummary({ evm }: Readonly<{ evm: FollowedWalletView['evm'] }>): JSX.Element {
-  const money = useMoney();
-  return (
-    <div className="space-y-1">
-      <p className="text-xs font-medium tracking-wide text-zinc-500 uppercase">EVM tokens</p>
-      <p className="text-sm tabular-nums text-zinc-100">
-        {evm.valueUsd === null ? 'Reading…' : money.format(evm.valueUsd)}
-      </p>
-      <p className="truncate text-xs text-zinc-500">{(evm.chains ?? []).map((c) => c.name).join(', ')}</p>
-    </div>
-  );
-}
-
-function WalletCard({ wallet }: Readonly<{ wallet: FollowedWalletView }>): JSX.Element {
-  const { perp, evm } = wallet;
-  const hasPerp = perp !== null && (Number(perp.accountValue) > 0 || perp.positions.length > 0);
-  const hasEvm = (evm.chains?.length ?? 0) > 0;
-  const waiting = status(wallet);
-  return (
-    <li>
-      <Link
-        href={traderHref(wallet.address)}
-        className="flex h-full flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 transition hover:border-zinc-700 hover:bg-zinc-900"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate font-medium text-zinc-100">{wallet.label}</p>
-            <p className="truncate font-mono text-xs text-zinc-500">{shortAddress(wallet.address)}</p>
-          </div>
-          {wallet.error ? <Badge tone="warn">read failed</Badge> : null}
-        </div>
-        {waiting ? <p className="text-sm text-zinc-400">{waiting}</p> : null}
-        {hasPerp ? <PerpSummary perp={perp} /> : null}
-        {hasEvm ? <EvmSummary evm={evm} /> : null}
-        {!waiting && !hasPerp && !hasEvm ? (
-          <p className="text-sm text-zinc-500">No activity found on Hyperliquid or the EVM networks.</p>
+        {count === 0 ? (
+          <Button variant="secondary" onClick={onDiscover}>
+            Find traders to follow
+          </Button>
         ) : null}
-      </Link>
-    </li>
+      </div>
+    </Card>
   );
 }
 
-/** The wallets the workspace follows, and the form to follow one more. */
+/**
+ * Following (SM-2f): the followed traders in a strip and, under it, what they did. A tap on a
+ * trader shows only their moves; "+" follows one more.
+ */
 export function Following({
   tenantId,
   canEdit,
   data,
   onChange,
+  onDiscover,
 }: Readonly<{
   tenantId: string;
   canEdit: boolean;
   data: FollowedListResponse;
   onChange: () => Promise<void>;
+  onDiscover: () => void;
 }>): JSX.Element {
   const full = data.wallets.length >= data.limit;
   const [adding, setAdding] = useState(false);
+  const [picked, setPicked] = usePageState('smart-feed-trader', '');
   const close = (): void => {
     setAdding(false);
   };
+  // A trader no longer followed shows everyone again.
+  const chosen = data.wallets.find((w) => w.id === picked);
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-zinc-400">
-          {data.wallets.length} of {data.limit} wallets followed{full ? ': stop following one to add another.' : '.'}
-        </p>
-        {canEdit ? (
-          <Button
-            variant="secondary"
-            className="px-3 py-1.5"
-            disabled={full}
-            onClick={() => {
-              setAdding(true);
-            }}
-          >
-            Follow a wallet
-          </Button>
-        ) : null}
-      </div>
+      <TraderStrip
+        data={data}
+        selected={chosen?.id ?? ''}
+        onSelect={setPicked}
+        onAdd={
+          canEdit && !full
+            ? () => {
+                setAdding(true);
+              }
+            : undefined
+        }
+      />
       <Sheet open={adding} onClose={close} title="Follow a wallet">
         <FollowForm
           tenantId={tenantId}
@@ -198,13 +245,22 @@ export function Following({
           }}
         />
       </Sheet>
-      {data.wallets.length > 0 ? (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {data.wallets.map((w) => (
-            <WalletCard key={w.id} wallet={w} />
-          ))}
-        </ul>
-      ) : null}
+      <Feed
+        tenantId={tenantId}
+        followedId={chosen?.id}
+        scope="feed"
+        empty={<EmptyFeed count={data.wallets.length} onDiscover={onDiscover} />}
+        actions={
+          chosen ? (
+            <Link
+              href={traderHref(chosen.address)}
+              className="text-sm text-zinc-400 hover:text-zinc-100 hover:underline"
+            >
+              {chosen.label}&apos;s page →
+            </Link>
+          ) : null
+        }
+      />
     </div>
   );
 }

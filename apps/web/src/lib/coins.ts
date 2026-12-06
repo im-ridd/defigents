@@ -49,8 +49,8 @@ export function coinItems(
 }
 
 export const COIN_SORTS = [
+  { value: 'bets', label: 'Biggest bets' },
   { value: 'traded', label: 'Most traded' },
-  { value: 'smart', label: 'Best traders' },
   { value: 'funding', label: 'Funding' },
   { value: 'signals', label: 'Signals' },
 ] as const;
@@ -62,8 +62,8 @@ const size = (value: string | null | undefined): number | null =>
 /** What each order sorts on, largest first; null goes last. */
 const SORT_KEYS: Readonly<Record<CoinSort, (item: CoinItem) => number | null>> = {
   traded: (item) => size(item.market?.volume24hUsd),
-  // Where the best traders moved the most money in a day, either way.
-  smart: (item) => size(item.positioning?.top?.change24h),
+  // Where the best traders have the most money on one side, long or short.
+  bets: (item) => size(item.positioning?.top?.netUsd),
   // How far funding is from zero: the most crowded side pays the most.
   funding: (item) => size(item.market?.funding.hyperliquid),
   signals: (item) => (item.signals.length > 0 ? item.signals.length : null),
@@ -78,4 +78,25 @@ export function sortCoins(items: readonly CoinItem[], sort: CoinSort): CoinItem[
     if (x === null || y === null) return (x === null ? 1 : 0) - (y === null ? 1 : 0);
     return y - x;
   });
+}
+
+/**
+ * The best traders' side on a coin in words, by money: "80% short" when most of it is short,
+ * with how many of them hold it. Undefined when none does.
+ */
+export function betWords(
+  top: { longs: number; shorts: number; longUsd: string; shortUsd: string } | null | undefined,
+): { side: 'long' | 'short'; text: string } | undefined {
+  if (!top) return undefined;
+  const long = Number(top.longUsd);
+  const total = long + Number(top.shortUsd);
+  if (total <= 0) return undefined;
+  const longShare = Math.round((long / total) * 100);
+  const side = longShare >= 50 ? 'long' : 'short';
+  const share = side === 'long' ? longShare : 100 - longShare;
+  const traders = top.longs + top.shorts;
+  return {
+    side,
+    text: [`${String(share)}% ${side}`, `${String(traders)} ${traders === 1 ? 'trader' : 'traders'}`].join(' · '),
+  };
 }

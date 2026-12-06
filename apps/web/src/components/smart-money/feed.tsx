@@ -1,29 +1,28 @@
 'use client';
 
 import type { MoveKind, MoveSource, MovesQuery, TraderMove } from '@defigents/api-contract';
-import { useCallback, useState, type JSX } from 'react';
+import { useCallback, useState, type JSX, type ReactNode } from 'react';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { usePageState } from '@/lib/preferences.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { FilterButton, FilterGroup } from '../sheet.tsx';
 import { Alert, Button, Card, Toggle } from '../ui.tsx';
 import { MoveList } from './move-list.tsx';
 import { StoryFeed } from './stories.tsx';
 
 const PAGE_SIZE = 40;
 
-type View = 'stories' | 'transactions';
+/**
+ * What the feed shows: the stories that weigh on the trader (ADR 0033), every story, or every
+ * order, swap and transfer one by one.
+ */
+type Show = 'notable' | 'all' | 'transactions';
 
-const VIEWS: readonly { value: View; label: string }[] = [
-  { value: 'stories', label: 'Stories' },
-  { value: 'transactions', label: 'All transactions' },
-];
-
-type Weight = 'notable' | 'all';
-
-const WEIGHTS: readonly { value: Weight; label: string }[] = [
-  { value: 'notable', label: 'What matters' },
-  { value: 'all', label: 'Everything' },
+const SHOWS: readonly { value: Show; label: string }[] = [
+  { value: 'notable', label: 'Main moves' },
+  { value: 'all', label: 'All moves' },
+  { value: 'transactions', label: 'Every transaction' },
 ];
 
 const SOURCES: readonly { value: MoveSource; label: string }[] = [
@@ -120,7 +119,7 @@ function Pages({ filters, empty }: Readonly<{ filters: Filters; empty: JSX.Eleme
   );
 }
 
-/** The filters of the transaction list: kind and size. */
+/** The kind and size of the transactions, in the filter panel. */
 function TransactionFilters({
   kind,
   minValue,
@@ -134,15 +133,17 @@ function TransactionFilters({
 }>): JSX.Element {
   return (
     <>
-      <Toggle label="Size" options={MIN_VALUES} value={minValue} onChange={onMinValue} />
-      <label className="flex items-center gap-2 text-zinc-400">
-        <span className="sr-only">Kind of move</span>
+      <FilterGroup label="Size">
+        <Toggle label="Size" options={MIN_VALUES} value={minValue} onChange={onMinValue} className="w-fit max-w-full" />
+      </FilterGroup>
+      <label className="block space-y-1.5">
+        <span className="block text-zinc-400">Kind of move</span>
         <select
           value={kind}
           onChange={(event) => {
             onKind(KINDS.find((k) => k.value === event.target.value)?.value ?? '');
           }}
-          className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-zinc-100"
+          className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
         >
           {KINDS.map((k) => (
             <option key={k.value} value={k.value}>
@@ -157,41 +158,60 @@ function TransactionFilters({
 
 /**
  * What the followed wallets did, newest first. By default told as stories (ADR 0033): a trader's
- * orders on one market are one story, and only those that weigh on the trader show. "All
- * transactions" keeps every order, swap and transfer, with filters by kind and size. On a trader's
- * page, that trader's only.
+ * orders on one market are one story, and only those that weigh on the trader show. "Every
+ * transaction" keeps each order, swap and transfer, with filters by kind and size. The choices sit
+ * in one filter panel (SM-2f). With `followedId`, that trader's only.
  */
 export function Feed({
   tenantId,
   followedId,
+  scope = followedId === undefined ? 'feed' : 'trader',
   empty,
-}: Readonly<{ tenantId: string; followedId?: string | undefined; empty: JSX.Element }>): JSX.Element {
-  // Kept for this tab: coming back finds the same filters (one set for the feed, one for pages).
-  const scope = followedId === undefined ? 'feed' : 'trader';
-  const [view, setView] = usePageState<View>(`smart-${scope}-view`, 'stories');
+  actions,
+}: Readonly<{
+  tenantId: string;
+  followedId?: string | undefined;
+  /** Whose filters: kept for the tab, one set for the feed and one for the trader pages. */
+  scope?: 'feed' | 'trader';
+  empty: JSX.Element;
+  /** Shown on the right of the filter button. */
+  actions?: ReactNode;
+}>): JSX.Element {
+  const [show, setShow] = usePageState<Show>(`smart-${scope}-show`, 'notable');
   const [source, setSource] = usePageState<MoveSource>(`smart-${scope}-source`, 'all');
-  const [weight, setWeight] = usePageState<Weight>(`smart-${scope}-weight`, 'notable');
   const [kind, setKind] = usePageState<MoveKind | ''>(`smart-${scope}-kind`, '');
   const [minValue, setMinValue] = usePageState(`smart-${scope}-min`, '0');
   const showAll = useCallback(() => {
-    setWeight('all');
-  }, [setWeight]);
-  const stories = view === 'stories';
+    setShow('all');
+  }, [setShow]);
+  const stories = show !== 'transactions';
+  const label = [
+    SHOWS.find((o) => o.value === show)?.label ?? '',
+    source === 'all' ? null : SOURCES.find((o) => o.value === source)?.label,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const active = [source !== 'all', !stories && kind !== '', !stories && minValue !== '0'].filter(Boolean).length;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <Toggle label="View" options={VIEWS} value={view} onChange={setView} />
-        <Toggle label="Source" options={SOURCES} value={source} onChange={setSource} />
-        {stories ? (
-          <Toggle label="Weight" options={WEIGHTS} value={weight} onChange={setWeight} />
-        ) : (
-          <TransactionFilters kind={kind} minValue={minValue} onKind={setKind} onMinValue={setMinValue} />
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <FilterButton label={label} active={active}>
+          <FilterGroup label="Show">
+            <Toggle label="Show" options={SHOWS} value={show} onChange={setShow} className="w-fit max-w-full" />
+          </FilterGroup>
+          <FilterGroup label="Source">
+            <Toggle label="Source" options={SOURCES} value={source} onChange={setSource} className="w-fit" />
+          </FilterGroup>
+          {stories ? null : (
+            <TransactionFilters kind={kind} minValue={minValue} onKind={setKind} onMinValue={setMinValue} />
+          )}
+        </FilterButton>
+        {actions}
       </div>
       {stories ? (
         <StoryFeed
-          key={`${followedId ?? 'all'}|${source}|${weight}`}
-          filters={{ tenantId, followedId, source, notable: weight === 'notable' }}
+          key={`${followedId ?? 'all'}|${source}|${show}`}
+          filters={{ tenantId, followedId, source, notable: show === 'notable' }}
           empty={empty}
           onShowAll={showAll}
         />

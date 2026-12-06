@@ -27,7 +27,11 @@ function Traders({ tenantId, coin }: Readonly<{ tenantId: string; coin: string }
       <ul className="mt-3 divide-y divide-zinc-800">
         {traders.slice(0, SHOWN).map((t) => (
           <li key={t.address} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <Link href={traderHref(t.address)} className="min-w-0 truncate text-zinc-100 hover:underline">
+            <Link
+              prefetch={false}
+              href={traderHref(t.address)}
+              className="min-w-0 truncate text-zinc-100 hover:underline"
+            >
               {t.name ?? shortAddress(t.address)}
             </Link>
             <span className="shrink-0 text-right text-xs text-zinc-400 tabular-nums">

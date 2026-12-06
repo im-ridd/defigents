@@ -133,7 +133,7 @@ export function StoryRow({ story, showTrader }: Readonly<{ story: StoryView; sho
           <p className="text-xs break-words text-zinc-500">
             {showTrader ? (
               <>
-                <Link href={traderHref(story.address)} className="text-zinc-300 hover:underline">
+                <Link prefetch={false} href={traderHref(story.address)} className="text-zinc-300 hover:underline">
                   {story.label}
                 </Link>
                 {' · '}

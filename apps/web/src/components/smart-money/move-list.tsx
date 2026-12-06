@@ -36,7 +36,7 @@ function MoveRow({ group, showTrader }: Readonly<{ group: MoveGroup; showTrader:
         <p className="text-xs break-words text-zinc-500">
           {showTrader ? (
             <>
-              <Link href={traderHref(move.address)} className="text-zinc-300 hover:underline">
+              <Link prefetch={false} href={traderHref(move.address)} className="text-zinc-300 hover:underline">
                 {move.label}
               </Link>
               {' · '}

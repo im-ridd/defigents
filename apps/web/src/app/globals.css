@@ -8,29 +8,6 @@ body {
   @apply bg-zinc-950 text-zinc-100 antialiased;
 }
 
-/* A section slides in from the side it was swiped from (Earn tabs on phones). */
-@keyframes slide-in-from-right {
-  from {
-    transform: translateX(32%);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-
-@keyframes slide-in-from-left {
-  from {
-    transform: translateX(-32%);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-
 /* A sheet rising into view (Smart Money's coin and info panels). */
 @keyframes sheet-in {
   from {

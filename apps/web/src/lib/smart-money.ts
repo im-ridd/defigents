@@ -14,7 +14,7 @@ import type {
 import type { ChartPoint } from '@/components/value-chart.tsx';
 import { explorerTxUrl } from './explorers.ts';
 import { formatAmount } from './format.ts';
-import { signedPercent } from './pnl.ts';
+import { percentFormat, signedPercent } from './pnl.ts';
 
 /** Words and small calculations of the Smart Money section (ADR 0032). Display only. */
 
@@ -44,7 +44,7 @@ export function fractionPercent(value: string | null | undefined, places = 1): s
 /** A fraction as a plain percentage ("0.1" → "10%"), "—" without one. */
 export function plainPercent(value: string | null | undefined): string {
   if (value === null || value === undefined) return '—';
-  return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(Number(value) * 100)}%`;
+  return `${percentFormat(1).format(Number(value) * 100)}%`;
 }
 
 const PERP_VERBS: Readonly<Record<string, string>> = {
