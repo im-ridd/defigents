@@ -130,10 +130,10 @@ function StoryRow({ story, showTrader }: Readonly<{ story: StoryView; showTrader
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3">
         <TokenLogo url={logo.url} symbol={logo.symbol} />
         <div className="min-w-0">
-          <p className="truncate font-medium text-zinc-100">
+          <p className="font-medium break-words text-zinc-100">
             <span className={TONE_CLASSES[storyTone(story)]}>{title.action}</span> {title.subject}
           </p>
-          <p className="truncate text-xs text-zinc-500">
+          <p className="text-xs break-words text-zinc-500">
             {showTrader ? (
               <>
                 <Link href={traderHref(story.address)} className="text-zinc-300 hover:underline">

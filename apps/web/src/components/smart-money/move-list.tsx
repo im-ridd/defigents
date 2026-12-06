@@ -30,10 +30,10 @@ function MoveRow({ group, showTrader }: Readonly<{ group: MoveGroup; showTrader:
     <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 py-3">
       <TokenLogo url={move.logoUrl} symbol={symbol} />
       <div className="min-w-0">
-        <p className="truncate font-medium text-zinc-100">
+        <p className="font-medium break-words text-zinc-100">
           <span className={TONE_CLASSES[moveTone(move)]}>{moveTitle(move)}</span> {symbol}
         </p>
-        <p className="truncate text-xs text-zinc-500">
+        <p className="text-xs break-words text-zinc-500">
           {showTrader ? (
             <>
               <Link href={traderHref(move.address)} className="text-zinc-300 hover:underline">
