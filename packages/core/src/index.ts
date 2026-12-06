@@ -226,6 +226,7 @@ export {
   type MarketScope,
 } from './market/model.ts';
 export { coinBase, scopeNamer, venueBase } from './market/symbols.ts';
+export { normalCdf, optionDelta, optionsGauges, type OptionQuote, type OptionsGauges } from './market/options.ts';
 export { marketRegime, REGIME_DAYS, regimeValue, type MarketRegime, type RegimeReading } from './market/regime.ts';
 export {
   marketSignals,
@@ -236,6 +237,7 @@ export {
   smartLongShare,
   type CoinReading,
   type HorizonResult,
+  type MajorFigure,
   type MarketReading,
   type MarketSignal,
   type SignalDirection,

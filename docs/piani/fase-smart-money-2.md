@@ -131,7 +131,8 @@
      - nel pannello della coin: open interest **totale** (Binance + Bybit + OKX + Hyperliquid) con la quota di
        ciascuna, la barra "OKX accounts" fra le folle, il funding di ogni piattaforma in ordine con la **differenza
        massima** fra due piattaforme (base per il delta neutral della Fase 7).
-   - **2h-2 — Coinbase premium e opzioni:**
+   - **2h-2 — Coinbase premium e opzioni.** *Fatto il 2026-12-07* (segnali `coinbase-premium` oltre ±0,1% e
+     `options-skew` da +8 punti in su, paura, o da −4 in giù, avidità):
      - premium di BTC ed ETH ogni ora: Coinbase BTC-USD contro Binance BTCUSDT corretto per USDT-USD;
      - Deribit (una chiamata per BTC e una per ETH, ~650 KB): rapporto put/call sull'open interest e **skew a
        25 delta** a circa 30 giorni, calcolato in `core` (Black-Scholes sul `mark_iv` delle opzioni);

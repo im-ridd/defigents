@@ -7,8 +7,12 @@ import {
   averageText,
   fearGreedLabel,
   fearGreedTone,
+  premiumText,
+  premiumWord,
   REGIME_WORDS,
   sharePercent,
+  skewText,
+  skewWord,
   volatilityWord,
 } from '@/lib/market.ts';
 import { useMoney } from '@/lib/money.tsx';
@@ -18,10 +22,11 @@ import { Change } from './figures.tsx';
 
 /**
  * The market's mood (SM-2e): one row of small tiles, sideways on phones (trend, Fear & Greed, money
- * waiting, expected swings, the Fed). A tap opens the figures behind a tile and what it means.
+ * waiting, expected swings, US demand and the options of SM-2h, the Fed). A tap opens the figures behind a tile and what it means.
  */
 
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const ratio = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** "Dec 9": the meeting is a day, read at noon UTC so no time zone moves it. */
 const meetingDay = (fed: FedView): string => formatDay(fed.meeting + 'T12:00:00Z');
@@ -179,6 +184,81 @@ function VolatilityDetail({ volatility }: Readonly<{ volatility: MarketResponse[
   );
 }
 
+/** A figure of each major with the day before, as the details list them. */
+function MajorRows({
+  rows,
+}: Readonly<{
+  rows: readonly { coin: string; value: string; before: string | null; word?: ReactNode }[];
+}>): JSX.Element {
+  return (
+    <ul className="space-y-1.5">
+      {rows.map((r) => (
+        <li key={r.coin} className="flex items-baseline justify-between gap-3 text-sm tabular-nums">
+          <span className="text-zinc-300">
+            {r.coin} {r.word}
+          </span>
+          <span>
+            <span className="text-lg font-semibold">{r.value}</span>{' '}
+            <span className="text-xs text-zinc-500">{r.before === null ? '' : `${r.before} a day ago`}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PremiumDetail({ premium }: Readonly<{ premium: MarketResponse['coinbasePremium'] }>): JSX.Element {
+  const rows = premium.map((p) => {
+    const word = premiumWord(p.value);
+    return {
+      coin: p.coin,
+      value: premiumText(p.value),
+      before: p.dayAgo === null ? null : premiumText(p.dayAgo),
+      word: <span className={`text-xs ${word.tone}`}>{word.label}</span>,
+    };
+  });
+  return (
+    <>
+      <MajorRows rows={rows} />
+      <Explain>
+        The price on Coinbase, where US buyers and funds trade, against Binance&apos;s. Above +0.1% the US is buying
+        harder than the rest of the world, which has often carried rallies; below −0.1% it is stepping back.
+      </Explain>
+    </>
+  );
+}
+
+function OptionsDetail({ options }: Readonly<{ options: MarketResponse['options'] }>): JSX.Element {
+  return (
+    <>
+      <ul className="space-y-3">
+        {options.map((o) => {
+          const word = o.skew25d === null ? null : skewWord(o.skew25d);
+          return (
+            <li key={o.coin} className="space-y-0.5 text-sm tabular-nums">
+              <p className="flex items-baseline justify-between gap-3">
+                <span className="text-zinc-300">
+                  {o.coin} {word ? <span className={`text-xs ${word.tone}`}>{word.label}</span> : null}
+                </span>
+                <span className="text-lg font-semibold">{o.skew25d === null ? '—' : skewText(o.skew25d)}</span>
+              </p>
+              <p className="flex justify-between gap-3 text-xs text-zinc-500">
+                <span>Put/call {o.putCallRatio === null ? '—' : ratio.format(Number(o.putCallRatio))}</span>
+                <span>{o.skew25dDayAgo === null ? '' : `${skewText(o.skew25dDayAgo)} a day ago`}</span>
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+      <Explain>
+        From Deribit&apos;s options. The skew compares how much traders pay to protect against a fall with what they pay
+        to bet on a rise, a month out: well above zero is fear, which often comes near lows; below zero, greed. Put/call
+        counts the contracts open: above 1, more protection than bets.
+      </Explain>
+    </>
+  );
+}
+
 function FedDetail({ fed }: Readonly<{ fed: FedView }>): JSX.Element {
   const shown = fed.outcomes.filter((o) => Number(o.probability) >= 0.01);
   return (
@@ -203,12 +283,14 @@ function FedDetail({ fed }: Readonly<{ fed: FedView }>): JSX.Element {
 }
 
 /** The tile open in the panel: a trend by coin, or one of the others. */
-type Open = { kind: 'trend'; coin: string } | { kind: 'fear' | 'stable' | 'vol' | 'fed' };
+type Open = { kind: 'trend'; coin: string } | { kind: 'fear' | 'stable' | 'vol' | 'premium' | 'options' | 'fed' };
 
 const TITLES: Readonly<Record<Exclude<Open['kind'], 'trend'>, string>> = {
   fear: 'Fear & Greed',
   stable: 'Stablecoins',
   vol: 'Expected swings',
+  premium: 'US demand',
+  options: 'Options',
   fed: 'Next Fed decision',
 };
 
@@ -224,6 +306,10 @@ function Detail({ open, data }: Readonly<{ open: Open; data: MarketResponse }>):
       return data.stablecoins ? <StableDetail stable={data.stablecoins} /> : null;
     case 'vol':
       return <VolatilityDetail volatility={data.volatility} />;
+    case 'premium':
+      return <PremiumDetail premium={data.coinbasePremium} />;
+    case 'options':
+      return <OptionsDetail options={data.options} />;
     case 'fed':
       return data.fed ? <FedDetail fed={data.fed} /> : null;
   }
@@ -243,6 +329,38 @@ function StableTile({ stable, onOpen }: Readonly<{ stable: StablecoinsView; onOp
       }
       onOpen={onOpen}
     />
+  );
+}
+
+/** What US buyers and bitcoin's options say (SM-2h). */
+function FlowTiles({ data, onOpen }: Readonly<{ data: MarketResponse; onOpen: (open: Open) => void }>): JSX.Element {
+  const premium = data.coinbasePremium[0];
+  const options = data.options.find((o) => o.skew25d !== null);
+  const premiumMood = premium ? premiumWord(premium.value) : null;
+  const optionsMood = options?.skew25d ? skewWord(options.skew25d) : null;
+  return (
+    <>
+      {premium && premiumMood ? (
+        <Tile
+          label="US demand"
+          value={<span className={premiumMood.tone}>{premiumMood.label}</span>}
+          hint={`${premium.coin} ${premiumText(premium.value)}`}
+          onOpen={() => {
+            onOpen({ kind: 'premium' });
+          }}
+        />
+      ) : null}
+      {options?.skew25d && optionsMood ? (
+        <Tile
+          label={`${options.coin} options`}
+          value={<span className={optionsMood.tone}>{optionsMood.label}</span>}
+          hint={`Skew ${skewText(options.skew25d)}`}
+          onOpen={() => {
+            onOpen({ kind: 'options' });
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -300,6 +418,7 @@ function Tiles({ data, onOpen }: Readonly<{ data: MarketResponse; onOpen: (open:
           }}
         />
       ) : null}
+      <FlowTiles data={data} onOpen={onOpen} />
       {data.fed && fedTop ? (
         <Tile
           label={`Fed · ${meetingDay(data.fed)}`}

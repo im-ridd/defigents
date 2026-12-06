@@ -38,6 +38,12 @@ export const MARKET_METRICS = [
   'return-30d',
   /** Price over its 200-day average, minus one. */
   'sma-200-distance',
+  /** Coinbase's USD price over Binance's in USDT (made USD), minus one: US buyers ahead when positive. */
+  'coinbase-premium',
+  /** Open interest of the puts over the calls, every expiry. */
+  'put-call-ratio',
+  /** Implied volatility of the 25-delta put minus the 25-delta call at about 30 days, in points. */
+  'skew-25d',
 ] as const;
 export type MarketMetricKind = (typeof MARKET_METRICS)[number];
 

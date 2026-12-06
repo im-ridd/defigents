@@ -40,13 +40,24 @@ export const stablecoinsView = z.object({
 });
 export type StablecoinsView = z.infer<typeof stablecoinsView>;
 
-/** Implied volatility of a coin's options over the next 30 days, annualised, in percent. */
-export const volatilityView = z.object({
+/** A figure of a major (BTC, ETH) now and a day before. */
+export const majorGaugeView = z.object({
   coin: z.string(),
   value: decimalString,
   dayAgo: decimalString.nullable(),
 });
-export type VolatilityView = z.infer<typeof volatilityView>;
+export type MajorGaugeView = z.infer<typeof majorGaugeView>;
+
+/** What the options on a major say (SM-2h, Deribit). */
+export const optionsView = z.object({
+  coin: z.string(),
+  /** Puts open over calls open (above 1: more protection than bets on a rise). */
+  putCallRatio: decimalString.nullable(),
+  /** 25-delta put minus call implied volatility at about a month, in points (positive: fear). */
+  skew25d: decimalString.nullable(),
+  skew25dDayAgo: decimalString.nullable(),
+});
+export type OptionsView = z.infer<typeof optionsView>;
 
 /** What Polymarket's bettors expect of the next Fed meeting. */
 export const fedView = z.object({
@@ -124,6 +135,8 @@ export const marketSignalKinds = [
   'extreme-fear',
   'extreme-greed',
   'trend',
+  'coinbase-premium',
+  'options-skew',
 ] as const;
 export type MarketSignalKind = (typeof marketSignalKinds)[number];
 
@@ -162,7 +175,13 @@ export const marketResponse = z.object({
   regimes: z.array(regimeView),
   fearGreed: fearGreedView.nullable(),
   stablecoins: stablecoinsView.nullable(),
-  volatility: z.array(volatilityView),
+  /** Implied volatility of the options over the next 30 days, annualised, in percent (Deribit's DVOL). */
+  volatility: z.array(majorGaugeView),
+  /**
+   * Coinbase price over Binance's, minus one, as a fraction (SM-2h): positive when US buyers press.
+   */
+  coinbasePremium: z.array(majorGaugeView),
+  options: z.array(optionsView),
   fed: fedView.nullable(),
   /** The most traded on Hyperliquid first. */
   coins: z.array(marketCoinView),

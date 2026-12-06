@@ -134,6 +134,8 @@ export const RULE_NAMES: Readonly<Record<MarketSignalKind, string>> = {
   'extreme-fear': 'Extreme fear',
   'extreme-greed': 'Extreme greed',
   trend: 'Trend',
+  'coinbase-premium': 'Coinbase premium',
+  'options-skew': 'Options skew',
 };
 
 /** One signal in words: what fires, on which figures. */
@@ -163,7 +165,52 @@ export function signalText(signal: MarketSignalView): string {
       return `Extreme greed (${f.fearGreed ?? '?'}): often near a high`;
     case 'trend':
       return `${coin} is in ${signal.direction === 'up' ? 'an uptrend' : 'a downtrend'}`;
+    case 'coinbase-premium':
+      return signal.direction === 'up'
+        ? `${coin}: ${premiumText(f.premium)} on Coinbase, US buyers pressing`
+        : `${coin}: ${premiumText(f.premium)} on Coinbase, US buyers stepping back`;
+    case 'options-skew':
+      return signal.direction === 'up'
+        ? `${coin}: options price a fall well above a rise (skew ${skewText(f.skew25d)}): fear, often near a low`
+        : `${coin}: options price a rise above a fall (skew ${skewText(f.skew25d)}): greed`;
   }
+}
+
+/** A Coinbase premium (a fraction) in percent with two places: "+0.12%". */
+export function premiumText(fraction: string | undefined): string {
+  if (fraction === undefined) return '?';
+  const n = Number(fraction) * 100;
+  return `${n < 0 ? '−' : '+'}${percentFormat(2).format(Math.abs(n))}%`;
+}
+
+/** A 25-delta skew in volatility points: "+15.7 pts". */
+export function skewText(points: string | undefined): string {
+  if (points === undefined) return '?';
+  const n = Number(points);
+  return `${n < 0 ? '−' : '+'}${percentFormat(1).format(Math.abs(n))} pts`;
+}
+
+/** The Coinbase premium that counts as US buying or selling: the signal's threshold (0.1%). */
+const PREMIUM_STRONG = 0.001;
+
+/** What US buyers do, from the Coinbase premium. */
+export function premiumWord(fraction: string): { label: string; tone: string } {
+  const n = Number(fraction);
+  if (n >= PREMIUM_STRONG) return { label: 'US buying', tone: 'text-emerald-400' };
+  if (n <= -PREMIUM_STRONG) return { label: 'US selling', tone: 'text-rose-400' };
+  return { label: 'Neutral', tone: 'text-zinc-300' };
+}
+
+/** The skews the signal reads as fear and greed, in points. */
+const SKEW_FEAR = 8;
+const SKEW_GREED = -4;
+
+/** The options' mood, from the month's 25-delta skew. */
+export function skewWord(points: string): { label: string; tone: string } {
+  const n = Number(points);
+  if (n >= SKEW_FEAR) return { label: 'Fearful', tone: 'text-rose-400' };
+  if (n <= SKEW_GREED) return { label: 'Greedy', tone: 'text-emerald-400' };
+  return { label: 'Balanced', tone: 'text-zinc-300' };
 }
 
 /** Options imply big swings from this yearly volatility up (bitcoin's DVOL, in percent). */

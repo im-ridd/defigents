@@ -14,12 +14,14 @@ export {
   BybitOpenInterest,
   type BybitOptions,
 } from './bybit.ts';
+export { BINANCE_SPOT_PRICE_URL, COINBASE_API_URL, CoinbasePremium, type CoinbasePremiumOptions } from './coinbase.ts';
 export {
   DEFILLAMA_STABLECOINS_URL,
   DefiLlamaStablecoins,
   type DefiLlamaStablecoinsOptions,
 } from './defillama-stablecoins.ts';
 export { DERIBIT_DVOL_URL, DeribitVolatility, type DeribitOptions } from './deribit.ts';
+export { DERIBIT_BOOK_URL, DeribitOptionsBook } from './deribit-options.ts';
 export { DYDX_MARKETS_URL, DydxMarket, type DydxOptions } from './dydx.ts';
 export { FEAR_GREED_URL, FearGreedIndex, type FearGreedOptions } from './fear-greed.ts';
 export { GATE_CONTRACTS_URL, GateMarket, type GateOptions } from './gate.ts';

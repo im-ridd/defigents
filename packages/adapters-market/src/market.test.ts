@@ -18,7 +18,9 @@ import {
   BitgetMarket,
   BybitAccountRatio,
   BybitOpenInterest,
+  CoinbasePremium,
   DefiLlamaStablecoins,
+  DeribitOptionsBook,
   DeribitVolatility,
   DydxMarket,
   FearGreedIndex,
@@ -105,6 +107,14 @@ const SOURCES = {
   'lighter-funding': {
     create: (fetch: FetchFn, clock: Clock) => new LighterFunding({ http: http(fetch, clock), clock }),
     metrics: ['funding'],
+  },
+  'coinbase-premium': {
+    create: (fetch: FetchFn, clock: Clock) => new CoinbasePremium({ http: http(fetch, clock) }),
+    metrics: ['coinbase-premium'],
+  },
+  'deribit-options': {
+    create: (fetch: FetchFn, clock: Clock) => new DeribitOptionsBook({ http: http(fetch, clock) }),
+    metrics: ['put-call-ratio', 'skew-25d'],
   },
 } as const;
 
@@ -236,5 +246,28 @@ describe('funding and open interest on every venue (SM-2h)', () => {
     expect(subjects(shares)).toEqual(new Set(MARKET_MAJORS));
     for (const s of shares) expect(Number(s.value)).toBeGreaterThan(0.3);
     for (const s of shares) expect(Number(s.value)).toBeLessThan(0.95);
+  });
+});
+
+describe('US demand and the options (SM-2h)', () => {
+  it('reads the Coinbase premium of BTC and ETH, with USDT valued in dollars', async () => {
+    const figures = await read('coinbase-premium');
+    expect(figures.map((f) => [f.subject, f.value])).toEqual([
+      // 46270.35 / (46332.03 × 0.99907) - 1
+      ['BTC', '-0.000402'],
+      ['ETH', '0.000088'],
+    ]);
+    expect(figures[0]?.at.toISOString()).toBe('2026-12-06T23:17:58.297Z');
+  });
+
+  it('reads the put/call ratio and the month skew of BTC and ETH options', async () => {
+    const figures = await read('deribit-options');
+    // BTC: the 40000 put (delta -0.23) at 104.81 against the 54000 call (0.25) at 89.09, on 25 December.
+    expect(figures.map((f) => [f.metric, f.subject, f.value])).toEqual([
+      ['put-call-ratio', 'BTC', '1.4371'],
+      ['skew-25d', 'BTC', '15.72'],
+      ['put-call-ratio', 'ETH', '1.3501'],
+      ['skew-25d', 'ETH', '17.11'],
+    ]);
   });
 });

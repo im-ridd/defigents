@@ -14,9 +14,11 @@ import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
 import type { MarketRepository } from './market-repository.ts';
 import {
+  coinbasePremiumView,
   coinsView,
   fearGreedView,
   fedView,
+  optionsView,
   regimesView,
   signalsView,
   stablecoinsView,
@@ -96,6 +98,8 @@ export class MarketService {
       fearGreed: fearGreedView(snapshots, history),
       stablecoins: stablecoinsView(snapshots),
       volatility: volatilityView(snapshots),
+      coinbasePremium: coinbasePremiumView(snapshots),
+      options: optionsView(snapshots),
       fed: fedView(snapshots.now, new Date(now).toISOString().slice(0, 10)),
       coins: coinsView(snapshots, positioning, meta),
       signals: signalsView(signals),

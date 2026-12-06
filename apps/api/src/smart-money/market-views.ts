@@ -2,15 +2,16 @@ import type {
   CrowdView,
   FearGreedView,
   FedView,
+  MajorGaugeView,
   MarketCoinView,
   MarketSignalView,
   OpenInterestTotalView,
+  OptionsView,
   RegimeView,
   SignalRecordView,
   SmartSideView,
   StablecoinsView,
   VenueFundingView,
-  VolatilityView,
 } from '@defigents/api-contract';
 import {
   addDecimals,
@@ -93,10 +94,28 @@ export function stablecoinsView(snapshots: MarketSnapshots): StablecoinsView | n
   };
 }
 
-export function volatilityView(snapshots: MarketSnapshots): VolatilityView[] {
+/** A figure of each major now and a day before, for the majors that have it. */
+function majorGauges(snapshots: MarketSnapshots, venue: string, metric: string): MajorGaugeView[] {
   return REGIME_COINS.flatMap((coin) => {
-    const value = snapshots.now.get('deribit', 'implied-volatility', coin);
-    return value === null ? [] : [{ coin, value, dayAgo: snapshots.dayAgo.get('deribit', 'implied-volatility', coin) }];
+    const value = snapshots.now.get(venue, metric, coin);
+    return value === null ? [] : [{ coin, value, dayAgo: snapshots.dayAgo.get(venue, metric, coin) }];
+  });
+}
+
+export function volatilityView(snapshots: MarketSnapshots): MajorGaugeView[] {
+  return majorGauges(snapshots, 'deribit', 'implied-volatility');
+}
+
+export function coinbasePremiumView(snapshots: MarketSnapshots): MajorGaugeView[] {
+  return majorGauges(snapshots, 'coinbase', 'coinbase-premium');
+}
+
+export function optionsView(snapshots: MarketSnapshots): OptionsView[] {
+  return REGIME_COINS.flatMap((coin) => {
+    const putCallRatio = snapshots.now.get('deribit', 'put-call-ratio', coin);
+    const skew25d = snapshots.now.get('deribit', 'skew-25d', coin);
+    if (putCallRatio === null && skew25d === null) return [];
+    return [{ coin, putCallRatio, skew25d, skew25dDayAgo: snapshots.dayAgo.get('deribit', 'skew-25d', coin) }];
   });
 }
 

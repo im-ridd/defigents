@@ -3,7 +3,7 @@ import { decimal, type DecimalString } from '../decimal.ts';
 import { HYPERLIQUID, perpAssetId } from '../smart-money/model.ts';
 import { WHOLE_MARKET } from './model.ts';
 import type { MarketRegime } from './regime.ts';
-import type { CoinReading, MarketReading } from './signals.ts';
+import type { CoinReading, MajorFigure, MarketReading } from './signals.ts';
 
 /** A stored market figure, as the database gives it. */
 export interface MetricFigure {
@@ -32,6 +32,8 @@ export const READING_WINDOWS = {
 const HOURS_PER_YEAR = decimal('8760');
 const MINUS_ONE = decimal('-1');
 const PLACES = 8;
+/** The majors read as a whole: trend, Coinbase premium, options. */
+const MAJORS = ['BTC', 'ETH'];
 const REGIMES: Readonly<Record<string, MarketRegime>> = { '1': 'bull', '0': 'range', '-1': 'bear' };
 
 /** The figures of one moment, by venue, metric and subject. */
@@ -114,9 +116,20 @@ export function marketReading(now: FigureIndex, dayAgo: FigureIndex, sides: read
     crowdLongShare: crowdLongShare(now, coin),
     smart: smart.get(coin) ?? null,
   }));
-  const regimes = ['BTC', 'ETH'].flatMap((coin) => {
+  const regimes = MAJORS.flatMap((coin) => {
     const regime = regimeOf(now, coin);
     return regime === undefined ? [] : [{ coin, regime }];
   });
-  return { fearGreed: now.get('alternative.me', 'fear-greed', WHOLE_MARKET), regimes, coins };
+  const majorFigures = (venue: string, metric: string): MajorFigure[] =>
+    MAJORS.flatMap((coin) => {
+      const value = now.get(venue, metric, coin);
+      return value === null ? [] : [{ coin, value }];
+    });
+  return {
+    fearGreed: now.get('alternative.me', 'fear-greed', WHOLE_MARKET),
+    regimes,
+    premiums: majorFigures('coinbase', 'coinbase-premium'),
+    skews: majorFigures('deribit', 'skew-25d'),
+    coins,
+  };
 }

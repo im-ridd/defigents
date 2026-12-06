@@ -1,0 +1,81 @@
+{
+  "recordedAt": "2026-12-06T23:17:59.058Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.exchange.coinbase.com/products/USDT-USD/ticker"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ask": "0.99908",
+          "bid": "0.99907",
+          "volume": "33918110.78",
+          "trade_id": 150431099,
+          "price": "0.99907",
+          "size": "5295.47",
+          "time": "2026-12-06T23:17:55.920944819Z",
+          "rfq_volume": "95.720329"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.binance.com/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22%2C%22ETHUSDT%22%5D"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "symbol": "BTCUSDT",
+            "price": "46332.03000000"
+          },
+          {
+            "symbol": "ETHUSDT",
+            "price": "1437.75000000"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.exchange.coinbase.com/products/BTC-USD/ticker"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ask": "46270.35",
+          "bid": "46270.34",
+          "volume": "29195.36936433",
+          "trade_id": 1172278925,
+          "price": "46270.35",
+          "size": "0.00021953",
+          "time": "2026-12-06T23:17:58.297517304Z",
+          "rfq_volume": "1393.925311"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.exchange.coinbase.com/products/ETH-USD/ticker"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ask": "1436.57",
+          "bid": "1436.4",
+          "volume": "171435.87202857",
+          "trade_id": 861640783,
+          "price": "1436.54",
+          "size": "2.89069705",
+          "time": "2026-12-06T23:17:59.252087043Z",
+          "rfq_volume": "2517.021970"
+        }
+      }
+    }
+  ]
+}

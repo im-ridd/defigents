@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { MetricRow } from './market-repository.ts';
 import { FigureIndex, SIGNAL_KINDS } from '@defigents/core';
 import { marketSignalKinds } from '@defigents/api-contract';
-import { fedView, fundingsOf, openInterestTotalOf, trackRecordView } from './market-views.ts';
+import {
+  coinbasePremiumView,
+  fedView,
+  fundingsOf,
+  openInterestTotalOf,
+  optionsView,
+  trackRecordView,
+} from './market-views.ts';
 
 const row = (subject: string, value: string): MetricRow => ({
   venue: 'polymarket',
@@ -79,5 +86,25 @@ describe('market views', () => {
       ],
     });
     expect(openInterestTotalOf(now, 'ETH')).toBeNull();
+  });
+
+  it('shows the Coinbase premium and the options of the majors, with the day before', () => {
+    const f = (venue: string, metric: string, subject: string, value: string) => ({ venue, metric, subject, value });
+    const now = new FigureIndex([
+      f('coinbase', 'coinbase-premium', 'BTC', '-0.0004'),
+      f('deribit', 'put-call-ratio', 'BTC', '1.43'),
+      f('deribit', 'skew-25d', 'BTC', '15.7'),
+      f('deribit', 'skew-25d', 'ETH', '17.1'),
+    ]);
+    const dayAgo = new FigureIndex([
+      f('deribit', 'skew-25d', 'BTC', '12'),
+      f('coinbase', 'coinbase-premium', 'BTC', '0.001'),
+    ]);
+    const snapshots = { now, dayAgo, weekAgo: dayAgo, monthAgo: dayAgo };
+    expect(coinbasePremiumView(snapshots)).toEqual([{ coin: 'BTC', value: '-0.0004', dayAgo: '0.001' }]);
+    expect(optionsView(snapshots)).toEqual([
+      { coin: 'BTC', putCallRatio: '1.43', skew25d: '15.7', skew25dDayAgo: '12' },
+      { coin: 'ETH', putCallRatio: null, skew25d: '17.1', skew25dDayAgo: null },
+    ]);
   });
 });

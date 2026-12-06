@@ -6,10 +6,14 @@ import {
   fearGreedLabel,
   fundingGap,
   openInterestPart,
+  premiumText,
+  premiumWord,
   sharePercent,
   signalGroups,
   signalLean,
   signalText,
+  skewText,
+  skewWord,
   venueName,
   volatilityWord,
 } from './market.ts';
@@ -79,6 +83,24 @@ describe('signal words', () => {
       }),
     ).toBe('SOL: price −5% with open interest +10%: new money going short');
     expect(signalText({ kind: 'trend', coin: 'ETH', direction: 'down', facts: {} })).toBe('ETH is in a downtrend');
+    expect(
+      signalText({ kind: 'coinbase-premium', coin: 'BTC', direction: 'down', facts: { premium: '-0.0015' } }),
+    ).toBe('BTC: −0.15% on Coinbase, US buyers stepping back');
+    expect(signalText({ kind: 'options-skew', coin: 'ETH', direction: 'up', facts: { skew25d: '17.11' } })).toBe(
+      'ETH: options price a fall well above a rise (skew +17.1 pts): fear, often near a low',
+    );
+  });
+
+  it('reads the Coinbase premium and the options skew in words', () => {
+    expect(premiumText('-0.000402')).toBe('−0.04%');
+    expect(premiumText('0.0012')).toBe('+0.12%');
+    expect(skewText('-4.25')).toBe('−4.3 pts');
+    expect(premiumWord('0.001').label).toBe('US buying');
+    expect(premiumWord('-0.0004').label).toBe('Neutral');
+    expect(premiumWord('-0.002').label).toBe('US selling');
+    expect(skewWord('15.72').label).toBe('Fearful');
+    expect(skewWord('2').label).toBe('Balanced');
+    expect(skewWord('-4').label).toBe('Greedy');
   });
 });
 

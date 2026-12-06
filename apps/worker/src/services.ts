@@ -128,7 +128,9 @@ import {
   BitgetMarket,
   BybitAccountRatio,
   BybitOpenInterest,
+  CoinbasePremium,
   DefiLlamaStablecoins,
+  DeribitOptionsBook,
   DeribitVolatility,
   DydxMarket,
   FearGreedIndex,
@@ -424,6 +426,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     aster: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     dydx: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     lighter: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    // The Coinbase premium: four public calls an hour (Coinbase's tickers and Binance's spot prices).
+    'coinbase-public': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     merkl: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     coingecko: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2100, quota: { perMonth: config.coingeckoCallsPerMonth } },
     // Nansen's free plan: 10 credits a day, the two lists of 5 (ADR 0032). No retries: a retried
@@ -667,6 +671,8 @@ function marketSources(ctx: BuildContext): MarketMetricsProvider[] {
     new AsterFunding({ http: ctx.http('aster', { timeoutMs: 30_000 }) }),
     new DydxMarket({ http: ctx.http('dydx', { timeoutMs: 30_000 }), clock: ctx.clock }),
     new LighterFunding({ http: ctx.http('lighter'), clock: ctx.clock }),
+    new CoinbasePremium({ http: ctx.http('coinbase-public') }),
+    new DeribitOptionsBook({ http: ctx.http('deribit', { timeoutMs: 60_000 }) }),
   ];
 }
 

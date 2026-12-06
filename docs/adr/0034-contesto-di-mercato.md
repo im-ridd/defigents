@@ -66,6 +66,12 @@ un po' di storico.
   quelle, sotto il nome di Hyperliquid: `kPEPE` è `1000PEPE` su Binance e `PEPE` su OKX (`core/market/symbols.ts`).
   Il funding è sempre all'ora, convertito con l'intervallo che ogni piattaforma dichiara. Circa 300 serie in più.
   Gate non risponde dalla rete di casa: fixture dal VPS (`record-fixtures --gate=<file>`).
+- **Aggiornamento SM-2h-2 (2026-12-07):** `coinbase-premium` di BTC ed ETH (prezzo in dollari su Coinbase
+  contro quello in USDT su Binance, con l'USDT al suo prezzo Coinbase) e, da Deribit, `put-call-ratio` e
+  `skew-25d` (volatilità implicita della put a delta −0,25 meno quella della call a +0,25, sulla scadenza più
+  vicina ai 30 giorni). Lo skew si calcola in `core/market/options.ts` con Black-Scholes senza tassi: sono
+  indicatori, non importi, quindi in virgola mobile e arrotondati. La fixture di Deribit tiene solo le scadenze
+  da 7 a 62 giorni e gli strike vicini al prezzo.
 
 ## Quando rivederla
 - Se la scheda serve per decidere (segnali, avvisi), le soglie della frase "folla contro trader migliori" vanno

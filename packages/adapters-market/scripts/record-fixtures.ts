@@ -21,7 +21,9 @@ import {
   BitgetMarket,
   BybitAccountRatio,
   BybitOpenInterest,
+  CoinbasePremium,
   DefiLlamaStablecoins,
+  DeribitOptionsBook,
   DeribitVolatility,
   DydxMarket,
   FearGreedIndex,
@@ -105,6 +107,31 @@ function keepRows(field: string): (body: unknown) => unknown {
   };
 }
 
+const OPTION_FIELDS = ['instrument_name', 'mark_iv', 'underlying_price', 'open_interest', 'creation_timestamp'];
+const OPTION_DAYS_KEPT = { from: 7, to: 62 };
+/** Strikes kept, as a share of the underlying price: the far ones weigh little. */
+const OPTION_STRIKES_KEPT = { from: 0.6, to: 1.6 };
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const OPTION_NAME = /^[A-Z]+-(\d{1,2})([A-Z]{3})(\d{2})-(\d+)-/;
+const within = (value: number, range: { from: number; to: number }): boolean =>
+  value >= range.from && value <= range.to;
+/** An option expiring in a week to two months, with a strike near the price. */
+function keptOption(row: Record<string, unknown>): boolean {
+  const match = OPTION_NAME.exec(String(row.instrument_name));
+  if (!match) return false;
+  const expiry = Date.UTC(2000 + Number(match[3]), MONTHS.indexOf(match[2] ?? ''), Number(match[1]), 8);
+  const moneyness = Number(match[4]) / Number(row.underlying_price);
+  return within((expiry - recordedAt) / 86_400_000, OPTION_DAYS_KEPT) && within(moneyness, OPTION_STRIKES_KEPT);
+}
+/** Deribit's options cut to the fields read, the next two months and the strikes near the price. */
+function trimOptions(body: unknown): unknown {
+  const answer = body as { result: Record<string, unknown>[] };
+  const result = answer.result
+    .filter(keptOption)
+    .map((row) => Object.fromEntries(OPTION_FIELDS.map((k) => [k, row[k]])));
+  return { ...answer, result };
+}
+
 const only = process.argv
   .find((a) => a.startsWith('--only='))
   ?.slice('--only='.length)
@@ -130,6 +157,10 @@ if (wanted('aster-funding')) await record('aster-funding', (http) => new AsterFu
 if (wanted('dydx-market')) await record('dydx-market', (http) => new DydxMarket({ http, clock }), keepRows('ticker'));
 if (wanted('lighter-funding')) {
   await record('lighter-funding', (http) => new LighterFunding({ http, clock }), keepRows('symbol'));
+}
+if (wanted('coinbase-premium')) await record('coinbase-premium', (http) => new CoinbasePremium({ http }));
+if (wanted('deribit-options')) {
+  await record('deribit-options', (http) => new DeribitOptionsBook({ http }), trimOptions);
 }
 
 const gate = process.argv.find((a) => a.startsWith('--gate='))?.slice('--gate='.length);

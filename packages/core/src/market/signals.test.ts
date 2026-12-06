@@ -15,16 +15,21 @@ const coin = (over: Partial<CoinReading>): CoinReading => ({
   ...over,
 });
 const kinds = (c: CoinReading, fearGreed: string | null = null) =>
-  marketSignals({ fearGreed: fearGreed === null ? null : d(fearGreed), regimes: [], coins: [c] }).map((s) => [
-    s.kind,
-    s.direction,
-  ]);
+  marketSignals({
+    fearGreed: fearGreed === null ? null : d(fearGreed),
+    regimes: [],
+    premiums: [],
+    skews: [],
+    coins: [c],
+  }).map((s) => [s.kind, s.direction]);
 
 describe('market signals', () => {
   it('reads a crowd leaning long against the best traders as a warning, with its figures', () => {
     const signals = marketSignals({
       fearGreed: null,
       regimes: [],
+      premiums: [],
+      skews: [],
       coins: [coin({ crowdLongShare: d('0.77'), smart: { longs: 1, shorts: 3 } })],
     });
     expect(signals).toEqual([
@@ -65,12 +70,34 @@ describe('market signals', () => {
         { coin: 'BTC', regime: 'bear' },
         { coin: 'ETH', regime: 'range' },
       ],
+      premiums: [],
+      skews: [],
       coins: [],
     });
     expect(signals.map((s) => [s.kind, s.subject, s.direction])).toEqual([
       ['extreme-fear', 'BTC', 'up'],
       ['trend', 'BTC', 'down'],
     ]);
+  });
+
+  it('reads strong US buying and dear protection on the options as signals of the majors', () => {
+    const flows = (premium: string, skew: string) =>
+      marketSignals({
+        fearGreed: null,
+        regimes: [],
+        premiums: [{ coin: 'BTC', value: d(premium) }],
+        skews: [{ coin: 'ETH', value: d(skew) }],
+        coins: [],
+      }).map((s) => [s.kind, s.subject, s.direction, s.facts]);
+    expect(flows('0.0012', '9.5')).toEqual([
+      ['coinbase-premium', 'BTC', 'up', { premium: '0.0012' }],
+      ['options-skew', 'ETH', 'up', { skew25d: '9.5' }],
+    ]);
+    expect(flows('-0.001', '-4.2')).toEqual([
+      ['coinbase-premium', 'BTC', 'down', { premium: '-0.001' }],
+      ['options-skew', 'ETH', 'down', { skew25d: '-4.2' }],
+    ]);
+    expect(flows('0.0004', '3')).toEqual([]);
   });
 
   it('builds the reading from the stored figures of now and a day ago', () => {
@@ -83,6 +110,8 @@ describe('market signals', () => {
       f('bybit', 'account-long-share', 'BTC', '0.6'),
       f('binance', 'regime', 'BTC', '-1'),
       f('alternative.me', 'fear-greed', 'market', '8'),
+      f('coinbase', 'coinbase-premium', 'BTC', '0.0005'),
+      f('deribit', 'skew-25d', 'ETH', '6.1'),
     ]);
     const dayAgo = new FigureIndex([f('hyperliquid', 'open-interest', 'BTC', '100')]);
     const reading = marketReading(now, dayAgo, [{ coin: 'BTC', longs: 2, shorts: 1 }]);
@@ -95,6 +124,8 @@ describe('market signals', () => {
     });
     expect(reading.regimes).toEqual([{ coin: 'BTC', regime: 'bear' }]);
     expect(reading.fearGreed).toBe('8');
+    expect(reading.premiums).toEqual([{ coin: 'BTC', value: '0.0005' }]);
+    expect(reading.skews).toEqual([{ coin: 'ETH', value: '6.1' }]);
   });
 });
 

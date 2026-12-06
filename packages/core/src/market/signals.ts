@@ -29,6 +29,10 @@ export const SIGNAL_KINDS = [
   'extreme-greed',
   /** The trend of BTC or ETH. */
   'trend',
+  /** US buyers paying more on Coinbase than the rest on Binance, or less (SM-2h). */
+  'coinbase-premium',
+  /** Options protection against a fall much dearer than bets on a rise (fear: up), or the reverse. */
+  'options-skew',
 ] as const;
 export type SignalKind = (typeof SIGNAL_KINDS)[number];
 export type SignalDirection = 'up' | 'down';
@@ -56,9 +60,19 @@ export interface CoinReading {
   readonly smart: { readonly longs: number; readonly shorts: number } | null;
 }
 
+/** A figure about a major (BTC, ETH) as a whole. */
+export interface MajorFigure {
+  readonly coin: string;
+  readonly value: DecimalString;
+}
+
 export interface MarketReading {
   readonly fearGreed: DecimalString | null;
   readonly regimes: readonly { readonly coin: string; readonly regime: MarketRegime }[];
+  /** Coinbase premium of the majors, as a fraction. */
+  readonly premiums: readonly MajorFigure[];
+  /** 25-delta skew of the majors' options at a month, in points. */
+  readonly skews: readonly MajorFigure[];
   readonly coins: readonly CoinReading[];
 }
 
@@ -76,6 +90,9 @@ export const SIGNAL_THRESHOLDS = {
   openInterestMove: d('0.05'),
   extremeFear: d('20'),
   extremeGreed: d('80'),
+  premiumStrong: d('0.001'),
+  skewFear: d('8'),
+  skewGreed: d('-4'),
 } as const;
 const T = SIGNAL_THRESHOLDS;
 const ZERO = d('0');
@@ -158,6 +175,24 @@ function marketSignalsOf(reading: MarketReading): MarketSignal[] {
   }
   for (const { coin, regime } of reading.regimes) {
     if (regime !== 'range') out.push(signal('trend', coin, regime === 'bull' ? 'up' : 'down', {}));
+  }
+  return [...out, ...flowSignals(reading)];
+}
+
+/** What US buyers and the options say about the majors. */
+function flowSignals(reading: MarketReading): MarketSignal[] {
+  const out: MarketSignal[] = [];
+  for (const { coin, value } of reading.premiums) {
+    const facts = { premium: value };
+    if (atLeast(value, T.premiumStrong)) out.push(signal('coinbase-premium', coin, 'up', facts));
+    if (atMost(value, multiplyDecimals(T.premiumStrong, MINUS_ONE))) {
+      out.push(signal('coinbase-premium', coin, 'down', facts));
+    }
+  }
+  for (const { coin, value } of reading.skews) {
+    const facts = { skew25d: value };
+    if (atLeast(value, T.skewFear)) out.push(signal('options-skew', coin, 'up', facts));
+    if (atMost(value, T.skewGreed)) out.push(signal('options-skew', coin, 'down', facts));
   }
   return out;
 }

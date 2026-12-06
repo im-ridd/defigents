@@ -632,6 +632,9 @@ describe('market context (ADR 0034)', () => {
         figure('binance', 'sma-200-distance', 'BTC', '-0.25', hour(0)),
         figure('deribit', 'implied-volatility', 'BTC', '60', hour(0)),
         figure('deribit', 'implied-volatility', 'BTC', '50', hour(24)),
+        figure('coinbase', 'coinbase-premium', 'BTC', '0.0012', hour(0)),
+        figure('deribit', 'skew-25d', 'ETH', '9', hour(0)),
+        figure('deribit', 'put-call-ratio', 'ETH', '1.2', hour(0)),
         figure('polymarket', 'fed-decision', `${meeting}|No change`, '0.3', hour(0)),
         figure('polymarket', 'fed-decision', `${meeting}|25 bps cut`, '0.7', hour(0)),
       ]);
@@ -697,6 +700,8 @@ describe('market context (ADR 0034)', () => {
     expect(body.fearGreed).toMatchObject({ value: '20', weekAgo: '45' });
     expect(body.stablecoins).toEqual({ valueUsd: '110', change7d: null, change30d: '0.1' });
     expect(body.volatility).toEqual([{ coin: 'BTC', value: '60', dayAgo: '50' }]);
+    expect(body.coinbasePremium).toEqual([{ coin: 'BTC', value: '0.0012', dayAgo: null }]);
+    expect(body.options).toEqual([{ coin: 'ETH', putCallRatio: '1.2', skew25d: '9', skew25dDayAgo: null }]);
     expect(body.fed?.outcomes.map((o) => [o.outcome, o.probability])).toEqual([
       ['25 bps cut', '0.7'],
       ['No change', '0.3'],
@@ -711,8 +716,14 @@ describe('market context (ADR 0034)', () => {
       ['crowd-long', 'down'],
     ]);
     expect(body.signals.filter((s) => s.coin === 'BTC').map((s) => s.kind)).toEqual(
-      expect.arrayContaining(['extreme-fear', 'trend']),
+      expect.arrayContaining(['extreme-fear', 'trend', 'coinbase-premium']),
     );
+    expect(body.signals).toContainEqual({
+      kind: 'options-skew',
+      coin: 'ETH',
+      direction: 'up',
+      facts: { skew25d: '9' },
+    });
     const funding = body.trackRecord.rules.find((r) => r.kind === 'funding-high');
     expect(funding?.after1d).toEqual({ count: 1, hitRate: '1', averageReturn: '0.1' });
     expect(body.trackRecord.since).not.toBeNull();

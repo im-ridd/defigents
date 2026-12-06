@@ -95,7 +95,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   Coins; SM-2e, SM-2f e SM-2g), ogni dato in un solo posto; i dettagli si aprono in pannelli dal basso e le spiegazioni
   dietro un'icona "i". Le schede restano montate una volta aperte, così passare dall'una all'altra non scatta.
 - **Overview** (scheda d'apertura): striscia dell'umore del mercato (tendenza di BTC ed ETH, Fear & Greed,
-  stablecoin, volatilità attesa, Fed), segnali di adesso raggruppati per coin (tutti e la loro resa in un
+  stablecoin, volatilità attesa, domanda USA dal premium di Coinbase, skew delle opzioni su Deribit, Fed), segnali di adesso raggruppati per coin (tutti e la loro resa in un
   pannello), trader migliori contro folla sulle cinque maggiori, le ultime 24 ore dei wallet seguiti.
 - **Coins** ("Where the best traders bet"): le perp più scambiate su Hyperliquid e le altre coin tenute dai trader
   migliori, con il loro lato in parole ("80% short · 12 traders"), le scommesse più grosse per prime; il pannello
@@ -179,7 +179,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
    posizionamento, contesto di mercato, [piano](piani/fase-smart-money-2.md), [ADR 0034](adr/0034-contesto-di-mercato.md)).
    **SM-2d fatto** (riassunto del giorno e segnali misurati a 1, 3 e 7 giorni); **SM-2e fatto** (sezione
    riordinata) e **SM-2f** (Following con feed e trader insieme, Coins più chiara, scatti fra le schede), **SM-2g** (pannelli fuori
-   dalle schede contro i tocchi persi, meno bottoni in Coins e Discover). Poi il copy simulato (SM-3)
+   dalle schede contro i tocchi persi, meno bottoni in Coins e Discover); **SM-2h** in corso (fatti 2h-1, funding e
+   open interest su nove piattaforme, e 2h-2, premium di Coinbase e opzioni). Poi il copy simulato (SM-3)
    dopo il test in avanti del 19/12, insieme a una prima lettura dei risultati dei segnali; le news con l'agente.
 4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 8 Exchange (HTX),
    Fase 9 SaaS.
