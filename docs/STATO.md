@@ -100,6 +100,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   storie che pesano sul trader; sopra, il riassunto delle 24 ore (esposizione netta per coin). "All transactions"
   mostra ancora ogni ordine, swap e trasferimento, con i filtri per tipo e valore. Le storie anche nella pagina del
   trader.
+- **Positioning**: come sono posizionati su ogni coin i 100 migliori trader analizzati (letti ogni 15 minuti) e i
+  wallet seguiti: trader long e short, esposizione netta, variazione a 24 ore e 7 giorni; un tocco sulla coin
+  mostra chi la tiene (con "Follow") e la settimana dell'esposizione netta. La pagina della coin ha la sua scheda
+  "Smart money".
 - **Following**: fino a 30 wallet per workspace, con conto Hyperliquid, PnL a 7 e 30 giorni e token EVM.
 - **Pagina del trader**: curva del PnL o del conto, posizioni aperte, analisi, etichette, token, gestione.
 
@@ -160,8 +164,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
    più seguiti, di tipi diversi; i claim di Steem/Hive non ne fanno parte. Firma dal wallet esterno
    ([ADR 0007](adr/0007-esecuzione-ibrida.md)) da ridecidere nello studio.
 3. Perp DEX e Hyperliquid: sessione dedicata (l'utente non usa Lighter). **Smart Money SM-1 fatto** (seguire
-   trader Hyperliquid ed EVM, [piano](piani/fase-smart-money.md)); **SM-2a fatto** (feed a storie). Prossimi:
-   SM-2b posizionamento e SM-2c contesto di mercato ([piano](piani/fase-smart-money-2.md)); il copy simulato
+   trader Hyperliquid ed EVM, [piano](piani/fase-smart-money.md)); **SM-2a e SM-2b fatti** (feed a storie,
+   posizionamento). Prossimo: SM-2c contesto di mercato ([piano](piani/fase-smart-money-2.md)); il copy simulato
    (SM-3) dopo il test in avanti del 19/12.
 4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 8 Exchange (HTX),
    Fase 9 SaaS.

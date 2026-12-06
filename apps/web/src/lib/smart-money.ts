@@ -1,6 +1,8 @@
 import type {
   CurveWindow,
   DiscoverTrader,
+  PositionedTraderView,
+  PositioningSideView,
   StoryKind,
   StorySummaryView,
   StoryView,
@@ -289,4 +291,38 @@ export function flowWords(flow: Pick<StorySummaryView['flows'][number], 'netUsd'
     direction: flow.netUsd.startsWith('-') ? 'Net selling' : 'Net buying',
     traders: sides.filter(Boolean).join(' · '),
   };
+}
+
+/** Which way a group leans on a coin, from its net exposure: "Net long", "Net short", "Flat". */
+export function leanText(side: Pick<PositioningSideView, 'netUsd'>): string {
+  const net = Number(side.netUsd);
+  if (net === 0) return 'Flat';
+  return net > 0 ? 'Net long' : 'Net short';
+}
+
+/** Share of the money held long, 0 to 100, for the long/short bar. */
+export function longPercent(side: Pick<PositioningSideView, 'longUsd' | 'shortUsd'>): number {
+  const long = Number(side.longUsd);
+  const total = long + Number(side.shortUsd);
+  return total > 0 ? (long / total) * 100 : 50;
+}
+
+/** "23 long · 7 short". */
+export function sidesText(side: Pick<PositioningSideView, 'longs' | 'shorts'>): string {
+  return `${String(side.longs)} long · ${String(side.shorts)} short`;
+}
+
+/** Perp coins on Hyperliquid have plain names: a symbol like "BTC" can have one, "USDC.e" cannot. */
+export function perpCoinName(symbol: string | null): string | undefined {
+  return symbol !== null && /^[A-Za-z0-9]{1,20}$/.test(symbol) ? symbol : undefined;
+}
+
+/** The sides of the traders listed on a coin, as the bar and the counts show them (display only). */
+export function tradersSides(
+  traders: readonly Pick<PositionedTraderView, 'side' | 'valueUsd'>[],
+): Pick<PositioningSideView, 'longs' | 'shorts' | 'longUsd' | 'shortUsd'> {
+  const longs = traders.filter((t) => t.side === 'long');
+  const shorts = traders.filter((t) => t.side === 'short');
+  const total = (list: typeof traders): string => String(list.reduce((sum, t) => sum + Number(t.valueUsd), 0));
+  return { longs: longs.length, shorts: shorts.length, longUsd: total(longs), shortUsd: total(shorts) };
 }

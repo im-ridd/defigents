@@ -208,4 +208,12 @@ export {
   type StoryLeg,
   type StorySummary,
 } from './smart-money/stories.ts';
+export {
+  netExposure,
+  POSITIONING_COHORT,
+  HIDDEN_TRADER_STYLES,
+  positioningOf,
+  type CoinPositioning,
+  type HeldPosition,
+} from './smart-money/positioning.ts';
 export type { PerpAccountReader, SmartTraderListProvider, TraderLeaderboardProvider } from './smart-money/ports.ts';

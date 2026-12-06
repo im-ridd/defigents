@@ -1,5 +1,6 @@
 import type { AccountSize, DiscoverLens, MoveKind, MoveSource, SmartMoneyScope } from '@defigents/api-contract';
 import { databaseError, recordAudit, schema, withTenant, type Database, type TenantContext } from '@defigents/db';
+import { HIDDEN_TRADER_STYLES } from '@defigents/core';
 import {
   and,
   asc,
@@ -36,8 +37,6 @@ const UNIQUE_VIOLATION = '23505';
 /** Raised by the trigger that keeps a workspace within its followed wallets (migration 0060). */
 const PROGRAM_LIMIT_EXCEEDED = '54000';
 const HYPERLIQUID = 'venue:hyperliquid';
-/** Styles hidden unless asked for: too active or too passive to be followed. */
-const HIDDEN_STYLES = ['bot', 'market-maker', 'scalper', 'inactive'];
 const SMALL_ACCOUNT = '100000';
 const LARGE_ACCOUNT = '1000000';
 
@@ -95,7 +94,9 @@ function candidateConditions(filter: CandidateFilter): (SQL | undefined)[] {
   const { style, direction } = traderCandidates;
   return [
     filter.lens === 'steady' ? isNotNull(traderCandidates.positiveFortnights) : undefined,
-    filter.showAll || filter.style !== undefined ? undefined : or(isNull(style), notInArray(style, HIDDEN_STYLES)),
+    filter.showAll || filter.style !== undefined
+      ? undefined
+      : or(isNull(style), notInArray(style, [...HIDDEN_TRADER_STYLES])),
     filter.style === undefined ? undefined : eq(style, filter.style),
     filter.direction === undefined ? undefined : eq(direction, filter.direction),
     sizeCondition(filter.size),

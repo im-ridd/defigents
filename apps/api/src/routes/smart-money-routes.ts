@@ -7,6 +7,9 @@ import {
   followedWalletView,
   movesQuery,
   movesResponse,
+  positioningCoinQuery,
+  positioningCoinResponse,
+  positioningResponse,
   storiesQuery,
   storiesResponse,
   tenantParams,
@@ -17,13 +20,20 @@ import {
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { requireSession } from '../http/session.ts';
+import type { PositioningService } from '../smart-money/positioning-service.ts';
 import type { SmartMoneyService } from '../smart-money/smart-money-service.ts';
 
 const ok = z.object({ ok: z.literal(true) });
 const TAGS = ['smart-money'];
 
-/** Smart money (ADR 0032): Discover, followed wallets, their moves, a trader's page. */
-export function smartMoneyRoutes(smartMoney: SmartMoneyService): FastifyPluginCallbackZod {
+/**
+ * Smart money (ADR 0032, 0033): Discover, followed wallets, their moves and stories, a trader's
+ * page, the positioning.
+ */
+export function smartMoneyRoutes(
+  smartMoney: SmartMoneyService,
+  positioning: PositioningService,
+): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get(
       '/tenants/:tenantId/smart-money/discover',
@@ -65,6 +75,23 @@ export function smartMoneyRoutes(smartMoney: SmartMoneyService): FastifyPluginCa
       '/tenants/:tenantId/smart-money/stories',
       { schema: { tags: TAGS, params: tenantParams, querystring: storiesQuery, response: { 200: storiesResponse } } },
       async (request) => smartMoney.stories(requireSession(request), request.params.tenantId, request.query),
+    );
+    app.get(
+      '/tenants/:tenantId/smart-money/positioning',
+      { schema: { tags: TAGS, params: tenantParams, response: { 200: positioningResponse } } },
+      async (request) => positioning.overview(requireSession(request), request.params.tenantId),
+    );
+    app.get(
+      '/tenants/:tenantId/smart-money/positioning/coin',
+      {
+        schema: {
+          tags: TAGS,
+          params: tenantParams,
+          querystring: positioningCoinQuery,
+          response: { 200: positioningCoinResponse },
+        },
+      },
+      async (request) => positioning.coin(requireSession(request), request.params.tenantId, request.query.coin),
     );
     app.get(
       '/tenants/:tenantId/smart-money/traders/:address',

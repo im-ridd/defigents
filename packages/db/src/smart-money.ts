@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
 
 /**
- * Typed wrappers around the smart money definer functions of migration 0060 (ADR 0032): the app
+ * Typed wrappers around the smart money definer functions of migrations 0060, 0062 and 0064 (ADR 0032, 0033): the app
  * role reads the global tables, and writes them only through these functions. Numbers are exact
  * decimal strings (ADR 0003).
  */
@@ -304,4 +304,70 @@ export function replaceSmartMoneyList(
     rank: t.rank,
   }));
   return written(db, sql`select app.replace_smart_money_list(${source}, ${JSON.stringify(payload)}::jsonb) as written`);
+}
+
+/** A position of one of the best analysed candidates, with the account it weighs on (SM-2b). */
+export interface CandidatePositionRecord {
+  readonly address: string;
+  readonly asset: string;
+  readonly side: 'long' | 'short';
+  readonly size: string;
+  readonly entryPrice: string | null;
+  readonly value: string;
+  readonly unrealizedPnl: string;
+  readonly leverage: string | null;
+  readonly accountValue: string;
+}
+
+/** The cohort's positions as read now, replacing every stored one. Returns positions written. */
+export function replaceCandidatePositions(
+  db: Executor,
+  positions: readonly CandidatePositionRecord[],
+): Promise<number> {
+  const payload = positions.map((p) => ({
+    address: p.address,
+    asset: p.asset,
+    side: p.side,
+    size: p.size,
+    entry_price: p.entryPrice,
+    value: p.value,
+    unrealized_pnl: p.unrealizedPnl,
+    leverage: p.leverage,
+    account_value: p.accountValue,
+  }));
+  return written(db, sql`select app.replace_candidate_positions(${JSON.stringify(payload)}::jsonb) as written`);
+}
+
+/** How a cohort is positioned on one coin. */
+export interface PositioningRecord {
+  readonly asset: string;
+  readonly longs: number;
+  readonly shorts: number;
+  readonly longUsd: string;
+  readonly shortUsd: string;
+}
+
+/**
+ * How a cohort of `traders` is positioned in the hour of `at`: replaces that hour's rows (the last
+ * reading of the hour wins). Returns rows written.
+ */
+export function recordPositioning(
+  db: Executor,
+  at: Date,
+  cohort: 'top',
+  traders: number,
+  coins: readonly PositioningRecord[],
+): Promise<number> {
+  const payload = coins.map((c) => ({
+    asset: c.asset,
+    longs: c.longs,
+    shorts: c.shorts,
+    long_usd: c.longUsd,
+    short_usd: c.shortUsd,
+  }));
+  return written(
+    db,
+    sql`select app.record_positioning(${at.toISOString()}::timestamptz, ${cohort}, ${traders}::integer,
+      ${JSON.stringify(payload)}::jsonb) as written`,
+  );
 }

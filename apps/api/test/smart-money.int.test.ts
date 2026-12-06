@@ -4,6 +4,8 @@ import type {
   FollowedListResponse,
   FollowedWalletView,
   MovesResponse,
+  PositioningCoinResponse,
+  PositioningResponse,
   StoriesResponse,
   TraderResponse,
 } from '@defigents/api-contract';
@@ -488,5 +490,98 @@ describe('stories (ADR 0033)', () => {
     const carol = await setupAccount(t.app, 'Carol smart money');
     const response = await carol.client.get(`${base()}/stories`);
     expect(errorCode(response)).toBe('NOT_FOUND');
+  });
+});
+
+describe('positioning (ADR 0033)', () => {
+  const coin = `Z${String(Date.now()).slice(-8)}`;
+  const asset = `venue:hyperliquid/perp:${coin}`;
+  const [steady, bold, followedTrader] = [randomAddress(), randomAddress(), randomAddress()];
+  const hour = (hoursAgo: number) => new Date(Math.floor((Date.now() - hoursAgo * HOUR) / HOUR) * HOUR);
+  const reading = (ts: Date, longUsd: string, shortUsd: string) => ({
+    ts,
+    cohort: 'top',
+    asset,
+    longs: 1,
+    shorts: 1,
+    longUsd,
+    shortUsd,
+    traders: 2,
+  });
+
+  beforeAll(async () => {
+    await owner.db
+      .insert(schema.traderCandidates)
+      .values([candidate(steady, { displayName: 'Steady' }), candidate(bold, {})]);
+    const position = { asset, size: '10', entryPrice: '100', unrealizedPnl: '5', leverage: '2' };
+    await owner.db.insert(schema.candidatePositions).values([
+      { ...position, address: steady, side: 'long', value: '300000', accountValue: '600000' },
+      { ...position, address: bold, side: 'short', value: '100000', accountValue: '50000' },
+    ]);
+    await owner.db
+      .insert(schema.positioningHistory)
+      .values([
+        reading(hour(0), '300000', '100000'),
+        reading(hour(24), '100000', '100000'),
+        reading(hour(24 * 7), '0', '50000'),
+      ]);
+    const view = await follow(followedTrader, 'Followed on Z');
+    await owner.db
+      .update(schema.trackedAddresses)
+      .set({ perpAccountValue: '40000', positionsAt: new Date() })
+      .where(eq(schema.trackedAddresses.address, followedTrader));
+    await owner.db
+      .insert(schema.trackedPerpPositions)
+      .values([
+        { address: followedTrader, asset, side: 'long', size: '2', value: '20000', unrealizedPnl: '0', leverage: '1' },
+      ]);
+    expect(view.label).toBe('Followed on Z');
+  });
+
+  it('counts the best traders and the followed wallets on each coin, with the change since', async () => {
+    const response = await alice.client.get(`${base()}/positioning`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    const body = response.body as PositioningResponse;
+    expect(body.topTraders).toBe(2);
+    expect(body.updatedAt).not.toBeNull();
+    expect(body.coins.find((c) => c.asset === asset)).toEqual({
+      asset,
+      symbol: coin,
+      logoUrl: null,
+      top: {
+        longs: 1,
+        shorts: 1,
+        longUsd: '300000',
+        shortUsd: '100000',
+        netUsd: '200000',
+        change24h: '200000',
+        change7d: '250000',
+      },
+      followed: { longs: 1, shorts: 0, longUsd: '20000', shortUsd: '0', netUsd: '20000' },
+    });
+  });
+
+  it('lists who holds the coin, largest first, with the week of readings', async () => {
+    const response = await alice.client.get(`${base()}/positioning/coin?coin=${coin}`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    const body = response.body as PositioningCoinResponse;
+    // The reading of a week ago starts just before the week shown.
+    expect(body.history.map((h) => h.netUsd)).toEqual(['0', '200000']);
+    expect(body.traders.map((t) => [t.name, t.top, t.side, t.valueUsd, t.accountShare, t.followedId !== null])).toEqual(
+      [
+        ['Steady', true, 'long', '300000', '0.5', false],
+        [null, true, 'short', '100000', '2', false],
+        ['Followed on Z', false, 'long', '20000', '0.5', true],
+      ],
+    );
+    expect(errorCode(await alice.client.get(`${base()}/positioning/coin?coin=not-a-coin`))).toBe('INVALID_INPUT');
+  });
+
+  it('keeps the followed wallets inside the workspace', async () => {
+    const dave = await setupAccount(t.app, 'Dave smart money');
+    const daveBase = `/api/tenants/${dave.me.tenants[0]?.id ?? ''}/smart-money`;
+    const body = (await dave.client.get(`${daveBase}/positioning`)).body as PositioningResponse;
+    expect(body.coins.find((c) => c.asset === asset)?.followed).toBeNull();
+    expect(errorCode(await dave.client.get(`${base()}/positioning`))).toBe('NOT_FOUND');
   });
 });

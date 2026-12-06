@@ -17,7 +17,9 @@ export { historySync, walletMovements, walletTransactions } from './history.ts';
 export * from './positions.ts';
 export { exchangeAccounts } from './exchanges.ts';
 export {
+  candidatePositions,
   followedWallets,
+  positioningHistory,
   smartMoneyLists,
   trackedAddresses,
   trackedBalances,

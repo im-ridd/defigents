@@ -24,7 +24,8 @@
    - Per le posizioni ancora aperte, come è andata da allora (prezzo di adesso dalle posizioni lette).
    - API `GET /smart-money/stories` (storie per pagina di giorni + riassunto); il feed mostra le storie, le
      transazioni restano a un tocco ("Tutte le transazioni").
-2. **SM-2b — Posizionamento.**
+2. **SM-2b — Posizionamento.** *Fatto il 2026-12-06* (dettagli nell'ADR 0033, punto 4: storico solo per i
+   migliori candidati, i seguiti al volo).
    - Per ogni coin: quanti seguiti e quanti dei migliori candidati analizzati sono long o short, esposizione netta,
      variazione a 24 ore e 7 giorni. Le posizioni dei migliori candidati (fino a 100) si leggono da Hyperliquid
      ogni 15 minuti (peso 2 a lettura: ~13 al minuto) e si salvano in una serie oraria.

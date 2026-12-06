@@ -21,6 +21,7 @@ import {
   readFollowedCurves,
   readFollowedFills,
   readFollowedPositions,
+  readTopPositioning,
   refreshCandidates,
   type DiscoveryDependencies,
 } from './jobs/smart-money-jobs.ts';
@@ -35,6 +36,8 @@ const CANDIDATES_EVERY_MS = 24 * 3_600_000;
 /** A few candidates every 10 minutes: the 300 of the day spread over it, with room for retries. */
 const ANALYSIS_EVERY_MS = 10 * 60_000;
 const ANALYSIS_BATCH = 5;
+/** The best candidates' positions: ~100 reads of weight 2 every 15 minutes (ADR 0033). */
+const POSITIONING_EVERY_MS = 15 * 60_000;
 
 /** The followed EVM wallets: chains checked every hour (each address once a day), moves, balances. */
 const EVM_CHAINS_EVERY_MS = 3_600_000;
@@ -79,6 +82,10 @@ export function smartMoneySchedules(deps: SmartMoneyJobDependencies): Map<string
     [
       SMART_MONEY_JOB.analyzeCandidates,
       { queue: DISCOVERY_QUEUE, every: ANALYSIS_EVERY_MS, run: () => analyzeCandidates(discovery, ANALYSIS_BATCH) },
+    ],
+    [
+      SMART_MONEY_JOB.readPositioning,
+      { queue: DISCOVERY_QUEUE, every: POSITIONING_EVERY_MS, run: () => readTopPositioning(discovery) },
     ],
   ]);
   if (lists.providers.length > 0) {

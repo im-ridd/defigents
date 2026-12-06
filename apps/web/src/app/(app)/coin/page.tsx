@@ -8,6 +8,7 @@ import { ActivityList } from '@/components/activity-list.tsx';
 import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
 import { CandleChart, type Candle } from '@/components/candle-chart.tsx';
+import { CoinSmartMoney } from '@/components/smart-money/coin-smart-money.tsx';
 import { Alert, Card, cn, ShowMore, Toggle } from '@/components/ui.tsx';
 import { ValueChart, type ChartFormat, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
@@ -450,6 +451,7 @@ function CoinDetail(): JSX.Element {
         <div className="order-3 flex min-w-0 flex-col gap-6 lg:order-none">
           <HoldingsCard coin={coin} data={data} />
           <CoinPnl tenantId={tenantId} walletId={walletId} coin={coin} />
+          <CoinSmartMoney tenantId={tenantId} symbol={coin.symbol} />
         </div>
       </div>
     </div>

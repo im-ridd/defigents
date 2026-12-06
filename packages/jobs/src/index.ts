@@ -157,6 +157,8 @@ export const SMART_MONEY_JOB = {
   refreshCandidates: 'refresh-trader-candidates',
   /** A few candidates analysed at a time, so the day's analysis is spread out. */
   analyzeCandidates: 'analyze-trader-candidates',
+  /** Open positions of the best candidates and their positioning per coin (every 15 minutes). */
+  readPositioning: 'read-top-positioning',
   /** Smart money lists of paid providers (Nansen), once a day. */
   refreshSmartLists: 'refresh-smart-money-lists',
   /** EVM chains where the followed addresses are active (each once a day). */

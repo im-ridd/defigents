@@ -256,3 +256,57 @@ export const smartMoneyLists = pgTable(
     check('smart_money_lists_address', sql`${t.address} ~ ${TRACKED_ADDRESS}`),
   ],
 );
+
+/**
+ * Open positions of the best analysed candidates (SM-2b, ADR 0033): the cohort the positioning is
+ * counted on. Replaced as a whole every 15 minutes with what could be read.
+ */
+export const candidatePositions = pgTable(
+  'candidate_positions',
+  {
+    address: text('address')
+      .notNull()
+      .references(() => traderCandidates.address, { onDelete: 'cascade' }),
+    /** `venue:hyperliquid/perp:BTC`. */
+    asset: text('asset').notNull(),
+    /** `long` or `short`. */
+    side: text('side').notNull(),
+    /** Coins, positive. */
+    size: numeric('size').notNull(),
+    entryPrice: numeric('entry_price'),
+    /** USD notional. */
+    value: numeric('value').notNull(),
+    unrealizedPnl: numeric('unrealized_pnl').notNull(),
+    leverage: numeric('leverage'),
+    /** The trader's account value when read: what the position weighs on it. */
+    accountValue: numeric('account_value').notNull(),
+    readAt: timestamp('read_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.address, t.asset] }),
+    check('candidate_positions_side', sql`${t.side} IN ('long', 'short')`),
+    index('candidate_positions_asset_idx').on(t.asset),
+  ],
+);
+
+/**
+ * How a cohort of traders is positioned on each coin, hour by hour (hypertable): the last reading
+ * of the hour. The series the 24-hour and 7-day changes are read from.
+ */
+export const positioningHistory = pgTable(
+  'positioning_history',
+  {
+    /** Start of the hour. */
+    ts: timestamp('ts', { withTimezone: true }).notNull(),
+    /** `top`: the best analysed candidates. */
+    cohort: text('cohort').notNull(),
+    asset: text('asset').notNull(),
+    longs: smallint('longs').notNull(),
+    shorts: smallint('shorts').notNull(),
+    longUsd: numeric('long_usd').notNull(),
+    shortUsd: numeric('short_usd').notNull(),
+    /** Traders of the cohort read that hour (with or without a position on the coin). */
+    traders: smallint('traders').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.cohort, t.asset, t.ts] })],
+);

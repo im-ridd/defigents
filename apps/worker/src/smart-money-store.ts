@@ -1,6 +1,8 @@
 import {
   CURVE_WINDOWS,
+  HIDDEN_TRADER_STYLES,
   traderAddress,
+  type CoinPositioning,
   type PerpAccount,
   type PerpCurves,
   type PerpMove,
@@ -9,7 +11,9 @@ import {
 import {
   recordCandidateError,
   recordPerpMoves,
+  recordPositioning,
   recordTrackerError,
+  replaceCandidatePositions,
   replaceTraderCandidates,
   saveCandidateAnalysis,
   savePerpAccount,
@@ -20,7 +24,7 @@ import {
   type Database,
   type TraderCandidateRecord,
 } from '@defigents/db';
-import { and, asc, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, inArray, isNotNull, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
 
 /** Where the reading of a followed address is. */
 export interface FollowedState {
@@ -43,6 +47,10 @@ export interface SmartMoneyStore {
   candidatesToAnalyze(limit: number, staleBefore: Date): Promise<TraderAddress[]>;
   saveAnalysis(address: TraderAddress, analysis: CandidateAnalysisRecord): Promise<void>;
   recordAnalysisError(address: TraderAddress, error: string): Promise<void>;
+  /** The best analysed candidates, in the order of the steady lens, without bots and the like. */
+  positioningCohort(limit: number): Promise<TraderAddress[]>;
+  /** The cohort's accounts as read now and their positioning per coin, for the hour of `at`. */
+  savePositioning(at: Date, accounts: readonly PerpAccount[], coins: readonly CoinPositioning[]): Promise<void>;
 }
 
 /** Curves as stored: `[[ms, accountValue, pnl], ...]` per window. */
@@ -142,5 +150,41 @@ export class PostgresSmartMoneyStore implements SmartMoneyStore {
 
   recordAnalysisError(address: TraderAddress, error: string): Promise<void> {
     return recordCandidateError(this.#db, address, error);
+  }
+
+  async positioningCohort(limit: number): Promise<TraderAddress[]> {
+    const { traderCandidates: c } = schema;
+    const rows = await this.#db
+      .select({ address: c.address })
+      .from(c)
+      .where(and(isNotNull(c.positiveFortnights), or(isNull(c.style), notInArray(c.style, [...HIDDEN_TRADER_STYLES]))))
+      .orderBy(
+        desc(c.positiveFortnights),
+        sql`${c.maxDrawdown} ASC NULLS LAST`,
+        sql`${c.return90d} DESC NULLS LAST`,
+        asc(c.address),
+      )
+      .limit(limit);
+    return rows.map((r) => traderAddress(r.address));
+  }
+
+  async savePositioning(at: Date, accounts: readonly PerpAccount[], coins: readonly CoinPositioning[]): Promise<void> {
+    const positions = accounts.flatMap((account) =>
+      account.positions.map((p) => ({
+        address: account.address,
+        asset: p.asset,
+        side: p.side,
+        size: p.size,
+        entryPrice: p.entryPrice ?? null,
+        value: p.value,
+        unrealizedPnl: p.unrealizedPnl,
+        leverage: p.leverage === undefined ? null : String(p.leverage),
+        accountValue: account.accountValue,
+      })),
+    );
+    await this.#db.transaction(async (tx) => {
+      await replaceCandidatePositions(tx, positions);
+      await recordPositioning(tx, at, 'top', accounts.length, coins);
+    });
   }
 }

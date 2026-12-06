@@ -3,6 +3,7 @@ import {
   HYPERLIQUID,
   perpAssetId,
   traderAddress,
+  type CoinPositioning,
   type CurvePoint,
   type LeaderboardEntry,
   type PerpAccount,
@@ -28,6 +29,7 @@ import {
   readFollowedCurves,
   readFollowedFills,
   readFollowedPositions,
+  readTopPositioning,
   refreshCandidates,
 } from './smart-money-jobs.ts';
 
@@ -49,6 +51,8 @@ class MemoryStore implements SmartMoneyStore {
   due: TraderAddress[] = [];
   analyses = new Map<TraderAddress, CandidateAnalysisRecord>();
   analysisErrors: TraderAddress[] = [];
+  cohort: TraderAddress[] = [];
+  positioning: { at: Date; accounts: readonly PerpAccount[]; coins: readonly CoinPositioning[] }[] = [];
 
   followed(): Promise<FollowedState[]> {
     return Promise.resolve(this.states);
@@ -82,6 +86,13 @@ class MemoryStore implements SmartMoneyStore {
   }
   recordAnalysisError(address: TraderAddress): Promise<void> {
     this.analysisErrors.push(address);
+    return Promise.resolve();
+  }
+  positioningCohort(limit: number): Promise<TraderAddress[]> {
+    return Promise.resolve(this.cohort.slice(0, limit));
+  }
+  savePositioning(at: Date, accounts: readonly PerpAccount[], coins: readonly CoinPositioning[]): Promise<void> {
+    this.positioning.push({ at, accounts, coins });
     return Promise.resolve();
   }
 }
@@ -271,6 +282,26 @@ describe('discovery', () => {
   });
 });
 
+describe('positioning', () => {
+  it('reads the cohort and saves what it could read, failing the job after', async () => {
+    const store = new MemoryStore();
+    store.cohort = [A, B, C];
+    await expect(readTopPositioning(deps(store, reader([B]).perp))).rejects.toThrow('venue down');
+    const [saved] = store.positioning;
+    expect(saved?.at).toEqual(new Date(NOW));
+    expect(saved?.accounts.map((a) => a.address)).toEqual([A, C]);
+    expect(saved?.coins).toEqual([{ asset: BTC, longs: 2, shorts: 0, longUsd: '400000', shortUsd: '0' }]);
+  });
+
+  it('saves nothing without a cohort or when every reading fails', async () => {
+    const store = new MemoryStore();
+    expect(await readTopPositioning(deps(store, reader().perp))).toBe(0);
+    store.cohort = [A];
+    await expect(readTopPositioning(deps(store, reader([A]).perp))).rejects.toThrow('venue down');
+    expect(store.positioning).toEqual([]);
+  });
+});
+
 describe('smart money schedules', () => {
   const lists = { providers: [], save: () => Promise.resolve(0) };
 
@@ -282,6 +313,7 @@ describe('smart money schedules', () => {
       SMART_MONEY_JOB.readCurves,
       SMART_MONEY_JOB.refreshCandidates,
       SMART_MONEY_JOB.analyzeCandidates,
+      SMART_MONEY_JOB.readPositioning,
     ]);
     const processor = createSmartMoneyProcessor(jobs);
     expect(await processor({ name: SMART_MONEY_JOB.readEvmMoves })).toBe(0);

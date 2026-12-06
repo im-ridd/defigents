@@ -56,6 +56,8 @@ import { accountRoutes } from './routes/account-routes.ts';
 import { authRoutes } from './routes/auth-routes.ts';
 import { portfolioRoutes } from './routes/portfolio-routes.ts';
 import { smartMoneyRoutes } from './routes/smart-money-routes.ts';
+import { PositioningRepository } from './smart-money/positioning-repository.ts';
+import { PositioningService } from './smart-money/positioning-service.ts';
 import { SmartMoneyRepository } from './smart-money/smart-money-repository.ts';
 import { SmartMoneyService } from './smart-money/smart-money-service.ts';
 
@@ -225,13 +227,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   const lookups = deps.walletLookups ?? noWalletLookups;
+  const smartMoneyRepository = new SmartMoneyRepository(deps.db);
   const smartMoney = new SmartMoneyService({
-    repository: new SmartMoneyRepository(deps.db),
+    repository: smartMoneyRepository,
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     assetMeta: (ids) => portfolioRepository.assetMeta(ids),
     chainNames: () => portfolioRepository.chainNames(),
     traderAccount: (address) => lookups.traderAccount(address),
     kickoff: deps.followKickoff ?? (() => Promise.resolve()),
+  });
+  const positioning = new PositioningService({
+    positioning: new PositioningRepository(deps.db),
+    smartMoney: smartMoneyRepository,
+    membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
+    assetMeta: (ids) => portfolioRepository.assetMeta(ids),
   });
 
   registerErrorHandling(app);
@@ -249,7 +258,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });
-  await app.register(smartMoneyRoutes(smartMoney), { prefix: '/api' });
+  await app.register(smartMoneyRoutes(smartMoney, positioning), { prefix: '/api' });
   app.get(
     '/api/health',
     { config: { rateLimit: false }, schema: { response: { 200: z.object({ status: z.literal('ok') }) } } },

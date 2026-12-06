@@ -442,6 +442,20 @@
       "when": 1796506708495,
       "tag": "0062_smart_money_evm_security",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796546739293,
+      "tag": "0063_smart_money_positioning",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796546752311,
+      "tag": "0064_smart_money_positioning_security",
+      "breakpoints": true
     }
   ]
 }

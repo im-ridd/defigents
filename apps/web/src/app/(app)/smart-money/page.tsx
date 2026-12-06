@@ -5,6 +5,7 @@ import { Suspense, useCallback, useState, type JSX } from 'react';
 import { Discover } from '@/components/smart-money/discover.tsx';
 import { Feed } from '@/components/smart-money/feed.tsx';
 import { Following } from '@/components/smart-money/following.tsx';
+import { Positioning } from '@/components/smart-money/positioning.tsx';
 import { SwipeSections } from '@/components/swipe-sections.tsx';
 import { Alert, Button, Card, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
@@ -12,11 +13,12 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
-type Tab = 'discover' | 'feed' | 'following';
+type Tab = 'discover' | 'feed' | 'positioning' | 'following';
 
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'discover', label: 'Discover' },
   { value: 'feed', label: 'Feed' },
+  { value: 'positioning', label: 'Positioning' },
   { value: 'following', label: 'Following' },
 ];
 
@@ -72,6 +74,9 @@ function SmartMoney(): JSX.Element {
       <SwipeSections label="Section" options={TABS} value={tab} onChange={setTab}>
         {tab === 'discover' ? <Discover tenantId={tenant.id} canEdit={canEdit} onFollowed={reloadFollowed} /> : null}
         {tab === 'feed' ? <Feed tenantId={tenant.id} empty={emptyFeed} /> : null}
+        {tab === 'positioning' ? (
+          <Positioning tenantId={tenant.id} canEdit={canEdit} onFollowed={reloadFollowed} />
+        ) : null}
         {tab === 'following' && followed.data ? (
           <Following tenantId={tenant.id} canEdit={canEdit} data={followed.data} onChange={reloadFollowed} />
         ) : null}

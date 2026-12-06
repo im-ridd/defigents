@@ -3,7 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant } from '../src/context.ts';
 import {
+  candidatePositions,
   followedWallets,
+  positioningHistory,
   smartMoneyLists,
   trackedAddresses,
   trackedBalances,
@@ -17,6 +19,8 @@ import {
   recordEvmError,
   recordEvmMoves,
   recordPerpMoves,
+  recordPositioning,
+  replaceCandidatePositions,
   replaceSmartMoneyList,
   saveTrackedBalances,
   saveTrackedChains,
@@ -26,6 +30,7 @@ import {
   savePerpAccount,
   savePerpCurves,
   trackedFollowed,
+  type CandidatePositionRecord,
   type PerpMoveRecord,
   type TraderCandidateRecord,
 } from '../src/smart-money.ts';
@@ -359,5 +364,63 @@ describe('smart money lists', () => {
     expect(await replaceSmartMoneyList(handle.db, 'nansen', [])).toBe(0);
     const rows = await handle.db.select().from(smartMoneyLists).where(eq(smartMoneyLists.source, 'nansen'));
     expect(rows.map((r) => [r.address, r.scope, r.pnlUsd])).toEqual([[b, 'evm', '23431088.845716']]);
+  });
+});
+
+describe('positioning (ADR 0033)', () => {
+  const position = (address: string, over: Partial<CandidatePositionRecord> = {}): CandidatePositionRecord => ({
+    address,
+    asset: BTC,
+    side: 'long',
+    size: '2',
+    entryPrice: '90000',
+    value: '180000',
+    unrealizedPnl: '0',
+    leverage: '3',
+    accountValue: '500000',
+    ...over,
+  });
+
+  it("replaces the cohort's positions at every reading, for candidates only", async () => {
+    const [a, b] = [randomAddress(), randomAddress()];
+    await replaceTraderCandidates(handle.db, [candidate(a), candidate(b)]);
+    expect(
+      await replaceCandidatePositions(handle.db, [
+        position(a),
+        position(a, { asset: 'venue:hyperliquid/perp:ETH', side: 'short' }),
+        position(randomAddress()),
+        position(b, { asset: 'eip155:1/slip44:60' }),
+      ]),
+    ).toBe(2);
+    expect(await replaceCandidatePositions(handle.db, [position(b)])).toBe(1);
+    const rows = await handle.db.select().from(candidatePositions);
+    expect(rows.map((r) => [r.address, r.asset, r.accountValue])).toEqual([[b, BTC, '500000']]);
+    await expectDbRefusal(
+      handle.db.execute(sql`delete from candidate_positions`),
+      /permission denied/,
+      INSUFFICIENT_PRIVILEGE,
+    );
+  });
+
+  it('keeps the last reading of each hour', async () => {
+    const coin = `venue:hyperliquid/perp:T${String(Date.now())}`;
+    const row = (longs: number) => ({ asset: coin, longs, shorts: 1, longUsd: '100', shortUsd: '50.5' });
+    await recordPositioning(handle.db, new Date('2026-12-06T10:05:00Z'), 'top', 80, [row(3)]);
+    await recordPositioning(handle.db, new Date('2026-12-06T10:50:00Z'), 'top', 81, [row(4)]);
+    await recordPositioning(handle.db, new Date('2026-12-06T11:01:00Z'), 'top', 82, [row(5)]);
+    const rows = await handle.db
+      .select()
+      .from(positioningHistory)
+      .where(eq(positioningHistory.asset, coin))
+      .orderBy(positioningHistory.ts);
+    expect(rows.map((r) => [r.ts.toISOString(), r.longs, r.traders])).toEqual([
+      ['2026-12-06T10:00:00.000Z', 4, 81],
+      ['2026-12-06T11:00:00.000Z', 5, 82],
+    ]);
+    await expectDbRefusal(
+      handle.db.insert(positioningHistory).values({ ...row(1), ts: new Date(), cohort: 'top', traders: 1 }),
+      /permission denied/,
+      INSUFFICIENT_PRIVILEGE,
+    );
   });
 });

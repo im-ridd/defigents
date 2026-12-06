@@ -5,8 +5,11 @@ import {
   analyzeStyle,
   isTraderCandidate,
   perpMoves,
+  POSITIONING_COHORT,
+  positioningOf,
   STYLE_WINDOW_DAYS,
   type LeaderboardEntry,
+  type PerpAccount,
   type PerpAccountReader,
   type TraderAddress,
   type TraderLeaderboardProvider,
@@ -180,4 +183,29 @@ export async function analyzeCandidates(deps: SmartMoneyDependencies, batch: num
     },
     (address, error) => deps.store.recordAnalysisError(address, error),
   );
+}
+
+/**
+ * Open positions of the best analysed candidates and how they are positioned on each coin (SM-2b,
+ * ADR 0033). What could be read is saved even when some addresses fail; the job still fails then,
+ * so the admin page shows it. Returns the accounts read.
+ */
+export async function readTopPositioning(deps: SmartMoneyDependencies): Promise<number> {
+  const cohort = await deps.store.positioningCohort(POSITIONING_COHORT);
+  if (cohort.length === 0) return 0;
+  const accounts: PerpAccount[] = [];
+  let firstFailure: Error | undefined;
+  for (const address of cohort) {
+    try {
+      accounts.push(await deps.reader.account(address));
+    } catch (error) {
+      firstFailure ??= error instanceof Error ? error : new Error(errorText(error));
+    }
+  }
+  if (accounts.length > 0) {
+    const held = accounts.flatMap((a) => a.positions.map((p) => ({ ...p, address: a.address })));
+    await deps.store.savePositioning(new Date(deps.clock.now()), accounts, positioningOf(held));
+  }
+  if (firstFailure !== undefined) throw firstFailure;
+  return accounts.length;
 }

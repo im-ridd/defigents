@@ -5,11 +5,16 @@ import {
   flowWords,
   fractionPercent,
   groupMoves,
+  leanText,
+  longPercent,
   moveTitle,
   moveTone,
+  perpCoinName,
+  tradersSides,
   noPerpAccount,
   plainPercent,
   shareText,
+  sidesText,
   storyFacts,
   storyResult,
   storyLogo,
@@ -202,5 +207,29 @@ describe('stories', () => {
     expect(txLink('venue:hyperliquid', '0xabc')).toBe('https://app.hyperliquid.xyz/explorer/tx/0xabc');
     expect(txLink('eip155:8453', '0xabc')).toBe('https://basescan.org/tx/0xabc');
     expect(txLink('eip155:8453', null)).toBeUndefined();
+  });
+});
+
+describe('positioning', () => {
+  it('says which way a group leans and how the money splits', () => {
+    expect(leanText({ netUsd: '200000' })).toBe('Net long');
+    expect(leanText({ netUsd: '-5.5' })).toBe('Net short');
+    expect(leanText({ netUsd: '0' })).toBe('Flat');
+    expect(longPercent({ longUsd: '300000', shortUsd: '100000' })).toBe(75);
+    expect(longPercent({ longUsd: '0', shortUsd: '0' })).toBe(50);
+    expect(sidesText({ longs: 23, shorts: 7 })).toBe('23 long · 7 short');
+  });
+
+  it('adds up the traders of a coin and knows which symbols can be perps', () => {
+    expect(
+      tradersSides([
+        { side: 'long', valueUsd: '100' },
+        { side: 'long', valueUsd: '50.5' },
+        { side: 'short', valueUsd: '20' },
+      ]),
+    ).toEqual({ longs: 2, shorts: 1, longUsd: '150.5', shortUsd: '20' });
+    expect(perpCoinName('kPEPE')).toBe('kPEPE');
+    expect(perpCoinName('USDC.e')).toBeUndefined();
+    expect(perpCoinName(null)).toBeUndefined();
   });
 });

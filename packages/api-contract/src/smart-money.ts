@@ -399,3 +399,73 @@ export const traderResponse = z.object({
   error: z.string().nullable(),
 });
 export type TraderResponse = z.infer<typeof traderResponse>;
+
+/** How a group of traders is positioned on one coin (ADR 0033, SM-2b). */
+export const positioningSideView = z.object({
+  longs: z.number().int(),
+  shorts: z.number().int(),
+  longUsd: decimalString,
+  shortUsd: decimalString,
+  /** Long minus short: positive when the group leans long. */
+  netUsd: decimalString,
+});
+export type PositioningSideView = z.infer<typeof positioningSideView>;
+
+export const coinPositioningView = storyAsset.extend({
+  /** The best analysed candidates; null when none holds the coin. */
+  top: positioningSideView
+    .extend({
+      /** Change of the net exposure since a day and a week ago; null without a reading then. */
+      change24h: decimalString.nullable(),
+      change7d: decimalString.nullable(),
+    })
+    .nullable(),
+  /** The workspace's followed wallets; null when none holds the coin. */
+  followed: positioningSideView.nullable(),
+});
+export type CoinPositioningView = z.infer<typeof coinPositioningView>;
+
+export const positioningResponse = z.object({
+  /** When the best candidates were last read; null before the first reading. */
+  updatedAt: isoDate.nullable(),
+  /** Candidates read at the last reading, and followed wallets with an account read. */
+  topTraders: z.number().int(),
+  followedTraders: z.number().int(),
+  /** The most held first. */
+  coins: z.array(coinPositioningView),
+});
+export type PositioningResponse = z.infer<typeof positioningResponse>;
+
+export const positioningCoinQuery = z.object({
+  /** The Hyperliquid coin: `BTC`, `kPEPE`. */
+  coin: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9]{1,20}$/, 'Enter a coin symbol'),
+});
+export type PositioningCoinQuery = z.input<typeof positioningCoinQuery>;
+
+/** A trader positioned on the coin: one of the best candidates, a followed wallet, or both. */
+export const positionedTraderView = z.object({
+  address: z.string(),
+  /** The workspace's label, else the venue's name; null without either. */
+  name: z.string().nullable(),
+  followedId: uuid.nullable(),
+  top: z.boolean(),
+  side: z.enum(['long', 'short']),
+  valueUsd: decimalString,
+  /** Position value over the account value: above 1 with leverage; null when unknown. */
+  accountShare: decimalString.nullable(),
+  entryPrice: decimalString.nullable(),
+  unrealizedPnl: decimalString,
+  leverage: decimalString.nullable(),
+});
+export type PositionedTraderView = z.infer<typeof positionedTraderView>;
+
+export const positioningCoinResponse = storyAsset.extend({
+  /** The best candidates, hour by hour over the last week, oldest first. */
+  history: z.array(z.object({ ts: isoDate, longs: z.number().int(), shorts: z.number().int(), netUsd: decimalString })),
+  /** The largest positions first. */
+  traders: z.array(positionedTraderView),
+});
+export type PositioningCoinResponse = z.infer<typeof positioningCoinResponse>;

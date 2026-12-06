@@ -22,9 +22,10 @@ const GLOBAL_TABLES = new Set([
   'tracked_balances',
   'tracked_sync',
   'smart_money_lists',
+  'candidate_positions',
 ]);
 /** Global hypertables (no tenant data): readable by the app role, never writable. */
-const GLOBAL_HYPERTABLES = new Set(['prices', 'price_candles', 'tracked_events']);
+const GLOBAL_HYPERTABLES = new Set(['prices', 'price_candles', 'tracked_events', 'positioning_history']);
 /** Every SECURITY DEFINER function and the narrow role that must own it. */
 const DEFINER_OWNERS: Record<string, string> = {
   bootstrap_token_check: 'defigents_auth',
@@ -41,9 +42,11 @@ const DEFINER_OWNERS: Record<string, string> = {
   record_evm_moves: 'defigents_tracker',
   record_job_run: 'defigents_scheduler',
   record_perp_moves: 'defigents_tracker',
+  record_positioning: 'defigents_tracker',
   record_prices: 'defigents_refdata',
   record_tracker_error: 'defigents_tracker',
   recovery_code_redeem: 'defigents_auth',
+  replace_candidate_positions: 'defigents_tracker',
   replace_incentive_campaigns: 'defigents_refdata',
   replace_protocols: 'defigents_refdata',
   replace_smart_money_list: 'defigents_tracker',

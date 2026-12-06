@@ -27,7 +27,16 @@ dopo, con l'agente.
    per coin, numero di trader, coin più mosse), spiegabile e verificabile. Un testo scritto da un agente può venire
    dopo, sopra questi numeri.
 4. **Posizionamento da posizioni salvate in serie** (SM-2b): seguiti più i migliori candidati analizzati, così la
-   vista ha senso anche con pochi wallet seguiti.
+   vista ha senso anche con pochi wallet seguiti. In concreto (2026-12-06):
+   - il gruppo sono i **100 migliori candidati analizzati** nell'ordine della lente "costanti" (Discover), senza
+     bot, market maker, scalper e conti inattivi; il worker ne legge i conti ogni 15 minuti (~100 letture di peso
+     2) e ne sostituisce le posizioni in `candidate_positions` (tabella globale);
+   - ogni lettura salva anche il conteggio per coin (trader long e short, dollari long e short) in
+     `positioning_history`, una hypertable globale **già aggregata** e oraria (vince l'ultima lettura dell'ora):
+     da lì le variazioni a 24 ore e 7 giorni;
+   - i **seguiti** si contano al volo dalle posizioni lette ogni minuto, **senza storico**: è per workspace e una
+     serie per workspace non vale il costo; le loro variazioni si leggono nelle storie del feed;
+   - il conteggio è una funzione pura in `core`, la stessa per i due gruppi.
 5. **Contesto di mercato da fonti pubbliche senza chiave** (SM-2c), ciascuna dietro una capacità con il suo adapter
    e i contract test (ADR 0002), lette dal worker e salvate in tabelle globali.
 
@@ -38,6 +47,8 @@ dopo, con l'agente.
 - **Nansen per flussi e posizionamento:** i crediti gratuiti bastano solo per le liste (ADR 0032).
 
 ## Conseguenze
+- La pagina della coin mostra chi dei migliori trader e dei seguiti ha la coin in perp su Hyperliquid, e da che
+  lato; un clic porta alla pagina del trader per seguirlo.
 - Il feed diventa leggibile senza perdere il dettaglio: le transazioni restano a un tocco.
 - Il PnL salvato per ordine è al netto delle commissioni: una storia che non chiude niente mostra le commissioni,
   non un PnL negativo.
