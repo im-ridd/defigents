@@ -13,6 +13,14 @@ export function walletHref(walletId: string | undefined, page = '/'): string {
   return walletId === undefined ? path : `${path}?${new URLSearchParams({ [WALLET_PARAM]: walletId }).toString()}`;
 }
 
+/**
+ * A section's link: the pages that show the picked wallet keep it, the others (Smart Money: other
+ * people's wallets) open as they are. `walletHref` would send them home.
+ */
+export function sectionHref(walletId: string | undefined, page: string): string {
+  return SCOPED_PAGES.has(page) ? walletHref(walletId, page) : page;
+}
+
 /** Selected wallet id, or undefined for "all wallets". Needs a Suspense boundary above it. */
 export function useSelectedWallet(): string | undefined {
   return useSearchParams().get(WALLET_PARAM) ?? undefined;

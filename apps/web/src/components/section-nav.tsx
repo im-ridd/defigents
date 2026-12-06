@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { JSX } from 'react';
-import { useSelectedWallet, walletHref } from '@/lib/wallet-scope.ts';
+import { sectionHref, useSelectedWallet } from '@/lib/wallet-scope.ts';
 import { cn } from './ui.tsx';
 
 /** Outline icons, 24×24, drawn with the text colour. */
@@ -52,7 +52,7 @@ function useSections(): { href: string; label: string; icon: Icon; active: boole
   const wallet = useSelectedWallet();
   return SECTIONS.map((s) => ({
     ...s,
-    href: walletHref(wallet, s.href),
+    href: sectionHref(wallet, s.href),
     // The analytics and a coin's page belong to the portfolio; a trader's page to Smart Money.
     active:
       pathname === s.href ||
