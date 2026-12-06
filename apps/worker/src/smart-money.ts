@@ -1,6 +1,13 @@
-import { replaceSmartMoneyList, type Database, type SmartMoneyListRecord } from '@defigents/db';
+import { recordMarketMetrics, replaceSmartMoneyList, type Database, type SmartMoneyListRecord } from '@defigents/db';
 import { DISCOVERY_QUEUE, FOLLOWED_EVM_QUEUE, SMART_MONEY_JOB, SMART_MONEY_QUEUE } from '@defigents/jobs';
-import type { PerpAccountReader, SmartTraderListProvider, TraderLeaderboardProvider } from '@defigents/core';
+import type {
+  CandleProvider,
+  MarketMetric,
+  MarketMetricsProvider,
+  PerpAccountReader,
+  SmartTraderListProvider,
+  TraderLeaderboardProvider,
+} from '@defigents/core';
 import type { Clock } from '@defigents/providers';
 import { Queue, Worker, type Job } from 'bullmq';
 import type { Redis } from 'ioredis';
@@ -15,6 +22,7 @@ import {
   type FollowedEvmServices,
   type SmartTraderListDependencies,
 } from './jobs/followed-evm-jobs.ts';
+import { readMarket, type MarketDependencies } from './jobs/market-jobs.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
 import {
   analyzeCandidates,
@@ -45,6 +53,10 @@ const EVM_MOVES_EVERY_MS = 15 * 60_000;
 const EVM_BALANCES_EVERY_MS = 3_600_000;
 const SMART_LISTS_EVERY_MS = 24 * 3_600_000;
 
+/** Market context (ADR 0034): Hyperliquid with the positioning, the other sources every hour. */
+const MARKET_FAST_EVERY_MS = 15 * 60_000;
+const MARKET_HOURLY_EVERY_MS = 3_600_000;
+
 /** A recurring job: its queue, its rhythm and what it does (answering how many items it handled). */
 export interface ScheduledJob {
   readonly queue: string;
@@ -57,11 +69,13 @@ export interface SmartMoneyJobDependencies {
   readonly lists: SmartTraderListDependencies;
   /** Absent without an Alchemy key: the followed wallets are then read on Hyperliquid only. */
   readonly evm: FollowedEvmDependencies | undefined;
+  /** The market context: Hyperliquid every 15 minutes, the other sources and the regime every hour. */
+  readonly market?: { readonly fast: MarketDependencies; readonly hourly: MarketDependencies } | undefined;
 }
 
 /** Every smart money job this worker can run with the keys it has. */
 export function smartMoneySchedules(deps: SmartMoneyJobDependencies): Map<string, ScheduledJob> {
-  const { discovery, lists, evm } = deps;
+  const { discovery, lists, evm, market } = deps;
   const jobs = new Map<string, ScheduledJob>([
     [
       SMART_MONEY_JOB.readPositions,
@@ -93,6 +107,18 @@ export function smartMoneySchedules(deps: SmartMoneyJobDependencies): Map<string
       queue: DISCOVERY_QUEUE,
       every: SMART_LISTS_EVERY_MS,
       run: () => refreshSmartTraderLists(lists),
+    });
+  }
+  if (market) {
+    jobs.set(SMART_MONEY_JOB.readMarketFast, {
+      queue: DISCOVERY_QUEUE,
+      every: MARKET_FAST_EVERY_MS,
+      run: () => readMarket(market.fast),
+    });
+    jobs.set(SMART_MONEY_JOB.readMarketHourly, {
+      queue: DISCOVERY_QUEUE,
+      every: MARKET_HOURLY_EVERY_MS,
+      run: () => readMarket(market.hourly),
     });
   }
   if (evm) {
@@ -140,6 +166,11 @@ export interface SmartMoneyOptions {
   readonly smartTraderLists: readonly SmartTraderListProvider[];
   readonly followedEvm: FollowedEvmServices | undefined;
   readonly prices: PortfolioServices['prices'];
+  readonly market: {
+    readonly fast: readonly MarketMetricsProvider[];
+    readonly hourly: readonly MarketMetricsProvider[];
+    readonly candles: CandleProvider;
+  };
   readonly clock: Clock;
 }
 
@@ -168,7 +199,12 @@ export async function startSmartMoney(options: SmartMoneyOptions): Promise<() =>
     prices: options.prices,
     clock,
   };
-  const jobs = smartMoneySchedules({ discovery, lists, evm });
+  const save = (metrics: readonly MarketMetric[]): Promise<number> => recordMarketMetrics(db, metrics);
+  const market = {
+    fast: { providers: options.market.fast, save, clock },
+    hourly: { providers: options.market.hourly, candles: options.market.candles, save, clock },
+  };
+  const jobs = smartMoneySchedules({ discovery, lists, evm, market });
   const queues = new Map(QUEUES.map((name) => [name, new Queue(name, { connection: redis })]));
   for (const job of Object.values(SMART_MONEY_JOB)) {
     const scheduled = jobs.get(job);

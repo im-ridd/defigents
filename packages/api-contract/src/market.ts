@@ -1,0 +1,117 @@
+import { z } from 'zod';
+import { isoDate } from './common.ts';
+import { decimalString } from './portfolio.ts';
+import { storyAsset } from './smart-money.ts';
+
+/**
+ * Market context (ADR 0034, SM-2c): public figures about the whole market and the most traded
+ * coins, with the best traders' side next to the crowd's. Fractions as decimal strings (0.05 = 5%).
+ */
+
+export const marketRegimes = ['bull', 'bear', 'range'] as const;
+
+/** The trend of a major from its daily closes. */
+export const regimeView = z.object({
+  coin: z.string(),
+  regime: z.enum(marketRegimes),
+  /** Over the last 30 days. */
+  return30d: decimalString,
+  /** Price over its 200-day average, minus one. */
+  sma200Distance: decimalString,
+});
+export type RegimeView = z.infer<typeof regimeView>;
+
+/** Crypto Fear & Greed, 0 (extreme fear) to 100 (extreme greed), daily. */
+export const fearGreedView = z.object({
+  value: decimalString,
+  weekAgo: decimalString.nullable(),
+  monthAgo: decimalString.nullable(),
+  /** The last month, oldest first. */
+  history: z.array(z.object({ at: isoDate, value: decimalString })),
+});
+export type FearGreedView = z.infer<typeof fearGreedView>;
+
+/** Stablecoins in circulation, in USD: money ready to buy. */
+export const stablecoinsView = z.object({
+  valueUsd: decimalString,
+  /** Change as a fraction; null without a reading then. */
+  change7d: decimalString.nullable(),
+  change30d: decimalString.nullable(),
+});
+export type StablecoinsView = z.infer<typeof stablecoinsView>;
+
+/** Implied volatility of a coin's options over the next 30 days, annualised, in percent. */
+export const volatilityView = z.object({
+  coin: z.string(),
+  value: decimalString,
+  dayAgo: decimalString.nullable(),
+});
+export type VolatilityView = z.infer<typeof volatilityView>;
+
+/** What Polymarket's bettors expect of the next Fed meeting. */
+export const fedView = z.object({
+  /** Day of the decision (`2026-12-09`). */
+  meeting: z.string(),
+  /** The most likely first; probability 0 to 1. */
+  outcomes: z.array(z.object({ outcome: z.string(), probability: decimalString })),
+});
+export type FedView = z.infer<typeof fedView>;
+
+/** Funding per year as a fraction (positive: longs pay shorts), on each venue that lists the coin. */
+export const fundingView = z.object({
+  hyperliquid: decimalString.nullable(),
+  binance: decimalString.nullable(),
+  bybit: decimalString.nullable(),
+});
+
+/** The crowd's side on the largest venues: shares of accounts long, 0 to 1. Majors only. */
+export const crowdView = z.object({
+  /** Binance's top traders. */
+  topTraders: decimalString.nullable(),
+  /** Every Binance account. */
+  binanceAccounts: decimalString.nullable(),
+  /** Every Bybit account. */
+  bybitAccounts: decimalString.nullable(),
+  /** Binance taker buy over sell volume in the last hour (above 1: buyers press). */
+  takerBuySell: decimalString.nullable(),
+});
+export type CrowdView = z.infer<typeof crowdView>;
+
+/** The best analysed traders on Hyperliquid holding the coin (SM-2b). */
+export const smartSideView = z.object({
+  longs: z.number().int(),
+  shorts: z.number().int(),
+  /** Share of those traders that are long, 0 to 1: comparable with the crowd's shares. */
+  longShare: decimalString,
+  netUsd: decimalString,
+});
+export type SmartSideView = z.infer<typeof smartSideView>;
+
+export const marketCoinView = storyAsset.extend({
+  coin: z.string(),
+  price: decimalString.nullable(),
+  change24h: decimalString.nullable(),
+  volume24hUsd: decimalString.nullable(),
+  /** Open interest on Hyperliquid, and its change in a day as a fraction. */
+  openInterestUsd: decimalString.nullable(),
+  openInterestChange24h: decimalString.nullable(),
+  funding: fundingView,
+  /** Null for the coins whose crowd is not read. */
+  crowd: crowdView.nullable(),
+  /** Null when none of the best traders holds it. */
+  smartMoney: smartSideView.nullable(),
+});
+export type MarketCoinView = z.infer<typeof marketCoinView>;
+
+export const marketResponse = z.object({
+  /** The newest figure; null before the first reading. */
+  updatedAt: isoDate.nullable(),
+  regimes: z.array(regimeView),
+  fearGreed: fearGreedView.nullable(),
+  stablecoins: stablecoinsView.nullable(),
+  volatility: z.array(volatilityView),
+  fed: fedView.nullable(),
+  /** The most traded on Hyperliquid first. */
+  coins: z.array(marketCoinView),
+});
+export type MarketResponse = z.infer<typeof marketResponse>;

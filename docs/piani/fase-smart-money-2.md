@@ -30,7 +30,9 @@
      variazione a 24 ore e 7 giorni. Le posizioni dei migliori candidati (fino a 100) si leggono da Hyperliquid
      ogni 15 minuti (peso 2 a lettura: ~13 al minuto) e si salvano in una serie oraria.
    - Vista "Posizionamento" nella sezione e posizionamento della coin nella pagina della coin.
-3. **SM-2c — Contesto di mercato.** Una scheda "Mercato" con dati pubblici, salvati in serie:
+3. **SM-2c — Contesto di mercato.** *Fatto il 2026-12-06* (decisioni in
+   [ADR 0034](../adr/0034-contesto-di-mercato.md): una serie unica `market_metrics`; la Fed da Polymarket si
+   vede solo dal VPS). Una scheda "Market" con dati pubblici, salvati in serie:
    - **Hyperliquid** (`metaAndAssetCtxs`, `predictedFundings`): prezzo, funding, open interest, volume per coin;
      funding a confronto con Binance e Bybit;
    - **Binance Futures** (pubblico): rapporto long/short dei **top trader** e di tutti i conti, open interest

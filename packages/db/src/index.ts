@@ -29,6 +29,7 @@ export {
 export { enableAppLogin, MIGRATIONS_FOLDER, runMigrations } from './migrate.ts';
 export {
   listWalletRefs,
+  recordMarketMetrics,
   recordPrices,
   replaceIncentiveCampaigns,
   replaceProtocols,
@@ -38,6 +39,7 @@ export {
   type AssetRecord,
   type CampaignRecord,
   type CandleRecord,
+  type MarketMetricRecord,
   type PriceRecord,
   type ProtocolRecord,
   type WalletRef,

@@ -1,0 +1,57 @@
+# 0034 — Contesto di mercato: una serie unica da fonti pubbliche
+
+- **Stato:** Accettato (2026-12-06, blocco SM-2c del [piano](../piani/fase-smart-money-2.md))
+- **Data:** 2026-12-06
+- **Base:** [ADR 0033](0033-smart-money-storie-posizionamento-contesto.md) punto 5 ·
+  [ADR 0002](0002-capacita-e-registro-fornitori.md) · [ADR 0003](0003-identificativi-e-importi.md) ·
+  [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md)
+
+## Contesto
+La scheda Smart Money ha bisogno di un contesto: in che fase è il mercato, che umore ha, cosa fa la folla rispetto
+ai trader bravi. Le fonti gratuite sono tante e diverse (Hyperliquid, Binance Futures, Bybit, Deribit,
+alternative.me, DefiLlama, Polymarket), ognuna con la sua forma, la sua frequenza (oraria o giornaliera) e a volte
+un po' di storico.
+
+## Decisione
+1. **Una capacità sola, `MarketMetricsProvider`**, che restituisce cifre tutte uguali: `venue`, `metric` (un
+   elenco chiuso in `core`, con l'unità scritta accanto), `subject` (una coin, `market`, o per la Fed
+   `data della riunione|esito`), `value` decimale esatto e `at`, il momento in cui la cifra è misurata. Ogni
+   fonte è un adapter con fixture registrate e la suite di contratto `describeMarketMetricsContract`.
+2. **Le fonti danno anche lo storico recente quando ce l'hanno** (Binance e Bybit 25 ore, Deribit 25 ore,
+   Fear & Greed e stablecoin 31 giorni): le variazioni a 24 ore, 7 e 30 giorni funzionano dalla prima lettura.
+3. **Una sola hypertable globale `market_metrics`**, una riga per venue, metrica, soggetto e ora, all'**ora della
+   misura** (non della lettura): rileggere lo stesso storico non crea doppioni, e l'ultima lettura dell'ora vince.
+   Si scrive solo con `app.record_market_metrics` (proprietario `defigents_refdata`), che scarta nomi malformati e
+   cifre dal futuro.
+4. **Due job sulla coda della scoperta**: Hyperliquid ogni 15 minuti (due chiamate di peso 20, lo stesso budget
+   delle letture dei trader) e le altre fonti ogni ora, ciascuna isolata: una che fallisce lascia salvare le altre
+   e il job risulta fallito nella pagina admin.
+5. **Il regime** (rialzo, ribasso, laterale) si calcola in `core` dalle candele giornaliere di Binance di BTC ed
+   ETH (200 giorni): rialzo se prezzo e media a 50 giorni stanno sopra la media a 200, ribasso se entrambi sotto.
+   Si salva nella stessa serie (1, 0, −1) con il rendimento a 30 giorni e la distanza dalla media a 200.
+6. **Il funding si salva all'ora** su ogni venue (Binance e Bybit pagano ogni 4 o 8 ore: si divide), così si
+   confronta; l'API lo mostra all'anno.
+7. **La scheda "Market"** mette i trader migliori (posizionamento di SM-2b, quota dei trader long) accanto alla
+   folla di Binance e Bybit (quota dei conti long) sulle cinque coin maggiori, con una frase che dice se sono
+   d'accordo. Le parole e le soglie sono solo di presentazione, nel web.
+
+## Alternative scartate
+- **Una tabella per fonte:** sette tabelle, sette funzioni definer e sette query per la stessa vista.
+- **Salvare all'ora della lettura:** lo storico che le fonti danno andrebbe perso o duplicato.
+- **Coinglass e simili:** i dati aggregati della folla sono a pagamento; Binance e Bybit danno gli stessi numeri
+  per le loro piattaforme, gratis.
+- **ETF e CoinGecko:** gli ETF non sono gratuiti in forma utile, il budget di CoinGecko è già stretto.
+
+## Conseguenze
+- ~400 serie, ~3,5 milioni di righe l'anno: piccolo per una hypertable a chunk mensili; una retention si aggiunge
+  se servirà.
+- Una metrica nuova richiede di aggiungerla all'elenco in `core` (il database accetta ogni nome ben formato).
+- **Polymarket non risponde dalla rete di casa** (dal VPS sì): la sua fixture si registra salvando la risposta dal
+  VPS (`record-fixtures --polymarket=<file>`), e in sviluppo la riga della Fed non compare.
+- Binance Futures blocca alcuni paesi: dal VPS (Germania) risponde; se un giorno smettesse, la folla resta con
+  Bybit.
+
+## Quando rivederla
+- Se la scheda serve per decidere (segnali, avvisi), le soglie della frase "folla contro trader migliori" vanno
+  provate sullo storico, come il punteggio di SM-3.
+- Se le serie crescono troppo o servono dati al minuto, retention o aggregati continui di TimescaleDB.

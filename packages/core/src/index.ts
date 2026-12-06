@@ -217,3 +217,11 @@ export {
   type HeldPosition,
 } from './smart-money/positioning.ts';
 export type { PerpAccountReader, SmartTraderListProvider, TraderLeaderboardProvider } from './smart-money/ports.ts';
+export {
+  MARKET_METRICS,
+  WHOLE_MARKET,
+  type MarketMetric,
+  type MarketMetricKind,
+  type MarketMetricsProvider,
+} from './market/model.ts';
+export { marketRegime, REGIME_DAYS, regimeValue, type MarketRegime, type RegimeReading } from './market/regime.ts';

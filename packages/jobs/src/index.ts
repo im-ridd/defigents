@@ -159,6 +159,10 @@ export const SMART_MONEY_JOB = {
   analyzeCandidates: 'analyze-trader-candidates',
   /** Open positions of the best candidates and their positioning per coin (every 15 minutes). */
   readPositioning: 'read-top-positioning',
+  /** Market context of Hyperliquid: prices, funding, open interest (every 15 minutes, ADR 0034). */
+  readMarketFast: 'read-market-fast',
+  /** Market context of the other sources and the regime (every hour, ADR 0034). */
+  readMarketHourly: 'read-market-hourly',
   /** Smart money lists of paid providers (Nansen), once a day. */
   refreshSmartLists: 'refresh-smart-money-lists',
   /** EVM chains where the followed addresses are active (each once a day). */

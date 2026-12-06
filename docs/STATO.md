@@ -164,9 +164,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
    più seguiti, di tipi diversi; i claim di Steem/Hive non ne fanno parte. Firma dal wallet esterno
    ([ADR 0007](adr/0007-esecuzione-ibrida.md)) da ridecidere nello studio.
 3. Perp DEX e Hyperliquid: sessione dedicata (l'utente non usa Lighter). **Smart Money SM-1 fatto** (seguire
-   trader Hyperliquid ed EVM, [piano](piani/fase-smart-money.md)); **SM-2a e SM-2b fatti** (feed a storie,
-   posizionamento). Prossimo: SM-2c contesto di mercato ([piano](piani/fase-smart-money-2.md)); il copy simulato
-   (SM-3) dopo il test in avanti del 19/12.
+   trader Hyperliquid ed EVM, [piano](piani/fase-smart-money.md)); **SM-2a, SM-2b e SM-2c fatti** (feed a storie,
+   posizionamento, contesto di mercato, [piano](piani/fase-smart-money-2.md), [ADR 0034](adr/0034-contesto-di-mercato.md)).
+   Prossimo: il copy simulato (SM-3) dopo il test in avanti del 19/12; le news con l'agente.
 4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 8 Exchange (HTX),
    Fase 9 SaaS.
 

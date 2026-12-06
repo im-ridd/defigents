@@ -5,6 +5,7 @@ import {
   followedListResponse,
   followedParams,
   followedWalletView,
+  marketResponse,
   movesQuery,
   movesResponse,
   positioningCoinQuery,
@@ -20,6 +21,7 @@ import {
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { requireSession } from '../http/session.ts';
+import type { MarketService } from '../smart-money/market-service.ts';
 import type { PositioningService } from '../smart-money/positioning-service.ts';
 import type { SmartMoneyService } from '../smart-money/smart-money-service.ts';
 
@@ -28,11 +30,12 @@ const TAGS = ['smart-money'];
 
 /**
  * Smart money (ADR 0032, 0033): Discover, followed wallets, their moves and stories, a trader's
- * page, the positioning.
+ * page, the positioning, the market context (ADR 0034).
  */
 export function smartMoneyRoutes(
   smartMoney: SmartMoneyService,
   positioning: PositioningService,
+  market: MarketService,
 ): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get(
@@ -92,6 +95,11 @@ export function smartMoneyRoutes(
         },
       },
       async (request) => positioning.coin(requireSession(request), request.params.tenantId, request.query.coin),
+    );
+    app.get(
+      '/tenants/:tenantId/smart-money/market',
+      { schema: { tags: TAGS, params: tenantParams, response: { 200: marketResponse } } },
+      async (request) => market.overview(requireSession(request), request.params.tenantId),
     );
     app.get(
       '/tenants/:tenantId/smart-money/traders/:address',

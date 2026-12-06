@@ -323,12 +323,20 @@ describe('smart money schedules', () => {
   it('adds the lists and the EVM jobs, each on its queue', () => {
     const provider = { id: 'nansen', smartTraders: () => Promise.resolve([]) };
     const evm = {} as FollowedEvmDependencies;
+    const market = { providers: [], save: () => Promise.resolve(0), clock: new ManualClock() };
     const jobs = smartMoneySchedules({
       discovery: deps(new MemoryStore(), reader().perp),
       lists: { ...lists, providers: [provider] },
       evm,
+      market: { fast: market, hourly: market },
     });
-    expect(jobs.get(SMART_MONEY_JOB.refreshSmartLists)?.queue).toBe(DISCOVERY_QUEUE);
+    for (const job of [
+      SMART_MONEY_JOB.refreshSmartLists,
+      SMART_MONEY_JOB.readMarketFast,
+      SMART_MONEY_JOB.readMarketHourly,
+    ]) {
+      expect(jobs.get(job)?.queue).toBe(DISCOVERY_QUEUE);
+    }
     for (const job of [
       SMART_MONEY_JOB.discoverEvmChains,
       SMART_MONEY_JOB.readEvmMoves,

@@ -27,6 +27,7 @@ import type {
   DecimalString,
   HistoryProvider,
   IncentiveProvider,
+  MarketMetricsProvider,
   NameResolver,
   NativeBalanceReader,
   Position,
@@ -117,8 +118,17 @@ import {
   HyperliquidAccounts,
   HyperliquidApi,
   HyperliquidLeaderboard,
+  HyperliquidMarket,
   WeightBudget,
 } from '@defigents/hyperliquid';
+import {
+  BinanceFutures,
+  BybitAccountRatio,
+  DefiLlamaStablecoins,
+  DeribitVolatility,
+  FearGreedIndex,
+  PolymarketFed,
+} from '@defigents/adapters-market';
 import {
   KASPA_API,
   KASPA_MAINNET,
@@ -341,6 +351,15 @@ export interface WorkerServices extends PortfolioServices {
    * monthly budget is kept for the user's own coins (a whale holds hundreds of unknown tokens).
    */
   readonly trackedPrices: PriceRouter;
+  /**
+   * The market context (ADR 0034): Hyperliquid's figures (read with the positioning), the other
+   * public sources, and the daily candles of the regime.
+   */
+  readonly market: {
+    readonly fast: readonly MarketMetricsProvider[];
+    readonly hourly: readonly MarketMetricsProvider[];
+    readonly candles: CandleProvider;
+  };
 }
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
@@ -382,6 +401,13 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'defillama-protocols': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     // Binance's public market data allows far more (6000 weight a minute); a few calls a run suffice.
     binance: { ...DEFAULT_GATE_POLICY, minIntervalMs: 250 },
+    // Binance's futures statistics: 1000 calls every 5 minutes per IP; 20 an hour are used.
+    'binance-futures': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    // Deribit, alternative.me, DefiLlama's stablecoins and Polymarket: public, a few calls an hour.
+    deribit: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    'alternative-me': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
+    'defillama-stablecoins': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
+    polymarket: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     merkl: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     coingecko: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2100, quota: { perMonth: config.coingeckoCallsPerMonth } },
     // Nansen's free plan: 10 credits a day, the two lists of 5 (ADR 0032). No retries: a retried
@@ -590,7 +616,9 @@ function kaspaAdapters(ctx: BuildContext): FamilyAdapters {
  * Hyperliquid, read-only and without a key (ADR 0032): one weight budget for every call of this
  * process, as the venue limits by IP. The leaderboard file is ~40 MB: its own client, a long timeout.
  */
-function hyperliquidAdapters(ctx: BuildContext): Pick<WorkerServices, 'perpAccounts' | 'traderLeaderboard'> {
+function hyperliquidAdapters(ctx: BuildContext): Pick<WorkerServices, 'perpAccounts' | 'traderLeaderboard'> & {
+  market: MarketMetricsProvider;
+} {
   const api = new HyperliquidApi({
     info: ctx.http('hyperliquid'),
     stats: ctx.http('hyperliquid-stats', { timeoutMs: 120_000 }),
@@ -599,7 +627,20 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<WorkerServices, 'perpAccou
   return {
     perpAccounts: new HyperliquidAccounts({ id: 'hyperliquid', api, clock: ctx.clock }),
     traderLeaderboard: new HyperliquidLeaderboard({ id: 'hyperliquid-leaderboard', api }),
+    market: new HyperliquidMarket({ id: 'hyperliquid-market', api, clock: ctx.clock }),
   };
+}
+
+/** Public market context without a key (ADR 0034), read every hour. */
+function marketSources(ctx: BuildContext): MarketMetricsProvider[] {
+  return [
+    new BinanceFutures({ http: ctx.http('binance-futures') }),
+    new BybitAccountRatio({ http: ctx.http('bybit') }),
+    new DeribitVolatility({ http: ctx.http('deribit'), clock: ctx.clock }),
+    new FearGreedIndex({ http: ctx.http('alternative-me') }),
+    new DefiLlamaStablecoins({ http: ctx.http('defillama-stablecoins', { timeoutMs: 60_000 }) }),
+    new PolymarketFed({ http: ctx.http('polymarket'), clock: ctx.clock }),
+  ];
 }
 
 /** Nansen's smart money lists in the discovery (ADR 0032), only with its key. */
@@ -934,10 +975,11 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     prices.filter((p) => p.id !== 'coingecko'),
     clock,
   );
-  const hyperliquid = hyperliquidAdapters(ctx);
+  const { market: hyperliquidMarket, ...hyperliquid } = hyperliquidAdapters(ctx);
   return {
     providerStatus: () => gates.statuses(),
     ...hyperliquid,
+    market: { fast: [hyperliquidMarket], hourly: marketSources(ctx), candles: binance },
     smartTraderLists: smartTraderLists(ctx),
     followedEvm: followedEvmServices(ctx),
     familyChains,

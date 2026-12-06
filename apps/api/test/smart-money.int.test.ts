@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type {
+  MarketResponse,
   DiscoverResponse,
   FollowedListResponse,
   FollowedWalletView,
@@ -583,5 +584,91 @@ describe('positioning (ADR 0033)', () => {
     const body = (await dave.client.get(`${daveBase}/positioning`)).body as PositioningResponse;
     expect(body.coins.find((c) => c.asset === asset)?.followed).toBeNull();
     expect(errorCode(await dave.client.get(`${base()}/positioning`))).toBe('NOT_FOUND');
+  });
+});
+
+describe('market context (ADR 0034)', () => {
+  const coin = `M${String(Date.now()).slice(-8)}`;
+  const asset = `venue:hyperliquid/perp:${coin}`;
+  const hour = (hoursAgo: number) => new Date(Math.floor((Date.now() - hoursAgo * HOUR) / HOUR) * HOUR);
+  const day = (daysAgo: number) => new Date(Math.floor((Date.now() - daysAgo * 24 * HOUR) / (24 * HOUR)) * 24 * HOUR);
+  const figure = (venue: string, metric: string, subject: string, value: string, ts: Date) => ({
+    venue,
+    metric,
+    subject,
+    value,
+    ts,
+  });
+
+  beforeAll(async () => {
+    const meeting = new Date(Date.now() + 5 * 24 * HOUR).toISOString().slice(0, 10);
+    await owner.db
+      .insert(schema.marketMetrics)
+      .values([
+        figure('hyperliquid', 'volume-24h', coin, '9000000000000', hour(0)),
+        figure('hyperliquid', 'price', coin, '50000', hour(0)),
+        figure('hyperliquid', 'price-change-24h', coin, '-0.02', hour(0)),
+        figure('hyperliquid', 'funding', coin, '0.00001', hour(0)),
+        figure('binance', 'funding', coin, '0.000002', hour(0)),
+        figure('hyperliquid', 'open-interest', coin, '1100', hour(0)),
+        figure('hyperliquid', 'open-interest', coin, '1000', hour(24)),
+        figure('binance', 'top-trader-long-share', coin, '0.7', hour(0)),
+        figure('bybit', 'account-long-share', coin, '0.65', hour(0)),
+        figure('alternative.me', 'fear-greed', 'market', '20', day(0)),
+        figure('alternative.me', 'fear-greed', 'market', '45', day(7)),
+        figure('defillama', 'stablecoin-supply', 'market', '110', day(0)),
+        figure('defillama', 'stablecoin-supply', 'market', '100', day(30)),
+        figure('binance', 'regime', 'BTC', '-1', hour(0)),
+        figure('binance', 'return-30d', 'BTC', '-0.3', hour(0)),
+        figure('binance', 'sma-200-distance', 'BTC', '-0.25', hour(0)),
+        figure('deribit', 'implied-volatility', 'BTC', '60', hour(0)),
+        figure('deribit', 'implied-volatility', 'BTC', '50', hour(24)),
+        figure('polymarket', 'fed-decision', `${meeting}|No change`, '0.3', hour(0)),
+        figure('polymarket', 'fed-decision', `${meeting}|25 bps cut`, '0.7', hour(0)),
+      ]);
+    await owner.db.insert(schema.positioningHistory).values({
+      ts: hour(0),
+      cohort: 'top',
+      asset,
+      longs: 1,
+      shorts: 3,
+      longUsd: '1000',
+      shortUsd: '4000',
+      traders: 4,
+    });
+  });
+
+  it('describes the market and its most traded coins, next to the best traders', async () => {
+    const response = await alice.client.get(`${base()}/market`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    const body = response.body as MarketResponse;
+    expect(body.updatedAt).not.toBeNull();
+    expect(body.coins[0]).toEqual({
+      asset,
+      symbol: coin,
+      logoUrl: null,
+      coin,
+      price: '50000',
+      change24h: '-0.02',
+      volume24hUsd: '9000000000000',
+      openInterestUsd: '1100',
+      openInterestChange24h: '0.1',
+      funding: { hyperliquid: '0.0876', binance: '0.01752', bybit: null },
+      crowd: { topTraders: '0.7', binanceAccounts: null, bybitAccounts: '0.65', takerBuySell: null },
+      smartMoney: { longs: 1, shorts: 3, longShare: '0.25', netUsd: '-3000' },
+    });
+    expect(body.regimes).toEqual([{ coin: 'BTC', regime: 'bear', return30d: '-0.3', sma200Distance: '-0.25' }]);
+    expect(body.fearGreed).toMatchObject({ value: '20', weekAgo: '45' });
+    expect(body.stablecoins).toEqual({ valueUsd: '110', change7d: null, change30d: '0.1' });
+    expect(body.volatility).toEqual([{ coin: 'BTC', value: '60', dayAgo: '50' }]);
+    expect(body.fed?.outcomes.map((o) => [o.outcome, o.probability])).toEqual([
+      ['25 bps cut', '0.7'],
+      ['No change', '0.3'],
+    ]);
+  });
+
+  it('is only for members of the workspace', async () => {
+    const erin = await setupAccount(t.app, 'Erin market');
+    expect(errorCode(await erin.client.get(`${base()}/market`))).toBe('NOT_FOUND');
   });
 });

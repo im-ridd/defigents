@@ -3,15 +3,18 @@ import { resolve } from 'node:path';
 import { HYPERLIQUID, perpAssetId, traderAddress } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
 import {
+  describeMarketMetricsContract,
   describePerpAccountReaderContract,
   describeTraderLeaderboardContract,
   jsonResponse,
   ManualClock,
   parsePreciseJson,
+  replayFetch,
   type RecordedExchange,
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import { HyperliquidAccounts, HyperliquidLeaderboard } from './adapters.ts';
+import { HyperliquidMarket, MARKET_COINS } from './market.ts';
 import { FILLS_PER_PAGE, HyperliquidApi, MAX_FILLS } from './api.ts';
 import { HLP_STRATEGY } from './test-addresses.ts';
 import { HYPERLIQUID_WEIGHT_PER_MINUTE, WeightBudget } from './weight.ts';
@@ -146,5 +149,62 @@ describe('WeightBudget', () => {
     await budget.reserve(500);
     expect(budget.usedInLastMinute()).toBe(50);
     expect(clock.sleeps).toEqual([]);
+  });
+});
+
+const marketFixture = read('hyperliquid-market.json') as { recordedAt: string; exchanges: RecordedExchange[] };
+const marketAt = new Date(marketFixture.recordedAt);
+const market = (fetch: FetchFn, clock: Clock = new ManualClock(marketAt.getTime())): HyperliquidMarket =>
+  new HyperliquidMarket({ id: 'hyperliquid-market', api: api(fetch, clock), clock });
+
+describeMarketMetricsContract('HyperliquidMarket', {
+  create: (fetch, clock) => market(fetch, clock),
+  fixtures: marketFixture.exchanges,
+  recordedAt: marketAt,
+  metrics: ['price', 'price-change-24h', 'funding', 'open-interest', 'volume-24h'],
+});
+
+describe('HyperliquidMarket', () => {
+  it('describes the most traded coins, and the funding of Binance and Bybit per hour', async () => {
+    const figures = await market(replayFetch(marketFixture.exchanges)).metrics();
+    const prices = figures.filter((f) => f.metric === 'price');
+    // The fixture keeps 60 coins, a few of them delisted: the 40 most traded of the others.
+    expect(prices.length).toBeGreaterThan(30);
+    expect(prices.length).toBeLessThanOrEqual(MARKET_COINS);
+    expect(prices.map((p) => p.subject)).toContain('BTC');
+    const venues = new Set(figures.filter((f) => f.metric === 'funding').map((f) => f.venue));
+    expect(venues).toEqual(new Set(['hyperliquid', 'binance', 'bybit']));
+  });
+
+  it('values the open interest at the mark price and works out the 24-hour change', async () => {
+    const body = [
+      { universe: [{ name: 'BTC' }, { name: 'OLD', isDelisted: true }] },
+      [
+        { funding: '0.0000125', openInterest: '2', prevDayPx: '40000', dayNtlVlm: '10', markPx: '44000' },
+        { funding: '0', openInterest: '1', prevDayPx: '1', dayNtlVlm: '99', markPx: '1' },
+      ],
+    ];
+    const fundings = [
+      [
+        'BTC',
+        [
+          ['BinPerp', { fundingRate: '0.0001', fundingIntervalHours: 4 }],
+          ['BybitPerp', null],
+        ],
+      ],
+    ];
+    const fetch: FetchFn = (_url, init) => {
+      const request = typeof init.body === 'string' ? init.body : '';
+      return Promise.resolve(jsonResponse(200, request.includes('predictedFundings') ? fundings : body));
+    };
+
+    const figures = await market(fetch).metrics();
+    const value = (venue: string, metric: string): string | undefined =>
+      figures.find((f) => f.venue === venue && f.metric === metric)?.value;
+    expect(figures.every((f) => f.subject === 'BTC')).toBe(true);
+    expect(value('hyperliquid', 'open-interest')).toBe('88000');
+    expect(value('hyperliquid', 'price-change-24h')).toBe('0.1');
+    expect(value('binance', 'funding')).toBe('0.000025');
+    expect(value('bybit', 'funding')).toBeUndefined();
   });
 });

@@ -1,0 +1,87 @@
+import {
+  chainId,
+  evmChainId,
+  marketRegime,
+  nativeAssetId,
+  REGIME_DAYS,
+  regimeValue,
+  type CandleProvider,
+  type ChartAsset,
+  type MarketMetric,
+  type MarketMetricsProvider,
+} from '@defigents/core';
+import type { Clock } from '@defigents/providers';
+import { errorText, log } from '../log.ts';
+
+/**
+ * Market context jobs (ADR 0034, SM-2c): every source read on its own, so one failing leaves the
+ * others' figures; the job still fails at the end, so the admin page shows it.
+ */
+
+const DAY_MS = 86_400_000;
+/** Daily candles asked for the regime: the 200 days, a margin for the open one and gaps. */
+const REGIME_CANDLES = REGIME_DAYS + 10;
+
+/** The coins whose regime is read, as the candle providers know them. */
+export const REGIME_COINS: readonly ChartAsset[] = [
+  { asset: nativeAssetId(chainId('bip122', '000000000019d6689c085ae165831e93'), 0), symbol: 'BTC' },
+  { asset: nativeAssetId(evmChainId(1), 60), symbol: 'ETH' },
+];
+
+export interface MarketDependencies {
+  readonly providers: readonly MarketMetricsProvider[];
+  /** Daily candles for the regime; absent in the jobs that do not read it. */
+  readonly candles?: CandleProvider | undefined;
+  readonly save: (metrics: readonly MarketMetric[]) => Promise<number>;
+  readonly clock: Clock;
+}
+
+/** The regime of BTC and ETH from their daily closes, now (venue `binance`, the candles' source). */
+export async function regimeMetrics(candles: CandleProvider, clock: Clock): Promise<MarketMetric[]> {
+  const now = clock.now();
+  const answer = await candles.getCandles({
+    assets: REGIME_COINS,
+    interval: '1d',
+    from: new Date(now - (REGIME_CANDLES - 1) * DAY_MS),
+    count: REGIME_CANDLES,
+  });
+  const at = new Date(now);
+  return REGIME_COINS.flatMap(({ asset, symbol }) => {
+    const reading = marketRegime((answer.get(asset) ?? []).map((c) => c.close));
+    if (reading === undefined || symbol === null) return [];
+    const figure = (metric: MarketMetric['metric'], value: MarketMetric['value']): MarketMetric => ({
+      venue: 'binance',
+      metric,
+      subject: symbol,
+      value,
+      at,
+    });
+    return [
+      figure('regime', regimeValue(reading.regime)),
+      figure('return-30d', reading.return30d),
+      figure('sma-200-distance', reading.sma200Distance),
+    ];
+  });
+}
+
+/** Reads every source and saves what came; returns the figures written. */
+export async function readMarket(deps: MarketDependencies): Promise<number> {
+  const figures: MarketMetric[] = [];
+  let firstFailure: Error | undefined;
+  const reads: { id: string; read: () => Promise<readonly MarketMetric[]> }[] = [
+    ...deps.providers.map((p) => ({ id: p.id, read: () => p.metrics() })),
+  ];
+  const { candles } = deps;
+  if (candles) reads.push({ id: 'regime', read: () => regimeMetrics(candles, deps.clock) });
+  for (const { id, read } of reads) {
+    try {
+      figures.push(...(await read()));
+    } catch (error) {
+      firstFailure ??= error instanceof Error ? error : new Error(errorText(error));
+      log.warn('market source failed', { source: id, error: errorText(error) });
+    }
+  }
+  const written = figures.length > 0 ? await deps.save(figures) : 0;
+  if (firstFailure !== undefined) throw firstFailure;
+  return written;
+}

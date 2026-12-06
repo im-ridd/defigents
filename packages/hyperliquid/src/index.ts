@@ -7,4 +7,5 @@ export {
   MAX_FILLS,
   type HyperliquidApiOptions,
 } from './api.ts';
+export { HyperliquidMarket, MARKET_COINS, type HyperliquidMarketOptions } from './market.ts';
 export { HYPERLIQUID_WEIGHT_PER_MINUTE, WeightBudget } from './weight.ts';

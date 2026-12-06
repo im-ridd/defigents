@@ -1,0 +1,855 @@
+{
+  "recordedAt": "2026-12-06T09:26:30.586Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=BTCUSDT&period=1h&limit=25"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "retCode": 0,
+          "retMsg": "OK",
+          "result": {
+            "list": [
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7289",
+                "sellRatio": "0.2711",
+                "timestamp": "1796547600000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7299",
+                "sellRatio": "0.2701",
+                "timestamp": "1796544000000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7292",
+                "sellRatio": "0.2708",
+                "timestamp": "1796540400000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7322",
+                "sellRatio": "0.2678",
+                "timestamp": "1796536800000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7336",
+                "sellRatio": "0.2664",
+                "timestamp": "1796533200000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7365",
+                "sellRatio": "0.2635",
+                "timestamp": "1796529600000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7363",
+                "sellRatio": "0.2637",
+                "timestamp": "1796526000000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7365",
+                "sellRatio": "0.2635",
+                "timestamp": "1796522400000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7347",
+                "sellRatio": "0.2653",
+                "timestamp": "1796518800000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.736",
+                "sellRatio": "0.264",
+                "timestamp": "1796515200000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.737",
+                "sellRatio": "0.263",
+                "timestamp": "1796511600000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7405",
+                "sellRatio": "0.2595",
+                "timestamp": "1796508000000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.734",
+                "sellRatio": "0.266",
+                "timestamp": "1796504400000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7347",
+                "sellRatio": "0.2653",
+                "timestamp": "1796500800000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.734",
+                "sellRatio": "0.266",
+                "timestamp": "1796497200000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7354",
+                "sellRatio": "0.2646",
+                "timestamp": "1796493600000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7379",
+                "sellRatio": "0.2621",
+                "timestamp": "1796490000000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7292",
+                "sellRatio": "0.2708",
+                "timestamp": "1796486400000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7328",
+                "sellRatio": "0.2672",
+                "timestamp": "1796482800000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7353",
+                "sellRatio": "0.2647",
+                "timestamp": "1796479200000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.731",
+                "sellRatio": "0.269",
+                "timestamp": "1796475600000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7359",
+                "sellRatio": "0.2641",
+                "timestamp": "1796472000000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7395",
+                "sellRatio": "0.2605",
+                "timestamp": "1796468400000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7372",
+                "sellRatio": "0.2628",
+                "timestamp": "1796464800000"
+              },
+              {
+                "symbol": "BTCUSDT",
+                "buyRatio": "0.7443",
+                "sellRatio": "0.2557",
+                "timestamp": "1796461200000"
+              }
+            ],
+            "nextPageCursor": "lastid%3D0%26lasttime%3D1796461200"
+          },
+          "retExtInfo": {},
+          "time": 1796549196686
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=ETHUSDT&period=1h&limit=25"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "retCode": 0,
+          "retMsg": "OK",
+          "result": {
+            "list": [
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7586",
+                "sellRatio": "0.2414",
+                "timestamp": "1796547600000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7607",
+                "sellRatio": "0.2393",
+                "timestamp": "1796544000000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7597",
+                "sellRatio": "0.2403",
+                "timestamp": "1796540400000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7619",
+                "sellRatio": "0.2381",
+                "timestamp": "1796536800000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7654",
+                "sellRatio": "0.2346",
+                "timestamp": "1796533200000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7679",
+                "sellRatio": "0.2321",
+                "timestamp": "1796529600000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7704",
+                "sellRatio": "0.2296",
+                "timestamp": "1796526000000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7695",
+                "sellRatio": "0.2305",
+                "timestamp": "1796522400000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7693",
+                "sellRatio": "0.2307",
+                "timestamp": "1796518800000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7703",
+                "sellRatio": "0.2297",
+                "timestamp": "1796515200000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7704",
+                "sellRatio": "0.2296",
+                "timestamp": "1796511600000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7726",
+                "sellRatio": "0.2274",
+                "timestamp": "1796508000000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7714",
+                "sellRatio": "0.2286",
+                "timestamp": "1796504400000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7698",
+                "sellRatio": "0.2302",
+                "timestamp": "1796500800000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.77",
+                "sellRatio": "0.23",
+                "timestamp": "1796497200000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7687",
+                "sellRatio": "0.2313",
+                "timestamp": "1796493600000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7684",
+                "sellRatio": "0.2316",
+                "timestamp": "1796490000000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7662",
+                "sellRatio": "0.2338",
+                "timestamp": "1796486400000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7687",
+                "sellRatio": "0.2313",
+                "timestamp": "1796482800000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7702",
+                "sellRatio": "0.2298",
+                "timestamp": "1796479200000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7688",
+                "sellRatio": "0.2312",
+                "timestamp": "1796475600000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7746",
+                "sellRatio": "0.2254",
+                "timestamp": "1796472000000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7722",
+                "sellRatio": "0.2278",
+                "timestamp": "1796468400000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7705",
+                "sellRatio": "0.2295",
+                "timestamp": "1796464800000"
+              },
+              {
+                "symbol": "ETHUSDT",
+                "buyRatio": "0.7761",
+                "sellRatio": "0.2239",
+                "timestamp": "1796461200000"
+              }
+            ],
+            "nextPageCursor": "lastid%3D0%26lasttime%3D1796461200"
+          },
+          "retExtInfo": {},
+          "time": 1796549196917
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=SOLUSDT&period=1h&limit=25"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "retCode": 0,
+          "retMsg": "OK",
+          "result": {
+            "list": [
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7765",
+                "sellRatio": "0.2235",
+                "timestamp": "1796547600000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7796",
+                "sellRatio": "0.2204",
+                "timestamp": "1796544000000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7766",
+                "sellRatio": "0.2234",
+                "timestamp": "1796540400000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7789",
+                "sellRatio": "0.2211",
+                "timestamp": "1796536800000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7809",
+                "sellRatio": "0.2191",
+                "timestamp": "1796533200000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7831",
+                "sellRatio": "0.2169",
+                "timestamp": "1796529600000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7843",
+                "sellRatio": "0.2157",
+                "timestamp": "1796526000000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7859",
+                "sellRatio": "0.2141",
+                "timestamp": "1796522400000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7831",
+                "sellRatio": "0.2169",
+                "timestamp": "1796518800000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7836",
+                "sellRatio": "0.2164",
+                "timestamp": "1796515200000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7834",
+                "sellRatio": "0.2166",
+                "timestamp": "1796511600000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7832",
+                "sellRatio": "0.2168",
+                "timestamp": "1796508000000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7817",
+                "sellRatio": "0.2183",
+                "timestamp": "1796504400000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7825",
+                "sellRatio": "0.2175",
+                "timestamp": "1796500800000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.782",
+                "sellRatio": "0.218",
+                "timestamp": "1796497200000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7866",
+                "sellRatio": "0.2134",
+                "timestamp": "1796493600000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7852",
+                "sellRatio": "0.2148",
+                "timestamp": "1796490000000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7834",
+                "sellRatio": "0.2166",
+                "timestamp": "1796486400000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7836",
+                "sellRatio": "0.2164",
+                "timestamp": "1796482800000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.784",
+                "sellRatio": "0.216",
+                "timestamp": "1796479200000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7824",
+                "sellRatio": "0.2176",
+                "timestamp": "1796475600000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7858",
+                "sellRatio": "0.2142",
+                "timestamp": "1796472000000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7883",
+                "sellRatio": "0.2117",
+                "timestamp": "1796468400000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7868",
+                "sellRatio": "0.2132",
+                "timestamp": "1796464800000"
+              },
+              {
+                "symbol": "SOLUSDT",
+                "buyRatio": "0.7925",
+                "sellRatio": "0.2075",
+                "timestamp": "1796461200000"
+              }
+            ],
+            "nextPageCursor": "lastid%3D0%26lasttime%3D1796461200"
+          },
+          "retExtInfo": {},
+          "time": 1796549197226
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=XRPUSDT&period=1h&limit=25"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "retCode": 0,
+          "retMsg": "OK",
+          "result": {
+            "list": [
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7771",
+                "sellRatio": "0.2229",
+                "timestamp": "1796547600000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7752",
+                "sellRatio": "0.2248",
+                "timestamp": "1796544000000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7769",
+                "sellRatio": "0.2231",
+                "timestamp": "1796540400000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7773",
+                "sellRatio": "0.2227",
+                "timestamp": "1796536800000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7789",
+                "sellRatio": "0.2211",
+                "timestamp": "1796533200000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7784",
+                "sellRatio": "0.2216",
+                "timestamp": "1796529600000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7768",
+                "sellRatio": "0.2232",
+                "timestamp": "1796526000000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7776",
+                "sellRatio": "0.2224",
+                "timestamp": "1796522400000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7762",
+                "sellRatio": "0.2238",
+                "timestamp": "1796518800000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7802",
+                "sellRatio": "0.2198",
+                "timestamp": "1796515200000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7805",
+                "sellRatio": "0.2195",
+                "timestamp": "1796511600000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7766",
+                "sellRatio": "0.2234",
+                "timestamp": "1796508000000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7771",
+                "sellRatio": "0.2229",
+                "timestamp": "1796504400000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7771",
+                "sellRatio": "0.2229",
+                "timestamp": "1796500800000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7751",
+                "sellRatio": "0.2249",
+                "timestamp": "1796497200000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7771",
+                "sellRatio": "0.2229",
+                "timestamp": "1796493600000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7759",
+                "sellRatio": "0.2241",
+                "timestamp": "1796490000000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7673",
+                "sellRatio": "0.2327",
+                "timestamp": "1796486400000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7672",
+                "sellRatio": "0.2328",
+                "timestamp": "1796482800000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7751",
+                "sellRatio": "0.2249",
+                "timestamp": "1796479200000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7725",
+                "sellRatio": "0.2275",
+                "timestamp": "1796475600000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7803",
+                "sellRatio": "0.2197",
+                "timestamp": "1796472000000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7829",
+                "sellRatio": "0.2171",
+                "timestamp": "1796468400000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.7813",
+                "sellRatio": "0.2187",
+                "timestamp": "1796464800000"
+              },
+              {
+                "symbol": "XRPUSDT",
+                "buyRatio": "0.789",
+                "sellRatio": "0.211",
+                "timestamp": "1796461200000"
+              }
+            ],
+            "nextPageCursor": "lastid%3D0%26lasttime%3D1796461200"
+          },
+          "retExtInfo": {},
+          "time": 1796549197520
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=DOGEUSDT&period=1h&limit=25"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "retCode": 0,
+          "retMsg": "OK",
+          "result": {
+            "list": [
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.772",
+                "sellRatio": "0.228",
+                "timestamp": "1796547600000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7711",
+                "sellRatio": "0.2289",
+                "timestamp": "1796544000000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.771",
+                "sellRatio": "0.229",
+                "timestamp": "1796540400000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7717",
+                "sellRatio": "0.2283",
+                "timestamp": "1796536800000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7726",
+                "sellRatio": "0.2274",
+                "timestamp": "1796533200000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7738",
+                "sellRatio": "0.2262",
+                "timestamp": "1796529600000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7736",
+                "sellRatio": "0.2264",
+                "timestamp": "1796526000000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7725",
+                "sellRatio": "0.2275",
+                "timestamp": "1796522400000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7754",
+                "sellRatio": "0.2246",
+                "timestamp": "1796518800000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7768",
+                "sellRatio": "0.2232",
+                "timestamp": "1796515200000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7765",
+                "sellRatio": "0.2235",
+                "timestamp": "1796511600000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7745",
+                "sellRatio": "0.2255",
+                "timestamp": "1796508000000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7747",
+                "sellRatio": "0.2253",
+                "timestamp": "1796504400000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7778",
+                "sellRatio": "0.2222",
+                "timestamp": "1796500800000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7767",
+                "sellRatio": "0.2233",
+                "timestamp": "1796497200000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.778",
+                "sellRatio": "0.222",
+                "timestamp": "1796493600000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7788",
+                "sellRatio": "0.2212",
+                "timestamp": "1796490000000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7802",
+                "sellRatio": "0.2198",
+                "timestamp": "1796486400000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7768",
+                "sellRatio": "0.2232",
+                "timestamp": "1796482800000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7799",
+                "sellRatio": "0.2201",
+                "timestamp": "1796479200000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7838",
+                "sellRatio": "0.2162",
+                "timestamp": "1796475600000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.781",
+                "sellRatio": "0.219",
+                "timestamp": "1796472000000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7825",
+                "sellRatio": "0.2175",
+                "timestamp": "1796468400000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7793",
+                "sellRatio": "0.2207",
+                "timestamp": "1796464800000"
+              },
+              {
+                "symbol": "DOGEUSDT",
+                "buyRatio": "0.7813",
+                "sellRatio": "0.2187",
+                "timestamp": "1796461200000"
+              }
+            ],
+            "nextPageCursor": "lastid%3D0%26lasttime%3D1796461200"
+          },
+          "retExtInfo": {},
+          "time": 1796549197815
+        }
+      }
+    }
+  ]
+}

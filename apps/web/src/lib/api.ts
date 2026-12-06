@@ -5,6 +5,7 @@ import {
   movesResponse,
   positioningCoinResponse,
   positioningResponse,
+  marketResponse,
   storiesResponse,
   traderResponse,
   type DiscoverQuery,
@@ -16,6 +17,7 @@ import {
   type MovesResponse,
   type PositioningCoinResponse,
   type PositioningResponse,
+  type MarketResponse,
   type StoriesQuery,
   type StoriesResponse,
   type TraderResponse,
@@ -280,6 +282,8 @@ export const api = {
       `/tenants/${tenantId}/smart-money/positioning/coin?${queryString({ coin })}`,
       positioningCoinResponse,
     ),
+  market: (tenantId: string): Promise<MarketResponse> =>
+    request('GET', `/tenants/${tenantId}/smart-money/market`, marketResponse),
   trader: (tenantId: string, address: string): Promise<TraderResponse> =>
     request('GET', `/tenants/${tenantId}/smart-money/traders/${encodeURIComponent(address)}`, traderResponse),
 

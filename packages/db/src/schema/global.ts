@@ -193,3 +193,23 @@ export const jobStatus = pgTable('job_status', {
   runs: bigint('runs', { mode: 'number' }).notNull().default(0),
   failures: bigint('failures', { mode: 'number' }).notNull().default(0),
 });
+
+/**
+ * Market context (ADR 0034, SM-2c): public market figures (funding, open interest, the crowd's
+ * side, fear and greed, implied volatility, stablecoins, the Fed's odds, the regime), one row per
+ * venue, metric, subject and hour, at the hour each figure was measured. GLOBAL hypertable, written
+ * only by `app.record_market_metrics`; the last reading of an hour wins.
+ */
+export const marketMetrics = pgTable(
+  'market_metrics',
+  {
+    metric: text('metric').notNull(),
+    /** A coin (`BTC`), `market`, or for the Fed `meeting date|outcome`. */
+    subject: text('subject').notNull(),
+    venue: text('venue').notNull(),
+    ts: timestamp('ts', { withTimezone: true }).notNull(),
+    value: numeric('value').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.metric, t.subject, t.venue, t.ts] })],
+);

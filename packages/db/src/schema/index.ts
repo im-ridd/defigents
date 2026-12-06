@@ -6,6 +6,7 @@ export {
   incentiveCampaigns,
   jobStatus,
   latestPrices,
+  marketMetrics,
   priceCandles,
   prices,
   protocols,

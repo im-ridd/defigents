@@ -56,6 +56,8 @@ import { accountRoutes } from './routes/account-routes.ts';
 import { authRoutes } from './routes/auth-routes.ts';
 import { portfolioRoutes } from './routes/portfolio-routes.ts';
 import { smartMoneyRoutes } from './routes/smart-money-routes.ts';
+import { MarketRepository } from './smart-money/market-repository.ts';
+import { MarketService } from './smart-money/market-service.ts';
 import { PositioningRepository } from './smart-money/positioning-repository.ts';
 import { PositioningService } from './smart-money/positioning-service.ts';
 import { SmartMoneyRepository } from './smart-money/smart-money-repository.ts';
@@ -242,6 +244,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     assetMeta: (ids) => portfolioRepository.assetMeta(ids),
   });
+  const market = new MarketService({
+    market: new MarketRepository(deps.db),
+    positioning: new PositioningRepository(deps.db),
+    membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
+    assetMeta: (ids) => portfolioRepository.assetMeta(ids),
+  });
 
   registerErrorHandling(app);
   registerOriginGuard(app, config.webOrigin);
@@ -258,7 +266,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });
-  await app.register(smartMoneyRoutes(smartMoney, positioning), { prefix: '/api' });
+  await app.register(smartMoneyRoutes(smartMoney, positioning, market), { prefix: '/api' });
   app.get(
     '/api/health',
     { config: { rateLimit: false }, schema: { response: { 200: z.object({ status: z.literal('ok') }) } } },

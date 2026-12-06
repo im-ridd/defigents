@@ -456,6 +456,20 @@
       "when": 1796546752311,
       "tag": "0064_smart_money_positioning_security",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796549340745,
+      "tag": "0065_market_metrics",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796549354218,
+      "tag": "0066_market_metrics_security",
+      "breakpoints": true
     }
   ]
 }

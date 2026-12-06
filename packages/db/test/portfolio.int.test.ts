@@ -10,6 +10,7 @@ import {
   replaceProtocols,
   replaceYieldPools,
   upsertAssets,
+  recordMarketMetrics,
   upsertPriceCandles,
 } from '../src/reference-data.ts';
 import {
@@ -17,6 +18,7 @@ import {
   balanceSnapshotRuns,
   incentiveCampaigns,
   latestPrices,
+  marketMetrics,
   priceCandles,
   prices,
   walletChains,
@@ -242,6 +244,28 @@ describe('reference data (assets, prices)', () => {
     ]);
     await expectDbRefusal(
       handle.db.execute(sql`delete from price_candles`),
+      /permission denied/,
+      INSUFFICIENT_PRIVILEGE,
+    );
+  });
+
+  it('writes market figures at their hour, the last reading of an hour winning; read-only for the app', async () => {
+    const subject = `T${randomAddress().slice(2, 10)}`;
+    const figure = (minute: number, value: string, metric = 'funding') => ({
+      venue: 'hyperliquid',
+      metric,
+      subject,
+      value,
+      at: new Date(Date.UTC(2026, 11, 2, 10, minute)),
+    });
+    expect(await recordMarketMetrics(handle.db, [figure(5, '0.0001'), figure(50, '0.0002')])).toBe(1);
+    // A later reading of the same hour replaces it; a malformed metric and a future figure stay out.
+    const future = { ...figure(0, '1'), at: new Date(Date.now() + 86_400_000) };
+    expect(await recordMarketMetrics(handle.db, [figure(55, '0.0003'), figure(1, '1', 'Bad Metric'), future])).toBe(1);
+    const rows = await handle.db.select().from(marketMetrics).where(eq(marketMetrics.subject, subject));
+    expect(rows.map((r) => [r.ts.toISOString(), r.value])).toEqual([['2026-12-02T10:00:00.000Z', '0.0003']]);
+    await expectDbRefusal(
+      handle.db.execute(sql`delete from market_metrics`),
       /permission denied/,
       INSUFFICIENT_PRIVILEGE,
     );

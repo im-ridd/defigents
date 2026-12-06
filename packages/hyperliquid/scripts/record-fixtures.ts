@@ -1,8 +1,10 @@
 /**
  * Records the Hyperliquid fixtures from the public API (no key needed), ONCE: account, the last
  * minute of fills and the account curves of an HLP strategy account (a protocol vault, public),
- * then the leaderboard, cut to its first 30 rows (the real file is ~40 MB).
- * Run manually: `pnpm --filter @defigents/hyperliquid record-fixtures`. Only public data is used.
+ * the leaderboard, cut to its first 30 rows (the real file is ~40 MB), and the market context
+ * (metaAndAssetCtxs and predictedFundings, cut to their first 60 coins).
+ * Run manually: `pnpm --filter @defigents/hyperliquid record-fixtures` (everything) or
+ * `... record-fixtures market` (the market context only). Only public data is used.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -14,11 +16,13 @@ import {
   HyperliquidAccounts,
   HyperliquidApi,
   HyperliquidLeaderboard,
+  HyperliquidMarket,
   WeightBudget,
 } from '../src/index.ts';
 import { HLP_STRATEGY } from '../src/test-addresses.ts';
 
 const LEADERBOARD_ROWS = 30;
+const MARKET_COINS_KEPT = 60;
 
 function save(file: string, data: unknown): void {
   const dir = resolve(import.meta.dirname, '../fixtures');
@@ -35,6 +39,40 @@ const api = new HyperliquidApi({
   stats: new HttpClient(gate('hyperliquid-stats'), { fetch: recorder.fetch, timeoutMs: 120_000 }),
   budget: new WeightBudget(HYPERLIQUID_WEIGHT_PER_MINUTE),
 });
+
+/** The market answers cut to their first coins: the universe, its contexts and their fundings. */
+function trimMarket(exchanges: readonly RecordedExchange[]): RecordedExchange[] {
+  const typeOf = (e: RecordedExchange): string | undefined => (e.request.body as { type?: string } | undefined)?.type;
+  const kept = new Set<string>();
+  const cut = exchanges.map((exchange): RecordedExchange => {
+    if (typeOf(exchange) !== 'metaAndAssetCtxs') return exchange;
+    const [meta, ctxs] = exchange.response.body as [{ universe: { name: string }[] }, unknown[]];
+    const universe = meta.universe.slice(0, MARKET_COINS_KEPT);
+    for (const asset of universe) kept.add(asset.name);
+    const body = [{ ...meta, universe }, ctxs.slice(0, MARKET_COINS_KEPT)];
+    return { ...exchange, response: { ...exchange.response, body } };
+  });
+  return cut.map((exchange): RecordedExchange => {
+    if (typeOf(exchange) !== 'predictedFundings') return exchange;
+    const body = (exchange.response.body as [string, unknown][]).filter(([coin]) => kept.has(coin));
+    return { ...exchange, response: { ...exchange.response, body } };
+  });
+}
+
+async function recordMarket(): Promise<void> {
+  recorder.exchanges.length = 0;
+  const figures = await new HyperliquidMarket({ id: 'hyperliquid-market', api }).metrics();
+  console.warn(`market: ${figures.length} figures`);
+  save('hyperliquid-market.json', {
+    recordedAt: new Date().toISOString(),
+    exchanges: trimMarket(recorder.exchanges),
+  });
+}
+
+if (process.argv[2] === 'market') {
+  await recordMarket();
+  process.exit(0);
+}
 
 const address = traderAddress(HLP_STRATEGY);
 const since = new Date(Date.now() - 60_000);
@@ -58,3 +96,4 @@ const trimmed = recorder.exchanges.map((exchange): RecordedExchange => {
   };
 });
 save('hyperliquid-leaderboard.json', trimmed);
+await recordMarket();

@@ -194,6 +194,39 @@ export async function upsertPriceCandles(
   return written;
 }
 
+/** A market figure (ADR 0034); the value as an exact decimal string. */
+export interface MarketMetricRecord {
+  venue: string;
+  metric: string;
+  subject: string;
+  value: string;
+  at: Date;
+}
+
+const METRICS_PER_CALL = 1000;
+
+/**
+ * Writes market figures at the hour each was measured, replacing the figure of an hour already
+ * stored; returns the rows written.
+ */
+export async function recordMarketMetrics(db: Executor, metrics: readonly MarketMetricRecord[]): Promise<number> {
+  let written = 0;
+  for (let i = 0; i < metrics.length; i += METRICS_PER_CALL) {
+    const payload = metrics.slice(i, i + METRICS_PER_CALL).map((m) => ({
+      venue: m.venue,
+      metric: m.metric,
+      subject: m.subject,
+      value: m.value,
+      at: m.at.toISOString(),
+    }));
+    const result = await db.execute<{ written: number }>(
+      sql`select app.record_market_metrics(${JSON.stringify(payload)}::jsonb) as written`,
+    );
+    written += result.rows[0]?.written ?? 0;
+  }
+  return written;
+}
+
 /** An incentive campaign (block 3h); decimals as exact strings. */
 export interface CampaignRecord {
   id: string;

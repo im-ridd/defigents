@@ -1,0 +1,1706 @@
+{
+  "recordedAt": "2026-12-06T09:26:30.586Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://gamma-api.polymarket.com/events?tag_slug=fed-rates&closed=false&order=endDate&ascending=true&limit=20"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "title": "Fed decisions (Sep–Dec)",
+            "slug": "fed-decisions-sepdec",
+            "endDate": "2026-12-09T23:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Will the Fed Hike–Pause–Hike in the next three decisions (Sep–Oct–Dec)?",
+                "groupItemTitle": "Hike–Pause–Hike",
+                "endDate": "2026-12-09T23:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.9815\", \"0.0185\"]"
+              },
+              {
+                "question": "Will the Fed Hike–Pause–Pause in the next three decisions (Sep–Oct–Dec)?",
+                "groupItemTitle": "Hike–Pause–Pause",
+                "endDate": "2026-12-09T23:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0155\", \"0.9845\"]"
+              },
+              {
+                "question": "Will the Fed Hike–Hike–Hike in the next three decisions (Sep–Oct–Dec)?",
+                "groupItemTitle": "Hike–Hike–Hike",
+                "endDate": "2026-12-09T23:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              },
+              {
+                "question": "Will the Fed Hike–Hike–Pause in the next three decisions (Sep–Oct–Dec)?",
+                "groupItemTitle": "Hike–Hike–Pause",
+                "endDate": "2026-12-09T23:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              },
+              {
+                "question": "Will the Fed Pause–Pause–Hike in the next three decisions (Sep–Oct–Dec)?",
+                "groupItemTitle": "Pause–Pause–Hike",
+                "endDate": "2026-12-09T23:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              },
+              {
+                "question": "Will the Fed Pause–Pause–Pause in the next three decisions (Sep–Oct–Dec)?",
+                "groupItemTitle": "Pause–Pause–Pause",
+                "endDate": "2026-12-09T23:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              },
+              {
+                "question": "Will the Fed Pause–Hike–Hike in the next three decisions (Sep–Oct–Dec)?",
+                "groupItemTitle": "Pause–Hike–Hike",
+                "endDate": "2026-12-09T23:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              },
+              {
+                "question": "Will the Fed Pause–Hike–Pause in the next three decisions (Sep–Oct–Dec)?",
+                "groupItemTitle": "Pause–Hike–Pause",
+                "endDate": "2026-12-09T23:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              },
+              {
+                "question": "Will the Fed decide differently in the next three decisions (Sep–Oct–Dec)?",
+                "groupItemTitle": "Other",
+                "endDate": "2026-12-09T23:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.005\", \"0.995\"]"
+              }
+            ]
+          },
+          {
+            "title": "Fed Decision in December?",
+            "slug": "fed-decision-in-december-20260729232808632",
+            "endDate": "2026-12-10T04:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Will the Fed decrease interest rates by 50+ bps after the December 2026 meeting?",
+                "groupItemTitle": "50+ bps decrease",
+                "endDate": "2026-12-09T23:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will the Fed decrease interest rates by 25 bps after the December 2026 meeting?",
+                "groupItemTitle": "25 bps decrease",
+                "endDate": "2026-12-09T23:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0015\", \"0.9985\"]"
+              },
+              {
+                "question": "Will there be no change in Fed interest rates after the December 2026 meeting?",
+                "groupItemTitle": "No change",
+                "endDate": "2026-12-09T23:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.015\", \"0.985\"]"
+              },
+              {
+                "question": "Will the Fed increase interest rates by 25 bps after the December 2026 meeting?",
+                "groupItemTitle": "25 bps increase",
+                "endDate": "2026-12-09T23:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.9705\", \"0.0295\"]"
+              },
+              {
+                "question": "Will the Fed increase interest rates by 50+ bps after the December 2026 meeting?",
+                "groupItemTitle": "50+ bps increase",
+                "endDate": "2026-12-09T23:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0115\", \"0.9885\"]"
+              }
+            ]
+          },
+          {
+            "title": "How many dissent at the December Fed meeting?",
+            "slug": "how-many-dissent-at-the-december-fed-meeting-20260730000304473",
+            "endDate": "2026-12-10T04:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Will no one dissent the December Fed decision?",
+                "groupItemTitle": "0",
+                "endDate": "2026-12-10T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.66\", \"0.34\"]"
+              },
+              {
+                "question": "Will one person dissent the December Fed decision?",
+                "groupItemTitle": "1",
+                "endDate": "2026-12-10T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.1725\", \"0.8275\"]"
+              },
+              {
+                "question": "Will two people dissent the December Fed decision?",
+                "groupItemTitle": "2",
+                "endDate": "2026-12-09T15:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0675\", \"0.9325\"]"
+              },
+              {
+                "question": "Will three people dissent the December Fed decision?",
+                "groupItemTitle": "3",
+                "endDate": "2026-12-09T15:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0545\", \"0.9455\"]"
+              },
+              {
+                "question": "Will four or more people dissent the December Fed decision?",
+                "groupItemTitle": "4+",
+                "endDate": "2026-12-09T15:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.015\", \"0.985\"]"
+              }
+            ]
+          },
+          {
+            "title": "Another Fed rate hike in 2026?",
+            "slug": "another-fed-rate-hike-in-2026",
+            "endDate": "2026-12-10T04:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Another Fed rate hike in 2026?",
+                "endDate": "2026-12-10T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.987\", \"0.013\"]"
+              }
+            ]
+          },
+          {
+            "title": "Hike 25 bps or No change favored for January Fed on December 10?",
+            "slug": "hike-25-bps-or-no-change-favored-for-january-fed-on-december-10",
+            "endDate": "2026-12-10T17:00:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Hike 25 bps or No change favored for January Fed on December 10?",
+                "endDate": "2026-12-10T17:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Hike 25 bps\", \"No change\"]",
+                "outcomePrices": "[\"0.755\", \"0.245\"]"
+              }
+            ]
+          },
+          {
+            "title": "How high will 30-year Treasury yield go before 2027?",
+            "slug": "how-high-will-30-year-treasury-yield-go-before-2027",
+            "endDate": "2026-12-31T00:00:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Will the 30-year Treasury yield hit 5.40% before 2027?",
+                "groupItemTitle": "5.40%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield hit 5.45% before 2027?",
+                "groupItemTitle": "5.45%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield hit 5.50% before 2027?",
+                "groupItemTitle": "5.50%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield hit 5.55% before 2027?",
+                "groupItemTitle": "5.55%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield hit 5.60% before 2027?",
+                "groupItemTitle": "5.60%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield hit 5.65% before 2027?",
+                "groupItemTitle": "5.65%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield hit 5.70% before 2027?",
+                "groupItemTitle": "5.70%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.06\", \"0.94\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield hit 5.80% before 2027?",
+                "groupItemTitle": "5.80%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.044\", \"0.956\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield hit 6.00% before 2027?",
+                "groupItemTitle": "6.00%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.022\", \"0.978\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield hit 5.90% before 2027?",
+                "groupItemTitle": "5.90%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0245\", \"0.9755\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield hit 5.40% before 2027?",
+                "groupItemTitle": "5.40%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield hit 5.50% before 2027?",
+                "groupItemTitle": "5.50%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.565\", \"0.435\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield hit 5.60% before 2027?",
+                "groupItemTitle": "5.60%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.19\", \"0.81\"]"
+              }
+            ]
+          },
+          {
+            "title": "How low will 30-year Treasury yield get before 2027?",
+            "slug": "how-low-will-30-year-treasury-yield-get-before-2027",
+            "endDate": "2026-12-31T00:00:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Will the 30-year Treasury yield dip below 4.60% before 2027?",
+                "groupItemTitle": "Below 4.60%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0065\", \"0.9935\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield dip below 4.80% before 2027?",
+                "groupItemTitle": "Below 4.80%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0275\", \"0.9725\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield dip below 4.90% before 2027?",
+                "groupItemTitle": "Below 4.90%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.029\", \"0.971\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield dip below 4.95% before 2027?",
+                "groupItemTitle": "Below 4.95%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.045\", \"0.955\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield dip below 5.00% before 2027?",
+                "groupItemTitle": "Below 5.00%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.065\", \"0.935\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield dip below 5.05% before 2027?",
+                "groupItemTitle": "Below 5.05%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0535\", \"0.9465\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield dip below 5.10% before 2027?",
+                "groupItemTitle": "Below 5.10%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.06\", \"0.94\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield dip below 5.15% before 2027?",
+                "groupItemTitle": "Below 5.15%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.135\", \"0.865\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield dip below 5.20% before 2027?",
+                "groupItemTitle": "Below 5.20%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.23\", \"0.77\"]"
+              },
+              {
+                "question": "Will the 30-year Treasury yield dip below 5.25% before 2027?",
+                "groupItemTitle": "Below 5.25%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              }
+            ]
+          },
+          {
+            "title": "How high will 5-year Treasury yield go before 2027?",
+            "slug": "how-high-will-5-year-treasury-yield-go-before-2027",
+            "endDate": "2026-12-31T00:00:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Will the 5-year Treasury yield hit 4.70% before 2027?",
+                "groupItemTitle": "4.70%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield hit 4.75% before 2027?",
+                "groupItemTitle": "4.75%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield hit 4.80% before 2027?",
+                "groupItemTitle": "4.80%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield hit 4.85% before 2027?",
+                "groupItemTitle": "4.85%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield hit 4.90% before 2027?",
+                "groupItemTitle": "4.90%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield hit 4.95% before 2027?",
+                "groupItemTitle": "4.95%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield hit 5.00% before 2027?",
+                "groupItemTitle": "5.00%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield hit 5.10% before 2027?",
+                "groupItemTitle": "5.10%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.2605\", \"0.7395\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield hit 5.25% before 2027?",
+                "groupItemTitle": "5.25%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.065\", \"0.935\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield hit 5.05% before 2027?",
+                "groupItemTitle": "5.05%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.355\", \"0.645\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield hit 4.80% before 2027?",
+                "groupItemTitle": "4.80%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield hit 5.15% before 2027?",
+                "groupItemTitle": "5.15%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.1785\", \"0.8215\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield hit 5.00% before 2027?",
+                "groupItemTitle": "5.00%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.435\", \"0.565\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield hit 4.90% before 2027?",
+                "groupItemTitle": "4.90%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              }
+            ]
+          },
+          {
+            "title": "How low will 5-year Treasury yield get before 2027?",
+            "slug": "how-low-will-5-year-treasury-yield-get-before-2027",
+            "endDate": "2026-12-31T00:00:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Will the 5-year Treasury yield dip below 4.00% before 2027?",
+                "groupItemTitle": "Below 4.00%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.011\", \"0.989\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield dip below 4.10% before 2027?",
+                "groupItemTitle": "Below 4.10%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0245\", \"0.9755\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield dip below 4.20% before 2027?",
+                "groupItemTitle": "Below 4.20%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.016\", \"0.984\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield dip below 4.25% before 2027?",
+                "groupItemTitle": "Below 4.25%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.055\", \"0.945\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield dip below 4.30% before 2027?",
+                "groupItemTitle": "Below 4.30%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.069\", \"0.931\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield dip below 4.35% before 2027?",
+                "groupItemTitle": "Below 4.35%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.105\", \"0.895\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield dip below 4.40% before 2027?",
+                "groupItemTitle": "Below 4.40%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.105\", \"0.895\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield dip below 4.45% before 2027?",
+                "groupItemTitle": "Below 4.45%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.095\", \"0.905\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield dip below 4.50% before 2027?",
+                "groupItemTitle": "Below 4.50%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.105\", \"0.895\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield dip below 4.60% before 2027?",
+                "groupItemTitle": "Below 4.60%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield dip below 4.55% before 2027?",
+                "groupItemTitle": "Below 4.55%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.13\", \"0.87\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield dip below 4.65% before 2027?",
+                "groupItemTitle": "Below 4.65%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 5-year Treasury yield dip below 4.70% before 2027?",
+                "groupItemTitle": "Below 4.70%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              }
+            ]
+          },
+          {
+            "title": "What will Fed Rate hit before 2027?",
+            "slug": "what-will-fed-rate-hit-before-2027",
+            "endDate": "2026-12-31T17:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Will the Fed’s upper bound reach 5.0% or higher before 2027?",
+                "groupItemTitle": " ↑ 5.0%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.01\", \"0.99\"]"
+              },
+              {
+                "question": "Will the Fed’s upper bound reach 5.5% or higher before 2027?",
+                "groupItemTitle": " ↑ 5.5%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.004\", \"0.996\"]"
+              },
+              {
+                "question": "Will the Fed’s upper bound reach 5.25% or higher before 2027?",
+                "groupItemTitle": " ↑ 5.25%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0075\", \"0.9925\"]"
+              },
+              {
+                "question": "Will the Fed’s upper bound reach 4.5% or higher before 2027?",
+                "groupItemTitle": " ↑ 4.5%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0215\", \"0.9785\"]"
+              },
+              {
+                "question": "Will the Fed’s upper bound reach 4.75% or higher before 2027?",
+                "groupItemTitle": " ↑ 4.75%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.02\", \"0.98\"]"
+              },
+              {
+                "question": "Will the Fed’s upper bound reach 4.25% or higher before 2027?",
+                "groupItemTitle": " ↑ 4.25%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.977\", \"0.023\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 2.0% or lower before 2027?",
+                "groupItemTitle": " ↓ 2.0%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0075\", \"0.9925\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 1.0% or lower before 2027?",
+                "groupItemTitle": " ↓ 1.0%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0065\", \"0.9935\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 1.25% or lower before 2027?",
+                "groupItemTitle": " ↓ 1.25%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0075\", \"0.9925\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 1.5% or lower before 2027?",
+                "groupItemTitle": " ↓ 1.5%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0055\", \"0.9945\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 1.75% or lower before 2027?",
+                "groupItemTitle": " ↓ 1.75%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.003\", \"0.997\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 0.75% or lower before 2027?",
+                "groupItemTitle": " ↓ 0.75%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0045\", \"0.9955\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 0.5% or lower before 2027?",
+                "groupItemTitle": " ↓ 0.5%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0065\", \"0.9935\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 0.25% or lower before 2027?",
+                "groupItemTitle": " ↓ 0.25%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0045\", \"0.9955\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 0% or lower before 2027?",
+                "groupItemTitle": " ↓ 0%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0075\", \"0.9925\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 2.25% or lower before 2027?",
+                "groupItemTitle": " ↓ 2.25%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0095\", \"0.9905\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 2.5% or lower before 2027?",
+                "groupItemTitle": " ↓ 2.5%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.01\", \"0.99\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 2.75% or lower before 2027?",
+                "groupItemTitle": " ↓ 2.75%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0095\", \"0.9905\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 3.0% or lower before 2027?",
+                "groupItemTitle": " ↓ 3.0%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0085\", \"0.9915\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 3.25% or lower before 2027?",
+                "groupItemTitle": " ↓ 3.25%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.009\", \"0.991\"]"
+              },
+              {
+                "question": "Will the Fed’s lower bound reach 3.5% or lower before 2027?",
+                "groupItemTitle": " ↓ 3.5%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              }
+            ]
+          },
+          {
+            "title": "How many Fed rate cuts in 2026?",
+            "slug": "how-many-fed-rate-cuts-in-2026",
+            "endDate": "2027-01-01T04:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Will no Fed rate cuts happen in 2026?",
+                "groupItemTitle": "0 (0 bps)",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.9895\", \"0.0105\"]"
+              },
+              {
+                "question": "Will 1 Fed rate cut happen in 2026?",
+                "groupItemTitle": "1 (25 bps)",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0015\", \"0.9985\"]"
+              },
+              {
+                "question": "Will 2 Fed rate cuts happen in 2026?",
+                "groupItemTitle": "2 (50 bps)",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0015\", \"0.9985\"]"
+              },
+              {
+                "question": "Will 3 Fed rate cuts happen in 2026?",
+                "groupItemTitle": "3 (75 bps)",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0015\", \"0.9985\"]"
+              },
+              {
+                "question": "Will 4 Fed rate cuts happen in 2026?",
+                "groupItemTitle": "4 (100 bps)",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will 5 Fed rate cuts happen in 2026?",
+                "groupItemTitle": "5 (125 bps)",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will 6 Fed rate cuts happen in 2026?",
+                "groupItemTitle": "6 (150 bps)",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will 7 Fed rate cuts happen in 2026?",
+                "groupItemTitle": "7 (175 bps)",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will 8 Fed rate cuts happen in 2026?",
+                "groupItemTitle": "8 (200 bps)",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will 9 Fed rate cuts happen in 2026?",
+                "groupItemTitle": "9 (225 bps)",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will 10 Fed rate cuts happen in 2026?",
+                "groupItemTitle": "10 (250 bps)",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will 11 Fed rate cuts happen in 2026?",
+                "groupItemTitle": "11 (275 bps)",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will 12 or more Fed rate cuts happen in 2026?",
+                "groupItemTitle": "12+ (300+ bps)",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              }
+            ]
+          },
+          {
+            "title": "How high will 10-year Treasury yield go before 2027?",
+            "slug": "how-high-will-10-year-treasury-yield-go-before-2027",
+            "endDate": "2027-01-01T04:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Will the 10-year Treasury yield hit 4.5% before 2027?",
+                "groupItemTitle": "4.5%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield hit 4.6% before 2027?",
+                "groupItemTitle": "4.6%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield hit 4.8% before 2027?",
+                "groupItemTitle": "4.8%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield hit 5.0% before 2027?",
+                "groupItemTitle": "5.0%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield hit 5.2% before 2027?",
+                "groupItemTitle": "5.2%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield hit 5.5% before 2027?",
+                "groupItemTitle": "5.5%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.03\", \"0.97\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield hit 5.7% before 2027?",
+                "groupItemTitle": "5.7%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.015\", \"0.985\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield hit 6.0% before 2027?",
+                "groupItemTitle": "6.0%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.007\", \"0.993\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield hit 4.4% before 2027?",
+                "groupItemTitle": "4.4%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield hit 4.3% before 2027?",
+                "groupItemTitle": "4.3%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield hit 5.1% before 2027?",
+                "groupItemTitle": "5.1%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield hit 5.4% before 2027?",
+                "groupItemTitle": "5.4%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.065\", \"0.935\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield hit 5.3% before 2027?",
+                "groupItemTitle": "5.3%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield hit 5.3% before 2027?",
+                "groupItemTitle": "5.3%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.19\", \"0.81\"]"
+              }
+            ]
+          },
+          {
+            "title": "How low will 10-year Treasury yield get before 2027?",
+            "slug": "how-low-will-10-year-treasury-yield-get-before-2027",
+            "endDate": "2027-01-01T04:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Will the 10-year Treasury yield dip below 4.0% before 2027?",
+                "groupItemTitle": "Below 4.0%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 3.5% before 2027?",
+                "groupItemTitle": "Below 3.5%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0055\", \"0.9945\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 3.0% before 2027?",
+                "groupItemTitle": "Below 3.0%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0115\", \"0.9885\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 2.0% before 2027?",
+                "groupItemTitle": "Below 2.0%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.01\", \"0.99\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 1.0% before 2027?",
+                "groupItemTitle": "Below 1.0%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0125\", \"0.9875\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 3.6% before 2027?",
+                "groupItemTitle": "Below 3.6%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0155\", \"0.9845\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 3.7% before 2027?",
+                "groupItemTitle": "Below 3.7%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0175\", \"0.9825\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 3.8% before 2027?",
+                "groupItemTitle": "Below 3.8%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.019\", \"0.981\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 3.9% before 2027?",
+                "groupItemTitle": "Below 3.9%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.028\", \"0.972\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 4.6% before 2027?",
+                "groupItemTitle": "Below 4.6%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.035\", \"0.965\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 4.7% before 2027?",
+                "groupItemTitle": "Below 4.7%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.085\", \"0.915\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 4.1% before 2027?",
+                "groupItemTitle": "Below 4.1%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.021\", \"0.979\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 4.4% before 2027?",
+                "groupItemTitle": "Below 4.4%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0125\", \"0.9875\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 4.2% before 2027?",
+                "groupItemTitle": "Below 4.2%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0215\", \"0.9785\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 4.5% before 2027?",
+                "groupItemTitle": "Below 4.5%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0365\", \"0.9635\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 4.3% before 2027?",
+                "groupItemTitle": "Below 4.3%",
+                "endDate": "2026-12-31T00:00:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0135\", \"0.9865\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 4.8% before 2027?",
+                "groupItemTitle": "Below 4.8%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.155\", \"0.845\"]"
+              },
+              {
+                "question": "Will the 10-year Treasury yield dip below 4.9% before 2027?",
+                "groupItemTitle": "Below 4.9%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"1\", \"0\"]"
+              }
+            ]
+          },
+          {
+            "title": "Fed emergency rate cut before 2027?",
+            "slug": "fed-emergency-rate-cut-before-2027",
+            "endDate": "2027-01-01T04:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Fed emergency rate cut before 2027?",
+                "groupItemTitle": "",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.01\", \"0.99\"]"
+              }
+            ]
+          },
+          {
+            "title": "Jerome Powell out of Fed Board by…?",
+            "slug": "jerome-powell-out-from-fed-board-by",
+            "endDate": "2027-01-01T04:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Jerome Powell out from Fed Board by May 30?",
+                "groupItemTitle": "May 30",
+                "endDate": "2026-05-31T03:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              },
+              {
+                "question": "Jerome Powell out from Fed Board by December 31?",
+                "groupItemTitle": "December 31",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0175\", \"0.9825\"]"
+              }
+            ]
+          },
+          {
+            "title": "Jerome Powell federally charged by...?",
+            "slug": "jerome-powell-federally-charged-by-june-30",
+            "endDate": "2027-01-01T04:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Jerome Powell federally charged by December 31, 2026?",
+                "groupItemTitle": "December 31, 2026",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0215\", \"0.9785\"]"
+              },
+              {
+                "question": "Jerome Powell federally charged by June 30?",
+                "groupItemTitle": "June 30, 2026",
+                "endDate": "2026-07-01T03:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              }
+            ]
+          },
+          {
+            "title": "Jerome Powell in jail before 2027?",
+            "slug": "jerome-powell-in-jail-before-2027",
+            "endDate": "2027-01-01T04:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Jerome Powell in jail before 2027?",
+                "groupItemTitle": "",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.01\", \"0.99\"]"
+              }
+            ]
+          },
+          {
+            "title": "What will the Fed rate be at the end of 2026?",
+            "slug": "what-will-the-fed-rate-be-at-the-end-of-2026",
+            "endDate": "2027-01-01T04:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Will the upper bound of the target federal funds rate be 2.25% at the end of 2026?",
+                "groupItemTitle": "2.25%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will the upper bound of the target federal funds rate be 2.5% at the end of 2026?",
+                "groupItemTitle": "2.5%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will the upper bound of the target federal funds rate be 2.75% at the end of 2026?",
+                "groupItemTitle": "2.75%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will the upper bound of the target federal funds rate be 3.0% at the end of 2026?",
+                "groupItemTitle": "3.0%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will the upper bound of the target federal funds rate be 3.25% at the end of 2026?",
+                "groupItemTitle": "3.25%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will the upper bound of the target federal funds rate be 3.5% at the end of 2026?",
+                "groupItemTitle": "3.5%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will the upper bound of the target federal funds rate be 3.75% at the end of 2026?",
+                "groupItemTitle": "3.75%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.004\", \"0.996\"]"
+              },
+              {
+                "question": "Will the upper bound of the target federal funds rate be 4.0% at the end of 2026?",
+                "groupItemTitle": "4.0%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0125\", \"0.9875\"]"
+              },
+              {
+                "question": "Will the upper bound of the target federal funds rate be 4.25% at the end of 2026?",
+                "groupItemTitle": "4.25%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.962\", \"0.038\"]"
+              },
+              {
+                "question": "Will the upper bound of the target federal funds rate be ≥ 4.5% at the end of 2026?",
+                "groupItemTitle": "≥ 4.5%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0165\", \"0.9835\"]"
+              },
+              {
+                "question": "Will the upper bound of the target federal funds rate be ≤1.0% at the end of 2026?",
+                "groupItemTitle": "≤1.0%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0015\", \"0.9985\"]"
+              },
+              {
+                "question": "Will the upper bound of the target federal funds rate be 1.25% at the end of 2026?",
+                "groupItemTitle": "1.25",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0025\", \"0.9975\"]"
+              },
+              {
+                "question": "Will the upper bound of the target federal funds rate be 1.5% at the end of 2026?",
+                "groupItemTitle": "1.5%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will the upper bound of the target federal funds rate be 1.75% at the end of 2026?",
+                "groupItemTitle": "1.75%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0005\", \"0.9995\"]"
+              },
+              {
+                "question": "Will the upper bound of the target federal funds rate be 2.0% at the end of 2026?",
+                "groupItemTitle": "2.0%",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0015\", \"0.9985\"]"
+              }
+            ]
+          },
+          {
+            "title": "Will Trump try to fire Powell as Fed Board Member by...?",
+            "slug": "will-trump-try-to-fire-powell-as-fed-board-member-by",
+            "endDate": "2027-01-01T04:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Will Trump try to fire Powell as Fed Board Member by December 31, 2026?",
+                "groupItemTitle": "December 31",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0235\", \"0.9765\"]"
+              },
+              {
+                "question": "Will Trump try to fire Powell as Fed Board Member by June 30, 2026?",
+                "groupItemTitle": "June 30",
+                "endDate": "2026-07-01T03:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              },
+              {
+                "question": "Will Trump try to fire Powell as Fed Board Member by July 31, 2026?",
+                "groupItemTitle": "July 31",
+                "endDate": "2026-08-01T03:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              },
+              {
+                "question": "Will Trump try to fire Powell as Fed Board Member by August 31, 2026?",
+                "groupItemTitle": "August 31",
+                "endDate": "2026-09-01T03:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              },
+              {
+                "question": "Will Trump try to fire Powell as Fed Board Member by September 30, 2026?",
+                "groupItemTitle": "September 30",
+                "endDate": "2026-10-01T03:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              },
+              {
+                "question": "Will Trump try to fire Powell as Fed Board Member by October 31, 2026?",
+                "groupItemTitle": "October 31",
+                "endDate": "2026-11-01T03:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              }
+            ]
+          },
+          {
+            "title": "Lisa Cook officially out as Fed Governor by...?",
+            "slug": "lisa-cook-officially-out-as-fed-governor-byptptpt-20260807214943167",
+            "endDate": "2027-01-01T04:59:00Z",
+            "closed": false,
+            "active": true,
+            "markets": [
+              {
+                "question": "Lisa Cook out as Fed Governor by September 30?",
+                "groupItemTitle": "September 30",
+                "endDate": "2026-10-01T03:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              },
+              {
+                "question": "Lisa Cook out as Fed Governor by  October 31?",
+                "groupItemTitle": "October 31",
+                "endDate": "2026-11-01T03:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              },
+              {
+                "question": "Lisa Cook out as Fed Governor by November 30?",
+                "groupItemTitle": "November 30",
+                "endDate": "2026-12-01T04:59:00Z",
+                "closed": true,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]"
+              },
+              {
+                "question": "Lisa Cook out as Fed Governor by December 31?",
+                "groupItemTitle": "December 31",
+                "endDate": "2027-01-01T04:59:00Z",
+                "closed": false,
+                "active": true,
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0185\", \"0.9815\"]"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

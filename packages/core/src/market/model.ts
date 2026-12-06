@@ -1,0 +1,61 @@
+import type { DecimalString } from '../decimal.ts';
+import type { Provider } from '../portfolio/ports.ts';
+
+/**
+ * Market context (ADR 0034, SM-2c): public market figures read from many sources, each one a
+ * number about a subject on a venue at a moment. One shape for every source keeps one series.
+ */
+
+/** What a figure measures, and its unit. */
+export const MARKET_METRICS = [
+  /** USD. */
+  'price',
+  /** Fraction over the last 24 hours (0.05 = +5%). */
+  'price-change-24h',
+  /** Funding rate per hour, as a fraction (positive: longs pay shorts). */
+  'funding',
+  /** USD notional of the open positions. */
+  'open-interest',
+  /** USD traded over the last 24 hours. */
+  'volume-24h',
+  /** Share of the venue's top traders' accounts that are long, 0 to 1. */
+  'top-trader-long-share',
+  /** Share of all the venue's accounts that are long, 0 to 1. */
+  'account-long-share',
+  /** Taker buy volume over taker sell volume (above 1: buyers press). */
+  'taker-buy-sell-ratio',
+  /** 0 (extreme fear) to 100 (extreme greed). */
+  'fear-greed',
+  /** Implied volatility, annualised, in percent (Deribit DVOL). */
+  'implied-volatility',
+  /** USD of stablecoins in circulation. */
+  'stablecoin-supply',
+  /** Probability of one outcome of the next Fed decision, 0 to 1. */
+  'fed-decision',
+  /** 1 bull, 0 range, -1 bear (see `marketRegime`). */
+  'regime',
+  /** Fraction over the last 30 days. */
+  'return-30d',
+  /** Price over its 200-day average, minus one. */
+  'sma-200-distance',
+] as const;
+export type MarketMetricKind = (typeof MARKET_METRICS)[number];
+
+/** Subject of the figures about the whole market (fear and greed, stablecoins, the Fed). */
+export const WHOLE_MARKET = 'market';
+
+export interface MarketMetric {
+  /** Where the figure is measured: `hyperliquid`, `binance`, `bybit`, `deribit`, `polymarket`... */
+  readonly venue: string;
+  readonly metric: MarketMetricKind;
+  /** A coin (`BTC`), `market`, or for the Fed `meeting date|outcome` (`2026-12-10|25 bps increase`). */
+  readonly subject: string;
+  readonly value: DecimalString;
+  /** When the figure was measured. */
+  readonly at: Date;
+}
+
+/** A source of market figures; one call reads all it gives, failures are the caller's to isolate. */
+export interface MarketMetricsProvider extends Provider {
+  metrics(): Promise<readonly MarketMetric[]>;
+}

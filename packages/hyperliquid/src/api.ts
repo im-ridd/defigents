@@ -69,6 +69,31 @@ const LeaderboardRowSchema = z.object({
 export type RawLeaderboardRow = z.infer<typeof LeaderboardRowSchema>;
 const LeaderboardSchema = z.object({ leaderboardRows: z.array(z.unknown()) });
 
+/** Market state of a perp (metaAndAssetCtxs); checked one by one, a delisted coin may lack prices. */
+const AssetCtxSchema = z.object({
+  funding: Dec,
+  openInterest: Dec,
+  prevDayPx: Dec,
+  dayNtlVlm: Dec,
+  markPx: Dec,
+});
+export type RawAssetCtx = z.infer<typeof AssetCtxSchema>;
+const MetaAndCtxsSchema = z.tuple([
+  z.object({ universe: z.array(z.object({ name: z.string(), isDelisted: z.boolean().nullish() })) }),
+  z.array(z.unknown()),
+]);
+export interface RawCoinCtx {
+  readonly coin: string;
+  readonly ctx: RawAssetCtx;
+}
+
+/** Funding predicted on each venue for a coin (predictedFundings). */
+const VenueFundingSchema = z.object({ fundingRate: Dec, fundingIntervalHours: z.number().positive().nullish() });
+const PredictedFundingsSchema = z.array(
+  z.tuple([z.string(), z.array(z.tuple([z.string(), VenueFundingSchema.nullable()]))]),
+);
+export type RawPredictedFundings = z.infer<typeof PredictedFundingsSchema>;
+
 /** The venue serves at most 2000 fills per request and only the 10000 most recent of an address. */
 export const FILLS_PER_PAGE = 2000;
 export const MAX_FILLS = 10_000;
@@ -125,6 +150,20 @@ export class HyperliquidApi {
 
   portfolio(user: string): Promise<RawPortfolio> {
     return this.#call({ type: 'portfolio', user }, WEIGHT_DEFAULT, PortfolioSchema);
+  }
+
+  /** Every listed perp with its market state; delisted coins and odd rows are left out. */
+  async marketContexts(): Promise<RawCoinCtx[]> {
+    const [meta, ctxs] = await this.#call({ type: 'metaAndAssetCtxs' }, WEIGHT_DEFAULT, MetaAndCtxsSchema);
+    return meta.universe.flatMap((asset, i) => {
+      const ctx = AssetCtxSchema.safeParse(ctxs[i]);
+      return asset.isDelisted === true || !ctx.success ? [] : [{ coin: asset.name, ctx: ctx.data }];
+    });
+  }
+
+  /** Funding predicted on Hyperliquid, Binance and Bybit for each coin. */
+  predictedFundings(): Promise<RawPredictedFundings> {
+    return this.#call({ type: 'predictedFundings' }, WEIGHT_DEFAULT, PredictedFundingsSchema);
   }
 
   /** Every ranked trader; rows that do not match the expected shape are left out. */

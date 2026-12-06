@@ -1,0 +1,2800 @@
+{
+  "recordedAt": "2026-12-06T09:20:00.222Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.hyperliquid.xyz/info",
+        "body": {
+          "type": "metaAndAssetCtxs"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "universe": [
+              {
+                "szDecimals": 5,
+                "name": "BTC",
+                "maxLeverage": 40,
+                "marginTableId": 56
+              },
+              {
+                "szDecimals": 4,
+                "name": "ETH",
+                "maxLeverage": 25,
+                "marginTableId": 55
+              },
+              {
+                "szDecimals": 2,
+                "name": "ATOM",
+                "maxLeverage": 5,
+                "marginTableId": 5
+              },
+              {
+                "szDecimals": 1,
+                "name": "MATIC",
+                "maxLeverage": 20,
+                "marginTableId": 20,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 1,
+                "name": "DYDX",
+                "maxLeverage": 5,
+                "marginTableId": 5
+              },
+              {
+                "szDecimals": 2,
+                "name": "SOL",
+                "maxLeverage": 20,
+                "marginTableId": 54
+              },
+              {
+                "szDecimals": 2,
+                "name": "AVAX",
+                "maxLeverage": 10,
+                "marginTableId": 52
+              },
+              {
+                "szDecimals": 3,
+                "name": "BNB",
+                "maxLeverage": 10,
+                "marginTableId": 51
+              },
+              {
+                "szDecimals": 1,
+                "name": "APE",
+                "maxLeverage": 5,
+                "marginTableId": 5
+              },
+              {
+                "szDecimals": 1,
+                "name": "OP",
+                "maxLeverage": 5,
+                "marginTableId": 5
+              },
+              {
+                "szDecimals": 2,
+                "name": "LTC",
+                "maxLeverage": 10,
+                "marginTableId": 52
+              },
+              {
+                "szDecimals": 1,
+                "name": "ARB",
+                "maxLeverage": 10,
+                "marginTableId": 51
+              },
+              {
+                "szDecimals": 0,
+                "name": "DOGE",
+                "maxLeverage": 10,
+                "marginTableId": 52
+              },
+              {
+                "szDecimals": 1,
+                "name": "INJ",
+                "maxLeverage": 5,
+                "marginTableId": 5
+              },
+              {
+                "szDecimals": 1,
+                "name": "SUI",
+                "maxLeverage": 10,
+                "marginTableId": 52
+              },
+              {
+                "szDecimals": 0,
+                "name": "kPEPE",
+                "maxLeverage": 10,
+                "marginTableId": 52
+              },
+              {
+                "szDecimals": 1,
+                "name": "CRV",
+                "maxLeverage": 10,
+                "marginTableId": 52
+              },
+              {
+                "szDecimals": 1,
+                "name": "LDO",
+                "maxLeverage": 5,
+                "marginTableId": 5
+              },
+              {
+                "szDecimals": 1,
+                "name": "LINK",
+                "maxLeverage": 10,
+                "marginTableId": 52
+              },
+              {
+                "szDecimals": 1,
+                "name": "STX",
+                "maxLeverage": 5,
+                "marginTableId": 5
+              },
+              {
+                "szDecimals": 1,
+                "name": "RNDR",
+                "maxLeverage": 20,
+                "marginTableId": 20,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 0,
+                "name": "CFX",
+                "maxLeverage": 5,
+                "marginTableId": 5
+              },
+              {
+                "szDecimals": 0,
+                "name": "FTM",
+                "maxLeverage": 10,
+                "marginTableId": 10,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 2,
+                "name": "GMX",
+                "maxLeverage": 3,
+                "marginTableId": 3
+              },
+              {
+                "szDecimals": 1,
+                "name": "SNX",
+                "maxLeverage": 3,
+                "marginTableId": 3
+              },
+              {
+                "szDecimals": 0,
+                "name": "XRP",
+                "maxLeverage": 20,
+                "marginTableId": 53
+              },
+              {
+                "szDecimals": 3,
+                "name": "BCH",
+                "maxLeverage": 10,
+                "marginTableId": 52
+              },
+              {
+                "szDecimals": 2,
+                "name": "APT",
+                "maxLeverage": 10,
+                "marginTableId": 52
+              },
+              {
+                "szDecimals": 2,
+                "name": "AAVE",
+                "maxLeverage": 10,
+                "marginTableId": 52
+              },
+              {
+                "szDecimals": 2,
+                "name": "COMP",
+                "maxLeverage": 5,
+                "marginTableId": 5
+              },
+              {
+                "szDecimals": 4,
+                "name": "MKR",
+                "maxLeverage": 10,
+                "marginTableId": 51,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 1,
+                "name": "WLD",
+                "maxLeverage": 10,
+                "marginTableId": 52
+              },
+              {
+                "szDecimals": 1,
+                "name": "FXS",
+                "maxLeverage": 5,
+                "marginTableId": 5,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 0,
+                "name": "HPOS",
+                "maxLeverage": 3,
+                "marginTableId": 3,
+                "onlyIsolated": true,
+                "isDelisted": true,
+                "marginMode": "strictIsolated"
+              },
+              {
+                "szDecimals": 0,
+                "name": "RLB",
+                "maxLeverage": 3,
+                "marginTableId": 3,
+                "onlyIsolated": true,
+                "isDelisted": true,
+                "marginMode": "strictIsolated"
+              },
+              {
+                "szDecimals": 3,
+                "name": "UNIBOT",
+                "maxLeverage": 3,
+                "marginTableId": 3,
+                "onlyIsolated": true,
+                "isDelisted": true,
+                "marginMode": "strictIsolated"
+              },
+              {
+                "szDecimals": 0,
+                "name": "YGG",
+                "maxLeverage": 3,
+                "marginTableId": 3
+              },
+              {
+                "szDecimals": 0,
+                "name": "TRX",
+                "maxLeverage": 10,
+                "marginTableId": 51
+              },
+              {
+                "szDecimals": 0,
+                "name": "kSHIB",
+                "maxLeverage": 10,
+                "marginTableId": 51
+              },
+              {
+                "szDecimals": 1,
+                "name": "UNI",
+                "maxLeverage": 10,
+                "marginTableId": 52
+              },
+              {
+                "szDecimals": 0,
+                "name": "SEI",
+                "maxLeverage": 5,
+                "marginTableId": 5
+              },
+              {
+                "szDecimals": 1,
+                "name": "RUNE",
+                "maxLeverage": 5,
+                "marginTableId": 5
+              },
+              {
+                "szDecimals": 0,
+                "name": "OX",
+                "maxLeverage": 3,
+                "marginTableId": 3,
+                "onlyIsolated": true,
+                "isDelisted": true,
+                "marginMode": "strictIsolated"
+              },
+              {
+                "szDecimals": 1,
+                "name": "FRIEND",
+                "maxLeverage": 3,
+                "marginTableId": 3,
+                "onlyIsolated": true,
+                "isDelisted": true,
+                "marginMode": "strictIsolated"
+              },
+              {
+                "szDecimals": 0,
+                "name": "SHIA",
+                "maxLeverage": 3,
+                "marginTableId": 3,
+                "onlyIsolated": true,
+                "isDelisted": true,
+                "marginMode": "strictIsolated"
+              },
+              {
+                "szDecimals": 1,
+                "name": "CYBER",
+                "maxLeverage": 3,
+                "marginTableId": 3,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 1,
+                "name": "ZRO",
+                "maxLeverage": 5,
+                "marginTableId": 5
+              },
+              {
+                "szDecimals": 0,
+                "name": "BLZ",
+                "maxLeverage": 5,
+                "marginTableId": 5,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 1,
+                "name": "DOT",
+                "maxLeverage": 10,
+                "marginTableId": 51
+              },
+              {
+                "szDecimals": 1,
+                "name": "BANANA",
+                "maxLeverage": 3,
+                "marginTableId": 3
+              },
+              {
+                "szDecimals": 2,
+                "name": "TRB",
+                "maxLeverage": 3,
+                "marginTableId": 3
+              },
+              {
+                "szDecimals": 1,
+                "name": "FTT",
+                "maxLeverage": 3,
+                "marginTableId": 3,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 0,
+                "name": "LOOM",
+                "maxLeverage": 10,
+                "marginTableId": 10,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 0,
+                "name": "OGN",
+                "maxLeverage": 3,
+                "marginTableId": 3,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 0,
+                "name": "RDNT",
+                "maxLeverage": 5,
+                "marginTableId": 5,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 0,
+                "name": "ARK",
+                "maxLeverage": 3,
+                "marginTableId": 3,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 0,
+                "name": "BNT",
+                "maxLeverage": 3,
+                "marginTableId": 3,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 0,
+                "name": "CANTO",
+                "maxLeverage": 5,
+                "marginTableId": 5,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 0,
+                "name": "REQ",
+                "maxLeverage": 3,
+                "marginTableId": 3,
+                "isDelisted": true
+              },
+              {
+                "szDecimals": 0,
+                "name": "BIGTIME",
+                "maxLeverage": 3,
+                "marginTableId": 3
+              }
+            ],
+            "marginTables": [
+              [
+                50,
+                {
+                  "description": "",
+                  "marginTiers": [
+                    {
+                      "lowerBound": "0.0",
+                      "maxLeverage": 50
+                    }
+                  ]
+                }
+              ],
+              [
+                51,
+                {
+                  "description": "tiered 10x",
+                  "marginTiers": [
+                    {
+                      "lowerBound": "0.0",
+                      "maxLeverage": 10
+                    },
+                    {
+                      "lowerBound": "3000000.0",
+                      "maxLeverage": 5
+                    }
+                  ]
+                }
+              ],
+              [
+                52,
+                {
+                  "description": "tiered 10x (2)",
+                  "marginTiers": [
+                    {
+                      "lowerBound": "0.0",
+                      "maxLeverage": 10
+                    },
+                    {
+                      "lowerBound": "20000000.0",
+                      "maxLeverage": 5
+                    }
+                  ]
+                }
+              ],
+              [
+                53,
+                {
+                  "description": "tiered 20x",
+                  "marginTiers": [
+                    {
+                      "lowerBound": "0.0",
+                      "maxLeverage": 20
+                    },
+                    {
+                      "lowerBound": "40000000.0",
+                      "maxLeverage": 10
+                    }
+                  ]
+                }
+              ],
+              [
+                54,
+                {
+                  "description": "tiered 20x (2)",
+                  "marginTiers": [
+                    {
+                      "lowerBound": "0.0",
+                      "maxLeverage": 20
+                    },
+                    {
+                      "lowerBound": "70000000.0",
+                      "maxLeverage": 10
+                    }
+                  ]
+                }
+              ],
+              [
+                55,
+                {
+                  "description": "tiered 25x",
+                  "marginTiers": [
+                    {
+                      "lowerBound": "0.0",
+                      "maxLeverage": 25
+                    },
+                    {
+                      "lowerBound": "100000000.0",
+                      "maxLeverage": 15
+                    }
+                  ]
+                }
+              ],
+              [
+                56,
+                {
+                  "description": "tiered 40x",
+                  "marginTiers": [
+                    {
+                      "lowerBound": "0.0",
+                      "maxLeverage": 40
+                    },
+                    {
+                      "lowerBound": "150000000.0",
+                      "maxLeverage": 20
+                    }
+                  ]
+                }
+              ]
+            ],
+            "collateralToken": 0
+          },
+          [
+            {
+              "funding": "0.0000125",
+              "openInterest": "51926.4098",
+              "prevDayPx": "45041.0",
+              "dayNtlVlm": "6511574144.5722179413",
+              "premium": "0.0",
+              "oraclePx": "43959.7",
+              "markPx": "43959.0",
+              "midPx": "43959.5",
+              "impactPxs": ["43959.0", "43960.1"],
+              "dayBaseVlm": "150229.8956399997"
+            },
+            {
+              "funding": "0.0000125",
+              "openInterest": "756233.1843999999",
+              "prevDayPx": "1406.8",
+              "dayNtlVlm": "1895183794.6271972656",
+              "premium": "-0.000257961",
+              "oraclePx": "1395.56",
+              "markPx": "1394.9",
+              "midPx": "1395.15",
+              "impactPxs": ["1395.1", "1395.2"],
+              "dayBaseVlm": "1412261.4085999976"
+            },
+            {
+              "funding": "0.0000079319",
+              "openInterest": "2639384.8199999998",
+              "prevDayPx": "0.9792",
+              "dayNtlVlm": "554949.6512149997",
+              "premium": "-0.0005081301",
+              "oraclePx": "0.984",
+              "markPx": "0.9828",
+              "midPx": "0.9829",
+              "impactPxs": ["0.9815", "0.9835"],
+              "dayBaseVlm": "573156.8199999999"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.37621",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.3754",
+              "markPx": "0.37621",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0000125",
+              "openInterest": "14920398.3999999985",
+              "prevDayPx": "0.05329",
+              "dayNtlVlm": "133582.3804230001",
+              "premium": "-0.0003812429",
+              "oraclePx": "0.05246",
+              "markPx": "0.05237",
+              "midPx": "0.05234",
+              "impactPxs": ["0.0522", "0.05244"],
+              "dayBaseVlm": "2612903.9000000018"
+            },
+            {
+              "funding": "0.0000125",
+              "openInterest": "4336495.5800000075",
+              "prevDayPx": "57.142",
+              "dayNtlVlm": "352352832.1635798812",
+              "premium": "-0.0003671886",
+              "oraclePx": "59.0977",
+              "markPx": "59.072",
+              "midPx": "59.0755",
+              "impactPxs": ["59.0724", "59.076"],
+              "dayBaseVlm": "6223460.7600000044"
+            },
+            {
+              "funding": "-0.0000286573",
+              "openInterest": "1479927.2000000002",
+              "prevDayPx": "5.4872",
+              "dayNtlVlm": "4980423.8368049981",
+              "premium": "-0.0007168459",
+              "oraclePx": "5.4405",
+              "markPx": "5.4348",
+              "midPx": "5.4361",
+              "impactPxs": ["5.4351", "5.4366"],
+              "dayBaseVlm": "940799.08"
+            },
+            {
+              "funding": "0.000000732",
+              "openInterest": "44727.878",
+              "prevDayPx": "444.52",
+              "dayNtlVlm": "20747014.0141599923",
+              "premium": "-0.0003896281",
+              "oraclePx": "438.88",
+              "markPx": "438.63",
+              "midPx": "438.675",
+              "impactPxs": ["438.603", "438.709"],
+              "dayBaseVlm": "48529.437"
+            },
+            {
+              "funding": "-0.0000198709",
+              "openInterest": "21537496.8000000045",
+              "prevDayPx": "0.03642",
+              "dayNtlVlm": "1792399.2203910002",
+              "premium": "-0.0005505092",
+              "oraclePx": "0.03633",
+              "markPx": "0.03626",
+              "midPx": "0.03626",
+              "impactPxs": ["0.03617", "0.03631"],
+              "dayBaseVlm": "51572930.700000003"
+            },
+            {
+              "funding": "-0.0000066392",
+              "openInterest": "21929405.200000003",
+              "prevDayPx": "0.0628",
+              "dayNtlVlm": "1049648.6934379998",
+              "premium": "-0.0003220612",
+              "oraclePx": "0.0621",
+              "markPx": "0.06203",
+              "midPx": "0.06205",
+              "impactPxs": ["0.06199", "0.06208"],
+              "dayBaseVlm": "17841419.1000000015"
+            },
+            {
+              "funding": "0.0000125",
+              "openInterest": "273476.4999999998",
+              "prevDayPx": "34.184",
+              "dayNtlVlm": "4393126.2297600023",
+              "premium": "-0.0002708872",
+              "oraclePx": "32.855",
+              "markPx": "32.832",
+              "midPx": "32.8315",
+              "impactPxs": ["32.827", "32.8461"],
+              "dayBaseVlm": "135242.3200000001"
+            },
+            {
+              "funding": "0.0000125",
+              "openInterest": "59766130.3999999985",
+              "prevDayPx": "0.09928",
+              "dayNtlVlm": "4916396.4393859981",
+              "premium": "-0.0001934797",
+              "oraclePx": "0.10337",
+              "markPx": "0.10329",
+              "midPx": "0.10331",
+              "impactPxs": ["0.10325", "0.10335"],
+              "dayBaseVlm": "50076000.9999999925"
+            },
+            {
+              "funding": "-0.0000199653",
+              "openInterest": "402387846.0",
+              "prevDayPx": "0.045863",
+              "dayNtlVlm": "30167023.0712740086",
+              "premium": "-0.0006534524",
+              "oraclePx": "0.04591",
+              "markPx": "0.045873",
+              "midPx": "0.045875",
+              "impactPxs": ["0.045873", "0.04588"],
+              "dayBaseVlm": "691271566.0"
+            },
+            {
+              "funding": "-0.0000143974",
+              "openInterest": "479388.6",
+              "prevDayPx": "4.8695",
+              "dayNtlVlm": "2698572.9700400005",
+              "premium": "-0.0009776195",
+              "oraclePx": "5.15538",
+              "markPx": "5.1485",
+              "midPx": "5.1482",
+              "impactPxs": ["5.14442", "5.15034"],
+              "dayBaseVlm": "568366.4000000003"
+            },
+            {
+              "funding": "-0.0000157727",
+              "openInterest": "21676989.6000000015",
+              "prevDayPx": "0.56686",
+              "dayNtlVlm": "10965157.0913740061",
+              "premium": "-0.0007028271",
+              "oraclePx": "0.56913",
+              "markPx": "0.56866",
+              "midPx": "0.56861",
+              "impactPxs": ["0.56853", "0.56873"],
+              "dayBaseVlm": "19926609.1999999881"
+            },
+            {
+              "funding": "-0.0001095122",
+              "openInterest": "3747279480.0",
+              "prevDayPx": "0.002802",
+              "dayNtlVlm": "15684580.0598029997",
+              "premium": "-0.0019083969",
+              "oraclePx": "0.003144",
+              "markPx": "0.003139",
+              "midPx": "0.003137",
+              "impactPxs": ["0.003136", "0.003138"],
+              "dayBaseVlm": "5371559108.0"
+            },
+            {
+              "funding": "0.0000125",
+              "openInterest": "28995945.1999999993",
+              "prevDayPx": "0.13287",
+              "dayNtlVlm": "2994014.9287139997",
+              "premium": "0.0",
+              "oraclePx": "0.1253",
+              "markPx": "0.12524",
+              "midPx": "0.12525",
+              "impactPxs": ["0.12517", "0.12532"],
+              "dayBaseVlm": "23567343.0000000037"
+            },
+            {
+              "funding": "0.0000125",
+              "openInterest": "19507437.1999999993",
+              "prevDayPx": "0.18655",
+              "dayNtlVlm": "793603.1742610004",
+              "premium": "-0.0002630195",
+              "oraclePx": "0.1901",
+              "markPx": "0.18994",
+              "midPx": "0.18998",
+              "impactPxs": ["0.18981", "0.19005"],
+              "dayBaseVlm": "4395049.2000000011"
+            },
+            {
+              "funding": "-0.0000025308",
+              "openInterest": "2857141.6000000006",
+              "prevDayPx": "7.5535",
+              "dayNtlVlm": "10664495.962290002",
+              "premium": "-0.0003929033",
+              "oraclePx": "7.3555",
+              "markPx": "7.3506",
+              "midPx": "7.35105",
+              "impactPxs": ["7.34928", "7.35261"],
+              "dayBaseVlm": "1487487.7000000016"
+            },
+            {
+              "funding": "0.0000125",
+              "openInterest": "6635230.3999999994",
+              "prevDayPx": "0.18929",
+              "dayNtlVlm": "596979.0543470002",
+              "premium": "0.0",
+              "oraclePx": "0.19231",
+              "markPx": "0.1922",
+              "midPx": "0.1922",
+              "impactPxs": ["0.19205", "0.19235"],
+              "dayBaseVlm": "3250752.200000002"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "6.8952",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "7.03",
+              "markPx": "6.8952",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0000125",
+              "openInterest": "24891496.0",
+              "prevDayPx": "0.025016",
+              "dayNtlVlm": "194660.4661629999",
+              "premium": "-0.0001215559",
+              "oraclePx": "0.02468",
+              "markPx": "0.02465",
+              "midPx": "0.024649",
+              "impactPxs": ["0.024604", "0.024677"],
+              "dayBaseVlm": "8153098.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.71688",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.712",
+              "markPx": "0.71688",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "-0.0000122035",
+              "openInterest": "82024.5",
+              "prevDayPx": "6.853",
+              "dayNtlVlm": "223234.3640429999",
+              "premium": "-0.0007418856",
+              "oraclePx": "6.47",
+              "markPx": "6.4545",
+              "midPx": "6.4572",
+              "impactPxs": ["6.4491", "6.4652"],
+              "dayBaseVlm": "34432.21"
+            },
+            {
+              "funding": "0.0000125",
+              "openInterest": "3005747.3999999999",
+              "prevDayPx": "0.11112",
+              "dayNtlVlm": "126082.9847640001",
+              "premium": "0.0",
+              "oraclePx": "0.10985",
+              "markPx": "0.10972",
+              "midPx": "0.10977",
+              "impactPxs": ["0.10961", "0.10994"],
+              "dayBaseVlm": "1172288.8999999994"
+            },
+            {
+              "funding": "0.0000011056",
+              "openInterest": "62394402.0",
+              "prevDayPx": "0.75506",
+              "dayNtlVlm": "92248303.3196700215",
+              "premium": "-0.0003501731",
+              "oraclePx": "0.74249",
+              "markPx": "0.74208",
+              "midPx": "0.742125",
+              "impactPxs": ["0.742087", "0.74223"],
+              "dayBaseVlm": "125207014.0"
+            },
+            {
+              "funding": "-0.0000381231",
+              "openInterest": "17295.004",
+              "prevDayPx": "166.1",
+              "dayNtlVlm": "4899463.8103799988",
+              "premium": "-0.0007774481",
+              "oraclePx": "168.5",
+              "markPx": "168.29",
+              "midPx": "168.32",
+              "impactPxs": ["168.262", "168.369"],
+              "dayBaseVlm": "30766.417"
+            },
+            {
+              "funding": "-0.0000256367",
+              "openInterest": "5146420.1600000001",
+              "prevDayPx": "0.324",
+              "dayNtlVlm": "1744922.6478120005",
+              "premium": "-0.0008949881",
+              "oraclePx": "0.3352",
+              "markPx": "0.3348",
+              "midPx": "0.3348",
+              "impactPxs": ["0.3347", "0.3349"],
+              "dayBaseVlm": "5584760.1400000034"
+            },
+            {
+              "funding": "-0.0000179743",
+              "openInterest": "290303.74",
+              "prevDayPx": "76.863",
+              "dayNtlVlm": "11736854.6490199901",
+              "premium": "-0.000550406",
+              "oraclePx": "78.6692",
+              "markPx": "78.602",
+              "midPx": "78.618",
+              "impactPxs": ["78.5952", "78.6259"],
+              "dayBaseVlm": "155244.6599999999"
+            },
+            {
+              "funding": "-0.0000490153",
+              "openInterest": "106379.2",
+              "prevDayPx": "13.316",
+              "dayNtlVlm": "2284813.3860700009",
+              "premium": "-0.0004212454",
+              "oraclePx": "10.92",
+              "markPx": "10.88",
+              "midPx": "10.8795",
+              "impactPxs": ["10.8603", "10.9154"],
+              "dayBaseVlm": "189175.8100000001"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "1831.5",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "1828.8",
+              "markPx": "1831.5",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "-0.0000573476",
+              "openInterest": "87215721.5999999791",
+              "prevDayPx": "0.19335",
+              "dayNtlVlm": "8969017.7296609953",
+              "premium": "-0.0008747106",
+              "oraclePx": "0.19435",
+              "markPx": "0.19411",
+              "midPx": "0.19414",
+              "impactPxs": ["0.19407", "0.19418"],
+              "dayBaseVlm": "47352785.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.65538",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.649",
+              "markPx": "0.65538",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.041873",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.042203",
+              "markPx": "0.041873",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.071",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.071068",
+              "markPx": "0.071",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "7.636",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "6.053",
+              "markPx": "7.636",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0000125",
+              "openInterest": "13668888.0",
+              "prevDayPx": "0.018152",
+              "dayNtlVlm": "69271.660484",
+              "premium": "0.0",
+              "oraclePx": "0.017735",
+              "markPx": "0.017711",
+              "midPx": "0.017715",
+              "impactPxs": ["0.0177", "0.01777"],
+              "dayBaseVlm": "4072665.0"
+            },
+            {
+              "funding": "-0.0000125344",
+              "openInterest": "29998680.0",
+              "prevDayPx": "0.25943",
+              "dayNtlVlm": "5232627.477090002",
+              "premium": "-0.0009271779",
+              "oraclePx": "0.25885",
+              "markPx": "0.25865",
+              "midPx": "0.258605",
+              "impactPxs": ["0.258598", "0.25861"],
+              "dayBaseVlm": "20414161.0"
+            },
+            {
+              "funding": "-0.0000812166",
+              "openInterest": "702377328.0",
+              "prevDayPx": "0.002992",
+              "dayNtlVlm": "832915.0019159998",
+              "premium": "-0.0009696186",
+              "oraclePx": "0.003094",
+              "markPx": "0.003089",
+              "midPx": "0.00309",
+              "impactPxs": ["0.003088", "0.003091"],
+              "dayBaseVlm": "284276949.0"
+            },
+            {
+              "funding": "-0.0000060801",
+              "openInterest": "3436725.7999999998",
+              "prevDayPx": "3.8043",
+              "dayNtlVlm": "9987891.3280599993",
+              "premium": "-0.0005281232",
+              "oraclePx": "3.8438",
+              "markPx": "3.8414",
+              "midPx": "3.84115",
+              "impactPxs": ["3.84002", "3.84177"],
+              "dayBaseVlm": "2680839.0999999982"
+            },
+            {
+              "funding": "-0.0000020521",
+              "openInterest": "38433520.0",
+              "prevDayPx": "0.028934",
+              "dayNtlVlm": "540280.741854",
+              "premium": "-0.0008249464",
+              "oraclePx": "0.030305",
+              "markPx": "0.030275",
+              "midPx": "0.03026",
+              "impactPxs": ["0.030238", "0.03028"],
+              "dayBaseVlm": "19023016.0"
+            },
+            {
+              "funding": "-0.0009229104",
+              "openInterest": "4951960.7999999998",
+              "prevDayPx": "0.42358",
+              "dayNtlVlm": "858325.9491309995",
+              "premium": "-0.0081157129",
+              "oraclePx": "0.43003",
+              "markPx": "0.42564",
+              "midPx": "0.42567",
+              "impactPxs": ["0.42485", "0.42654"],
+              "dayBaseVlm": "2090995.2999999996"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.007459",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.004982",
+              "markPx": "0.007459",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "4.72",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.47734",
+              "markPx": "4.72",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.000621",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.000209",
+              "markPx": "0.000621",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "1.0415",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "1.043",
+              "markPx": "1.0415",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "-0.0000116397",
+              "openInterest": "24319922.8000000007",
+              "prevDayPx": "0.72785",
+              "dayNtlVlm": "4252023.220811001",
+              "premium": "-0.0006843575",
+              "oraclePx": "0.716",
+              "markPx": "0.71528",
+              "midPx": "0.71524",
+              "impactPxs": ["0.71487", "0.71551"],
+              "dayBaseVlm": "6135879.6000000024"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.070043",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.070028",
+              "markPx": "0.070043",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "-0.0000082557",
+              "openInterest": "7692000.2000000002",
+              "prevDayPx": "0.50265",
+              "dayNtlVlm": "1482016.3291660002",
+              "premium": "-0.0007618676",
+              "oraclePx": "0.5119",
+              "markPx": "0.51143",
+              "midPx": "0.5114",
+              "impactPxs": ["0.51114", "0.51151"],
+              "dayBaseVlm": "2998760.4999999986"
+            },
+            {
+              "funding": "0.0000125",
+              "openInterest": "44901.8",
+              "prevDayPx": "2.2508",
+              "dayNtlVlm": "28688.48336",
+              "premium": "0.0",
+              "oraclePx": "2.154",
+              "markPx": "2.1515",
+              "midPx": "2.15185",
+              "impactPxs": ["2.14355", "2.16014"],
+              "dayBaseVlm": "13614.9"
+            },
+            {
+              "funding": "0.0000125",
+              "openInterest": "25768.26",
+              "prevDayPx": "10.877",
+              "dayNtlVlm": "102111.964124",
+              "premium": "-0.0005362922",
+              "oraclePx": "10.815",
+              "markPx": "10.802",
+              "midPx": "10.7975",
+              "impactPxs": ["10.7804", "10.8092"],
+              "dayBaseVlm": "9874.01"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.32243",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.32065",
+              "markPx": "0.32243",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.071161",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.071385",
+              "markPx": "0.071161",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.055683",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.0558",
+              "markPx": "0.055683",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.018328",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.018338",
+              "markPx": "0.018328",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.10665",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.1066",
+              "markPx": "0.10667",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.38287",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.38349",
+              "markPx": "0.38287",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.066",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.06598",
+              "markPx": "0.066",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "0.0",
+              "openInterest": "0.0",
+              "prevDayPx": "0.15473",
+              "dayNtlVlm": "0.0",
+              "premium": null,
+              "oraclePx": "0.15423",
+              "markPx": "0.15473",
+              "midPx": null,
+              "impactPxs": null,
+              "dayBaseVlm": "0.0"
+            },
+            {
+              "funding": "-0.0002467191",
+              "openInterest": "105257646.0",
+              "prevDayPx": "0.004513",
+              "dayNtlVlm": "1164910.4438829992",
+              "premium": "-0.0024721879",
+              "oraclePx": "0.004045",
+              "markPx": "0.004028",
+              "midPx": "0.004029",
+              "impactPxs": ["0.004023", "0.004035"],
+              "dayBaseVlm": "278356039.0"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.hyperliquid.xyz/info",
+        "body": {
+          "type": "predictedFundings"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          [
+            "AAVE",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.00001645",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000180643",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00025529",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "APE",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.00016677",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000199276",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "APT",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00001475",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000256935",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.00005148",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "ARB",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.00001721",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000125",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "ARK",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00005",
+                  "nextFundingTime": 1796558400000,
+                  "fundingIntervalHours": 4
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.00004488",
+                  "nextFundingTime": 1796558400000,
+                  "fundingIntervalHours": 4
+                }
+              ]
+            ]
+          ],
+          [
+            "ATOM",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00008479",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000079162",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00013148",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "AVAX",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.00002413",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.000028635",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00028743",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "BANANA",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00005",
+                  "nextFundingTime": 1796558400000,
+                  "fundingIntervalHours": 4
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000125",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00017743",
+                  "nextFundingTime": 1796558400000,
+                  "fundingIntervalHours": 4
+                }
+              ]
+            ]
+          ],
+          [
+            "BCH",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.0000243",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000381715",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00005961",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "BIGTIME",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.00044869",
+                  "nextFundingTime": 1796551200000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.00024672",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00037893",
+                  "nextFundingTime": 1796551200000,
+                  "fundingIntervalHours": 1
+                }
+              ]
+            ]
+          ],
+          [
+            "BLZ",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796558400000
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "BNB",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000007238",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.00000125",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "BNT",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.00008341",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "BTC",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00004419",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000125",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00012534",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "CANTO",
+            [
+              ["BinPerp", null],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "CFX",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00002364",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000125",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "COMP",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.00039325",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000487443",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00013147",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "CRV",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00001581",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000125",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "CYBER",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.00057926",
+                  "nextFundingTime": 1796558400000,
+                  "fundingIntervalHours": 4
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00017723",
+                  "nextFundingTime": 1796558400000,
+                  "fundingIntervalHours": 4
+                }
+              ]
+            ]
+          ],
+          [
+            "DOGE",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00001227",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000199572",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00013192",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "DOT",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00000352",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000081839",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00014556",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "DYDX",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00005088",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000125",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "ETH",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00008768",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000125",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00001881",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "FRIEND",
+            [
+              ["BinPerp", null],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "FTM",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796572800000
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "FTT",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796572800000
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "FXS",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796572800000
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "GMX",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000124029",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00038437",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "HPOS",
+            [
+              ["BinPerp", null],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "INJ",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.00009537",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000141612",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00005091",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "LDO",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000125",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "LINK",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.00000419",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000026024",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00033185",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "LOOM",
+            [
+              ["BinPerp", null],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "LTC",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00006062",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000125",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00015744",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "MATIC",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "MKR",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796572800000
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "OGN",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00005",
+                  "nextFundingTime": 1796558400000,
+                  "fundingIntervalHours": 4
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "OP",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00006415",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000068442",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "OX",
+            [
+              ["BinPerp", null],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "RDNT",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796551200000
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "REQ",
+            [
+              ["BinPerp", null],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "RLB",
+            [
+              ["BinPerp", null],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "RNDR",
+            [
+              ["BinPerp", null],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "RUNE",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.00046792",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0009227037",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00204025",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "SEI",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00007128",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.000002046",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "SHIA",
+            [
+              ["BinPerp", null],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "SNX",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000125",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "SOL",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00008767",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000125",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00003898",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "STX",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00002898",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000125",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "SUI",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00001545",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000158612",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.00004776",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "TRB",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00005",
+                  "nextFundingTime": 1796558400000,
+                  "fundingIntervalHours": 4
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000125",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.00005",
+                  "nextFundingTime": 1796558400000,
+                  "fundingIntervalHours": 4
+                }
+              ]
+            ]
+          ],
+          [
+            "TRX",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00003962",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000123635",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00000661",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "UNI",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.00001239",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000061411",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00013912",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "UNIBOT",
+            [
+              ["BinPerp", null],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ],
+          [
+            "WLD",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.0003644",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000573108",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.0003634",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "XRP",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.0000264",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000010671",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.0001",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "YGG",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00005",
+                  "nextFundingTime": 1796558400000,
+                  "fundingIntervalHours": 4
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "0.0000125",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.00005",
+                  "nextFundingTime": 1796558400000,
+                  "fundingIntervalHours": 4
+                }
+              ]
+            ]
+          ],
+          [
+            "ZRO",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "0.00005",
+                  "nextFundingTime": 1796558400000,
+                  "fundingIntervalHours": 4
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000117306",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "0.00005",
+                  "nextFundingTime": 1796558400000,
+                  "fundingIntervalHours": 4
+                }
+              ]
+            ]
+          ],
+          [
+            "kPEPE",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.00134971",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0001092338",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              [
+                "BybitPerp",
+                {
+                  "fundingRate": "-0.00032007",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ]
+            ]
+          ],
+          [
+            "kSHIB",
+            [
+              [
+                "BinPerp",
+                {
+                  "fundingRate": "-0.00021141",
+                  "nextFundingTime": 1796572800000,
+                  "fundingIntervalHours": 8
+                }
+              ],
+              [
+                "HlPerp",
+                {
+                  "fundingRate": "-0.0000813108",
+                  "nextFundingTime": 1796547600000,
+                  "fundingIntervalHours": 1
+                }
+              ],
+              ["BybitPerp", null]
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

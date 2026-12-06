@@ -5,6 +5,7 @@ import { Suspense, useCallback, useState, type JSX } from 'react';
 import { Discover } from '@/components/smart-money/discover.tsx';
 import { Feed } from '@/components/smart-money/feed.tsx';
 import { Following } from '@/components/smart-money/following.tsx';
+import { Market } from '@/components/smart-money/market.tsx';
 import { Positioning } from '@/components/smart-money/positioning.tsx';
 import { SwipeSections } from '@/components/swipe-sections.tsx';
 import { Alert, Button, Card, Page } from '@/components/ui.tsx';
@@ -13,12 +14,13 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
-type Tab = 'discover' | 'feed' | 'positioning' | 'following';
+type Tab = 'discover' | 'feed' | 'positioning' | 'market' | 'following';
 
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'discover', label: 'Discover' },
   { value: 'feed', label: 'Feed' },
   { value: 'positioning', label: 'Positioning' },
+  { value: 'market', label: 'Market' },
   { value: 'following', label: 'Following' },
 ];
 
@@ -77,6 +79,7 @@ function SmartMoney(): JSX.Element {
         {tab === 'positioning' ? (
           <Positioning tenantId={tenant.id} canEdit={canEdit} onFollowed={reloadFollowed} />
         ) : null}
+        {tab === 'market' ? <Market tenantId={tenant.id} /> : null}
         {tab === 'following' && followed.data ? (
           <Following tenantId={tenant.id} canEdit={canEdit} data={followed.data} onChange={reloadFollowed} />
         ) : null}
@@ -85,7 +88,10 @@ function SmartMoney(): JSX.Element {
   );
 }
 
-/** Smart Money (ADR 0032): Discover, the feed of the followed wallets' moves, and the wallets. */
+/**
+ * Smart Money (ADR 0032, 0033, 0034): Discover, the feed of the followed wallets' moves, the
+ * positioning of the best traders, the market context, and the wallets.
+ */
 export default function SmartMoneyPage(): JSX.Element {
   return (
     <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
