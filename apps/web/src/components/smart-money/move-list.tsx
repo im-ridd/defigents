@@ -3,30 +3,25 @@
 import type { TraderMove } from '@defigents/api-contract';
 import Link from 'next/link';
 import type { JSX } from 'react';
-import { explorerTxUrl } from '@/lib/explorers.ts';
 import { formatAgo, formatAmount, formatDay } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { signed, tone } from '@/lib/pnl.ts';
-import { groupMoves, moveTitle, moveTone, traderHref, type MoveGroup } from '@/lib/smart-money.ts';
+import {
+  groupMoves,
+  moveTitle,
+  moveTone,
+  TONE_CLASSES,
+  traderHref,
+  txLink,
+  type MoveGroup,
+} from '@/lib/smart-money.ts';
 import { TokenLogo } from '../token-logo.tsx';
 import { cn } from '../ui.tsx';
-
-const TONES = {
-  up: 'text-emerald-300',
-  down: 'text-red-300',
-  neutral: 'text-zinc-200',
-} as const;
-
-function moveLink(move: TraderMove): string | undefined {
-  if (move.hash === null) return undefined;
-  if (move.source.startsWith('eip155:')) return explorerTxUrl(move.source, move.hash, '');
-  return `https://app.hyperliquid.xyz/explorer/tx/${move.hash}`;
-}
 
 function MoveRow({ group, showTrader }: Readonly<{ group: MoveGroup; showTrader: boolean }>): JSX.Element {
   const money = useMoney();
   const { move, count } = group;
-  const url = moveLink(move);
+  const url = txLink(move.source, move.hash);
   const symbol = move.symbol ?? '?';
   const quantity = formatAmount(group.quantity.replace('-', ''));
   const pnl = group.realizedPnl === null ? null : money.convert(group.realizedPnl);
@@ -36,7 +31,7 @@ function MoveRow({ group, showTrader }: Readonly<{ group: MoveGroup; showTrader:
       <TokenLogo url={move.logoUrl} symbol={symbol} />
       <div className="min-w-0">
         <p className="truncate font-medium text-zinc-100">
-          <span className={TONES[moveTone(move)]}>{moveTitle(move)}</span> {symbol}
+          <span className={TONE_CLASSES[moveTone(move)]}>{moveTitle(move)}</span> {symbol}
         </p>
         <p className="truncate text-xs text-zinc-500">
           {showTrader ? (

@@ -3,6 +3,7 @@ import {
   followedListResponse,
   followedWalletView,
   movesResponse,
+  storiesResponse,
   traderResponse,
   type DiscoverQuery,
   type DiscoverResponse,
@@ -11,6 +12,8 @@ import {
   type FollowedWalletView,
   type MovesQuery,
   type MovesResponse,
+  type StoriesQuery,
+  type StoriesResponse,
   type TraderResponse,
   type UpdateFollowedBody,
   compositionResponse,
@@ -263,6 +266,8 @@ export const api = {
     request('DELETE', `/tenants/${tenantId}/smart-money/followed/${followedId}`, ok),
   moves: (tenantId: string, query: MovesQuery): Promise<MovesResponse> =>
     request('GET', `/tenants/${tenantId}/smart-money/moves?${queryString(toStrings(query))}`, movesResponse),
+  stories: (tenantId: string, query: StoriesQuery): Promise<StoriesResponse> =>
+    request('GET', `/tenants/${tenantId}/smart-money/stories?${queryString(toStrings(query))}`, storiesResponse),
   trader: (tenantId: string, address: string): Promise<TraderResponse> =>
     request('GET', `/tenants/${tenantId}/smart-money/traders/${encodeURIComponent(address)}`, traderResponse),
 

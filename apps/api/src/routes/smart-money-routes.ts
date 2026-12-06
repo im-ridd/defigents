@@ -7,6 +7,8 @@ import {
   followedWalletView,
   movesQuery,
   movesResponse,
+  storiesQuery,
+  storiesResponse,
   tenantParams,
   traderParams,
   traderResponse,
@@ -58,6 +60,11 @@ export function smartMoneyRoutes(smartMoney: SmartMoneyService): FastifyPluginCa
       '/tenants/:tenantId/smart-money/moves',
       { schema: { tags: TAGS, params: tenantParams, querystring: movesQuery, response: { 200: movesResponse } } },
       async (request) => smartMoney.moves(requireSession(request), request.params.tenantId, request.query),
+    );
+    app.get(
+      '/tenants/:tenantId/smart-money/stories',
+      { schema: { tags: TAGS, params: tenantParams, querystring: storiesQuery, response: { 200: storiesResponse } } },
+      async (request) => smartMoney.stories(requireSession(request), request.params.tenantId, request.query),
     );
     app.get(
       '/tenants/:tenantId/smart-money/traders/:address',

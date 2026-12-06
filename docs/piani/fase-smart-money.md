@@ -9,9 +9,10 @@
 1. **SM-0 — Spike (fatto il 2026-12-05).** Dati, costi, copy simulato, test sui periodi passati, gruppi congelati
    per il test in avanti (da rilanciare verso il 19/12 e il 02/01).
 2. **SM-1 — Scoprire, seguire, vedere le mosse** (questo piano).
-3. **SM-2 — Punteggio rivisto** con i risultati del test in avanti e mesi di dati in più.
-4. **SM-3 — Copy simulato in avanti.** Un portafoglio virtuale per wallet seguito, con ritardo, commissioni, leva
-   massima e uscita oltre una perdita.
+3. **SM-2 — Capire come si muovono** (storie, posizionamento, contesto di mercato): piano
+   [fase-smart-money-2](fase-smart-money-2.md), deciso con l'utente il 2026-12-06.
+4. **SM-3 — Punteggio rivisto e copy simulato in avanti**, dopo il test in avanti del 19/12. Copy simulato: un
+   portafoglio virtuale per wallet seguito, con ritardo, commissioni, leva massima e uscita oltre una perdita.
 5. **Copy vero.** Dopo le Fasi 6 (signer) e 7 (strategie). Per terzi serve prima la verifica legale MiCA.
 
 ## SM-1 in blocchi

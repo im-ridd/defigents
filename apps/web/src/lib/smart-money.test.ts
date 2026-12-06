@@ -2,14 +2,22 @@ import { describe, expect, it } from 'vitest';
 import {
   curveChange,
   curvePoints,
+  flowWords,
   fractionPercent,
   groupMoves,
   moveTitle,
   moveTone,
   noPerpAccount,
   plainPercent,
+  shareText,
+  storyFacts,
+  storyResult,
+  storyLogo,
+  storyTitle,
+  storyTone,
+  txLink,
 } from './smart-money.ts';
-import type { TraderMove } from '@defigents/api-contract';
+import type { StoryView, TraderMove } from '@defigents/api-contract';
 
 describe('smart money words', () => {
   it('writes fractions as percentages', () => {
@@ -108,5 +116,91 @@ describe('grouping moves', () => {
       move('2026-12-05T09:00:00.000Z'),
     ]);
     expect(groups.map((g) => g.count)).toEqual([1, 1, 1, 1, 1, 1]);
+  });
+});
+
+const ETH_PERP: NonNullable<StoryView['perp']> = {
+  asset: 'venue:hyperliquid/perp:ETH',
+  symbol: 'ETH',
+  logoUrl: null,
+  side: 'short',
+  orders: 2,
+  positionBefore: '0',
+  positionAfter: '-15',
+  averagePrice: '3100',
+  realizedPnl: '0',
+  fees: '0',
+  change: null,
+  leverage: '5',
+  now: null,
+};
+
+function leg(symbol: string, quantity: string): StoryView['legs'][number] {
+  return { asset: `eip155:8453/erc20:${symbol}`, symbol, logoUrl: `https://logo/${symbol}`, quantity, valueUsd: null };
+}
+
+describe('stories', () => {
+  it('names a perp story by the position and tones it by where the bet went', () => {
+    const opened = { kind: 'opened' as const, perp: ETH_PERP, legs: [] };
+    expect(storyTitle(opened)).toEqual({ action: 'Opened short', subject: 'ETH' });
+    expect(storyTone(opened)).toBe('down');
+    const coverShort = { kind: 'reduced' as const, perp: { ...ETH_PERP, positionBefore: '-15', positionAfter: '-5' } };
+    expect(storyTitle({ ...coverShort, legs: [] }).action).toBe('Reduced short');
+    expect(storyTone({ ...coverShort, legs: [] })).toBe('up');
+    expect(storyTitle({ kind: 'flipped', perp: { ...ETH_PERP, side: 'long' }, legs: [] }).action).toBe(
+      'Flipped to long',
+    );
+    expect(storyTitle({ kind: 'round-trip', perp: ETH_PERP, legs: [] }).action).toBe('In and out of short');
+  });
+
+  it('names an EVM story by what left and entered the wallet', () => {
+    const swap = { kind: 'swapped' as const, perp: null, legs: [leg('USDC', '-6000'), leg('AERO', '5000')] };
+    expect(storyTitle(swap)).toEqual({ action: 'Swapped', subject: 'USDC → AERO' });
+    expect(storyTone(swap)).toBe('neutral');
+    expect(storyLogo(swap)).toEqual({ url: 'https://logo/AERO', symbol: 'AERO' });
+    expect(storyTitle({ kind: 'swapped', perp: null, legs: [leg('AERO', '5')] })).toEqual({
+      action: 'Bought',
+      subject: 'AERO',
+    });
+    expect(storyTitle({ kind: 'sent', perp: null, legs: [leg('ETH', '-1')] })).toEqual({
+      action: 'Sent',
+      subject: 'ETH',
+    });
+    expect(storyTone({ kind: 'received', perp: null, legs: [] })).toBe('up');
+  });
+
+  it('lists the facts and the weight on the account', () => {
+    expect(storyFacts({ perp: ETH_PERP })).toEqual(['5×', '2 orders']);
+    expect(storyFacts({ perp: { ...ETH_PERP, orders: 1, leverage: null, change: '-0.066666' } })).toEqual([
+      'position −7%',
+    ]);
+    expect(storyFacts({ perp: null })).toEqual([]);
+    expect(shareText('0.2325')).toBe('23.3% of account');
+    expect(shareText('0.0002')).toBe('<0.1% of account');
+    expect(shareText('3.359015')).toBe('3.4× account');
+    expect(shareText(null)).toBe('');
+  });
+
+  it('tells a PnL from the fees of an order that closed nothing', () => {
+    expect(storyResult({ realizedPnl: '-2700', fees: '2700' })).toEqual({ label: 'fees', usd: '2700' });
+    expect(storyResult({ realizedPnl: '48.5', fees: '1.5' })).toEqual({ label: 'PnL', usd: '48.5' });
+    expect(storyResult({ realizedPnl: '0', fees: '0' })).toBeNull();
+  });
+
+  it('says which way the money went on a coin', () => {
+    expect(flowWords({ netUsd: '-46500', buyers: 0, sellers: 2 })).toEqual({
+      direction: 'Net selling',
+      traders: '2 selling',
+    });
+    expect(flowWords({ netUsd: '1200', buyers: 3, sellers: 1 })).toEqual({
+      direction: 'Net buying',
+      traders: '3 buying · 1 selling',
+    });
+  });
+
+  it('links a story to its explorer', () => {
+    expect(txLink('venue:hyperliquid', '0xabc')).toBe('https://app.hyperliquid.xyz/explorer/tx/0xabc');
+    expect(txLink('eip155:8453', '0xabc')).toBe('https://basescan.org/tx/0xabc');
+    expect(txLink('eip155:8453', null)).toBeUndefined();
   });
 });

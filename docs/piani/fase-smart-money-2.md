@@ -1,0 +1,53 @@
+# Smart Money 2 — capire come si muovono — piano breve
+
+- **Stato:** confermato dall'utente il 2026-12-06: prima il feed a storie, poi il posizionamento, poi il contesto
+  di mercato; copy simulato dopo il test in avanti del 19/12; news più avanti con l'agente (studio airdrop e Radar).
+  Preferenza: altri dati gratuiti utili sono benvenuti. Decisioni in
+  [ADR 0033](../adr/0033-smart-money-storie-posizionamento-contesto.md).
+- **Perché:** dopo SM-1 (piano [fase-smart-money](fase-smart-money.md)) la sezione mostra molti dati ma il feed è
+  una lista di transazioni: dice cosa è successo, non cosa significa. L'utente vuole capire **dove va la smart
+  money** e **se conviene seguirla**.
+- **Budget:** zero. Tutte le fonti sotto sono pubbliche e senza chiave, provate dal VPS il 2026-12-06.
+
+## Blocchi
+1. **SM-2a — Il feed come racconto.** *Fatto il 2026-12-06* (provato su una copia locale delle mosse vere di un
+   trader seguito in produzione: le soglie sono state corrette, vedi ADR 0033).
+   - In `core`, funzioni pure: le mosse di un trader su una coin vicine nel tempo (entro 4 ore) diventano una
+     **storia** — aperto, aumentato, ridotto, chiuso, girato, aperto e chiuso — con valore, prezzo medio,
+     risultato realizzato, variazione della posizione e peso sul conto. Gli swap EVM dello stesso hash diventano
+     una storia "scambiato X per Y".
+   - **Importanza:** sono importanti aperture, chiusure, giri e swap sopra l'1% del conto (o 50.000 $), e gli
+     aumenti o le riduzioni oltre il 25% della posizione o del conto; invii e ricezioni mai. Il resto si vede con
+     un interruttore.
+   - **Riassunto delle ultime 24 ore:** per coin, quanti trader hanno aumentato o ridotto l'esposizione e di quanto
+     (long in più e short in più si sommano col segno), le coin più mosse, chi ha aperto o chiuso di più.
+   - Per le posizioni ancora aperte, come è andata da allora (prezzo di adesso dalle posizioni lette).
+   - API `GET /smart-money/stories` (storie per pagina di giorni + riassunto); il feed mostra le storie, le
+     transazioni restano a un tocco ("Tutte le transazioni").
+2. **SM-2b — Posizionamento.**
+   - Per ogni coin: quanti seguiti e quanti dei migliori candidati analizzati sono long o short, esposizione netta,
+     variazione a 24 ore e 7 giorni. Le posizioni dei migliori candidati (fino a 100) si leggono da Hyperliquid
+     ogni 15 minuti (peso 2 a lettura: ~13 al minuto) e si salvano in una serie oraria.
+   - Vista "Posizionamento" nella sezione e posizionamento della coin nella pagina della coin.
+3. **SM-2c — Contesto di mercato.** Una scheda "Mercato" con dati pubblici, salvati in serie:
+   - **Hyperliquid** (`metaAndAssetCtxs`, `predictedFundings`): prezzo, funding, open interest, volume per coin;
+     funding a confronto con Binance e Bybit;
+   - **Binance Futures** (pubblico): rapporto long/short dei **top trader** e di tutti i conti, open interest
+     storico, rapporto acquisti/vendite dei taker;
+   - **Bybit**: rapporto long/short dei conti;
+   - **Fear & Greed** (alternative.me);
+   - **Deribit DVOL**: volatilità implicita di BTC ed ETH (il "VIX" delle crypto);
+   - **DefiLlama stablecoin**: offerta totale di stablecoin, cioè soldi che entrano o escono;
+   - **Polymarket**: probabilità di mercato sulle decisioni della Fed (taglio dei tassi);
+   - un'etichetta del **regime** (rialzo, ribasso, laterale) calcolata da prezzo e tendenza: la ricerca SM-0 ha
+     visto che i risultati dei trader dipendono molto da questo.
+   - Fuori: ETF (DefiLlama non li dà gratis), CoinGecko (budget già stretto).
+4. **Dopo il 19/12 — SM-3: punteggio rivisto e copy simulato** (vecchi SM-2 e SM-3 del primo piano), con i
+   risultati del test in avanti.
+
+Ogni blocco si chiude con `pnpm check` verde, screenshot a 390 px e desktop **cliccando dalla barra delle sezioni**
+(il link sbagliato di SM-1d si vedeva solo così), un commit e, con l'ok dell'utente, il deploy.
+
+## Fuori
+- News e X: con l'agente (studio airdrop e Radar).
+- Avvisi (push o Telegram) sulle mosse importanti: con la fase Alert.

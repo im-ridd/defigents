@@ -37,5 +37,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0030](0030-cronos.md) | Cronos (dRPC per i saldi, storico dall'explorer in formato Etherscan) | Accettato |
 | [0031](0031-pagina-operatore.md) | Pagina admin per l'account della piattaforma (funzione definer, senza indirizzi) | Accettato |
 | [0032](0032-wallet-seguiti-smart-money.md) | Wallet seguiti e scoperta (Smart Money): Hyperliquid ed EVM, dati globali per indirizzo | Accettato |
+| [0033](0033-smart-money-storie-posizionamento-contesto.md) | Smart Money: storie al posto degli ordini, posizionamento, contesto di mercato da fonti pubbliche | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

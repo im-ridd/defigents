@@ -241,6 +241,116 @@ export const movesResponse = z.object({
 });
 export type MovesResponse = z.infer<typeof movesResponse>;
 
+export const storiesQuery = z.object({
+  /** One followed wallet only. */
+  followedId: uuid.optional(),
+  source: moveSource.default('all'),
+  /** Only the stories that weigh on the trader (ADR 0033); `false` shows every one. */
+  notable: queryFlag.default(true),
+  /** Stories that ended before this (the `nextBefore` of the previous page). */
+  before: isoDate.optional(),
+});
+export type StoriesQuery = z.input<typeof storiesQuery>;
+
+export const storyKind = z.enum([
+  'opened',
+  'added',
+  'reduced',
+  'closed',
+  'flipped',
+  'round-trip',
+  'swapped',
+  'sent',
+  'received',
+]);
+export type StoryKind = z.infer<typeof storyKind>;
+
+export const storyAsset = z.object({
+  asset: z.string(),
+  symbol: z.string().nullable(),
+  logoUrl: z.string().nullable(),
+});
+
+export const storyLegView = storyAsset.extend({
+  /** Signed: positive entered the wallet. */
+  quantity: decimalString,
+  valueUsd: decimalString.nullable(),
+});
+
+/** A position still open: how the trade went since the story. */
+export const storyNowView = z.object({
+  markPrice: decimalString,
+  /** Price move since the story's average price, signed for the trader (positive = in their favour). */
+  move: decimalString,
+  unrealizedPnl: decimalString,
+});
+
+export const storyView = z.object({
+  /** Stable within a page: trader, source, asset and time. */
+  id: z.string(),
+  followedId: uuid,
+  address: z.string(),
+  label: z.string(),
+  kind: storyKind,
+  source: z.string(),
+  sourceName: z.string(),
+  start: isoDate,
+  end: isoDate,
+  /** Perps: the market and the side held (or closed); null for EVM. */
+  perp: storyAsset
+    .extend({
+      side: z.enum(['long', 'short']),
+      orders: z.number().int(),
+      positionBefore: decimalString,
+      positionAfter: decimalString,
+      averagePrice: decimalString.nullable(),
+      /** Net of fees: only the fees (negative) when nothing was closed. */
+      realizedPnl: decimalString,
+      /** Fees paid, positive. */
+      fees: decimalString,
+      /** Added or reduced: change of the position as a fraction. */
+      change: decimalString.nullable(),
+      leverage: decimalString.nullable(),
+      now: storyNowView.nullable(),
+    })
+    .nullable(),
+  /** EVM: what entered and left the wallet. */
+  legs: z.array(storyLegView),
+  valueUsd: decimalString.nullable(),
+  /** Share of the trader's money, as a fraction; null when the account is unknown. */
+  accountShare: decimalString.nullable(),
+  notable: z.boolean(),
+  hash: z.string().nullable(),
+});
+export type StoryView = z.infer<typeof storyView>;
+
+export const assetFlowView = storyAsset.extend({
+  /** Signed USD: positive = more long (or less short). */
+  netUsd: decimalString,
+  buyers: z.number().int(),
+  sellers: z.number().int(),
+});
+
+export const storySummaryView = z.object({
+  since: isoDate,
+  traders: z.number().int(),
+  opened: z.number().int(),
+  closed: z.number().int(),
+  flows: z.array(assetFlowView),
+});
+export type StorySummaryView = z.infer<typeof storySummaryView>;
+
+export const storiesResponse = z.object({
+  stories: z.array(storyView),
+  /** The last 24 hours; only on the first page. */
+  summary: storySummaryView.nullable(),
+  /** Pass as `before` for the next page; null at the end. */
+  nextBefore: isoDate.nullable(),
+  /** The page covers stories that ended between `nextBefore` and `before`. */
+  from: isoDate,
+});
+export type StoriesResponse = z.infer<typeof storiesResponse>;
+
 /** `[ms, accountValue, pnl]`. */
 export const curvePointView = z.tuple([z.number().int(), decimalString, decimalString]);
 export const curveWindow = z.enum(['day', 'week', 'month', 'allTime']);

@@ -2,6 +2,7 @@ import {
   FOLLOWED_LIMIT,
   type discoverQuery,
   type movesQuery,
+  type storiesQuery,
   type DiscoverResponse,
   type DiscoverTrader,
   type FollowBody,
@@ -9,16 +10,34 @@ import {
   type FollowedWalletView,
   type MembershipRole,
   type MovesResponse,
+  type StoriesResponse,
   type TraderResponse,
   type UpdateFollowedBody,
 } from '@defigents/api-contract';
-import { compareDecimals, decimal, sumDecimals } from '@defigents/core';
+import {
+  buildStories,
+  compareDecimals,
+  decimal,
+  summarizeStories,
+  sumDecimals,
+  type DecimalString,
+  type Story,
+} from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import type { TraderAccountResult } from '@defigents/jobs';
 import type { z } from 'zod';
 import type { SessionContext } from '../auth/session.ts';
 import { ForbiddenError, NotFoundError } from '../errors.ts';
-import type { CandidateRow, FollowedRow, SmartMoneyListRow, SmartMoneyRepository } from './smart-money-repository.ts';
+import {
+  STORY_EVENTS_MAX,
+  type CandidateRow,
+  type EventRow,
+  type FollowedRow,
+  type PerpPositionRow,
+  type SmartMoneyListRow,
+  type SmartMoneyRepository,
+  type TrackedRow,
+} from './smart-money-repository.ts';
 import {
   analysisView,
   chainList,
@@ -29,10 +48,15 @@ import {
   moveView,
   positionView,
 } from './smart-money-views.ts';
+import { positionKey, recordedMove, storyView, summaryView, type StoryContext } from './story-views.ts';
 
 const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
 /** Traders shown by a Discover lens. */
 const DISCOVER_LIMIT = 50;
+/** A page of stories covers this many days of moves. */
+const STORY_PAGE_MS = 3 * 86_400_000;
+/** The summary on top of the feed: the last day. */
+const SUMMARY_MS = 86_400_000;
 
 export interface SmartMoneyDeps {
   readonly repository: SmartMoneyRepository;
@@ -45,6 +69,43 @@ export interface SmartMoneyDeps {
   readonly traderAccount: (address: string) => Promise<TraderAccountResult | undefined>;
   /** Asks the worker to read a newly followed address now (best effort). */
   readonly kickoff: () => Promise<void>;
+  /** Injected in tests. */
+  readonly now?: (() => Date) | undefined;
+}
+
+/**
+ * A page that hit the read cap starts just after its oldest instant, so the next page reads that
+ * instant whole.
+ */
+function pageStart(rows: readonly EventRow[], from: Date): { rows: readonly EventRow[]; from: Date } {
+  const oldest = rows[0];
+  if (rows.length < STORY_EVENTS_MAX || oldest === undefined) return { rows, from };
+  const start = new Date(oldest.ts.getTime() + 1);
+  const kept = rows.filter((r) => r.ts >= start);
+  return kept.length === 0 ? { rows, from } : { rows: kept, from: start };
+}
+
+/** Each trader's money: Hyperliquid account plus EVM tokens, when either is known. */
+function accountValues(
+  tracked: ReadonlyMap<string, TrackedRow>,
+  evmTotals: ReadonlyMap<string, string>,
+): Map<string, DecimalString> {
+  const accounts = new Map<string, DecimalString>();
+  for (const address of new Set([...tracked.keys(), ...evmTotals.keys()])) {
+    const parts = [tracked.get(address)?.perpAccountValue, evmTotals.get(address)].flatMap((v) =>
+      v ? [decimal(v)] : [],
+    );
+    if (parts.length > 0) accounts.set(address, sumDecimals(parts));
+  }
+  return accounts;
+}
+
+function storyAssets(stories: readonly Story[]): string[] {
+  return [...new Set(stories.flatMap((s) => (s.type === 'perp' ? [s.asset] : s.legs.map((l) => l.asset))))];
+}
+
+function positionMap(positions: readonly PerpPositionRow[]): Map<string, PerpPositionRow> {
+  return new Map(positions.map((p) => [positionKey(p.address, p.asset), p]));
 }
 
 function discoverTrader(
@@ -217,6 +278,51 @@ export class SmartMoneyService {
     const moves = page.flatMap((r) => moveView(r, { followed, assets, chainNames }) ?? []);
     const last = page.at(-1);
     return { moves, nextBefore: rows.length > query.limit && last ? last.ts.toISOString() : null };
+  }
+
+  /**
+   * The feed told as stories (ADR 0033): three days per page, with the summary of the last day on
+   * the first page.
+   */
+  async stories(
+    session: SessionContext,
+    tenantId: string,
+    query: z.output<typeof storiesQuery>,
+  ): Promise<StoriesResponse> {
+    const ctx = await this.#access(session, tenantId, false);
+    const followed = await this.#followedByAddress(ctx);
+    const addresses = [...followed.values()]
+      .filter((f) => query.followedId === undefined || f.id === query.followedId)
+      .map((f) => f.address);
+    const to = query.before === undefined ? (this.#deps.now?.() ?? new Date()) : new Date(query.before);
+    const repo = this.#deps.repository;
+    const [rows, tracked, evmTotals, positions, chainNames] = await Promise.all([
+      repo.eventsBetween({ addresses, source: query.source, from: new Date(to.getTime() - STORY_PAGE_MS), to }),
+      repo.tracked(addresses),
+      repo.evmTotals(addresses),
+      repo.positions(addresses),
+      this.#deps.chainNames(),
+    ]);
+    const page = pageStart(rows, new Date(to.getTime() - STORY_PAGE_MS));
+    const older = await repo.latestEventBefore(addresses, query.source, page.from);
+    const stories = buildStories(page.rows.flatMap((r) => recordedMove(r) ?? []));
+    const context: StoryContext = {
+      followed,
+      assets: await this.#deps.assetMeta(storyAssets(stories)),
+      chainNames,
+      accounts: accountValues(tracked, evmTotals),
+      positions: positionMap(positions),
+    };
+    const since = new Date(to.getTime() - SUMMARY_MS);
+    return {
+      stories: stories.flatMap((s) => storyView(s, context) ?? []).filter((v) => !query.notable || v.notable),
+      summary:
+        query.before === undefined
+          ? summaryView(summarizeStories(stories.filter((s) => s.end >= since)), since, context)
+          : null,
+      nextBefore: older ? new Date(older.getTime() + 1).toISOString() : null,
+      from: page.from.toISOString(),
+    };
   }
 
   async trader(session: SessionContext, tenantId: string, address: string): Promise<TraderResponse> {

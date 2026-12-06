@@ -1,12 +1,17 @@
 import type {
   CurveWindow,
   DiscoverTrader,
+  StoryKind,
+  StorySummaryView,
+  StoryView,
   TraderDirection,
   TraderMove,
   TraderResponse,
   TraderStyle,
 } from '@defigents/api-contract';
 import type { ChartPoint } from '@/components/value-chart.tsx';
+import { explorerTxUrl } from './explorers.ts';
+import { formatAmount } from './format.ts';
 import { signedPercent } from './pnl.ts';
 
 /** Words and small calculations of the Smart Money section (ADR 0032). Display only. */
@@ -161,4 +166,127 @@ export function groupMoves(moves: readonly TraderMove[]): MoveGroup[] {
     last = move;
   }
   return groups;
+}
+
+/** Text colour of a move or story by its tone. */
+export const TONE_CLASSES = {
+  up: 'text-emerald-300',
+  down: 'text-red-300',
+  neutral: 'text-zinc-200',
+} as const;
+
+/** Where a move or a story can be seen: the chain's explorer, or Hyperliquid's. */
+export function txLink(source: string, hash: string | null): string | undefined {
+  if (hash === null) return undefined;
+  if (source.startsWith('eip155:')) return explorerTxUrl(source, hash, '');
+  return `https://app.hyperliquid.xyz/explorer/tx/${hash}`;
+}
+
+const STORY_VERBS: Readonly<Partial<Record<StoryKind, string>>> = {
+  opened: 'Opened',
+  added: 'Added to',
+  reduced: 'Reduced',
+  closed: 'Closed',
+  flipped: 'Flipped to',
+  'round-trip': 'In and out of',
+};
+
+type StoryWords = Pick<StoryView, 'kind' | 'perp' | 'legs'>;
+type Leg = StoryView['legs'][number];
+
+function symbols(legs: readonly Leg[]): string {
+  return [...new Set(legs.map((l) => l.symbol ?? '?'))].join(' + ');
+}
+
+function entering(legs: readonly Leg[]): Leg[] {
+  return legs.filter((l) => !l.quantity.startsWith('-'));
+}
+
+function leaving(legs: readonly Leg[]): Leg[] {
+  return legs.filter((l) => l.quantity.startsWith('-'));
+}
+
+/** What a story did ("Opened short") and on what ("ETH", "USDC → AERO"). */
+export function storyTitle(story: StoryWords): { action: string; subject: string } {
+  if (story.perp) {
+    return { action: `${STORY_VERBS[story.kind] ?? 'Traded'} ${story.perp.side}`, subject: story.perp.symbol ?? '?' };
+  }
+  const out = symbols(leaving(story.legs));
+  const into = symbols(entering(story.legs));
+  if (story.kind === 'sent') return { action: 'Sent', subject: out || '?' };
+  if (story.kind === 'received') return { action: 'Received', subject: into || '?' };
+  if (out && into) return { action: 'Swapped', subject: `${out} → ${into}` };
+  return into ? { action: 'Bought', subject: into } : { action: 'Sold', subject: out || '?' };
+}
+
+/**
+ * Which way the trader's bet moved: up when the exposure grew long (or a short shrank), down the
+ * other way. EVM: what enters is up, what leaves down, a swap neither.
+ */
+export function storyTone(story: StoryWords): 'up' | 'down' | 'neutral' {
+  if (story.perp) {
+    const change = Number(story.perp.positionAfter) - Number(story.perp.positionBefore);
+    if (change === 0) return 'neutral';
+    return change > 0 ? 'up' : 'down';
+  }
+  if (story.kind === 'sent') return 'down';
+  return story.kind === 'received' ? 'up' : 'neutral';
+}
+
+/** The logo of a story: the market, or the token that entered the wallet. */
+export function storyLogo(story: StoryWords): { url: string | null; symbol: string | null } {
+  if (story.perp) return { url: story.perp.logoUrl, symbol: story.perp.symbol };
+  const leg = entering(story.legs)[0] ?? story.legs[0];
+  return { url: leg?.logoUrl ?? null, symbol: leg?.symbol ?? null };
+}
+
+const timesFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+
+/**
+ * How much of the trader's money a story moved: "23.3% of account", "<0.1% of account"; with
+ * leverage it can pass the account: "3.4× account".
+ */
+export function shareText(share: string | null): string {
+  if (share === null) return '';
+  const value = Number(share);
+  if (value >= 1) return `${timesFormat.format(value)}× account`;
+  return value < 0.001 ? '<0.1% of account' : `${plainPercent(share)} of account`;
+}
+
+/** The facts of a story that are not money: leverage, orders, how much the position changed. */
+export function storyFacts(story: Pick<StoryView, 'perp'>): string[] {
+  const perp = story.perp;
+  if (!perp) return [];
+  const facts: string[] = [];
+  if (perp.leverage !== null) facts.push(`${formatAmount(perp.leverage)}×`);
+  if (perp.orders > 1) facts.push(`${String(perp.orders)} orders`);
+  if (perp.change !== null) facts.push(`position ${fractionPercent(perp.change, 0)}`);
+  return facts;
+}
+
+/**
+ * The result of a perp story: the PnL (net of fees) when it closed something, else only the fees
+ * paid, which are no PnL. Null when there is neither.
+ */
+export function storyResult(
+  perp: Pick<NonNullable<StoryView['perp']>, 'realizedPnl' | 'fees'>,
+): { label: 'PnL' | 'fees'; usd: string } | null {
+  const closed = Number(perp.realizedPnl) + Number(perp.fees);
+  if (Math.abs(closed) >= 1e-9) return { label: 'PnL', usd: perp.realizedPnl };
+  return Number(perp.fees) > 0 ? { label: 'fees', usd: perp.fees } : null;
+}
+
+/** A coin of the summary: which way the money went and how many traders on each side. */
+export function flowWords(flow: Pick<StorySummaryView['flows'][number], 'netUsd' | 'buyers' | 'sellers'>): {
+  direction: string;
+  traders: string;
+} {
+  const sides = [
+    flow.buyers > 0 ? `${String(flow.buyers)} buying` : '',
+    flow.sellers > 0 ? `${String(flow.sellers)} selling` : '',
+  ];
+  return {
+    direction: flow.netUsd.startsWith('-') ? 'Net selling' : 'Net buying',
+    traders: sides.filter(Boolean).join(' · '),
+  };
 }

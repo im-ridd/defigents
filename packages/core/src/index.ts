@@ -188,4 +188,24 @@ export {
   type TraderStyle,
 } from './smart-money/metrics.ts';
 export { moveKind, perpMoves, type PerpMove, type PerpMoveKind } from './smart-money/moves.ts';
+export {
+  accountShare,
+  buildStories,
+  isNotable,
+  NOTABLE_ACCOUNT_SHARE,
+  NOTABLE_CHANGE,
+  NOTABLE_VALUE_USD,
+  perpStoryKind,
+  STORY_GAP_MS,
+  summarizeStories,
+  type AssetFlow,
+  type EvmStory,
+  type EvmStoryKind,
+  type PerpStory,
+  type PerpStoryKind,
+  type RecordedMove,
+  type Story,
+  type StoryLeg,
+  type StorySummary,
+} from './smart-money/stories.ts';
 export type { PerpAccountReader, SmartTraderListProvider, TraderLeaderboardProvider } from './smart-money/ports.ts';

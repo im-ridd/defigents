@@ -8,8 +8,23 @@ import { usePageState } from '@/lib/preferences.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { Alert, Button, Card, Toggle } from '../ui.tsx';
 import { MoveList } from './move-list.tsx';
+import { StoryFeed } from './stories.tsx';
 
 const PAGE_SIZE = 40;
+
+type View = 'stories' | 'transactions';
+
+const VIEWS: readonly { value: View; label: string }[] = [
+  { value: 'stories', label: 'Stories' },
+  { value: 'transactions', label: 'All transactions' },
+];
+
+type Weight = 'notable' | 'all';
+
+const WEIGHTS: readonly { value: Weight; label: string }[] = [
+  { value: 'notable', label: 'What matters' },
+  { value: 'all', label: 'Everything' },
+];
 
 const SOURCES: readonly { value: MoveSource; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -105,9 +120,46 @@ function Pages({ filters, empty }: Readonly<{ filters: Filters; empty: JSX.Eleme
   );
 }
 
+/** The filters of the transaction list: kind and size. */
+function TransactionFilters({
+  kind,
+  minValue,
+  onKind,
+  onMinValue,
+}: Readonly<{
+  kind: MoveKind | '';
+  minValue: string;
+  onKind: (kind: MoveKind | '') => void;
+  onMinValue: (minValue: string) => void;
+}>): JSX.Element {
+  return (
+    <>
+      <Toggle label="Size" options={MIN_VALUES} value={minValue} onChange={onMinValue} />
+      <label className="flex items-center gap-2 text-zinc-400">
+        <span className="sr-only">Kind of move</span>
+        <select
+          value={kind}
+          onChange={(event) => {
+            onKind(KINDS.find((k) => k.value === event.target.value)?.value ?? '');
+          }}
+          className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-zinc-100"
+        >
+          {KINDS.map((k) => (
+            <option key={k.value} value={k.value}>
+              {k.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+}
+
 /**
- * What the followed wallets did, newest first: Hyperliquid orders and EVM swaps and transfers,
- * with filters by source, kind and size. On a trader's page, that trader's moves only.
+ * What the followed wallets did, newest first. By default told as stories (ADR 0033): a trader's
+ * orders on one market are one story, and only those that weigh on the trader show. "All
+ * transactions" keeps every order, swap and transfer, with filters by kind and size. On a trader's
+ * page, that trader's only.
  */
 export function Feed({
   tenantId,
@@ -116,33 +168,40 @@ export function Feed({
 }: Readonly<{ tenantId: string; followedId?: string | undefined; empty: JSX.Element }>): JSX.Element {
   // Kept for this tab: coming back finds the same filters (one set for the feed, one for pages).
   const scope = followedId === undefined ? 'feed' : 'trader';
+  const [view, setView] = usePageState<View>(`smart-${scope}-view`, 'stories');
   const [source, setSource] = usePageState<MoveSource>(`smart-${scope}-source`, 'all');
+  const [weight, setWeight] = usePageState<Weight>(`smart-${scope}-weight`, 'notable');
   const [kind, setKind] = usePageState<MoveKind | ''>(`smart-${scope}-kind`, '');
   const [minValue, setMinValue] = usePageState(`smart-${scope}-min`, '0');
-  const filters: Filters = { tenantId, followedId, source, kind, minValue };
+  const showAll = useCallback(() => {
+    setWeight('all');
+  }, [setWeight]);
+  const stories = view === 'stories';
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 text-sm">
+        <Toggle label="View" options={VIEWS} value={view} onChange={setView} />
         <Toggle label="Source" options={SOURCES} value={source} onChange={setSource} />
-        <Toggle label="Size" options={MIN_VALUES} value={minValue} onChange={setMinValue} />
-        <label className="flex items-center gap-2 text-zinc-400">
-          <span className="sr-only">Kind of move</span>
-          <select
-            value={kind}
-            onChange={(event) => {
-              setKind(KINDS.find((k) => k.value === event.target.value)?.value ?? '');
-            }}
-            className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-zinc-100"
-          >
-            {KINDS.map((k) => (
-              <option key={k.value} value={k.value}>
-                {k.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        {stories ? (
+          <Toggle label="Weight" options={WEIGHTS} value={weight} onChange={setWeight} />
+        ) : (
+          <TransactionFilters kind={kind} minValue={minValue} onKind={setKind} onMinValue={setMinValue} />
+        )}
       </div>
-      <Pages key={`${followedId ?? 'all'}|${source}|${kind}|${minValue}`} filters={filters} empty={empty} />
+      {stories ? (
+        <StoryFeed
+          key={`${followedId ?? 'all'}|${source}|${weight}`}
+          filters={{ tenantId, followedId, source, notable: weight === 'notable' }}
+          empty={empty}
+          onShowAll={showAll}
+        />
+      ) : (
+        <Pages
+          key={`${followedId ?? 'all'}|${source}|${kind}|${minValue}`}
+          filters={{ tenantId, followedId, source, kind, minValue }}
+          empty={empty}
+        />
+      )}
     </div>
   );
 }

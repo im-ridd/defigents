@@ -4,6 +4,7 @@ import type {
   FollowedListResponse,
   FollowedWalletView,
   MovesResponse,
+  StoriesResponse,
   TraderResponse,
 } from '@defigents/api-contract';
 import { createDatabase, schema, withTenant, type DatabaseHandle } from '@defigents/db';
@@ -16,6 +17,8 @@ import { errorCode, setupAccount, startApp, type Account, type TestApp } from '.
 const BASE = 'eip155:8453';
 const ETH_ON_BASE = `${BASE}/slip44:60`;
 const BTC = 'venue:hyperliquid/perp:BTC';
+const ETH_PERP = 'venue:hyperliquid/perp:ETH';
+const HOUR = 3_600_000;
 
 let t: TestApp;
 let owner: DatabaseHandle;
@@ -340,5 +343,150 @@ describe('discover (ADR 0032)', () => {
     });
     const unknown = (await alice.client.get(`${base()}/traders/${randomAddress()}`)).body as TraderResponse;
     expect(unknown).toMatchObject({ followed: null, leaderboard: null, perp: null });
+  });
+});
+
+describe('stories (ADR 0033)', () => {
+  const address = randomAddress();
+  let followedId = '';
+  const ago = (hours: number) => new Date(Date.now() - hours * HOUR);
+  const perpMove = { address, source: 'venue:hyperliquid', realizedPnl: '0' };
+
+  beforeAll(async () => {
+    followedId = (await follow(address, 'Storyteller')).id;
+    await owner.db
+      .update(schema.trackedAddresses)
+      .set({ perpAccountValue: '200000', positionsAt: new Date() })
+      .where(eq(schema.trackedAddresses.address, address));
+    await owner.db.insert(schema.trackedPerpPositions).values([
+      { address, asset: ETH_PERP, side: 'short', size: '15', value: '48000', unrealizedPnl: '-1500', leverage: '5' },
+      { address, asset: BTC, side: 'long', size: '1.4', value: '126000', unrealizedPnl: '0', leverage: '2' },
+    ]);
+    await owner.db.insert(schema.trackedEvents).values([
+      // Five days ago: the BTC long opens (the second page).
+      {
+        ...perpMove,
+        ts: ago(120),
+        ref: 's1',
+        kind: 'open',
+        asset: BTC,
+        side: 'long',
+        quantity: '1.5',
+        price: '90000',
+        valueUsd: '135000',
+        positionAfter: '1.5',
+      },
+      // Two orders an hour apart: one ETH short, 46,500 $ of a 200,000 $ account.
+      {
+        ...perpMove,
+        ts: ago(2),
+        ref: 's2',
+        kind: 'open',
+        asset: ETH_PERP,
+        side: 'short',
+        quantity: '10',
+        price: '3000',
+        valueUsd: '30000',
+        positionAfter: '-10',
+      },
+      {
+        ...perpMove,
+        ts: ago(1),
+        ref: 's3',
+        kind: 'increase',
+        asset: ETH_PERP,
+        side: 'short',
+        quantity: '5',
+        price: '3300',
+        valueUsd: '16500',
+        positionAfter: '-15',
+      },
+      // A small trim of the BTC long: under a quarter of the position.
+      {
+        ...perpMove,
+        ts: ago(0.5),
+        ref: 's4',
+        kind: 'reduce',
+        asset: BTC,
+        side: 'long',
+        quantity: '0.1',
+        price: '90000',
+        valueUsd: '9000',
+        positionAfter: '1.4',
+        realizedPnl: '50',
+      },
+      // A small swap on Base: two legs, one story.
+      ...[
+        { asset: ETH_ON_BASE, quantity: '-0.1', valueUsd: '300' },
+        { asset: `${BASE}/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913`, quantity: '299', valueUsd: '299' },
+      ].map((leg, i) => ({
+        ...leg,
+        ts: ago(3),
+        address,
+        source: BASE,
+        ref: `0xswap:${String(i)}`,
+        kind: 'swap',
+        hash: '0xswap',
+      })),
+    ]);
+  });
+
+  const stories = async (query: string): Promise<StoriesResponse> => {
+    const response = await alice.client.get(`${base()}/stories?followedId=${followedId}${query}`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    return response.body as StoriesResponse;
+  };
+
+  it('tells the orders as stories and keeps the ones that matter for the trader', async () => {
+    const page = await stories('');
+    expect(page.stories).toHaveLength(1);
+    expect(page.stories[0]).toMatchObject({
+      label: 'Storyteller',
+      kind: 'opened',
+      sourceName: 'Hyperliquid',
+      valueUsd: '46500',
+      accountShare: '0.2325',
+      notable: true,
+      perp: {
+        symbol: 'ETH',
+        side: 'short',
+        orders: 2,
+        positionBefore: '0',
+        positionAfter: '-15',
+        averagePrice: '3100',
+        leverage: '5',
+        // Mark 3,200: the price went up 3.2% against the short.
+        now: { markPrice: '3200', move: '-0.032258', unrealizedPnl: '-1500' },
+      },
+    });
+    expect(page.summary).toMatchObject({ traders: 1, opened: 1, closed: 0 });
+    expect(page.summary?.flows.map((f) => [f.symbol, f.netUsd, f.buyers, f.sellers])).toEqual([
+      ['ETH', '-46500', 0, 1],
+      ['BTC', '-9000', 0, 1],
+    ]);
+  });
+
+  it('shows every story on request, by source, and pages back by days', async () => {
+    const all = await stories('&notable=false');
+    expect(all.stories.map((s) => [s.kind, s.perp?.symbol ?? s.legs.length])).toEqual([
+      ['reduced', 'BTC'],
+      ['opened', 'ETH'],
+      ['swapped', 2],
+    ]);
+    expect(all.stories[0]?.perp).toMatchObject({ change: '-0.066666', realizedPnl: '50', now: { move: '0' } });
+    const evm = await stories('&notable=false&source=evm');
+    expect(evm.stories.map((s) => [s.kind, s.sourceName, s.hash])).toEqual([['swapped', 'Base', '0xswap']]);
+
+    expect(all.nextBefore).not.toBeNull();
+    const older = await stories(`&notable=false&before=${encodeURIComponent(all.nextBefore ?? '')}`);
+    expect(older.summary).toBeNull();
+    expect(older.stories.map((s) => [s.kind, s.perp?.symbol])).toEqual([['opened', 'BTC']]);
+    expect(older.nextBefore).toBeNull();
+  });
+
+  it('keeps the stories inside the workspace', async () => {
+    const carol = await setupAccount(t.app, 'Carol smart money');
+    const response = await carol.client.get(`${base()}/stories`);
+    expect(errorCode(response)).toBe('NOT_FOUND');
   });
 });

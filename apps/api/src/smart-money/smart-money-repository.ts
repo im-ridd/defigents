@@ -66,6 +66,17 @@ export interface MoveFilter {
   readonly limit: number;
 }
 
+export interface EventWindow {
+  readonly addresses: readonly string[];
+  readonly source: MoveSource;
+  /** From (included) and to (excluded). */
+  readonly from: Date;
+  readonly to: Date;
+}
+
+/** A page of stories never reads more moves than this (a whale's busy week fits). */
+export const STORY_EVENTS_MAX = 20_000;
+
 export interface CandidateCounts {
   readonly candidates: number;
   readonly analyzed: number;
@@ -223,6 +234,40 @@ export class SmartMoneyRepository {
       )
       .orderBy(desc(trackedEvents.ts), asc(trackedEvents.ref))
       .limit(filter.limit + 1);
+  }
+
+  /**
+   * The moves of a time window, oldest first: what the stories of a page are told from. Past
+   * `STORY_EVENTS_MAX` the newest are kept.
+   */
+  async eventsBetween(window: EventWindow): Promise<EventRow[]> {
+    if (window.addresses.length === 0) return [];
+    const rows = await this.#db
+      .select()
+      .from(trackedEvents)
+      .where(
+        and(
+          inArray(trackedEvents.address, [...window.addresses]),
+          sourceCondition(window.source),
+          gte(trackedEvents.ts, window.from),
+          lt(trackedEvents.ts, window.to),
+        ),
+      )
+      .orderBy(desc(trackedEvents.ts), desc(trackedEvents.ref))
+      .limit(STORY_EVENTS_MAX);
+    return rows.toReversed();
+  }
+
+  /** When the newest move before `before` happened: where the next page starts; null when none. */
+  async latestEventBefore(addresses: readonly string[], source: MoveSource, before: Date): Promise<Date | null> {
+    if (addresses.length === 0) return null;
+    const [row] = await this.#db
+      .select({ ts: trackedEvents.ts })
+      .from(trackedEvents)
+      .where(and(inArray(trackedEvents.address, [...addresses]), sourceCondition(source), lt(trackedEvents.ts, before)))
+      .orderBy(desc(trackedEvents.ts))
+      .limit(1);
+    return row?.ts ?? null;
   }
 
   candidates(filter: CandidateFilter, limit: number): Promise<CandidateRow[]> {
