@@ -35,6 +35,7 @@ const GLOBAL_HYPERTABLES = new Set([
 ]);
 /** Every SECURITY DEFINER function and the narrow role that must own it. */
 const DEFINER_OWNERS: Record<string, string> = {
+  add_market_metrics: 'defigents_refdata',
   bootstrap_token_check: 'defigents_auth',
   bootstrap_token_consume: 'defigents_auth',
   device_link_check: 'defigents_auth',

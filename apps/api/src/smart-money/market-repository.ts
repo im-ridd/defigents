@@ -1,9 +1,11 @@
 import {
   marketFiguresBetween,
+  marketSumsBetween,
   positioningBetween,
   signalObservations,
   type Database,
   type MarketFigureRow,
+  type MarketSumRow,
   type PositioningSidesRow,
   type SignalObservationRow,
 } from '@defigents/db';
@@ -28,6 +30,11 @@ export class MarketRepository {
   /** The newest figure of every series measured between `since` and `at`. */
   latestBetween(since: Date, at: Date): Promise<MetricRow[]> {
     return marketFiguresBetween(this.#db, since, at);
+  }
+
+  /** Each series of these metrics added up between `since` and `at` (SM-2h: liquidations). */
+  sumsBetween(metrics: readonly string[], since: Date, at: Date): Promise<MarketSumRow[]> {
+    return marketSumsBetween(this.#db, metrics, since, at);
   }
 
   /** One series since `since`, oldest first. */

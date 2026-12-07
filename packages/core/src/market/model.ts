@@ -44,6 +44,10 @@ export const MARKET_METRICS = [
   'put-call-ratio',
   /** Implied volatility of the 25-delta put minus the 25-delta call at about 30 days, in points. */
   'skew-25d',
+  /** USD of long positions liquidated in the hour (forced sales). */
+  'liquidations-long',
+  /** USD of short positions liquidated in the hour (forced buys). */
+  'liquidations-short',
 ] as const;
 export type MarketMetricKind = (typeof MARKET_METRICS)[number];
 

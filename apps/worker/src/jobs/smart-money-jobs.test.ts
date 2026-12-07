@@ -334,6 +334,7 @@ describe('smart money schedules', () => {
         signals: {
           figures: () => Promise.resolve([]),
           positioning: () => Promise.resolve([]),
+          liquidations: () => Promise.resolve([]),
           save: () => Promise.resolve(0),
           clock: new ManualClock(),
         },

@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lte, max, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, max, sql, sum } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
 import { marketMetrics, marketSignals } from './schema/global.ts';
 import { positioningHistory } from './schema/smart-money.ts';
@@ -33,6 +33,31 @@ export function marketFiguresBetween(db: Executor, since: Date, at: Date): Promi
     .from(m)
     .where(and(gte(m.ts, since), lte(m.ts, at)))
     .orderBy(m.metric, m.subject, m.venue, desc(m.ts));
+}
+
+/** A series added up between `since` and `at` (both included). */
+export interface MarketSumRow {
+  readonly venue: string;
+  readonly metric: string;
+  readonly subject: string;
+  readonly value: string;
+}
+
+/** The sum of each series of these metrics measured between `since` and `at` (SM-2h: liquidations). */
+export async function marketSumsBetween(
+  db: Executor,
+  metrics: readonly string[],
+  since: Date,
+  at: Date,
+): Promise<MarketSumRow[]> {
+  if (metrics.length === 0) return [];
+  const m = marketMetrics;
+  const rows = await db
+    .select({ venue: m.venue, metric: m.metric, subject: m.subject, value: sum(m.value) })
+    .from(m)
+    .where(and(inArray(m.metric, [...metrics]), gte(m.ts, since), lte(m.ts, at)))
+    .groupBy(m.metric, m.subject, m.venue);
+  return rows.flatMap((r) => (r.value === null ? [] : [{ ...r, value: r.value }]));
 }
 
 export interface PositioningSidesRow {

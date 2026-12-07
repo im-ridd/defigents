@@ -1,7 +1,10 @@
 import type {
+  CoinLiquidationsView,
   CrowdView,
   FearGreedView,
   FedView,
+  LiquidationSidesView,
+  LiquidationsView,
   MajorGaugeView,
   MarketCoinView,
   MarketSignalView,
@@ -30,6 +33,7 @@ import {
   yearlyFunding,
   type DecimalString,
   type FigureIndex,
+  type MetricFigure,
   type MarketSignal,
   type SignalKind,
   type SignalObservation,
@@ -50,6 +54,8 @@ export interface MarketSnapshots {
   readonly dayAgo: FigureIndex;
   readonly weekAgo: FigureIndex;
   readonly monthAgo: FigureIndex;
+  /** The liquidations of the last 24 hours, added up per venue and coin (SM-2h). */
+  readonly liquidations: FigureIndex;
 }
 
 /** The best traders on a coin at the last positioning reading. */
@@ -199,10 +205,69 @@ export function coinsView(
       openInterestChange24h: relativeChange(openInterest, dayAgo.get('hyperliquid', 'open-interest', coin)),
       funding: fundingsOf(now, coin),
       openInterestTotal: openInterestTotalOf(now, coin),
+      liquidations24h: coinLiquidationsOf(snapshots.liquidations, coin),
       crowd: crowdOf(now, coin),
       smartMoney: smartOf(smart.get(asset)),
     };
   });
+}
+
+const ZERO = decimal('0');
+const SIDES: Readonly<Record<string, keyof Sides>> = { 'liquidations-long': 'long', 'liquidations-short': 'short' };
+
+interface Sides {
+  long: DecimalString;
+  short: DecimalString;
+}
+
+const sidesView = (s: Sides): LiquidationSidesView => ({ longUsd: s.long, shortUsd: s.short });
+const sidesTotal = (s: LiquidationSidesView): DecimalString => addDecimals(decimal(s.longUsd), decimal(s.shortUsd));
+const largestFirst = <T extends LiquidationSidesView>(rows: T[]): T[] =>
+  rows.toSorted((a, b) => compareDecimals(sidesTotal(b), sidesTotal(a)));
+
+/** Liquidations added up by a key of each figure (its venue, its coin). */
+function liquidationsBy(
+  figures: readonly MetricFigure[],
+  key: (f: { venue: string; subject: string }) => string,
+): Map<string, Sides> {
+  const out = new Map<string, Sides>();
+  for (const f of figures) {
+    const side = SIDES[f.metric];
+    if (side === undefined) continue;
+    const k = key(f);
+    const s = out.get(k) ?? { long: ZERO, short: ZERO };
+    s[side] = addDecimals(s[side], decimal(f.value));
+    out.set(k, s);
+  }
+  return out;
+}
+
+/** A coin's liquidations of the last 24 hours, each venue's apart; null before any is read. */
+export function coinLiquidationsOf(sums: FigureIndex, coin: string): CoinLiquidationsView | null {
+  const mine = sums.figures.filter((f) => f.subject === coin);
+  const venues = liquidationsBy(mine, (f) => f.venue);
+  if (venues.size === 0) return null;
+  const total = liquidationsBy(mine, () => coin).get(coin) ?? { long: ZERO, short: ZERO };
+  return {
+    ...sidesView(total),
+    venues: largestFirst([...venues].map(([venue, s]) => ({ venue, ...sidesView(s) }))),
+  };
+}
+
+/** The most liquidated coins listed with the whole market's liquidations. */
+const LIQUIDATED_COINS = 5;
+
+/** The whole market's liquidations of the last 24 hours; null before any is read. */
+export function liquidationsView(sums: FigureIndex): LiquidationsView | null {
+  const venues = liquidationsBy(sums.figures, (f) => f.venue);
+  if (venues.size === 0) return null;
+  const total = liquidationsBy(sums.figures, () => WHOLE_MARKET).get(WHOLE_MARKET) ?? { long: ZERO, short: ZERO };
+  const coins = [...liquidationsBy(sums.figures, (f) => f.subject)].map(([coin, s]) => ({ coin, ...sidesView(s) }));
+  return {
+    ...sidesView(total),
+    venues: largestFirst([...venues].map(([venue, s]) => ({ venue, ...sidesView(s) }))),
+    coins: largestFirst(coins).slice(0, LIQUIDATED_COINS),
+  };
 }
 
 export function signalsView(signals: readonly MarketSignal[]): MarketSignalView[] {

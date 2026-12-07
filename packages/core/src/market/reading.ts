@@ -1,9 +1,10 @@
-import { addDecimals, compareDecimals, divideDecimals, multiplyDecimals } from '../decimal-math.ts';
+import { addDecimals, compareDecimals, divideDecimals, multiplyDecimals, sumDecimals } from '../decimal-math.ts';
 import { decimal, type DecimalString } from '../decimal.ts';
 import { HYPERLIQUID, perpAssetId } from '../smart-money/model.ts';
+import { LIQUIDATION_VENUES } from './liquidations.ts';
 import { WHOLE_MARKET } from './model.ts';
 import type { MarketRegime } from './regime.ts';
-import type { CoinReading, MajorFigure, MarketReading } from './signals.ts';
+import type { CoinLiquidations, CoinReading, MajorFigure, MarketReading } from './signals.ts';
 
 /** A stored market figure, as the database gives it. */
 export interface MetricFigure {
@@ -97,12 +98,38 @@ export function sidesOfCoins(
   });
 }
 
+/** The sum of a metric over the venues that have it; null where none has. */
+function sumOver(index: FigureIndex, venues: readonly string[], metric: string, coin: string): DecimalString | null {
+  const values = venues.flatMap((venue) => index.get(venue, metric, coin) ?? []);
+  return values.length === 0 ? null : sumDecimals(values);
+}
+
+/**
+ * A coin's liquidations over a day (`sums`: the totals of the last 24 hours per venue) against the
+ * open interest of the same venues now; null before any is read.
+ */
+export function coinLiquidations(sums: FigureIndex, now: FigureIndex, coin: string): CoinLiquidations | null {
+  const long = sumOver(sums, LIQUIDATION_VENUES, 'liquidations-long', coin);
+  const short = sumOver(sums, LIQUIDATION_VENUES, 'liquidations-short', coin);
+  if (long === null && short === null) return null;
+  return {
+    long: long ?? decimal('0'),
+    short: short ?? decimal('0'),
+    openInterest: sumOver(now, LIQUIDATION_VENUES, 'open-interest', coin),
+  };
+}
+
 /**
  * The market as the signal rules read it (SM-2d), from the stored figures of now and of a day ago
  * and the best traders' sides: the same reading for the worker that records the signals and for
- * the API that shows them.
+ * the API that shows them. `liquidations` holds the totals of the last 24 hours (SM-2h).
  */
-export function marketReading(now: FigureIndex, dayAgo: FigureIndex, sides: readonly CoinSides[]): MarketReading {
+export function marketReading(
+  now: FigureIndex,
+  dayAgo: FigureIndex,
+  sides: readonly CoinSides[],
+  liquidations: FigureIndex = new FigureIndex([]),
+): MarketReading {
   const smart = new Map(sides.map((s) => [s.coin, s]));
   const coins = describedCoins(now).map((coin): CoinReading => ({
     coin,
@@ -115,6 +142,7 @@ export function marketReading(now: FigureIndex, dayAgo: FigureIndex, sides: read
     fundingYearly: yearlyFunding(now.get('hyperliquid', 'funding', coin)),
     crowdLongShare: crowdLongShare(now, coin),
     smart: smart.get(coin) ?? null,
+    liquidations: coinLiquidations(liquidations, now, coin),
   }));
   const regimes = MAJORS.flatMap((coin) => {
     const regime = regimeOf(now, coin);

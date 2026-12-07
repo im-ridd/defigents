@@ -1,5 +1,7 @@
 import {
+  addMarketMetrics,
   marketFiguresBetween,
+  marketSumsBetween,
   positioningBetween,
   recordMarketMetrics,
   recordMarketSignals as saveMarketSignals,
@@ -11,7 +13,9 @@ import { DISCOVERY_QUEUE, FOLLOWED_EVM_QUEUE, SMART_MONEY_JOB, SMART_MONEY_QUEUE
 import {
   describedCoins,
   FigureIndex,
+  LIQUIDATION_METRICS,
   type CandleProvider,
+  type LiquidationStream,
   type MarketMetric,
   type MarketMetricsProvider,
   type PerpAccountReader,
@@ -50,6 +54,7 @@ import {
   type DiscoveryDependencies,
 } from './jobs/smart-money-jobs.ts';
 import { errorText, log } from './log.ts';
+import { startLiquidations } from './liquidations.ts';
 import { PostgresSmartMoneyStore } from './smart-money-store.ts';
 
 /** Rhythm of the smart money jobs (ADR 0032). */
@@ -199,6 +204,7 @@ export interface SmartMoneyOptions {
     readonly fast: readonly MarketMetricsProvider[];
     readonly hourly: readonly MarketMetricsProvider[];
     readonly candles: CandleProvider;
+    readonly liquidations: readonly LiquidationStream[];
   };
   readonly clock: Clock;
 }
@@ -247,11 +253,18 @@ export async function startSmartMoney(options: SmartMoneyOptions): Promise<() =>
     signals: {
       figures: (since: Date, at: Date) => marketFiguresBetween(db, since, at),
       positioning: (since: Date, at: Date) => positioningBetween(db, since, at),
+      liquidations: (since: Date, at: Date) => marketSumsBetween(db, LIQUIDATION_METRICS, since, at),
       save: (signals: readonly RecordedSignal[]) => saveMarketSignals(db, signals),
       clock,
     },
   };
   const jobs = smartMoneySchedules({ discovery, lists, evm, market });
+  const stopLiquidations = await startLiquidations({
+    streams: options.market.liquidations,
+    coins: market.hourly.coins,
+    add: (figures) => addMarketMetrics(db, figures),
+    clock,
+  });
   const queues = new Map(QUEUES.map((name) => [name, new Queue(name, { connection: redis })]));
   for (const job of Object.values(SMART_MONEY_JOB)) {
     const scheduled = jobs.get(job);
@@ -280,6 +293,7 @@ export async function startSmartMoney(options: SmartMoneyOptions): Promise<() =>
     return worker;
   });
   return async () => {
+    await stopLiquidations();
     for (const worker of workers) await worker.close();
     for (const queue of queues.values()) await queue.close();
   };

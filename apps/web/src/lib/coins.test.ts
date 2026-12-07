@@ -14,6 +14,7 @@ const market = (coin: string, volume: string, funding: string | null): MarketCoi
   openInterestChange24h: null,
   funding: funding === null ? [] : [{ venue: 'hyperliquid', yearly: funding }],
   openInterestTotal: null,
+  liquidations24h: null,
   crowd: null,
   smartMoney: null,
 });

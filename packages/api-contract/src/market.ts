@@ -79,6 +79,25 @@ export const openInterestTotalView = z.object({
 });
 export type OpenInterestTotalView = z.infer<typeof openInterestTotalView>;
 
+/** USD of long and of short positions liquidated (SM-2h). */
+export const liquidationSidesView = z.object({ longUsd: decimalString, shortUsd: decimalString });
+export type LiquidationSidesView = z.infer<typeof liquidationSidesView>;
+
+/**
+ * Liquidated over the last 24 hours on Binance, Bybit and OKX, each venue apart, the largest first.
+ * Binance sends at most one liquidation a second per coin: in a crash its part is too low.
+ */
+export const coinLiquidationsView = liquidationSidesView.extend({
+  venues: z.array(liquidationSidesView.extend({ venue: z.string() })),
+});
+export type CoinLiquidationsView = z.infer<typeof coinLiquidationsView>;
+
+/** The whole market's liquidations over 24 hours, with the most liquidated coins. */
+export const liquidationsView = coinLiquidationsView.extend({
+  coins: z.array(liquidationSidesView.extend({ coin: z.string() })),
+});
+export type LiquidationsView = z.infer<typeof liquidationsView>;
+
 /** The crowd's side on the largest venues: shares of accounts long, 0 to 1. Majors only. */
 export const crowdView = z.object({
   /** Binance's top traders. */
@@ -116,6 +135,8 @@ export const marketCoinView = storyAsset.extend({
   funding: z.array(venueFundingView),
   /** Null before any venue's open interest is read. */
   openInterestTotal: openInterestTotalView.nullable(),
+  /** Null before any liquidation of the coin is read. */
+  liquidations24h: coinLiquidationsView.nullable(),
   /** Null for the coins whose crowd is not read. */
   crowd: crowdView.nullable(),
   /** Null when none of the best traders holds it. */
@@ -137,6 +158,8 @@ export const marketSignalKinds = [
   'trend',
   'coinbase-premium',
   'options-skew',
+  'long-liquidations',
+  'short-liquidations',
 ] as const;
 export type MarketSignalKind = (typeof marketSignalKinds)[number];
 
@@ -182,6 +205,8 @@ export const marketResponse = z.object({
    */
   coinbasePremium: z.array(majorGaugeView),
   options: z.array(optionsView),
+  /** Null before any liquidation is read. */
+  liquidations: liquidationsView.nullable(),
   fed: fedView.nullable(),
   /** The most traded on Hyperliquid first. */
   coins: z.array(marketCoinView),

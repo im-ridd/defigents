@@ -1,28 +1,37 @@
 'use client';
 
-import type { FearGreedView, FedView, MarketResponse, RegimeView, StablecoinsView } from '@defigents/api-contract';
+import type {
+  FearGreedView,
+  FedView,
+  LiquidationsView,
+  MarketResponse,
+  RegimeView,
+  StablecoinsView,
+} from '@defigents/api-contract';
 import { useState, type JSX, type ReactNode } from 'react';
 import { formatAgo, formatDay } from '@/lib/format.ts';
 import {
   averageText,
   fearGreedLabel,
   fearGreedTone,
+  longLiquidatedPercent,
   premiumText,
   premiumWord,
   REGIME_WORDS,
   sharePercent,
   skewText,
   skewWord,
+  venueName,
   volatilityWord,
 } from '@/lib/market.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { plainPercent } from '@/lib/smart-money.ts';
 import { Sheet } from '../sheet.tsx';
-import { Change } from './figures.tsx';
+import { Change, LiquidationSplit } from './figures.tsx';
 
 /**
  * The market's mood (SM-2e): one row of small tiles, sideways on phones (trend, Fear & Greed, money
- * waiting, expected swings, US demand and the options of SM-2h, the Fed). A tap opens the figures behind a tile and what it means.
+ * waiting, expected swings, US demand, the options and the liquidations of SM-2h, the Fed). A tap opens the figures behind a tile and what it means.
  */
 
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -259,6 +268,41 @@ function OptionsDetail({ options }: Readonly<{ options: MarketResponse['options'
   );
 }
 
+function LiquidationsDetail({ liquidations }: Readonly<{ liquidations: LiquidationsView }>): JSX.Element {
+  const money = useMoney();
+  const format = (usd: string): string => money.format(usd, 'compact');
+  return (
+    <>
+      <p className="text-xs text-zinc-500">
+        <span className="text-red-300">Longs</span> · <span className="text-emerald-300">shorts</span> liquidated
+      </p>
+      <ul className="space-y-2">
+        <LiquidationSplit label="All" longUsd={liquidations.longUsd} shortUsd={liquidations.shortUsd} format={format} />
+        {liquidations.venues.map((v) => (
+          <LiquidationSplit
+            key={v.venue}
+            label={venueName(v.venue)}
+            longUsd={v.longUsd}
+            shortUsd={v.shortUsd}
+            format={format}
+          />
+        ))}
+      </ul>
+      <p className="text-xs font-medium tracking-wide text-zinc-400 uppercase">Most liquidated</p>
+      <ul className="space-y-2">
+        {liquidations.coins.map((c) => (
+          <LiquidationSplit key={c.coin} label={c.coin} longUsd={c.longUsd} shortUsd={c.shortUsd} format={format} />
+        ))}
+      </ul>
+      <Explain>
+        Positions closed by force on Binance, Bybit and OKX in the last 24 hours. A wave of long liquidations is forced
+        selling, which often ends near a low; a wave of short ones, forced buying. Binance reports at most one a second
+        per coin, so in a crash its part is too low.
+      </Explain>
+    </>
+  );
+}
+
 function FedDetail({ fed }: Readonly<{ fed: FedView }>): JSX.Element {
   const shown = fed.outcomes.filter((o) => Number(o.probability) >= 0.01);
   return (
@@ -283,7 +327,9 @@ function FedDetail({ fed }: Readonly<{ fed: FedView }>): JSX.Element {
 }
 
 /** The tile open in the panel: a trend by coin, or one of the others. */
-type Open = { kind: 'trend'; coin: string } | { kind: 'fear' | 'stable' | 'vol' | 'premium' | 'options' | 'fed' };
+type Open =
+  | { kind: 'trend'; coin: string }
+  | { kind: 'fear' | 'stable' | 'vol' | 'premium' | 'options' | 'liquidations' | 'fed' };
 
 const TITLES: Readonly<Record<Exclude<Open['kind'], 'trend'>, string>> = {
   fear: 'Fear & Greed',
@@ -291,6 +337,7 @@ const TITLES: Readonly<Record<Exclude<Open['kind'], 'trend'>, string>> = {
   vol: 'Expected swings',
   premium: 'US demand',
   options: 'Options',
+  liquidations: 'Liquidations in 24h',
   fed: 'Next Fed decision',
 };
 
@@ -310,6 +357,8 @@ function Detail({ open, data }: Readonly<{ open: Open; data: MarketResponse }>):
       return <PremiumDetail premium={data.coinbasePremium} />;
     case 'options':
       return <OptionsDetail options={data.options} />;
+    case 'liquidations':
+      return data.liquidations ? <LiquidationsDetail liquidations={data.liquidations} /> : null;
     case 'fed':
       return data.fed ? <FedDetail fed={data.fed} /> : null;
   }
@@ -327,6 +376,23 @@ function StableTile({ stable, onOpen }: Readonly<{ stable: StablecoinsView; onOp
           <Change value={stable.change30d ?? stable.change7d} places={1} /> in {month ? '30d' : '7d'}
         </>
       }
+      onOpen={onOpen}
+    />
+  );
+}
+
+function LiquidationsTile({
+  liquidations,
+  onOpen,
+}: Readonly<{ liquidations: LiquidationsView; onOpen: () => void }>): JSX.Element {
+  const money = useMoney();
+  const total = Number(liquidations.longUsd) + Number(liquidations.shortUsd);
+  const longs = longLiquidatedPercent(liquidations);
+  return (
+    <Tile
+      label="Liquidations 24h"
+      value={money.format(String(total), 'compact')}
+      hint={longs === null ? '—' : `Longs ${String(longs)}%`}
       onOpen={onOpen}
     />
   );
@@ -419,6 +485,14 @@ function Tiles({ data, onOpen }: Readonly<{ data: MarketResponse; onOpen: (open:
         />
       ) : null}
       <FlowTiles data={data} onOpen={onOpen} />
+      {data.liquidations ? (
+        <LiquidationsTile
+          liquidations={data.liquidations}
+          onOpen={() => {
+            onOpen({ kind: 'liquidations' });
+          }}
+        />
+      ) : null}
       {data.fed && fedTop ? (
         <Tile
           label={`Fed · ${meetingDay(data.fed)}`}

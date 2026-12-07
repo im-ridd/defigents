@@ -16,11 +16,13 @@ import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock } from '@defi
 import { parsePreciseJson, preciseJson, recordingFetch, type RecordedExchange } from '@defigents/providers/testing';
 import {
   AsterFunding,
+  BINANCE_LIQUIDATIONS_URL,
   BinanceFutures,
   BinanceOpenInterest,
   BitgetMarket,
   BybitAccountRatio,
   BybitOpenInterest,
+  BYBIT_PUBLIC_URL,
   CoinbasePremium,
   DefiLlamaStablecoins,
   DeribitOptionsBook,
@@ -30,6 +32,8 @@ import {
   GATE_CONTRACTS_URL,
   GateMarket,
   LighterFunding,
+  OKX_API_URL,
+  OKX_PUBLIC_URL,
   OkxMarket,
   POLYMARKET_FED_URL,
   PolymarketFed,
@@ -162,6 +166,67 @@ if (wanted('coinbase-premium')) await record('coinbase-premium', (http) => new C
 if (wanted('deribit-options')) {
   await record('deribit-options', (http) => new DeribitOptionsBook({ http }), trimOptions);
 }
+
+// The list of OKX's swaps, for the sizes of their contracts in the liquidation stream (SM-2h).
+if (wanted('okx-instruments')) {
+  const url = `${OKX_API_URL}/public/instruments?instType=SWAP`;
+  const body = keepRows('instId')(await (await fetch(url)).json());
+  save('okx-instruments', [{ request: { method: 'GET', url }, response: { status: 200, body } }]);
+}
+
+/**
+ * The liquidation streams (SM-2h): the first messages about the kept coins, up to six per venue or
+ * nine minutes. Only with `--only=liquidation-messages`, since it waits for the market.
+ */
+async function recordLiquidationMessages(): Promise<void> {
+  const kept: Record<string, string[]> = { binance: [], bybit: [], okx: [] };
+  const coins = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'HYPE', '1000PEPE'];
+  const open = (venue: string, url: string, subscribe?: string): WebSocket => {
+    const ws = new WebSocket(url);
+    ws.addEventListener('open', () => {
+      if (subscribe !== undefined) ws.send(subscribe);
+    });
+    ws.addEventListener('message', (event) => {
+      const text = String(event.data);
+      const list = kept[venue] ?? [];
+      const symbol = /"(?:s|instId)":"([A-Z0-9_-]+)"/.exec(text)?.[1];
+      const isAnswer = text.startsWith('{"success"') || text.startsWith('{"event"');
+      if (list.length < 7 && (isAnswer ? list.length === 0 : keptSymbol(symbol))) list.push(text);
+    });
+    return ws;
+  };
+  const sockets = [
+    open('binance', BINANCE_LIQUIDATIONS_URL),
+    open(
+      'bybit',
+      BYBIT_PUBLIC_URL,
+      JSON.stringify({ op: 'subscribe', args: coins.map((c) => `allLiquidation.${c}USDT`) }),
+    ),
+    open(
+      'okx',
+      OKX_PUBLIC_URL,
+      JSON.stringify({ op: 'subscribe', args: [{ channel: 'liquidation-orders', instType: 'SWAP' }] }),
+    ),
+  ];
+  const ping = setInterval(() => {
+    sockets[1]?.send(JSON.stringify({ op: 'ping' }));
+    sockets[2]?.send('ping');
+  }, 20_000);
+  const deadline = Date.now() + 9 * 60_000;
+  while (Date.now() < deadline && Object.values(kept).some((list) => list.length < 6)) {
+    await clock.sleep(5000);
+  }
+  clearInterval(ping);
+  for (const ws of sockets) ws.close();
+  const data = { recordedAt: new Date(recordedAt).toISOString(), ...kept };
+  writeFileSync(
+    resolve(dir, 'liquidation-messages.json'),
+    `${JSON.stringify(data, null, 2)}
+`,
+  );
+  console.warn('saved fixtures/liquidation-messages.json');
+}
+if (only?.includes('liquidation-messages')) await recordLiquidationMessages();
 
 const gate = process.argv.find((a) => a.startsWith('--gate='))?.slice('--gate='.length);
 if (gate !== undefined) {

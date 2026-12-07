@@ -5,6 +5,7 @@ import {
   crowdVerdict,
   fearGreedLabel,
   fundingGap,
+  longLiquidatedPercent,
   openInterestPart,
   premiumText,
   premiumWord,
@@ -89,6 +90,19 @@ describe('signal words', () => {
     expect(signalText({ kind: 'options-skew', coin: 'ETH', direction: 'up', facts: { skew25d: '17.11' } })).toBe(
       'ETH: options price a fall well above a rise (skew +17.1 pts): fear, often near a low',
     );
+  });
+
+  it('tells a wave of liquidations, and the part of the longs', () => {
+    expect(
+      signalText({
+        kind: 'long-liquidations',
+        coin: 'BTC',
+        direction: 'up',
+        facts: { liquidatedUsd: '12400000', openInterestShare: '0.0184' },
+      }),
+    ).toBe('BTC: longs liquidated in a day ($12.4M, 1.8% of open interest): forced selling, often near a low');
+    expect(longLiquidatedPercent({ longUsd: '300', shortUsd: '100' })).toBe(75);
+    expect(longLiquidatedPercent({ longUsd: '0', shortUsd: '0' })).toBeNull();
   });
 
   it('reads the Coinbase premium and the options skew in words', () => {

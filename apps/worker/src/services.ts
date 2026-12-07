@@ -27,6 +27,7 @@ import type {
   DecimalString,
   HistoryProvider,
   IncentiveProvider,
+  LiquidationStream,
   MarketMetricsProvider,
   NameResolver,
   NativeBalanceReader,
@@ -124,9 +125,11 @@ import {
 import {
   AsterFunding,
   BinanceFutures,
+  BinanceLiquidations,
   BinanceOpenInterest,
   BitgetMarket,
   BybitAccountRatio,
+  BybitLiquidations,
   BybitOpenInterest,
   CoinbasePremium,
   DefiLlamaStablecoins,
@@ -136,6 +139,7 @@ import {
   FearGreedIndex,
   GateMarket,
   LighterFunding,
+  OkxLiquidations,
   OkxMarket,
   PolymarketFed,
 } from '@defigents/adapters-market';
@@ -215,6 +219,7 @@ import type { WorkerConfig } from './config.ts';
 import type { FollowedEvmServices } from './jobs/followed-evm-jobs.ts';
 import type { LookupServices } from './jobs/lookup-jobs.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
+import { log } from './log.ts';
 
 /**
  * Registry order per capability (ADR 0005). Each chain gets the first adapters in this order that
@@ -369,6 +374,8 @@ export interface WorkerServices extends PortfolioServices {
     readonly fast: readonly MarketMetricsProvider[];
     readonly hourly: readonly MarketMetricsProvider[];
     readonly candles: CandleProvider;
+    /** The liquidation streams kept open (SM-2h, ADR 0035). */
+    readonly liquidations: readonly LiquidationStream[];
   };
 }
 
@@ -673,6 +680,19 @@ function marketSources(ctx: BuildContext): MarketMetricsProvider[] {
     new LighterFunding({ http: ctx.http('lighter'), clock: ctx.clock }),
     new CoinbasePremium({ http: ctx.http('coinbase-public') }),
     new DeribitOptionsBook({ http: ctx.http('deribit', { timeoutMs: 60_000 }) }),
+  ];
+}
+
+/** The liquidation streams (SM-2h, ADR 0035): connections and closures in the log. */
+function liquidationStreams(ctx: BuildContext): LiquidationStream[] {
+  const onEvent = (event: 'open' | 'close' | 'error', details: Record<string, unknown>): void => {
+    if (event === 'error') log.warn('liquidation stream error', details);
+    else log.info(`liquidation stream ${event}`, details);
+  };
+  return [
+    new BinanceLiquidations({ onEvent }),
+    new BybitLiquidations({ http: ctx.http('bybit', { timeoutMs: 30_000 }), onEvent }),
+    new OkxLiquidations({ http: ctx.http('okx-public', { timeoutMs: 30_000 }), onEvent }),
   ];
 }
 
@@ -1012,7 +1032,12 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   return {
     providerStatus: () => gates.statuses(),
     ...hyperliquid,
-    market: { fast: [hyperliquidMarket], hourly: marketSources(ctx), candles: binance },
+    market: {
+      fast: [hyperliquidMarket],
+      hourly: marketSources(ctx),
+      candles: binance,
+      liquidations: liquidationStreams(ctx),
+    },
     smartTraderLists: smartTraderLists(ctx),
     followedEvm: followedEvmServices(ctx),
     familyChains,

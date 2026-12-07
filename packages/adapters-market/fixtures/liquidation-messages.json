@@ -1,0 +1,28 @@
+{
+  "recordedAt": "2026-12-07T00:53:00.000Z",
+  "binance": [
+    "{\"e\":\"forceOrder\",\"E\":1796604337765,\"o\":{\"s\":\"BTCUSDT\",\"S\":\"SELL\",\"o\":\"LIMIT\",\"f\":\"IOC\",\"q\":\"0.003\",\"p\":\"46360.80\",\"ap\":\"46560.30\",\"X\":\"FILLED\",\"l\":\"0.003\",\"z\":\"0.003\",\"T\":1796604336756,\"ps\":\"BTCUSDT\",\"st\":1}}",
+    "{\"e\":\"forceOrder\",\"E\":1796604354186,\"o\":{\"s\":\"BTCUSDT\",\"S\":\"SELL\",\"o\":\"LIMIT\",\"f\":\"IOC\",\"q\":\"0.004\",\"p\":\"46330.80\",\"ap\":\"46515.20\",\"X\":\"FILLED\",\"l\":\"0.004\",\"z\":\"0.004\",\"T\":1796604353179,\"ps\":\"BTCUSDT\",\"st\":1}}",
+    "{\"e\":\"forceOrder\",\"E\":1796604470161,\"o\":{\"s\":\"1000PEPEUSDC\",\"S\":\"SELL\",\"o\":\"LIMIT\",\"f\":\"IOC\",\"q\":\"13791\",\"p\":\"0.0034842\",\"ap\":\"0.0035349\",\"X\":\"FILLED\",\"l\":\"7424\",\"z\":\"13791\",\"T\":1796604469156,\"ps\":\"1000PEPEUSDC\",\"st\":1}}",
+    "{\"e\":\"forceOrder\",\"E\":1796604477747,\"o\":{\"s\":\"BTCUSDT\",\"S\":\"BUY\",\"o\":\"LIMIT\",\"f\":\"IOC\",\"q\":\"0.844\",\"p\":\"46730.60\",\"ap\":\"46561.31\",\"X\":\"FILLED\",\"l\":\"0.146\",\"z\":\"0.844\",\"T\":1796604476741,\"ps\":\"BTCUSDT\",\"st\":1}}",
+    "{\"e\":\"forceOrder\",\"E\":1796604484094,\"o\":{\"s\":\"1000PEPEUSDT\",\"S\":\"SELL\",\"o\":\"LIMIT\",\"f\":\"IOC\",\"q\":\"3941\",\"p\":\"0.0035146\",\"ap\":\"0.0035366\",\"X\":\"FILLED\",\"l\":\"3941\",\"z\":\"3941\",\"T\":1796604483089,\"ps\":\"1000PEPEUSDT\",\"st\":1}}",
+    "{\"e\":\"forceOrder\",\"E\":1796604493203,\"o\":{\"s\":\"HYPEUSDT\",\"S\":\"SELL\",\"o\":\"LIMIT\",\"f\":\"IOC\",\"q\":\"0.10\",\"p\":\"61.30800\",\"ap\":\"61.87800\",\"X\":\"FILLED\",\"l\":\"0.10\",\"z\":\"0.10\",\"T\":1796604492199,\"ps\":\"HYPEUSDT\",\"st\":1}}"
+  ],
+  "bybit": [
+    "{\"success\":true,\"ret_msg\":\"\",\"conn_id\":\"dbqr754h5svrsd1m0grg-a6jvj\",\"req_id\":\"\",\"op\":\"subscribe\"}",
+    "{\"topic\":\"allLiquidation.HYPEUSDT\",\"type\":\"snapshot\",\"ts\":1796604352162,\"data\":[{\"T\":1796604351962,\"s\":\"HYPEUSDT\",\"S\":\"Buy\",\"v\":\"1.59\",\"p\":\"61.542\"}]}",
+    "{\"topic\":\"allLiquidation.HYPEUSDT\",\"type\":\"snapshot\",\"ts\":1796604503662,\"data\":[{\"T\":1796604503587,\"s\":\"HYPEUSDT\",\"S\":\"Buy\",\"v\":\"1.83\",\"p\":\"61.377\"}]}",
+    "{\"topic\":\"allLiquidation.HYPEUSDT\",\"type\":\"snapshot\",\"ts\":1796604509662,\"data\":[{\"T\":1796604509489,\"s\":\"HYPEUSDT\",\"S\":\"Buy\",\"v\":\"0.41\",\"p\":\"61.279\"}]}",
+    "{\"topic\":\"allLiquidation.ETHUSDT\",\"type\":\"snapshot\",\"ts\":1796604712327,\"data\":[{\"T\":1796604712021,\"s\":\"ETHUSDT\",\"S\":\"Sell\",\"v\":\"0.05\",\"p\":\"1444.01\"}]}",
+    "{\"topic\":\"allLiquidation.ETHUSDT\",\"type\":\"snapshot\",\"ts\":1796604749826,\"data\":[{\"T\":1796604749532,\"s\":\"ETHUSDT\",\"S\":\"Sell\",\"v\":\"0.18\",\"p\":\"1444.61\"}]}"
+  ],
+  "okx": [
+    "{\"event\":\"subscribe\",\"arg\":{\"channel\":\"liquidation-orders\",\"instType\":\"SWAP\"},\"connId\":\"5d1a1c1e\"}",
+    "{\"arg\":{\"channel\":\"liquidation-orders\",\"instType\":\"SWAP\"},\"data\":[{\"details\":[{\"bkLoss\":\"0\",\"bkPx\":\"44766.2\",\"ccy\":\"\",\"posSide\":\"long\",\"side\":\"sell\",\"sz\":\"0.22\",\"ts\":\"1796553008666\"}],\"instFamily\":\"BTC-USDT\",\"instId\":\"BTC-USDT-SWAP\",\"instType\":\"SWAP\",\"uly\":\"BTC-USDT\"}]}",
+    "{\"arg\":{\"channel\":\"liquidation-orders\",\"instType\":\"SWAP\"},\"data\":[{\"details\":[{\"bkLoss\":\"0\",\"bkPx\":\"44751.8\",\"ccy\":\"\",\"posSide\":\"long\",\"side\":\"sell\",\"sz\":\"1.19\",\"ts\":\"1796553014176\"}],\"instFamily\":\"BTC-USDT\",\"instId\":\"BTC-USDT-SWAP\",\"instType\":\"SWAP\",\"uly\":\"BTC-USDT\"}]}",
+    "{\"arg\":{\"channel\":\"liquidation-orders\",\"instType\":\"SWAP\"},\"data\":[{\"details\":[{\"bkLoss\":\"0\",\"bkPx\":\"46602.5\",\"ccy\":\"\",\"posSide\":\"long\",\"side\":\"sell\",\"sz\":\"0.19\",\"ts\":\"1796604293954\"}],\"instFamily\":\"BTC-USDT\",\"instId\":\"BTC-USDT-SWAP\",\"instType\":\"SWAP\",\"uly\":\"BTC-USDT\"}]}",
+    "{\"arg\":{\"channel\":\"liquidation-orders\",\"instType\":\"SWAP\"},\"data\":[{\"details\":[{\"bkLoss\":\"0\",\"bkPx\":\"46483.6\",\"ccy\":\"\",\"posSide\":\"short\",\"side\":\"buy\",\"sz\":\"15.84\",\"ts\":\"1796600866824\"}],\"instFamily\":\"BTC-USDT\",\"instId\":\"BTC-USDT-SWAP\",\"instType\":\"SWAP\",\"uly\":\"BTC-USDT\"}]}",
+    "{\"arg\":{\"channel\":\"liquidation-orders\",\"instType\":\"SWAP\"},\"data\":[{\"details\":[{\"bkLoss\":\"0\",\"bkPx\":\"0.0000032116\",\"ccy\":\"\",\"posSide\":\"short\",\"side\":\"buy\",\"sz\":\"0.5\",\"ts\":\"1796553149030\"}],\"instFamily\":\"PEPE-USDT\",\"instId\":\"PEPE-USDT-SWAP\",\"instType\":\"SWAP\",\"uly\":\"PEPE-USDT\"}]}",
+    "{\"arg\":{\"channel\":\"liquidation-orders\",\"instType\":\"SWAP\"},\"data\":[{\"details\":[{\"bkLoss\":\"0\",\"bkPx\":\"62.096\",\"ccy\":\"\",\"posSide\":\"short\",\"side\":\"buy\",\"sz\":\"49\",\"ts\":\"1796553163375\"}],\"instFamily\":\"HYPE-USDT\",\"instId\":\"HYPE-USDT-SWAP\",\"instType\":\"SWAP\",\"uly\":\"HYPE-USDT\"}]}"
+  ]
+}

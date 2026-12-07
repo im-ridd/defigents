@@ -1,4 +1,10 @@
-import type { MarketCoinView, MarketSignalKind, MarketSignalView, RegimeView } from '@defigents/api-contract';
+import type {
+  LiquidationSidesView,
+  MarketCoinView,
+  MarketSignalKind,
+  MarketSignalView,
+  RegimeView,
+} from '@defigents/api-contract';
 import { percentFormat } from './pnl.ts';
 
 /** Display words of the market tab (ADR 0034). Display only: the figures come exact from the API. */
@@ -136,7 +142,20 @@ export const RULE_NAMES: Readonly<Record<MarketSignalKind, string>> = {
   trend: 'Trend',
   'coinbase-premium': 'Coinbase premium',
   'options-skew': 'Options skew',
+  'long-liquidations': 'Longs liquidated',
+  'short-liquidations': 'Shorts liquidated',
 };
+
+const usdCompact = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+/** Liquidated in a day, as the signal tells it: "$12.4M, 1.8% of open interest". */
+const liquidatedText = (facts: MarketSignalView['facts']): string =>
+  `${facts.liquidatedUsd === undefined ? '?' : usdCompact.format(Number(facts.liquidatedUsd))}, ${percentOf(facts.openInterestShare, 1)} of open interest`;
 
 /** One signal in words: what fires, on which figures. */
 export function signalText(signal: MarketSignalView): string {
@@ -173,7 +192,18 @@ export function signalText(signal: MarketSignalView): string {
       return signal.direction === 'up'
         ? `${coin}: options price a fall well above a rise (skew ${skewText(f.skew25d)}): fear, often near a low`
         : `${coin}: options price a rise above a fall (skew ${skewText(f.skew25d)}): greed`;
+    case 'long-liquidations':
+      return `${coin}: longs liquidated in a day (${liquidatedText(f)}): forced selling, often near a low`;
+    case 'short-liquidations':
+      return `${coin}: shorts liquidated in a day (${liquidatedText(f)}): forced buying, often near a high`;
   }
+}
+
+/** The longs' part of the liquidations, in percent (0 to 100); null without any. */
+export function longLiquidatedPercent(sides: LiquidationSidesView): number | null {
+  const long = Number(sides.longUsd);
+  const total = long + Number(sides.shortUsd);
+  return total > 0 ? Math.round((long / total) * 100) : null;
 }
 
 /** A Coinbase premium (a fraction) in percent with two places: "+0.12%". */

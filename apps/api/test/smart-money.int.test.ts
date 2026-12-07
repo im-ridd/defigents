@@ -610,34 +610,36 @@ describe('market context (ADR 0034)', () => {
 
   beforeAll(async () => {
     const meeting = new Date(Date.now() + 5 * 24 * HOUR).toISOString().slice(0, 10);
-    await owner.db
-      .insert(schema.marketMetrics)
-      .values([
-        figure('hyperliquid', 'volume-24h', coin, '9000000000000', hour(0)),
-        figure('hyperliquid', 'price', coin, '50000', hour(0)),
-        figure('hyperliquid', 'price-change-24h', coin, '-0.02', hour(0)),
-        figure('hyperliquid', 'funding', coin, '0.00001', hour(0)),
-        figure('binance', 'funding', coin, '0.000002', hour(0)),
-        figure('hyperliquid', 'open-interest', coin, '1100', hour(0)),
-        figure('hyperliquid', 'open-interest', coin, '1000', hour(24)),
-        figure('okx', 'open-interest', coin, '2900', hour(0)),
-        figure('binance', 'top-trader-long-share', coin, '0.7', hour(0)),
-        figure('bybit', 'account-long-share', coin, '0.65', hour(0)),
-        figure('alternative.me', 'fear-greed', 'market', '20', day(0)),
-        figure('alternative.me', 'fear-greed', 'market', '45', day(7)),
-        figure('defillama', 'stablecoin-supply', 'market', '110', day(0)),
-        figure('defillama', 'stablecoin-supply', 'market', '100', day(30)),
-        figure('binance', 'regime', 'BTC', '-1', hour(0)),
-        figure('binance', 'return-30d', 'BTC', '-0.3', hour(0)),
-        figure('binance', 'sma-200-distance', 'BTC', '-0.25', hour(0)),
-        figure('deribit', 'implied-volatility', 'BTC', '60', hour(0)),
-        figure('deribit', 'implied-volatility', 'BTC', '50', hour(24)),
-        figure('coinbase', 'coinbase-premium', 'BTC', '0.0012', hour(0)),
-        figure('deribit', 'skew-25d', 'ETH', '9', hour(0)),
-        figure('deribit', 'put-call-ratio', 'ETH', '1.2', hour(0)),
-        figure('polymarket', 'fed-decision', `${meeting}|No change`, '0.3', hour(0)),
-        figure('polymarket', 'fed-decision', `${meeting}|25 bps cut`, '0.7', hour(0)),
-      ]);
+    await owner.db.insert(schema.marketMetrics).values([
+      figure('hyperliquid', 'volume-24h', coin, '9000000000000', hour(0)),
+      figure('hyperliquid', 'price', coin, '50000', hour(0)),
+      figure('hyperliquid', 'price-change-24h', coin, '-0.02', hour(0)),
+      figure('hyperliquid', 'funding', coin, '0.00001', hour(0)),
+      figure('binance', 'funding', coin, '0.000002', hour(0)),
+      figure('hyperliquid', 'open-interest', coin, '1100', hour(0)),
+      figure('hyperliquid', 'open-interest', coin, '1000', hour(24)),
+      figure('okx', 'open-interest', coin, '2900', hour(0)),
+      // Liquidations of the last day are added up; the one of 30 hours ago is not.
+      figure('okx', 'liquidations-long', coin, '20', hour(1)),
+      figure('okx', 'liquidations-short', coin, '5', hour(2)),
+      figure('okx', 'liquidations-long', coin, '900', hour(30)),
+      figure('binance', 'top-trader-long-share', coin, '0.7', hour(0)),
+      figure('bybit', 'account-long-share', coin, '0.65', hour(0)),
+      figure('alternative.me', 'fear-greed', 'market', '20', day(0)),
+      figure('alternative.me', 'fear-greed', 'market', '45', day(7)),
+      figure('defillama', 'stablecoin-supply', 'market', '110', day(0)),
+      figure('defillama', 'stablecoin-supply', 'market', '100', day(30)),
+      figure('binance', 'regime', 'BTC', '-1', hour(0)),
+      figure('binance', 'return-30d', 'BTC', '-0.3', hour(0)),
+      figure('binance', 'sma-200-distance', 'BTC', '-0.25', hour(0)),
+      figure('deribit', 'implied-volatility', 'BTC', '60', hour(0)),
+      figure('deribit', 'implied-volatility', 'BTC', '50', hour(24)),
+      figure('coinbase', 'coinbase-premium', 'BTC', '0.0012', hour(0)),
+      figure('deribit', 'skew-25d', 'ETH', '9', hour(0)),
+      figure('deribit', 'put-call-ratio', 'ETH', '1.2', hour(0)),
+      figure('polymarket', 'fed-decision', `${meeting}|No change`, '0.3', hour(0)),
+      figure('polymarket', 'fed-decision', `${meeting}|25 bps cut`, '0.7', hour(0)),
+    ]);
     // A signal recorded two days ago, and the price a day after it: one result to measure.
     await owner.db.insert(schema.marketSignals).values({
       kind: 'funding-high',
@@ -687,6 +689,7 @@ describe('market context (ADR 0034)', () => {
           { venue: 'hyperliquid', usd: '1100' },
         ],
       },
+      liquidations24h: { longUsd: '20', shortUsd: '5', venues: [{ venue: 'okx', longUsd: '20', shortUsd: '5' }] },
       crowd: {
         topTraders: '0.7',
         binanceAccounts: null,
@@ -700,6 +703,7 @@ describe('market context (ADR 0034)', () => {
     expect(body.fearGreed).toMatchObject({ value: '20', weekAgo: '45' });
     expect(body.stablecoins).toEqual({ valueUsd: '110', change7d: null, change30d: '0.1' });
     expect(body.volatility).toEqual([{ coin: 'BTC', value: '60', dayAgo: '50' }]);
+    expect(body.liquidations?.coins).toContainEqual({ coin, longUsd: '20', shortUsd: '5' });
     expect(body.coinbasePremium).toEqual([{ coin: 'BTC', value: '0.0012', dayAgo: null }]);
     expect(body.options).toEqual([{ coin: 'ETH', putCallRatio: '1.2', skew25d: '9', skew25dDayAgo: null }]);
     expect(body.fed?.outcomes.map((o) => [o.outcome, o.probability])).toEqual([

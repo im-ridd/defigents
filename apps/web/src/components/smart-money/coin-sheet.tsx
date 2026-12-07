@@ -1,6 +1,6 @@
 'use client';
 
-import type { MarketCoinView, OpenInterestTotalView } from '@defigents/api-contract';
+import type { CoinLiquidationsView, MarketCoinView, OpenInterestTotalView } from '@defigents/api-contract';
 import type { JSX } from 'react';
 import type { CoinItem } from '@/lib/coins.ts';
 import { crowdVerdict, fundingGap, openInterestPart, venueName } from '@/lib/market.ts';
@@ -10,7 +10,7 @@ import { sidesText } from '@/lib/smart-money.ts';
 import { Sheet, SheetSection } from '../sheet.tsx';
 import { TokenLogo } from '../token-logo.tsx';
 import { cn } from '../ui.tsx';
-import { Change, ShareBar, SignalLine } from './figures.tsx';
+import { Change, LiquidationSplit, ShareBar, SignalLine } from './figures.tsx';
 import { CoinTraders } from './holders.tsx';
 
 /** Price, change and size of the market on Hyperliquid. */
@@ -120,6 +120,32 @@ function OpenInterest({ total }: Readonly<{ total: OpenInterestTotalView }>): JS
   );
 }
 
+/** Longs and shorts liquidated in the last day, on each venue. */
+function Liquidations({ liquidations }: Readonly<{ liquidations: CoinLiquidationsView }>): JSX.Element {
+  const money = useMoney();
+  const format = (usd: string): string => money.format(usd, 'compact');
+  return (
+    <SheetSection title="Liquidated in 24h">
+      <p className="text-xs text-zinc-500">
+        <span className="text-red-300">Longs</span> · <span className="text-emerald-300">shorts</span>, on Binance,
+        Bybit and OKX
+      </p>
+      <ul className="space-y-2">
+        <LiquidationSplit label="All" longUsd={liquidations.longUsd} shortUsd={liquidations.shortUsd} format={format} />
+        {liquidations.venues.map((v) => (
+          <LiquidationSplit
+            key={v.venue}
+            label={venueName(v.venue)}
+            longUsd={v.longUsd}
+            shortUsd={v.shortUsd}
+            format={format}
+          />
+        ))}
+      </ul>
+    </SheetSection>
+  );
+}
+
 /** What the followed wallets hold of the coin and how the best traders' bet moved. */
 function Exposure({ item }: Readonly<{ item: CoinItem }>): JSX.Element | null {
   const money = useMoney();
@@ -198,6 +224,7 @@ export function CoinSheet({
           {item.market ? <Sides coin={item.market} /> : null}
           {item.market ? <Funding funding={item.market.funding} /> : null}
           {item.market?.openInterestTotal ? <OpenInterest total={item.market.openInterestTotal} /> : null}
+          {item.market?.liquidations24h ? <Liquidations liquidations={item.market.liquidations24h} /> : null}
           <SheetSection title="Who holds it">
             <Exposure item={item} />
             <CoinTraders tenantId={tenantId} symbol={item.coin} canEdit={canEdit} onFollowed={onFollowed} />

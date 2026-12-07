@@ -10,10 +10,11 @@ import {
   replaceProtocols,
   replaceYieldPools,
   upsertAssets,
+  addMarketMetrics,
   recordMarketMetrics,
   upsertPriceCandles,
 } from '../src/reference-data.ts';
-import { recordMarketSignals, signalObservations } from '../src/market.ts';
+import { marketSumsBetween, recordMarketSignals, signalObservations } from '../src/market.ts';
 import {
   assets,
   balanceSnapshotRuns,
@@ -270,6 +271,26 @@ describe('reference data (assets, prices)', () => {
       /permission denied/,
       INSUFFICIENT_PRIVILEGE,
     );
+  });
+
+  it('adds liquidations counted a little at a time to the figure of their hour, and sums a day of them', async () => {
+    const subject = `L${randomAddress().slice(2, 10)}`;
+    const liq = (minute: number, value: string, venue = 'binance') => ({
+      venue,
+      metric: 'liquidations-long',
+      subject,
+      value,
+      at: new Date(Date.UTC(2026, 11, 2, 10, minute)),
+    });
+    expect(await addMarketMetrics(handle.db, [liq(5, '100.5'), liq(50, '20')])).toBe(1);
+    expect(await addMarketMetrics(handle.db, [liq(55, '9.5'), liq(70, '1'), liq(5, '3', 'okx')])).toBe(3);
+    const since = new Date(Date.UTC(2026, 11, 2, 0));
+    const sums = await marketSumsBetween(handle.db, ['liquidations-long'], since, new Date(Date.UTC(2026, 11, 3)));
+    const mine = sums.filter((r) => r.subject === subject).toSorted((a, b) => a.venue.localeCompare(b.venue));
+    expect(mine.map((r) => [r.venue, Number(r.value)])).toEqual([
+      ['binance', 131],
+      ['okx', 3],
+    ]);
   });
 
   it('records one market signal per rule, coin and day, and reads the price after it', async () => {

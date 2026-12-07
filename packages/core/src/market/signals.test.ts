@@ -12,6 +12,7 @@ const coin = (over: Partial<CoinReading>): CoinReading => ({
   fundingYearly: d('0.11'),
   crowdLongShare: d('0.5'),
   smart: null,
+  liquidations: null,
   ...over,
 });
 const kinds = (c: CoinReading, fearGreed: string | null = null) =>
@@ -61,6 +62,25 @@ describe('market signals', () => {
     expect(kinds(coin({ change24h: d('-0.05'), openInterestChange24h: d('0.1') }))).toEqual([['new-shorts', 'down']]);
     // Open interest falling: positions closing, not new money.
     expect(kinds(coin({ change24h: d('0.05'), openInterestChange24h: d('-0.1') }))).toEqual([]);
+  });
+
+  it('reads a wave of liquidations on one side, against the open interest of the same venues', () => {
+    const liq = (long: string, short: string, openInterest: string | null) =>
+      kinds(
+        coin({
+          liquidations: {
+            long: d(long),
+            short: d(short),
+            openInterest: openInterest === null ? null : d(openInterest),
+          },
+        }),
+      );
+    expect(liq('150', '20', '10000')).toEqual([['long-liquidations', 'up']]);
+    expect(liq('30', '120', '10000')).toEqual([['short-liquidations', 'down']]);
+    // Under 1% of the open interest, or not three times the other side, or without open interest.
+    expect(liq('90', '0', '10000')).toEqual([]);
+    expect(liq('150', '60', '10000')).toEqual([]);
+    expect(liq('150', '0', null)).toEqual([]);
   });
 
   it('reads extreme fear on bitcoin and the trends of the majors', () => {
@@ -114,14 +134,21 @@ describe('market signals', () => {
       f('deribit', 'skew-25d', 'ETH', '6.1'),
     ]);
     const dayAgo = new FigureIndex([f('hyperliquid', 'open-interest', 'BTC', '100')]);
-    const reading = marketReading(now, dayAgo, [{ coin: 'BTC', longs: 2, shorts: 1 }]);
+    const sums = new FigureIndex([
+      f('binance', 'liquidations-long', 'BTC', '70'),
+      f('okx', 'liquidations-long', 'BTC', '30'),
+      f('bybit', 'liquidations-short', 'BTC', '5'),
+    ]);
+    const reading = marketReading(now, dayAgo, [{ coin: 'BTC', longs: 2, shorts: 1 }], sums);
     expect(reading.coins.map((c) => c.coin)).toEqual(['BTC', 'ETH']);
     expect(reading.coins[0]).toMatchObject({
       fundingYearly: '0.876',
       openInterestChange24h: '0.1',
       crowdLongShare: '0.6',
       smart: { longs: 2, shorts: 1 },
+      liquidations: { long: '100', short: '5', openInterest: null },
     });
+    expect(reading.coins[1]?.liquidations).toBeNull();
     expect(reading.regimes).toEqual([{ coin: 'BTC', regime: 'bear' }]);
     expect(reading.fearGreed).toBe('8');
     expect(reading.premiums).toEqual([{ coin: 'BTC', value: '0.0005' }]);

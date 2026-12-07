@@ -120,6 +120,7 @@ describe('market signals job', () => {
         );
       },
       positioning: () => Promise.resolve([{ asset: 'venue:hyperliquid/perp:BTC', longs: 1, shorts: 3 }]),
+      liquidations: () => Promise.resolve([]),
       save: (signals) => {
         saved.push(...signals);
         return Promise.resolve(signals.length);

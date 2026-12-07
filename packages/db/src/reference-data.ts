@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
 
 /**
@@ -209,7 +209,27 @@ const METRICS_PER_CALL = 1000;
  * Writes market figures at the hour each was measured, replacing the figure of an hour already
  * stored; returns the rows written.
  */
-export async function recordMarketMetrics(db: Executor, metrics: readonly MarketMetricRecord[]): Promise<number> {
+export function recordMarketMetrics(db: Executor, metrics: readonly MarketMetricRecord[]): Promise<number> {
+  return writeMarketMetrics(
+    db,
+    metrics,
+    (payload) => sql`select app.record_market_metrics(${payload}::jsonb) as written`,
+  );
+}
+
+/**
+ * Adds market figures to the figure of their hour (SM-2h: totals counted from a stream a little at
+ * a time, such as liquidations); returns the rows written.
+ */
+export function addMarketMetrics(db: Executor, metrics: readonly MarketMetricRecord[]): Promise<number> {
+  return writeMarketMetrics(db, metrics, (payload) => sql`select app.add_market_metrics(${payload}::jsonb) as written`);
+}
+
+async function writeMarketMetrics(
+  db: Executor,
+  metrics: readonly MarketMetricRecord[],
+  call: (payload: string) => SQL,
+): Promise<number> {
   let written = 0;
   for (let i = 0; i < metrics.length; i += METRICS_PER_CALL) {
     const payload = metrics.slice(i, i + METRICS_PER_CALL).map((m) => ({
@@ -219,9 +239,7 @@ export async function recordMarketMetrics(db: Executor, metrics: readonly Market
       value: m.value,
       at: m.at.toISOString(),
     }));
-    const result = await db.execute<{ written: number }>(
-      sql`select app.record_market_metrics(${JSON.stringify(payload)}::jsonb) as written`,
-    );
+    const result = await db.execute<{ written: number }>(call(JSON.stringify(payload)));
     written += result.rows[0]?.written ?? 0;
   }
   return written;

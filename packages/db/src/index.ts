@@ -28,6 +28,7 @@ export {
 } from './invites.ts';
 export { enableAppLogin, MIGRATIONS_FOLDER, runMigrations } from './migrate.ts';
 export {
+  addMarketMetrics,
   listWalletRefs,
   recordMarketMetrics,
   recordPrices,
@@ -75,11 +76,13 @@ export {
 export { tenantBalanceSnapshots } from './views.ts';
 export {
   marketFiguresBetween,
+  marketSumsBetween,
   positioningBetween,
   recordMarketSignals,
   signalObservations,
   type MarketFigureRow,
   type MarketSignalRecord,
+  type MarketSumRow,
   type PositioningSidesRow,
   type SignalObservationRow,
 } from './market.ts';

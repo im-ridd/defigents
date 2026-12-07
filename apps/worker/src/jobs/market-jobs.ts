@@ -106,6 +106,8 @@ export interface SignalDependencies {
   readonly figures: (since: Date, at: Date) => Promise<readonly MetricFigure[]>;
   /** The best traders' positioning rows at the newest reading between `since` and `at`. */
   readonly positioning: (since: Date, at: Date) => Promise<readonly { asset: string; longs: number; shorts: number }[]>;
+  /** The liquidations between `since` and `at`, added up per venue and coin (SM-2h). */
+  readonly liquidations: (since: Date, at: Date) => Promise<readonly MetricFigure[]>;
   readonly save: (signals: readonly RecordedSignal[]) => Promise<number>;
   readonly clock: Clock;
 }
@@ -117,15 +119,17 @@ export interface SignalDependencies {
 export async function recordMarketSignals(deps: SignalDependencies): Promise<number> {
   const now = deps.clock.now();
   const { freshMs, dayMs, daySlackMs } = READING_WINDOWS;
-  const [current, dayAgo, positioning] = await Promise.all([
+  const [current, dayAgo, positioning, liquidations] = await Promise.all([
     deps.figures(new Date(now - freshMs), new Date(now)),
     deps.figures(new Date(now - dayMs - daySlackMs), new Date(now - dayMs)),
     deps.positioning(new Date(now - dayMs), new Date(now)),
+    deps.liquidations(new Date(now - dayMs), new Date(now)),
   ]);
   const index = new FigureIndex(current);
   const sides = sidesOfCoins(describedCoins(index), positioning);
   const at = new Date(now);
-  const signals = marketSignals(marketReading(index, new FigureIndex(dayAgo), sides)).flatMap((signal) => {
+  const reading = marketReading(index, new FigureIndex(dayAgo), sides, new FigureIndex(liquidations));
+  const signals = marketSignals(reading).flatMap((signal) => {
     const price = index.get('hyperliquid', 'price', signal.subject);
     return price === null ? [] : [{ ...signal, price, at }];
   });

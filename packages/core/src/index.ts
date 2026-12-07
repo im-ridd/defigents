@@ -226,6 +226,16 @@ export {
   type MarketScope,
 } from './market/model.ts';
 export { coinBase, scopeNamer, venueBase } from './market/symbols.ts';
+export {
+  LIQUIDATION_MAX_AGE_MS,
+  LIQUIDATION_METRICS,
+  LIQUIDATION_VENUES,
+  LiquidationTally,
+  type LiquidatedSide,
+  type Liquidation,
+  type LiquidationListener,
+  type LiquidationStream,
+} from './market/liquidations.ts';
 export { normalCdf, optionDelta, optionsGauges, type OptionQuote, type OptionsGauges } from './market/options.ts';
 export { marketRegime, REGIME_DAYS, regimeValue, type MarketRegime, type RegimeReading } from './market/regime.ts';
 export {
@@ -235,6 +245,7 @@ export {
   SIGNAL_THRESHOLDS,
   signalTrackRecord,
   smartLongShare,
+  type CoinLiquidations,
   type CoinReading,
   type HorizonResult,
   type MajorFigure,
@@ -247,6 +258,7 @@ export {
   type SignalTrackRecord,
 } from './market/signals.ts';
 export {
+  coinLiquidations,
   crowdLongShare,
   describedCoins,
   FigureIndex,

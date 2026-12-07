@@ -484,6 +484,13 @@
       "when": 1796558366703,
       "tag": "0068_market_signals_security",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796604393287,
+      "tag": "0069_market_metrics_add",
+      "breakpoints": true
     }
   ]
 }

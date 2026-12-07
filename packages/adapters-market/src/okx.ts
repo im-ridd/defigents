@@ -37,6 +37,14 @@ const SWAP = /^([A-Z0-9]+)-(?:USDT|USDC|USD)-SWAP$/;
 /** The swaps whose funding is read: the ones paid in USDT, as on the other venues. */
 const USDT_SWAP = /^([A-Z0-9]+)-USDT-SWAP$/;
 
+/** The rows of one of OKX's public answers; its error codes as provider errors. */
+export async function okxData(http: HttpClient, path: string, what: string): Promise<readonly unknown[]> {
+  const answer = await readJson(http, `${OKX_API_URL}/${path}`, Answer, what);
+  if (answer.code === RATE_LIMITED) throw new ProviderError(http.service, 'rate-limited', 'too many requests');
+  if (answer.code !== '0') throw new ProviderError(http.service, 'rejected', `code ${answer.code}`);
+  return answer.data;
+}
+
 export interface OkxOptions {
   readonly http: HttpClient;
 }
@@ -61,11 +69,8 @@ export class OkxMarket implements MarketMetricsProvider {
     return [...(await this.#funding(name)), ...(await this.#openInterest(name)), ...(await this.#crowd(majors, name))];
   }
 
-  async #data(path: string, what: string): Promise<readonly unknown[]> {
-    const answer = await readJson(this.#http, `${OKX_API_URL}/${path}`, Answer, what);
-    if (answer.code === RATE_LIMITED) throw new ProviderError(this.#http.service, 'rate-limited', 'too many requests');
-    if (answer.code !== '0') throw new ProviderError(this.#http.service, 'rejected', `code ${answer.code}`);
-    return answer.data;
+  #data(path: string, what: string): Promise<readonly unknown[]> {
+    return okxData(this.#http, path, what);
   }
 
   async #funding(name: (base: string) => string | undefined): Promise<MarketMetric[]> {

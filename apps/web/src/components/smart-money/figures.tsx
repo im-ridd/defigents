@@ -2,7 +2,7 @@
 
 import type { MarketSignalView } from '@defigents/api-contract';
 import type { JSX } from 'react';
-import { sharePercent, signalLean, signalText, type SignalLean } from '@/lib/market.ts';
+import { longLiquidatedPercent, sharePercent, signalLean, signalText, type SignalLean } from '@/lib/market.ts';
 import { tone } from '@/lib/pnl.ts';
 import { fractionPercent, plainPercent } from '@/lib/smart-money.ts';
 import { cn } from '../ui.tsx';
@@ -28,6 +28,30 @@ export function ShareBar({ label, share }: Readonly<{ label: string; share: stri
         <div className="h-2 bg-emerald-400/70" style={{ width: `${String(sharePercent(share))}%` }} />
       </div>
       <span className="text-right text-zinc-300 tabular-nums">{plainPercent(share)}</span>
+    </li>
+  );
+}
+
+/** Liquidations of longs against shorts: one bar, longs in red (forced sales), shorts in green. */
+export function LiquidationSplit({
+  label,
+  longUsd,
+  shortUsd,
+  format,
+}: Readonly<{ label: string; longUsd: string; shortUsd: string; format: (usd: string) => string }>): JSX.Element {
+  const long = longLiquidatedPercent({ longUsd, shortUsd }) ?? 0;
+  return (
+    <li className="space-y-1 text-xs">
+      <p className="flex items-baseline justify-between gap-2">
+        <span className="truncate text-zinc-300">{label}</span>
+        <span className="text-zinc-400 tabular-nums">
+          <span className="text-red-300">{format(longUsd)}</span> ·{' '}
+          <span className="text-emerald-300">{format(shortUsd)}</span>
+        </span>
+      </p>
+      <div className="flex h-1.5 overflow-hidden rounded-full bg-emerald-400/70" aria-hidden="true">
+        <div className="h-1.5 bg-red-400/70" style={{ width: `${String(long)}%` }} />
+      </div>
     </li>
   );
 }

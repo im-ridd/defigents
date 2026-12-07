@@ -33,6 +33,10 @@ export const SIGNAL_KINDS = [
   'coinbase-premium',
   /** Options protection against a fall much dearer than bets on a rise (fear: up), or the reverse. */
   'options-skew',
+  /** Longs liquidated in a wave over a day: forced selling done, often near a low (SM-2h). */
+  'long-liquidations',
+  /** Shorts liquidated in a wave over a day: forced buying done, often near a high. */
+  'short-liquidations',
 ] as const;
 export type SignalKind = (typeof SIGNAL_KINDS)[number];
 export type SignalDirection = 'up' | 'down';
@@ -58,6 +62,16 @@ export interface CoinReading {
   readonly crowdLongShare: DecimalString | null;
   /** The best traders holding the coin. */
   readonly smart: { readonly longs: number; readonly shorts: number } | null;
+  /** Liquidated over the last day on the venues read, null before any is read. */
+  readonly liquidations: CoinLiquidations | null;
+}
+
+/** USD liquidated over a day on Binance, Bybit and OKX, and their open interest now. */
+export interface CoinLiquidations {
+  readonly long: DecimalString;
+  readonly short: DecimalString;
+  /** Null without the open interest of those venues. */
+  readonly openInterest: DecimalString | null;
 }
 
 /** A figure about a major (BTC, ETH) as a whole. */
@@ -93,6 +107,10 @@ export const SIGNAL_THRESHOLDS = {
   premiumStrong: d('0.001'),
   skewFear: d('8'),
   skewGreed: d('-4'),
+  /** Liquidated in a day on one side, as a share of the open interest: a wave. */
+  liquidationShare: d('0.01'),
+  /** And at least this many times the other side. */
+  liquidationLopsided: d('3'),
 } as const;
 const T = SIGNAL_THRESHOLDS;
 const ZERO = d('0');
@@ -165,6 +183,26 @@ function openInterestSignals(coin: CoinReading): MarketSignal[] {
   return [signal(up ? 'new-longs' : 'new-shorts', coin.coin, up ? 'up' : 'down', facts)];
 }
 
+function liquidationSignals(coin: CoinReading): MarketSignal[] {
+  const l = coin.liquidations;
+  const openInterest = l?.openInterest ?? null;
+  if (l === null || openInterest === null) return [];
+  const wave = (side: DecimalString, other: DecimalString): DecimalString | undefined => {
+    const share = divideDecimals(side, openInterest, SHARE_PLACES);
+    const lopsided = atLeast(side, multiplyDecimals(other, T.liquidationLopsided));
+    return share !== undefined && lopsided && atLeast(share, T.liquidationShare) ? share : undefined;
+  };
+  const longShare = wave(l.long, l.short);
+  if (longShare !== undefined) {
+    return [signal('long-liquidations', coin.coin, 'up', { liquidatedUsd: l.long, openInterestShare: longShare })];
+  }
+  const shortShare = wave(l.short, l.long);
+  if (shortShare !== undefined) {
+    return [signal('short-liquidations', coin.coin, 'down', { liquidatedUsd: l.short, openInterestShare: shortShare })];
+  }
+  return [];
+}
+
 function marketSignalsOf(reading: MarketReading): MarketSignal[] {
   const out: MarketSignal[] = [];
   const fear = reading.fearGreed;
@@ -206,6 +244,7 @@ export function marketSignals(reading: MarketReading): MarketSignal[] {
       ...crowdSignals(coin),
       ...fundingSignals(coin),
       ...openInterestSignals(coin),
+      ...liquidationSignals(coin),
     ]),
   ];
 }

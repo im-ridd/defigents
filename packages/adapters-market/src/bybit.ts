@@ -55,6 +55,15 @@ async function bybitAnswer(http: HttpClient, url: string, what: string): Promise
   return answer;
 }
 
+/** The symbols of Bybit's linear perpetuals paid in USDT (`BTCUSDT`, `1000PEPEUSDT`). */
+export async function bybitUsdtPerps(http: HttpClient): Promise<string[]> {
+  const tickers = Tickers.safeParse((await bybitAnswer(http, BYBIT_TICKERS_URL, 'tickers')).result);
+  if (!tickers.success) throw new ProviderError(http.service, 'invalid-response', 'invalid tickers');
+  return rowsOf(tickers.data.list, z.object({ symbol: z.string() }), http.service, 'tickers')
+    .map((t) => t.symbol)
+    .filter((symbol) => USDT_PERP.test(symbol));
+}
+
 /**
  * Open interest of Bybit's linear perpetuals in USD (SM-2h), all in one public call; Bybit's
  * funding already comes from Hyperliquid's comparison of venues.

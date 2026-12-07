@@ -137,7 +137,9 @@
      - Deribit (una chiamata per BTC e una per ETH, ~650 KB): rapporto put/call sull'open interest e **skew a
        25 delta** a circa 30 giorni, calcolato in `core` (Black-Scholes sul `mark_iv` delle opzioni);
      - due tessere nella striscia dell'Overview ("US demand", "Options"), con il dettaglio nel pannello.
-   - **2h-3 — Liquidazioni:** Binance (`!forceOrder@arr`) e Bybit (`allLiquidation` delle coin seguite) via
+   - **2h-3 — Liquidazioni.** *Fatto il 2026-12-07* ([ADR 0035](../adr/0035-flussi-sempre-aperti-liquidazioni.md);
+     anche OKX via WebSocket invece che REST, Binance sul nuovo indirizzo `/market/ws`, segnali `long-liquidations` e
+     `short-liquidations`). Piano di partenza: Binance (`!forceOrder@arr`) e Bybit (`allLiquidation` delle coin seguite) via
      WebSocket in un servizio leggero del worker che si riconnette da solo, OKX via REST ogni 5 minuti; si salvano
      solo i **totali per coin e ora** (long liquidati, short liquidati, in USD) in `market_metrics`. Binance manda
      al massimo una liquidazione al secondo per coin: nei crolli il totale è per difetto, lo si dice. Tessera

@@ -3,6 +3,7 @@ import {
   describedCoins,
   FigureIndex,
   HYPERLIQUID,
+  LIQUIDATION_METRICS,
   marketReading,
   marketSignals,
   perpAssetId,
@@ -18,6 +19,7 @@ import {
   coinsView,
   fearGreedView,
   fedView,
+  liquidationsView,
   optionsView,
   regimesView,
   signalsView,
@@ -66,12 +68,14 @@ export class MarketService {
       (last, r) => (last === null || r.updatedAt > last ? r.updatedAt : last),
       null,
     );
-    const [dayAgo, weekAgo, monthAgo] = await Promise.all([
+    const [dayAgo, weekAgo, monthAgo, sums] = await Promise.all([
       back(DAY_MS, READING_WINDOWS.daySlackMs),
       back(7 * DAY_MS, DAILY_SLACK_MS),
       back(30 * DAY_MS, DAILY_SLACK_MS),
+      repo.sumsBetween(LIQUIDATION_METRICS, new Date(now - DAY_MS), new Date(now)),
     ]);
-    return { snapshots: { now: new FigureIndex(rows), dayAgo, weekAgo, monthAgo }, updatedAt };
+    const liquidations = new FigureIndex(sums);
+    return { snapshots: { now: new FigureIndex(rows), dayAgo, weekAgo, monthAgo, liquidations }, updatedAt };
   }
 
   async overview(session: SessionContext, tenantId: string): Promise<MarketResponse> {
@@ -87,7 +91,8 @@ export class MarketService {
     ]);
     const coins = describedCoins(snapshots.now);
     const meta = await this.#deps.assetMeta(coins.map((coin) => perpAssetId(HYPERLIQUID, coin)));
-    const signals = marketSignals(marketReading(snapshots.now, snapshots.dayAgo, sidesOfCoins(coins, positioning)));
+    const sides = sidesOfCoins(coins, positioning);
+    const signals = marketSignals(marketReading(snapshots.now, snapshots.dayAgo, sides, snapshots.liquidations));
     const first = observations.reduce<Date | null>(
       (min, o) => (min === null || o.detectedAt < min ? o.detectedAt : min),
       null,
@@ -100,6 +105,7 @@ export class MarketService {
       volatility: volatilityView(snapshots),
       coinbasePremium: coinbasePremiumView(snapshots),
       options: optionsView(snapshots),
+      liquidations: liquidationsView(snapshots.liquidations),
       fed: fedView(snapshots.now, new Date(now).toISOString().slice(0, 10)),
       coins: coinsView(snapshots, positioning, meta),
       signals: signalsView(signals),

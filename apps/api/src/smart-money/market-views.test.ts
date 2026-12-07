@@ -4,8 +4,10 @@ import { FigureIndex, SIGNAL_KINDS } from '@defigents/core';
 import { marketSignalKinds } from '@defigents/api-contract';
 import {
   coinbasePremiumView,
+  coinLiquidationsOf,
   fedView,
   fundingsOf,
+  liquidationsView,
   openInterestTotalOf,
   optionsView,
   trackRecordView,
@@ -100,11 +102,39 @@ describe('market views', () => {
       f('deribit', 'skew-25d', 'BTC', '12'),
       f('coinbase', 'coinbase-premium', 'BTC', '0.001'),
     ]);
-    const snapshots = { now, dayAgo, weekAgo: dayAgo, monthAgo: dayAgo };
+    const snapshots = { now, dayAgo, weekAgo: dayAgo, monthAgo: dayAgo, liquidations: new FigureIndex([]) };
     expect(coinbasePremiumView(snapshots)).toEqual([{ coin: 'BTC', value: '-0.0004', dayAgo: '0.001' }]);
     expect(optionsView(snapshots)).toEqual([
       { coin: 'BTC', putCallRatio: '1.43', skew25d: '15.7', skew25dDayAgo: '12' },
       { coin: 'ETH', putCallRatio: null, skew25d: '17.1', skew25dDayAgo: null },
     ]);
+  });
+
+  it('adds up the liquidations of a day per venue and coin, the largest first', () => {
+    const f = (venue: string, metric: string, subject: string, value: string) => ({ venue, metric, subject, value });
+    const sums = new FigureIndex([
+      f('binance', 'liquidations-long', 'BTC', '100'),
+      f('okx', 'liquidations-long', 'BTC', '50'),
+      f('okx', 'liquidations-short', 'BTC', '400'),
+      f('bybit', 'liquidations-long', 'ETH', '30'),
+    ]);
+    expect(coinLiquidationsOf(sums, 'BTC')).toEqual({
+      longUsd: '150',
+      shortUsd: '400',
+      venues: [
+        { venue: 'okx', longUsd: '50', shortUsd: '400' },
+        { venue: 'binance', longUsd: '100', shortUsd: '0' },
+      ],
+    });
+    expect(coinLiquidationsOf(sums, 'SOL')).toBeNull();
+    expect(liquidationsView(sums)).toMatchObject({
+      longUsd: '180',
+      shortUsd: '400',
+      coins: [
+        { coin: 'BTC', longUsd: '150', shortUsd: '400' },
+        { coin: 'ETH', longUsd: '30', shortUsd: '0' },
+      ],
+    });
+    expect(liquidationsView(new FigureIndex([]))).toBeNull();
   });
 });
