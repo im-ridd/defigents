@@ -50,11 +50,15 @@ function Tile({
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-[9.25rem] shrink-0 snap-start flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 text-left transition hover:border-zinc-700 sm:w-auto sm:min-w-0 sm:flex-1"
+      className="flex min-w-0 flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-2.5 text-left transition hover:border-zinc-700 sm:flex-1 sm:p-3"
     >
-      <span className="truncate text-[0.7rem] font-medium tracking-wide text-zinc-400 uppercase">{label}</span>
-      <span className="mt-1 flex items-center gap-1.5 text-base font-semibold text-zinc-50 tabular-nums">{value}</span>
-      <span className="mt-0.5 truncate text-xs text-zinc-400 tabular-nums">{hint}</span>
+      <span className="truncate text-[0.65rem] font-medium tracking-wide text-zinc-400 uppercase sm:text-[0.7rem]">
+        {label}
+      </span>
+      <span className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-[0.95rem] font-semibold text-zinc-50 tabular-nums sm:text-base">
+        {value}
+      </span>
+      <span className="mt-0.5 truncate text-[0.7rem] text-zinc-400 tabular-nums sm:text-xs">{hint}</span>
     </button>
   );
 }
@@ -64,7 +68,7 @@ function Gauge({ value }: Readonly<{ value: string }>): JSX.Element {
   const arc = 'M4 30 A26 26 0 0 1 56 30';
   const filled = Math.min(100, Math.max(0, Number(value)));
   return (
-    <svg viewBox="0 0 60 34" className="h-5 w-9" aria-hidden="true">
+    <svg viewBox="0 0 60 34" className="h-5 w-9 shrink-0" aria-hidden="true">
       <path d={arc} pathLength={100} fill="none" stroke="currentColor" strokeWidth="7" className="text-zinc-800" />
       <path
         d={arc}
@@ -409,9 +413,9 @@ function LiquidationsTile({
   const longs = longLiquidatedPercent(liquidations);
   return (
     <Tile
-      label="Liquidations 24h"
+      label="Liquidations"
       value={money.format(String(total), 'compact')}
-      hint={longs === null ? '—' : `Longs ${String(longs)}%`}
+      hint={longs === null ? '24h' : `24h · longs ${String(longs)}%`}
       onOpen={onOpen}
     />
   );
@@ -537,7 +541,8 @@ export function MoodStrip({ data }: Readonly<{ data: MarketResponse }>): JSX.Ele
         <span className="font-medium tracking-wide text-zinc-400 uppercase">The market today</span>
         {data.updatedAt ? <span>Updated {formatAgo(data.updatedAt)}</span> : null}
       </p>
-      <div className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      {/* Phones: every tile at a glance in a 3-column grid; wider screens: one row. */}
+      <div className="grid grid-cols-3 gap-2 sm:flex sm:overflow-x-auto sm:pb-1 sm:[scrollbar-width:none]">
         <Tiles data={data} onOpen={setOpen} />
       </div>
       <Sheet
