@@ -2,6 +2,7 @@ import type { EarnSource, PositionView, YieldSuggestion } from '@defigents/api-c
 import { describe, expect, it } from 'vitest';
 import {
   bestApy,
+  bestRateIdea,
   byEcosystem,
   delegationsOf,
   distinctPools,
@@ -134,6 +135,21 @@ describe('earn view', () => {
       ]);
       expect(bestApy(ideas)).toBe('35');
       expect(bestApy([])).toBe('0');
+    });
+
+    it('picks the best steady rate among coins worth holding, on sound protocols', () => {
+      const with_ = (base: YieldSuggestion, over: Partial<YieldSuggestion>): YieldSuggestion => ({ ...base, ...over });
+      const big = with_(idea('usdc', 'aave', '4.5'), { heldUsd: '20000', yearlyUsd: '900' });
+      const steady = with_(idea('eth', 'lido', '3'), { heldUsd: '5000', yearlyUsd: '150' });
+      // A spike today: ranked on its 30-day average.
+      const spike = with_(idea('eth', 'spiky', '30'), { apyMean30d: '2', heldUsd: '5000', yearlyUsd: '100' });
+      const dust = with_(idea('pepe', 'farm', '40'), { heldUsd: '5', yearlyUsd: '2' });
+      const emerging = with_(idea('usdc', 'new', '12'), { tier: 'emerging', heldUsd: '20000' });
+      expect(bestRateIdea([big, steady, spike, dust, emerging])?.protocol).toBe('aave');
+      expect(bestRateIdea([big, with_(emerging, { trusted: true })])?.protocol).toBe('new');
+      // Nothing qualifies: the best rate among all.
+      expect(bestRateIdea([dust, with_(idea('doge', 'farm2', '8'), { heldUsd: '1' })])?.protocol).toBe('farm');
+      expect(bestRateIdea([])).toBeUndefined();
     });
 
     it('shows a pool suggested for two coins once', () => {

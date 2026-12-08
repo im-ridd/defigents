@@ -19,7 +19,14 @@ import { RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { SwipeSections } from '@/components/swipe-sections.tsx';
 import { Alert, Card, Page, SectionTitle, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { delegationsOf, distinctPools, MECHANISM_TABS, positionsOf, type MechanismTab } from '@/lib/earn-view.ts';
+import {
+  bestRateIdea,
+  delegationsOf,
+  distinctPools,
+  MECHANISM_TABS,
+  positionsOf,
+  type MechanismTab,
+} from '@/lib/earn-view.ts';
 import { formatDate, formatPercent } from '@/lib/format.ts';
 import { useMoney, type Money } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -143,7 +150,7 @@ function Overview({
 }>) {
   const money = useMoney();
   const summary = positions?.summary;
-  const top = ideas[0];
+  const top = bestRateIdea(ideas);
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

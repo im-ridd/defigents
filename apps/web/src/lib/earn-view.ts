@@ -155,6 +155,22 @@ export function bestApy(ideas: readonly YieldSuggestion[]): string {
   return ideas.reduce((best, s) => (Number(s.apy) > Number(best) ? s.apy : best), '0');
 }
 
+/** Coins held for less than this are left out of the best rate: 40% on $5 is not an idea. */
+const MIN_HELD_USD = 100;
+
+/** The rate an idea is ranked on: today's, but no higher than its 30-day average (a spike does not count). */
+const steadyRate = (s: YieldSuggestion): number => Math.min(Number(s.apy), Number(s.apyMean30d ?? s.apy));
+
+/**
+ * The idea with the highest steady rate among the coins held for at least $100, on protocols that
+ * are not emerging unless trusted; when none qualifies, the highest among all the ideas.
+ */
+export function bestRateIdea(ideas: readonly YieldSuggestion[]): YieldSuggestion | undefined {
+  const sound = ideas.filter((s) => Number(s.heldUsd) >= MIN_HELD_USD && (s.tier !== 'emerging' || s.trusted));
+  const pool = sound.length > 0 ? sound : ideas;
+  return pool.toSorted((a, b) => steadyRate(b) - steadyRate(a) || Number(b.yearlyUsd) - Number(a.yearlyUsd))[0];
+}
+
 /** One idea per pool: the same pool suggested for two coins (USDC and USDT into USDS) shows once. */
 export function distinctPools(ideas: readonly YieldSuggestion[]): YieldSuggestion[] {
   const seen = new Set<string>();
