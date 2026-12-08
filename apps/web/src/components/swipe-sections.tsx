@@ -11,24 +11,8 @@ import {
   type RefObject,
 } from 'react';
 import { cn } from '@/components/ui.tsx';
-import { useSwipe, type SwipeStep } from '@/lib/use-swipe.ts';
+import { useSwipe } from '@/lib/use-swipe.ts';
 import { SectionShown } from './section-shown.ts';
-
-/**
- * The slide of a section coming in: from the right when moving forward, from the left going back.
- * Played on the element that stays, not by mounting it again: a page that keeps its sections
- * mounted (Smart Money) switches without rebuilding them.
- */
-function slideIn(element: HTMLElement, direction: SwipeStep): void {
-  if (typeof element.animate !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  element.animate(
-    [
-      { transform: `translateX(${String(direction * 32)}%)`, opacity: 0 },
-      { transform: 'none', opacity: 1 },
-    ],
-    { duration: 220, easing: 'ease-out' },
-  );
-}
 
 /** Height of the sticky header, published by the app shell. */
 function headerHeight(): number {
@@ -161,15 +145,8 @@ export function SwipeSections<T extends string>({
   children: ReactNode;
 }>): JSX.Element {
   const anchor = useRef<HTMLDivElement>(null);
-  const content = useRef<HTMLDivElement>(null);
   const dragTabs = useRef<((share: number) => void) | null>(null);
   const index = options.findIndex((o) => o.value === value);
-  // The direction of the last change, whatever made it (a tab, a swipe, a link in the section).
-  const [shown, setShown] = useState<{ value: T; direction: SwipeStep | 0 }>({ value, direction: 0 });
-  if (shown.value !== value) {
-    const before = options.findIndex((o) => o.value === shown.value);
-    setShown({ value, direction: index > before ? 1 : -1 });
-  }
   const swipe = useSwipe(
     (step) => {
       const next = options[index + step];
@@ -181,9 +158,6 @@ export function SwipeSections<T extends string>({
       dragTabs.current?.(share);
     },
   );
-  useLayoutEffect(() => {
-    if (shown.direction !== 0 && content.current) slideIn(content.current, shown.direction);
-  }, [shown]);
   useEffect(() => {
     // Tabs stuck under the header: the new section starts from its top, right under them.
     const element = anchor.current;
@@ -196,9 +170,9 @@ export function SwipeSections<T extends string>({
         <SectionTabs label={label} options={options} value={value} onChange={onChange} dragRef={dragTabs} />
       </div>
       <div className="overflow-x-clip">
-        <div ref={swipe}>
-          <div ref={content}>{children}</div>
-        </div>
+        {/* No slide-in animation on switching (Element.animate here): after a panel was used, Chrome
+            sometimes left the animated element unable to take any click until the page was left. */}
+        <div ref={swipe}>{children}</div>
       </div>
     </>
   );
