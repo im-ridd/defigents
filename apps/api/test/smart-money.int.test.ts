@@ -646,6 +646,8 @@ describe('market context (ADR 0034)', () => {
       figure('alternative.me', 'fear-greed', 'market', '45', day(7)),
       figure('defillama', 'stablecoin-supply', 'market', '110', day(0)),
       figure('defillama', 'stablecoin-supply', 'market', '100', day(30)),
+      figure('defillama', 'stablecoin-supply', 'Ethereum', '80', day(0)),
+      figure('defillama', 'stablecoin-supply', 'Ethereum', '64', day(7)),
       figure('binance', 'regime', 'BTC', '-1', hour(0)),
       figure('binance', 'return-30d', 'BTC', '-0.3', hour(0)),
       figure('binance', 'sma-200-distance', 'BTC', '-0.25', hour(0)),
