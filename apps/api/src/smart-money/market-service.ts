@@ -17,6 +17,8 @@ import type { MarketRepository } from './market-repository.ts';
 import {
   coinbasePremiumView,
   coinsView,
+  DOMINANCE,
+  dominanceView,
   fearGreedView,
   fedView,
   liquidationsView,
@@ -33,7 +35,7 @@ import type { AssetMeta } from './positioning-views.ts';
 const DAY_MS = READING_WINDOWS.dayMs;
 /** A daily figure counts as "a week ago" (or a month) when it is at most this much older. */
 const DAILY_SLACK_MS = DAY_MS + 2 * 3_600_000;
-/** Fear and greed of the last month. */
+/** Fear and greed, and bitcoin's share, of the last month. */
 const HISTORY_MS = 30 * DAY_MS;
 /** The track record covers the signals of the last 90 days. */
 const TRACK_RECORD_MS = 90 * DAY_MS;
@@ -83,9 +85,10 @@ export class MarketService {
     if (role === undefined) throw new NotFoundError('Workspace not found');
     const now = (this.#deps.now?.() ?? new Date()).getTime();
     const repo = this.#deps.market;
-    const [{ snapshots, updatedAt }, history, positioning, observations] = await Promise.all([
+    const [{ snapshots, updatedAt }, history, dominance, positioning, observations] = await Promise.all([
       this.#snapshots(now),
       repo.series('alternative.me', 'fear-greed', WHOLE_MARKET, new Date(now - HISTORY_MS)),
+      repo.series(DOMINANCE.venue, DOMINANCE.metric, DOMINANCE.coin, new Date(now - HISTORY_MS)),
       repo.positioning(new Date(now - DAY_MS), new Date(now)),
       repo.observations(new Date(now - TRACK_RECORD_MS).toISOString().slice(0, 10)),
     ]);
@@ -102,6 +105,7 @@ export class MarketService {
       regimes: regimesView(snapshots.now),
       fearGreed: fearGreedView(snapshots, history),
       stablecoins: stablecoinsView(snapshots),
+      dominance: dominanceView(snapshots, dominance),
       volatility: volatilityView(snapshots),
       coinbasePremium: coinbasePremiumView(snapshots),
       options: optionsView(snapshots),

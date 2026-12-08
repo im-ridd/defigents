@@ -24,6 +24,7 @@ import {
   BybitOpenInterest,
   BYBIT_PUBLIC_URL,
   CoinbasePremium,
+  CoinGeckoDominance,
   DefiLlamaStablecoinChains,
   DefiLlamaStablecoins,
   DeribitOptionsBook,
@@ -68,6 +69,12 @@ async function record(
     file,
     recorder.exchanges.map((e) => ({ ...e, response: { ...e.response, body: trim(e.response.body) } })),
   );
+}
+
+/** CoinGecko's global figures cut to the ones read (the answer lists every fiat currency). */
+function trimGlobal(body: unknown): unknown {
+  const data = (body as { data: { market_cap_percentage: unknown; updated_at: unknown } }).data;
+  return { data: { market_cap_percentage: data.market_cap_percentage, updated_at: data.updated_at } };
 }
 
 function trimStablecoins(body: unknown): unknown {
@@ -146,6 +153,9 @@ const wanted = (file: string): boolean => only === undefined || only.includes(fi
 if (wanted('binance-futures')) await record('binance-futures', (http) => new BinanceFutures({ http }));
 if (wanted('bybit-account-ratio')) await record('bybit-account-ratio', (http) => new BybitAccountRatio({ http }));
 if (wanted('fear-greed')) await record('fear-greed', (http) => new FearGreedIndex({ http }));
+if (wanted('coingecko-dominance')) {
+  await record('coingecko-dominance', (http) => new CoinGeckoDominance({ http }), trimGlobal);
+}
 if (wanted('deribit-dvol')) await record('deribit-dvol', (http) => new DeribitVolatility({ http, clock }));
 if (wanted('defillama-stablecoins')) {
   await record('defillama-stablecoins', (http) => new DefiLlamaStablecoins({ http }), trimStablecoins);

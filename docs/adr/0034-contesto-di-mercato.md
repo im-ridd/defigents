@@ -76,6 +76,12 @@ un po' di storico.
   DefiLlama): le otto reti con più stablecoin, un mese di letture giornaliere ciascuna, al più due volte al giorno
   (`DefiLlamaStablecoinChains`, nove chiamate). Il pannello delle stablecoin mostra valore e variazione a 7 giorni
   per rete.
+- **Aggiornamento (2026-12-08):** `dominance` di BTC (quota della capitalizzazione di tutto il mercato crypto,
+  da 0 a 1) dall'API pubblica di CoinGecko senza chiave (`/api/v3/global`), una chiamata all'ora
+  (`CoinGeckoDominance`). Il budget con chiave resta per i prezzi. CoinGecko non dà lo storico gratis: le
+  variazioni a 24 ore, 7 e 30 giorni compaiono man mano che si accumulano le letture. CoinGecko conta anche le
+  stablecoin nel totale, quindi il valore è un po' più basso di quello di TradingView. Nella scheda la tile
+  "BTC dominance" prende il posto del trend di ETH, che resta calcolato per i segnali.
 
 ## Quando rivederla
 - Se la scheda serve per decidere (segnali, avvisi), le soglie della frase "folla contro trader migliori" vanno

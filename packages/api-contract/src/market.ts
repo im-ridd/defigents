@@ -31,6 +31,21 @@ export const fearGreedView = z.object({
 });
 export type FearGreedView = z.infer<typeof fearGreedView>;
 
+/**
+ * Bitcoin's share of the whole crypto market cap, 0 to 1 (CoinGecko, stablecoins in the whole),
+ * hourly: a day, a week and a month ago when read then.
+ */
+export const dominanceView = z.object({
+  coin: z.string(),
+  value: decimalString,
+  dayAgo: decimalString.nullable(),
+  weekAgo: decimalString.nullable(),
+  monthAgo: decimalString.nullable(),
+  /** The last month, a point every 4 hours, oldest first. */
+  history: z.array(z.object({ at: isoDate, value: decimalString })),
+});
+export type DominanceView = z.infer<typeof dominanceView>;
+
 /** Stablecoins in circulation, in USD: money ready to buy. */
 export const stablecoinsView = z.object({
   valueUsd: decimalString,
@@ -200,6 +215,8 @@ export const marketResponse = z.object({
   regimes: z.array(regimeView),
   fearGreed: fearGreedView.nullable(),
   stablecoins: stablecoinsView.nullable(),
+  /** Null before the first reading. */
+  dominance: dominanceView.nullable(),
   /** Implied volatility of the options over the next 30 days, annualised, in percent (Deribit's DVOL). */
   volatility: z.array(majorGaugeView),
   /**

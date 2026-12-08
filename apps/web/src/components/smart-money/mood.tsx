@@ -1,6 +1,7 @@
 'use client';
 
 import type {
+  DominanceView,
   FearGreedView,
   FedView,
   LiquidationsView,
@@ -12,9 +13,12 @@ import { useState, type JSX, type ReactNode } from 'react';
 import { formatAgo, formatDay } from '@/lib/format.ts';
 import {
   averageText,
+  dominanceMove,
+  dominanceText,
   fearGreedLabel,
   fearGreedTone,
   longLiquidatedPercent,
+  pointsText,
   premiumText,
   premiumWord,
   REGIME_WORDS,
@@ -30,8 +34,8 @@ import { Sheet } from '../sheet.tsx';
 import { Change, LiquidationSplit } from './figures.tsx';
 
 /**
- * The market's mood (SM-2e): one row of small tiles, sideways on phones (trend, Fear & Greed, money
- * waiting, expected swings, US demand, the options and the liquidations of SM-2h, the Fed). A tap opens the figures behind a tile and what it means.
+ * The market's mood (SM-2e): one row of small tiles, sideways on phones (bitcoin's trend and share
+ * of the market, Fear & Greed, money waiting, expected swings, US demand, the options and the liquidations of SM-2h, the Fed). A tap opens the figures behind a tile and what it means.
  */
 
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -142,6 +146,49 @@ function FearDetail({ fear }: Readonly<{ fear: FearGreedView }>): JSX.Element {
       <Explain>
         The mood of the crypto market from 0 (extreme fear) to 100 (extreme greed), by alternative.me. Extreme fear
         often comes near lows and extreme greed near highs, but it is never a timing tool.
+      </Explain>
+    </>
+  );
+}
+
+/** A month of bitcoin's share, scaled to its own low and high so the moves show. */
+function DominanceHistory({ history }: Readonly<{ history: DominanceView['history'] }>): JSX.Element | null {
+  if (history.length < 2) return null;
+  const values = history.map((h) => Number(h.value));
+  const low = Math.min(...values);
+  const span = Math.max(...values) - low || 1;
+  const points = values
+    .map((v, i) => `${String((i / (values.length - 1)) * 100)},${String(38 - ((v - low) / span) * 36)}`)
+    .join(' ');
+  return (
+    <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-14 w-full" role="img" aria-label="Last month">
+      <polyline
+        points={points}
+        fill="none"
+        className="stroke-amber-400"
+        strokeWidth="1.5"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
+function DominanceDetail({ dominance }: Readonly<{ dominance: DominanceView }>): JSX.Element {
+  const before = [
+    dominance.dayAgo === null ? null : `24h ${pointsText(dominance.value, dominance.dayAgo)}`,
+    dominance.weekAgo === null ? null : `7d ${pointsText(dominance.value, dominance.weekAgo)}`,
+    dominance.monthAgo === null ? null : `30d ${pointsText(dominance.value, dominance.monthAgo)}`,
+  ].filter((text) => text !== null);
+  return (
+    <>
+      <p className="text-2xl font-semibold tabular-nums">{dominanceText(dominance.value)}</p>
+      {before.length > 0 ? <p className="text-sm text-zinc-300 tabular-nums">{before.join(' · ')}</p> : null}
+      <DominanceHistory history={dominance.history} />
+      <Explain>
+        Bitcoin&apos;s share of the whole crypto market value, from CoinGecko (stablecoins count in the whole, so other
+        sites may show a bit more). Rising: money leaves the other coins for bitcoin or for stablecoins, and altcoins
+        tend to lag. Falling for weeks: money moving into the other coins. Read here every hour; the changes appear as
+        the readings build up.
       </Explain>
     </>
   );
@@ -352,9 +399,10 @@ function FedDetail({ fed }: Readonly<{ fed: FedView }>): JSX.Element {
 /** The tile open in the panel: a trend by coin, or one of the others. */
 type Open =
   | { kind: 'trend'; coin: string }
-  | { kind: 'fear' | 'stable' | 'vol' | 'premium' | 'options' | 'liquidations' | 'fed' };
+  | { kind: 'dominance' | 'fear' | 'stable' | 'vol' | 'premium' | 'options' | 'liquidations' | 'fed' };
 
 const TITLES: Readonly<Record<Exclude<Open['kind'], 'trend'>, string>> = {
+  dominance: 'BTC dominance',
   fear: 'Fear & Greed',
   stable: 'Stablecoins',
   vol: 'Expected swings',
@@ -370,6 +418,8 @@ function Detail({ open, data }: Readonly<{ open: Open; data: MarketResponse }>):
       const regime = data.regimes.find((r) => r.coin === open.coin);
       return regime ? <TrendDetail regime={regime} /> : null;
     }
+    case 'dominance':
+      return data.dominance ? <DominanceDetail dominance={data.dominance} /> : null;
     case 'fear':
       return data.fearGreed ? <FearDetail fear={data.fearGreed} /> : null;
     case 'stable':
@@ -399,6 +449,17 @@ function StableTile({ stable, onOpen }: Readonly<{ stable: StablecoinsView; onOp
           <Change value={stable.change30d ?? stable.change7d} places={1} /> in {month ? '30d' : '7d'}
         </>
       }
+      onOpen={onOpen}
+    />
+  );
+}
+
+function DominanceTile({ dominance, onOpen }: Readonly<{ dominance: DominanceView; onOpen: () => void }>): JSX.Element {
+  return (
+    <Tile
+      label={`${dominance.coin} dominance`}
+      value={dominanceText(dominance.value)}
+      hint={dominanceMove(dominance) ?? 'of the market'}
       onOpen={onOpen}
     />
   );
@@ -457,9 +518,11 @@ function FlowTiles({ data, onOpen }: Readonly<{ data: MarketResponse; onOpen: (o
 function Tiles({ data, onOpen }: Readonly<{ data: MarketResponse; onOpen: (open: Open) => void }>): JSX.Element {
   const btcVol = data.volatility[0];
   const fedTop = data.fed?.outcomes[0];
+  // Bitcoin's trend only: its share of the market says more about the other coins than ETH's trend.
+  const trends = data.regimes.filter((r) => r.coin === 'BTC');
   return (
     <>
-      {data.regimes.map((r) => (
+      {trends.map((r) => (
         <Tile
           key={r.coin}
           label={`${r.coin} trend`}
@@ -474,6 +537,14 @@ function Tiles({ data, onOpen }: Readonly<{ data: MarketResponse; onOpen: (open:
           }}
         />
       ))}
+      {data.dominance ? (
+        <DominanceTile
+          dominance={data.dominance}
+          onOpen={() => {
+            onOpen({ kind: 'dominance' });
+          }}
+        />
+      ) : null}
       {data.fearGreed ? (
         <Tile
           label="Fear & Greed"

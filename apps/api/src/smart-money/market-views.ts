@@ -1,6 +1,7 @@
 import type {
   CoinLiquidationsView,
   CrowdView,
+  DominanceView,
   FearGreedView,
   FedView,
   LiquidationSidesView,
@@ -86,6 +87,31 @@ export function fearGreedView(snapshots: MarketSnapshots, history: readonly Metr
     weekAgo: read(snapshots.weekAgo),
     monthAgo: read(snapshots.monthAgo),
     history: history.map((r) => ({ at: r.ts.toISOString(), value: decimal(r.value) })),
+  };
+}
+
+/** The coin whose share of the market is read, and where. */
+export const DOMINANCE = { venue: 'coingecko', metric: 'dominance', coin: 'BTC' } as const;
+const HISTORY_STEP_MS = 4 * 3_600_000;
+
+/** The last reading of each 4-hour step: a month of hourly readings is too many points to draw. */
+function everyFourHours(rows: readonly MetricRow[]): MetricRow[] {
+  const last = new Map<number, MetricRow>();
+  for (const row of rows) last.set(Math.floor(row.ts.getTime() / HISTORY_STEP_MS), row);
+  return [...last.values()];
+}
+
+export function dominanceView(snapshots: MarketSnapshots, history: readonly MetricRow[]): DominanceView | null {
+  const read = (s: FigureIndex): DecimalString | null => s.get(DOMINANCE.venue, DOMINANCE.metric, DOMINANCE.coin);
+  const value = read(snapshots.now);
+  if (value === null) return null;
+  return {
+    coin: DOMINANCE.coin,
+    value,
+    dayAgo: read(snapshots.dayAgo),
+    weekAgo: read(snapshots.weekAgo),
+    monthAgo: read(snapshots.monthAgo),
+    history: everyFourHours(history).map((r) => ({ at: r.ts.toISOString(), value: decimal(r.value) })),
   };
 }
 

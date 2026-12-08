@@ -141,6 +141,7 @@ import {
   DeribitOptionsBook,
   DeribitVolatility,
   DydxMarket,
+  CoinGeckoDominance,
   FearGreedIndex,
   GateMarket,
   LighterFunding,
@@ -433,6 +434,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     // Deribit, alternative.me, DefiLlama's stablecoins and Polymarket: public, a few calls an hour.
     deribit: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     'alternative-me': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
+    // CoinGecko without a key (the keyed budget is kept for prices): one call an hour.
+    'coingecko-public': { ...DEFAULT_GATE_POLICY, minIntervalMs: 2000 },
     'defillama-stablecoins': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     polymarket: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     // Funding and open interest on the other venues (SM-2h): public, one to a few calls an hour each,
@@ -682,6 +685,7 @@ function marketSources(ctx: BuildContext): MarketMetricsProvider[] {
     new BybitAccountRatio({ http: ctx.http('bybit') }),
     new DeribitVolatility({ http: ctx.http('deribit'), clock: ctx.clock }),
     new FearGreedIndex({ http: ctx.http('alternative-me') }),
+    new CoinGeckoDominance({ http: ctx.http('coingecko-public') }),
     new DefiLlamaStablecoins({ http: ctx.http('defillama-stablecoins', { timeoutMs: 60_000 }) }),
     new DefiLlamaStablecoinChains({ http: ctx.http('defillama-stablecoins', { timeoutMs: 60_000 }), clock: ctx.clock }),
     new PolymarketFed({ http: ctx.http('polymarket'), clock: ctx.clock }),

@@ -648,6 +648,8 @@ describe('market context (ADR 0034)', () => {
       figure('defillama', 'stablecoin-supply', 'market', '100', day(30)),
       figure('defillama', 'stablecoin-supply', 'Ethereum', '80', day(0)),
       figure('defillama', 'stablecoin-supply', 'Ethereum', '64', day(7)),
+      figure('coingecko', 'dominance', 'BTC', '0.55', hour(0)),
+      figure('coingecko', 'dominance', 'BTC', '0.53', day(7)),
       figure('binance', 'regime', 'BTC', '-1', hour(0)),
       figure('binance', 'return-30d', 'BTC', '-0.3', hour(0)),
       figure('binance', 'sma-200-distance', 'BTC', '-0.25', hour(0)),
@@ -727,6 +729,8 @@ describe('market context (ADR 0034)', () => {
       chains: [{ chain: 'Ethereum', valueUsd: '80', change7d: '0.25' }],
     });
     expect(body.volatility).toEqual([{ coin: 'BTC', value: '60', dayAgo: '50' }]);
+    expect(body.dominance).toMatchObject({ coin: 'BTC', value: '0.55', dayAgo: null, weekAgo: '0.53' });
+    expect(body.dominance?.history.map((h) => h.value)).toEqual(['0.53', '0.55']);
     expect(body.liquidations?.coins).toContainEqual({ coin, longUsd: '20', shortUsd: '5' });
     expect(body.coinbasePremium).toEqual([{ coin: 'BTC', value: '0.0012', dayAgo: null }]);
     expect(body.options).toEqual([{ coin: 'ETH', putCallRatio: '1.2', skew25d: '9', skew25dDayAgo: null }]);

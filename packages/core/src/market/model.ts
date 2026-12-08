@@ -30,6 +30,8 @@ export const MARKET_METRICS = [
   'implied-volatility',
   /** USD of stablecoins in circulation. */
   'stablecoin-supply',
+  /** Share of the whole crypto market cap, 0 to 1 (stablecoins included in the whole). */
+  'dominance',
   /** Probability of one outcome of the next Fed decision, 0 to 1. */
   'fed-decision',
   /** 1 bull, 0 range, -1 bear (see `marketRegime`). */

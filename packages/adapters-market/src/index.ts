@@ -14,6 +14,7 @@ export {
   BybitOpenInterest,
   type BybitOptions,
 } from './bybit.ts';
+export { COINGECKO_GLOBAL_URL, CoinGeckoDominance, type CoinGeckoDominanceOptions } from './coingecko-dominance.ts';
 export { BINANCE_SPOT_PRICE_URL, COINBASE_API_URL, CoinbasePremium, type CoinbasePremiumOptions } from './coinbase.ts';
 export {
   DEFILLAMA_STABLECOIN_CHAINS_URL,

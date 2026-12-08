@@ -1,4 +1,5 @@
 import type {
+  DominanceView,
   LiquidationSidesView,
   MarketCoinView,
   MarketSignalKind,
@@ -218,6 +219,25 @@ export function skewText(points: string | undefined): string {
   if (points === undefined) return '?';
   const n = Number(points);
   return `${n < 0 ? '−' : '+'}${percentFormat(1).format(Math.abs(n))} pts`;
+}
+
+/** A share of the market (a fraction) in percent with one place: "54.3%". */
+export function dominanceText(share: string): string {
+  return `${percentFormat(1).format(Number(share) * 100)}%`;
+}
+
+/** How much a share of the market moved, in percentage points: "+0.4 pts". */
+export function pointsText(now: string, before: string): string {
+  const n = Math.round((Number(now) - Number(before)) * 1000) / 10;
+  if (n === 0) return '0.0 pts';
+  return `${n < 0 ? '−' : '+'}${percentFormat(1).format(Math.abs(n))} pts`;
+}
+
+/** The longest move there is to tell: over a week, else over a day; null on the first day. */
+export function dominanceMove(view: DominanceView): string | null {
+  if (view.weekAgo !== null) return `${pointsText(view.value, view.weekAgo)} in 7d`;
+  if (view.dayAgo !== null) return `${pointsText(view.value, view.dayAgo)} in 24h`;
+  return null;
 }
 
 /** The Coinbase premium that counts as US buying or selling: the signal's threshold (0.1%). */

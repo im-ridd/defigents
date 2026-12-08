@@ -19,6 +19,7 @@ import {
   BybitAccountRatio,
   BybitOpenInterest,
   CoinbasePremium,
+  CoinGeckoDominance,
   DefiLlamaStablecoinChains,
   DefiLlamaStablecoins,
   DeribitOptionsBook,
@@ -61,6 +62,10 @@ const SOURCES = {
   'fear-greed': {
     create: (fetch: FetchFn, clock: Clock) => new FearGreedIndex({ http: http(fetch, clock) }),
     metrics: ['fear-greed'],
+  },
+  'coingecko-dominance': {
+    create: (fetch: FetchFn, clock: Clock) => new CoinGeckoDominance({ http: http(fetch, clock) }),
+    metrics: ['dominance'],
   },
   'deribit-dvol': {
     create: (fetch: FetchFn, clock: Clock) => new DeribitVolatility({ http: http(fetch, clock), clock }),
@@ -166,6 +171,17 @@ describe('market context sources', () => {
     expect(subjects([...fear, ...stable])).toEqual(new Set([WHOLE_MARKET]));
     // Hundreds of billions of dollars: every peg counted, not a fraction of them.
     expect(Number(stable.at(-1)?.value)).toBeGreaterThan(1e11);
+  });
+
+  it("reads Bitcoin's share of the market as a fraction, and refuses a share out of range", async () => {
+    expect((await read('coingecko-dominance')).map((f) => [f.venue, f.subject, f.value])).toEqual([
+      ['coingecko', 'BTC', '0.54265975'],
+    ]);
+    const clock = new ManualClock();
+    const global = (btc: number) => ({ data: { market_cap_percentage: { btc }, updated_at: 1796740655 } });
+    const dominance = (body: unknown): CoinGeckoDominance =>
+      new CoinGeckoDominance({ http: http(() => Promise.resolve(jsonResponse(200, body)), clock) });
+    await expect(dominance(global(140)).metrics()).rejects.toThrow(/invalid global market/);
   });
 
   it('reads the volatility index of BTC and ETH', async () => {

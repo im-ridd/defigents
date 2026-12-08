@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   averageText,
   crowdVerdict,
+  dominanceMove,
+  dominanceText,
   fearGreedLabel,
   fundingGap,
   longLiquidatedPercent,
@@ -115,6 +117,15 @@ describe('signal words', () => {
     expect(skewWord('15.72').label).toBe('Fearful');
     expect(skewWord('2').label).toBe('Balanced');
     expect(skewWord('-4').label).toBe('Greedy');
+  });
+
+  it("tells bitcoin's share of the market and its longest move", () => {
+    const view = { coin: 'BTC', value: '0.54266', dayAgo: '0.5431', weekAgo: null, monthAgo: null, history: [] };
+    expect(dominanceText(view.value)).toBe('54.3%');
+    expect(dominanceMove(view)).toBe('0.0 pts in 24h');
+    expect(dominanceMove({ ...view, dayAgo: '0.5481' })).toBe('−0.5 pts in 24h');
+    expect(dominanceMove({ ...view, weekAgo: '0.538' })).toBe('+0.5 pts in 7d');
+    expect(dominanceMove({ ...view, dayAgo: null })).toBeNull();
   });
 });
 
