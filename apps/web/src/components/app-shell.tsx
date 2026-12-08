@@ -10,6 +10,7 @@ import { clearApiCache } from '@/lib/use-api-data.ts';
 import { Popover } from './popover.tsx';
 import { PnlWarmup } from '@/lib/use-pnl.ts';
 import { RefreshButton } from './refresh-button.tsx';
+import { ScanNotice, ScanStatusProvider } from './scan-status.tsx';
 import { BottomNav, HeaderNav } from './section-nav.tsx';
 import { WalletSwitcher } from './wallet-switcher.tsx';
 
@@ -104,39 +105,42 @@ function headerHeight(element: HTMLElement | null): (() => void) | undefined {
 export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
   return (
     <MoneyProvider>
-      <div className="min-h-screen">
-        <header
-          ref={headerHeight}
-          className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950/80 pt-[env(safe-area-inset-top)] backdrop-blur"
-        >
-          <div className="mx-auto flex max-w-6xl items-center gap-x-3 px-4 py-3 sm:gap-x-4">
-            <Link href="/" className="shrink-0 font-semibold tracking-tight text-zinc-100">
-              DeFi<span className="text-emerald-400">Gents</span>
-            </Link>
-            <Suspense fallback={null}>
-              <HeaderNav />
-            </Suspense>
-            <div className="ml-auto flex min-w-0 items-center gap-2">
+      <ScanStatusProvider>
+        <div className="min-h-screen">
+          <header
+            ref={headerHeight}
+            className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950/80 pt-[env(safe-area-inset-top)] backdrop-blur"
+          >
+            <div className="mx-auto flex max-w-6xl items-center gap-x-3 px-4 py-3 sm:gap-x-4">
+              <Link href="/" className="shrink-0 font-semibold tracking-tight text-zinc-100">
+                DeFi<span className="text-emerald-400">Gents</span>
+              </Link>
               <Suspense fallback={null}>
-                <RefreshButton />
+                <HeaderNav />
               </Suspense>
-              <Suspense fallback={null}>
-                <WalletSwitcher />
-              </Suspense>
-              <AccountMenu />
+              <div className="ml-auto flex min-w-0 items-center gap-2">
+                <Suspense fallback={null}>
+                  <RefreshButton />
+                </Suspense>
+                <Suspense fallback={null}>
+                  <WalletSwitcher />
+                </Suspense>
+                <AccountMenu />
+              </div>
             </div>
-          </div>
-        </header>
-        <main className="mx-auto max-w-6xl px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:py-8">
-          {children}
-        </main>
-        <Suspense fallback={null}>
-          <BottomNav />
-        </Suspense>
-        <Suspense fallback={null}>
-          <PnlWarmup />
-        </Suspense>
-      </div>
+            <ScanNotice />
+          </header>
+          <main className="mx-auto max-w-6xl px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:py-8">
+            {children}
+          </main>
+          <Suspense fallback={null}>
+            <BottomNav />
+          </Suspense>
+          <Suspense fallback={null}>
+            <PnlWarmup />
+          </Suspense>
+        </div>
+      </ScanStatusProvider>
     </MoneyProvider>
   );
 }

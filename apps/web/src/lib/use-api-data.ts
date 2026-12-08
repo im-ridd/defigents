@@ -36,8 +36,26 @@ function peek(key: string | undefined): unknown {
   return key === undefined ? undefined : cache.get(key);
 }
 
+/**
+ * The mounted `useApiData` of each key: several components may show the same request (the header
+ * and the page both read the wallets), and a fresh answer for one is shown by all of them.
+ */
+const listeners = new Map<string, Set<(data: unknown) => void>>();
+
 function remember(key: string | undefined, data: unknown): void {
-  if (key !== undefined && data !== undefined) cache.set(key, data);
+  if (key === undefined || data === undefined) return;
+  cache.set(key, data);
+  for (const listener of listeners.get(key) ?? []) listener(data);
+}
+
+function listen(key: string, listener: (data: unknown) => void): () => void {
+  const set = listeners.get(key) ?? new Set();
+  set.add(listener);
+  listeners.set(key, set);
+  return () => {
+    set.delete(listener);
+    if (set.size === 0 && listeners.get(key) === set) listeners.delete(key);
+  };
 }
 
 /**
@@ -78,6 +96,17 @@ export function useApiData<T>(fetcher: () => Promise<T>, key?: string): ApiData<
       setState((previous) => ({ ...previous, error }));
     }
   }, [fetcher, key]);
+
+  // Same key, same result type: the answer another component fetched is this one's too.
+  useEffect(
+    () =>
+      key === undefined
+        ? undefined
+        : listen(key, (data) => {
+            setState({ data: data as T });
+          }),
+    [key],
+  );
 
   useEffect(() => {
     reloaders.add(reload);

@@ -6,8 +6,9 @@ import { cn } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { useSession } from '@/lib/session.tsx';
 import { reloadAllData } from '@/lib/use-api-data.ts';
-import { useScanStatus, type ScanningWallet } from '@/lib/use-scan-status.ts';
+import type { ScanningWallet } from '@/lib/use-scan-status.ts';
 import { useSelectedWallet } from '@/lib/wallet-scope.ts';
+import { useScanning } from './scan-status.tsx';
 
 /**
  * When the page reloads after a click: the worker needs a few seconds per wallet for balances and
@@ -139,13 +140,13 @@ function ScanPanel({
  * The refresh button of the header: asks the worker for fresh balances, prices and new
  * transactions of the workspace (or of the wallet picked), then reloads the page's data twice
  * while they arrive. Heavy readings (yields, protocols, past prices) keep their own schedule.
- * While wallets are still being scanned it turns amber, and a click shows what is being read.
+ * While wallets are still being scanned it turns amber and spins, and a click shows what is being read.
  */
 export function RefreshButton(): JSX.Element | null {
   const { tenant } = useSession();
   const walletId = useSelectedWallet();
   const { state, refresh } = useRefresh(tenant?.id, walletId);
-  const scanning = useScanStatus(tenant?.id);
+  const scanning = useScanning();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => {
@@ -174,7 +175,7 @@ export function RefreshButton(): JSX.Element | null {
           buttonTone(state, scanningNow),
         )}
       >
-        <RefreshIcon spinning={busy} />
+        <RefreshIcon spinning={busy || scanningNow} />
         <span className="sr-only" aria-live="polite">
           {state.kind === 'idle' ? '' : label(state)}
         </span>

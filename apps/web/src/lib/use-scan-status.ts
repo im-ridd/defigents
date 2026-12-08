@@ -8,6 +8,12 @@ import { cacheKey, reloadAllData, useApiData } from '@/lib/use-api-data.ts';
 /** While something is being scanned, the wallets are asked again this often. */
 const POLL_MS = 20_000;
 
+/**
+ * When a scan ends, the wallets are asked a few more times: the history of the networks a first
+ * check just found starts a moment later, and would otherwise only show after a reload.
+ */
+const AFTER_SCAN_POLLS_MS = [15_000, 40_000, 90_000] as const;
+
 export interface ScanningWallet {
   readonly id: string;
   readonly label: string;
@@ -41,9 +47,20 @@ export function useScanStatus(tenantId: string | undefined): readonly ScanningWa
 
   // A part finished (or started): what the page shows may have changed.
   useEffect(() => {
-    if (previous.current !== undefined && previous.current !== key) reloadAllData().catch(() => undefined);
+    const before = previous.current;
     previous.current = key;
-  }, [key]);
+    if (before === undefined || before === key) return undefined;
+    reloadAllData().catch(() => undefined);
+    if (key !== '') return undefined;
+    const timers = AFTER_SCAN_POLLS_MS.map((ms) =>
+      setTimeout(() => {
+        reload().catch(() => undefined);
+      }, ms),
+    );
+    return () => {
+      for (const timer of timers) clearTimeout(timer);
+    };
+  }, [key, reload]);
 
   return scanning;
 }
