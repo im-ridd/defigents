@@ -17,6 +17,7 @@ interface OfferRow extends Row {
   outlier: boolean;
   reward_symbols: string[];
   url: string | null;
+  deposit_url: string | null;
   apy_base: string | null;
   apy_reward: string | null;
   il_risk: boolean;
@@ -56,11 +57,12 @@ export class YieldsRepository {
   /** Pools with a known APY on every network read, with what the suggestions show and filter on. */
   async offers(): Promise<YieldOffer[]> {
     const { rows } = await this.#db.execute<OfferRow>(sql`
-      SELECT pool_id, chain_id, project, symbol, underlying, underlying_symbols, underlying_prices::text[] AS underlying_prices,
-             tvl_usd::text AS tvl_usd, apy::text AS apy, apy_base::text AS apy_base, apy_reward::text AS apy_reward,
-             stablecoin, il_risk, pool_meta, apy_mean_30d::text AS apy_mean_30d, apy_days, outlier,
-             reward_symbols, url
-      FROM yield_pools WHERE apy IS NOT NULL`);
+      SELECT p.pool_id, chain_id, project, symbol, underlying, underlying_symbols,
+             underlying_prices::text[] AS underlying_prices, tvl_usd::text AS tvl_usd, apy::text AS apy,
+             apy_base::text AS apy_base, apy_reward::text AS apy_reward, stablecoin, il_risk, pool_meta,
+             apy_mean_30d::text AS apy_mean_30d, apy_days, outlier, reward_symbols, p.url, l.url AS deposit_url
+      FROM yield_pools p LEFT JOIN pool_links l ON l.pool_id = p.pool_id
+      WHERE apy IS NOT NULL`);
     return rows.map((r) => ({
       poolId: r.pool_id,
       chainId: r.chain_id,
@@ -78,6 +80,7 @@ export class YieldsRepository {
       outlier: r.outlier,
       rewardSymbols: r.reward_symbols,
       url: r.url,
+      depositUrl: r.deposit_url,
       apyBase: r.apy_base === null ? null : decimal(r.apy_base),
       apyReward: r.apy_reward === null ? null : decimal(r.apy_reward),
       ilRisk: r.il_risk,

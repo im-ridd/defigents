@@ -5,10 +5,12 @@ import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant } from '../src/context.ts';
 import {
   listWalletRefs,
+  poolsDueForLinks,
   recordPrices,
   replaceIncentiveCampaigns,
   replaceProtocols,
   replaceYieldPools,
+  savePoolLinks,
   upsertAssets,
   addMarketMetrics,
   recordMarketMetrics,
@@ -21,6 +23,7 @@ import {
   incentiveCampaigns,
   latestPrices,
   marketMetrics,
+  poolLinks,
   priceCandles,
   prices,
   walletChains,
@@ -219,6 +222,54 @@ describe('reference data (assets, prices)', () => {
       ['4.1', 812, false, ['ARB'], 'https://defillama.com/yields/pool/a'],
     ]);
     await expectDbRefusal(handle.db.execute(sql`delete from yield_pools`), /permission denied/, INSUFFICIENT_PRIVILEGE);
+  });
+
+  it('saves the deposit pages of pools as checked, forgetting unlisted pools; read-only for the app', async () => {
+    const pool = (poolId: string, tvlUsd: string) => ({
+      poolId,
+      chainId: ARBITRUM,
+      project: 'aave-v3',
+      symbol: 'USDC',
+      underlying: [USDC],
+      underlyingSymbols: ['USDC'],
+      underlyingPrices: ['1'],
+      tvlUsd,
+      apy: '4',
+      apyBase: '4',
+      apyReward: null,
+      stablecoin: true,
+      ilRisk: false,
+      poolMeta: null,
+      apyMean30d: null,
+      apyDays: null,
+      outlier: false,
+      rewardSymbols: [],
+      url: null,
+    });
+    await replaceYieldPools(handle.db, 'test-link-pools', [pool('link-small', '2000000'), pool('link-big', '9000000')]);
+    const now = new Date();
+    expect(await poolsDueForLinks(handle.db, 'test-link-pools', now, 10)).toEqual(['link-big', 'link-small']);
+    expect(await poolsDueForLinks(handle.db, 'test-link-pools', now, 1)).toEqual(['link-big']);
+
+    const links = [
+      { poolId: 'link-big', url: 'https://app.aave.com/reserve-overview/?underlyingAsset=0xaf88' },
+      { poolId: 'link-small', url: 'javascript:alert(1)' },
+      { poolId: 'link-gone', url: 'https://app.aave.com' },
+    ];
+    expect(await savePoolLinks(handle.db, 'test-links', links)).toBe(3);
+    const rows = await handle.db
+      .select()
+      .from(poolLinks)
+      .where(eq(poolLinks.source, 'test-links'))
+      .orderBy(poolLinks.poolId);
+    expect(rows.map((r) => [r.poolId, r.url])).toEqual([
+      ['link-big', 'https://app.aave.com/reserve-overview/?underlyingAsset=0xaf88'],
+      ['link-small', null],
+    ]);
+    // Checked now: due again only once older than the given bound.
+    expect(await poolsDueForLinks(handle.db, 'test-link-pools', new Date(now.getTime() - 60_000), 10)).toEqual([]);
+    expect(await poolsDueForLinks(handle.db, 'test-link-pools', new Date(Date.now() + 60_000), 10)).toHaveLength(2);
+    await expectDbRefusal(handle.db.execute(sql`delete from pool_links`), /permission denied/, INSUFFICIENT_PRIVILEGE);
   });
 
   it('writes chart candles, replacing the open one, refusing impossible ones; read-only for the app', async () => {

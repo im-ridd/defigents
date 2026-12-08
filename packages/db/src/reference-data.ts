@@ -292,3 +292,37 @@ export async function replaceIncentiveCampaigns(
   );
   return result.rows[0]?.written ?? 0;
 }
+
+/** What a link provider answered for a pool: its deposit page, or null when it has none. */
+export interface PoolLinkRecord {
+  poolId: string;
+  url: string | null;
+}
+
+/**
+ * Pools of one yield source to ask a deposit page for (ADR 0036): never asked first, then the ones
+ * asked before `staleBefore`; the largest first.
+ */
+export async function poolsDueForLinks(
+  db: Executor,
+  poolSource: string,
+  staleBefore: Date,
+  limit: number,
+): Promise<string[]> {
+  const result = await db.execute<{ pool_id: string }>(sql`
+    select p.pool_id from yield_pools p
+      left join pool_links l on l.pool_id = p.pool_id
+     where p.source = ${poolSource} and (l.pool_id is null or l.checked_at < ${staleBefore.toISOString()}::timestamptz)
+     order by l.pool_id is not null, p.tvl_usd desc
+     limit ${limit}`);
+  return result.rows.map((row) => row.pool_id);
+}
+
+/** Saves the pages asked to one link source, as checked now; returns the pools saved. */
+export async function savePoolLinks(db: Executor, source: string, links: readonly PoolLinkRecord[]): Promise<number> {
+  const payload = links.map((l) => ({ pool_id: l.poolId, url: l.url }));
+  const result = await db.execute<{ written: number }>(
+    sql`select app.save_pool_links(${source}, ${JSON.stringify(payload)}::jsonb) as written`,
+  );
+  return result.rows[0]?.written ?? 0;
+}

@@ -66,6 +66,7 @@ const offer = (
   outlier: false,
   rewardSymbols: [],
   url: `https://defillama.com/yields/pool/${project}`,
+  depositUrl: null,
   ...over,
 });
 
@@ -431,14 +432,23 @@ describe('suggestYields', () => {
               apyReward: decimal('7'),
               rewardSymbols: ['ARB'],
               apyDays: 12,
+              depositUrl: 'https://app.aave.com/reserve-overview/?underlyingAsset=0xaf88',
             }),
-            lend('compound-v3', '5', { url: 'javascript:alert(1)' }),
+            lend('compound-v3', '5', { url: 'javascript:alert(1)', depositUrl: 'javascript:alert(1)' }),
           ],
           [],
           { protocols },
         ),
       );
-      expect(suggestions.map((s) => [s.protocol, s.rateNotes, s.rewardSymbols, s.poolUrl, s.protocolUrl])).toEqual([
+      const links = suggestions.map((s) => [
+        s.protocol,
+        s.rateNotes,
+        s.rewardSymbols,
+        s.poolUrl,
+        s.protocolUrl,
+        s.depositUrl,
+      ]);
+      expect(links).toEqual([
         [
           'aave-v3',
           [
@@ -448,9 +458,10 @@ describe('suggestYields', () => {
           ['ARB'],
           'https://defillama.com/yields/pool/aave-v3',
           'https://aave.com',
+          'https://app.aave.com/reserve-overview/?underlyingAsset=0xaf88',
         ],
         // Only https links reach the page.
-        ['compound-v3', [], [], null, null],
+        ['compound-v3', [], [], null, null, null],
       ]);
     });
   });

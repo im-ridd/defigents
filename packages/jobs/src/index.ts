@@ -122,6 +122,8 @@ export const HISTORY_JOB = {
   refreshLiveCandles: 'refresh-live-candles',
   /** Incentive campaigns of Merkl (block 3h). */
   refreshCampaigns: 'refresh-campaigns',
+  /** Deposit pages of the yield pools, a batch per run (ADR 0036). */
+  refreshPoolLinks: 'refresh-pool-links',
 } as const;
 
 export const historyRefSchema = z.object({

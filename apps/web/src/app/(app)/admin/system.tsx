@@ -26,6 +26,7 @@ const JOB_LABEL: Readonly<Record<string, string>> = {
   'refresh-candles': 'Price candles',
   'refresh-live-candles': 'Live candles',
   'refresh-campaigns': 'Merkl campaigns',
+  'refresh-pool-links': 'Pool deposit pages',
   'read-followed-positions': 'Followed traders: positions',
   'read-followed-fills': 'Followed traders: moves',
   'read-followed-curves': 'Followed traders: PnL curves',

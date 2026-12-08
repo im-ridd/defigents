@@ -8,6 +8,7 @@ export {
   latestPrices,
   marketMetrics,
   marketSignals,
+  poolLinks,
   priceCandles,
   prices,
   protocols,

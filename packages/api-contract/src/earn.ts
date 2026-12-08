@@ -106,6 +106,8 @@ export const explorePool = z.object({
   /** The pool's page on the data provider's site, and the protocol's own site (https only). */
   poolUrl: httpsUrl.nullable(),
   protocolUrl: httpsUrl.nullable(),
+  /** Where to deposit in this pool on the protocol's own app (ADR 0036), when known. */
+  depositUrl: httpsUrl.nullable(),
 });
 export type ExplorePool = z.infer<typeof explorePool>;
 

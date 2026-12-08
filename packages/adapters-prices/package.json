@@ -15,6 +15,7 @@
     "record-fixtures:history": "node scripts/record-history.ts",
     "record-fixtures:yields": "node scripts/record-yields.ts",
     "record-fixtures:protocols": "node scripts/record-protocols.ts",
+    "record-fixtures:pool-links": "node scripts/record-pool-links.ts",
     "record-fixtures:candles": "node scripts/record-candles.ts",
     "record-fixtures:merkl": "node scripts/record-merkl.ts",
     "record-fixtures:tickers": "node --env-file=../../.env scripts/record-tickers.ts"

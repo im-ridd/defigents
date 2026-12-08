@@ -86,8 +86,12 @@ function Chevron({ open }: Readonly<{ open: boolean }>): JSX.Element {
   );
 }
 
-/** Where to look before depositing: the pool's page and the protocol's own site, in a new tab. */
+/**
+ * Where to look before depositing, in a new tab: the pool's page, then the pool on the protocol's
+ * own app when known (ADR 0036), else the protocol's site.
+ */
 function Links({ pool: s }: Readonly<{ pool: ExplorePool }>): JSX.Element {
+  const protocol = s.depositUrl ?? s.protocolUrl;
   return (
     <>
       {s.poolUrl ? (
@@ -95,9 +99,9 @@ function Links({ pool: s }: Readonly<{ pool: ExplorePool }>): JSX.Element {
           View pool <ExternalIcon />
         </a>
       ) : null}
-      {s.protocolUrl ? (
-        <a href={s.protocolUrl} target="_blank" rel="noopener noreferrer" className={external}>
-          Open {s.protocolName} <ExternalIcon />
+      {protocol ? (
+        <a href={protocol} target="_blank" rel="noopener noreferrer" className={external}>
+          {s.depositUrl ? 'Deposit on' : 'Open'} {s.protocolName} <ExternalIcon />
         </a>
       ) : null}
     </>

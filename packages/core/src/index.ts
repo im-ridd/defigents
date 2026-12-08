@@ -57,6 +57,7 @@ export type {
   HistoryStep,
   NameResolver,
   NativeBalanceReader,
+  PoolLinkProvider,
   PositionProvider,
   PriceHistoryProvider,
   CandleInterval,

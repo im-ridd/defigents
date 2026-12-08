@@ -34,6 +34,7 @@ const offer = (
   outlier: false,
   rewardSymbols: [],
   url: null,
+  depositUrl: null,
   ...over,
 });
 

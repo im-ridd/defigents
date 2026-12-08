@@ -505,6 +505,20 @@
       "when": 1796726373436,
       "tag": "0071_trader_candidates_vaults_function",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796740082438,
+      "tag": "0072_pool_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796740088380,
+      "tag": "0073_pool_links_security",
+      "breakpoints": true
     }
   ]
 }

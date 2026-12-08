@@ -9,6 +9,7 @@ import {
   CoinGeckoPrices,
   CoinGeckoTickers,
   DefiLlamaCandles,
+  DefiLlamaPoolLinks,
   DefiLlamaPriceHistory,
   DefiLlamaPrices,
   DefiLlamaProtocols,
@@ -31,6 +32,7 @@ import type {
   MarketMetricsProvider,
   NameResolver,
   NativeBalanceReader,
+  PoolLinkProvider,
   Position,
   PositionProvider,
   PositionReport,
@@ -346,6 +348,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly yields: readonly YieldPoolProvider[];
   /** Facts about DeFi protocols (block 3e-2). */
   readonly protocols: readonly ProtocolInfoProvider[];
+  /** Deposit pages of the pools of one yield source, the one whose pool ids the provider knows (ADR 0036). */
+  readonly poolLinks: { readonly provider: PoolLinkProvider; readonly poolSource: string };
   /** Price candles of the coin charts, in order of preference (ADR 0021). */
   readonly candles: readonly CandleProvider[];
   /** The candle providers worth asking every minute: an exchange's open candle follows the price live. */
@@ -420,6 +424,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     defillama: { ...DEFAULT_GATE_POLICY, minIntervalMs: 200 },
     'defillama-yields': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     'defillama-protocols': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
+    // One call per pool, about a hundred an hour.
+    'defillama-pool-links': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     // Binance's public market data allows far more (6000 weight a minute); a few calls a run suffice.
     binance: { ...DEFAULT_GATE_POLICY, minIntervalMs: 250 },
     // Binance's futures statistics: 1000 calls every 5 minutes per IP; 20 an hour are used.
@@ -1038,6 +1044,10 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     clock,
   );
   const { market: hyperliquidMarket, ...hyperliquid } = hyperliquidAdapters(ctx);
+  const llamaYields = new DefiLlamaYields({
+    http: ctx.http('defillama-yields', { timeoutMs: 60_000 }),
+    coinsHttp: ctx.http('defillama'),
+  });
   return {
     providerStatus: () => gates.statuses(),
     ...hyperliquid,
@@ -1063,13 +1073,11 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     // Chains that derive some prices come first: they pass the others through to DefiLlama.
     priceHistory: [...families.flatMap((f) => f.priceHistory ?? []), llamaHistory],
     balanceReaders: balanceReaders(ctx),
-    yields: [
-      new DefiLlamaYields({
-        http: ctx.http('defillama-yields', { timeoutMs: 60_000 }),
-        coinsHttp: ctx.http('defillama'),
-      }),
-      ...families.flatMap((f) => f.yields ?? []),
-    ],
+    yields: [llamaYields, ...families.flatMap((f) => f.yields ?? [])],
+    poolLinks: {
+      provider: new DefiLlamaPoolLinks({ http: ctx.http('defillama-pool-links', { timeoutMs: 30_000 }) }),
+      poolSource: llamaYields.id,
+    },
     protocols: [new DefiLlamaProtocols({ http: ctx.http('defillama-protocols', { timeoutMs: 60_000 }) })],
     // Real candles from the exchange first; coins held on an exchange from that exchange's own
     // markets; DefiLlama's prices for every other token (ADR 0021).

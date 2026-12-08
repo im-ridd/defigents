@@ -24,6 +24,7 @@ const GLOBAL_TABLES = new Set([
   'tracked_sync',
   'smart_money_lists',
   'candidate_positions',
+  'pool_links',
 ]);
 /** Global hypertables (no tenant data): readable by the app role, never writable. */
 const GLOBAL_HYPERTABLES = new Set([
@@ -65,6 +66,7 @@ const DEFINER_OWNERS: Record<string, string> = {
   save_candidate_analysis: 'defigents_tracker',
   save_perp_account: 'defigents_tracker',
   save_perp_curves: 'defigents_tracker',
+  save_pool_links: 'defigents_refdata',
   save_tracked_balances: 'defigents_tracker',
   save_tracked_chains: 'defigents_tracker',
   session_resolve: 'defigents_auth',

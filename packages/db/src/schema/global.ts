@@ -142,6 +142,18 @@ export const yieldPools = pgTable('yield_pools', {
 });
 
 /**
+ * The deposit page of a yield pool on the protocol's own app (ADR 0036), asked pool by pool:
+ * kept apart from `yield_pools`, which is replaced as a whole every hour. A null `url` means the
+ * pool was checked and has no page; `checked_at` tells when to ask again.
+ */
+export const poolLinks = pgTable('pool_links', {
+  poolId: text('pool_id').primaryKey(),
+  url: text('url'),
+  source: text('source').notNull(),
+  checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * Facts about DeFi protocols (ADR 0020, block 3e-2): size, age, audits, latest hack. Global
  * reference data, replaced as a whole by `app.replace_protocols`; the risk tier is computed when
  * read (`assessProtocol` in core).

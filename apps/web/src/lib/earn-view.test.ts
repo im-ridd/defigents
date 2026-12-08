@@ -122,6 +122,7 @@ describe('earn view', () => {
       yearlyUsd: '1',
       poolUrl: null,
       protocolUrl: null,
+      depositUrl: null,
     });
     const ideas = [idea('usdc', 'sky', '35'), idea('usdt', 'sky', '35'), idea('usdc', 'aave', '4.5')];
 

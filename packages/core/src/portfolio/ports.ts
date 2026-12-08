@@ -267,6 +267,15 @@ export interface YieldPoolProvider extends Provider {
 }
 
 /**
+ * The page where one deposits into a yield pool, on the protocol's own app (ADR 0036). The pool id
+ * is the one of the YieldPoolProvider. Null when the pool is unknown or the provider has no https
+ * link for it; provider failures throw.
+ */
+export interface PoolLinkProvider extends Provider {
+  getDepositUrl(poolId: string): Promise<string | null>;
+}
+
+/**
  * Resolves the names of a name service (ENS, SNS, TON DNS) to the wallet address they point to
  * (ADR 0016). `undefined` means the name is not registered or points nowhere; provider failures throw.
  */

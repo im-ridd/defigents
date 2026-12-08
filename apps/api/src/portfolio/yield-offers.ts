@@ -41,6 +41,8 @@ export interface YieldOffer {
   readonly rewardSymbols: readonly string[];
   /** The pool's page on the provider's site. */
   readonly url: string | null;
+  /** Where to deposit in the pool, on the protocol's own app (ADR 0036); null until known. */
+  readonly depositUrl: string | null;
 }
 
 /** An incentive campaign as read (block 3h). */
@@ -184,6 +186,7 @@ export function poolFacts(offer: YieldOffer, protocol: Protocol, token: number, 
     tvlUsd: roundDecimal(offer.tvlUsd, 0),
     poolUrl: httpsOnly(offer.url),
     protocolUrl: protocol.url,
+    depositUrl: httpsOnly(offer.depositUrl),
   };
 }
 

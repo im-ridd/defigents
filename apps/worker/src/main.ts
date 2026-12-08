@@ -1,5 +1,12 @@
 import type { AssetId } from '@defigents/core';
-import { createDatabase, replaceIncentiveCampaigns, replaceProtocols, replaceYieldPools } from '@defigents/db';
+import {
+  createDatabase,
+  poolsDueForLinks,
+  replaceIncentiveCampaigns,
+  replaceProtocols,
+  replaceYieldPools,
+  savePoolLinks,
+} from '@defigents/db';
 import { systemClock } from '@defigents/providers';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
@@ -14,6 +21,7 @@ import { PostgresHistoryStore } from './history-store.ts';
 import { createHistoryProcessor, planHistory } from './jobs/history-jobs.ts';
 import { backfillPrices } from './jobs/price-backfill.ts';
 import { refreshCandles } from './jobs/candles.ts';
+import { refreshPoolLinks } from './jobs/pool-links.ts';
 import { refreshCampaigns, refreshProtocols, refreshYields } from './jobs/yields.ts';
 import { PostgresCandleStore } from './candle-store.ts';
 import { PostgresPriceHistoryStore } from './price-history-store.ts';
@@ -160,6 +168,11 @@ async function main(): Promise<void> {
     { every: YIELDS_INTERVAL_MS },
     { name: HISTORY_JOB.refreshCampaigns, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
+  await historyQueue.upsertJobScheduler(
+    HISTORY_JOB.refreshPoolLinks,
+    { every: YIELDS_INTERVAL_MS },
+    { name: HISTORY_JOB.refreshPoolLinks, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
   const candleStore = new PostgresCandleStore(database.db);
   // Older daily candles too (every coin's full history); the every-minute refresh only the newest.
   const candles = { store: candleStore, providers: services.candles, older: new Set<AssetId>() };
@@ -186,6 +199,13 @@ async function main(): Promise<void> {
         refreshCampaigns({
           providers: services.campaigns,
           save: (source, campaigns) => replaceIncentiveCampaigns(database.db, source, campaigns),
+        }),
+      [HISTORY_JOB.refreshPoolLinks]: () =>
+        refreshPoolLinks({
+          provider: services.poolLinks.provider,
+          due: (staleBefore, limit) => poolsDueForLinks(database.db, services.poolLinks.poolSource, staleBefore, limit),
+          save: (source, links) => savePoolLinks(database.db, source, links),
+          now: () => Date.now(),
         }),
       [HISTORY_JOB.refreshProtocols]: () =>
         refreshProtocols({
