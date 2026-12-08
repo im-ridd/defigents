@@ -44,6 +44,7 @@ import type {
   PerpAccountReader,
   SmartTraderListProvider,
   TraderLeaderboardProvider,
+  VaultListProvider,
 } from '@defigents/core';
 import { CEX_NAMESPACE, cexChainId, evmChainId, exchangeOfAddress } from '@defigents/core';
 import {
@@ -119,6 +120,7 @@ import {
   HyperliquidAccounts,
   HyperliquidApi,
   HyperliquidLeaderboard,
+  HyperliquidVaults,
   HyperliquidMarket,
   WeightBudget,
 } from '@defigents/hyperliquid';
@@ -132,6 +134,7 @@ import {
   BybitLiquidations,
   BybitOpenInterest,
   CoinbasePremium,
+  DefiLlamaStablecoinChains,
   DefiLlamaStablecoins,
   DeribitOptionsBook,
   DeribitVolatility,
@@ -357,6 +360,7 @@ export interface WorkerServices extends PortfolioServices {
   readonly perpAccounts: PerpAccountReader;
   /** The venue's public ranking of traders, for the discovery (ADR 0032). */
   readonly traderLeaderboard: TraderLeaderboardProvider;
+  readonly vaults: VaultListProvider;
   /** Smart money lists of paid providers (Nansen), only with their key. */
   readonly smartTraderLists: readonly SmartTraderListProvider[];
   /** Readers of followed EVM wallets (ADR 0032); undefined without an Alchemy key. */
@@ -643,7 +647,10 @@ function kaspaAdapters(ctx: BuildContext): FamilyAdapters {
  * Hyperliquid, read-only and without a key (ADR 0032): one weight budget for every call of this
  * process, as the venue limits by IP. The leaderboard file is ~40 MB: its own client, a long timeout.
  */
-function hyperliquidAdapters(ctx: BuildContext): Pick<WorkerServices, 'perpAccounts' | 'traderLeaderboard'> & {
+function hyperliquidAdapters(ctx: BuildContext): Pick<
+  WorkerServices,
+  'perpAccounts' | 'traderLeaderboard' | 'vaults'
+> & {
   market: MarketMetricsProvider;
 } {
   const api = new HyperliquidApi({
@@ -654,6 +661,7 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<WorkerServices, 'perpAccou
   return {
     perpAccounts: new HyperliquidAccounts({ id: 'hyperliquid', api, clock: ctx.clock }),
     traderLeaderboard: new HyperliquidLeaderboard({ id: 'hyperliquid-leaderboard', api }),
+    vaults: new HyperliquidVaults({ id: 'hyperliquid-vaults', api }),
     market: new HyperliquidMarket({ id: 'hyperliquid-market', api, clock: ctx.clock }),
   };
 }
@@ -669,6 +677,7 @@ function marketSources(ctx: BuildContext): MarketMetricsProvider[] {
     new DeribitVolatility({ http: ctx.http('deribit'), clock: ctx.clock }),
     new FearGreedIndex({ http: ctx.http('alternative-me') }),
     new DefiLlamaStablecoins({ http: ctx.http('defillama-stablecoins', { timeoutMs: 60_000 }) }),
+    new DefiLlamaStablecoinChains({ http: ctx.http('defillama-stablecoins', { timeoutMs: 60_000 }), clock: ctx.clock }),
     new PolymarketFed({ http: ctx.http('polymarket'), clock: ctx.clock }),
     new BinanceOpenInterest({ http: ctx.http('binance-futures') }),
     new BybitOpenInterest({ http: ctx.http('bybit', { timeoutMs: 30_000 }) }),

@@ -113,6 +113,20 @@ export interface LeaderboardEntry {
   readonly windows: Readonly<Record<CurveWindow, WindowStats>>;
 }
 
+/**
+ * A vault on a perp venue: an account its leader trades with the depositors' money. It is followed
+ * like any trader, by its own address.
+ */
+export interface PerpVault {
+  readonly address: TraderAddress;
+  readonly name: string;
+  readonly leader: TraderAddress;
+  /** Deposits, USD. */
+  readonly tvl: DecimalString;
+  /** The venue's annual return of the vault, as a fraction (0.3 = 30%). */
+  readonly apr: DecimalString;
+}
+
 /** Where a provider's smart money label applies: Hyperliquid perps or EVM chains. */
 export type SmartTraderScope = 'hyperliquid' | 'evm';
 

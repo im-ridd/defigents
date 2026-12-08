@@ -163,6 +163,21 @@ Nuova sezione **Smart Money** nella barra delle sezioni (quarta voce, anche nell
 - I saldi dei wallet seguiti si prezzano con tutte le fonti tranne CoinGecko (`trackedPrices` nel worker): il suo
   budget mensile resta per le coin dell'utente ([ADR 0005](0005-fornitori-dati-v1.md)).
 
+## Note di implementazione (SM-2h-4, 2026-12-08)
+- I vault di Hyperliquid sono conti come gli altri: si leggono, si analizzano e si seguono per indirizzo. Il
+  file pubblico dei vault (`stats-data.hyperliquid.xyz/Mainnet/vaults`, ~14 MB, non documentato come la
+  classifica) si legge una volta al giorno insieme alla classifica, con la capacità `VaultListProvider`
+  (`HyperliquidVaults`): restano i vault aperti, senza le strategie interne di HLP (`child`), e dai 100.000 $ di
+  depositi in su (`isListedVault`, una settantina).
+- Niente tabella nuova: i candidati che sono vault portano nome, leader, depositi e APR in quattro colonne di
+  `trader_candidates`, scritte da `app.replace_trader_candidates` (vincolo: o tutte o nessuna). Un vault che non è
+  in classifica non entra (senza i numeri della classifica non c'è la scheda).
+- I vault passano primi nell'ordine di analisi (`vaultsFirst`), così la lente "Vaults" (depositi, rendimento a 90
+  giorni, caduta massima) è completa dal primo giorno. Nella lente non si nascondono bot e market maker: i vault
+  sono pochi e spesso automatici per scelta di chi deposita.
+- Se il file dei vault non si legge, la classifica si salva lo stesso (senza vault) e il lavoro fallisce dopo,
+  così la pagina admin lo mostra. L'APR arriva come numero JSON: si tiene a quattro decimali di frazione.
+
 ## Alternative scartate
 - **Wallet seguiti come `wallets` con un tipo nuovo:** riusa tutto, ma ogni somma (home, PnL, Earn, Analytics,
   coin, snapshot) dovrebbe escluderli, e uno sbaglio mescola i soldi di altri nei propri. Inoltre lo stesso trader

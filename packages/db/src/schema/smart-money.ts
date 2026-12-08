@@ -186,9 +186,18 @@ export const traderCandidates = pgTable(
     fillsPerDay: numeric('fills_per_day'),
     medianHoldHours: numeric('median_hold_hours'),
     makerShare: numeric('maker_share'),
+    /** Set when the address is a vault of the venue (the Vaults lens): its name, leader, deposits, APR. */
+    vaultName: text('vault_name'),
+    vaultLeader: text('vault_leader'),
+    vaultTvl: numeric('vault_tvl'),
+    vaultApr: numeric('vault_apr'),
   },
   (t) => [
     check('trader_candidates_address', sql`${t.address} ~ ${TRACKED_ADDRESS}`),
+    check(
+      'trader_candidates_vault',
+      sql`(${t.vaultName} IS NULL) = (${t.vaultTvl} IS NULL) AND (${t.vaultName} IS NULL) = (${t.vaultLeader} IS NULL)`,
+    ),
     index('trader_candidates_rank_idx').on(t.analysisRank),
   ],
 );

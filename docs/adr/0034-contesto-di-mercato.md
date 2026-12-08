@@ -72,6 +72,10 @@ un po' di storico.
   vicina ai 30 giorni). Lo skew si calcola in `core/market/options.ts` con Black-Scholes senza tassi: sono
   indicatori, non importi, quindi in virgola mobile e arrotondati. La fixture di Deribit tiene solo le scadenze
   da 7 a 62 giorni e gli strike vicini al prezzo.
+- **Aggiornamento SM-2h-4 (2026-12-08):** `stablecoin-supply` anche per rete (soggetto = nome della rete di
+  DefiLlama): le otto reti con più stablecoin, un mese di letture giornaliere ciascuna, al più due volte al giorno
+  (`DefiLlamaStablecoinChains`, nove chiamate). Il pannello delle stablecoin mostra valore e variazione a 7 giorni
+  per rete.
 
 ## Quando rivederla
 - Se la scheda serve per decidere (segnali, avvisi), le soglie della frase "folla contro trader migliori" vanno

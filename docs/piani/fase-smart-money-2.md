@@ -147,9 +147,10 @@
      Un ADR per il primo collegamento sempre aperto del worker.
    - **2h-4 — Vault di Hyperliquid:** la lista dei vault (14 MB, una volta al giorno, tenuti solo i maggiori)
      diventa una lente "Vaults" in Discover con rendimento e cadute come per i trader; un vault si segue come un
-     wallet.
+     wallet. *Fatto il 2026-12-08* (vault aperti da 100.000 $ di depositi, analizzati per primi; nome, depositi,
+     APR e leader nella scheda e nella pagina del trader; note nell'[ADR 0032](../adr/0032-wallet-seguiti-smart-money.md)).
    - **Stablecoin per rete** (DefiLlama, gratis): la variazione a 7 giorni per rete nel dettaglio della tessera
-     delle stablecoin.
+     delle stablecoin. *Fatto il 2026-12-08* (le otto reti maggiori, lette al più due volte al giorno).
    - **Segnali nuovi**, misurati come gli altri e con soglie da rivedere: ondata di liquidazioni dei long (su) o
      degli short (giù), premium di Coinbase forte, skew estremo (paura dei professionisti).
    - Leggerezza: niente schede nuove, solo tessere, righe del pannello e una lente; letture orarie nel job che c'è

@@ -13,6 +13,7 @@ import {
   PositionsCard,
   SmartMoneyCard,
   TokensCard,
+  VaultCard,
 } from '@/components/smart-money/trader-parts.tsx';
 import { Alert, Badge, Button, Card, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
@@ -49,7 +50,12 @@ function CopyAddress({ address }: Readonly<{ address: string }>): JSX.Element {
 }
 
 function name(trader: TraderResponse): string {
-  return trader.followed?.label ?? trader.displayName ?? trader.smartMoney[0]?.label ?? shortAddress(trader.address);
+  return trader.followed?.label ?? publicName(trader) ?? shortAddress(trader.address);
+}
+
+/** The name the trader has in public: the vault's, the venue's, or a provider's label. */
+function publicName(trader: TraderResponse): string | null {
+  return trader.vault?.name ?? trader.displayName ?? trader.smartMoney[0]?.label ?? null;
 }
 
 /** The figures at the top: the account now, the month, and the track record when analysed. */
@@ -101,13 +107,14 @@ function Header({
         <FollowButton
           tenantId={tenantId}
           address={trader.address}
-          name={trader.displayName ?? trader.smartMoney[0]?.label ?? null}
+          name={publicName(trader)}
           followedId={trader.followed?.id ?? null}
           canEdit={canEdit}
           onFollowed={onFollowed}
         />
       </div>
       <div className="flex flex-wrap gap-1.5">
+        {trader.vault ? <Badge>Vault</Badge> : null}
         {analysis ? <Badge>{STYLE_LABELS[analysis.style]}</Badge> : null}
         {analysis ? <Badge>{DIRECTION_LABELS[analysis.direction]}</Badge> : null}
         {trader.smartMoney.length > 0 ? <Badge tone="good">Nansen smart money</Badge> : null}
@@ -150,6 +157,7 @@ function TraderView({ address }: Readonly<{ address: string }>): JSX.Element {
         </div>
       ) : null}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        <VaultCard trader={data} />
         <AnalysisCard trader={data} />
         <SmartMoneyCard trader={data} />
         {data.evm ? <TokensCard evm={data.evm} /> : null}

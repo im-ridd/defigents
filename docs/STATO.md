@@ -179,9 +179,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
    posizionamento, contesto di mercato, [piano](piani/fase-smart-money-2.md), [ADR 0034](adr/0034-contesto-di-mercato.md)).
    **SM-2d fatto** (riassunto del giorno e segnali misurati a 1, 3 e 7 giorni); **SM-2e fatto** (sezione
    riordinata) e **SM-2f** (Following con feed e trader insieme, Coins più chiara, scatti fra le schede), **SM-2g** (pannelli fuori
-   dalle schede contro i tocchi persi, meno bottoni in Coins e Discover); **SM-2h** in corso (fatti 2h-1, funding e
-   open interest su nove piattaforme, 2h-2, premium di Coinbase e opzioni, e 2h-3, liquidazioni da Binance, Bybit e
-   OKX con i primi collegamenti sempre aperti del worker, [ADR 0035](adr/0035-flussi-sempre-aperti-liquidazioni.md)). Poi il copy simulato (SM-3)
+   dalle schede contro i tocchi persi, meno bottoni in Coins e Discover); **SM-2h fatto** (2h-1, funding e
+   open interest su nove piattaforme, 2h-2, premium di Coinbase e opzioni, 2h-3, liquidazioni da Binance, Bybit e
+   OKX con i primi collegamenti sempre aperti del worker, [ADR 0035](adr/0035-flussi-sempre-aperti-liquidazioni.md),
+   e 2h-4, lente "Vaults" in Discover e stablecoin per rete). Poi il copy simulato (SM-3)
    dopo il test in avanti del 19/12, insieme a una prima lettura dei risultati dei segnali; le news con l'agente.
 4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 8 Exchange (HTX),
    Fase 9 SaaS.

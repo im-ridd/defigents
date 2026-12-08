@@ -24,6 +24,7 @@ import {
   BybitOpenInterest,
   BYBIT_PUBLIC_URL,
   CoinbasePremium,
+  DefiLlamaStablecoinChains,
   DefiLlamaStablecoins,
   DeribitOptionsBook,
   DeribitVolatility,
@@ -148,6 +149,28 @@ if (wanted('fear-greed')) await record('fear-greed', (http) => new FearGreedInde
 if (wanted('deribit-dvol')) await record('deribit-dvol', (http) => new DeribitVolatility({ http, clock }));
 if (wanted('defillama-stablecoins')) {
   await record('defillama-stablecoins', (http) => new DefiLlamaStablecoins({ http }), trimStablecoins);
+}
+/** The list of networks cut to the fields read; each network's history to its last 40 days. */
+function trimStablecoinChains(body: unknown): unknown {
+  if (!Array.isArray(body)) return body;
+  const rows = body as Record<string, unknown>[];
+  const usd = (r: Record<string, unknown>): number =>
+    Object.values(r.totalCirculatingUSD as Record<string, unknown>).reduce<number>((sum, v) => sum + Number(v), 0);
+  if (rows.some((r) => 'name' in r)) {
+    // The largest dozen networks are enough to pick the eight read.
+    return rows
+      .toSorted((a, b) => usd(b) - usd(a))
+      .slice(0, 12)
+      .map((r) => ({ name: r.name, totalCirculatingUSD: r.totalCirculatingUSD }));
+  }
+  return trimStablecoins(body);
+}
+if (wanted('defillama-stablecoin-chains')) {
+  await record(
+    'defillama-stablecoin-chains',
+    (http) => new DefiLlamaStablecoinChains({ http, clock }),
+    trimStablecoinChains,
+  );
 }
 if (wanted('okx-market')) await record('okx-market', (http) => new OkxMarket({ http }), keepRows('instId'));
 if (wanted('bybit-open-interest')) {

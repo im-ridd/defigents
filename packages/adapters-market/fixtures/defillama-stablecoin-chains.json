@@ -1,0 +1,5602 @@
+{
+  "recordedAt": "2026-12-08T10:29:59.294Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://stablecoins.llama.fi/stablecoinchains"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "name": "Ethereum",
+            "totalCirculatingUSD": {
+              "peggedUSD": 127697950394.55298,
+              "peggedVAR": 7618453.71814321,
+              "peggedEUR": 564743550.462432,
+              "peggedJPY": 131451285.60075688,
+              "peggedCNY": 827076.1683842632,
+              "peggedGBP": 18358306.002740633,
+              "peggedCAD": 2427743.3258916563,
+              "peggedCHF": 30802107.90013695,
+              "peggedAUD": 6446395.76152584,
+              "peggedRUB": 9203074.94204921,
+              "peggedMXN": 1495527.5111069258,
+              "peggedSGD": 8983627.696284901,
+              "peggedTRY": 2571973.5328951105,
+              "peggedARS": 6920996.4133583475,
+              "peggedREAL": 2313309.597202351,
+              "peggedCLP": 8739.97673043461,
+              "peggedCOP": 136321.77968441203,
+              "peggedPEN": 1420.1865832663325,
+              "peggedMYR": 207673.23243243244,
+              "peggedKRW": 191256.4811608096,
+              "peggedHKD": 12191561.130740877,
+              "peggedBOB": 0,
+              "peggedIDR": 107378.871595217
+            }
+          },
+          {
+            "name": "Tron",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92058887967.79175,
+              "peggedRUB": 565802374.1905895,
+              "peggedCNY": 2248437.3000000003,
+              "peggedEUR": 6523050.830873599
+            }
+          },
+          {
+            "name": "Solana",
+            "totalCirculatingUSD": {
+              "peggedUSD": 12989652516.63189,
+              "peggedEUR": 93654587.79479972,
+              "peggedJPY": 50.914516843876136,
+              "peggedCHF": 1143100.768424301,
+              "peggedAUD": 189700.6250167861,
+              "peggedGBP": 482520.73645649385,
+              "peggedTRY": 158018.2981224726,
+              "peggedCAD": 14260.658339215739,
+              "peggedKRW": 0.6962704225687947,
+              "peggedCOP": 4288.150124060386,
+              "peggedMXN": 497942.8745425324,
+              "peggedREAL": 143322.9902420619
+            }
+          },
+          {
+            "name": "BSC",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13027633215.540054,
+              "peggedEUR": 9759307.143657312,
+              "peggedGBP": 31058.255604688005,
+              "peggedTRY": 29369.38483644406,
+              "peggedARS": 52707.01098158649,
+              "peggedREAL": 7996.08483141235,
+              "peggedCLP": 5329.26114713103,
+              "peggedCOP": 5535.546775703026,
+              "peggedMXN": 5543.6613303340055,
+              "peggedPEN": 548.3972892494074
+            }
+          },
+          {
+            "name": "Hyperliquid L1",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5740365802.578104,
+              "peggedRUB": 0.0036035178550285784
+            }
+          },
+          {
+            "name": "Base",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4759703276.61038,
+              "peggedEUR": 55407697.699071735,
+              "peggedCAD": 5058178.641127734,
+              "peggedCHF": 2696050.4885064596,
+              "peggedAUD": 2148420.821171665,
+              "peggedGBP": 6968244.588178842,
+              "peggedTRY": 1027.6880789542422,
+              "peggedARS": 964802.698332748,
+              "peggedREAL": 211326.58716226157,
+              "peggedCLP": 6574.552949404827,
+              "peggedCOP": 306207.2083966954,
+              "peggedMXN": 306408.5656545007,
+              "peggedPEN": 22476.226397004706,
+              "peggedKRW": 311383.58045058645,
+              "peggedBOB": 918.2852356202299
+            }
+          },
+          {
+            "name": "Arbitrum",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3566361862.4490776,
+              "peggedVAR": 7983.4975447143925,
+              "peggedEUR": 6352582.348898574,
+              "peggedJPY": 7498.59286742135,
+              "peggedCAD": 654.9344248674133,
+              "peggedCHF": 18702.479927707394,
+              "peggedSGD": 24483.963741273077,
+              "peggedGBP": 76627.9892889943,
+              "peggedARS": 9742416.926514124,
+              "peggedREAL": 325155.8723763888,
+              "peggedCOP": 23107.14707339038,
+              "peggedMXN": 38200.693635593736,
+              "peggedPEN": 21314.882635187063,
+              "peggedCLP": 31593.926151426156,
+              "peggedBOB": 24026.2716374332
+            }
+          },
+          {
+            "name": "Polygon",
+            "totalCirculatingUSD": {
+              "peggedUSD": 2729665588.1160145,
+              "peggedVAR": 16335.804911699901,
+              "peggedEUR": 5860332.16418946,
+              "peggedUAH": 3110.9139502215053,
+              "peggedARS": 30918.58446883818,
+              "peggedGBP": 101351.99345645303,
+              "peggedCAD": 54545.96671910635,
+              "peggedCHF": 72259.13190574797,
+              "peggedSGD": 1671914.4640565899,
+              "peggedTRY": 47674.8980928059,
+              "peggedREAL": 6789902.044348875,
+              "peggedJPY": 7787088.2862085225,
+              "peggedCLP": 15743.073447236706,
+              "peggedCOP": 2643343.203542129,
+              "peggedMXN": 5573.221446853785,
+              "peggedPEN": 549.0690288984575,
+              "peggedAUD": 507580.48207733996,
+              "peggedKRW": 26530.424722104293,
+              "peggedBOB": 0.08326685862453141,
+              "peggedIDR": 3363.28040028679
+            }
+          },
+          {
+            "name": "Arc",
+            "totalCirculatingUSD": {
+              "peggedUSD": 1772706366.4028034,
+              "peggedEUR": 16199962.146250382,
+              "peggedAUD": 6.5503450885046455,
+              "peggedGBP": 734775.5004998205
+            }
+          },
+          {
+            "name": "X Layer",
+            "totalCirculatingUSD": {
+              "peggedUSD": 1376133656.568774
+            }
+          },
+          {
+            "name": "Tempo",
+            "totalCirculatingUSD": {
+              "peggedUSD": 1055572754.0002487,
+              "peggedEUR": 4551808.742280612,
+              "peggedGBP": 64891.205874911895
+            }
+          },
+          {
+            "name": "Plasma",
+            "totalCirculatingUSD": {
+              "peggedUSD": 957685203.9720244,
+              "peggedEUR": 517297.18682521256,
+              "peggedTRY": 10.57507814946501
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://stablecoins.llama.fi/stablecoincharts/Ethereum"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "date": "1793318400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 140286941681,
+              "peggedVAR": 8144379,
+              "peggedEUR": 595649406,
+              "peggedJPY": 139500001,
+              "peggedCNY": 3610,
+              "peggedGBP": 19018190,
+              "peggedCAD": 2942804,
+              "peggedCHF": 36840916,
+              "peggedAUD": 7609169,
+              "peggedRUB": 9326203,
+              "peggedMXN": 1092548,
+              "peggedSGD": 8926350,
+              "peggedPHP": 2645435,
+              "peggedTRY": 667316,
+              "peggedARS": 7395175,
+              "peggedREAL": 1309894,
+              "peggedCLP": 9128,
+              "peggedCOP": 47830,
+              "peggedPEN": 1439,
+              "peggedMYR": 86611,
+              "peggedKRW": 198508,
+              "peggedHKD": 2052821
+            }
+          },
+          {
+            "date": "1793404800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 140068342792,
+              "peggedVAR": 8139501,
+              "peggedEUR": 600236444,
+              "peggedJPY": 137888070,
+              "peggedCNY": 3613,
+              "peggedGBP": 19008310,
+              "peggedCAD": 2941929,
+              "peggedCHF": 37039294,
+              "peggedAUD": 7392809,
+              "peggedRUB": 9439065,
+              "peggedMXN": 1092785,
+              "peggedSGD": 8916016,
+              "peggedPHP": 2643080,
+              "peggedTRY": 662719,
+              "peggedARS": 7397569,
+              "peggedREAL": 1313323,
+              "peggedCLP": 9131,
+              "peggedCOP": 47657,
+              "peggedPEN": 1437,
+              "peggedMYR": 86635,
+              "peggedKRW": 191176,
+              "peggedHKD": 13140343
+            }
+          },
+          {
+            "date": "1793491200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 139666823674,
+              "peggedVAR": 8157733,
+              "peggedEUR": 599788341,
+              "peggedJPY": 138040944,
+              "peggedCNY": 3613,
+              "peggedGBP": 19011269,
+              "peggedCAD": 2942641,
+              "peggedCHF": 37001385,
+              "peggedAUD": 7399722,
+              "peggedRUB": 9439065,
+              "peggedMXN": 1092839,
+              "peggedSGD": 8929123,
+              "peggedPHP": 2643080,
+              "peggedTRY": 662733,
+              "peggedARS": 7435184,
+              "peggedREAL": 1955313,
+              "peggedCLP": 9112,
+              "peggedCOP": 47784,
+              "peggedPEN": 1439,
+              "peggedMYR": 86635,
+              "peggedKRW": 191258,
+              "peggedHKD": 13141013
+            }
+          },
+          {
+            "date": "1793577600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 139118885217,
+              "peggedVAR": 8140148,
+              "peggedEUR": 601000982,
+              "peggedJPY": 137666511,
+              "peggedCNY": 3611,
+              "peggedGBP": 19060410,
+              "peggedCAD": 2941155,
+              "peggedCHF": 37169792,
+              "peggedAUD": 7372223,
+              "peggedRUB": 9394561,
+              "peggedMXN": 1105678,
+              "peggedSGD": 8915927,
+              "peggedPHP": 2643706,
+              "peggedTRY": 662216,
+              "peggedARS": 7398023,
+              "peggedREAL": 1963191,
+              "peggedCLP": 9096,
+              "peggedCOP": 47566,
+              "peggedPEN": 1438,
+              "peggedMYR": 86635,
+              "peggedKRW": 190983,
+              "peggedHKD": 13143861
+            }
+          },
+          {
+            "date": "1793664000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 138150843098,
+              "peggedVAR": 8163627,
+              "peggedEUR": 605354764,
+              "peggedJPY": 168730551,
+              "peggedCNY": 3618,
+              "peggedGBP": 18955998,
+              "peggedCAD": 2936600,
+              "peggedCHF": 37810698,
+              "peggedAUD": 6986756,
+              "peggedRUB": 9336322,
+              "peggedMXN": 1089144,
+              "peggedSGD": 8910953,
+              "peggedPHP": 2659125,
+              "peggedTRY": 6178382,
+              "peggedARS": 7405546,
+              "peggedREAL": 1951919,
+              "peggedCLP": 9126,
+              "peggedCOP": 47697,
+              "peggedPEN": 1434,
+              "peggedMYR": 86362,
+              "peggedKRW": 191074,
+              "peggedHKD": 13139841,
+              "peggedIDR": 109023
+            }
+          },
+          {
+            "date": "1793750400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 137028816734,
+              "peggedVAR": 8182173,
+              "peggedEUR": 606080272,
+              "peggedJPY": 168864089,
+              "peggedCNY": 3605,
+              "peggedGBP": 19140537,
+              "peggedCAD": 3518191,
+              "peggedCHF": 37371708,
+              "peggedAUD": 7047510,
+              "peggedRUB": 9290846,
+              "peggedMXN": 1102948,
+              "peggedSGD": 8965074,
+              "peggedPHP": 2654665,
+              "peggedTRY": 4193804,
+              "peggedARS": 7327999,
+              "peggedREAL": 1954202,
+              "peggedCLP": 9157,
+              "peggedCOP": 47424,
+              "peggedPEN": 1432,
+              "peggedMYR": 30879,
+              "peggedKRW": 191396,
+              "peggedHKD": 13140101,
+              "peggedIDR": 108996
+            }
+          },
+          {
+            "date": "1793836800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 136177529777,
+              "peggedVAR": 8150954,
+              "peggedEUR": 604077935,
+              "peggedJPY": 172194937,
+              "peggedCNY": 3604,
+              "peggedGBP": 19110740,
+              "peggedCAD": 3516548,
+              "peggedCHF": 37669167,
+              "peggedAUD": 7731031,
+              "peggedRUB": 9276320,
+              "peggedMXN": 1094239,
+              "peggedSGD": 8970610,
+              "peggedPHP": 2660804,
+              "peggedTRY": 4190383,
+              "peggedARS": 7340431,
+              "peggedREAL": 1949770,
+              "peggedCLP": 9169,
+              "peggedCOP": 47328,
+              "peggedPEN": 1431,
+              "peggedMYR": 40949,
+              "peggedKRW": 191183,
+              "peggedHKD": 13142365,
+              "peggedIDR": 109205
+            }
+          },
+          {
+            "date": "1793923200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 135720839350,
+              "peggedVAR": 8150256,
+              "peggedEUR": 614115756,
+              "peggedJPY": 171150211,
+              "peggedCNY": 3604,
+              "peggedGBP": 18986159,
+              "peggedCAD": 3495735,
+              "peggedCHF": 37473146,
+              "peggedAUD": 7371482,
+              "peggedRUB": 9316017,
+              "peggedMXN": 1101252,
+              "peggedSGD": 8938167,
+              "peggedPHP": 2677480,
+              "peggedTRY": 4191556,
+              "peggedARS": 7415148,
+              "peggedREAL": 1940781,
+              "peggedCLP": 9143,
+              "peggedCOP": 47362,
+              "peggedPEN": 1434,
+              "peggedMYR": 38635,
+              "peggedKRW": 191172,
+              "peggedHKD": 13152312,
+              "peggedIDR": 109407
+            }
+          },
+          {
+            "date": "1794009600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 134612241778,
+              "peggedVAR": 8146217,
+              "peggedEUR": 614160752,
+              "peggedJPY": 134747313,
+              "peggedCNY": 3603,
+              "peggedGBP": 18967448,
+              "peggedCAD": 3485085,
+              "peggedCHF": 37437869,
+              "peggedAUD": 7203661,
+              "peggedRUB": 9269769,
+              "peggedMXN": 1102408,
+              "peggedSGD": 8956702,
+              "peggedPHP": 2670544,
+              "peggedTRY": 3981826,
+              "peggedARS": 7716777,
+              "peggedREAL": 1932186,
+              "peggedCLP": 9170,
+              "peggedCOP": 47415,
+              "peggedPEN": 1434,
+              "peggedMYR": 54502,
+              "peggedKRW": 191222,
+              "peggedHKD": 13147213,
+              "peggedIDR": 109165
+            }
+          },
+          {
+            "date": "1794096000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 134501446532,
+              "peggedVAR": 8140752,
+              "peggedEUR": 613252126,
+              "peggedJPY": 134731867,
+              "peggedCNY": 3603,
+              "peggedGBP": 18972018,
+              "peggedCAD": 3484702,
+              "peggedCHF": 37265491,
+              "peggedAUD": 7206899,
+              "peggedRUB": 9269768,
+              "peggedMXN": 1102714,
+              "peggedSGD": 8950186,
+              "peggedPHP": 2670544,
+              "peggedTRY": 3995285,
+              "peggedARS": 7694391,
+              "peggedREAL": 1928625,
+              "peggedCLP": 9154,
+              "peggedCOP": 47385,
+              "peggedPEN": 1431,
+              "peggedMYR": 54502,
+              "peggedKRW": 191025,
+              "peggedHKD": 13147213,
+              "peggedIDR": 109229
+            }
+          },
+          {
+            "date": "1794182400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 134485584087,
+              "peggedVAR": 8139858,
+              "peggedEUR": 607314756,
+              "peggedJPY": 134671640,
+              "peggedCNY": 3602,
+              "peggedGBP": 19076240,
+              "peggedCAD": 3486923,
+              "peggedCHF": 37884256,
+              "peggedAUD": 7105527,
+              "peggedRUB": 9267151,
+              "peggedMXN": 1105739,
+              "peggedSGD": 8971660,
+              "peggedPHP": 2671324,
+              "peggedTRY": 3990823,
+              "peggedARS": 7646334,
+              "peggedREAL": 1938984,
+              "peggedCLP": 9181,
+              "peggedCOP": 47518,
+              "peggedPEN": 1432,
+              "peggedMYR": 54509,
+              "peggedKRW": 191091,
+              "peggedHKD": 13151725,
+              "peggedIDR": 109204
+            }
+          },
+          {
+            "date": "1794268800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 133935053097,
+              "peggedVAR": 8125932,
+              "peggedEUR": 610026311,
+              "peggedJPY": 134390136,
+              "peggedCNY": 3604,
+              "peggedGBP": 18958202,
+              "peggedCAD": 3488631,
+              "peggedCHF": 37878213,
+              "peggedAUD": 7399639,
+              "peggedRUB": 9212846,
+              "peggedMXN": 1102247,
+              "peggedSGD": 8959025,
+              "peggedPHP": 2671475,
+              "peggedTRY": 3990684,
+              "peggedARS": 7741120,
+              "peggedREAL": 1937257,
+              "peggedCLP": 9199,
+              "peggedCOP": 47608,
+              "peggedPEN": 1435,
+              "peggedMYR": 54549,
+              "peggedKRW": 191273,
+              "peggedHKD": 13146439,
+              "peggedIDR": 109315
+            }
+          },
+          {
+            "date": "1794355200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 132899245900,
+              "peggedVAR": 8217847,
+              "peggedEUR": 603608536,
+              "peggedJPY": 133547063,
+              "peggedCNY": 3605,
+              "peggedGBP": 18876371,
+              "peggedCAD": 3481055,
+              "peggedCHF": 37187645,
+              "peggedAUD": 7906024,
+              "peggedRUB": 9142152,
+              "peggedMXN": 1102235,
+              "peggedSGD": 8940338,
+              "peggedPHP": 2671433,
+              "peggedTRY": 2804600,
+              "peggedARS": 7681568,
+              "peggedREAL": 1933076,
+              "peggedCLP": 9141,
+              "peggedCOP": 47418,
+              "peggedPEN": 1435,
+              "peggedMYR": 54580,
+              "peggedKRW": 191160,
+              "peggedHKD": 13142367,
+              "peggedIDR": 109280
+            }
+          },
+          {
+            "date": "1794441600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 132521161751,
+              "peggedVAR": 8152247,
+              "peggedEUR": 609576156,
+              "peggedJPY": 132977218,
+              "peggedCNY": 3605,
+              "peggedGBP": 18825279,
+              "peggedCAD": 3457019,
+              "peggedCHF": 37050452,
+              "peggedAUD": 7892713,
+              "peggedRUB": 9154167,
+              "peggedMXN": 1347951,
+              "peggedSGD": 8926299,
+              "peggedPHP": 2660994,
+              "peggedTRY": 2347101,
+              "peggedARS": 7664857,
+              "peggedREAL": 1919450,
+              "peggedCLP": 9124,
+              "peggedCOP": 148268,
+              "peggedPEN": 1432,
+              "peggedMYR": 54344,
+              "peggedKRW": 191124,
+              "peggedHKD": 13142839,
+              "peggedIDR": 108814
+            }
+          },
+          {
+            "date": "1794528000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 131685519220,
+              "peggedVAR": 8257220,
+              "peggedEUR": 608499397,
+              "peggedJPY": 133015304,
+              "peggedCNY": 3605,
+              "peggedGBP": 18719994,
+              "peggedCAD": 3451674,
+              "peggedCHF": 33736338,
+              "peggedAUD": 7332115,
+              "peggedRUB": 9186737,
+              "peggedMXN": 1350289,
+              "peggedSGD": 8905388,
+              "peggedPHP": 2639882,
+              "peggedTRY": 2548316,
+              "peggedARS": 7153361,
+              "peggedREAL": 1901405,
+              "peggedCLP": 9081,
+              "peggedCOP": 146454,
+              "peggedPEN": 1436,
+              "peggedMYR": 54256,
+              "peggedKRW": 191303,
+              "peggedHKD": 13143131,
+              "peggedIDR": 108316
+            }
+          },
+          {
+            "date": "1794614400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 131301595718,
+              "peggedVAR": 8183200,
+              "peggedEUR": 591114074,
+              "peggedJPY": 132822522,
+              "peggedCNY": 3605,
+              "peggedGBP": 18673438,
+              "peggedCAD": 3600281,
+              "peggedCHF": 33804732,
+              "peggedAUD": 7527527,
+              "peggedRUB": 9186385,
+              "peggedMXN": 1349090,
+              "peggedSGD": 8869846,
+              "peggedPHP": 2635053,
+              "peggedTRY": 2537282,
+              "peggedARS": 7094522,
+              "peggedREAL": 2436874,
+              "peggedCLP": 9044,
+              "peggedCOP": 144493,
+              "peggedPEN": 1436,
+              "peggedMYR": 120367,
+              "peggedKRW": 191588,
+              "peggedHKD": 13141669,
+              "peggedIDR": 108426
+            }
+          },
+          {
+            "date": "1794700800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 131822240278,
+              "peggedVAR": 8177262,
+              "peggedEUR": 592730497,
+              "peggedJPY": 132836469,
+              "peggedCNY": 3605,
+              "peggedGBP": 18716849,
+              "peggedCAD": 3598531,
+              "peggedCHF": 33715503,
+              "peggedAUD": 7683833,
+              "peggedRUB": 9186385,
+              "peggedMXN": 1350212,
+              "peggedSGD": 8897400,
+              "peggedPHP": 2635053,
+              "peggedTRY": 2557774,
+              "peggedARS": 7121749,
+              "peggedREAL": 2418349,
+              "peggedCLP": 9053,
+              "peggedCOP": 144816,
+              "peggedPEN": 1434,
+              "peggedMYR": 120367,
+              "peggedKRW": 191472,
+              "peggedHKD": 13141669,
+              "peggedIDR": 108442
+            }
+          },
+          {
+            "date": "1794787200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 131557270815,
+              "peggedVAR": 8146777,
+              "peggedEUR": 597991327,
+              "peggedJPY": 133031672,
+              "peggedCNY": 3605,
+              "peggedGBP": 18671681,
+              "peggedCAD": 3600400,
+              "peggedCHF": 33196843,
+              "peggedAUD": 7570182,
+              "peggedRUB": 9187343,
+              "peggedMXN": 1348693,
+              "peggedSGD": 8910158,
+              "peggedPHP": 2635568,
+              "peggedTRY": 2555671,
+              "peggedARS": 7132499,
+              "peggedREAL": 2406191,
+              "peggedCLP": 8929,
+              "peggedCOP": 144308,
+              "peggedPEN": 1433,
+              "peggedMYR": 120359,
+              "peggedKRW": 191329,
+              "peggedHKD": 13142183,
+              "peggedIDR": 108486
+            }
+          },
+          {
+            "date": "1794873600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 131171607685,
+              "peggedVAR": 8260022,
+              "peggedEUR": 591647362,
+              "peggedJPY": 132931438,
+              "peggedCNY": 3608,
+              "peggedGBP": 18703455,
+              "peggedCAD": 3598837,
+              "peggedCHF": 33772206,
+              "peggedAUD": 7768047,
+              "peggedRUB": 9219822,
+              "peggedMXN": 1352798,
+              "peggedSGD": 8911625,
+              "peggedPHP": 2637032,
+              "peggedTRY": 2541889,
+              "peggedARS": 6718680,
+              "peggedREAL": 2263262,
+              "peggedCLP": 8970,
+              "peggedCOP": 137858,
+              "peggedPEN": 1433,
+              "peggedMYR": 120149,
+              "peggedKRW": 191317,
+              "peggedHKD": 13140192,
+              "peggedIDR": 108181
+            }
+          },
+          {
+            "date": "1794960000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 131353884655,
+              "peggedVAR": 8181986,
+              "peggedEUR": 587043880,
+              "peggedJPY": 133192939,
+              "peggedCNY": 3608,
+              "peggedGBP": 18629940,
+              "peggedCAD": 3310111,
+              "peggedCHF": 33299508,
+              "peggedAUD": 7182901,
+              "peggedRUB": 9283686,
+              "peggedMXN": 1326701,
+              "peggedSGD": 8890565,
+              "peggedPHP": 2646619,
+              "peggedTRY": 2546892,
+              "peggedARS": 6514512,
+              "peggedREAL": 2150666,
+              "peggedCLP": 8915,
+              "peggedCOP": 137920,
+              "peggedPEN": 1436,
+              "peggedMYR": 108222,
+              "peggedKRW": 191361,
+              "peggedHKD": 13178739,
+              "peggedIDR": 108152
+            }
+          },
+          {
+            "date": "1795046400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 131084464640,
+              "peggedVAR": 8222262,
+              "peggedEUR": 587307175,
+              "peggedJPY": 132906780,
+              "peggedCNY": 3607,
+              "peggedGBP": 18560447,
+              "peggedCAD": 3300145,
+              "peggedCHF": 33346018,
+              "peggedAUD": 7379223,
+              "peggedRUB": 9247182,
+              "peggedMXN": 1312263,
+              "peggedSGD": 8887517,
+              "peggedPHP": 2647658,
+              "peggedTRY": 2542866,
+              "peggedARS": 6437568,
+              "peggedREAL": 2109300,
+              "peggedCLP": 8890,
+              "peggedCOP": 136058,
+              "peggedPEN": 1442,
+              "peggedMYR": 107644,
+              "peggedKRW": 191199,
+              "peggedHKD": 13180405,
+              "peggedIDR": 108384
+            }
+          },
+          {
+            "date": "1795132800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128922935824,
+              "peggedVAR": 8158817,
+              "peggedEUR": 579421575,
+              "peggedJPY": 133690014,
+              "peggedCNY": 3601,
+              "peggedGBP": 18539859,
+              "peggedCAD": 3297742,
+              "peggedCHF": 33472616,
+              "peggedAUD": 6738417,
+              "peggedRUB": 9275849,
+              "peggedMXN": 1310928,
+              "peggedSGD": 8887113,
+              "peggedPHP": 2641082,
+              "peggedTRY": 2554824,
+              "peggedARS": 6415971,
+              "peggedREAL": 2070054,
+              "peggedCLP": 8679,
+              "peggedCOP": 136507,
+              "peggedPEN": 1433,
+              "peggedMYR": 204939,
+              "peggedKRW": 191683,
+              "peggedHKD": 13184883,
+              "peggedIDR": 108248
+            }
+          },
+          {
+            "date": "1795219200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128566330595,
+              "peggedVAR": 8186564,
+              "peggedEUR": 580135427,
+              "peggedJPY": 133694565,
+              "peggedCNY": 3603,
+              "peggedGBP": 18519069,
+              "peggedCAD": 3480273,
+              "peggedCHF": 33089105,
+              "peggedAUD": 6797006,
+              "peggedRUB": 9288662,
+              "peggedMXN": 1308244,
+              "peggedSGD": 8660969,
+              "peggedPHP": 2632666,
+              "peggedTRY": 2560959,
+              "peggedARS": 6414614,
+              "peggedREAL": 1953726,
+              "peggedCLP": 8642,
+              "peggedCOP": 135648,
+              "peggedPEN": 1435,
+              "peggedMYR": 204949,
+              "peggedKRW": 191322,
+              "peggedHKD": 13153613,
+              "peggedIDR": 108248
+            }
+          },
+          {
+            "date": "1795305600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128364472278,
+              "peggedVAR": 8176798,
+              "peggedEUR": 579200848,
+              "peggedJPY": 133520958,
+              "peggedCNY": 3603,
+              "peggedGBP": 18519322,
+              "peggedCAD": 3515159,
+              "peggedCHF": 33078257,
+              "peggedAUD": 6791532,
+              "peggedRUB": 9288662,
+              "peggedMXN": 1309827,
+              "peggedSGD": 8662482,
+              "peggedPHP": 2632666,
+              "peggedTRY": 2571370,
+              "peggedARS": 6414035,
+              "peggedREAL": 1951593,
+              "peggedCLP": 8699,
+              "peggedCOP": 135488,
+              "peggedPEN": 1435,
+              "peggedMYR": 253332,
+              "peggedKRW": 191210,
+              "peggedHKD": 13154787,
+              "peggedIDR": 108074
+            }
+          },
+          {
+            "date": "1795392000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128413512005,
+              "peggedVAR": 8188965,
+              "peggedEUR": 575473071,
+              "peggedJPY": 133156739,
+              "peggedCNY": 3602,
+              "peggedGBP": 18461445,
+              "peggedCAD": 3469788,
+              "peggedCHF": 33173847,
+              "peggedAUD": 6761897,
+              "peggedRUB": 9353532,
+              "peggedMXN": 1307427,
+              "peggedSGD": 8643981,
+              "peggedPHP": 2633646,
+              "peggedTRY": 2569625,
+              "peggedARS": 6416570,
+              "peggedREAL": 2009014,
+              "peggedCLP": 8781,
+              "peggedCOP": 134726,
+              "peggedPEN": 1430,
+              "peggedMYR": 253332,
+              "peggedKRW": 191339,
+              "peggedHKD": 13150568,
+              "peggedIDR": 108164
+            }
+          },
+          {
+            "date": "1795478400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128559960262,
+              "peggedVAR": 8155287,
+              "peggedEUR": 577307412,
+              "peggedJPY": 132910994,
+              "peggedCNY": 3609,
+              "peggedGBP": 18610156,
+              "peggedCAD": 3505014,
+              "peggedCHF": 33583909,
+              "peggedAUD": 6762375,
+              "peggedRUB": 9313182,
+              "peggedMXN": 1810503,
+              "peggedSGD": 8938895,
+              "peggedPHP": 2648949,
+              "peggedTRY": 2572450,
+              "peggedARS": 6418171,
+              "peggedREAL": 2454490,
+              "peggedCLP": 8748,
+              "peggedCOP": 136288,
+              "peggedPEN": 1433,
+              "peggedMYR": 252730,
+              "peggedKRW": 191192,
+              "peggedHKD": 13147474,
+              "peggedIDR": 108644
+            }
+          },
+          {
+            "date": "1795564800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128142410340,
+              "peggedVAR": 8173627,
+              "peggedEUR": 576060438,
+              "peggedJPY": 133021952,
+              "peggedCNY": 3609,
+              "peggedGBP": 18590594,
+              "peggedCAD": 3516318,
+              "peggedCHF": 33884220,
+              "peggedAUD": 6725136,
+              "peggedRUB": 9302166,
+              "peggedMXN": 1796913,
+              "peggedSGD": 8958311,
+              "peggedPHP": 2644501,
+              "peggedTRY": 2564561,
+              "peggedARS": 6429225,
+              "peggedREAL": 2484119,
+              "peggedCLP": 8765,
+              "peggedCOP": 134686,
+              "peggedPEN": 1433,
+              "peggedMYR": 253203,
+              "peggedKRW": 191285,
+              "peggedHKD": 13148347,
+              "peggedIDR": 108455
+            }
+          },
+          {
+            "date": "1795651200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128213313260,
+              "peggedVAR": 8163630,
+              "peggedEUR": 577009127,
+              "peggedJPY": 132907703,
+              "peggedCNY": 3607,
+              "peggedGBP": 18588198,
+              "peggedCAD": 3510358,
+              "peggedCHF": 34850738,
+              "peggedAUD": 6808206,
+              "peggedRUB": 9251432,
+              "peggedMXN": 1802900,
+              "peggedSGD": 8960776,
+              "peggedPHP": 2648365,
+              "peggedTRY": 2560352,
+              "peggedARS": 6429881,
+              "peggedREAL": 2552306,
+              "peggedCLP": 8869,
+              "peggedCOP": 133883,
+              "peggedPEN": 1430,
+              "peggedMYR": 252908,
+              "peggedKRW": 191239,
+              "peggedHKD": 13153065,
+              "peggedIDR": 107970
+            }
+          },
+          {
+            "date": "1795737600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128650474076,
+              "peggedVAR": 8149834,
+              "peggedEUR": 573097176,
+              "peggedJPY": 132763223,
+              "peggedCNY": 3609,
+              "peggedGBP": 18379524,
+              "peggedCAD": 3509722,
+              "peggedCHF": 34841894,
+              "peggedAUD": 7371035,
+              "peggedRUB": 9304040,
+              "peggedMXN": 1805867,
+              "peggedSGD": 8962197,
+              "peggedPHP": 2646515,
+              "peggedTRY": 2562697,
+              "peggedARS": 6444393,
+              "peggedREAL": 2433910,
+              "peggedCLP": 8954,
+              "peggedCOP": 135261,
+              "peggedPEN": 1452,
+              "peggedMYR": 254198,
+              "peggedKRW": 191266,
+              "peggedHKD": 13156623,
+              "peggedIDR": 107728
+            }
+          },
+          {
+            "date": "1795824000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128702781611,
+              "peggedVAR": 8146374,
+              "peggedEUR": 574159043,
+              "peggedJPY": 132129869,
+              "peggedCNY": 3609,
+              "peggedGBP": 18374496,
+              "peggedCAD": 3505426,
+              "peggedCHF": 35478563,
+              "peggedAUD": 7467889,
+              "peggedRUB": 9300590,
+              "peggedMXN": 1797922,
+              "peggedSGD": 8959286,
+              "peggedPHP": 2643485,
+              "peggedTRY": 2564106,
+              "peggedARS": 6451890,
+              "peggedREAL": 2431629,
+              "peggedCLP": 8947,
+              "peggedCOP": 135248,
+              "peggedPEN": 1432,
+              "peggedMYR": 253872,
+              "peggedKRW": 191295,
+              "peggedHKD": 13167725,
+              "peggedIDR": 107893
+            }
+          },
+          {
+            "date": "1795910400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128282173912,
+              "peggedVAR": 8160964,
+              "peggedEUR": 572898453,
+              "peggedJPY": 132144029,
+              "peggedCNY": 3609,
+              "peggedGBP": 18384013,
+              "peggedCAD": 3506191,
+              "peggedCHF": 35464452,
+              "peggedAUD": 7420484,
+              "peggedRUB": 9350378,
+              "peggedMXN": 1796050,
+              "peggedSGD": 8961489,
+              "peggedPHP": 2643485,
+              "peggedTRY": 2564308,
+              "peggedARS": 6450872,
+              "peggedREAL": 2424816,
+              "peggedCLP": 8945,
+              "peggedCOP": 135150,
+              "peggedPEN": 1432,
+              "peggedMYR": 253872,
+              "peggedKRW": 191304,
+              "peggedHKD": 13167725,
+              "peggedIDR": 107885
+            }
+          },
+          {
+            "date": "1795996800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128143616258,
+              "peggedVAR": 8153074,
+              "peggedEUR": 567313081,
+              "peggedJPY": 132251561,
+              "peggedCNY": 3609,
+              "peggedGBP": 18311009,
+              "peggedCAD": 3501794,
+              "peggedCHF": 35279765,
+              "peggedAUD": 7364122,
+              "peggedRUB": 9272178,
+              "peggedMXN": 1789713,
+              "peggedSGD": 8958635,
+              "peggedPHP": 2643633,
+              "peggedTRY": 2562686,
+              "peggedARS": 6449816,
+              "peggedREAL": 2443470,
+              "peggedCLP": 8680,
+              "peggedCOP": 135679,
+              "peggedPEN": 1432,
+              "peggedMYR": 253925,
+              "peggedKRW": 191306,
+              "peggedHKD": 13171574,
+              "peggedIDR": 107776
+            }
+          },
+          {
+            "date": "1796083200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 127699631109,
+              "peggedVAR": 8178772,
+              "peggedEUR": 565537370,
+              "peggedJPY": 131316435,
+              "peggedCNY": 3609,
+              "peggedGBP": 18284764,
+              "peggedCAD": 3266546,
+              "peggedCHF": 34929932,
+              "peggedAUD": 7367720,
+              "peggedRUB": 9283231,
+              "peggedMXN": 1801862,
+              "peggedSGD": 8941034,
+              "peggedPHP": 2645559,
+              "peggedTRY": 2567281,
+              "peggedARS": 6463803,
+              "peggedREAL": 2430553,
+              "peggedCLP": 8772,
+              "peggedCOP": 135551,
+              "peggedPEN": 1432,
+              "peggedMYR": 253607,
+              "peggedKRW": 191224,
+              "peggedHKD": 13163760,
+              "peggedIDR": 107593
+            }
+          },
+          {
+            "date": "1796169600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128354422356,
+              "peggedVAR": 8158285,
+              "peggedEUR": 566691451,
+              "peggedJPY": 131306571,
+              "peggedCNY": 3609,
+              "peggedGBP": 18283862,
+              "peggedCAD": 3273759,
+              "peggedCHF": 34661475,
+              "peggedAUD": 6690490,
+              "peggedRUB": 9230051,
+              "peggedMXN": 1804692,
+              "peggedSGD": 8929765,
+              "peggedPHP": 2636145,
+              "peggedTRY": 2567560,
+              "peggedARS": 6458752,
+              "peggedREAL": 2435008,
+              "peggedCLP": 8780,
+              "peggedCOP": 135716,
+              "peggedPEN": 1432,
+              "peggedMYR": 253000,
+              "peggedKRW": 191269,
+              "peggedHKD": 13790629,
+              "peggedIDR": 107673
+            }
+          },
+          {
+            "date": "1796256000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128091609273,
+              "peggedVAR": 8139098,
+              "peggedEUR": 567245852,
+              "peggedJPY": 131240792,
+              "peggedCNY": 3610,
+              "peggedGBP": 18216189,
+              "peggedCAD": 3266659,
+              "peggedCHF": 34942863,
+              "peggedAUD": 6404324,
+              "peggedRUB": 9219097,
+              "peggedMXN": 1804303,
+              "peggedSGD": 8938974,
+              "peggedPHP": 2632728,
+              "peggedTRY": 2563126,
+              "peggedARS": 6908926,
+              "peggedREAL": 2406361,
+              "peggedCLP": 8793,
+              "peggedCOP": 135078,
+              "peggedPEN": 1428,
+              "peggedMYR": 251147,
+              "peggedKRW": 191576,
+              "peggedHKD": 8691864,
+              "peggedIDR": 107267
+            }
+          },
+          {
+            "date": "1796342400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128201700359,
+              "peggedVAR": 7944181,
+              "peggedEUR": 561829474,
+              "peggedJPY": 131369596,
+              "peggedCNY": 3611,
+              "peggedGBP": 18297914,
+              "peggedCAD": 3221259,
+              "peggedCHF": 34478379,
+              "peggedAUD": 6156841,
+              "peggedRUB": 9240403,
+              "peggedMXN": 1796820,
+              "peggedSGD": 8901817,
+              "peggedPHP": 2626870,
+              "peggedTRY": 2548704,
+              "peggedARS": 6930905,
+              "peggedREAL": 2431533,
+              "peggedCLP": 8780,
+              "peggedCOP": 135068,
+              "peggedPEN": 1426,
+              "peggedMYR": 250894,
+              "peggedKRW": 191255,
+              "peggedHKD": 8693196,
+              "peggedIDR": 107213
+            }
+          },
+          {
+            "date": "1796428800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128075559185,
+              "peggedVAR": 7501783,
+              "peggedEUR": 561456968,
+              "peggedJPY": 130961357,
+              "peggedCNY": 3607,
+              "peggedGBP": 18310202,
+              "peggedCAD": 2650459,
+              "peggedCHF": 30661299,
+              "peggedAUD": 6111477,
+              "peggedRUB": 9181401,
+              "peggedMXN": 1791418,
+              "peggedSGD": 8911293,
+              "peggedPHP": 2630960,
+              "peggedTRY": 2548088,
+              "peggedARS": 6920736,
+              "peggedREAL": 2387317,
+              "peggedCLP": 8738,
+              "peggedCOP": 135277,
+              "peggedPEN": 1426,
+              "peggedMYR": 249798,
+              "peggedKRW": 191238,
+              "peggedHKD": 8691863,
+              "peggedIDR": 107337
+            }
+          },
+          {
+            "date": "1796515200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 127331528073,
+              "peggedVAR": 7596997,
+              "peggedEUR": 563926896,
+              "peggedJPY": 131206376,
+              "peggedCNY": 2129,
+              "peggedGBP": 18334777,
+              "peggedCAD": 2652093,
+              "peggedCHF": 30713260,
+              "peggedAUD": 6151774,
+              "peggedRUB": 9181401,
+              "peggedMXN": 1785799,
+              "peggedSGD": 8922721,
+              "peggedPHP": 2630960,
+              "peggedTRY": 2568720,
+              "peggedARS": 6921132,
+              "peggedREAL": 2383257,
+              "peggedCLP": 8527,
+              "peggedCOP": 135561,
+              "peggedPEN": 1425,
+              "peggedMYR": 206409,
+              "peggedKRW": 191601,
+              "peggedHKD": 8691863,
+              "peggedIDR": 107360
+            }
+          },
+          {
+            "date": "1796601600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 127867806125,
+              "peggedVAR": 7615489,
+              "peggedEUR": 564274027,
+              "peggedJPY": 131525020,
+              "peggedCNY": 2128,
+              "peggedGBP": 18353216,
+              "peggedCAD": 2649799,
+              "peggedCHF": 30621861,
+              "peggedAUD": 6106017,
+              "peggedRUB": 9218810,
+              "peggedMXN": 1782873,
+              "peggedSGD": 8941467,
+              "peggedPHP": 2631919,
+              "peggedTRY": 2566949,
+              "peggedARS": 6921783,
+              "peggedREAL": 2449787,
+              "peggedCLP": 8735,
+              "peggedCOP": 135964,
+              "peggedPEN": 1420,
+              "peggedMYR": 206409,
+              "peggedKRW": 191350,
+              "peggedHKD": 8693829,
+              "peggedIDR": 107394
+            }
+          },
+          {
+            "date": "1796688000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 128441771709.2,
+              "peggedVAR": 7618453.72,
+              "peggedEUR": 559756320.87,
+              "peggedJPY": 131407629.57,
+              "peggedCNY": 2129.17,
+              "peggedGBP": 18357805.98,
+              "peggedCAD": 2427743.33,
+              "peggedCHF": 30778577.69,
+              "peggedAUD": 6109217.53,
+              "peggedRUB": 9200529.38,
+              "peggedMXN": 1495527.51,
+              "peggedSGD": 8983627.7,
+              "peggedPHP": 2627863.38,
+              "peggedTRY": 2571973.53,
+              "peggedARS": 6920996.41,
+              "peggedREAL": 2313309.6,
+              "peggedCLP": 8739.98,
+              "peggedCOP": 136321.78,
+              "peggedPEN": 1420.19,
+              "peggedMYR": 207673.23,
+              "peggedKRW": 191256.48,
+              "peggedHKD": 8692299.44,
+              "peggedBOB": 0,
+              "peggedIDR": 107378.87
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://stablecoins.llama.fi/stablecoincharts/Tron"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "date": "1793318400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 94038890516,
+              "peggedRUB": 571543151,
+              "peggedPHP": 698325,
+              "peggedEUR": 6709428
+            }
+          },
+          {
+            "date": "1793404800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93886168183,
+              "peggedRUB": 578506179,
+              "peggedPHP": 697704,
+              "peggedEUR": 6722697
+            }
+          },
+          {
+            "date": "1793491200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93846883137,
+              "peggedRUB": 578506179,
+              "peggedPHP": 697704,
+              "peggedEUR": 6719700
+            }
+          },
+          {
+            "date": "1793577600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93782732211,
+              "peggedRUB": 575778628,
+              "peggedPHP": 697869,
+              "peggedEUR": 6693963
+            }
+          },
+          {
+            "date": "1793664000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93796357107,
+              "peggedRUB": 572346999,
+              "peggedPHP": 701939,
+              "peggedEUR": 6715917
+            }
+          },
+          {
+            "date": "1793750400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 94130267416,
+              "peggedRUB": 569604912,
+              "peggedPHP": 700762,
+              "peggedEUR": 6724128
+            }
+          },
+          {
+            "date": "1793836800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 94092370169,
+              "peggedRUB": 568714323,
+              "peggedPHP": 702382,
+              "peggedEUR": 6740854
+            }
+          },
+          {
+            "date": "1793923200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93867569008,
+              "peggedRUB": 571239704,
+              "peggedPHP": 706784,
+              "peggedEUR": 6736736
+            }
+          },
+          {
+            "date": "1794009600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93670878921,
+              "peggedRUB": 568449390,
+              "peggedPHP": 704953,
+              "peggedEUR": 6687845
+            }
+          },
+          {
+            "date": "1794096000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93671648744,
+              "peggedRUB": 568449341,
+              "peggedPHP": 704953,
+              "peggedEUR": 6687845
+            }
+          },
+          {
+            "date": "1794182400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93675610783,
+              "peggedRUB": 568288883,
+              "peggedPHP": 705159,
+              "peggedEUR": 6688389
+            }
+          },
+          {
+            "date": "1794268800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93665568498,
+              "peggedRUB": 565094518,
+              "peggedPHP": 705199,
+              "peggedEUR": 6733349
+            }
+          },
+          {
+            "date": "1794355200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93596104914,
+              "peggedRUB": 560803193,
+              "peggedPHP": 705188,
+              "peggedEUR": 6701140
+            }
+          },
+          {
+            "date": "1794441600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93597124017,
+              "peggedRUB": 561585208,
+              "peggedPHP": 702432,
+              "peggedEUR": 6656578
+            }
+          },
+          {
+            "date": "1794528000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93457151818,
+              "peggedRUB": 563628390,
+              "peggedPHP": 696860,
+              "peggedEUR": 6629798
+            }
+          },
+          {
+            "date": "1794614400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93392883144,
+              "peggedRUB": 563651862,
+              "peggedPHP": 695585,
+              "peggedEUR": 6614121
+            }
+          },
+          {
+            "date": "1794700800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93380547963,
+              "peggedRUB": 563651862,
+              "peggedPHP": 695585,
+              "peggedEUR": 6614121
+            }
+          },
+          {
+            "date": "1794787200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93341326448,
+              "peggedRUB": 563710677,
+              "peggedPHP": 695721,
+              "peggedEUR": 6614763
+            }
+          },
+          {
+            "date": "1794873600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93201532942,
+              "peggedRUB": 565839171,
+              "peggedPHP": 696107,
+              "peggedEUR": 6599157
+            }
+          },
+          {
+            "date": "1794960000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93153789370,
+              "peggedRUB": 569804194,
+              "peggedPHP": 698638,
+              "peggedEUR": 6595581
+            }
+          },
+          {
+            "date": "1795046400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93045278274,
+              "peggedRUB": 567609042,
+              "peggedPHP": 698912,
+              "peggedEUR": 6583163
+            }
+          },
+          {
+            "date": "1795132800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92983953978,
+              "peggedRUB": 569414140,
+              "peggedPHP": 697176,
+              "peggedEUR": 6580549
+            }
+          },
+          {
+            "date": "1795219200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92717094462,
+              "peggedRUB": 570246237,
+              "peggedPHP": 694955,
+              "peggedEUR": 6583640
+            }
+          },
+          {
+            "date": "1795305600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92907929453,
+              "peggedRUB": 570246237,
+              "peggedPHP": 694955,
+              "peggedEUR": 6580802
+            }
+          },
+          {
+            "date": "1795392000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92993101902,
+              "peggedRUB": 574228724,
+              "peggedPHP": 695213,
+              "peggedEUR": 6583083
+            }
+          },
+          {
+            "date": "1795478400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92999934685,
+              "peggedRUB": 571888445,
+              "peggedPHP": 699253,
+              "peggedEUR": 6544638
+            }
+          },
+          {
+            "date": "1795564800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 93005141906,
+              "peggedRUB": 571257550,
+              "peggedPHP": 698079,
+              "peggedEUR": 6577188
+            }
+          },
+          {
+            "date": "1795651200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92841753608,
+              "peggedRUB": 568187211,
+              "peggedPHP": 699099,
+              "peggedEUR": 6582174
+            }
+          },
+          {
+            "date": "1795737600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92863521343,
+              "peggedRUB": 571463742,
+              "peggedPHP": 698610,
+              "peggedEUR": 6581827
+            }
+          },
+          {
+            "date": "1795824000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92588050174,
+              "peggedRUB": 571297404,
+              "peggedPHP": 697811,
+              "peggedEUR": 6566707
+            }
+          },
+          {
+            "date": "1795910400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92616174193,
+              "peggedRUB": 574355633,
+              "peggedPHP": 697811,
+              "peggedEUR": 6567814
+            }
+          },
+          {
+            "date": "1795996800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92607305550,
+              "peggedRUB": 569552151,
+              "peggedPHP": 697850,
+              "peggedEUR": 6559671
+            }
+          },
+          {
+            "date": "1796083200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92662498959,
+              "peggedRUB": 570367340,
+              "peggedPHP": 698358,
+              "peggedEUR": 6529752
+            }
+          },
+          {
+            "date": "1796169600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92659272769,
+              "peggedRUB": 567145077,
+              "peggedPHP": 695873,
+              "peggedEUR": 6514587
+            }
+          },
+          {
+            "date": "1796256000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92703205002,
+              "peggedRUB": 566517102,
+              "peggedPHP": 694971,
+              "peggedEUR": 6506103
+            }
+          },
+          {
+            "date": "1796342400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92676452327,
+              "peggedRUB": 567871564,
+              "peggedPHP": 693425,
+              "peggedEUR": 6487560
+            }
+          },
+          {
+            "date": "1796428800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92540706160,
+              "peggedRUB": 564290446,
+              "peggedPHP": 694504,
+              "peggedEUR": 6498303
+            }
+          },
+          {
+            "date": "1796515200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92532984310,
+              "peggedRUB": 564290446,
+              "peggedPHP": 694504,
+              "peggedEUR": 6496797
+            }
+          },
+          {
+            "date": "1796601600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92559697423,
+              "peggedRUB": 566589642,
+              "peggedPHP": 694757,
+              "peggedEUR": 6492860
+            }
+          },
+          {
+            "date": "1796688000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 92096089440.08,
+              "peggedRUB": 565600927.5,
+              "peggedPHP": 693686.89,
+              "peggedEUR": 6523050.83
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://stablecoins.llama.fi/stablecoincharts/Solana"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "date": "1793318400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14549473644,
+              "peggedEUR": 64740536,
+              "peggedJPY": 49,
+              "peggedCHF": 1289883,
+              "peggedAUD": 73947,
+              "peggedGBP": 376029,
+              "peggedTRY": 162616,
+              "peggedCAD": 1450,
+              "peggedKRW": 1
+            }
+          },
+          {
+            "date": "1793404800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14610094327,
+              "peggedEUR": 70769627,
+              "peggedJPY": 49,
+              "peggedCHF": 1286968,
+              "peggedAUD": 73777,
+              "peggedGBP": 371982,
+              "peggedTRY": 161495,
+              "peggedCAD": 1450,
+              "peggedKRW": 1
+            }
+          },
+          {
+            "date": "1793491200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14614346956,
+              "peggedEUR": 81185566,
+              "peggedJPY": 52,
+              "peggedCHF": 1288829,
+              "peggedAUD": 73981,
+              "peggedGBP": 372296,
+              "peggedTRY": 161499,
+              "peggedCAD": 1450,
+              "peggedKRW": 1
+            }
+          },
+          {
+            "date": "1793577600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14544150952,
+              "peggedEUR": 81461632,
+              "peggedJPY": 52,
+              "peggedCHF": 1293749,
+              "peggedAUD": 73586,
+              "peggedGBP": 372519,
+              "peggedTRY": 161373,
+              "peggedCAD": 1448,
+              "peggedKRW": 1
+            }
+          },
+          {
+            "date": "1793664000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14609514330,
+              "peggedEUR": 79254117,
+              "peggedJPY": 52,
+              "peggedCHF": 1296952,
+              "peggedAUD": 73645,
+              "peggedGBP": 375301,
+              "peggedTRY": 161310,
+              "peggedCAD": 1446,
+              "peggedKRW": 1,
+              "peggedCOP": 4690,
+              "peggedMXN": 465135
+            }
+          },
+          {
+            "date": "1793750400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14269249390,
+              "peggedEUR": 77698626,
+              "peggedJPY": 52,
+              "peggedCHF": 1304860,
+              "peggedAUD": 73798,
+              "peggedGBP": 430614,
+              "peggedTRY": 161236,
+              "peggedCAD": 1450,
+              "peggedKRW": 1,
+              "peggedCOP": 4708,
+              "peggedMXN": 468991
+            }
+          },
+          {
+            "date": "1793836800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14634094004,
+              "peggedEUR": 79070804,
+              "peggedJPY": 52,
+              "peggedCHF": 1300372,
+              "peggedAUD": 73344,
+              "peggedGBP": 427850,
+              "peggedTRY": 161159,
+              "peggedCAD": 1446,
+              "peggedKRW": 1,
+              "peggedCOP": 4615,
+              "peggedMXN": 469750
+            }
+          },
+          {
+            "date": "1793923200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14382089560,
+              "peggedEUR": 77615018,
+              "peggedJPY": 52,
+              "peggedCHF": 1295565,
+              "peggedAUD": 72729,
+              "peggedGBP": 417846,
+              "peggedTRY": 161559,
+              "peggedCAD": 1434,
+              "peggedKRW": 1,
+              "peggedCOP": 4664,
+              "peggedMXN": 462319
+            }
+          },
+          {
+            "date": "1794009600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14431563461,
+              "peggedEUR": 78560751,
+              "peggedJPY": 52,
+              "peggedCHF": 1294744,
+              "peggedAUD": 72401,
+              "peggedGBP": 413701,
+              "peggedTRY": 156242,
+              "peggedCAD": 1434,
+              "peggedKRW": 1,
+              "peggedCOP": 4635,
+              "peggedMXN": 476241
+            }
+          },
+          {
+            "date": "1794096000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14525135706,
+              "peggedEUR": 78503482,
+              "peggedJPY": 52,
+              "peggedCHF": 1294742,
+              "peggedAUD": 72366,
+              "peggedGBP": 416219,
+              "peggedTRY": 160830,
+              "peggedCAD": 1435,
+              "peggedKRW": 1,
+              "peggedCOP": 4630,
+              "peggedMXN": 479835
+            }
+          },
+          {
+            "date": "1794182400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14443029998,
+              "peggedEUR": 79517208,
+              "peggedJPY": 43,
+              "peggedCHF": 1305276,
+              "peggedAUD": 67602,
+              "peggedGBP": 419122,
+              "peggedTRY": 160764,
+              "peggedCAD": 1435,
+              "peggedKRW": 1,
+              "peggedCOP": 4625,
+              "peggedMXN": 476104
+            }
+          },
+          {
+            "date": "1794268800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14263815379,
+              "peggedEUR": 77638340,
+              "peggedJPY": 52,
+              "peggedCHF": 1323684,
+              "peggedAUD": 168100,
+              "peggedGBP": 419466,
+              "peggedTRY": 160640,
+              "peggedCAD": 1428,
+              "peggedKRW": 1,
+              "peggedCOP": 4627,
+              "peggedMXN": 475583
+            }
+          },
+          {
+            "date": "1794355200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14217155547,
+              "peggedEUR": 80954119,
+              "peggedJPY": 50,
+              "peggedCHF": 1309176,
+              "peggedAUD": 167726,
+              "peggedGBP": 423878,
+              "peggedTRY": 160522,
+              "peggedCAD": 1422,
+              "peggedKRW": 1,
+              "peggedCOP": 4578,
+              "peggedMXN": 474919
+            }
+          },
+          {
+            "date": "1794441600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14148688074,
+              "peggedEUR": 77694000,
+              "peggedJPY": 43,
+              "peggedCHF": 1296141,
+              "peggedAUD": 168323,
+              "peggedGBP": 429496,
+              "peggedTRY": 160454,
+              "peggedCAD": 1421,
+              "peggedKRW": 1,
+              "peggedCOP": 4543,
+              "peggedMXN": 476372
+            }
+          },
+          {
+            "date": "1794528000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14295031852,
+              "peggedEUR": 78264335,
+              "peggedJPY": 42,
+              "peggedCHF": 1271866,
+              "peggedAUD": 167712,
+              "peggedGBP": 444879,
+              "peggedTRY": 160192,
+              "peggedCAD": 1420,
+              "peggedKRW": 1,
+              "peggedCOP": 4561,
+              "peggedMXN": 477200
+            }
+          },
+          {
+            "date": "1794614400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14143108442,
+              "peggedEUR": 81170686,
+              "peggedJPY": 38,
+              "peggedCHF": 1243567,
+              "peggedAUD": 165652,
+              "peggedGBP": 445034,
+              "peggedTRY": 160189,
+              "peggedCAD": 1420,
+              "peggedKRW": 1,
+              "peggedCOP": 4565,
+              "peggedMXN": 493521
+            }
+          },
+          {
+            "date": "1794700800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14141513504,
+              "peggedEUR": 82644502,
+              "peggedJPY": 41,
+              "peggedCHF": 1292587,
+              "peggedAUD": 166780,
+              "peggedGBP": 446005,
+              "peggedTRY": 160189,
+              "peggedCAD": 1419,
+              "peggedKRW": 1,
+              "peggedCOP": 4566,
+              "peggedMXN": 493521
+            }
+          },
+          {
+            "date": "1794787200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14256923688,
+              "peggedEUR": 82646646,
+              "peggedJPY": 40,
+              "peggedCHF": 1293934,
+              "peggedAUD": 164308,
+              "peggedGBP": 452502,
+              "peggedTRY": 160102,
+              "peggedCAD": 1417,
+              "peggedKRW": 1,
+              "peggedCOP": 4523,
+              "peggedMXN": 491367
+            }
+          },
+          {
+            "date": "1794873600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14251226343,
+              "peggedEUR": 80534944,
+              "peggedJPY": 46,
+              "peggedCHF": 1265023,
+              "peggedAUD": 199784,
+              "peggedGBP": 453454,
+              "peggedTRY": 159954,
+              "peggedCAD": 1417,
+              "peggedKRW": 1,
+              "peggedCOP": 4524,
+              "peggedMXN": 495449
+            }
+          },
+          {
+            "date": "1794960000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13885942866,
+              "peggedEUR": 87485537,
+              "peggedJPY": 48,
+              "peggedCHF": 1271143,
+              "peggedAUD": 265285,
+              "peggedGBP": 457065,
+              "peggedTRY": 159838,
+              "peggedCAD": 1414,
+              "peggedKRW": 1,
+              "peggedCOP": 4518,
+              "peggedMXN": 489100
+            }
+          },
+          {
+            "date": "1795046400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 12970974246,
+              "peggedEUR": 81812057,
+              "peggedJPY": 46,
+              "peggedCHF": 1186989,
+              "peggedAUD": 265418,
+              "peggedGBP": 460546,
+              "peggedTRY": 159793,
+              "peggedCAD": 1413,
+              "peggedKRW": 1,
+              "peggedCOP": 4534,
+              "peggedMXN": 484675
+            }
+          },
+          {
+            "date": "1795132800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13369015300,
+              "peggedEUR": 79951373,
+              "peggedJPY": 44,
+              "peggedCHF": 1199080,
+              "peggedAUD": 177927,
+              "peggedGBP": 472046,
+              "peggedTRY": 159516,
+              "peggedCAD": 1412,
+              "peggedKRW": 1,
+              "peggedCOP": 4484,
+              "peggedMXN": 480949
+            }
+          },
+          {
+            "date": "1795219200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13176286462,
+              "peggedEUR": 78568785,
+              "peggedJPY": 45,
+              "peggedCHF": 1184493,
+              "peggedAUD": 184738,
+              "peggedGBP": 475666,
+              "peggedTRY": 159627,
+              "peggedCAD": 1412,
+              "peggedKRW": 1,
+              "peggedCOP": 4484,
+              "peggedMXN": 479594
+            }
+          },
+          {
+            "date": "1795305600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13282311838,
+              "peggedEUR": 79652340,
+              "peggedJPY": 44,
+              "peggedCHF": 1201880,
+              "peggedAUD": 183730,
+              "peggedGBP": 477945,
+              "peggedTRY": 159565,
+              "peggedCAD": 1413,
+              "peggedKRW": 1,
+              "peggedCOP": 4488,
+              "peggedMXN": 477500
+            }
+          },
+          {
+            "date": "1795392000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13325309503,
+              "peggedEUR": 79345250,
+              "peggedJPY": 45,
+              "peggedCHF": 1203892,
+              "peggedAUD": 183415,
+              "peggedGBP": 476707,
+              "peggedTRY": 159470,
+              "peggedCAD": 1410,
+              "peggedKRW": 1,
+              "peggedCOP": 4364,
+              "peggedMXN": 479416
+            }
+          },
+          {
+            "date": "1795478400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13807447809,
+              "peggedEUR": 80323585,
+              "peggedJPY": 43,
+              "peggedCHF": 1185492,
+              "peggedAUD": 183682,
+              "peggedGBP": 491215,
+              "peggedTRY": 159354,
+              "peggedCAD": 49234,
+              "peggedKRW": 1,
+              "peggedCOP": 4288,
+              "peggedMXN": 475452
+            }
+          },
+          {
+            "date": "1795564800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13435445668,
+              "peggedEUR": 80533022,
+              "peggedJPY": 44,
+              "peggedCHF": 1191882,
+              "peggedAUD": 182056,
+              "peggedGBP": 482358,
+              "peggedTRY": 159067,
+              "peggedCAD": 27908,
+              "peggedKRW": 1,
+              "peggedCOP": 4266,
+              "peggedMXN": 471905
+            }
+          },
+          {
+            "date": "1795651200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13253220657,
+              "peggedEUR": 79926159,
+              "peggedJPY": 44,
+              "peggedCHF": 1198268,
+              "peggedAUD": 183895,
+              "peggedGBP": 482121,
+              "peggedTRY": 159105,
+              "peggedCAD": 27754,
+              "peggedKRW": 1,
+              "peggedCOP": 4162,
+              "peggedMXN": 467311
+            }
+          },
+          {
+            "date": "1795737600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 12608441676,
+              "peggedEUR": 80671488,
+              "peggedJPY": 44,
+              "peggedCHF": 1193843,
+              "peggedAUD": 182711,
+              "peggedGBP": 482074,
+              "peggedTRY": 158808,
+              "peggedCAD": 27774,
+              "peggedKRW": 1,
+              "peggedCOP": 4193,
+              "peggedMXN": 464220
+            }
+          },
+          {
+            "date": "1795824000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13304699094,
+              "peggedEUR": 81761202,
+              "peggedJPY": 43,
+              "peggedCHF": 1182383,
+              "peggedAUD": 185168,
+              "peggedGBP": 481891,
+              "peggedTRY": 158921,
+              "peggedCAD": 27811,
+              "peggedKRW": 1,
+              "peggedCOP": 4196,
+              "peggedMXN": 465444,
+              "peggedREAL": 37631
+            }
+          },
+          {
+            "date": "1795910400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13123481118,
+              "peggedEUR": 81614852,
+              "peggedJPY": 42,
+              "peggedCHF": 1182509,
+              "peggedAUD": 183270,
+              "peggedGBP": 482040,
+              "peggedTRY": 158921,
+              "peggedCAD": 27821,
+              "peggedKRW": 1,
+              "peggedCOP": 4196,
+              "peggedMXN": 465444,
+              "peggedREAL": 35751
+            }
+          },
+          {
+            "date": "1795996800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 12800736202,
+              "peggedEUR": 81623774,
+              "peggedJPY": 47,
+              "peggedCHF": 1188033,
+              "peggedAUD": 181690,
+              "peggedGBP": 480373,
+              "peggedTRY": 158732,
+              "peggedCAD": 27674,
+              "peggedKRW": 1,
+              "peggedCOP": 4261,
+              "peggedMXN": 465714,
+              "peggedREAL": 36082
+            }
+          },
+          {
+            "date": "1796083200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 12753185014,
+              "peggedEUR": 78091277,
+              "peggedJPY": 43,
+              "peggedCHF": 1185557,
+              "peggedAUD": 183465,
+              "peggedGBP": 487176,
+              "peggedTRY": 158629,
+              "peggedCAD": 27694,
+              "peggedKRW": 1,
+              "peggedCOP": 4297,
+              "peggedMXN": 464763,
+              "peggedREAL": 38737
+            }
+          },
+          {
+            "date": "1796169600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 12766504017,
+              "peggedEUR": 82477532,
+              "peggedJPY": 42,
+              "peggedCHF": 1181664,
+              "peggedAUD": 183681,
+              "peggedGBP": 490775,
+              "peggedTRY": 158566,
+              "peggedCAD": 27796,
+              "peggedKRW": 1,
+              "peggedCOP": 4272,
+              "peggedMXN": 478428,
+              "peggedREAL": 48141
+            }
+          },
+          {
+            "date": "1796256000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 12712063722,
+              "peggedEUR": 84713519,
+              "peggedJPY": 41,
+              "peggedCHF": 1179202,
+              "peggedAUD": 182159,
+              "peggedGBP": 489322,
+              "peggedTRY": 158461,
+              "peggedCAD": 27694,
+              "peggedKRW": 1,
+              "peggedCOP": 4360,
+              "peggedMXN": 502753,
+              "peggedREAL": 106004
+            }
+          },
+          {
+            "date": "1796342400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 12089444638,
+              "peggedEUR": 81679011,
+              "peggedJPY": 35,
+              "peggedCHF": 1176197,
+              "peggedAUD": 181532,
+              "peggedGBP": 503743,
+              "peggedTRY": 158152,
+              "peggedCAD": 28321,
+              "peggedKRW": 1,
+              "peggedCOP": 4323,
+              "peggedMXN": 499056,
+              "peggedREAL": 135524
+            }
+          },
+          {
+            "date": "1796428800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 12329858874,
+              "peggedEUR": 93523717,
+              "peggedJPY": 40,
+              "peggedCHF": 1187584,
+              "peggedAUD": 182929,
+              "peggedGBP": 495517,
+              "peggedTRY": 158264,
+              "peggedCAD": 35269,
+              "peggedKRW": 1,
+              "peggedCOP": 4327,
+              "peggedMXN": 500390,
+              "peggedREAL": 141153
+            }
+          },
+          {
+            "date": "1796515200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 12238231734,
+              "peggedEUR": 95434058,
+              "peggedJPY": 49,
+              "peggedCHF": 1147373,
+              "peggedAUD": 186061,
+              "peggedGBP": 496686,
+              "peggedTRY": 158264,
+              "peggedCAD": 35272,
+              "peggedKRW": 1,
+              "peggedCOP": 4327,
+              "peggedMXN": 497584,
+              "peggedREAL": 160179
+            }
+          },
+          {
+            "date": "1796601600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 12359166099,
+              "peggedEUR": 94534250,
+              "peggedJPY": 52,
+              "peggedCHF": 1144389,
+              "peggedAUD": 182213,
+              "peggedGBP": 493492,
+              "peggedTRY": 158140,
+              "peggedCAD": 14266,
+              "peggedKRW": 1,
+              "peggedCOP": 4251,
+              "peggedMXN": 497915,
+              "peggedREAL": 147643
+            }
+          },
+          {
+            "date": "1796688000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13311335851.81,
+              "peggedEUR": 92904868.09,
+              "peggedJPY": 50.91,
+              "peggedCHF": 1143100.77,
+              "peggedAUD": 183143.65,
+              "peggedGBP": 485619.78,
+              "peggedTRY": 158018.3,
+              "peggedCAD": 14260.66,
+              "peggedKRW": 0.7,
+              "peggedCOP": 4288.15,
+              "peggedMXN": 497942.87,
+              "peggedREAL": 178024.81
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://stablecoins.llama.fi/stablecoincharts/BSC"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "date": "1793318400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14089967428,
+              "peggedEUR": 10135638,
+              "peggedGBP": 18216,
+              "peggedTRY": 87070,
+              "peggedARS": 51359,
+              "peggedREAL": 49312,
+              "peggedCLP": 5119,
+              "peggedCOP": 7211,
+              "peggedMXN": 5447,
+              "peggedPEN": 1222
+            }
+          },
+          {
+            "date": "1793404800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14100905418,
+              "peggedEUR": 10095843,
+              "peggedGBP": 17464,
+              "peggedTRY": 86470,
+              "peggedARS": 51375,
+              "peggedREAL": 49239,
+              "peggedCLP": 5121,
+              "peggedCOP": 7184,
+              "peggedMXN": 5419,
+              "peggedPEN": 1220
+            }
+          },
+          {
+            "date": "1793491200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14097446509,
+              "peggedEUR": 10053230,
+              "peggedGBP": 17466,
+              "peggedTRY": 86472,
+              "peggedARS": 51614,
+              "peggedREAL": 48839,
+              "peggedCLP": 5110,
+              "peggedCOP": 7204,
+              "peggedMXN": 5425,
+              "peggedPEN": 1222
+            }
+          },
+          {
+            "date": "1793577600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14093340453,
+              "peggedEUR": 10033692,
+              "peggedGBP": 17511,
+              "peggedTRY": 86405,
+              "peggedARS": 51379,
+              "peggedREAL": 50007,
+              "peggedCLP": 5101,
+              "peggedCOP": 7171,
+              "peggedMXN": 5413,
+              "peggedPEN": 1221
+            }
+          },
+          {
+            "date": "1793664000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14093175834,
+              "peggedEUR": 10057486,
+              "peggedGBP": 17514,
+              "peggedTRY": 86371,
+              "peggedARS": 51431,
+              "peggedREAL": 49720,
+              "peggedCLP": 5118,
+              "peggedCOP": 7190,
+              "peggedMXN": 5416,
+              "peggedPEN": 1218
+            }
+          },
+          {
+            "date": "1793750400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14111978452,
+              "peggedEUR": 10076281,
+              "peggedGBP": 16473,
+              "peggedTRY": 86332,
+              "peggedARS": 50893,
+              "peggedREAL": 49662,
+              "peggedCLP": 5135,
+              "peggedCOP": 7149,
+              "peggedMXN": 5445,
+              "peggedPEN": 1216
+            }
+          },
+          {
+            "date": "1793836800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14107554917,
+              "peggedEUR": 10089431,
+              "peggedGBP": 13007,
+              "peggedTRY": 86290,
+              "peggedARS": 50979,
+              "peggedREAL": 49549,
+              "peggedCLP": 5142,
+              "peggedCOP": 7135,
+              "peggedMXN": 4878,
+              "peggedPEN": 1216
+            }
+          },
+          {
+            "date": "1793923200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14105646434,
+              "peggedEUR": 10061690,
+              "peggedGBP": 12926,
+              "peggedTRY": 86505,
+              "peggedARS": 51498,
+              "peggedREAL": 49321,
+              "peggedCLP": 5128,
+              "peggedCOP": 7140,
+              "peggedMXN": 4877,
+              "peggedPEN": 554
+            }
+          },
+          {
+            "date": "1794009600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14111274320,
+              "peggedEUR": 10011519,
+              "peggedGBP": 15907,
+              "peggedTRY": 29039,
+              "peggedARS": 51490,
+              "peggedREAL": 49102,
+              "peggedCLP": 5143,
+              "peggedCOP": 7148,
+              "peggedMXN": 4880,
+              "peggedPEN": 554
+            }
+          },
+          {
+            "date": "1794096000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14112151395,
+              "peggedEUR": 10023739,
+              "peggedGBP": 15911,
+              "peggedTRY": 29892,
+              "peggedARS": 51340,
+              "peggedREAL": 48771,
+              "peggedCLP": 5134,
+              "peggedCOP": 7143,
+              "peggedMXN": 4909,
+              "peggedPEN": 553
+            }
+          },
+          {
+            "date": "1794182400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14109033286,
+              "peggedEUR": 10037344,
+              "peggedGBP": 16562,
+              "peggedTRY": 29880,
+              "peggedARS": 51020,
+              "peggedREAL": 48900,
+              "peggedCLP": 5149,
+              "peggedCOP": 7163,
+              "peggedMXN": 4882,
+              "peggedPEN": 553
+            }
+          },
+          {
+            "date": "1794268800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14119079196,
+              "peggedEUR": 10067602,
+              "peggedGBP": 16836,
+              "peggedTRY": 29857,
+              "peggedARS": 51652,
+              "peggedREAL": 48857,
+              "peggedCLP": 5159,
+              "peggedCOP": 7078,
+              "peggedMXN": 4911,
+              "peggedPEN": 554
+            }
+          },
+          {
+            "date": "1794355200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14075649089,
+              "peggedEUR": 10011492,
+              "peggedGBP": 17611,
+              "peggedTRY": 29835,
+              "peggedARS": 51322,
+              "peggedREAL": 48749,
+              "peggedCLP": 5126,
+              "peggedCOP": 6436,
+              "peggedMXN": 4911,
+              "peggedPEN": 554
+            }
+          },
+          {
+            "date": "1794441600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14082750178,
+              "peggedEUR": 9954793,
+              "peggedGBP": 20289,
+              "peggedTRY": 29822,
+              "peggedARS": 51134,
+              "peggedREAL": 43870,
+              "peggedCLP": 5117,
+              "peggedCOP": 6425,
+              "peggedMXN": 5454,
+              "peggedPEN": 553
+            }
+          },
+          {
+            "date": "1794528000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14071111345,
+              "peggedEUR": 9916793,
+              "peggedGBP": 20974,
+              "peggedTRY": 29773,
+              "peggedARS": 50928,
+              "peggedREAL": 47877,
+              "peggedCLP": 5093,
+              "peggedCOP": 6346,
+              "peggedMXN": 5436,
+              "peggedPEN": 554
+            }
+          },
+          {
+            "date": "1794614400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 14054075204,
+              "peggedEUR": 9896737,
+              "peggedGBP": 21768,
+              "peggedTRY": 29773,
+              "peggedARS": 50509,
+              "peggedREAL": 47809,
+              "peggedCLP": 5072,
+              "peggedCOP": 6949,
+              "peggedMXN": 5425,
+              "peggedPEN": 555
+            }
+          },
+          {
+            "date": "1794700800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13655501178,
+              "peggedEUR": 9901029,
+              "peggedGBP": 22179,
+              "peggedTRY": 29773,
+              "peggedARS": 50662,
+              "peggedREAL": 47887,
+              "peggedCLP": 5077,
+              "peggedCOP": 6964,
+              "peggedMXN": 5446,
+              "peggedPEN": 554
+            }
+          },
+          {
+            "date": "1794787200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13645457531,
+              "peggedEUR": 9895544,
+              "peggedGBP": 23181,
+              "peggedTRY": 29757,
+              "peggedARS": 51779,
+              "peggedREAL": 47647,
+              "peggedCLP": 5106,
+              "peggedCOP": 6940,
+              "peggedMXN": 5533,
+              "peggedPEN": 554
+            }
+          },
+          {
+            "date": "1794873600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13625626242,
+              "peggedEUR": 9879806,
+              "peggedGBP": 23221,
+              "peggedTRY": 29729,
+              "peggedARS": 44974,
+              "peggedREAL": 9527,
+              "peggedCLP": 5429,
+              "peggedCOP": 6399,
+              "peggedMXN": 5014,
+              "peggedPEN": 553
+            }
+          },
+          {
+            "date": "1794960000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13617275543,
+              "peggedEUR": 9868759,
+              "peggedGBP": 23678,
+              "peggedTRY": 29708,
+              "peggedARS": 44795,
+              "peggedREAL": 9523,
+              "peggedCLP": 5396,
+              "peggedCOP": 6401,
+              "peggedMXN": 5015,
+              "peggedPEN": 555
+            }
+          },
+          {
+            "date": "1795046400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13843903790,
+              "peggedEUR": 9854825,
+              "peggedGBP": 24293,
+              "peggedTRY": 29699,
+              "peggedARS": 45951,
+              "peggedREAL": 9933,
+              "peggedCLP": 5381,
+              "peggedCOP": 6315,
+              "peggedMXN": 4946,
+              "peggedPEN": 557
+            }
+          },
+          {
+            "date": "1795132800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13834630028,
+              "peggedEUR": 9848658,
+              "peggedGBP": 26297,
+              "peggedTRY": 29648,
+              "peggedARS": 46755,
+              "peggedREAL": 10448,
+              "peggedCLP": 5351,
+              "peggedCOP": 5057,
+              "peggedMXN": 5122,
+              "peggedPEN": 553
+            }
+          },
+          {
+            "date": "1795219200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13847333257,
+              "peggedEUR": 9850550,
+              "peggedGBP": 27464,
+              "peggedTRY": 29668,
+              "peggedARS": 49571,
+              "peggedREAL": 10618,
+              "peggedCLP": 5328,
+              "peggedCOP": 5025,
+              "peggedMXN": 5099,
+              "peggedPEN": 554
+            }
+          },
+          {
+            "date": "1795305600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13848718292,
+              "peggedEUR": 9852823,
+              "peggedGBP": 28335,
+              "peggedTRY": 29657,
+              "peggedARS": 49969,
+              "peggedREAL": 10621,
+              "peggedCLP": 5363,
+              "peggedCOP": 5019,
+              "peggedMXN": 5075,
+              "peggedPEN": 554
+            }
+          },
+          {
+            "date": "1795392000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13855106205,
+              "peggedEUR": 9836345,
+              "peggedGBP": 28247,
+              "peggedTRY": 29639,
+              "peggedARS": 50200,
+              "peggedREAL": 10933,
+              "peggedCLP": 5414,
+              "peggedCOP": 4708,
+              "peggedMXN": 5076,
+              "peggedPEN": 552
+            }
+          },
+          {
+            "date": "1795478400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13827980634,
+              "peggedEUR": 9815473,
+              "peggedGBP": 29100,
+              "peggedTRY": 29618,
+              "peggedARS": 49720,
+              "peggedREAL": 10960,
+              "peggedCLP": 5394,
+              "peggedCOP": 4691,
+              "peggedMXN": 5081,
+              "peggedPEN": 553
+            }
+          },
+          {
+            "date": "1795564800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13802498886,
+              "peggedEUR": 9846642,
+              "peggedGBP": 27292,
+              "peggedTRY": 29564,
+              "peggedARS": 51061,
+              "peggedREAL": 10177,
+              "peggedCLP": 5404,
+              "peggedCOP": 4959,
+              "peggedMXN": 5102,
+              "peggedPEN": 553
+            }
+          },
+          {
+            "date": "1795651200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13799321932,
+              "peggedEUR": 9855790,
+              "peggedGBP": 27874,
+              "peggedTRY": 29571,
+              "peggedARS": 50900,
+              "peggedREAL": 10447,
+              "peggedCLP": 5468,
+              "peggedCOP": 4911,
+              "peggedMXN": 5125,
+              "peggedPEN": 552
+            }
+          },
+          {
+            "date": "1795737600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13806798918,
+              "peggedEUR": 9845696,
+              "peggedGBP": 27855,
+              "peggedTRY": 29516,
+              "peggedARS": 49963,
+              "peggedREAL": 9525,
+              "peggedCLP": 5460,
+              "peggedCOP": 5211,
+              "peggedMXN": 5088,
+              "peggedPEN": 561
+            }
+          },
+          {
+            "date": "1795824000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13807129584,
+              "peggedEUR": 9828591,
+              "peggedGBP": 27848,
+              "peggedTRY": 29537,
+              "peggedARS": 49964,
+              "peggedREAL": 8660,
+              "peggedCLP": 5456,
+              "peggedCOP": 5211,
+              "peggedMXN": 5052,
+              "peggedPEN": 553
+            }
+          },
+          {
+            "date": "1795910400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13771888337,
+              "peggedEUR": 9829628,
+              "peggedGBP": 27862,
+              "peggedTRY": 29537,
+              "peggedARS": 49957,
+              "peggedREAL": 9654,
+              "peggedCLP": 5454,
+              "peggedCOP": 5207,
+              "peggedMXN": 5357,
+              "peggedPEN": 553
+            }
+          },
+          {
+            "date": "1795996800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13744508398,
+              "peggedEUR": 9807915,
+              "peggedGBP": 27751,
+              "peggedTRY": 29502,
+              "peggedARS": 49949,
+              "peggedREAL": 8487,
+              "peggedCLP": 5293,
+              "peggedCOP": 5227,
+              "peggedMXN": 5324,
+              "peggedPEN": 553
+            }
+          },
+          {
+            "date": "1796083200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13739368732,
+              "peggedEUR": 9769027,
+              "peggedGBP": 29048,
+              "peggedTRY": 29483,
+              "peggedARS": 51159,
+              "peggedREAL": 8194,
+              "peggedCLP": 5349,
+              "peggedCOP": 5322,
+              "peggedMXN": 5444,
+              "peggedPEN": 553
+            }
+          },
+          {
+            "date": "1796169600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13734968104,
+              "peggedEUR": 9749627,
+              "peggedGBP": 29743,
+              "peggedTRY": 29471,
+              "peggedARS": 51039,
+              "peggedREAL": 8205,
+              "peggedCLP": 5354,
+              "peggedCOP": 5329,
+              "peggedMXN": 5627,
+              "peggedPEN": 553
+            }
+          },
+          {
+            "date": "1796256000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13735273489,
+              "peggedEUR": 9734007,
+              "peggedGBP": 29634,
+              "peggedTRY": 29452,
+              "peggedARS": 50976,
+              "peggedREAL": 8116,
+              "peggedCLP": 5362,
+              "peggedCOP": 5304,
+              "peggedMXN": 5631,
+              "peggedPEN": 552
+            }
+          },
+          {
+            "date": "1796342400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13693351786,
+              "peggedEUR": 9705175,
+              "peggedGBP": 31952,
+              "peggedTRY": 29394,
+              "peggedARS": 51971,
+              "peggedREAL": 8233,
+              "peggedCLP": 5354,
+              "peggedCOP": 5454,
+              "peggedMXN": 5585,
+              "peggedPEN": 551
+            }
+          },
+          {
+            "date": "1796428800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13650126440,
+              "peggedEUR": 9716101,
+              "peggedGBP": 32264,
+              "peggedTRY": 29415,
+              "peggedARS": 53352,
+              "peggedREAL": 8709,
+              "peggedCLP": 5328,
+              "peggedCOP": 5462,
+              "peggedMXN": 5519,
+              "peggedPEN": 551
+            }
+          },
+          {
+            "date": "1796515200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13638707907,
+              "peggedEUR": 9717935,
+              "peggedGBP": 32304,
+              "peggedTRY": 29415,
+              "peggedARS": 53060,
+              "peggedREAL": 9408,
+              "peggedCLP": 5199,
+              "peggedCOP": 5449,
+              "peggedMXN": 5506,
+              "peggedPEN": 550
+            }
+          },
+          {
+            "date": "1796601600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13639088006,
+              "peggedEUR": 9733304,
+              "peggedGBP": 32331,
+              "peggedTRY": 29392,
+              "peggedARS": 53474,
+              "peggedREAL": 9322,
+              "peggedCLP": 5326,
+              "peggedCOP": 5421,
+              "peggedMXN": 5545,
+              "peggedPEN": 549
+            }
+          },
+          {
+            "date": "1796688000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 13638965291.08,
+              "peggedEUR": 9759307.14,
+              "peggedGBP": 30509.88,
+              "peggedTRY": 29369.38,
+              "peggedARS": 52606.22,
+              "peggedREAL": 7946.61,
+              "peggedCLP": 5329.26,
+              "peggedCOP": 5535.73,
+              "peggedMXN": 5543.66,
+              "peggedPEN": 548.4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://stablecoins.llama.fi/stablecoincharts/Hyperliquid%20L1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "date": "1793318400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6899837350
+            }
+          },
+          {
+            "date": "1793404800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6798463146
+            }
+          },
+          {
+            "date": "1793491200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6687686793
+            }
+          },
+          {
+            "date": "1793577600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6684421800
+            }
+          },
+          {
+            "date": "1793664000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6650102626
+            }
+          },
+          {
+            "date": "1793750400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6622927516
+            }
+          },
+          {
+            "date": "1793836800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6703584024
+            }
+          },
+          {
+            "date": "1793923200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6682774041
+            }
+          },
+          {
+            "date": "1794009600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6662498084
+            }
+          },
+          {
+            "date": "1794096000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6647091486
+            }
+          },
+          {
+            "date": "1794182400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6609394463
+            }
+          },
+          {
+            "date": "1794268800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6487154548
+            }
+          },
+          {
+            "date": "1794355200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6410156148
+            }
+          },
+          {
+            "date": "1794441600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6402722006
+            }
+          },
+          {
+            "date": "1794528000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6384084961
+            }
+          },
+          {
+            "date": "1794614400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6248444414
+            }
+          },
+          {
+            "date": "1794700800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6131795258
+            }
+          },
+          {
+            "date": "1794787200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 6093038949
+            }
+          },
+          {
+            "date": "1794873600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5915067286
+            }
+          },
+          {
+            "date": "1794960000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5905943129
+            }
+          },
+          {
+            "date": "1795046400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5922449530
+            }
+          },
+          {
+            "date": "1795132800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5953115697
+            }
+          },
+          {
+            "date": "1795219200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5867827230
+            }
+          },
+          {
+            "date": "1795305600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5862764596
+            }
+          },
+          {
+            "date": "1795392000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5902108876
+            }
+          },
+          {
+            "date": "1795478400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5894374502
+            }
+          },
+          {
+            "date": "1795564800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5826102435
+            }
+          },
+          {
+            "date": "1795651200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5836891934
+            }
+          },
+          {
+            "date": "1795737600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5881583113
+            }
+          },
+          {
+            "date": "1795824000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5927880132
+            }
+          },
+          {
+            "date": "1795910400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5919076798
+            }
+          },
+          {
+            "date": "1795996800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5915078375
+            }
+          },
+          {
+            "date": "1796083200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5866636305
+            }
+          },
+          {
+            "date": "1796169600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5879275391
+            }
+          },
+          {
+            "date": "1796256000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5876787991
+            }
+          },
+          {
+            "date": "1796342400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5854752737
+            }
+          },
+          {
+            "date": "1796428800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5799406431
+            }
+          },
+          {
+            "date": "1796515200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5750111281
+            }
+          },
+          {
+            "date": "1796601600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5791083427
+            }
+          },
+          {
+            "date": "1796688000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5753032141.42,
+              "peggedRUB": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://stablecoins.llama.fi/stablecoincharts/Base"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "date": "1793318400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5101516894,
+              "peggedEUR": 54298094,
+              "peggedCAD": 1851664,
+              "peggedCHF": 2857306,
+              "peggedAUD": 2262090,
+              "peggedGBP": 7485512,
+              "peggedTRY": 1009,
+              "peggedARS": 541445,
+              "peggedREAL": 409276,
+              "peggedCLP": 5495,
+              "peggedCOP": 306013,
+              "peggedMXN": 51793,
+              "peggedPEN": 1222,
+              "peggedKRW": 311482
+            }
+          },
+          {
+            "date": "1793404800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5090778325,
+              "peggedEUR": 55602247,
+              "peggedCAD": 1850380,
+              "peggedCHF": 2723662,
+              "peggedAUD": 2256054,
+              "peggedGBP": 7495461,
+              "peggedTRY": 1002,
+              "peggedARS": 541620,
+              "peggedREAL": 414041,
+              "peggedCLP": 5497,
+              "peggedCOP": 304901,
+              "peggedMXN": 51521,
+              "peggedPEN": 1220,
+              "peggedKRW": 311313
+            }
+          },
+          {
+            "date": "1793491200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5097347741,
+              "peggedEUR": 55526573,
+              "peggedCAD": 1850479,
+              "peggedCHF": 2718187,
+              "peggedAUD": 2261973,
+              "peggedGBP": 7496561,
+              "peggedTRY": 1002,
+              "peggedARS": 544374,
+              "peggedREAL": 414172,
+              "peggedCLP": 5486,
+              "peggedCOP": 305715,
+              "peggedMXN": 51575,
+              "peggedPEN": 1222,
+              "peggedKRW": 311446
+            }
+          },
+          {
+            "date": "1793577600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5158849554,
+              "peggedEUR": 54935100,
+              "peggedCAD": 1852021,
+              "peggedCHF": 2731664,
+              "peggedAUD": 2249949,
+              "peggedGBP": 7524051,
+              "peggedTRY": 1001,
+              "peggedARS": 540702,
+              "peggedREAL": 413516,
+              "peggedCLP": 5476,
+              "peggedCOP": 304321,
+              "peggedMXN": 51461,
+              "peggedPEN": 1221,
+              "peggedKRW": 311038
+            }
+          },
+          {
+            "date": "1793664000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5107474613,
+              "peggedEUR": 56589597,
+              "peggedCAD": 1845870,
+              "peggedCHF": 2741835,
+              "peggedAUD": 2251232,
+              "peggedGBP": 7523270,
+              "peggedTRY": 1001,
+              "peggedARS": 541857,
+              "peggedREAL": 413737,
+              "peggedCLP": 5494,
+              "peggedCOP": 307180,
+              "peggedMXN": 56963,
+              "peggedPEN": 1218,
+              "peggedKRW": 311185
+            }
+          },
+          {
+            "date": "1793750400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5175356110,
+              "peggedEUR": 56097870,
+              "peggedCAD": 2129450,
+              "peggedCHF": 2757597,
+              "peggedAUD": 2256253,
+              "peggedGBP": 7455444,
+              "peggedTRY": 1001,
+              "peggedARS": 536183,
+              "peggedREAL": 419527,
+              "peggedCLP": 5513,
+              "peggedCOP": 305423,
+              "peggedMXN": 57279,
+              "peggedPEN": 1216,
+              "peggedKRW": 311703
+            }
+          },
+          {
+            "date": "1793836800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5186569581,
+              "peggedEUR": 59162493,
+              "peggedCAD": 2130309,
+              "peggedCHF": 2720186,
+              "peggedAUD": 2250912,
+              "peggedGBP": 7453880,
+              "peggedTRY": 1000,
+              "peggedARS": 538201,
+              "peggedREAL": 419612,
+              "peggedCLP": 5520,
+              "peggedCOP": 58323,
+              "peggedMXN": 57574,
+              "peggedPEN": 1216,
+              "peggedKRW": 311410
+            }
+          },
+          {
+            "date": "1793923200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5144488855,
+              "peggedEUR": 58938286,
+              "peggedCAD": 2122025,
+              "peggedCHF": 2698886,
+              "peggedAUD": 2234331,
+              "peggedGBP": 7425802,
+              "peggedTRY": 1003,
+              "peggedARS": 543679,
+              "peggedREAL": 424362,
+              "peggedCLP": 5505,
+              "peggedCOP": 58865,
+              "peggedMXN": 57970,
+              "peggedPEN": 554,
+              "peggedKRW": 311409
+            }
+          },
+          {
+            "date": "1794009600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5060834349,
+              "peggedEUR": 58624186,
+              "peggedCAD": 2082521,
+              "peggedCHF": 2701869,
+              "peggedAUD": 2226491,
+              "peggedGBP": 7411241,
+              "peggedTRY": 1016,
+              "peggedARS": 543552,
+              "peggedREAL": 422483,
+              "peggedCLP": 6026,
+              "peggedCOP": 58930,
+              "peggedMXN": 58047,
+              "peggedPEN": 1053,
+              "peggedKRW": 311498
+            }
+          },
+          {
+            "date": "1794096000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5168249304,
+              "peggedEUR": 58326969,
+              "peggedCAD": 2080970,
+              "peggedCHF": 2693328,
+              "peggedAUD": 2225531,
+              "peggedGBP": 7406670,
+              "peggedTRY": 1046,
+              "peggedARS": 541975,
+              "peggedREAL": 430461,
+              "peggedCLP": 6016,
+              "peggedCOP": 58894,
+              "peggedMXN": 58397,
+              "peggedPEN": 1052,
+              "peggedKRW": 311171
+            }
+          },
+          {
+            "date": "1794182400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5141383408,
+              "peggedEUR": 58522795,
+              "peggedCAD": 2082785,
+              "peggedCHF": 2725876,
+              "peggedAUD": 2088460,
+              "peggedGBP": 7446298,
+              "peggedTRY": 1046,
+              "peggedARS": 538590,
+              "peggedREAL": 431877,
+              "peggedCLP": 6033,
+              "peggedCOP": 59059,
+              "peggedMXN": 58066,
+              "peggedPEN": 1052,
+              "peggedKRW": 311202
+            }
+          },
+          {
+            "date": "1794268800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5124372754,
+              "peggedEUR": 56318706,
+              "peggedCAD": 2059126,
+              "peggedCHF": 2711173,
+              "peggedAUD": 2160037,
+              "peggedGBP": 7401247,
+              "peggedTRY": 1045,
+              "peggedARS": 545266,
+              "peggedREAL": 427493,
+              "peggedCLP": 6045,
+              "peggedCOP": 58355,
+              "peggedMXN": 58377,
+              "peggedPEN": 1054,
+              "peggedKRW": 311503
+            }
+          },
+          {
+            "date": "1794355200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5248656723,
+              "peggedEUR": 53364863,
+              "peggedCAD": 2057111,
+              "peggedCHF": 2683625,
+              "peggedAUD": 2168372,
+              "peggedGBP": 7361379,
+              "peggedTRY": 1044,
+              "peggedARS": 533751,
+              "peggedREAL": 431763,
+              "peggedCLP": 6007,
+              "peggedCOP": 58736,
+              "peggedMXN": 58369,
+              "peggedPEN": 1054,
+              "peggedKRW": 311299
+            }
+          },
+          {
+            "date": "1794441600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5256828053,
+              "peggedEUR": 52441994,
+              "peggedCAD": 2048072,
+              "peggedCHF": 2707583,
+              "peggedAUD": 2175480,
+              "peggedGBP": 7328097,
+              "peggedTRY": 1044,
+              "peggedARS": 788794,
+              "peggedREAL": 433223,
+              "peggedCLP": 6111,
+              "peggedCOP": 302287,
+              "peggedMXN": 301505,
+              "peggedPEN": 1052,
+              "peggedKRW": 311226
+            }
+          },
+          {
+            "date": "1794528000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5190025272,
+              "peggedEUR": 53332558,
+              "peggedCAD": 2043685,
+              "peggedCHF": 2680526,
+              "peggedAUD": 2170776,
+              "peggedGBP": 7330523,
+              "peggedTRY": 1042,
+              "peggedARS": 1004100,
+              "peggedREAL": 428488,
+              "peggedCLP": 6082,
+              "peggedCOP": 298590,
+              "peggedMXN": 300545,
+              "peggedPEN": 1055,
+              "peggedKRW": 311527
+            }
+          },
+          {
+            "date": "1794614400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5111296785,
+              "peggedEUR": 53190080,
+              "peggedCAD": 2041460,
+              "peggedCHF": 2454435,
+              "peggedAUD": 2129923,
+              "peggedGBP": 7309205,
+              "peggedTRY": 1042,
+              "peggedARS": 995840,
+              "peggedREAL": 432998,
+              "peggedCLP": 6058,
+              "peggedCOP": 298733,
+              "peggedMXN": 299941,
+              "peggedPEN": 1055,
+              "peggedKRW": 312000
+            }
+          },
+          {
+            "date": "1794700800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5137656513,
+              "peggedEUR": 52747016,
+              "peggedCAD": 2039963,
+              "peggedCHF": 2479151,
+              "peggedAUD": 2109873,
+              "peggedGBP": 7298489,
+              "peggedTRY": 1042,
+              "peggedARS": 1014483,
+              "peggedREAL": 430579,
+              "peggedCLP": 6064,
+              "peggedCOP": 299402,
+              "peggedMXN": 301063,
+              "peggedPEN": 1053,
+              "peggedKRW": 311810
+            }
+          },
+          {
+            "date": "1794787200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5217010420,
+              "peggedEUR": 51693739,
+              "peggedCAD": 2044672,
+              "peggedCHF": 2490699,
+              "peggedAUD": 2044354,
+              "peggedGBP": 7275193,
+              "peggedTRY": 1041,
+              "peggedARS": 1013143,
+              "peggedREAL": 428414,
+              "peggedCLP": 5783,
+              "peggedCOP": 298252,
+              "peggedMXN": 301250,
+              "peggedPEN": 1053,
+              "peggedKRW": 311569
+            }
+          },
+          {
+            "date": "1794873600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5110610957,
+              "peggedEUR": 52242666,
+              "peggedCAD": 2336184,
+              "peggedCHF": 2502865,
+              "peggedAUD": 2132586,
+              "peggedGBP": 7281057,
+              "peggedTRY": 1040,
+              "peggedARS": 939641,
+              "peggedREAL": 307055,
+              "peggedCLP": 5897,
+              "peggedCOP": 285591,
+              "peggedMXN": 299215,
+              "peggedPEN": 1053,
+              "peggedKRW": 311549
+            }
+          },
+          {
+            "date": "1794960000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5116185440,
+              "peggedEUR": 51850597,
+              "peggedCAD": 3338229,
+              "peggedCHF": 2497517,
+              "peggedAUD": 2140821,
+              "peggedGBP": 7252563,
+              "peggedTRY": 1040,
+              "peggedARS": 931991,
+              "peggedREAL": 303738,
+              "peggedCLP": 5861,
+              "peggedCOP": 285720,
+              "peggedMXN": 299214,
+              "peggedPEN": 1055,
+              "peggedKRW": 311606
+            }
+          },
+          {
+            "date": "1795046400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 5095356514,
+              "peggedEUR": 52434908,
+              "peggedCAD": 3353179,
+              "peggedCHF": 2497406,
+              "peggedAUD": 2157244,
+              "peggedGBP": 7217759,
+              "peggedTRY": 1039,
+              "peggedARS": 935802,
+              "peggedREAL": 298337,
+              "peggedCLP": 5844,
+              "peggedCOP": 281863,
+              "peggedMXN": 295131,
+              "peggedPEN": 1060,
+              "peggedKRW": 311343
+            }
+          },
+          {
+            "date": "1795132800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4942653589,
+              "peggedEUR": 51167653,
+              "peggedCAD": 4021460,
+              "peggedCHF": 2507477,
+              "peggedAUD": 2123936,
+              "peggedGBP": 7192783,
+              "peggedTRY": 1037,
+              "peggedARS": 941048,
+              "peggedREAL": 293451,
+              "peggedCLP": 5706,
+              "peggedCOP": 283678,
+              "peggedMXN": 288908,
+              "peggedPEN": 21293,
+              "peggedKRW": 312187
+            }
+          },
+          {
+            "date": "1795219200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4885502247,
+              "peggedEUR": 53365317,
+              "peggedCAD": 4577547,
+              "peggedCHF": 2511397,
+              "peggedAUD": 2156078,
+              "peggedGBP": 7252682,
+              "peggedTRY": 1038,
+              "peggedARS": 941079,
+              "peggedREAL": 289865,
+              "peggedCLP": 5780,
+              "peggedCOP": 282487,
+              "peggedMXN": 288575,
+              "peggedPEN": 21321,
+              "peggedKRW": 311599
+            }
+          },
+          {
+            "date": "1795305600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4831629727,
+              "peggedEUR": 53263682,
+              "peggedCAD": 4677652,
+              "peggedCHF": 2511205,
+              "peggedAUD": 2162850,
+              "peggedGBP": 7247730,
+              "peggedTRY": 1038,
+              "peggedARS": 941047,
+              "peggedREAL": 289936,
+              "peggedCLP": 5818,
+              "peggedCOP": 282238,
+              "peggedMXN": 286941,
+              "peggedPEN": 21331,
+              "peggedKRW": 311413
+            }
+          },
+          {
+            "date": "1795392000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4859421712,
+              "peggedEUR": 52282422,
+              "peggedCAD": 4535058,
+              "peggedCHF": 2515817,
+              "peggedAUD": 2158445,
+              "peggedGBP": 7224973,
+              "peggedTRY": 1037,
+              "peggedARS": 941448,
+              "peggedREAL": 298467,
+              "peggedCLP": 5873,
+              "peggedCOP": 281840,
+              "peggedMXN": 287028,
+              "peggedPEN": 21257,
+              "peggedKRW": 311611
+            }
+          },
+          {
+            "date": "1795478400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4819687781,
+              "peggedEUR": 52182790,
+              "peggedCAD": 5381231,
+              "peggedCHF": 2518845,
+              "peggedAUD": 2157674,
+              "peggedGBP": 7218604,
+              "peggedTRY": 1036,
+              "peggedARS": 941322,
+              "peggedREAL": 299010,
+              "peggedCLP": 5851,
+              "peggedCOP": 284628,
+              "peggedMXN": 287229,
+              "peggedPEN": 21295,
+              "peggedKRW": 311369
+            }
+          },
+          {
+            "date": "1795564800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4743267273,
+              "peggedEUR": 52606734,
+              "peggedCAD": 5592901,
+              "peggedCHF": 2513529,
+              "peggedAUD": 2115609,
+              "peggedGBP": 7186963,
+              "peggedTRY": 1035,
+              "peggedARS": 941896,
+              "peggedREAL": 302394,
+              "peggedCLP": 5862,
+              "peggedCOP": 283973,
+              "peggedMXN": 288346,
+              "peggedPEN": 21289,
+              "peggedKRW": 311538
+            }
+          },
+          {
+            "date": "1795651200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4800444702,
+              "peggedEUR": 52295594,
+              "peggedCAD": 5666725,
+              "peggedCHF": 2575177,
+              "peggedAUD": 2161079,
+              "peggedGBP": 7122665,
+              "peggedTRY": 1035,
+              "peggedARS": 941914,
+              "peggedREAL": 310422,
+              "peggedCLP": 5932,
+              "peggedCOP": 290928,
+              "peggedMXN": 289576,
+              "peggedPEN": 21245,
+              "peggedKRW": 311444
+            }
+          },
+          {
+            "date": "1795737600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4792187481,
+              "peggedEUR": 52042113,
+              "peggedCAD": 6218866,
+              "peggedCHF": 2576601,
+              "peggedAUD": 2153536,
+              "peggedGBP": 7118150,
+              "peggedTRY": 1033,
+              "peggedARS": 942050,
+              "peggedREAL": 367953,
+              "peggedCLP": 5922,
+              "peggedCOP": 284905,
+              "peggedMXN": 288032,
+              "peggedPEN": 21575,
+              "peggedKRW": 311459
+            }
+          },
+          {
+            "date": "1795824000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4786155690,
+              "peggedEUR": 51833574,
+              "peggedCAD": 10054189,
+              "peggedCHF": 2573593,
+              "peggedAUD": 2181399,
+              "peggedGBP": 7117055,
+              "peggedTRY": 1034,
+              "peggedARS": 962464,
+              "peggedREAL": 491957,
+              "peggedCLP": 6712,
+              "peggedCOP": 309434,
+              "peggedMXN": 303063,
+              "peggedPEN": 22654,
+              "peggedKRW": 311509,
+              "peggedBOB": 930
+            }
+          },
+          {
+            "date": "1795910400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4794767084,
+              "peggedEUR": 52230681,
+              "peggedCAD": 11601988,
+              "peggedCHF": 2573125,
+              "peggedAUD": 2164301,
+              "peggedGBP": 7120656,
+              "peggedTRY": 1034,
+              "peggedARS": 962326,
+              "peggedREAL": 513651,
+              "peggedCLP": 6710,
+              "peggedCOP": 309215,
+              "peggedMXN": 304712,
+              "peggedPEN": 22649,
+              "peggedKRW": 311524,
+              "peggedBOB": 929
+            }
+          },
+          {
+            "date": "1795996800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4780161264,
+              "peggedEUR": 52781690,
+              "peggedCAD": 12308453,
+              "peggedCHF": 2568653,
+              "peggedAUD": 2139383,
+              "peggedGBP": 7095305,
+              "peggedTRY": 1032,
+              "peggedARS": 962250,
+              "peggedREAL": 525258,
+              "peggedCLP": 6534,
+              "peggedCOP": 310388,
+              "peggedMXN": 303658,
+              "peggedPEN": 22645,
+              "peggedKRW": 311495,
+              "peggedBOB": 928
+            }
+          },
+          {
+            "date": "1796083200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4752214543,
+              "peggedEUR": 52366598,
+              "peggedCAD": 12677645,
+              "peggedCHF": 2535124,
+              "peggedAUD": 2159640,
+              "peggedGBP": 7031845,
+              "peggedTRY": 1032,
+              "peggedARS": 963387,
+              "peggedREAL": 472948,
+              "peggedCLP": 6594,
+              "peggedCOP": 309883,
+              "peggedMXN": 301729,
+              "peggedPEN": 22648,
+              "peggedKRW": 311367,
+              "peggedBOB": 929
+            }
+          },
+          {
+            "date": "1796169600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4678368545,
+              "peggedEUR": 52489264,
+              "peggedCAD": 12691781,
+              "peggedCHF": 2564022,
+              "peggedAUD": 2166373,
+              "peggedGBP": 7022758,
+              "peggedTRY": 1031,
+              "peggedARS": 960249,
+              "peggedREAL": 483556,
+              "peggedCLP": 6605,
+              "peggedCOP": 310229,
+              "peggedMXN": 304913,
+              "peggedPEN": 22640,
+              "peggedKRW": 311436,
+              "peggedBOB": 925
+            }
+          },
+          {
+            "date": "1796256000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4663451015,
+              "peggedEUR": 51430060,
+              "peggedCAD": 12672875,
+              "peggedCHF": 2562246,
+              "peggedAUD": 2150718,
+              "peggedGBP": 6996307,
+              "peggedTRY": 1031,
+              "peggedARS": 961902,
+              "peggedREAL": 486329,
+              "peggedCLP": 6618,
+              "peggedCOP": 308935,
+              "peggedMXN": 306445,
+              "peggedPEN": 22592,
+              "peggedKRW": 311912,
+              "peggedBOB": 924
+            }
+          },
+          {
+            "date": "1796342400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4766873126,
+              "peggedEUR": 52680449,
+              "peggedCAD": 12726771,
+              "peggedCHF": 2544109,
+              "peggedAUD": 2144800,
+              "peggedGBP": 6941300,
+              "peggedTRY": 1029,
+              "peggedARS": 963695,
+              "peggedREAL": 319107,
+              "peggedCLP": 6610,
+              "peggedCOP": 309474,
+              "peggedMXN": 303908,
+              "peggedPEN": 22556,
+              "peggedKRW": 311375,
+              "peggedBOB": 924
+            }
+          },
+          {
+            "date": "1796428800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4954248275,
+              "peggedEUR": 53194153,
+              "peggedCAD": 5037135,
+              "peggedCHF": 2543654,
+              "peggedAUD": 2147581,
+              "peggedGBP": 6947980,
+              "peggedTRY": 1029,
+              "peggedARS": 974577,
+              "peggedREAL": 304830,
+              "peggedCLP": 6577,
+              "peggedCOP": 309949,
+              "peggedMXN": 302609,
+              "peggedPEN": 22558,
+              "peggedKRW": 311355,
+              "peggedBOB": 924
+            }
+          },
+          {
+            "date": "1796515200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4996516539,
+              "peggedEUR": 57261778,
+              "peggedCAD": 5042520,
+              "peggedCHF": 2611849,
+              "peggedAUD": 2157507,
+              "peggedGBP": 6956370,
+              "peggedTRY": 1029,
+              "peggedARS": 972977,
+              "peggedREAL": 303030,
+              "peggedCLP": 6436,
+              "peggedCOP": 308952,
+              "peggedMXN": 304385,
+              "peggedPEN": 22547,
+              "peggedKRW": 311955,
+              "peggedBOB": 924
+            }
+          },
+          {
+            "date": "1796601600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4883297417,
+              "peggedEUR": 57907943,
+              "peggedCAD": 5066254,
+              "peggedCHF": 2570564,
+              "peggedAUD": 2150325,
+              "peggedGBP": 6961111,
+              "peggedTRY": 1028,
+              "peggedARS": 968961,
+              "peggedREAL": 309597,
+              "peggedCLP": 6572,
+              "peggedCOP": 307284,
+              "peggedMXN": 306436,
+              "peggedPEN": 22476,
+              "peggedKRW": 311524,
+              "peggedBOB": 918
+            }
+          },
+          {
+            "date": "1796688000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4809580598.5,
+              "peggedEUR": 55467845.74,
+              "peggedCAD": 5058178.64,
+              "peggedCHF": 2690187.46,
+              "peggedAUD": 2148420.82,
+              "peggedGBP": 6965795.1,
+              "peggedTRY": 1027.69,
+              "peggedARS": 964802.7,
+              "peggedREAL": 213720.11,
+              "peggedCLP": 6574.55,
+              "peggedCOP": 306307.15,
+              "peggedMXN": 306408.57,
+              "peggedPEN": 22476.23,
+              "peggedKRW": 311383.58,
+              "peggedBOB": 918.29
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://stablecoins.llama.fi/stablecoincharts/Arbitrum"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "date": "1793318400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3937996591,
+              "peggedVAR": 14233,
+              "peggedEUR": 6092253,
+              "peggedJPY": 9536,
+              "peggedCAD": 10796,
+              "peggedCHF": 18862,
+              "peggedSGD": 16958,
+              "peggedGBP": 57945
+            }
+          },
+          {
+            "date": "1793404800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4092972673,
+              "peggedVAR": 14256,
+              "peggedEUR": 6093111,
+              "peggedJPY": 9597,
+              "peggedCAD": 10806,
+              "peggedCHF": 19377,
+              "peggedSGD": 16938,
+              "peggedGBP": 57914
+            }
+          },
+          {
+            "date": "1793491200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4142545313,
+              "peggedVAR": 14257,
+              "peggedEUR": 6088491,
+              "peggedJPY": 10212,
+              "peggedCAD": 10804,
+              "peggedCHF": 19352,
+              "peggedSGD": 16963,
+              "peggedGBP": 57923
+            }
+          },
+          {
+            "date": "1793577600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4005152056,
+              "peggedVAR": 14247,
+              "peggedEUR": 6133172,
+              "peggedJPY": 10165,
+              "peggedCAD": 10808,
+              "peggedCHF": 19442,
+              "peggedSGD": 16938,
+              "peggedGBP": 58073
+            }
+          },
+          {
+            "date": "1793664000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3806979191,
+              "peggedVAR": 14310,
+              "peggedEUR": 6120682,
+              "peggedJPY": 10193,
+              "peggedCAD": 10798,
+              "peggedCHF": 19459,
+              "peggedSGD": 16929,
+              "peggedGBP": 57484
+            }
+          },
+          {
+            "date": "1793750400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3839446639,
+              "peggedVAR": 14548,
+              "peggedEUR": 6163162,
+              "peggedJPY": 8603,
+              "peggedCAD": 10781,
+              "peggedCHF": 19572,
+              "peggedSGD": 16957,
+              "peggedGBP": 57700
+            }
+          },
+          {
+            "date": "1793836800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3760976616,
+              "peggedVAR": 14193,
+              "peggedEUR": 6195828,
+              "peggedJPY": 8613,
+              "peggedCAD": 10807,
+              "peggedCHF": 19565,
+              "peggedSGD": 16967,
+              "peggedGBP": 54897
+            }
+          },
+          {
+            "date": "1793923200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3810977453,
+              "peggedVAR": 14257,
+              "peggedEUR": 6154089,
+              "peggedJPY": 8631,
+              "peggedCAD": 10772,
+              "peggedCHF": 19463,
+              "peggedSGD": 16906,
+              "peggedGBP": 55307
+            }
+          },
+          {
+            "date": "1794009600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3781321899,
+              "peggedVAR": 14223,
+              "peggedEUR": 6192744,
+              "peggedJPY": 8553,
+              "peggedCAD": 10699,
+              "peggedCHF": 19494,
+              "peggedSGD": 16907,
+              "peggedGBP": 56941
+            }
+          },
+          {
+            "date": "1794096000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3777614327,
+              "peggedVAR": 14102,
+              "peggedEUR": 6182841,
+              "peggedJPY": 8593,
+              "peggedCAD": 10697,
+              "peggedCHF": 19416,
+              "peggedSGD": 16895,
+              "peggedGBP": 56955
+            }
+          },
+          {
+            "date": "1794182400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3756448714,
+              "peggedVAR": 14152,
+              "peggedEUR": 6341249,
+              "peggedJPY": 7025,
+              "peggedCAD": 10695,
+              "peggedCHF": 19455,
+              "peggedSGD": 16935,
+              "peggedGBP": 56718
+            }
+          },
+          {
+            "date": "1794268800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3775817207,
+              "peggedVAR": 14092,
+              "peggedEUR": 6177114,
+              "peggedJPY": 8622,
+              "peggedCAD": 10695,
+              "peggedCHF": 19367,
+              "peggedSGD": 16912,
+              "peggedGBP": 56375
+            }
+          },
+          {
+            "date": "1794355200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3846550790,
+              "peggedVAR": 14083,
+              "peggedEUR": 6136693,
+              "peggedJPY": 8270,
+              "peggedCAD": 10644,
+              "peggedCHF": 19227,
+              "peggedSGD": 16876,
+              "peggedGBP": 58596
+            }
+          },
+          {
+            "date": "1794441600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3835925921,
+              "peggedVAR": 13530,
+              "peggedEUR": 6061442,
+              "peggedJPY": 7082,
+              "peggedCAD": 10597,
+              "peggedCHF": 19208,
+              "peggedSGD": 16850,
+              "peggedGBP": 58265
+            }
+          },
+          {
+            "date": "1794528000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3851488681,
+              "peggedVAR": 14449,
+              "peggedEUR": 6068632,
+              "peggedJPY": 6922,
+              "peggedCAD": 10586,
+              "peggedCHF": 19085,
+              "peggedSGD": 16810,
+              "peggedGBP": 83668
+            }
+          },
+          {
+            "date": "1794614400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3954844579,
+              "peggedVAR": 13884,
+              "peggedEUR": 6100379,
+              "peggedJPY": 6318,
+              "peggedCAD": 10580,
+              "peggedCHF": 18996,
+              "peggedSGD": 16743,
+              "peggedGBP": 84457
+            }
+          },
+          {
+            "date": "1794700800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4033964111,
+              "peggedVAR": 13977,
+              "peggedEUR": 6093624,
+              "peggedJPY": 6710,
+              "peggedCAD": 10579,
+              "peggedCHF": 18982,
+              "peggedSGD": 16795,
+              "peggedGBP": 85823
+            }
+          },
+          {
+            "date": "1794787200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4064489742,
+              "peggedVAR": 13515,
+              "peggedEUR": 6092561,
+              "peggedJPY": 6564,
+              "peggedCAD": 10582,
+              "peggedCHF": 18948,
+              "peggedSGD": 16819,
+              "peggedGBP": 88726
+            }
+          },
+          {
+            "date": "1794873600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4195990478,
+              "peggedVAR": 14601,
+              "peggedEUR": 6150492,
+              "peggedJPY": 6716,
+              "peggedCAD": 10561,
+              "peggedCHF": 18955,
+              "peggedSGD": 16822,
+              "peggedGBP": 88877
+            }
+          },
+          {
+            "date": "1794960000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4206756368,
+              "peggedVAR": 13947,
+              "peggedEUR": 6081555,
+              "peggedJPY": 7002,
+              "peggedCAD": 10560,
+              "peggedCHF": 18949,
+              "peggedSGD": 16782,
+              "peggedGBP": 88527
+            }
+          },
+          {
+            "date": "1795046400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4186683295,
+              "peggedVAR": 14470,
+              "peggedEUR": 6165109,
+              "peggedJPY": 6790,
+              "peggedCAD": 10536,
+              "peggedCHF": 18923,
+              "peggedSGD": 16777,
+              "peggedGBP": 89389
+            }
+          },
+          {
+            "date": "1795132800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4188493091,
+              "peggedVAR": 14032,
+              "peggedEUR": 6110985,
+              "peggedJPY": 6542,
+              "peggedCAD": 10526,
+              "peggedCHF": 19007,
+              "peggedSGD": 16776,
+              "peggedGBP": 90632
+            }
+          },
+          {
+            "date": "1795219200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4166528982,
+              "peggedVAR": 13590,
+              "peggedEUR": 6157740,
+              "peggedJPY": 6594,
+              "peggedCAD": 10521,
+              "peggedCHF": 18916,
+              "peggedSGD": 16788,
+              "peggedGBP": 90960
+            }
+          },
+          {
+            "date": "1795305600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4367393645,
+              "peggedVAR": 13671,
+              "peggedEUR": 6171011,
+              "peggedJPY": 6499,
+              "peggedCAD": 10521,
+              "peggedCHF": 18904,
+              "peggedSGD": 16791,
+              "peggedGBP": 90961
+            }
+          },
+          {
+            "date": "1795392000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4346568383,
+              "peggedVAR": 13689,
+              "peggedEUR": 6104071,
+              "peggedJPY": 6641,
+              "peggedCAD": 10531,
+              "peggedCHF": 18948,
+              "peggedSGD": 16755,
+              "peggedGBP": 90884
+            }
+          },
+          {
+            "date": "1795478400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4262215043,
+              "peggedVAR": 13595,
+              "peggedEUR": 6113377,
+              "peggedJPY": 6368,
+              "peggedCAD": 10565,
+              "peggedCHF": 19067,
+              "peggedSGD": 16793,
+              "peggedGBP": 88761
+            }
+          },
+          {
+            "date": "1795564800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4300093355,
+              "peggedVAR": 13577,
+              "peggedEUR": 6197052,
+              "peggedJPY": 6541,
+              "peggedCAD": 10629,
+              "peggedCHF": 19144,
+              "peggedSGD": 16779,
+              "peggedGBP": 75998
+            }
+          },
+          {
+            "date": "1795651200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4274320884,
+              "peggedVAR": 13519,
+              "peggedEUR": 6180318,
+              "peggedJPY": 6476,
+              "peggedCAD": 10569,
+              "peggedCHF": 19127,
+              "peggedSGD": 16783,
+              "peggedGBP": 75984
+            }
+          },
+          {
+            "date": "1795737600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4239592134,
+              "peggedVAR": 13440,
+              "peggedEUR": 6198116,
+              "peggedJPY": 6453,
+              "peggedCAD": 10577,
+              "peggedCHF": 19114,
+              "peggedSGD": 16786,
+              "peggedGBP": 75934
+            }
+          },
+          {
+            "date": "1795824000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4010323611,
+              "peggedVAR": 13415,
+              "peggedEUR": 6202678,
+              "peggedJPY": 6319,
+              "peggedCAD": 10592,
+              "peggedCHF": 19119,
+              "peggedSGD": 16781,
+              "peggedGBP": 75913,
+              "peggedARS": 9420212,
+              "peggedREAL": 261179,
+              "peggedCOP": 23013,
+              "peggedMXN": 38459,
+              "peggedPEN": 21292,
+              "peggedCLP": 31533,
+              "peggedBOB": 24336
+            }
+          },
+          {
+            "date": "1795910400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 4016111430,
+              "peggedVAR": 13428,
+              "peggedEUR": 6197251,
+              "peggedJPY": 6162,
+              "peggedCAD": 10596,
+              "peggedCHF": 19113,
+              "peggedSGD": 16785,
+              "peggedGBP": 75952,
+              "peggedARS": 9418768,
+              "peggedREAL": 261179,
+              "peggedCOP": 23013,
+              "peggedMXN": 38459,
+              "peggedPEN": 21264,
+              "peggedCLP": 31533,
+              "peggedBOB": 24304
+            }
+          },
+          {
+            "date": "1795996800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3986179679,
+              "peggedVAR": 13398,
+              "peggedEUR": 6185552,
+              "peggedJPY": 6933,
+              "peggedCAD": 10538,
+              "peggedCHF": 19014,
+              "peggedSGD": 24521,
+              "peggedGBP": 76054,
+              "peggedARS": 9417262,
+              "peggedREAL": 261031,
+              "peggedCOP": 22975,
+              "peggedMXN": 38481,
+              "peggedPEN": 21232,
+              "peggedCLP": 31529,
+              "peggedBOB": 24267
+            }
+          },
+          {
+            "date": "1796083200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3980997286,
+              "peggedVAR": 13483,
+              "peggedEUR": 6247159,
+              "peggedJPY": 6324,
+              "peggedCAD": 10546,
+              "peggedCHF": 18901,
+              "peggedSGD": 24473,
+              "peggedGBP": 76514,
+              "peggedARS": 9419435,
+              "peggedREAL": 332521,
+              "peggedCOP": 22912,
+              "peggedMXN": 38403,
+              "peggedPEN": 21222,
+              "peggedCLP": 31506,
+              "peggedBOB": 24302
+            }
+          },
+          {
+            "date": "1796169600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3873816773,
+              "peggedVAR": 13369,
+              "peggedEUR": 6204490,
+              "peggedJPY": 6200,
+              "peggedCAD": 10585,
+              "peggedCHF": 18861,
+              "peggedSGD": 24442,
+              "peggedGBP": 76510,
+              "peggedARS": 9752568,
+              "peggedREAL": 331124,
+              "peggedCOP": 22970,
+              "peggedMXN": 38424,
+              "peggedPEN": 21235,
+              "peggedCLP": 31738,
+              "peggedBOB": 24191
+            }
+          },
+          {
+            "date": "1796256000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3792790908,
+              "peggedVAR": 13340,
+              "peggedEUR": 6279052,
+              "peggedJPY": 6004,
+              "peggedCAD": 10546,
+              "peggedCHF": 18797,
+              "peggedSGD": 24468,
+              "peggedGBP": 76229,
+              "peggedARS": 9737287,
+              "peggedREAL": 331254,
+              "peggedCOP": 23428,
+              "peggedMXN": 38638,
+              "peggedPEN": 21201,
+              "peggedCLP": 31921,
+              "peggedBOB": 24164
+            }
+          },
+          {
+            "date": "1796342400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3568710047,
+              "peggedVAR": 11678,
+              "peggedEUR": 6272075,
+              "peggedJPY": 5181,
+              "peggedCAD": 10583,
+              "peggedCHF": 18744,
+              "peggedSGD": 24366,
+              "peggedGBP": 76798,
+              "peggedARS": 9741267,
+              "peggedREAL": 324850,
+              "peggedCOP": 23295,
+              "peggedMXN": 38195,
+              "peggedPEN": 21270,
+              "peggedCLP": 31931,
+              "peggedBOB": 24170
+            }
+          },
+          {
+            "date": "1796428800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3540844923,
+              "peggedVAR": 7082,
+              "peggedEUR": 6286419,
+              "peggedJPY": 5890,
+              "peggedCAD": 10565,
+              "peggedCHF": 18697,
+              "peggedSGD": 24392,
+              "peggedGBP": 77136,
+              "peggedARS": 9742033,
+              "peggedREAL": 324753,
+              "peggedCOP": 23318,
+              "peggedMXN": 38212,
+              "peggedPEN": 21277,
+              "peggedCLP": 31725,
+              "peggedBOB": 24175
+            }
+          },
+          {
+            "date": "1796515200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3601945026,
+              "peggedVAR": 7864,
+              "peggedEUR": 6387887,
+              "peggedJPY": 7212,
+              "peggedCAD": 10565,
+              "peggedCHF": 18698,
+              "peggedSGD": 24423,
+              "peggedGBP": 77905,
+              "peggedARS": 9742591,
+              "peggedREAL": 324753,
+              "peggedCOP": 23315,
+              "peggedMXN": 38212,
+              "peggedPEN": 21267,
+              "peggedCLP": 31724,
+              "peggedBOB": 24175
+            }
+          },
+          {
+            "date": "1796601600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3536475604,
+              "peggedVAR": 7970,
+              "peggedEUR": 6379336,
+              "peggedJPY": 7617,
+              "peggedCAD": 10555,
+              "peggedCHF": 18716,
+              "peggedSGD": 24474,
+              "peggedGBP": 77970,
+              "peggedARS": 9743659,
+              "peggedREAL": 325156,
+              "peggedCOP": 22909,
+              "peggedMXN": 38084,
+              "peggedPEN": 21243,
+              "peggedCLP": 31642,
+              "peggedBOB": 24030
+            }
+          },
+          {
+            "date": "1796688000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3559602804.16,
+              "peggedVAR": 7983.5,
+              "peggedEUR": 6324169.73,
+              "peggedJPY": 7498.59,
+              "peggedCAD": 654.93,
+              "peggedCHF": 18702.48,
+              "peggedSGD": 24483.96,
+              "peggedGBP": 77026.83,
+              "peggedARS": 9742416.93,
+              "peggedREAL": 325155.87,
+              "peggedCOP": 23107.15,
+              "peggedMXN": 38200.69,
+              "peggedPEN": 21314.88,
+              "peggedCLP": 31593.93,
+              "peggedBOB": 24026.27
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://stablecoins.llama.fi/stablecoincharts/Polygon"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "date": "1793318400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3330300727,
+              "peggedVAR": 17803,
+              "peggedEUR": 5402907,
+              "peggedUAH": 3075,
+              "peggedARS": 27036,
+              "peggedGBP": 98988,
+              "peggedCAD": 47642,
+              "peggedCHF": 75046,
+              "peggedSGD": 1471469,
+              "peggedPHP": 188110,
+              "peggedTRY": 49062,
+              "peggedREAL": 9307122,
+              "peggedJPY": 10184134,
+              "peggedCLP": 16524,
+              "peggedCOP": 6901,
+              "peggedMXN": 5157,
+              "peggedPEN": 1222,
+              "peggedAUD": 513227,
+              "peggedKRW": 26538
+            }
+          },
+          {
+            "date": "1793404800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3318203134,
+              "peggedVAR": 19384,
+              "peggedEUR": 5301006,
+              "peggedUAH": 3088,
+              "peggedARS": 27055,
+              "peggedGBP": 93897,
+              "peggedCAD": 47688,
+              "peggedCHF": 75090,
+              "peggedSGD": 1469766,
+              "peggedPHP": 187942,
+              "peggedTRY": 48724,
+              "peggedREAL": 6649312,
+              "peggedJPY": 10197367,
+              "peggedCLP": 16529,
+              "peggedCOP": 6876,
+              "peggedMXN": 5130,
+              "peggedPEN": 1221,
+              "peggedAUD": 515011,
+              "peggedKRW": 26524
+            }
+          },
+          {
+            "date": "1793491200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3313387344,
+              "peggedVAR": 19385,
+              "peggedEUR": 5320203,
+              "peggedUAH": 3092,
+              "peggedARS": 27176,
+              "peggedGBP": 93909,
+              "peggedCAD": 47678,
+              "peggedCHF": 74995,
+              "peggedSGD": 1471926,
+              "peggedPHP": 187942,
+              "peggedTRY": 48725,
+              "peggedREAL": 6634298,
+              "peggedJPY": 10108386,
+              "peggedCLP": 16496,
+              "peggedCOP": 6895,
+              "peggedMXN": 5135,
+              "peggedPEN": 1223,
+              "peggedAUD": 514879,
+              "peggedKRW": 26535
+            }
+          },
+          {
+            "date": "1793577600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3331845998,
+              "peggedVAR": 19372,
+              "peggedEUR": 5461706,
+              "peggedUAH": 3092,
+              "peggedARS": 27061,
+              "peggedGBP": 94115,
+              "peggedCAD": 47697,
+              "peggedCHF": 75343,
+              "peggedSGD": 1321263,
+              "peggedPHP": 187987,
+              "peggedTRY": 48687,
+              "peggedREAL": 6619294,
+              "peggedJPY": 10039177,
+              "peggedCLP": 16466,
+              "peggedCOP": 6863,
+              "peggedMXN": 5124,
+              "peggedPEN": 1222,
+              "peggedAUD": 512389,
+              "peggedKRW": 26500
+            }
+          },
+          {
+            "date": "1793664000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3315822324,
+              "peggedVAR": 19458,
+              "peggedEUR": 5355077,
+              "peggedUAH": 3068,
+              "peggedARS": 27075,
+              "peggedGBP": 94147,
+              "peggedCAD": 47654,
+              "peggedCHF": 75413,
+              "peggedSGD": 1320526,
+              "peggedPHP": 189083,
+              "peggedTRY": 48668,
+              "peggedREAL": 6547705,
+              "peggedJPY": 9995489,
+              "peggedCLP": 16522,
+              "peggedCOP": 1248458,
+              "peggedMXN": 5127,
+              "peggedPEN": 1219,
+              "peggedAUD": 511426,
+              "peggedKRW": 26513,
+              "peggedIDR": 3415
+            }
+          },
+          {
+            "date": "1793750400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3365306654,
+              "peggedVAR": 20189,
+              "peggedEUR": 5428088,
+              "peggedUAH": 3067,
+              "peggedARS": 26804,
+              "peggedGBP": 94480,
+              "peggedCAD": 47578,
+              "peggedCHF": 75851,
+              "peggedSGD": 1322749,
+              "peggedPHP": 188766,
+              "peggedTRY": 48646,
+              "peggedREAL": 6537674,
+              "peggedJPY": 9941868,
+              "peggedCLP": 16576,
+              "peggedCOP": 1466092,
+              "peggedMXN": 5154,
+              "peggedPEN": 1217,
+              "peggedAUD": 514142,
+              "peggedKRW": 26557,
+              "peggedIDR": 3414
+            }
+          },
+          {
+            "date": "1793836800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3391661462,
+              "peggedVAR": 19399,
+              "peggedEUR": 5259916,
+              "peggedUAH": 3077,
+              "peggedARS": 26850,
+              "peggedGBP": 86502,
+              "peggedCAD": 47691,
+              "peggedCHF": 75816,
+              "peggedSGD": 1323565,
+              "peggedPHP": 189203,
+              "peggedTRY": 48622,
+              "peggedREAL": 6564831,
+              "peggedJPY": 9904757,
+              "peggedCLP": 16599,
+              "peggedCOP": 1412198,
+              "peggedMXN": 5129,
+              "peggedPEN": 1216,
+              "peggedAUD": 502603,
+              "peggedKRW": 26532,
+              "peggedIDR": 3420
+            }
+          },
+          {
+            "date": "1793923200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3371563519,
+              "peggedVAR": 19889,
+              "peggedEUR": 5423230,
+              "peggedUAH": 3082,
+              "peggedARS": 27109,
+              "peggedGBP": 87358,
+              "peggedCAD": 47537,
+              "peggedCHF": 75423,
+              "peggedSGD": 1318779,
+              "peggedPHP": 190388,
+              "peggedTRY": 48743,
+              "peggedREAL": 6583116,
+              "peggedJPY": 9843367,
+              "peggedCLP": 16552,
+              "peggedCOP": 1380849,
+              "peggedMXN": 5128,
+              "peggedPEN": 554,
+              "peggedAUD": 493745,
+              "peggedKRW": 26532,
+              "peggedIDR": 3427
+            }
+          },
+          {
+            "date": "1794009600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3421287115,
+              "peggedVAR": 20191,
+              "peggedEUR": 5422785,
+              "peggedUAH": 3092,
+              "peggedARS": 27106,
+              "peggedGBP": 97584,
+              "peggedCAD": 47215,
+              "peggedCHF": 75538,
+              "peggedSGD": 1318866,
+              "peggedPHP": 189895,
+              "peggedTRY": 47139,
+              "peggedREAL": 6374655,
+              "peggedJPY": 9818664,
+              "peggedCLP": 16601,
+              "peggedCOP": 1405901,
+              "peggedMXN": 5131,
+              "peggedPEN": 554,
+              "peggedAUD": 488554,
+              "peggedKRW": 26540,
+              "peggedIDR": 3419
+            }
+          },
+          {
+            "date": "1794096000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3407930045,
+              "peggedVAR": 20019,
+              "peggedEUR": 5426214,
+              "peggedUAH": 3086,
+              "peggedARS": 27031,
+              "peggedGBP": 101602,
+              "peggedCAD": 47205,
+              "peggedCHF": 75241,
+              "peggedSGD": 1349088,
+              "peggedPHP": 189895,
+              "peggedTRY": 48523,
+              "peggedREAL": 6530516,
+              "peggedJPY": 9791983,
+              "peggedCLP": 16572,
+              "peggedCOP": 1398154,
+              "peggedMXN": 5161,
+              "peggedPEN": 553,
+              "peggedAUD": 488793,
+              "peggedKRW": 26512,
+              "peggedIDR": 3421
+            }
+          },
+          {
+            "date": "1794182400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3367729526,
+              "peggedVAR": 20090,
+              "peggedEUR": 5442464,
+              "peggedUAH": 3086,
+              "peggedARS": 26874,
+              "peggedGBP": 101982,
+              "peggedCAD": 47196,
+              "peggedCHF": 75392,
+              "peggedSGD": 1352325,
+              "peggedPHP": 189951,
+              "peggedTRY": 48503,
+              "peggedREAL": 6462323,
+              "peggedJPY": 9765888,
+              "peggedCLP": 16620,
+              "peggedCOP": 1388099,
+              "peggedMXN": 5133,
+              "peggedPEN": 553,
+              "peggedAUD": 492485,
+              "peggedKRW": 26514,
+              "peggedIDR": 3420
+            }
+          },
+          {
+            "date": "1794268800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3346826425,
+              "peggedVAR": 21506,
+              "peggedEUR": 5339619,
+              "peggedUAH": 3075,
+              "peggedARS": 27184,
+              "peggedGBP": 101495,
+              "peggedCAD": 47197,
+              "peggedCHF": 75069,
+              "peggedSGD": 1414561,
+              "peggedPHP": 189961,
+              "peggedTRY": 48466,
+              "peggedREAL": 6441534,
+              "peggedJPY": 9730280,
+              "peggedCLP": 16654,
+              "peggedCOP": 1474224,
+              "peggedMXN": 5164,
+              "peggedPEN": 554,
+              "peggedAUD": 488558,
+              "peggedKRW": 26540,
+              "peggedIDR": 3424
+            }
+          },
+          {
+            "date": "1794355200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3329770746,
+              "peggedVAR": 22192,
+              "peggedEUR": 5306751,
+              "peggedUAH": 3079,
+              "peggedARS": 27021,
+              "peggedGBP": 100070,
+              "peggedCAD": 44916,
+              "peggedCHF": 74514,
+              "peggedSGD": 1411610,
+              "peggedPHP": 189958,
+              "peggedTRY": 48430,
+              "peggedREAL": 6348117,
+              "peggedJPY": 9498943,
+              "peggedCLP": 16548,
+              "peggedCOP": 1422832,
+              "peggedMXN": 5164,
+              "peggedPEN": 554,
+              "peggedAUD": 487813,
+              "peggedKRW": 26523,
+              "peggedIDR": 3423
+            }
+          },
+          {
+            "date": "1794441600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3300724052,
+              "peggedVAR": 21341,
+              "peggedEUR": 5280310,
+              "peggedUAH": 3045,
+              "peggedARS": 26930,
+              "peggedGBP": 105770,
+              "peggedCAD": 44721,
+              "peggedCHF": 74438,
+              "peggedSGD": 1448266,
+              "peggedPHP": 189216,
+              "peggedTRY": 48410,
+              "peggedREAL": 6344587,
+              "peggedJPY": 9413079,
+              "peggedCLP": 16518,
+              "peggedCOP": 1407915,
+              "peggedMXN": 5163,
+              "peggedPEN": 553,
+              "peggedAUD": 489607,
+              "peggedKRW": 26516,
+              "peggedIDR": 3408
+            }
+          },
+          {
+            "date": "1794528000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3292070652,
+              "peggedVAR": 22998,
+              "peggedEUR": 5257213,
+              "peggedUAH": 3081,
+              "peggedARS": 26828,
+              "peggedGBP": 114280,
+              "peggedCAD": 44674,
+              "peggedCHF": 73959,
+              "peggedSGD": 1483654,
+              "peggedPHP": 187715,
+              "peggedTRY": 48331,
+              "peggedREAL": 6533402,
+              "peggedJPY": 9378015,
+              "peggedCLP": 16439,
+              "peggedCOP": 1386430,
+              "peggedMXN": 5146,
+              "peggedPEN": 555,
+              "peggedAUD": 487161,
+              "peggedKRW": 26542,
+              "peggedIDR": 3393
+            }
+          },
+          {
+            "date": "1794614400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3265232623,
+              "peggedVAR": 24379,
+              "peggedEUR": 6043557,
+              "peggedUAH": 3080,
+              "peggedARS": 26621,
+              "peggedGBP": 115007,
+              "peggedCAD": 44647,
+              "peggedCHF": 73373,
+              "peggedSGD": 1516359,
+              "peggedPHP": 187372,
+              "peggedTRY": 48330,
+              "peggedREAL": 6477714,
+              "peggedJPY": 9309504,
+              "peggedCLP": 16373,
+              "peggedCOP": 1308181,
+              "peggedMXN": 5136,
+              "peggedPEN": 555,
+              "peggedAUD": 487161,
+              "peggedKRW": 26582,
+              "peggedIDR": 3396
+            }
+          },
+          {
+            "date": "1794700800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3250887383,
+              "peggedVAR": 27526,
+              "peggedEUR": 6042493,
+              "peggedUAH": 3080,
+              "peggedARS": 26697,
+              "peggedGBP": 111856,
+              "peggedCAD": 44644,
+              "peggedCHF": 73332,
+              "peggedSGD": 1521070,
+              "peggedPHP": 187372,
+              "peggedTRY": 48330,
+              "peggedREAL": 6486166,
+              "peggedJPY": 9266891,
+              "peggedCLP": 16389,
+              "peggedCOP": 1272894,
+              "peggedMXN": 5155,
+              "peggedPEN": 554,
+              "peggedAUD": 489344,
+              "peggedKRW": 26566,
+              "peggedIDR": 3397
+            }
+          },
+          {
+            "date": "1794787200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3260836467,
+              "peggedVAR": 26958,
+              "peggedEUR": 6016373,
+              "peggedUAH": 3072,
+              "peggedARS": 27055,
+              "peggedGBP": 113286,
+              "peggedCAD": 44657,
+              "peggedCHF": 73205,
+              "peggedSGD": 1523251,
+              "peggedPHP": 187408,
+              "peggedTRY": 48304,
+              "peggedREAL": 6360864,
+              "peggedJPY": 9229232,
+              "peggedCLP": 16263,
+              "peggedCOP": 1258428,
+              "peggedMXN": 5143,
+              "peggedPEN": 554,
+              "peggedAUD": 491111,
+              "peggedKRW": 26546,
+              "peggedIDR": 3398
+            }
+          },
+          {
+            "date": "1794873600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3265264407,
+              "peggedVAR": 29124,
+              "peggedEUR": 5915862,
+              "peggedUAH": 3083,
+              "peggedARS": 26543,
+              "peggedGBP": 113435,
+              "peggedCAD": 44531,
+              "peggedCHF": 73231,
+              "peggedSGD": 1523503,
+              "peggedPHP": 187512,
+              "peggedTRY": 48259,
+              "peggedREAL": 6439790,
+              "peggedJPY": 9083964,
+              "peggedCLP": 16337,
+              "peggedCOP": 1254691,
+              "peggedMXN": 5167,
+              "peggedPEN": 554,
+              "peggedAUD": 510232,
+              "peggedKRW": 26544,
+              "peggedIDR": 3388
+            }
+          },
+          {
+            "date": "1794960000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3265706387,
+              "peggedVAR": 27819,
+              "peggedEUR": 5830045,
+              "peggedUAH": 3090,
+              "peggedARS": 26547,
+              "peggedGBP": 107487,
+              "peggedCAD": 44525,
+              "peggedCHF": 73201,
+              "peggedSGD": 1558619,
+              "peggedPHP": 188194,
+              "peggedTRY": 48224,
+              "peggedREAL": 6289796,
+              "peggedJPY": 8904286,
+              "peggedCLP": 16237,
+              "peggedCOP": 2045080,
+              "peggedMXN": 5168,
+              "peggedPEN": 555,
+              "peggedAUD": 508226,
+              "peggedKRW": 26549,
+              "peggedIDR": 3387
+            }
+          },
+          {
+            "date": "1795046400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3254634043,
+              "peggedVAR": 29018,
+              "peggedEUR": 5715893,
+              "peggedUAH": 3102,
+              "peggedARS": 26821,
+              "peggedGBP": 107654,
+              "peggedCAD": 44427,
+              "peggedCHF": 73102,
+              "peggedSGD": 1558085,
+              "peggedPHP": 188268,
+              "peggedTRY": 48210,
+              "peggedREAL": 6254025,
+              "peggedJPY": 8741633,
+              "peggedCLP": 16192,
+              "peggedCOP": 2982042,
+              "peggedMXN": 5097,
+              "peggedPEN": 557,
+              "peggedAUD": 503310,
+              "peggedKRW": 26526,
+              "peggedIDR": 3395
+            }
+          },
+          {
+            "date": "1795132800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3282534652,
+              "peggedVAR": 28139,
+              "peggedEUR": 5871084,
+              "peggedUAH": 3108,
+              "peggedARS": 26811,
+              "peggedGBP": 113195,
+              "peggedCAD": 43839,
+              "peggedCHF": 73428,
+              "peggedSGD": 1558014,
+              "peggedPHP": 187800,
+              "peggedTRY": 48127,
+              "peggedREAL": 6192697,
+              "peggedJPY": 8716334,
+              "peggedCLP": 15808,
+              "peggedCOP": 2835472,
+              "peggedMXN": 5124,
+              "peggedPEN": 554,
+              "peggedAUD": 502371,
+              "peggedKRW": 26598,
+              "peggedIDR": 3390
+            }
+          },
+          {
+            "date": "1795219200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3299938764,
+              "peggedVAR": 27302,
+              "peggedEUR": 5661195,
+              "peggedUAH": 3122,
+              "peggedARS": 27630,
+              "peggedGBP": 114420,
+              "peggedCAD": 43815,
+              "peggedCHF": 73085,
+              "peggedSGD": 1559106,
+              "peggedPHP": 187202,
+              "peggedTRY": 48160,
+              "peggedREAL": 6164920,
+              "peggedJPY": 8705128,
+              "peggedCLP": 15740,
+              "peggedCOP": 2369705,
+              "peggedMXN": 5101,
+              "peggedPEN": 554,
+              "peggedAUD": 502608,
+              "peggedKRW": 26548,
+              "peggedIDR": 3390
+            }
+          },
+          {
+            "date": "1795305600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3300594780,
+              "peggedVAR": 27464,
+              "peggedEUR": 5725056,
+              "peggedUAH": 3124,
+              "peggedARS": 27615,
+              "peggedGBP": 119819,
+              "peggedCAD": 43815,
+              "peggedCHF": 73040,
+              "peggedSGD": 1559379,
+              "peggedPHP": 187202,
+              "peggedTRY": 48142,
+              "peggedREAL": 6165515,
+              "peggedJPY": 8621122,
+              "peggedCLP": 15844,
+              "peggedCOP": 2355058,
+              "peggedMXN": 5077,
+              "peggedPEN": 555,
+              "peggedAUD": 503583,
+              "peggedKRW": 26532,
+              "peggedIDR": 3385
+            }
+          },
+          {
+            "date": "1795392000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3409813469,
+              "peggedVAR": 27500,
+              "peggedEUR": 5693506,
+              "peggedUAH": 3124,
+              "peggedARS": 27637,
+              "peggedGBP": 119489,
+              "peggedCAD": 43694,
+              "peggedCHF": 73207,
+              "peggedSGD": 1556048,
+              "peggedPHP": 187272,
+              "peggedTRY": 48113,
+              "peggedREAL": 6331213,
+              "peggedJPY": 8571053,
+              "peggedCLP": 15993,
+              "peggedCOP": 2281301,
+              "peggedMXN": 5078,
+              "peggedPEN": 553,
+              "peggedAUD": 504006,
+              "peggedKRW": 26549,
+              "peggedIDR": 3388
+            }
+          },
+          {
+            "date": "1795478400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3411195156,
+              "peggedVAR": 27312,
+              "peggedEUR": 5701188,
+              "peggedUAH": 3100,
+              "peggedARS": 29560,
+              "peggedGBP": 119794,
+              "peggedCAD": 55050,
+              "peggedCHF": 73663,
+              "peggedSGD": 1559621,
+              "peggedPHP": 188360,
+              "peggedTRY": 48078,
+              "peggedREAL": 6398936,
+              "peggedJPY": 8501931,
+              "peggedCLP": 16032,
+              "peggedCOP": 2429328,
+              "peggedMXN": 8003,
+              "peggedPEN": 554,
+              "peggedAUD": 502738,
+              "peggedKRW": 26529,
+              "peggedIDR": 3403
+            }
+          },
+          {
+            "date": "1795564800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3414973267,
+              "peggedVAR": 27275,
+              "peggedEUR": 5917530,
+              "peggedUAH": 3088,
+              "peggedARS": 30581,
+              "peggedGBP": 97974,
+              "peggedCAD": 55385,
+              "peggedCHF": 73962,
+              "peggedSGD": 1442156,
+              "peggedPHP": 188043,
+              "peggedTRY": 47991,
+              "peggedREAL": 6474380,
+              "peggedJPY": 8526536,
+              "peggedCLP": 16063,
+              "peggedCOP": 2654192,
+              "peggedMXN": 8036,
+              "peggedPEN": 554,
+              "peggedAUD": 502041,
+              "peggedKRW": 26543,
+              "peggedIDR": 3397
+            }
+          },
+          {
+            "date": "1795651200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3412942633,
+              "peggedVAR": 27159,
+              "peggedEUR": 6145458,
+              "peggedUAH": 3098,
+              "peggedARS": 30197,
+              "peggedGBP": 93854,
+              "peggedCAD": 55070,
+              "peggedCHF": 73896,
+              "peggedSGD": 1442552,
+              "peggedPHP": 188318,
+              "peggedTRY": 48003,
+              "peggedREAL": 6784182,
+              "peggedJPY": 8404395,
+              "peggedCLP": 16254,
+              "peggedCOP": 2574512,
+              "peggedMXN": 8072,
+              "peggedPEN": 552,
+              "peggedAUD": 504331,
+              "peggedKRW": 26535,
+              "peggedIDR": 3382
+            }
+          },
+          {
+            "date": "1795737600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3384243891,
+              "peggedVAR": 27001,
+              "peggedEUR": 6042969,
+              "peggedUAH": 3107,
+              "peggedARS": 29590,
+              "peggedGBP": 93795,
+              "peggedCAD": 55112,
+              "peggedCHF": 73840,
+              "peggedSGD": 1442781,
+              "peggedPHP": 188187,
+              "peggedTRY": 47913,
+              "peggedREAL": 6787339,
+              "peggedJPY": 8398966,
+              "peggedCLP": 16229,
+              "peggedCOP": 2782702,
+              "peggedMXN": 8014,
+              "peggedPEN": 561,
+              "peggedAUD": 511230,
+              "peggedKRW": 26536,
+              "peggedIDR": 3374
+            }
+          },
+          {
+            "date": "1795824000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3371891401,
+              "peggedVAR": 26950,
+              "peggedEUR": 5820410,
+              "peggedUAH": 3106,
+              "peggedARS": 29849,
+              "peggedGBP": 92893,
+              "peggedCAD": 55189,
+              "peggedCHF": 73850,
+              "peggedSGD": 1481025,
+              "peggedPHP": 187971,
+              "peggedTRY": 47947,
+              "peggedREAL": 6731385,
+              "peggedJPY": 8365312,
+              "peggedCLP": 16217,
+              "peggedCOP": 2564187,
+              "peggedMXN": 9544,
+              "peggedPEN": 554,
+              "peggedAUD": 513260,
+              "peggedKRW": 26540,
+              "peggedIDR": 3379
+            }
+          },
+          {
+            "date": "1795910400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3338456136,
+              "peggedVAR": 26985,
+              "peggedEUR": 5835687,
+              "peggedUAH": 3106,
+              "peggedARS": 29471,
+              "peggedGBP": 92935,
+              "peggedCAD": 55211,
+              "peggedCHF": 73825,
+              "peggedSGD": 1481390,
+              "peggedPHP": 187971,
+              "peggedTRY": 47947,
+              "peggedREAL": 6749079,
+              "peggedJPY": 8345641,
+              "peggedCLP": 16213,
+              "peggedCOP": 2554754,
+              "peggedMXN": 9536,
+              "peggedPEN": 554,
+              "peggedAUD": 512897,
+              "peggedKRW": 26542,
+              "peggedIDR": 3379
+            }
+          },
+          {
+            "date": "1795996800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3329603490,
+              "peggedVAR": 26925,
+              "peggedEUR": 5803646,
+              "peggedUAH": 3102,
+              "peggedARS": 29382,
+              "peggedGBP": 92605,
+              "peggedCAD": 54908,
+              "peggedCHF": 73456,
+              "peggedSGD": 1480918,
+              "peggedPHP": 187982,
+              "peggedTRY": 47890,
+              "peggedREAL": 6794038,
+              "peggedJPY": 8301091,
+              "peggedCLP": 15732,
+              "peggedCOP": 2590364,
+              "peggedMXN": 9476,
+              "peggedPEN": 554,
+              "peggedAUD": 510442,
+              "peggedKRW": 26539,
+              "peggedIDR": 3376
+            }
+          },
+          {
+            "date": "1796083200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3334714198,
+              "peggedVAR": 27097,
+              "peggedEUR": 5824740,
+              "peggedUAH": 3106,
+              "peggedARS": 27539,
+              "peggedGBP": 95765,
+              "peggedCAD": 54950,
+              "peggedCHF": 73019,
+              "peggedSGD": 1478008,
+              "peggedPHP": 188119,
+              "peggedTRY": 47859,
+              "peggedREAL": 6714444,
+              "peggedJPY": 8264390,
+              "peggedCLP": 15801,
+              "peggedCOP": 2344693,
+              "peggedMXN": 7844,
+              "peggedPEN": 554,
+              "peggedAUD": 511384,
+              "peggedKRW": 26528,
+              "peggedIDR": 3370
+            }
+          },
+          {
+            "date": "1796169600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3343146517,
+              "peggedVAR": 26866,
+              "peggedEUR": 5767107,
+              "peggedUAH": 3102,
+              "peggedARS": 28813,
+              "peggedGBP": 96657,
+              "peggedCAD": 55155,
+              "peggedCHF": 72862,
+              "peggedSGD": 1476145,
+              "peggedPHP": 187449,
+              "peggedTRY": 47840,
+              "peggedREAL": 6746018,
+              "peggedJPY": 8140402,
+              "peggedCLP": 15816,
+              "peggedCOP": 2376505,
+              "peggedMXN": 6171,
+              "peggedPEN": 553,
+              "peggedAUD": 512503,
+              "peggedKRW": 26534,
+              "peggedIDR": 3373
+            }
+          },
+          {
+            "date": "1796256000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3323266942,
+              "peggedVAR": 26807,
+              "peggedEUR": 5789567,
+              "peggedUAH": 3093,
+              "peggedARS": 30535,
+              "peggedGBP": 96937,
+              "peggedCAD": 54949,
+              "peggedCHF": 72615,
+              "peggedSGD": 1477668,
+              "peggedPHP": 187206,
+              "peggedTRY": 47809,
+              "peggedREAL": 6829595,
+              "peggedJPY": 8137363,
+              "peggedCLP": 15839,
+              "peggedCOP": 2471012,
+              "peggedMXN": 5661,
+              "peggedPEN": 552,
+              "peggedAUD": 511176,
+              "peggedKRW": 26575,
+              "peggedIDR": 3360
+            }
+          },
+          {
+            "date": "1796342400",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3297250761,
+              "peggedVAR": 23469,
+              "peggedEUR": 5796138,
+              "peggedUAH": 3093,
+              "peggedARS": 31140,
+              "peggedGBP": 105733,
+              "peggedCAD": 55146,
+              "peggedCHF": 72412,
+              "peggedSGD": 1471525,
+              "peggedPHP": 186790,
+              "peggedTRY": 47715,
+              "peggedREAL": 6731678,
+              "peggedJPY": 8024593,
+              "peggedCLP": 15815,
+              "peggedCOP": 2422226,
+              "peggedMXN": 5614,
+              "peggedPEN": 551,
+              "peggedAUD": 510772,
+              "peggedKRW": 26529,
+              "peggedIDR": 3358
+            }
+          },
+          {
+            "date": "1796428800",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3270483379,
+              "peggedVAR": 14237,
+              "peggedEUR": 5682899,
+              "peggedUAH": 3113,
+              "peggedARS": 31399,
+              "peggedGBP": 104381,
+              "peggedCAD": 55049,
+              "peggedCHF": 72242,
+              "peggedSGD": 1511597,
+              "peggedPHP": 187081,
+              "peggedTRY": 47749,
+              "peggedREAL": 6656022,
+              "peggedJPY": 7933871,
+              "peggedCLP": 15739,
+              "peggedCOP": 2473460,
+              "peggedMXN": 5548,
+              "peggedPEN": 551,
+              "peggedAUD": 510734,
+              "peggedKRW": 26527,
+              "peggedIDR": 3362
+            }
+          },
+          {
+            "date": "1796515200",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3221486666,
+              "peggedVAR": 16091,
+              "peggedEUR": 5666061,
+              "peggedUAH": 3113,
+              "peggedARS": 31449,
+              "peggedGBP": 104098,
+              "peggedCAD": 55052,
+              "peggedCHF": 72246,
+              "peggedSGD": 1590645,
+              "peggedPHP": 187081,
+              "peggedTRY": 47749,
+              "peggedREAL": 6681523,
+              "peggedJPY": 7928921,
+              "peggedCLP": 15359,
+              "peggedCOP": 2440769,
+              "peggedMXN": 5535,
+              "peggedPEN": 551,
+              "peggedAUD": 510695,
+              "peggedKRW": 26579,
+              "peggedIDR": 3363
+            }
+          },
+          {
+            "date": "1796601600",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3169473466,
+              "peggedVAR": 16309,
+              "peggedEUR": 5674227,
+              "peggedUAH": 3113,
+              "peggedARS": 31478,
+              "peggedGBP": 105260,
+              "peggedCAD": 54998,
+              "peggedCHF": 72312,
+              "peggedSGD": 1671259,
+              "peggedPHP": 187149,
+              "peggedTRY": 47712,
+              "peggedREAL": 6919817,
+              "peggedJPY": 7879928,
+              "peggedCLP": 15733,
+              "peggedCOP": 2388836,
+              "peggedMXN": 5574,
+              "peggedPEN": 549,
+              "peggedAUD": 507864,
+              "peggedKRW": 26542,
+              "peggedIDR": 3364
+            }
+          },
+          {
+            "date": "1796688000",
+            "totalCirculatingUSD": {
+              "peggedUSD": 3177648653.97,
+              "peggedVAR": 16335.8,
+              "peggedEUR": 5535856.32,
+              "peggedUAH": 3110.91,
+              "peggedARS": 31019.38,
+              "peggedGBP": 101351.99,
+              "peggedCAD": 54545.97,
+              "peggedCHF": 72259.13,
+              "peggedSGD": 1671914.46,
+              "peggedPHP": 186860.34,
+              "peggedTRY": 47674.9,
+              "peggedREAL": 6789702.73,
+              "peggedJPY": 7795939.05,
+              "peggedCLP": 15743.07,
+              "peggedCOP": 2644280.52,
+              "peggedMXN": 5573.22,
+              "peggedPEN": 549.07,
+              "peggedAUD": 507580.48,
+              "peggedKRW": 26530.42,
+              "peggedBOB": 0.08,
+              "peggedIDR": 3363.28
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

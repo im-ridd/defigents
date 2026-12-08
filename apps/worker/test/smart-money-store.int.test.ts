@@ -142,6 +142,7 @@ describe('PostgresSmartMoneyStore', () => {
       roiAllTime: '0',
       volumeAllTime: '1',
       analysisRank: rank,
+      vault: null,
     });
     await store.replaceCandidates([candidate(a, 0), candidate(b, 1), candidate(c, 2), candidate(d, null)]);
     await store.recordAnalysisError(a, 'timeout');

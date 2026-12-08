@@ -96,8 +96,8 @@ export function noPerpAccount(perp: TraderResponse['perp']): boolean {
 }
 
 /** The name shown for a trader: the workspace's label, the venue's name, the provider's label, or none. */
-export function traderName(trader: Pick<DiscoverTrader, 'displayName' | 'smartMoney'>): string | null {
-  return trader.displayName ?? trader.smartMoney?.label ?? null;
+export function traderName(trader: Pick<DiscoverTrader, 'displayName' | 'smartMoney' | 'vault'>): string | null {
+  return trader.vault?.name ?? trader.displayName ?? trader.smartMoney?.label ?? null;
 }
 
 /** Page of a trader, followed or not. */

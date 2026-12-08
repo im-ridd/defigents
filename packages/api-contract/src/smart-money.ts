@@ -28,9 +28,10 @@ export type TraderDirection = z.infer<typeof traderDirection>;
 
 /**
  * Discover lenses: `steady` (more profitable fortnights, small drawdowns), `month` (best PnL of the
- * month: the trend of the moment), `nansen` (traders Nansen labels smart money).
+ * month: the trend of the moment), `vaults` (the venue's vaults anyone can deposit in, largest
+ * first), `nansen` (traders Nansen labels smart money).
  */
-export const discoverLens = z.enum(['steady', 'month', 'nansen']);
+export const discoverLens = z.enum(['steady', 'month', 'vaults', 'nansen']);
 export type DiscoverLens = z.infer<typeof discoverLens>;
 
 /** Account value: under $100k, up to $1M, more. */
@@ -100,6 +101,17 @@ export const smartMoneyLabel = z.object({
 });
 export type SmartMoneyLabel = z.infer<typeof smartMoneyLabel>;
 
+/** A vault of the venue: an account its leader trades with the depositors' money. */
+export const traderVault = z.object({
+  name: z.string(),
+  leader: z.string(),
+  /** Deposits, USD. */
+  tvl: decimalString,
+  /** The venue's annual return, as a fraction. */
+  apr: decimalString.nullable(),
+});
+export type TraderVault = z.infer<typeof traderVault>;
+
 export const discoverTrader = z.object({
   address: z.string(),
   /** The venue's public name, if the trader set one. */
@@ -107,6 +119,7 @@ export const discoverTrader = z.object({
   leaderboard: leaderboardStats.nullable(),
   analysis: traderAnalysis.nullable(),
   smartMoney: smartMoneyLabel.nullable(),
+  vault: traderVault.nullable(),
   /** The workspace's followed wallet with this address, if any. */
   followedId: uuid.nullable(),
 });
@@ -379,6 +392,7 @@ export const traderResponse = z.object({
   leaderboard: leaderboardStats.nullable(),
   analysis: traderAnalysis.nullable(),
   smartMoney: z.array(smartMoneyLabel),
+  vault: traderVault.nullable(),
   perp: z
     .object({
       accountValue: decimalString,

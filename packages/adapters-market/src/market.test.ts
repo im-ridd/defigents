@@ -19,6 +19,7 @@ import {
   BybitAccountRatio,
   BybitOpenInterest,
   CoinbasePremium,
+  DefiLlamaStablecoinChains,
   DefiLlamaStablecoins,
   DeribitOptionsBook,
   DeribitVolatility,
@@ -67,6 +68,10 @@ const SOURCES = {
   },
   'defillama-stablecoins': {
     create: (fetch: FetchFn, clock: Clock) => new DefiLlamaStablecoins({ http: http(fetch, clock) }),
+    metrics: ['stablecoin-supply'],
+  },
+  'defillama-stablecoin-chains': {
+    create: (fetch: FetchFn, clock: Clock) => new DefiLlamaStablecoinChains({ http: http(fetch, clock), clock }),
     metrics: ['stablecoin-supply'],
   },
   'polymarket-fed': {
@@ -269,5 +274,18 @@ describe('US demand and the options (SM-2h)', () => {
       ['put-call-ratio', 'ETH', '1.3501'],
       ['skew-25d', 'ETH', '17.11'],
     ]);
+  });
+});
+
+describe('stablecoins per network (SM-2h)', () => {
+  it('reads a month of the eight networks holding the most, at most twice a day', async () => {
+    const { recordedAt, exchanges } = fixture('defillama-stablecoin-chains');
+    const clock = new ManualClock(recordedAt.getTime());
+    const source = new DefiLlamaStablecoinChains({ http: http(replayFetch(exchanges), clock), clock });
+    const figures = await source.metrics();
+    expect([...subjects(figures)].slice(0, 3)).toEqual(['Ethereum', 'Tron', 'Solana']);
+    expect(subjects(figures).size).toBe(8);
+    expect(figures.filter((f) => f.subject === 'Ethereum')).toHaveLength(31);
+    expect(await source.metrics()).toEqual([]);
   });
 });

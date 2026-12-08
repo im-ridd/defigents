@@ -1,6 +1,14 @@
 import type { ChainId } from '../ids/caip.ts';
 import type { Provider } from '../portfolio/ports.ts';
-import type { LeaderboardEntry, PerpAccount, PerpCurves, PerpFillPage, SmartTrader, TraderAddress } from './model.ts';
+import type {
+  LeaderboardEntry,
+  PerpAccount,
+  PerpCurves,
+  PerpFillPage,
+  PerpVault,
+  SmartTrader,
+  TraderAddress,
+} from './model.ts';
 
 /**
  * Capability ports of the smart money section (ADR 0032). Adapters read public data by address
@@ -20,6 +28,12 @@ export interface PerpAccountReader extends Provider {
 export interface TraderLeaderboardProvider extends Provider {
   readonly venue: ChainId;
   leaderboard(): Promise<readonly LeaderboardEntry[]>;
+}
+
+/** The venue's open vaults that anyone can deposit in (for discovery). */
+export interface VaultListProvider extends Provider {
+  readonly venue: ChainId;
+  vaults(): Promise<readonly PerpVault[]>;
 }
 
 /**

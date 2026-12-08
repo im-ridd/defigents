@@ -6,6 +6,7 @@ import {
   describeMarketMetricsContract,
   describePerpAccountReaderContract,
   describeTraderLeaderboardContract,
+  describeVaultListContract,
   jsonResponse,
   ManualClock,
   parsePreciseJson,
@@ -13,7 +14,7 @@ import {
   type RecordedExchange,
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
-import { HyperliquidAccounts, HyperliquidLeaderboard } from './adapters.ts';
+import { HyperliquidAccounts, HyperliquidLeaderboard, HyperliquidVaults } from './adapters.ts';
 import { HyperliquidMarket, MARKET_COINS } from './market.ts';
 import { FILLS_PER_PAGE, HyperliquidApi, MAX_FILLS } from './api.ts';
 import { HLP_STRATEGY } from './test-addresses.ts';
@@ -49,6 +50,11 @@ describePerpAccountReaderContract('HyperliquidAccounts', {
 describeTraderLeaderboardContract('HyperliquidLeaderboard', {
   create: (fetch, clock) => new HyperliquidLeaderboard({ id: 'hyperliquid-leaderboard', api: api(fetch, clock) }),
   fixtures: read('hyperliquid-leaderboard.json') as RecordedExchange[],
+});
+
+describeVaultListContract('HyperliquidVaults', {
+  create: (fetch, clock) => new HyperliquidVaults({ id: 'hyperliquid-vaults', api: api(fetch, clock) }),
+  fixtures: read('hyperliquid-vaults.json') as RecordedExchange[],
 });
 
 function rawFill(time: number, coin = 'BTC'): Record<string, unknown> {
@@ -128,6 +134,45 @@ describe('HyperliquidLeaderboard', () => {
       address: '0xabcdef0000000000000000000000000000000001',
       windows: { month: { pnl: '-5', roi: '0.01', volume: '1000' }, day: { pnl: '0' } },
     });
+  });
+});
+
+describe('HyperliquidVaults', () => {
+  const row = (address: string, extra: Record<string, unknown> = {}): Record<string, unknown> => ({
+    apr: 0.123456789,
+    pnls: [],
+    summary: {
+      name: ' Growi HF ',
+      vaultAddress: address,
+      leader: '0x00000000000000000000000000000000000000AA',
+      tvl: '150000.5',
+      isClosed: false,
+      relationship: { type: 'normal' },
+      ...extra,
+    },
+  });
+
+  it('keeps open vaults once, without HLP strategies, closed vaults or odd rows', async () => {
+    const open = '0xABCDEF0000000000000000000000000000000001';
+    const rows = [
+      row(open),
+      row(open),
+      row('0xabcdef0000000000000000000000000000000002', { isClosed: true }),
+      row('0xabcdef0000000000000000000000000000000003', { relationship: { type: 'child' } }),
+      row('nope'),
+      { apr: 'x' },
+    ];
+    const fetch: FetchFn = () => Promise.resolve(jsonResponse(200, rows));
+    const vaults = await new HyperliquidVaults({ id: 'hl', api: api(fetch) }).vaults();
+    expect(vaults).toEqual([
+      {
+        address: '0xabcdef0000000000000000000000000000000001',
+        name: 'Growi HF',
+        leader: '0x00000000000000000000000000000000000000aa',
+        tvl: '150000.5',
+        apr: '0.1235',
+      },
+    ]);
   });
 });
 

@@ -48,6 +48,7 @@ import {
   leaderboardView,
   moveView,
   positionView,
+  vaultView,
 } from './smart-money-views.ts';
 import { positionKey, recordedMove, storyView, summaryView, type StoryContext } from './story-views.ts';
 
@@ -126,6 +127,7 @@ function discoverTrader(
     leaderboard: candidate ? leaderboardView(candidate) : null,
     analysis: candidate ? analysisView(candidate) : null,
     smartMoney: smartMoney ? labelView(smartMoney) : null,
+    vault: candidate ? vaultView(candidate) : null,
     followedId: followed.get(address)?.id ?? null,
   };
 }
@@ -376,6 +378,7 @@ export class SmartMoneyService {
       leaderboard: candidate ? leaderboardView(candidate) : null,
       analysis: candidate ? analysisView(candidate) : null,
       smartMoney: (labels.get(address) ?? []).map(labelView),
+      vault: candidate ? vaultView(candidate) : null,
     };
     if (!followed) {
       const account = await this.#deps.traderAccount(address);

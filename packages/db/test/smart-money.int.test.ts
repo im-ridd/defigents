@@ -227,6 +227,7 @@ function candidate(address: string, over: Partial<TraderCandidateRecord> = {}): 
     roiAllTime: '0.004',
     volumeAllTime: '9000000',
     analysisRank: 0,
+    vault: null,
     ...over,
   };
 }
@@ -264,6 +265,21 @@ describe('trader candidates', () => {
       return90d: null,
     });
     expect(byAddress.get(c)?.analyzedAt).toBeNull();
+  });
+
+  it('carry the vault of the venue, dropped with the next list if it is gone', async () => {
+    const [address, leader] = [randomAddress(), randomAddress()];
+    const vault = { name: 'Growi HF', leader, tvl: '1500000.5', apr: '0.1235' };
+    await replaceTraderCandidates(handle.db, [candidate(address, { vault })]);
+    const read = async (): Promise<unknown> =>
+      (await handle.db.select().from(traderCandidates).where(eq(traderCandidates.address, address)))[0];
+    expect(await read()).toMatchObject({ vaultName: 'Growi HF', vaultLeader: leader, vaultTvl: '1500000.5' });
+    await replaceTraderCandidates(handle.db, [candidate(address)]);
+    expect(await read()).toMatchObject({ vaultName: null, vaultLeader: null, vaultTvl: null, vaultApr: null });
+    const broken = { ...vault, leader: 'nobody' };
+    const other = randomAddress();
+    const written = await replaceTraderCandidates(handle.db, [candidate(address, { vault: broken }), candidate(other)]);
+    expect(written).toBe(1);
   });
 
   it('are kept when the new list is empty', async () => {

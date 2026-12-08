@@ -90,14 +90,40 @@ function sizeCondition(size: AccountSize): SQL | undefined {
   return undefined;
 }
 
+function lensCondition(lens: CandidateFilter['lens']): SQL | undefined {
+  if (lens === 'steady') return isNotNull(traderCandidates.positiveFortnights);
+  if (lens === 'vaults') return isNotNull(traderCandidates.vaultName);
+  return undefined;
+}
+
+/**
+ * Bots, market makers and the rest are hidden unless asked for; not among vaults, which are few
+ * and often run by bots that their depositors chose.
+ */
+function styleCondition(filter: CandidateFilter): SQL | undefined {
+  if (filter.style !== undefined) return eq(traderCandidates.style, filter.style);
+  if (filter.showAll || filter.lens === 'vaults') return undefined;
+  const { style } = traderCandidates;
+  return or(isNull(style), notInArray(style, [...HIDDEN_TRADER_STYLES]));
+}
+
+function lensOrder(lens: CandidateFilter['lens']): SQL[] {
+  if (lens === 'steady') {
+    return [
+      desc(traderCandidates.positiveFortnights),
+      sql`${traderCandidates.maxDrawdown} ASC NULLS LAST`,
+      sql`${traderCandidates.return90d} DESC NULLS LAST`,
+    ];
+  }
+  if (lens === 'vaults') return [desc(traderCandidates.vaultTvl)];
+  return [desc(traderCandidates.pnlMonth)];
+}
+
 function candidateConditions(filter: CandidateFilter): (SQL | undefined)[] {
-  const { style, direction } = traderCandidates;
+  const { direction } = traderCandidates;
   return [
-    filter.lens === 'steady' ? isNotNull(traderCandidates.positiveFortnights) : undefined,
-    filter.showAll || filter.style !== undefined
-      ? undefined
-      : or(isNull(style), notInArray(style, [...HIDDEN_TRADER_STYLES])),
-    filter.style === undefined ? undefined : eq(style, filter.style),
+    lensCondition(filter.lens),
+    styleCondition(filter),
     filter.direction === undefined ? undefined : eq(direction, filter.direction),
     sizeCondition(filter.size),
   ];
@@ -272,19 +298,11 @@ export class SmartMoneyRepository {
   }
 
   candidates(filter: CandidateFilter, limit: number): Promise<CandidateRow[]> {
-    const order =
-      filter.lens === 'steady'
-        ? [
-            desc(traderCandidates.positiveFortnights),
-            sql`${traderCandidates.maxDrawdown} ASC NULLS LAST`,
-            sql`${traderCandidates.return90d} DESC NULLS LAST`,
-          ]
-        : [desc(traderCandidates.pnlMonth)];
     return this.#db
       .select()
       .from(traderCandidates)
       .where(and(...candidateConditions(filter)))
-      .orderBy(...order)
+      .orderBy(...lensOrder(filter.lens))
       .limit(limit);
   }
 

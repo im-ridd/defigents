@@ -33,6 +33,7 @@ import { FollowButton } from './follow-button.tsx';
 const LENSES: readonly { value: DiscoverLens; label: string }[] = [
   { value: 'steady', label: 'Steady' },
   { value: 'month', label: 'Hot this month' },
+  { value: 'vaults', label: 'Vaults' },
   { value: 'nansen', label: 'Nansen smart money' },
 ];
 
@@ -40,6 +41,8 @@ const LENS_HINTS: Readonly<Record<DiscoverLens, string>> = {
   steady:
     'Profitable in most of the last six fortnights, with small falls of the account. Bots, market makers and scalpers are hidden.',
   month: 'The largest profits of the last 30 days on the Hyperliquid leaderboard.',
+  vaults:
+    'Hyperliquid vaults holding $100k or more, largest first: a leader trades the money anyone can deposit. Follow one like a trader.',
   nansen: "Traders Nansen labels as smart money, with Nansen's numbers over 30 days.",
 };
 
@@ -93,6 +96,15 @@ function LensMetrics({ trader, lens }: Readonly<{ trader: DiscoverTrader; lens: 
       </>
     );
   }
+  if (lens === 'vaults') {
+    return (
+      <>
+        <Metric label="Deposits">{trader.vault ? money.format(trader.vault.tvl, 'compact') : '—'}</Metric>
+        <Metric label="90-day return">{fractionPercent(analysis?.return90d) || '—'}</Metric>
+        <Metric label="Max fall">{plainPercent(analysis?.maxDrawdown)}</Metric>
+      </>
+    );
+  }
   if (lens === 'month' || !analysis) {
     return (
       <>
@@ -115,6 +127,42 @@ function LensMetrics({ trader, lens }: Readonly<{ trader: DiscoverTrader; lens: 
   );
 }
 
+/** What kind of trader it is: vault, style, direction, a provider's label. */
+function TraderBadges({ trader, lens }: Readonly<{ trader: DiscoverTrader; lens: DiscoverLens }>): JSX.Element | null {
+  const { analysis, vault } = trader;
+  const labelled = trader.smartMoney !== null && lens !== 'nansen';
+  if (!analysis && !vault && !labelled) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {vault ? <Badge>Vault</Badge> : null}
+      {analysis ? <Badge>{STYLE_LABELS[analysis.style]}</Badge> : null}
+      {analysis ? <Badge>{DIRECTION_LABELS[analysis.direction]}</Badge> : null}
+      {labelled ? <Badge tone="good">Nansen smart money</Badge> : null}
+    </div>
+  );
+}
+
+/** The line under the figures: the vault's APR and leader, or the account and its volume. */
+function CardFooter({ trader, lens }: Readonly<{ trader: DiscoverTrader; lens: DiscoverLens }>): JSX.Element | null {
+  const money = useMoney();
+  const { leaderboard, vault } = trader;
+  if (lens === 'vaults' && vault) {
+    return (
+      <p className="text-xs text-zinc-500">
+        APR {fractionPercent(vault.apr) || '—'} on Hyperliquid · led by{' '}
+        <span className="font-mono">{shortAddress(vault.leader)}</span>
+      </p>
+    );
+  }
+  if (!leaderboard || lens === 'month' || lens === 'vaults') return null;
+  return (
+    <p className="text-xs text-zinc-500">
+      Account {money.format(leaderboard.accountValue, 'compact')} · volume 30d{' '}
+      {money.format(leaderboard.volumeMonth, 'compact')}
+    </p>
+  );
+}
+
 function TraderCard({
   trader,
   lens,
@@ -128,9 +176,7 @@ function TraderCard({
   canEdit: boolean;
   onFollowed: () => Promise<void>;
 }>): JSX.Element {
-  const money = useMoney();
   const name = traderName(trader);
-  const { analysis, leaderboard } = trader;
   return (
     <li className="flex min-w-0 flex-col gap-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3 sm:gap-3 sm:p-4">
       <div className="flex items-start justify-between gap-3">
@@ -151,22 +197,11 @@ function TraderCard({
           onFollowed={onFollowed}
         />
       </div>
-      {analysis || (trader.smartMoney && lens !== 'nansen') ? (
-        <div className="flex flex-wrap gap-1.5">
-          {analysis ? <Badge>{STYLE_LABELS[analysis.style]}</Badge> : null}
-          {analysis ? <Badge>{DIRECTION_LABELS[analysis.direction]}</Badge> : null}
-          {trader.smartMoney && lens !== 'nansen' ? <Badge tone="good">Nansen smart money</Badge> : null}
-        </div>
-      ) : null}
+      <TraderBadges trader={trader} lens={lens} />
       <dl className="grid grid-cols-3 gap-3">
         <LensMetrics trader={trader} lens={lens} />
       </dl>
-      {leaderboard && lens !== 'month' ? (
-        <p className="text-xs text-zinc-500">
-          Account {money.format(leaderboard.accountValue, 'compact')} · volume 30d{' '}
-          {money.format(leaderboard.volumeMonth, 'compact')}
-        </p>
-      ) : null}
+      <CardFooter trader={trader} lens={lens} />
     </li>
   );
 }
@@ -361,6 +396,12 @@ export function Discover({
   );
 }
 
+function emptyText(lens: DiscoverLens, early: boolean): string {
+  if (early) return 'Few traders are analysed yet: a few hundred are analysed through each day. Look again later.';
+  if (lens === 'vaults') return 'No vault matches. Vaults are read with the leaderboard, once a day.';
+  return 'No trader matches. Try other filters.';
+}
+
 function TraderGrid({
   data,
   lens,
@@ -377,13 +418,7 @@ function TraderGrid({
   if (data.lens !== lens) return <p className="text-sm text-zinc-500">Loading…</p>;
   if (data.traders.length === 0) {
     const early = lens === 'steady' && data.analyzed < EARLY_ANALYSIS;
-    return (
-      <p className="text-sm text-zinc-500">
-        {early
-          ? 'Few traders are analysed yet: a few hundred are analysed through each day. Look again later.'
-          : 'No trader matches. Try other filters.'}
-      </p>
-    );
+    return <p className="text-sm text-zinc-500">{emptyText(lens, early)}</p>;
   }
   return (
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

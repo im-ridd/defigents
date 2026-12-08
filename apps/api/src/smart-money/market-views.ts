@@ -97,7 +97,22 @@ export function stablecoinsView(snapshots: MarketSnapshots): StablecoinsView | n
     valueUsd,
     change7d: relativeChange(valueUsd, read(snapshots.weekAgo)),
     change30d: relativeChange(valueUsd, read(snapshots.monthAgo)),
+    chains: stablecoinChains(snapshots),
   };
+}
+
+/** Stablecoins on each network read, the largest first, with their change in a week. */
+function stablecoinChains(snapshots: MarketSnapshots): StablecoinsView['chains'] {
+  const supply = (f: MetricFigure): boolean =>
+    f.venue === 'defillama' && f.metric === 'stablecoin-supply' && f.subject !== WHOLE_MARKET;
+  return snapshots.now.figures
+    .filter(supply)
+    .map((f) => {
+      const valueUsd = decimal(f.value);
+      const weekAgo = snapshots.weekAgo.get('defillama', 'stablecoin-supply', f.subject);
+      return { chain: f.subject, valueUsd, change7d: relativeChange(valueUsd, weekAgo) };
+    })
+    .toSorted((a, b) => compareDecimals(b.valueUsd, a.valueUsd));
 }
 
 /** A figure of each major now and a day before, for the majors that have it. */

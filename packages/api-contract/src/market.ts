@@ -37,6 +37,8 @@ export const stablecoinsView = z.object({
   /** Change as a fraction; null without a reading then. */
   change7d: decimalString.nullable(),
   change30d: decimalString.nullable(),
+  /** The networks holding the most (SM-2h), the largest first. */
+  chains: z.array(z.object({ chain: z.string(), valueUsd: decimalString, change7d: decimalString.nullable() })),
 });
 export type StablecoinsView = z.infer<typeof stablecoinsView>;
 

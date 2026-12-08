@@ -3,16 +3,20 @@ import {
   analyzeCurve,
   analyzeExposure,
   analyzeStyle,
+  isListedVault,
   isTraderCandidate,
   perpMoves,
   POSITIONING_COHORT,
   positioningOf,
   STYLE_WINDOW_DAYS,
+  vaultsFirst,
   type LeaderboardEntry,
   type PerpAccount,
   type PerpAccountReader,
+  type PerpVault,
   type TraderAddress,
   type TraderLeaderboardProvider,
+  type VaultListProvider,
 } from '@defigents/core';
 import type { CandidateAnalysisRecord, TraderCandidateRecord } from '@defigents/db';
 import type { Clock } from '@defigents/providers';
@@ -112,9 +116,14 @@ export async function readFollowedCurves(deps: SmartMoneyDependencies): Promise<
 
 export interface DiscoveryDependencies extends SmartMoneyDependencies {
   readonly leaderboard: TraderLeaderboardProvider;
+  readonly vaults: VaultListProvider;
 }
 
-function candidateRecord(entry: LeaderboardEntry, rank: number | undefined): TraderCandidateRecord {
+function candidateRecord(
+  entry: LeaderboardEntry,
+  rank: number | undefined,
+  vault: PerpVault | undefined,
+): TraderCandidateRecord {
   const { day, week, month, allTime } = entry.windows;
   return {
     address: entry.address,
@@ -131,15 +140,35 @@ function candidateRecord(entry: LeaderboardEntry, rank: number | undefined): Tra
     roiAllTime: allTime.roi,
     volumeAllTime: allTime.volume,
     analysisRank: rank !== undefined && rank < ANALYZED_CANDIDATES ? rank : null,
+    vault: vault ? { name: vault.name, leader: vault.leader, tvl: vault.tvl, apr: vault.apr } : null,
   };
 }
 
-/** Today's leaderboard, filtered into the candidates; returns how many were kept. */
+/** The venue's vaults big enough to list, or the reason they could not be read. */
+async function listedVaults(provider: VaultListProvider): Promise<{ vaults: readonly PerpVault[]; failure?: Error }> {
+  try {
+    return { vaults: (await provider.vaults()).filter(isListedVault) };
+  } catch (error) {
+    return { vaults: [], failure: new Error(`vaults: ${errorText(error)}`, { cause: error }) };
+  }
+}
+
+/**
+ * Today's leaderboard, filtered into the candidates, the venue's vaults among them marked and
+ * analysed first; returns how many were kept. Without the vaults the list is still saved, then the
+ * job fails, so the admin page shows it.
+ */
 export async function refreshCandidates(deps: DiscoveryDependencies): Promise<number> {
   const entries = (await deps.leaderboard.leaderboard()).filter(isTraderCandidate);
   if (entries.length === 0) return 0;
-  const rank = new Map(analysisOrder(entries).map((address, i) => [address, i] as const));
-  return deps.store.replaceCandidates(entries.map((e) => candidateRecord(e, rank.get(e.address))));
+  const { vaults, failure } = await listedVaults(deps.vaults);
+  const vaultOf = new Map(vaults.map((v) => [v.address, v] as const));
+  const rank = new Map(vaultsFirst(analysisOrder(entries), vaults).map((address, i) => [address, i] as const));
+  const written = await deps.store.replaceCandidates(
+    entries.map((e) => candidateRecord(e, rank.get(e.address), vaultOf.get(e.address))),
+  );
+  if (failure) throw failure;
+  return written;
 }
 
 const twoPlaces = (value: number | undefined): string | null => (value === undefined ? null : value.toFixed(2));

@@ -1,6 +1,14 @@
 import { addDecimals, compareDecimals, divideDecimals, multiplyDecimals, sumDecimals } from '../decimal-math.ts';
 import { decimal, type DecimalString } from '../decimal.ts';
-import type { CurvePoint, LeaderboardEntry, PerpAccount, PerpFill, PerpFillPage, TraderAddress } from './model.ts';
+import type {
+  CurvePoint,
+  LeaderboardEntry,
+  PerpAccount,
+  PerpFill,
+  PerpFillPage,
+  PerpVault,
+  TraderAddress,
+} from './model.ts';
 
 /**
  * Trader analysis for the discovery lenses (ADR 0032): pure functions over what the venue serves,
@@ -243,4 +251,25 @@ export function analysisOrder(entries: readonly LeaderboardEntry[]): TraderAddre
   const best = (e: LeaderboardEntry): number =>
     Math.min(byAllTime.get(e.address) ?? Infinity, byMonth.get(e.address) ?? Infinity);
   return [...entries].sort((a, b) => best(a) - best(b)).map((e) => e.address);
+}
+
+/** Vaults smaller than this are left out of the discovery (a few dozen on Hyperliquid pass). */
+export const VAULT_MIN_TVL_USD = decimal('100000');
+
+export function isListedVault(vault: PerpVault): boolean {
+  return compareDecimals(vault.tvl, VAULT_MIN_TVL_USD) >= 0;
+}
+
+/**
+ * The analysis order with the vaults in it moved first, largest first: the Vaults lens is short
+ * and every vault in it gets its curve and style read.
+ */
+export function vaultsFirst(order: readonly TraderAddress[], vaults: readonly PerpVault[]): TraderAddress[] {
+  const ordered = new Set(order);
+  const first = vaults
+    .filter((v) => ordered.has(v.address))
+    .sort((a, b) => compareDecimals(b.tvl, a.tvl))
+    .map((v) => v.address);
+  const moved = new Set(first);
+  return [...first, ...order.filter((address) => !moved.has(address))];
 }

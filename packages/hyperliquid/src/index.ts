@@ -1,8 +1,9 @@
-export { HyperliquidAccounts, HyperliquidLeaderboard, type HyperliquidOptions } from './adapters.ts';
+export { HyperliquidAccounts, HyperliquidLeaderboard, HyperliquidVaults, type HyperliquidOptions } from './adapters.ts';
 export {
   FILLS_PER_PAGE,
   HYPERLIQUID_INFO_URL,
   HYPERLIQUID_LEADERBOARD_URL,
+  HYPERLIQUID_VAULTS_URL,
   HyperliquidApi,
   MAX_FILLS,
   type HyperliquidApiOptions,

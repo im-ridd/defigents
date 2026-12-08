@@ -161,9 +161,28 @@ function StableDetail({ stable }: Readonly<{ stable: StablecoinsView }>): JSX.El
           </>
         )}
       </p>
+      {stable.chains.length > 0 ? (
+        <ul className="space-y-1.5">
+          {stable.chains.map((c) => (
+            <li key={c.chain} className="flex items-baseline justify-between gap-3 text-sm tabular-nums">
+              <span className="truncate text-zinc-300">{c.chain}</span>
+              <span className="shrink-0">
+                {money.format(c.valueUsd, 'compact')}{' '}
+                <span className="text-xs">
+                  {c.change7d === null ? null : (
+                    <>
+                      <Change value={c.change7d} places={1} /> <span className="text-zinc-500">7d</span>
+                    </>
+                  )}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <Explain>
         Stablecoins in circulation, from DefiLlama: money parked in dollars, ready to buy. A growing supply means money
-        coming into crypto; a shrinking one, money leaving.
+        coming into crypto; a shrinking one, money leaving. By network: where that money sits and where it moves.
       </Explain>
     </>
   );

@@ -2,6 +2,7 @@ import {
   compareDecimals,
   CURVE_WINDOWS,
   decimal,
+  decimalFromNumber,
   HYPERLIQUID,
   InvalidIdentifierError,
   multiplyDecimals,
@@ -18,8 +19,10 @@ import {
   type PerpFill,
   type PerpFillPage,
   type PerpPosition,
+  type PerpVault,
   type TraderAddress,
   type TraderLeaderboardProvider,
+  type VaultListProvider,
   type WindowStats,
 } from '@defigents/core';
 import { systemClock, type Clock } from '@defigents/providers';
@@ -30,6 +33,7 @@ import {
   type RawFill,
   type RawLeaderboardRow,
   type RawPortfolio,
+  type RawVaultRow,
 } from './api.ts';
 
 export interface HyperliquidOptions {
@@ -199,5 +203,45 @@ export class HyperliquidLeaderboard implements TraderLeaderboardProvider {
 
   async leaderboard(): Promise<readonly LeaderboardEntry[]> {
     return (await this.#api.leaderboard()).flatMap((row) => toEntry(row) ?? []);
+  }
+}
+
+/** The return is a JSON float: kept to four decimals of a fraction (0.01%). */
+const APR_UNIT = 10_000;
+
+function toVault(row: RawVaultRow): PerpVault | undefined {
+  const { summary } = row;
+  if (summary.isClosed || summary.relationship?.type === 'child') return undefined;
+  if (!EVM_ADDRESS.test(summary.vaultAddress) || !EVM_ADDRESS.test(summary.leader)) return undefined;
+  const name = summary.name.trim();
+  if (name === '') return undefined;
+  return {
+    address: traderAddress(summary.vaultAddress),
+    name,
+    leader: traderAddress(summary.leader),
+    tvl: summary.tvl,
+    apr: decimalFromNumber(Math.round(row.apr * APR_UNIT) / APR_UNIT),
+  };
+}
+
+/** Open Hyperliquid vaults anyone can deposit in; the strategies inside HLP are left out. */
+export class HyperliquidVaults implements VaultListProvider {
+  readonly id: string;
+  readonly venue: ChainId = HYPERLIQUID;
+  readonly #api: HyperliquidApi;
+
+  constructor(options: HyperliquidOptions) {
+    this.id = options.id;
+    this.#api = options.api;
+  }
+
+  async vaults(): Promise<readonly PerpVault[]> {
+    const seen = new Set<string>();
+    return (await this.#api.vaults()).flatMap((row) => {
+      const vault = toVault(row);
+      if (vault === undefined || seen.has(vault.address)) return [];
+      seen.add(vault.address);
+      return [vault];
+    });
   }
 }

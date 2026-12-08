@@ -6,7 +6,9 @@ import {
   analyzeExposure,
   analyzeStyle,
   holdingHours,
+  isListedVault,
   isTraderCandidate,
+  vaultsFirst,
 } from './metrics.ts';
 import {
   HYPERLIQUID,
@@ -16,6 +18,7 @@ import {
   type LeaderboardEntry,
   type PerpFill,
   type PerpPosition,
+  type PerpVault,
   type WindowStats,
 } from './model.ts';
 
@@ -205,5 +208,26 @@ describe('candidates', () => {
       entry(D, '1000', '0.5'),
     ]);
     expect(order).toEqual([B, C, D, A]);
+  });
+});
+
+describe('vaults', () => {
+  const vault = (address: string, tvl: string): PerpVault => ({
+    address: traderAddress(address),
+    name: 'Vault',
+    leader: traderAddress(D),
+    tvl: decimal(tvl),
+    apr: decimal('0.2'),
+  });
+
+  it('lists vaults from $100k of deposits', () => {
+    expect(isListedVault(vault(A, '100000'))).toBe(true);
+    expect(isListedVault(vault(A, '99999.99'))).toBe(false);
+  });
+
+  it('moves the vaults among the candidates first, largest first, the rest in its order', () => {
+    const order = [A, B, C, D].map((x) => traderAddress(x));
+    const vaults = [vault(C, '200000'), vault(D, '900000'), vault('0x' + 'e'.repeat(40), '1')];
+    expect(vaultsFirst(order, vaults)).toEqual([D, C, A, B]);
   });
 });

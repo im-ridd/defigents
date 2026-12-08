@@ -21,6 +21,7 @@ import {
   type PerpAccountReader,
   type SmartTraderListProvider,
   type TraderLeaderboardProvider,
+  type VaultListProvider,
 } from '@defigents/core';
 import type { Clock } from '@defigents/providers';
 import { Queue, Worker, type Job } from 'bullmq';
@@ -197,6 +198,7 @@ export interface SmartMoneyOptions {
   readonly db: Database;
   readonly reader: PerpAccountReader;
   readonly leaderboard: TraderLeaderboardProvider;
+  readonly vaults: VaultListProvider;
   readonly smartTraderLists: readonly SmartTraderListProvider[];
   readonly followedEvm: FollowedEvmServices | undefined;
   readonly prices: PortfolioServices['prices'];
@@ -222,6 +224,7 @@ export async function startSmartMoney(options: SmartMoneyOptions): Promise<() =>
     store: new PostgresSmartMoneyStore(db),
     reader: options.reader,
     leaderboard: options.leaderboard,
+    vaults: options.vaults,
     clock,
   };
   const lists = {

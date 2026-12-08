@@ -1,0 +1,1209 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://stats-data.hyperliquid.xyz/Mainnet/vaults"
+    },
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "apr": 0.294834507633432,
+          "pnls": [],
+          "summary": {
+            "name": "HLP Strategy A",
+            "vaultAddress": "0x010461c14e146ac35fe42271bdc1134ee31c703a",
+            "leader": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303",
+            "tvl": "3217550.4754400002",
+            "isClosed": false,
+            "relationship": {
+              "type": "child"
+            },
+            "createTimeMillis": 1683243598416
+          }
+        },
+        {
+          "apr": 1.0924108626778595,
+          "pnls": [],
+          "summary": {
+            "name": "NEET WORLD ORDER",
+            "vaultAddress": "0x0399976a0e0c504da1c07fedb91c30edfd7e4395",
+            "leader": "0xbd9c944dcfb31cd24c81ebf1c974d950f44e42b8",
+            "tvl": "142788.097155",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1779832618285
+          }
+        },
+        {
+          "apr": 0.38622818337273024,
+          "pnls": [],
+          "summary": {
+            "name": "Edge & Hedge",
+            "vaultAddress": "0x060d01aa996003b3731a992462d7f0ba68bf3b04",
+            "leader": "0x42623454883485fc818082df6187f60ec980af8c",
+            "tvl": "547670.745137",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1765383115883
+          }
+        },
+        {
+          "apr": -0.2553167199534892,
+          "pnls": [],
+          "summary": {
+            "name": "[ Systemic Strategies ] L/S Grids",
+            "vaultAddress": "0x07fd993f0fa3a185f7207adccd29f7a87404689d",
+            "leader": "0x2b804617c6f63c040377e95bb276811747006f4b",
+            "tvl": "3871359.8963580001",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1737611331869
+          }
+        },
+        {
+          "apr": -0.6503006553401545,
+          "pnls": [],
+          "summary": {
+            "name": "Portola Strategies",
+            "vaultAddress": "0x0d294c5cbd3895d23b6720607e86fa4911103e26",
+            "leader": "0xb641dea54ad5efdab234cda2d7d522b2e0330852",
+            "tvl": "151482.207719",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1788837318844
+          }
+        },
+        {
+          "apr": 0.032484297329586444,
+          "pnls": [],
+          "summary": {
+            "name": "Akka Hyper AI",
+            "vaultAddress": "0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
+            "leader": "0x190c5972c541afdcbc43616c091abd18cde8c1ef",
+            "tvl": "107695.63183",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1762853276797
+          }
+        },
+        {
+          "apr": -0.036997052588757615,
+          "pnls": [],
+          "summary": {
+            "name": "Stratwise Multi-Asset Public",
+            "vaultAddress": "0x0ff219ac20596b457558341bc410bc7a08a1394c",
+            "leader": "0xed6bf35cba1f5e2edfd2955505904dbd605ab121",
+            "tvl": "253606.053565",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1784213313852
+          }
+        },
+        {
+          "apr": -0.01026320372432348,
+          "pnls": [],
+          "summary": {
+            "name": "Orbit Value Strategies",
+            "vaultAddress": "0x115849ce84370f25cadcf0d348510d73837e1aa5",
+            "leader": "0xf292b42e6167e0d591449ebd67d2e989a3479edf",
+            "tvl": "1141514.635369",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1765765752661
+          }
+        },
+        {
+          "apr": -0.00303825990705078,
+          "pnls": [],
+          "summary": {
+            "name": "TetraVault",
+            "vaultAddress": "0x12fdf84e5296598c16352ea18dac1c298fbd9bab",
+            "leader": "0x1816fa54c6b54c0d010632745355551d5f9512fb",
+            "tvl": "131304.197523",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1792209510069
+          }
+        },
+        {
+          "apr": 0.3608773266271109,
+          "pnls": [],
+          "summary": {
+            "name": "Quantitative Market Neutral Strategy",
+            "vaultAddress": "0x14ecb3f4932522b8d508fa6e237e2746a4999feb",
+            "leader": "0xb6a866e483e5566dfbd7324bc552f11dbed87e7a",
+            "tvl": "713676.602705",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1775702598268
+          }
+        },
+        {
+          "apr": -0.15192085152870427,
+          "pnls": [],
+          "summary": {
+            "name": "Growi HF",
+            "vaultAddress": "0x1e37a337ed460039d1b15bd3bc489de789768d5e",
+            "leader": "0x7789450871fb1315fa982ccb8039cb34e8f2f60d",
+            "tvl": "8246041.8801480001",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1720440504732
+          }
+        },
+        {
+          "apr": 1.3471837212292341,
+          "pnls": [],
+          "summary": {
+            "name": "Goon Edging",
+            "vaultAddress": "0x2431edfcb662e6ff6deab113cc91878a0b53fb0f",
+            "leader": "0x90b88a8df1ad60f87b30032482b9907b89637c96",
+            "tvl": "187884.465704",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1738775038001
+          }
+        },
+        {
+          "apr": 0.08160767720599404,
+          "pnls": [],
+          "summary": {
+            "name": "Deposit. Forget. Wake up richer",
+            "vaultAddress": "0x253b88ebaa7c321d4803c0cfaf708684e3de32be",
+            "leader": "0x55086f715ca142b34db9af614611ebd853224582",
+            "tvl": "489678.413052",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1758546087908
+          }
+        },
+        {
+          "apr": 0.005529189115663997,
+          "pnls": [],
+          "summary": {
+            "name": "HLP Liquidator",
+            "vaultAddress": "0x2e3d94f0562703b25c83308a05046ddaf9a8dd14",
+            "leader": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303",
+            "tvl": "1000000.0",
+            "isClosed": false,
+            "relationship": {
+              "type": "child"
+            },
+            "createTimeMillis": 1691611702083
+          }
+        },
+        {
+          "apr": 0.019098,
+          "pnls": [],
+          "summary": {
+            "name": "HLP Liquidator 4",
+            "vaultAddress": "0x2ed5c4484ea3ff8b57d5f2fb152a40d9f2b68308",
+            "leader": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303",
+            "tvl": "1000000.0",
+            "isClosed": false,
+            "relationship": {
+              "type": "child"
+            },
+            "createTimeMillis": 1763195061468
+          }
+        },
+        {
+          "apr": -0.08571768294566359,
+          "pnls": [],
+          "summary": {
+            "name": "Delta_01",
+            "vaultAddress": "0x3005fade4c0df5e1cd187d7062da359416f0eb8e",
+            "leader": "0x43c63ea7775a4f7ee93fcdd096f4ff92a9fe4054",
+            "tvl": "669533.3403630001",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1724595420047
+          }
+        },
+        {
+          "apr": -0.03534667668422538,
+          "pnls": [],
+          "summary": {
+            "name": "HLP Strategy B",
+            "vaultAddress": "0x31ca8395cf837de08b24da3f660e77761dfb974b",
+            "leader": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303",
+            "tvl": "3036750.1115330001",
+            "isClosed": false,
+            "relationship": {
+              "type": "child"
+            },
+            "createTimeMillis": 1683243600725
+          }
+        },
+        {
+          "apr": 0.43903785700064235,
+          "pnls": [],
+          "summary": {
+            "name": "Abs Return Sophon Quant",
+            "vaultAddress": "0x35d92bd6571d0bdc5413250b28692e6be905d67b",
+            "leader": "0x1934aa5aeea8c6f5ef7e91d597b26d65cdcbf237",
+            "tvl": "152064.795111",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1778469587763
+          }
+        },
+        {
+          "apr": -0.07810288910911903,
+          "pnls": [],
+          "summary": {
+            "name": "Value token strategy",
+            "vaultAddress": "0x36dc8d4188c57008b7ddbc21662ef28a88a9c684",
+            "leader": "0x349bd094209d50280dfaca12779576c748395c15",
+            "tvl": "176067.278973",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1770887875902
+          }
+        },
+        {
+          "apr": 0.04918074745608604,
+          "pnls": [],
+          "summary": {
+            "name": "Jay Pennies to Jay Dollars",
+            "vaultAddress": "0x3b4f22366857da94f9346f88eac84718c8a8d48d",
+            "leader": "0x20a510e57a5d17fd0a07d4d7435db2854ea5ced0",
+            "tvl": "233404.405222",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1745010491898
+          }
+        },
+        {
+          "apr": -0.3892954666323836,
+          "pnls": [],
+          "summary": {
+            "name": "Ultron",
+            "vaultAddress": "0x45e7014f092c5f9c39482caec131346f13ac5e73",
+            "leader": "0x8d3f2ecf66c4752fcb6800d892beead654f6c056",
+            "tvl": "489982.982443",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1764780510678
+          }
+        },
+        {
+          "apr": 0.02729026359893827,
+          "pnls": [],
+          "summary": {
+            "name": "HLP Strategy X",
+            "vaultAddress": "0x469f690213c467c39a23efacfd2816896009d7d8",
+            "leader": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303",
+            "tvl": "101026674.2388339937",
+            "isClosed": false,
+            "relationship": {
+              "type": "child"
+            },
+            "createTimeMillis": 1766221022171
+          }
+        },
+        {
+          "apr": -0.43432380941155235,
+          "pnls": [],
+          "summary": {
+            "name": "Black Ops",
+            "vaultAddress": "0x49a648936441b22f28f069d3c088928682b277ae",
+            "leader": "0x970ed103da353023dc6726c04f183b38ce35943c",
+            "tvl": "754836.812365",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1767799704593
+          }
+        },
+        {
+          "apr": 0.018332055351641292,
+          "pnls": [],
+          "summary": {
+            "name": "FKA - FK Capital Alpha Fund",
+            "vaultAddress": "0x4a01f1097a03495ac0054a845c991d9749f81a00",
+            "leader": "0xfd13e2cb66d9e06a645f371a8931a62877ef4831",
+            "tvl": "210520.55536",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1768328395005
+          }
+        },
+        {
+          "apr": -0.24317283751218738,
+          "pnls": [],
+          "summary": {
+            "name": "pmalt",
+            "vaultAddress": "0x4dec0a851849056e259128464ef28ce78afa27f6",
+            "leader": "0x526178b96c8c5d7a4e4f76f298ec0170aa0d1d2a",
+            "tvl": "146551.231099",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1728753299356
+          }
+        },
+        {
+          "apr": -0.04411355227506324,
+          "pnls": [],
+          "summary": {
+            "name": "Aquila Chrysaetos",
+            "vaultAddress": "0x50e2fe552727a4b8692c192b4f96d1a6b0d44394",
+            "leader": "0x58206237b3fcfcbb4c9b60317cf652a29089f224",
+            "tvl": "100205.294373",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1754285928164
+          }
+        },
+        {
+          "apr": 1.4124502977329518,
+          "pnls": [],
+          "summary": {
+            "name": "Crypto Trading Channel",
+            "vaultAddress": "0x51b62b4bf8df6f2795b3da30cb46aa47f9f230a8",
+            "leader": "0x8c8290ebf5d157b236948b9f66d09d426503f198",
+            "tvl": "244169.870199",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1733095876962
+          }
+        },
+        {
+          "apr": 1.0033523630359382,
+          "pnls": [],
+          "summary": {
+            "name": "FuturAI Labs - High Sharpe, Medium Volatility",
+            "vaultAddress": "0x53375ca9a649f337d83d0834fec0db97640a2a06",
+            "leader": "0x92f33bee92dd86db292e3bc8500ffc5619d50430",
+            "tvl": "295598.646111",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1775033630760
+          }
+        },
+        {
+          "apr": -0.38502350182731016,
+          "pnls": [],
+          "summary": {
+            "name": "DOUBLETOP Vault",
+            "vaultAddress": "0x53f8f390fd4f70941c5d160a964f6893c8dbceff",
+            "leader": "0xfb9c70230c93856c2429384f875d9a896d33d388",
+            "tvl": "4336649.1071380004",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1781705968608
+          }
+        },
+        {
+          "apr": 2.547374278701385,
+          "pnls": [],
+          "summary": {
+            "name": "+convexity",
+            "vaultAddress": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
+            "leader": "0xc6fd7c7bc701c802cf2e75fa19cacd5e4c55af9c",
+            "tvl": "1759222.7717170001",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1755970823330
+          }
+        },
+        {
+          "apr": -0.4987953353697397,
+          "pnls": [],
+          "summary": {
+            "name": "Hyperliquidity Trader (HLT)",
+            "vaultAddress": "0x5a733b25a17dc0f26b862ca9e32b439801b1a8c7",
+            "leader": "0x0a0b4d654d967a00407f5329588a258b68a4f615",
+            "tvl": "205566.016336",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1693528054634
+          }
+        },
+        {
+          "apr": -0.6420230537078572,
+          "pnls": [],
+          "summary": {
+            "name": "HLP Liquidator 3",
+            "vaultAddress": "0x5e177e5e39c0f4e421f5865a6d8beed8d921cb70",
+            "leader": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303",
+            "tvl": "501167.724809",
+            "isClosed": false,
+            "relationship": {
+              "type": "child"
+            },
+            "createTimeMillis": 1763195012608
+          }
+        },
+        {
+          "apr": -0.5659718222098923,
+          "pnls": [],
+          "summary": {
+            "name": "BredoStrategy",
+            "vaultAddress": "0x654016a8c9fcf0c4cb7ed6078aba21f7f399f7b7",
+            "leader": "0xf5f569a7006860e6e17c92ba9d5959090acf0336",
+            "tvl": "3050226.3675390002",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1771339341792
+          }
+        },
+        {
+          "apr": -0.19615498545579702,
+          "pnls": [],
+          "summary": {
+            "name": "BULBUL2DAO",
+            "vaultAddress": "0x65aee08c9235025355ac6c5ad020fb167ecef4fe",
+            "leader": "0xf230daae38627c46367334a7494dc37861b4d3ef",
+            "tvl": "353309.926219",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1734386501194
+          }
+        },
+        {
+          "apr": -0.8173316137835291,
+          "pnls": [],
+          "summary": {
+            "name": "Enjoyooor V3",
+            "vaultAddress": "0x7178cc2d79160d524858c843e350ed8207de0854",
+            "leader": "0x83046ec02c58df0448e0f4219413c0a16e6d42b9",
+            "tvl": "375531.237938",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1776458197928
+          }
+        },
+        {
+          "apr": -0.5279440872871921,
+          "pnls": [],
+          "summary": {
+            "name": "Long LINK Short XRP",
+            "vaultAddress": "0x73ce82fb75868af2a687e9889fcf058dd1cf8ce9",
+            "leader": "0xe2823659be02e0f48a4660e4da008b5e1abfdf29",
+            "tvl": "1336833.4210039999",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1753309114706
+          }
+        },
+        {
+          "apr": 0.6199875015792808,
+          "pnls": [],
+          "summary": {
+            "name": "Brob",
+            "vaultAddress": "0x7491180d3e43719bd8a53cdfbef27a1527a1d90f",
+            "leader": "0xc8e006b05694165e5459d5ac297c6857f97d8f23",
+            "tvl": "302141.604459",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1773448464782
+          }
+        },
+        {
+          "apr": -0.16257521941184858,
+          "pnls": [],
+          "summary": {
+            "name": "AILAB TEST ULTRA",
+            "vaultAddress": "0x780825f3f0ad6799e304fb843387934c1fa06e70",
+            "leader": "0x4692441b5a9e26a690eea6d2f36139679add737b",
+            "tvl": "1081467.8829950001",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1766809482609
+          }
+        },
+        {
+          "apr": -0.022791949706829604,
+          "pnls": [],
+          "summary": {
+            "name": "reverse mid curver",
+            "vaultAddress": "0x797327122c5ed1b1530e452b7f8723ba834b4c6a",
+            "leader": "0xbee6b4106fc23d7a39101d7d684ebe26862e56fe",
+            "tvl": "202123.754485",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1763675981092
+          }
+        },
+        {
+          "apr": 5.798397584923721,
+          "pnls": [],
+          "summary": {
+            "name": "alpha-032",
+            "vaultAddress": "0x7d97f7cb48ecc966d75a746b811ca93f1fd6e7ef",
+            "leader": "0x11eaed910eefa22056ef5d2aefb0d632cc0f6906",
+            "tvl": "263521.564398",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1770301186094
+          }
+        },
+        {
+          "apr": -0.017870974711382426,
+          "pnls": [],
+          "summary": {
+            "name": "AIQuantPulse",
+            "vaultAddress": "0x8231fdf9997c003a267374b45fb25c0455aa1dcb",
+            "leader": "0xcbdf15e12fc3b8e8fc8bacf577c4d1071cf2b4b3",
+            "tvl": "911856.480432",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1770019526140
+          }
+        },
+        {
+          "apr": -0.12625058471095305,
+          "pnls": [],
+          "summary": {
+            "name": "KARAVELA VAULTS",
+            "vaultAddress": "0x8825e6ed11c7f9c0874579c9f4bba192b9e81c8f",
+            "leader": "0x0483797d914cf3a104b16a4c277c8f43fe484008",
+            "tvl": "124983.377424",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1765996494377
+          }
+        },
+        {
+          "apr": -0.02090300186198054,
+          "pnls": [],
+          "summary": {
+            "name": "HyperNeutral #1",
+            "vaultAddress": "0x8bb033130be354eed1110ce7228d7095f001d9fe",
+            "leader": "0xc6a06131c84c0c9d2d4c293c349be0c6d5112893",
+            "tvl": "111193.046457",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1751352751471
+          }
+        },
+        {
+          "apr": 1.792092167585692,
+          "pnls": [],
+          "summary": {
+            "name": "Elsewhere",
+            "vaultAddress": "0x8fc7c0442e582bca195978c5a4fdec2e7c5bb0f7",
+            "leader": "0xf5d0308ac17a33e666326df43788afaa4100b9eb",
+            "tvl": "934322.002168",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1720180151099
+          }
+        },
+        {
+          "apr": -0.0008677608073787414,
+          "pnls": [],
+          "summary": {
+            "name": "Symphony",
+            "vaultAddress": "0x9114a5161f18739ced233190861ea275c8b3a99b",
+            "leader": "0x3b290def8e0b287a2c8ac0ae1ab31642caecc7e7",
+            "tvl": "262450.513794",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1756589039954
+          }
+        },
+        {
+          "apr": -0.13191519169334115,
+          "pnls": [],
+          "summary": {
+            "name": "Wonderland",
+            "vaultAddress": "0x9a88dd4eacc3aa561c4f50ec66bcede831bec813",
+            "leader": "0x228ed7bff391e92ba3ddcbcda8db7a0134ef2587",
+            "tvl": "112914.518608",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1752526476662
+          }
+        },
+        {
+          "apr": -0.06585663103317844,
+          "pnls": [],
+          "summary": {
+            "name": "AceVault Hyper01",
+            "vaultAddress": "0x9e02aca9865e1859bb7865f6f64801e804a173df",
+            "leader": "0x36752718b4f769a6cfd6f552818f5911c8b649da",
+            "tvl": "158389.377546",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1755508311548
+          }
+        },
+        {
+          "apr": -0.09538461791828898,
+          "pnls": [],
+          "summary": {
+            "name": "PF1",
+            "vaultAddress": "0xa1b6d8efbcb2fb750a84dbc05649fa4968034f04",
+            "leader": "0xb5e32ad7740f86346503352c53aabcb154cfa3f9",
+            "tvl": "428094.189008",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1749767127564
+          }
+        },
+        {
+          "apr": -0.00006027840592463982,
+          "pnls": [],
+          "summary": {
+            "name": "Kairos Fi",
+            "vaultAddress": "0xa2ec76b6464bcbd771f11b769d40055176a6e4a3",
+            "leader": "0x5b19041b8493c12a3cd6f1cbccb333e2a8ebf7ad",
+            "tvl": "187611.684499",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1774199390869
+          }
+        },
+        {
+          "apr": -0.04010433850677409,
+          "pnls": [],
+          "summary": {
+            "name": "FC Genesis - Quantum",
+            "vaultAddress": "0xa6a34f0bf2ccea9a1ddf9e9a973f17c498dc5e40",
+            "leader": "0x3d32e286bb737ba348e28823863f02308768cfec",
+            "tvl": "1379841.4823179999",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1757706873152
+          }
+        },
+        {
+          "apr": 7.748515816470035,
+          "pnls": [],
+          "summary": {
+            "name": "Winwin",
+            "vaultAddress": "0xa7f152a5f79bb5483c079610203d8fc03fd77c8e",
+            "leader": "0x49c5bc60d1748296be96d5a2e9ad161bf586812e",
+            "tvl": "197219.925254",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1722832887745
+          }
+        },
+        {
+          "apr": -0.017565142591552837,
+          "pnls": [],
+          "summary": {
+            "name": "69 Jump Street",
+            "vaultAddress": "0xa844d7ac9fa3424c4fd38a25baa23e460ec3e802",
+            "leader": "0x84803dc3df988d5493d9be2ee75e36f0043ee272",
+            "tvl": "185402.985247",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1737089779488
+          }
+        },
+        {
+          "apr": 0.6007458130371288,
+          "pnls": [],
+          "summary": {
+            "name": "Long HYPE & BTC | Short Garbage",
+            "vaultAddress": "0xac26cf5f3c46b5e102048c65b977d2551b72a9c7",
+            "leader": "0xa380444a9299df2a15bddf949dd493bb6d30d939",
+            "tvl": "2783292.4588529998",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1744227338023
+          }
+        },
+        {
+          "apr": 1.1034732458349379,
+          "pnls": [],
+          "summary": {
+            "name": "HLP Liquidator 2",
+            "vaultAddress": "0xb0a55f13d22f66e6d495ac98113841b2326e9540",
+            "leader": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303",
+            "tvl": "30000000.0",
+            "isClosed": false,
+            "relationship": {
+              "type": "child"
+            },
+            "createTimeMillis": 1745158533339
+          }
+        },
+        {
+          "apr": 7.685259302327026,
+          "pnls": [],
+          "summary": {
+            "name": "Bitcoin Moving Average Long/Short",
+            "vaultAddress": "0xb1505ad1a4c7755e0eb236aa2f4327bfc3474768",
+            "leader": "0x1fa1b4c4cda61b3c1ce805ae82e64a90d8821d08",
+            "tvl": "1772700.1629349999",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1759368120214
+          }
+        },
+        {
+          "apr": 0.08388562457372653,
+          "pnls": [],
+          "summary": {
+            "name": "FuturAI Labs - High Sharpe, Low Volatility ",
+            "vaultAddress": "0xb65dd7c56afbf3b272ab5fc49be44b47dca18003",
+            "leader": "0x92f33bee92dd86db292e3bc8500ffc5619d50430",
+            "tvl": "625444.7658160001",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1772111031160
+          }
+        },
+        {
+          "apr": 0.21917650617722445,
+          "pnls": [],
+          "summary": {
+            "name": "22Cap",
+            "vaultAddress": "0xba939edf38c0ae0cc689c98b492e0535f43e4550",
+            "leader": "0xa7fd61557cd0a61073566766839d5f851a8e92ef",
+            "tvl": "254637.599647",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1700919485023
+          }
+        },
+        {
+          "apr": -0.13748714660721384,
+          "pnls": [],
+          "summary": {
+            "name": "Satori Quantum HF Vault",
+            "vaultAddress": "0xbbf7d7a9d0eaeab4115f022a6863450296112422",
+            "leader": "0xaf69b1587b87c78409e5a20c3fd5f1ca386fd350",
+            "tvl": "446920.942297",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1740989459889
+          }
+        },
+        {
+          "apr": -0.3545548338673268,
+          "pnls": [],
+          "summary": {
+            "name": "Jade Lotus Capital",
+            "vaultAddress": "0xbc5bf88fd012612ba92c5bd96e183955801b7fdc",
+            "leader": "0x10cd85d0257e666fa74de7c03965a6ec9383e171",
+            "tvl": "544077.924306",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1748250268497
+          }
+        },
+        {
+          "apr": -0.9495820799074394,
+          "pnls": [],
+          "summary": {
+            "name": "drkmttr",
+            "vaultAddress": "0xc179e03922afe8fa9533d3f896338b9fb87ce0c8",
+            "leader": "0xf4f7cebbd2c7b6dee34ab29fa55a116eff25239f",
+            "tvl": "460207.216946",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1765303910503
+          }
+        },
+        {
+          "apr": 1.7126504059315786,
+          "pnls": [],
+          "summary": {
+            "name": "Cold Process",
+            "vaultAddress": "0xc3b1bf1f1e6fb8161ef4dc2f34e2c56f70b94b11",
+            "leader": "0xfca598f25c38f1836daf58104e4255d786b1c53d",
+            "tvl": "274820.111765",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1770027863804
+          }
+        },
+        {
+          "apr": -0.8888909746208814,
+          "pnls": [],
+          "summary": {
+            "name": "Hyperrr",
+            "vaultAddress": "0xca230e816bdb34a46960c2f978a30a563d1ae9e0",
+            "leader": "0x76184c92c5e17122a496fe1799adc77f4139c96e",
+            "tvl": "155175.37998",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1734930727188
+          }
+        },
+        {
+          "apr": -0.19362446638727157,
+          "pnls": [],
+          "summary": {
+            "name": "LowRiskCryptoGainer",
+            "vaultAddress": "0xd57c9295947b5a616a3933344ef03a1ad67318ea",
+            "leader": "0xffc8abcd5170b6c106695c8a4a795596b3015542",
+            "tvl": "152686.611544",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1723644036411
+          }
+        },
+        {
+          "apr": 0.5014968124584036,
+          "pnls": [],
+          "summary": {
+            "name": "[ Systemic Strategies ] ♾️ HyperGrowth ♾️",
+            "vaultAddress": "0xd6e56265890b76413d1d527eb9b75e334c0c5b42",
+            "leader": "0x2b804617c6f63c040377e95bb276811747006f4b",
+            "tvl": "7856668.0019530002",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1756505842629
+          }
+        },
+        {
+          "apr": 0.7694316371442306,
+          "pnls": [],
+          "summary": {
+            "name": "Citadel",
+            "vaultAddress": "0xda51323fe9800c8365646ad5c7ade0dd17fdc167",
+            "leader": "0x92d3acdf0484a6a8baf6fe3676b23af7cdbdbc98",
+            "tvl": "694165.84637",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1700243967720
+          }
+        },
+        {
+          "apr": 0.05762544585014561,
+          "pnls": [],
+          "summary": {
+            "name": "Hyperliquidity Provider (HLP)",
+            "vaultAddress": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303",
+            "leader": "0xcccccccccccccccccccccccccccccccccccccccc",
+            "tvl": "141199092.5167120099",
+            "isClosed": false,
+            "relationship": {
+              "type": "parent",
+              "data": {
+                "childAddresses": [
+                  "0x010461c14e146ac35fe42271bdc1134ee31c703a",
+                  "0x2e3d94f0562703b25c83308a05046ddaf9a8dd14",
+                  "0x2ed5c4484ea3ff8b57d5f2fb152a40d9f2b68308",
+                  "0x31ca8395cf837de08b24da3f660e77761dfb974b",
+                  "0x469f690213c467c39a23efacfd2816896009d7d8",
+                  "0x5e177e5e39c0f4e421f5865a6d8beed8d921cb70",
+                  "0xb0a55f13d22f66e6d495ac98113841b2326e9540"
+                ]
+              }
+            },
+            "createTimeMillis": 1683243596849
+          }
+        },
+        {
+          "apr": 2.33719965685344,
+          "pnls": [],
+          "summary": {
+            "name": "OIB",
+            "vaultAddress": "0xfb3b7e17100a63bbc86efba54a36a705fe4ba47b",
+            "leader": "0x799f768dfb8f3bbcd24fad9f1c98364b3883e785",
+            "tvl": "181094.738396",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1740512623752
+          }
+        },
+        {
+          "apr": 0,
+          "pnls": [],
+          "summary": {
+            "name": "Snipe Trading",
+            "vaultAddress": "0x00043d4a2c258892172dc6ce5f62e2e3936ae0dc",
+            "leader": "0x9ab020fd91d6909e3d0cbf6c078f8b8163836c06",
+            "tvl": "0.000016",
+            "isClosed": true,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1736422051357
+          }
+        },
+        {
+          "apr": 0,
+          "pnls": [],
+          "summary": {
+            "name": "lean.hl",
+            "vaultAddress": "0x000614c6ecd32d4a4eddcaf5701010bb723dfe67",
+            "leader": "0xc9739116b8759b5a0b5834ed62e218676ea9776f",
+            "tvl": "0.000014",
+            "isClosed": true,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1738864908471
+          }
+        },
+        {
+          "apr": 0.045913703635648936,
+          "pnls": [],
+          "summary": {
+            "name": "ॐ Quantum Momentum Fund",
+            "vaultAddress": "0x00161c88c702c33d5b02f0648da891b89f14789c",
+            "leader": "0x506657af2bfdc6d4bb0988119265d77bb42b84d6",
+            "tvl": "103.57968",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1759387218453
+          }
+        },
+        {
+          "apr": 0,
+          "pnls": [],
+          "summary": {
+            "name": "TesterMoon",
+            "vaultAddress": "0x001fb30e36023f3c6e8a5282b897b0e34e25d7c9",
+            "leader": "0xc548f4890223b3248cf9c15d5a8878f9481345c1",
+            "tvl": "100.000002",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1727035477442
+          }
+        },
+        {
+          "apr": 0,
+          "pnls": [],
+          "summary": {
+            "name": "Nia New Money",
+            "vaultAddress": "0x0022e86f97ea348102dc0720b8c7f6037512793c",
+            "leader": "0x674e234a680b63e82e0b173c8a7a53240c00f931",
+            "tvl": "0.0",
+            "isClosed": true,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1708332678014
+          }
+        },
+        {
+          "apr": 1.02825564,
+          "pnls": [],
+          "summary": {
+            "name": "Tradvance",
+            "vaultAddress": "0x002be25b298068bc56708d1a037b076ffef18a78",
+            "leader": "0xe8d953d2f80847d6bf70263c0991e864831d4d4c",
+            "tvl": "64.729593",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1752349182386
+          }
+        },
+        {
+          "apr": 3.1179202190302817,
+          "pnls": [],
+          "summary": {
+            "name": "Scaled Alpha 30",
+            "vaultAddress": "0x0034cd90f5a6195a2e282282a9e551502b7b516c",
+            "leader": "0x4afb5fc077d2aea96396f64116206860c70ccb68",
+            "tvl": "455.522558",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1773542882790
+          }
+        },
+        {
+          "apr": 0,
+          "pnls": [],
+          "summary": {
+            "name": "akdang",
+            "vaultAddress": "0x0036449ed980e43f799a21634882edece6718920",
+            "leader": "0xb4243d094defb6324e4b5fccbf0cf6feb97415e7",
+            "tvl": "0.0",
+            "isClosed": true,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1702048270807
+          }
+        },
+        {
+          "apr": 0,
+          "pnls": [],
+          "summary": {
+            "name": "Harambe x Crypto Lords",
+            "vaultAddress": "0x003650bf524c40fcf2d0759a28014089bd2cbb44",
+            "leader": "0xecc610c19fddf6c4f2032d50ddd729185189de5f",
+            "tvl": "0.000006",
+            "isClosed": true,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1709240083339
+          }
+        },
+        {
+          "apr": 0,
+          "pnls": [],
+          "summary": {
+            "name": "LongLong",
+            "vaultAddress": "0x003d21eb79fcad447e4da9240655a002d290e0bc",
+            "leader": "0x245c2e8c528d1d706a2667047aacd348e07b8ae0",
+            "tvl": "0.000001",
+            "isClosed": true,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1724214751508
+          }
+        },
+        {
+          "apr": 0,
+          "pnls": [],
+          "summary": {
+            "name": "SOL vs memecoins",
+            "vaultAddress": "0x003e11c8fa367ab8b287cb3a1e5562dda6be84ac",
+            "leader": "0x06bef58cfcf9c9743413ccc670928626ea34eba6",
+            "tvl": "0.0",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1738461563667
+          }
+        },
+        {
+          "apr": 0,
+          "pnls": [],
+          "summary": {
+            "name": "Owari Desu Ventures",
+            "vaultAddress": "0x003fa0ec38909d04f5b2ddb47b2a7be50c347413",
+            "leader": "0x01b002ac8c15de40eaee07fcbaa585400f7916fd",
+            "tvl": "6397.119561",
+            "isClosed": false,
+            "relationship": {
+              "type": "normal"
+            },
+            "createTimeMillis": 1750231069108
+          }
+        }
+      ]
+    }
+  }
+]

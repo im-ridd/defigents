@@ -8,6 +8,7 @@ import {
   type SmartTraderListProvider,
   type TraderAddress,
   type TraderLeaderboardProvider,
+  type VaultListProvider,
 } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import { expectCleanFailure, failureScenarios, type AdapterFactory } from './contracts.ts';
@@ -156,6 +157,41 @@ export function describeSmartTraderListContract(name: string, contract: SmartTra
         await expectCleanFailure(async () => {
           const traders = await provider.smartTraders();
           return { failedCount: traders.length === 0 ? 1 : 0, requested: 1 };
+        }, scenario.kinds);
+      },
+    );
+  });
+}
+
+export interface VaultListContract {
+  readonly create: AdapterFactory<VaultListProvider>;
+  readonly fixtures: readonly RecordedExchange[];
+}
+
+/** The venue's vaults: unique lower-case addresses, a name, a leader, deposits and return as decimals. */
+export function describeVaultListContract(name: string, contract: VaultListContract): void {
+  describe(`VaultListProvider contract: ${name}`, () => {
+    it('lists vaults once each, with a name, a leader and their numbers', async () => {
+      const vaults = await contract.create(replayFetch(contract.fixtures), new ManualClock()).vaults();
+      expect(vaults.length).toBeGreaterThan(0);
+      expect(new Set(vaults.map((v) => v.address)).size).toBe(vaults.length);
+      for (const vault of vaults) {
+        expect(vault.address).toMatch(ADDRESS);
+        expect(vault.leader).toMatch(ADDRESS);
+        expect(vault.name.trim()).not.toBe('');
+        expect(vault.tvl).toMatch(DECIMAL);
+        expect(compareDecimals(vault.tvl, ZERO)).toBeGreaterThanOrEqual(0);
+        expect(vault.apr).toMatch(DECIMAL);
+      }
+    });
+
+    it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s',
+      async (_label, scenario) => {
+        const provider = contract.create(scenario.fetch, new ManualClock());
+        await expectCleanFailure(async () => {
+          const vaults = await provider.vaults();
+          return { failedCount: vaults.length === 0 ? 1 : 0, requested: 1 };
         }, scenario.kinds);
       },
     );

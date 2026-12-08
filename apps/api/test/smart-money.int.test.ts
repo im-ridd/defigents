@@ -262,9 +262,18 @@ describe('discover (ADR 0032)', () => {
   const bot = randomAddress();
   const hot = randomAddress();
   const labelled = randomAddress();
+  const [bigVault, smallVault] = [randomAddress(), randomAddress()];
+  const vault = (name: string, tvl: string) => ({
+    vaultName: name,
+    vaultLeader: randomAddress(),
+    vaultTvl: tvl,
+    vaultApr: '0.31',
+  });
 
   beforeAll(async () => {
     await owner.db.insert(schema.traderCandidates).values([
+      candidate(smallVault, { ...ANALYSIS, ...vault('Small vault', '150000') }),
+      candidate(bigVault, { ...ANALYSIS, style: 'market-maker', ...vault('Big vault', '9000000') }),
       candidate(steady, {
         ...ANALYSIS,
         positiveFortnights: 6,
@@ -308,6 +317,14 @@ describe('discover (ADR 0032)', () => {
     expect(month.traders[0]?.address).toBe(hot);
     const small = (await alice.client.get(`${base()}/discover?lens=month&size=small`)).body as DiscoverResponse;
     expect(small.traders.map((x) => x.address)).not.toContain(hot);
+  });
+
+  it('lists the vaults alone, largest first, whatever their style', async () => {
+    const lens = (await alice.client.get(`${base()}/discover?lens=vaults`)).body as DiscoverResponse;
+    expect(lens.traders.map((x) => x.address)).toEqual([bigVault, smallVault]);
+    expect(lens.traders[0]).toMatchObject({ vault: { name: 'Big vault', tvl: '9000000', apr: '0.31' } });
+    const steadyLens = (await alice.client.get(`${base()}/discover`)).body as DiscoverResponse;
+    expect(steadyLens.traders.find((x) => x.address === steady)?.vault).toBeNull();
   });
 
   it("shows Nansen's list and which traders the workspace follows", async () => {
@@ -701,7 +718,12 @@ describe('market context (ADR 0034)', () => {
     });
     expect(body.regimes).toEqual([{ coin: 'BTC', regime: 'bear', return30d: '-0.3', sma200Distance: '-0.25' }]);
     expect(body.fearGreed).toMatchObject({ value: '20', weekAgo: '45' });
-    expect(body.stablecoins).toEqual({ valueUsd: '110', change7d: null, change30d: '0.1' });
+    expect(body.stablecoins).toEqual({
+      valueUsd: '110',
+      change7d: null,
+      change30d: '0.1',
+      chains: [{ chain: 'Ethereum', valueUsd: '80', change7d: '0.25' }],
+    });
     expect(body.volatility).toEqual([{ coin: 'BTC', value: '60', dayAgo: '50' }]);
     expect(body.liquidations?.coins).toContainEqual({ coin, longUsd: '20', shortUsd: '5' });
     expect(body.coinbasePremium).toEqual([{ coin: 'BTC', value: '0.0012', dayAgo: null }]);

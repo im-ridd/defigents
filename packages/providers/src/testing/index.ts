@@ -5,9 +5,11 @@ export {
   describePerpAccountReaderContract,
   describeSmartTraderListContract,
   describeTraderLeaderboardContract,
+  describeVaultListContract,
   type LeaderboardContract,
   type PerpAccountContract,
   type SmartTraderListContract,
+  type VaultListContract,
 } from './contracts-smart-money.ts';
 export {
   describeActivityProviderContract,

@@ -204,6 +204,7 @@ async function main(): Promise<void> {
     db: database.db,
     reader: services.perpAccounts,
     leaderboard: services.traderLeaderboard,
+    vaults: services.vaults,
     smartTraderLists: services.smartTraderLists,
     followedEvm: services.followedEvm,
     prices: services.trackedPrices,

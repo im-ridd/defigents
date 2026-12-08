@@ -158,6 +158,7 @@ export {
   type PerpFillPage,
   type PerpPosition,
   type PerpSide,
+  type PerpVault,
   type SmartTrader,
   type SmartTraderScope,
   type TraderAddress,
@@ -178,9 +179,12 @@ export {
   analyzeStyle,
   CANDIDATE_MIN_ACCOUNT_USD,
   holdingHours,
+  isListedVault,
   isTraderCandidate,
   STYLE_WINDOW_DAYS,
   UNFOLLOWABLE_STYLES,
+  VAULT_MIN_TVL_USD,
+  vaultsFirst,
   type CurveAnalysis,
   type ExposureAnalysis,
   type StyleAnalysis,
@@ -216,7 +220,12 @@ export {
   type CoinPositioning,
   type HeldPosition,
 } from './smart-money/positioning.ts';
-export type { PerpAccountReader, SmartTraderListProvider, TraderLeaderboardProvider } from './smart-money/ports.ts';
+export type {
+  PerpAccountReader,
+  SmartTraderListProvider,
+  TraderLeaderboardProvider,
+  VaultListProvider,
+} from './smart-money/ports.ts';
 export {
   MARKET_METRICS,
   WHOLE_MARKET,

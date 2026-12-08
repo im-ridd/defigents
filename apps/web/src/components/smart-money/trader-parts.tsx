@@ -1,10 +1,11 @@
 'use client';
 
 import type { CurveWindow, PerpPositionView, TraderResponse } from '@defigents/api-contract';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type SubmitEvent, type JSX, type ReactNode } from 'react';
 import { api } from '@/lib/api.ts';
-import { formatAgo, formatAmount, formatDate, formatDay } from '@/lib/format.ts';
+import { formatAgo, formatAmount, formatDate, formatDay, shortAddress } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { signed, tone } from '@/lib/pnl.ts';
@@ -15,6 +16,7 @@ import {
   fractionPercent,
   plainPercent,
   STYLE_LABELS,
+  traderHref,
 } from '@/lib/smart-money.ts';
 import { TokenLogo } from '../token-logo.tsx';
 import { Alert, Button, Card, cn, Field, Toggle } from '../ui.tsx';
@@ -160,6 +162,26 @@ function Row({ label, children }: Readonly<{ label: string; children: ReactNode 
       <dt className="text-zinc-400">{label}</dt>
       <dd className="text-right tabular-nums text-zinc-100">{children}</dd>
     </div>
+  );
+}
+
+/** A Hyperliquid vault: its deposits, the venue's APR and the leader who trades it. */
+export function VaultCard({ trader }: Readonly<{ trader: TraderResponse }>): JSX.Element | null {
+  const money = useMoney();
+  const { vault } = trader;
+  if (!vault) return null;
+  return (
+    <Card title="Vault" description="A leader trades the money anyone can deposit; its moves are the leader's.">
+      <dl className="text-sm">
+        <Row label="Deposits">{money.format(vault.tvl, 'compact')}</Row>
+        <Row label="APR on Hyperliquid">{fractionPercent(vault.apr) || '—'}</Row>
+        <Row label="Leader">
+          <Link prefetch={false} href={traderHref(vault.leader)} className="font-mono hover:underline">
+            {shortAddress(vault.leader)}
+          </Link>
+        </Row>
+      </dl>
+    </Card>
   );
 }
 

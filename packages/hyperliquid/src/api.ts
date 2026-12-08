@@ -6,6 +6,8 @@ import type { WeightBudget } from './weight.ts';
 export const HYPERLIQUID_INFO_URL = 'https://api.hyperliquid.xyz/info';
 /** Not documented: the file the leaderboard page of the app loads (ADR 0032). */
 export const HYPERLIQUID_LEADERBOARD_URL = 'https://stats-data.hyperliquid.xyz/Mainnet/leaderboard';
+/** Not documented either: the file the vaults page of the app loads (~14 MB, every vault ever made). */
+export const HYPERLIQUID_VAULTS_URL = 'https://stats-data.hyperliquid.xyz/Mainnet/vaults';
 
 /** Weights from the venue's docs: most info requests weigh 20, a few light ones 2. */
 const WEIGHT_LIGHT = 2;
@@ -68,6 +70,21 @@ const LeaderboardRowSchema = z.object({
 });
 export type RawLeaderboardRow = z.infer<typeof LeaderboardRowSchema>;
 const LeaderboardSchema = z.object({ leaderboardRows: z.array(z.unknown()) });
+
+/** Vaults are checked one by one too; their daily PnL series are not read. */
+const VaultRowSchema = z.object({
+  apr: z.number(),
+  summary: z.object({
+    name: z.string(),
+    vaultAddress: z.string(),
+    leader: z.string(),
+    tvl: Dec,
+    isClosed: z.boolean(),
+    /** `child` vaults are the strategies of a parent (HLP): deposits go to the parent. */
+    relationship: z.object({ type: z.string() }).nullish(),
+  }),
+});
+export type RawVaultRow = z.infer<typeof VaultRowSchema>;
 
 /** Market state of a perp (metaAndAssetCtxs); checked one by one, a delisted coin may lack prices. */
 const AssetCtxSchema = z.object({
@@ -173,6 +190,17 @@ export class HyperliquidApi {
     if (!parsed.success) throw new ProviderError(this.#stats.service, 'invalid-response', 'leaderboard');
     return parsed.data.leaderboardRows.flatMap((row) => {
       const checked = LeaderboardRowSchema.safeParse(row);
+      return checked.success ? [checked.data] : [];
+    });
+  }
+
+  /** Every vault ever made, open or closed; rows that do not match the expected shape are left out. */
+  async vaults(): Promise<RawVaultRow[]> {
+    const raw = await this.#stats.json({ url: HYPERLIQUID_VAULTS_URL });
+    const parsed = z.array(z.unknown()).safeParse(raw);
+    if (!parsed.success) throw new ProviderError(this.#stats.service, 'invalid-response', 'vaults');
+    return parsed.data.flatMap((row) => {
+      const checked = VaultRowSchema.safeParse(row);
       return checked.success ? [checked.data] : [];
     });
   }

@@ -12,6 +12,7 @@ import {
   type PerpFill,
   type PerpFillPage,
   type PerpMove,
+  type PerpVault,
   type TraderAddress,
   type WindowStats,
 } from '@defigents/core';
@@ -39,6 +40,7 @@ const BTC = perpAssetId(HYPERLIQUID, 'BTC');
 const A = traderAddress('0x' + 'a'.repeat(40));
 const B = traderAddress('0x' + 'b'.repeat(40));
 const C = traderAddress('0x' + 'c'.repeat(40));
+const D = traderAddress('0x' + 'd'.repeat(40));
 
 /** In-memory store recording what the jobs write. */
 class MemoryStore implements SmartMoneyStore {
@@ -169,7 +171,8 @@ function reader(failing: readonly TraderAddress[] = [], fills: readonly PerpFill
 
 function deps(store: MemoryStore, perp: PerpAccountReader) {
   const leaderboard = { id: 'fake-board', venue: HYPERLIQUID, leaderboard: () => Promise.resolve([]) };
-  return { store, reader: perp, clock: new ManualClock(NOW), leaderboard };
+  const vaults = { id: 'fake-vaults', venue: HYPERLIQUID, vaults: () => Promise.resolve([]) };
+  return { store, reader: perp, clock: new ManualClock(NOW), leaderboard, vaults };
 }
 
 describe('followed traders', () => {
@@ -251,6 +254,49 @@ describe('discovery', () => {
       [A, 1, '3', '40'],
       [C, 0, '3', '40'],
     ]);
+  });
+
+  it('marks the vaults among the candidates and analyses them first', async () => {
+    const store = new MemoryStore();
+    const board = [entry(A, '30000', '10', '0.01'), entry(C, '80000', '500', '0.03'), entry(D, '200000', '1', '0')];
+    const vault = (address: TraderAddress, tvl: string): PerpVault => ({
+      address,
+      name: `Vault ${tvl}`,
+      leader: B,
+      tvl: decimal(tvl),
+      apr: decimal('0.25'),
+    });
+    const d = {
+      ...deps(store, reader().perp),
+      leaderboard: { id: 'board', venue: HYPERLIQUID, leaderboard: () => Promise.resolve(board) },
+      vaults: {
+        id: 'vaults',
+        venue: HYPERLIQUID,
+        vaults: () => Promise.resolve([vault(D, '190000'), vault(A, '500')]),
+      },
+    };
+    expect(await refreshCandidates(d)).toBe(3);
+    expect(store.candidates.map((c) => [c.address, c.analysisRank, c.vault?.name ?? null])).toEqual([
+      [A, 2, null],
+      [C, 1, null],
+      [D, 0, 'Vault 190000'],
+    ]);
+    expect(store.candidates[2]?.vault).toEqual({ name: 'Vault 190000', leader: B, tvl: '190000', apr: '0.25' });
+  });
+
+  it('saves the list without vaults when they cannot be read, then fails', async () => {
+    const store = new MemoryStore();
+    const d = {
+      ...deps(store, reader().perp),
+      leaderboard: {
+        id: 'board',
+        venue: HYPERLIQUID,
+        leaderboard: () => Promise.resolve([entry(A, '30000', '1', '0')]),
+      },
+      vaults: { id: 'vaults', venue: HYPERLIQUID, vaults: () => Promise.reject(new Error('too big')) },
+    };
+    await expect(refreshCandidates(d)).rejects.toThrow('vaults: Error: too big');
+    expect(store.candidates.map((c) => [c.address, c.vault])).toEqual([[A, null]]);
   });
 
   it('changes nothing when the leaderboard has no candidate', async () => {

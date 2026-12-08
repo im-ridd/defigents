@@ -51,6 +51,15 @@ export interface TraderCandidateRecord {
   readonly volumeAllTime: string;
   /** Position in the analysis order; null when it is not analysed. */
   readonly analysisRank: number | null;
+  /** Set when the address is a vault of the venue. */
+  readonly vault: CandidateVaultRecord | null;
+}
+
+export interface CandidateVaultRecord {
+  readonly name: string;
+  readonly leader: string;
+  readonly tvl: string;
+  readonly apr: string;
 }
 
 export interface CandidateAnalysisRecord {
@@ -168,6 +177,10 @@ export function replaceTraderCandidates(db: Executor, candidates: readonly Trade
     roi_all_time: c.roiAllTime,
     volume_all_time: c.volumeAllTime,
     analysis_rank: c.analysisRank,
+    vault_name: c.vault?.name ?? null,
+    vault_leader: c.vault?.leader ?? null,
+    vault_tvl: c.vault?.tvl ?? null,
+    vault_apr: c.vault?.apr ?? null,
   }));
   return written(db, sql`select app.replace_trader_candidates(${JSON.stringify(payload)}::jsonb) as written`);
 }

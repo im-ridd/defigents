@@ -2,9 +2,10 @@
  * Records the Hyperliquid fixtures from the public API (no key needed), ONCE: account, the last
  * minute of fills and the account curves of an HLP strategy account (a protocol vault, public),
  * the leaderboard, cut to its first 30 rows (the real file is ~40 MB), and the market context
- * (metaAndAssetCtxs and predictedFundings, cut to their first 60 coins).
+ * (metaAndAssetCtxs and predictedFundings, cut to their first 60 coins), and the vaults (the
+ * open ones from $100k plus a few others, without their PnL series: the real file is ~14 MB).
  * Run manually: `pnpm --filter @defigents/hyperliquid record-fixtures` (everything) or
- * `... record-fixtures market` (the market context only). Only public data is used.
+ * `... record-fixtures market` / `... record-fixtures vaults` (one part only). Only public data is used.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -17,12 +18,15 @@ import {
   HyperliquidApi,
   HyperliquidLeaderboard,
   HyperliquidMarket,
+  HyperliquidVaults,
   WeightBudget,
 } from '../src/index.ts';
 import { HLP_STRATEGY } from '../src/test-addresses.ts';
 
 const LEADERBOARD_ROWS = 30;
 const MARKET_COINS_KEPT = 60;
+const VAULT_MIN_TVL = 100_000;
+const OTHER_VAULTS_KEPT = 12;
 
 function save(file: string, data: unknown): void {
   const dir = resolve(import.meta.dirname, '../fixtures');
@@ -69,8 +73,36 @@ async function recordMarket(): Promise<void> {
   });
 }
 
+interface RawVault {
+  readonly summary: { readonly tvl: string; readonly isClosed: boolean };
+}
+
+/** The big open vaults and a few others (closed, small, HLP strategies), without the PnL series. */
+function trimVaults(rows: readonly RawVault[]): unknown[] {
+  const big = (row: RawVault): boolean => !row.summary.isClosed && Number(row.summary.tvl) >= VAULT_MIN_TVL;
+  const kept = [...rows.filter(big), ...rows.filter((row) => !big(row)).slice(0, OTHER_VAULTS_KEPT)];
+  return kept.map((row) => ({ ...row, pnls: [] }));
+}
+
+async function recordVaults(): Promise<void> {
+  recorder.exchanges.length = 0;
+  const vaults = await new HyperliquidVaults({ id: 'hyperliquid-vaults', api }).vaults();
+  console.warn(`vaults: ${vaults.length} open`);
+  save(
+    'hyperliquid-vaults.json',
+    recorder.exchanges.map((exchange): RecordedExchange => ({
+      ...exchange,
+      response: { ...exchange.response, body: trimVaults(exchange.response.body as RawVault[]) },
+    })),
+  );
+}
+
 if (process.argv[2] === 'market') {
   await recordMarket();
+  process.exit(0);
+}
+if (process.argv[2] === 'vaults') {
+  await recordVaults();
   process.exit(0);
 }
 
@@ -97,3 +129,4 @@ const trimmed = recorder.exchanges.map((exchange): RecordedExchange => {
 });
 save('hyperliquid-leaderboard.json', trimmed);
 await recordMarket();
+await recordVaults();

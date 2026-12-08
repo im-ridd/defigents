@@ -6,6 +6,7 @@ import type {
   SmartMoneyLabel,
   TraderAnalysis,
   TraderMove,
+  TraderVault,
 } from '@defigents/api-contract';
 import { z } from 'zod';
 import type {
@@ -61,6 +62,12 @@ export function leaderboardView(row: CandidateRow): LeaderboardStats {
     pnlAllTime: row.pnlAllTime,
     roiAllTime: row.roiAllTime,
   };
+}
+
+/** The vault an address is, when the candidates list marks it as one. */
+export function vaultView(row: CandidateRow): TraderVault | null {
+  if (row.vaultName === null || row.vaultLeader === null || row.vaultTvl === null) return null;
+  return { name: row.vaultName, leader: row.vaultLeader, tvl: row.vaultTvl, apr: row.vaultApr };
 }
 
 const analysisFields = z.object({

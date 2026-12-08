@@ -21,6 +21,7 @@ import {
   storyTitle,
   storyTone,
   txLink,
+  traderName,
 } from './smart-money.ts';
 import type { StoryView, TraderMove } from '@defigents/api-contract';
 
@@ -231,5 +232,24 @@ describe('positioning', () => {
     expect(perpCoinName('kPEPE')).toBe('kPEPE');
     expect(perpCoinName('USDC.e')).toBeUndefined();
     expect(perpCoinName(null)).toBeUndefined();
+  });
+});
+
+describe('traderName', () => {
+  const label = {
+    source: 'nansen',
+    scope: 'hyperliquid' as const,
+    label: 'Smart',
+    pnlUsd: '1',
+    roi: null,
+    trades: null,
+  };
+  const vault = { name: 'Growi HF', leader: '0x' + 'a'.repeat(40), tvl: '1000000', apr: '0.3' };
+
+  it("gives the vault's name first, then the venue's, then a provider's label", () => {
+    expect(traderName({ displayName: 'Whale', smartMoney: label, vault })).toBe('Growi HF');
+    expect(traderName({ displayName: 'Whale', smartMoney: label, vault: null })).toBe('Whale');
+    expect(traderName({ displayName: null, smartMoney: label, vault: null })).toBe('Smart');
+    expect(traderName({ displayName: null, smartMoney: null, vault: null })).toBeNull();
   });
 });
