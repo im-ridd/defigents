@@ -3,7 +3,6 @@ import {
   decimal,
   divideDecimals,
   scopeNamer,
-  type DecimalString,
   type MarketMetric,
   type MarketMetricsProvider,
   type MarketScope,
@@ -32,9 +31,10 @@ const AccountRatio = z.tuple([EpochMs, DecimalText]);
 /** [time, taker sell volume, taker buy volume]. */
 const TakerVolume = z.tuple([EpochMs, DecimalText, DecimalText]);
 
-/** The base of a perpetual swap: `BTC-USDT-SWAP` → BTC; `BTC-USD-SWAP` (paid in BTC) too. */
-const SWAP = /^([A-Z0-9]+)-(?:USDT|USDC|USD)-SWAP$/;
-/** The swaps whose funding is read: the ones paid in USDT, as on the other venues. */
+/**
+ * The swaps read, for funding and open interest: the ones paid in USDT, as on Binance, Bybit, Bitget
+ * and Gate, so the venues compare (not the swaps paid in USDC or in the coin).
+ */
 const USDT_SWAP = /^([A-Z0-9]+)-USDT-SWAP$/;
 
 /** The rows of one of OKX's public answers; its error codes as provider errors. */
@@ -96,19 +96,11 @@ export class OkxMarket implements MarketMetricsProvider {
       this.#http.service,
       'open interest',
     );
-    // A coin's swaps in USDT, USDC and USD added up.
-    const byCoin = new Map<string, { usd: DecimalString; at: number }>();
-    for (const row of rows) {
-      const base = SWAP.exec(row.instId)?.[1];
+    return rows.flatMap((row) => {
+      const base = USDT_SWAP.exec(row.instId)?.[1];
       const coin = base === undefined ? undefined : name(base);
-      if (coin === undefined) continue;
-      const before = byCoin.get(coin);
-      byCoin.set(coin, {
-        usd: before ? addDecimals(before.usd, row.oiUsd) : row.oiUsd,
-        at: Math.max(before?.at ?? 0, row.ts),
-      });
-    }
-    return [...byCoin].map(([coin, { usd, at }]) => figure('okx', 'open-interest', coin, usd, at));
+      return coin === undefined ? [] : [figure('okx', 'open-interest', coin, row.oiUsd, row.ts)];
+    });
   }
 
   async #crowd(majors: readonly string[], name: (base: string) => string | undefined): Promise<MarketMetric[]> {

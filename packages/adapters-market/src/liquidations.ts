@@ -35,8 +35,11 @@ const ANSWERED_IDLE_MS = MINUTE_MS;
 const BYBIT_TOPICS_PER_REQUEST = 10;
 /** How often the coins followed on Bybit and OKX's contract sizes are read again. */
 const REFRESH_MS = 30 * MINUTE_MS;
-/** `BTCUSDT`, `1000PEPEUSDC`: the base before its quote. */
-const PERP = /^([A-Z0-9]+)USD[TC]$/;
+/**
+ * `BTCUSDT`, `1000PEPEUSDT`: the base before its quote. Only the perpetuals paid in USDT, on every
+ * venue, as their open interest: liquidations and open interest compare.
+ */
+const PERP = /^([A-Z0-9]+)USDT$/;
 
 export interface LiquidationStreamOptions {
   /** For the lists the streams need (Bybit's symbols, OKX's contract sizes). */
@@ -107,11 +110,10 @@ export function bybitLiquidations(text: string, name: Namer): Liquidation[] {
   });
 }
 
-/** An OKX swap's contract: how much of the coin (linear) or how many dollars (inverse) one is. */
+/** An OKX swap paid in USDT: how much of the coin one contract is. */
 export interface OkxContract {
   readonly base: string;
   readonly size: DecimalString;
-  readonly inverse: boolean;
 }
 
 const OkxMessage = z.object({
@@ -131,23 +133,17 @@ export function okxLiquidations(text: string, name: Namer, contracts: ReadonlyMa
       const d = OkxDetail.safeParse(row);
       if (!d.success) return [];
       const { side, sz, bkPx, ts } = d.data;
-      const amount = multiplyDecimals(sz, contract.size);
-      const usd = contract.inverse ? roundDecimal(amount, USD_PLACES) : usdOf(amount, bkPx);
+      const usd = usdOf(multiplyDecimals(sz, contract.size), bkPx);
       return liquidation('okx', name, contract.base, side === 'sell' ? 'long' : 'short', usd, ts);
     });
   });
 }
 
-const OkxInstrument = z.object({
-  instId: z.string(),
-  ctType: z.enum(['linear', 'inverse']),
-  ctVal: DecimalText,
-  ctValCcy: z.string(),
-});
-/** `BTC-USDT-SWAP`, `BTC-USD-SWAP`: the base. */
-const OKX_SWAP = /^([A-Z0-9]+)-(?:USDT|USDC|USD)-SWAP$/;
+const OkxInstrument = z.object({ instId: z.string(), ctVal: DecimalText });
+/** `BTC-USDT-SWAP`: the base (the swaps paid in USDC or in the coin are left out). */
+const OKX_SWAP = /^([A-Z0-9]+)-USDT-SWAP$/;
 
-/** OKX's swaps with their contract size, from its public list. */
+/** OKX's swaps paid in USDT with their contract size, from its public list. */
 export async function okxContracts(http: HttpClient): Promise<Map<string, OkxContract>> {
   const rows = rowsOf(
     await okxData(http, 'public/instruments?instType=SWAP', 'instruments'),
@@ -158,7 +154,7 @@ export async function okxContracts(http: HttpClient): Promise<Map<string, OkxCon
   return new Map(
     rows.flatMap((r) => {
       const base = OKX_SWAP.exec(r.instId)?.[1];
-      return base === undefined ? [] : [[r.instId, { base, size: r.ctVal, inverse: r.ctType === 'inverse' }] as const];
+      return base === undefined ? [] : [[r.instId, { base, size: r.ctVal }] as const];
     }),
   );
 }

@@ -242,8 +242,8 @@ describe('funding and open interest on every venue (SM-2h)', () => {
     const binance = await read('binance-open-interest');
     expect(subjects(binance)).toEqual(new Set(MARKET_MAJORS));
     expect(Number(valueOf(binance, 'open-interest', 'BTC'))).toBeGreaterThan(1e9);
-    // OKX adds the swaps paid in USDT and in coins.
-    expect(Number(valueOf(await read('okx-market', scope), 'open-interest', 'BTC'))).toBeGreaterThan(1e9);
+    // OKX: the swaps paid in USDT only, as on the other venues (not those paid in BTC or in USDC).
+    expect(valueOf(await read('okx-market', scope), 'open-interest', 'BTC')).toBe('1402996894.22655345736395');
   });
 
   it('reads the OKX crowd of the majors as a share of accounts long', async () => {

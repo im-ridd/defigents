@@ -31,10 +31,10 @@ const brief = (ls: readonly Liquidation[]) => ls.map((l) => [l.venue, l.coin, l.
 
 describe('liquidation messages', () => {
   it('reads Binance forced orders: a forced sale closes a long, in USD at the average price', () => {
+    // The perpetuals paid in USDT only: 1000PEPEUSDC is left out, as from open interest.
     expect(brief(messages.binance.flatMap((m) => binanceLiquidations(m, name)))).toEqual([
       ['binance', 'BTC', 'long', '139.68'],
       ['binance', 'BTC', 'long', '186.06'],
-      ['binance', 'kPEPE', 'long', '48.75'],
       ['binance', 'BTC', 'short', '39297.75'],
       ['binance', 'kPEPE', 'long', '13.94'],
       ['binance', 'HYPE', 'long', '6.19'],
@@ -57,7 +57,10 @@ describe('liquidation messages', () => {
 
   it('reads OKX liquidations in contracts, sized from its list of swaps', async () => {
     const contracts = await okxContracts(http('okx-instruments'));
-    expect(contracts.get('BTC-USD-SWAP')).toEqual({ base: 'BTC', size: '100', inverse: true });
+    // The swaps paid in USDT only, as their open interest: not those paid in the coin or in USDC.
+    expect(contracts.get('BTC-USDT-SWAP')).toEqual({ base: 'BTC', size: '0.01' });
+    expect(contracts.has('BTC-USD-SWAP')).toBe(false);
+    expect(contracts.has('BTC-USDC-SWAP')).toBe(false);
     const all = messages.okx.flatMap((m) => okxLiquidations(m, name, contracts));
     expect(brief(all)).toEqual([
       // 0.22 contracts of 0.01 BTC at 44766.2.
@@ -117,7 +120,7 @@ describe('liquidation streams', () => {
     sockets[0]?.emit('open');
     for (const m of messages.binance) sockets[0]?.emit('message', m);
     expect(sockets[0]?.sent).toEqual([]);
-    expect(got).toHaveLength(6);
+    expect(got).toHaveLength(5);
     stop();
   });
 
