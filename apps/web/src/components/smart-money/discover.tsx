@@ -26,16 +26,35 @@ import {
   traderName,
 } from '@/lib/smart-money.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { FilterButton, FilterGroup } from '../sheet.tsx';
+import { FilterButton, FilterGroup, InfoButton } from '../sheet.tsx';
 import { Alert, Badge, cn, Toggle } from '../ui.tsx';
 import { FollowButton } from './follow-button.tsx';
 
-const LENSES: readonly { value: DiscoverLens; label: string }[] = [
+/** The lenses in three groups: the leaderboard's traders (two rankings), the vaults, Nansen's lists. */
+type LensGroup = 'traders' | 'vaults' | 'nansen';
+type TraderRanking = Extract<DiscoverLens, 'steady' | 'month'>;
+
+const GROUPS: readonly { value: LensGroup; label: string }[] = [
+  { value: 'traders', label: 'Traders' },
+  { value: 'vaults', label: 'Vaults' },
+  { value: 'nansen', label: 'Nansen' },
+];
+
+const RANKINGS: readonly { value: TraderRanking; label: string }[] = [
   { value: 'steady', label: 'Steady' },
   { value: 'month', label: 'Hot this month' },
-  { value: 'vaults', label: 'Vaults' },
-  { value: 'nansen', label: 'Nansen smart money' },
 ];
+
+const LENS_NAMES: Readonly<Record<DiscoverLens, string>> = {
+  steady: 'Traders · Steady',
+  month: 'Traders · Hot this month',
+  vaults: 'Vaults',
+  nansen: 'Nansen smart money',
+};
+
+function groupOf(lens: DiscoverLens): LensGroup {
+  return lens === 'vaults' || lens === 'nansen' ? lens : 'traders';
+}
 
 const LENS_HINTS: Readonly<Record<DiscoverLens, string>> = {
   steady:
@@ -280,34 +299,47 @@ function Filters({
   );
 }
 
-/** The lenses, each with what it shows: the first choice of the filter panel. */
-function LensChoice({
+/**
+ * The lens chosen above the list, not in the filter panel: Traders, Vaults or Nansen, and for the
+ * traders how they are ranked. What each lens shows sits behind the "i".
+ */
+function LensBar({
   lens,
-  onChange,
-}: Readonly<{ lens: DiscoverLens; onChange: (lens: DiscoverLens) => void }>): JSX.Element {
+  ranking,
+  onLens,
+}: Readonly<{ lens: DiscoverLens; ranking: TraderRanking; onLens: (lens: DiscoverLens) => void }>): JSX.Element {
+  const group = groupOf(lens);
   return (
-    <FilterGroup label="Lens">
-      <div role="group" aria-label="Lens" className="space-y-2">
-        {LENSES.map((l) => (
+    <div className="flex items-center gap-2">
+      <div role="group" aria-label="Lens" className="flex flex-wrap gap-2">
+        {GROUPS.map((g) => (
           <button
-            key={l.value}
+            key={g.value}
             type="button"
-            aria-pressed={lens === l.value}
+            aria-pressed={group === g.value}
             onClick={() => {
-              onChange(l.value);
+              onLens(g.value === 'traders' ? ranking : g.value);
             }}
             className={cn(
-              'block w-full rounded-xl border px-3 py-2 text-left',
-              lens === l.value ? 'border-emerald-400/60 bg-emerald-400/5' : 'border-zinc-800 hover:border-zinc-700',
+              'rounded-full border px-3.5 py-1.5 text-sm font-medium',
+              group === g.value
+                ? 'border-emerald-400/60 bg-emerald-400/10 text-zinc-50'
+                : 'border-zinc-800 text-zinc-300 hover:border-zinc-700 hover:text-zinc-100',
             )}
           >
-            <span className="block font-medium text-zinc-100">{l.label}</span>
-            <span className="block text-xs text-zinc-400">{LENS_HINTS[l.value]}</span>
+            {g.label}
           </button>
         ))}
       </div>
-      <p className="text-xs text-zinc-500">Never a single score: last month&apos;s best are mostly the trend&apos;s.</p>
-    </FilterGroup>
+      <InfoButton title="The lenses">
+        {(Object.keys(LENS_NAMES) as DiscoverLens[]).map((l) => (
+          <p key={l}>
+            <span className="font-medium text-zinc-100">{LENS_NAMES[l]}</span>: {LENS_HINTS[l]}
+          </p>
+        ))}
+        <p className="text-zinc-400">Never a single score: last month&apos;s best are mostly the trend&apos;s.</p>
+      </InfoButton>
+    </div>
   );
 }
 
@@ -336,6 +368,15 @@ export function Discover({
   onFollowed,
 }: Readonly<{ tenantId: string; canEdit: boolean; onFollowed: () => Promise<void> }>): JSX.Element {
   const [lens, setLens] = usePageState<DiscoverLens>('smart-lens', 'steady');
+  // The traders' ranking last chosen, for when the Traders lens is picked again.
+  const [ranking, setRanking] = usePageState<TraderRanking>('smart-ranking', 'steady');
+  const chooseLens = useCallback(
+    (next: DiscoverLens) => {
+      setLens(next);
+      if (next === 'steady' || next === 'month') setRanking(next);
+    },
+    [setLens, setRanking],
+  );
   const [scope, setScope] = usePageState<SmartMoneyScope>('smart-scope', 'hyperliquid');
   const [style, setStyle] = usePageState<TraderStyle | ''>('smart-style', '');
   const [direction, setDirection] = usePageState<TraderDirection | ''>('smart-direction', '');
@@ -359,23 +400,28 @@ export function Discover({
     await Promise.all([reload(), onFollowed()]);
   }, [reload, onFollowed]);
   const data = discover.data;
-  // The filters changed from their default; the lens is named on the button instead.
+  // The filters changed from their default.
   const active =
     lens === 'nansen'
       ? Number(scope !== 'hyperliquid')
       : [style !== '', direction !== '', size !== 'any', showAll].filter(Boolean).length;
   return (
     <div className="space-y-4">
-      <FilterButton label={LENSES.find((l) => l.value === lens)?.label ?? 'Filters'} active={active}>
-        <LensChoice lens={lens} onChange={setLens} />
-        {lens === 'nansen' ? (
-          <FilterGroup label="Market">
-            <Toggle label="Market" options={SCOPES} value={scope} onChange={setScope} className="w-fit" />
-          </FilterGroup>
-        ) : (
-          <Filters {...{ style, setStyle, direction, setDirection, size, setSize, showAll, setShowAll }} />
-        )}
-      </FilterButton>
+      <LensBar lens={lens} ranking={ranking} onLens={chooseLens} />
+      <div className="flex flex-wrap items-center gap-2">
+        {groupOf(lens) === 'traders' ? (
+          <Toggle label="Ranking" options={RANKINGS} value={ranking} onChange={chooseLens} className="w-fit" />
+        ) : null}
+        <FilterButton active={active}>
+          {lens === 'nansen' ? (
+            <FilterGroup label="Market">
+              <Toggle label="Market" options={SCOPES} value={scope} onChange={setScope} className="w-fit" />
+            </FilterGroup>
+          ) : (
+            <Filters {...{ style, setStyle, direction, setDirection, size, setSize, showAll, setShowAll }} />
+          )}
+        </FilterButton>
+      </div>
       {lens === 'month' ? (
         <Alert tone="warning">
           Last month&apos;s winners are mostly the traders on the right side of the trend: when it turns, they can lose
