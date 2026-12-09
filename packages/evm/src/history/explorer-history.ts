@@ -58,6 +58,9 @@ const BACKFILL_WINDOWS_PER_STEP = 2;
 /** Windows of new transactions per step at most (a few hundred transactions an hour). */
 const MAX_CATCH_UP_WINDOWS = 5;
 const CATCH_UP_INTERVAL_MS = 3_600_000;
+/** Internal calls per page of one transaction, and pages at most (the explorer's limit is 10,000 rows). */
+const INTERNAL_PAGE_SIZE = 1000;
+const MAX_INTERNAL_PAGES = 10;
 /** Above any block the chain will reach soon. */
 const TOP_BLOCK = 999_999_999;
 
@@ -341,9 +344,23 @@ export class ExplorerHistory implements HistoryProvider {
     return (await this.#get(params, SCHEMAS[stream])) as Rows[S];
   }
 
-  /** Native coins moved by contracts inside one transaction. */
-  #internal(hash: string): Promise<ExplorerInternalTx[]> {
-    return this.#get({ action: 'txlistinternal', txhash: hash }, InternalTx);
+  /**
+   * Native coins moved by contracts inside one transaction. The explorer pages these too (20 rows
+   * unless asked for more): a lending borrow on Cronos has 35 calls, the coins paid out among the last.
+   */
+  async #internal(hash: string): Promise<ExplorerInternalTx[]> {
+    const rows: ExplorerInternalTx[] = [];
+    for (let page = 1; page <= MAX_INTERNAL_PAGES; page++) {
+      const query = { action: 'txlistinternal', txhash: hash, page: String(page), offset: String(INTERNAL_PAGE_SIZE) };
+      const batch = await this.#get(query, InternalTx);
+      rows.push(...batch);
+      if (batch.length < INTERNAL_PAGE_SIZE) return rows;
+    }
+    throw new ProviderError(
+      this.#options.http.service,
+      'invalid-response',
+      `txlistinternal: over ${rows.length} calls`,
+    );
   }
 
   async #get<T extends z.ZodType>(query: Record<string, string>, schema: T): Promise<z.infer<T>[]> {

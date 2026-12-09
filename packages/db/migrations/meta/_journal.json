@@ -519,6 +519,13 @@
       "when": 1796740088380,
       "tag": "0073_pool_links_security",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796822047201,
+      "tag": "0074_reset_cronos_history",
+      "breakpoints": true
     }
   ]
 }

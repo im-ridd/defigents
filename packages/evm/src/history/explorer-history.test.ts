@@ -178,9 +178,13 @@ describe('ExplorerHistory (recorded on Cronos, WCRO contract)', () => {
       if (action === 'txlist')
         return Promise.resolve(jsonResponse(200, { status: '1', message: 'OK', result: [sentTx] }));
       if (action === 'txlistinternal') {
-        return Promise.resolve(
-          jsonResponse(200, { status: '1', message: 'OK', result: [internal({ hash: '0xfeed' })] }),
-        );
+        // Paged like the explorer: a full first page of calls moving nothing, the coins paid out on the second.
+        const page = new URL(url).searchParams.get('page');
+        const result =
+          page === '1'
+            ? Array.from({ length: 1000 }, () => internal({ hash: '0xfeed', value: '0' }))
+            : [internal({ hash: '0xfeed' })];
+        return Promise.resolve(jsonResponse(200, { status: '1', message: 'OK', result }));
       }
       return Promise.resolve(jsonResponse(200, { status: '0', message: 'No transactions found', result: [] }));
     };
