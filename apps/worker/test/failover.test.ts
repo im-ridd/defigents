@@ -37,6 +37,7 @@ const CONFIG: WorkerConfig = {
     coingecko: undefined,
     helius: undefined,
     trongrid: undefined,
+    tronscan: undefined,
     tonapi: undefined,
     cronosExplorer: undefined,
     nansen: undefined,

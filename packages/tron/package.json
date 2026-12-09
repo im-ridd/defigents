@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Tron family: identifiers, TRX (liquid and staked) and TRC-20 balances and activity from TronGrid.",
+  "description": "Tron family: identifiers, TRX (liquid and staked) and TRC-20 balances and activity from TronGrid, internal calls from Tronscan.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -14,7 +14,8 @@
     "record-fixtures": "node --env-file-if-exists=../../.env scripts/record-fixtures.ts",
     "record-fixtures:history": "node --env-file-if-exists=../../.env scripts/record-history.ts",
     "record-fixtures:positions": "node --env-file-if-exists=../../.env scripts/record-positions.ts",
-    "record-fixtures:staking": "node --env-file-if-exists=../../.env scripts/record-staking.ts"
+    "record-fixtures:staking": "node --env-file-if-exists=../../.env scripts/record-staking.ts",
+    "record-fixtures:tronscan": "node --env-file-if-exists=../../.env scripts/record-tronscan.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",

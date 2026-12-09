@@ -17,6 +17,14 @@ export {
   type TronTransactionInfo,
 } from './history.ts';
 export {
+  TRONSCAN_API,
+  TronscanInternalCalls,
+  type InternalCall,
+  type InternalCallQuery,
+  type TronInternalIndex,
+  type TronscanOptions,
+} from './tronscan.ts';
+export {
   TronStakingYields,
   tronStakingApr,
   type TronStakingFigures,

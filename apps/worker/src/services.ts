@@ -220,6 +220,7 @@ import {
   TronGridBalances,
   TronGridHistory,
   TronGridPositions,
+  TronscanInternalCalls,
   TronStakingYields,
 } from '@defigents/tron';
 import type { WorkerConfig } from './config.ts';
@@ -423,6 +424,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     bybit: { ...DEFAULT_GATE_POLICY, minIntervalMs: 200 },
     okx: { ...DEFAULT_GATE_POLICY, minIntervalMs: 250 },
     trongrid: { ...DEFAULT_GATE_POLICY, ...TRONGRID_GATE },
+    // Tronscan with a free key: no published limits read; without a key it allows 3 calls a second.
+    tronscan: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     // TonAPI without a key: 1 request/s.
     tonapi: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100 },
     defillama: { ...DEFAULT_GATE_POLICY, minIntervalMs: 200 },
@@ -765,10 +768,12 @@ function followedEvmServices(ctx: BuildContext): FollowedEvmServices | undefined
 
 function tronAdapters(ctx: BuildContext): FamilyAdapters {
   const options = { apiKey: ctx.config.keys.trongrid, http: ctx.http('trongrid', { precise: true }), clock: ctx.clock };
+  const { tronscan } = ctx.config.keys;
+  const internal = tronscan ? new TronscanInternalCalls({ apiKey: tronscan, http: ctx.http('tronscan') }) : undefined;
   return {
     balances: [new TronGridBalances(options)],
     activity: [new TronGridActivity(options)],
-    history: [new TronGridHistory(options)],
+    history: [new TronGridHistory({ ...options, internal })],
     positions: [new TronGridPositions(options)],
     yields: [new TronStakingYields({ ...options, nativePrice: ctx.nativePrice })],
   };

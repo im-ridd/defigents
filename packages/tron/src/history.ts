@@ -16,6 +16,7 @@ import { sha256 } from '@noble/hashes/sha2';
 import { createBase58check, hex } from '@scure/base';
 import { z } from 'zod';
 import { TRON_MAINNET, TRONGRID_API, trc20Token, TRX, TRX_DECIMALS, TRX_LOGO } from './chain.ts';
+import type { InternalCall, TronInternalIndex } from './tronscan.ts';
 import { Sun } from './trongrid.ts';
 
 /** Transactions listed per query. */
@@ -101,10 +102,22 @@ const StreamSchema = z.object({
 type StreamState = z.infer<typeof StreamSchema>;
 type StreamPath = 'transactions' | 'transactions/trc20';
 
+const InternalStreamSchema = z.object({
+  /** Time of the newest internal call listed (ms): catching up starts there. */
+  newest: z.number().nullable(),
+  /** The older pages go on from this time (inclusive), skipping `offset` calls at it. */
+  until: z.number().nullable(),
+  offset: z.number().int().nonnegative(),
+  done: z.boolean(),
+});
+export type InternalStream = z.infer<typeof InternalStreamSchema>;
+
 const StateSchema = z.object({
   v: z.literal(1),
   /** TRX transactions (sent, received, contract calls) and TRC-20 transfers: listed separately. */
   streams: z.tuple([StreamSchema, StreamSchema]),
+  /** Transactions of others that moved TRX through a contract, listed by an indexer (when there is one). */
+  internal: InternalStreamSchema.optional(),
   /** Listed but not rebuilt yet. */
   pending: z.array(z.string()),
 });
@@ -119,6 +132,55 @@ function parseState(raw: string | undefined): SyncState {
     return parsed.success ? parsed.data : initial;
   } catch {
     return initial;
+  }
+}
+
+/** The internal calls since the newest one listed, then one older page while the list is not finished. */
+async function discoverInternal(
+  index: TronInternalIndex,
+  owner: string,
+  stream: InternalStream,
+  hashes: Set<string>,
+): Promise<void> {
+  const collect = (calls: readonly InternalCall[]): void => {
+    for (const call of calls) {
+      hashes.add(call.hash);
+      stream.newest = Math.max(stream.newest ?? 0, call.timestamp);
+    }
+  };
+  if (stream.newest !== null) {
+    const from = stream.newest;
+    let offset = 0;
+    let last = false;
+    while (!last) {
+      const page = await index.page(owner, { from, offset });
+      collect(page.calls);
+      offset += page.calls.length;
+      last = page.last;
+    }
+  }
+  if (stream.done) return;
+  const page = await index.page(owner, { until: stream.until ?? undefined, offset: stream.offset });
+  collect(page.calls);
+  olderPageRead(stream, page.calls, page.last);
+}
+
+/**
+ * Moves the cursor of the older pages past the calls just read: to the oldest time among them,
+ * skipping the calls at that time already read (one transaction can hold many).
+ */
+export function olderPageRead(stream: InternalStream, calls: readonly InternalCall[], last: boolean): void {
+  if (last || calls.length === 0) {
+    stream.done = true;
+    return;
+  }
+  const oldest = Math.min(...calls.map((c) => c.timestamp));
+  const atOldest = calls.filter((c) => c.timestamp === oldest).length;
+  if (oldest === stream.until) {
+    stream.offset += atOldest;
+  } else {
+    stream.until = oldest;
+    stream.offset = atOldest;
   }
 }
 
@@ -239,12 +301,16 @@ export interface TronGridHistoryOptions {
   /** Smaller in fixtures. */
   readonly pageSize?: number | undefined;
   readonly transactionsPerStep?: number | undefined;
+  /** Finds the transactions of others that moved TRX through a contract: without it they are missed. */
+  readonly internal?: TronInternalIndex | undefined;
 }
 
 /**
  * Tron history from TronGrid (ADR 0017): its lists of TRX transactions and TRC-20 transfers find
  * the hashes, newest first; each transaction is then rebuilt from the confirmed chain data
  * (transaction + receipt), so one that moved TRX and tokens is complete whichever list found it.
+ * TRX paid to the wallet by contracts in transactions signed by others are not in those lists: an
+ * index of internal calls (Tronscan) finds them, when configured.
  */
 export class TronGridHistory implements HistoryProvider {
   readonly id = 'trongrid-history';
@@ -266,12 +332,15 @@ export class TronGridHistory implements HistoryProvider {
     }
     const owner = request.wallet.address;
     const state = parseState(request.state);
+    const index = this.#options.internal;
+    if (index) state.internal ??= { newest: null, until: null, offset: 0, done: false };
     const tokens = new Map<string, AssetInfo>();
     if (state.pending.length === 0) {
       const hashes = new Set<string>();
       const [native, trc20] = state.streams;
       await this.#discover(owner, 'transactions', native, hashes, tokens);
       await this.#discover(owner, 'transactions/trc20', trc20, hashes, tokens);
+      if (index && state.internal) await discoverInternal(index, owner, state.internal, hashes);
       const known = await request.known([...hashes]);
       state.pending = [...hashes].filter((h) => !known.has(h));
     }
@@ -280,7 +349,8 @@ export class TronGridHistory implements HistoryProvider {
     for (const hash of batch) transactions.push(await this.#rebuild(owner, hash));
     if (transactions.length > 0)
       tokens.set(TRX, this.#asset({ assetId: TRX, decimals: TRX_DECIMALS, logoUrl: TRX_LOGO }));
-    const complete = state.streams.every((s) => s.done) && state.pending.length === 0;
+    const listed = state.streams.every((s) => s.done) && (!index || state.internal?.done === true);
+    const complete = listed && state.pending.length === 0;
     return { transactions, assets: [...tokens.values()], state: JSON.stringify(state), complete };
   }
 

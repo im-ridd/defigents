@@ -23,6 +23,8 @@ const envSchema = z.object({
   HELIUS_API_KEY: optionalKey,
   /** Optional: TronGrid also works without a key, at 300 credits/s. */
   TRONGRID_API_KEY: optionalKey,
+  /** Optional: Tronscan (free key); without it Tron's history misses TRX paid by contracts to the wallet. */
+  TRONSCAN_API_KEY: optionalKey,
   /** Optional: TonAPI also works without a key, at 1 request/s. */
   TONAPI_API_KEY: optionalKey,
   /** Optional: Cronos's explorer (free key, ADR 0030); without it Cronos has no history. */
@@ -52,6 +54,7 @@ export interface ProviderKeys {
   coingecko: string | undefined;
   helius: string | undefined;
   trongrid: string | undefined;
+  tronscan: string | undefined;
   tonapi: string | undefined;
   cronosExplorer: string | undefined;
   nansen: string | undefined;
@@ -98,6 +101,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
       coingecko: e.COINGECKO_DEMO_API_KEY,
       helius: e.HELIUS_API_KEY,
       trongrid: e.TRONGRID_API_KEY,
+      tronscan: e.TRONSCAN_API_KEY,
       tonapi: e.TONAPI_API_KEY,
       cronosExplorer: e.CRONOS_EXPLORER_API_KEY,
       nansen: e.NANSEN_API_KEY,

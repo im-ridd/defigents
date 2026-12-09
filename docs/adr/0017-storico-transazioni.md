@@ -216,3 +216,18 @@ confrontata con lo snapshot dei saldi:
   in cui il saldo è stato letto.
 - **Conseguenza:** aggiungere un wallet senza storico mostra un salto il giorno in cui è stato aggiunto. È voluto: è
   la prima volta che quei token risultano davvero sul wallet.
+
+## Aggiornamento 2026-12-09 — Tron: i TRX pagati dai contratti
+
+- **Problema:** su un wallet Tron reale mancavano circa 894 TRX. Le liste di TronGrid elencano solo le transazioni
+  in cui il wallet firma o riceve direttamente; i TRX che un contratto paga al wallet dentro una transazione firmata
+  da altri (vincite di giochi, dividendi: 432 transazioni nel 2020–2021) non compaiono da nessuna parte. Sommati,
+  spiegano il saldo al millesimo.
+- **Decisione:** una terza lista, le chiamate interne dell'indirizzo da **Tronscan** (`/api/internal-transaction`,
+  chiave gratuita in `TRONSCAN_API_KEY`, solo nel worker). Come le altre due serve solo a trovare gli hash: ogni
+  transazione si ricostruisce comunque dalla chain via TronGrid, quindi Tronscan non decide alcun importo. Le pagine
+  vanno all'indietro per tempo (`end_timestamp`, saltando le chiamate già lette allo stesso istante); le novità si
+  cercano da `start_timestamp`. Senza chiave tutto resta come prima, con lo storico "approssimato" dove servirebbe.
+- **Privacy:** Tronscan riceve l'indirizzo del wallet, come già TronGrid; l'utente l'ha accettato il 2026-12-09.
+- **Stato:** lo stato salvato si estende senza migrazione: i wallet già letti aggiungono la lista al passo
+  successivo e tornano "completi" quando è finita.
