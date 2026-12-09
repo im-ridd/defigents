@@ -1,86 +1,93 @@
-# Fase 2 — Airdrop e punti
+# Fase 2 — Airdrop
 
-- **Stato:** proposta del 2026-12-02, **sospesa lo stesso giorno** dall'utente per ripensare la sezione (vedi sotto).
-  Prima si completa Earn.
+- **Stato:** piano rifatto il 2026-12-09 dopo lo studio ([ricerca 02](../research/02-fonti-airdrop.md), non nel
+  repository); **da confermare**. Il piano del 2026-12-02 (sospeso) è superato; ne restano i claim Merkl e la firma
+  dal wallet esterno, spostati in fondo.
+- **Riferimenti:** [brief §8.3](../PROJECT_BRIEF.md) · [ADR 0002](../adr/0002-capacita-e-registro-fornitori.md)
+  (capacità e fornitori) · [ADR 0007](../adr/0007-esecuzione-ibrida.md) (esecuzione ibrida) ·
+  [ADR 0031](../adr/0031-pagina-operatore.md) (operatore).
 
-## Ripensamento dell'utente (2026-12-02)
-- I claim di Steem/Hive non c'entrano con gli airdrop.
-- La sezione Airdrops deve essere soprattutto un **raccoglitore degli airdrop più seguiti e interessanti**, di tipi
-  diversi (perp DEX e altri): un modello generico è difficile, va studiato come organizzarla.
-- In futuro servirà probabilmente un agente che aggiorna dati, news, X/Twitter e altre fonti.
-- Il piano qui sotto resta come base di partenza, da rifare dopo lo studio.
-- **Riferimenti:** [brief §8.3 e §9](../PROJECT_BRIEF.md) · [ADR 0007](../adr/0007-esecuzione-ibrida.md) (esecuzione ibrida)
-  · [ricerca §3.11–3.13](../research/01-provider-dati-ed-esecuzione.md) (Merkl, punti, simulazione)
-- **Obiettivo:** un posto solo per gli airdrop che si seguono, i claim disponibili e il costo dei punti, e la prima
-  azione firmata dal wallet esterno (un claim Merkl).
+## Decisioni dell'utente (2026-12-09)
+- **Fonte curata:** il canale Telegram pubblico [Taverna Cacciatori](https://t.me/tavernacacciatori), che seleziona
+  gli airdrop per soldi raccolti, team e sviluppo. I siti con liste di airdrop non sono una fonte: troppo rumore.
+- **Catalogo condiviso** fra tutti i workspace. Cosa entra lo decide l'automatismo o, al massimo, l'approvazione
+  dell'utente operatore. Il seguito personale (cosa farmo, con quali wallet, task fatti, costi) resta del workspace.
+- **Modello di linguaggio:** sì, anche in futuro per il trading automatico; per i compiti piccoli meglio uno gratuito.
+- **In corso oggi:** Variational (TGE atteso a metà dicembre), Imperial e Pacifica su Solana.
 
-## Cosa c'è già e cosa manca
-- **Già pronto:** ricompense Steem/Hive non riscosse nei saldi, storico delle transazioni con le fee (gas), posizioni
-  e APR, audit log, riautenticazione.
-- **Manca:** schede progetto, claim EVM, connessione dei wallet esterni, intenti e simulazione, punti, avvisi.
-- **Da notare:** il brief chiede il "tracker punti dei perp DEX", ma la scelta dei perp DEX ha una sessione dedicata e
-  l'utente non usa Lighter. In questa fase il tracker è generico (inserimento manuale + adapter "best effort" solo
-  per i programmi indicati dall'utente); volume, fee, PnL e funding letti dalle venue arrivano con i `VenueAdapter`
-  della sessione sui perp DEX e si agganciano allo stesso modello.
+## Cosa si è verificato
+- L'anteprima pubblica `t.me/s/tavernacacciatori` si legge senza login: circa 20 post per pagina, i più vecchi con
+  `?before=<id>`; post in italiano, misti (novità di airdrop, aggiornamenti, claim, opinioni di mercato).
+- Nessuna fonte gratuita e strutturata degli airdrop; i round di finanziamento di DefiLlama (`/raises`) sono ora a
+  pagamento (HTTP 402): soldi raccolti e investitori si leggono dai post o si scrivono a mano.
+- Modelli gratuiti (limiti da confermare nelle console, le fonti non concordano): Gemini Flash-Lite di Google AI
+  Studio (centinaia di richieste al giorno) e Groq (circa 1.000 al giorno sui modelli di testo). Il canale pubblica
+  pochi post al giorno: bastano largamente.
 
-## Blocchi
+## Principi
+- **Una scheda generica, moduli per tipo.** Ogni airdrop ha lo stesso scheletro (stato, perché è interessante,
+  cronologia, task, scadenze, link); i tipi (perp DEX, testnet, quest, liquidità e punti, nodi, altro) aggiungono
+  campi propri. Un perp DEX funziona a mano dal primo giorno; un adapter arriva solo per le venue usate davvero e
+  con dati pubblici.
+- **Il modello archivia, non decide.** Classifica il post (nuovo airdrop, aggiornamento di uno noto, claim o TGE,
+  altro da ignorare) ed estrae i campi in JSON validato con Zod. Ogni scheda tiene il link al post originale.
+- **Capacità, non fornitori:** il modello sta dietro una capacità con contract test (gratuito prima, a pagamento
+  come riserva). Ai modelli gratuiti va **solo testo pubblico** (i post), mai indirizzi o dati dell'utente.
+- **Fatti, non punteggi:** come in Discover, la scheda mostra i fatti che giustificano la scelta.
 
-### 2a — Schede progetto
-- Nuova sezione **Airdrops** nel menu (anche nella barra in basso su telefono), con le schede Projects, Claims,
-  Points.
-- Scheda progetto del tenant: nome, stato (farming, snapshot annunciato, claim aperto, riscosso, perso), criteri noti,
-  checklist dei task, scadenze (snapshot, apertura e chiusura del claim), wallet coinvolti, link, note.
-- Elenco delle prossime scadenze in cima alla sezione.
-- Tabelle `airdrop_projects`, `airdrop_tasks`, `airdrop_project_wallets` con RLS; API nel contratto Zod.
+## Blocchi, uno alla volta
 
-### 2b — Claim in lettura
-- Capacità `ClaimableRewardsProvider` con contract test; primo adapter **Merkl** (`/v4/users/{address}/rewards`):
-  importo maturato, già riscosso, da riscuotere, prove Merkle. Fixture su un indirizzo pubblico noto.
-- Worker: lettura ogni 6 ore per i wallet EVM, tabella del tenant `claimable_rewards`.
-- Scheda Claims: tutto ciò che si può riscuotere, per rete e wallet, con il valore in dollari. Dentro ci sono anche
-  le ricompense Steem/Hive non riscosse (già lette). Totale "da riscuotere" anche in Earn.
-- Da verificare all'inizio del blocco: limiti dell'API Merkl e se una chiamata copre tutte le chain.
+### A0 — Verifiche e ADR
+- Spike (fuori dal workspace) su 30–50 post reali: qualità di classificazione ed estrazione con Gemini Flash-Lite e
+  con Groq, in italiano; quanto indietro leggere il canale per il primo catalogo (proposta: 6 mesi).
+- API pubbliche di Pacifica, Imperial e Variational (volume, commissioni, punti per indirizzo).
+- ADR: fonte curata da Telegram, capacità del modello di linguaggio, catalogo globale con seguito del workspace.
+- **Serve all'utente:** una chiave gratuita di Google AI Studio (ed eventualmente di Groq).
 
-### 2c — Wallet esterno e primo claim firmato
-- **Connessione:** wagmi sopra viem (già usato), EIP-6963 per le estensioni (MetaMask, Trust Wallet, Phantom,
-  Rabby), WalletConnect per il telefono. Libreria dietro un adapter nel web (ADR 0007).
-- **Prova di controllo dell'indirizzo:** messaggio leggibile in formato EIP-4361, legato al dominio, con nonce e
-  scadenza; verifica sul server (anche smart wallet con ERC-1271/6492). Non è un login.
-- **Intenti:** tabella `execution_intents` (intento, wallet, chain, transazione non firmata, simulazione, stato, hash).
-  Il server costruisce la chiamata `claim` del distributore Merkl, la simula (`alchemy_simulateAssetChanges` dietro una
-  capacità `TxSimulator` con contract test) e mostra i cambi di saldo attesi; il wallet firma e invia; il worker
-  conferma dalla receipt sulla chain. Intento e hash nell'audit log.
-- ADR 0020: libreria dei wallet, intenti, simulazione, cosa si fa se la simulazione fallisce.
-- **Serve all'utente:** un `projectId` gratuito di Reown (WalletConnect) per il telefono.
+### A1 — Catalogo e schede
+- Tabelle globali del catalogo (progetti, cronologia degli aggiornamenti, task), scritte solo da funzioni
+  `SECURITY DEFINER` chiamate per conto dell'operatore; tabella del workspace per il seguito personale (stato mio,
+  wallet usati, task fatti, costi, note) con RLS.
+- Sezione **Airdrops** (anche nella barra in basso su telefono): elenco per stato (in farming, snapshot vicino,
+  claim aperto, finito) con le prossime scadenze in cima; pagina del progetto con il perché, la cronologia dal
+  canale, i task e il mio seguito.
+- L'operatore crea e corregge le schede a mano.
 
-### 2d — Punti e costo per punto
-- Programmi a punti del tenant collegati a una scheda progetto; punti nel tempo (inserimento manuale sempre
-  disponibile, adapter "best effort" solo dove c'è un endpoint pubblico).
-- Costi del farming: fee, PnL negativo, funding (manuali finché non ci sono i `VenueAdapter`), gas preso dallo
-  storico per le transazioni verso i contratti del progetto, costo del capitale (capitale × tasso scelto × tempo).
-- **Costo per punto** e **valore atteso per punto** a scenari (FDV e quota dell'airdrop ipotizzate dall'utente),
-  confronto tra programmi.
-- Importi come `bigint` + decimali; i valori calcolati senza `float` (ADR 0003).
+### A2 — Inbox dal canale
+- Job del worker ogni 30 minuti: legge le pagine nuove del canale, salva i post (tabella globale), li fa classificare
+  ed estrarre dal modello e prepara una **proposta**: scheda nuova, aggiornamento di una scheda esistente (nuova
+  stagione, snapshot, claim aperto, TGE) o niente.
+- Coda delle proposte per l'operatore: approva, corregge o scarta. Interruttore per la pubblicazione automatica
+  delle proposte sicure, da accendere quando l'estrazione si è dimostrata affidabile.
+- "Aggiungi da testo o link" per l'operatore, con la stessa estrazione, per airdrop arrivati da altrove.
 
-### 2e — Avvisi minimi
-- Notifiche nell'app (campanella e pagina): nuovo claim disponibile, scadenza entro N giorni, snapshot annunciato.
-- Il canale esterno (Telegram o web push) e il motore di regole completo arrivano con la fase degli alert, insieme
-  all'health factor, per non costruire due volte la stessa cosa. Da rivedere se l'utente vuole già un canale esterno.
+### A3 — Fatti del progetto
+- Token già quotato (CoinGecko), TVL e hack (DefiLlama, già letti per Earn), soldi raccolti e investitori dai post
+  o a mano, età del progetto.
+
+### A4 — Attività dai miei wallet
+- Contratti o programmi del progetto sulla scheda; dallo storico già letto: ultima interazione, commissioni spese,
+  costo finora, promemoria "non lo usi da N giorni".
+
+### A5 — Perp DEX
+- Adapter per le venue usate e con API pubblica (prima Pacifica, se A0 lo conferma): volume, commissioni, PnL,
+  punti; costo per punto. Variational solo come scheda, visto il TGE vicino.
+
+### A6 — Claim e avvisi
+- Claim aperti segnalati dal canale e claim Merkl per indirizzo; avvisi nell'app su scadenze, snapshot e claim. Il
+  canale esterno (Telegram o push) arriva con la fase degli alert. La firma dei claim dal wallet esterno
+  (ADR 0007) è un passo successivo.
 
 ## Fuori da questa fase
-- `VenueAdapter` dei perp DEX e Hyperliquid (sessione dedicata).
-- Firma su Solana (Phantom via Wallet Standard): si aggiunge quando c'è un'azione concreta, come per Bitcoin e Tron
-  in ADR 0007. Phantom firma già le transazioni EVM.
-- Claim Steem/Hive via Keychain: possibile blocco extra (2f) se l'utente lo vuole.
-- Signer interno e automazioni (Fase 6); approval scanner (con il ledger).
+- Lettura di X (a pagamento) e di altri canali; agente che cerca airdrop da solo.
+- Firma dal wallet esterno e signer interno.
 
-## Lavori di contorno durante la fase
-- Dal 2026-12-07: togliere l'eccezione `minimumReleaseAgeExclude` per cross-spawn 7.1.2 e il suo override.
+## Da valutare prima del SaaS
+- Il canale è di un'altra persona: per mostrarne i contenuti ad altri utenti serve il suo consenso (o solo i fatti
+  estratti con il link al post).
 
 ## Criteri di completamento
-- Una scheda progetto completa di task e scadenze, visibile anche su telefono a 390 px.
-- I claim Merkl di un indirizzo pubblico noto coincidono con l'interfaccia di Merkl.
-- Un claim Merkl reale riscosso dall'utente con MetaMask (estensione) e con WalletConnect (telefono), con
-  simulazione mostrata prima della firma, conferma dalla chain e voce nell'audit log.
-- Costo per punto calcolato su un programma reale dell'utente.
+- Il catalogo contiene gli airdrop del canale degli ultimi mesi, con la cronologia e i link ai post.
+- Un post nuovo del canale diventa una proposta entro un'ora; l'operatore la approva dal telefono a 390 px.
+- Pacifica e Imperial seguiti dall'utente con task, wallet e costi.
 - `pnpm check` verde, README e STATO aggiornati.
