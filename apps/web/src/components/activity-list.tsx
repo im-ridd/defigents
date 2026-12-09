@@ -3,7 +3,7 @@
 import type { ActivityItem, ActivityKind, ActivityMovement, ActivityReward } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { explorerTxUrl } from '@/lib/explorers.ts';
-import { formatAmount, formatDay, formatPercent, shortAddress } from '@/lib/format.ts';
+import { formatAmount, formatDateTime, formatPercent, shortAddress } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { TokenLogo } from './token-logo.tsx';
 import { Badge, cn } from './ui.tsx';
@@ -163,7 +163,7 @@ function ActivityRow({ item, showWallet }: Readonly<{ item: ActivityItem; showWa
           {item.complete ? null : <Badge>some amounts unverified</Badge>}
         </div>
         <div className="text-xs [overflow-wrap:anywhere] text-zinc-500 sm:truncate">
-          {formatDay(item.ts, true)} · {item.chainName}
+          {formatDateTime(item.ts)} · {item.chainName}
           {showWallet ? ` · ${item.walletLabel}` : ''}
           {other}
           {url ? (
