@@ -1,4 +1,4 @@
-# Stato del progetto (2026-12-06)
+# Stato del progetto (2026-12-09)
 
 Riepilogo di cosa c'è e di cosa resta, per riprendere il lavoro (anche in una nuova sessione). Le decisioni
 motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani/), le convenzioni in
@@ -19,11 +19,18 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   ([ADR 0004](adr/0004-multi-tenancy-rls.md)).
 
 ### Wallet e reti
-- Reti lette: EVM (Ethereum, Arbitrum, Base, Optimism, BNB, Polygon, Avalanche, Linea, Scroll, zkSync, Unichain e
-  altre), Solana, Steem, Hive, Bitcoin (xpub/ypub/zpub, tutti i tipi di indirizzo), Tron, TON.
+- Reti lette: EVM (Ethereum, Arbitrum, Base, Optimism, BNB, Polygon, Avalanche, Linea, Scroll, zkSync, Unichain,
+  Cronos e altre), Solana, Steem, Hive, Bitcoin e Litecoin (indirizzi e chiavi estese, tutti i tipi di indirizzo),
+  Dogecoin, Tron, TON, Cosmos Hub, Cronos POS, THORChain, Kaspa (anche kpub). Staking nativo di Tron, Solana, TON,
+  Cosmos Hub e Cronos POS e bond di THORChain contati nei saldi ([piano della Fase 1b](piani/fase-1b.md)).
 - Aggiunta per indirizzo o per nome: ENS, SNS, TON DNS e account Steem/Hive; se un nome vale per più famiglie si
   sceglie quale ([ADR 0016](adr/0016-nomi-e-account.md)).
-- Snapshot dei saldi ogni ora; spam e token senza prezzo nascosti.
+- Snapshot dei saldi ogni ora; spam e token senza prezzo nascosti. Mentre un wallet nuovo viene letto, un avviso
+  sotto l'intestazione dice quali reti mancano ancora e la freccia di aggiornamento gira.
+- **Exchange in sola lettura** ([piano](piani/fase-8a-exchange.md), [ADR 0027](adr/0027-custodia-chiavi-exchange.md)):
+  HTX, Binance, Bybit e OKX con chiavi API cifrate (solo il worker le apre); al momento dell'inserimento si
+  rifiuta la chiave che può prelevare e avvisa se può fare trading. Le coin degli exchange prendono nome e logo da
+  CoinGecko e si uniscono alle stesse coin dei wallet.
 - **Saldi inseriti a mano** (Monero; [ADR 0022](adr/0022-saldi-manuali.md)): quantità e giorno di acquisto in
   "Manage wallets"; formano il wallet "Manual entries" e il valore nel tempo li conta da quel giorno.
 - **Aggiornamento manuale** (freccia nell'intestazione, 2026-12-03): chiede subito al worker saldi, prezzi e nuove
@@ -36,8 +43,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,
-  all'indietro dall'ultimo saldo che lo storico spiega ([ADR 0017](adr/0017-storico-transazioni.md)). Le reti che
-  non tornano sono segnate "approssimate" con il motivo, in una nota che si apre. La variazione del periodo si
+  all'indietro dall'ultimo saldo che lo storico spiega ([ADR 0017](adr/0017-storico-transazioni.md)), e mai prima
+  della prima transazione di ogni wallet: senza storico il valore parte dal primo giorno in cui il saldo è stato
+  letto (2026-12-09, niente passato inventato). Le reti che non tornano sono segnate "approssimate" con il motivo,
+  in una nota che si apre. La variazione del periodo si
   legge in percentuale o in dollari (un clic la cambia; la scelta resta sul dispositivo). Mentre i dati arrivano
   il grafico mostra una linea che si disegna, non "nessun dato".
 - Un clic sul totale passa da dollari a euro a bitcoin (scelta salvata sul dispositivo) e cambia tutta la pagina:
@@ -54,7 +63,13 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   (`apps/web/brand/logo-source.jpg`); un logo o ritaglio nuovo va in una cartella nuova (`public/icons/v4`), così le app
   installate riprendono l'icona.
 
+### Analytics
+- Pagina aperta dall'icona accanto al totale: composizione (coin, categorie, dove sono, quota che rende,
+  concentrazione), profitti e perdite al prezzo medio di carico ([ADR 0028](adr/0028-profitti-e-perdite.md)) e
+  commissioni di rete pagate ([piano](piani/fase-4b-analisi.md)).
+
 ### Activity
+- Data e ora di ogni transazione con l'anno.
 - Ogni swap (e scambio sul mercato interno di Steem/Hive) mostra il risultato di oggi: quanto vale ora ciò che si è
   ricevuto contro ciò che si è dato se lo si fosse tenuto ("Today −$0.38 (−3.8%) vs keeping USDC"), con il valore
   al momento dello swap nel dettaglio.
@@ -87,14 +102,16 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   vicino; ogni protocollo con il suo livello (blue chip, consolidato, emergente con gli avvisi), da fidare o
   nascondere ([ADR 0020](adr/0020-ricerca-dei-rendimenti.md)). Contano sul tasso stabile (il minore fra oggi e la
   media a 30 giorni), scrivono salti, pool giovani e ricompense, e portano alla pagina del pool e al sito del
-  protocollo. In Overview i numeri chiave, ogni meccanismo e le idee migliori.
+  protocollo. In Overview i numeri chiave, ogni meccanismo e le idee migliori ("Best idea" è il tasso stabile più
+  alto fra le coin tenute). Dove DefiLlama lo conosce, il link porta direttamente alla pagina di deposito del pool
+  ([ADR 0036](adr/0036-link-di-deposito-dei-pool.md)).
 
 ### Smart Money
 - Sezione per guardare trader bravi e le loro mosse ([ADR 0032](adr/0032-wallet-seguiti-smart-money.md)); i
   wallet seguiti sono di altri e non contano mai nel portfolio. Quattro schede (Overview, Following, Discover,
   Coins; SM-2e, SM-2f e SM-2g), ogni dato in un solo posto; i dettagli si aprono in pannelli dal basso e le spiegazioni
   dietro un'icona "i". Le schede restano montate una volta aperte, così passare dall'una all'altra non scatta.
-- **Overview** (scheda d'apertura): striscia dell'umore del mercato (tendenza di BTC ed ETH, Fear & Greed,
+- **Overview** (scheda d'apertura): striscia dell'umore del mercato (tendenza di BTC, dominanza di BTC, Fear & Greed,
   stablecoin, volatilità attesa, domanda USA dal premium di Coinbase, skew delle opzioni su Deribit, liquidazioni delle 24 ore, Fed), segnali di adesso raggruppati per coin (tutti e la loro resa in un
   pannello), trader migliori contro folla sulle cinque maggiori, le ultime 24 ore dei wallet seguiti.
 - **Coins** ("Where the best traders bet"): le perp più scambiate su Hyperliquid e le altre coin tenute dai trader
@@ -104,9 +121,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   (verde long, rosso short).
 - **Following**: striscia dei wallet seguiti (fino a 30; un tocco filtra il feed su quel trader, "+" ne segue un
   altro) e sotto il feed, con le scelte in un solo pannello di filtri.
-- **Discover**: candidati dalla classifica di Hyperliquid con tre lenti (costanti nel tempo, migliori del mese,
-  liste smart money di Nansen), scelte nello stesso pannello dei filtri per dimensione, stile e direzione; bot e
-  market maker nascosti di default.
+- **Discover** (una sola lista dal 2026-12-09): conti della classifica di Hyperliquid ordinati per costanza
+  ("Steady") o per il mese ("Hot this month"); vault e trader smart money di Nansen nella stessa lista con il loro
+  badge, e due filtri per vederli da soli; filtri per dimensione, stile e direzione; bot e market maker nascosti di
+  default, i vault mai.
 - **Feed a storie** ([ADR 0033](adr/0033-smart-money-storie-posizionamento-contesto.md)): gli ordini di un trader
   sulla stessa coin, a meno di 4 ore l'uno dall'altro, sono una storia (aperto, aumentato, ridotto, chiuso, girato)
   con valore, peso sul conto, leva, prezzo medio, PnL o commissioni e come è andata da allora. Di default solo le
@@ -118,32 +136,54 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Wallet seguiti**: conto Hyperliquid, PnL a 7 e 30 giorni e token EVM.
 - **Pagina del trader**: curva del PnL o del conto, posizioni aperte, analisi, etichette, token, gestione.
 
+### Pagina operatore
+- Solo per l'account della piattaforma ([ADR 0031](adr/0031-pagina-operatore.md)): stato della lettura di ogni
+  workspace, wallet e rete, esito dei job, code, fornitori (chiamate, errori, quote) e dimensione del database.
+
 ### Dati e fornitori
 - Ogni fornitore è un adapter dietro una capacità con contract test ([ADR 0002](adr/0002-capacita-e-registro-fornitori.md)):
-  Alchemy e dRPC (EVM), Helius e RPC pubbliche (Solana), nodi Steem/Hive, Blockstream (Bitcoin), TronGrid,
-  TonAPI, Zerion (posizioni), DefiLlama e CoinGecko (prezzi), DefiLlama Yields (rendimenti), DefiLlama protocolli e
-  hack (livelli di rischio), Binance e DefiLlama (candele dei grafici delle coin), Merkl (campagne di incentivi),
-  Hyperliquid (classifica, conti e trade dei trader) e Nansen (liste smart money, piano gratuito).
+  Alchemy e dRPC (EVM), explorer di Cronos (storico Cronos), Helius e RPC pubbliche (Solana), nodi Steem/Hive,
+  Blockstream e mempool.space (Bitcoin), litecoinspace (Litecoin), BlockCypher (Dogecoin), TronGrid e Tronscan
+  (Tron), TonAPI, LCD pubblici Cosmos (Polkachu, cosmos.directory), explorer di crypto.org (storico vecchio di
+  Cronos POS), Liquify e Midgard (THORChain), API di Kaspa, Zerion (posizioni), DefiLlama e CoinGecko (prezzi),
+  DefiLlama Yields (rendimenti), DefiLlama protocolli e hack (livelli di rischio), Binance e DefiLlama (candele dei
+  grafici delle coin), Merkl (campagne di incentivi), Hyperliquid (classifica, conti e trade dei trader), Nansen
+  (liste smart money, piano gratuito) e, per il contesto di mercato, Binance, Bybit, OKX, Coinbase, Deribit,
+  alternative.me, Polymarket e CoinGecko ([ADR 0034](adr/0034-contesto-di-mercato.md)).
 
 ## Cosa resta da fare
 
 ### Scadenze
-- **Dal 2026-12-07:** togliere da `pnpm-workspace.yaml` l'eccezione `minimumReleaseAgeExclude` per cross-spawn
-  7.1.2 e il suo override (eccezione temporanea approvata per un avviso di sicurezza).
+- **Dal 2026-12-19 — SM-3:** rilanciare il test in avanti dei gruppi di trader congelati il 2026-12-05
+  (`npm run smart-money-forward` in `spikes/providers`; secondo giro verso il 2027-01-02), poi rivedere la classifica
+  e fare il copy simulato; prima lettura dei risultati dei segnali di mercato
+  ([piano](piani/fase-smart-money-2.md)).
 - Togliere l'override di `ws` quando viem dipende da ws 8.23 o più recente; togliere gli override di vite e
   @types/node quando le versioni nuove hanno 7 giorni.
 
+### Domande aperte per l'utente
+- **Open interest di OKX:** somma i contratti in USDT, USDC e USD, mentre Binance e Bybit solo quelli in USDT (BTC
+  2,19 miliardi contro 1,54). Da decidere se contare anche su OKX solo USDT.
+
 ### Limiti noti e lavori piccoli
-- **Candele:** prima del 2026-12-01 c'è un solo prezzo al giorno, quindi le candele vecchie non hanno massimi e
-  minimi. Rimedio possibile: recuperare i prezzi orari degli ultimi 30-90 giorni da DefiLlama.
+- **Candele:** le coin senza mercato su Binance hanno dai fornitori solo prezzi, non candele vere: le candele vecchie
+  di quelle coin non hanno massimi e minimi.
 - **APR dei prestiti:** sulle posizioni con debito si vede l'APY del deposito, non il costo del debito (servirebbe
   l'endpoint `lendBorrow` di DefiLlama). I protocolli piccoli senza pool corrispondente restano senza APR.
+- **Earn:** "Earned" non conta gli interessi dei prestiti che crescono dentro i token di Aave (Aave mostra $0.00
+  guadagnati).
 - **APR base di Steem/Hive:** calcolato con la formula dell'inflazione, scarto di qualche centesimo di punto rispetto
   alla crescita misurata.
-- **Riconciliazione:** wallet Tron di prova con 894 TRX entrati senza transazione leggibile (probabili pagamenti di
-  dapp del 2020); Solana prima del 2021 incompleta; Gnosis senza storico; Steem con un residuo di circa 0,2% del Power.
+- **Riconciliazione:** Cosmos Hub ha solo i mesi che i nodi pubblici tengono (lo storico più vecchio richiederebbe
+  una chiave di Mintscan; l'utente ha scelto di lasciarlo così il 2026-12-09); Solana prima del 2021 incompleta;
+  Gnosis senza storico; Steem con un residuo di circa 0,2% del Power; Cronos EVM con circa 3 CRO di commissioni di
+  transazioni fallite non lette. Tron, Cronos POS e Cronos EVM tornano dal 2026-12-09.
+- **Prezzi passati di CRO e ATOM:** arrivano con il job dei prezzi passati (ogni 6 ore) dopo che uno storico nuovo
+  è stato letto; fino ad allora il valore di quelle reti nel grafico parte dal primo prezzo noto.
 - **Criteri di Fase 3 da verificare a mano:** ricompense Steem/Hive degli ultimi 30 giorni confrontate con
   SteemWorld e hivehub; posizioni Aave confrontate con l'interfaccia di Aave.
+- **Da provare dall'utente:** il tocco sui telefoni Android nella PWA installata (correzione del 2026-12-08); gli
+  exchange con le sue chiavi reali.
 - **Interfaccia:** le pagine sono controllate con screenshot sul database locale; con i dati di produzione le vede
   solo l'utente.
 
@@ -151,41 +191,21 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - Backup del database rimandati (wallet in sola lettura, poco spazio sul PC).
 - Manutenzione del VPS a carico dell'utente. Per il signer della Fase 6 riproporre un VPS separato.
 
+### Fatto finora (in breve)
+Fasi 0, 1 e 1b (reti, staking nativo, saldi manuali), 3 (Earn), 4 (storico e valore passato), 4b (Analytics: 4b-1
+composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange in sola lettura), pagina operatore,
+Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista). I dettagli stanno nei piani e negli ADR.
+
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
-1. **Blocco 3e di Earn fatto** (rendimenti: più coin, più protocolli, più spesso; [piano](piani/fase-3.md),
-   [ADR 0020](adr/0020-ricerca-dei-rendimenti.md)). Fatti 3e-1 (coin e distanze) e 3e-2 (protocolli e livelli di
-   rischio), 3e-3 (qualità dei tassi, lettura ogni ora, link e pagina Earn riorganizzata) e 3e-4 (scheda
-   Explore). Fatto anche **3f: grafici delle coin dai fornitori** ([ADR 0021](adr/0021-grafici-di-prezzo.md)).
-   **3g, ricerca dei rendimenti più larga**: fatte famiglie BTC/ETH, farm con perdita impermanente solo in Explore,
-   pool da 1 milione, più coin e ricerca per simbolo; **3h, campagne di incentivi di Merkl** in Explore
-   ([piano](piani/fase-3.md)).
-   In corso: **Fase 1b, più reti, staking nativo e saldi manuali** ([piano](piani/fase-1b.md)): fatto 1b-1 (saldi
-   manuali), 1b-3 (Dogecoin, [ADR 0023](adr/0023-dogecoin.md)), 1b-4 (Cosmos Hub e THORChain,
-   [ADR 0024](adr/0024-cosmos-thorchain.md)), 1b-5 (Kaspa, [ADR 0025](adr/0025-kaspa.md)) e 1b-6 (staking nativo
-   di Tron, Solana e TON, [ADR 0026](adr/0026-staking-nativo-tron-solana-ton.md)); 1b-2 (Cronos) aspetta la chiave
-   dell'explorer di Cronos; Polkadot tolto (l'utente non ha DOT). In corso: **exchange in sola lettura**
-   ([piano](piani/fase-8a-exchange.md), HTX, Binance, Bybit, OKX). Le coin degli exchange prendono nome e logo da
-   CoinGecko (per simbolo e prezzo entro il 5%) e si uniscono alle stesse coin dei wallet; GRAM è Toncoin.
-   **Dopo gli exchange, prima degli airdrop:** studio delle analisi sui dati delle coin (richiesta dell'utente del
-   2026-12-04; [piano di PnL e composizione](piani/fase-4b-analisi.md), fatti 4b-1 composizione e 4b-2/4b-3 profitti e perdite, [ADR 0028](adr/0028-profitti-e-perdite.md)): PnL e prezzo medio di carico, composizione e concentrazione, rendimento contro BTC/ETH, rischio
-   (volatilità, drawdown, correlazioni), soldi fermi e rendite, commissioni pagate, segnali di mercato. Consigliati
-   per primi PnL e composizione.
+1. **SM-3** dopo il 19/12 (vedi Scadenze).
 2. **Studio della sezione Airdrop e dell'agente** che aggiorna dati, news e X (ordine scelto dall'utente il
-   2026-12-02): la [Fase 2](piani/fase-2.md) è sospesa. Gli airdrop saranno soprattutto un raccoglitore di quelli
-   più seguiti, di tipi diversi; i claim di Steem/Hive non ne fanno parte. Firma dal wallet esterno
-   ([ADR 0007](adr/0007-esecuzione-ibrida.md)) da ridecidere nello studio.
-3. Perp DEX e Hyperliquid: sessione dedicata (l'utente non usa Lighter). **Smart Money SM-1 fatto** (seguire
-   trader Hyperliquid ed EVM, [piano](piani/fase-smart-money.md)); **SM-2a, SM-2b e SM-2c fatti** (feed a storie,
-   posizionamento, contesto di mercato, [piano](piani/fase-smart-money-2.md), [ADR 0034](adr/0034-contesto-di-mercato.md)).
-   **SM-2d fatto** (riassunto del giorno e segnali misurati a 1, 3 e 7 giorni); **SM-2e fatto** (sezione
-   riordinata) e **SM-2f** (Following con feed e trader insieme, Coins più chiara, scatti fra le schede), **SM-2g** (pannelli fuori
-   dalle schede contro i tocchi persi, meno bottoni in Coins e Discover); **SM-2h fatto** (2h-1, funding e
-   open interest su nove piattaforme, 2h-2, premium di Coinbase e opzioni, 2h-3, liquidazioni da Binance, Bybit e
-   OKX con i primi collegamenti sempre aperti del worker, [ADR 0035](adr/0035-flussi-sempre-aperti-liquidazioni.md),
-   e 2h-4, lente "Vaults" in Discover e stablecoin per rete). Poi il copy simulato (SM-3)
-   dopo il test in avanti del 19/12, insieme a una prima lettura dei risultati dei segnali; le news con l'agente.
-4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 8 Exchange (HTX),
-   Fase 9 SaaS.
+   2026-12-02): la [Fase 2](piani/fase-2.md) è sospesa; bozza in `docs/research/02-fonti-airdrop.md` (non nel
+   repository). Gli airdrop saranno soprattutto un raccoglitore di quelli più seguiti, di tipi diversi; i claim di
+   Steem/Hive non ne fanno parte. Firma dal wallet esterno ([ADR 0007](adr/0007-esecuzione-ibrida.md)) da
+   ridecidere nello studio.
+3. Altre analisi rimandate dall'utente come "belle da avere": soldi fermi, rendimento contro BTC/ETH, rischio
+   (volatilità, drawdown, correlazioni).
+4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 9 SaaS.
    - Idea dell'utente (2026-12-06) per le Strategie: una sezione **delta neutral che incassa il funding** fra
      piattaforme diverse (es. long da una parte, short dove il funding paga gli short). Le serie del funding per
      venue ci sono già da SM-2c (`market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).

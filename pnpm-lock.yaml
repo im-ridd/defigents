@@ -7,7 +7,6 @@ settings:
 overrides:
   vite: 8.3.8
   '@types/node': 24.19.2
-  cross-spawn: 7.1.2
   ws: 8.23.0
 
 importers:
