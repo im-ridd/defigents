@@ -53,7 +53,7 @@ import {
 import { positionKey, recordedMove, storyView, summaryView, type StoryContext } from './story-views.ts';
 
 const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
-/** Traders shown by a Discover lens. */
+/** Traders shown by Discover. */
 const DISCOVER_LIMIT = 50;
 /** A page of stories covers this many days of moves. */
 const STORY_PAGE_MS = 3 * 86_400_000;
@@ -116,18 +116,18 @@ function positionMap(positions: readonly PerpPositionRow[]): Map<string, PerpPos
 }
 
 function discoverTrader(
-  candidate: CandidateRow | undefined,
+  candidate: CandidateRow,
   smartMoney: SmartMoneyListRow | undefined,
   followed: ReadonlyMap<string, FollowedRow>,
-  address: string,
 ): DiscoverTrader {
+  const { address } = candidate;
   return {
     address,
-    displayName: candidate?.displayName ?? null,
-    leaderboard: candidate ? leaderboardView(candidate) : null,
-    analysis: candidate ? analysisView(candidate) : null,
+    displayName: candidate.displayName,
+    leaderboard: leaderboardView(candidate),
+    analysis: analysisView(candidate),
     smartMoney: smartMoney ? labelView(smartMoney) : null,
-    vault: candidate ? vaultView(candidate) : null,
+    vault: vaultView(candidate),
     followedId: followed.get(address)?.id ?? null,
   };
 }
@@ -179,18 +179,11 @@ export class SmartMoneyService {
       repo.candidateCounts(),
       repo.hasSmartMoneyLists(),
     ]);
-    let traders: DiscoverTrader[];
-    if (query.lens === 'nansen') {
-      const list = await repo.smartMoneyList(query.scope, DISCOVER_LIMIT);
-      const candidates = await repo.candidatesOf(list.map((r) => r.address));
-      traders = list.map((r) => discoverTrader(candidates.get(r.address), r, followed, r.address));
-    } else {
-      const rows = await repo.candidates({ ...query, lens: query.lens }, DISCOVER_LIMIT);
-      const labels = await repo.smartMoneyOf(rows.map((r) => r.address));
-      traders = rows.map((r) => discoverTrader(r, labels.get(r.address)?.[0], followed, r.address));
-    }
+    const rows = await repo.candidates(query, DISCOVER_LIMIT);
+    const labels = await repo.smartMoneyOf(rows.map((r) => r.address));
+    const traders = rows.map((r) => discoverTrader(r, labels.get(r.address)?.[0], followed));
     return {
-      lens: query.lens,
+      sort: query.sort,
       traders,
       listedAt: counts.listedAt?.toISOString() ?? null,
       candidates: counts.candidates,

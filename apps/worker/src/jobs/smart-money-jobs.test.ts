@@ -51,6 +51,7 @@ class MemoryStore implements SmartMoneyStore {
   errors: [TraderAddress, string][] = [];
   candidates: readonly TraderCandidateRecord[] = [];
   due: TraderAddress[] = [];
+  labelled: TraderAddress[] = [];
   analyses = new Map<TraderAddress, CandidateAnalysisRecord>();
   analysisErrors: TraderAddress[] = [];
   cohort: TraderAddress[] = [];
@@ -78,6 +79,9 @@ class MemoryStore implements SmartMoneyStore {
   replaceCandidates(candidates: readonly TraderCandidateRecord[]): Promise<number> {
     this.candidates = candidates;
     return Promise.resolve(candidates.length);
+  }
+  labelledTraders(): Promise<TraderAddress[]> {
+    return Promise.resolve(this.labelled);
   }
   candidatesToAnalyze(limit: number): Promise<TraderAddress[]> {
     return Promise.resolve(this.due.slice(0, limit));
@@ -282,6 +286,24 @@ describe('discovery', () => {
       [D, 0, 'Vault 190000'],
     ]);
     expect(store.candidates[2]?.vault).toEqual({ name: 'Vault 190000', leader: B, tvl: '190000', apr: '0.25' });
+  });
+
+  it("analyses Nansen's traders right after the vaults", async () => {
+    const store = new MemoryStore();
+    store.labelled = [C];
+    const board = [entry(A, '30000', '10', '0.01'), entry(C, '80000', '1', '0'), entry(D, '200000', '500', '0.03')];
+    const vault: PerpVault = { address: D, name: 'Vault', leader: B, tvl: decimal('190000'), apr: decimal('0.1') };
+    const d = {
+      ...deps(store, reader().perp),
+      leaderboard: { id: 'board', venue: HYPERLIQUID, leaderboard: () => Promise.resolve(board) },
+      vaults: { id: 'vaults', venue: HYPERLIQUID, vaults: () => Promise.resolve([vault]) },
+    };
+    await refreshCandidates(d);
+    expect(store.candidates.map((c) => [c.address, c.analysisRank])).toEqual([
+      [A, 2],
+      [C, 1],
+      [D, 0],
+    ]);
   });
 
   it('saves the list without vaults when they cannot be read, then fails', async () => {

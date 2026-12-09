@@ -262,6 +262,8 @@ describe('discover (ADR 0032)', () => {
   const bot = randomAddress();
   const hot = randomAddress();
   const labelled = randomAddress();
+  const labelledHot = randomAddress();
+  const evmWallet = randomAddress();
   const [bigVault, smallVault] = [randomAddress(), randomAddress()];
   const vault = (name: string, tvl: string) => ({
     vaultName: name,
@@ -272,8 +274,13 @@ describe('discover (ADR 0032)', () => {
 
   beforeAll(async () => {
     await owner.db.insert(schema.traderCandidates).values([
-      candidate(smallVault, { ...ANALYSIS, ...vault('Small vault', '150000') }),
-      candidate(bigVault, { ...ANALYSIS, style: 'market-maker', ...vault('Big vault', '9000000') }),
+      candidate(smallVault, { ...ANALYSIS, positiveFortnights: 4, ...vault('Small vault', '150000') }),
+      candidate(bigVault, {
+        ...ANALYSIS,
+        positiveFortnights: 5,
+        style: 'market-maker',
+        ...vault('Big vault', '9000000'),
+      }),
       candidate(steady, {
         ...ANALYSIS,
         positiveFortnights: 6,
@@ -283,6 +290,8 @@ describe('discover (ADR 0032)', () => {
       }),
       candidate(bot, { ...ANALYSIS, positiveFortnights: 6, style: 'bot', maxDrawdown: '0.01', pnlMonth: '2000' }),
       candidate(hot, { pnlMonth: '99999999', accountValue: '2000000' }),
+      candidate(labelled, { ...ANALYSIS, positiveFortnights: 5, pnlMonth: '400' }),
+      candidate(labelledHot, { pnlMonth: '500' }),
     ]);
     await owner.db.insert(schema.smartMoneyLists).values([
       {
@@ -293,6 +302,16 @@ describe('discover (ADR 0032)', () => {
         pnlUsd: '5',
         rank: 0,
       },
+      {
+        source: 'nansen',
+        scope: 'hyperliquid',
+        address: labelledHot,
+        label: 'Smart HL Perps Trader',
+        pnlUsd: '7',
+        rank: 1,
+      },
+      // EVM wallets are not Hyperliquid traders: never in the list.
+      { source: 'nansen', scope: 'evm', address: evmWallet, label: 'Smart Trader', pnlUsd: '9', rank: 0 },
     ]);
   });
 
@@ -313,28 +332,36 @@ describe('discover (ADR 0032)', () => {
   });
 
   it('puts the best month first, with filters on size', async () => {
-    const month = (await alice.client.get(`${base()}/discover?lens=month`)).body as DiscoverResponse;
+    const month = (await alice.client.get(`${base()}/discover?sort=month`)).body as DiscoverResponse;
+    expect(month.sort).toBe('month');
     expect(month.traders[0]?.address).toBe(hot);
-    const small = (await alice.client.get(`${base()}/discover?lens=month&size=small`)).body as DiscoverResponse;
+    const small = (await alice.client.get(`${base()}/discover?sort=month&size=small`)).body as DiscoverResponse;
     expect(small.traders.map((x) => x.address)).not.toContain(hot);
   });
 
-  it('lists the vaults alone, largest first, whatever their style', async () => {
-    const lens = (await alice.client.get(`${base()}/discover?lens=vaults`)).body as DiscoverResponse;
-    expect(lens.traders.map((x) => x.address)).toEqual([bigVault, smallVault]);
-    expect(lens.traders[0]).toMatchObject({ vault: { name: 'Big vault', tvl: '9000000', apr: '0.31' } });
-    const steadyLens = (await alice.client.get(`${base()}/discover`)).body as DiscoverResponse;
-    expect(steadyLens.traders.find((x) => x.address === steady)?.vault).toBeNull();
+  it('keeps the vaults in the list whatever their style, and lists them alone on request', async () => {
+    const list = (await alice.client.get(`${base()}/discover`)).body as DiscoverResponse;
+    const addresses = list.traders.map((x) => x.address);
+    expect(addresses).toEqual(expect.arrayContaining([bigVault, smallVault, steady]));
+    expect(list.traders.find((x) => x.address === bigVault)).toMatchObject({
+      vault: { name: 'Big vault', tvl: '9000000', apr: '0.31' },
+    });
+    expect(list.traders.find((x) => x.address === steady)?.vault).toBeNull();
+    const vaults = (await alice.client.get(`${base()}/discover?vaults=true`)).body as DiscoverResponse;
+    expect(new Set(vaults.traders.map((x) => x.address))).toEqual(new Set([bigVault, smallVault]));
   });
 
-  it("shows Nansen's list and which traders the workspace follows", async () => {
+  it("marks Nansen's traders in the list, lists them alone on request, and shows who is followed", async () => {
     const view = await follow(labelled, 'From Nansen');
-    const nansen = (await alice.client.get(`${base()}/discover?lens=nansen`)).body as DiscoverResponse;
+    const nansen = (await alice.client.get(`${base()}/discover?nansen=true&sort=month`)).body as DiscoverResponse;
+    expect(new Set(nansen.traders.map((x) => x.address))).toEqual(new Set([labelled, labelledHot]));
     expect(nansen.traders.find((x) => x.address === labelled)).toMatchObject({
       smartMoney: { source: 'nansen', label: 'Smart HL Perps Trader', pnlUsd: '5' },
       followedId: view.id,
-      leaderboard: null,
     });
+    // Only analysed traders are ranked steady.
+    const steadyNansen = (await alice.client.get(`${base()}/discover?nansen=true`)).body as DiscoverResponse;
+    expect(steadyNansen.traders.map((x) => x.address)).toEqual([labelled]);
   });
 
   it('reads the account of a trader not followed now, through the worker', async () => {

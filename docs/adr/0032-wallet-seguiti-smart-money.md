@@ -206,3 +206,17 @@ Nuova sezione **Smart Money** nella barra delle sezioni (quarta voce, anche nell
 - Con il copy vero (tempo reale, websocket, esecuzione).
 - Se il SaaS porta molti workspace: limiti per piano, fornitori a pagamento.
 - Se Hyperliquid cambia l'API `info` o i limiti.
+
+## Aggiornamento 2026-12-09 — Discover senza lenti
+
+- **Decisione (richiesta dell'utente):** niente più lenti né sottosezioni. Discover è **una sola lista** di conti
+  Hyperliquid con un ordinamento a scelta, **Steady** (predefinito, solo i conti già analizzati) o **Hot this month**.
+  Vault e trader di Nansen stanno nella stessa lista con il loro badge; due filtri, "Only Nansen smart money" e
+  "Only vaults", li mostrano da soli. I vault non si nascondono mai, qualunque sia il loro stile.
+- **La lista EVM di Nansen esce da Discover:** 15 wallet che non sono trader Hyperliquid e non hanno le stesse
+  metriche. Resta nel database, ed è ancora l'etichetta Nansen di un indirizzo quando c'è.
+- **Analisi:** i trader di Nansen su Hyperliquid passano subito dopo i vault nell'ordine di analisi (`movedFirst`),
+  così entrano nella classifica Steady. Quelli che non sono nella classifica di Hyperliquid (circa 40 su 200, conti
+  sotto i 25.000 $) restano fuori dalla lista.
+- **API:** `GET /discover` prende `sort` (`steady` | `month`) e i flag `nansen` e `vaults` al posto di `lens` e
+  `scope`.

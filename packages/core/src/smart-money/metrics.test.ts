@@ -8,6 +8,7 @@ import {
   holdingHours,
   isListedVault,
   isTraderCandidate,
+  movedFirst,
   vaultsFirst,
 } from './metrics.ts';
 import {
@@ -229,5 +230,15 @@ describe('vaults', () => {
     const order = [A, B, C, D].map((x) => traderAddress(x));
     const vaults = [vault(C, '200000'), vault(D, '900000'), vault('0x' + 'e'.repeat(40), '1')];
     expect(vaultsFirst(order, vaults)).toEqual([D, C, A, B]);
+  });
+
+  it('moves the given addresses first, in their order, ignoring those not in it', () => {
+    const order = [A, B, C, D].map((x) => traderAddress(x));
+    expect(
+      movedFirst(
+        order,
+        [D, '0x' + 'e'.repeat(40), B].map((x) => traderAddress(x)),
+      ),
+    ).toEqual([D, B, A, C]);
   });
 });

@@ -8,7 +8,14 @@ import {
   type PerpCurves,
   type TraderAddress,
 } from '@defigents/core';
-import { createDatabase, schema, withTenant, type DatabaseHandle, type TraderCandidateRecord } from '@defigents/db';
+import {
+  createDatabase,
+  replaceSmartMoneyList,
+  schema,
+  withTenant,
+  type DatabaseHandle,
+  type TraderCandidateRecord,
+} from '@defigents/db';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PostgresSmartMoneyStore } from '../src/smart-money-store.ts';
@@ -148,5 +155,28 @@ describe('PostgresSmartMoneyStore', () => {
     await store.recordAnalysisError(a, 'timeout');
     expect(await store.candidatesToAnalyze(10, new Date(Date.now() - 60_000))).toEqual([b, c]);
     expect(await store.candidatesToAnalyze(10, new Date(Date.now() + 60_000))).toEqual([b, c, a]);
+  });
+});
+
+describe('labelled traders', () => {
+  it("lists the Hyperliquid traders of the providers' lists, in their order, never EVM wallets", async () => {
+    const [first, second, evm] = [randomTrader(), randomTrader(), randomTrader()];
+    const row = (address: string, scope: 'hyperliquid' | 'evm', rank: number) => ({
+      scope,
+      address,
+      label: null,
+      pnlUsd: '1',
+      roi: null,
+      trades: null,
+      rank,
+    });
+    const source = `test-${randomUUID()}`;
+    await replaceSmartMoneyList(handle.db, source, [
+      row(second, 'hyperliquid', 1),
+      row(first, 'hyperliquid', 0),
+      row(evm, 'evm', 0),
+    ]);
+    const labelled = await store.labelledTraders();
+    expect(labelled.filter((a) => [first, second, evm].includes(a))).toEqual([first, second]);
   });
 });

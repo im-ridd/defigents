@@ -27,12 +27,11 @@ export const traderDirection = z.enum(['long', 'short', 'neutral', 'flat']);
 export type TraderDirection = z.infer<typeof traderDirection>;
 
 /**
- * Discover lenses: `steady` (more profitable fortnights, small drawdowns), `month` (best PnL of the
- * month: the trend of the moment), `vaults` (the venue's vaults anyone can deposit in, largest
- * first), `nansen` (traders Nansen labels smart money).
+ * How Discover ranks its one list: `steady` (more profitable fortnights, small drawdowns, only the
+ * analysed accounts) or `month` (best PnL of the month: the trend of the moment).
  */
-export const discoverLens = z.enum(['steady', 'month', 'vaults', 'nansen']);
-export type DiscoverLens = z.infer<typeof discoverLens>;
+export const discoverSort = z.enum(['steady', 'month']);
+export type DiscoverSort = z.infer<typeof discoverSort>;
 
 /** Account value: under $100k, up to $1M, more. */
 export const accountSize = z.enum(['any', 'small', 'medium', 'large']);
@@ -47,9 +46,11 @@ const queryFlag = z
   .transform((value) => value === 'true');
 
 export const discoverQuery = z.object({
-  lens: discoverLens.default('steady'),
-  /** Nansen's list: Hyperliquid traders or EVM wallets. */
-  scope: smartMoneyScope.default('hyperliquid'),
+  sort: discoverSort.default('steady'),
+  /** Only the traders Nansen labels smart money on Hyperliquid. */
+  nansen: queryFlag,
+  /** Only the venue's vaults anyone can deposit in. */
+  vaults: queryFlag,
   style: traderStyle.optional(),
   direction: traderDirection.optional(),
   size: accountSize.default('any'),
@@ -126,7 +127,7 @@ export const discoverTrader = z.object({
 export type DiscoverTrader = z.infer<typeof discoverTrader>;
 
 export const discoverResponse = z.object({
-  lens: discoverLens,
+  sort: discoverSort,
   traders: z.array(discoverTrader),
   /** When the leaderboard was last read; null before the first time. */
   listedAt: isoDate.nullable(),

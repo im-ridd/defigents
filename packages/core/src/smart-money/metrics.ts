@@ -11,7 +11,7 @@ import type {
 } from './model.ts';
 
 /**
- * Trader analysis for the discovery lenses (ADR 0032): pure functions over what the venue serves,
+ * Trader analysis for Discover (ADR 0032): pure functions over what the venue serves,
  * the same formulas as the SM-0 spike. Money stays exact; counts and durations are plain numbers.
  */
 
@@ -22,7 +22,7 @@ const FORTNIGHT_MS = 14 * DAY_MS;
 const RATIO_PLACES = 6;
 const ZERO = decimal('0');
 
-/** Fortnights looked at for the "steady" lens. */
+/** Fortnights looked at for the "steady" ranking. */
 export const ANALYSIS_FORTNIGHTS = 6;
 /** Days of fills read to tell the trading style. */
 export const STYLE_WINDOW_DAYS = 7;
@@ -241,7 +241,7 @@ export function isTraderCandidate(entry: LeaderboardEntry): boolean {
 /**
  * Order in which candidates deserve the full analysis: the best of two rankings taken in turn,
  * all-time PnL (a long record) and month return (who is doing well now). No filter on recent PnL:
- * the lenses decide, not this order.
+ * the rankings decide, not this order.
  */
 export function analysisOrder(entries: readonly LeaderboardEntry[]): TraderAddress[] {
   const rankBy = (key: (e: LeaderboardEntry) => DecimalString): Map<TraderAddress, number> =>
@@ -260,16 +260,18 @@ export function isListedVault(vault: PerpVault): boolean {
   return compareDecimals(vault.tvl, VAULT_MIN_TVL_USD) >= 0;
 }
 
+/** The order with the given addresses that are in it moved first, in the given order. */
+export function movedFirst(order: readonly TraderAddress[], first: readonly TraderAddress[]): TraderAddress[] {
+  const ordered = new Set(order);
+  const moved = new Set(first.filter((address) => ordered.has(address)));
+  return [...moved, ...order.filter((address) => !moved.has(address))];
+}
+
 /**
- * The analysis order with the vaults in it moved first, largest first: the Vaults lens is short
- * and every vault in it gets its curve and style read.
+ * The analysis order with the vaults in it moved first, largest first: there are few, and every
+ * vault gets its curve and style read, so the Discover list can rank it.
  */
 export function vaultsFirst(order: readonly TraderAddress[], vaults: readonly PerpVault[]): TraderAddress[] {
-  const ordered = new Set(order);
-  const first = vaults
-    .filter((v) => ordered.has(v.address))
-    .sort((a, b) => compareDecimals(b.tvl, a.tvl))
-    .map((v) => v.address);
-  const moved = new Set(first);
-  return [...first, ...order.filter((address) => !moved.has(address))];
+  const largest = [...vaults].sort((a, b) => compareDecimals(b.tvl, a.tvl)).map((v) => v.address);
+  return movedFirst(order, largest);
 }

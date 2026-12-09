@@ -147,7 +147,7 @@ export const trackedEvents = pgTable(
 );
 
 /**
- * Traders worth a look before following anyone (the Discover lenses): the venue's leaderboard
+ * Traders worth a look before following anyone (Discover): the venue's leaderboard
  * filtered, and the analysis of the most promising ones. Replaced every day.
  */
 export const traderCandidates = pgTable(
@@ -186,7 +186,7 @@ export const traderCandidates = pgTable(
     fillsPerDay: numeric('fills_per_day'),
     medianHoldHours: numeric('median_hold_hours'),
     makerShare: numeric('maker_share'),
-    /** Set when the address is a vault of the venue (the Vaults lens): its name, leader, deposits, APR. */
+    /** Set when the address is a vault of the venue (a badge and a filter in Discover): its name, leader, deposits, APR. */
     vaultName: text('vault_name'),
     vaultLeader: text('vault_leader'),
     vaultTvl: numeric('vault_tvl'),

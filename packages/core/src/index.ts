@@ -185,6 +185,7 @@ export {
   STYLE_WINDOW_DAYS,
   UNFOLLOWABLE_STYLES,
   VAULT_MIN_TVL_USD,
+  movedFirst,
   vaultsFirst,
   type CurveAnalysis,
   type ExposureAnalysis,

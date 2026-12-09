@@ -24,7 +24,7 @@ import {
   type Database,
   type TraderCandidateRecord,
 } from '@defigents/db';
-import { and, asc, desc, inArray, isNotNull, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
 
 /** Where the reading of a followed address is. */
 export interface FollowedState {
@@ -43,11 +43,13 @@ export interface SmartMoneyStore {
   saveCurves(address: TraderAddress, curves: PerpCurves): Promise<void>;
   recordError(address: TraderAddress, error: string): Promise<void>;
   replaceCandidates(candidates: readonly TraderCandidateRecord[]): Promise<number>;
+  /** Hyperliquid traders a provider labels smart money (Nansen), in its order. */
+  labelledTraders(): Promise<TraderAddress[]>;
   /** Candidates in the analysis order, never analysed or analysed before `staleBefore`. */
   candidatesToAnalyze(limit: number, staleBefore: Date): Promise<TraderAddress[]>;
   saveAnalysis(address: TraderAddress, analysis: CandidateAnalysisRecord): Promise<void>;
   recordAnalysisError(address: TraderAddress, error: string): Promise<void>;
-  /** The best analysed candidates, in the order of the steady lens, without bots and the like. */
+  /** The best analysed candidates, in the steady ranking's order, without bots and the like. */
   positioningCohort(limit: number): Promise<TraderAddress[]>;
   /** The cohort's accounts as read now and their positioning per coin, for the hour of `at`. */
   savePositioning(at: Date, accounts: readonly PerpAccount[], coins: readonly CoinPositioning[]): Promise<void>;
@@ -131,6 +133,16 @@ export class PostgresSmartMoneyStore implements SmartMoneyStore {
 
   replaceCandidates(candidates: readonly TraderCandidateRecord[]): Promise<number> {
     return replaceTraderCandidates(this.#db, candidates);
+  }
+
+  async labelledTraders(): Promise<TraderAddress[]> {
+    const { smartMoneyLists: s } = schema;
+    const rows = await this.#db
+      .select({ address: s.address })
+      .from(s)
+      .where(eq(s.scope, 'hyperliquid'))
+      .orderBy(asc(s.rank), asc(s.source));
+    return rows.map((r) => traderAddress(r.address));
   }
 
   async candidatesToAnalyze(limit: number, staleBefore: Date): Promise<TraderAddress[]> {

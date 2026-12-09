@@ -1,4 +1,4 @@
-import type { AccountSize, DiscoverLens, MoveKind, MoveSource, SmartMoneyScope } from '@defigents/api-contract';
+import type { AccountSize, DiscoverSort, MoveKind, MoveSource } from '@defigents/api-contract';
 import { databaseError, recordAudit, schema, withTenant, type Database, type TenantContext } from '@defigents/db';
 import { HIDDEN_TRADER_STYLES } from '@defigents/core';
 import {
@@ -49,7 +49,10 @@ export type BalanceRow = typeof trackedBalances.$inferSelect;
 export type EventRow = typeof trackedEvents.$inferSelect;
 
 export interface CandidateFilter {
-  readonly lens: Exclude<DiscoverLens, 'nansen'>;
+  readonly sort: DiscoverSort;
+  /** Only the traders Nansen labels smart money on Hyperliquid. */
+  readonly nansen: boolean;
+  readonly vaults: boolean;
   readonly style?: string | undefined;
   readonly direction?: string | undefined;
   readonly size: AccountSize;
@@ -90,39 +93,45 @@ function sizeCondition(size: AccountSize): SQL | undefined {
   return undefined;
 }
 
-function lensCondition(lens: CandidateFilter['lens']): SQL | undefined {
-  if (lens === 'steady') return isNotNull(traderCandidates.positiveFortnights);
-  if (lens === 'vaults') return isNotNull(traderCandidates.vaultName);
-  return undefined;
+/** The steady ranking needs the analysis; the month's only the leaderboard. */
+function sortCondition(sort: DiscoverSort): SQL | undefined {
+  return sort === 'steady' ? isNotNull(traderCandidates.positiveFortnights) : undefined;
+}
+
+function nansenCondition(nansen: boolean): SQL | undefined {
+  if (!nansen) return undefined;
+  const { address, scope } = smartMoneyLists;
+  return sql`${traderCandidates.address} IN (SELECT ${address} FROM ${smartMoneyLists} WHERE ${scope} = 'hyperliquid')`;
 }
 
 /**
- * Bots, market makers and the rest are hidden unless asked for; not among vaults, which are few
- * and often run by bots that their depositors chose.
+ * Bots, market makers and the rest are hidden unless asked for; never vaults, which are few and
+ * often run by bots that their depositors chose.
  */
 function styleCondition(filter: CandidateFilter): SQL | undefined {
   if (filter.style !== undefined) return eq(traderCandidates.style, filter.style);
-  if (filter.showAll || filter.lens === 'vaults') return undefined;
-  const { style } = traderCandidates;
-  return or(isNull(style), notInArray(style, [...HIDDEN_TRADER_STYLES]));
+  if (filter.showAll) return undefined;
+  const { style, vaultName } = traderCandidates;
+  return or(isNull(style), notInArray(style, [...HIDDEN_TRADER_STYLES]), isNotNull(vaultName));
 }
 
-function lensOrder(lens: CandidateFilter['lens']): SQL[] {
-  if (lens === 'steady') {
+function sortOrder(sort: DiscoverSort): SQL[] {
+  if (sort === 'steady') {
     return [
       desc(traderCandidates.positiveFortnights),
       sql`${traderCandidates.maxDrawdown} ASC NULLS LAST`,
       sql`${traderCandidates.return90d} DESC NULLS LAST`,
     ];
   }
-  if (lens === 'vaults') return [desc(traderCandidates.vaultTvl)];
   return [desc(traderCandidates.pnlMonth)];
 }
 
 function candidateConditions(filter: CandidateFilter): (SQL | undefined)[] {
   const { direction } = traderCandidates;
   return [
-    lensCondition(filter.lens),
+    sortCondition(filter.sort),
+    nansenCondition(filter.nansen),
+    filter.vaults ? isNotNull(traderCandidates.vaultName) : undefined,
     styleCondition(filter),
     filter.direction === undefined ? undefined : eq(direction, filter.direction),
     sizeCondition(filter.size),
@@ -302,7 +311,7 @@ export class SmartMoneyRepository {
       .select()
       .from(traderCandidates)
       .where(and(...candidateConditions(filter)))
-      .orderBy(...lensOrder(filter.lens))
+      .orderBy(...sortOrder(filter.sort))
       .limit(limit);
   }
 
@@ -324,15 +333,6 @@ export class SmartMoneyRepository {
       })
       .from(traderCandidates);
     return { candidates: row?.candidates ?? 0, analyzed: row?.analyzed ?? 0, listedAt: row?.listedAt ?? null };
-  }
-
-  smartMoneyList(scope: SmartMoneyScope, limit: number): Promise<SmartMoneyListRow[]> {
-    return this.#db
-      .select()
-      .from(smartMoneyLists)
-      .where(eq(smartMoneyLists.scope, scope))
-      .orderBy(asc(smartMoneyLists.rank), asc(smartMoneyLists.source))
-      .limit(limit);
   }
 
   /** Each address's first label (lists in source order). */

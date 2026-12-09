@@ -9,6 +9,7 @@ import {
   POSITIONING_COHORT,
   positioningOf,
   STYLE_WINDOW_DAYS,
+  movedFirst,
   vaultsFirst,
   type LeaderboardEntry,
   type PerpAccount,
@@ -155,7 +156,7 @@ async function listedVaults(provider: VaultListProvider): Promise<{ vaults: read
 
 /**
  * Today's leaderboard, filtered into the candidates, the venue's vaults among them marked and
- * analysed first; returns how many were kept. Without the vaults the list is still saved, then the
+ * analysed first, then the traders Nansen labels smart money; returns how many were kept. Without the vaults the list is still saved, then the
  * job fails, so the admin page shows it.
  */
 export async function refreshCandidates(deps: DiscoveryDependencies): Promise<number> {
@@ -163,7 +164,9 @@ export async function refreshCandidates(deps: DiscoveryDependencies): Promise<nu
   if (entries.length === 0) return 0;
   const { vaults, failure } = await listedVaults(deps.vaults);
   const vaultOf = new Map(vaults.map((v) => [v.address, v] as const));
-  const rank = new Map(vaultsFirst(analysisOrder(entries), vaults).map((address, i) => [address, i] as const));
+  const labelled = await deps.store.labelledTraders();
+  const order = vaultsFirst(movedFirst(analysisOrder(entries), labelled), vaults);
+  const rank = new Map(order.map((address, i) => [address, i] as const));
   const written = await deps.store.replaceCandidates(
     entries.map((e) => candidateRecord(e, rank.get(e.address), vaultOf.get(e.address))),
   );
@@ -173,7 +176,7 @@ export async function refreshCandidates(deps: DiscoveryDependencies): Promise<nu
 
 const twoPlaces = (value: number | undefined): string | null => (value === undefined ? null : value.toFixed(2));
 
-/** Everything the lenses show about one trader: curve, positions and a week of fills. */
+/** Everything Discover shows about one trader: curve, positions and a week of fills. */
 export async function analyzeTrader(
   reader: PerpAccountReader,
   address: TraderAddress,

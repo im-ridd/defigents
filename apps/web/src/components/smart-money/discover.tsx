@@ -2,15 +2,14 @@
 
 import type {
   AccountSize,
-  DiscoverLens,
   DiscoverResponse,
+  DiscoverSort,
   DiscoverTrader,
-  SmartMoneyScope,
   TraderDirection,
   TraderStyle,
 } from '@defigents/api-contract';
 import Link from 'next/link';
-import { useCallback, type JSX, type ReactNode } from 'react';
+import { useCallback, useMemo, type JSX, type ReactNode } from 'react';
 import { api } from '@/lib/api.ts';
 import { formatAgo, shortAddress } from '@/lib/format.ts';
 import { useMoney, type Money } from '@/lib/money.tsx';
@@ -26,44 +25,22 @@ import {
   traderName,
 } from '@/lib/smart-money.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { FilterButton, FilterGroup, InfoButton } from '../sheet.tsx';
+import { FilterButton, InfoButton } from '../sheet.tsx';
 import { Alert, Badge, cn, Toggle } from '../ui.tsx';
 import { FollowButton } from './follow-button.tsx';
 
-/** The lenses in three groups: the leaderboard's traders (two rankings), the vaults, Nansen's lists. */
-type LensGroup = 'traders' | 'vaults' | 'nansen';
-type TraderRanking = Extract<DiscoverLens, 'steady' | 'month'>;
-
-const GROUPS: readonly { value: LensGroup; label: string }[] = [
-  { value: 'traders', label: 'Traders' },
-  { value: 'vaults', label: 'Vaults' },
-  { value: 'nansen', label: 'Nansen' },
+const SORTS: readonly { value: DiscoverSort; label: string; hint: string }[] = [
+  {
+    value: 'steady',
+    label: 'Steady',
+    hint: 'Profitable in most of the last six fortnights, with small falls of the account. Only the accounts already analysed.',
+  },
+  {
+    value: 'month',
+    label: 'Hot this month',
+    hint: 'The largest profits of the last 30 days on the Hyperliquid leaderboard.',
+  },
 ];
-
-const RANKINGS: readonly { value: TraderRanking; label: string }[] = [
-  { value: 'steady', label: 'Steady' },
-  { value: 'month', label: 'Hot this month' },
-];
-
-const LENS_NAMES: Readonly<Record<DiscoverLens, string>> = {
-  steady: 'Traders · Steady',
-  month: 'Traders · Hot this month',
-  vaults: 'Vaults',
-  nansen: 'Nansen smart money',
-};
-
-function groupOf(lens: DiscoverLens): LensGroup {
-  return lens === 'vaults' || lens === 'nansen' ? lens : 'traders';
-}
-
-const LENS_HINTS: Readonly<Record<DiscoverLens, string>> = {
-  steady:
-    'Profitable in most of the last six fortnights, with small falls of the account. Bots, market makers and scalpers are hidden.',
-  month: 'The largest profits of the last 30 days on the Hyperliquid leaderboard.',
-  vaults:
-    'Hyperliquid vaults holding $100k or more, largest first: a leader trades the money anyone can deposit. Follow one like a trader.',
-  nansen: "Traders Nansen labels as smart money, with Nansen's numbers over 30 days.",
-};
 
 const SIZES: readonly { value: AccountSize; label: string }[] = [
   { value: 'any', label: 'Any size' },
@@ -72,15 +49,10 @@ const SIZES: readonly { value: AccountSize; label: string }[] = [
   { value: 'large', label: '$1M+' },
 ];
 
-const SCOPES: readonly { value: SmartMoneyScope; label: string }[] = [
-  { value: 'hyperliquid', label: 'Hyperliquid' },
-  { value: 'evm', label: 'EVM' },
-];
-
 const STYLES = Object.entries(STYLE_LABELS) as [TraderStyle, string][];
 const DIRECTIONS = Object.entries(DIRECTION_LABELS) as [TraderDirection, string][];
 
-/** Below this many analysed traders, an empty Steady lens means "not yet", not "none". */
+/** Below this many analysed traders, an empty Steady list means "not yet", not "none". */
 const EARLY_ANALYSIS = 50;
 
 const SELECT = 'w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100';
@@ -100,31 +72,11 @@ function Pnl({ usd, money }: Readonly<{ usd: string | null | undefined; money: M
   return <span className={tone(value)}>{signed(value, money, 'compact')}</span>;
 }
 
-/** The three figures that explain why a trader is in the lens. */
-function LensMetrics({ trader, lens }: Readonly<{ trader: DiscoverTrader; lens: DiscoverLens }>): JSX.Element {
+/** The three figures that explain the trader's place in the ranking. */
+function RankingFigures({ trader, sort }: Readonly<{ trader: DiscoverTrader; sort: DiscoverSort }>): JSX.Element {
   const money = useMoney();
-  const { analysis, leaderboard, smartMoney } = trader;
-  if (lens === 'nansen') {
-    return (
-      <>
-        <Metric label="PnL 30d">
-          <Pnl usd={smartMoney?.pnlUsd} money={money} />
-        </Metric>
-        <Metric label="ROI 30d">{fractionPercent(smartMoney?.roi) || '—'}</Metric>
-        <Metric label="Trades">{smartMoney?.trades ?? '—'}</Metric>
-      </>
-    );
-  }
-  if (lens === 'vaults') {
-    return (
-      <>
-        <Metric label="Deposits">{trader.vault ? money.format(trader.vault.tvl, 'compact') : '—'}</Metric>
-        <Metric label="90-day return">{fractionPercent(analysis?.return90d) || '—'}</Metric>
-        <Metric label="Max fall">{plainPercent(analysis?.maxDrawdown)}</Metric>
-      </>
-    );
-  }
-  if (lens === 'month' || !analysis) {
+  const { analysis, leaderboard } = trader;
+  if (sort === 'month' || !analysis) {
     return (
       <>
         <Metric label="PnL 30d">
@@ -147,33 +99,32 @@ function LensMetrics({ trader, lens }: Readonly<{ trader: DiscoverTrader; lens: 
 }
 
 /** What kind of trader it is: vault, style, direction, a provider's label. */
-function TraderBadges({ trader, lens }: Readonly<{ trader: DiscoverTrader; lens: DiscoverLens }>): JSX.Element | null {
-  const { analysis, vault } = trader;
-  const labelled = trader.smartMoney !== null && lens !== 'nansen';
-  if (!analysis && !vault && !labelled) return null;
+function TraderBadges({ trader }: Readonly<{ trader: DiscoverTrader }>): JSX.Element | null {
+  const { analysis, vault, smartMoney } = trader;
+  if (!analysis && !vault && !smartMoney) return null;
   return (
     <div className="flex flex-wrap gap-1.5">
       {vault ? <Badge>Vault</Badge> : null}
       {analysis ? <Badge>{STYLE_LABELS[analysis.style]}</Badge> : null}
       {analysis ? <Badge>{DIRECTION_LABELS[analysis.direction]}</Badge> : null}
-      {labelled ? <Badge tone="good">Nansen smart money</Badge> : null}
+      {smartMoney ? <Badge tone="good">Nansen smart money</Badge> : null}
     </div>
   );
 }
 
-/** The line under the figures: the vault's APR and leader, or the account and its volume. */
-function CardFooter({ trader, lens }: Readonly<{ trader: DiscoverTrader; lens: DiscoverLens }>): JSX.Element | null {
+/** The line under the figures: the vault's deposits, APR and leader, or the account and its volume. */
+function CardFooter({ trader, sort }: Readonly<{ trader: DiscoverTrader; sort: DiscoverSort }>): JSX.Element | null {
   const money = useMoney();
   const { leaderboard, vault } = trader;
-  if (lens === 'vaults' && vault) {
+  if (vault) {
     return (
       <p className="text-xs text-zinc-500">
-        APR {fractionPercent(vault.apr) || '—'} on Hyperliquid · led by{' '}
+        Deposits {money.format(vault.tvl, 'compact')} · APR {fractionPercent(vault.apr) || '—'} · led by{' '}
         <span className="font-mono">{shortAddress(vault.leader)}</span>
       </p>
     );
   }
-  if (!leaderboard || lens === 'month' || lens === 'vaults') return null;
+  if (!leaderboard || sort === 'month') return null;
   return (
     <p className="text-xs text-zinc-500">
       Account {money.format(leaderboard.accountValue, 'compact')} · volume 30d{' '}
@@ -184,13 +135,13 @@ function CardFooter({ trader, lens }: Readonly<{ trader: DiscoverTrader; lens: D
 
 function TraderCard({
   trader,
-  lens,
+  sort,
   tenantId,
   canEdit,
   onFollowed,
 }: Readonly<{
   trader: DiscoverTrader;
-  lens: DiscoverLens;
+  sort: DiscoverSort;
   tenantId: string;
   canEdit: boolean;
   onFollowed: () => Promise<void>;
@@ -216,52 +167,99 @@ function TraderCard({
           onFollowed={onFollowed}
         />
       </div>
-      <TraderBadges trader={trader} lens={lens} />
+      <TraderBadges trader={trader} />
       <dl className="grid grid-cols-3 gap-3">
-        <LensMetrics trader={trader} lens={lens} />
+        <RankingFigures trader={trader} sort={sort} />
       </dl>
-      <CardFooter trader={trader} lens={lens} />
+      <CardFooter trader={trader} sort={sort} />
     </li>
   );
 }
 
+function Check({
+  label,
+  checked,
+  onChange,
+  disabled = false,
+}: Readonly<{ label: string; checked: boolean; onChange: (value: boolean) => void; disabled?: boolean }>): JSX.Element {
+  return (
+    <label className={cn('flex items-center gap-2 text-zinc-400', disabled && 'opacity-50')}>
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => {
+          onChange(event.target.checked);
+        }}
+        className="size-4 accent-emerald-500"
+      />
+      {label}
+    </label>
+  );
+}
+
+interface FilterState {
+  readonly style: TraderStyle | '';
+  readonly direction: TraderDirection | '';
+  readonly size: AccountSize;
+  readonly showAll: boolean;
+  readonly nansen: boolean;
+  readonly vaults: boolean;
+}
+
 function Filters({
-  style,
-  setStyle,
-  direction,
-  setDirection,
-  size,
-  setSize,
-  showAll,
-  setShowAll,
+  value,
+  set,
+  nansenListed,
 }: Readonly<{
-  style: TraderStyle | '';
-  setStyle: (value: TraderStyle | '') => void;
-  direction: TraderDirection | '';
-  setDirection: (value: TraderDirection | '') => void;
-  size: AccountSize;
-  setSize: (value: AccountSize) => void;
-  showAll: boolean;
-  setShowAll: (value: boolean) => void;
+  value: FilterState;
+  set: <K extends keyof FilterState>(key: K, next: FilterState[K]) => void;
+  /** Whether the server has Nansen's labels (it needs a key). */
+  nansenListed: boolean;
 }>): JSX.Element {
   return (
     <div className="space-y-4 text-sm">
+      <div className="space-y-2">
+        <Check
+          label="Only Nansen smart money"
+          checked={value.nansen}
+          disabled={!nansenListed}
+          onChange={(next) => {
+            set('nansen', next);
+          }}
+        />
+        <Check
+          label="Only vaults"
+          checked={value.vaults}
+          onChange={(next) => {
+            set('vaults', next);
+          }}
+        />
+      </div>
       <div className="space-y-1.5">
         <p className="text-zinc-400">Account size</p>
-        <Toggle label="Account size" options={SIZES} value={size} onChange={setSize} className="w-fit max-w-full" />
+        <Toggle
+          label="Account size"
+          options={SIZES}
+          value={value.size}
+          onChange={(next) => {
+            set('size', next);
+          }}
+          className="w-fit max-w-full"
+        />
       </div>
       <label className="block space-y-1.5">
         <span className="block text-zinc-400">Style</span>
         <select
-          value={style}
+          value={value.style}
           onChange={(event) => {
-            setStyle(STYLES.find(([value]) => value === event.target.value)?.[0] ?? '');
+            set('style', STYLES.find(([style]) => style === event.target.value)?.[0] ?? '');
           }}
           className={SELECT}
         >
           <option value="">Every style</option>
-          {STYLES.map(([value, label]) => (
-            <option key={value} value={value}>
+          {STYLES.map(([style, label]) => (
+            <option key={style} value={style}>
               {label}
             </option>
           ))}
@@ -270,82 +268,56 @@ function Filters({
       <label className="block space-y-1.5">
         <span className="block text-zinc-400">Direction</span>
         <select
-          value={direction}
+          value={value.direction}
           onChange={(event) => {
-            setDirection(DIRECTIONS.find(([value]) => value === event.target.value)?.[0] ?? '');
+            set('direction', DIRECTIONS.find(([direction]) => direction === event.target.value)?.[0] ?? '');
           }}
           className={SELECT}
         >
           <option value="">Any direction</option>
-          {DIRECTIONS.map(([value, label]) => (
-            <option key={value} value={value}>
+          {DIRECTIONS.map(([direction, label]) => (
+            <option key={direction} value={direction}>
               {label}
             </option>
           ))}
         </select>
       </label>
-      <label className="flex items-center gap-2 text-zinc-400">
-        <input
-          type="checkbox"
-          checked={showAll}
-          onChange={(event) => {
-            setShowAll(event.target.checked);
-          }}
-          className="size-4 accent-emerald-500"
-        />
-        Show bots and market makers
-      </label>
+      <Check
+        label="Show bots and market makers"
+        checked={value.showAll}
+        onChange={(next) => {
+          set('showAll', next);
+        }}
+      />
     </div>
   );
 }
 
-/**
- * The lens chosen above the list, not in the filter panel: Traders, Vaults or Nansen, and for the
- * traders how they are ranked. What each lens shows sits behind the "i".
- */
-function LensBar({
-  lens,
-  ranking,
-  onLens,
-}: Readonly<{ lens: DiscoverLens; ranking: TraderRanking; onLens: (lens: DiscoverLens) => void }>): JSX.Element {
-  const group = groupOf(lens);
+/** What the rankings and the badges mean, behind the "i". */
+function ListInfo(): JSX.Element {
   return (
-    <div className="flex items-center gap-2">
-      <div role="group" aria-label="Lens" className="flex flex-wrap gap-2">
-        {GROUPS.map((g) => (
-          <button
-            key={g.value}
-            type="button"
-            aria-pressed={group === g.value}
-            onClick={() => {
-              onLens(g.value === 'traders' ? ranking : g.value);
-            }}
-            className={cn(
-              'rounded-full border px-3.5 py-1.5 text-sm font-medium',
-              group === g.value
-                ? 'border-emerald-400/60 bg-emerald-400/10 text-zinc-50'
-                : 'border-zinc-800 text-zinc-300 hover:border-zinc-700 hover:text-zinc-100',
-            )}
-          >
-            {g.label}
-          </button>
-        ))}
-      </div>
-      <InfoButton title="The lenses">
-        {(Object.keys(LENS_NAMES) as DiscoverLens[]).map((l) => (
-          <p key={l}>
-            <span className="font-medium text-zinc-100">{LENS_NAMES[l]}</span>: {LENS_HINTS[l]}
-          </p>
-        ))}
-        <p className="text-zinc-400">Never a single score: last month&apos;s best are mostly the trend&apos;s.</p>
-      </InfoButton>
-    </div>
+    <InfoButton title="The list">
+      {SORTS.map((s) => (
+        <p key={s.value}>
+          <span className="font-medium text-zinc-100">{s.label}</span>: {s.hint}
+        </p>
+      ))}
+      <p>
+        <span className="font-medium text-zinc-100">Vault</span>: a Hyperliquid vault holding $100k or more, where a
+        leader trades the money anyone can deposit. Follow one like a trader.
+      </p>
+      <p>
+        <span className="font-medium text-zinc-100">Nansen smart money</span>: a trader Nansen labels smart money on
+        Hyperliquid.
+      </p>
+      <p>Bots, market makers and scalpers are hidden unless the filters ask for them; vaults never are.</p>
+      <p className="text-zinc-400">Never a single score: last month&apos;s best are mostly the trend&apos;s.</p>
+    </InfoButton>
   );
 }
 
 /** Where the list comes from and how fresh it is. */
-function Source({ data, lens }: Readonly<{ data: DiscoverResponse; lens: DiscoverLens }>): JSX.Element | null {
-  if (lens === 'nansen') return null;
+function Source({ data }: Readonly<{ data: DiscoverResponse }>): JSX.Element {
   if (data.listedAt === null) {
     return <Alert>The Hyperliquid leaderboard has not been read yet: it is read once a day.</Alert>;
   }
@@ -358,83 +330,101 @@ function Source({ data, lens }: Readonly<{ data: DiscoverResponse; lens: Discove
   );
 }
 
+/** The filters as stored for the page, one key each. */
+function useFilters(): [FilterState, <K extends keyof FilterState>(key: K, next: FilterState[K]) => void] {
+  const [style, setStyle] = usePageState<TraderStyle | ''>('smart-style', '');
+  const [direction, setDirection] = usePageState<TraderDirection | ''>('smart-direction', '');
+  const [size, setSize] = usePageState<AccountSize>('smart-size', 'any');
+  const [showAll, setShowAll] = usePageState('smart-all', false);
+  const [nansen, setNansen] = usePageState('smart-nansen', false);
+  const [vaults, setVaults] = usePageState('smart-vaults', false);
+  const value = useMemo(
+    () => ({ style, direction, size, showAll, nansen, vaults }),
+    [style, direction, size, showAll, nansen, vaults],
+  );
+  const set = useCallback(
+    <K extends keyof FilterState>(key: K, next: FilterState[K]) => {
+      const setters: { [P in keyof FilterState]: (v: FilterState[P]) => void } = {
+        style: setStyle,
+        direction: setDirection,
+        size: setSize,
+        showAll: setShowAll,
+        nansen: setNansen,
+        vaults: setVaults,
+      };
+      setters[key](next);
+    },
+    [setStyle, setDirection, setSize, setShowAll, setNansen, setVaults],
+  );
+  return [value, set];
+}
+
 /**
- * Traders worth a look before following anyone (ADR 0032): lenses with the figures that explain
- * them, never a single score (the spike showed last month's best are mostly the trend's).
+ * Traders worth a look before following anyone (ADR 0032): one list of Hyperliquid accounts, vaults
+ * and Nansen's traders among them, with the figures that explain their place; never a single
+ * score (the spike showed last month's best are mostly the trend's).
  */
 export function Discover({
   tenantId,
   canEdit,
   onFollowed,
 }: Readonly<{ tenantId: string; canEdit: boolean; onFollowed: () => Promise<void> }>): JSX.Element {
-  const [lens, setLens] = usePageState<DiscoverLens>('smart-lens', 'steady');
-  // The traders' ranking last chosen, for when the Traders lens is picked again.
-  const [ranking, setRanking] = usePageState<TraderRanking>('smart-ranking', 'steady');
-  const chooseLens = useCallback(
-    (next: DiscoverLens) => {
-      setLens(next);
-      if (next === 'steady' || next === 'month') setRanking(next);
-    },
-    [setLens, setRanking],
-  );
-  const [scope, setScope] = usePageState<SmartMoneyScope>('smart-scope', 'hyperliquid');
-  const [style, setStyle] = usePageState<TraderStyle | ''>('smart-style', '');
-  const [direction, setDirection] = usePageState<TraderDirection | ''>('smart-direction', '');
-  const [size, setSize] = usePageState<AccountSize>('smart-size', 'any');
-  const [showAll, setShowAll] = usePageState('smart-all', false);
+  const [sort, setSort] = usePageState<DiscoverSort>('smart-sort', 'steady');
+  const [filters, setFilter] = useFilters();
+  const { style, direction, size, showAll, nansen, vaults } = filters;
   const load = useCallback(
     () =>
       api.discover(tenantId, {
-        lens,
-        scope,
+        sort,
         style: style === '' ? undefined : style,
         direction: direction === '' ? undefined : direction,
         size,
         showAll: showAll ? 'true' : 'false',
+        nansen: nansen ? 'true' : 'false',
+        vaults: vaults ? 'true' : 'false',
       }),
-    [tenantId, lens, scope, style, direction, size, showAll],
+    [tenantId, sort, style, direction, size, showAll, nansen, vaults],
   );
-  const discover = useApiData(load, cacheKey('smart-discover', tenantId, lens, scope, style, direction, size, showAll));
+  const discover = useApiData(
+    load,
+    cacheKey('smart-discover', tenantId, sort, style, direction, size, showAll, nansen, vaults),
+  );
   const reload = discover.reload;
   const followed = useCallback(async () => {
     await Promise.all([reload(), onFollowed()]);
   }, [reload, onFollowed]);
   const data = discover.data;
   // The filters changed from their default.
-  const active =
-    lens === 'nansen'
-      ? Number(scope !== 'hyperliquid')
-      : [style !== '', direction !== '', size !== 'any', showAll].filter(Boolean).length;
+  const active = [style !== '', direction !== '', size !== 'any', showAll, nansen, vaults].filter(Boolean).length;
   return (
     <div className="space-y-4">
-      <LensBar lens={lens} ranking={ranking} onLens={chooseLens} />
       <div className="flex flex-wrap items-center gap-2">
-        {groupOf(lens) === 'traders' ? (
-          <Toggle label="Ranking" options={RANKINGS} value={ranking} onChange={chooseLens} className="w-fit" />
-        ) : null}
+        <Toggle label="Ranking" options={SORTS} value={sort} onChange={setSort} className="w-fit" />
         <FilterButton active={active}>
-          {lens === 'nansen' ? (
-            <FilterGroup label="Market">
-              <Toggle label="Market" options={SCOPES} value={scope} onChange={setScope} className="w-fit" />
-            </FilterGroup>
-          ) : (
-            <Filters {...{ style, setStyle, direction, setDirection, size, setSize, showAll, setShowAll }} />
-          )}
+          <Filters value={filters} set={setFilter} nansenListed={data?.smartMoneyLists ?? true} />
         </FilterButton>
+        <ListInfo />
       </div>
-      {lens === 'month' ? (
+      {sort === 'month' ? (
         <Alert tone="warning">
           Last month&apos;s winners are mostly the traders on the right side of the trend: when it turns, they can lose
           as fast. Look at the steady ones before following.
         </Alert>
       ) : null}
       {discover.error === undefined ? null : <Alert tone="error">{errorMessage(discover.error)}</Alert>}
-      {data ? <Source data={data} lens={lens} /> : null}
-      {data && lens === 'nansen' && !data.smartMoneyLists ? (
-        <Alert>Nansen&apos;s lists appear once the server has a Nansen key: they are read once a day.</Alert>
+      {data ? <Source data={data} /> : null}
+      {data && nansen && !data.smartMoneyLists ? (
+        <Alert>Nansen&apos;s labels appear once the server has a Nansen key: they are read once a day.</Alert>
       ) : null}
       {data ? (
-        <TraderGrid data={data} lens={lens} tenantId={tenantId} canEdit={canEdit} onFollowed={followed} />
+        <TraderGrid
+          data={data}
+          sort={sort}
+          vaults={vaults}
+          tenantId={tenantId}
+          canEdit={canEdit}
+          onFollowed={followed}
+        />
       ) : (
         <p className="text-sm text-zinc-500">Loading…</p>
       )}
@@ -442,29 +432,31 @@ export function Discover({
   );
 }
 
-function emptyText(lens: DiscoverLens, early: boolean): string {
+function emptyText(early: boolean, vaults: boolean): string {
   if (early) return 'Few traders are analysed yet: a few hundred are analysed through each day. Look again later.';
-  if (lens === 'vaults') return 'No vault matches. Vaults are read with the leaderboard, once a day.';
+  if (vaults) return 'No vault matches. Vaults are read with the leaderboard, once a day.';
   return 'No trader matches. Try other filters.';
 }
 
 function TraderGrid({
   data,
-  lens,
+  sort,
+  vaults,
   tenantId,
   canEdit,
   onFollowed,
 }: Readonly<{
   data: DiscoverResponse;
-  lens: DiscoverLens;
+  sort: DiscoverSort;
+  vaults: boolean;
   tenantId: string;
   canEdit: boolean;
   onFollowed: () => Promise<void>;
 }>): JSX.Element {
-  if (data.lens !== lens) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (data.sort !== sort) return <p className="text-sm text-zinc-500">Loading…</p>;
   if (data.traders.length === 0) {
-    const early = lens === 'steady' && data.analyzed < EARLY_ANALYSIS;
-    return <p className="text-sm text-zinc-500">{emptyText(lens, early)}</p>;
+    const early = sort === 'steady' && data.analyzed < EARLY_ANALYSIS;
+    return <p className="text-sm text-zinc-500">{emptyText(early, vaults)}</p>;
   }
   return (
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -472,7 +464,7 @@ function TraderGrid({
         <TraderCard
           key={t.address}
           trader={t}
-          lens={lens}
+          sort={sort}
           tenantId={tenantId}
           canEdit={canEdit}
           onFollowed={onFollowed}
