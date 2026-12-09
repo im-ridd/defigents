@@ -16,7 +16,7 @@ const inDollars: Format = (usd) => formatUsd(usd);
 /** Why a network's earlier values are approximate, in words, with what exactly does not add up. */
 export function reasonText(r: Reason, format: Format = inDollars): string {
   if (r.reason === 'no-history') {
-    return `${r.chainName}: no transaction history is read on this network, so its earlier values hold today's balance.`;
+    return `${r.chainName}: no transaction history is read on this network, so its value starts on the first day its balance was read.`;
   }
   const more = r.assets.filter((a) => !a.amount.startsWith('-'));
   const less = r.assets.filter((a) => a.amount.startsWith('-'));

@@ -47,20 +47,45 @@ describe('rebuildStates', () => {
       flows: [{ assetId: ETH, bucket: 0, delta: -30n }],
       decimals: new Map(),
     });
-    expect(result.states).toEqual([
-      { walletId: 'w', chainId: 'eip155:1', bucket: -1, balances: [{ assetId: ETH, raw: 40n, decimals: 18 }] },
-    ]);
+    // Nothing before the first transaction: the unexplained 40 ETH are not shown in an invented past.
+    expect(result.states).toEqual([{ walletId: 'w', chainId: 'eip155:1', bucket: -1, balances: [] }]);
     expect(result.opening).toEqual(new Map([[ETH, 40n]]));
 
     const short = rebuildStates({
       walletId: 'w',
       chainId: 'eip155:1',
-      anchorBucket: 0,
+      anchorBucket: 1,
       anchor: [],
-      flows: [{ assetId: ETH, bucket: 0, delta: 5n }],
+      flows: [
+        { assetId: ETH, bucket: 0, delta: 5n },
+        { assetId: ETH, bucket: 1, delta: 5n },
+      ],
       decimals: new Map([[ETH, 18]]),
     });
-    expect(short.states[0]?.balances).toEqual([]);
-    expect(short.opening).toEqual(new Map([[ETH, -5n]]));
+    expect(short.states.map((s) => [s.bucket, s.balances])).toEqual([
+      [-1, []],
+      [0, []],
+    ]);
+    expect(short.opening).toEqual(new Map([[ETH, -10n]]));
+  });
+
+  it('starts at the bucket of the first transaction, unexplained balances included', () => {
+    const result = rebuildStates({
+      walletId: 'w',
+      chainId: 'eip155:1',
+      anchorBucket: 4,
+      anchor: [{ assetId: ETH, raw: 25n, decimals: 18 }],
+      // Received 10 in bucket 2, but 25 held: 15 older than the history.
+      flows: [{ assetId: ETH, bucket: 2, delta: 10n }],
+      decimals: new Map(),
+    });
+    expect(result.states.map((s) => [s.bucket, s.balances[0]?.raw])).toEqual([
+      [-1, undefined],
+      [0, undefined],
+      [1, undefined],
+      [2, 25n],
+      [3, 25n],
+    ]);
+    expect(result.opening).toEqual(new Map([[ETH, 15n]]));
   });
 });

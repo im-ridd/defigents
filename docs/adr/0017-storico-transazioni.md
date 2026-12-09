@@ -205,3 +205,14 @@ confrontata con lo snapshot dei saldi:
 
 ## Quando rivederla
 - Se Alchemy cambia la Transfers API o i limiti gratuiti; per Solana, Steem/Hive e le altre reti (blocchi 4b e 4c).
+
+## Aggiornamento 2026-12-09 — niente passato inventato
+- **Prima:** il grafico teneva fermo all'indietro il saldo non spiegato fino all'inizio dell'intervallo, e i wallet
+  senza storico (o con lo storico in lettura) tenevano fermo il primo snapshot. Un wallet compariva così anche in
+  mesi in cui non c'era alcuna prova che esistesse.
+- **Ora:** ogni wallet e rete entra nel grafico dalla sua prima transazione letta, con il saldo ricostruito (anche la
+  parte non spiegata, segnata come "approssimata"); prima di quella vale zero. Senza transazioni (storico in lettura,
+  rete senza storico, exchange, storico completo ma vuoto) valgono solo gli snapshot: il valore parte dal primo giorno
+  in cui il saldo è stato letto.
+- **Conseguenza:** aggiungere un wallet senza storico mostra un salto il giorno in cui è stato aggiunto. È voluto: è
+  la prima volta che quei token risultano davvero sul wallet.

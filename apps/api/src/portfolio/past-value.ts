@@ -45,7 +45,7 @@ export interface PastValue {
   readonly rebuiltBefore: number | null;
   /** Chains whose earlier values miss something the history does not explain, or have no history at all. */
   readonly approximate: Set<string>;
-  /** Chains whose history is still being read: their earlier value is their first snapshot, held flat. */
+  /** Chains whose history is still being read: their value starts at their first snapshot. */
   readonly loading: Set<string>;
   /** Why each approximate chain is approximate (several wallets on a chain add up). */
   readonly reasons: Map<string, ApproximateReason>;
@@ -111,10 +111,37 @@ export function reasonsView(
     .toSorted((a, b) => a.chainName.localeCompare(b.chainName));
 }
 
+type Anchor = PastInput['past']['anchors'][number];
+type Flow = PastInput['past']['flows'][number];
+
+/**
+ * One (wallet, chain) with a complete history: rebuilt back to its first transaction, then
+ * reconciled. Never moved: nothing to rebuild, its snapshots stay.
+ */
+function rebuildChain(out: PastValue, input: PastInput, anchor: Anchor, anchorBucket: number, own: Flow[]): void {
+  const result = rebuildStates({
+    walletId: anchor.walletId,
+    chainId: anchor.chainId,
+    anchorBucket,
+    anchor: anchor.balances,
+    flows: own.map((f) => ({ assetId: f.assetId, bucket: input.index(f.bucketStart), delta: f.delta })),
+    decimals: input.decimals,
+  });
+  if (own.length > 0) {
+    out.states.push(...result.states);
+    out.anchors.set(`${anchor.walletId}|${anchor.chainId}`, anchorBucket);
+  }
+  const gaps = unexplained(result.opening, input);
+  // Transactions read only in part (old Solana ones) explain a gap better than "unexplained".
+  const incomplete = own.some((f) => !f.complete);
+  if (gaps.size > 0 || incomplete) note(out, anchor.chainId, incomplete ? 'incomplete' : 'unexplained', gaps);
+}
+
 /**
  * Balances of each (wallet, chain) before its anchor, rebuilt from its history when the history is
- * complete (block 4d), with the reconciliation of each network; until then, the first snapshot
- * held flat.
+ * complete (block 4d), back to its first transaction, with the reconciliation of each network.
+ * Until then, and without any transaction, the snapshots alone: the value starts on the first day
+ * the wallet was seen holding something, never before.
  */
 export function pastValue(input: PastInput): PastValue {
   const out: PastValue = {
@@ -126,36 +153,21 @@ export function pastValue(input: PastInput): PastValue {
     reasons: new Map(),
   };
   const flows = Map.groupBy(input.past.flows, (f) => `${f.walletId}|${f.chainId}`);
-  let latest = -1;
   for (const anchor of input.past.anchors) {
     const anchorBucket = input.index(anchor.bucketStart);
     // Anchored before the range: the snapshots cover all of it.
     if (anchorBucket < 0) continue;
     const key = `${anchor.walletId}|${anchor.chainId}`;
-    latest = Math.max(latest, anchorBucket);
-    if (!input.past.complete.has(key)) {
-      // No history (yet): the first snapshot held flat, so adding a wallet never looks like a jump
-      // in value. Networks without a history provider never start one: they stay approximate.
-      out.states.push({ walletId: anchor.walletId, chainId: anchor.chainId, bucket: -1, balances: anchor.balances });
-      if (input.past.started.has(key)) out.loading.add(anchor.chainId);
-      else note(out, anchor.chainId, 'no-history', new Map());
-      continue;
+    if (input.past.complete.has(key)) {
+      rebuildChain(out, input, anchor, anchorBucket, flows.get(key) ?? []);
+    } else if (input.past.started.has(key)) {
+      // History still being read: the snapshots alone until it is done.
+      out.loading.add(anchor.chainId);
+    } else {
+      // Networks without a history provider never start one: they stay approximate.
+      note(out, anchor.chainId, 'no-history', new Map());
     }
-    const own = flows.get(key) ?? [];
-    const result = rebuildStates({
-      walletId: anchor.walletId,
-      chainId: anchor.chainId,
-      anchorBucket,
-      anchor: anchor.balances,
-      flows: own.map((f) => ({ assetId: f.assetId, bucket: input.index(f.bucketStart), delta: f.delta })),
-      decimals: input.decimals,
-    });
-    out.states.push(...result.states);
-    out.anchors.set(key, anchorBucket);
-    const gaps = unexplained(result.opening, input);
-    // Transactions read only in part (old Solana ones) explain a gap better than "unexplained".
-    const incomplete = own.some((f) => !f.complete);
-    if (gaps.size > 0 || incomplete) note(out, anchor.chainId, incomplete ? 'incomplete' : 'unexplained', gaps);
   }
-  return { ...out, rebuiltBefore: latest >= 0 ? latest : null };
+  const rebuilt = [...out.anchors.values()];
+  return { ...out, rebuiltBefore: rebuilt.length > 0 ? Math.max(...rebuilt) : null };
 }

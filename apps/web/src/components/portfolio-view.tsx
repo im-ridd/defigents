@@ -36,7 +36,9 @@ function rebuiltLines(rebuilt: HistoryResponse['rebuilt'] | undefined, money: Mo
   if (!rebuilt) return [];
   const lines: string[] = [];
   if (rebuilt.before !== null) {
-    lines.push('Past values are rebuilt from the transaction history, backwards from the latest balances read.');
+    lines.push(
+      'Past values are rebuilt from the transaction history, backwards from the latest balances read, back to the first transaction of each wallet.',
+    );
   }
   if (rebuilt.reasons.length > 0) {
     lines.push(`Approximate on ${list(rebuilt.approximate)}, compared with the latest balance read:`);
@@ -44,7 +46,7 @@ function rebuiltLines(rebuilt: HistoryResponse['rebuilt'] | undefined, money: Mo
   }
   if (rebuilt.loading.length > 0) {
     lines.push(
-      `Still reading the history of ${list(rebuilt.loading)}: until it is done, earlier values hold today's balance flat.`,
+      `Still reading the history of ${list(rebuilt.loading)}: until it is done, their value starts on the first day their balance was read.`,
     );
   }
   return lines;

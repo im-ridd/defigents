@@ -238,11 +238,12 @@ describe('value before the wallet was added', () => {
       );
     }
 
-    // No history read for the network (no provider): the first snapshot held flat, approximate.
+    // No history read for the network (no provider): the snapshots alone, approximate; nothing
+    // before the first one.
     const flat = await history();
-    expect(flat.rebuilt).toMatchObject({ approximate: ['Ethereum'], loading: [] });
-    expect(flat.rebuilt.before).not.toBeNull();
-    // History still loading: held flat too, and said so.
+    expect(flat.rebuilt).toMatchObject({ approximate: ['Ethereum'], loading: [], before: null });
+    expect(flat.points.every((p) => Date.parse(p.ts) >= Date.parse('2026-04-01T00:00:00Z'))).toBe(true);
+    // History still loading: the snapshots alone too, and said so.
     await queryAsOwner(
       owner,
       `INSERT INTO history_sync (tenant_id, wallet_id, chain_id, source, state, complete) VALUES ($1, $2, $3, 'test', '', false)`,
