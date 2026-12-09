@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { cosmosChainOf, moduleAddress } from './address.ts';
 import { coinInfo } from './adapters.ts';
 import type { CosmosChain } from './chain.ts';
+import type { CosmosArchive } from './crypto-org-explorer.ts';
 import type { CosmosLcd, CosmosTx } from './lcd.ts';
 
 interface Transfer {
@@ -154,6 +155,8 @@ const MAX_CATCH_UP_PAGES = 4;
 const CATCH_UP_INTERVAL_MS = 3_600_000;
 /** Blocks read again when catching up (about a minute): a block replaced since is read anew. */
 const REREAD_BLOCKS = 10;
+/** Archive pages per step, once the node's part is read. */
+const ARCHIVE_PAGES_PER_STEP = 3;
 
 const SearchState = z.object({
   /** Exclusive upper height for going back; null before the first page. */
@@ -166,6 +169,8 @@ const StateSchema = z.object({
   checkedAt: z.number().nullable(),
   sender: SearchState,
   recipient: SearchState,
+  /** The archive's pages, oldest first: the next one to read. Absent in states saved before it. */
+  archive: z.object({ page: z.number().int().positive(), done: z.boolean() }).optional(),
 });
 type SyncState = z.infer<typeof StateSchema>;
 type Side = 'sender' | 'recipient';
@@ -210,12 +215,17 @@ export interface CosmosHistoryOptions {
   /** Smaller in fixtures. */
   readonly pageSize?: number | undefined;
   readonly backfillPages?: number | undefined;
+  /** Where the transactions older than the node keeps are read, when there is such a source. */
+  readonly archive?: CosmosArchive | undefined;
+  readonly archivePages?: number | undefined;
 }
 
 /**
  * History of a Cosmos SDK wallet from an LCD's transaction search (ADR 0024): transfers sent and
  * received, newest first, then older pages a few at a time down to the oldest the node keeps
- * (public nodes keep about five months: older balances are rebuilt from there and marked).
+ * (public nodes keep a few months: older balances are rebuilt from there and marked). With an
+ * archive (Cronos POS), the rest is read from it afterwards, oldest first; what the node already
+ * gave is not read twice.
  */
 export class CosmosHistory implements HistoryProvider {
   readonly id: string;
@@ -259,16 +269,36 @@ export class CosmosHistory implements HistoryProvider {
     }
     const heights = [...found.values()].map((t) => Number(t.height));
     if (heights.length > 0) state.newest = Math.max(state.newest ?? 0, ...heights);
-    const known = await request.known([...found.keys()]);
-    const transactions = [...found.values()]
-      .filter((t) => !known.has(t.txhash))
-      .map((t) => cosmosMovements(t, address, this.#chain, this.#modules, this.id));
+    const nodeDone = state.sender.done && state.recipient.done;
+    const archived = nodeDone ? await this.#archive(address, state, found) : [];
+    const known = await request.known([...found.keys(), ...archived.map((t) => t.hash)]);
+    const transactions = [
+      ...[...found.values()]
+        .filter((t) => !known.has(t.txhash))
+        .map((t) => cosmosMovements(t, address, this.#chain, this.#modules, this.id)),
+      ...archived.filter((t) => !known.has(t.hash) && !found.has(t.hash)),
+    ];
     return {
       transactions,
       assets: transactions.length > 0 ? [coinInfo(this.#chain, this.id, new Date(now))] : [],
       state: JSON.stringify(state),
-      complete: state.sender.done && state.recipient.done,
+      complete: nodeDone && (this.#options.archive === undefined || state.archive?.done === true),
     };
+  }
+
+  /** The archive's next pages, oldest first, until its last page. */
+  async #archive(address: string, state: SyncState, found: ReadonlyMap<string, CosmosTx>) {
+    const archive = this.#options.archive;
+    if (archive === undefined) return [];
+    const out: LedgerTransaction[] = [];
+    const pages = this.#options.archivePages ?? ARCHIVE_PAGES_PER_STEP;
+    for (let i = 0; i < pages && state.archive?.done !== true; i++) {
+      const page = state.archive?.page ?? 1;
+      const read = await archive.page(address, page, this.id);
+      out.push(...read.transactions.filter((t) => !found.has(t.hash)));
+      state.archive = read.last ? { page, done: true } : { page: page + 1, done: false };
+    }
+    return out;
   }
 
   #query(address: string, side: Side, height?: string): string {

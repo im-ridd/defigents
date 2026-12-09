@@ -12,6 +12,14 @@ export {
   type CosmosChain,
 } from './chain.ts';
 export {
+  CRYPTO_ORG_EXPLORER_API,
+  CryptoOrgExplorer,
+  explorerMovements,
+  type CosmosArchive,
+  type CryptoOrgExplorerOptions,
+  type ExplorerTx,
+} from './crypto-org-explorer.ts';
+export {
   afterPage,
   cosmosMovements,
   CosmosHistory,

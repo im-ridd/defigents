@@ -13,7 +13,8 @@
     "test": "vitest run",
     "record-fixtures": "node scripts/record-fixtures.ts",
     "record-fixtures:midgard": "node scripts/record-midgard.ts",
-    "record-fixtures:cronos-pos": "node scripts/record-cronos-pos.ts"
+    "record-fixtures:cronos-pos": "node scripts/record-cronos-pos.ts",
+    "record-fixtures:crypto-org": "node scripts/record-crypto-org.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",

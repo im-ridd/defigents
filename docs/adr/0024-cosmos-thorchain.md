@@ -83,3 +83,27 @@ loro LCD).
   cosmos.directory, che tengono circa un anno di blocchi (dal 28.000.999).
 - Il CRO di Cronos POS e quello di Cronos EVM sono la stessa coin nella home.
 - Se una rete di staking non risponde, i tassi delle altre restano (prima un errore li nascondeva tutti).
+
+## Aggiornamento 2026-12-09 — storico completo di Cronos POS e grafico senza movimenti
+- **Problema visto in produzione:** due wallet (Cosmos Hub e Cronos POS) avevano lo storico "completo" ma nessuna
+  transazione, pur avendone fatte molte. I nodi pubblici tengono solo gli ultimi mesi: Cosmos Hub dal blocco
+  32.071.998 (circa luglio 2026), Cronos POS su Polkachu ormai solo dal 31.913.000 (circa fine settembre 2026;
+  cosmos.directory circa un anno). Senza movimenti, anche i prezzi storici di ATOM e CRO non venivano scaricati e il
+  grafico partiva dal giorno in cui il wallet era stato aggiunto.
+- **Cronos POS dall'explorer di crypto.org** (`crypto.org/explorer/api/v1/accounts/{indirizzo}/transactions`,
+  pubblico e senza chiave, indicizzato dalla genesi): finita la parte che il nodo tiene, lo storico prosegue con le
+  pagine dell'explorer dalla più vecchia, tre per passo, saltando le transazioni già lette dal nodo. I wallet già
+  "completi" riprendono da soli al passo successivo.
+- **Movimenti dai messaggi:** l'explorer non riporta gli eventi, quindi ogni messaggio si legge per tipo: invii e
+  multi-invii, ricompense e commissioni riscosse (anche quelle riscosse da una delega, `autoClaimedRewards`),
+  trasferimenti IBC in uscita e CRO che rientra via IBC. La commissione è del wallet se l'ha firmata (cioè non ha solo
+  ricevuto) o se è il `feePayer` indicato.
+- **Limiti:** i messaggi eseguiti da altri per conto del wallet (authz `MsgExec`, es. il restake automatico) l'explorer
+  non li decodifica e non li elenca fra quelli del wallet: le ricompense riscosse così restano fuori e la rete può
+  risultare "approssimata".
+- **Cosmos Hub:** nessun archivio gratuito trovato (publicnode tiene pochi giorni, Mintscan vuole una chiave a
+  pagamento): resta il limite dei circa cinque mesi.
+- **Prezzi per il grafico:** un asset che un wallet detiene oltre quanto il suo storico spiega (più vecchio di dove
+  arriva il fornitore, o mai mosso) ha ora i prezzi storici dalla prima transazione di quel wallet sulla sua rete, non
+  dal suo primo movimento. Il grafico mostra il saldo da lì (rete "approssimata") e mai prima: vedi l'aggiornamento
+  dello stesso giorno nell'ADR 0017.

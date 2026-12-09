@@ -109,6 +109,7 @@ import {
   CosmosLcd,
   CosmosPositions,
   CosmosStakingYields,
+  CryptoOrgExplorer,
   THORCHAIN,
   THORCHAIN_LCDS,
   THORCHAIN_MIDGARD,
@@ -412,6 +413,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'liquify-midgard': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // Cronos's explorer: no published limits for the free key; a few calls a second at most.
     'cronos-explorer': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    // Crypto.org's explorer (Cronos POS history older than the nodes keep): no published limits.
+    'crypto-org-explorer': { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     // The Kaspa community's API: no published limits.
     'kaspa-api': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // HTX allows 100 calls every 2 s per user on the account endpoints (Fase 8a).
@@ -600,8 +603,8 @@ function bitcoinAdapters(ctx: BuildContext): FamilyAdapters {
 
 /**
  * Cosmos Hub, Cronos POS and THORChain through public LCDs (ADR 0024): balances with staked and
- * bonded coins, staking and bonds as positions, the staking chains' rates and history; THORChain's
- * history from Midgard.
+ * bonded coins, staking and bonds as positions, the staking chains' rates and history (Cronos POS's
+ * older part from crypto.org's explorer); THORChain's history from Midgard.
  */
 function cosmosAdapters(ctx: BuildContext): FamilyAdapters {
   const out = {
@@ -610,19 +613,21 @@ function cosmosAdapters(ctx: BuildContext): FamilyAdapters {
     positions: [] as PositionProvider[],
     history: [] as HistoryProvider[],
   };
+  // Cronos POS: what the public nodes no longer keep (a few months) comes from crypto.org's explorer.
+  const cronosArchive = new CryptoOrgExplorer({ http: ctx.http('crypto-org-explorer'), chain: CRONOS_POS });
   const stakingChains = [
-    { name: 'cosmoshub', chain: COSMOS_HUB, endpoints: COSMOS_HUB_LCDS },
-    { name: 'cronospos', chain: CRONOS_POS, endpoints: CRONOS_POS_LCDS },
+    { name: 'cosmoshub', chain: COSMOS_HUB, endpoints: COSMOS_HUB_LCDS, archive: undefined },
+    { name: 'cronospos', chain: CRONOS_POS, endpoints: CRONOS_POS_LCDS, archive: cronosArchive },
   ];
-  const staking = stakingChains.flatMap(({ name, chain, endpoints }) =>
-    endpoints.map((e) => ({ name, endpoint: e.id, lcd: new CosmosLcd(chain, ctx.http(e.id), e.url) })),
+  const staking = stakingChains.flatMap(({ name, chain, endpoints, archive }) =>
+    endpoints.map((e) => ({ name, endpoint: e.id, archive, lcd: new CosmosLcd(chain, ctx.http(e.id), e.url) })),
   );
-  for (const { name, endpoint, lcd } of staking) {
+  for (const { name, endpoint, lcd, archive } of staking) {
     const options = { id: `${name}-${endpoint}`, lcd, clock: ctx.clock };
     out.balances.push(new CosmosBalances(options));
     out.activity.push(new CosmosActivity(options));
     out.positions.push(new CosmosPositions(options));
-    out.history.push(new CosmosHistory({ id: `${name}-history-${endpoint}`, lcd, clock: ctx.clock }));
+    out.history.push(new CosmosHistory({ id: `${name}-history-${endpoint}`, lcd, archive, clock: ctx.clock }));
   }
   for (const endpoint of THORCHAIN_LCDS) {
     // The node list is large: a longer timeout, and read once an hour for every wallet.

@@ -77,7 +77,10 @@ export const COSMOS_HUB_LCDS: readonly { id: string; url: string }[] = [
   { id: 'polkachu', url: 'https://cosmos-api.polkachu.com' },
   { id: 'cosmos-directory', url: 'https://rest.cosmos.directory/cosmoshub' },
 ];
-/** Cronos POS: both accept height ranges in searches and keep about a year of blocks (checked 2026-12-05). */
+/**
+ * Cronos POS: both accept height ranges in searches. On 2026-12-09 Polkachu kept about two and a
+ * half months of blocks, cosmos.directory about a year: the rest comes from crypto.org's explorer.
+ */
 export const CRONOS_POS_LCDS: readonly { id: string; url: string }[] = [
   { id: 'polkachu', url: 'https://cryptocom-api.polkachu.com' },
   { id: 'cosmos-directory', url: 'https://rest.cosmos.directory/cryptoorgchain' },
