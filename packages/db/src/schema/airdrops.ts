@@ -1,7 +1,9 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  foreignKey,
   index,
+  integer,
   jsonb,
   numeric,
   pgTable,
@@ -151,5 +153,63 @@ export const airdropTracking = pgTable(
     check('airdrop_tracking_spent', sql`${t.spentUsd} >= 0`),
     check('airdrop_tracking_notes', sql`length(${t.notes}) <= 2000`),
     check('airdrop_tracking_wallets', sql`cardinality(${t.walletIds}) <= 50`),
+  ],
+);
+
+/**
+ * Posts of the curated channels (A2): kept once read, so that a post is never read twice and the
+ * cards can link to them. `manual` posts are texts the curator pasted. Public text only.
+ */
+export const airdropPosts = pgTable(
+  'airdrop_posts',
+  {
+    source: text('source').notNull(),
+    postId: integer('post_id').notNull(),
+    postedAt: timestamp('posted_at', { withTimezone: true }).notNull(),
+    text: text('text').notNull(),
+    url: text('url'),
+    replyTo: integer('reply_to'),
+    /** `pending` until the model reads it, `read`, `failed` after too many attempts, `skipped` (no text). */
+    state: text('state').notNull(),
+    attempts: smallint('attempts').notNull().default(0),
+    lastError: text('last_error'),
+    kind: text('kind'),
+    summary: text('summary'),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.source, t.postId] }),
+    index('airdrop_posts_pending').on(t.state, t.postedAt),
+    check('airdrop_posts_state', sql`${t.state} IN ('pending', 'read', 'failed', 'skipped')`),
+    check('airdrop_posts_text', sql`length(${t.text}) <= 8000`),
+    check('airdrop_posts_url', sql`${t.url} ~ ${HTTPS} AND length(${t.url}) <= 2048`),
+  ],
+);
+
+/** What a post proposes for one project: a new card, or news about a card. The curator decides. */
+export const airdropProposals = pgTable(
+  'airdrop_proposals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    source: text('source').notNull(),
+    postId: integer('post_id').notNull(),
+    /** The card it updates (or, once approved, the card it went to); null for a new card. */
+    projectId: uuid('project_id').references(() => airdropProjects.id, { onDelete: 'set null' }),
+    name: text('name').notNull(),
+    /** The project as the post describes it (`ExtractedProject` of core). */
+    project: jsonb('project').notNull(),
+    state: text('state').notNull().default('open'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({ columns: [t.source, t.postId], foreignColumns: [airdropPosts.source, airdropPosts.postId] }).onDelete(
+      'cascade',
+    ),
+    index('airdrop_proposals_open').on(t.state, t.createdAt),
+    index('airdrop_proposals_post').on(t.source, t.postId),
+    check('airdrop_proposals_state', sql`${t.state} IN ('open', 'approved', 'dismissed')`),
+    check('airdrop_proposals_name', sql`length(${t.name}) BETWEEN 1 AND 80`),
   ],
 );

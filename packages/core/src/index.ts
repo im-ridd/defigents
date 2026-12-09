@@ -282,3 +282,21 @@ export {
   type CoinSides,
   type MetricFigure,
 } from './market/reading.ts';
+export {
+  AIRDROP_CATEGORIES,
+  AIRDROP_COSTS,
+  AIRDROP_STATUSES,
+  POST_KINDS,
+  type AirdropCategory,
+  type AirdropCost,
+  type AirdropDeadline,
+  type AirdropExtractor,
+  type AirdropStatus,
+  type CuratedFeedProvider,
+  type ExtractedProject,
+  type ExtractionRequest,
+  type FeedPost,
+  type PostExtraction,
+  type PostKind,
+} from './airdrops/model.ts';
+export { groundedProject, nameKey, proposalsOf, type CardRef, type ProposalDraft } from './airdrops/proposals.ts';

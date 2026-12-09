@@ -31,6 +31,8 @@ const envSchema = z.object({
   CRONOS_EXPLORER_API_KEY: optionalKey,
   /** Optional: Nansen's smart money lists in the discovery (ADR 0032), 10 credits a day. */
   NANSEN_API_KEY: optionalKey,
+  /** Optional: Google's free language model reads the airdrop channel (ADR 0037); without it nothing is read. */
+  GOOGLE_AI_API_KEY: optionalKey,
   /** The user's own Steem/Hive nodes, asked before the public ones. */
   STEEM_NODE_URL: optionalKey.pipe(z.url().optional()),
   HIVE_NODE_URL: optionalKey.pipe(z.url().optional()),
@@ -58,6 +60,7 @@ export interface ProviderKeys {
   tonapi: string | undefined;
   cronosExplorer: string | undefined;
   nansen: string | undefined;
+  googleAi: string | undefined;
 }
 
 /** Own nodes of chains without API keys (Steem, Hive). */
@@ -105,6 +108,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
       tonapi: e.TONAPI_API_KEY,
       cronosExplorer: e.CRONOS_EXPLORER_API_KEY,
       nansen: e.NANSEN_API_KEY,
+      googleAi: e.GOOGLE_AI_API_KEY,
     },
     nodes: { steem: e.STEEM_NODE_URL, hive: e.HIVE_NODE_URL },
     snapshotIntervalMs: e.SNAPSHOT_INTERVAL_MINUTES * 60_000,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bodyOf, EMPTY_DRAFT } from './airdrop-draft.ts';
+import { bodyOf, EMPTY_DRAFT, linkLabel, withProposal } from './airdrop-draft.ts';
 
 describe('airdrop draft', () => {
   it('turns what was typed into a card, dropping empty rows', () => {
@@ -44,5 +44,73 @@ describe('airdrop draft', () => {
   it('says what is missing or unreadable', () => {
     expect(bodyOf(EMPTY_DRAFT)).toEqual({ body: null, error: 'The card needs a name.' });
     expect(bodyOf({ ...EMPTY_DRAFT, name: 'X', raised: 'a lot' }).body).toBeNull();
+  });
+});
+
+const proposed = {
+  name: 'Example Perp',
+  ticker: 'EXP',
+  category: 'perp_dex' as const,
+  chains: ['Arbitrum', 'solana'],
+  status: 'snapshot' as const,
+  raisedUsd: '5000000',
+  backers: ['Some Fund'],
+  cost: 'low' as const,
+  tasks: ['Trade weekly', 'Bridge funds'],
+  deadlines: [{ what: 'Snapshot', date: '2026-12-20' }],
+  links: ['https://www.example.com/ref', 'https://app.example.com'],
+  why: 'Points with a big raise.',
+};
+
+describe('withProposal', () => {
+  it('makes a new card from the post', () => {
+    const draft = withProposal({ ...EMPTY_DRAFT, sourceUrl: 'https://t.me/x/1' }, proposed);
+    expect(draft).toMatchObject({
+      name: 'Example Perp',
+      ticker: 'EXP',
+      status: 'snapshot',
+      cost: 'low',
+      chains: 'Arbitrum, solana',
+      raised: '5000000',
+      why: 'Points with a big raise.',
+      sourceUrl: 'https://t.me/x/1',
+      links: [
+        { label: 'example.com', url: 'https://www.example.com/ref' },
+        { label: 'app.example.com', url: 'https://app.example.com' },
+      ],
+      tasks: [
+        { title: 'Trade weekly', url: '', repeat: 'once' },
+        { title: 'Bridge funds', url: '', repeat: 'once' },
+      ],
+    });
+  });
+
+  it('adds to a card only what it lacks, and takes the news status', () => {
+    const card = {
+      ...EMPTY_DRAFT,
+      name: 'Example',
+      category: 'dex_or_defi' as const,
+      chains: 'Solana',
+      raised: '7000000',
+      why: 'Kept.',
+      links: [{ label: 'App', url: 'https://app.example.com' }],
+      tasks: [{ id: 't1', title: 'trade weekly', url: '', repeat: 'weekly' as const }],
+    };
+    const draft = withProposal(card, proposed);
+    expect(draft).toMatchObject({
+      name: 'Example',
+      category: 'dex_or_defi',
+      status: 'snapshot',
+      chains: 'Solana, Arbitrum',
+      raised: '7000000',
+      why: 'Kept.',
+    });
+    expect(draft.links.map((l) => l.url)).toEqual(['https://app.example.com', 'https://www.example.com/ref']);
+    expect(draft.tasks.map((t) => t.title)).toEqual(['trade weekly', 'Bridge funds']);
+    expect(withProposal(draft, { ...proposed, status: null }).status).toBe('snapshot');
+  });
+
+  it('labels a link by its site', () => {
+    expect(linkLabel('not a url')).toBe('Link');
   });
 });

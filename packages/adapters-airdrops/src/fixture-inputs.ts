@@ -1,0 +1,19 @@
+import type { ExtractionRequest } from '@defigents/core';
+
+/** Inputs of the recorded fixtures, shared by the recording script and the tests. */
+
+/** The curated channel chosen by the user (ADR 0037): public. */
+export const FIXTURE_CHANNEL = 'tavernacacciatori';
+
+/** A post written for the fixture, in the channel's style: no text of the channel is sent or kept. */
+export const SAMPLE_POST: ExtractionRequest = {
+  postedAt: new Date('2026-12-09T10:00:00Z'),
+  knownProjects: ['Variational', 'Pacifica'],
+  text: `🚀 Nuovo airdrop: Example Perp, perp DEX su Solana.
+Hanno raccolto 12,5M$ da Fund Alpha e Beta Ventures. Costo basso.
+Cosa fare:
+- volume settimanale di almeno 1000$
+- check-in giornaliero sulla dashboard
+App: https://app.example-perp.xyz/ref?code=TAVERNA
+Snapshot della Season 1 il 2027-01-15.`,
+};

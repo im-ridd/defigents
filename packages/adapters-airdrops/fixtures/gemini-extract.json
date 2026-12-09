@@ -1,0 +1,175 @@
+{
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "body": {
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "You read posts of a Telegram channel that curates crypto airdrops (often in Italian).\nFor each post: say what it is about and, for every airdrop project it talks about, extract the facts.\nOnly use what the post says; never invent numbers, dates or links. Market opinions, token buys and\ntrading calls are \"market_or_trading\" with no projects unless they also give airdrop news.\nWrite tasks, why and summary in English. Today's date is the post date given.\n\nKnown projects: Variational, Pacifica\n\nPost date: 2026-12-09\nPost:\n🚀 Nuovo airdrop: Example Perp, perp DEX su Solana.\nHanno raccolto 12,5M$ da Fund Alpha e Beta Ventures. Costo basso.\nCosa fare:\n- volume settimanale di almeno 1000$\n- check-in giornaliero sulla dashboard\nApp: https://app.example-perp.xyz/ref?code=TAVERNA\nSnapshot della Season 1 il 2027-01-15."
+                }
+              ]
+            }
+          ],
+          "generationConfig": {
+            "responseMimeType": "application/json",
+            "responseJsonSchema": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": ["new_airdrop", "airdrop_update", "claim_or_tge", "market_or_trading", "other"],
+                  "description": "What the post is mainly about."
+                },
+                "projects": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "description": "Project name as commonly written. Reuse the exact name from the known list for the same project."
+                      },
+                      "ticker": {
+                        "type": ["string", "null"]
+                      },
+                      "category": {
+                        "type": "string",
+                        "enum": [
+                          "perp_dex",
+                          "dex_or_defi",
+                          "testnet",
+                          "quests",
+                          "points_program",
+                          "node",
+                          "nft",
+                          "wallet_or_app",
+                          "other"
+                        ]
+                      },
+                      "chains": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": ["farming", "snapshot_announced", "claim_open", "tge_done", "ended", "unknown"]
+                      },
+                      "raised_usd": {
+                        "type": ["string", "null"],
+                        "description": "Funds raised in USD as plain digits (e.g. \"12500000\"), only if the post says it."
+                      },
+                      "backers": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "cost": {
+                        "type": "string",
+                        "enum": ["free", "low", "medium", "high", "unknown"]
+                      },
+                      "tasks": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Concrete actions to do, short, in English."
+                      },
+                      "deadlines": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "what": {
+                              "type": "string"
+                            },
+                            "date": {
+                              "type": "string",
+                              "description": "YYYY-MM-DD"
+                            }
+                          },
+                          "required": ["what", "date"]
+                        },
+                        "description": "Only dates the post gives as a day."
+                      },
+                      "links": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Project links in the post, never invented."
+                      },
+                      "why": {
+                        "type": "string",
+                        "description": "Why the author finds it interesting, one sentence in English."
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "category",
+                      "chains",
+                      "status",
+                      "backers",
+                      "cost",
+                      "tasks",
+                      "deadlines",
+                      "links",
+                      "why"
+                    ]
+                  }
+                },
+                "summary": {
+                  "type": "string",
+                  "description": "What the post says, one sentence in English."
+                }
+              },
+              "required": ["kind", "projects", "summary"]
+            },
+            "temperature": 0
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "{\n  \"kind\": \"new_airdrop\",\n  \"projects\": [\n    {\n      \"name\": \"Example Perp\",\n      \"ticker\": null,\n      \"category\": \"perp_dex\",\n      \"chains\": [\n        \"Solana\"\n      ],\n      \"status\": \"farming\",\n      \"raised_usd\": \"12500000\",\n      \"backers\": [\n        \"Fund Alpha\",\n        \"Beta Ventures\"\n      ],\n      \"cost\": \"low\",\n      \"tasks\": [\n        \"generate weekly volume of at least 1000$\",\n        \"daily check-in on the dashboard\"\n      ],\n      \"deadlines\": [\n        {\n          \"what\": \"Snapshot of Season 1\",\n          \"date\": \"2027-01-15\"\n        }\n      ],\n      \"links\": [\n        \"https://app.example-perp.xyz/ref?code=TAVERNA\"\n      ],\n      \"why\": \"It is a perp DEX on Solana backed by notable funds with a low cost to farm.\"\n    }\n  ],\n  \"summary\": \"Example Perp on Solana has launched an airdrop campaign with low costs and a Season 1 snapshot scheduled for January 15, 2027.\"\n}",
+                    "thoughtSignature": "EqQBCqEBAVjVB3sI0gAuZn7rO0maa7OLitN0y4/Q8/p56AyI6b1ifB9Y5Y9hEeM5d6MNU7r5lA6xkeikjcwsEM8JvwrpYAO5JfU/It3RsXlI3QNmBLYpTF0P9TMKCkRCVEvVRzYcnWZ2msaCtWnr/FZP3yfkU6vCcYW9ZQvI5kb/JrqtHbiH7TnjwUSV+1svBOWRo+cNlqbB6Xwgnw3iGc0uZjScNuc="
+                  }
+                ],
+                "role": "model"
+              },
+              "finishReason": "STOP",
+              "index": 0
+            }
+          ],
+          "usageMetadata": {
+            "promptTokenCount": 243,
+            "candidatesTokenCount": 297,
+            "totalTokenCount": 540,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 243
+              }
+            ],
+            "serviceTier": "standard"
+          },
+          "modelVersion": "gemini-3.5-flash-lite",
+          "responseId": "H8kZa4usOYD6xs0PpMPc6Qk"
+        }
+      }
+    }
+  ]
+}

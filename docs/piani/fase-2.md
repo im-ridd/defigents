@@ -53,13 +53,15 @@
   canale, i task e il mio seguito.
 - L'operatore crea e corregge le schede a mano.
 
-### A2 — Inbox dal canale
+### A2 — Inbox dal canale (fatto, 2026-12-09; senza pubblicazione automatica)
 - Job del worker ogni 30 minuti: legge le pagine nuove del canale, salva i post (tabella globale), li fa classificare
   ed estrarre dal modello e prepara una **proposta**: scheda nuova, aggiornamento di una scheda esistente (nuova
   stagione, snapshot, claim aperto, TGE) o niente.
 - Coda delle proposte per l'operatore: approva, corregge o scarta. Interruttore per la pubblicazione automatica
   delle proposte sicure, da accendere quando l'estrazione si è dimostrata affidabile.
 - "Aggiungi da testo o link" per l'operatore, con la stessa estrazione, per airdrop arrivati da altrove.
+- Fatto tutto tranne l'interruttore della pubblicazione automatica, rimandato finché l'estrazione non si è vista
+  all'opera per qualche settimana (dettagli nell'ADR 0037). Il link da solo non si legge: si incolla il testo.
 
 ### A3 — Fatti del progetto
 - Token già quotato (CoinGecko), TVL e hack (DefiLlama, già letti per Earn), soldi raccolti e investitori dai post

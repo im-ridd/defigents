@@ -31,4 +31,11 @@ export {
   trackedSync,
   traderCandidates,
 } from './smart-money.ts';
-export { airdropProjects, airdropTasks, airdropTracking, airdropUpdates } from './airdrops.ts';
+export {
+  airdropPosts,
+  airdropProjects,
+  airdropProposals,
+  airdropTasks,
+  airdropTracking,
+  airdropUpdates,
+} from './airdrops.ts';

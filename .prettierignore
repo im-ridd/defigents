@@ -6,3 +6,5 @@ pnpm-lock.yaml
 **/.next/
 **/.turbo/
 **/coverage/
+# Recorded provider answers, kept byte for byte.
+**/fixtures/*.html

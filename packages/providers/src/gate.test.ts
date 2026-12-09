@@ -113,6 +113,19 @@ describe('HttpClient', () => {
     });
   });
 
+  it('reads pages as text, with the same classification of failures', async () => {
+    let accept: string | undefined;
+    const http = client((_url, init) => {
+      accept = new Headers(init.headers).get('accept') ?? undefined;
+      return Promise.resolve(new Response('<html>ok</html>', { status: 200 }));
+    });
+    await expect(http.text({ url: 'https://example.test/page' })).resolves.toBe('<html>ok</html>');
+    expect(accept).toBe('text/html');
+    await expect(client(constantFetch(429, {})).text({ url: 'https://example.test/page' })).rejects.toMatchObject({
+      kind: 'rate-limited',
+    });
+  });
+
   it('recognises rate limits delivered with HTTP 200', async () => {
     const body = { jsonrpc: '2.0', id: 1, error: { code: 429, message: 'Your app has exceeded its compute units' } };
     await expect(client(constantFetch(200, body)).json({ url: 'https://example.test/rpc' })).rejects.toMatchObject({

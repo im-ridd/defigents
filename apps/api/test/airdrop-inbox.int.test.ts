@@ -1,0 +1,226 @@
+import type {
+  AirdropApproveBody,
+  AirdropCardBody,
+  AirdropCardResponse,
+  AirdropProposalResponse,
+  AirdropProposalsResponse,
+  AirdropSavedResponse,
+  CreateInviteResponse,
+} from '@defigents/api-contract';
+import { recordAirdropPosts, saveAirdropReading, schema } from '@defigents/db';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  acceptInvite,
+  errorCode,
+  setupAccount,
+  startApp,
+  type Account,
+  type TestApp,
+  type TestClient,
+} from './support/harness.ts';
+
+const SOURCE = 'telegram:inboxtest';
+const POSTED_AT = new Date('2026-11-20T10:00:00Z');
+
+let t: TestApp;
+/** The platform's own account: the only one with an inbox. */
+let alice: Account;
+let aliceTenant: string;
+let bob: TestClient;
+let kickoffs = 0;
+
+const project = (name: string) => ({
+  name,
+  ticker: null,
+  category: 'perp_dex',
+  chains: ['Arbitrum'],
+  status: 'farming',
+  raisedUsd: '5000000',
+  backers: ['Some Fund'],
+  cost: 'low',
+  tasks: ['Trade weekly'],
+  deadlines: [],
+  links: ['https://example.com/inbox'],
+  why: 'New perp DEX with points.',
+});
+
+/** A channel post read by the model, as the worker stores it. */
+async function channelPost(id: number, names: readonly string[], projectId: string | null = null): Promise<void> {
+  const db = t.database.db;
+  await recordAirdropPosts(db, SOURCE, [
+    {
+      id,
+      postedAt: POSTED_AT,
+      text: `Post ${String(id)} https://example.com/inbox`,
+      url: `https://t.me/x/${String(id)}`,
+      replyTo: null,
+    },
+  ]);
+  await saveAirdropReading(db, SOURCE, id, {
+    kind: 'new_airdrop',
+    summary: `Summary ${String(id)}`,
+    proposals: names.map((name) => ({ projectId, name, project: project(name) })),
+  });
+}
+
+async function inbox(client: TestClient = alice.client): Promise<AirdropProposalsResponse> {
+  const response = await client.get('/api/operator/airdrop-proposals');
+  expect(response.status, JSON.stringify(response.body)).toBe(200);
+  return response.body as AirdropProposalsResponse;
+}
+
+function idOf(list: AirdropProposalsResponse, name: string): string {
+  const found = list.proposals.find((p) => p.name === name);
+  if (!found) throw new Error(`no proposal for ${name}`);
+  return found.id;
+}
+
+const card = (name: string): AirdropCardBody => ({
+  name,
+  ticker: null,
+  category: 'perp_dex',
+  status: 'farming',
+  chains: ['Arbitrum'],
+  raisedUsd: '5000000',
+  backers: ['Some Fund'],
+  cost: 'low',
+  why: 'New perp DEX with points.',
+  links: [{ label: 'App', url: 'https://example.com/inbox' }],
+  deadlines: [],
+  sourceUrl: 'https://t.me/x/1',
+  tasks: [{ title: 'Trade weekly', url: null, repeat: 'weekly' }],
+});
+
+beforeAll(async () => {
+  t = await startApp(
+    {},
+    {
+      airdropReadKickoff: () => {
+        kickoffs++;
+        return Promise.resolve();
+      },
+    },
+  );
+  alice = await setupAccount(t.app, 'Alice inbox');
+  aliceTenant = alice.me.tenants[0]?.id ?? '';
+  const invite = await alice.client.post('/api/invites', { note: 'Bob' });
+  const accepted = await acceptInvite(t.app, (invite.body as CreateInviteResponse).url, 'Bob inbox');
+  bob = accepted.client;
+});
+
+afterAll(async () => {
+  await t.close();
+});
+
+describe('airdrop inbox (A2)', () => {
+  it('is the platform account only', async () => {
+    await channelPost(1, ['Inbox Perp']);
+    expect(errorCode(await bob.get('/api/operator/airdrop-proposals'))).toBe('NOT_FOUND');
+    const list = await inbox();
+    const id = idOf(list, 'Inbox Perp');
+    expect(errorCode(await bob.get(`/api/operator/airdrop-proposals/${id}`))).toBe('NOT_FOUND');
+    expect(errorCode(await bob.post(`/api/operator/airdrop-proposals/${id}/dismiss`, {}))).toBe('NOT_FOUND');
+    expect(errorCode(await bob.post('/api/operator/airdrop-posts', { text: 'hi', url: null }))).toBe('NOT_FOUND');
+  });
+
+  it('shows a proposal with its post', async () => {
+    const id = idOf(await inbox(), 'Inbox Perp');
+    const response = await alice.client.get(`/api/operator/airdrop-proposals/${id}`);
+    expect(response.status).toBe(200);
+    expect(response.body as AirdropProposalResponse).toMatchObject({
+      name: 'Inbox Perp',
+      projectId: null,
+      kind: 'new_airdrop',
+      summary: 'Summary 1',
+      postedAt: POSTED_AT.toISOString(),
+      source: SOURCE,
+      postText: 'Post 1 https://example.com/inbox',
+      postUrl: 'https://t.me/x/1',
+      project: project('Inbox Perp'),
+    });
+  });
+
+  it('approves a new card with a timeline line dated and linked to the post', async () => {
+    const proposalId = idOf(await inbox(), 'Inbox Perp');
+    const body: AirdropApproveBody = { projectId: null, card: card('Inbox Perp'), update: 'Listed: new perp DEX.' };
+    const response = await alice.client.post(`/api/operator/airdrop-proposals/${proposalId}/approve`, body);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    const { id } = response.body as AirdropSavedResponse;
+    const read = await alice.client.get(`/api/tenants/${aliceTenant}/airdrops/${id}`);
+    const view = read.body as AirdropCardResponse;
+    expect(view.name).toBe('Inbox Perp');
+    expect(view.updates).toEqual([
+      expect.objectContaining({
+        text: 'Listed: new perp DEX.',
+        postedAt: POSTED_AT.toISOString(),
+        sourceUrl: 'https://t.me/x/1',
+      }),
+    ]);
+    expect((await inbox()).proposals.map((p) => p.id)).not.toContain(proposalId);
+    expect(errorCode(await alice.client.post(`/api/operator/airdrop-proposals/${proposalId}/approve`, body))).toBe(
+      'NOT_FOUND',
+    );
+  });
+
+  it('matches a later proposal to the card made since, by name', async () => {
+    await channelPost(2, ['inbox perp']);
+    const list = await inbox();
+    const proposal = list.proposals.find((p) => p.name === 'inbox perp');
+    expect(proposal?.projectName).toBe('Inbox Perp');
+    expect(proposal?.projectId).not.toBeNull();
+  });
+
+  it('updates the existing card, and keeps nothing when the card name is taken', async () => {
+    const list = await inbox();
+    const proposal = list.proposals.find((p) => p.name === 'inbox perp');
+    const projectId = proposal?.projectId ?? null;
+    await channelPost(3, ['Other Perp']);
+    const other = idOf(await inbox(), 'Other Perp');
+    const taken = await alice.client.post(`/api/operator/airdrop-proposals/${other}/approve`, {
+      projectId: null,
+      card: card('Inbox Perp'),
+      update: 'Should not stay.',
+    });
+    expect(errorCode(taken)).toBe('AIRDROP_EXISTS');
+    expect((await inbox()).proposals.map((p) => p.id)).toContain(other);
+
+    const response = await alice.client.post(`/api/operator/airdrop-proposals/${proposal?.id ?? ''}/approve`, {
+      projectId,
+      card: { ...card('Inbox Perp'), status: 'snapshot' },
+      update: null,
+    });
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    expect((response.body as AirdropSavedResponse).id).toBe(projectId);
+    const view = (await alice.client.get(`/api/tenants/${aliceTenant}/airdrops/${projectId ?? ''}`))
+      .body as AirdropCardResponse;
+    expect(view.status).toBe('snapshot');
+    expect(view.updates).toHaveLength(1);
+  });
+
+  it('dismisses a proposal once', async () => {
+    const id = idOf(await inbox(), 'Other Perp');
+    expect((await alice.client.post(`/api/operator/airdrop-proposals/${id}/dismiss`, {})).status).toBe(200);
+    expect(errorCode(await alice.client.post(`/api/operator/airdrop-proposals/${id}/dismiss`, {}))).toBe('NOT_FOUND');
+    expect((await inbox()).proposals).toEqual([]);
+  });
+
+  it('stores a pasted post for the model and asks the worker to read it', async () => {
+    const before = (await inbox()).pendingPosts;
+    const response = await alice.client.post('/api/operator/airdrop-posts', {
+      text: 'Found on X: Example Chain testnet, points for bridging.',
+      url: 'https://x.com/example/status/1',
+    });
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    expect((await inbox()).pendingPosts).toBe(before + 1);
+    expect(kickoffs).toBe(1);
+    const [row] = await t.database.db
+      .select({ source: schema.airdropPosts.source, state: schema.airdropPosts.state })
+      .from(schema.airdropPosts)
+      .where(eq(schema.airdropPosts.url, 'https://x.com/example/status/1'));
+    expect(row).toEqual({ source: 'manual', state: 'pending' });
+    expect(
+      errorCode(await alice.client.post('/api/operator/airdrop-posts', { text: 'x', url: 'http://example.com' })),
+    ).toBe('INVALID_INPUT');
+  });
+});

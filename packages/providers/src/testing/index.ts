@@ -1,4 +1,10 @@
 /** Test-only helpers: recorded fixtures, virtual clock and capability contract suites. */
+export {
+  describeAirdropExtractorContract,
+  describeCuratedFeedContract,
+  type AirdropExtractorContract,
+  type CuratedFeedContract,
+} from './contracts-airdrops.ts';
 export { describeHistoryLowerBoundContract, type HistoryLowerBoundContract } from './contracts-history.ts';
 export { describePoolLinkProviderContract, type PoolLinkContract } from './contracts-links.ts';
 export { describeMarketMetricsContract, type MarketMetricsContract } from './contracts-market.ts';

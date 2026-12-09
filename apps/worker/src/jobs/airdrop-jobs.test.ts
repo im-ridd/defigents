@@ -1,0 +1,260 @@
+import type {
+  AirdropExtractor,
+  CardRef,
+  CuratedFeedProvider,
+  ExtractedProject,
+  FeedPost,
+  PostExtraction,
+} from '@defigents/core';
+import { ProviderError } from '@defigents/providers';
+import { describe, expect, it } from 'vitest';
+import { runChannel } from '../airdrops.ts';
+import {
+  FIRST_READ_MS,
+  MAX_ATTEMPTS,
+  MAX_PAGES,
+  POSTS_PER_RUN,
+  readChannel,
+  readPendingPosts,
+  type AirdropStore,
+  type PendingPost,
+  type ProposalRecord,
+} from './airdrop-jobs.ts';
+
+const SOURCE = 'telegram:example';
+const NOW = Date.UTC(2026, 11, 9);
+const clock = { now: () => NOW, sleep: () => Promise.resolve() };
+const DAY = 86_400_000;
+
+function feedPost(id: number, ageMs = 0, replyTo: number | null = null): FeedPost {
+  return {
+    id,
+    postedAt: new Date(NOW - ageMs),
+    text: `Post ${String(id)}`,
+    url: `https://t.me/example/${String(id)}`,
+    replyTo,
+  };
+}
+
+/** A channel of posts 1..last, read in pages of `size`, newest first. */
+function channel(posts: readonly FeedPost[], size = 3): CuratedFeedProvider & { pages: (number | undefined)[] } {
+  const pages: (number | undefined)[] = [];
+  return {
+    id: 'channel',
+    source: SOURCE,
+    pages,
+    page: (before) => {
+      pages.push(before);
+      const older = posts.filter((p) => before === undefined || p.id < before).sort((a, b) => b.id - a.id);
+      return Promise.resolve(older.slice(0, size));
+    },
+  };
+}
+
+interface Saved {
+  readonly postId: number;
+  readonly kind: string;
+  readonly proposals: ProposalRecord[];
+}
+
+class MemoryStore implements AirdropStore {
+  readonly stored: FeedPost[] = [];
+  readonly saved: Saved[] = [];
+  readonly failures: { postId: number; error: string; maxAttempts: number }[] = [];
+  pending: PendingPost[] = [];
+  cardList: CardRef[] = [];
+  readonly postCards = new Map<number, string[]>();
+
+  newestPost(): Promise<number | null> {
+    return Promise.resolve(this.stored.length === 0 ? null : Math.max(...this.stored.map((p) => p.id)));
+  }
+  recordPosts(_source: string, posts: readonly FeedPost[]): Promise<number> {
+    this.stored.push(...posts);
+    return Promise.resolve(posts.length);
+  }
+  pendingPosts(limit: number): Promise<PendingPost[]> {
+    return Promise.resolve(this.pending.slice(0, limit));
+  }
+  cards(): Promise<CardRef[]> {
+    return Promise.resolve(this.cardList);
+  }
+  cardsOfPost(_source: string, postId: number): Promise<string[]> {
+    return Promise.resolve(this.postCards.get(postId) ?? []);
+  }
+  saveReading(_s: string, postId: number, kind: string, _summary: string, proposals: ProposalRecord[]): Promise<void> {
+    this.saved.push({ postId, kind, proposals });
+    return Promise.resolve();
+  }
+  recordFailure(_s: string, postId: number, error: string, maxAttempts: number): Promise<void> {
+    this.failures.push({ postId, error, maxAttempts });
+    return Promise.resolve();
+  }
+}
+
+function project(name: string): ExtractedProject {
+  return {
+    name,
+    ticker: null,
+    category: 'perp_dex',
+    chains: [],
+    status: 'farming',
+    raisedUsd: null,
+    backers: [],
+    cost: null,
+    tasks: [],
+    deadlines: [],
+    links: ['https://example.com/ref'],
+    why: '',
+  };
+}
+
+function pending(id: number, text = `Post ${String(id)}`, replyTo: number | null = null): PendingPost {
+  return { source: SOURCE, id, postedAt: new Date(NOW), text, replyTo };
+}
+
+function extractor(answer: (text: string) => PostExtraction | Error): AirdropExtractor & { asked: string[] } {
+  const asked: string[] = [];
+  return {
+    id: 'model',
+    asked,
+    extract: (request) => {
+      asked.push(request.text);
+      const result = answer(request.text);
+      return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);
+    },
+  };
+}
+
+describe('readChannel', () => {
+  it('reads back to the newest post stored', async () => {
+    const store = new MemoryStore();
+    store.stored.push(feedPost(4));
+    const feed = channel([1, 2, 3, 4, 5, 6, 7, 8].map((id) => feedPost(id)));
+    expect(await readChannel({ feed, store, clock })).toBe(4);
+    expect(store.stored.map((p) => p.id).sort((a, b) => a - b)).toEqual([4, 5, 6, 7, 8]);
+    expect(feed.pages).toEqual([undefined, 6]);
+  });
+
+  it('goes back six months the first time, and no further', async () => {
+    const store = new MemoryStore();
+    const old = FIRST_READ_MS + DAY;
+    const feed = channel([feedPost(1, old), feedPost(2, old), feedPost(3, DAY), feedPost(4, 0)]);
+    expect(await readChannel({ feed, store, clock })).toBe(2);
+    expect(store.stored.map((p) => p.id)).toEqual([4, 3]);
+  });
+
+  it('stops at the oldest post and at the page cap', async () => {
+    const store = new MemoryStore();
+    const feed = channel([1, 2].map((id) => feedPost(id)));
+    expect(await readChannel({ feed, store, clock })).toBe(2);
+    expect(feed.pages).toEqual([undefined, 1]);
+
+    const many = channel(
+      Array.from({ length: (MAX_PAGES + 5) * 3 }, (_, i) => feedPost(i + 1)),
+      3,
+    );
+    await readChannel({ feed: many, store: new MemoryStore(), clock });
+    expect(many.pages).toHaveLength(MAX_PAGES);
+  });
+
+  it('stores nothing when a page fails, so no post is skipped', async () => {
+    const store = new MemoryStore();
+    const feed = channel([1, 2, 3, 4, 5].map((id) => feedPost(id)));
+    let calls = 0;
+    const failing: CuratedFeedProvider = {
+      ...feed,
+      page: (before) => (++calls === 2 ? Promise.reject(new Error('down')) : feed.page(before)),
+    };
+    await expect(readChannel({ feed: failing, store, clock })).rejects.toThrow('down');
+    expect(store.stored).toEqual([]);
+  });
+});
+
+describe('readPendingPosts', () => {
+  it('turns each post into proposals, with the links the post really has', async () => {
+    const store = new MemoryStore();
+    store.pending = [pending(1, 'New: Example Perp https://example.com/ref'), pending(2, 'BTC to the moon')];
+    store.cardList = [{ id: 'card-1', name: 'Other' }];
+    const model = extractor((text) =>
+      text.startsWith('New')
+        ? { kind: 'new_airdrop', summary: 'A perp DEX.', projects: [project('Example Perp')] }
+        : { kind: 'market_or_trading', summary: 'BTC.', projects: [project('Bitcoin')] },
+    );
+    expect(await readPendingPosts({ extractor: model, store })).toBe(2);
+    expect(store.saved).toEqual([
+      {
+        postId: 1,
+        kind: 'new_airdrop',
+        proposals: [{ projectId: null, name: 'Example Perp', project: project('Example Perp') }],
+      },
+      { postId: 2, kind: 'market_or_trading', proposals: [] },
+    ]);
+  });
+
+  it('sends a reply to the card of the post it answers', async () => {
+    const store = new MemoryStore();
+    store.pending = [pending(9, 'Snapshot taken', 3)];
+    store.cardList = [{ id: 'card-1', name: 'Example Perp' }];
+    store.postCards.set(3, ['card-1']);
+    const model = extractor(() => ({ kind: 'airdrop_update', summary: 'Snapshot.', projects: [] }));
+    await readPendingPosts({ extractor: model, store });
+    expect(store.saved[0]?.proposals.map((p) => [p.projectId, p.name])).toEqual([['card-1', 'Example Perp']]);
+  });
+
+  it('cuts names longer than the catalog allows', async () => {
+    const store = new MemoryStore();
+    store.pending = [pending(1)];
+    const long = 'x'.repeat(120);
+    const model = extractor(() => ({ kind: 'new_airdrop', summary: '', projects: [project(long)] }));
+    await readPendingPosts({ extractor: model, store });
+    expect(store.saved[0]?.proposals[0]?.name).toHaveLength(80);
+  });
+
+  it('counts a failure about a post on it, and goes on', async () => {
+    const store = new MemoryStore();
+    store.pending = [pending(1, 'bad'), pending(2)];
+    const model = extractor((text) =>
+      text === 'bad'
+        ? new ProviderError('model', 'invalid-response', 'not the schema')
+        : { kind: 'other', summary: '', projects: [] },
+    );
+    expect(await readPendingPosts({ extractor: model, store })).toBe(1);
+    expect(store.failures).toEqual([{ postId: 1, error: 'model: not the schema', maxAttempts: MAX_ATTEMPTS }]);
+    expect(store.saved.map((s) => s.postId)).toEqual([2]);
+  });
+
+  it('stops at a failure of the service, without blaming the post', async () => {
+    const store = new MemoryStore();
+    store.pending = [pending(1), pending(2)];
+    const model = extractor(() => new ProviderError('model', 'rate-limited', 'slow down'));
+    await expect(readPendingPosts({ extractor: model, store })).rejects.toThrow('slow down');
+    expect(model.asked).toHaveLength(1);
+    expect(store.failures).toEqual([]);
+  });
+
+  it('reads a batch at a time', async () => {
+    const store = new MemoryStore();
+    store.pending = Array.from({ length: POSTS_PER_RUN + 5 }, (_, i) => pending(i + 1));
+    const model = extractor(() => ({ kind: 'other', summary: '', projects: [] }));
+    expect(await readPendingPosts({ extractor: model, store })).toBe(POSTS_PER_RUN);
+  });
+});
+
+describe('runChannel', () => {
+  it('reads the posts waiting even when the channel fails, then fails', async () => {
+    const store = new MemoryStore();
+    store.pending = [pending(1)];
+    const feed: CuratedFeedProvider = { id: 'channel', source: SOURCE, page: () => Promise.reject(new Error('down')) };
+    const model = extractor(() => ({ kind: 'other', summary: '', projects: [] }));
+    await expect(runChannel({ feed, extractor: model, store, clock })).rejects.toThrow('down');
+    expect(store.saved).toHaveLength(1);
+  });
+
+  it('only stores the posts without a model', async () => {
+    const store = new MemoryStore();
+    store.pending = [pending(1)];
+    const feed = channel([feedPost(1), feedPost(2)]);
+    expect(await runChannel({ feed, extractor: undefined, store, clock })).toBe(2);
+    expect(store.saved).toEqual([]);
+  });
+});

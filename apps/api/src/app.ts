@@ -51,6 +51,8 @@ import { manualRoutes } from './routes/manual-routes.ts';
 import { airdropRoutes } from './routes/airdrop-routes.ts';
 import { AirdropRepository } from './airdrops/airdrop-repository.ts';
 import { AirdropService } from './airdrops/airdrop-service.ts';
+import { AirdropInboxRepository } from './airdrops/airdrop-inbox-repository.ts';
+import { AirdropInboxService } from './airdrops/airdrop-inbox-service.ts';
 import { exchangeRoutes } from './routes/exchange-routes.ts';
 import { ExchangeAccountsService } from './exchanges/exchange-accounts.ts';
 import { noWalletLookups, type WalletLookups } from './portfolio/wallet-lookups.ts';
@@ -80,6 +82,8 @@ export interface AppDeps {
   background?: BackgroundReads;
   /** Asks the worker to read a newly followed address now (ADR 0032); absent = next round. */
   followKickoff?: () => Promise<void>;
+  /** Asks the worker to read the pending airdrop posts now (A2); absent = next round. */
+  airdropReadKickoff?: () => Promise<void>;
   /** Clock override for tests. */
   now?: () => Date;
 }
@@ -255,10 +259,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   registerErrorHandling(app);
   registerOriginGuard(app, config.webOrigin);
+  const airdropRepository = new AirdropRepository(deps.db);
   const airdrops = new AirdropService({
-    airdrops: new AirdropRepository(deps.db),
+    airdrops: airdropRepository,
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     ...(deps.now ? { now: deps.now } : {}),
+  });
+  const airdropInbox = new AirdropInboxService({
+    inbox: new AirdropInboxRepository(deps.db),
+    isCurator: (userId) => airdropRepository.isCurator(userId),
+    readPosts: deps.airdropReadKickoff,
   });
   registerSessionResolution(app, auth);
 
@@ -274,7 +284,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });
   await app.register(smartMoneyRoutes(smartMoney, positioning, market), { prefix: '/api' });
-  await app.register(airdropRoutes(airdrops), { prefix: '/api' });
+  await app.register(airdropRoutes(airdrops, airdropInbox), { prefix: '/api' });
   app.get(
     '/api/health',
     { config: { rateLimit: false }, schema: { response: { 200: z.object({ status: z.literal('ok') }) } } },

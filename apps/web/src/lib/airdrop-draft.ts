@@ -4,6 +4,7 @@ import type {
   AirdropCategory,
   AirdropCost,
   AirdropStatus,
+  ProposedProject,
   TaskRepeat,
 } from '@defigents/api-contract';
 import { parseUsd, splitList } from './airdrops.ts';
@@ -109,5 +110,56 @@ function cardBody(draft: CardDraft, raisedUsd: string | null): AirdropCardBody {
         url: orNull(t.url),
         repeat: t.repeat,
       })),
+  };
+}
+
+/** The items of `extra` not already in `list`, compared by `key`. */
+function missing<T, U>(list: readonly T[], extra: readonly U[], key: (item: T | U) => string): U[] {
+  const known = new Set(list.map(key));
+  return extra.filter((item) => !known.has(key(item)));
+}
+
+/** A comma separated list with the names it lacks added. */
+function joinNew(text: string, names: readonly string[]): string {
+  const current = splitList(text);
+  return [...current, ...missing(current, names, (name) => name.toLowerCase())].join(', ');
+}
+
+/** A link's label: its site (`app.example.com`). */
+export function linkLabel(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '').slice(0, 60);
+  } catch {
+    return 'Link';
+  }
+}
+
+/**
+ * A card's draft with what a post adds (A2): the post fills what the card lacks and adds the
+ * chains, backers, links, deadlines and tasks it does not have; its status, being news, replaces
+ * the card's. On an empty draft it is the post's project as a new card.
+ */
+export function withProposal(draft: CardDraft, project: ProposedProject): CardDraft {
+  const isNew = draft.name.trim() === '';
+  const lower = (text: string): string => text.trim().toLowerCase();
+  const newTasks = missing(draft.tasks, project.tasks, (t) => lower(typeof t === 'string' ? t : t.title));
+  const newLinks = missing(draft.links, project.links, (l) => (typeof l === 'string' ? l : l.url));
+  return {
+    ...draft,
+    name: isNew ? project.name : draft.name,
+    ticker: draft.ticker === '' ? (project.ticker ?? '') : draft.ticker,
+    category: isNew ? project.category : draft.category,
+    status: project.status ?? draft.status,
+    cost: draft.cost === '' ? (project.cost ?? '') : draft.cost,
+    chains: joinNew(draft.chains, project.chains),
+    raised: draft.raised === '' ? (project.raisedUsd ?? '') : draft.raised,
+    backers: joinNew(draft.backers, project.backers),
+    why: draft.why === '' ? project.why : draft.why,
+    links: [...draft.links, ...newLinks.map((url) => ({ label: linkLabel(url), url }))],
+    deadlines: [
+      ...draft.deadlines,
+      ...missing(draft.deadlines, project.deadlines, (d) => `${d.date} ${lower(d.what)}`),
+    ],
+    tasks: [...draft.tasks, ...newTasks.map((title) => ({ title, url: '', repeat: 'once' as const }))],
   };
 }

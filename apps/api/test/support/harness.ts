@@ -39,7 +39,7 @@ export interface TestApp {
 
 export async function startApp(
   overrides: Partial<ApiConfig> = {},
-  deps: Pick<AppDeps, 'snapshotTrigger' | 'walletLookups' | 'followKickoff'> = {},
+  deps: Pick<AppDeps, 'snapshotTrigger' | 'walletLookups' | 'followKickoff' | 'airdropReadKickoff'> = {},
 ): Promise<TestApp> {
   const config = testConfig(overrides);
   const database = createDatabase({ connectionString: config.databaseUrl, maxConnections: 5 });

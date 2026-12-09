@@ -540,6 +540,20 @@
       "when": 1796848891082,
       "tag": "0076_airdrops_security",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796852235528,
+      "tag": "0077_airdrop_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796852243534,
+      "tag": "0078_airdrop_posts_security",
+      "breakpoints": true
     }
   ]
 }

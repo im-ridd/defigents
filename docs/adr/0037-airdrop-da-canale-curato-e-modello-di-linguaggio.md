@@ -1,6 +1,6 @@
 # 0037 — Airdrop da un canale curato, con un modello di linguaggio gratuito
 
-- **Stato:** Accettato (2026-12-09; catalogo realizzato nel blocco A1)
+- **Stato:** Accettato (2026-12-09; catalogo realizzato nel blocco A1, inbox dal canale nel blocco A2)
 - **Data:** 2026-12-09
 - **Base:** [ADR 0002](0002-capacita-e-registro-fornitori.md) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md) ·
   [ADR 0031](0031-pagina-operatore.md) · [piano della Fase 2](../piani/fase-2.md)
@@ -66,6 +66,32 @@ Spike A0 del 2026-12-09 (`spikes/airdrops`), su 6 mesi del canale:
   spuntato, uno settimanale per sette giorni. Cancellare una scheda cancella anche il seguito di ogni workspace.
 - Le modifiche al seguito non vanno nell'audit log: si spuntano task ogni giorno e la catena si riempirebbe di
   rumore; le schede sono dati pubblici, non del tenant.
+
+### Come è fatta l'inbox (blocco A2, 2026-12-09)
+- **Post e proposte globali:** `airdrop_posts` (fonte `telegram:<canale>` o `manual`, numero del post, data, testo,
+  link, post a cui risponde, stato `pending`/`read`/`failed`/`skipped`, tentativi, tipo e riassunto letti dal
+  modello) e `airdrop_proposals` (nome, scheda che aggiorna o null, progetto come l'ha letto il modello, stato
+  `open`/`approved`/`dismissed`). `defigents_app` le legge soltanto.
+- **Scrittura:** cinque funzioni `SECURITY DEFINER` di `defigents_curator` (migrazione 0078). Tre per il worker
+  (`airdrop_record_posts`, `airdrop_save_reading`, `airdrop_record_reading_failure`): ricevono solo testo pubblico
+  del canale, come i prezzi dell'ADR 0008. Due per l'operatore (`airdrop_decide_proposal`, `airdrop_add_post`),
+  che non fanno nulla per chiunque altro.
+- **Worker**, coda `airdrops`, ogni 30 minuti: legge le pagine nuove del canale fino all'ultimo post salvato (la
+  prima volta 6 mesi, al massimo 40 pagine) e le salva solo se le ha lette tutte, così nessun post si perde; poi fa
+  leggere al modello fino a 20 post in attesa, dal più vecchio (una risposta dopo il post a cui risponde). Il gate
+  di Gemini distanzia le chiamate di 6,5 secondi e ne concede 500 al giorno. Un errore sul post (risposta fuori
+  schema, rifiuto) conta un tentativo e dopo 3 il post resta `failed`; un errore del servizio (limite, rete) ferma
+  il giro senza colpa del post. Senza chiave i post si salvano e si leggono quando la chiave c'è.
+- **Proposte** (`proposalsOf` in `packages/core`): nessuna per i post di mercato o di altro; un progetto il cui
+  nome (senza maiuscole, spazi, punteggiatura) corrisponde a una scheda la aggiorna; una risposta che nomina un
+  solo progetto, o nessuno, aggiorna la scheda del post a cui risponde. Restano solo i link che il post contiene
+  davvero: un link inventato potrebbe portare a un sito di phishing.
+- **Revisione** (`/airdrops/inbox`, `/airdrops/review`): il modulo della scheda parte dalla scheda esistente con
+  ciò che il post aggiunge (o dal progetto letto, per una nuova) e una riga di cronologia datata e collegata al
+  post. Approvare salva scheda, riga e decisione in una sola transazione. "Add from text" salva un post `manual`
+  e chiede subito al worker di leggerlo.
+- **Rimandato:** la pubblicazione automatica delle proposte sicure. Si accende solo dopo aver visto per qualche
+  settimana quanto è affidabile l'estrazione (nella prima prova il modello ha chiamato un progetto "PUNTI").
 
 ## Alternative scartate
 - **CryptoRank** (da $149 al mese per l'elenco): troppo caro per uso personale; da rivalutare per il SaaS.

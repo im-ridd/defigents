@@ -1,8 +1,14 @@
 import {
   airdropCardResponse,
+  airdropProposalResponse,
+  airdropProposalsResponse,
   airdropSavedResponse,
   airdropsResponse,
+  type AirdropApproveBody,
   type AirdropCardBody,
+  type AirdropPostBody,
+  type AirdropProposalResponse,
+  type AirdropProposalsResponse,
   type AirdropCardResponse,
   type AirdropSavedResponse,
   type AirdropsResponse,
@@ -313,6 +319,15 @@ export const api = {
     request('POST', `/operator/airdrops/${projectId}/updates`, airdropSavedResponse, body),
   deleteAirdropUpdate: (projectId: string, updateId: string): Promise<unknown> =>
     request('DELETE', `/operator/airdrops/${projectId}/updates/${updateId}`, ok),
+  airdropProposals: (): Promise<AirdropProposalsResponse> =>
+    request('GET', '/operator/airdrop-proposals', airdropProposalsResponse),
+  airdropProposal: (proposalId: string): Promise<AirdropProposalResponse> =>
+    request('GET', `/operator/airdrop-proposals/${proposalId}`, airdropProposalResponse),
+  approveAirdropProposal: (proposalId: string, body: AirdropApproveBody): Promise<AirdropSavedResponse> =>
+    request('POST', `/operator/airdrop-proposals/${proposalId}/approve`, airdropSavedResponse, body),
+  dismissAirdropProposal: (proposalId: string): Promise<unknown> =>
+    request('POST', `/operator/airdrop-proposals/${proposalId}/dismiss`, ok, {}),
+  addAirdropPost: (body: AirdropPostBody): Promise<unknown> => request('POST', '/operator/airdrop-posts', ok, body),
 
   history: (tenantId: string, query: HistoryQuery): Promise<HistoryResponse> =>
     request('GET', `/tenants/${tenantId}/portfolio/history?${queryString(query)}`, historyResponse),

@@ -28,6 +28,8 @@ const GLOBAL_TABLES = new Set([
   'airdrop_projects',
   'airdrop_tasks',
   'airdrop_updates',
+  'airdrop_posts',
+  'airdrop_proposals',
 ]);
 /** Global hypertables (no tenant data): readable by the app role, never writable. */
 const GLOBAL_HYPERTABLES = new Set([
@@ -40,10 +42,15 @@ const GLOBAL_HYPERTABLES = new Set([
 /** Every SECURITY DEFINER function and the narrow role that must own it. */
 const DEFINER_OWNERS: Record<string, string> = {
   add_market_metrics: 'defigents_refdata',
+  airdrop_add_post: 'defigents_curator',
   airdrop_add_update: 'defigents_curator',
+  airdrop_decide_proposal: 'defigents_curator',
   airdrop_delete: 'defigents_curator',
   airdrop_delete_update: 'defigents_curator',
+  airdrop_record_posts: 'defigents_curator',
+  airdrop_record_reading_failure: 'defigents_curator',
   airdrop_save: 'defigents_curator',
+  airdrop_save_reading: 'defigents_curator',
   bootstrap_token_check: 'defigents_auth',
   bootstrap_token_consume: 'defigents_auth',
   device_link_check: 'defigents_auth',

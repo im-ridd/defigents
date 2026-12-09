@@ -3,6 +3,7 @@ import type {
   AirdropCost,
   AirdropDeadline,
   AirdropStatus,
+  PostKind,
   AirdropSummary,
   TaskRepeat,
   TrackingState,
@@ -16,6 +17,18 @@ export const STATUS_LABELS: Readonly<Record<AirdropStatus, string>> = {
   farming: 'Farming',
   ended: 'Ended',
 };
+
+/** What a post of the channel is about, as the model read it (A2). */
+export const POST_KIND_LABELS: Readonly<Record<PostKind, string>> = {
+  new_airdrop: 'New airdrop',
+  airdrop_update: 'Update',
+  claim_or_tge: 'Claim or TGE',
+  market_or_trading: 'Market',
+  other: 'Other',
+};
+
+/** A proposal of the inbox, opened for review. */
+export const reviewHref = (id: string): string => `/airdrops/review?id=${id}`;
 
 /** The order of the list: what needs doing now first. */
 export const STATUS_ORDER: readonly AirdropStatus[] = ['claim', 'snapshot', 'farming', 'ended'];

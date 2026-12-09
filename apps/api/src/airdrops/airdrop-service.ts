@@ -58,7 +58,7 @@ function summary(project: ProjectRow, tasks: readonly TaskRow[], tracking: Track
 const toView = (s: ReturnType<typeof summary>): AirdropSummary => ({ ...s, updatedAt: s.updatedAt.toISOString() });
 
 /** The card as the curation function takes it. */
-function cardRecord(body: AirdropCardBody): CardRecord {
+export function cardRecord(body: AirdropCardBody): CardRecord {
   return {
     name: body.name,
     ticker: body.ticker,

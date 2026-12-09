@@ -19,12 +19,14 @@ import {
 } from '@defigents/adapters-prices';
 import type {
   AccountDirectory,
+  AirdropExtractor,
   AssetId,
   BalanceProvider,
   CandleProvider,
   ChainActivityProvider,
   ChainFailure,
   ChainId,
+  CuratedFeedProvider,
   DecimalString,
   HistoryProvider,
   IncentiveProvider,
@@ -118,6 +120,7 @@ import {
   MidgardApi,
 } from '@defigents/cosmos';
 import { NansenSmartTraders } from '@defigents/adapters-smart-money';
+import { GeminiAirdropExtractor, TelegramChannelFeed } from '@defigents/adapters-airdrops';
 import {
   HYPERLIQUID_WEIGHT_PER_MINUTE,
   HyperliquidAccounts,
@@ -370,6 +373,11 @@ export interface WorkerServices extends PortfolioServices {
   readonly vaults: VaultListProvider;
   /** Smart money lists of paid providers (Nansen), only with their key. */
   readonly smartTraderLists: readonly SmartTraderListProvider[];
+  /**
+   * The airdrop inbox (ADR 0037): the curated channel, and the language model that reads its posts
+   * (undefined without a Google AI key).
+   */
+  readonly airdrops: { readonly feed: CuratedFeedProvider; readonly extractor: AirdropExtractor | undefined };
   /** Readers of followed EVM wallets (ADR 0032); undefined without an Alchemy key. */
   readonly followedEvm: FollowedEvmServices | undefined;
   /**
@@ -459,6 +467,10 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     // Nansen's free plan: 10 credits a day, the two lists of 5 (ADR 0032). No retries: a retried
     // call may be charged again.
     nansen: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000, maxAttempts: 1, quota: { perDay: 2 } },
+    // The channel's public preview (ADR 0037): a few pages every 30 minutes, gently.
+    telegram: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2000 },
+    // Gemini's free tier: about 10 requests a minute; the day's budget stays well under its daily cap.
+    gemini: { ...DEFAULT_GATE_POLICY, minIntervalMs: 6500, quota: { perDay: 500 } },
   };
 }
 
@@ -735,6 +747,19 @@ function smartTraderLists(ctx: BuildContext): SmartTraderListProvider[] {
       clock: ctx.clock,
     }),
   ];
+}
+
+/** The curated airdrop channel (ADR 0037), and the free language model only with its key. */
+const AIRDROP_CHANNEL = 'tavernacacciatori';
+
+function airdropServices(ctx: BuildContext): WorkerServices['airdrops'] {
+  const key = ctx.config.keys.googleAi;
+  return {
+    feed: new TelegramChannelFeed({ channel: AIRDROP_CHANNEL, http: ctx.http('telegram', { timeoutMs: 30_000 }) }),
+    extractor: key
+      ? new GeminiAirdropExtractor({ apiKey: key, http: ctx.http('gemini', { timeoutMs: 60_000 }) })
+      : undefined,
+  };
 }
 
 /**
@@ -1072,6 +1097,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       liquidations: liquidationStreams(ctx),
     },
     smartTraderLists: smartTraderLists(ctx),
+    airdrops: airdropServices(ctx),
     followedEvm: followedEvmServices(ctx),
     familyChains,
     balances: new BalanceRouter(new ProviderRegistry('balances', balances, { order: only(BALANCE_ORDER, balances) })),

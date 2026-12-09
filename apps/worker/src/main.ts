@@ -30,6 +30,7 @@ import { watchJobRuns } from './job-status.ts';
 import { publishWorkerStatus } from './worker-status.ts';
 import { createProcessor, QUEUE_NAME, scheduleRecurringJobs } from './queue.ts';
 import { startSmartMoney } from './smart-money.ts';
+import { postgresAirdropStore, startAirdrops } from './airdrops.ts';
 import { buildServices, KNOWN_TOKENS_PER_CHAIN } from './services.ts';
 import { ValkeyQuotaStore } from './valkey-quota-store.ts';
 import { ValkeyRecallStore } from './valkey-recall-store.ts';
@@ -231,6 +232,12 @@ async function main(): Promise<void> {
     market: services.market,
     clock: systemClock,
   });
+  // The airdrop inbox (Fase 2 A2, ADR 0037): the curated channel and its posts read by the model.
+  const stopAirdrops = await startAirdrops(redis, database.db, {
+    ...services.airdrops,
+    store: postgresAirdropStore(database.db),
+    clock: systemClock,
+  });
   // The admin page (ADR 0031): how the external services are doing, and every finished job.
   const stopStatus = publishWorkerStatus(redis, services.providerStatus, process.env.APP_VERSION ?? 'dev');
   watchJobRuns(worker, QUEUE_NAME, database.db);
@@ -256,6 +263,7 @@ async function main(): Promise<void> {
     await lookups.close();
     await history.close();
     await stopSmartMoney();
+    await stopAirdrops();
     await historyQueue.close();
     await queue.close();
     await redis.quit();

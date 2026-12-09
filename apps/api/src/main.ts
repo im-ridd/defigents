@@ -1,5 +1,8 @@
 import { createDatabase } from '@defigents/db';
 import {
+  AIRDROP_JOB,
+  AIRDROP_QUEUE,
+  AIRDROP_READ_JOB_ID,
   DISCOVERY_QUEUE,
   FOLLOWED_EVM_QUEUE,
   HISTORY_QUEUE,
@@ -36,18 +39,29 @@ function openQueues(redis: Redis) {
       new Queue(name, { connection: redis }),
     ]),
   );
-  const background = new QueueBackground([queue, historyQueue, lookupQueue, ...smartMoneyQueues.values()], () =>
-    redis.get(WORKER_STATUS_KEY),
+  // The airdrop inbox (A2): a pasted post is read at once.
+  const airdropQueue = new Queue(AIRDROP_QUEUE, { connection: redis });
+  const background = new QueueBackground(
+    [queue, historyQueue, lookupQueue, ...smartMoneyQueues.values(), airdropQueue],
+    () => redis.get(WORKER_STATUS_KEY),
   );
   const followKickoff = (): Promise<void> => kickoffFollowed(smartMoneyQueues);
+  const airdropReadKickoff = async (): Promise<void> => {
+    await airdropQueue.add(
+      AIRDROP_JOB.readPosts,
+      {},
+      { jobId: AIRDROP_READ_JOB_ID, removeOnComplete: true, removeOnFail: true },
+    );
+  };
   const close = async (): Promise<void> => {
     await queue.close();
     await historyQueue.close();
     for (const smartMoney of smartMoneyQueues.values()) await smartMoney.close();
+    await airdropQueue.close();
     await lookupEvents.close();
     await lookupQueue.close();
   };
-  return { queue, lookupQueue, lookupEvents, background, followKickoff, close };
+  return { queue, lookupQueue, lookupEvents, background, followKickoff, airdropReadKickoff, close };
 }
 
 /** Composition root: reads the environment, wires the adapters and starts listening. */
@@ -74,6 +88,7 @@ async function main(): Promise<void> {
       ? {
           background: queues.background,
           followKickoff: queues.followKickoff,
+          airdropReadKickoff: queues.airdropReadKickoff,
           snapshotTrigger: new QueueSnapshotTrigger(queues.queue),
           walletLookups: new QueueWalletLookups(queues.lookupQueue, queues.lookupEvents, (error) =>
             logger.warn?.(error),

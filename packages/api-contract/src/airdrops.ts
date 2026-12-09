@@ -182,3 +182,78 @@ export const airdropUpdateBody = z.object({
   sourceUrl: httpsUrl.nullable(),
 });
 export type AirdropUpdateBody = z.input<typeof airdropUpdateBody>;
+
+// ---------------------------------------------------------------------------------------------
+// The inbox (Fase 2 A2): what the language model read in the channel's posts, for the operator to
+// approve, correct or dismiss. The platform's own account only.
+// ---------------------------------------------------------------------------------------------
+
+/** A project as a post describes it: only what the post says, read by the model. */
+export const proposedProject = z.object({
+  name: z.string(),
+  ticker: z.string().nullable(),
+  category: airdropCategory,
+  chains: z.array(z.string()),
+  status: airdropStatus.nullable(),
+  raisedUsd: z.string().nullable(),
+  backers: z.array(z.string()),
+  cost: airdropCost.nullable(),
+  tasks: z.array(z.string()),
+  deadlines: z.array(z.object({ what: z.string(), date: z.string() })),
+  /** Only links the post really has. */
+  links: z.array(z.string()),
+  why: z.string(),
+});
+export type ProposedProject = z.infer<typeof proposedProject>;
+
+export const postKind = z.enum(['new_airdrop', 'airdrop_update', 'claim_or_tge', 'market_or_trading', 'other']);
+export type PostKind = z.infer<typeof postKind>;
+
+export const airdropProposalSummary = z.object({
+  id: uuid,
+  name: z.string(),
+  /** The card it updates (matched by name or by the post it answers); null for a new card. */
+  projectId: uuid.nullable(),
+  projectName: z.string().nullable(),
+  kind: postKind.nullable(),
+  /** What the post says, in one sentence. */
+  summary: z.string().nullable(),
+  postedAt: isoDate,
+  /** `telegram:<channel>`, or `manual` for a post the operator pasted. */
+  source: z.string(),
+});
+export type AirdropProposalSummary = z.infer<typeof airdropProposalSummary>;
+
+export const airdropProposalsResponse = z.object({
+  /** Oldest first: a reply comes after the post it answers. */
+  proposals: z.array(airdropProposalSummary),
+  /** Posts waiting for the model, and those it could not read. */
+  pendingPosts: z.number().int().nonnegative(),
+  failedPosts: z.number().int().nonnegative(),
+});
+export type AirdropProposalsResponse = z.infer<typeof airdropProposalsResponse>;
+
+export const airdropProposalResponse = airdropProposalSummary.extend({
+  project: proposedProject,
+  postText: z.string(),
+  postUrl: z.string().nullable(),
+});
+export type AirdropProposalResponse = z.infer<typeof airdropProposalResponse>;
+
+export const airdropProposalParams = z.object({ proposalId: uuid });
+
+export const airdropApproveBody = z.object({
+  /** The card to replace; null to create a new one. */
+  projectId: uuid.nullable(),
+  card: airdropCardBody,
+  /** A line for the card's timeline, dated and linked to the post; null for none. */
+  update: shortText(4000).nullable(),
+});
+export type AirdropApproveBody = z.input<typeof airdropApproveBody>;
+
+/** A post the operator pastes: an airdrop found elsewhere, read by the same model. */
+export const airdropPostBody = z.object({
+  text: shortText(8000),
+  url: httpsUrl.nullable(),
+});
+export type AirdropPostBody = z.input<typeof airdropPostBody>;

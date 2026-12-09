@@ -89,7 +89,22 @@ export class HttpClient {
     return this.#gate.run(() => this.#once(request));
   }
 
+  /** The body as text (an HTML page), through the same gate and error classification. */
+  text(request: HttpRequest): Promise<string> {
+    return this.#gate.run(async () =>
+      this.#read(await this.#send({ ...request, headers: { accept: 'text/html', ...request.headers } })),
+    );
+  }
+
   async #once(request: HttpRequest): Promise<unknown> {
+    const body = await this.#parse(await this.#send(request));
+    if (this.#detectRateLimit?.(body) === true) {
+      throw new ProviderError(this.#gate.service, 'rate-limited', 'limite di richieste (risposta HTTP 200)');
+    }
+    return body;
+  }
+
+  async #send(request: HttpRequest): Promise<Response> {
     const service = this.#gate.service;
     const headers: Record<string, string> = { accept: 'application/json', ...request.headers };
     const init: RequestInit = {
@@ -108,20 +123,19 @@ export class HttpClient {
       throw networkError(service, error);
     }
     if (!response.ok) throw statusError(service, response);
-    const body = await this.#parse(response);
-    if (this.#detectRateLimit?.(body) === true) {
-      throw new ProviderError(service, 'rate-limited', 'limite di richieste (risposta HTTP 200)');
-    }
-    return body;
+    return response;
   }
 
-  async #parse(response: Response): Promise<unknown> {
-    let text: string;
+  async #read(response: Response): Promise<string> {
     try {
-      text = await response.text();
+      return await response.text();
     } catch (error) {
       throw networkError(this.#gate.service, error);
     }
+  }
+
+  async #parse(response: Response): Promise<unknown> {
+    const text = await this.#read(response);
     if (text.length === 0) return null;
     try {
       return this.#preciseIntegers ? (JSON.parse(text, preciseReviver) as unknown) : (JSON.parse(text) as unknown);

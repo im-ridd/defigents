@@ -230,3 +230,20 @@ export const workerStatusSchema = z.object({
   ),
 });
 export type WorkerStatus = z.infer<typeof workerStatusSchema>;
+
+/**
+ * The airdrop inbox (Fase 2 A2, ADR 0037): the curated channel read every 30 minutes and its posts
+ * read by the language model, a few at a time. The API asks for a reading at once when the operator
+ * pastes a post.
+ */
+export const AIRDROP_QUEUE = 'airdrops';
+
+export const AIRDROP_JOB = {
+  /** New posts of the channel, then the pending posts read by the model. */
+  readChannel: 'read-airdrop-channel',
+  /** Only the pending posts read by the model. */
+  readPosts: 'read-airdrop-posts',
+} as const;
+
+/** One pending reading on request: a second paste while the first waits is read by the same job. */
+export const AIRDROP_READ_JOB_ID = 'read-airdrop-posts-on-request';

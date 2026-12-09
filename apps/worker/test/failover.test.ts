@@ -41,6 +41,7 @@ const CONFIG: WorkerConfig = {
     tonapi: undefined,
     cronosExplorer: undefined,
     nansen: undefined,
+    googleAi: undefined,
   },
   nodes: { steem: undefined, hive: undefined },
   snapshotIntervalMs: 3_600_000,

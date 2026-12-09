@@ -91,6 +91,23 @@ function Empty({ tracked, curator }: Readonly<{ tracked: boolean; curator: boole
   );
 }
 
+/** The curator's way to the inbox, with how many proposals wait. */
+function InboxLink(): JSX.Element {
+  const { data } = useApiData(api.airdropProposals, cacheKey('airdrop-proposals'));
+  const waiting = data?.proposals.length ?? 0;
+  return (
+    <Link
+      href="/airdrops/inbox"
+      className="inline-flex items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-100 hover:bg-zinc-700"
+    >
+      Inbox
+      {waiting > 0 ? (
+        <span className="rounded-full bg-emerald-500 px-1.5 text-xs font-semibold text-zinc-950">{waiting}</span>
+      ) : null}
+    </Link>
+  );
+}
+
 /**
  * Airdrops (Fase 2, ADR 0037): the projects worth farming, picked from a curated channel and the
  * same for every workspace; what this workspace does about each one.
@@ -112,12 +129,15 @@ export default function AirdropsPage(): JSX.Element {
       description="Projects worth farming, picked from a curated channel, and what you do for each one."
       actions={
         me.operator ? (
-          <Link
-            href="/airdrops/edit"
-            className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400"
-          >
-            New card
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <InboxLink />
+            <Link
+              href="/airdrops/edit"
+              className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400"
+            >
+              New card
+            </Link>
+          </div>
         ) : null
       }
     >

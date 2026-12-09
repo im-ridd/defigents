@@ -175,19 +175,23 @@ function Basics({ draft, set }: Readonly<{ draft: CardDraft; set: (change: Parti
   );
 }
 
-/** The curator's form of a card: facts, deadlines, links and tasks. */
+/** The curator's form of a card: facts, deadlines, links and tasks; `children` go after them. */
 export function CardForm({
   initial,
   busy,
   error,
   onSubmit,
   footer,
+  submitLabel = 'Save card',
+  children,
 }: Readonly<{
   initial: CardDraft;
   busy: boolean;
   error: string | null;
   onSubmit: (draft: CardDraft) => void;
   footer?: ReactNode;
+  submitLabel?: string;
+  children?: ReactNode;
 }>): JSX.Element {
   const [draft, setDraft] = useState(initial);
   const set = (change: Partial<CardDraft>): void => {
@@ -297,10 +301,11 @@ export function CardForm({
           </>
         )}
       />
+      {children}
       {error ? <Alert tone="error">{error}</Alert> : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button type="submit" busy={busy}>
-          Save card
+          {submitLabel}
         </Button>
         {footer}
       </div>

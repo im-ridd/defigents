@@ -8,6 +8,20 @@ export {
   resolveSession,
   type ResolvedSession,
 } from './auth-lookups.ts';
+export {
+  airdropCardRefs,
+  airdropCardsOfPost,
+  newestAirdropPost,
+  pendingAirdropPosts,
+  recordAirdropPosts,
+  recordAirdropReadingFailure,
+  saveAirdropReading,
+  type AirdropCardRef,
+  type AirdropPostRecord,
+  type AirdropProposalRecord,
+  type AirdropReadingRecord,
+  type PendingAirdropPost,
+} from './airdrops.ts';
 export { recordAudit, verifyAuditChain, type AuditEvent, type AuditRecord } from './audit.ts';
 export {
   createDatabase,

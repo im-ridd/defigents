@@ -1,8 +1,13 @@
 import {
+  airdropApproveBody,
   airdropCardBody,
   airdropCardResponse,
   airdropParams,
+  airdropPostBody,
   airdropProjectParams,
+  airdropProposalParams,
+  airdropProposalResponse,
+  airdropProposalsResponse,
   airdropSavedResponse,
   airdropsResponse,
   airdropTrackingBody,
@@ -12,14 +17,15 @@ import {
 } from '@defigents/api-contract';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import type { AirdropInboxService } from '../airdrops/airdrop-inbox-service.ts';
 import type { AirdropService } from '../airdrops/airdrop-service.ts';
 import { requireSession } from '../http/session.ts';
 
 const ok = z.object({ ok: z.literal(true) });
 const tags = ['airdrops'];
 
-/** Airdrops (Fase 2, ADR 0037): the shared catalog, each workspace's tracking, the curation. */
-export function airdropRoutes(airdrops: AirdropService): FastifyPluginCallbackZod {
+/** Airdrops (Fase 2, ADR 0037): the shared catalog, each workspace's tracking, the curation and its inbox. */
+export function airdropRoutes(airdrops: AirdropService, inbox: AirdropInboxService): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get(
       '/tenants/:tenantId/airdrops',
@@ -88,6 +94,46 @@ export function airdropRoutes(airdrops: AirdropService): FastifyPluginCallbackZo
       async (request) => {
         const { projectId, updateId } = request.params;
         await airdrops.deleteUpdate(requireSession(request), projectId, updateId);
+        return { ok: true as const };
+      },
+    );
+
+    // The inbox (A2): the model's proposals from the channel, and posts pasted by hand.
+    app.get(
+      '/operator/airdrop-proposals',
+      { schema: { tags, response: { 200: airdropProposalsResponse } } },
+      async (request) => inbox.list(requireSession(request)),
+    );
+    app.get(
+      '/operator/airdrop-proposals/:proposalId',
+      { schema: { tags, params: airdropProposalParams, response: { 200: airdropProposalResponse } } },
+      async (request) => inbox.proposal(requireSession(request), request.params.proposalId),
+    );
+    app.post(
+      '/operator/airdrop-proposals/:proposalId/approve',
+      {
+        schema: {
+          tags,
+          params: airdropProposalParams,
+          body: airdropApproveBody,
+          response: { 200: airdropSavedResponse },
+        },
+      },
+      async (request) => inbox.approve(requireSession(request), request.params.proposalId, request.body),
+    );
+    app.post(
+      '/operator/airdrop-proposals/:proposalId/dismiss',
+      { schema: { tags, params: airdropProposalParams, response: { 200: ok } } },
+      async (request) => {
+        await inbox.dismiss(requireSession(request), request.params.proposalId);
+        return { ok: true as const };
+      },
+    );
+    app.post(
+      '/operator/airdrop-posts',
+      { schema: { tags, body: airdropPostBody, response: { 200: ok } } },
+      async (request) => {
+        await inbox.addPost(requireSession(request), request.body);
         return { ok: true as const };
       },
     );

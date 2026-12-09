@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@defigents/adapters-airdrops": "workspace:*",
     "@defigents/adapters-market": "workspace:*",
     "@defigents/adapters-portfolio": "workspace:*",
     "@defigents/adapters-prices": "workspace:*",

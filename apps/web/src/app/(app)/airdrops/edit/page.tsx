@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { CardForm } from '@/components/airdrops/card-form.tsx';
 import { projectHref } from '@/components/airdrops/airdrop-tile.tsx';
+import { CuratorOnly } from '@/components/airdrops/curator-only.tsx';
 import { Alert, Button, Page } from '@/components/ui.tsx';
 import { bodyOf, draftOf, EMPTY_DRAFT, type CardDraft } from '@/lib/airdrop-draft.ts';
 import { api } from '@/lib/api.ts';
@@ -92,16 +93,12 @@ function Editor({ id }: Readonly<{ id: string | undefined }>): JSX.Element {
 }
 
 function EditorFromAddress(): JSX.Element {
-  const { me } = useSession();
   const id = useSearchParams().get('id') ?? undefined;
-  if (!me.operator) {
-    return (
-      <Page title="Not found">
-        <Alert tone="error">This page does not exist.</Alert>
-      </Page>
-    );
-  }
-  return <Editor key={id ?? 'new'} id={id} />;
+  return (
+    <CuratorOnly>
+      <Editor key={id ?? 'new'} id={id} />
+    </CuratorOnly>
+  );
 }
 
 /** The curator writes a card by hand (ADR 0037): the platform's own account only. */
