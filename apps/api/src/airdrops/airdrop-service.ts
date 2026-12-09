@@ -1,0 +1,212 @@
+import type {
+  AirdropCardBody,
+  AirdropCardResponse,
+  AirdropsResponse,
+  AirdropSummary,
+  AirdropTrackingBody,
+  AirdropUpdateBody,
+  MembershipRole,
+} from '@defigents/api-contract';
+import type { TenantContext } from '@defigents/db';
+import type { SessionContext } from '../auth/session.ts';
+import { ForbiddenError, NotFoundError } from '../errors.ts';
+import type {
+  AirdropRepository,
+  CardRecord,
+  ProjectRow,
+  TaskRow,
+  TrackingInput,
+  TrackingRecord,
+  TrackingRow,
+} from './airdrop-repository.ts';
+import {
+  byUrgency,
+  countDone,
+  isTaskDone,
+  keptIds,
+  mergeTasksDone,
+  nextDeadline,
+  sortedDeadlines,
+} from './airdrop-views.ts';
+
+export interface AirdropDeps {
+  readonly airdrops: AirdropRepository;
+  readonly membershipRole: (userId: string, tenantId: string) => Promise<MembershipRole | undefined>;
+  readonly now?: () => Date;
+}
+
+const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
+
+function summary(project: ProjectRow, tasks: readonly TaskRow[], tracking: TrackingRow | undefined, now: Date) {
+  return {
+    id: project.id,
+    name: project.name,
+    ticker: project.ticker,
+    category: project.category,
+    status: project.status,
+    chains: [...project.chains],
+    raisedUsd: project.raisedUsd,
+    cost: project.cost,
+    nextDeadline: nextDeadline(project.deadlines, now),
+    tasks: tasks.length,
+    tasksDone: tracking ? countDone(tasks, tracking.tasksDone, now) : 0,
+    tracking: tracking?.state ?? null,
+    updatedAt: project.updatedAt,
+  };
+}
+
+const toView = (s: ReturnType<typeof summary>): AirdropSummary => ({ ...s, updatedAt: s.updatedAt.toISOString() });
+
+/** The card as the curation function takes it. */
+function cardRecord(body: AirdropCardBody): CardRecord {
+  return {
+    name: body.name,
+    ticker: body.ticker,
+    category: body.category,
+    status: body.status,
+    chains: [...new Set(body.chains)],
+    raised_usd: body.raisedUsd,
+    backers: [...new Set(body.backers)],
+    cost: body.cost,
+    why: body.why,
+    links: body.links,
+    deadlines: sortedDeadlines(body.deadlines),
+    source_url: body.sourceUrl,
+    tasks: body.tasks,
+  };
+}
+
+/**
+ * Airdrops (Fase 2, ADR 0037): the catalog shared by every workspace, what each workspace does about
+ * a card (any member reads, owners and admins change), and the curation of the catalog by the
+ * platform's own account (anyone else finds nothing).
+ */
+export class AirdropService {
+  readonly #deps: AirdropDeps;
+  readonly #now: () => Date;
+
+  constructor(deps: AirdropDeps) {
+    this.#deps = deps;
+    this.#now = deps.now ?? (() => new Date());
+  }
+
+  async #access(session: SessionContext, tenantId: string, write: boolean): Promise<TenantContext> {
+    const role = await this.#deps.membershipRole(session.userId, tenantId);
+    if (role === undefined) throw new NotFoundError('Workspace not found');
+    if (write && !WRITERS.has(role)) throw new ForbiddenError('Only owners and admins can change what is tracked');
+    return { tenantId, userId: session.userId };
+  }
+
+  async list(session: SessionContext, tenantId: string): Promise<AirdropsResponse> {
+    const ctx = await this.#access(session, tenantId, false);
+    const read = await this.#deps.airdrops.catalog(ctx);
+    const now = this.#now();
+    const tasks = Map.groupBy(read.tasks, (t) => t.projectId);
+    const tracking = new Map(read.tracking.map((t) => [t.projectId, t]));
+    const projects = read.projects
+      .map((p) => summary(p, tasks.get(p.id) ?? [], tracking.get(p.id), now))
+      .toSorted(byUrgency)
+      .map(toView);
+    return { projects };
+  }
+
+  async card(session: SessionContext, tenantId: string, projectId: string): Promise<AirdropCardResponse> {
+    const ctx = await this.#access(session, tenantId, false);
+    const read = await this.#deps.airdrops.card(ctx, projectId);
+    if (!read) throw new NotFoundError('Airdrop not found');
+    const now = this.#now();
+    const { project, tasks, tracking } = read;
+    const doneAt = (id: string): Date | undefined => {
+      const at = tracking?.tasksDone[id];
+      return at === undefined ? undefined : new Date(at);
+    };
+    return {
+      ...toView(summary(project, tasks, tracking, now)),
+      backers: [...project.backers],
+      why: project.why,
+      links: [...project.links],
+      deadlines: sortedDeadlines(project.deadlines),
+      sourceUrl: project.sourceUrl,
+      taskList: tasks.map((t) => ({
+        id: t.id,
+        title: t.title,
+        url: t.url,
+        repeat: t.repeat,
+        done: isTaskDone(t.repeat, doneAt(t.id), now),
+      })),
+      updates: read.updates.map((u) => ({ ...u, postedAt: u.postedAt.toISOString() })),
+      mine: tracking
+        ? {
+            state: tracking.state,
+            walletIds: keptIds(tracking.walletIds, read.walletIds),
+            spentUsd: tracking.spentUsd,
+            notes: tracking.notes,
+            updatedAt: tracking.updatedAt.toISOString(),
+          }
+        : null,
+      createdAt: project.createdAt.toISOString(),
+    };
+  }
+
+  async track(session: SessionContext, tenantId: string, projectId: string, body: AirdropTrackingBody): Promise<void> {
+    const ctx = await this.#access(session, tenantId, true);
+    const now = this.#now();
+    const build = ({ tasks, previous, walletIds }: TrackingInput): TrackingRecord => ({
+      state: body.state,
+      walletIds: keptIds(body.walletIds, walletIds),
+      tasksDone: mergeTasksDone(tasks, previous?.tasksDone ?? {}, body.tasksDone, now),
+      spentUsd: body.spentUsd,
+      notes: body.notes === null || body.notes === '' ? null : body.notes,
+    });
+    if (!(await this.#deps.airdrops.saveTracking(ctx, projectId, build))) {
+      throw new NotFoundError('Airdrop not found');
+    }
+  }
+
+  async untrack(session: SessionContext, tenantId: string, projectId: string): Promise<void> {
+    const ctx = await this.#access(session, tenantId, true);
+    if (!(await this.#deps.airdrops.removeTracking(ctx, projectId))) throw new NotFoundError('Not tracked');
+  }
+
+  async #curator(session: SessionContext): Promise<string> {
+    if (!(await this.#deps.airdrops.isCurator(session.userId))) throw new NotFoundError('Not found');
+    return session.userId;
+  }
+
+  async createCard(session: SessionContext, body: AirdropCardBody): Promise<{ id: string }> {
+    const userId = await this.#curator(session);
+    const id = await this.#deps.airdrops.saveCard(userId, undefined, cardRecord(body));
+    if (id === undefined) throw new NotFoundError('Not found');
+    return { id };
+  }
+
+  async updateCard(session: SessionContext, projectId: string, body: AirdropCardBody): Promise<{ id: string }> {
+    const userId = await this.#curator(session);
+    const id = await this.#deps.airdrops.saveCard(userId, projectId, cardRecord(body));
+    if (id === undefined) throw new NotFoundError('Airdrop not found');
+    return { id };
+  }
+
+  async deleteCard(session: SessionContext, projectId: string): Promise<void> {
+    const userId = await this.#curator(session);
+    if (!(await this.#deps.airdrops.deleteCard(userId, projectId))) throw new NotFoundError('Airdrop not found');
+  }
+
+  async addUpdate(session: SessionContext, projectId: string, body: AirdropUpdateBody): Promise<{ id: string }> {
+    const userId = await this.#curator(session);
+    const id = await this.#deps.airdrops.addUpdate(userId, projectId, {
+      postedAt: body.postedAt === undefined ? this.#now() : new Date(body.postedAt),
+      text: body.text,
+      sourceUrl: body.sourceUrl,
+    });
+    if (id === undefined) throw new NotFoundError('Airdrop not found');
+    return { id };
+  }
+
+  async deleteUpdate(session: SessionContext, projectId: string, updateId: string): Promise<void> {
+    const userId = await this.#curator(session);
+    if (!(await this.#deps.airdrops.deleteUpdate(userId, projectId, updateId))) {
+      throw new NotFoundError('Update not found');
+    }
+  }
+}

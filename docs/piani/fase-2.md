@@ -37,14 +37,14 @@
 
 ## Blocchi, uno alla volta
 
-### A0 — Verifiche e ADR
+### A0 — Verifiche e ADR (fatto, 2026-12-09)
 - Spike (fuori dal workspace) su 30–50 post reali: qualità di classificazione ed estrazione con Gemini Flash-Lite e
   con Groq, in italiano; quanto indietro leggere il canale per il primo catalogo (proposta: 6 mesi).
 - API pubbliche di Pacifica, Imperial e Variational (volume, commissioni, punti per indirizzo).
 - ADR: fonte curata da Telegram, capacità del modello di linguaggio, catalogo globale con seguito del workspace.
 - **Serve all'utente:** una chiave gratuita di Google AI Studio (ed eventualmente di Groq).
 
-### A1 — Catalogo e schede
+### A1 — Catalogo e schede (fatto, 2026-12-09)
 - Tabelle globali del catalogo (progetti, cronologia degli aggiornamenti, task), scritte solo da funzioni
   `SECURITY DEFINER` chiamate per conto dell'operatore; tabella del workspace per il seguito personale (stato mio,
   wallet usati, task fatti, costi, note) con RLS.

@@ -136,3 +136,10 @@ export class FollowLimitError extends DomainError {
     super(`A workspace can follow up to ${String(limit)} wallets: stop following one first`);
   }
 }
+
+export class AirdropExistsError extends DomainError {
+  readonly code = 'AIRDROP_EXISTS';
+  constructor(message = 'A card with this name already exists') {
+    super(message);
+  }
+}

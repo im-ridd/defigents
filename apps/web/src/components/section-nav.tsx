@@ -12,17 +12,20 @@ const ICON_PATHS = {
   activity: ['M7 4v16', 'M3 8l4-4 4 4', 'M17 20V4', 'M13 16l4 4 4-4'],
   earn: ['M12 21v-9', 'M12 12C12 7 9 4 4 4c0 5 3 8 8 8z', 'M12 15c0-4 3-7 8-7 0 4-3 7-8 7z'],
   smartMoney: ['M3 17l6-6 4 4 8-8', 'M15 7h6v6'],
+  airdrops: ['M4 11h16v9H4z', 'M3 7h18v4H3z', 'M12 7v13', 'M12 7C9 2 5 5 8 7z', 'M12 7c3-5 7-2 4 0z'],
 } as const;
 
 type Icon = keyof typeof ICON_PATHS;
 
-/** Main sections. DeFi positions and airdrops join here in the next phases. */
+/** Main sections. */
 const SECTIONS: readonly { href: string; label: string; icon: Icon }[] = [
   { href: '/', label: 'Portfolio', icon: 'portfolio' },
   { href: '/activity', label: 'Activity', icon: 'activity' },
   { href: '/earn', label: 'Earn', icon: 'earn' },
   // Other people's wallets (ADR 0032): not scoped by the wallet switcher.
   { href: '/smart-money', label: 'Smart Money', icon: 'smartMoney' },
+  // A catalog shared by every workspace (ADR 0037): not scoped by the wallet switcher either.
+  { href: '/airdrops', label: 'Airdrops', icon: 'airdrops' },
 ];
 
 function SectionIcon({ icon }: Readonly<{ icon: Icon }>): JSX.Element {
@@ -53,7 +56,8 @@ function useSections(): { href: string; label: string; icon: Icon; active: boole
   return SECTIONS.map((s) => ({
     ...s,
     href: sectionHref(wallet, s.href),
-    // The analytics and a coin's page belong to the portfolio; a trader's page to Smart Money.
+    // The analytics and a coin's page belong to the portfolio; a trader's page to Smart Money, a
+    // card's page to Airdrops.
     active:
       pathname === s.href ||
       (s.href === '/' && PORTFOLIO_PAGES.has(pathname)) ||
@@ -89,7 +93,7 @@ export function BottomNav(): JSX.Element {
       aria-label="Sections"
       className="fixed inset-x-0 bottom-0 z-10 border-t border-zinc-800 bg-zinc-950/90 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
     >
-      <ul className="grid grid-cols-4">
+      <ul className="grid grid-cols-5">
         {useSections().map((item) => (
           <li key={item.label}>
             <Link

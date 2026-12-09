@@ -1,0 +1,146 @@
+import type {
+  AirdropCategory,
+  AirdropCost,
+  AirdropDeadline,
+  AirdropStatus,
+  AirdropSummary,
+  TaskRepeat,
+  TrackingState,
+} from '@defigents/api-contract';
+
+/** Airdrops (Fase 2, ADR 0037): labels and the small rules of the pages. */
+
+export const STATUS_LABELS: Readonly<Record<AirdropStatus, string>> = {
+  claim: 'Claim open',
+  snapshot: 'Snapshot soon',
+  farming: 'Farming',
+  ended: 'Ended',
+};
+
+/** The order of the list: what needs doing now first. */
+export const STATUS_ORDER: readonly AirdropStatus[] = ['claim', 'snapshot', 'farming', 'ended'];
+
+export const STATUS_TONE: Readonly<Record<AirdropStatus, 'good' | 'warn' | 'bad' | 'neutral'>> = {
+  claim: 'good',
+  snapshot: 'warn',
+  farming: 'neutral',
+  ended: 'neutral',
+};
+
+export const CATEGORY_LABELS: Readonly<Record<AirdropCategory, string>> = {
+  perp_dex: 'Perp DEX',
+  dex_or_defi: 'DeFi',
+  testnet: 'Testnet',
+  quests: 'Quests',
+  points_program: 'Points',
+  node: 'Node',
+  nft: 'NFT',
+  wallet_or_app: 'App',
+  other: 'Other',
+};
+
+export const COST_LABELS: Readonly<Record<AirdropCost, string>> = {
+  free: 'Free',
+  low: 'Low cost',
+  medium: 'Medium cost',
+  high: 'High cost',
+};
+
+export const TRACKING_LABELS: Readonly<Record<TrackingState, string>> = {
+  watching: 'Watching',
+  farming: 'Farming',
+  done: 'Done',
+  skipped: 'Skipped',
+};
+
+export const REPEAT_LABELS: Readonly<Record<TaskRepeat, string>> = {
+  once: 'Once',
+  daily: 'Daily',
+  weekly: 'Weekly',
+};
+
+const DAY_MS = 86_400_000;
+
+/** Whole days from today (UTC) to a day `2026-12-20`; negative when past. */
+export function daysUntil(date: string, now: Date): number {
+  const today = Date.parse(`${now.toISOString().slice(0, 10)}T00:00:00Z`);
+  return Math.round((Date.parse(`${date}T00:00:00Z`) - today) / DAY_MS);
+}
+
+/** "today", "tomorrow", "in 5 days", "3 days ago". */
+export function relativeDay(date: string, now: Date): string {
+  const days = daysUntil(date, now);
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days === -1) return 'yesterday';
+  return days > 0 ? `in ${String(days)} days` : `${String(-days)} days ago`;
+}
+
+const dayFormat = new Intl.DateTimeFormat('en-US', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** A day as written in a deadline ("Dec 20, 2026"), whatever the time zone. */
+export function formatDeadlineDay(date: string): string {
+  return dayFormat.format(new Date(`${date}T00:00:00Z`));
+}
+
+/** The cards in the order of the list, grouped by status; empty groups left out. */
+export function groupByStatus(projects: readonly AirdropSummary[]): [AirdropStatus, AirdropSummary[]][] {
+  const groups = Map.groupBy(projects, (p) => p.status);
+  return STATUS_ORDER.flatMap((status) => {
+    const group = groups.get(status);
+    return group ? [[status, group] as [AirdropStatus, AirdropSummary[]]] : [];
+  });
+}
+
+export interface Upcoming {
+  readonly project: AirdropSummary;
+  readonly deadline: AirdropDeadline;
+}
+
+/** The next deadline of each card still open, within the days given, earliest first. */
+export function upcomingDeadlines(projects: readonly AirdropSummary[], now: Date, withinDays = 30): Upcoming[] {
+  return projects
+    .flatMap((project) =>
+      project.nextDeadline && project.status !== 'ended' && daysUntil(project.nextDeadline.date, now) <= withinDays
+        ? [{ project, deadline: project.nextDeadline }]
+        : [],
+    )
+    .toSorted((a, b) => a.deadline.date.localeCompare(b.deadline.date));
+}
+
+/** A list typed in one field ("Solana, Arbitrum"): trimmed, without empties or repeats. */
+export function splitList(text: string): string[] {
+  return [
+    ...new Set(
+      text
+        .split(/[,\n]/)
+        .map((item) => item.trim())
+        .filter((item) => item !== ''),
+    ),
+  ];
+}
+
+const SUFFIX_ZEROS: Readonly<Record<string, number>> = { '': 0, k: 3, m: 6, b: 9 };
+const USD_TEXT = /^(\d+)(?:\.(\d+))?([kmb]?)$/;
+
+function withoutTrailingZeros(digits: string): string {
+  let end = digits.length;
+  while (end > 0 && digits[end - 1] === '0') end--;
+  return digits.slice(0, end);
+}
+
+/** A dollar amount typed with separators or a suffix ("12.5M", "$3,000,000") as an exact decimal; null if unreadable. */
+export function parseUsd(text: string): string | null {
+  const match = USD_TEXT.exec(text.replaceAll(/[\s,$]/g, '').toLowerCase());
+  if (!match) return null;
+  const [, whole = '', fraction = '', suffix = ''] = match;
+  const zeros = SUFFIX_ZEROS[suffix] ?? 0;
+  const integer = (whole + fraction.padEnd(zeros, '0').slice(0, zeros)).replace(/^0+(?=\d)/, '');
+  const rest = withoutTrailingZeros(fraction.slice(zeros));
+  return rest === '' ? integer : `${integer}.${rest}`;
+}

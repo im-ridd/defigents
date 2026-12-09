@@ -14,3 +14,4 @@ export * from './analytics.ts';
 export * from './operator.ts';
 export * from './smart-money.ts';
 export * from './market.ts';
+export * from './airdrops.ts';

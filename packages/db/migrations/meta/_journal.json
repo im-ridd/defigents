@@ -526,6 +526,20 @@
       "when": 1796822047201,
       "tag": "0074_reset_cronos_history",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796848883591,
+      "tag": "0075_airdrops",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796848891082,
+      "tag": "0076_airdrops_security",
+      "breakpoints": true
     }
   ]
 }

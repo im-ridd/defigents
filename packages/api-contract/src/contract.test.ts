@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addWalletBody,
+  airdropCardBody,
   auditQuery,
   authenticationCredential,
   historyQuery,
@@ -54,5 +55,30 @@ describe('API contract', () => {
     expect(updateWalletBody.safeParse({ tags: Array.from({ length: 11 }, (_, i) => `t${String(i)}`) }).success).toBe(
       false,
     );
+  });
+
+  it('accepts only https links on airdrop cards and bounds their lists', () => {
+    const card = {
+      name: ' Pacifica ',
+      ticker: null,
+      category: 'perp_dex',
+      status: 'farming',
+      chains: ['Solana'],
+      raisedUsd: '12000000',
+      backers: [],
+      cost: null,
+      why: '',
+      links: [{ label: 'App', url: 'https://app.example' }],
+      deadlines: [{ what: 'Snapshot', date: '2026-12-20' }],
+      sourceUrl: null,
+      tasks: [],
+    };
+    expect(airdropCardBody.parse(card).name).toBe('Pacifica');
+    const link = (url: string) => ({ ...card, links: [{ label: 'x', url }] });
+    expect(airdropCardBody.safeParse(link('http://app.example')).success).toBe(false);
+    expect(airdropCardBody.safeParse(link('javascript:alert(1)')).success).toBe(false);
+    expect(airdropCardBody.safeParse({ ...card, raisedUsd: '-5' }).success).toBe(false);
+    expect(airdropCardBody.safeParse({ ...card, deadlines: [{ what: 'x', date: '20/12/2026' }] }).success).toBe(false);
+    expect(airdropCardBody.safeParse({ ...card, chains: Array.from({ length: 13 }, () => 'x') }).success).toBe(false);
   });
 });

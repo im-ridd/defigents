@@ -1,14 +1,13 @@
 import type { CreateInviteResponse, InvitesResponse, OperatorScansResponse } from '@defigents/api-contract';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SoftAuthenticator } from './support/authenticator.ts';
 import {
-  ceremony,
+  acceptInvite,
   errorCode,
   loginWithPasskey,
   ORIGIN,
   setupAccount,
   startApp,
-  TestClient,
+  type TestClient,
   type Account,
   type TestApp,
 } from './support/harness.ts';
@@ -35,25 +34,6 @@ async function listInvites(client: TestClient): Promise<InvitesResponse> {
   return response.body as InvitesResponse;
 }
 
-/** First access with the token of an invite link; returns the HTTP status of the first step. */
-async function acceptInvite(url: string, name: string): Promise<{ status: number; client: TestClient }> {
-  const token = new URL(url).hash.replace('#token=', '');
-  const client = new TestClient(t.app);
-  const authenticator = new SoftAuthenticator(ORIGIN, 'localhost');
-  const options = await client.post('/api/auth/setup/options', {
-    token,
-    displayName: name,
-    workspaceName: `${name} workspace`,
-  });
-  if (options.status !== 200) return { status: options.status, client };
-  const start = ceremony(options);
-  const done = await client.post('/api/auth/setup/verify', {
-    flowId: start.flowId,
-    credential: authenticator.register(start.options),
-  });
-  return { status: done.status, client };
-}
-
 describe('invites from the site', () => {
   let alice: Account;
 
@@ -67,7 +47,7 @@ describe('invites from the site', () => {
     expect(url.startsWith(`${ORIGIN}/setup#token=`)).toBe(true);
     expect(invite).toMatchObject({ note: 'Bob', status: 'pending', usedAt: null });
 
-    const bob = await acceptInvite(url, 'Bob');
+    const bob = await acceptInvite(t.app, url, 'Bob');
     expect(bob.status).toBe(200);
     const bobMe = await bob.client.me();
     expect(bobMe.canInvite).toBe(false);
@@ -97,7 +77,7 @@ describe('invites from the site', () => {
 
     const listed = (await listInvites(alice.client)).invites.find((i) => i.id === invite.id);
     expect(listed?.status).toBe('used');
-    expect((await acceptInvite(url, 'Mallory')).status).toBe(400);
+    expect((await acceptInvite(t.app, url, 'Mallory')).status).toBe(400);
   });
 
   it('a revoked invite no longer works; revoking needs no re-authentication', async () => {
@@ -105,7 +85,7 @@ describe('invites from the site', () => {
     const later = await loginWithPasskey(t.app, alice.authenticator);
     expect((await later.delete(`/api/invites/${invite.id}`)).status).toBe(200);
     expect(errorCode(await later.delete(`/api/invites/${invite.id}`))).toBe('NOT_FOUND');
-    expect((await acceptInvite(url, 'Eve')).status).toBe(400);
+    expect((await acceptInvite(t.app, url, 'Eve')).status).toBe(400);
     const listed = (await listInvites(later)).invites.find((i) => i.id === invite.id);
     expect(listed?.status).toBe('revoked');
   });

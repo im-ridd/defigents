@@ -1,4 +1,13 @@
 import {
+  airdropCardResponse,
+  airdropSavedResponse,
+  airdropsResponse,
+  type AirdropCardBody,
+  type AirdropCardResponse,
+  type AirdropSavedResponse,
+  type AirdropsResponse,
+  type AirdropTrackingBody,
+  type AirdropUpdateBody,
   discoverResponse,
   followedListResponse,
   followedWalletView,
@@ -286,6 +295,24 @@ export const api = {
     request('GET', `/tenants/${tenantId}/smart-money/market`, marketResponse),
   trader: (tenantId: string, address: string): Promise<TraderResponse> =>
     request('GET', `/tenants/${tenantId}/smart-money/traders/${encodeURIComponent(address)}`, traderResponse),
+
+  airdrops: (tenantId: string): Promise<AirdropsResponse> =>
+    request('GET', `/tenants/${tenantId}/airdrops`, airdropsResponse),
+  airdrop: (tenantId: string, projectId: string): Promise<AirdropCardResponse> =>
+    request('GET', `/tenants/${tenantId}/airdrops/${projectId}`, airdropCardResponse),
+  trackAirdrop: (tenantId: string, projectId: string, body: AirdropTrackingBody): Promise<unknown> =>
+    request('PUT', `/tenants/${tenantId}/airdrops/${projectId}/tracking`, ok, body),
+  untrackAirdrop: (tenantId: string, projectId: string): Promise<unknown> =>
+    request('DELETE', `/tenants/${tenantId}/airdrops/${projectId}/tracking`, ok),
+  createAirdrop: (body: AirdropCardBody): Promise<AirdropSavedResponse> =>
+    request('POST', '/operator/airdrops', airdropSavedResponse, body),
+  updateAirdrop: (projectId: string, body: AirdropCardBody): Promise<AirdropSavedResponse> =>
+    request('PUT', `/operator/airdrops/${projectId}`, airdropSavedResponse, body),
+  deleteAirdrop: (projectId: string): Promise<unknown> => request('DELETE', `/operator/airdrops/${projectId}`, ok),
+  addAirdropUpdate: (projectId: string, body: AirdropUpdateBody): Promise<AirdropSavedResponse> =>
+    request('POST', `/operator/airdrops/${projectId}/updates`, airdropSavedResponse, body),
+  deleteAirdropUpdate: (projectId: string, updateId: string): Promise<unknown> =>
+    request('DELETE', `/operator/airdrops/${projectId}/updates/${updateId}`, ok),
 
   history: (tenantId: string, query: HistoryQuery): Promise<HistoryResponse> =>
     request('GET', `/tenants/${tenantId}/portfolio/history?${queryString(query)}`, historyResponse),

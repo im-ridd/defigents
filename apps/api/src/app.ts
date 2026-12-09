@@ -48,6 +48,9 @@ import { ManualEntriesService } from './portfolio/manual-entries.ts';
 import { ManualRepository } from './portfolio/manual-repository.ts';
 import { noSnapshotTrigger, type SnapshotTrigger } from './portfolio/snapshot-trigger.ts';
 import { manualRoutes } from './routes/manual-routes.ts';
+import { airdropRoutes } from './routes/airdrop-routes.ts';
+import { AirdropRepository } from './airdrops/airdrop-repository.ts';
+import { AirdropService } from './airdrops/airdrop-service.ts';
 import { exchangeRoutes } from './routes/exchange-routes.ts';
 import { ExchangeAccountsService } from './exchanges/exchange-accounts.ts';
 import { noWalletLookups, type WalletLookups } from './portfolio/wallet-lookups.ts';
@@ -252,6 +255,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   registerErrorHandling(app);
   registerOriginGuard(app, config.webOrigin);
+  const airdrops = new AirdropService({
+    airdrops: new AirdropRepository(deps.db),
+    membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
+    ...(deps.now ? { now: deps.now } : {}),
+  });
   registerSessionResolution(app, auth);
 
   await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
@@ -266,6 +274,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });
   await app.register(smartMoneyRoutes(smartMoney, positioning, market), { prefix: '/api' });
+  await app.register(airdropRoutes(airdrops), { prefix: '/api' });
   app.get(
     '/api/health',
     { config: { rateLimit: false }, schema: { response: { 200: z.object({ status: z.literal('ok') }) } } },

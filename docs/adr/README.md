@@ -41,6 +41,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0034](0034-contesto-di-mercato.md) | Contesto di mercato: una serie unica da fonti pubbliche (Hyperliquid, Binance, Bybit, Deribit, Fear & Greed, stablecoin, Polymarket) | Accettato |
 | [0035](0035-flussi-sempre-aperti-liquidazioni.md) | Flussi sempre aperti nel worker: le liquidazioni (Binance, Bybit, OKX) in totali orari | Accettato |
 | [0036](0036-link-di-deposito-dei-pool.md) | Link di deposito dei pool (Earn): dettaglio del pool da DefiLlama, una tabella a parte controllata ogni 30 giorni | Accettato |
-| [0037](0037-airdrop-da-canale-curato-e-modello-di-linguaggio.md) | Airdrop da un canale Telegram curato, estratti da un modello di linguaggio gratuito (Gemini Flash-Lite) e approvati dall'operatore | Proposto |
+| [0037](0037-airdrop-da-canale-curato-e-modello-di-linguaggio.md) | Airdrop da un canale Telegram curato, estratti da un modello di linguaggio gratuito (Gemini Flash-Lite) e approvati dall'operatore | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

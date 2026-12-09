@@ -1,0 +1,325 @@
+import type {
+  AirdropCategory,
+  AirdropCost,
+  AirdropDeadline,
+  AirdropLink,
+  AirdropStatus,
+  TaskRepeat,
+  TrackingState,
+} from '@defigents/api-contract';
+import {
+  databaseError,
+  inviteAllowed,
+  schema,
+  withTenant,
+  withUser,
+  type Database,
+  type TenantContext,
+  type Transaction,
+} from '@defigents/db';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { AirdropExistsError } from '../errors.ts';
+
+const { airdropProjects, airdropTasks, airdropTracking, airdropUpdates, wallets } = schema;
+
+const UNIQUE_VIOLATION = '23505';
+/** The timeline shown on a card: the newest updates. */
+const UPDATES_SHOWN = 100;
+
+export interface ProjectRow {
+  readonly id: string;
+  readonly name: string;
+  readonly ticker: string | null;
+  readonly category: AirdropCategory;
+  readonly status: AirdropStatus;
+  readonly chains: readonly string[];
+  readonly raisedUsd: string | null;
+  readonly backers: readonly string[];
+  readonly cost: AirdropCost | null;
+  readonly why: string;
+  readonly links: readonly AirdropLink[];
+  readonly deadlines: readonly AirdropDeadline[];
+  readonly sourceUrl: string | null;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+export interface TaskRow {
+  readonly id: string;
+  readonly projectId: string;
+  readonly title: string;
+  readonly url: string | null;
+  readonly repeat: TaskRepeat;
+}
+
+export interface UpdateRow {
+  readonly id: string;
+  readonly postedAt: Date;
+  readonly text: string;
+  readonly sourceUrl: string | null;
+}
+
+export interface TrackingRow {
+  readonly projectId: string;
+  readonly state: TrackingState;
+  readonly walletIds: readonly string[];
+  readonly tasksDone: Readonly<Record<string, string>>;
+  readonly spentUsd: string | null;
+  readonly notes: string | null;
+  readonly updatedAt: Date;
+}
+
+export interface CatalogRead {
+  readonly projects: ProjectRow[];
+  readonly tasks: TaskRow[];
+  readonly tracking: TrackingRow[];
+}
+
+export interface CardRead {
+  readonly project: ProjectRow;
+  readonly tasks: TaskRow[];
+  readonly updates: UpdateRow[];
+  readonly tracking: TrackingRow | undefined;
+  /** The workspace's wallets, to drop the ids of those removed since. */
+  readonly walletIds: ReadonlySet<string>;
+}
+
+/** What the workspace saves, with what it needs to compute it. */
+export interface TrackingInput {
+  readonly tasks: readonly TaskRow[];
+  readonly previous: TrackingRow | undefined;
+  readonly walletIds: ReadonlySet<string>;
+}
+
+export interface TrackingRecord {
+  readonly state: TrackingState;
+  readonly walletIds: readonly string[];
+  readonly tasksDone: Record<string, string>;
+  readonly spentUsd: string | null;
+  readonly notes: string | null;
+}
+
+/** A card as the definer function takes it (snake case keys). */
+export interface CardRecord {
+  readonly name: string;
+  readonly ticker: string | null;
+  readonly category: AirdropCategory;
+  readonly status: AirdropStatus;
+  readonly chains: readonly string[];
+  readonly raised_usd: string | null;
+  readonly backers: readonly string[];
+  readonly cost: AirdropCost | null;
+  readonly why: string;
+  readonly links: readonly AirdropLink[];
+  readonly deadlines: readonly AirdropDeadline[];
+  readonly source_url: string | null;
+  readonly tasks: readonly { id?: string | undefined; title: string; url: string | null; repeat: TaskRepeat }[];
+}
+
+const projectColumns = {
+  id: airdropProjects.id,
+  name: airdropProjects.name,
+  ticker: airdropProjects.ticker,
+  category: airdropProjects.category,
+  status: airdropProjects.status,
+  chains: airdropProjects.chains,
+  raisedUsd: airdropProjects.raisedUsd,
+  backers: airdropProjects.backers,
+  cost: airdropProjects.cost,
+  why: airdropProjects.why,
+  links: airdropProjects.links,
+  deadlines: airdropProjects.deadlines,
+  sourceUrl: airdropProjects.sourceUrl,
+  createdAt: airdropProjects.createdAt,
+  updatedAt: airdropProjects.updatedAt,
+};
+
+const taskColumns = {
+  id: airdropTasks.id,
+  projectId: airdropTasks.projectId,
+  title: airdropTasks.title,
+  url: airdropTasks.url,
+  repeat: airdropTasks.repeat,
+};
+
+const trackingColumns = {
+  projectId: airdropTracking.projectId,
+  state: airdropTracking.state,
+  walletIds: airdropTracking.walletIds,
+  tasksDone: airdropTracking.tasksDone,
+  spentUsd: airdropTracking.spentUsd,
+  notes: airdropTracking.notes,
+  updatedAt: airdropTracking.updatedAt,
+};
+
+/** The database keeps the enums as checked text: read back as the contract's types. */
+const asProject = (
+  row: { category: string; status: string; cost: string | null } & Omit<ProjectRow, 'category' | 'status' | 'cost'>,
+): ProjectRow => ({
+  ...row,
+  category: row.category as AirdropCategory,
+  status: row.status as AirdropStatus,
+  cost: row.cost as AirdropCost | null,
+});
+const asTask = (row: Omit<TaskRow, 'repeat'> & { repeat: string }): TaskRow => ({
+  ...row,
+  repeat: row.repeat as TaskRepeat,
+});
+const asTracking = (row: Omit<TrackingRow, 'state'> & { state: string }): TrackingRow => ({
+  ...row,
+  state: row.state as TrackingState,
+});
+
+async function tasksOf(tx: Transaction, projectId: string): Promise<TaskRow[]> {
+  const rows = await tx
+    .select(taskColumns)
+    .from(airdropTasks)
+    .where(eq(airdropTasks.projectId, projectId))
+    .orderBy(asc(airdropTasks.position));
+  return rows.map(asTask);
+}
+
+/** The workspace's tracking of a card (RLS keeps it to the workspace). */
+async function trackingOf(tx: Transaction, projectId: string): Promise<TrackingRow | undefined> {
+  const [row] = await tx.select(trackingColumns).from(airdropTracking).where(eq(airdropTracking.projectId, projectId));
+  return row ? asTracking(row) : undefined;
+}
+
+async function walletIdsOf(tx: Transaction): Promise<Set<string>> {
+  const rows = await tx.select({ id: wallets.id }).from(wallets);
+  return new Set(rows.map((w) => w.id));
+}
+
+/**
+ * The airdrop catalog (global, read by any workspace) and each workspace's tracking (forced RLS).
+ * The catalog is written only through the definer functions of migration 0076, which answer the
+ * platform's own account and nobody else.
+ */
+export class AirdropRepository {
+  readonly #db: Database;
+
+  constructor(db: Database) {
+    this.#db = db;
+  }
+
+  catalog(ctx: TenantContext): Promise<CatalogRead> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const projects = await tx.select(projectColumns).from(airdropProjects);
+      const tasks = await tx.select(taskColumns).from(airdropTasks).orderBy(asc(airdropTasks.position));
+      const tracking = await tx.select(trackingColumns).from(airdropTracking);
+      return { projects: projects.map(asProject), tasks: tasks.map(asTask), tracking: tracking.map(asTracking) };
+    });
+  }
+
+  card(ctx: TenantContext, projectId: string): Promise<CardRead | undefined> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const [project] = await tx.select(projectColumns).from(airdropProjects).where(eq(airdropProjects.id, projectId));
+      if (!project) return undefined;
+      const updates = await tx
+        .select({
+          id: airdropUpdates.id,
+          postedAt: airdropUpdates.postedAt,
+          text: airdropUpdates.text,
+          sourceUrl: airdropUpdates.sourceUrl,
+        })
+        .from(airdropUpdates)
+        .where(eq(airdropUpdates.projectId, projectId))
+        .orderBy(desc(airdropUpdates.postedAt))
+        .limit(UPDATES_SHOWN);
+      return {
+        project: asProject(project),
+        tasks: await tasksOf(tx, projectId),
+        updates,
+        tracking: await trackingOf(tx, projectId),
+        walletIds: await walletIdsOf(tx),
+      };
+    });
+  }
+
+  /** Saves the workspace's tracking of a card; false when the card does not exist. */
+  saveTracking(
+    ctx: TenantContext,
+    projectId: string,
+    build: (input: TrackingInput) => TrackingRecord,
+  ): Promise<boolean> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const [project] = await tx
+        .select({ id: airdropProjects.id })
+        .from(airdropProjects)
+        .where(eq(airdropProjects.id, projectId));
+      if (!project) return false;
+      const record = build({
+        tasks: await tasksOf(tx, projectId),
+        previous: await trackingOf(tx, projectId),
+        walletIds: await walletIdsOf(tx),
+      });
+      const values = { ...record, walletIds: [...record.walletIds], updatedAt: new Date() };
+      await tx
+        .insert(airdropTracking)
+        .values({ tenantId: ctx.tenantId, projectId, ...values })
+        .onConflictDoUpdate({ target: [airdropTracking.tenantId, airdropTracking.projectId], set: values });
+      return true;
+    });
+  }
+
+  /** Stops tracking a card; false when the workspace did not track it. */
+  removeTracking(ctx: TenantContext, projectId: string): Promise<boolean> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const removed = await tx
+        .delete(airdropTracking)
+        .where(and(eq(airdropTracking.tenantId, ctx.tenantId), eq(airdropTracking.projectId, projectId)))
+        .returning({ projectId: airdropTracking.projectId });
+      return removed.length > 0;
+    });
+  }
+
+  /** Whether the account is the platform's own (ADR 0031): the only one that curates the catalog. */
+  isCurator(userId: string): Promise<boolean> {
+    return withUser(this.#db, userId, (tx) => inviteAllowed(tx));
+  }
+
+  /** Creates (id undefined) or replaces a card; its id, or undefined when it does not exist or the caller may not. */
+  async saveCard(userId: string, projectId: string | undefined, card: CardRecord): Promise<string | undefined> {
+    try {
+      return await withUser(this.#db, userId, async (tx) => {
+        const { rows } = await tx.execute<{ id: string | null }>(
+          sql`SELECT app.airdrop_save(${projectId ?? null}::uuid, ${JSON.stringify(card)}::jsonb) AS id`,
+        );
+        return rows[0]?.id ?? undefined;
+      });
+    } catch (error) {
+      if (databaseError(error)?.code === UNIQUE_VIOLATION) throw new AirdropExistsError();
+      throw error;
+    }
+  }
+
+  deleteCard(userId: string, projectId: string): Promise<boolean> {
+    return withUser(this.#db, userId, async (tx) => {
+      const { rows } = await tx.execute<{ ok: boolean }>(sql`SELECT app.airdrop_delete(${projectId}::uuid) AS ok`);
+      return rows[0]?.ok === true;
+    });
+  }
+
+  addUpdate(
+    userId: string,
+    projectId: string,
+    update: { postedAt: Date; text: string; sourceUrl: string | null },
+  ): Promise<string | undefined> {
+    return withUser(this.#db, userId, async (tx) => {
+      const { rows } = await tx.execute<{ id: string | null }>(
+        sql`SELECT app.airdrop_add_update(${projectId}::uuid, ${update.postedAt.toISOString()}::timestamptz,
+                                          ${update.text}, ${update.sourceUrl}) AS id`,
+      );
+      return rows[0]?.id ?? undefined;
+    });
+  }
+
+  deleteUpdate(userId: string, projectId: string, updateId: string): Promise<boolean> {
+    return withUser(this.#db, userId, async (tx) => {
+      const { rows } = await tx.execute<{ ok: boolean }>(
+        sql`SELECT app.airdrop_delete_update(${projectId}::uuid, ${updateId}::uuid) AS ok`,
+      );
+      return rows[0]?.ok === true;
+    });
+  }
+}

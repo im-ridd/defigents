@@ -1,6 +1,6 @@
 # 0037 — Airdrop da un canale curato, con un modello di linguaggio gratuito
 
-- **Stato:** Proposto (2026-12-09)
+- **Stato:** Accettato (2026-12-09; catalogo realizzato nel blocco A1)
 - **Data:** 2026-12-09
 - **Base:** [ADR 0002](0002-capacita-e-registro-fornitori.md) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md) ·
   [ADR 0031](0031-pagina-operatore.md) · [piano della Fase 2](../piani/fase-2.md)
@@ -49,6 +49,23 @@ Spike A0 del 2026-12-09 (`spikes/airdrops`), su 6 mesi del canale:
 5. **Catalogo globale, seguito del workspace:** progetti e cronologia in tabelle globali scritte da funzioni
    `SECURITY DEFINER` di un ruolo dedicato; ciò che l'utente farma (wallet, task, costi) in tabelle del tenant con RLS.
 6. **Perp DEX a mano**, con un adapter solo dove i dati sono pubblici: Pacifica per volume, commissioni e PnL.
+
+### Come è fatto il catalogo (blocco A1, 2026-12-09)
+- **Tabelle globali** `airdrop_projects` (nome unico senza distinzione di maiuscole, ticker, categoria, stato
+  `farming`/`snapshot`/`claim`/`ended`, reti, fondi raccolti in decimale esatto, backer, costo, perché, link
+  https, scadenze `{what, date}`, post di origine), `airdrop_tasks` (titolo, link, `once`/`daily`/`weekly`, in
+  ordine) e `airdrop_updates` (cronologia). `defigents_app` le legge soltanto.
+- **Scrittura:** quattro funzioni `SECURITY DEFINER` del ruolo NOLOGIN `defigents_curator` (`airdrop_save`,
+  `airdrop_delete`, `airdrop_add_update`, `airdrop_delete_update`) che non fanno nulla se chi chiama non è
+  l'account della piattaforma (`app.invite_allowed()`, ADR 0031). Salvando una scheda, i task rimandati con il loro
+  id restano gli stessi (e restano spuntati nei workspace), quelli senza id sono nuovi, gli altri si tolgono.
+  Per chiunque altro l'API risponde 404.
+- **Seguito del workspace:** `airdrop_tracking` (RLS forzata): stato mio (`watching`/`farming`/`done`/`skipped`),
+  wallet del workspace usati, task fatti con l'istante in cui sono stati fatti, speso, note. Lo cambiano owner e
+  admin; gli altri membri leggono. Un task giornaliero conta come fatto solo nel giorno UTC in cui è stato
+  spuntato, uno settimanale per sette giorni. Cancellare una scheda cancella anche il seguito di ogni workspace.
+- Le modifiche al seguito non vanno nell'audit log: si spuntano task ogni giorno e la catena si riempirebbe di
+  rumore; le schede sono dati pubblici, non del tenant.
 
 ## Alternative scartate
 - **CryptoRank** (da $149 al mese per l'elenco): troppo caro per uso personale; da rivalutare per il SaaS.

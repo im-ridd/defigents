@@ -161,6 +161,29 @@ export async function setupAccount(app: FastifyInstance, name = 'Alice'): Promis
   return { client, authenticator, recoveryCodes, me: await client.me() };
 }
 
+/** First access with the token of an invite link; returns the HTTP status of the first step. */
+export async function acceptInvite(
+  app: FastifyInstance,
+  url: string,
+  name: string,
+): Promise<{ status: number; client: TestClient }> {
+  const token = new URL(url).hash.replace('#token=', '');
+  const client = new TestClient(app);
+  const authenticator = new SoftAuthenticator(ORIGIN, 'localhost');
+  const options = await client.post('/api/auth/setup/options', {
+    token,
+    displayName: name,
+    workspaceName: `${name} workspace`,
+  });
+  if (options.status !== 200) return { status: options.status, client };
+  const start = ceremony(options);
+  const done = await client.post('/api/auth/setup/verify', {
+    flowId: start.flowId,
+    credential: authenticator.register(start.options),
+  });
+  return { status: done.status, client };
+}
+
 export async function loginWithPasskey(app: FastifyInstance, authenticator: SoftAuthenticator): Promise<TestClient> {
   const client = new TestClient(app);
   const start = ceremony(await client.post('/api/auth/login/options'));

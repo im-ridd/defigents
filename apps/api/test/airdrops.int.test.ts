@@ -1,0 +1,222 @@
+import type {
+  AirdropCardBody,
+  AirdropCardResponse,
+  AirdropSavedResponse,
+  AirdropsResponse,
+  CreateInviteResponse,
+  WalletSummary,
+} from '@defigents/api-contract';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  acceptInvite,
+  errorCode,
+  setupAccount,
+  startApp,
+  type Account,
+  type TestApp,
+  type TestClient,
+} from './support/harness.ts';
+
+const VITALIK = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
+const DAY = 86_400_000;
+const day = (daysFromNow: number): string => new Date(Date.now() + daysFromNow * DAY).toISOString().slice(0, 10);
+
+let t: TestApp;
+/** The platform's own account (setup link): curates the catalog. */
+let alice: Account;
+let aliceTenant: string;
+/** An invited account: reads the catalog, tracks in its own workspace, curates nothing. */
+let bob: TestClient;
+let bobTenant: string;
+
+const card = (name: string, extra: Partial<AirdropCardBody> = {}): AirdropCardBody => ({
+  name,
+  ticker: null,
+  category: 'perp_dex',
+  status: 'farming',
+  chains: ['Solana'],
+  raisedUsd: '12000000',
+  backers: ['Big Fund'],
+  cost: 'low',
+  why: 'Strong team and funding.',
+  links: [{ label: 'App', url: 'https://example.com/app' }],
+  deadlines: [],
+  sourceUrl: 'https://t.me/s/example/42',
+  tasks: [
+    { title: 'Trade weekly', url: null, repeat: 'weekly' },
+    { title: 'Check in', url: 'https://example.com/daily', repeat: 'daily' },
+    { title: 'Join Discord', url: null, repeat: 'once' },
+  ],
+  ...extra,
+});
+
+async function create(client: TestClient, body: AirdropCardBody): Promise<string> {
+  const response = await client.post('/api/operator/airdrops', body);
+  expect(response.status, JSON.stringify(response.body)).toBe(200);
+  return (response.body as AirdropSavedResponse).id;
+}
+
+async function list(client: TestClient, tenant: string): Promise<AirdropsResponse> {
+  const response = await client.get(`/api/tenants/${tenant}/airdrops`);
+  expect(response.status, JSON.stringify(response.body)).toBe(200);
+  return response.body as AirdropsResponse;
+}
+
+async function read(client: TestClient, tenant: string, id: string): Promise<AirdropCardResponse> {
+  const response = await client.get(`/api/tenants/${tenant}/airdrops/${id}`);
+  expect(response.status, JSON.stringify(response.body)).toBe(200);
+  return response.body as AirdropCardResponse;
+}
+
+beforeAll(async () => {
+  t = await startApp();
+  alice = await setupAccount(t.app, 'Alice airdrops');
+  aliceTenant = alice.me.tenants[0]?.id ?? '';
+  const invite = await alice.client.post('/api/invites', { note: 'Bob' });
+  const accepted = await acceptInvite(t.app, (invite.body as CreateInviteResponse).url, 'Bob airdrops');
+  expect(accepted.status).toBe(200);
+  bob = accepted.client;
+  bobTenant = (await bob.me()).tenants[0]?.id ?? '';
+});
+
+afterAll(async () => {
+  await t.close();
+});
+
+describe('airdrops (ADR 0037)', () => {
+  let id: string;
+
+  it('only the platform account curates; everyone reads the same catalog', async () => {
+    expect(errorCode(await bob.post('/api/operator/airdrops', card('Bobdrop')))).toBe('NOT_FOUND');
+    id = await create(alice.client, card('Pacifica', { deadlines: [{ what: 'Season ends', date: day(20) }] }));
+    const soon = await create(alice.client, card('Soonish', { deadlines: [{ what: 'Snapshot', date: day(3) }] }));
+    expect(errorCode(await alice.client.post('/api/operator/airdrops', card('pacifica')))).toBe('AIRDROP_EXISTS');
+
+    const seen = await list(bob, bobTenant);
+    const ids = seen.projects.map((p) => p.id);
+    // Upcoming deadlines first, earliest first.
+    expect(ids.indexOf(soon)).toBeLessThan(ids.indexOf(id));
+    expect(seen.projects.find((p) => p.id === id)).toMatchObject({
+      name: 'Pacifica',
+      raisedUsd: '12000000',
+      nextDeadline: { what: 'Season ends', date: day(20) },
+      tasks: 3,
+      tasksDone: 0,
+      tracking: null,
+    });
+    expect(await list(alice.client, aliceTenant)).toEqual(seen);
+  });
+
+  it('refuses links that are not https', async () => {
+    const response = await alice.client.post(
+      '/api/operator/airdrops',
+      card('Badlink', { links: [{ label: 'x', url: 'javascript:alert(1)' }] }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  it('keeps what each workspace tracks to itself, tasks counted by how often they repeat', async () => {
+    const wallet = await alice.client.post(`/api/tenants/${aliceTenant}/wallets`, {
+      family: 'eip155',
+      address: VITALIK,
+      label: 'Farm',
+    });
+    expect(wallet.status, JSON.stringify(wallet.body)).toBe(201);
+    const walletId = (wallet.body as WalletSummary).id;
+    const tasks = (await read(alice.client, aliceTenant, id)).taskList;
+    const saved = await alice.client.put(`/api/tenants/${aliceTenant}/airdrops/${id}/tracking`, {
+      state: 'farming',
+      // Bob's tenant id is not one of Alice's wallets: dropped.
+      walletIds: [walletId, bobTenant],
+      tasksDone: tasks.map((task) => task.id),
+      spentUsd: '25.5',
+      notes: 'Main account',
+    });
+    expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+
+    const mine = await read(alice.client, aliceTenant, id);
+    expect(mine.mine).toMatchObject({
+      state: 'farming',
+      walletIds: [walletId],
+      spentUsd: '25.5',
+      notes: 'Main account',
+    });
+    expect(mine.taskList.every((task) => task.done)).toBe(true);
+    expect(mine.tasksDone).toBe(3);
+
+    const theirs = await read(bob, bobTenant, id);
+    expect(theirs.mine).toBeNull();
+    expect(theirs.taskList.some((task) => task.done)).toBe(false);
+    expect(errorCode(await bob.get(`/api/tenants/${aliceTenant}/airdrops/${id}`))).toBe('NOT_FOUND');
+    expect(
+      errorCode(
+        await bob.put(`/api/tenants/${aliceTenant}/airdrops/${id}/tracking`, {
+          state: 'farming',
+          walletIds: [],
+          tasksDone: [],
+          spentUsd: null,
+          notes: null,
+        }),
+      ),
+    ).toBe('NOT_FOUND');
+  });
+
+  it('keeps the tasks given back with their id when a card is edited, and what was checked on them', async () => {
+    const before = await read(alice.client, aliceTenant, id);
+    const [weekly, , once] = before.taskList;
+    const edited = await alice.client.put(
+      `/api/operator/airdrops/${id}`,
+      card('Pacifica', {
+        status: 'snapshot',
+        tasks: [
+          { id: once?.id, title: 'Join Discord', url: null, repeat: 'once' },
+          { title: 'Refer a friend', url: null, repeat: 'once' },
+          { id: weekly?.id, title: 'Trade every week', url: null, repeat: 'weekly' },
+        ],
+      }),
+    );
+    expect(edited.status, JSON.stringify(edited.body)).toBe(200);
+    const after = await read(alice.client, aliceTenant, id);
+    expect(after.status).toBe('snapshot');
+    expect(after.taskList.map((task) => [task.title, task.done])).toEqual([
+      ['Join Discord', true],
+      ['Refer a friend', false],
+      ['Trade every week', true],
+    ]);
+    expect(after.tasksDone).toBe(2);
+    expect(errorCode(await bob.put(`/api/operator/airdrops/${id}`, card('Pacifica')))).toBe('NOT_FOUND');
+  });
+
+  it('keeps a timeline of updates, newest first, curated by the platform account', async () => {
+    const add = (client: TestClient, text: string, postedAt: string) =>
+      client.post(`/api/operator/airdrops/${id}/updates`, { text, postedAt, sourceUrl: null });
+    expect((await add(alice.client, 'Season 1 announced', '2026-11-01T10:00:00Z')).status).toBe(200);
+    const second = await add(alice.client, 'Snapshot date set', '2026-12-01T10:00:00Z');
+    expect(second.status).toBe(200);
+    expect(errorCode(await add(bob, 'Spam', '2026-12-02T10:00:00Z'))).toBe('NOT_FOUND');
+    const card1 = await read(bob, bobTenant, id);
+    expect(card1.updates.map((u) => u.text)).toEqual(['Snapshot date set', 'Season 1 announced']);
+
+    const updateId = (second.body as AirdropSavedResponse).id;
+    expect(errorCode(await bob.delete(`/api/operator/airdrops/${id}/updates/${updateId}`))).toBe('NOT_FOUND');
+    expect((await alice.client.delete(`/api/operator/airdrops/${id}/updates/${updateId}`)).status).toBe(200);
+    expect((await read(bob, bobTenant, id)).updates.map((u) => u.text)).toEqual(['Season 1 announced']);
+  });
+
+  it('stops tracking, and removes a card with what every workspace noted about it', async () => {
+    expect((await alice.client.delete(`/api/tenants/${aliceTenant}/airdrops/${id}/tracking`)).status).toBe(200);
+    expect((await read(alice.client, aliceTenant, id)).mine).toBeNull();
+    await alice.client.put(`/api/tenants/${aliceTenant}/airdrops/${id}/tracking`, {
+      state: 'watching',
+      walletIds: [],
+      tasksDone: [],
+      spentUsd: null,
+      notes: null,
+    });
+
+    expect(errorCode(await bob.delete(`/api/operator/airdrops/${id}`))).toBe('NOT_FOUND');
+    expect((await alice.client.delete(`/api/operator/airdrops/${id}`)).status).toBe(200);
+    expect(errorCode(await alice.client.get(`/api/tenants/${aliceTenant}/airdrops/${id}`))).toBe('NOT_FOUND');
+    expect((await list(alice.client, aliceTenant)).projects.map((p) => p.id)).not.toContain(id);
+  });
+});

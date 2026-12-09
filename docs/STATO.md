@@ -136,6 +136,15 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Wallet seguiti**: conto Hyperliquid, PnL a 7 e 30 giorni e token EVM.
 - **Pagina del trader**: curva del PnL o del conto, posizioni aperte, analisi, etichette, token, gestione.
 
+### Airdrops ([Fase 2](piani/fase-2.md), [ADR 0037](adr/0037-airdrop-da-canale-curato-e-modello-di-linguaggio.md))
+- Sezione **Airdrops** (anche nella barra in basso su telefono): catalogo uguale per tutti i workspace, raggruppato
+  per stato (claim aperto, snapshot vicino, farming, finito) con le scadenze dei prossimi 30 giorni in cima.
+- Pagina della scheda: perché vale, scadenze, task (una volta, ogni giorno, ogni settimana; si spuntano e si salvano
+  subito), fatti (raccolto, backer, reti, costo, link, post del canale), cronologia e il **mio seguito** (stato,
+  wallet usati, speso, note) visibile solo al workspace.
+- L'account della piattaforma crea, corregge e cancella le schede a mano ("New card", "Edit card") e aggiunge voci
+  alla cronologia; il canale e il modello arrivano con A2.
+
 ### Pagina operatore
 - Solo per l'account della piattaforma ([ADR 0031](adr/0031-pagina-operatore.md)): stato della lettura di ogni
   workspace, wallet e rete, esito dei job, code, fornitori (chiamate, errori, quote) e dimensione del database.
@@ -194,15 +203,12 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ### Fatto finora (in breve)
 Fasi 0, 1 e 1b (reti, staking nativo, saldi manuali), 3 (Earn), 4 (storico e valore passato), 4b (Analytics: 4b-1
 composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange in sola lettura), pagina operatore,
-Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista). I dettagli stanno nei piani e negli ADR.
+Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0 e A1 (catalogo e schede). I dettagli stanno nei piani e negli ADR.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
 1. **SM-3** dopo il 19/12 (vedi Scadenze).
-2. **Studio della sezione Airdrop e dell'agente** che aggiorna dati, news e X (ordine scelto dall'utente il
-   2026-12-02): la [Fase 2](piani/fase-2.md) è sospesa; bozza in `docs/research/02-fonti-airdrop.md` (non nel
-   repository). Gli airdrop saranno soprattutto un raccoglitore di quelli più seguiti, di tipi diversi; i claim di
-   Steem/Hive non ne fanno parte. Firma dal wallet esterno ([ADR 0007](adr/0007-esecuzione-ibrida.md)) da
-   ridecidere nello studio.
+2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0 e A1 fatti; prossimo A2, l'inbox dal canale Telegram curato con le
+   proposte del modello gratuito da approvare. I claim di Steem/Hive non ne fanno parte.
 3. Altre analisi rimandate dall'utente come "belle da avere": soldi fermi, rendimento contro BTC/ETH, rischio
    (volatilità, drawdown, correlazioni).
 4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 9 SaaS.

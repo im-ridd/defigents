@@ -1,0 +1,83 @@
+'use client';
+
+import type { AirdropCardResponse } from '@defigents/api-contract';
+import { useState, type JSX } from 'react';
+import { Alert, Badge, Card, cn } from '@/components/ui.tsx';
+import { REPEAT_LABELS } from '@/lib/airdrops.ts';
+import { api } from '@/lib/api.ts';
+import { errorMessage } from '@/lib/passkeys.ts';
+import { trackingBody } from './tracking.tsx';
+
+/**
+ * What there is to do. Checking a task saves it at once (and starts tracking the card); a daily task
+ * is unchecked again the next day (UTC), a weekly one after seven days.
+ */
+export function TaskList({
+  tenantId,
+  card,
+  canEdit,
+  onSaved,
+}: Readonly<{
+  tenantId: string;
+  card: AirdropCardResponse;
+  canEdit: boolean;
+  onSaved: () => Promise<void>;
+}>): JSX.Element {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const toggle = (taskId: string, done: boolean): void => {
+    const current = card.taskList.filter((t) => t.done && t.id !== taskId).map((t) => t.id);
+    setBusy(taskId);
+    setError(null);
+    api
+      .trackAirdrop(tenantId, card.id, trackingBody(card, { tasksDone: done ? [...current, taskId] : current }))
+      .then(() => onSaved())
+      .catch((failure: unknown) => {
+        setError(errorMessage(failure));
+      })
+      .finally(() => {
+        setBusy(null);
+      });
+  };
+  return (
+    <Card
+      title="Tasks"
+      description={card.tasks > 0 ? `${String(card.tasksDone)} of ${String(card.tasks)} done` : undefined}
+    >
+      {card.taskList.length === 0 ? <p className="text-sm text-zinc-500">No tasks listed.</p> : null}
+      <ul className="space-y-1">
+        {card.taskList.map((task) => (
+          <li key={task.id} className="flex items-start gap-3 rounded-lg px-1 py-1.5">
+            <input
+              type="checkbox"
+              aria-label={task.title}
+              checked={task.done}
+              disabled={!canEdit || busy !== null}
+              onChange={(event) => {
+                toggle(task.id, event.target.checked);
+              }}
+              className="mt-0.5 size-4 shrink-0 accent-emerald-500"
+            />
+            <span className="min-w-0 flex-1 text-sm">
+              <span className={cn('break-words', task.done ? 'text-zinc-500 line-through' : 'text-zinc-100')}>
+                {task.url ? (
+                  <a href={task.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                    {task.title}
+                  </a>
+                ) : (
+                  task.title
+                )}
+              </span>
+            </span>
+            {task.repeat === 'once' ? null : <Badge>{REPEAT_LABELS[task.repeat]}</Badge>}
+          </li>
+        ))}
+      </ul>
+      {error ? (
+        <div className="mt-3">
+          <Alert tone="error">{error}</Alert>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
