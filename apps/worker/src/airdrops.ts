@@ -86,8 +86,8 @@ type ChannelJobDependencies = Pick<AirdropJobDependencies, 'feed' | 'extractor' 
 
 /** The pending posts read by the model; nothing without a model. */
 function readPosts(deps: ChannelJobDependencies): Promise<number> {
-  const { extractor, store } = deps;
-  return extractor ? readPendingPosts({ extractor, store }) : Promise.resolve(0);
+  const { extractor, store, clock } = deps;
+  return extractor ? readPendingPosts({ extractor, store, clock }) : Promise.resolve(0);
 }
 
 /**

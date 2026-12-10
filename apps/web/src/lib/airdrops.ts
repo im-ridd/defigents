@@ -3,7 +3,6 @@ import type {
   AirdropAlertsResponse,
   AirdropCategory,
   AirdropCost,
-  AirdropDeadline,
   AirdropStatus,
   AirdropVenue,
   PostKind,
@@ -117,20 +116,21 @@ export function groupByStatus(projects: readonly AirdropSummary[]): [AirdropStat
   });
 }
 
-export interface Upcoming {
-  readonly project: AirdropSummary;
-  readonly deadline: AirdropDeadline;
+export interface Sections {
+  /** The cards the workspace tracks and did not skip. */
+  readonly mine: AirdropSummary[];
+  /** The cards still open that it does not track, grouped by status. */
+  readonly opportunities: [AirdropStatus, AirdropSummary[]][];
+  /** Ended or skipped: kept for the record. */
+  readonly past: AirdropSummary[];
 }
 
-/** The next deadline of each card still open, within the days given, earliest first. */
-export function upcomingDeadlines(projects: readonly AirdropSummary[], now: Date, withinDays = 30): Upcoming[] {
-  return projects
-    .flatMap((project) =>
-      project.nextDeadline && project.status !== 'ended' && daysUntil(project.nextDeadline.date, now) <= withinDays
-        ? [{ project, deadline: project.nextDeadline }]
-        : [],
-    )
-    .toSorted((a, b) => a.deadline.date.localeCompare(b.deadline.date));
+/** The page's sections (A7), each in the order of the list. */
+export function sectionsOf(projects: readonly AirdropSummary[]): Sections {
+  const mine = projects.filter((p) => p.tracking !== null && p.tracking !== 'skipped');
+  const past = projects.filter((p) => p.tracking === 'skipped' || (p.tracking === null && p.status === 'ended'));
+  const open = projects.filter((p) => p.tracking === null && p.status !== 'ended');
+  return { mine, opportunities: groupByStatus(open), past };
 }
 
 /** A list typed in one field ("Solana, Arbitrum"): trimmed, without empties or repeats. */

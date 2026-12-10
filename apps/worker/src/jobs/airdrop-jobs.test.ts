@@ -5,6 +5,7 @@ import type {
   ExtractedProject,
   FeedPost,
   PostExtraction,
+  ReadProject,
 } from '@defigents/core';
 import { ProviderError } from '@defigents/providers';
 import { describe, expect, it } from 'vitest';
@@ -16,6 +17,7 @@ import {
   POSTS_PER_RUN,
   readChannel,
   readPendingPosts,
+  referencedPosts,
   type AirdropStore,
   type PendingPost,
   type ProposalRecord,
@@ -95,8 +97,9 @@ class MemoryStore implements AirdropStore {
   }
 }
 
-function project(name: string): ExtractedProject {
+function project(name: string): ReadProject {
   return {
+    role: 'opportunity',
     name,
     ticker: null,
     category: 'perp_dex',
@@ -110,6 +113,13 @@ function project(name: string): ExtractedProject {
     links: ['https://example.com/ref'],
     why: '',
   };
+}
+
+/** The project as stored: without what it is to the reader. */
+function stored(name: string): ExtractedProject {
+  const { role, ...rest } = project(name);
+  expect(role).toBe('opportunity');
+  return rest;
 }
 
 function pending(id: number, text = `Post ${String(id)}`, replyTo: number | null = null): PendingPost {
@@ -189,12 +199,12 @@ describe('readPendingPosts', () => {
         ? { kind: 'new_airdrop', summary: 'A perp DEX.', projects: [project('Example Perp')] }
         : { kind: 'market_or_trading', summary: 'BTC.', projects: [project('Bitcoin')] },
     );
-    expect(await readPendingPosts({ extractor: model, store })).toBe(2);
+    expect(await readPendingPosts({ extractor: model, store, clock })).toBe(2);
     expect(store.saved).toEqual([
       {
         postId: 1,
         kind: 'new_airdrop',
-        proposals: [{ projectId: null, name: 'Example Perp', project: project('Example Perp') }],
+        proposals: [{ projectId: null, name: 'Example Perp', project: stored('Example Perp') }],
       },
       { postId: 2, kind: 'market_or_trading', proposals: [] },
     ]);
@@ -206,8 +216,21 @@ describe('readPendingPosts', () => {
     store.cardList = [{ id: 'card-1', name: 'Example Perp', links: [] }];
     store.postCards.set(3, ['card-1']);
     const model = extractor(() => ({ kind: 'airdrop_update', summary: 'Snapshot.', projects: [] }));
-    await readPendingPosts({ extractor: model, store });
+    await readPendingPosts({ extractor: model, store, clock });
     expect(store.saved[0]?.proposals.map((p) => [p.projectId, p.name])).toEqual([['card-1', 'Example Perp']]);
+  });
+
+  it('sends a post linking an earlier one to the card of that post, and nothing it does not name', async () => {
+    const store = new MemoryStore();
+    store.pending = [
+      pending(9, 'Tokenomics are out, as seen HERE https://t.me/example/3'),
+      pending(10, 'EXTENDED tokenomics: 30% to the airdrop'),
+    ];
+    store.cardList = [{ id: 'card-1', name: 'Imperial', links: [] }];
+    store.postCards.set(3, ['card-1']);
+    const model = extractor(() => ({ kind: 'airdrop_update', summary: '', projects: [project('Imperial')] }));
+    await readPendingPosts({ extractor: model, store, clock });
+    expect(store.saved.map((s) => s.proposals.map((p) => p.projectId))).toEqual([['card-1'], []]);
   });
 
   it('tells the model the names of the cards and of the new projects in the inbox, also those of this run', async () => {
@@ -216,7 +239,7 @@ describe('readPendingPosts', () => {
     store.cardList = [{ id: 'card-1', name: 'Pacifica', links: [] }];
     store.openNames = ['Imperial', 'pacifica'];
     const model = extractor(() => ({ kind: 'new_airdrop', summary: '', projects: [project('Example Perp')] }));
-    await readPendingPosts({ extractor: model, store });
+    await readPendingPosts({ extractor: model, store, clock });
     expect(model.known).toEqual([
       ['Pacifica', 'Imperial'],
       ['Pacifica', 'Imperial', 'Example Perp'],
@@ -225,10 +248,10 @@ describe('readPendingPosts', () => {
 
   it('cuts names longer than the catalog allows', async () => {
     const store = new MemoryStore();
-    store.pending = [pending(1)];
     const long = 'x'.repeat(120);
+    store.pending = [pending(1, `New: ${long}`)];
     const model = extractor(() => ({ kind: 'new_airdrop', summary: '', projects: [project(long)] }));
-    await readPendingPosts({ extractor: model, store });
+    await readPendingPosts({ extractor: model, store, clock });
     expect(store.saved[0]?.proposals[0]?.name).toHaveLength(80);
   });
 
@@ -240,7 +263,7 @@ describe('readPendingPosts', () => {
         ? new ProviderError('model', 'invalid-response', 'not the schema')
         : { kind: 'other', summary: '', projects: [] },
     );
-    expect(await readPendingPosts({ extractor: model, store })).toBe(1);
+    expect(await readPendingPosts({ extractor: model, store, clock })).toBe(1);
     expect(store.failures).toEqual([{ postId: 1, error: 'model: not the schema', maxAttempts: MAX_ATTEMPTS }]);
     expect(store.saved.map((s) => s.postId)).toEqual([2]);
   });
@@ -249,7 +272,7 @@ describe('readPendingPosts', () => {
     const store = new MemoryStore();
     store.pending = [pending(1), pending(2)];
     const model = extractor(() => new ProviderError('model', 'rate-limited', 'slow down'));
-    await expect(readPendingPosts({ extractor: model, store })).rejects.toThrow('slow down');
+    await expect(readPendingPosts({ extractor: model, store, clock })).rejects.toThrow('slow down');
     expect(model.asked).toHaveLength(1);
     expect(store.failures).toEqual([]);
   });
@@ -258,7 +281,7 @@ describe('readPendingPosts', () => {
     const store = new MemoryStore();
     store.pending = Array.from({ length: POSTS_PER_RUN + 5 }, (_, i) => pending(i + 1));
     const model = extractor(() => ({ kind: 'other', summary: '', projects: [] }));
-    expect(await readPendingPosts({ extractor: model, store })).toBe(POSTS_PER_RUN);
+    expect(await readPendingPosts({ extractor: model, store, clock })).toBe(POSTS_PER_RUN);
   });
 });
 
@@ -278,5 +301,12 @@ describe('runChannel', () => {
     const feed = channel([feedPost(1), feedPost(2)]);
     expect(await runChannel({ feed, extractor: undefined, store, clock })).toBe(2);
     expect(store.saved).toEqual([]);
+  });
+});
+
+describe('referencedPosts', () => {
+  it('finds the post answered and the posts of the same channel linked, not itself nor others', () => {
+    const text = 'see https://t.me/example/3, https://t.me/s/Example/4, https://t.me/other/5, t.me/example/9';
+    expect(referencedPosts({ source: SOURCE, id: 9, text, replyTo: 2 })).toEqual([2, 3, 4]);
   });
 });

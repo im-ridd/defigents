@@ -90,6 +90,23 @@
   pagina Airdrops e in una riga sulla home; ricompense Merkl dei wallet EVM ogni 6 ore, con il link alla pagina di
   Merkl per riscuoterle. Dettagli nell'ADR 0037.
 
+### A7 — Riordino (richiesta dell'utente del 2026-12-10; fatto il 2026-12-10, pulizia della produzione da fare)
+L'analisi della produzione ha trovato notizie attaccate alla scheda sbagliata (il modello riusava i nomi delle schede
+note), doppioni non riconosciuti (Tx/TxFlow, xSTOCK/xStocks, VAR/Variational), cose che non sono airdrop (cashback,
+gare di trading, rimborsi, strumenti dell'autore) ed eventi già finiti proposti come nuovi.
+- **Regola:** una scheda è un progetto dove c'è qualcosa da fare (farmare o riscuotere). Una notizia diventa al più
+  una riga della cronologia di una scheda esistente, mai una scheda nuova; il resto si archivia senza proposta.
+- **Lettura più severa:** il modello dice per ogni progetto se è un'opportunità, una notizia o non un airdrop; il
+  nome deve comparire nel post (nome, ticker o sito) o il post deve rispondere o rimandare a un post della scheda; i
+  post riassuntivi aggiornano solo le schede esistenti; claim e TGE passati da più di 30 giorni non diventano schede.
+- **Doppioni:** nella revisione il suggerimento "probabilmente è X" (ticker, prefisso, singolare/plurale) con il
+  passaggio all'aggiornamento di quella scheda; nell'inbox l'indicazione dei gruppi simili.
+- **Pagina:** "I miei airdrop", "Opportunità", "Finiti", e un riquadro su cosa l'app fa e non fa.
+- **Produzione:** righe sbagliate tolte dalla cronologia e proposte aperte rilette con le regole nuove, dopo l'OK
+  dell'utente sull'elenco.
+- Fatto tutto tranne la pulizia della produzione, che si fa dopo il deploy; la pagina è "My airdrops",
+  "Opportunities", "Ended or skipped". Dettagli nell'ADR 0037.
+
 ## Fuori da questa fase
 - Lettura di X (a pagamento) e di altri canali; agente che cerca airdrop da solo.
 - Firma dal wallet esterno e signer interno.

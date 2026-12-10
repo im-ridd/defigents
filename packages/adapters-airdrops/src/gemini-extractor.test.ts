@@ -38,6 +38,7 @@ const raw = (extra: Record<string, unknown>) => ({
   projects: [
     {
       name: ' Example ',
+      role: 'opportunity',
       ticker: '$EXM',
       category: 'perp_dex',
       chains: ['Solana', ' '],
@@ -64,6 +65,7 @@ describe('GeminiAirdropExtractor', () => {
     expect(extraction.projects).toMatchObject([
       {
         name: 'Example Perp',
+        role: 'opportunity',
         category: 'perp_dex',
         chains: ['Solana'],
         raisedUsd: '12500000',
@@ -79,6 +81,7 @@ describe('GeminiAirdropExtractor', () => {
     expect(extraction.projects).toEqual([
       {
         name: 'Example',
+        role: 'opportunity',
         ticker: 'EXM',
         category: 'perp_dex',
         chains: ['Solana'],
@@ -99,6 +102,11 @@ describe('GeminiAirdropExtractor', () => {
       answering(raw({ raised_usd: '12.5M', status: 'unknown', category: 'something' })),
     ).extract(SAMPLE_POST);
     expect(extraction.projects[0]).toMatchObject({ raisedUsd: null, status: null, category: 'other' });
+  });
+
+  it('takes a project it cannot place as news: it may update a card, never make one', async () => {
+    const extraction = await create(answering(raw({ role: 'maybe' }))).extract(SAMPLE_POST);
+    expect(extraction.projects[0]?.role).toBe('news');
   });
 
   it('refuses an answer that is not the schema', async () => {

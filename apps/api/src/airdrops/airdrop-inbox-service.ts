@@ -10,7 +10,7 @@ import {
   type PostKind,
   type ProposedProject,
 } from '@defigents/api-contract';
-import { groupProposals } from '@defigents/core';
+import { groupProposals, similarNames } from '@defigents/core';
 import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
 import type { AirdropInboxRepository, CardRow, InboxRead, ProposalRow } from './airdrop-inbox-repository.ts';
@@ -96,7 +96,27 @@ function endsOf(group: Group): { first: Proposal; last: Proposal } {
   return { first, last };
 }
 
-function summaryOf(group: Group): AirdropProposalGroupSummary {
+/** The names a group goes by: its posts' names, each once. */
+const namesOf = (group: Group): string[] => [...new Set(group.items.map((item) => item.name))];
+
+/** Whether a name looks like one of the group's (similarNames). */
+const looksLike = (group: Group, name: string): boolean => namesOf(group).some((own) => similarNames(own, name));
+
+/** The cards, other than its own, that a new group's posts may be about. */
+function similarCards(group: Group, cards: readonly CardRow[]): CardRow[] {
+  if (group.card) return [];
+  return cards.filter((card) => looksLike(group, card.name));
+}
+
+/** A card or another group whose name looks like the group's, for the inbox's hint. */
+function similarTo(group: Group, groups: readonly Group[], cards: readonly CardRow[]): string | null {
+  const card = similarCards(group, cards)[0];
+  if (card) return card.name;
+  const other = groups.find((g) => g !== group && g.card === null && namesOf(g).some((name) => looksLike(group, name)));
+  return other ? nameOf(other) : null;
+}
+
+function summaryOf(group: Group, similar: string | null): AirdropProposalGroupSummary {
   const { first, last } = endsOf(group);
   return {
     id: first.id,
@@ -110,6 +130,7 @@ function summaryOf(group: Group): AirdropProposalGroupSummary {
     firstPostedAt: first.postedAt.toISOString(),
     lastPostedAt: last.postedAt.toISOString(),
     pasted: group.items.some((item) => item.source === MANUAL_SOURCE),
+    similarTo: similar,
   };
 }
 
@@ -139,8 +160,9 @@ export class AirdropInboxService {
 
   async list(session: SessionContext): Promise<AirdropProposalsResponse> {
     const read = await this.#deps.inbox.inbox(await this.#curator(session));
-    const groups = groupsOf(read)
-      .map(summaryOf)
+    const all = groupsOf(read);
+    const groups = all
+      .map((group) => summaryOf(group, similarTo(group, all, read.cards)))
       .sort((a, b) => b.lastPostedAt.localeCompare(a.lastPostedAt));
     return { groups, pendingPosts: read.pendingPosts, failedPosts: read.failedPosts };
   }
@@ -148,9 +170,8 @@ export class AirdropInboxService {
   /** The group of open proposals a proposal belongs to, with their posts. */
   async group(session: SessionContext, proposalId: string): Promise<AirdropProposalGroupResponse> {
     const userId = await this.#curator(session);
-    const group = groupsOf(await this.#deps.inbox.inbox(userId)).find((g) =>
-      g.items.some((item) => item.id === proposalId),
-    );
+    const read = await this.#deps.inbox.inbox(userId);
+    const group = groupsOf(read).find((g) => g.items.some((item) => item.id === proposalId));
     if (!group) throw new NotFoundError('Proposal not found');
     const posts = await this.#deps.inbox.postTexts(
       userId,
@@ -172,6 +193,7 @@ export class AirdropInboxService {
         postText: texts.get(item.id)?.postText ?? '',
         postUrl: texts.get(item.id)?.postUrl ?? null,
       })),
+      similarCards: similarCards(group, read.cards).map((card) => ({ id: card.id, name: card.name })),
     };
   }
 

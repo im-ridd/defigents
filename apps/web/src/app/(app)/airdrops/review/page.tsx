@@ -1,6 +1,7 @@
 'use client';
 
 import type { AirdropCardResponse, AirdropProposalGroupResponse, AirdropProposalView } from '@defigents/api-contract';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { CardForm } from '@/components/airdrops/card-form.tsx';
@@ -20,6 +21,8 @@ interface Review {
   readonly group: AirdropProposalGroupResponse;
   /** The card the group updates; null for a new card. */
   readonly card: AirdropCardResponse | null;
+  /** The curator chose the card (a similar one): the worker had not matched it. */
+  readonly chosen: boolean;
 }
 
 /** The timeline line of each post, by proposal. */
@@ -166,6 +169,37 @@ function useDecision(review: Review): {
   return { busy, error, approve, dismiss, leaveOut };
 }
 
+/**
+ * A new group whose name looks like a card's (A7): it may be news about that card ("VAR" for
+ * Variational). The curator decides; reviewing it as news reloads the form from the card.
+ */
+function SameProject({ review }: Readonly<{ review: Review }>): JSX.Element | null {
+  const { group, card, chosen } = review;
+  if (chosen && card) {
+    return (
+      <Alert tone="info">
+        Reviewed as news about {card.name}.{' '}
+        <Link href={reviewHref(group.id)} className="underline">
+          Review as a new card instead
+        </Link>
+      </Alert>
+    );
+  }
+  if (card || group.similarCards.length === 0) return null;
+  return (
+    <Alert tone="warning">
+      <span className="block">Maybe the same project as a card already there:</span>
+      <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+        {group.similarCards.map((similar) => (
+          <Link key={similar.id} href={`${reviewHref(group.id)}&card=${similar.id}`} className="underline">
+            Review as news about {similar.name}
+          </Link>
+        ))}
+      </span>
+    </Alert>
+  );
+}
+
 function Reviewer({ review }: Readonly<{ review: Review }>): JSX.Element {
   const { group, card } = review;
   const [lines, setLines] = useState<Lines>(() => initialLines(review));
@@ -181,6 +215,7 @@ function Reviewer({ review }: Readonly<{ review: Review }>): JSX.Element {
       }
       actions={card ? <Badge tone="warn">Update</Badge> : <Badge tone="good">New card</Badge>}
     >
+      <SameProject review={review} />
       <Card
         title={several ? `Posts (${String(group.proposals.length)})` : 'Post'}
         description="Oldest first. Each post can add a line to the card's timeline, dated and linked to it."
@@ -228,18 +263,23 @@ function Reviewer({ review }: Readonly<{ review: Review }>): JSX.Element {
 function ReviewFromAddress(): JSX.Element {
   const { tenant } = useSession();
   const tenantId = tenant?.id;
-  const id = useSearchParams().get('id') ?? undefined;
+  const params = useSearchParams();
+  const id = params.get('id') ?? undefined;
+  // A card the curator chose among the similar ones (A7).
+  const chosenId = params.get('card');
   const load = useCallback(async (): Promise<Review | undefined> => {
     if (id === undefined || tenantId === undefined) return undefined;
     const group = await api.airdropProposalGroup(id);
-    const card = group.projectId === null ? null : await api.airdrop(tenantId, group.projectId);
-    return { group, card };
-  }, [id, tenantId]);
+    const chosen = group.projectId === null && group.similarCards.some((c) => c.id === chosenId);
+    const target = chosen ? chosenId : group.projectId;
+    const card = target === null ? null : await api.airdrop(tenantId, target);
+    return { group, card, chosen };
+  }, [id, tenantId, chosenId]);
   // Read fresh: the form starts from what is saved now.
   const { data, error } = useApiData(load);
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
   if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
-  return <Reviewer key={data.group.proposals.map((p) => p.id).join()} review={data} />;
+  return <Reviewer key={`${data.group.proposals.map((p) => p.id).join()}/${data.card?.id ?? ''}`} review={data} />;
 }
 
 /** One project of the inbox (Fase 2 A2): its posts, and the card they make or change. */

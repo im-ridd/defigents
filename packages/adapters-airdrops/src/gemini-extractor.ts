@@ -1,13 +1,14 @@
 import {
   AIRDROP_CATEGORIES,
   POST_KINDS,
+  PROJECT_ROLES,
   type AirdropDeadline,
   type AirdropExtractor,
   type AirdropStatus,
   type DecimalString,
-  type ExtractedProject,
   type ExtractionRequest,
   type PostExtraction,
+  type ReadProject,
 } from '@defigents/core';
 import { ProviderError, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
@@ -43,7 +44,13 @@ const RESPONSE_JSON_SCHEMA = {
           name: {
             type: 'string',
             description:
-              'Project name as commonly written. Reuse the exact name from the known list for the same project.',
+              'Project name as the post writes it. Only if the post names a project of the known list, use the spelling of the list.',
+          },
+          role: {
+            type: 'string',
+            enum: PROJECT_ROLES,
+            description:
+              'opportunity: something the reader can do now to earn an airdrop (farm points, use a testnet, deposit in a points campaign, register, claim). news: facts about it with nothing new to do (TGE date, tokenomics, points given out, a season ending). not_an_airdrop: promotions, cashback, referral or trading contests with fixed prizes, giveaways, refunds after a hack, a project shutting down, tools or strategies of the channel author.',
           },
           ticker: { type: ['string', 'null'] },
           category: { type: 'string', enum: AIRDROP_CATEGORIES },
@@ -76,7 +83,19 @@ const RESPONSE_JSON_SCHEMA = {
           },
           why: { type: 'string', description: 'Why the author finds it interesting, one sentence in English.' },
         },
-        required: ['name', 'category', 'chains', 'status', 'backers', 'cost', 'tasks', 'deadlines', 'links', 'why'],
+        required: [
+          'name',
+          'role',
+          'category',
+          'chains',
+          'status',
+          'backers',
+          'cost',
+          'tasks',
+          'deadlines',
+          'links',
+          'why',
+        ],
       },
     },
     summary: { type: 'string', description: 'What the post says, one sentence in English.' },
@@ -85,13 +104,17 @@ const RESPONSE_JSON_SCHEMA = {
 } as const;
 
 const INSTRUCTIONS = `You read posts of a Telegram channel that curates crypto airdrops (often in Italian).
-For each post: say what it is about and, for every airdrop project it talks about, extract the facts.
-Only use what the post says; never invent numbers, dates or links. Market opinions, token buys and
-trading calls are "market_or_trading" with no projects unless they also give airdrop news.
+For each post: say what it is about and, for every airdrop project it names, extract the facts and
+say what it is to the reader (role). Only list projects the post names; the known list is only for
+spelling, never a guess for a post that does not name a project. Only use what the post says; never
+invent numbers, dates or links. Market opinions, token buys and trading calls are
+"market_or_trading" with no projects unless they also give airdrop news.
 Write tasks, why and summary in English. Today's date is the post date given.`;
 
 const ProjectSchema = z.object({
   name: z.string(),
+  // Unsure means news: it can update a card, never make one.
+  role: z.enum(PROJECT_ROLES).catch('news'),
   ticker: z.string().nullish(),
   category: z.enum(AIRDROP_CATEGORIES).catch('other'),
   chains: z.array(z.string()).catch([]),
@@ -137,11 +160,12 @@ function httpsLink(link: string): boolean {
   return url.protocol === 'https:' && link.length <= 2048;
 }
 
-function project(raw: z.infer<typeof ProjectSchema>): ExtractedProject {
+function project(raw: z.infer<typeof ProjectSchema>): ReadProject {
   const ticker = raw.ticker?.replace(/^\$/, '').trim() ?? '';
   const raised = raw.raised_usd?.trim() ?? '';
   return {
     name: raw.name.trim().slice(0, 80),
+    role: raw.role,
     ticker: ticker === '' ? null : ticker.slice(0, 20),
     category: raw.category,
     chains: short(raw.chains),

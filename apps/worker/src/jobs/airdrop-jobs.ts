@@ -89,6 +89,31 @@ export async function readChannel(deps: ChannelDependencies): Promise<number> {
 export interface ReadingDependencies {
   readonly extractor: AirdropExtractor;
   readonly store: AirdropStore;
+  readonly clock: Clock;
+}
+
+/** Links to a post of a Telegram channel: `t.me/<channel>/<id>` or `t.me/s/<channel>/<id>`. */
+const TELEGRAM_POST = /t\.me\/(?:s\/)?(\w+)\/(\d+)/g;
+
+/**
+ * The posts of its own channel a post answers or links to: the author updates a project by replying
+ * to its post or by linking it ("seen HERE").
+ */
+export function referencedPosts(post: Pick<PendingPost, 'source' | 'id' | 'text' | 'replyTo'>): number[] {
+  const channel = post.source.startsWith('telegram:') ? post.source.slice('telegram:'.length).toLowerCase() : null;
+  const ids = new Set<number>(post.replyTo === null ? [] : [post.replyTo]);
+  for (const match of post.text.matchAll(TELEGRAM_POST)) {
+    if (channel !== null && match[1]?.toLowerCase() === channel) ids.add(Number(match[2]));
+  }
+  ids.delete(post.id);
+  return [...ids];
+}
+
+/** The cards of the posts a post answers or links to, each once. */
+async function answeredCards(post: PendingPost, store: AirdropStore): Promise<string[]> {
+  const cards = new Set<string>();
+  for (const id of referencedPosts(post)) for (const card of await store.cardsOfPost(post.source, id)) cards.add(card);
+  return [...cards];
 }
 
 /** Failures about the post itself, not about the model's service: the next post may well work. */
@@ -128,8 +153,14 @@ async function readPost(
     postedAt: post.postedAt,
     knownProjects: known,
   });
-  const answered = post.replyTo === null ? [] : await deps.store.cardsOfPost(post.source, post.replyTo);
-  const proposals = proposalsOf(extraction, post.text, cards, answered).map((draft) => ({
+  const context = {
+    text: post.text,
+    postedAt: post.postedAt,
+    now: new Date(deps.clock.now()),
+    cards,
+    answeredCards: await answeredCards(post, deps.store),
+  };
+  const proposals = proposalsOf(extraction, context).map((draft) => ({
     projectId: draft.projectId,
     name: draft.project.name.slice(0, NAME_LIMIT),
     project: draft.project,

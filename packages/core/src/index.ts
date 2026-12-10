@@ -287,6 +287,7 @@ export {
   AIRDROP_COSTS,
   AIRDROP_STATUSES,
   POST_KINDS,
+  PROJECT_ROLES,
   type AirdropCategory,
   type AirdropCost,
   type AirdropDeadline,
@@ -298,10 +299,28 @@ export {
   type FeedPost,
   type PostExtraction,
   type PostKind,
+  type ProjectRole,
+  type ReadProject,
 } from './airdrops/model.ts';
 export { groupProposals, type GroupableProposal, type ProposalGroup } from './airdrops/groups.ts';
-export { matchingCard, nameKey, projectKey, projectKeys, siteName, type CardRef } from './airdrops/identity.ts';
-export { groundedProject, proposalsOf, type ProposalDraft } from './airdrops/proposals.ts';
+export {
+  matchingCard,
+  nameKey,
+  projectKey,
+  projectKeys,
+  similarNames,
+  siteName,
+  type CardRef,
+} from './airdrops/identity.ts';
+export {
+  groundedProject,
+  namedIn,
+  proposalsOf,
+  ROUNDUP_PROJECTS,
+  STALE_EVENT_MS,
+  type ProposalDraft,
+  type ReadingContext,
+} from './airdrops/proposals.ts';
 export {
   costPerPoint,
   AIRDROP_VENUES,

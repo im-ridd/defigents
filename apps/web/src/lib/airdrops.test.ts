@@ -10,8 +10,8 @@ import {
   parseUsd,
   raisedTotal,
   relativeDay,
+  sectionsOf,
   splitList,
-  upcomingDeadlines,
 } from './airdrops.ts';
 
 const NOW = new Date('2026-12-09T23:30:00Z');
@@ -54,17 +54,25 @@ describe('airdrops', () => {
     ]);
   });
 
-  it('lists the deadlines of the next days, earliest first, without ended cards', () => {
-    const list = upcomingDeadlines(
-      [
-        project('late', 'farming', '2027-03-01'),
-        project('soon', 'snapshot', '2026-12-12'),
-        project('over', 'ended', '2026-12-10'),
-        project('next', 'farming', '2026-12-25'),
-      ],
-      NOW,
-    );
-    expect(list.map((u) => u.project.id)).toEqual(['soon', 'next']);
+  it('splits the cards: mine, the opportunities by status, then the ended and skipped', () => {
+    const tracked = (id: string, status: AirdropSummary['status'], tracking: AirdropSummary['tracking']) => ({
+      ...project(id, status, null),
+      tracking,
+    });
+    const sections = sectionsOf([
+      tracked('mine', 'farming', 'farming'),
+      tracked('done', 'claim', 'done'),
+      tracked('no', 'farming', 'skipped'),
+      project('open', 'farming', null),
+      project('claim', 'claim', null),
+      project('over', 'ended', null),
+    ]);
+    expect(sections.mine.map((p) => p.id)).toEqual(['mine', 'done']);
+    expect(sections.opportunities.map(([status, list]) => [status, list.map((p) => p.id)])).toEqual([
+      ['claim', ['claim']],
+      ['farming', ['open']],
+    ]);
+    expect(sections.past.map((p) => p.id)).toEqual(['no', 'over']);
   });
 
   it('reads typed lists and dollar amounts', () => {

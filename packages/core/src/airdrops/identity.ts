@@ -129,3 +129,20 @@ export function matchingCard(
   const sharing = cards.filter((card) => projectKeys(card.name, card.links).some((key) => keys.has(key)));
   return sharing.length === 1 ? (sharing[0] ?? null) : null;
 }
+
+/** A key this short is too common to suggest anything ("x", "a"). */
+const MIN_SIMILAR_KEY = 2;
+
+const singular = (key: string): string => (key.length > 3 && key.endsWith('s') ? key.slice(0, -1) : key);
+
+/**
+ * Whether two names may be the same project though their keys differ (A7): a plural ("xStock" and
+ * "xStocks"), or one the start of the other ("Tx" and "TxFlow", "VAR" and "Variational"). Only a
+ * hint for the curator: "True" and "True North" may well be two projects.
+ */
+export function similarNames(a: string, b: string): boolean {
+  const [x, y] = [singular(projectKey(a)), singular(projectKey(b))];
+  if (x.length < MIN_SIMILAR_KEY || y.length < MIN_SIMILAR_KEY) return false;
+  if (x === y) return projectKey(a) !== projectKey(b);
+  return x.startsWith(y) || y.startsWith(x);
+}

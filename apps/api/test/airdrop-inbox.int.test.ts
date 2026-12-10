@@ -237,6 +237,16 @@ describe('airdrop inbox (A2)', () => {
     expect((await inbox()).groups).toEqual([]);
   });
 
+  it('hints at the card a new group may be about, without matching it', async () => {
+    await channelPost(5, ['Inbox']);
+    const list = await inbox();
+    expect(list.groups).toEqual([expect.objectContaining({ name: 'Inbox', projectId: null, similarTo: 'Inbox Perp' })]);
+    const id = idOf(list, 'Inbox');
+    const read = await group(id);
+    expect(read.similarCards.map((c) => c.name)).toEqual(['Inbox Perp']);
+    expect((await alice.client.post(`/api/operator/airdrop-proposals/${id}/dismiss`, { ids: [id] })).status).toBe(200);
+  });
+
   it('stores a pasted post for the model and asks the worker to read it', async () => {
     const before = (await inbox()).pendingPosts;
     const response = await alice.client.post('/api/operator/airdrop-posts', {

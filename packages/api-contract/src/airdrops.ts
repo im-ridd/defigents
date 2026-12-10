@@ -398,6 +398,8 @@ export const airdropProposalGroupSummary = z.object({
   lastPostedAt: isoDate,
   /** Whether a post of it was pasted by the operator. */
   pasted: z.boolean(),
+  /** A card or another group whose name looks like the same project (A7): a hint, not a match. */
+  similarTo: z.string().nullable(),
 });
 export type AirdropProposalGroupSummary = z.infer<typeof airdropProposalGroupSummary>;
 
@@ -433,6 +435,8 @@ export const airdropProposalGroupResponse = z.object({
   projectName: z.string().nullable(),
   /** Oldest first: merged in this order, the newest news wins. */
   proposals: z.array(airdropProposalView).min(1),
+  /** Cards whose name looks like the same project (A7): the group may be news about one of them. */
+  similarCards: z.array(z.object({ id: uuid, name: z.string() })),
 });
 export type AirdropProposalGroupResponse = z.infer<typeof airdropProposalGroupResponse>;
 

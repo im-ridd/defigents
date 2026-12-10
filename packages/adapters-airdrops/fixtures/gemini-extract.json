@@ -10,7 +10,7 @@
               "role": "user",
               "parts": [
                 {
-                  "text": "You read posts of a Telegram channel that curates crypto airdrops (often in Italian).\nFor each post: say what it is about and, for every airdrop project it talks about, extract the facts.\nOnly use what the post says; never invent numbers, dates or links. Market opinions, token buys and\ntrading calls are \"market_or_trading\" with no projects unless they also give airdrop news.\nWrite tasks, why and summary in English. Today's date is the post date given.\n\nKnown projects: Variational, Pacifica\n\nPost date: 2026-12-09\nPost:\n🚀 Nuovo airdrop: Example Perp, perp DEX su Solana.\nHanno raccolto 12,5M$ da Fund Alpha e Beta Ventures. Costo basso.\nCosa fare:\n- volume settimanale di almeno 1000$\n- check-in giornaliero sulla dashboard\nApp: https://app.example-perp.xyz/ref?code=TAVERNA\nSnapshot della Season 1 il 2027-01-15."
+                  "text": "You read posts of a Telegram channel that curates crypto airdrops (often in Italian).\nFor each post: say what it is about and, for every airdrop project it names, extract the facts and\nsay what it is to the reader (role). Only list projects the post names; the known list is only for\nspelling, never a guess for a post that does not name a project. Only use what the post says; never\ninvent numbers, dates or links. Market opinions, token buys and trading calls are\n\"market_or_trading\" with no projects unless they also give airdrop news.\nWrite tasks, why and summary in English. Today's date is the post date given.\n\nKnown projects: Variational, Pacifica\n\nPost date: 2026-12-09\nPost:\n🚀 Nuovo airdrop: Example Perp, perp DEX su Solana.\nHanno raccolto 12,5M$ da Fund Alpha e Beta Ventures. Costo basso.\nCosa fare:\n- volume settimanale di almeno 1000$\n- check-in giornaliero sulla dashboard\nApp: https://app.example-perp.xyz/ref?code=TAVERNA\nSnapshot della Season 1 il 2027-01-15."
                 }
               ]
             }
@@ -32,7 +32,12 @@
                     "properties": {
                       "name": {
                         "type": "string",
-                        "description": "Project name as commonly written. Reuse the exact name from the known list for the same project."
+                        "description": "Project name as the post writes it. Only if the post names a project of the known list, use the spelling of the list."
+                      },
+                      "role": {
+                        "type": "string",
+                        "enum": ["opportunity", "news", "not_an_airdrop"],
+                        "description": "opportunity: something the reader can do now to earn an airdrop (farm points, use a testnet, deposit in a points campaign, register, claim). news: facts about it with nothing new to do (TGE date, tokenomics, points given out, a season ending). not_an_airdrop: promotions, cashback, referral or trading contests with fixed prizes, giveaways, refunds after a hack, a project shutting down, tools or strategies of the channel author."
                       },
                       "ticker": {
                         "type": ["string", "null"]
@@ -113,6 +118,7 @@
                     },
                     "required": [
                       "name",
+                      "role",
                       "category",
                       "chains",
                       "status",
@@ -144,8 +150,8 @@
               "content": {
                 "parts": [
                   {
-                    "text": "{\n  \"kind\": \"new_airdrop\",\n  \"projects\": [\n    {\n      \"name\": \"Example Perp\",\n      \"ticker\": null,\n      \"category\": \"perp_dex\",\n      \"chains\": [\n        \"Solana\"\n      ],\n      \"status\": \"farming\",\n      \"raised_usd\": \"12500000\",\n      \"backers\": [\n        \"Fund Alpha\",\n        \"Beta Ventures\"\n      ],\n      \"cost\": \"low\",\n      \"tasks\": [\n        \"generate weekly volume of at least 1000$\",\n        \"daily check-in on the dashboard\"\n      ],\n      \"deadlines\": [\n        {\n          \"what\": \"Snapshot of Season 1\",\n          \"date\": \"2027-01-15\"\n        }\n      ],\n      \"links\": [\n        \"https://app.example-perp.xyz/ref?code=TAVERNA\"\n      ],\n      \"why\": \"It is a perp DEX on Solana backed by notable funds with a low cost to farm.\"\n    }\n  ],\n  \"summary\": \"Example Perp on Solana has launched an airdrop campaign with low costs and a Season 1 snapshot scheduled for January 15, 2027.\"\n}",
-                    "thoughtSignature": "EqQBCqEBAVjVB3sI0gAuZn7rO0maa7OLitN0y4/Q8/p56AyI6b1ifB9Y5Y9hEeM5d6MNU7r5lA6xkeikjcwsEM8JvwrpYAO5JfU/It3RsXlI3QNmBLYpTF0P9TMKCkRCVEvVRzYcnWZ2msaCtWnr/FZP3yfkU6vCcYW9ZQvI5kb/JrqtHbiH7TnjwUSV+1svBOWRo+cNlqbB6Xwgnw3iGc0uZjScNuc="
+                    "text": "{\n  \"kind\": \"new_airdrop\",\n  \"projects\": [\n    {\n      \"name\": \"Example Perp\",\n      \"role\": \"opportunity\",\n      \"ticker\": null,\n      \"category\": \"perp_dex\",\n      \"chains\": [\n        \"Solana\"\n      ],\n      \"status\": \"farming\",\n      \"raised_usd\": \"12500000\",\n      \"backers\": [\n        \"Fund Alpha\",\n        \"Beta Ventures\"\n      ],\n      \"cost\": \"low\",\n      \"tasks\": [\n        \"Generate a weekly volume of at least 1000 dollars\",\n        \"Do a daily check-in on the dashboard\"\n      ],\n      \"deadlines\": [\n        {\n          \"what\": \"Season 1 snapshot\",\n          \"date\": \"2027-01-15\"\n        }\n      ],\n      \"links\": [\n        \"https://app.example-perp.xyz/ref?code=TAVERNA\"\n      ],\n      \"why\": \"It is a well-backed perpetual DEX on Solana with clear tasks and a low cost to farm.\"\n    }\n  ],\n  \"summary\": \"Example Perp is a new perpetual DEX on Solana that raised 12.5 million dollars and offers an airdrop opportunity by trading and checking in daily.\"\n}",
+                    "thoughtSignature": "EqQBCqEBAVjVB3u7M1226l6RtoRybLySUqUpsPk/YQh3iVIErC/v1sG8DOO1+AMTVgVpJQC5GW2yUhEUWcy5jeUia1SAqdHowRWeTGH5kGu5X3jDkVfxvNaapfswNdvsXTH0J3ZmM8pwtfVqnt7eP7eNFhDMWGHXIMEzUK6NrO4FmmZM+m1YifCQn7RXK03azx4wxv2bcgWJDq8ZQXy7wedyBjjI8Ag="
                   }
                 ],
                 "role": "model"
@@ -155,19 +161,19 @@
             }
           ],
           "usageMetadata": {
-            "promptTokenCount": 243,
-            "candidatesTokenCount": 297,
-            "totalTokenCount": 540,
+            "promptTokenCount": 283,
+            "candidatesTokenCount": 309,
+            "totalTokenCount": 592,
             "promptTokensDetails": [
               {
                 "modality": "TEXT",
-                "tokenCount": 243
+                "tokenCount": 283
               }
             ],
             "serviceTier": "standard"
           },
           "modelVersion": "gemini-3.5-flash-lite",
-          "responseId": "H8kZa4usOYD6xs0PpMPc6Qk"
+          "responseId": "GMAaa4fpNuCH28oP_qvvoQM"
         }
       }
     }

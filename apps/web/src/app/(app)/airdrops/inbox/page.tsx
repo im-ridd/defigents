@@ -35,6 +35,9 @@ function GroupRow({ group }: Readonly<{ group: AirdropProposalGroupSummary }>): 
             {group.status ? <Badge tone={STATUS_TONE[group.status]}>{STATUS_LABELS[group.status]}</Badge> : null}
           </span>
           {group.summary ? <span className="mt-1 block text-xs text-zinc-400">{group.summary}</span> : null}
+          {group.similarTo === null ? null : (
+            <span className="mt-1 block text-xs text-amber-300">Maybe the same as {group.similarTo}</span>
+          )}
         </span>
         <span className="shrink-0 text-right text-xs text-zinc-500">
           <span className="block">{spanOf(group)}</span>

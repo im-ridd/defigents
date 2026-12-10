@@ -1,5 +1,6 @@
 import {
   AIRDROP_CATEGORIES,
+  PROJECT_ROLES,
   AIRDROP_COSTS,
   AIRDROP_STATUSES,
   POST_KINDS,
@@ -71,6 +72,7 @@ export function describeAirdropExtractorContract(name: string, contract: Airdrop
       for (const project of extraction.projects) {
         expect(project.name).not.toBe('');
         expect(AIRDROP_CATEGORIES).toContain(project.category);
+        expect(PROJECT_ROLES).toContain(project.role);
         if (project.status !== null) expect(AIRDROP_STATUSES).toContain(project.status);
         if (project.cost !== null) expect(AIRDROP_COSTS).toContain(project.cost);
         if (project.raisedUsd !== null) expect(project.raisedUsd).toMatch(/^\d+(?:\.\d+)?$/);

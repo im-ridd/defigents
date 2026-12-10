@@ -4,7 +4,8 @@
  * few projects, and Pacifica's answers about a public account. Run manually:
  * `pnpm --filter @defigents/adapters-airdrops record-fixtures` (reads GOOGLE_AI_API_KEY from the root
  * .env), or `… record-fixtures facts` for DefiLlama only, `… record-fixtures venue` for Pacifica only
- * and `… record-fixtures rewards` for Merkl only (no key).
+ * `… record-fixtures rewards` for Merkl only (no key)
+ * and `… record-fixtures gemini` for Gemini only (needs the key).
  * The key travels in a header and is never saved; check the files anyway.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -135,7 +136,26 @@ async function recordRewards(): Promise<void> {
   console.warn(`merkl rewards saved (${String(exchanges.length)} answers)`);
 }
 
+/** Gemini's answer to the sample post (the key from GOOGLE_AI_API_KEY, never saved). */
+async function recordGemini(): Promise<void> {
+  const apiKey = process.env.GOOGLE_AI_API_KEY?.trim() ?? '';
+  if (apiKey.length === 0) throw new Error('GOOGLE_AI_API_KEY is missing');
+  const recorder = recordingFetch([apiKey]);
+  const gate = new ProviderGate('gemini', { ...DEFAULT_GATE_POLICY, maxAttempts: 1 });
+  const extraction = await new GeminiAirdropExtractor({
+    apiKey,
+    http: new HttpClient(gate, { fetch: recorder.fetch, timeoutMs: 90_000 }),
+  }).extract(SAMPLE_POST);
+  console.warn(`gemini: ${extraction.kind}, ${String(extraction.projects.length)} projects`);
+  writeFileSync(resolve(dir, 'gemini-extract.json'), `${preciseJson({ exchanges: recorder.exchanges }, 2)}\n`);
+}
+
 const only = process.argv[2];
+if (only === 'gemini') {
+  await recordGemini();
+  console.warn('saved: check that no key is in it');
+  process.exit(0);
+}
 if (only === 'rewards') {
   await recordRewards();
   process.exit(0);
@@ -154,14 +174,5 @@ writeFileSync(resolve(dir, 'telegram-page-before.html'), await page(oldest));
 writeFileSync(resolve(dir, 'telegram-before.txt'), `${String(oldest)}\n`);
 console.warn(`channel pages saved (before=${String(oldest)})`);
 
-const apiKey = process.env.GOOGLE_AI_API_KEY?.trim() ?? '';
-if (apiKey.length === 0) throw new Error('GOOGLE_AI_API_KEY is missing');
-const recorder = recordingFetch([apiKey]);
-const gate = new ProviderGate('gemini', { ...DEFAULT_GATE_POLICY, maxAttempts: 1 });
-const extraction = await new GeminiAirdropExtractor({
-  apiKey,
-  http: new HttpClient(gate, { fetch: recorder.fetch, timeoutMs: 90_000 }),
-}).extract(SAMPLE_POST);
-console.warn(`gemini: ${extraction.kind}, ${String(extraction.projects.length)} projects`);
-writeFileSync(resolve(dir, 'gemini-extract.json'), `${preciseJson({ exchanges: recorder.exchanges }, 2)}\n`);
+await recordGemini();
 console.warn('saved fixtures: check that no key is in them');

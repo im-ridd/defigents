@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchingCard, nameKey, projectKey, projectKeys, siteName } from './identity.ts';
+import { matchingCard, nameKey, projectKey, projectKeys, siteName, similarNames } from './identity.ts';
 
 describe('airdrop project identity', () => {
   it('compares names without case, spaces or punctuation', () => {
@@ -46,5 +46,20 @@ describe('airdrop project identity', () => {
     expect(matchingCard({ name: 'Pacifica Exchange', links: [] }, cards)?.id).toBe('pac-x');
     expect(matchingCard({ name: 'Pacifica Protocol', links: [] }, cards)).toBeNull();
     expect(matchingCard({ name: 'Imperial', links: [] }, cards)).toBeNull();
+  });
+});
+
+describe('similarNames', () => {
+  it('hints at plurals and at a name that starts another', () => {
+    expect(similarNames('xSTOCK', 'xStocks')).toBe(true);
+    expect(similarNames('Tx', 'TxFlow')).toBe(true);
+    expect(similarNames('VAR', 'Variational')).toBe(true);
+    expect(similarNames('Aligned', 'AlignedLayer')).toBe(true);
+  });
+
+  it('says nothing of the same name, of different names, or of a single letter', () => {
+    expect(similarNames('Saturn', 'SATURN')).toBe(false);
+    expect(similarNames('Saturn', 'Extended')).toBe(false);
+    expect(similarNames('X', 'Xenon')).toBe(false);
   });
 });

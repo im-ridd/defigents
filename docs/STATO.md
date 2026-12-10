@@ -137,8 +137,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Pagina del trader**: curva del PnL o del conto, posizioni aperte, analisi, etichette, token, gestione.
 
 ### Airdrops ([Fase 2](piani/fase-2.md), [ADR 0037](adr/0037-airdrop-da-canale-curato-e-modello-di-linguaggio.md))
-- Sezione **Airdrops** (anche nella barra in basso su telefono): catalogo uguale per tutti i workspace, raggruppato
-  per stato (claim aperto, snapshot vicino, farming, finito) con le scadenze dei prossimi 30 giorni in cima.
+- Sezione **Airdrops** (anche nella barra in basso su telefono): catalogo uguale per tutti i workspace, diviso in
+  "My airdrops" (le schede seguite), "Opportunities" (per stato: claim aperto, snapshot vicino, farming) e "Ended or
+  skipped", con un riquadro che spiega cosa l'app fa e non fa.
 - Pagina della scheda: perché vale, scadenze, task (una volta, ogni giorno, ogni settimana; si spuntano e si salvano
   subito), fatti (raccolto, backer, reti, costo, link, post del canale), cronologia e il **mio seguito** (stato,
   wallet usati, speso, note) visibile solo al workspace.
@@ -163,6 +164,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Avvisi e claim** (A6): in cima alla pagina Airdrops la card "Alerts" (claim aperto, snapshot annunciato, scadenze
   dei prossimi 7 giorni sulle schede seguite; "Dismiss" per chiuderli) e la card "Rewards to claim" con le ricompense
   Merkl dei wallet EVM, lette ogni 6 ore; sulla home una riga che porta alla pagina quando c'è qualcosa da fare.
+- **Riordino** (A7): una scheda nasce solo da un'opportunità (farmare o riscuotere); le notizie vanno nella cronologia
+  di una scheda esistente, il resto si scarta. Una proposta si attacca a una scheda solo se il post la nomina o
+  risponde a un suo post; i riassunti aggiornano solo schede esistenti; claim e TGE vecchi di oltre 30 giorni non
+  creano schede. Inbox e revisione suggeriscono la scheda forse uguale ("Maybe the same as", "Review as news about").
 
 ### Pagina operatore
 - Solo per l'account della piattaforma ([ADR 0031](adr/0031-pagina-operatore.md)): stato della lettura di ogni
@@ -222,11 +227,11 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ### Fatto finora (in breve)
 Fasi 0, 1 e 1b (reti, staking nativo, saldi manuali), 3 (Earn), 4 (storico e valore passato), 4b (Analytics: 4b-1
 composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange in sola lettura), pagina operatore,
-Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto) e A6 (avvisi e ricompense Merkl). I dettagli stanno nei piani e negli ADR.
+Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl) e A7 (riordino). I dettagli stanno nei piani e negli ADR.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
 1. **SM-3** dopo il 19/12 (vedi Scadenze).
-2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A6 fatti. Restano l'interruttore della pubblicazione automatica
+2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A7 fatti (la pulizia dei dati di A7 in produzione dopo il deploy). Restano l'interruttore della pubblicazione automatica
    (dopo qualche settimana di inbox), la firma dei claim dall'app (ADR 0007) e gli avvisi fuori dall'app (fase degli
    alert).
 3. Altre analisi rimandate dall'utente come "belle da avere": soldi fermi, rendimento contro BTC/ETH, rischio

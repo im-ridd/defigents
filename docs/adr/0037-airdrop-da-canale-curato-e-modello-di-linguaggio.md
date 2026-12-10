@@ -3,7 +3,7 @@
 - **Stato:** Accettato (2026-12-09; catalogo realizzato nel blocco A1, inbox dal canale nel blocco A2, fatti del
   progetto nel blocco A3 il 2026-12-10, proposte raggruppate per progetto e attività dai wallet nel blocco A4 il
   2026-12-10, trading su Pacifica e costo per punto nel blocco A5 il 2026-12-10, avvisi e ricompense Merkl nel
-  blocco A6 il 2026-12-10)
+  blocco A6 il 2026-12-10, riordino della lettura e della pagina nel blocco A7 il 2026-12-10)
 - **Data:** 2026-12-09
 - **Base:** [ADR 0002](0002-capacita-e-registro-fornitori.md) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md) ·
   [ADR 0031](0031-pagina-operatore.md) · [piano della Fase 2](../piani/fase-2.md)
@@ -192,6 +192,28 @@ Spike A0 del 2026-12-09 (`spikes/airdrops`), su 6 mesi del canale:
   dollaro. La firma del claim dall'app resta un passo successivo (ADR 0007); il canale esterno (Telegram, push) arriva
   con la fase degli alert.
 
+### Come è fatto il riordino (blocco A7, 2026-12-10)
+L'analisi della produzione ha trovato notizie attaccate alla scheda sbagliata (il modello riusava un nome dell'elenco
+delle schede note anche quando il post parlava d'altro), doppioni non riconosciuti, cose che non sono airdrop e
+claim finiti da mesi proposti come nuovi.
+- **Regola:** una scheda è un progetto dove c'è qualcosa da fare (farmare o riscuotere). Una notizia diventa al più
+  una riga della cronologia di una scheda esistente; il resto non diventa una proposta.
+- **Ruolo:** per ogni progetto il modello dice `opportunity`, `news` o `not_an_airdrop` (cashback, gare di trading,
+  rimborsi, strumenti dell'autore del canale); un ruolo non valido vale `news`, il caso più prudente. I
+  `not_an_airdrop` si scartano; una scheda nuova nasce solo da un'`opportunity`. L'elenco delle schede note serve
+  al modello solo per scrivere il nome giusto.
+- **Nome nel post:** una proposta si attacca a una scheda solo se il post nomina il progetto (nome, nome ridotto,
+  ticker, nome del sito proprio, nome della scheda; i nomi corti solo come parole intere) oppure risponde o rimanda
+  (link `t.me/<canale>/<id>`) a un post già attribuito a quella scheda, e parla di un solo progetto.
+- **Riassunti e eventi vecchi:** un post con 3 o più progetti aggiorna solo schede esistenti; un claim o un TGE
+  passato da più di 30 giorni rispetto al post non crea una scheda.
+- **Doppioni:** non si uniscono da soli (vedi le alternative). L'inbox mostra "Maybe the same as X" quando il nome
+  di un gruppo nuovo assomiglia a una scheda (singolare e plurale, uno prefisso dell'altro); la revisione offre
+  "Review as news about X", che apre lo stesso gruppo come aggiornamento di quella scheda.
+- **Pagina:** "My airdrops" (le schede seguite), "Opportunities" (non seguite e non finite, per stato), "Ended or
+  skipped" (le prime 3, poi "Show more") e il riquadro "How this section works": cosa è una scheda, cosa legge l'app
+  da sola, e che non può sapere l'idoneità né l'importo e non riscuote mai al posto dell'utente.
+
 ## Alternative scartate
 - **CryptoRank** (da $149 al mese per l'elenco): troppo caro per uso personale; da rivalutare per il SaaS.
 - **Leggere il canale con un account Telegram (MTProto):** serve solo per i canali privati; questo è pubblico.
@@ -205,6 +227,11 @@ Spike A0 del 2026-12-09 (`spikes/airdrops`), su 6 mesi del canale:
   e prelievi.
 - **Paginare i fill con il cursore di Pacifica fra un giro e l'altro:** un cursore salvato può scadere; il tempo del
   fill più vecchio letto no.
+- **Lasciare decidere al modello se il post nomina il progetto:** è proprio l'errore trovato in produzione; il
+  controllo sul testo è deterministico e si testa.
+- **Togliere al modello l'elenco delle schede note:** i nomi tornerebbero scritti in modi diversi (più doppioni).
+- **Unire da sole le schede con nomi simili** (Tx e TxFlow, xSTOCK e xStocks): stessa ragione di sopra; il
+  suggerimento costa un clic e non fonde progetti diversi.
 - **Avvisi salvati da un job** invece che calcolati alla lettura: servirebbero solo per mandarli fuori dall'app, che
   arriva con la fase degli alert; calcolarli dalle schede e dalle chiusure non può dare avvisi vecchi.
 - **Chiudere le ricompense come gli avvisi:** sono un saldo, non una notizia; spariscono quando si riscuotono.

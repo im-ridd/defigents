@@ -3,92 +3,107 @@
 import type { AirdropStatus, AirdropSummary } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, useState, type JSX } from 'react';
-import { AirdropTile, projectHref } from '@/components/airdrops/airdrop-tile.tsx';
+import { AirdropTile } from '@/components/airdrops/airdrop-tile.tsx';
 import { AlertsCard, RewardsCard } from '@/components/airdrops/alerts.tsx';
-import { Alert, Card, Page, SectionTitle, ShowMore, Toggle } from '@/components/ui.tsx';
-import { formatDeadlineDay, groupByStatus, relativeDay, STATUS_LABELS, upcomingDeadlines } from '@/lib/airdrops.ts';
+import { Alert, Page, SectionTitle, ShowMore } from '@/components/ui.tsx';
+import { sectionsOf, STATUS_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
-import { usePageState } from '@/lib/preferences.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
-type Shown = 'all' | 'tracked';
-
-const SHOWN: readonly { value: Shown; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'tracked', label: 'Tracked' },
-];
-
 const STATUS_HINTS: Readonly<Record<AirdropStatus, string>> = {
-  claim: 'The tokens can be claimed now.',
+  claim: 'The tokens can be claimed now: worth it only if you used the project before.',
   snapshot: 'A snapshot is announced: the last chance to count.',
   farming: 'Still time to farm.',
-  ended: 'Over: kept for the record.',
+  ended: 'Over.',
 };
 
-/** Ended cards shown before "Show more". */
-const ENDED_SHOWN = 3;
+/** Ended or skipped cards shown before "Show more". */
+const PAST_SHOWN = 3;
 
-function ComingUp({ projects, now }: Readonly<{ projects: readonly AirdropSummary[]; now: Date }>): JSX.Element | null {
-  const upcoming = upcomingDeadlines(projects, now);
-  if (upcoming.length === 0) return null;
+function Tiles({ projects, now }: Readonly<{ projects: readonly AirdropSummary[]; now: Date }>): JSX.Element {
   return (
-    <Card title="Coming up" description="Deadlines of the next 30 days.">
-      <ul className="divide-y divide-zinc-800 text-sm">
-        {upcoming.map(({ project, deadline }) => (
-          <li key={project.id}>
-            <Link href={projectHref(project.id)} className="flex items-center justify-between gap-3 py-2.5">
-              <span className="min-w-0">
-                <span className="block truncate font-medium text-zinc-100">{project.name}</span>
-                <span className="block truncate text-xs text-zinc-400">{deadline.what}</span>
-              </span>
-              <span className="shrink-0 text-right text-xs">
-                <span className="block text-zinc-200">{relativeDay(deadline.date, now)}</span>
-                <span className="block text-zinc-500">{formatDeadlineDay(deadline.date)}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {projects.map((p) => (
+        <AirdropTile key={p.id} project={p} now={now} />
+      ))}
+    </div>
   );
 }
 
-function StatusGroup({
-  status,
-  projects,
-  now,
-}: Readonly<{ status: AirdropStatus; projects: readonly AirdropSummary[]; now: Date }>): JSX.Element {
-  const [open, setOpen] = useState(false);
-  const cut = status === 'ended' && !open ? ENDED_SHOWN : projects.length;
+/** What the section does and does not do, in a few lines (A7). */
+function HowItWorks(): JSX.Element {
+  return (
+    <details className="rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-sm text-zinc-300">
+      <summary className="cursor-pointer font-medium text-zinc-100">How this section works</summary>
+      <ul className="mt-3 list-disc space-y-1.5 pl-5">
+        <li>
+          A card is a project where there is something to do: farm points or claim tokens. Cards come from a curated
+          channel and are checked before they are published; news about a project goes in its timeline.
+        </li>
+        <li>
+          Track a card to note your wallets, tasks, costs and points. The app then reads by itself your activity on the
+          project&apos;s contracts or trading venue, and warns you about claims, snapshots and deadlines.
+        </li>
+        <li>
+          It cannot know whether you are eligible nor how much you will get: projects do not publish that in advance. It
+          never claims for you: claims are signed with your own wallet on the project&apos;s site.
+        </li>
+      </ul>
+    </details>
+  );
+}
+
+function Mine({ projects, now }: Readonly<{ projects: readonly AirdropSummary[]; now: Date }>): JSX.Element {
   return (
     <section>
-      <SectionTitle title={STATUS_LABELS[status]} count={projects.length} hint={STATUS_HINTS[status]} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {projects.slice(0, cut).map((p) => (
-          <AirdropTile key={p.id} project={p} now={now} />
-        ))}
-      </div>
-      {status === 'ended' ? (
-        <ShowMore
-          hidden={projects.length - cut}
-          open={open}
-          onToggle={() => {
-            setOpen(!open);
-          }}
-        />
-      ) : null}
+      <SectionTitle title="My airdrops" count={projects.length} hint="The cards you track." />
+      {projects.length === 0 ? (
+        <p className="text-sm text-zinc-500">Nothing tracked yet: open an opportunity below and track it.</p>
+      ) : (
+        <Tiles projects={projects} now={now} />
+      )}
     </section>
   );
 }
 
-function Empty({ tracked, curator }: Readonly<{ tracked: boolean; curator: boolean }>): JSX.Element {
-  if (tracked) return <p className="text-sm text-zinc-500">Nothing tracked yet: open a card and start tracking it.</p>;
+function Opportunities({
+  groups,
+  now,
+}: Readonly<{ groups: readonly [AirdropStatus, AirdropSummary[]][]; now: Date }>): JSX.Element {
   return (
-    <p className="text-sm text-zinc-500">
-      {curator ? 'No cards yet: add the first one.' : 'No airdrops yet: the list fills in as projects are picked.'}
-    </p>
+    <section className="space-y-6">
+      <SectionTitle title="Opportunities" hint="Picked from the channel, not tracked yet." />
+      {groups.length === 0 ? <p className="text-sm text-zinc-500">No new opportunity right now.</p> : null}
+      {groups.map(([status, list]) => (
+        <div key={status}>
+          <h3 className="mb-1 text-sm font-semibold text-zinc-200">
+            {STATUS_LABELS[status]} <span className="font-normal text-zinc-500">· {list.length}</span>
+          </h3>
+          <p className="mb-3 text-xs text-zinc-500">{STATUS_HINTS[status]}</p>
+          <Tiles projects={list} now={now} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Past({ projects, now }: Readonly<{ projects: readonly AirdropSummary[]; now: Date }>): JSX.Element | null {
+  const [open, setOpen] = useState(false);
+  if (projects.length === 0) return null;
+  return (
+    <section>
+      <SectionTitle title="Ended or skipped" count={projects.length} hint="Kept for the record." />
+      <Tiles projects={open ? projects : projects.slice(0, PAST_SHOWN)} now={now} />
+      <ShowMore
+        hidden={projects.length - PAST_SHOWN}
+        open={open}
+        onToggle={() => {
+          setOpen(!open);
+        }}
+      />
+    </section>
   );
 }
 
@@ -123,24 +138,22 @@ function InboxLink(): JSX.Element {
 }
 
 /**
- * Airdrops (Fase 2, ADR 0037): the projects worth farming, picked from a curated channel and the
- * same for every workspace; what this workspace does about each one.
+ * Airdrops (Fase 2, ADR 0037; sections since A7): what the workspace farms, the opportunities picked
+ * from a curated channel and the same for every workspace, and the past ones.
  */
 export default function AirdropsPage(): JSX.Element {
   const { me, tenant } = useSession();
   const load = useCallback(() => (tenant ? api.airdrops(tenant.id) : Promise.resolve(undefined)), [tenant]);
   const { data, error } = useApiData(load, cacheKey('airdrops', tenant?.id));
-  const [shown, setShown] = usePageState<Shown>('airdrops-shown', 'all');
   const [now] = useState(() => new Date());
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
   if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
-  const projects = shown === 'tracked' ? data.projects.filter((p) => p.tracking !== null) : data.projects;
-  const groups = groupByStatus(projects);
+  const sections = sectionsOf(data.projects);
   return (
     <Page
       width="wide"
       title="Airdrops"
-      description="Projects worth farming, picked from a curated channel, and what you do for each one."
+      description="What you farm, and the opportunities picked from a curated channel."
       actions={
         me.operator ? (
           <div className="flex flex-wrap gap-2">
@@ -155,15 +168,13 @@ export default function AirdropsPage(): JSX.Element {
         ) : null
       }
     >
+      <HowItWorks />
       {tenant ? (
         <MyAlerts tenantId={tenant.id} canDismiss={tenant.role === 'owner' || tenant.role === 'admin'} />
       ) : null}
-      <Toggle label="Cards shown" options={SHOWN} value={shown} onChange={setShown} className="w-fit" />
-      <ComingUp projects={projects} now={now} />
-      {groups.length === 0 ? <Empty tracked={shown === 'tracked'} curator={me.operator} /> : null}
-      {groups.map(([status, list]) => (
-        <StatusGroup key={status} status={status} projects={list} now={now} />
-      ))}
+      <Mine projects={sections.mine} now={now} />
+      <Opportunities groups={sections.opportunities} now={now} />
+      <Past projects={sections.past} now={now} />
     </Page>
   );
 }

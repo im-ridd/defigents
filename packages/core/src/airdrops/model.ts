@@ -80,11 +80,24 @@ export interface ExtractedProject {
   readonly why: string;
 }
 
+/**
+ * What a project is to the reader of the post (A7): something to do now to earn an airdrop (farm,
+ * register, claim), news about it (a date, tokenomics, points given out), or not an airdrop at all
+ * (a promotion, a trading contest with fixed prizes, a refund, a shutdown, the author's own tools).
+ */
+export const PROJECT_ROLES = ['opportunity', 'news', 'not_an_airdrop'] as const;
+export type ProjectRole = (typeof PROJECT_ROLES)[number];
+
+/** A project as the model read it in a post. */
+export interface ReadProject extends ExtractedProject {
+  readonly role: ProjectRole;
+}
+
 export interface PostExtraction {
   readonly kind: PostKind;
   /** One sentence: what the post says. */
   readonly summary: string;
-  readonly projects: readonly ExtractedProject[];
+  readonly projects: readonly ReadProject[];
 }
 
 export interface ExtractionRequest {
