@@ -5,12 +5,14 @@ import {
   airdropCardBody,
   airdropCardResponse,
   airdropDismissBody,
+  airdropLogoBody,
   airdropParams,
   airdropPostBody,
   airdropProjectParams,
   airdropProposalParams,
   airdropProposalGroupResponse,
   airdropProposalsResponse,
+  airdropPublishBody,
   airdropSavedResponse,
   airdropsResponse,
   airdropTrackingBody,
@@ -26,6 +28,8 @@ import type { AirdropService } from '../airdrops/airdrop-service.ts';
 import { requireSession } from '../http/session.ts';
 
 const ok = z.object({ ok: z.literal(true) });
+/** Logos change URL when they change (`?v=`): the browser keeps each for a year. */
+const LOGO_CACHE = 'private, max-age=31536000, immutable';
 const tags = ['airdrops'];
 
 /**
@@ -61,6 +65,15 @@ export function airdropRoutes(
       { schema: { tags, params: airdropParams, response: { 200: airdropCardResponse } } },
       async (request) => airdrops.card(requireSession(request), request.params.tenantId, request.params.projectId),
     );
+    app.get('/airdrops/:projectId/logo', { schema: { tags, params: airdropProjectParams } }, async (request, reply) => {
+      requireSession(request);
+      const logo = await airdrops.logo(request.params.projectId);
+      return reply
+        .type(logo.mime)
+        .header('cache-control', LOGO_CACHE)
+        .header('content-security-policy', "default-src 'none'")
+        .send(logo.bytes);
+    });
     app.put(
       '/tenants/:tenantId/airdrops/:projectId/tracking',
       { schema: { tags, params: airdropParams, body: airdropTrackingBody, response: { 200: ok } } },
@@ -97,6 +110,30 @@ export function airdropRoutes(
       { schema: { tags, params: airdropProjectParams, response: { 200: ok } } },
       async (request) => {
         await airdrops.deleteCard(requireSession(request), request.params.projectId);
+        return { ok: true as const };
+      },
+    );
+    app.post(
+      '/operator/airdrops/:projectId/publish',
+      { schema: { tags, params: airdropProjectParams, body: airdropPublishBody, response: { 200: ok } } },
+      async (request) => {
+        await airdrops.publish(requireSession(request), request.params.projectId, request.body.published);
+        return { ok: true as const };
+      },
+    );
+    app.put(
+      '/operator/airdrops/:projectId/logo',
+      { schema: { tags, params: airdropProjectParams, body: airdropLogoBody, response: { 200: ok } } },
+      async (request) => {
+        await airdrops.setLogo(requireSession(request), request.params.projectId, request.body);
+        return { ok: true as const };
+      },
+    );
+    app.delete(
+      '/operator/airdrops/:projectId/logo',
+      { schema: { tags, params: airdropProjectParams, response: { 200: ok } } },
+      async (request) => {
+        await airdrops.deleteLogo(requireSession(request), request.params.projectId);
         return { ok: true as const };
       },
     );

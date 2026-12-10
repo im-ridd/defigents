@@ -8,6 +8,7 @@ import {
   type AirdropAlertsResponse,
   type AirdropApproveBody,
   type AirdropCardBody,
+  type AirdropLogoBody,
   type AirdropPostBody,
   type AirdropDismissBody,
   type AirdropProposalGroupResponse,
@@ -322,6 +323,12 @@ export const api = {
   updateAirdrop: (projectId: string, body: AirdropCardBody): Promise<AirdropSavedResponse> =>
     request('PUT', `/operator/airdrops/${projectId}`, airdropSavedResponse, body),
   deleteAirdrop: (projectId: string): Promise<unknown> => request('DELETE', `/operator/airdrops/${projectId}`, ok),
+  publishAirdrop: (projectId: string, published: boolean): Promise<unknown> =>
+    request('POST', `/operator/airdrops/${projectId}/publish`, ok, { published }),
+  setAirdropLogo: (projectId: string, body: AirdropLogoBody): Promise<unknown> =>
+    request('PUT', `/operator/airdrops/${projectId}/logo`, ok, body),
+  deleteAirdropLogo: (projectId: string): Promise<unknown> =>
+    request('DELETE', `/operator/airdrops/${projectId}/logo`, ok),
   addAirdropUpdate: (projectId: string, body: AirdropUpdateBody): Promise<AirdropSavedResponse> =>
     request('POST', `/operator/airdrops/${projectId}/updates`, airdropSavedResponse, body),
   deleteAirdropUpdate: (projectId: string, updateId: string): Promise<unknown> =>

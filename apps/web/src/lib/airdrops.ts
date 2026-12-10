@@ -3,10 +3,14 @@ import type {
   AirdropAlertsResponse,
   AirdropCategory,
   AirdropCost,
+  AirdropPriority,
+  AirdropRequirement,
   AirdropStatus,
   AirdropVenue,
+  LinkKind,
   PostKind,
   AirdropSummary,
+  TaskKind,
   TaskRepeat,
   TrackingState,
 } from '@defigents/api-contract';
@@ -77,6 +81,59 @@ export const REPEAT_LABELS: Readonly<Record<TaskRepeat, string>> = {
   daily: 'Daily',
   weekly: 'Weekly',
 };
+
+/** Our judgement of a card (A8). */
+export const PRIORITY_LABELS: Readonly<Record<AirdropPriority, string>> = {
+  high: 'Top pick',
+  medium: 'Worth it',
+  watch: 'Watch',
+};
+
+export const PRIORITY_TONE: Readonly<Record<AirdropPriority, 'good' | 'warn' | 'neutral'>> = {
+  high: 'good',
+  medium: 'warn',
+  watch: 'neutral',
+};
+
+export const REQUIREMENT_LABELS: Readonly<Record<AirdropRequirement, string>> = {
+  wallet: 'Wallet',
+  email: 'Email',
+  x: 'X account',
+  discord: 'Discord',
+  telegram: 'Telegram',
+  kyc: 'KYC',
+  phone: 'Phone number',
+  invite_code: 'Invite code',
+};
+
+/** How a task is done: many airdrops are farmed off chain (A8). */
+export const TASK_KIND_LABELS: Readonly<Record<TaskKind, string>> = {
+  onchain: 'On chain',
+  account: 'On the site',
+  social: 'Social',
+  quest: 'Quest',
+  testnet: 'Testnet',
+  node: 'Node',
+  deposit: 'Deposit',
+  trading: 'Trading',
+  referral: 'Referral',
+  other: 'Other',
+};
+
+export const LINK_KIND_LABELS: Readonly<Record<LinkKind, string>> = {
+  website: 'Website',
+  app: 'App',
+  docs: 'Docs',
+  x: 'X',
+  discord: 'Discord',
+  telegram: 'Telegram',
+  source: 'Source',
+  other: 'Other',
+};
+
+/** Where a card's logo is served (A8); the version changes with the logo, so it is cached for good. */
+export const logoUrl = (projectId: string, version: string): string =>
+  `/api/airdrops/${projectId}/logo?v=${encodeURIComponent(version)}`;
 
 const DAY_MS = 86_400_000;
 

@@ -107,7 +107,24 @@ gare di trading, rimborsi, strumenti dell'autore) ed eventi già finiti proposti
 - Fatto tutto tranne la pulizia della produzione, che si fa dopo il deploy; la pagina è "My airdrops",
   "Opportunities", "Ended or skipped". Dettagli nell'ADR 0037.
 
-## Fuori da questa fase
+### A8 — Schede curate e radar (richiesta dell'utente del 2026-12-10; confermato, A8a fatto il 2026-12-10)
+Dal canale non nascono più schede: il modello gratuito smista, il radar raccoglie i candidati, le schede le scriviamo
+noi dopo una ricerca, per ogni tipo di airdrop ([ADR 0038](../adr/0038-schede-curate-e-radar-degli-airdrop.md)).
+- **A8a — Scheda completa.** Campi nuovi: logo, link con il tipo, priorità, rischi, data di revisione e fonti, fatti
+  chiave (etichetta, valore, fonte, data), tipo dei task, requisiti (wallet, email, X, Discord, KYC), capitale e
+  tempo, bozza o pubblicata (le bozze le vede solo l'operatore). Pagina della scheda rifatta attorno a questi
+  blocchi; contratti e venue restano moduli facoltativi. Storico dei punti scritti a mano nel seguito.
+  Fatto insieme al comando di caricamento (anticipato da A8b) e alle prime schede, Imperial e Pacifica, come bozze.
+- **A8b — Caricamento delle schede.** Script che carica una scheda (JSON con il logo) come bozza con le validazioni
+  dell'API, da eseguire nel container dell'API in produzione; skill del repository con la procedura di analisi e il
+  modello della scheda. Prima prova: riscrivere Imperial e Pacifica.
+- **A8c — Radar.** Candidati (uno per progetto) con i segnali dei post, stato (nuovo, da analizzare, da tenere
+  d'occhio, ignorato, scheda) e note; la pagina Inbox diventa Radar, con le proposte di aggiornamento delle schede
+  esistenti in cima. Le 73 proposte aperte di produzione diventano candidati.
+  **Solo airdrop recenti** (richiesta dell'utente del 2026-12-10): si parte da quelli partiti da poco o con ancora
+  buone possibilità di farming; quelli vecchi di mesi, già farmati da molti o con claim e TGE passati si scartano.
+- **A8d — Prime analisi.** I candidati che l'utente segna "da analizzare" diventano bozze di scheda.
+
 - Lettura di X (a pagamento) e di altri canali; agente che cerca airdrop da solo.
 - Firma dal wallet esterno e signer interno.
 

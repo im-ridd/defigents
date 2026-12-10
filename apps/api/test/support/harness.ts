@@ -115,6 +115,19 @@ export class TestClient {
     return this.request('GET', url);
   }
 
+  /** A GET whose answer is not JSON (an image): its status, headers and bytes. */
+  async getRaw(url: string): Promise<{ status: number; headers: Record<string, unknown>; bytes: Buffer }> {
+    const response = await this.#app.inject({
+      method: 'GET',
+      url,
+      headers: {
+        origin: this.#origin,
+        ...(this.sessionToken ? { cookie: `${SESSION_COOKIE}=${this.sessionToken}` } : {}),
+      },
+    });
+    return { status: response.statusCode, headers: response.headers, bytes: response.rawPayload };
+  }
+
   delete(url: string): Promise<ApiResponse> {
     return this.request('DELETE', url);
   }

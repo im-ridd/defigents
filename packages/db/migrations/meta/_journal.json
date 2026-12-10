@@ -610,6 +610,20 @@
       "when": 1796911000048,
       "tag": "0086_airdrop_alerts_security",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796923750969,
+      "tag": "0087_airdrop_curated_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796923764946,
+      "tag": "0088_airdrop_curated_cards_security",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import { Suspense, useCallback, useState, type JSX } from 'react';
 import { CardForm } from '@/components/airdrops/card-form.tsx';
 import { projectHref } from '@/components/airdrops/airdrop-tile.tsx';
 import { CuratorOnly } from '@/components/airdrops/curator-only.tsx';
+import { LogoEditor } from '@/components/airdrops/logo.tsx';
 import { Alert, Button, Page } from '@/components/ui.tsx';
 import { bodyOf, draftOf, EMPTY_DRAFT, type CardDraft } from '@/lib/airdrop-draft.ts';
 import { api } from '@/lib/api.ts';
@@ -66,7 +67,7 @@ function Editor({ id }: Readonly<{ id: string | undefined }>): JSX.Element {
     [tenantId, id],
   );
   // Read fresh, not from the cache: the form starts from what is saved now.
-  const { data, error: loadError } = useApiData(load);
+  const { data, error: loadError, reload } = useApiData(load);
   const { busy, error, save, remove } = useSave(id);
   if (loadError !== undefined) return <Alert tone="error">{errorMessage(loadError)}</Alert>;
   if (id !== undefined && !data) return <p className="text-sm text-zinc-500">Loading…</p>;
@@ -75,6 +76,11 @@ function Editor({ id }: Readonly<{ id: string | undefined }>): JSX.Element {
       title={data ? `Edit ${data.name}` : 'New card'}
       description="The card is the same for every workspace. Tasks kept here keep what workspaces checked on them."
     >
+      {data ? (
+        <div className="mb-6">
+          <LogoEditor card={data} onSaved={() => void reload()} />
+        </div>
+      ) : null}
       <CardForm
         initial={data ? draftOf(data) : EMPTY_DRAFT}
         busy={busy}
@@ -101,7 +107,7 @@ function EditorFromAddress(): JSX.Element {
   );
 }
 
-/** The curator writes a card by hand (ADR 0037): the platform's own account only. */
+/** The curator writes a card by hand (ADR 0037, A8 layout): the platform's own account only. */
 export default function AirdropEditPage(): JSX.Element {
   return (
     <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>

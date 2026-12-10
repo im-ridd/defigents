@@ -2,9 +2,14 @@ import type {
   AirdropCategory,
   AirdropCost,
   AirdropDeadline,
-  AirdropLink,
+  AirdropKeyFact,
+  AirdropPriority,
+  AirdropRequirement,
   AirdropStatus,
   AirdropVenue,
+  LinkKind,
+  LogoMime,
+  TaskKind,
   TaskRepeat,
   TrackingState,
 } from '@defigents/api-contract';
@@ -21,12 +26,30 @@ import {
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { AirdropExistsError } from '../errors.ts';
 
-const { airdropFacts, airdropProjects, airdropTasks, airdropTracking, airdropUpdates, wallets } = schema;
+const {
+  airdropFacts,
+  airdropLogos,
+  airdropPoints,
+  airdropProjects,
+  airdropTasks,
+  airdropTracking,
+  airdropUpdates,
+  wallets,
+} = schema;
 
 const UNIQUE_VIOLATION = '23505';
 /** The timeline shown on a card: the newest updates. */
 const UPDATES_SHOWN = 100;
 const WEEK_MS = 7 * 86_400_000;
+/** The points history shown on a card: the newest days. */
+const POINTS_SHOWN = 90;
+
+/** A link as stored: those saved before A8 have no kind. */
+export interface StoredLink {
+  readonly label: string;
+  readonly url: string;
+  readonly kind?: LinkKind | undefined;
+}
 
 export interface ProjectRow {
   readonly id: string;
@@ -39,13 +62,23 @@ export interface ProjectRow {
   readonly backers: readonly string[];
   readonly cost: AirdropCost | null;
   readonly why: string;
-  readonly links: readonly AirdropLink[];
+  readonly links: readonly StoredLink[];
   readonly deadlines: readonly AirdropDeadline[];
   readonly sourceUrl: string | null;
   readonly defillamaSlug: string | null;
   readonly coingeckoId: string | null;
   readonly contracts: readonly string[];
   readonly venue: AirdropVenue | null;
+  readonly tagline: string | null;
+  readonly priority: AirdropPriority | null;
+  readonly risks: readonly string[];
+  readonly requirements: readonly AirdropRequirement[];
+  readonly capital: string | null;
+  readonly timeNeeded: string | null;
+  readonly keyFacts: readonly AirdropKeyFact[];
+  /** A day, `2026-12-10`. */
+  readonly reviewedAt: string | null;
+  readonly published: boolean;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
@@ -59,6 +92,7 @@ export interface TaskRow {
   readonly title: string;
   readonly url: string | null;
   readonly repeat: TaskRepeat;
+  readonly kind: TaskKind;
 }
 
 export interface UpdateRow {
@@ -85,6 +119,21 @@ export interface CatalogRead {
   readonly tracking: TrackingRow[];
   /** The last transaction the workspace's wallets sent to each card's contracts (A4). */
   readonly lastActivity: ReadonlyMap<string, Date>;
+  /** When each card's logo was set (A8). */
+  readonly logos: ReadonlyMap<string, Date>;
+}
+
+/** Points a workspace typed for a card on a day (A8). */
+export interface PointsRow {
+  readonly day: string;
+  readonly points: string;
+}
+
+/** A card's logo (A8). */
+export interface LogoRow {
+  readonly mime: LogoMime;
+  readonly bytes: Buffer;
+  readonly updatedAt: Date;
 }
 
 /** A transaction a wallet of the workspace sent to a card's contracts (A4). */
@@ -133,6 +182,10 @@ export interface CardRead {
   readonly trading: TradingRead | undefined;
   /** The workspace's wallets, to drop the ids of those removed since. */
   readonly walletIds: ReadonlySet<string>;
+  /** When the logo was set; undefined without one. */
+  readonly logoAt: Date | undefined;
+  /** Oldest first. */
+  readonly points: PointsRow[];
 }
 
 /** What the workspace saves, with what it needs to compute it. */
@@ -162,14 +215,29 @@ export interface CardRecord {
   readonly backers: readonly string[];
   readonly cost: AirdropCost | null;
   readonly why: string;
-  readonly links: readonly AirdropLink[];
+  readonly links: readonly StoredLink[];
   readonly deadlines: readonly AirdropDeadline[];
   readonly source_url: string | null;
   readonly defillama_slug: string | null;
   readonly coingecko_id: string | null;
   readonly contracts: readonly string[];
   readonly venue: AirdropVenue | null;
-  readonly tasks: readonly { id?: string | undefined; title: string; url: string | null; repeat: TaskRepeat }[];
+  readonly tagline: string | null;
+  readonly priority: AirdropPriority | null;
+  readonly risks: readonly string[];
+  readonly requirements: readonly AirdropRequirement[];
+  readonly capital: string | null;
+  readonly time_needed: string | null;
+  readonly key_facts: readonly AirdropKeyFact[];
+  readonly reviewed_at: string | null;
+  readonly published: boolean;
+  readonly tasks: readonly {
+    id?: string | undefined;
+    title: string;
+    url: string | null;
+    repeat: TaskRepeat;
+    kind: TaskKind;
+  }[];
 }
 
 const projectColumns = {
@@ -190,6 +258,15 @@ const projectColumns = {
   coingeckoId: airdropProjects.coingeckoId,
   contracts: airdropProjects.contracts,
   venue: airdropProjects.venue,
+  tagline: airdropProjects.tagline,
+  priority: airdropProjects.priority,
+  risks: airdropProjects.risks,
+  requirements: airdropProjects.requirements,
+  capital: airdropProjects.capital,
+  timeNeeded: airdropProjects.timeNeeded,
+  keyFacts: airdropProjects.keyFacts,
+  reviewedAt: airdropProjects.reviewedAt,
+  published: airdropProjects.published,
   createdAt: airdropProjects.createdAt,
   updatedAt: airdropProjects.updatedAt,
 };
@@ -200,6 +277,7 @@ const taskColumns = {
   title: airdropTasks.title,
   url: airdropTasks.url,
   repeat: airdropTasks.repeat,
+  kind: airdropTasks.kind,
 };
 
 const trackingColumns = {
@@ -214,21 +292,31 @@ const trackingColumns = {
 };
 
 /** The database keeps the enums as checked text: read back as the contract's types. */
+type CheckedText = 'category' | 'status' | 'cost' | 'venue' | 'priority' | 'requirements' | 'links';
 const asProject = (
-  row: { category: string; status: string; cost: string | null; venue: string | null } & Omit<
-    ProjectRow,
-    'category' | 'status' | 'cost' | 'venue'
-  >,
+  row: {
+    category: string;
+    status: string;
+    cost: string | null;
+    venue: string | null;
+    priority: string | null;
+    requirements: string[];
+    links: { label: string; url: string; kind?: string }[];
+  } & Omit<ProjectRow, CheckedText>,
 ): ProjectRow => ({
   ...row,
   category: row.category as AirdropCategory,
   status: row.status as AirdropStatus,
   cost: row.cost as AirdropCost | null,
   venue: row.venue as AirdropVenue | null,
+  priority: row.priority as AirdropPriority | null,
+  requirements: row.requirements as AirdropRequirement[],
+  links: row.links as StoredLink[],
 });
-const asTask = (row: Omit<TaskRow, 'repeat'> & { repeat: string }): TaskRow => ({
+const asTask = (row: Omit<TaskRow, 'repeat' | 'kind'> & { repeat: string; kind: string }): TaskRow => ({
   ...row,
   repeat: row.repeat as TaskRepeat,
+  kind: row.kind as TaskKind,
 });
 const asTracking = (row: Omit<TrackingRow, 'state'> & { state: string }): TrackingRow => ({
   ...row,
@@ -364,6 +452,23 @@ async function tradingOf(tx: Transaction, projectId: string, weekAgo: Date): Pro
   };
 }
 
+async function logosOf(tx: Transaction): Promise<Map<string, Date>> {
+  const rows = await tx
+    .select({ projectId: airdropLogos.projectId, updatedAt: airdropLogos.updatedAt })
+    .from(airdropLogos);
+  return new Map(rows.map((r) => [r.projectId, r.updatedAt]));
+}
+
+async function pointsOf(tx: Transaction, projectId: string): Promise<PointsRow[]> {
+  const rows = await tx
+    .select({ day: airdropPoints.day, points: airdropPoints.points })
+    .from(airdropPoints)
+    .where(eq(airdropPoints.projectId, projectId))
+    .orderBy(desc(airdropPoints.day))
+    .limit(POINTS_SHOWN);
+  return rows.toReversed();
+}
+
 async function walletIdsOf(tx: Transaction): Promise<Set<string>> {
   const rows = await tx.select({ id: wallets.id }).from(wallets);
   return new Set(rows.map((w) => w.id));
@@ -391,6 +496,7 @@ export class AirdropRepository {
         tasks: tasks.map(asTask),
         tracking: tracking.map(asTracking),
         lastActivity: await lastActivityOf(tx),
+        logos: await logosOf(tx),
       };
     });
   }
@@ -412,6 +518,10 @@ export class AirdropRepository {
         .orderBy(desc(airdropUpdates.postedAt))
         .limit(UPDATES_SHOWN);
       const [facts] = await tx.select().from(airdropFacts).where(eq(airdropFacts.projectId, projectId));
+      const [logo] = await tx
+        .select({ updatedAt: airdropLogos.updatedAt })
+        .from(airdropLogos)
+        .where(eq(airdropLogos.projectId, projectId));
       return {
         project: asProject(project),
         tasks: await tasksOf(tx, projectId),
@@ -421,14 +531,20 @@ export class AirdropRepository {
         activity: await activityOf(tx, projectId),
         trading: project.venue === null ? undefined : await tradingOf(tx, projectId, new Date(now.getTime() - WEEK_MS)),
         walletIds: await walletIdsOf(tx),
+        logoAt: logo?.updatedAt,
+        points: await pointsOf(tx, projectId),
       };
     });
   }
 
-  /** Saves the workspace's tracking of a card; the card's venue, undefined when the card does not exist. */
+  /**
+   * Saves the workspace's tracking of a card, and its points as those of the day given (A8); the
+   * card's venue, undefined when the card does not exist.
+   */
   saveTracking(
     ctx: TenantContext,
     projectId: string,
+    day: string,
     build: (input: TrackingInput) => TrackingRecord,
   ): Promise<{ venue: AirdropVenue | null } | undefined> {
     return withTenant(this.#db, ctx, async (tx) => {
@@ -447,6 +563,15 @@ export class AirdropRepository {
         .insert(airdropTracking)
         .values({ tenantId: ctx.tenantId, projectId, ...values })
         .onConflictDoUpdate({ target: [airdropTracking.tenantId, airdropTracking.projectId], set: values });
+      if (record.points !== null) {
+        await tx
+          .insert(airdropPoints)
+          .values({ tenantId: ctx.tenantId, projectId, day, points: record.points })
+          .onConflictDoUpdate({
+            target: [airdropPoints.tenantId, airdropPoints.projectId, airdropPoints.day],
+            set: { points: record.points },
+          });
+      }
       return { venue: project.venue as AirdropVenue | null };
     });
   }
@@ -480,6 +605,62 @@ export class AirdropRepository {
       if (databaseError(error)?.code === UNIQUE_VIOLATION) throw new AirdropExistsError();
       throw error;
     }
+  }
+
+  /** A card's id by its name, any case (the catalog is global): for the card import (A8). */
+  async idByName(name: string): Promise<string | undefined> {
+    const [row] = await this.#db
+      .select({ id: airdropProjects.id })
+      .from(airdropProjects)
+      .where(sql`lower(${airdropProjects.name}) = lower(${name})`);
+    return row?.id;
+  }
+
+  /** A card's tasks and timeline, for the card import (A8): it keeps the tasks and skips known lines. */
+  async contents(projectId: string): Promise<{ tasks: { id: string; title: string }[]; updates: UpdateRow[] }> {
+    const tasks = await this.#db
+      .select({ id: airdropTasks.id, title: airdropTasks.title })
+      .from(airdropTasks)
+      .where(eq(airdropTasks.projectId, projectId));
+    const updates = await this.#db
+      .select({
+        id: airdropUpdates.id,
+        postedAt: airdropUpdates.postedAt,
+        text: airdropUpdates.text,
+        sourceUrl: airdropUpdates.sourceUrl,
+      })
+      .from(airdropUpdates)
+      .where(eq(airdropUpdates.projectId, projectId));
+    return { tasks, updates };
+  }
+
+  /** A card's logo, any logged-in account may see it (the catalog is global). */
+  async logo(projectId: string): Promise<LogoRow | undefined> {
+    const [row] = await this.#db
+      .select({ mime: airdropLogos.mime, bytes: airdropLogos.bytes, updatedAt: airdropLogos.updatedAt })
+      .from(airdropLogos)
+      .where(eq(airdropLogos.projectId, projectId));
+    return row ? { ...row, mime: row.mime as LogoMime } : undefined;
+  }
+
+  setLogo(userId: string, projectId: string, mime: LogoMime, bytes: Buffer): Promise<boolean> {
+    return this.#curate(userId, sql`SELECT app.airdrop_set_logo(${projectId}::uuid, ${mime}, ${bytes}::bytea) AS ok`);
+  }
+
+  deleteLogo(userId: string, projectId: string): Promise<boolean> {
+    return this.#curate(userId, sql`SELECT app.airdrop_delete_logo(${projectId}::uuid) AS ok`);
+  }
+
+  publish(userId: string, projectId: string, published: boolean): Promise<boolean> {
+    return this.#curate(userId, sql`SELECT app.airdrop_publish(${projectId}::uuid, ${published}) AS ok`);
+  }
+
+  /** Runs a curation function answering a boolean, as the account given. */
+  #curate(userId: string, query: ReturnType<typeof sql>): Promise<boolean> {
+    return withUser(this.#db, userId, async (tx) => {
+      const { rows } = await tx.execute<{ ok: boolean }>(query);
+      return rows[0]?.ok === true;
+    });
   }
 
   deleteCard(userId: string, projectId: string): Promise<boolean> {

@@ -34,6 +34,8 @@ export {
 export {
   airdropAlertDismissals,
   airdropFacts,
+  airdropLogos,
+  airdropPoints,
   airdropPosts,
   airdropProjects,
   airdropProposals,

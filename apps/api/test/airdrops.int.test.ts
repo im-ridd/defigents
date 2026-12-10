@@ -52,6 +52,7 @@ const card = (name: string, extra: Partial<AirdropCardBody> = {}): AirdropCardBo
   coingecko: null,
   contracts: [],
   venue: null,
+  published: true,
   tasks: [
     { title: 'Trade weekly', url: null, repeat: 'weekly' },
     { title: 'Check in', url: 'https://example.com/daily', repeat: 'daily' },
@@ -126,7 +127,9 @@ describe('airdrops (ADR 0037)', () => {
       tasksDone: 0,
       tracking: null,
     });
-    expect(await list(alice.client, aliceTenant)).toEqual(seen);
+    // The curator also sees the drafts (A8), which other tests may have left: the rest is the same.
+    const curated = (await list(alice.client, aliceTenant)).projects.filter((p) => p.published);
+    expect(curated).toEqual(seen.projects);
   });
 
   it('refuses links that are not https', async () => {
@@ -472,5 +475,88 @@ describe('airdrops (ADR 0037)', () => {
     expect((await alice.client.delete(`/api/operator/airdrops/${id}`)).status).toBe(200);
     expect(errorCode(await alice.client.get(`/api/tenants/${aliceTenant}/airdrops/${id}`))).toBe('NOT_FOUND');
     expect((await list(alice.client, aliceTenant)).projects.map((p) => p.id)).not.toContain(id);
+  });
+});
+
+describe('curated cards (A8, ADR 0038)', () => {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+
+  it('keeps a draft to the curator until it is published, with every field of the card', async () => {
+    const id = await create(
+      alice.client,
+      card('Draftdrop', {
+        published: false,
+        tagline: 'A points program on a new chain',
+        priority: 'high',
+        risks: ['Team is anonymous'],
+        requirements: ['wallet', 'x', 'wallet'],
+        capital: '$100-500',
+        timeNeeded: '10 minutes a day',
+        keyFacts: [{ label: 'Airdrop', value: '30% of supply', sourceUrl: 'https://example.com/t', asOf: day(-1) }],
+        reviewedAt: day(0),
+        links: [{ label: 'Docs', url: 'https://example.com/docs', kind: 'docs' }],
+        tasks: [{ title: 'Post on X', url: null, repeat: 'weekly', kind: 'social' }],
+      }),
+    );
+    expect((await list(bob, bobTenant)).projects.map((p) => p.id)).not.toContain(id);
+    expect(errorCode(await bob.get(`/api/tenants/${bobTenant}/airdrops/${id}`))).toBe('NOT_FOUND');
+    expect((await list(alice.client, aliceTenant)).projects.find((p) => p.id === id)).toMatchObject({
+      published: false,
+      priority: 'high',
+      tagline: 'A points program on a new chain',
+      logoVersion: null,
+    });
+    expect(await read(alice.client, aliceTenant, id)).toMatchObject({
+      risks: ['Team is anonymous'],
+      requirements: ['wallet', 'x'],
+      capital: '$100-500',
+      timeNeeded: '10 minutes a day',
+      keyFacts: [{ label: 'Airdrop', value: '30% of supply', sourceUrl: 'https://example.com/t', asOf: day(-1) }],
+      reviewedAt: day(0),
+      links: [{ label: 'Docs', url: 'https://example.com/docs', kind: 'docs' }],
+      taskList: [{ title: 'Post on X', repeat: 'weekly', kind: 'social' }],
+    });
+
+    const path = `/api/operator/airdrops/${id}/publish`;
+    expect(errorCode(await bob.post(path, { published: true }))).toBe('NOT_FOUND');
+    expect((await alice.client.post(path, { published: true })).status).toBe(200);
+    expect((await read(bob, bobTenant, id)).published).toBe(true);
+  });
+
+  it('serves the logo the curator uploads, and refuses what is not the image it says', async () => {
+    const id = (await list(alice.client, aliceTenant)).projects.find((p) => p.name === 'Draftdrop')?.id ?? '';
+    const path = `/api/operator/airdrops/${id}/logo`;
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>').toString('base64');
+    expect(errorCode(await alice.client.put(path, { mime: 'image/png', data: svg }))).toBe('INVALID_LOGO');
+    expect(errorCode(await bob.put(path, { mime: 'image/png', data: PNG.toString('base64') }))).toBe('NOT_FOUND');
+    expect((await alice.client.put(path, { mime: 'image/png', data: PNG.toString('base64') })).status).toBe(200);
+
+    const version = (await read(bob, bobTenant, id)).logoVersion;
+    expect(version).not.toBeNull();
+    const logo = await bob.getRaw(`/api/airdrops/${id}/logo?v=${version ?? ''}`);
+    expect(logo.status).toBe(200);
+    expect(logo.headers['content-type']).toBe('image/png');
+    expect(logo.bytes).toEqual(PNG);
+
+    expect((await alice.client.delete(path)).status).toBe(200);
+    expect((await bob.getRaw(`/api/airdrops/${id}/logo`)).status).toBe(404);
+  });
+
+  it('keeps the points typed each day as the history of the workspace', async () => {
+    const id = (await list(alice.client, aliceTenant)).projects.find((p) => p.name === 'Draftdrop')?.id ?? '';
+    const track = (points: string | null) =>
+      alice.client.put(`/api/tenants/${aliceTenant}/airdrops/${id}/tracking`, {
+        state: 'farming',
+        walletIds: [],
+        tasksDone: [],
+        spentUsd: null,
+        points,
+        notes: null,
+      });
+    expect((await track('100')).status).toBe(200);
+    expect((await track('250.5')).status).toBe(200);
+    expect((await track(null)).status).toBe(200);
+    expect((await read(alice.client, aliceTenant, id)).pointsHistory).toEqual([{ day: day(0), points: '250.5' }]);
+    expect((await read(bob, bobTenant, id)).pointsHistory).toEqual([]);
   });
 });

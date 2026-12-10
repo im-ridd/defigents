@@ -39,12 +39,14 @@ function HowItWorks(): JSX.Element {
       <summary className="cursor-pointer font-medium text-zinc-100">How this section works</summary>
       <ul className="mt-3 list-disc space-y-1.5 pl-5">
         <li>
-          A card is a project where there is something to do: farm points or claim tokens. Cards come from a curated
-          channel and are checked before they are published; news about a project goes in its timeline.
+          A card is a project where there is something to do: farm points or claim tokens. We pick it from a curated
+          channel, research it and write the card ourselves, with our take and its risks; news about it goes in its
+          timeline.
         </li>
         <li>
-          Track a card to note your wallets, tasks, costs and points. The app then reads by itself your activity on the
-          project&apos;s contracts or trading venue, and warns you about claims, snapshots and deadlines.
+          Track a card to note your wallets, tasks, costs and points, also for airdrops farmed off chain. Where the
+          project allows it, the app reads by itself your activity on its contracts or trading venue, and it warns you
+          about claims, snapshots and deadlines.
         </li>
         <li>
           It cannot know whether you are eligible nor how much you will get: projects do not publish that in advance. It

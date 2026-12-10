@@ -3,7 +3,7 @@
 import type { AirdropCardResponse } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { Alert, Badge, Card, cn } from '@/components/ui.tsx';
-import { REPEAT_LABELS } from '@/lib/airdrops.ts';
+import { REPEAT_LABELS, TASK_KIND_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { trackingBody } from './tracking.tsx';
@@ -69,7 +69,10 @@ export function TaskList({
                 )}
               </span>
             </span>
-            {task.repeat === 'once' ? null : <Badge>{REPEAT_LABELS[task.repeat]}</Badge>}
+            <span className="flex shrink-0 flex-wrap justify-end gap-1">
+              {task.kind === 'other' ? null : <Badge>{TASK_KIND_LABELS[task.kind]}</Badge>}
+              {task.repeat === 'once' ? null : <Badge>{REPEAT_LABELS[task.repeat]}</Badge>}
+            </span>
           </li>
         ))}
       </ul>

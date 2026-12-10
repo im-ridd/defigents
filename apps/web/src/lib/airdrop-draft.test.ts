@@ -11,16 +11,16 @@ describe('airdrop draft', () => {
       raised: '12.5M',
       backers: 'Big Fund, Other',
       links: [
-        { label: '', url: 'https://app.example' },
-        { label: 'X', url: ' ' },
+        { label: '', url: 'https://app.example', kind: 'app' },
+        { label: 'X', url: ' ', kind: 'x' },
       ],
       deadlines: [
         { what: 'Snapshot', date: '2026-12-20' },
         { what: '', date: '2026-12-21' },
       ],
       tasks: [
-        { id: 'a', title: 'Trade', url: '', repeat: 'weekly' },
-        { title: ' ', url: '', repeat: 'once' },
+        { id: 'a', title: 'Trade', url: '', repeat: 'weekly', kind: 'trading' },
+        { title: ' ', url: '', repeat: 'once', kind: 'other' },
       ],
     });
     expect(body.error).toBeNull();
@@ -34,15 +34,55 @@ describe('airdrop draft', () => {
       backers: ['Big Fund', 'Other'],
       cost: null,
       why: '',
-      links: [{ label: 'Link', url: 'https://app.example' }],
+      links: [{ label: 'Link', url: 'https://app.example', kind: 'app' }],
       deadlines: [{ what: 'Snapshot', date: '2026-12-20' }],
       sourceUrl: null,
       defillama: null,
       coingecko: null,
       contracts: [],
       venue: null,
-      tasks: [{ id: 'a', title: 'Trade', url: null, repeat: 'weekly' }],
+      tagline: null,
+      priority: null,
+      risks: [],
+      requirements: [],
+      capital: null,
+      timeNeeded: null,
+      keyFacts: [],
+      reviewedAt: null,
+      published: false,
+      tasks: [{ id: 'a', title: 'Trade', url: null, repeat: 'weekly', kind: 'trading' }],
     });
+  });
+
+  it('writes our judgement: risks one per line, key facts with their source, drafts until published', () => {
+    const body = bodyOf({
+      ...EMPTY_DRAFT,
+      name: 'Imperial',
+      tagline: ' Perp aggregator on Solana ',
+      priority: 'high',
+      risks: 'Points can be diluted\n\n Team is new ',
+      requirements: ['wallet', 'invite_code'],
+      capital: '$200+',
+      keyFacts: [
+        { label: 'Season 1', value: '16% of supply', sourceUrl: '', asOf: '2026-11-24' },
+        { label: ' ', value: 'dropped', sourceUrl: '', asOf: '' },
+      ],
+      reviewedAt: '2026-12-10',
+      published: true,
+    }).body;
+    expect(body).toMatchObject({
+      tagline: 'Perp aggregator on Solana',
+      priority: 'high',
+      risks: ['Points can be diluted', 'Team is new'],
+      requirements: ['wallet', 'invite_code'],
+      capital: '$200+',
+      timeNeeded: null,
+      keyFacts: [{ label: 'Season 1', value: '16% of supply', sourceUrl: null, asOf: '2026-11-24' }],
+      reviewedAt: '2026-12-10',
+      published: true,
+    });
+    const tooMany = Array.from({ length: 11 }, (_, i) => `Risk ${String(i)}`).join('\n');
+    expect(bodyOf({ ...EMPTY_DRAFT, name: 'X', risks: tooMany }).error).toMatch(/^Risks/);
   });
 
   it('takes a DefiLlama or CoinGecko id typed or pasted as its page', () => {
@@ -112,12 +152,12 @@ describe('withProposal', () => {
       why: 'Points with a big raise.',
       sourceUrl: 'https://t.me/x/1',
       links: [
-        { label: 'example.com', url: 'https://www.example.com/ref' },
-        { label: 'app.example.com', url: 'https://app.example.com' },
+        { label: 'example.com', url: 'https://www.example.com/ref', kind: 'other' },
+        { label: 'app.example.com', url: 'https://app.example.com', kind: 'other' },
       ],
       tasks: [
-        { title: 'Trade weekly', url: '', repeat: 'once' },
-        { title: 'Bridge funds', url: '', repeat: 'once' },
+        { title: 'Trade weekly', url: '', repeat: 'once', kind: 'other' },
+        { title: 'Bridge funds', url: '', repeat: 'once', kind: 'other' },
       ],
     });
   });
@@ -130,8 +170,8 @@ describe('withProposal', () => {
       chains: 'Solana',
       raised: '7000000',
       why: 'Kept.',
-      links: [{ label: 'App', url: 'https://app.example.com' }],
-      tasks: [{ id: 't1', title: 'trade weekly', url: '', repeat: 'weekly' as const }],
+      links: [{ label: 'App', url: 'https://app.example.com', kind: 'app' as const }],
+      tasks: [{ id: 't1', title: 'trade weekly', url: '', repeat: 'weekly' as const, kind: 'trading' as const }],
     };
     const draft = withProposal(card, proposed);
     expect(draft).toMatchObject({

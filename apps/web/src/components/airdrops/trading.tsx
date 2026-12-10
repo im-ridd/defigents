@@ -101,6 +101,48 @@ export function CostCard({ card }: Readonly<{ card: AirdropCardResponse }>): JSX
           ) : null}
         </Row>
       </dl>
+      <PointsHistory history={card.pointsHistory} />
     </Card>
+  );
+}
+
+/** At most this many days of the points history are listed. */
+const HISTORY_SHOWN = 8;
+
+/**
+ * The points noted day by day (A8), newest first, with what each reading added: the progress of
+ * programs that only show points on their own site.
+ */
+function PointsHistory({ history }: Readonly<{ history: AirdropCardResponse['pointsHistory'] }>): JSX.Element | null {
+  if (history.length < 2) return null;
+  const rows = history
+    .map((entry, i) => ({ ...entry, added: i === 0 ? null : Number(entry.points) - Number(history[i - 1]?.points) }))
+    .toReversed()
+    .slice(0, HISTORY_SHOWN);
+  return (
+    <div className="mt-4">
+      <p className="mb-1 text-xs font-medium text-zinc-400">Points over time</p>
+      <ul className="space-y-1 text-xs">
+        {rows.map((row) => (
+          <li key={row.day} className="flex justify-between gap-3 tabular-nums">
+            <span className="text-zinc-500">{formatDate(`${row.day}T00:00:00Z`)}</span>
+            <span className="text-zinc-200">
+              {formatAmount(row.points)}
+              <Added value={row.added} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Added({ value }: Readonly<{ value: number | null }>): JSX.Element | null {
+  if (value === null || value === 0) return null;
+  return (
+    <span className={value > 0 ? 'ml-2 text-emerald-300' : 'ml-2 text-red-300'}>
+      {value > 0 ? '+' : ''}
+      {formatAmount(String(value))}
+    </span>
   );
 }

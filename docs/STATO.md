@@ -168,6 +168,11 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   di una scheda esistente, il resto si scarta. Una proposta si attacca a una scheda solo se il post la nomina o
   risponde a un suo post; i riassunti aggiornano solo schede esistenti; claim e TGE vecchi di oltre 30 giorni non
   creano schede. Inbox e revisione suggeriscono la scheda forse uguale ("Maybe the same as", "Review as news about").
+- **Schede curate** (A8a, [ADR 0038](adr/0038-schede-curate-e-radar-degli-airdrop.md)): ogni scheda ha logo, una
+  riga su cos'è, il nostro giudizio (priorità, perché vale, rischi, data di revisione), cosa serve (wallet, email,
+  X, KYC…, capitale, tempo), task con il tipo (sulla chain, sul sito, social…), fatti chiave con la fonte. Le
+  schede nuove sono bozze finché l'operatore non le pubblica; si caricano anche da un JSON scritto con Claude
+  (`deploy/airdrop-card.sh`). Il seguito tiene lo storico dei punti, anche per gli airdrop fuori dalla chain.
 
 ### Pagina operatore
 - Solo per l'account della piattaforma ([ADR 0031](adr/0031-pagina-operatore.md)): stato della lettura di ogni
@@ -227,11 +232,11 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ### Fatto finora (in breve)
 Fasi 0, 1 e 1b (reti, staking nativo, saldi manuali), 3 (Earn), 4 (storico e valore passato), 4b (Analytics: 4b-1
 composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange in sola lettura), pagina operatore,
-Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl) e A7 (riordino). I dettagli stanno nei piani e negli ADR.
+Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino) e A8a (schede curate). I dettagli stanno nei piani e negli ADR.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
 1. **SM-3** dopo il 19/12 (vedi Scadenze).
-2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A7 fatti (la pulizia dei dati di A7 in produzione dopo il deploy). Restano l'interruttore della pubblicazione automatica
+2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A7 e A8a fatti; restano A8c (radar dei candidati) e A8d (prime analisi). Restano l'interruttore della pubblicazione automatica
    (dopo qualche settimana di inbox), la firma dei claim dall'app (ADR 0007) e gli avvisi fuori dall'app (fase degli
    alert).
 3. Altre analisi rimandate dall'utente come "belle da avere": soldi fermi, rendimento contro BTC/ETH, rischio

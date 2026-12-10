@@ -4,9 +4,13 @@ import {
   type AirdropCardResponse,
   type AirdropCategory,
   type AirdropCost,
+  type AirdropPriority,
+  type AirdropRequirement,
   type AirdropStatus,
   type AirdropVenue,
+  type LinkKind,
   type ProposedProject,
+  type TaskKind,
   type TaskRepeat,
 } from '@defigents/api-contract';
 import { parseUsd, splitList } from './airdrops.ts';
@@ -34,10 +38,26 @@ export interface CardDraft {
   contracts: string;
   /** The venue whose trading counts for it. */
   venue: AirdropVenue | '';
-  links: { label: string; url: string }[];
+  /** What the project is, in one line (A8). */
+  tagline: string;
+  priority: AirdropPriority | '';
+  /** One per line. */
+  risks: string;
+  requirements: AirdropRequirement[];
+  capital: string;
+  timeNeeded: string;
+  keyFacts: { label: string; value: string; sourceUrl: string; asOf: string }[];
+  /** A day, or empty. */
+  reviewedAt: string;
+  /** Drafts are seen only by the curator. */
+  published: boolean;
+  links: { label: string; url: string; kind: LinkKind }[];
   deadlines: { what: string; date: string }[];
-  tasks: { id?: string; title: string; url: string; repeat: TaskRepeat }[];
+  tasks: { id?: string; title: string; url: string; repeat: TaskRepeat; kind: TaskKind }[];
 }
+
+/** At most this many risks on a card. */
+const MAX_RISKS = 10;
 
 export const EMPTY_DRAFT: CardDraft = {
   name: '',
@@ -54,6 +74,15 @@ export const EMPTY_DRAFT: CardDraft = {
   coingecko: '',
   contracts: '',
   venue: '',
+  tagline: '',
+  priority: '',
+  risks: '',
+  requirements: [],
+  capital: '',
+  timeNeeded: '',
+  keyFacts: [],
+  reviewedAt: '',
+  published: false,
   links: [],
   deadlines: [],
   tasks: [],
@@ -76,11 +105,27 @@ export function draftOf(card: AirdropCardResponse): CardDraft {
     coingecko: card.coingecko ?? '',
     contracts: card.contracts.join('\n'),
     venue: card.venue ?? '',
+    tagline: card.tagline ?? '',
+    priority: card.priority ?? '',
+    risks: card.risks.join('\n'),
+    requirements: [...card.requirements],
+    capital: card.capital ?? '',
+    timeNeeded: card.timeNeeded ?? '',
+    keyFacts: card.keyFacts.map((f) => ({ ...f, sourceUrl: f.sourceUrl ?? '', asOf: f.asOf ?? '' })),
+    reviewedAt: card.reviewedAt ?? '',
+    published: card.published,
     links: card.links.map((l) => ({ ...l })),
     deadlines: card.deadlines.map((d) => ({ ...d })),
-    tasks: card.taskList.map((t) => ({ id: t.id, title: t.title, url: t.url ?? '', repeat: t.repeat })),
+    tasks: card.taskList.map((t) => ({ id: t.id, title: t.title, url: t.url ?? '', repeat: t.repeat, kind: t.kind })),
   };
 }
+
+/** The lines of a text, trimmed, without empty ones. */
+const linesOf = (text: string): string[] =>
+  text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
 
 const orNull = (text: string): string | null => (text.trim() === '' ? null : text.trim());
 
@@ -163,6 +208,7 @@ export function bodyOf(draft: CardDraft): DraftCheck {
   if (ids.error !== null) return refused(ids.error);
   const contracts = contractsOf(draft.contracts);
   if (contracts === null) return refused('Contracts: one EVM contract (0x…) or Solana program per line.');
+  if (linesOf(draft.risks).length > MAX_RISKS) return refused(`Risks: at most ${String(MAX_RISKS)} lines.`);
   return { error: null, body: cardBody(draft, raisedUsd, ids, contracts) };
 }
 
@@ -179,7 +225,7 @@ function cardBody(draft: CardDraft, raisedUsd: string | null, ids: Ids, contract
     why: draft.why.trim(),
     links: draft.links
       .filter((l) => l.url.trim() !== '')
-      .map((l) => ({ label: l.label.trim() === '' ? 'Link' : l.label.trim(), url: l.url.trim() })),
+      .map((l) => ({ label: l.label.trim() === '' ? 'Link' : l.label.trim(), url: l.url.trim(), kind: l.kind })),
     deadlines: draft.deadlines
       .filter((d) => d.what.trim() !== '' && d.date !== '')
       .map((d) => ({ what: d.what.trim(), date: d.date })),
@@ -188,6 +234,7 @@ function cardBody(draft: CardDraft, raisedUsd: string | null, ids: Ids, contract
     coingecko: ids.coingecko,
     contracts,
     venue: draft.venue === '' ? null : draft.venue,
+    ...judgementOf(draft),
     tasks: draft.tasks
       .filter((t) => t.title.trim() !== '')
       .map((t) => ({
@@ -195,7 +242,30 @@ function cardBody(draft: CardDraft, raisedUsd: string | null, ids: Ids, contract
         title: t.title.trim(),
         url: orNull(t.url),
         repeat: t.repeat,
+        kind: t.kind,
       })),
+  };
+}
+
+/** The fields of the card written after a research (A8). */
+function judgementOf(draft: CardDraft) {
+  return {
+    tagline: orNull(draft.tagline),
+    priority: draft.priority === '' ? null : draft.priority,
+    risks: linesOf(draft.risks),
+    requirements: draft.requirements,
+    capital: orNull(draft.capital),
+    timeNeeded: orNull(draft.timeNeeded),
+    keyFacts: draft.keyFacts
+      .filter((f) => f.label.trim() !== '' && f.value.trim() !== '')
+      .map((f) => ({
+        label: f.label.trim(),
+        value: f.value.trim(),
+        sourceUrl: orNull(f.sourceUrl),
+        asOf: f.asOf === '' ? null : f.asOf,
+      })),
+    reviewedAt: draft.reviewedAt === '' ? null : draft.reviewedAt,
+    published: draft.published,
   };
 }
 
@@ -241,11 +311,14 @@ export function withProposal(draft: CardDraft, project: ProposedProject): CardDr
     raised: draft.raised === '' ? (project.raisedUsd ?? '') : draft.raised,
     backers: joinNew(draft.backers, project.backers),
     why: draft.why === '' ? project.why : draft.why,
-    links: [...draft.links, ...newLinks.map((url) => ({ label: linkLabel(url), url }))],
+    links: [...draft.links, ...newLinks.map((url) => ({ label: linkLabel(url), url, kind: 'other' as const }))],
     deadlines: [
       ...draft.deadlines,
       ...missing(draft.deadlines, project.deadlines, (d) => `${d.date} ${lower(d.what)}`),
     ],
-    tasks: [...draft.tasks, ...newTasks.map((title) => ({ title, url: '', repeat: 'once' as const }))],
+    tasks: [
+      ...draft.tasks,
+      ...newTasks.map((title) => ({ title, url: '', repeat: 'once' as const, kind: 'other' as const })),
+    ],
   };
 }

@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  customType,
+  date,
   foreignKey,
   index,
   boolean,
@@ -28,7 +30,21 @@ import { tenants } from './tenancy.ts';
 export interface AirdropLinkRecord {
   label: string;
   url: string;
+  /** What the link is (A8); missing on links saved before. */
+  kind?: string;
 }
+
+/** A fact about the project with its source (A8). */
+export interface AirdropKeyFactRecord {
+  label: string;
+  value: string;
+  sourceUrl: string | null;
+  /** A day, `2026-12-31`. */
+  asOf: string | null;
+}
+
+/** Raw bytes (a logo). */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
 
 export interface AirdropDeadlineRecord {
   what: string;
@@ -82,6 +98,26 @@ export const airdropProjects = pgTable(
       .default(sql`'{}'`),
     /** The venue whose trading counts for it (A5): its fills and equity are read by address. */
     venue: text('venue'),
+    /** What the project is, in one line (A8). */
+    tagline: text('tagline'),
+    /** How much it is worth it, in our judgement (A8). */
+    priority: text('priority'),
+    risks: text('risks')
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    /** What farming it asks besides time and money: wallet, email, X, KYC… (A8). */
+    requirements: text('requirements')
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    capital: text('capital'),
+    timeNeeded: text('time_needed'),
+    keyFacts: jsonb('key_facts').$type<AirdropKeyFactRecord[]>().notNull().default([]),
+    /** The day the card was last checked against its sources. */
+    reviewedAt: date('reviewed_at', { mode: 'string' }),
+    /** False for a draft, seen only by the curator. Cards saved before A8 are published. */
+    published: boolean('published').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -102,6 +138,16 @@ export const airdropProjects = pgTable(
     check('airdrop_projects_coingecko', sql`${t.coingeckoId} ~ ${PROVIDER_ID}`),
     check('airdrop_projects_contracts', sql`cardinality(${t.contracts}) <= 20`),
     check('airdrop_projects_venue', sql`${t.venue} IN ('pacifica')`),
+    check('airdrop_projects_tagline', sql`length(${t.tagline}) BETWEEN 1 AND 140`),
+    check('airdrop_projects_priority', sql`${t.priority} IN ('high', 'medium', 'watch')`),
+    check('airdrop_projects_risks', sql`cardinality(${t.risks}) <= 10`),
+    check(
+      'airdrop_projects_requirements',
+      sql`${t.requirements} <@ ARRAY['wallet', 'email', 'x', 'discord', 'telegram', 'kyc', 'phone', 'invite_code']::text[]`,
+    ),
+    check('airdrop_projects_capital', sql`length(${t.capital}) BETWEEN 1 AND 80`),
+    check('airdrop_projects_time', sql`length(${t.timeNeeded}) BETWEEN 1 AND 80`),
+    check('airdrop_projects_key_facts', sql`jsonb_array_length(${t.keyFacts}) <= 20`),
   ],
 );
 
@@ -118,12 +164,18 @@ export const airdropTasks = pgTable(
     url: text('url'),
     /** `once`, or a task to do again every day or week. */
     repeat: text('repeat').notNull().default('once'),
+    /** How it is done: on chain, on the project's site, on social media… (A8). */
+    kind: text('kind').notNull().default('other'),
   },
   (t) => [
     index('airdrop_tasks_project').on(t.projectId, t.position),
     check('airdrop_tasks_title', sql`length(${t.title}) BETWEEN 1 AND 200`),
     check('airdrop_tasks_url', sql`${t.url} ~ ${HTTPS} AND length(${t.url}) <= 2048`),
     check('airdrop_tasks_repeat', sql`${t.repeat} IN ('once', 'daily', 'weekly')`),
+    check(
+      'airdrop_tasks_kind',
+      sql`${t.kind} IN ('onchain', 'account', 'social', 'quest', 'testnet', 'node', 'deposit', 'trading', 'referral', 'other')`,
+    ),
   ],
 );
 
@@ -403,5 +455,44 @@ export const airdropAlertDismissals = pgTable(
   (t) => [
     primaryKey({ columns: [t.tenantId, t.key] }),
     check('airdrop_alert_dismissals_key', sql`length(${t.key}) BETWEEN 1 AND 300`),
+  ],
+);
+
+/**
+ * A card's logo (A8): downloaded once by the curator, served by the API so that no browser calls
+ * a third-party site. PNG, JPEG or WebP only (SVG can carry scripts), at most 256 KB. Global.
+ */
+export const airdropLogos = pgTable(
+  'airdrop_logos',
+  {
+    projectId: uuid('project_id')
+      .primaryKey()
+      .references(() => airdropProjects.id, { onDelete: 'cascade' }),
+    mime: text('mime').notNull(),
+    bytes: bytea('bytes').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('airdrop_logos_mime', sql`${t.mime} IN ('image/png', 'image/jpeg', 'image/webp')`),
+    check('airdrop_logos_size', sql`octet_length(${t.bytes}) BETWEEN 1 AND 262144`),
+  ],
+);
+
+/** The points a workspace typed for a card, one value per day (A8): the history of its progress. */
+export const airdropPoints = pgTable(
+  'airdrop_points',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => airdropProjects.id, { onDelete: 'cascade' }),
+    day: date('day', { mode: 'string' }).notNull(),
+    points: numeric('points').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.projectId, t.day] }),
+    check('airdrop_points_points', sql`${t.points} >= 0`),
   ],
 );

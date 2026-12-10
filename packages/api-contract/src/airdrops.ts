@@ -31,6 +31,44 @@ export type AirdropCost = z.infer<typeof airdropCost>;
 export const taskRepeat = z.enum(['once', 'daily', 'weekly']);
 export type TaskRepeat = z.infer<typeof taskRepeat>;
 
+/**
+ * How a task is done (A8): many airdrops are not farmed on chain, so a card says it for each task.
+ */
+export const taskKind = z.enum([
+  'onchain',
+  'account',
+  'social',
+  'quest',
+  'testnet',
+  'node',
+  'deposit',
+  'trading',
+  'referral',
+  'other',
+]);
+export type TaskKind = z.infer<typeof taskKind>;
+
+/** How much we think a card is worth it (A8): an editorial judgement, with the facts beside it. */
+export const airdropPriority = z.enum(['high', 'medium', 'watch']);
+export type AirdropPriority = z.infer<typeof airdropPriority>;
+
+/** What farming it asks of the user besides time and money (A8). */
+export const airdropRequirement = z.enum([
+  'wallet',
+  'email',
+  'x',
+  'discord',
+  'telegram',
+  'kyc',
+  'phone',
+  'invite_code',
+]);
+export type AirdropRequirement = z.infer<typeof airdropRequirement>;
+
+/** What a link is (A8); `source` is material the card was written from. */
+export const linkKind = z.enum(['website', 'app', 'docs', 'x', 'discord', 'telegram', 'source', 'other']);
+export type LinkKind = z.infer<typeof linkKind>;
+
 /** What the workspace does about a card. */
 export const trackingState = z.enum(['watching', 'farming', 'done', 'skipped']);
 export type TrackingState = z.infer<typeof trackingState>;
@@ -39,8 +77,18 @@ export type TrackingState = z.infer<typeof trackingState>;
 const httpsUrl = z.url({ protocol: /^https$/ }).max(2048);
 const shortText = (max: number) => z.string().trim().min(1).max(max);
 
-export const airdropLink = z.object({ label: shortText(60), url: httpsUrl });
+export const airdropLink = z.object({ label: shortText(60), url: httpsUrl, kind: linkKind.default('other') });
 export type AirdropLink = z.infer<typeof airdropLink>;
+
+/** A fact about the project worth knowing (A8): tokenomics, a points conversion, a season, with its source. */
+export const airdropKeyFact = z.object({
+  label: shortText(60),
+  value: shortText(200),
+  sourceUrl: httpsUrl.nullable(),
+  /** The day the fact was true or published. */
+  asOf: z.iso.date().nullable(),
+});
+export type AirdropKeyFact = z.infer<typeof airdropKeyFact>;
 
 export const airdropDeadline = z.object({ what: shortText(120), date: z.iso.date() });
 export type AirdropDeadline = z.infer<typeof airdropDeadline>;
@@ -183,6 +231,13 @@ export const airdropSummary = z.object({
   /** Funds raised, exact decimal; null when unknown. */
   raisedUsd: decimalString.nullable(),
   cost: airdropCost.nullable(),
+  /** What the project is, in one line (A8). */
+  tagline: z.string().nullable(),
+  priority: airdropPriority.nullable(),
+  /** False for a draft: only the curator sees it. */
+  published: z.boolean(),
+  /** Changes when the logo does; null without one. The logo is at `/airdrops/:id/logo?v=…`. */
+  logoVersion: z.string().nullable(),
   /** The first deadline from today on. */
   nextDeadline: airdropDeadline.nullable(),
   tasks: z.number().int().nonnegative(),
@@ -210,6 +265,7 @@ export const airdropTaskView = z.object({
   title: z.string(),
   url: z.string().nullable(),
   repeat: taskRepeat,
+  kind: taskKind,
   /** Done by the workspace: ever for a one-off task, today or this week for a repeating one. */
   done: z.boolean(),
 });
@@ -235,9 +291,22 @@ export const airdropTrackingView = z.object({
 });
 export type AirdropTrackingView = z.infer<typeof airdropTrackingView>;
 
+/** Points the workspace had on a day, as typed (A8). */
+export const airdropPointsView = z.object({ day: z.iso.date(), points: decimalString });
+export type AirdropPointsView = z.infer<typeof airdropPointsView>;
+
 export const airdropCardResponse = airdropSummary.extend({
   backers: z.array(z.string()),
   why: z.string(),
+  risks: z.array(z.string()),
+  requirements: z.array(airdropRequirement),
+  /** Money it takes, roughly ("$100-500 deposit"). */
+  capital: z.string().nullable(),
+  /** Time it takes, roughly ("10 minutes a day"). */
+  timeNeeded: z.string().nullable(),
+  keyFacts: z.array(airdropKeyFact),
+  /** The day the card was last checked against its sources. */
+  reviewedAt: z.iso.date().nullable(),
   links: z.array(airdropLink),
   /** Every deadline, earliest first. */
   deadlines: z.array(airdropDeadline),
@@ -262,6 +331,8 @@ export const airdropCardResponse = airdropSummary.extend({
   /** Newest first. */
   updates: z.array(airdropUpdateView),
   mine: airdropTrackingView.nullable(),
+  /** The workspace's points over time, oldest first; empty when it never typed any. */
+  pointsHistory: z.array(airdropPointsView),
   createdAt: isoDate,
 });
 export type AirdropCardResponse = z.infer<typeof airdropCardResponse>;
@@ -303,6 +374,7 @@ export const airdropTaskBody = z.object({
   title: shortText(200),
   url: httpsUrl.nullable(),
   repeat: taskRepeat,
+  kind: taskKind.default('other'),
 });
 export type AirdropTaskBody = z.input<typeof airdropTaskBody>;
 
@@ -321,7 +393,17 @@ export const airdropCardBody = z.object({
   backers: z.array(shortText(80)).max(30),
   cost: airdropCost.nullable(),
   why: z.string().trim().max(4000),
-  links: z.array(airdropLink).max(10),
+  tagline: z.string().trim().min(1).max(140).nullable().default(null),
+  priority: airdropPriority.nullable().default(null),
+  risks: z.array(shortText(300)).max(10).default([]),
+  requirements: z.array(airdropRequirement).max(8).default([]),
+  capital: shortText(80).nullable().default(null),
+  timeNeeded: shortText(80).nullable().default(null),
+  keyFacts: z.array(airdropKeyFact).max(20).default([]),
+  reviewedAt: z.iso.date().nullable().default(null),
+  /** Drafts are seen only by the curator. */
+  published: z.boolean().default(false),
+  links: z.array(airdropLink).max(20),
   deadlines: z.array(airdropDeadline).max(10),
   sourceUrl: httpsUrl.nullable(),
   /** The project's DefiLlama id for its facts; null to look it up by the card's name. */
@@ -337,6 +419,26 @@ export const airdropCardBody = z.object({
 export type AirdropCardBody = z.input<typeof airdropCardBody>;
 
 export const airdropSavedResponse = z.object({ id: uuid });
+
+/** Publishes a draft, or takes a card back to draft. */
+export const airdropPublishBody = z.object({ published: z.boolean() });
+export type AirdropPublishBody = z.input<typeof airdropPublishBody>;
+
+/** The logo images a card accepts: never SVG, which can carry scripts. */
+export const logoMime = z.enum(['image/png', 'image/jpeg', 'image/webp']);
+export type LogoMime = z.infer<typeof logoMime>;
+/** The largest logo, in bytes. */
+export const LOGO_MAX_BYTES = 262_144;
+
+/** A logo uploaded by the curator, base64 encoded. */
+export const airdropLogoBody = z.object({
+  mime: logoMime,
+  data: z
+    .string()
+    .max(Math.ceil(LOGO_MAX_BYTES / 3) * 4)
+    .regex(/^[A-Za-z0-9+/]+={0,2}$/),
+});
+export type AirdropLogoBody = z.input<typeof airdropLogoBody>;
 export type AirdropSavedResponse = z.infer<typeof airdropSavedResponse>;
 
 export const airdropProjectParams = z.object({ projectId: uuid });

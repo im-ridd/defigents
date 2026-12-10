@@ -143,3 +143,10 @@ export class AirdropExistsError extends DomainError {
     super(message);
   }
 }
+
+export class InvalidLogoError extends DomainError {
+  readonly code = 'INVALID_LOGO';
+  constructor(message = 'The logo must be a PNG, JPEG or WebP image of at most 256 KB') {
+    super(message);
+  }
+}
