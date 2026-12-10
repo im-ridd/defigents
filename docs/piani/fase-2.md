@@ -76,9 +76,11 @@
   transazioni salvate prima. Nello stesso blocco l'inbox raggruppa le proposte per progetto (richiesta dell'utente
   del 2026-12-10). Dettagli nell'ADR 0037.
 
-### A5 — Perp DEX
+### A5 — Perp DEX (fatto, 2026-12-10)
 - Adapter per le venue usate e con API pubblica (prima Pacifica, se A0 lo conferma): volume, commissioni, PnL,
   punti; costo per punto. Variational solo come scheda, visto il TGE vicino.
+- Fatto per Pacifica dalla sua API pubblica, per indirizzo, ogni ora. I punti non hanno un'API pubblica: si
+  scrivono a mano nel seguito della scheda, e il costo per punto si calcola da quelli. Dettagli nell'ADR 0037.
 
 ### A6 — Claim e avvisi
 - Claim aperti segnalati dal canale e claim Merkl per indirizzo; avvisi nell'app su scadenze, snapshot e claim. Il

@@ -7,3 +7,4 @@ export {
   DefiLlamaProjectFacts,
   DefiLlamaTokenQuotes,
 } from './defillama-facts.ts';
+export { PACIFICA_API, PacificaVenue } from './pacifica-venue.ts';

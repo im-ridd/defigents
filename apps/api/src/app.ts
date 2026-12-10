@@ -86,6 +86,8 @@ export interface AppDeps {
   airdropReadKickoff?: () => Promise<void>;
   /** Asks the worker to read the airdrop cards' facts now (A3); absent = next round. */
   airdropFactsKickoff?: () => Promise<void>;
+  /** Asks the worker to read the wallets' trading on the cards' venues now (A5); absent = next round. */
+  airdropVenuesKickoff?: () => Promise<void>;
   /** Clock override for tests. */
   now?: () => Date;
 }
@@ -268,6 +270,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     airdrops: airdropRepository,
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     refreshFacts: deps.airdropFactsKickoff,
+    refreshVenues: deps.airdropVenuesKickoff,
     feePrices: async (ids) => {
       const [decimals, series] = await Promise.all([
         portfolioRepository.assetDecimals(ids),

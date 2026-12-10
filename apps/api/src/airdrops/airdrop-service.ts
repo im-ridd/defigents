@@ -22,6 +22,7 @@ import type {
 import {
   activityView,
   byUrgency,
+  costView,
   countDone,
   factsView,
   isTaskDone,
@@ -29,6 +30,7 @@ import {
   mergeTasksDone,
   nextDeadline,
   sortedDeadlines,
+  tradingView,
   type FeePrices,
 } from './airdrop-views.ts';
 
@@ -38,11 +40,19 @@ export interface AirdropDeps {
   readonly now?: () => Date;
   /** Asks the worker to read the cards' facts now (A3); absent = next round (every 6 hours). */
   readonly refreshFacts?: (() => Promise<void>) | undefined;
+  /** Asks the worker to read the wallets' trading on the venues now (A5); absent = next round (hourly). */
+  readonly refreshVenues?: (() => Promise<void>) | undefined;
   /** Decimals and day prices of the fee assets (A4); absent = the fees count as unpriced. */
   readonly feePrices?: ((assetIds: readonly string[]) => Promise<FeePrices>) | undefined;
 }
 
 const NO_PRICES: FeePrices = { decimals: new Map(), priceAt: () => undefined };
+
+/** The later of two moments, if any. */
+function latest(a: Date | undefined, b: Date | null | undefined): Date | undefined {
+  if (b === null || b === undefined) return a;
+  return a === undefined || b > a ? b : a;
+}
 
 const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
 
@@ -95,6 +105,7 @@ export function cardRecord(body: AirdropCardBody): CardRecord {
     defillama_slug: body.defillama,
     coingecko_id: body.coingecko,
     contracts: [...new Set(body.contracts)],
+    venue: body.venue ?? null,
     tasks: body.tasks,
   };
 }
@@ -135,9 +146,9 @@ export class AirdropService {
 
   async card(session: SessionContext, tenantId: string, projectId: string): Promise<AirdropCardResponse> {
     const ctx = await this.#access(session, tenantId, false);
-    const read = await this.#deps.airdrops.card(ctx, projectId);
-    if (!read) throw new NotFoundError('Airdrop not found');
     const now = this.#now();
+    const read = await this.#deps.airdrops.card(ctx, projectId, now);
+    if (!read) throw new NotFoundError('Airdrop not found');
     const { project, tasks, tracking, activity } = read;
     const feeAssets = [...new Set(activity.map((row) => row.feeAssetId))];
     const prices = feeAssets.length > 0 && this.#deps.feePrices ? await this.#deps.feePrices(feeAssets) : NO_PRICES;
@@ -145,8 +156,10 @@ export class AirdropService {
       const at = tracking?.tasksDone[id];
       return at === undefined ? undefined : new Date(at);
     };
+    const onChain = project.contracts.length > 0 ? activityView(activity, prices, tracking?.spentUsd ?? null) : null;
+    const trading = project.venue !== null && read.trading ? tradingView(project.venue, read.trading) : null;
     return {
-      ...toView(summary(project, tasks, tracking, now, activity.at(-1)?.ts)),
+      ...toView(summary(project, tasks, tracking, now, latest(activity.at(-1)?.ts, read.trading?.totals.lastAt))),
       backers: [...project.backers],
       why: project.why,
       links: [...project.links],
@@ -156,7 +169,12 @@ export class AirdropService {
       coingecko: project.coingeckoId,
       facts: read.facts ? factsView(read.facts) : null,
       contracts: [...project.contracts],
-      activity: project.contracts.length > 0 ? activityView(activity, prices, tracking?.spentUsd ?? null) : null,
+      activity: onChain,
+      venue: project.venue,
+      trading,
+      costs: tracking
+        ? costView([onChain?.feesUsd ?? null, trading?.feesUsd ?? null, tracking.spentUsd], tracking.points)
+        : null,
       taskList: tasks.map((t) => ({
         id: t.id,
         title: t.title,
@@ -170,6 +188,7 @@ export class AirdropService {
             state: tracking.state,
             walletIds: keptIds(tracking.walletIds, read.walletIds),
             spentUsd: tracking.spentUsd,
+            points: tracking.points,
             notes: tracking.notes,
             updatedAt: tracking.updatedAt.toISOString(),
           }
@@ -186,11 +205,12 @@ export class AirdropService {
       walletIds: keptIds(body.walletIds, walletIds),
       tasksDone: mergeTasksDone(tasks, previous?.tasksDone ?? {}, body.tasksDone, now),
       spentUsd: body.spentUsd,
+      points: body.points ?? null,
       notes: body.notes === null || body.notes === '' ? null : body.notes,
     });
-    if (!(await this.#deps.airdrops.saveTracking(ctx, projectId, build))) {
-      throw new NotFoundError('Airdrop not found');
-    }
+    const saved = await this.#deps.airdrops.saveTracking(ctx, projectId, build);
+    if (saved === undefined) throw new NotFoundError('Airdrop not found');
+    if (saved.venue !== null && body.state !== 'skipped') await this.#deps.refreshVenues?.();
   }
 
   async untrack(session: SessionContext, tenantId: string, projectId: string): Promise<void> {

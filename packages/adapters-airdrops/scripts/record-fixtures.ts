@@ -1,8 +1,10 @@
 /**
  * Records the fixtures ONCE: two pages of the channel's public preview, cut to a few posts, one
  * answer of Gemini to a post written here (not the channel's), and DefiLlama's public facts about a
- * few projects. Run manually: `pnpm --filter @defigents/adapters-airdrops record-fixtures` (reads
- * GOOGLE_AI_API_KEY from the root .env), or `… record-fixtures facts` for DefiLlama only (no key).
+ * few projects, and Pacifica's answers about a public account. Run manually:
+ * `pnpm --filter @defigents/adapters-airdrops record-fixtures` (reads GOOGLE_AI_API_KEY from the root
+ * .env), or `… record-fixtures facts` for DefiLlama only, `… record-fixtures venue` for Pacifica only
+ * (no key).
  * The key travels in a header and is never saved; check the files anyway.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -10,8 +12,17 @@ import { resolve } from 'node:path';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate } from '@defigents/providers';
 import { parsePreciseJson, preciseJson, recordingFetch } from '@defigents/providers/testing';
 import { GeminiAirdropExtractor } from '../src/index.ts';
-import { FACTS_KNOWN, FACTS_UNKNOWN, FIXTURE_CHANNEL, QUOTE_IDS, SAMPLE_POST } from '../src/fixture-inputs.ts';
+import {
+  FACTS_KNOWN,
+  FACTS_UNKNOWN,
+  FIXTURE_CHANNEL,
+  QUOTE_IDS,
+  SAMPLE_POST,
+  VENUE_ACCOUNT,
+  VENUE_UNKNOWN,
+} from '../src/fixture-inputs.ts';
 import { DEFILLAMA_COINS_URL, DEFILLAMA_PROTOCOL_URL } from '../src/defillama-facts.ts';
+import { PACIFICA_API, PACIFICA_PAGE } from '../src/pacifica-venue.ts';
 
 const POSTS_KEPT = 6;
 const POST_START = '<div class="tgme_widget_message_wrap';
@@ -65,16 +76,57 @@ async function recordFacts(): Promise<void> {
   }
   const coins = QUOTE_IDS.map((id) => 'coingecko:' + id).join(',');
   exchanges.push(await exchange(`${DEFILLAMA_COINS_URL}/${coins}`));
-  writeFileSync(
-    resolve(dir, 'defillama-facts.json'),
-    `${preciseJson({ exchanges }, 2)}
-`,
-  );
+  writeFileSync(resolve(dir, 'defillama-facts.json'), `${preciseJson({ exchanges }, 2)}\n`);
   console.warn(`defillama facts saved (${String(exchanges.length)} answers)`);
 }
 
+/** Fills kept per page and points of the equity curve kept: enough for the tests. */
+const FILLS_KEPT = 20;
+const POINTS_KEPT = 3;
+/** Pacifica gives each IP 100 credits a minute and a call costs about ten. */
+const PACIFICA_PAUSE_MS = 8000;
+
+function trimmedData(keep: (data: unknown[]) => unknown[]) {
+  return (body: unknown): unknown => {
+    if (typeof body !== 'object' || body === null) return body;
+    const record = body as Record<string, unknown>;
+    return Array.isArray(record.data) ? { ...record, data: keep(record.data as unknown[]) } : body;
+  };
+}
+
+async function pacifica(path: string, trim?: (body: unknown) => unknown) {
+  await new Promise((done) => setTimeout(done, PACIFICA_PAUSE_MS));
+  return exchange(`${PACIFICA_API}/${path}`, trim);
+}
+
+/** Two pages of fills of the public account (the second before the first), its equity, an unknown address. */
+async function recordVenue(): Promise<void> {
+  const fills = trimmedData((data) => data.slice(0, FILLS_KEPT));
+  const trades = (account: string) => `trades/history?account=${account}&limit=${String(PACIFICA_PAGE)}`;
+  const first = await pacifica(trades(VENUE_ACCOUNT), fills);
+  const page = (first.response.body as { data: { created_at: number }[] }).data;
+  const oldest = Math.min(...page.map((f) => f.created_at));
+  const exchanges = [
+    first,
+    await pacifica(`${trades(VENUE_ACCOUNT)}&end_time=${String(oldest + 1)}`, fills),
+    await pacifica(
+      `portfolio?account=${VENUE_ACCOUNT}&time_range=1d`,
+      trimmedData((data) => data.slice(-POINTS_KEPT)),
+    ),
+    await pacifica(`portfolio?account=${VENUE_UNKNOWN}&time_range=1d`),
+    await pacifica(trades(VENUE_UNKNOWN)),
+  ];
+  writeFileSync(resolve(dir, 'pacifica-venue.json'), `${preciseJson({ exchanges }, 2)}\n`);
+  console.warn(`pacifica saved (${String(exchanges.length)} answers, second page through ${String(oldest)})`);
+}
+
+const only = process.argv[2];
+if (only === 'venue') {
+  await recordVenue();
+  process.exit(0);
+}
 await recordFacts();
-if (process.argv[2] === 'facts') process.exit(0);
+if (only === 'facts') process.exit(0);
 
 const first = await page();
 writeFileSync(resolve(dir, 'telegram-page.html'), first);

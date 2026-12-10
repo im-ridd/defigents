@@ -1,6 +1,24 @@
-import type { AirdropActivityView, AirdropDeadline, AirdropFactsView, TaskRepeat } from '@defigents/api-contract';
-import { addDecimals, amount, decimal, knownSince, roundDecimal, valueOf, type DecimalString } from '@defigents/core';
-import type { ActivityRow, FactsRow } from './airdrop-repository.ts';
+import type {
+  AirdropActivityView,
+  AirdropCostView,
+  AirdropDeadline,
+  AirdropFactsView,
+  AirdropTradingView,
+  AirdropVenue,
+  TaskRepeat,
+} from '@defigents/api-contract';
+import {
+  addDecimals,
+  amount,
+  costPerPoint,
+  decimal,
+  knownSince,
+  roundDecimal,
+  sumDecimals,
+  valueOf,
+  type DecimalString,
+} from '@defigents/core';
+import type { ActivityRow, FactsRow, TradingRead } from './airdrop-repository.ts';
 
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
@@ -175,4 +193,47 @@ export function activityView(
     unpricedFees: unpriced,
     costUsd: roundDecimal(addDecimals(fees, decimal(spentUsd ?? '0')), CENTS),
   };
+}
+
+const cents = (value: string): DecimalString => roundDecimal(decimal(value), CENTS);
+
+/** The sum of the values given, in cents; null without any. */
+function centsSum(values: readonly (string | null)[]): DecimalString | null {
+  const known = values.filter((v) => v !== null);
+  return known.length === 0 ? null : roundDecimal(sumDecimals(known.map(decimal)), CENTS);
+}
+
+/**
+ * What the workspace's wallets did on the card's venue (A5): their fills added up, and the equity
+ * and PnL of the accounts the venue has for them. Complete once every account's fills were read.
+ */
+export function tradingView(venue: AirdropVenue, read: TradingRead): AirdropTradingView {
+  const { totals } = read;
+  const found = read.accounts.filter((a) => a.found);
+  const checked = read.accounts.map((a) => a.checkedAt.getTime());
+  return {
+    venue,
+    accounts: found.length,
+    fills: totals.fills,
+    volumeUsd: cents(totals.volumeUsd),
+    volume7dUsd: cents(totals.volume7dUsd),
+    feesUsd: cents(totals.feesUsd),
+    realizedPnlUsd: cents(totals.realizedPnlUsd),
+    equityUsd: centsSum(found.map((a) => a.equityUsd)),
+    pnlUsd: centsSum(found.map((a) => a.pnlUsd)),
+    firstAt: totals.firstAt?.toISOString() ?? null,
+    lastAt: totals.lastAt?.toISOString() ?? null,
+    complete: read.accounts.length > 0 && found.every((a) => a.complete),
+    checkedAt: checked.length === 0 ? null : new Date(Math.min(...checked)).toISOString(),
+  };
+}
+
+/**
+ * What the airdrop cost so far (A5): network fees, venue fees and what the workspace wrote it spent,
+ * and, with the points it typed, what each point cost.
+ */
+export function costView(parts: readonly (string | null)[], points: string | null): AirdropCostView {
+  const total = centsSum(parts) ?? ZERO;
+  const earned = points === null ? null : decimal(points);
+  return { totalUsd: total, points: earned, perPointUsd: costPerPoint(total, earned) };
 }

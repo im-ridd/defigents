@@ -5,6 +5,7 @@ import {
   type AirdropCategory,
   type AirdropCost,
   type AirdropStatus,
+  type AirdropVenue,
   type ProposedProject,
   type TaskRepeat,
 } from '@defigents/api-contract';
@@ -31,6 +32,8 @@ export interface CardDraft {
   coingecko: string;
   /** The project's contracts and programs, one per line (or their explorer pages). */
   contracts: string;
+  /** The venue whose trading counts for it. */
+  venue: AirdropVenue | '';
   links: { label: string; url: string }[];
   deadlines: { what: string; date: string }[];
   tasks: { id?: string; title: string; url: string; repeat: TaskRepeat }[];
@@ -50,6 +53,7 @@ export const EMPTY_DRAFT: CardDraft = {
   defillama: '',
   coingecko: '',
   contracts: '',
+  venue: '',
   links: [],
   deadlines: [],
   tasks: [],
@@ -71,6 +75,7 @@ export function draftOf(card: AirdropCardResponse): CardDraft {
     defillama: card.defillama ?? '',
     coingecko: card.coingecko ?? '',
     contracts: card.contracts.join('\n'),
+    venue: card.venue ?? '',
     links: card.links.map((l) => ({ ...l })),
     deadlines: card.deadlines.map((d) => ({ ...d })),
     tasks: card.taskList.map((t) => ({ id: t.id, title: t.title, url: t.url ?? '', repeat: t.repeat })),
@@ -182,6 +187,7 @@ function cardBody(draft: CardDraft, raisedUsd: string | null, ids: Ids, contract
     defillama: ids.defillama,
     coingecko: ids.coingecko,
     contracts,
+    venue: draft.venue === '' ? null : draft.venue,
     tasks: draft.tasks
       .filter((t) => t.title.trim() !== '')
       .map((t) => ({

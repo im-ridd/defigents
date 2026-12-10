@@ -156,6 +156,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **La mia attività** (A4): l'operatore scrive i contratti o programmi della scheda; dallo storico dei wallet la card
   "My activity" mostra ultima volta usato, transazioni, commissioni e costo finora, e ricorda un progetto farmato non
   usato da 7 giorni. Su Solana lo storico ora salva i programmi chiamati e rilegge una volta le transazioni vecchie.
+- **Il mio trading** (A5): l'operatore indica la venue della scheda (per ora Pacifica). Ogni ora, e subito quando il
+  workspace segue la scheda, il worker legge dall'API pubblica di Pacifica i fill e l'equity dei wallet Solana usati;
+  la card "My trading on Pacifica" mostra volume (totale e 7 giorni), trade, commissioni, PnL realizzato, equity e PnL
+  dell'account. I punti si scrivono a mano nel seguito; la card "Cost" mostra speso totale e costo per punto.
 
 ### Pagina operatore
 - Solo per l'account della piattaforma ([ADR 0031](adr/0031-pagina-operatore.md)): stato della lettura di ogni
@@ -215,12 +219,12 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ### Fatto finora (in breve)
 Fasi 0, 1 e 1b (reti, staking nativo, saldi manuali), 3 (Earn), 4 (storico e valore passato), 4b (Analytics: 4b-1
 composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange in sola lettura), pagina operatore,
-Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto) e A4 (attività dai wallet). I dettagli stanno nei piani e negli ADR.
+Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet) e A5 (trading su Pacifica, costo per punto). I dettagli stanno nei piani e negli ADR.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
 1. **SM-3** dopo il 19/12 (vedi Scadenze).
-2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A4 fatti; prossimo A5, i perp DEX (prima Pacifica: volume,
-   commissioni, PnL). I claim di Steem/Hive non ne fanno parte.
+2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A5 fatti; prossimo A6, claim e avvisi (claim segnalati dal canale,
+   claim Merkl, avvisi su scadenze e snapshot). I claim di Steem/Hive non ne fanno parte.
 3. Altre analisi rimandate dall'utente come "belle da avere": soldi fermi, rendimento contro BTC/ETH, rischio
    (volatilità, drawdown, correlazioni).
 4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 9 SaaS.

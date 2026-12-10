@@ -3,6 +3,7 @@ import type {
   AirdropCost,
   AirdropDeadline,
   AirdropStatus,
+  AirdropVenue,
   PostKind,
   AirdropSummary,
   TaskRepeat,
@@ -57,6 +58,10 @@ export const COST_LABELS: Readonly<Record<AirdropCost, string>> = {
   low: 'Low cost',
   medium: 'Medium cost',
   high: 'High cost',
+};
+
+export const VENUE_LABELS: Readonly<Record<AirdropVenue, string>> = {
+  pacifica: 'Pacifica',
 };
 
 export const TRACKING_LABELS: Readonly<Record<TrackingState, string>> = {

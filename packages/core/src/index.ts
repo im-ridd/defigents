@@ -303,6 +303,16 @@ export { groupProposals, type GroupableProposal, type ProposalGroup } from './ai
 export { matchingCard, nameKey, projectKey, projectKeys, siteName, type CardRef } from './airdrops/identity.ts';
 export { groundedProject, proposalsOf, type ProposalDraft } from './airdrops/proposals.ts';
 export {
+  costPerPoint,
+  AIRDROP_VENUES,
+  type VenueAccount,
+  type VenueFill,
+  type VenueFillPage,
+  type AirdropVenue,
+  type VenueActivityProvider,
+  VENUE_WALLETS,
+} from './airdrops/venues.ts';
+export {
   factsForCard,
   guessedSlug,
   knownSince,

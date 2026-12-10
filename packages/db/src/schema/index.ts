@@ -39,4 +39,6 @@ export {
   airdropTasks,
   airdropTracking,
   airdropUpdates,
+  venueAccounts,
+  venueFills,
 } from './airdrops.ts';

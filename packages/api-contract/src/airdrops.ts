@@ -83,6 +83,48 @@ export const airdropActivityView = z.object({
 });
 export type AirdropActivityView = z.infer<typeof airdropActivityView>;
 
+/** Trading venues read by address (A5): the card's trading counts there. */
+export const airdropVenue = z.enum(['pacifica']);
+export type AirdropVenue = z.infer<typeof airdropVenue>;
+
+/**
+ * What the workspace's wallets did on the card's venue (A5): fills, volume, fees and PnL read from
+ * the venue's public API by the wallets' addresses.
+ */
+export const airdropTradingView = z.object({
+  venue: airdropVenue,
+  /** Wallets the venue has an account for. */
+  accounts: z.number().int().nonnegative(),
+  fills: z.number().int().nonnegative(),
+  volumeUsd: decimalString,
+  /** Volume of the last seven days. */
+  volume7dUsd: decimalString,
+  feesUsd: decimalString,
+  /** PnL of the closed trades, fees taken out. */
+  realizedPnlUsd: decimalString,
+  /** Of the accounts now; null without accounts. */
+  equityUsd: decimalString.nullable(),
+  /** Since the accounts were opened, open positions included; null without accounts. */
+  pnlUsd: decimalString.nullable(),
+  firstAt: isoDate.nullable(),
+  lastAt: isoDate.nullable(),
+  /** False while older fills are still being read. */
+  complete: z.boolean(),
+  /** The oldest reading of the wallets; null before the first. */
+  checkedAt: isoDate.nullable(),
+});
+export type AirdropTradingView = z.infer<typeof airdropTradingView>;
+
+/** What the airdrop cost the workspace so far, and per point (A5). */
+export const airdropCostView = z.object({
+  /** Network fees (A4), venue fees (A5) and what the workspace wrote it spent. */
+  totalUsd: decimalString,
+  points: decimalString.nullable(),
+  /** Null without points. */
+  perPointUsd: decimalString.nullable(),
+});
+export type AirdropCostView = z.infer<typeof airdropCostView>;
+
 export const airdropRaiseView = z.object({
   date: isoDate,
   /** `Seed`, `Series A`… */
@@ -148,7 +190,10 @@ export const airdropSummary = z.object({
   tasksDone: z.number().int().nonnegative(),
   /** What the workspace does about it; null when it does not track it. */
   tracking: trackingState.nullable(),
-  /** The last transaction a wallet of the workspace sent to the project's contracts (A4). */
+  /**
+   * The last transaction a wallet of the workspace sent to the project's contracts (A4), or its
+   * last fill on the project's venue (A5).
+   */
   lastActivityAt: isoDate.nullable(),
   updatedAt: isoDate,
 });
@@ -183,6 +228,8 @@ export const airdropTrackingView = z.object({
   /** Wallets of the workspace used for it (those still in the workspace). */
   walletIds: z.array(uuid),
   spentUsd: decimalString.nullable(),
+  /** Points earned, typed by hand. */
+  points: decimalString.nullable(),
   notes: z.string().nullable(),
   updatedAt: isoDate,
 });
@@ -205,6 +252,12 @@ export const airdropCardResponse = airdropSummary.extend({
   contracts: z.array(z.string()),
   /** Null when the card names no contracts. */
   activity: airdropActivityView.nullable(),
+  /** The venue whose trading counts for it. */
+  venue: airdropVenue.nullable(),
+  /** Null when the card names no venue. */
+  trading: airdropTradingView.nullable(),
+  /** Null when the workspace does not track it. */
+  costs: airdropCostView.nullable(),
   taskList: z.array(airdropTaskView),
   /** Newest first. */
   updates: z.array(airdropUpdateView),
@@ -228,6 +281,14 @@ export const airdropTrackingBody = z.object({
     .regex(/^\d+(?:\.\d+)?$/)
     .max(30)
     .nullable(),
+  /** Points earned so far, a non-negative exact decimal; null when unknown. */
+  points: z
+    .string()
+    .trim()
+    .regex(/^\d+(?:\.\d+)?$/)
+    .max(30)
+    .nullable()
+    .default(null),
   notes: z.string().trim().max(2000).nullable(),
 });
 export type AirdropTrackingBody = z.input<typeof airdropTrackingBody>;
@@ -269,6 +330,8 @@ export const airdropCardBody = z.object({
   coingecko: providerId.nullable(),
   /** Its contracts and programs, so the wallets' transactions with it are found. */
   contracts: z.array(contractAddress).max(20),
+  /** The venue whose trading counts for it, read by the wallets' addresses. */
+  venue: airdropVenue.nullable().default(null),
   tasks: z.array(airdropTaskBody).max(30),
 });
 export type AirdropCardBody = z.input<typeof airdropCardBody>;

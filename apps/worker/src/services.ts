@@ -20,6 +20,7 @@ import {
 import type {
   AccountDirectory,
   AirdropExtractor,
+  VenueActivityProvider,
   AssetId,
   BalanceProvider,
   CandleProvider,
@@ -126,6 +127,7 @@ import {
   DefiLlamaProjectFacts,
   DefiLlamaTokenQuotes,
   GeminiAirdropExtractor,
+  PacificaVenue,
   TelegramChannelFeed,
 } from '@defigents/adapters-airdrops';
 import {
@@ -382,13 +384,15 @@ export interface WorkerServices extends PortfolioServices {
   readonly smartTraderLists: readonly SmartTraderListProvider[];
   /**
    * The airdrop inbox (ADR 0037): the curated channel, the language model that reads its posts
-   * (undefined without a Google AI key), and the public facts about the projects (A3).
+   * (undefined without a Google AI key), the public facts about the projects (A3) and the venues
+   * whose trading counts for a card (A5).
    */
   readonly airdrops: {
     readonly feed: CuratedFeedProvider;
     readonly extractor: AirdropExtractor | undefined;
     readonly facts: ProjectFactsProvider;
     readonly quotes: TokenQuoteProvider;
+    readonly venues: readonly VenueActivityProvider[];
   };
   /** Readers of followed EVM wallets (ADR 0032); undefined without an Alchemy key. */
   readonly followedEvm: FollowedEvmServices | undefined;
@@ -452,6 +456,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'defillama-yields': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     'defillama-protocols': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     'defillama-project-facts': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
+    // Pacifica: 100 credits a minute per IP, about ten a call (measured 2026-12-10).
+    pacifica: { ...DEFAULT_GATE_POLICY, minIntervalMs: 7000 },
     // One call per pool, about a hundred an hour.
     'defillama-pool-links': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     // Binance's public market data allows far more (6000 weight a minute); a few calls a run suffice.
@@ -775,6 +781,7 @@ function airdropServices(ctx: BuildContext): WorkerServices['airdrops'] {
     // A big project's answer is several megabytes (its whole TVL history by chain).
     facts: new DefiLlamaProjectFacts({ http: ctx.http('defillama-project-facts', { timeoutMs: 60_000 }) }),
     quotes: new DefiLlamaTokenQuotes({ http: ctx.http('defillama') }),
+    venues: [new PacificaVenue({ http: ctx.http('pacifica') })],
   };
 }
 

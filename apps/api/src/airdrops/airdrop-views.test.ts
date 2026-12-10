@@ -3,12 +3,14 @@ import { decimal } from '@defigents/core';
 import {
   activityView,
   byUrgency,
+  costView,
   countDone,
   factsView,
   isTaskDone,
   keptIds,
   mergeTasksDone,
   nextDeadline,
+  tradingView,
 } from './airdrop-views.ts';
 
 const NOW = new Date('2026-12-09T15:00:00Z');
@@ -164,5 +166,52 @@ describe('activityView (A4)', () => {
       unpricedFees: 0,
       costUsd: '0',
     });
+  });
+});
+
+describe('venue views', () => {
+  const totals = {
+    fills: 3,
+    volumeUsd: '1500.125',
+    volume7dUsd: '0',
+    feesUsd: '0.6',
+    realizedPnlUsd: '-0.6',
+    firstAt: at('2026-01-01T00:00:00Z'),
+    lastAt: at('2026-02-01T00:00:00Z'),
+  };
+  const account = (found: boolean, complete: boolean, checkedAt: string) => ({
+    found,
+    equityUsd: found ? '10.005' : null,
+    pnlUsd: found ? '-1' : null,
+    complete,
+    checkedAt: at(checkedAt),
+  });
+
+  it('adds up the accounts found, and is complete once each was read to its first fill', () => {
+    const view = tradingView('pacifica', {
+      totals,
+      accounts: [
+        account(true, true, '2026-12-09T10:00:00Z'),
+        account(true, true, '2026-12-09T09:00:00Z'),
+        account(false, false, '2026-12-09T11:00:00Z'),
+      ],
+    });
+    expect(view).toMatchObject({ accounts: 2, volumeUsd: '1500.13', equityUsd: '20.01', pnlUsd: '-2', complete: true });
+    expect(view.checkedAt).toBe('2026-12-09T09:00:00.000Z');
+  });
+
+  it('has no equity nor completeness before the first reading', () => {
+    const view = tradingView('pacifica', { totals: { ...totals, fills: 0 }, accounts: [] });
+    expect(view).toMatchObject({ accounts: 0, equityUsd: null, pnlUsd: null, complete: false, checkedAt: null });
+  });
+
+  it('divides everything spent by the points', () => {
+    expect(costView(['0.6', null, '25.5'], '1000')).toEqual({
+      totalUsd: '26.1',
+      points: '1000',
+      perPointUsd: '0.0261',
+    });
+    expect(costView([null, null, null], null)).toEqual({ totalUsd: '0', points: null, perPointUsd: null });
+    expect(costView(['3'], '0')).toEqual({ totalUsd: '3', points: '0', perPointUsd: null });
   });
 });

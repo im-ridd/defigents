@@ -9,6 +9,7 @@ export {
   type ProjectFactsContract,
   type TokenQuoteContract,
 } from './contracts-airdrops.ts';
+export { describeVenueActivityContract, type VenueActivityContract } from './contracts-venues.ts';
 export { describeHistoryLowerBoundContract, type HistoryLowerBoundContract } from './contracts-history.ts';
 export { describePoolLinkProviderContract, type PoolLinkContract } from './contracts-links.ts';
 export { describeMarketMetricsContract, type MarketMetricsContract } from './contracts-market.ts';

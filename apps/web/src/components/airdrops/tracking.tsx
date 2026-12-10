@@ -5,7 +5,7 @@ import { useState, type JSX } from 'react';
 import { Alert, Button, Card, cn, Field } from '@/components/ui.tsx';
 import { TRACKING_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
-import { formatDateTime, formatUsd } from '@/lib/format.ts';
+import { formatAmount, formatDateTime, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 
 const STATES = Object.keys(TRACKING_LABELS) as TrackingState[];
@@ -17,6 +17,7 @@ export function trackingBody(card: AirdropCardResponse, change: Partial<AirdropT
     walletIds: card.mine?.walletIds ?? [],
     tasksDone: card.taskList.filter((t) => t.done).map((t) => t.id),
     spentUsd: card.mine?.spentUsd ?? null,
+    points: card.mine?.points ?? null,
     notes: card.mine?.notes ?? null,
     ...change,
   };
@@ -74,6 +75,10 @@ function ReadOnly({
         <dt className="text-zinc-400">Spent</dt>
         <dd className="text-zinc-100">{formatUsd(mine.spentUsd)}</dd>
       </div>
+      <div className="flex justify-between gap-3">
+        <dt className="text-zinc-400">Points</dt>
+        <dd className="text-zinc-100">{mine.points === null ? '—' : formatAmount(mine.points)}</dd>
+      </div>
       {mine.notes ? <p className="whitespace-pre-wrap text-zinc-300">{mine.notes}</p> : null}
     </dl>
   );
@@ -93,6 +98,7 @@ function TrackingForm({
   const [state, setState] = useState<TrackingState>(card.mine?.state ?? 'farming');
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set(card.mine?.walletIds ?? []));
   const [spent, setSpent] = useState(card.mine?.spentUsd ?? '');
+  const [points, setPoints] = useState(card.mine?.points ?? '');
   const [notes, setNotes] = useState(card.mine?.notes ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -113,6 +119,7 @@ function TrackingForm({
       state,
       walletIds: [...chosen],
       spentUsd: spent.trim() === '' ? null : spent.trim(),
+      points: points.trim() === '' ? null : points.trim().replaceAll(',', ''),
       notes: notes.trim() === '' ? null : notes.trim(),
     });
     run(() => api.trackAirdrop(tenantId, card.id, body));
@@ -150,15 +157,27 @@ function TrackingForm({
         <p className="mb-1.5 font-medium text-zinc-200">Wallets used</p>
         <WalletChips wallets={wallets} chosen={chosen} onToggle={toggle} />
       </div>
-      <Field
-        label="Spent so far (USD)"
-        inputMode="decimal"
-        placeholder="0"
-        value={spent}
-        onChange={(event) => {
-          setSpent(event.target.value);
-        }}
-      />
+      <div className="grid grid-cols-2 gap-3">
+        <Field
+          label="Spent so far (USD)"
+          inputMode="decimal"
+          placeholder="0"
+          value={spent}
+          onChange={(event) => {
+            setSpent(event.target.value);
+          }}
+        />
+        <Field
+          label="Points"
+          inputMode="decimal"
+          placeholder="Unknown"
+          hint="From the project's dashboard."
+          value={points}
+          onChange={(event) => {
+            setPoints(event.target.value);
+          }}
+        />
+      </div>
       <label className="block text-sm">
         <span className="font-medium text-zinc-200">Notes</span>
         <textarea

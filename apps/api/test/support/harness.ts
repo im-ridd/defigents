@@ -41,7 +41,12 @@ export async function startApp(
   overrides: Partial<ApiConfig> = {},
   deps: Pick<
     AppDeps,
-    'snapshotTrigger' | 'walletLookups' | 'followKickoff' | 'airdropReadKickoff' | 'airdropFactsKickoff'
+    | 'snapshotTrigger'
+    | 'walletLookups'
+    | 'followKickoff'
+    | 'airdropReadKickoff'
+    | 'airdropFactsKickoff'
+    | 'airdropVenuesKickoff'
   > = {},
 ): Promise<TestApp> {
   const config = testConfig(overrides);

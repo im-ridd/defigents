@@ -245,6 +245,8 @@ export const AIRDROP_JOB = {
   readPosts: 'read-airdrop-posts',
   /** Public facts about the cards' projects (A3): TVL, raises, hacks, token. */
   refreshFacts: 'refresh-airdrop-facts',
+  /** The trading of the workspace wallets on the cards' venues (A5): fills, equity, PnL. */
+  refreshVenues: 'refresh-airdrop-venues',
 } as const;
 
 /** One pending reading on request: a second paste while the first waits is read by the same job. */
@@ -252,3 +254,6 @@ export const AIRDROP_READ_JOB_ID = 'read-airdrop-posts-on-request';
 
 /** One pending facts reading on request: the API asks for one when a card is saved. */
 export const AIRDROP_FACTS_JOB_ID = 'refresh-airdrop-facts-on-request';
+
+/** One pending venue reading on request: the API asks for one when a card with a venue is tracked (A5). */
+export const AIRDROP_VENUES_JOB_ID = 'refresh-airdrop-venues-on-request';

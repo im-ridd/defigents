@@ -3,6 +3,7 @@ import {
   check,
   foreignKey,
   index,
+  boolean,
   integer,
   jsonb,
   numeric,
@@ -14,6 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { wallets } from './portfolio.ts';
 import { tenants } from './tenancy.ts';
 
 /**
@@ -78,6 +80,8 @@ export const airdropProjects = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'`),
+    /** The venue whose trading counts for it (A5): its fills and equity are read by address. */
+    venue: text('venue'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -97,6 +101,7 @@ export const airdropProjects = pgTable(
     check('airdrop_projects_defillama', sql`${t.defillamaSlug} ~ ${PROVIDER_ID}`),
     check('airdrop_projects_coingecko', sql`${t.coingeckoId} ~ ${PROVIDER_ID}`),
     check('airdrop_projects_contracts', sql`cardinality(${t.contracts}) <= 20`),
+    check('airdrop_projects_venue', sql`${t.venue} IN ('pacifica')`),
   ],
 );
 
@@ -162,12 +167,15 @@ export const airdropTracking = pgTable(
     /** Spent on it so far (fees, deposits lost), exact decimal. */
     spentUsd: numeric('spent_usd'),
     notes: text('notes'),
+    /** Points earned, typed by hand (A5): no venue publishes them. Exact decimal. */
+    points: numeric('points'),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     primaryKey({ columns: [t.tenantId, t.projectId] }),
     check('airdrop_tracking_state', sql`${t.state} IN ('watching', 'farming', 'done', 'skipped')`),
     check('airdrop_tracking_spent', sql`${t.spentUsd} >= 0`),
+    check('airdrop_tracking_points', sql`${t.points} >= 0`),
     check('airdrop_tracking_notes', sql`length(${t.notes}) <= 2000`),
     check('airdrop_tracking_wallets', sql`cardinality(${t.walletIds}) <= 50`),
   ],
@@ -281,5 +289,65 @@ export const airdropFacts = pgTable(
     check('airdrop_facts_defillama', sql`${t.defillamaSlug} ~ ${PROVIDER_ID}`),
     check('airdrop_facts_coingecko', sql`${t.coingeckoId} ~ ${PROVIDER_ID}`),
     check('airdrop_facts_amounts', sql`${t.tvlUsd} >= 0 AND ${t.tokenPriceUsd} > 0 AND ${t.marketCapUsd} >= 0`),
+  ],
+);
+
+/**
+ * A workspace wallet's account on a trading venue (A5): its equity and PnL at the last reading, and
+ * how far back its fills were read. Tenant data (forced RLS): the address is the user's.
+ */
+export const venueAccounts = pgTable(
+  'venue_accounts',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    walletId: uuid('wallet_id')
+      .notNull()
+      .references(() => wallets.id, { onDelete: 'cascade' }),
+    venue: text('venue').notNull(),
+    /** False when the venue has no account at the wallet's address. */
+    found: boolean('found').notNull(),
+    equityUsd: numeric('equity_usd'),
+    pnlUsd: numeric('pnl_usd'),
+    /** The newest fill stored: the next reading stops there. */
+    newestAt: timestamp('newest_at', { withTimezone: true }),
+    /** Older fills are still to read, at or before this time; null once all were read. */
+    resumeAt: timestamp('resume_at', { withTimezone: true }),
+    complete: boolean('complete').notNull().default(false),
+    checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.walletId, t.venue] }),
+    index('venue_accounts_tenant').on(t.tenantId),
+    check('venue_accounts_venue', sql`${t.venue} IN ('pacifica')`),
+    check('venue_accounts_equity', sql`${t.equityUsd} >= 0`),
+  ],
+);
+
+/** The fills of a workspace wallet on a trading venue (A5): its volume, fees and realized PnL. */
+export const venueFills = pgTable(
+  'venue_fills',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    walletId: uuid('wallet_id')
+      .notNull()
+      .references(() => wallets.id, { onDelete: 'cascade' }),
+    venue: text('venue').notNull(),
+    /** The venue's id of the fill. */
+    fillId: text('fill_id').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    notionalUsd: numeric('notional_usd').notNull(),
+    feeUsd: numeric('fee_usd').notNull(),
+    pnlUsd: numeric('pnl_usd').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.walletId, t.venue, t.fillId] }),
+    index('venue_fills_time').on(t.tenantId, t.venue, t.at),
+    check('venue_fills_venue', sql`${t.venue} IN ('pacifica')`),
+    check('venue_fills_notional', sql`${t.notionalUsd} >= 0`),
+    check('venue_fills_id', sql`length(${t.fillId}) BETWEEN 1 AND 100`),
   ],
 );

@@ -25,6 +25,8 @@ const day = (daysFromNow: number): string => new Date(Date.now() + daysFromNow *
 let t: TestApp;
 /** Facts readings asked of the worker. */
 let factsKickoffs = 0;
+/** Venue readings asked of the worker. */
+let venueKickoffs = 0;
 /** The platform's own account (setup link): curates the catalog. */
 let alice: Account;
 let aliceTenant: string;
@@ -48,6 +50,7 @@ const card = (name: string, extra: Partial<AirdropCardBody> = {}): AirdropCardBo
   defillama: null,
   coingecko: null,
   contracts: [],
+  venue: null,
   tasks: [
     { title: 'Trade weekly', url: null, repeat: 'weekly' },
     { title: 'Check in', url: 'https://example.com/daily', repeat: 'daily' },
@@ -80,6 +83,10 @@ beforeAll(async () => {
     {
       airdropFactsKickoff: () => {
         factsKickoffs++;
+        return Promise.resolve();
+      },
+      airdropVenuesKickoff: () => {
+        venueKickoffs++;
         return Promise.resolve();
       },
     },
@@ -319,6 +326,85 @@ describe('airdrops (ADR 0037)', () => {
     expect(listed?.lastActivityAt).toBe('2026-11-20T10:00:00.000Z');
     // Another workspace sees the contracts, not Alice's activity.
     expect(await read(bob, bobTenant, id)).toMatchObject({ lastActivityAt: null, activity: { transactions: 0 } });
+  });
+
+  it("shows the trading of the workspace's wallets on the card's venue, and what each point cost", async () => {
+    const before = await read(alice.client, aliceTenant, id);
+    const saved = await alice.client.put(
+      `/api/operator/airdrops/${id}`,
+      card('Pacifica', { contracts: before.contracts, venue: 'pacifica' }),
+    );
+    expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+    const unread = await read(alice.client, aliceTenant, id);
+    expect(unread.venue).toBe('pacifica');
+    expect(unread.trading).toMatchObject({ accounts: 0, fills: 0, volumeUsd: '0', complete: false, checkedAt: null });
+    expect(unread.costs).toEqual({ totalUsd: '25.5', points: null, perPointUsd: null });
+
+    const walletId = unread.mine?.walletIds[0] ?? '';
+    const kickoffs = venueKickoffs;
+    const tracked = await alice.client.put(`/api/tenants/${aliceTenant}/airdrops/${id}/tracking`, {
+      state: 'farming',
+      walletIds: [walletId],
+      tasksDone: [],
+      spentUsd: '25.5',
+      points: '1000',
+      notes: null,
+    });
+    expect(tracked.status, JSON.stringify(tracked.body)).toBe(200);
+    // Tracking a card with a venue has its wallets' trading read at once.
+    expect(venueKickoffs).toBe(kickoffs + 1);
+    const recent = new Date(Date.now() - 2 * DAY);
+    const fill = (fillId: string, at: Date, notionalUsd: string, feeUsd: string) => ({
+      tenantId: aliceTenant,
+      walletId,
+      venue: 'pacifica',
+      fillId,
+      at,
+      notionalUsd,
+      feeUsd,
+      pnlUsd: `-${feeUsd}`,
+    });
+    await withTenant(t.database.db, { tenantId: aliceTenant, userId: alice.me.user.id }, async (tx) => {
+      await tx
+        .insert(schema.venueFills)
+        .values([fill('1', new Date('2026-01-05T10:00:00Z'), '500', '0.2'), fill('2', recent, '1000.125', '0.4')]);
+      await tx.insert(schema.venueAccounts).values({
+        tenantId: aliceTenant,
+        walletId,
+        venue: 'pacifica',
+        found: true,
+        equityUsd: '120.5',
+        pnlUsd: '-3.25',
+        newestAt: recent,
+        complete: true,
+        checkedAt: new Date('2026-12-01T00:00:00Z'),
+      });
+    });
+
+    const after = await read(alice.client, aliceTenant, id);
+    expect(after.trading).toEqual({
+      venue: 'pacifica',
+      accounts: 1,
+      fills: 2,
+      volumeUsd: '1500.13',
+      volume7dUsd: '1000.13',
+      feesUsd: '0.6',
+      realizedPnlUsd: '-0.6',
+      equityUsd: '120.5',
+      pnlUsd: '-3.25',
+      firstAt: '2026-01-05T10:00:00.000Z',
+      lastAt: recent.toISOString(),
+      complete: true,
+      checkedAt: '2026-12-01T00:00:00.000Z',
+    });
+    // The network fees have no price in the test database: the venue's fees and what was spent count.
+    expect(after.costs).toEqual({ totalUsd: '26.1', points: '1000', perPointUsd: '0.0261' });
+    expect(after.mine?.points).toBe('1000');
+    expect(after.lastActivityAt).toBe(recent.toISOString());
+    const listed = (await list(alice.client, aliceTenant)).projects.find((p) => p.id === id);
+    expect(listed?.lastActivityAt).toBe(recent.toISOString());
+    // Another workspace sees the venue, not Alice's trading.
+    expect((await read(bob, bobTenant, id)).trading).toMatchObject({ fills: 0, accounts: 0 });
   });
 
   it('stops tracking, and removes a card with what every workspace noted about it', async () => {

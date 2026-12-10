@@ -2,7 +2,7 @@
 
 - **Stato:** Accettato (2026-12-09; catalogo realizzato nel blocco A1, inbox dal canale nel blocco A2, fatti del
   progetto nel blocco A3 il 2026-12-10, proposte raggruppate per progetto e attività dai wallet nel blocco A4 il
-  2026-12-10)
+  2026-12-10, trading su Pacifica e costo per punto nel blocco A5 il 2026-12-10)
 - **Data:** 2026-12-09
 - **Base:** [ADR 0002](0002-capacita-e-registro-fornitori.md) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md) ·
   [ADR 0031](0031-pagina-operatore.md) · [piano della Fase 2](../piani/fase-2.md)
@@ -147,6 +147,29 @@ Spike A0 del 2026-12-09 (`spikes/airdrops`), su 6 mesi del canale:
 - **Limite:** i perp DEX come Pacifica, Imperial e Variational registrano gli ordini fuori dalla chain: qui si vedono
   depositi e prelievi, non i trade (arrivano con l'A5, dove l'API è pubblica).
 
+### Come è fatto il trading sulle venue (blocco A5, 2026-12-10)
+- **Venue della scheda:** l'operatore sceglie la venue su cui il trading conta per la scheda
+  (`airdrop_projects.venue`, per ora solo `pacifica`; migrazioni 0083-0084, `app.airdrop_save` sostituita sul
+  posto). Capacità `VenueActivityProvider` in core: i fill di un account, una pagina alla volta dal più recente
+  andando indietro, e l'equity con il PnL dell'account; un indirizzo senza account dà `null`.
+- **Pacifica:** API REST pubblica senza chiave (`/trades/history`, `/portfolio`), indirizzo = wallet Solana. Il
+  volume è taglia × prezzo di ogni fill (coincide con il volume della classifica pubblica, verificato su un account
+  di 1574 fill); il PnL di un fill è già al netto della sua commissione. 100 crediti al minuto per IP e circa dieci
+  a chiamata: gate di 7 secondi. `end_time` esclude il millisecondo dato, quindi si chiede quello dopo e i fill letti
+  due volte si scartano per id.
+- **Dati del workspace:** `venue_accounts` (equity, PnL, fin dove sono stati letti i fill) e `venue_fills`, tabelle
+  del tenant con RLS forzata, per wallet. Il worker (job `refresh-airdrop-venues` ogni ora, e subito quando un
+  workspace segue una scheda con una venue) legge i wallet della famiglia della venue (Solana) che il workspace usa
+  per le schede seguite, o tutti se non ne indica: prima l'account, poi i fill nuovi fino a quelli già salvati, poi
+  quelli più vecchi ancora da leggere, al massimo 20 pagine per wallet a giro. Se i nuovi sono più delle pagine, il
+  giro dopo riprende da dove si è fermato e rilegge il tratto mancante: nulla si salta.
+- **Punti e costo per punto:** nessuna venue pubblica i punti (Pacifica li dà solo al suo sito): si scrivono a mano
+  nel seguito (`airdrop_tracking.points`). Costo = commissioni di rete (A4) + commissioni della venue + speso scritto;
+  costo per punto = costo / punti.
+- **Pagina:** card "My trading on Pacifica" con ultimo trade, volume (totale e 7 giorni), trade, commissioni, PnL
+  realizzato, equity e PnL dell'account; card "Cost" con speso, punti e costo per punto. L'ultimo trade conta per il
+  promemoria "Idle". Variational resta solo una scheda (TGE vicino, nessuna API pubblica per indirizzo).
+
 ## Alternative scartate
 - **CryptoRank** (da $149 al mese per l'elenco): troppo caro per uso personale; da rivalutare per il SaaS.
 - **Leggere il canale con un account Telegram (MTProto):** serve solo per i canali privati; questo è pubblico.
@@ -156,6 +179,10 @@ Spike A0 del 2026-12-09 (`spikes/airdrops`), su 6 mesi del canale:
 - **Chiamare l'endpoint dei punti di Pacifica imitando il suo sito:** aggirerebbe una protezione voluta.
 - **Unire le proposte con nomi solo simili** (distanza fra stringhe, prefissi): "Base" e "Base Camp" sono progetti
   diversi; meglio un gruppo in più che due progetti fusi.
+- **Leggere i trade di Pacifica dalla chain:** gli ordini stanno fuori dalla chain; sulla chain ci sono solo depositi
+  e prelievi.
+- **Paginare i fill con il cursore di Pacifica fra un giro e l'altro:** un cursore salvato può scadere; il tempo del
+  fill più vecchio letto no.
 - **Rileggere tutto lo storico Solana** per avere i programmi: stesse chiamate, ma rifarebbe anche saldi e controlli;
   si rileggono solo le transazioni senza programmi.
 

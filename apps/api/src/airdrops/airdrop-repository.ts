@@ -4,6 +4,7 @@ import type {
   AirdropDeadline,
   AirdropLink,
   AirdropStatus,
+  AirdropVenue,
   TaskRepeat,
   TrackingState,
 } from '@defigents/api-contract';
@@ -25,6 +26,7 @@ const { airdropFacts, airdropProjects, airdropTasks, airdropTracking, airdropUpd
 const UNIQUE_VIOLATION = '23505';
 /** The timeline shown on a card: the newest updates. */
 const UPDATES_SHOWN = 100;
+const WEEK_MS = 7 * 86_400_000;
 
 export interface ProjectRow {
   readonly id: string;
@@ -43,6 +45,7 @@ export interface ProjectRow {
   readonly defillamaSlug: string | null;
   readonly coingeckoId: string | null;
   readonly contracts: readonly string[];
+  readonly venue: AirdropVenue | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
@@ -71,6 +74,7 @@ export interface TrackingRow {
   readonly walletIds: readonly string[];
   readonly tasksDone: Readonly<Record<string, string>>;
   readonly spentUsd: string | null;
+  readonly points: string | null;
   readonly notes: string | null;
   readonly updatedAt: Date;
 }
@@ -92,6 +96,31 @@ export interface ActivityRow {
   readonly feeAssetId: string;
 }
 
+/** The fills of the workspace's wallets on a card's venue, added up (A5). */
+export interface FillTotals {
+  readonly fills: number;
+  readonly volumeUsd: string;
+  readonly volume7dUsd: string;
+  readonly feesUsd: string;
+  readonly realizedPnlUsd: string;
+  readonly firstAt: Date | null;
+  readonly lastAt: Date | null;
+}
+
+/** A wallet's account on a card's venue at its last reading (A5). */
+export interface VenueAccountRow {
+  readonly found: boolean;
+  readonly equityUsd: string | null;
+  readonly pnlUsd: string | null;
+  readonly complete: boolean;
+  readonly checkedAt: Date;
+}
+
+export interface TradingRead {
+  readonly totals: FillTotals;
+  readonly accounts: readonly VenueAccountRow[];
+}
+
 export interface CardRead {
   readonly project: ProjectRow;
   readonly tasks: TaskRow[];
@@ -100,6 +129,8 @@ export interface CardRead {
   readonly facts: FactsRow | undefined;
   /** Oldest first; empty when the card names no contracts. */
   readonly activity: ActivityRow[];
+  /** Undefined when the card names no venue. */
+  readonly trading: TradingRead | undefined;
   /** The workspace's wallets, to drop the ids of those removed since. */
   readonly walletIds: ReadonlySet<string>;
 }
@@ -116,6 +147,7 @@ export interface TrackingRecord {
   readonly walletIds: readonly string[];
   readonly tasksDone: Record<string, string>;
   readonly spentUsd: string | null;
+  readonly points: string | null;
   readonly notes: string | null;
 }
 
@@ -136,6 +168,7 @@ export interface CardRecord {
   readonly defillama_slug: string | null;
   readonly coingecko_id: string | null;
   readonly contracts: readonly string[];
+  readonly venue: AirdropVenue | null;
   readonly tasks: readonly { id?: string | undefined; title: string; url: string | null; repeat: TaskRepeat }[];
 }
 
@@ -156,6 +189,7 @@ const projectColumns = {
   defillamaSlug: airdropProjects.defillamaSlug,
   coingeckoId: airdropProjects.coingeckoId,
   contracts: airdropProjects.contracts,
+  venue: airdropProjects.venue,
   createdAt: airdropProjects.createdAt,
   updatedAt: airdropProjects.updatedAt,
 };
@@ -174,18 +208,23 @@ const trackingColumns = {
   walletIds: airdropTracking.walletIds,
   tasksDone: airdropTracking.tasksDone,
   spentUsd: airdropTracking.spentUsd,
+  points: airdropTracking.points,
   notes: airdropTracking.notes,
   updatedAt: airdropTracking.updatedAt,
 };
 
 /** The database keeps the enums as checked text: read back as the contract's types. */
 const asProject = (
-  row: { category: string; status: string; cost: string | null } & Omit<ProjectRow, 'category' | 'status' | 'cost'>,
+  row: { category: string; status: string; cost: string | null; venue: string | null } & Omit<
+    ProjectRow,
+    'category' | 'status' | 'cost' | 'venue'
+  >,
 ): ProjectRow => ({
   ...row,
   category: row.category as AirdropCategory,
   status: row.status as AirdropStatus,
   cost: row.cost as AirdropCost | null,
+  venue: row.venue as AirdropVenue | null,
 });
 const asTask = (row: Omit<TaskRow, 'repeat'> & { repeat: string }): TaskRow => ({
   ...row,
@@ -221,6 +260,13 @@ const CALLS_CARD = sql`t.fee IS NOT NULL
   AND (lower(t.counterparty) = ANY(p.contracts) OR t.counterparty = ANY(p.contracts) OR t.programs && p.contracts)
   AND (tr.wallet_ids IS NULL OR cardinality(tr.wallet_ids) = 0 OR t.wallet_id = ANY(tr.wallet_ids))`;
 
+/**
+ * A row of a workspace wallet on the card's venue (`alias.wallet_id`): only the wallets the
+ * workspace uses for the card count, all of them when it names none. `tr` is the card's tracking.
+ */
+const usesWallet = (alias: 'a' | 'f') =>
+  sql.raw(`(tr.wallet_ids IS NULL OR cardinality(tr.wallet_ids) = 0 OR ${alias}.wallet_id = ANY(tr.wallet_ids))`);
+
 interface ActivitySqlRow extends Record<string, unknown> {
   wallet_id: string;
   ts: Date | string;
@@ -241,13 +287,81 @@ async function activityOf(tx: Transaction, projectId: string): Promise<ActivityR
 
 async function lastActivityOf(tx: Transaction): Promise<Map<string, Date>> {
   const { rows } = await tx.execute<{ project_id: string; last_at: Date | string }>(sql`
-    SELECT p.id AS project_id, max(t.ts) AS last_at
+    SELECT project_id, max(last_at) AS last_at FROM (
+      SELECT p.id AS project_id, max(t.ts) AS last_at
+        FROM airdrop_projects p
+        LEFT JOIN airdrop_tracking tr ON tr.project_id = p.id
+        JOIN wallet_transactions t ON ${CALLS_CARD}
+       WHERE cardinality(p.contracts) > 0
+       GROUP BY p.id
+      UNION ALL
+      SELECT p.id, max(f.at)
+        FROM airdrop_projects p
+        LEFT JOIN airdrop_tracking tr ON tr.project_id = p.id
+        JOIN venue_fills f ON f.venue = p.venue AND ${usesWallet('f')}
+       GROUP BY p.id
+    ) AS last GROUP BY project_id`);
+  return new Map(rows.map((r) => [r.project_id, new Date(r.last_at)]));
+}
+
+/** A time as the driver returns it. */
+type SqlTime = Date | string;
+
+interface TotalsSqlRow extends Record<string, unknown> {
+  fills: number;
+  volume: string;
+  volume_7d: string;
+  fees: string;
+  realized: string;
+  first_at: SqlTime | null;
+  last_at: SqlTime | null;
+}
+
+const dateOrNull = (value: SqlTime | null): Date | null => (value === null ? null : new Date(value));
+
+async function tradingOf(tx: Transaction, projectId: string, weekAgo: Date): Promise<TradingRead> {
+  const { rows } = await tx.execute<TotalsSqlRow>(sql`
+    SELECT count(*)::int AS fills,
+           coalesce(sum(f.notional_usd), 0)::text AS volume,
+           coalesce(sum(f.notional_usd) FILTER (WHERE f.at >= ${weekAgo.toISOString()}::timestamptz), 0)::text AS volume_7d,
+           coalesce(sum(f.fee_usd), 0)::text AS fees,
+           coalesce(sum(f.pnl_usd), 0)::text AS realized,
+           min(f.at) AS first_at, max(f.at) AS last_at
       FROM airdrop_projects p
       LEFT JOIN airdrop_tracking tr ON tr.project_id = p.id
-      JOIN wallet_transactions t ON ${CALLS_CARD}
-     WHERE cardinality(p.contracts) > 0
-     GROUP BY p.id`);
-  return new Map(rows.map((r) => [r.project_id, new Date(r.last_at)]));
+      JOIN venue_fills f ON f.venue = p.venue AND ${usesWallet('f')}
+     WHERE p.id = ${projectId}`);
+  const t = rows[0];
+  const { rows: accounts } = await tx.execute<{
+    found: boolean;
+    equity_usd: string | null;
+    pnl_usd: string | null;
+    complete: boolean;
+    checked_at: SqlTime;
+  }>(sql`
+    SELECT a.found, a.equity_usd::text, a.pnl_usd::text, a.complete, a.checked_at
+      FROM airdrop_projects p
+      LEFT JOIN airdrop_tracking tr ON tr.project_id = p.id
+      JOIN venue_accounts a ON a.venue = p.venue AND ${usesWallet('a')}
+     WHERE p.id = ${projectId}`);
+  return {
+    totals: {
+      fills: t?.fills ?? 0,
+      volumeUsd: t?.volume ?? '0',
+      volume7dUsd: t?.volume_7d ?? '0',
+      feesUsd: t?.fees ?? '0',
+      realizedPnlUsd: t?.realized ?? '0',
+      firstAt: dateOrNull(t?.first_at ?? null),
+      lastAt: dateOrNull(t?.last_at ?? null),
+    },
+    accounts: accounts.map((a) => ({
+      found: a.found,
+      equityUsd: a.equity_usd,
+      pnlUsd: a.pnl_usd,
+      complete: a.complete,
+      checkedAt: new Date(a.checked_at),
+    })),
+  };
 }
 
 async function walletIdsOf(tx: Transaction): Promise<Set<string>> {
@@ -281,7 +395,8 @@ export class AirdropRepository {
     });
   }
 
-  card(ctx: TenantContext, projectId: string): Promise<CardRead | undefined> {
+  /** A card with what the workspace did about it; `now` sets the week of the venue's recent volume. */
+  card(ctx: TenantContext, projectId: string, now: Date): Promise<CardRead | undefined> {
     return withTenant(this.#db, ctx, async (tx) => {
       const [project] = await tx.select(projectColumns).from(airdropProjects).where(eq(airdropProjects.id, projectId));
       if (!project) return undefined;
@@ -304,23 +419,24 @@ export class AirdropRepository {
         tracking: await trackingOf(tx, projectId),
         facts,
         activity: await activityOf(tx, projectId),
+        trading: project.venue === null ? undefined : await tradingOf(tx, projectId, new Date(now.getTime() - WEEK_MS)),
         walletIds: await walletIdsOf(tx),
       };
     });
   }
 
-  /** Saves the workspace's tracking of a card; false when the card does not exist. */
+  /** Saves the workspace's tracking of a card; the card's venue, undefined when the card does not exist. */
   saveTracking(
     ctx: TenantContext,
     projectId: string,
     build: (input: TrackingInput) => TrackingRecord,
-  ): Promise<boolean> {
+  ): Promise<{ venue: AirdropVenue | null } | undefined> {
     return withTenant(this.#db, ctx, async (tx) => {
       const [project] = await tx
-        .select({ id: airdropProjects.id })
+        .select({ venue: airdropProjects.venue })
         .from(airdropProjects)
         .where(eq(airdropProjects.id, projectId));
-      if (!project) return false;
+      if (!project) return undefined;
       const record = build({
         tasks: await tasksOf(tx, projectId),
         previous: await trackingOf(tx, projectId),
@@ -331,7 +447,7 @@ export class AirdropRepository {
         .insert(airdropTracking)
         .values({ tenantId: ctx.tenantId, projectId, ...values })
         .onConflictDoUpdate({ target: [airdropTracking.tenantId, airdropTracking.projectId], set: values });
-      return true;
+      return { venue: project.venue as AirdropVenue | null };
     });
   }
 

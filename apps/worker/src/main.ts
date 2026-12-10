@@ -31,6 +31,7 @@ import { publishWorkerStatus } from './worker-status.ts';
 import { createProcessor, QUEUE_NAME, scheduleRecurringJobs } from './queue.ts';
 import { startSmartMoney } from './smart-money.ts';
 import { postgresAirdropStore, postgresFactsStore, startAirdrops } from './airdrops.ts';
+import { PostgresVenueStore } from './venue-store.ts';
 import { buildServices, KNOWN_TOKENS_PER_CHAIN } from './services.ts';
 import { ValkeyQuotaStore } from './valkey-quota-store.ts';
 import { ValkeyRecallStore } from './valkey-recall-store.ts';
@@ -232,11 +233,13 @@ async function main(): Promise<void> {
     market: services.market,
     clock: systemClock,
   });
-  // Airdrops (Fase 2, ADR 0037): the curated channel, its posts read by the model, the projects' facts.
+  // Airdrops (Fase 2, ADR 0037): the curated channel, its posts read by the model, the projects' facts,
+  // the wallets' trading on the cards' venues.
   const stopAirdrops = await startAirdrops(redis, database.db, {
     ...services.airdrops,
     store: postgresAirdropStore(database.db),
     factsStore: postgresFactsStore(database.db),
+    venueStore: new PostgresVenueStore(database.db),
     clock: systemClock,
   });
   // The admin page (ADR 0031): how the external services are doing, and every finished job.

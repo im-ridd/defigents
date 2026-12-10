@@ -40,6 +40,7 @@ describe('airdrop draft', () => {
       defillama: null,
       coingecko: null,
       contracts: [],
+      venue: null,
       tasks: [{ id: 'a', title: 'Trade', url: null, repeat: 'weekly' }],
     });
   });
@@ -70,6 +71,11 @@ describe('airdrop draft', () => {
     expect(contractsOf('')).toEqual([]);
     expect(contractsOf('0x12')).toBeNull();
     expect(bodyOf({ ...EMPTY_DRAFT, name: 'X', contracts: 'nope!' }).error).toMatch(/^Contracts/);
+  });
+
+  it('names the trading venue chosen, none by default', () => {
+    expect(bodyOf({ ...EMPTY_DRAFT, name: 'X' }).body?.venue).toBeNull();
+    expect(bodyOf({ ...EMPTY_DRAFT, name: 'X', venue: 'pacifica' }).body?.venue).toBe('pacifica');
   });
 
   it('says what is missing or unreadable', () => {

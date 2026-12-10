@@ -3,6 +3,7 @@ import {
   AIRDROP_JOB,
   AIRDROP_QUEUE,
   AIRDROP_FACTS_JOB_ID,
+  AIRDROP_VENUES_JOB_ID,
   AIRDROP_READ_JOB_ID,
   DISCOVERY_QUEUE,
   FOLLOWED_EVM_QUEUE,
@@ -62,6 +63,14 @@ function openQueues(redis: Redis) {
       { jobId: AIRDROP_FACTS_JOB_ID, removeOnComplete: true, removeOnFail: true },
     );
   };
+  // A card with a venue, once tracked, has its wallets' trading read at once (A5).
+  const airdropVenuesKickoff = async (): Promise<void> => {
+    await airdropQueue.add(
+      AIRDROP_JOB.refreshVenues,
+      {},
+      { jobId: AIRDROP_VENUES_JOB_ID, removeOnComplete: true, removeOnFail: true },
+    );
+  };
   const close = async (): Promise<void> => {
     await queue.close();
     await historyQueue.close();
@@ -78,6 +87,7 @@ function openQueues(redis: Redis) {
     followKickoff,
     airdropReadKickoff,
     airdropFactsKickoff,
+    airdropVenuesKickoff,
     close,
   };
 }
@@ -108,6 +118,7 @@ async function main(): Promise<void> {
           followKickoff: queues.followKickoff,
           airdropReadKickoff: queues.airdropReadKickoff,
           airdropFactsKickoff: queues.airdropFactsKickoff,
+          airdropVenuesKickoff: queues.airdropVenuesKickoff,
           snapshotTrigger: new QueueSnapshotTrigger(queues.queue),
           walletLookups: new QueueWalletLookups(queues.lookupQueue, queues.lookupEvents, (error) =>
             logger.warn?.(error),

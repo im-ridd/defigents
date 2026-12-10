@@ -26,3 +26,10 @@ export const FACTS_KNOWN = ['pacifica', 'variational', 'aave'] as const;
 export const FACTS_UNKNOWN = 'not-a-defigents-protocol';
 /** CoinGecko ids recorded for the prices: two known, one not. */
 export const QUOTE_IDS = ['aave', 'hyperliquid', 'not-a-defigents-coin'] as const;
+
+/**
+ * A Pacifica account from the venue's public leaderboard (privacy mode off), recorded for the
+ * venue's fixtures, and an address with no account: Solana's System Program.
+ */
+export const VENUE_ACCOUNT = 'CYaM6djsbfQCL9d7zqwqKuThktWaHCzDTD7KnWgs6Est';
+export const VENUE_UNKNOWN = '11111111111111111111111111111111';

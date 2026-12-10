@@ -1,10 +1,17 @@
 'use client';
 
-import type { AirdropCategory, AirdropCost, AirdropStatus, TaskRepeat } from '@defigents/api-contract';
+import type { AirdropCategory, AirdropCost, AirdropStatus, AirdropVenue, TaskRepeat } from '@defigents/api-contract';
 import { useState, type JSX, type ReactNode } from 'react';
 import { Alert, Button, Card, Field } from '@/components/ui.tsx';
 import type { CardDraft } from '@/lib/airdrop-draft.ts';
-import { CATEGORY_LABELS, COST_LABELS, REPEAT_LABELS, STATUS_LABELS, STATUS_ORDER } from '@/lib/airdrops.ts';
+import {
+  CATEGORY_LABELS,
+  COST_LABELS,
+  REPEAT_LABELS,
+  STATUS_LABELS,
+  STATUS_ORDER,
+  VENUE_LABELS,
+} from '@/lib/airdrops.ts';
 
 const INPUT =
   'block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none';
@@ -47,6 +54,7 @@ const CATEGORIES = entries<AirdropCategory>(CATEGORY_LABELS);
 const STATUSES = STATUS_ORDER.map((value) => ({ value, label: STATUS_LABELS[value] }));
 const COSTS: { value: AirdropCost | ''; label: string }[] = [{ value: '', label: 'Unknown' }, ...entries(COST_LABELS)];
 const REPEATS = entries<TaskRepeat>(REPEAT_LABELS);
+const VENUES: { value: AirdropVenue | ''; label: string }[] = [{ value: '', label: 'None' }, ...entries(VENUE_LABELS)];
 
 /** Rows of a list (links, deadlines, tasks), each removable, with a button to add one. */
 function Rows<T>({
@@ -203,6 +211,19 @@ function Basics({ draft, set }: Readonly<{ draft: CardDraft; set: (change: Parti
           wallets used them and the fees paid.
         </span>
       </label>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <Select
+          label="Trading venue"
+          value={draft.venue}
+          options={VENUES}
+          onChange={(venue: AirdropVenue | '') => {
+            set({ venue });
+          }}
+        />
+        <p className="text-xs text-zinc-500 sm:pt-7">
+          Each workspace sees the volume, fees and PnL of its wallets there, read by their addresses.
+        </p>
+      </div>
     </Card>
   );
 }

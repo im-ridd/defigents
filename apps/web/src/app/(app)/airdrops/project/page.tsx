@@ -8,6 +8,7 @@ import { ActivityCard, ActivityMissing } from '@/components/airdrops/activity.ts
 import { ProjectData, ProjectDataMissing } from '@/components/airdrops/project-data.tsx';
 import { TaskList } from '@/components/airdrops/task-list.tsx';
 import { Timeline } from '@/components/airdrops/timeline.tsx';
+import { CostCard, TradingCard } from '@/components/airdrops/trading.tsx';
 import { TrackingCard } from '@/components/airdrops/tracking.tsx';
 import { Alert, Badge, Card } from '@/components/ui.tsx';
 import {
@@ -158,7 +159,9 @@ function Project({ id }: Readonly<{ id: string }>): JSX.Element {
           {card.facts ? <ProjectData facts={card.facts} now={now} /> : null}
           {!card.facts && me.operator ? <ProjectDataMissing /> : null}
           <ActivityCard card={card} now={now} />
-          {card.activity === null && me.operator ? <ActivityMissing /> : null}
+          {card.activity === null && card.trading === null && me.operator ? <ActivityMissing /> : null}
+          <TradingCard card={card} now={now} />
+          <CostCard card={card} />
           <TrackingCard
             tenantId={tenant.id}
             card={card}

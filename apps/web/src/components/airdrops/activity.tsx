@@ -1,33 +1,19 @@
 import type { AirdropCardResponse } from '@defigents/api-contract';
-import type { JSX, ReactNode } from 'react';
+import type { JSX } from 'react';
 import { Alert, Card } from '@/components/ui.tsx';
-import { daysSince, idleDays } from '@/lib/airdrops.ts';
+import { idleDays } from '@/lib/airdrops.ts';
 import { formatDate, formatUsd } from '@/lib/format.ts';
-
-function Row({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
-  return (
-    <div className="flex justify-between gap-3 py-2">
-      <dt className="shrink-0 text-zinc-400">{label}</dt>
-      <dd className="min-w-0 text-right text-zinc-100">{children}</dd>
-    </div>
-  );
-}
-
-function agoLabel(iso: string, now: Date): string {
-  const days = daysSince(iso, now);
-  if (days === 0) return 'today';
-  return days === 1 ? 'yesterday' : `${String(days)} days ago`;
-}
+import { agoLabel, Row } from './rows.tsx';
 
 /**
  * What the workspace's wallets did with the project (Fase 2 A4), from the history already read:
- * the transactions they sent to its contracts, the fees and the cost so far, and a reminder when a
- * project being farmed has not been used for a while.
+ * the transactions they sent to its contracts and the fees, and a reminder when a project being
+ * farmed has not been used for a while (on its contracts or, see TradingCard, on its venue).
  */
 export function ActivityCard({ card, now }: Readonly<{ card: AirdropCardResponse; now: Date }>): JSX.Element | null {
   const activity = card.activity;
   if (activity === null) return null;
-  const idle = idleDays(card.tracking, activity.lastAt, now);
+  const idle = idleDays(card.tracking, card.lastActivityAt, now);
   const scope = card.mine && card.mine.walletIds.length > 0 ? 'the wallets you use for it' : 'your wallets';
   return (
     <Card title="My activity" description={`Transactions ${scope} sent to its contracts.`}>
@@ -57,12 +43,6 @@ export function ActivityCard({ card, now }: Readonly<{ card: AirdropCardResponse
           </Row>
         </dl>
       )}
-      <dl className="mt-1 border-t border-zinc-800 text-sm">
-        <Row label="Cost so far">
-          {formatUsd(activity.costUsd)}
-          <span className="block text-xs text-zinc-500">fees and what you noted as spent</span>
-        </Row>
-      </dl>
     </Card>
   );
 }

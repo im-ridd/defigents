@@ -98,6 +98,7 @@ const card = (name: string): AirdropCardBody => ({
   defillama: null,
   coingecko: null,
   contracts: [],
+  venue: null,
   tasks: [{ title: 'Trade weekly', url: null, repeat: 'weekly' }],
 });
 
