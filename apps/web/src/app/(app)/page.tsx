@@ -3,6 +3,7 @@
 import type { WalletSummary } from '@defigents/api-contract';
 import Link from 'next/link';
 import { Suspense, useCallback, useState, type JSX } from 'react';
+import { AlertsBanner } from '@/components/airdrops/alerts.tsx';
 import { PortfolioView } from '@/components/portfolio-view.tsx';
 import { Alert, Badge, Button, Card } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
@@ -67,6 +68,13 @@ function WalletCard({ wallet }: Readonly<{ wallet: WalletSummary }>): JSX.Elemen
   );
 }
 
+/** The airdrop alerts in a line (A6), when there is something to do; nothing while they load. */
+function AirdropAlerts({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element | null {
+  const load = useCallback(() => api.airdropAlerts(tenantId), [tenantId]);
+  const { data } = useApiData(load, cacheKey('airdrop-alerts', tenantId));
+  return data ? <AlertsBanner data={data} /> : null;
+}
+
 function Home(): JSX.Element {
   const { tenant } = useSession();
   const tenantId = tenant?.id;
@@ -100,7 +108,12 @@ function Home(): JSX.Element {
       />
     );
   }
-  return <PortfolioView tenantId={tenantId} totalLabel="Total net worth" />;
+  return (
+    <div className="space-y-4">
+      <AirdropAlerts tenantId={tenantId} />
+      <PortfolioView tenantId={tenantId} totalLabel="Total net worth" />
+    </div>
+  );
 }
 
 /** Home: the whole portfolio, or one wallet picked from the header switcher (`/?wallet=<id>`). */

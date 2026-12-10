@@ -1,4 +1,6 @@
 import {
+  airdropAlertDismissBody,
+  airdropAlertsResponse,
   airdropApproveBody,
   airdropCardBody,
   airdropCardResponse,
@@ -18,6 +20,7 @@ import {
 } from '@defigents/api-contract';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import type { AirdropAlertService } from '../airdrops/airdrop-alert-service.ts';
 import type { AirdropInboxService } from '../airdrops/airdrop-inbox-service.ts';
 import type { AirdropService } from '../airdrops/airdrop-service.ts';
 import { requireSession } from '../http/session.ts';
@@ -25,13 +28,33 @@ import { requireSession } from '../http/session.ts';
 const ok = z.object({ ok: z.literal(true) });
 const tags = ['airdrops'];
 
-/** Airdrops (Fase 2, ADR 0037): the shared catalog, each workspace's tracking, the curation and its inbox. */
-export function airdropRoutes(airdrops: AirdropService, inbox: AirdropInboxService): FastifyPluginCallbackZod {
+/**
+ * Airdrops (Fase 2, ADR 0037): the shared catalog, each workspace's tracking and alerts, the curation
+ * and its inbox.
+ */
+export function airdropRoutes(
+  airdrops: AirdropService,
+  inbox: AirdropInboxService,
+  alerts: AirdropAlertService,
+): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get(
       '/tenants/:tenantId/airdrops',
       { schema: { tags, params: tenantParams, response: { 200: airdropsResponse } } },
       async (request) => airdrops.list(requireSession(request), request.params.tenantId),
+    );
+    app.get(
+      '/tenants/:tenantId/airdrops/alerts',
+      { schema: { tags, params: tenantParams, response: { 200: airdropAlertsResponse } } },
+      async (request) => alerts.list(requireSession(request), request.params.tenantId),
+    );
+    app.post(
+      '/tenants/:tenantId/airdrops/alerts/dismiss',
+      { schema: { tags, params: tenantParams, body: airdropAlertDismissBody, response: { 200: ok } } },
+      async (request) => {
+        await alerts.dismiss(requireSession(request), request.params.tenantId, request.body.key);
+        return { ok: true as const };
+      },
     );
     app.get(
       '/tenants/:tenantId/airdrops/:projectId',

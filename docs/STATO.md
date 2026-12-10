@@ -160,6 +160,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   workspace segue la scheda, il worker legge dall'API pubblica di Pacifica i fill e l'equity dei wallet Solana usati;
   la card "My trading on Pacifica" mostra volume (totale e 7 giorni), trade, commissioni, PnL realizzato, equity e PnL
   dell'account. I punti si scrivono a mano nel seguito; la card "Cost" mostra speso totale e costo per punto.
+- **Avvisi e claim** (A6): in cima alla pagina Airdrops la card "Alerts" (claim aperto, snapshot annunciato, scadenze
+  dei prossimi 7 giorni sulle schede seguite; "Dismiss" per chiuderli) e la card "Rewards to claim" con le ricompense
+  Merkl dei wallet EVM, lette ogni 6 ore; sulla home una riga che porta alla pagina quando c'è qualcosa da fare.
 
 ### Pagina operatore
 - Solo per l'account della piattaforma ([ADR 0031](adr/0031-pagina-operatore.md)): stato della lettura di ogni
@@ -219,12 +222,13 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ### Fatto finora (in breve)
 Fasi 0, 1 e 1b (reti, staking nativo, saldi manuali), 3 (Earn), 4 (storico e valore passato), 4b (Analytics: 4b-1
 composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange in sola lettura), pagina operatore,
-Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet) e A5 (trading su Pacifica, costo per punto). I dettagli stanno nei piani e negli ADR.
+Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto) e A6 (avvisi e ricompense Merkl). I dettagli stanno nei piani e negli ADR.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
 1. **SM-3** dopo il 19/12 (vedi Scadenze).
-2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A5 fatti; prossimo A6, claim e avvisi (claim segnalati dal canale,
-   claim Merkl, avvisi su scadenze e snapshot). I claim di Steem/Hive non ne fanno parte.
+2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A6 fatti. Restano l'interruttore della pubblicazione automatica
+   (dopo qualche settimana di inbox), la firma dei claim dall'app (ADR 0007) e gli avvisi fuori dall'app (fase degli
+   alert).
 3. Altre analisi rimandate dall'utente come "belle da avere": soldi fermi, rendimento contro BTC/ETH, rischio
    (volatilità, drawdown, correlazioni).
 4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 9 SaaS.

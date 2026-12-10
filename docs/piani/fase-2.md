@@ -82,10 +82,13 @@
 - Fatto per Pacifica dalla sua API pubblica, per indirizzo, ogni ora. I punti non hanno un'API pubblica: si
   scrivono a mano nel seguito della scheda, e il costo per punto si calcola da quelli. Dettagli nell'ADR 0037.
 
-### A6 — Claim e avvisi
+### A6 — Claim e avvisi (fatto, 2026-12-10)
 - Claim aperti segnalati dal canale e claim Merkl per indirizzo; avvisi nell'app su scadenze, snapshot e claim. Il
   canale esterno (Telegram o push) arriva con la fase degli alert. La firma dei claim dal wallet esterno
   (ADR 0007) è un passo successivo.
+- Fatto: avvisi sulle schede seguite (claim, snapshot, scadenze dei prossimi 7 giorni), chiudibili, in cima alla
+  pagina Airdrops e in una riga sulla home; ricompense Merkl dei wallet EVM ogni 6 ore, con il link alla pagina di
+  Merkl per riscuoterle. Dettagli nell'ADR 0037.
 
 ## Fuori da questa fase
 - Lettura di X (a pagamento) e di altri canali; agente che cerca airdrop da solo.

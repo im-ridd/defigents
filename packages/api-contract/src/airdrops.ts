@@ -465,3 +465,50 @@ export const airdropPostBody = z.object({
   url: httpsUrl.nullable(),
 });
 export type AirdropPostBody = z.input<typeof airdropPostBody>;
+
+/** What an alert is about (A6): a claim or a snapshot of a tracked card, a deadline coming up. */
+export const airdropAlertKind = z.enum(['claim', 'snapshot', 'deadline']);
+export type AirdropAlertKind = z.infer<typeof airdropAlertKind>;
+
+export const airdropAlertView = z.object({
+  /** Stable while the alert is about the same thing; dismissed by it. */
+  key: z.string(),
+  kind: airdropAlertKind,
+  projectId: uuid,
+  name: z.string(),
+  /** The deadline's day and what it is about; null for the other kinds. */
+  deadline: airdropDeadline.nullable(),
+});
+export type AirdropAlertView = z.infer<typeof airdropAlertView>;
+
+/** A reward a workspace wallet can claim, or will after the next distribution (A6, Merkl). */
+export const claimableRewardView = z.object({
+  walletId: uuid,
+  walletLabel: z.string(),
+  /** The wallet's address, for the distributor's claim page. */
+  address: z.string(),
+  chainId: z.string(),
+  chainName: z.string(),
+  assetId: z.string(),
+  symbol: z.string(),
+  /** Exact decimals in the token's units. */
+  claimable: decimalString,
+  pending: decimalString,
+  /** What is claimable now is worth; null without a price. */
+  valueUsd: decimalString.nullable(),
+  checkedAt: isoDate,
+});
+export type ClaimableRewardView = z.infer<typeof claimableRewardView>;
+
+export const airdropAlertsResponse = z.object({
+  /** Most urgent first: claims, snapshots, then deadlines by day. Dismissed ones left out. */
+  alerts: z.array(airdropAlertView),
+  /** The biggest value first; the unpriced last. */
+  rewards: z.array(claimableRewardView),
+  /** What the rewards claimable now are worth, the priced ones. */
+  rewardsValueUsd: decimalString,
+});
+export type AirdropAlertsResponse = z.infer<typeof airdropAlertsResponse>;
+
+export const airdropAlertDismissBody = z.object({ key: shortText(300) });
+export type AirdropAlertDismissBody = z.input<typeof airdropAlertDismissBody>;

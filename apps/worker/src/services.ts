@@ -20,6 +20,7 @@ import {
 import type {
   AccountDirectory,
   AirdropExtractor,
+  RewardClaimsProvider,
   VenueActivityProvider,
   AssetId,
   BalanceProvider,
@@ -127,6 +128,7 @@ import {
   DefiLlamaProjectFacts,
   DefiLlamaTokenQuotes,
   GeminiAirdropExtractor,
+  MerklRewards,
   PacificaVenue,
   TelegramChannelFeed,
 } from '@defigents/adapters-airdrops';
@@ -384,8 +386,9 @@ export interface WorkerServices extends PortfolioServices {
   readonly smartTraderLists: readonly SmartTraderListProvider[];
   /**
    * The airdrop inbox (ADR 0037): the curated channel, the language model that reads its posts
-   * (undefined without a Google AI key), the public facts about the projects (A3) and the venues
-   * whose trading counts for a card (A5).
+   * (undefined without a Google AI key), the public facts about the projects (A3), the venues
+   * whose trading counts for a card (A5) and the rewards waiting for the EVM wallets (A6), asked on
+   * our EVM networks.
    */
   readonly airdrops: {
     readonly feed: CuratedFeedProvider;
@@ -393,6 +396,8 @@ export interface WorkerServices extends PortfolioServices {
     readonly facts: ProjectFactsProvider;
     readonly quotes: TokenQuoteProvider;
     readonly venues: readonly VenueActivityProvider[];
+    readonly rewards: readonly RewardClaimsProvider[];
+    readonly rewardChains: readonly ChainId[];
   };
   /** Readers of followed EVM wallets (ADR 0032); undefined without an Alchemy key. */
   readonly followedEvm: FollowedEvmServices | undefined;
@@ -782,6 +787,8 @@ function airdropServices(ctx: BuildContext): WorkerServices['airdrops'] {
     facts: new DefiLlamaProjectFacts({ http: ctx.http('defillama-project-facts', { timeoutMs: 60_000 }) }),
     quotes: new DefiLlamaTokenQuotes({ http: ctx.http('defillama') }),
     venues: [new PacificaVenue({ http: ctx.http('pacifica') })],
+    rewards: [new MerklRewards({ http: ctx.http('merkl') })],
+    rewardChains: EVM_CHAINS.map((c) => c.chainId),
   };
 }
 

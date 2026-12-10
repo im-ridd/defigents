@@ -1,7 +1,9 @@
 import type {
   AirdropExtractor,
+  ChainId,
   CuratedFeedProvider,
   ProjectFactsProvider,
+  RewardClaimsProvider,
   TokenQuoteProvider,
   VenueActivityProvider,
 } from '@defigents/core';
@@ -25,6 +27,7 @@ import type { Redis } from 'ioredis';
 import { watchJobRuns } from './job-status.ts';
 import { refreshFacts, type FactsStore } from './jobs/airdrop-facts.ts';
 import { readChannel, readPendingPosts, type AirdropStore } from './jobs/airdrop-jobs.ts';
+import { refreshRewards, type RewardStore } from './jobs/reward-jobs.ts';
 import { refreshVenues, type VenueStore } from './jobs/venue-jobs.ts';
 import { errorText, log } from './log.ts';
 
@@ -34,6 +37,8 @@ const CHANNEL_EVERY_MS = 30 * 60_000;
 const FACTS_EVERY_MS = 6 * 3_600_000;
 /** The wallets' trading on the venues every hour (A5): a farming day shows the same day. */
 const VENUES_EVERY_MS = 3_600_000;
+/** The rewards waiting on Merkl every 6 hours (A6): its distributions are published a few times a day. */
+const REWARDS_EVERY_MS = 6 * 3_600_000;
 
 export function postgresAirdropStore(db: Database): AirdropStore {
   return {
@@ -71,6 +76,9 @@ export interface AirdropJobDependencies {
   readonly factsStore: FactsStore;
   readonly venues: readonly VenueActivityProvider[];
   readonly venueStore: VenueStore;
+  readonly rewards: readonly RewardClaimsProvider[];
+  readonly rewardChains: readonly ChainId[];
+  readonly rewardStore: RewardStore;
 }
 
 /** What reading the channel needs. */
@@ -108,6 +116,9 @@ export function createAirdropProcessor(deps: AirdropJobDependencies): (job: Pick
       return refreshFacts({ facts: deps.facts, quotes: deps.quotes, store: deps.factsStore });
     }
     if (job.name === AIRDROP_JOB.refreshVenues) return refreshVenues({ venues: deps.venues, store: deps.venueStore });
+    if (job.name === AIRDROP_JOB.refreshRewards) {
+      return refreshRewards({ providers: deps.rewards, store: deps.rewardStore, chains: deps.rewardChains });
+    }
     return Promise.reject(new Error(`unknown airdrop job: ${job.name}`));
   };
 }
@@ -133,6 +144,11 @@ export async function startAirdrops(
     AIRDROP_JOB.refreshVenues,
     { every: VENUES_EVERY_MS },
     { name: AIRDROP_JOB.refreshVenues, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
+  await queue.upsertJobScheduler(
+    AIRDROP_JOB.refreshRewards,
+    { every: REWARDS_EVERY_MS },
+    { name: AIRDROP_JOB.refreshRewards, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
   const worker = new Worker(AIRDROP_QUEUE, createAirdropProcessor(deps), { connection: redis, concurrency: 1 });
   watchJobRuns(worker, AIRDROP_QUEUE, db);

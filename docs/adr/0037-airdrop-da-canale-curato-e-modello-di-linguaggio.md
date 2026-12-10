@@ -2,7 +2,8 @@
 
 - **Stato:** Accettato (2026-12-09; catalogo realizzato nel blocco A1, inbox dal canale nel blocco A2, fatti del
   progetto nel blocco A3 il 2026-12-10, proposte raggruppate per progetto e attività dai wallet nel blocco A4 il
-  2026-12-10, trading su Pacifica e costo per punto nel blocco A5 il 2026-12-10)
+  2026-12-10, trading su Pacifica e costo per punto nel blocco A5 il 2026-12-10, avvisi e ricompense Merkl nel
+  blocco A6 il 2026-12-10)
 - **Data:** 2026-12-09
 - **Base:** [ADR 0002](0002-capacita-e-registro-fornitori.md) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md) ·
   [ADR 0031](0031-pagina-operatore.md) · [piano della Fase 2](../piani/fase-2.md)
@@ -170,6 +171,27 @@ Spike A0 del 2026-12-09 (`spikes/airdrops`), su 6 mesi del canale:
   realizzato, equity e PnL dell'account; card "Cost" con speso, punti e costo per punto. L'ultimo trade conta per il
   promemoria "Idle". Variational resta solo una scheda (TGE vicino, nessuna API pubblica per indirizzo).
 
+### Come sono fatti avvisi e claim (blocco A6, 2026-12-10)
+- **Claim segnalati dal canale:** non serve altro che lo stato della scheda. Un post "claim o TGE" diventa una
+  proposta che porta la scheda a `claim` (A2); l'avviso nasce da lì.
+- **Avvisi nell'app:** calcolati alla lettura (`GET /tenants/:id/airdrops/alerts`), solo sulle schede che il
+  workspace segue e non ha saltato: claim aperto, snapshot annunciato, scadenze da oggi a 7 giorni (giorno UTC).
+  Ogni avviso ha una chiave stabile (`claim:<scheda>`, `deadline:<scheda>:<giorno>:<cosa>`); proprietari e
+  amministratori lo chiudono per tutto il workspace (`airdrop_alert_dismissals`, tabella del tenant con RLS forzata;
+  migrazioni 0085-0086). Una scadenza spostata o rinominata ha una chiave nuova e torna.
+- **Ricompense Merkl:** capacità `RewardClaimsProvider` in core; adapter `MerklRewards` su
+  `/v4/users/{indirizzo}/rewards` (gratis, senza chiave, gate condiviso con le campagne di Earn). Per token:
+  claimable = maturato − già riscosso, più il pending della prossima distribuzione; importi interi in unità del token
+  (ADR 0003), prezzo di Merkl. Merkl rifiuta tutta la richiesta se una rete non è servita (Blast, Cronos): allora
+  chiede una rete alla volta e non richiede più quelle rifiutate; se le rifiuta tutte, fallisce. Il worker (job
+  `refresh-airdrop-rewards` ogni 6 ore) legge tutti i wallet EVM di ogni workspace e sostituisce le righe in
+  `claimable_rewards` (tabella del tenant con RLS forzata); un wallet che fallisce tiene i dati di prima.
+- **Pagine:** sulla pagina Airdrops la card "Alerts" (con "Dismiss") e la card "Rewards to claim" (importo, valore,
+  wallet e rete; il link apre la pagina dell'indirizzo su Merkl, dove si riscuote col proprio wallet). Sulla home una
+  riga con il numero di avvisi e il valore delle ricompense, solo se c'è un avviso o le ricompense valgono almeno un
+  dollaro. La firma del claim dall'app resta un passo successivo (ADR 0007); il canale esterno (Telegram, push) arriva
+  con la fase degli alert.
+
 ## Alternative scartate
 - **CryptoRank** (da $149 al mese per l'elenco): troppo caro per uso personale; da rivalutare per il SaaS.
 - **Leggere il canale con un account Telegram (MTProto):** serve solo per i canali privati; questo è pubblico.
@@ -183,6 +205,10 @@ Spike A0 del 2026-12-09 (`spikes/airdrops`), su 6 mesi del canale:
   e prelievi.
 - **Paginare i fill con il cursore di Pacifica fra un giro e l'altro:** un cursore salvato può scadere; il tempo del
   fill più vecchio letto no.
+- **Avvisi salvati da un job** invece che calcolati alla lettura: servirebbero solo per mandarli fuori dall'app, che
+  arriva con la fase degli alert; calcolarli dalle schede e dalle chiusure non può dare avvisi vecchi.
+- **Chiudere le ricompense come gli avvisi:** sono un saldo, non una notizia; spariscono quando si riscuotono.
+- **Elenco delle reti servite da `/v4/chains`:** contiene anche reti che l'endpoint delle ricompense rifiuta (Blast).
 - **Rileggere tutto lo storico Solana** per avere i programmi: stesse chiamate, ma rifarebbe anche saldi e controlli;
   si rileggono solo le transazioni senza programmi.
 

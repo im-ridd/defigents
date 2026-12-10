@@ -1,4 +1,5 @@
 import type {
+  AirdropAlertsResponse,
   AirdropCardBody,
   AirdropCardResponse,
   AirdropSavedResponse,
@@ -405,6 +406,55 @@ describe('airdrops (ADR 0037)', () => {
     expect(listed?.lastActivityAt).toBe(recent.toISOString());
     // Another workspace sees the venue, not Alice's trading.
     expect((await read(bob, bobTenant, id)).trading).toMatchObject({ fills: 0, accounts: 0 });
+  });
+
+  it('alerts the claim and the coming deadlines of a tracked card and the rewards waiting, until dismissed', async () => {
+    const before = await read(alice.client, aliceTenant, id);
+    const deadlines = [
+      { what: 'Claim closes', date: day(3) },
+      { what: 'Far away', date: day(30) },
+    ];
+    const saved = await alice.client.put(
+      `/api/operator/airdrops/${id}`,
+      card('Pacifica', { contracts: before.contracts, venue: 'pacifica', status: 'claim', deadlines }),
+    );
+    expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+    const walletId = before.mine?.walletIds[0] ?? '';
+    await withTenant(t.database.db, { tenantId: aliceTenant, userId: alice.me.user.id }, (tx) =>
+      tx.insert(schema.claimableRewards).values({
+        tenantId: aliceTenant,
+        walletId,
+        source: 'merkl',
+        chainId: 'eip155:1',
+        assetId: 'eip155:1/erc20:0xb755506531786c8ac63b756bab1ac387bacb0c04',
+        symbol: 'ZARP',
+        decimals: 18,
+        claimable: '1930798206241000000',
+        pending: '0',
+        priceUsd: '0.5',
+      }),
+    );
+    const alerts = async (client: TestClient, tenant: string) => {
+      const response = await client.get(`/api/tenants/${tenant}/airdrops/alerts`);
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      return response.body as AirdropAlertsResponse;
+    };
+
+    const mine = await alerts(alice.client, aliceTenant);
+    expect(mine.alerts.map((a) => [a.kind, a.projectId, a.deadline])).toEqual([
+      ['claim', id, null],
+      ['deadline', id, deadlines[0]],
+    ]);
+    expect(mine.rewards).toMatchObject([{ walletId, symbol: 'ZARP', claimable: '1.930798206241', valueUsd: '0.97' }]);
+    expect(mine.rewardsValueUsd).toBe('0.97');
+    // Another workspace has its own alerts, and none of Alice's.
+    expect(await alerts(bob, bobTenant)).toEqual({ alerts: [], rewards: [], rewardsValueUsd: '0' });
+    expect(errorCode(await bob.get(`/api/tenants/${aliceTenant}/airdrops/alerts`))).toBe('NOT_FOUND');
+
+    const claim = mine.alerts[0]?.key ?? '';
+    const dismissed = await alice.client.post(`/api/tenants/${aliceTenant}/airdrops/alerts/dismiss`, { key: claim });
+    expect(dismissed.status, JSON.stringify(dismissed.body)).toBe(200);
+    expect((await alerts(alice.client, aliceTenant)).alerts.map((a) => a.kind)).toEqual(['deadline']);
   });
 
   it('stops tracking, and removes a card with what every workspace noted about it', async () => {

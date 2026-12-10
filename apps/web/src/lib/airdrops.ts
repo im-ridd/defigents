@@ -1,4 +1,6 @@
 import type {
+  AirdropAlertKind,
+  AirdropAlertsResponse,
   AirdropCategory,
   AirdropCost,
   AirdropDeadline,
@@ -203,4 +205,22 @@ export function idleDays(tracking: TrackingState | null, lastActivityAt: string 
   if (tracking !== 'farming' || lastActivityAt === null) return null;
   const days = daysSince(lastActivityAt, now);
   return days >= IDLE_DAYS ? days : null;
+}
+
+/** What an alert is about (A6), as its badge says it. */
+export const ALERT_LABELS: Readonly<Record<AirdropAlertKind, string>> = {
+  claim: 'Claim open',
+  snapshot: 'Snapshot soon',
+  deadline: 'Deadline',
+};
+
+/** Merkl's page of an address, where its rewards are claimed with the wallet. */
+export const merklClaimUrl = (address: string): string => `https://app.merkl.xyz/users/${address}`;
+
+/** Rewards below this, all together, are not worth an alert. */
+const REWARDS_WORTH_USD = 1;
+
+/** Whether the home shows the alerts: an alert open, or rewards worth claiming. */
+export function alertsWorthShowing(data: AirdropAlertsResponse): boolean {
+  return data.alerts.length > 0 || Number(data.rewardsValueUsd) >= REWARDS_WORTH_USD;
 }

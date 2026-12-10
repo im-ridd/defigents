@@ -351,3 +351,57 @@ export const venueFills = pgTable(
     check('venue_fills_id', sql`length(${t.fillId}) BETWEEN 1 AND 100`),
   ],
 );
+
+/**
+ * Rewards a workspace wallet earned and has not claimed yet (A6), as the distributor (Merkl) last
+ * said: replaced at every reading of the wallet. Amounts in the token's base units (ADR 0003).
+ */
+export const claimableRewards = pgTable(
+  'claimable_rewards',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    walletId: uuid('wallet_id')
+      .notNull()
+      .references(() => wallets.id, { onDelete: 'cascade' }),
+    source: text('source').notNull(),
+    /** The network it is claimed on (CAIP-2). */
+    chainId: text('chain_id').notNull(),
+    /** The reward token (CAIP-19). */
+    assetId: text('asset_id').notNull(),
+    symbol: text('symbol').notNull(),
+    decimals: smallint('decimals').notNull(),
+    /** Claimable now, in base units. */
+    claimable: numeric('claimable').notNull(),
+    /** Claimable after the next distribution, in base units. */
+    pending: numeric('pending').notNull(),
+    priceUsd: numeric('price_usd'),
+    checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.walletId, t.source, t.chainId, t.assetId] }),
+    index('claimable_rewards_tenant').on(t.tenantId),
+    check('claimable_rewards_source', sql`${t.source} IN ('merkl')`),
+    check('claimable_rewards_symbol', sql`length(${t.symbol}) BETWEEN 1 AND 40`),
+    check('claimable_rewards_decimals', sql`${t.decimals} BETWEEN 0 AND 255`),
+    check('claimable_rewards_amounts', sql`${t.claimable} >= 0 AND ${t.pending} >= 0`),
+    check('claimable_rewards_price', sql`${t.priceUsd} >= 0`),
+  ],
+);
+
+/** The alerts a workspace dismissed (A6), by key: an alert about something new has a new key. */
+export const airdropAlertDismissals = pgTable(
+  'airdrop_alert_dismissals',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(),
+    dismissedAt: timestamp('dismissed_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.key] }),
+    check('airdrop_alert_dismissals_key', sql`length(${t.key}) BETWEEN 1 AND 300`),
+  ],
+);

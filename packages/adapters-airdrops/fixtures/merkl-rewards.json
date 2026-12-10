@@ -1,0 +1,94 @@
+{
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.merkl.xyz/v4/users/0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045/rewards?chainId=1,8453,42161"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "chain": {
+              "id": 1,
+              "name": "Ethereum",
+              "icon": "https://storage.googleapis.com/merkl-static-assets/chains/1.svg",
+              "liveCampaigns": 185,
+              "endOfDisputePeriod": 1796896800,
+              "explorers": [
+                {
+                  "id": "13265570907942326370",
+                  "type": "ETHERSCAN",
+                  "url": "https://etherscan.io",
+                  "chainId": 1
+                }
+              ],
+              "lastClaimsOnchainFetchTimestamp": "1796909771"
+            },
+            "rewards": [
+              {
+                "distributionChainId": 1,
+                "recipient": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "amount": "1930798206241",
+                "claimed": "0",
+                "pending": "0",
+                "token": {
+                  "chainId": 1,
+                  "address": "0xb755506531786C8aC63B756BaB1ac387bACB0C04",
+                  "decimals": 18,
+                  "symbol": "ZARP",
+                  "price": 0.05641407340705064
+                },
+                "breakdowns": [
+                  {
+                    "root": "0x16637cd4a6c6f1bb8c3158fefcb48f234ffbad67f25c19d830f9635fa551b35f",
+                    "distributionChainId": 1,
+                    "reason": "ERC20_0xb755506531786C8aC63B756BaB1ac387bACB0C04",
+                    "amount": "1930798206241",
+                    "claimed": "0",
+                    "pending": "0",
+                    "campaignId": "0xda8c12a1bb27002f9826a313a038e69d7d3ac55acea6e4c2bba49354b1cbef9b",
+                    "opportunityId": "2074423589244230240"
+                  }
+                ],
+                "distributionLayer": "TREE",
+                "root": "0x16637cd4a6c6f1bb8c3158fefcb48f234ffbad67f25c19d830f9635fa551b35f",
+                "proofs": [
+                  "0x30a7545fb8bbb8f766cb4f83553268196e787da3be34959b8de1bdefc6404621",
+                  "0xb56e9c1f4e1232cc75ac130d63e38882c3226bf9c4acd132463d6429a903711d",
+                  "0x2f8f4b843b0dd4328331b1e5971ff256df44a94589ba121287cfaa2bb0d36271",
+                  "0xb9eda689de224b8986a9830cea94d6899a01d5a5a13adb797a29ba7d76fdb179",
+                  "0xd4ce9f76bbc84fa07bc86af075c3aef8b04625c136acbf5eeeab3861e425791e",
+                  "0x337929897c51bbcaa49ae6c1d2a779e017ab0cf65c288f9c331881deb66cbbd8",
+                  "0x568f94c33c92a316e098f5e6a1c33c06464834bb1b25f070f0777eddafc5e20c",
+                  "0x974e6f84788b9eb4246a4bee0c84d2c6e62c8fd75d306ae02d6c15963bdde5e7",
+                  "0x7d9bd753a7158a74cf582c22f81cde46d705c421a58c334fdfd6ec7592528bc1",
+                  "0xc1228552f77c352326d323d144a1af2159cc9a4ce50e06a5735c3e4408fddbb2",
+                  "0x9de99242eafb755164943b0ca812c2aae38a66803d61144a9c667f9a26c05204",
+                  "0xe754c089dab487ccac81fd787b83d534ff8c327086b07a2b026efedee23af53c",
+                  "0x949b1165fe3e54c49c26ce68f8d15e848339abdf985e02d4d097f089f6f07338",
+                  "0x1f6157db83cd405b62a7cd57d0fcdb7074f24ccb52da2d0bdf779e65898de165",
+                  "0xc5d5af69f4f81e87290e1c5fe8b2ff047a876f22802c63876b4178c597d9f8ea",
+                  "0x73e4863c153ae472ce46fceef19a5815306c321d120bb95ade0dfa477d763ee9",
+                  "0x77ef36b4ee9135ee69c70095615144d5c709527a693040dbbcedf12acfe964f4",
+                  "0xca0337743f049e6eab460aed0cd11b7c8ea1f2b70fe8ed8ac2bb017301269f5b",
+                  "0xd60e0328152b27d6bcc91fb5c217ffddd2fe3cc05a4d71c99bae6b31f7a85709"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.merkl.xyz/v4/users/0x1111111111111111111111111111111111111111/rewards?chainId=1,8453,42161"
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    }
+  ]
+}

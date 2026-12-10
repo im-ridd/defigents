@@ -2,6 +2,7 @@ import type { AirdropSummary } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import {
   ageLabel,
+  alertsWorthShowing,
   daysUntil,
   formatDeadlineDay,
   groupByStatus,
@@ -97,5 +98,15 @@ describe('activity reminder (A4)', () => {
     expect(idleDays('farming', '2026-12-03T10:00:00Z', NOW)).toBeNull();
     expect(idleDays('watching', '2026-11-01T10:00:00Z', NOW)).toBeNull();
     expect(idleDays('farming', null, NOW)).toBeNull();
+  });
+});
+
+describe('alertsWorthShowing', () => {
+  const alert = { key: 'claim:x', kind: 'claim' as const, projectId: 'x', name: 'X', deadline: null };
+
+  it('shows an alert, or rewards worth a dollar together', () => {
+    expect(alertsWorthShowing({ alerts: [alert], rewards: [], rewardsValueUsd: '0' })).toBe(true);
+    expect(alertsWorthShowing({ alerts: [], rewards: [], rewardsValueUsd: '1' })).toBe(true);
+    expect(alertsWorthShowing({ alerts: [], rewards: [], rewardsValueUsd: '0.97' })).toBe(false);
   });
 });

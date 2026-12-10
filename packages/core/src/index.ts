@@ -313,6 +313,12 @@ export {
   VENUE_WALLETS,
 } from './airdrops/venues.ts';
 export {
+  REWARD_SOURCES,
+  type ClaimableReward,
+  type RewardClaimsProvider,
+  type RewardSource,
+} from './airdrops/rewards.ts';
+export {
   factsForCard,
   guessedSlug,
   knownSince,

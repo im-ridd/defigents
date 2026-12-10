@@ -4,7 +4,7 @@
  * few projects, and Pacifica's answers about a public account. Run manually:
  * `pnpm --filter @defigents/adapters-airdrops record-fixtures` (reads GOOGLE_AI_API_KEY from the root
  * .env), or `… record-fixtures facts` for DefiLlama only, `… record-fixtures venue` for Pacifica only
- * (no key).
+ * and `… record-fixtures rewards` for Merkl only (no key).
  * The key travels in a header and is never saved; check the files anyway.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -17,11 +17,15 @@ import {
   FACTS_UNKNOWN,
   FIXTURE_CHANNEL,
   QUOTE_IDS,
+  REWARDS_ACCOUNT,
+  REWARDS_CHAINS,
+  REWARDS_UNKNOWN,
   SAMPLE_POST,
   VENUE_ACCOUNT,
   VENUE_UNKNOWN,
 } from '../src/fixture-inputs.ts';
 import { DEFILLAMA_COINS_URL, DEFILLAMA_PROTOCOL_URL } from '../src/defillama-facts.ts';
+import { MERKL_USERS_URL } from '../src/merkl-rewards.ts';
 import { PACIFICA_API, PACIFICA_PAGE } from '../src/pacifica-venue.ts';
 
 const POSTS_KEPT = 6;
@@ -120,7 +124,22 @@ async function recordVenue(): Promise<void> {
   console.warn(`pacifica saved (${String(exchanges.length)} answers, second page through ${String(oldest)})`);
 }
 
+/** Merkl's rewards of the public address and of an address with none, on the same networks. */
+async function recordRewards(): Promise<void> {
+  const chains = REWARDS_CHAINS.join(',');
+  const exchanges = [];
+  for (const address of [REWARDS_ACCOUNT, REWARDS_UNKNOWN]) {
+    exchanges.push(await exchange(`${MERKL_USERS_URL}/${address}/rewards?chainId=${chains}`));
+  }
+  writeFileSync(resolve(dir, 'merkl-rewards.json'), `${preciseJson({ exchanges }, 2)}\n`);
+  console.warn(`merkl rewards saved (${String(exchanges.length)} answers)`);
+}
+
 const only = process.argv[2];
+if (only === 'rewards') {
+  await recordRewards();
+  process.exit(0);
+}
 if (only === 'venue') {
   await recordVenue();
   process.exit(0);

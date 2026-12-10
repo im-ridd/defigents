@@ -247,6 +247,8 @@ export const AIRDROP_JOB = {
   refreshFacts: 'refresh-airdrop-facts',
   /** The trading of the workspace wallets on the cards' venues (A5): fills, equity, PnL. */
   refreshVenues: 'refresh-airdrop-venues',
+  /** The rewards waiting for the workspace wallets on Merkl (A6). */
+  refreshRewards: 'refresh-airdrop-rewards',
 } as const;
 
 /** One pending reading on request: a second paste while the first waits is read by the same job. */

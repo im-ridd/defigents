@@ -4,6 +4,7 @@ import type { AirdropStatus, AirdropSummary } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, useState, type JSX } from 'react';
 import { AirdropTile, projectHref } from '@/components/airdrops/airdrop-tile.tsx';
+import { AlertsCard, RewardsCard } from '@/components/airdrops/alerts.tsx';
 import { Alert, Card, Page, SectionTitle, ShowMore, Toggle } from '@/components/ui.tsx';
 import { formatDeadlineDay, groupByStatus, relativeDay, STATUS_LABELS, upcomingDeadlines } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
@@ -91,6 +92,19 @@ function Empty({ tracked, curator }: Readonly<{ tracked: boolean; curator: boole
   );
 }
 
+/** The workspace's alerts and the rewards its wallets can claim (A6); nothing while they load. */
+function MyAlerts({ tenantId, canDismiss }: Readonly<{ tenantId: string; canDismiss: boolean }>): JSX.Element | null {
+  const load = useCallback(() => api.airdropAlerts(tenantId), [tenantId]);
+  const { data, reload } = useApiData(load, cacheKey('airdrop-alerts', tenantId));
+  if (!data) return null;
+  return (
+    <>
+      <AlertsCard tenantId={tenantId} alerts={data.alerts} canDismiss={canDismiss} onChanged={reload} />
+      <RewardsCard data={data} />
+    </>
+  );
+}
+
 /** The curator's way to the inbox, with how many projects have proposals waiting. */
 function InboxLink(): JSX.Element {
   const { data } = useApiData(api.airdropProposals, cacheKey('airdrop-proposals'));
@@ -141,6 +155,9 @@ export default function AirdropsPage(): JSX.Element {
         ) : null
       }
     >
+      {tenant ? (
+        <MyAlerts tenantId={tenant.id} canDismiss={tenant.role === 'owner' || tenant.role === 'admin'} />
+      ) : null}
       <Toggle label="Cards shown" options={SHOWN} value={shown} onChange={setShown} className="w-fit" />
       <ComingUp projects={projects} now={now} />
       {groups.length === 0 ? <Empty tracked={shown === 'tracked'} curator={me.operator} /> : null}

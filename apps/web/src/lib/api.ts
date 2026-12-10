@@ -1,9 +1,11 @@
 import {
+  airdropAlertsResponse,
   airdropCardResponse,
   airdropProposalGroupResponse,
   airdropProposalsResponse,
   airdropSavedResponse,
   airdropsResponse,
+  type AirdropAlertsResponse,
   type AirdropApproveBody,
   type AirdropCardBody,
   type AirdropPostBody,
@@ -305,6 +307,10 @@ export const api = {
 
   airdrops: (tenantId: string): Promise<AirdropsResponse> =>
     request('GET', `/tenants/${tenantId}/airdrops`, airdropsResponse),
+  airdropAlerts: (tenantId: string): Promise<AirdropAlertsResponse> =>
+    request('GET', `/tenants/${tenantId}/airdrops/alerts`, airdropAlertsResponse),
+  dismissAirdropAlert: (tenantId: string, key: string): Promise<unknown> =>
+    request('POST', `/tenants/${tenantId}/airdrops/alerts/dismiss`, ok, { key }),
   airdrop: (tenantId: string, projectId: string): Promise<AirdropCardResponse> =>
     request('GET', `/tenants/${tenantId}/airdrops/${projectId}`, airdropCardResponse),
   trackAirdrop: (tenantId: string, projectId: string, body: AirdropTrackingBody): Promise<unknown> =>

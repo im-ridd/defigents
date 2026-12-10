@@ -33,3 +33,11 @@ export const QUOTE_IDS = ['aave', 'hyperliquid', 'not-a-defigents-coin'] as cons
  */
 export const VENUE_ACCOUNT = 'CYaM6djsbfQCL9d7zqwqKuThktWaHCzDTD7KnWgs6Est';
 export const VENUE_UNKNOWN = '11111111111111111111111111111111';
+
+/**
+ * Merkl (A6): a famous public address with rewards waiting (vitalik.eth), an address with none, and
+ * the networks asked for both.
+ */
+export const REWARDS_ACCOUNT = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
+export const REWARDS_UNKNOWN = '0x1111111111111111111111111111111111111111';
+export const REWARDS_CHAINS = [1, 8453, 42161] as const;
