@@ -29,3 +29,6 @@
 3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:461
 3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:509
 3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:565
+# The public ZARP token contract address in the Merkl rewards test (0x + 40 hex), flagged by the
+# TOKEN constant name; renamed since. Not a secret.
+b6908cee8aa06bcfa14b00d3e200424047e518d2:packages/adapters-airdrops/src/merkl-rewards.test.ts:generic-api-key:37

@@ -34,13 +34,13 @@ describeRewardClaimsContract('Merkl', {
   chains: CHAINS,
 });
 
-const TOKEN = '0xb755506531786C8aC63B756BaB1ac387bACB0C04';
+const ZARP_ADDRESS = '0xb755506531786C8aC63B756BaB1ac387bACB0C04';
 const reward = (over: Record<string, unknown> = {}) => ({
   distributionChainId: 1,
   amount: '5000000000000000000',
   claimed: '2000000000000000000',
   pending: '250000000000000000',
-  token: { chainId: 1, address: TOKEN, decimals: 18, symbol: 'ZARP', price: 0.5 },
+  token: { chainId: 1, address: ZARP_ADDRESS, decimals: 18, symbol: 'ZARP', price: 0.5 },
   ...over,
 });
 const answer = (...items: unknown[]) => [{ chain: { id: 1 }, rewards: items }];
@@ -67,7 +67,7 @@ describe('MerklRewards', () => {
     const [read] = await rewards(constantFetch(200, answer(reward()))).rewards(REWARDS_ACCOUNT, CHAINS);
     expect(read).toEqual({
       chainId: 'eip155:1',
-      assetId: `eip155:1/erc20:${TOKEN.toLowerCase()}`,
+      assetId: `eip155:1/erc20:${ZARP_ADDRESS.toLowerCase()}`,
       symbol: 'ZARP',
       claimable: { raw: 3_000_000_000_000_000_000n, decimals: 18 },
       pending: { raw: 250_000_000_000_000_000n, decimals: 18 },
@@ -77,13 +77,13 @@ describe('MerklRewards', () => {
 
   it('drops the rewards with nothing left and the tokens it cannot read', async () => {
     const done = reward({ claimed: '5000000000000000000', pending: '0' });
-    const odd = reward({ token: { chainId: 1, address: TOKEN, symbol: 'X' } });
+    const odd = reward({ token: { chainId: 1, address: ZARP_ADDRESS, symbol: 'X' } });
     const read = await rewards(constantFetch(200, answer(done, odd))).rewards(REWARDS_ACCOUNT, CHAINS);
     expect(read).toEqual([]);
   });
 
   it('has no price for a token Merkl does not price', async () => {
-    const free = reward({ token: { chainId: 1, address: TOKEN, decimals: 18, symbol: 'NEW', price: 0 } });
+    const free = reward({ token: { chainId: 1, address: ZARP_ADDRESS, decimals: 18, symbol: 'NEW', price: 0 } });
     const [read] = await rewards(constantFetch(200, answer(free))).rewards(REWARDS_ACCOUNT, CHAINS);
     expect(read?.priceUsd).toBeNull();
   });
