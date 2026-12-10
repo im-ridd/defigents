@@ -41,7 +41,9 @@ import type {
   PriceHistoryProvider,
   PriceProvider,
   WalletAddress,
+  ProjectFactsProvider,
   ProtocolInfoProvider,
+  TokenQuoteProvider,
   YieldPoolProvider,
   ExchangeId,
   ExchangeReader,
@@ -120,7 +122,12 @@ import {
   MidgardApi,
 } from '@defigents/cosmos';
 import { NansenSmartTraders } from '@defigents/adapters-smart-money';
-import { GeminiAirdropExtractor, TelegramChannelFeed } from '@defigents/adapters-airdrops';
+import {
+  DefiLlamaProjectFacts,
+  DefiLlamaTokenQuotes,
+  GeminiAirdropExtractor,
+  TelegramChannelFeed,
+} from '@defigents/adapters-airdrops';
 import {
   HYPERLIQUID_WEIGHT_PER_MINUTE,
   HyperliquidAccounts,
@@ -374,10 +381,15 @@ export interface WorkerServices extends PortfolioServices {
   /** Smart money lists of paid providers (Nansen), only with their key. */
   readonly smartTraderLists: readonly SmartTraderListProvider[];
   /**
-   * The airdrop inbox (ADR 0037): the curated channel, and the language model that reads its posts
-   * (undefined without a Google AI key).
+   * The airdrop inbox (ADR 0037): the curated channel, the language model that reads its posts
+   * (undefined without a Google AI key), and the public facts about the projects (A3).
    */
-  readonly airdrops: { readonly feed: CuratedFeedProvider; readonly extractor: AirdropExtractor | undefined };
+  readonly airdrops: {
+    readonly feed: CuratedFeedProvider;
+    readonly extractor: AirdropExtractor | undefined;
+    readonly facts: ProjectFactsProvider;
+    readonly quotes: TokenQuoteProvider;
+  };
   /** Readers of followed EVM wallets (ADR 0032); undefined without an Alchemy key. */
   readonly followedEvm: FollowedEvmServices | undefined;
   /**
@@ -439,6 +451,7 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     defillama: { ...DEFAULT_GATE_POLICY, minIntervalMs: 200 },
     'defillama-yields': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     'defillama-protocols': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
+    'defillama-project-facts': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     // One call per pool, about a hundred an hour.
     'defillama-pool-links': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     // Binance's public market data allows far more (6000 weight a minute); a few calls a run suffice.
@@ -759,6 +772,9 @@ function airdropServices(ctx: BuildContext): WorkerServices['airdrops'] {
     extractor: key
       ? new GeminiAirdropExtractor({ apiKey: key, http: ctx.http('gemini', { timeoutMs: 60_000 }) })
       : undefined,
+    // A big project's answer is several megabytes (its whole TVL history by chain).
+    facts: new DefiLlamaProjectFacts({ http: ctx.http('defillama-project-facts', { timeoutMs: 60_000 }) }),
+    quotes: new DefiLlamaTokenQuotes({ http: ctx.http('defillama') }),
   };
 }
 

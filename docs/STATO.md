@@ -148,6 +148,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   gratuita `GOOGLE_AI_API_KEY`, solo testo pubblico) ne fa proposte: scheda nuova o aggiornamento. L'operatore apre
   la proposta, corregge il modulo già compilato e approva (scheda + riga di cronologia) o scarta. "Add from text"
   per gli airdrop trovati altrove.
+- **Fatti del progetto** (A3): ogni 6 ore e quando si salva una scheda, il worker legge da DefiLlama TVL, round con
+  investitori, hack, età e token (prezzo e capitalizzazione) e li mostra nella card "Project data". La scheda si
+  collega per id DefiLlama o, se manca, per nome identico.
 
 ### Pagina operatore
 - Solo per l'account della piattaforma ([ADR 0031](adr/0031-pagina-operatore.md)): stato della lettura di ogni
@@ -207,12 +210,12 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ### Fatto finora (in breve)
 Fasi 0, 1 e 1b (reti, staking nativo, saldi manuali), 3 (Earn), 4 (storico e valore passato), 4b (Analytics: 4b-1
 composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange in sola lettura), pagina operatore,
-Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede) e A2 (inbox dal canale). I dettagli stanno nei piani e negli ADR.
+Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale) e A3 (fatti del progetto). I dettagli stanno nei piani e negli ADR.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
 1. **SM-3** dopo il 19/12 (vedi Scadenze).
-2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0, A1 e A2 fatti; prossimo A3, i fatti del progetto (token quotato,
-   TVL, hack). I claim di Steem/Hive non ne fanno parte.
+2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A3 fatti; prossimo A4, l'attività dai miei wallet (ultima
+   interazione, commissioni, costo finora). I claim di Steem/Hive non ne fanno parte.
 3. Altre analisi rimandate dall'utente come "belle da avere": soldi fermi, rendimento contro BTC/ETH, rischio
    (volatilità, drawdown, correlazioni).
 4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 9 SaaS.

@@ -45,6 +45,61 @@ export type AirdropLink = z.infer<typeof airdropLink>;
 export const airdropDeadline = z.object({ what: shortText(120), date: z.iso.date() });
 export type AirdropDeadline = z.infer<typeof airdropDeadline>;
 
+/** A DefiLlama or CoinGecko id: lowercase words joined by hyphens or dots (`stake.link`). */
+export const providerId = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9][a-z0-9.-]{0,99}$/);
+
+export const airdropRaiseView = z.object({
+  date: isoDate,
+  /** `Seed`, `Series A`… */
+  round: z.string().nullable(),
+  amountUsd: decimalString.nullable(),
+  valuationUsd: decimalString.nullable(),
+  leadInvestors: z.array(z.string()),
+  otherInvestors: z.array(z.string()),
+});
+export type AirdropRaiseView = z.infer<typeof airdropRaiseView>;
+
+export const airdropHackView = z.object({
+  date: isoDate,
+  lostUsd: decimalString.nullable(),
+  returnedUsd: decimalString.nullable(),
+  classification: z.string().nullable(),
+});
+export type AirdropHackView = z.infer<typeof airdropHackView>;
+
+/** Public facts about a card's project (A3), read from DefiLlama every 6 hours. */
+export const airdropFactsView = z.object({
+  /** The DefiLlama project read, and whether the card names it or it was found by the card's name. */
+  defillama: z
+    .object({ slug: z.string(), name: z.string(), url: z.string(), matchedBy: z.enum(['card', 'name']) })
+    .nullable(),
+  tvlUsd: decimalString.nullable(),
+  /** Percent over 30 days. */
+  tvlChange30d: decimalString.nullable(),
+  /** Since when the project is around: its first deposits or first funding round. */
+  since: isoDate.nullable(),
+  /** Oldest first. */
+  raises: z.array(airdropRaiseView),
+  /** Oldest first. */
+  hacks: z.array(airdropHackView),
+  /** Its token, listed on CoinGecko; null while it has none. */
+  token: z
+    .object({
+      coingeckoId: z.string(),
+      symbol: z.string().nullable(),
+      priceUsd: decimalString.nullable(),
+      marketCapUsd: decimalString.nullable(),
+      url: z.string(),
+    })
+    .nullable(),
+  checkedAt: isoDate,
+});
+export type AirdropFactsView = z.infer<typeof airdropFactsView>;
+
 export const airdropSummary = z.object({
   id: uuid,
   name: z.string(),
@@ -107,6 +162,12 @@ export const airdropCardResponse = airdropSummary.extend({
   /** Every deadline, earliest first. */
   deadlines: z.array(airdropDeadline),
   sourceUrl: z.string().nullable(),
+  /** The DefiLlama id the card names; null when it is looked up by name. */
+  defillama: z.string().nullable(),
+  /** The CoinGecko id of its token the card names, when DefiLlama does not know it. */
+  coingecko: z.string().nullable(),
+  /** Null until the facts are read, or when nothing is known about the project. */
+  facts: airdropFactsView.nullable(),
   taskList: z.array(airdropTaskView),
   /** Newest first. */
   updates: z.array(airdropUpdateView),
@@ -165,6 +226,10 @@ export const airdropCardBody = z.object({
   links: z.array(airdropLink).max(10),
   deadlines: z.array(airdropDeadline).max(10),
   sourceUrl: httpsUrl.nullable(),
+  /** The project's DefiLlama id for its facts; null to look it up by the card's name. */
+  defillama: providerId.nullable(),
+  /** Its token's CoinGecko id, when DefiLlama does not know it. */
+  coingecko: providerId.nullable(),
   tasks: z.array(airdropTaskBody).max(30),
 });
 export type AirdropCardBody = z.input<typeof airdropCardBody>;

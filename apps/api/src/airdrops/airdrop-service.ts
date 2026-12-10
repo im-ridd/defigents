@@ -22,6 +22,7 @@ import type {
 import {
   byUrgency,
   countDone,
+  factsView,
   isTaskDone,
   keptIds,
   mergeTasksDone,
@@ -33,6 +34,8 @@ export interface AirdropDeps {
   readonly airdrops: AirdropRepository;
   readonly membershipRole: (userId: string, tenantId: string) => Promise<MembershipRole | undefined>;
   readonly now?: () => Date;
+  /** Asks the worker to read the cards' facts now (A3); absent = next round (every 6 hours). */
+  readonly refreshFacts?: (() => Promise<void>) | undefined;
 }
 
 const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
@@ -72,6 +75,8 @@ export function cardRecord(body: AirdropCardBody): CardRecord {
     links: body.links,
     deadlines: sortedDeadlines(body.deadlines),
     source_url: body.sourceUrl,
+    defillama_slug: body.defillama,
+    coingecko_id: body.coingecko,
     tasks: body.tasks,
   };
 }
@@ -127,6 +132,9 @@ export class AirdropService {
       links: [...project.links],
       deadlines: sortedDeadlines(project.deadlines),
       sourceUrl: project.sourceUrl,
+      defillama: project.defillamaSlug,
+      coingecko: project.coingeckoId,
+      facts: read.facts ? factsView(read.facts) : null,
       taskList: tasks.map((t) => ({
         id: t.id,
         title: t.title,
@@ -177,6 +185,7 @@ export class AirdropService {
     const userId = await this.#curator(session);
     const id = await this.#deps.airdrops.saveCard(userId, undefined, cardRecord(body));
     if (id === undefined) throw new NotFoundError('Not found');
+    await this.#deps.refreshFacts?.();
     return { id };
   }
 
@@ -184,6 +193,7 @@ export class AirdropService {
     const userId = await this.#curator(session);
     const id = await this.#deps.airdrops.saveCard(userId, projectId, cardRecord(body));
     if (id === undefined) throw new NotFoundError('Airdrop not found');
+    await this.#deps.refreshFacts?.();
     return { id };
   }
 

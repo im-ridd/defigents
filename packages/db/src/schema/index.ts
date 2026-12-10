@@ -32,6 +32,7 @@ export {
   traderCandidates,
 } from './smart-money.ts';
 export {
+  airdropFacts,
   airdropPosts,
   airdropProjects,
   airdropProposals,

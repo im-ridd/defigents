@@ -38,6 +38,8 @@ export interface AirdropDeadlineRecord {
 export type TasksDoneRecord = Record<string, string>;
 
 const HTTPS = sql`'^https://'`;
+/** DefiLlama and CoinGecko ids (`PROVIDER_ID` of core). */
+const PROVIDER_ID = sql`'^[a-z0-9][a-z0-9.-]{0,99}$'`;
 
 export const airdropProjects = pgTable(
   'airdrop_projects',
@@ -64,6 +66,10 @@ export const airdropProjects = pgTable(
     deadlines: jsonb('deadlines').$type<AirdropDeadlineRecord[]>().notNull().default([]),
     /** The post the card comes from. */
     sourceUrl: text('source_url'),
+    /** The project's DefiLlama id for its facts (A3); null to look it up by name. */
+    defillamaSlug: text('defillama_slug'),
+    /** Its token's CoinGecko id when DefiLlama does not know it. */
+    coingeckoId: text('coingecko_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -80,6 +86,8 @@ export const airdropProjects = pgTable(
     check('airdrop_projects_raised', sql`${t.raisedUsd} >= 0`),
     check('airdrop_projects_why', sql`length(${t.why}) <= 4000`),
     check('airdrop_projects_source', sql`${t.sourceUrl} ~ ${HTTPS} AND length(${t.sourceUrl}) <= 2048`),
+    check('airdrop_projects_defillama', sql`${t.defillamaSlug} ~ ${PROVIDER_ID}`),
+    check('airdrop_projects_coingecko', sql`${t.coingeckoId} ~ ${PROVIDER_ID}`),
   ],
 );
 
@@ -211,5 +219,58 @@ export const airdropProposals = pgTable(
     index('airdrop_proposals_post').on(t.source, t.postId),
     check('airdrop_proposals_state', sql`${t.state} IN ('open', 'approved', 'dismissed')`),
     check('airdrop_proposals_name', sql`length(${t.name}) BETWEEN 1 AND 80`),
+  ],
+);
+
+export interface AirdropRaiseRecord {
+  /** ISO instant. */
+  at: string;
+  round: string | null;
+  amountUsd: string | null;
+  valuationUsd: string | null;
+  leadInvestors: string[];
+  otherInvestors: string[];
+}
+
+export interface AirdropHackRecord {
+  /** ISO instant. */
+  at: string;
+  lostUsd: string | null;
+  returnedUsd: string | null;
+  classification: string | null;
+}
+
+/**
+ * Public facts about a card's project (A3), read by the worker from DefiLlama: one row per card,
+ * replaced at every reading, removed when nothing is known. Global like the cards.
+ */
+export const airdropFacts = pgTable(
+  'airdrop_facts',
+  {
+    projectId: uuid('project_id')
+      .primaryKey()
+      .references(() => airdropProjects.id, { onDelete: 'cascade' }),
+    /** The DefiLlama project read; null when only the token is known. */
+    defillamaSlug: text('defillama_slug'),
+    defillamaName: text('defillama_name'),
+    /** `card` when the card names the id, `name` when it was found by the card's name. */
+    matchedBy: text('matched_by'),
+    tvlUsd: numeric('tvl_usd'),
+    /** Percent over 30 days. */
+    tvlChange30d: numeric('tvl_change_30d'),
+    firstTvlAt: timestamp('first_tvl_at', { withTimezone: true }),
+    raises: jsonb('raises').$type<AirdropRaiseRecord[]>().notNull().default([]),
+    hacks: jsonb('hacks').$type<AirdropHackRecord[]>().notNull().default([]),
+    coingeckoId: text('coingecko_id'),
+    tokenSymbol: text('token_symbol'),
+    tokenPriceUsd: numeric('token_price_usd'),
+    marketCapUsd: numeric('market_cap_usd'),
+    checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('airdrop_facts_matched', sql`${t.matchedBy} IN ('card', 'name')`),
+    check('airdrop_facts_defillama', sql`${t.defillamaSlug} ~ ${PROVIDER_ID}`),
+    check('airdrop_facts_coingecko', sql`${t.coingeckoId} ~ ${PROVIDER_ID}`),
+    check('airdrop_facts_amounts', sql`${t.tvlUsd} >= 0 AND ${t.tokenPriceUsd} > 0 AND ${t.marketCapUsd} >= 0`),
   ],
 );

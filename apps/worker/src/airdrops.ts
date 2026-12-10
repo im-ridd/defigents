@@ -1,11 +1,13 @@
-import type { AirdropExtractor, CuratedFeedProvider } from '@defigents/core';
+import type { AirdropExtractor, CuratedFeedProvider, ProjectFactsProvider, TokenQuoteProvider } from '@defigents/core';
 import {
   airdropCardRefs,
   airdropCardsOfPost,
+  airdropFactTargets,
   newestAirdropPost,
   pendingAirdropPosts,
   recordAirdropPosts,
   recordAirdropReadingFailure,
+  saveAirdropFacts,
   saveAirdropReading,
   type Database,
 } from '@defigents/db';
@@ -14,11 +16,14 @@ import type { Clock } from '@defigents/providers';
 import { Queue, Worker, type Job } from 'bullmq';
 import type { Redis } from 'ioredis';
 import { watchJobRuns } from './job-status.ts';
+import { refreshFacts, type FactsStore } from './jobs/airdrop-facts.ts';
 import { readChannel, readPendingPosts, type AirdropStore } from './jobs/airdrop-jobs.ts';
 import { errorText, log } from './log.ts';
 
 /** The channel is read every 30 minutes (Fase 2 A2): airdrop news is rarely more urgent. */
 const CHANNEL_EVERY_MS = 30 * 60_000;
+/** The projects' facts every 6 hours (A3): TVL and prices move, raises and hacks rarely. */
+const FACTS_EVERY_MS = 6 * 3_600_000;
 
 export function postgresAirdropStore(db: Database): AirdropStore {
   return {
@@ -35,16 +40,31 @@ export function postgresAirdropStore(db: Database): AirdropStore {
   };
 }
 
+export function postgresFactsStore(db: Database): FactsStore {
+  return {
+    targets: () => airdropFactTargets(db),
+    save: async (projectId, facts) => {
+      await saveAirdropFacts(db, projectId, facts);
+    },
+  };
+}
+
 export interface AirdropJobDependencies {
   readonly feed: CuratedFeedProvider;
   /** Absent without a key: the posts are stored, and read once a key is set. */
   readonly extractor: AirdropExtractor | undefined;
   readonly store: AirdropStore;
   readonly clock: Clock;
+  readonly facts: ProjectFactsProvider;
+  readonly quotes: TokenQuoteProvider;
+  readonly factsStore: FactsStore;
 }
 
+/** What reading the channel needs. */
+type ChannelJobDependencies = Pick<AirdropJobDependencies, 'feed' | 'extractor' | 'store' | 'clock'>;
+
 /** The pending posts read by the model; nothing without a model. */
-function readPosts(deps: AirdropJobDependencies): Promise<number> {
+function readPosts(deps: ChannelJobDependencies): Promise<number> {
   const { extractor, store } = deps;
   return extractor ? readPendingPosts({ extractor, store }) : Promise.resolve(0);
 }
@@ -53,7 +73,7 @@ function readPosts(deps: AirdropJobDependencies): Promise<number> {
  * The channel's new posts, then the pending posts read. The posts waiting are read even when the
  * channel did not answer; its failure then fails the job. Returns the posts stored and read.
  */
-export async function runChannel(deps: AirdropJobDependencies): Promise<number> {
+export async function runChannel(deps: ChannelJobDependencies): Promise<number> {
   let stored = 0;
   let failure: Error | undefined;
   try {
@@ -71,6 +91,9 @@ export function createAirdropProcessor(deps: AirdropJobDependencies): (job: Pick
   return (job) => {
     if (job.name === AIRDROP_JOB.readChannel) return runChannel(deps);
     if (job.name === AIRDROP_JOB.readPosts) return readPosts(deps);
+    if (job.name === AIRDROP_JOB.refreshFacts) {
+      return refreshFacts({ facts: deps.facts, quotes: deps.quotes, store: deps.factsStore });
+    }
     return Promise.reject(new Error(`unknown airdrop job: ${job.name}`));
   };
 }
@@ -86,6 +109,11 @@ export async function startAirdrops(
     AIRDROP_JOB.readChannel,
     { every: CHANNEL_EVERY_MS },
     { name: AIRDROP_JOB.readChannel, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
+  await queue.upsertJobScheduler(
+    AIRDROP_JOB.refreshFacts,
+    { every: FACTS_EVERY_MS },
+    { name: AIRDROP_JOB.refreshFacts, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
   const worker = new Worker(AIRDROP_QUEUE, createAirdropProcessor(deps), { connection: redis, concurrency: 1 });
   watchJobRuns(worker, AIRDROP_QUEUE, db);

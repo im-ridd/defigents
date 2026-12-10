@@ -300,3 +300,15 @@ export {
   type PostKind,
 } from './airdrops/model.ts';
 export { groundedProject, nameKey, proposalsOf, type CardRef, type ProposalDraft } from './airdrops/proposals.ts';
+export {
+  factsForCard,
+  guessedSlug,
+  knownSince,
+  PROVIDER_ID,
+  type ProjectFacts,
+  type ProjectFactsProvider,
+  type ProjectHack,
+  type ProjectRaise,
+  type TokenQuote,
+  type TokenQuoteProvider,
+} from './airdrops/facts.ts';

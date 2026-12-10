@@ -84,6 +84,8 @@ export interface AppDeps {
   followKickoff?: () => Promise<void>;
   /** Asks the worker to read the pending airdrop posts now (A2); absent = next round. */
   airdropReadKickoff?: () => Promise<void>;
+  /** Asks the worker to read the airdrop cards' facts now (A3); absent = next round. */
+  airdropFactsKickoff?: () => Promise<void>;
   /** Clock override for tests. */
   now?: () => Date;
 }
@@ -263,12 +265,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const airdrops = new AirdropService({
     airdrops: airdropRepository,
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
+    refreshFacts: deps.airdropFactsKickoff,
     ...(deps.now ? { now: deps.now } : {}),
   });
   const airdropInbox = new AirdropInboxService({
     inbox: new AirdropInboxRepository(deps.db),
     isCurator: (userId) => airdropRepository.isCurator(userId),
     readPosts: deps.airdropReadKickoff,
+    refreshFacts: deps.airdropFactsKickoff,
   });
   registerSessionResolution(app, auth);
 

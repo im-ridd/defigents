@@ -6,6 +6,7 @@ import type {
   CreateInviteResponse,
   WalletSummary,
 } from '@defigents/api-contract';
+import { saveAirdropFacts } from '@defigents/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   acceptInvite,
@@ -22,6 +23,8 @@ const DAY = 86_400_000;
 const day = (daysFromNow: number): string => new Date(Date.now() + daysFromNow * DAY).toISOString().slice(0, 10);
 
 let t: TestApp;
+/** Facts readings asked of the worker. */
+let factsKickoffs = 0;
 /** The platform's own account (setup link): curates the catalog. */
 let alice: Account;
 let aliceTenant: string;
@@ -42,6 +45,8 @@ const card = (name: string, extra: Partial<AirdropCardBody> = {}): AirdropCardBo
   links: [{ label: 'App', url: 'https://example.com/app' }],
   deadlines: [],
   sourceUrl: 'https://t.me/s/example/42',
+  defillama: null,
+  coingecko: null,
   tasks: [
     { title: 'Trade weekly', url: null, repeat: 'weekly' },
     { title: 'Check in', url: 'https://example.com/daily', repeat: 'daily' },
@@ -69,7 +74,15 @@ async function read(client: TestClient, tenant: string, id: string): Promise<Air
 }
 
 beforeAll(async () => {
-  t = await startApp();
+  t = await startApp(
+    {},
+    {
+      airdropFactsKickoff: () => {
+        factsKickoffs++;
+        return Promise.resolve();
+      },
+    },
+  );
   alice = await setupAccount(t.app, 'Alice airdrops');
   aliceTenant = alice.me.tenants[0]?.id ?? '';
   const invite = await alice.client.post('/api/invites', { note: 'Bob' });
@@ -201,6 +214,54 @@ describe('airdrops (ADR 0037)', () => {
     expect(errorCode(await bob.delete(`/api/operator/airdrops/${id}/updates/${updateId}`))).toBe('NOT_FOUND');
     expect((await alice.client.delete(`/api/operator/airdrops/${id}/updates/${updateId}`)).status).toBe(200);
     expect((await read(bob, bobTenant, id)).updates.map((u) => u.text)).toEqual(['Season 1 announced']);
+  });
+
+  it('keeps the ids the facts are read by, asks for a reading, and shows the facts read', async () => {
+    const before = factsKickoffs;
+    expect(errorCode(await alice.client.post('/api/operator/airdrops', card('Bad id', { defillama: '../x' })))).toBe(
+      'INVALID_INPUT',
+    );
+    const factsId = await create(alice.client, card('Facts Perp', { defillama: ' Facts-Perp ', coingecko: 'facts' }));
+    expect(factsKickoffs).toBe(before + 1);
+    expect(await read(bob, bobTenant, factsId)).toMatchObject({
+      defillama: 'facts-perp',
+      coingecko: 'facts',
+      facts: null,
+    });
+
+    await saveAirdropFacts(t.database.db, factsId, {
+      defillamaSlug: 'facts-perp',
+      defillamaName: 'Facts Perp',
+      matchedBy: 'card',
+      tvlUsd: '20000000',
+      tvlChange30d: '-3.5',
+      firstTvlAt: new Date('2026-09-01T00:00:00Z'),
+      raises: [
+        {
+          at: '2026-05-01T00:00:00.000Z',
+          round: 'Seed',
+          amountUsd: '1500000',
+          valuationUsd: null,
+          leadInvestors: ['Fund Alpha'],
+          otherInvestors: [],
+        },
+      ],
+      hacks: [],
+      coingeckoId: 'facts',
+      tokenSymbol: 'FCT',
+      tokenPriceUsd: '0.5',
+      marketCapUsd: null,
+    });
+    const { facts } = await read(bob, bobTenant, factsId);
+    expect(facts).toMatchObject({
+      defillama: { slug: 'facts-perp', url: 'https://defillama.com/protocol/facts-perp', matchedBy: 'card' },
+      tvlUsd: '20000000',
+      tvlChange30d: '-3.5',
+      since: '2026-05-01T00:00:00.000Z',
+      raises: [{ date: '2026-05-01T00:00:00.000Z', amountUsd: '1500000', leadInvestors: ['Fund Alpha'] }],
+      token: { symbol: 'FCT', priceUsd: '0.5', url: 'https://www.coingecko.com/en/coins/facts' },
+    });
+    expect((await alice.client.delete(`/api/operator/airdrops/${factsId}`)).status).toBe(200);
   });
 
   it('stops tracking, and removes a card with what every workspace noted about it', async () => {

@@ -63,9 +63,11 @@
 - Fatto tutto tranne l'interruttore della pubblicazione automatica, rimandato finché l'estrazione non si è vista
   all'opera per qualche settimana (dettagli nell'ADR 0037). Il link da solo non si legge: si incolla il testo.
 
-### A3 — Fatti del progetto
+### A3 — Fatti del progetto (fatto, 2026-12-10)
 - Token già quotato (CoinGecko), TVL e hack (DefiLlama, già letti per Earn), soldi raccolti e investitori dai post
   o a mano, età del progetto.
+- Fatto leggendo la pagina dati di ogni progetto su DefiLlama, che contiene anche i round con gli investitori (non
+  serve l'elenco `/raises`, a pagamento); scheda collegata per id o, in mancanza, per nome. Dettagli nell'ADR 0037.
 
 ### A4 — Attività dai miei wallet
 - Contratti o programmi del progetto sulla scheda; dallo storico già letto: ultima interazione, commissioni spese,

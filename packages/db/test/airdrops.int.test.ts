@@ -3,16 +3,19 @@ import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   airdropCardsOfPost,
+  airdropFactTargets,
   newestAirdropPost,
   pendingAirdropPosts,
   recordAirdropPosts,
   recordAirdropReadingFailure,
+  saveAirdropFacts,
   saveAirdropReading,
+  type AirdropFactsRecord,
   type AirdropPostRecord,
 } from '../src/airdrops.ts';
 import type { DatabaseHandle } from '../src/client.ts';
 import { withUser } from '../src/context.ts';
-import { airdropPosts, airdropProposals } from '../src/schema/index.ts';
+import { airdropFacts, airdropPosts, airdropProposals } from '../src/schema/index.ts';
 import { appDatabase, expectDbRefusal, ownerClient } from './helpers.ts';
 
 const INSUFFICIENT_PRIVILEGE = '42501';
@@ -149,5 +152,65 @@ describe('operator functions', () => {
       ),
     );
     expect(result.rows[0]).toEqual({ added: null, decided: false });
+  });
+});
+
+describe('airdrop facts', () => {
+  const facts: AirdropFactsRecord = {
+    defillamaSlug: 'example-perp',
+    defillamaName: 'Example Perp',
+    matchedBy: 'name',
+    tvlUsd: '20390860.5',
+    tvlChange30d: '-12.5',
+    firstTvlAt: new Date('2026-10-01T00:00:00Z'),
+    raises: [
+      {
+        at: '2026-05-20T00:00:00.000Z',
+        round: 'Seed',
+        amountUsd: '1500000',
+        valuationUsd: null,
+        leadInvestors: ['Fund Alpha'],
+        otherInvestors: [],
+      },
+    ],
+    hacks: [],
+    coingeckoId: null,
+    tokenSymbol: null,
+    tokenPriceUsd: null,
+    marketCapUsd: null,
+  };
+
+  it('replaces and forgets the facts of a card, which the app role only reads', async () => {
+    const owner = await ownerClient();
+    try {
+      const name = `Facts ${randomUUID().slice(0, 8)}`;
+      const card = await owner.query<{ id: string }>(
+        `INSERT INTO airdrop_projects (name, category, status, defillama_slug) VALUES ($1, 'perp_dex', 'farming', 'example-perp') RETURNING id`,
+        [name],
+      );
+      const id = card.rows[0]?.id ?? '';
+      expect((await airdropFactTargets(handle.db)).find((t) => t.id === id)).toEqual({
+        id,
+        name,
+        defillamaSlug: 'example-perp',
+        coingeckoId: null,
+      });
+      expect(await saveAirdropFacts(handle.db, id, facts)).toBe(true);
+      expect(await saveAirdropFacts(handle.db, id, { ...facts, tvlUsd: '1', coingeckoId: 'example' })).toBe(true);
+      const [row] = await handle.db.select().from(airdropFacts).where(eq(airdropFacts.projectId, id));
+      expect(row).toMatchObject({ tvlUsd: '1', tvlChange30d: '-12.5', coingeckoId: 'example', matchedBy: 'name' });
+      expect(row?.raises[0]?.leadInvestors).toEqual(['Fund Alpha']);
+      expect(await saveAirdropFacts(handle.db, id, null)).toBe(true);
+      expect(await handle.db.select().from(airdropFacts).where(eq(airdropFacts.projectId, id))).toEqual([]);
+      expect(await saveAirdropFacts(handle.db, randomUUID(), facts)).toBe(false);
+      await expectDbRefusal(
+        handle.db.insert(airdropFacts).values({ projectId: id }),
+        /permission denied/,
+        INSUFFICIENT_PRIVILEGE,
+      );
+      await owner.query('DELETE FROM airdrop_projects WHERE id = $1', [id]);
+    } finally {
+      await owner.end();
+    }
   });
 });

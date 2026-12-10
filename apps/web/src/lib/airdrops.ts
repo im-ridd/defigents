@@ -157,3 +157,27 @@ export function parseUsd(text: string): string | null {
   const rest = withoutTrailingZeros(fraction.slice(zeros));
   return rest === '' ? integer : `${integer}.${rest}`;
 }
+
+/** The funds of the rounds that say how much, added up for display; null when none does. */
+export function raisedTotal(raises: readonly { readonly amountUsd: string | null }[]): string | null {
+  const amounts = raises.flatMap((r) => (r.amountUsd === null ? [] : [Number(r.amountUsd)]));
+  return amounts.length === 0 ? null : String(amounts.reduce((sum, amount) => sum + amount, 0));
+}
+
+const MONTH_MS = 30.44 * 86_400_000;
+
+const plural = (n: number, unit: string): string => `${String(n)} ${unit}${n === 1 ? '' : 's'}`;
+
+/** How long a project is around: "under a week", "3 weeks", "5 months", "2 years 3 months". */
+export function ageLabel(since: string, now: Date): string {
+  const elapsed = now.getTime() - Date.parse(since);
+  const months = Math.floor(elapsed / MONTH_MS);
+  if (months < 1) {
+    const weeks = Math.floor(elapsed / (7 * 86_400_000));
+    return weeks < 1 ? 'under a week' : plural(weeks, 'week');
+  }
+  if (months < 12) return plural(months, 'month');
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  return rest === 0 ? plural(years, 'year') : `${plural(years, 'year')} ${plural(rest, 'month')}`;
+}

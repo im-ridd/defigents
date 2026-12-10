@@ -21,6 +21,8 @@ export interface AirdropInboxDeps {
   readonly isCurator: (userId: string) => Promise<boolean>;
   /** Asks the worker to read the pending posts now; absent = next round (every 30 minutes). */
   readonly readPosts?: (() => Promise<void>) | undefined;
+  /** Asks the worker to read the cards' facts now (A3); absent = next round (every 6 hours). */
+  readonly refreshFacts?: (() => Promise<void>) | undefined;
 }
 
 interface CardName {
@@ -120,6 +122,7 @@ export class AirdropInboxService {
       update: body.update,
     });
     if (id === undefined) throw new NotFoundError('Proposal not found');
+    await this.#deps.refreshFacts?.();
     return { id };
   }
 

@@ -89,6 +89,8 @@ const card = (name: string): AirdropCardBody => ({
   links: [{ label: 'App', url: 'https://example.com/inbox' }],
   deadlines: [],
   sourceUrl: 'https://t.me/x/1',
+  defillama: null,
+  coingecko: null,
   tasks: [{ title: 'Trade weekly', url: null, repeat: 'weekly' }],
 });
 

@@ -2,8 +2,12 @@
 export {
   describeAirdropExtractorContract,
   describeCuratedFeedContract,
+  describeProjectFactsContract,
+  describeTokenQuoteContract,
   type AirdropExtractorContract,
   type CuratedFeedContract,
+  type ProjectFactsContract,
+  type TokenQuoteContract,
 } from './contracts-airdrops.ts';
 export { describeHistoryLowerBoundContract, type HistoryLowerBoundContract } from './contracts-history.ts';
 export { describePoolLinkProviderContract, type PoolLinkContract } from './contracts-links.ts';

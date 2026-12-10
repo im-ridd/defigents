@@ -1,6 +1,13 @@
 import { and, asc, eq, isNotNull, max, ne, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
-import { airdropPosts, airdropProjects, airdropProposals, airdropUpdates } from './schema/airdrops.ts';
+import {
+  airdropPosts,
+  airdropProjects,
+  airdropProposals,
+  airdropUpdates,
+  type AirdropHackRecord,
+  type AirdropRaiseRecord,
+} from './schema/airdrops.ts';
 
 /**
  * The worker's side of the airdrop inbox (Fase 2 A2, ADR 0037): the posts of the curated channel
@@ -148,4 +155,65 @@ export async function recordAirdropReadingFailure(
   maxAttempts: number,
 ): Promise<void> {
   await db.execute(sql`select app.airdrop_record_reading_failure(${source}, ${postId}, ${error}, ${maxAttempts})`);
+}
+
+export interface AirdropFactTarget {
+  readonly id: string;
+  readonly name: string;
+  readonly defillamaSlug: string | null;
+  readonly coingeckoId: string | null;
+}
+
+/** Every card with the ids its facts are read by (A3). */
+export function airdropFactTargets(db: Executor): Promise<AirdropFactTarget[]> {
+  const p = airdropProjects;
+  return db
+    .select({ id: p.id, name: p.name, defillamaSlug: p.defillamaSlug, coingeckoId: p.coingeckoId })
+    .from(p)
+    .orderBy(asc(p.name));
+}
+
+/** The facts of a card as the worker saves them (A3); amounts are exact decimals. */
+export interface AirdropFactsRecord {
+  readonly defillamaSlug: string | null;
+  readonly defillamaName: string | null;
+  readonly matchedBy: 'card' | 'name' | null;
+  readonly tvlUsd: string | null;
+  readonly tvlChange30d: string | null;
+  readonly firstTvlAt: Date | null;
+  readonly raises: readonly AirdropRaiseRecord[];
+  readonly hacks: readonly AirdropHackRecord[];
+  readonly coingeckoId: string | null;
+  readonly tokenSymbol: string | null;
+  readonly tokenPriceUsd: string | null;
+  readonly marketCapUsd: string | null;
+}
+
+/** Replaces the facts of a card, or forgets them with null; false when the card is gone. */
+export async function saveAirdropFacts(
+  db: Executor,
+  projectId: string,
+  facts: AirdropFactsRecord | null,
+): Promise<boolean> {
+  const payload =
+    facts === null
+      ? null
+      : JSON.stringify({
+          defillama_slug: facts.defillamaSlug,
+          defillama_name: facts.defillamaName,
+          matched_by: facts.matchedBy,
+          tvl_usd: facts.tvlUsd,
+          tvl_change_30d: facts.tvlChange30d,
+          first_tvl_at: facts.firstTvlAt?.toISOString() ?? null,
+          raises: facts.raises,
+          hacks: facts.hacks,
+          coingecko_id: facts.coingeckoId,
+          token_symbol: facts.tokenSymbol,
+          token_price_usd: facts.tokenPriceUsd,
+          market_cap_usd: facts.marketCapUsd,
+        });
+  const result = await db.execute<{ saved: boolean }>(
+    sql`select app.airdrop_save_facts(${projectId}::uuid, ${payload}::jsonb) as saved`,
+  );
+  return result.rows[0]?.saved ?? false;
 }

@@ -20,7 +20,7 @@ import {
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { AirdropExistsError } from '../errors.ts';
 
-const { airdropProjects, airdropTasks, airdropTracking, airdropUpdates, wallets } = schema;
+const { airdropFacts, airdropProjects, airdropTasks, airdropTracking, airdropUpdates, wallets } = schema;
 
 const UNIQUE_VIOLATION = '23505';
 /** The timeline shown on a card: the newest updates. */
@@ -40,9 +40,14 @@ export interface ProjectRow {
   readonly links: readonly AirdropLink[];
   readonly deadlines: readonly AirdropDeadline[];
   readonly sourceUrl: string | null;
+  readonly defillamaSlug: string | null;
+  readonly coingeckoId: string | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
+
+/** The facts the worker read about a card's project (A3). */
+export type FactsRow = typeof airdropFacts.$inferSelect;
 
 export interface TaskRow {
   readonly id: string;
@@ -80,6 +85,7 @@ export interface CardRead {
   readonly tasks: TaskRow[];
   readonly updates: UpdateRow[];
   readonly tracking: TrackingRow | undefined;
+  readonly facts: FactsRow | undefined;
   /** The workspace's wallets, to drop the ids of those removed since. */
   readonly walletIds: ReadonlySet<string>;
 }
@@ -113,6 +119,8 @@ export interface CardRecord {
   readonly links: readonly AirdropLink[];
   readonly deadlines: readonly AirdropDeadline[];
   readonly source_url: string | null;
+  readonly defillama_slug: string | null;
+  readonly coingecko_id: string | null;
   readonly tasks: readonly { id?: string | undefined; title: string; url: string | null; repeat: TaskRepeat }[];
 }
 
@@ -130,6 +138,8 @@ const projectColumns = {
   links: airdropProjects.links,
   deadlines: airdropProjects.deadlines,
   sourceUrl: airdropProjects.sourceUrl,
+  defillamaSlug: airdropProjects.defillamaSlug,
+  coingeckoId: airdropProjects.coingeckoId,
   createdAt: airdropProjects.createdAt,
   updatedAt: airdropProjects.updatedAt,
 };
@@ -226,11 +236,13 @@ export class AirdropRepository {
         .where(eq(airdropUpdates.projectId, projectId))
         .orderBy(desc(airdropUpdates.postedAt))
         .limit(UPDATES_SHOWN);
+      const [facts] = await tx.select().from(airdropFacts).where(eq(airdropFacts.projectId, projectId));
       return {
         project: asProject(project),
         tasks: await tasksOf(tx, projectId),
         updates,
         tracking: await trackingOf(tx, projectId),
+        facts,
         walletIds: await walletIdsOf(tx),
       };
     });

@@ -71,9 +71,14 @@ describe('API contract', () => {
       links: [{ label: 'App', url: 'https://app.example' }],
       deadlines: [{ what: 'Snapshot', date: '2026-12-20' }],
       sourceUrl: null,
+      defillama: null,
+      coingecko: null,
       tasks: [],
     };
     expect(airdropCardBody.parse(card).name).toBe('Pacifica');
+    expect(airdropCardBody.parse({ ...card, defillama: ' Pacifica ' }).defillama).toBe('pacifica');
+    expect(airdropCardBody.safeParse({ ...card, defillama: '../evil' }).success).toBe(false);
+    expect(airdropCardBody.safeParse({ ...card, coingecko: 'a/b' }).success).toBe(false);
     const link = (url: string) => ({ ...card, links: [{ label: 'x', url }] });
     expect(airdropCardBody.safeParse(link('http://app.example')).success).toBe(false);
     expect(airdropCardBody.safeParse(link('javascript:alert(1)')).success).toBe(false);

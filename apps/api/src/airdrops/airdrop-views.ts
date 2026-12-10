@@ -1,4 +1,6 @@
-import type { AirdropDeadline, TaskRepeat } from '@defigents/api-contract';
+import type { AirdropDeadline, AirdropFactsView, TaskRepeat } from '@defigents/api-contract';
+import { knownSince } from '@defigents/core';
+import type { FactsRow } from './airdrop-repository.ts';
 
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
@@ -88,4 +90,42 @@ export function byUrgency(a: Sortable, b: Sortable): number {
 /** Ids among those given that are in the set, in their order, once each. */
 export function keptIds(ids: readonly string[], known: ReadonlySet<string>): string[] {
   return [...new Set(ids)].filter((id) => known.has(id));
+}
+
+const DEFILLAMA_PAGE = 'https://defillama.com/protocol/';
+const COINGECKO_PAGE = 'https://www.coingecko.com/en/coins/';
+
+/** The facts of a card's project as the page shows them. */
+export function factsView(row: FactsRow): AirdropFactsView {
+  const slug = row.defillamaSlug;
+  const defillama =
+    slug === null
+      ? null
+      : {
+          slug,
+          name: row.defillamaName ?? slug,
+          url: `${DEFILLAMA_PAGE}${slug}`,
+          matchedBy: row.matchedBy === 'card' ? ('card' as const) : ('name' as const),
+        };
+  const since = knownSince({ firstTvlAt: row.firstTvlAt, raises: row.raises.map((r) => ({ at: new Date(r.at) })) });
+  const id = row.coingeckoId;
+  return {
+    defillama,
+    tvlUsd: row.tvlUsd,
+    tvlChange30d: row.tvlChange30d,
+    since: since?.toISOString() ?? null,
+    raises: row.raises.map(({ at, ...raise }) => ({ date: new Date(at).toISOString(), ...raise })),
+    hacks: row.hacks.map(({ at, ...hack }) => ({ date: new Date(at).toISOString(), ...hack })),
+    token:
+      id === null
+        ? null
+        : {
+            coingeckoId: id,
+            symbol: row.tokenSymbol,
+            priceUsd: row.tokenPriceUsd,
+            marketCapUsd: row.marketCapUsd,
+            url: `${COINGECKO_PAGE}${id}`,
+          },
+    checkedAt: row.checkedAt.toISOString(),
+  };
 }

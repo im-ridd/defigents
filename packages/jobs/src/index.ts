@@ -243,7 +243,12 @@ export const AIRDROP_JOB = {
   readChannel: 'read-airdrop-channel',
   /** Only the pending posts read by the model. */
   readPosts: 'read-airdrop-posts',
+  /** Public facts about the cards' projects (A3): TVL, raises, hacks, token. */
+  refreshFacts: 'refresh-airdrop-facts',
 } as const;
 
 /** One pending reading on request: a second paste while the first waits is read by the same job. */
 export const AIRDROP_READ_JOB_ID = 'read-airdrop-posts-on-request';
+
+/** One pending facts reading on request: the API asks for one when a card is saved. */
+export const AIRDROP_FACTS_JOB_ID = 'refresh-airdrop-facts-on-request';

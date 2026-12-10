@@ -1,0 +1,575 @@
+{
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.llama.fi/protocol/pacifica"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "name": "Pacifica",
+          "gecko_id": null,
+          "mcap": null,
+          "raises": [],
+          "hacks": [],
+          "tvl": [
+            {
+              "date": 1791849600,
+              "totalLiquidityUSD": 27195440
+            },
+            {
+              "date": 1791936000,
+              "totalLiquidityUSD": 26938090
+            },
+            {
+              "date": 1792022400,
+              "totalLiquidityUSD": 23680714
+            },
+            {
+              "date": 1793577600,
+              "totalLiquidityUSD": 23543040
+            },
+            {
+              "date": 1793664000,
+              "totalLiquidityUSD": 23374093
+            },
+            {
+              "date": 1793750400,
+              "totalLiquidityUSD": 23326786
+            },
+            {
+              "date": 1793836800,
+              "totalLiquidityUSD": 23479741
+            },
+            {
+              "date": 1793923200,
+              "totalLiquidityUSD": 23356208
+            },
+            {
+              "date": 1794009600,
+              "totalLiquidityUSD": 23380644
+            },
+            {
+              "date": 1794096000,
+              "totalLiquidityUSD": 23363490
+            },
+            {
+              "date": 1794182400,
+              "totalLiquidityUSD": 23447704
+            },
+            {
+              "date": 1794268800,
+              "totalLiquidityUSD": 23420752
+            },
+            {
+              "date": 1794355200,
+              "totalLiquidityUSD": 23371272
+            },
+            {
+              "date": 1794441600,
+              "totalLiquidityUSD": 24628442
+            },
+            {
+              "date": 1794528000,
+              "totalLiquidityUSD": 24673345
+            },
+            {
+              "date": 1794614400,
+              "totalLiquidityUSD": 24565755
+            },
+            {
+              "date": 1794700800,
+              "totalLiquidityUSD": 24209638
+            },
+            {
+              "date": 1794787200,
+              "totalLiquidityUSD": 24160312
+            },
+            {
+              "date": 1794873600,
+              "totalLiquidityUSD": 24496905
+            },
+            {
+              "date": 1794960000,
+              "totalLiquidityUSD": 24136474
+            },
+            {
+              "date": 1795046400,
+              "totalLiquidityUSD": 23972640
+            },
+            {
+              "date": 1795132800,
+              "totalLiquidityUSD": 23880950
+            },
+            {
+              "date": 1795219200,
+              "totalLiquidityUSD": 23849843
+            },
+            {
+              "date": 1795305600,
+              "totalLiquidityUSD": 22885076
+            },
+            {
+              "date": 1795392000,
+              "totalLiquidityUSD": 22339534
+            },
+            {
+              "date": 1795478400,
+              "totalLiquidityUSD": 22324388
+            },
+            {
+              "date": 1795564800,
+              "totalLiquidityUSD": 22437004
+            },
+            {
+              "date": 1795651200,
+              "totalLiquidityUSD": 22408070
+            },
+            {
+              "date": 1795737600,
+              "totalLiquidityUSD": 22505505
+            },
+            {
+              "date": 1795824000,
+              "totalLiquidityUSD": 22364094
+            },
+            {
+              "date": 1795910400,
+              "totalLiquidityUSD": 22367432
+            },
+            {
+              "date": 1795996800,
+              "totalLiquidityUSD": 22357838
+            },
+            {
+              "date": 1796083200,
+              "totalLiquidityUSD": 22048551
+            },
+            {
+              "date": 1796169600,
+              "totalLiquidityUSD": 22009760
+            },
+            {
+              "date": 1796256000,
+              "totalLiquidityUSD": 21998724
+            },
+            {
+              "date": 1796342400,
+              "totalLiquidityUSD": 21046061
+            },
+            {
+              "date": 1796428800,
+              "totalLiquidityUSD": 20640797
+            },
+            {
+              "date": 1796515200,
+              "totalLiquidityUSD": 20095624
+            },
+            {
+              "date": 1796601600,
+              "totalLiquidityUSD": 20181645
+            },
+            {
+              "date": 1796688000,
+              "totalLiquidityUSD": 20273846
+            },
+            {
+              "date": 1796774400,
+              "totalLiquidityUSD": 20295011
+            },
+            {
+              "date": 1796860800,
+              "totalLiquidityUSD": 20295011
+            },
+            {
+              "date": 1796861687,
+              "totalLiquidityUSD": 20390860
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.llama.fi/protocol/variational"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "name": "Variational",
+          "gecko_id": null,
+          "mcap": null,
+          "raises": [
+            {
+              "date": 1779235200,
+              "name": "Variational",
+              "round": "Series A",
+              "amount": 50,
+              "chains": [],
+              "sector": "Variational is a protocol that provides infrastructure for peer-to-peer trading, clearing, and settlement of perpetuals and generalized derivatives. The Variational Protocol enables safe and efficient bilateral trading of options, futures, perpetuals, exotics, and more. Multiple apps have been built on the Variational Protocol, including Omni for perpetuals trading and Pro for institutions to trade customizable OTC derivatives",
+              "category": "Trading",
+              "categoryGroup": "DeFi & CeFi",
+              "source": "",
+              "leadInvestors": ["Dragonfly Capital"],
+              "otherInvestors": ["Coinbase Ventures", "Bain Capital Crypto"],
+              "valuation": null,
+              "defillamaId": "7194"
+            },
+            {
+              "date": 1748995200,
+              "name": "Variational",
+              "round": null,
+              "amount": 1.5,
+              "chains": ["Arbitrum"],
+              "sector": "Variational is a decentralized finance (DeFi) protocol focused on peer-to-peer crypto derivatives trading, built on Arbitrum",
+              "category": "DeFi",
+              "categoryGroup": "DeFi & CeFi",
+              "source": "",
+              "leadInvestors": [],
+              "otherInvestors": ["Mirana Ventures", "Caladan", "Zoku Ventures"],
+              "valuation": null,
+              "defillamaId": "7194"
+            },
+            {
+              "date": 1794960000,
+              "name": "Variational",
+              "round": "Series B",
+              "amount": 110,
+              "chains": [],
+              "sector": "Variational is an onchain derivatives trading protocol powering Omni, a trading platform offering leveraged exposure to cryptocurrencies, equities, indices, commodities, and foreign exchange through liquidity aggregated from crypto markets and traditional financial institutions",
+              "category": "DeFi",
+              "categoryGroup": "DeFi & CeFi",
+              "source": "",
+              "leadInvestors": ["Bain Capital"],
+              "otherInvestors": ["Dragonfly Capital", "HSG", "Peak XV Partners", "50T Funds"],
+              "valuation": null,
+              "defillamaId": "7194"
+            },
+            {
+              "date": 1729641600,
+              "name": "Variational",
+              "round": "Seed",
+              "amount": 10.3,
+              "chains": ["Arbitrum"],
+              "sector": "Variational is a peer-to-peer trading protocol designed for perpetual and generalized derivatives",
+              "category": "DeFi",
+              "categoryGroup": "DeFi & CeFi",
+              "source": "",
+              "leadInvestors": ["Bain Capital", "Peak XV Partners"],
+              "otherInvestors": ["Coinbase Ventures", "Hack VC", "Dragonfly Capital", "North Island Ventures"],
+              "valuation": null,
+              "defillamaId": "7194"
+            }
+          ],
+          "hacks": [],
+          "tvl": []
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.llama.fi/protocol/aave"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "name": "Aave",
+          "gecko_id": "aave",
+          "mcap": 1428794191.9217813,
+          "raises": [
+            {
+              "date": 1594771200,
+              "name": "Aave",
+              "round": "Private token sale",
+              "amount": 3,
+              "chains": ["Ethereum", "Polygon", "Avalanche", "Fantom", "Harmony", "Optimism", "Arbitrum"],
+              "sector": "Aave is an open source non-custodial protocol on Ethereum for decentralized lending and borrowing.",
+              "category": "DeFi",
+              "categoryGroup": "DeFi & CeFi",
+              "source": "",
+              "leadInvestors": ["Framework Ventures", "3AC"],
+              "otherInvestors": [],
+              "valuation": null,
+              "defillamaId": "111"
+            },
+            {
+              "date": 1602460800,
+              "name": "Aave",
+              "round": "Strategic",
+              "amount": 25,
+              "chains": ["Ethereum", "Polygon", "Avalanche", "Fantom", "Harmony", "Optimism", "Arbitrum"],
+              "sector": "Aave is an open source non-custodial protocol on Ethereum for decentralized lending and borrowing.",
+              "category": "DeFi",
+              "categoryGroup": "DeFi & CeFi",
+              "source": "",
+              "leadInvestors": ["Blockchain Capital", "Blockchain.com Ventures", "Standard Crypto"],
+              "otherInvestors": [],
+              "valuation": null,
+              "defillamaId": "111"
+            },
+            {
+              "date": 1594166400,
+              "name": "Aave",
+              "round": "Private token sale",
+              "amount": 4.5,
+              "chains": ["Ethereum", "Polygon", "Avalanche", "Fantom", "Harmony", "Optimism", "Arbitrum"],
+              "sector": "Aave is an open source non-custodial protocol on Ethereum for decentralized lending and borrowing.",
+              "category": "DeFi",
+              "categoryGroup": "DeFi & CeFi",
+              "source": "",
+              "leadInvestors": ["ParaFi Capital"],
+              "otherInvestors": [],
+              "valuation": null,
+              "defillamaId": "111"
+            },
+            {
+              "date": 1512000000,
+              "name": "Aave",
+              "round": "ICO",
+              "amount": 16.2,
+              "chains": ["Ethereum", "Polygon", "Avalanche", "Optimism", "Arbitrum", "Harmony", "Fantom"],
+              "sector": "Lending",
+              "category": "DeFi",
+              "categoryGroup": "DeFi & CeFi",
+              "source": "",
+              "leadInvestors": [],
+              "otherInvestors": [],
+              "valuation": null,
+              "defillamaId": "1838"
+            }
+          ],
+          "hacks": [
+            {
+              "date": 1773273600,
+              "name": "Aave V3",
+              "classification": "Oracle Manipulation",
+              "technique": "Oracle Misconfiguration",
+              "amount": 862000,
+              "chain": ["Ethereum"],
+              "bridgeHack": false,
+              "targetType": "DeFi Protocol",
+              "source": "",
+              "returnedFunds": 862000,
+              "defillamaId": "1599",
+              "parentProtocolId": "parent#aave",
+              "language": "Solidity",
+              "description": "Aave V3 oracle misconfiguration on March 10-12, 2026 caused ~$862K in losses. Chaos Labs' CAPO system reported wstETH at 1.1939 instead of 1.228, triggering liquidations of 34 otherwise-healthy E-Mode positions due to inconsistent snapshot configuration."
+            }
+          ],
+          "tvl": [
+            {
+              "date": 1589932800,
+              "totalLiquidityUSD": 54026260
+            },
+            {
+              "date": 1590019200,
+              "totalLiquidityUSD": 57638725
+            },
+            {
+              "date": 1590105600,
+              "totalLiquidityUSD": 56713126
+            },
+            {
+              "date": 1793577600,
+              "totalLiquidityUSD": 16360801537
+            },
+            {
+              "date": 1793664000,
+              "totalLiquidityUSD": 16352594194
+            },
+            {
+              "date": 1793750400,
+              "totalLiquidityUSD": 16285545162
+            },
+            {
+              "date": 1793836800,
+              "totalLiquidityUSD": 17128318015
+            },
+            {
+              "date": 1793923200,
+              "totalLiquidityUSD": 16144669185
+            },
+            {
+              "date": 1794009600,
+              "totalLiquidityUSD": 16857016139
+            },
+            {
+              "date": 1794096000,
+              "totalLiquidityUSD": 16847432048
+            },
+            {
+              "date": 1794182400,
+              "totalLiquidityUSD": 16494246415
+            },
+            {
+              "date": 1794268800,
+              "totalLiquidityUSD": 16308576643
+            },
+            {
+              "date": 1794355200,
+              "totalLiquidityUSD": 16073653821
+            },
+            {
+              "date": 1794441600,
+              "totalLiquidityUSD": 16270844964
+            },
+            {
+              "date": 1794528000,
+              "totalLiquidityUSD": 15901358740
+            },
+            {
+              "date": 1794614400,
+              "totalLiquidityUSD": 15442021445
+            },
+            {
+              "date": 1794700800,
+              "totalLiquidityUSD": 14753140448
+            },
+            {
+              "date": 1794787200,
+              "totalLiquidityUSD": 14969922370
+            },
+            {
+              "date": 1794873600,
+              "totalLiquidityUSD": 14982804145
+            },
+            {
+              "date": 1794960000,
+              "totalLiquidityUSD": 15049675759
+            },
+            {
+              "date": 1795046400,
+              "totalLiquidityUSD": 14754885090
+            },
+            {
+              "date": 1795132800,
+              "totalLiquidityUSD": 16222321722
+            },
+            {
+              "date": 1795219200,
+              "totalLiquidityUSD": 15733134728
+            },
+            {
+              "date": 1795305600,
+              "totalLiquidityUSD": 16169084026
+            },
+            {
+              "date": 1795392000,
+              "totalLiquidityUSD": 16404810786
+            },
+            {
+              "date": 1795478400,
+              "totalLiquidityUSD": 16347203893
+            },
+            {
+              "date": 1795564800,
+              "totalLiquidityUSD": 16135564552
+            },
+            {
+              "date": 1795651200,
+              "totalLiquidityUSD": 16456259816
+            },
+            {
+              "date": 1795737600,
+              "totalLiquidityUSD": 16636764566
+            },
+            {
+              "date": 1795824000,
+              "totalLiquidityUSD": 16595537024
+            },
+            {
+              "date": 1795910400,
+              "totalLiquidityUSD": 16473728023
+            },
+            {
+              "date": 1795996800,
+              "totalLiquidityUSD": 16623455041
+            },
+            {
+              "date": 1796083200,
+              "totalLiquidityUSD": 16559089568
+            },
+            {
+              "date": 1796169600,
+              "totalLiquidityUSD": 15866822561
+            },
+            {
+              "date": 1796256000,
+              "totalLiquidityUSD": 15815301449
+            },
+            {
+              "date": 1796342400,
+              "totalLiquidityUSD": 15265116736
+            },
+            {
+              "date": 1796428800,
+              "totalLiquidityUSD": 13684468664
+            },
+            {
+              "date": 1796515200,
+              "totalLiquidityUSD": 13386557398
+            },
+            {
+              "date": 1796601600,
+              "totalLiquidityUSD": 13786026416
+            },
+            {
+              "date": 1796688000,
+              "totalLiquidityUSD": 13757041522
+            },
+            {
+              "date": 1796774400,
+              "totalLiquidityUSD": 14168410125
+            },
+            {
+              "date": 1796860800,
+              "totalLiquidityUSD": 14168410125
+            },
+            {
+              "date": 1796861975,
+              "totalLiquidityUSD": 14170711043
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.llama.fi/protocol/not-a-defigents-protocol"
+      },
+      "response": {
+        "status": 400,
+        "body": "Protocol not found"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://coins.llama.fi/prices/current/coingecko:aave,coingecko:hyperliquid,coingecko:not-a-defigents-coin"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "coins": {
+            "coingecko:aave": {
+              "price": 92.46549015,
+              "symbol": "AAVE",
+              "timestamp": 1796863046,
+              "confidence": 0.999
+            },
+            "coingecko:hyperliquid": {
+              "price": 63.842538285,
+              "symbol": "HYPE",
+              "timestamp": 1796863046,
+              "confidence": 0.999
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -117,7 +117,9 @@ const input = (value: string, onChange: (value: string) => void, placeholder: st
 );
 
 function Basics({ draft, set }: Readonly<{ draft: CardDraft; set: (change: Partial<CardDraft>) => void }>) {
-  const text = (key: 'name' | 'ticker' | 'chains' | 'raised' | 'backers' | 'sourceUrl') => ({
+  const text = (
+    key: 'name' | 'ticker' | 'chains' | 'raised' | 'backers' | 'sourceUrl' | 'defillama' | 'coingecko',
+  ) => ({
     value: draft[key],
     onChange: (event: { target: { value: string } }) => {
       set({ [key]: event.target.value });
@@ -170,6 +172,20 @@ function Basics({ draft, set }: Readonly<{ draft: CardDraft; set: (change: Parti
       </label>
       <div className="mt-4">
         <Field label="Channel post" type="url" placeholder="https://t.me/…" {...text('sourceUrl')} />
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <Field
+          label="DefiLlama"
+          placeholder="Found by name"
+          hint="The project page or its id, for TVL, raises and hacks."
+          {...text('defillama')}
+        />
+        <Field
+          label="CoinGecko"
+          placeholder="From DefiLlama"
+          hint="The token's page or id, if DefiLlama does not list it."
+          {...text('coingecko')}
+        />
       </div>
     </Card>
   );

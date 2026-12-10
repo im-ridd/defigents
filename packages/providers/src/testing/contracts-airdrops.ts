@@ -6,6 +6,8 @@ import {
   type AirdropExtractor,
   type CuratedFeedProvider,
   type ExtractionRequest,
+  type ProjectFactsProvider,
+  type TokenQuoteProvider,
 } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import type { FetchFn } from '../http.ts';
@@ -85,6 +87,95 @@ export function describeAirdropExtractorContract(name: string, contract: Airdrop
         await expectCleanFailure(async () => {
           await extractor.extract(contract.request);
           return { failedCount: 0, requested: 1 };
+        }, scenario.kinds);
+      },
+    );
+  });
+}
+
+export interface ProjectFactsContract {
+  readonly create: AdapterFactory<ProjectFactsProvider>;
+  /** Answers the recorded requests. */
+  readonly fetch: FetchFn;
+  /** Ids recorded for projects the provider knows. */
+  readonly known: readonly string[];
+  /** An id recorded for a project it does not know. */
+  readonly unknown: string;
+}
+
+const DECIMAL = /^\d+(?:\.\d+)?$/;
+
+/** Facts about a project (Fase 2 A3): real dates, exact amounts, oldest first; an unknown id is null. */
+export function describeProjectFactsContract(name: string, contract: ProjectFactsContract): void {
+  describe(`ProjectFactsProvider contract: ${name}`, () => {
+    it.each(contract.known.map((slug) => [slug] as const))('reads the facts of %s', async (slug) => {
+      const facts = await contract.create(contract.fetch, new ManualClock()).getFacts(slug);
+      expect(facts?.slug).toBe(slug);
+      expect(facts?.name).not.toBe('');
+      expect(new URL(facts?.page ?? '').protocol).toBe('https:');
+      expect(facts).not.toBeNull();
+      if (facts?.tvlUsd) expect(facts.tvlUsd).toMatch(DECIMAL);
+      if (facts?.firstTvlAt) expect(facts.firstTvlAt.getTime()).not.toBeNaN();
+      const dates = [...(facts?.raises ?? []), ...(facts?.hacks ?? [])].map((x) => x.at.getTime());
+      for (const at of dates) expect(at).not.toBeNaN();
+      for (const list of [facts?.raises ?? [], facts?.hacks ?? []]) {
+        const times = list.map((x) => x.at.getTime());
+        expect(times).toEqual(times.toSorted((a, b) => a - b));
+      }
+      for (const raise of facts?.raises ?? []) {
+        if (raise.amountUsd !== null) expect(raise.amountUsd).toMatch(DECIMAL);
+      }
+    });
+
+    it('answers null for an id it does not know', async () => {
+      expect(await contract.create(contract.fetch, new ManualClock()).getFacts(contract.unknown)).toBeNull();
+    });
+
+    it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s',
+      async (_label, scenario) => {
+        const provider = contract.create(scenario.fetch, new ManualClock());
+        // A failure must throw: null would read as "not a project it knows" and drop the facts.
+        await expectCleanFailure(async () => {
+          await provider.getFacts(contract.known[0] ?? '');
+          return { failedCount: 0, requested: 1 };
+        }, scenario.kinds);
+      },
+    );
+  });
+}
+
+export interface TokenQuoteContract {
+  readonly create: AdapterFactory<TokenQuoteProvider>;
+  readonly fetch: FetchFn;
+  /** The ids recorded: some known, at least one not. */
+  readonly ids: readonly string[];
+}
+
+/** Token prices by CoinGecko id (Fase 2 A3): only ids asked, positive exact prices. */
+export function describeTokenQuoteContract(name: string, contract: TokenQuoteContract): void {
+  describe(`TokenQuoteProvider contract: ${name}`, () => {
+    it('prices some of the ids asked and nothing else', async () => {
+      const quotes = await contract.create(contract.fetch, new ManualClock()).getQuotes(contract.ids);
+      expect(quotes.length).toBeGreaterThan(0);
+      expect(quotes.length).toBeLessThan(contract.ids.length);
+      for (const quote of quotes) {
+        expect(contract.ids).toContain(quote.coingeckoId);
+        expect(quote.priceUsd).toMatch(DECIMAL);
+      }
+    });
+
+    it('asks nothing for no ids', async () => {
+      expect(await contract.create(contract.fetch, new ManualClock()).getQuotes([])).toEqual([]);
+    });
+
+    it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s',
+      async (_label, scenario) => {
+        const provider = contract.create(scenario.fetch, new ManualClock());
+        await expectCleanFailure(async () => {
+          const quotes = await provider.getQuotes(contract.ids);
+          return { failedCount: quotes.length === 0 ? contract.ids.length : 0, requested: contract.ids.length };
         }, scenario.kinds);
       },
     );

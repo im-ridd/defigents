@@ -4,6 +4,7 @@ import type { AirdropCardResponse } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX, type ReactNode } from 'react';
+import { ProjectData, ProjectDataMissing } from '@/components/airdrops/project-data.tsx';
 import { TaskList } from '@/components/airdrops/task-list.tsx';
 import { Timeline } from '@/components/airdrops/timeline.tsx';
 import { TrackingCard } from '@/components/airdrops/tracking.tsx';
@@ -40,9 +41,9 @@ function External({ href, children }: Readonly<{ href: string; children: ReactNo
   );
 }
 
-function Facts({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.Element {
+function Details({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.Element {
   return (
-    <Card title="Facts">
+    <Card title="Details">
       <dl className="divide-y divide-zinc-800 text-sm">
         <Fact label="Raised">{card.raisedUsd === null ? '—' : formatUsd(card.raisedUsd, true)}</Fact>
         <Fact label="Backers">{card.backers.length > 0 ? card.backers.join(', ') : '—'}</Fact>
@@ -152,7 +153,9 @@ function Project({ id }: Readonly<{ id: string }>): JSX.Element {
               <Deadlines card={card} now={now} />
             </div>
           ) : null}
-          <Facts card={card} />
+          <Details card={card} />
+          {card.facts ? <ProjectData facts={card.facts} now={now} /> : null}
+          {!card.facts && me.operator ? <ProjectDataMissing /> : null}
           <TrackingCard
             tenantId={tenant.id}
             card={card}

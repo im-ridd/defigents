@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Airdrop sources (Fase 2, ADR 0037): a curated Telegram channel and a language model that reads its posts.",
+  "description": "Airdrop sources (Fase 2, ADR 0037): a curated Telegram channel, a language model that reads its posts, and public facts about the projects.",
   "exports": {
     ".": "./src/index.ts"
   },

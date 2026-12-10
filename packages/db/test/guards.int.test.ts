@@ -30,6 +30,7 @@ const GLOBAL_TABLES = new Set([
   'airdrop_updates',
   'airdrop_posts',
   'airdrop_proposals',
+  'airdrop_facts',
 ]);
 /** Global hypertables (no tenant data): readable by the app role, never writable. */
 const GLOBAL_HYPERTABLES = new Set([
@@ -50,6 +51,7 @@ const DEFINER_OWNERS: Record<string, string> = {
   airdrop_record_posts: 'defigents_curator',
   airdrop_record_reading_failure: 'defigents_curator',
   airdrop_save: 'defigents_curator',
+  airdrop_save_facts: 'defigents_curator',
   airdrop_save_reading: 'defigents_curator',
   bootstrap_token_check: 'defigents_auth',
   bootstrap_token_consume: 'defigents_auth',

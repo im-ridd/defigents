@@ -1,10 +1,12 @@
 import type { AirdropSummary } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import {
+  ageLabel,
   daysUntil,
   formatDeadlineDay,
   groupByStatus,
   parseUsd,
+  raisedTotal,
   relativeDay,
   splitList,
   upcomingDeadlines,
@@ -69,5 +71,20 @@ describe('airdrops', () => {
     expect(parseUsd('1.2345k')).toBe('1234.5');
     expect(parseUsd('750')).toBe('750');
     expect(parseUsd('lots')).toBeNull();
+  });
+});
+
+describe('project facts', () => {
+  it('adds up the rounds that say how much', () => {
+    expect(raisedTotal([{ amountUsd: '50000000' }, { amountUsd: null }, { amountUsd: '1500000' }])).toBe('51500000');
+    expect(raisedTotal([{ amountUsd: null }])).toBeNull();
+  });
+
+  it('says how long a project is around', () => {
+    expect(ageLabel('2026-12-01T00:00:00Z', NOW)).toBe('1 week');
+    expect(ageLabel('2026-12-09T00:00:00Z', NOW)).toBe('under a week');
+    expect(ageLabel('2026-07-01T00:00:00Z', NOW)).toBe('5 months');
+    expect(ageLabel('2025-12-01T00:00:00Z', NOW)).toBe('1 year');
+    expect(ageLabel('2024-09-01T00:00:00Z', NOW)).toBe('2 years 3 months');
   });
 });

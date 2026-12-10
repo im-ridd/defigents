@@ -2,6 +2,7 @@ import { createDatabase } from '@defigents/db';
 import {
   AIRDROP_JOB,
   AIRDROP_QUEUE,
+  AIRDROP_FACTS_JOB_ID,
   AIRDROP_READ_JOB_ID,
   DISCOVERY_QUEUE,
   FOLLOWED_EVM_QUEUE,
@@ -53,6 +54,14 @@ function openQueues(redis: Redis) {
       { jobId: AIRDROP_READ_JOB_ID, removeOnComplete: true, removeOnFail: true },
     );
   };
+  // A saved card has its facts read at once (A3).
+  const airdropFactsKickoff = async (): Promise<void> => {
+    await airdropQueue.add(
+      AIRDROP_JOB.refreshFacts,
+      {},
+      { jobId: AIRDROP_FACTS_JOB_ID, removeOnComplete: true, removeOnFail: true },
+    );
+  };
   const close = async (): Promise<void> => {
     await queue.close();
     await historyQueue.close();
@@ -61,7 +70,16 @@ function openQueues(redis: Redis) {
     await lookupEvents.close();
     await lookupQueue.close();
   };
-  return { queue, lookupQueue, lookupEvents, background, followKickoff, airdropReadKickoff, close };
+  return {
+    queue,
+    lookupQueue,
+    lookupEvents,
+    background,
+    followKickoff,
+    airdropReadKickoff,
+    airdropFactsKickoff,
+    close,
+  };
 }
 
 /** Composition root: reads the environment, wires the adapters and starts listening. */
@@ -89,6 +107,7 @@ async function main(): Promise<void> {
           background: queues.background,
           followKickoff: queues.followKickoff,
           airdropReadKickoff: queues.airdropReadKickoff,
+          airdropFactsKickoff: queues.airdropFactsKickoff,
           snapshotTrigger: new QueueSnapshotTrigger(queues.queue),
           walletLookups: new QueueWalletLookups(queues.lookupQueue, queues.lookupEvents, (error) =>
             logger.warn?.(error),

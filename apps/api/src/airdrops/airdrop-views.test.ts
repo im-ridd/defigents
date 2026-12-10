@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byUrgency, countDone, isTaskDone, keptIds, mergeTasksDone, nextDeadline } from './airdrop-views.ts';
+import { byUrgency, countDone, factsView, isTaskDone, keptIds, mergeTasksDone, nextDeadline } from './airdrop-views.ts';
 
 const NOW = new Date('2026-12-09T15:00:00Z');
 const at = (iso: string): Date => new Date(iso);
@@ -60,5 +60,49 @@ describe('airdrop views', () => {
 
   it('keeps only known ids, once each', () => {
     expect(keptIds(['b', 'x', 'a', 'b'], new Set(['a', 'b']))).toEqual(['b', 'a']);
+  });
+});
+
+describe('facts view', () => {
+  const row = {
+    projectId: 'p',
+    defillamaSlug: 'pacifica',
+    defillamaName: null,
+    matchedBy: 'name',
+    tvlUsd: '20000000',
+    tvlChange30d: null,
+    firstTvlAt: at('2026-09-01T00:00:00Z'),
+    raises: [],
+    hacks: [{ at: '2026-10-01T00:00:00.000Z', lostUsd: '862000', returnedUsd: '862000', classification: 'Oracle' }],
+    coingeckoId: null,
+    tokenSymbol: null,
+    tokenPriceUsd: null,
+    marketCapUsd: null,
+    checkedAt: NOW,
+  };
+
+  it('says how the project was matched, since when it is around, and that it has no token yet', () => {
+    expect(factsView(row)).toEqual({
+      defillama: {
+        slug: 'pacifica',
+        name: 'pacifica',
+        url: 'https://defillama.com/protocol/pacifica',
+        matchedBy: 'name',
+      },
+      tvlUsd: '20000000',
+      tvlChange30d: null,
+      since: '2026-09-01T00:00:00.000Z',
+      raises: [],
+      hacks: [{ date: '2026-10-01T00:00:00.000Z', lostUsd: '862000', returnedUsd: '862000', classification: 'Oracle' }],
+      token: null,
+      checkedAt: NOW.toISOString(),
+    });
+  });
+
+  it('shows only the token when DefiLlama does not know the project', () => {
+    const view = factsView({ ...row, defillamaSlug: null, firstTvlAt: null, coingeckoId: 'example' });
+    expect(view.defillama).toBeNull();
+    expect(view.since).toBeNull();
+    expect(view.token?.url).toBe('https://www.coingecko.com/en/coins/example');
   });
 });

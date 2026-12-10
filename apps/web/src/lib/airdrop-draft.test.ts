@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bodyOf, EMPTY_DRAFT, linkLabel, withProposal } from './airdrop-draft.ts';
+import { bodyOf, EMPTY_DRAFT, linkLabel, providerIdOf, withProposal } from './airdrop-draft.ts';
 
 describe('airdrop draft', () => {
   it('turns what was typed into a card, dropping empty rows', () => {
@@ -37,8 +37,25 @@ describe('airdrop draft', () => {
       links: [{ label: 'Link', url: 'https://app.example' }],
       deadlines: [{ what: 'Snapshot', date: '2026-12-20' }],
       sourceUrl: null,
+      defillama: null,
+      coingecko: null,
       tasks: [{ id: 'a', title: 'Trade', url: null, repeat: 'weekly' }],
     });
+  });
+
+  it('takes a DefiLlama or CoinGecko id typed or pasted as its page', () => {
+    const body = bodyOf({
+      ...EMPTY_DRAFT,
+      name: 'Hyperliquid',
+      defillama: 'https://defillama.com/protocol/Hyperliquid?tvl=true',
+      coingecko: ' hyperliquid ',
+    }).body;
+    expect(body).toMatchObject({ defillama: 'hyperliquid', coingecko: 'hyperliquid' });
+    expect(providerIdOf('https://www.coingecko.com/en/coins/stake.link', 'coingecko')).toBe('stake.link');
+    expect(providerIdOf('', 'defillama')).toBe('');
+    expect(providerIdOf('https://defillama.com/chain/solana', 'defillama')).toBeNull();
+    expect(providerIdOf('two words', 'defillama')).toBeNull();
+    expect(bodyOf({ ...EMPTY_DRAFT, name: 'X', coingecko: '../x' }).error).toMatch(/^CoinGecko/);
   });
 
   it('says what is missing or unreadable', () => {

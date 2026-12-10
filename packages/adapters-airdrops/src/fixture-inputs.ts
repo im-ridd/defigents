@@ -17,3 +17,12 @@ Cosa fare:
 App: https://app.example-perp.xyz/ref?code=TAVERNA
 Snapshot della Season 1 il 2027-01-15.`,
 };
+
+/**
+ * DefiLlama ids recorded for the facts (public projects): a parent with a TVL series, one with only
+ * funding rounds, and one with a token and hacks.
+ */
+export const FACTS_KNOWN = ['pacifica', 'variational', 'aave'] as const;
+export const FACTS_UNKNOWN = 'not-a-defigents-protocol';
+/** CoinGecko ids recorded for the prices: two known, one not. */
+export const QUOTE_IDS = ['aave', 'hyperliquid', 'not-a-defigents-coin'] as const;

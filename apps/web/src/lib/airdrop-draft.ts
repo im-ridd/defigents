@@ -24,6 +24,10 @@ export interface CardDraft {
   backers: string;
   why: string;
   sourceUrl: string;
+  /** DefiLlama id or page link; empty to look the project up by name. */
+  defillama: string;
+  /** CoinGecko id or page link of its token; empty when DefiLlama knows it. */
+  coingecko: string;
   links: { label: string; url: string }[];
   deadlines: { what: string; date: string }[];
   tasks: { id?: string; title: string; url: string; repeat: TaskRepeat }[];
@@ -40,6 +44,8 @@ export const EMPTY_DRAFT: CardDraft = {
   backers: '',
   why: '',
   sourceUrl: '',
+  defillama: '',
+  coingecko: '',
   links: [],
   deadlines: [],
   tasks: [],
@@ -58,6 +64,8 @@ export function draftOf(card: AirdropCardResponse): CardDraft {
     backers: card.backers.join(', '),
     why: card.why,
     sourceUrl: card.sourceUrl ?? '',
+    defillama: card.defillama ?? '',
+    coingecko: card.coingecko ?? '',
     links: card.links.map((l) => ({ ...l })),
     deadlines: card.deadlines.map((d) => ({ ...d })),
     tasks: card.taskList.map((t) => ({ id: t.id, title: t.title, url: t.url ?? '', repeat: t.repeat })),
@@ -74,6 +82,49 @@ export interface DraftCheck {
 
 const refused = (error: string): DraftCheck => ({ body: null, error });
 
+const PROVIDER_ID = /^[a-z0-9][a-z0-9.-]{0,99}$/;
+
+/** The path segment before the id in a page's link of each provider. */
+const PAGE_SEGMENT = { defillama: 'protocol', coingecko: 'coins' } as const;
+
+/**
+ * A DefiLlama or CoinGecko id, typed or pasted as its page's link (`…/protocol/pacifica`,
+ * `…/en/coins/hyperliquid`): '' when nothing was typed, null when it is not one.
+ */
+export function providerIdOf(text: string, provider: keyof typeof PAGE_SEGMENT): string | null {
+  const typed = text.trim().toLowerCase();
+  if (typed === '') return '';
+  let id = typed;
+  if (/^https?:\/\//.test(typed)) {
+    const parts = URL.canParse(typed) ? new URL(typed).pathname.split('/').filter(Boolean) : [];
+    const at = parts.indexOf(PAGE_SEGMENT[provider]);
+    id = at === -1 ? '' : (parts[at + 1] ?? '');
+  }
+  return PROVIDER_ID.test(id) ? id : null;
+}
+
+interface Ids {
+  readonly defillama: string | null;
+  readonly coingecko: string | null;
+  /** What is wrong with them, if anything. */
+  readonly error: string | null;
+}
+
+const NO_IDS: Ids = { defillama: null, coingecko: null, error: null };
+
+/** The card's DefiLlama and CoinGecko ids, or what is wrong with them. */
+function idsOf(draft: CardDraft): Ids {
+  const defillama = providerIdOf(draft.defillama, 'defillama');
+  if (defillama === null) return { ...NO_IDS, error: 'DefiLlama: paste the project page or its id, like pacifica.' };
+  const coingecko = providerIdOf(draft.coingecko, 'coingecko');
+  if (coingecko === null) return { ...NO_IDS, error: 'CoinGecko: paste the coin page or its id, like hyperliquid.' };
+  return {
+    defillama: defillama === '' ? null : defillama,
+    coingecko: coingecko === '' ? null : coingecko,
+    error: null,
+  };
+}
+
 /** The card to save, or what is wrong with the draft. Rows left empty are dropped. */
 export function bodyOf(draft: CardDraft): DraftCheck {
   if (draft.name.trim() === '') return refused('The card needs a name.');
@@ -81,10 +132,12 @@ export function bodyOf(draft: CardDraft): DraftCheck {
   if (raisedUsd === null && draft.raised.trim() !== '') {
     return refused('Funds raised: write an amount like 12.5M or 3000000.');
   }
-  return { error: null, body: cardBody(draft, raisedUsd) };
+  const ids = idsOf(draft);
+  if (ids.error !== null) return refused(ids.error);
+  return { error: null, body: cardBody(draft, raisedUsd, ids) };
 }
 
-function cardBody(draft: CardDraft, raisedUsd: string | null): AirdropCardBody {
+function cardBody(draft: CardDraft, raisedUsd: string | null, ids: Ids): AirdropCardBody {
   return {
     name: draft.name.trim(),
     ticker: orNull(draft.ticker.replace(/^\$/, '')),
@@ -102,6 +155,8 @@ function cardBody(draft: CardDraft, raisedUsd: string | null): AirdropCardBody {
       .filter((d) => d.what.trim() !== '' && d.date !== '')
       .map((d) => ({ what: d.what.trim(), date: d.date })),
     sourceUrl: orNull(draft.sourceUrl),
+    defillama: ids.defillama,
+    coingecko: ids.coingecko,
     tasks: draft.tasks
       .filter((t) => t.title.trim() !== '')
       .map((t) => ({

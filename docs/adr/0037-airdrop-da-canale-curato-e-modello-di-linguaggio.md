@@ -1,6 +1,7 @@
 # 0037 — Airdrop da un canale curato, con un modello di linguaggio gratuito
 
-- **Stato:** Accettato (2026-12-09; catalogo realizzato nel blocco A1, inbox dal canale nel blocco A2)
+- **Stato:** Accettato (2026-12-09; catalogo realizzato nel blocco A1, inbox dal canale nel blocco A2, fatti del
+  progetto nel blocco A3 il 2026-12-10)
 - **Data:** 2026-12-09
 - **Base:** [ADR 0002](0002-capacita-e-registro-fornitori.md) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md) ·
   [ADR 0031](0031-pagina-operatore.md) · [piano della Fase 2](../piani/fase-2.md)
@@ -92,6 +93,28 @@ Spike A0 del 2026-12-09 (`spikes/airdrops`), su 6 mesi del canale:
   e chiede subito al worker di leggerlo.
 - **Rimandato:** la pubblicazione automatica delle proposte sicure. Si accende solo dopo aver visto per qualche
   settimana quanto è affidabile l'estrazione (nella prima prova il modello ha chiamato un progetto "PUNTI").
+
+### Come sono fatti i fatti del progetto (blocco A3, 2026-12-10)
+- **Fonte:** la pagina dati di un progetto su DefiLlama (`api.llama.fi/protocol/<id>`, gratuita e senza chiave):
+  storico del TVL (anche dei progetti "genitore", come Pacifica con i suoi prodotti), round di finanziamento con
+  investitori e valutazione, hack, token su CoinGecko e capitalizzazione. Il prezzo del token viene dall'API dei
+  prezzi di DefiLlama (`coins.llama.fi`, id `coingecko:<id>`): nessuna chiamata a CoinGecko, la cui quota mensile
+  serve già ai prezzi del portfolio. L'elenco dei round (`/raises`) è a pagamento, ma i round di un progetto stanno
+  nella sua pagina.
+- **Collegamento della scheda:** la scheda può nominare l'id DefiLlama (o incollarne la pagina); se non lo nomina, il
+  worker prova l'id ricavato dal nome (`Hyper Lend` → `hyper-lend`) e tiene i fatti solo se DefiLlama chiama il
+  progetto allo stesso modo, perché un id indovinato può essere di un altro progetto. La pagina dice "found by name"
+  e l'operatore corregge l'id nella scheda. Un id CoinGecko nella scheda serve per i token che DefiLlama non lega al
+  progetto.
+- **Dati:** tabella globale `airdrop_facts`, una riga per scheda, sostituita a ogni lettura e tolta quando non si sa
+  nulla; scritta solo da `app.airdrop_save_facts` (`defigents_curator`, migrazione 0080), chiamata dal worker con
+  dati pubblici, come i prezzi dell'ADR 0008. `app.airdrop_save` tiene anche i due id della scheda.
+- **Worker:** job `refresh-airdrop-facts` sulla coda `airdrops` ogni 6 ore, e subito quando l'operatore salva o
+  approva una scheda. Una scheda che non si riesce a leggere tiene i fatti di prima; se mancano i prezzi, le schede
+  con un token tengono i loro; il primo errore fa fallire il job dopo aver salvato il resto.
+- **Pagina:** card "Project data" con token (o "Not launched"), TVL e variazione a 30 giorni, da quanto esiste (primo
+  TVL o primo round), raccolto e round, hack. I soldi raccolti e i backer scritti dal canale restano nei "Details"
+  della scheda.
 
 ## Alternative scartate
 - **CryptoRank** (da $149 al mese per l'elenco): troppo caro per uso personale; da rivalutare per il SaaS.
