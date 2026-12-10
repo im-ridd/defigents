@@ -32,6 +32,7 @@ const GLOBAL_TABLES = new Set([
   'airdrop_proposals',
   'airdrop_facts',
   'airdrop_logos',
+  'airdrop_candidates',
 ]);
 /** Global hypertables (no tenant data): readable by the app role, never writable. */
 const GLOBAL_HYPERTABLES = new Set([
@@ -46,16 +47,20 @@ const DEFINER_OWNERS: Record<string, string> = {
   add_market_metrics: 'defigents_refdata',
   airdrop_add_post: 'defigents_curator',
   airdrop_add_update: 'defigents_curator',
+  airdrop_adopt_proposals: 'defigents_curator',
+  airdrop_candidate_to_card: 'defigents_curator',
   airdrop_decide_proposal: 'defigents_curator',
   airdrop_delete: 'defigents_curator',
   airdrop_delete_logo: 'defigents_curator',
   airdrop_delete_update: 'defigents_curator',
+  airdrop_merge_candidate: 'defigents_curator',
   airdrop_publish: 'defigents_curator',
   airdrop_record_posts: 'defigents_curator',
   airdrop_record_reading_failure: 'defigents_curator',
   airdrop_save: 'defigents_curator',
   airdrop_save_facts: 'defigents_curator',
   airdrop_save_reading: 'defigents_curator',
+  airdrop_set_candidate: 'defigents_curator',
   airdrop_set_logo: 'defigents_curator',
   bootstrap_token_check: 'defigents_auth',
   bootstrap_token_consume: 'defigents_auth',

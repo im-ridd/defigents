@@ -55,6 +55,8 @@ import { AirdropAlertRepository } from './airdrops/airdrop-alert-repository.ts';
 import { AirdropAlertService } from './airdrops/airdrop-alert-service.ts';
 import { AirdropInboxRepository } from './airdrops/airdrop-inbox-repository.ts';
 import { AirdropInboxService } from './airdrops/airdrop-inbox-service.ts';
+import { AirdropRadarRepository } from './airdrops/airdrop-radar-repository.ts';
+import { AirdropRadarService } from './airdrops/airdrop-radar-service.ts';
 import { exchangeRoutes } from './routes/exchange-routes.ts';
 import { ExchangeAccountsService } from './exchanges/exchange-accounts.ts';
 import { noWalletLookups, type WalletLookups } from './portfolio/wallet-lookups.ts';
@@ -288,6 +290,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     readPosts: deps.airdropReadKickoff,
     refreshFacts: deps.airdropFactsKickoff,
   });
+  const airdropRadar = new AirdropRadarService({
+    radar: new AirdropRadarRepository(deps.db),
+    isCurator: (userId) => airdropRepository.isCurator(userId),
+  });
   const airdropAlerts = new AirdropAlertService({
     alerts: new AirdropAlertRepository(deps.db),
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
@@ -308,7 +314,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });
   await app.register(smartMoneyRoutes(smartMoney, positioning, market), { prefix: '/api' });
-  await app.register(airdropRoutes(airdrops, airdropInbox, airdropAlerts), { prefix: '/api' });
+  await app.register(airdropRoutes({ airdrops, inbox: airdropInbox, alerts: airdropAlerts, radar: airdropRadar }), {
+    prefix: '/api',
+  });
   app.get(
     '/api/health',
     { config: { rateLimit: false }, schema: { response: { 200: z.object({ status: z.literal('ok') }) } } },

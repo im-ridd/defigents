@@ -8,10 +8,12 @@ import type {
   VenueActivityProvider,
 } from '@defigents/core';
 import {
+  adoptAirdropProposals,
+  airdropCandidateRefs,
   airdropCardRefs,
   airdropCardsOfPost,
   airdropFactTargets,
-  airdropOpenProposalNames,
+  airdropOrphanProposals,
   newestAirdropPost,
   pendingAirdropPosts,
   recordAirdropPosts,
@@ -46,7 +48,11 @@ export function postgresAirdropStore(db: Database): AirdropStore {
     recordPosts: (source, posts) => recordAirdropPosts(db, source, posts),
     pendingPosts: (limit) => pendingAirdropPosts(db, limit),
     cards: () => airdropCardRefs(db),
-    openProposalNames: (limit) => airdropOpenProposalNames(db, limit),
+    candidates: () => airdropCandidateRefs(db),
+    orphanProposals: () => airdropOrphanProposals(db),
+    adopt: async (ids, candidateId, name) => {
+      await adoptAirdropProposals(db, ids, candidateId, name);
+    },
     cardsOfPost: (source, postId) => airdropCardsOfPost(db, source, postId),
     saveReading: async (source, postId, kind, summary, proposals) => {
       await saveAirdropReading(db, source, postId, { kind, summary, proposals });

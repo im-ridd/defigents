@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, isNotNull, isNull, max, ne, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
 import {
+  airdropCandidates,
   airdropPosts,
   airdropProjects,
   airdropProposals,
@@ -84,19 +85,67 @@ export async function airdropCardRefs(db: Executor): Promise<AirdropCardRef[]> {
   return rows.map((row) => ({ id: row.id, name: row.name, links: row.links.map((link) => link.url) }));
 }
 
-/**
- * The names of the new projects proposed and not decided yet, newest first: given to the model with
- * the cards' names, so that the next posts about them keep the same name.
- */
-export async function airdropOpenProposalNames(db: Executor, limit: number): Promise<string[]> {
-  const rows = await db
-    .select({ name: airdropProposals.name, newest: max(airdropProposals.createdAt) })
+/** The candidates of the radar that are not cards yet, each with the links of its signals (A8c). */
+export async function airdropCandidateRefs(db: Executor): Promise<AirdropCardRef[]> {
+  const candidates = await db
+    .select({ id: airdropCandidates.id, name: airdropCandidates.name })
+    .from(airdropCandidates)
+    .where(ne(airdropCandidates.state, 'card'))
+    .orderBy(desc(airdropCandidates.createdAt));
+  const signals = await db
+    .select({ id: airdropProposals.candidateId, links: sql<unknown>`${airdropProposals.project} -> 'links'` })
     .from(airdropProposals)
-    .where(and(eq(airdropProposals.state, 'open'), isNull(airdropProposals.projectId)))
-    .groupBy(airdropProposals.name)
-    .orderBy(desc(max(airdropProposals.createdAt)))
-    .limit(limit);
-  return rows.map((row) => row.name);
+    .where(isNotNull(airdropProposals.candidateId));
+  const links = new Map<string, Set<string>>();
+  for (const signal of signals) {
+    if (signal.id === null || !Array.isArray(signal.links)) continue;
+    const own = links.get(signal.id) ?? new Set<string>();
+    for (const link of signal.links) if (typeof link === 'string') own.add(link);
+    links.set(signal.id, own);
+  }
+  return candidates.map((c) => ({ id: c.id, name: c.name, links: [...(links.get(c.id) ?? [])] }));
+}
+
+/** An open proposal for a new card from before the radar (A8c), to become a candidate's signal. */
+export interface AirdropOrphanProposal {
+  readonly id: string;
+  readonly name: string;
+  readonly project: unknown;
+  readonly source: string;
+  readonly postId: number;
+  readonly replyTo: number | null;
+}
+
+/** The open proposals for a new card with no candidate, oldest post first. */
+export function airdropOrphanProposals(db: Executor): Promise<AirdropOrphanProposal[]> {
+  const p = airdropProposals;
+  return db
+    .select({
+      id: p.id,
+      name: p.name,
+      project: p.project,
+      source: p.source,
+      postId: p.postId,
+      replyTo: airdropPosts.replyTo,
+    })
+    .from(p)
+    .innerJoin(airdropPosts, and(eq(airdropPosts.source, p.source), eq(airdropPosts.postId, p.postId)))
+    .where(and(eq(p.state, 'open'), isNull(p.projectId), isNull(p.candidateId)))
+    .orderBy(asc(airdropPosts.postedAt), asc(p.createdAt));
+}
+
+/** Makes the proposals given the signals of a candidate, or of a new one named so; its id, or null. */
+export async function adoptAirdropProposals(
+  db: Executor,
+  ids: readonly string[],
+  candidateId: string | null,
+  name: string,
+): Promise<string | null> {
+  const array = `{${ids.join(',')}}`;
+  const result = await db.execute<{ id: string | null }>(
+    sql`select app.airdrop_adopt_proposals(${array}::uuid[], ${candidateId}::uuid, ${name}) as id`,
+  );
+  return result.rows[0]?.id ?? null;
 }
 
 /**
@@ -137,8 +186,10 @@ export async function airdropCardsOfPost(db: Executor, source: string, postId: n
 }
 
 export interface AirdropProposalRecord {
-  /** The card it updates; null for a new card. */
+  /** The card it updates; null for a signal of the radar. */
   readonly projectId: string | null;
+  /** The candidate it is a signal of; null for a new candidate (or news about a card). */
+  readonly candidateId: string | null;
   readonly name: string;
   /** The project as the post describes it (`ExtractedProject` of core). */
   readonly project: unknown;
@@ -157,7 +208,12 @@ export async function saveAirdropReading(
   postId: number,
   reading: AirdropReadingRecord,
 ): Promise<number | null> {
-  const payload = reading.proposals.map((p) => ({ project_id: p.projectId, name: p.name, project: p.project }));
+  const payload = reading.proposals.map((p) => ({
+    project_id: p.projectId,
+    candidate_id: p.candidateId,
+    name: p.name,
+    project: p.project,
+  }));
   const result = await db.execute<{ written: number | null }>(
     sql`select app.airdrop_save_reading(${source}, ${postId}, ${reading.kind}, ${reading.summary}, ${JSON.stringify(payload)}::jsonb) as written`,
   );

@@ -1,5 +1,5 @@
 import { databaseError, schema, withUser, type Database, type Transaction } from '@defigents/db';
-import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { AirdropExistsError, NotFoundError } from '../errors.ts';
 import type { CardRecord } from './airdrop-repository.ts';
 
@@ -106,7 +106,8 @@ export class AirdropInboxRepository {
         })
         .from(airdropProposals)
         .innerJoin(airdropPosts, postJoin)
-        .where(eq(airdropProposals.state, 'open'))
+        // The signals of the radar's candidates are not reviewed here (A8c).
+        .where(and(eq(airdropProposals.state, 'open'), isNull(airdropProposals.candidateId)))
         .orderBy(asc(airdropPosts.postedAt), asc(airdropProposals.createdAt))
         .limit(PROPOSALS_READ);
       const cards = await tx

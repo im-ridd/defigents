@@ -1,6 +1,8 @@
 import {
   airdropAlertsResponse,
   airdropCardResponse,
+  airdropCandidateResponse,
+  airdropCandidatesResponse,
   airdropProposalGroupResponse,
   airdropProposalsResponse,
   airdropSavedResponse,
@@ -11,6 +13,10 @@ import {
   type AirdropLogoBody,
   type AirdropPostBody,
   type AirdropDismissBody,
+  type AirdropCandidateBody,
+  type AirdropCandidateResponse,
+  type AirdropCandidatesResponse,
+  type AirdropMergeBody,
   type AirdropProposalGroupResponse,
   type AirdropProposalsResponse,
   type AirdropCardResponse,
@@ -342,6 +348,14 @@ export const api = {
   dismissAirdropProposals: (proposalId: string, body: AirdropDismissBody): Promise<unknown> =>
     request('POST', `/operator/airdrop-proposals/${proposalId}/dismiss`, ok, body),
   addAirdropPost: (body: AirdropPostBody): Promise<unknown> => request('POST', '/operator/airdrop-posts', ok, body),
+  airdropCandidates: (): Promise<AirdropCandidatesResponse> =>
+    request('GET', '/operator/airdrop-candidates', airdropCandidatesResponse),
+  airdropCandidate: (candidateId: string): Promise<AirdropCandidateResponse> =>
+    request('GET', `/operator/airdrop-candidates/${candidateId}`, airdropCandidateResponse),
+  updateAirdropCandidate: (candidateId: string, body: AirdropCandidateBody): Promise<unknown> =>
+    request('PATCH', `/operator/airdrop-candidates/${candidateId}`, ok, body),
+  mergeAirdropCandidate: (candidateId: string, body: AirdropMergeBody): Promise<unknown> =>
+    request('POST', `/operator/airdrop-candidates/${candidateId}/merge`, ok, body),
 
   history: (tenantId: string, query: HistoryQuery): Promise<HistoryResponse> =>
     request('GET', `/tenants/${tenantId}/portfolio/history?${queryString(query)}`, historyResponse),

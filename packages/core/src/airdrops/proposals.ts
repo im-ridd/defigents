@@ -1,10 +1,15 @@
 import { matchingCard, nameKey, projectKey, siteName, type CardRef } from './identity.ts';
 import type { ExtractedProject, PostExtraction, ReadProject } from './model.ts';
 
-/** What a post proposes for one project: a new card, or news about a card already there. */
+/**
+ * What a post proposes for one project: news about a card already there, or a signal about a project
+ * of the radar (A8c, ADR 0038), a candidate already there or a new one.
+ */
 export interface ProposalDraft {
-  /** The card it updates; null for a new card. */
+  /** The card it updates; null for a signal of the radar. */
   readonly projectId: string | null;
+  /** The candidate it is a signal of; null for a new candidate (and for news about a card). */
+  readonly candidateId: string | null;
   readonly project: ExtractedProject;
 }
 
@@ -16,6 +21,8 @@ export interface ReadingContext {
   /** When it is read: an old post about a claim is history. */
   readonly now: Date;
   readonly cards: readonly CardRef[];
+  /** The radar's candidates that are not cards yet (A8c): a project keeps one, post after post. */
+  readonly candidates: readonly CardRef[];
   /** The cards of the posts it answers or links to: the author updates a post that way. */
   readonly answeredCards: readonly string[];
 }
@@ -128,6 +135,12 @@ interface Reading {
   readonly roundup: boolean;
 }
 
+const cardNews = (projectId: string, project: ExtractedProject): ProposalDraft => ({
+  projectId,
+  candidateId: null,
+  project,
+});
+
 /** The proposal of one project of the post, if it makes one. */
 function draftOf(project: ReadProject, reading: Reading): ProposalDraft | undefined {
   const { context, answered, single } = reading;
@@ -136,20 +149,23 @@ function draftOf(project: ReadProject, reading: Reading): ProposalDraft | undefi
   const stored = extracted(grounded);
   if (!namedIn(context.text, grounded, card)) {
     // Not named: only a reply about one project is about the card it answers.
-    return single && answered !== undefined ? { projectId: answered, project: stored } : undefined;
+    return single && answered !== undefined ? cardNews(answered, stored) : undefined;
   }
-  if (card) return { projectId: card.id, project: stored };
-  if (single && answered !== undefined) return { projectId: answered, project: stored };
-  const newCard = project.role === 'opportunity' && !reading.roundup && !isStale(project, reading.extraction, context);
-  return newCard ? { projectId: null, project: stored } : undefined;
+  if (card) return cardNews(card.id, stored);
+  if (single && answered !== undefined) return cardNews(answered, stored);
+  const candidate = matchingCard(grounded, context.candidates);
+  if (candidate) return { projectId: null, candidateId: candidate.id, project: stored };
+  const newOne = project.role === 'opportunity' && !reading.roundup && !isStale(project, reading.extraction, context);
+  return newOne ? { projectId: null, candidateId: null, project: stored } : undefined;
 }
 
 /**
- * The proposals of a post (A2, made stricter in A7), one per project it names (the same project
- * named twice counts once), what is not an airdrop left out:
+ * The proposals of a post (A2, made stricter in A7, the radar since A8c), one per project it names
+ * (the same project named twice counts once), what is not an airdrop left out:
  * - a project that is a card (same name, or a name and site of its own: see matchingCard) gets news;
- * - a new card only for an opportunity (something to do now) named in the post, not in a roundup,
- *   and not a claim or TGE long past;
+ * - a project that is a candidate of the radar gets a signal, whatever the post says of it;
+ * - a new candidate only for an opportunity (something to do now) named in the post, not in a
+ *   roundup, and not a claim or TGE long past;
  * - a reply naming one project, or none, is news about the one card the answered post is about,
  *   even when the name is written differently.
  */
@@ -158,7 +174,7 @@ export function proposalsOf(extraction: PostExtraction, context: ReadingContext)
   const answered = context.answeredCards.length === 1 ? context.answeredCards[0] : undefined;
   if (extraction.projects.length === 0) {
     const card = context.cards.find((c) => c.id === answered);
-    return card ? [{ projectId: card.id, project: bareProject(card.name) }] : [];
+    return card ? [cardNews(card.id, bareProject(card.name))] : [];
   }
   const projects = [...new Map(extraction.projects.map((p) => [projectKey(p.name), p])).values()].filter(
     (p) => projectKey(p.name) !== '' && p.role !== 'not_an_airdrop',

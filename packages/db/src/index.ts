@@ -9,10 +9,12 @@ export {
   type ResolvedSession,
 } from './auth-lookups.ts';
 export {
+  adoptAirdropProposals,
+  airdropCandidateRefs,
   airdropCardRefs,
   airdropCardsOfPost,
   airdropFactTargets,
-  airdropOpenProposalNames,
+  airdropOrphanProposals,
   newestAirdropPost,
   pendingAirdropPosts,
   recordAirdropPosts,
@@ -22,6 +24,7 @@ export {
   type AirdropCardRef,
   type AirdropFactsRecord,
   type AirdropFactTarget,
+  type AirdropOrphanProposal,
   type AirdropPostRecord,
   type AirdropProposalRecord,
   type AirdropReadingRecord,

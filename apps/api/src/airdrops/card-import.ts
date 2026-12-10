@@ -3,10 +3,12 @@ import { z } from 'zod';
 
 /**
  * A card written by the curator with Claude after a research (A8, ADR 0038), loaded by the
- * `airdrop-card` command: the card, its logo and the timeline lines to add.
+ * `airdrop-card` command: the card, its logo, the timeline lines to add and the radar's candidate it
+ * was written from (A8c), closed on the card.
  */
 export const cardImport = z.object({
   card: airdropCardBody,
+  candidateId: z.uuid().nullable().default(null),
   logo: airdropLogoBody.nullable().default(null),
   updates: z
     .array(airdropUpdateBody.extend({ postedAt: z.iso.datetime({ offset: true }) }))

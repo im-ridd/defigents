@@ -2,10 +2,15 @@ import {
   airdropAlertDismissBody,
   airdropAlertsResponse,
   airdropApproveBody,
+  airdropCandidateBody,
+  airdropCandidateParams,
+  airdropCandidateResponse,
+  airdropCandidatesResponse,
   airdropCardBody,
   airdropCardResponse,
   airdropDismissBody,
   airdropLogoBody,
+  airdropMergeBody,
   airdropParams,
   airdropPostBody,
   airdropProjectParams,
@@ -24,6 +29,7 @@ import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { AirdropAlertService } from '../airdrops/airdrop-alert-service.ts';
 import type { AirdropInboxService } from '../airdrops/airdrop-inbox-service.ts';
+import type { AirdropRadarService } from '../airdrops/airdrop-radar-service.ts';
 import type { AirdropService } from '../airdrops/airdrop-service.ts';
 import { requireSession } from '../http/session.ts';
 
@@ -32,15 +38,18 @@ const ok = z.object({ ok: z.literal(true) });
 const LOGO_CACHE = 'private, max-age=31536000, immutable';
 const tags = ['airdrops'];
 
+export interface AirdropServices {
+  readonly airdrops: AirdropService;
+  readonly inbox: AirdropInboxService;
+  readonly alerts: AirdropAlertService;
+  readonly radar: AirdropRadarService;
+}
+
 /**
- * Airdrops (Fase 2, ADR 0037): the shared catalog, each workspace's tracking and alerts, the curation
- * and its inbox.
+ * Airdrops (Fase 2, ADR 0037): the shared catalog, each workspace's tracking and alerts, the curation,
+ * its inbox and its radar (A8c, ADR 0038).
  */
-export function airdropRoutes(
-  airdrops: AirdropService,
-  inbox: AirdropInboxService,
-  alerts: AirdropAlertService,
-): FastifyPluginCallbackZod {
+export function airdropRoutes({ airdrops, inbox, alerts, radar }: AirdropServices): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get(
       '/tenants/:tenantId/airdrops',
@@ -187,6 +196,34 @@ export function airdropRoutes(
       { schema: { tags, params: airdropProposalParams, body: airdropDismissBody, response: { 200: ok } } },
       async (request) => {
         await inbox.dismiss(requireSession(request), request.params.proposalId, request.body);
+        return { ok: true as const };
+      },
+    );
+
+    // The radar (A8c): the projects the channel names as opportunities, without a card.
+    app.get(
+      '/operator/airdrop-candidates',
+      { schema: { tags, response: { 200: airdropCandidatesResponse } } },
+      async (request) => radar.list(requireSession(request)),
+    );
+    app.get(
+      '/operator/airdrop-candidates/:candidateId',
+      { schema: { tags, params: airdropCandidateParams, response: { 200: airdropCandidateResponse } } },
+      async (request) => radar.candidate(requireSession(request), request.params.candidateId),
+    );
+    app.patch(
+      '/operator/airdrop-candidates/:candidateId',
+      { schema: { tags, params: airdropCandidateParams, body: airdropCandidateBody, response: { 200: ok } } },
+      async (request) => {
+        await radar.update(requireSession(request), request.params.candidateId, request.body);
+        return { ok: true as const };
+      },
+    );
+    app.post(
+      '/operator/airdrop-candidates/:candidateId/merge',
+      { schema: { tags, params: airdropCandidateParams, body: airdropMergeBody, response: { 200: ok } } },
+      async (request) => {
+        await radar.merge(requireSession(request), request.params.candidateId, request.body);
         return { ok: true as const };
       },
     );

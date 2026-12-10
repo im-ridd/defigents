@@ -1,6 +1,7 @@
 # 0038 — Schede curate e radar degli airdrop
 
-- **Stato:** Accettato (2026-12-10; la scheda completa e il caricamento nel blocco A8a il 2026-12-10)
+- **Stato:** Accettato (2026-12-10; la scheda completa e il caricamento nel blocco A8a, il radar nel blocco A8c, il
+  2026-12-10)
 - **Data:** 2026-12-10
 - **Base:** [ADR 0037](0037-airdrop-da-canale-curato-e-modello-di-linguaggio.md) (ne cambia il flusso: dal canale non
   nascono più schede, ma candidati) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md) (tabelle globali) ·
@@ -79,6 +80,27 @@ browser dell'utente non chiama siti di terzi.
   cronologia), lo valida con gli schemi dell'API, crea la scheda o sostituisce quella con lo stesso nome (i task
   con lo stesso titolo tengono l'id, così restano spuntati) e aggiunge solo le righe che mancano. In produzione:
   `deploy/airdrop-card.sh <id dell'account della piattaforma> < scheda.json`, nel container dell'API.
+
+## Come è fatto il radar (blocco A8c, 2026-12-10)
+- **Dati:** tabella globale `airdrop_candidates` (nome, stato `new`/`analyze`/`watch`/`ignored`/`card`, data
+  dell'ultimo cambio di stato, nota, scheda scritta da lui) e `airdrop_proposals.candidate_id` (migrazione 0089). I
+  segnali di un candidato sono le proposte che puntano a lui.
+- **Lettura dei post:** dopo le schede, il worker cerca il progetto fra i candidati con le stesse regole di identità
+  (nome, chiave, sito proprio). Un candidato riceve un segnale da qualunque post che lo nomina, anche una notizia o
+  un riassunto; un candidato nuovo nasce solo dalle regole di A7 (opportunità, non in un riassunto, non un claim
+  vecchio). Al modello si passano i nomi dei candidati invece di quelli delle proposte aperte.
+- **Proposte di prima:** il worker, a ogni giro, raggruppa le proposte aperte per una scheda nuova senza candidato
+  come le raggruppava l'inbox e le attacca al candidato uguale o a uno nuovo (`airdrop_adopt_proposals`). Dopo il
+  primo giro non ce ne sono più.
+- **Decisioni** (funzioni della migrazione 0090, solo per l'account della piattaforma): stato e nota
+  (`airdrop_set_candidate`); unione con un altro candidato, che ne eredita post e nota, o con una scheda, dove i post
+  diventano notizie da rivedere (`airdrop_merge_candidate`); chiusura sulla scheda scritta da lui
+  (`airdrop_candidate_to_card`, usata dallo script di caricamento con `candidateId`), che approva i suoi post nella
+  scheda così le risposte a quei post la aggiornano.
+- **Pagina Radar** (`/airdrops/radar`, al posto dell'Inbox): notizie per le schede in cima, poi "To analyze", "New"
+  (nominati negli ultimi 30 giorni, prima quelli scoperti da poco; "First named N months ago" oltre i 90 giorni),
+  "Watching" (prima quelli con post nuovi dopo la decisione), e ripiegati i silenziosi, gli ignorati e quelli con la
+  scheda. Pagina del candidato con i post, la decisione, la nota e l'unione.
 
 ## Alternative scartate
 - **Schede create dal modello gratuito** (ADR 0037): schede povere e rumore; il modello non sa fare ricerca.

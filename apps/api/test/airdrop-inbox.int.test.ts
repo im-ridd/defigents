@@ -7,9 +7,9 @@ import type {
   AirdropSavedResponse,
   CreateInviteResponse,
 } from '@defigents/api-contract';
-import { recordAirdropPosts, saveAirdropReading, schema } from '@defigents/db';
-import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createDatabase, recordAirdropPosts, saveAirdropReading, schema } from '@defigents/db';
+import { eq, sql } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import {
   acceptInvite,
   errorCode,
@@ -45,6 +45,22 @@ const project = (name: string) => ({
   why: 'New perp DEX with points.',
 });
 
+/**
+ * The new-card proposals of a post as they were before the radar (A8c): with no candidate. The worker
+ * adopts such proposals into candidates; until then the inbox reviews them as before.
+ */
+async function beforeTheRadar(postId: number): Promise<void> {
+  const owner = createDatabase({ connectionString: inject('ownerUrl'), maxConnections: 1, applicationName: 'test' });
+  try {
+    await owner.db.execute(
+      sql`DELETE FROM airdrop_candidates WHERE id IN
+            (SELECT candidate_id FROM airdrop_proposals WHERE source = ${SOURCE} AND post_id = ${postId})`,
+    );
+  } finally {
+    await owner.close();
+  }
+}
+
 /** A channel post read by the model, as the worker stores it. */
 async function channelPost(id: number, names: readonly string[], projectId: string | null = null): Promise<void> {
   const db = t.database.db;
@@ -60,14 +76,17 @@ async function channelPost(id: number, names: readonly string[], projectId: stri
   await saveAirdropReading(db, SOURCE, id, {
     kind: 'new_airdrop',
     summary: `Summary ${String(id)}`,
-    proposals: names.map((name) => ({ projectId, name, project: project(name) })),
+    proposals: names.map((name) => ({ projectId, candidateId: null, name, project: project(name) })),
   });
+  if (projectId === null) await beforeTheRadar(id);
 }
 
 async function inbox(client: TestClient = alice.client): Promise<AirdropProposalsResponse> {
   const response = await client.get('/api/operator/airdrop-proposals');
   expect(response.status, JSON.stringify(response.body)).toBe(200);
-  return response.body as AirdropProposalsResponse;
+  const body = response.body as AirdropProposalsResponse;
+  // The radar's tests share the database and leave news on their own cards (see airdrop-radar).
+  return { ...body, groups: body.groups.filter((g) => !g.name.startsWith('Radar')) };
 }
 
 function idOf(list: AirdropProposalsResponse, name: string): string {

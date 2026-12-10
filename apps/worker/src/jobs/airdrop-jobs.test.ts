@@ -11,6 +11,7 @@ import { ProviderError } from '@defigents/providers';
 import { describe, expect, it } from 'vitest';
 import { runChannel } from '../airdrops.ts';
 import {
+  adoptOrphanProposals,
   FIRST_READ_MS,
   MAX_ATTEMPTS,
   MAX_PAGES,
@@ -19,6 +20,7 @@ import {
   readPendingPosts,
   referencedPosts,
   type AirdropStore,
+  type OrphanProposal,
   type PendingPost,
   type ProposalRecord,
 } from './airdrop-jobs.ts';
@@ -65,7 +67,10 @@ class MemoryStore implements AirdropStore {
   readonly failures: { postId: number; error: string; maxAttempts: number }[] = [];
   pending: PendingPost[] = [];
   cardList: CardRef[] = [];
-  openNames: string[] = [];
+  /** Newest first, as the database gives them. */
+  candidateList: CardRef[] = [];
+  orphans: OrphanProposal[] = [];
+  readonly adopted: { ids: readonly string[]; candidateId: string | null; name: string }[] = [];
   readonly postCards = new Map<number, string[]>();
 
   newestPost(): Promise<number | null> {
@@ -81,14 +86,25 @@ class MemoryStore implements AirdropStore {
   cards(): Promise<CardRef[]> {
     return Promise.resolve(this.cardList);
   }
-  openProposalNames(limit: number): Promise<string[]> {
-    return Promise.resolve(this.openNames.slice(0, limit));
+  candidates(): Promise<CardRef[]> {
+    return Promise.resolve([...this.candidateList]);
+  }
+  orphanProposals(): Promise<OrphanProposal[]> {
+    return Promise.resolve(this.orphans.filter((o) => !this.adopted.some((a) => a.ids.includes(o.id))));
+  }
+  adopt(ids: readonly string[], candidateId: string | null, name: string): Promise<void> {
+    this.adopted.push({ ids, candidateId, name });
+    return Promise.resolve();
   }
   cardsOfPost(_source: string, postId: number): Promise<string[]> {
     return Promise.resolve(this.postCards.get(postId) ?? []);
   }
   saveReading(_s: string, postId: number, kind: string, _summary: string, proposals: ProposalRecord[]): Promise<void> {
     this.saved.push({ postId, kind, proposals });
+    // Like the database: a proposal with neither a card nor a candidate makes a new candidate.
+    for (const p of proposals.filter((p) => p.projectId === null && p.candidateId === null)) {
+      this.candidateList.unshift({ id: `cand-${String(this.candidateList.length + 1)}`, name: p.name, links: [] });
+    }
     return Promise.resolve();
   }
   recordFailure(_s: string, postId: number, error: string, maxAttempts: number): Promise<void> {
@@ -204,7 +220,7 @@ describe('readPendingPosts', () => {
       {
         postId: 1,
         kind: 'new_airdrop',
-        proposals: [{ projectId: null, name: 'Example Perp', project: stored('Example Perp') }],
+        proposals: [{ projectId: null, candidateId: null, name: 'Example Perp', project: stored('Example Perp') }],
       },
       { postId: 2, kind: 'market_or_trading', proposals: [] },
     ]);
@@ -233,17 +249,47 @@ describe('readPendingPosts', () => {
     expect(store.saved.map((s) => s.proposals.map((p) => p.projectId))).toEqual([['card-1'], []]);
   });
 
-  it('tells the model the names of the cards and of the new projects in the inbox, also those of this run', async () => {
+  it('tells the model the names of the cards and of the candidates, also those of this run', async () => {
     const store = new MemoryStore();
-    store.pending = [pending(1, 'New: Example Perp https://example.com/ref'), pending(2, 'More')];
+    store.pending = [pending(1, 'New: Example Perp https://example.com/ref'), pending(2, 'More on Example Perp')];
     store.cardList = [{ id: 'card-1', name: 'Pacifica', links: [] }];
-    store.openNames = ['Imperial', 'pacifica'];
+    store.candidateList = [
+      { id: 'cand-imperial', name: 'Imperial', links: [] },
+      { id: 'cand-pacifica', name: 'pacifica', links: [] },
+    ];
     const model = extractor(() => ({ kind: 'new_airdrop', summary: '', projects: [project('Example Perp')] }));
     await readPendingPosts({ extractor: model, store, clock });
     expect(model.known).toEqual([
       ['Pacifica', 'Imperial'],
       ['Pacifica', 'Imperial', 'Example Perp'],
     ]);
+    // The second post is a signal of the candidate the first one made.
+    expect(store.saved.map((s) => s.proposals.map((p) => p.candidateId))).toEqual([[null], ['cand-3']]);
+  });
+
+  it('makes the proposals from before the radar signals of candidates, grouped by project', async () => {
+    const store = new MemoryStore();
+    const orphan = (id: string, name: string, postId: number, replyTo: number | null = null): OrphanProposal => ({
+      id,
+      name,
+      project: { name, links: [] },
+      source: SOURCE,
+      postId,
+      replyTo,
+    });
+    store.orphans = [
+      orphan('p1', 'TxFlow', 1),
+      orphan('p2', 'Saturn', 2),
+      orphan('p3', 'TxFlow Season 2', 3),
+      orphan('p4', 'Tx', 4, 1),
+    ];
+    store.candidateList = [{ id: 'cand-saturn', name: 'Saturn Finance', links: [] }];
+    expect(await adoptOrphanProposals(store)).toBe(2);
+    expect(store.adopted).toEqual([
+      { ids: ['p1', 'p3', 'p4'], candidateId: null, name: 'TxFlow' },
+      { ids: ['p2'], candidateId: 'cand-saturn', name: 'Saturn' },
+    ]);
+    expect(await adoptOrphanProposals(store)).toBe(0);
   });
 
   it('cuts names longer than the catalog allows', async () => {

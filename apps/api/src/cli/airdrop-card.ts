@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createDatabase } from '@defigents/db';
 import { z } from 'zod';
 import { logoBytes } from '../airdrops/airdrop-logo.ts';
+import { AirdropRadarRepository } from '../airdrops/airdrop-radar-repository.ts';
 import { AirdropRepository } from '../airdrops/airdrop-repository.ts';
 import { cardRecord } from '../airdrops/airdrop-service.ts';
 import { cardImport, newUpdates, withTaskIds } from '../airdrops/card-import.ts';
@@ -11,7 +12,8 @@ import { redactUrls } from '../redact.ts';
 /**
  * Loads a card written with Claude after a research (A8, ADR 0038) from the JSON on stdin: creates
  * it, or replaces the card with the same name keeping its tasks' ids, sets its logo and adds the
- * timeline lines it lacks. It goes through the same checks and curation functions as the API, as
+ * timeline lines it lacks; the radar's candidate it was written from, if given, is closed on it. It
+ * goes through the same checks and curation functions as the API, as
  * the platform's own account given with `--as <user id>`. Run in the API container:
  *   docker compose exec -T api node apps/api/src/cli/airdrop-card.ts --as <user id> < card.json
  */
@@ -26,7 +28,7 @@ async function main(): Promise<void> {
   const curator = userId.parse(argument('--as'));
   const input = cardImport.safeParse(JSON.parse(readFileSync(0, 'utf8')));
   if (!input.success) throw new Error(`Invalid card:\n${z.prettifyError(input.error)}`);
-  const { card, logo, updates } = input.data;
+  const { card, logo, updates, candidateId } = input.data;
   const bytes = logo === null ? null : logoBytes(logo.mime, logo.data);
   const database = createDatabase({
     connectionString: loadConfig(process.env).databaseUrl,
@@ -43,6 +45,9 @@ async function main(): Promise<void> {
     const added = newUpdates(updates, existing);
     for (const update of added) {
       await airdrops.addUpdate(curator, id, { ...update, postedAt: new Date(update.postedAt) });
+    }
+    if (candidateId !== null && !(await new AirdropRadarRepository(database.db).toCard(curator, candidateId, id))) {
+      throw new Error(`Card saved, but candidate ${candidateId} not found`);
     }
     const state = card.published ? 'published' : 'draft';
     process.stdout.write(

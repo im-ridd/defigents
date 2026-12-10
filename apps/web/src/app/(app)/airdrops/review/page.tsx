@@ -15,7 +15,7 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { clearApiCache, useApiData } from '@/lib/use-api-data.ts';
 
-const INBOX = '/airdrops/inbox';
+const RADAR = '/airdrops/radar';
 
 interface Review {
   readonly group: AirdropProposalGroupResponse;
@@ -117,7 +117,7 @@ function PostItem({
   );
 }
 
-/** Approves (the card as corrected, a timeline line per post) or dismisses, then back to the inbox. */
+/** Approves (the card as corrected, a timeline line per post) or dismisses, then back to the radar. */
 function useDecision(review: Review): {
   busy: boolean;
   error: string | null;
@@ -153,17 +153,17 @@ function useDecision(review: Review): {
       const line = (lines[id] ?? '').trim();
       return { id, update: line === '' ? null : line };
     });
-    run(() => api.approveAirdropProposal(group.id, { projectId: card?.id ?? null, card: body, proposals }), INBOX);
+    run(() => api.approveAirdropProposal(group.id, { projectId: card?.id ?? null, card: body, proposals }), RADAR);
   };
   const dismiss = (): void => {
-    run(() => api.dismissAirdropProposals(group.id, { ids }), INBOX);
+    run(() => api.dismissAirdropProposals(group.id, { ids }), RADAR);
   };
   // A post about another project: dismissed alone, and the review goes on with the others.
   const leaveOut = (proposalId: string): void => {
     const rest = ids.find((id) => id !== proposalId);
     run(
       () => api.dismissAirdropProposals(proposalId, { ids: [proposalId] }),
-      rest === undefined ? INBOX : reviewHref(rest),
+      rest === undefined ? RADAR : reviewHref(rest),
     );
   };
   return { busy, error, approve, dismiss, leaveOut };

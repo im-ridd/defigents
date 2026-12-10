@@ -565,6 +565,86 @@ export const airdropDismissBody = z.object({
 });
 export type AirdropDismissBody = z.input<typeof airdropDismissBody>;
 
+// ---------------------------------------------------------------------------------------------
+// The radar (A8c, ADR 0038): the projects the channel names as opportunities, without a card, with
+// the posts about them. The operator decides which to analyze; the cards are written after it.
+// ---------------------------------------------------------------------------------------------
+
+/** New, to analyze, to keep an eye on, ignored, or a card was written from it. */
+export const candidateState = z.enum(['new', 'analyze', 'watch', 'ignored', 'card']);
+export type CandidateState = z.infer<typeof candidateState>;
+
+export const airdropCandidateSummary = z.object({
+  id: uuid,
+  name: z.string(),
+  state: candidateState,
+  /** When the state last changed. */
+  stateAt: isoDate,
+  note: z.string(),
+  /** The card written from it. */
+  projectId: uuid.nullable(),
+  /** How many posts are about it, and how many came after its state last changed. */
+  posts: z.number().int().nonnegative(),
+  newPosts: z.number().int().nonnegative(),
+  /** Its first and newest post (when it was made, if it has none). */
+  firstPostedAt: isoDate,
+  lastPostedAt: isoDate,
+  /** Of the newest post. */
+  kind: postKind.nullable(),
+  summary: z.string().nullable(),
+  /** The newest status and category the posts give; null when none does. */
+  status: airdropStatus.nullable(),
+  category: airdropCategory.nullable(),
+  /** Why the channel finds it interesting, from the newest post that says. */
+  why: z.string().nullable(),
+  /** Whether a post of it was pasted by the operator. */
+  pasted: z.boolean(),
+  /** A card or another candidate whose name looks like the same project: a hint, not a match. */
+  similarTo: z.string().nullable(),
+});
+export type AirdropCandidateSummary = z.infer<typeof airdropCandidateSummary>;
+
+export const airdropCandidatesResponse = z.object({
+  /** Newest post first. */
+  candidates: z.array(airdropCandidateSummary),
+});
+export type AirdropCandidatesResponse = z.infer<typeof airdropCandidatesResponse>;
+
+/** Where a candidate can be merged: another candidate, or a card it is news about. */
+export const mergeTargetKind = z.enum(['candidate', 'card']);
+export type MergeTargetKind = z.infer<typeof mergeTargetKind>;
+
+export const airdropMergeTarget = z.object({
+  kind: mergeTargetKind,
+  id: uuid,
+  name: z.string(),
+  /** Its name looks like the candidate's. */
+  similar: z.boolean(),
+});
+export type AirdropMergeTarget = z.infer<typeof airdropMergeTarget>;
+
+/** A candidate opened: its posts, newest first, and where it can be merged (similar ones first). */
+export const airdropCandidateResponse = airdropCandidateSummary.extend({
+  signals: z.array(airdropProposalView),
+  targets: z.array(airdropMergeTarget),
+});
+export type AirdropCandidateResponse = z.infer<typeof airdropCandidateResponse>;
+
+export const airdropCandidateParams = z.object({ candidateId: uuid });
+
+/** The operator's decision and note; what is not given stays. A card's candidate keeps its state. */
+export const airdropCandidateBody = z
+  .object({
+    state: candidateState.exclude(['card']).optional(),
+    note: z.string().trim().max(2000).optional(),
+  })
+  .refine((body) => body.state !== undefined || body.note !== undefined, { message: 'Nothing to change' });
+export type AirdropCandidateBody = z.input<typeof airdropCandidateBody>;
+
+/** The candidate is the same project as the target: its posts move there and it goes away. */
+export const airdropMergeBody = z.object({ into: mergeTargetKind, id: uuid });
+export type AirdropMergeBody = z.input<typeof airdropMergeBody>;
+
 /** A post the operator pastes: an airdrop found elsewhere, read by the same model. */
 export const airdropPostBody = z.object({
   text: shortText(8000),

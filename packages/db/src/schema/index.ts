@@ -33,6 +33,7 @@ export {
 } from './smart-money.ts';
 export {
   airdropAlertDismissals,
+  airdropCandidates,
   airdropFacts,
   airdropLogos,
   airdropPoints,

@@ -9,6 +9,7 @@ import { Alert, Page, SectionTitle, ShowMore } from '@/components/ui.tsx';
 import { sectionsOf, STATUS_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
+import { waitingCount } from '@/lib/radar.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
@@ -122,16 +123,18 @@ function MyAlerts({ tenantId, canDismiss }: Readonly<{ tenantId: string; canDism
   );
 }
 
-/** The curator's way to the inbox, with how many projects have proposals waiting. */
-function InboxLink(): JSX.Element {
-  const { data } = useApiData(api.airdropProposals, cacheKey('airdrop-proposals'));
-  const waiting = data?.groups.length ?? 0;
+/** The curator's way to the radar, with how much waits there: news for the cards, new candidates. */
+function RadarLink(): JSX.Element {
+  const updates = useApiData(api.airdropProposals, cacheKey('airdrop-proposals'));
+  const radar = useApiData(api.airdropCandidates, cacheKey('airdrop-candidates'));
+  const [now] = useState(() => new Date());
+  const waiting = (updates.data?.groups.length ?? 0) + waitingCount(radar.data?.candidates ?? [], now);
   return (
     <Link
-      href="/airdrops/inbox"
+      href="/airdrops/radar"
       className="inline-flex items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-100 hover:bg-zinc-700"
     >
-      Inbox
+      Radar
       {waiting > 0 ? (
         <span className="rounded-full bg-emerald-500 px-1.5 text-xs font-semibold text-zinc-950">{waiting}</span>
       ) : null}
@@ -159,7 +162,7 @@ export default function AirdropsPage(): JSX.Element {
       actions={
         me.operator ? (
           <div className="flex flex-wrap gap-2">
-            <InboxLink />
+            <RadarLink />
             <Link
               href="/airdrops/edit"
               className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400"

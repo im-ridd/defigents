@@ -2,8 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  adoptAirdropProposals,
+  airdropCandidateRefs,
   airdropCardsOfPost,
   airdropFactTargets,
+  airdropOrphanProposals,
   newestAirdropPost,
   pendingAirdropPosts,
   recordAirdropPosts,
@@ -15,7 +18,7 @@ import {
 } from '../src/airdrops.ts';
 import type { DatabaseHandle } from '../src/client.ts';
 import { withUser } from '../src/context.ts';
-import { airdropFacts, airdropPosts, airdropProposals } from '../src/schema/index.ts';
+import { airdropCandidates, airdropFacts, airdropPosts, airdropProposals } from '../src/schema/index.ts';
 import { appDatabase, expectDbRefusal, ownerClient } from './helpers.ts';
 
 const INSUFFICIENT_PRIVILEGE = '42501';
@@ -96,8 +99,8 @@ describe('airdrop readings', () => {
       kind: 'new_airdrop',
       summary: 'A new perp DEX.',
       proposals: [
-        { projectId: null, name: 'Example Perp', project: { name: 'Example Perp' } },
-        { projectId: randomUUID(), name: 'Gone card', project: { name: 'Gone card' } },
+        { projectId: null, candidateId: null, name: 'Example Perp', project: { name: 'Example Perp' } },
+        { projectId: randomUUID(), candidateId: null, name: 'Gone card', project: { name: 'Gone card' } },
       ],
     };
     expect(await saveAirdropReading(handle.db, source, 1, reading)).toBe(2);
@@ -111,6 +114,49 @@ describe('airdrop readings', () => {
         ['Gone card', null, 'open'],
       ]),
     );
+    // Neither has a card: each is the first signal of a new candidate of the radar (A8c).
+    expect(new Set(proposals.map((p) => p.candidateId)).size).toBe(2);
+    expect(proposals.every((p) => p.candidateId !== null)).toBe(true);
+  });
+
+  it('adds the signals of a project to its candidate, and adopts the proposals from before the radar', async () => {
+    const source = newSource();
+    await recordAirdropPosts(handle.db, source, [post(1, 'Alpha https://alpha.example'), post(2), post(3)]);
+    const name = `Alpha ${randomUUID().slice(0, 8)}`;
+    const first = { projectId: null, candidateId: null, name, project: { name, links: ['https://alpha.example'] } };
+    await saveAirdropReading(handle.db, source, 1, { kind: 'new_airdrop', summary: 's', proposals: [first] });
+    const candidate = (await airdropCandidateRefs(handle.db)).find((c) => c.name === name);
+    expect(candidate?.links).toEqual(['https://alpha.example']);
+    const again = { ...first, candidateId: candidate?.id ?? null };
+    await saveAirdropReading(handle.db, source, 2, { kind: 'airdrop_update', summary: 's', proposals: [again] });
+    const signals = await handle.db
+      .select()
+      .from(airdropProposals)
+      .where(eq(airdropProposals.candidateId, candidate?.id ?? ''));
+    expect(signals).toHaveLength(2);
+
+    // A proposal stored before the radar, as the worker finds it.
+    const owner = await ownerClient();
+    try {
+      await owner.query(`UPDATE airdrop_posts SET state = 'read' WHERE source = $1 AND post_id = 3`, [source]);
+      await owner.query(
+        `INSERT INTO airdrop_proposals (source, post_id, name, project) VALUES ($1, 3, 'Old one', '{}')`,
+        [source],
+      );
+    } finally {
+      await owner.end();
+    }
+    const orphans = (await airdropOrphanProposals(handle.db)).filter((o) => o.source === source);
+    expect(orphans.map((o) => o.name)).toEqual(['Old one']);
+    const ids = orphans.map((o) => o.id);
+    const adopted = await adoptAirdropProposals(handle.db, ids, null, 'Old one');
+    expect(adopted).not.toBeNull();
+    expect(await adoptAirdropProposals(handle.db, ids, null, 'Old one')).toBeNull();
+    const [row] = await handle.db
+      .select()
+      .from(airdropCandidates)
+      .where(eq(airdropCandidates.id, adopted ?? ''));
+    expect(row).toMatchObject({ name: 'Old one', state: 'new', note: '' });
   });
 
   it('gives up on a post after the attempts allowed', async () => {

@@ -107,7 +107,7 @@ gare di trading, rimborsi, strumenti dell'autore) ed eventi già finiti proposti
 - Fatto tutto tranne la pulizia della produzione, che si fa dopo il deploy; la pagina è "My airdrops",
   "Opportunities", "Ended or skipped". Dettagli nell'ADR 0037.
 
-### A8 — Schede curate e radar (richiesta dell'utente del 2026-12-10; confermato, A8a fatto il 2026-12-10)
+### A8 — Schede curate e radar (richiesta dell'utente del 2026-12-10; confermato, A8a e A8c fatti il 2026-12-10)
 Dal canale non nascono più schede: il modello gratuito smista, il radar raccoglie i candidati, le schede le scriviamo
 noi dopo una ricerca, per ogni tipo di airdrop ([ADR 0038](../adr/0038-schede-curate-e-radar-degli-airdrop.md)).
 - **A8a — Scheda completa.** Campi nuovi: logo, link con il tipo, priorità, rischi, data di revisione e fonti, fatti
@@ -123,6 +123,9 @@ noi dopo una ricerca, per ogni tipo di airdrop ([ADR 0038](../adr/0038-schede-cu
   esistenti in cima. Le 73 proposte aperte di produzione diventano candidati.
   **Solo airdrop recenti** (richiesta dell'utente del 2026-12-10): si parte da quelli partiti da poco o con ancora
   buone possibilità di farming; quelli vecchi di mesi, già farmati da molti o con claim e TGE passati si scartano.
+  Fatto: in vista i candidati nominati negli ultimi 30 giorni, quelli nominati per la prima volta da più di 90 giorni
+  segnati e messi in fondo; unione con un doppione o con una scheda; lo script di caricamento chiude il candidato da
+  cui nasce la scheda. Le proposte aperte diventano candidati alla prima lettura del worker dopo il deploy.
 - **A8d — Prime analisi.** I candidati che l'utente segna "da analizzare" diventano bozze di scheda.
 
 - Lettura di X (a pagamento) e di altri canali; agente che cerca airdrop da solo.

@@ -27,15 +27,15 @@ export interface AirdropInboxDeps {
 }
 
 /** The source of the posts the operator pastes. */
-const MANUAL_SOURCE = 'manual';
+export const MANUAL_SOURCE = 'manual';
 
-function kindOf(kind: string | null): PostKind | null {
+export function kindOf(kind: string | null): PostKind | null {
   const parsed = postKind.safeParse(kind);
   return parsed.success ? parsed.data : null;
 }
 
 /** The project the worker stored; a bare one with the proposal's name if it no longer fits. */
-function projectOf(row: Pick<ProposalRow, 'name' | 'project'>): ProposedProject {
+export function projectOf(row: Pick<ProposalRow, 'name' | 'project'>): ProposedProject {
   const parsed = proposedProject.safeParse(row.project);
   if (parsed.success) return parsed.data;
   return {

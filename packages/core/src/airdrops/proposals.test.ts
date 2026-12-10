@@ -39,6 +39,7 @@ const context = (text: string, extra: Partial<ReadingContext> = {}): ReadingCont
   postedAt: NOW,
   now: NOW,
   cards: CARDS,
+  candidates: [],
   answeredCards: [],
   ...extra,
 });
@@ -125,6 +126,23 @@ describe('airdrop proposals', () => {
     expect(targets(claim, context('GRVT claim is open'))).toEqual([['GRVT', null]]);
     const farming = post('new_airdrop', [project('TxFlow')]);
     expect(targets(farming, context('TxFlow points campaign', old))).toEqual([['TxFlow', null]]);
+  });
+
+  it('gives a candidate of the radar a signal from any post naming it, a roundup or news too (A8c)', () => {
+    const candidates = [{ id: 'cand-saturn', name: 'Saturn', links: [] }];
+    const text = 'Season endings: Variational, Saturn, RE and Extended in December.';
+    const roundup = post('claim_or_tge', [
+      project('Variational'),
+      project('Saturn Finance', { role: 'news', status: 'claim' }),
+      project('RE'),
+      project('Extended'),
+    ]);
+    expect(proposalsOf(roundup, context(text, { candidates })).map((d) => [d.projectId, d.candidateId])).toEqual([
+      ['card-var', null],
+      [null, 'cand-saturn'],
+    ]);
+    const fresh = proposalsOf(post('new_airdrop', [project('TxFlow')]), context('TxFlow points', { candidates }));
+    expect(fresh).toMatchObject([{ projectId: null, candidateId: null, project: { name: 'TxFlow' } }]);
   });
 });
 

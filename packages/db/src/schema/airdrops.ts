@@ -264,15 +264,43 @@ export const airdropPosts = pgTable(
   ],
 );
 
-/** What a post proposes for one project: a new card, or news about a card. The curator decides. */
+/**
+ * A project of the radar (A8c, ADR 0038): one per project the channel's posts name as an
+ * opportunity, without a card. Its signals are the proposals pointing to it; the operator decides
+ * what to do with it, and a card written after the analysis closes it. Global, like the cards.
+ */
+export const airdropCandidates = pgTable(
+  'airdrop_candidates',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    /** `new`, `analyze` (to research), `watch`, `ignored`, `card` (a card was written from it). */
+    state: text('state').notNull().default('new'),
+    /** When the state last changed: the posts after it are news to the operator. */
+    stateAt: timestamp('state_at', { withTimezone: true }).notNull().defaultNow(),
+    note: text('note').notNull().default(''),
+    /** The card written from it. */
+    projectId: uuid('project_id').references(() => airdropProjects.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('airdrop_candidates_state', sql`${t.state} IN ('new', 'analyze', 'watch', 'ignored', 'card')`),
+    check('airdrop_candidates_name', sql`length(${t.name}) BETWEEN 1 AND 80`),
+    check('airdrop_candidates_note', sql`length(${t.note}) <= 2000`),
+  ],
+);
+
+/** What a post proposes for one project: news about a card, or a signal of the radar. */
 export const airdropProposals = pgTable(
   'airdrop_proposals',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     source: text('source').notNull(),
     postId: integer('post_id').notNull(),
-    /** The card it updates (or, once approved, the card it went to); null for a new card. */
+    /** The card it updates (or, once approved, the card it went to); null for a signal of the radar. */
     projectId: uuid('project_id').references(() => airdropProjects.id, { onDelete: 'set null' }),
+    /** The candidate it is a signal of (A8c); null for news about a card. */
+    candidateId: uuid('candidate_id').references(() => airdropCandidates.id, { onDelete: 'set null' }),
     name: text('name').notNull(),
     /** The project as the post describes it (`ExtractedProject` of core). */
     project: jsonb('project').notNull(),
@@ -286,6 +314,7 @@ export const airdropProposals = pgTable(
     ),
     index('airdrop_proposals_open').on(t.state, t.createdAt),
     index('airdrop_proposals_post').on(t.source, t.postId),
+    index('airdrop_proposals_candidate').on(t.candidateId),
     check('airdrop_proposals_state', sql`${t.state} IN ('open', 'approved', 'dismissed')`),
     check('airdrop_proposals_name', sql`length(${t.name}) BETWEEN 1 AND 80`),
   ],
