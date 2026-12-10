@@ -127,8 +127,10 @@ describe('activityView (A4)', () => {
   });
   const prices = {
     decimals: new Map([[ETH, 18]]),
-    priceAt: (assetId: string, at: Date) =>
-      assetId === ETH ? decimal(at.getTime() < Date.parse('2026-11-10') ? '3000' : '2000') : undefined,
+    priceAt: (assetId: string, at: Date) => {
+      if (assetId !== ETH) return undefined;
+      return decimal(at.getTime() < Date.parse('2026-11-10') ? '3000' : '2000');
+    },
   };
 
   it('counts the transactions and values each fee at the price of its day, with what was spent', () => {
