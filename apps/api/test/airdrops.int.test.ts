@@ -6,7 +6,7 @@ import type {
   CreateInviteResponse,
   WalletSummary,
 } from '@defigents/api-contract';
-import { saveAirdropFacts } from '@defigents/db';
+import { saveAirdropFacts, schema, withTenant } from '@defigents/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   acceptInvite,
@@ -47,6 +47,7 @@ const card = (name: string, extra: Partial<AirdropCardBody> = {}): AirdropCardBo
   sourceUrl: 'https://t.me/s/example/42',
   defillama: null,
   coingecko: null,
+  contracts: [],
   tasks: [
     { title: 'Trade weekly', url: null, repeat: 'weekly' },
     { title: 'Check in', url: 'https://example.com/daily', repeat: 'daily' },
@@ -262,6 +263,62 @@ describe('airdrops (ADR 0037)', () => {
       token: { symbol: 'FCT', priceUsd: '0.5', url: 'https://www.coingecko.com/en/coins/facts' },
     });
     expect((await alice.client.delete(`/api/operator/airdrops/${factsId}`)).status).toBe(200);
+  });
+
+  it("shows what the workspace's wallets did with the card's contracts, from their history", async () => {
+    const contract = '0x00000000000000000000000000000000000000AA';
+    const program = 'PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu';
+    const saved = await alice.client.put(
+      `/api/operator/airdrops/${id}`,
+      card('Pacifica', { contracts: [contract, program, contract] }),
+    );
+    expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+    const before = await read(alice.client, aliceTenant, id);
+    expect(before.contracts).toEqual([contract.toLowerCase(), program]);
+    expect(before.activity).toMatchObject({ transactions: 0, lastAt: null, feesUsd: '0', costUsd: '25.5' });
+
+    const walletId = before.mine?.walletIds[0] ?? '';
+    const sent = (hash: string, ts: string, extra: Partial<typeof schema.walletTransactions.$inferInsert> = {}) => ({
+      tenantId: aliceTenant,
+      walletId,
+      chainId: 'eip155:1',
+      hash,
+      blockNumber: 1n,
+      ts: new Date(ts),
+      status: 'success',
+      kind: 'contract',
+      fee: '21000000000000',
+      feeAssetId: 'eip155:1/slip44:60',
+      counterparty: contract.toLowerCase(),
+      complete: true,
+      source: 'test',
+      ...extra,
+    });
+    await withTenant(t.database.db, { tenantId: aliceTenant, userId: alice.me.user.id }, (tx) =>
+      tx.insert(schema.walletTransactions).values([
+        sent('0x01', '2026-11-01T10:00:00Z'),
+        sent('0x02', '2026-11-20T10:00:00Z', { counterparty: null, programs: ['Other111', program] }),
+        // Someone else sent it, and another contract: neither counts.
+        sent('0x03', '2026-11-25T10:00:00Z', { fee: null }),
+        sent('0x04', '2026-11-26T10:00:00Z', { counterparty: '0x00000000000000000000000000000000000000bb' }),
+      ]),
+    );
+    const after = await read(alice.client, aliceTenant, id);
+    expect(after.lastActivityAt).toBe('2026-11-20T10:00:00.000Z');
+    expect(after.activity).toEqual({
+      transactions: 2,
+      wallets: 1,
+      firstAt: '2026-11-01T10:00:00.000Z',
+      lastAt: '2026-11-20T10:00:00.000Z',
+      // No ETH price in the test database: the fees are counted, not valued.
+      feesUsd: '0',
+      unpricedFees: 2,
+      costUsd: '25.5',
+    });
+    const listed = (await list(alice.client, aliceTenant)).projects.find((p) => p.id === id);
+    expect(listed?.lastActivityAt).toBe('2026-11-20T10:00:00.000Z');
+    // Another workspace sees the contracts, not Alice's activity.
+    expect(await read(bob, bobTenant, id)).toMatchObject({ lastActivityAt: null, activity: { transactions: 0 } });
   });
 
   it('stops tracking, and removes a card with what every workspace noted about it', async () => {

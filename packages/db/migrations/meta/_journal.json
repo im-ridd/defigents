@@ -568,6 +568,20 @@
       "when": 1796863147164,
       "tag": "0080_airdrop_facts_security",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796893677406,
+      "tag": "0081_airdrop_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796893694498,
+      "tag": "0082_airdrop_activity_security",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,7 @@ import type {
   TrackingRow,
 } from './airdrop-repository.ts';
 import {
+  activityView,
   byUrgency,
   countDone,
   factsView,
@@ -28,6 +29,7 @@ import {
   mergeTasksDone,
   nextDeadline,
   sortedDeadlines,
+  type FeePrices,
 } from './airdrop-views.ts';
 
 export interface AirdropDeps {
@@ -36,11 +38,21 @@ export interface AirdropDeps {
   readonly now?: () => Date;
   /** Asks the worker to read the cards' facts now (A3); absent = next round (every 6 hours). */
   readonly refreshFacts?: (() => Promise<void>) | undefined;
+  /** Decimals and day prices of the fee assets (A4); absent = the fees count as unpriced. */
+  readonly feePrices?: ((assetIds: readonly string[]) => Promise<FeePrices>) | undefined;
 }
+
+const NO_PRICES: FeePrices = { decimals: new Map(), priceAt: () => undefined };
 
 const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
 
-function summary(project: ProjectRow, tasks: readonly TaskRow[], tracking: TrackingRow | undefined, now: Date) {
+function summary(
+  project: ProjectRow,
+  tasks: readonly TaskRow[],
+  tracking: TrackingRow | undefined,
+  now: Date,
+  lastActivity: Date | undefined,
+) {
   return {
     id: project.id,
     name: project.name,
@@ -54,11 +66,16 @@ function summary(project: ProjectRow, tasks: readonly TaskRow[], tracking: Track
     tasks: tasks.length,
     tasksDone: tracking ? countDone(tasks, tracking.tasksDone, now) : 0,
     tracking: tracking?.state ?? null,
+    lastActivityAt: lastActivity ?? null,
     updatedAt: project.updatedAt,
   };
 }
 
-const toView = (s: ReturnType<typeof summary>): AirdropSummary => ({ ...s, updatedAt: s.updatedAt.toISOString() });
+const toView = (s: ReturnType<typeof summary>): AirdropSummary => ({
+  ...s,
+  lastActivityAt: s.lastActivityAt?.toISOString() ?? null,
+  updatedAt: s.updatedAt.toISOString(),
+});
 
 /** The card as the curation function takes it. */
 export function cardRecord(body: AirdropCardBody): CardRecord {
@@ -77,6 +94,7 @@ export function cardRecord(body: AirdropCardBody): CardRecord {
     source_url: body.sourceUrl,
     defillama_slug: body.defillama,
     coingecko_id: body.coingecko,
+    contracts: [...new Set(body.contracts)],
     tasks: body.tasks,
   };
 }
@@ -109,7 +127,7 @@ export class AirdropService {
     const tasks = Map.groupBy(read.tasks, (t) => t.projectId);
     const tracking = new Map(read.tracking.map((t) => [t.projectId, t]));
     const projects = read.projects
-      .map((p) => summary(p, tasks.get(p.id) ?? [], tracking.get(p.id), now))
+      .map((p) => summary(p, tasks.get(p.id) ?? [], tracking.get(p.id), now, read.lastActivity.get(p.id)))
       .toSorted(byUrgency)
       .map(toView);
     return { projects };
@@ -120,13 +138,15 @@ export class AirdropService {
     const read = await this.#deps.airdrops.card(ctx, projectId);
     if (!read) throw new NotFoundError('Airdrop not found');
     const now = this.#now();
-    const { project, tasks, tracking } = read;
+    const { project, tasks, tracking, activity } = read;
+    const feeAssets = [...new Set(activity.map((row) => row.feeAssetId))];
+    const prices = feeAssets.length > 0 && this.#deps.feePrices ? await this.#deps.feePrices(feeAssets) : NO_PRICES;
     const doneAt = (id: string): Date | undefined => {
       const at = tracking?.tasksDone[id];
       return at === undefined ? undefined : new Date(at);
     };
     return {
-      ...toView(summary(project, tasks, tracking, now)),
+      ...toView(summary(project, tasks, tracking, now, activity.at(-1)?.ts)),
       backers: [...project.backers],
       why: project.why,
       links: [...project.links],
@@ -135,6 +155,8 @@ export class AirdropService {
       defillama: project.defillamaSlug,
       coingecko: project.coingeckoId,
       facts: read.facts ? factsView(read.facts) : null,
+      contracts: [...project.contracts],
+      activity: project.contracts.length > 0 ? activityView(activity, prices, tracking?.spentUsd ?? null) : null,
       taskList: tasks.map((t) => ({
         id: t.id,
         title: t.title,

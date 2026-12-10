@@ -1,4 +1,5 @@
 import {
+  nameKey,
   proposalsOf,
   type AirdropExtractor,
   type CardRef,
@@ -18,6 +19,8 @@ export const POSTS_PER_RUN = 20;
 export const MAX_ATTEMPTS = 3;
 /** A card name longer than this is cut (the catalog's limit). */
 const NAME_LIMIT = 80;
+/** Names of new projects still in the inbox given to the model at most. */
+export const OPEN_NAMES = 300;
 
 export interface PendingPost {
   readonly source: string;
@@ -41,6 +44,8 @@ export interface AirdropStore {
   /** Posts waiting for the model, oldest first. */
   pendingPosts(limit: number): Promise<PendingPost[]>;
   cards(): Promise<CardRef[]>;
+  /** The names of the new projects proposed and not decided yet, newest first. */
+  openProposalNames(limit: number): Promise<string[]>;
   /** The cards a post is about (for the replies, which update the post they answer). */
   cardsOfPost(source: string, postId: number): Promise<string[]>;
   saveReading(
@@ -91,11 +96,37 @@ function isPostFailure(error: unknown): boolean {
   return error instanceof ProviderError && (error.kind === 'invalid-response' || error.kind === 'rejected');
 }
 
-async function readPost(post: PendingPost, cards: readonly CardRef[], deps: ReadingDependencies): Promise<void> {
+/**
+ * The names the model is told about, so that a project keeps its name from post to post: the cards
+ * and the new projects in the inbox, each once.
+ */
+class KnownNames {
+  readonly #names = new Map<string, string>();
+
+  constructor(names: readonly string[]) {
+    this.add(names);
+  }
+
+  add(names: readonly string[]): void {
+    for (const name of names) if (!this.#names.has(nameKey(name))) this.#names.set(nameKey(name), name);
+  }
+
+  get list(): string[] {
+    return [...this.#names.values()];
+  }
+}
+
+/** Reads a post and stores its proposals; returns the names of the new projects it proposes. */
+async function readPost(
+  post: PendingPost,
+  cards: readonly CardRef[],
+  known: readonly string[],
+  deps: ReadingDependencies,
+): Promise<string[]> {
   const extraction: PostExtraction = await deps.extractor.extract({
     text: post.text,
     postedAt: post.postedAt,
-    knownProjects: cards.map((card) => card.name),
+    knownProjects: known,
   });
   const answered = post.replyTo === null ? [] : await deps.store.cardsOfPost(post.source, post.replyTo);
   const proposals = proposalsOf(extraction, post.text, cards, answered).map((draft) => ({
@@ -104,6 +135,7 @@ async function readPost(post: PendingPost, cards: readonly CardRef[], deps: Read
     project: draft.project,
   }));
   await deps.store.saveReading(post.source, post.id, extraction.kind, extraction.summary, proposals);
+  return proposals.filter((proposal) => proposal.projectId === null).map((proposal) => proposal.name);
 }
 
 /**
@@ -115,10 +147,12 @@ export async function readPendingPosts(deps: ReadingDependencies): Promise<numbe
   const posts = await deps.store.pendingPosts(POSTS_PER_RUN);
   if (posts.length === 0) return 0;
   const cards = await deps.store.cards();
+  const known = new KnownNames(cards.map((card) => card.name));
+  known.add(await deps.store.openProposalNames(OPEN_NAMES));
   let read = 0;
   for (const post of posts) {
     try {
-      await readPost(post, cards, deps);
+      known.add(await readPost(post, cards, known.list, deps));
       read++;
     } catch (error) {
       if (!isPostFailure(error)) throw error;

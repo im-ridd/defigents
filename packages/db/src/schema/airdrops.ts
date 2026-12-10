@@ -70,6 +70,14 @@ export const airdropProjects = pgTable(
     defillamaSlug: text('defillama_slug'),
     /** Its token's CoinGecko id when DefiLlama does not know it. */
     coingeckoId: text('coingecko_id'),
+    /**
+     * The project's contracts and programs (A4): EVM addresses in lower case, Solana programs. The
+     * wallets' transactions that call them are the workspace's activity on it.
+     */
+    contracts: text('contracts')
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -88,6 +96,7 @@ export const airdropProjects = pgTable(
     check('airdrop_projects_source', sql`${t.sourceUrl} ~ ${HTTPS} AND length(${t.sourceUrl}) <= 2048`),
     check('airdrop_projects_defillama', sql`${t.defillamaSlug} ~ ${PROVIDER_ID}`),
     check('airdrop_projects_coingecko', sql`${t.coingeckoId} ~ ${PROVIDER_ID}`),
+    check('airdrop_projects_contracts', sql`cardinality(${t.contracts}) <= 20`),
   ],
 );
 

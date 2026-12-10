@@ -63,6 +63,7 @@ class MemoryStore implements AirdropStore {
   readonly failures: { postId: number; error: string; maxAttempts: number }[] = [];
   pending: PendingPost[] = [];
   cardList: CardRef[] = [];
+  openNames: string[] = [];
   readonly postCards = new Map<number, string[]>();
 
   newestPost(): Promise<number | null> {
@@ -77,6 +78,9 @@ class MemoryStore implements AirdropStore {
   }
   cards(): Promise<CardRef[]> {
     return Promise.resolve(this.cardList);
+  }
+  openProposalNames(limit: number): Promise<string[]> {
+    return Promise.resolve(this.openNames.slice(0, limit));
   }
   cardsOfPost(_source: string, postId: number): Promise<string[]> {
     return Promise.resolve(this.postCards.get(postId) ?? []);
@@ -112,13 +116,18 @@ function pending(id: number, text = `Post ${String(id)}`, replyTo: number | null
   return { source: SOURCE, id, postedAt: new Date(NOW), text, replyTo };
 }
 
-function extractor(answer: (text: string) => PostExtraction | Error): AirdropExtractor & { asked: string[] } {
+function extractor(
+  answer: (text: string) => PostExtraction | Error,
+): AirdropExtractor & { asked: string[]; known: string[][] } {
   const asked: string[] = [];
+  const known: string[][] = [];
   return {
     id: 'model',
     asked,
+    known,
     extract: (request) => {
       asked.push(request.text);
+      known.push([...request.knownProjects]);
       const result = answer(request.text);
       return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);
     },
@@ -174,7 +183,7 @@ describe('readPendingPosts', () => {
   it('turns each post into proposals, with the links the post really has', async () => {
     const store = new MemoryStore();
     store.pending = [pending(1, 'New: Example Perp https://example.com/ref'), pending(2, 'BTC to the moon')];
-    store.cardList = [{ id: 'card-1', name: 'Other' }];
+    store.cardList = [{ id: 'card-1', name: 'Other', links: [] }];
     const model = extractor((text) =>
       text.startsWith('New')
         ? { kind: 'new_airdrop', summary: 'A perp DEX.', projects: [project('Example Perp')] }
@@ -194,11 +203,24 @@ describe('readPendingPosts', () => {
   it('sends a reply to the card of the post it answers', async () => {
     const store = new MemoryStore();
     store.pending = [pending(9, 'Snapshot taken', 3)];
-    store.cardList = [{ id: 'card-1', name: 'Example Perp' }];
+    store.cardList = [{ id: 'card-1', name: 'Example Perp', links: [] }];
     store.postCards.set(3, ['card-1']);
     const model = extractor(() => ({ kind: 'airdrop_update', summary: 'Snapshot.', projects: [] }));
     await readPendingPosts({ extractor: model, store });
     expect(store.saved[0]?.proposals.map((p) => [p.projectId, p.name])).toEqual([['card-1', 'Example Perp']]);
+  });
+
+  it('tells the model the names of the cards and of the new projects in the inbox, also those of this run', async () => {
+    const store = new MemoryStore();
+    store.pending = [pending(1, 'New: Example Perp https://example.com/ref'), pending(2, 'More')];
+    store.cardList = [{ id: 'card-1', name: 'Pacifica', links: [] }];
+    store.openNames = ['Imperial', 'pacifica'];
+    const model = extractor(() => ({ kind: 'new_airdrop', summary: '', projects: [project('Example Perp')] }));
+    await readPendingPosts({ extractor: model, store });
+    expect(model.known).toEqual([
+      ['Pacifica', 'Imperial'],
+      ['Pacifica', 'Imperial', 'Example Perp'],
+    ]);
   });
 
   it('cuts names longer than the catalog allows', async () => {

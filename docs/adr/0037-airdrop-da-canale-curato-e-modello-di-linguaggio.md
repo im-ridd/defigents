@@ -1,7 +1,8 @@
 # 0037 — Airdrop da un canale curato, con un modello di linguaggio gratuito
 
 - **Stato:** Accettato (2026-12-09; catalogo realizzato nel blocco A1, inbox dal canale nel blocco A2, fatti del
-  progetto nel blocco A3 il 2026-12-10)
+  progetto nel blocco A3 il 2026-12-10, proposte raggruppate per progetto e attività dai wallet nel blocco A4 il
+  2026-12-10)
 - **Data:** 2026-12-09
 - **Base:** [ADR 0002](0002-capacita-e-registro-fornitori.md) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md) ·
   [ADR 0031](0031-pagina-operatore.md) · [piano della Fase 2](../piani/fase-2.md)
@@ -91,6 +92,19 @@ Spike A0 del 2026-12-09 (`spikes/airdrops`), su 6 mesi del canale:
   ciò che il post aggiunge (o dal progetto letto, per una nuova) e una riga di cronologia datata e collegata al
   post. Approvare salva scheda, riga e decisione in una sola transazione. "Add from text" salva un post `manual`
   e chiede subito al worker di leggerlo.
+- **Raggruppate per progetto** (2026-12-10, dopo aver visto in produzione molte proposte per gli stessi progetti):
+  l'inbox mostra un gruppo per progetto, non un post per riga (`groupProposals` in `packages/core`). Due proposte
+  sono dello stesso progetto se hanno la stessa scheda, lo stesso nome ridotto (senza parentesi e parole generiche
+  finali: "Pacifica Exchange", "Linea (Season 2)" e "Linea S2" diventano "pacifica" e "linea"), un sito proprio il
+  cui nome sta nel nome del progetto (variational.io per "Variational Omni"; un sito condiviso come x.com, galxe.com
+  o un exchange non sta nel nome e non unisce nulla) o se una risponde al post dell'altra (quando ognuno dei due
+  parla di un solo progetto). La stessa regola collega una proposta a una scheda esistente (`matchingCard`): il
+  nome identico prima, poi l'unica scheda con una chiave in comune; con più candidate non si indovina. Il
+  raggruppamento si fa in lettura, quindi vale anche per le proposte già salvate. In revisione il modulo unisce i
+  post dal più vecchio (lo stato più recente vince, le liste si sommano), ogni post ha la sua riga di cronologia e
+  si può scartare da solo se non è del progetto; approvare o scartare vale per tutto il gruppo, in una transazione.
+  Al modello si passano anche i nomi dei progetti nuovi in attesa (fino a 300, e quelli letti nello stesso giro),
+  così i post successivi usano lo stesso nome.
 - **Rimandato:** la pubblicazione automatica delle proposte sicure. Si accende solo dopo aver visto per qualche
   settimana quanto è affidabile l'estrazione (nella prima prova il modello ha chiamato un progetto "PUNTI").
 
@@ -116,6 +130,23 @@ Spike A0 del 2026-12-09 (`spikes/airdrops`), su 6 mesi del canale:
   TVL o primo round), raccolto e round, hack. I soldi raccolti e i backer scritti dal canale restano nei "Details"
   della scheda.
 
+### Come è fatta l'attività dai miei wallet (blocco A4, 2026-12-10)
+- **Contratti della scheda:** l'operatore scrive i contratti (EVM, salvati in minuscolo) e i programmi (Solana) del
+  progetto, o incolla le loro pagine sull'explorer; `airdrop_projects.contracts`, al massimo 20 (migrazioni
+  0081-0082, `app.airdrop_save` sostituita sul posto).
+- **Dallo storico già letto (ADR 0017):** contano le transazioni che un wallet del workspace ha mandato (ha pagato
+  la commissione) a uno di quei contratti, solo dai wallet che il workspace usa per la scheda o da tutti se non ne
+  indica. Su EVM il contratto chiamato è già la controparte. Su Solana una transazione chiama più programmi e la
+  controparte di chi firma era vuota: lo storico ora salva i **programmi chiamati** (`wallet_transactions.programs`,
+  senza quelli che chiama quasi ogni transazione: sistema, token, commissioni, memo). Le transazioni salvate prima
+  si rileggono una volta, 50 per passo dello storico, che resta "incompleto" finché non ha finito; una che il nodo
+  non restituisce più si salva senza programmi.
+- **Pagina:** card "My activity" con ultima volta usato, transazioni (e da quanti wallet), commissioni al prezzo del
+  loro giorno e costo finora (commissioni più lo speso scritto nel seguito). Se il workspace sta farmando il
+  progetto e non lo usa da 7 giorni o più, la card lo dice e la scheda nell'elenco ha il badge "Idle".
+- **Limite:** i perp DEX come Pacifica, Imperial e Variational registrano gli ordini fuori dalla chain: qui si vedono
+  depositi e prelievi, non i trade (arrivano con l'A5, dove l'API è pubblica).
+
 ## Alternative scartate
 - **CryptoRank** (da $149 al mese per l'elenco): troppo caro per uso personale; da rivalutare per il SaaS.
 - **Leggere il canale con un account Telegram (MTProto):** serve solo per i canali privati; questo è pubblico.
@@ -123,6 +154,10 @@ Spike A0 del 2026-12-09 (`spikes/airdrops`), su 6 mesi del canale:
 - **Flash invece di Flash-Lite:** qualità non migliore in modo evidente e quota gratuita di circa 20 richieste al
   giorno.
 - **Chiamare l'endpoint dei punti di Pacifica imitando il suo sito:** aggirerebbe una protezione voluta.
+- **Unire le proposte con nomi solo simili** (distanza fra stringhe, prefissi): "Base" e "Base Camp" sono progetti
+  diversi; meglio un gruppo in più che due progetti fusi.
+- **Rileggere tutto lo storico Solana** per avere i programmi: stesse chiamate, ma rifarebbe anche saldi e controlli;
+  si rileggono solo le transazioni senza programmi.
 
 ## Conseguenze
 - Costo zero finché la quota gratuita basta (uno o due post al giorno, più la lettura iniziale una tantum).

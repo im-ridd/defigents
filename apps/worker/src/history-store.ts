@@ -1,6 +1,6 @@
 import type { AssetId, BalanceCheckpoint, BlockFlow, ChainId, LedgerTransaction } from '@defigents/core';
 import { schema, withTenant, type Database, type Transaction } from '@defigents/db';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { WalletRef } from './store.ts';
 
 export interface HistorySyncRecord {
@@ -19,6 +19,8 @@ export interface HistoryStepRecord {
   readonly state: string;
   readonly complete: boolean;
   readonly coveredThrough?: bigint | undefined;
+  /** Transactions whose programs cannot be read any more: stored as calling none. */
+  readonly unreadable?: readonly string[] | undefined;
 }
 
 export interface BalanceCheckRecord {
@@ -34,6 +36,11 @@ export interface HistoryStore {
   loadSync(ref: WalletRef, chain: ChainId): Promise<HistorySyncRecord | undefined>;
   /** Of the given hashes, those already stored for this wallet and chain. */
   knownHashes(ref: WalletRef, chain: ChainId, hashes: readonly string[]): Promise<Set<string>>;
+  /**
+   * Hashes of the transactions a source stored for this wallet and chain before their programs
+   * were read (Fase 2 A4), at most `limit`.
+   */
+  unreadPrograms(ref: WalletRef, chain: ChainId, source: string, limit: number): Promise<string[]>;
   /** Transactions, movements and progress of one step, atomically: a crash never loses progress. */
   saveStep(ref: WalletRef, chain: ChainId, step: HistoryStepRecord): Promise<void>;
   saveError(ref: WalletRef, chain: ChainId, source: string, message: string): Promise<void>;
@@ -69,17 +76,25 @@ async function insertTransactions(
         fee: t.fee === null ? null : t.fee.toString(),
         feeAssetId: t.feeAsset,
         counterparty: t.counterparty,
+        programs: t.programs === undefined ? null : [...t.programs],
         complete: t.complete,
         source: t.source,
       })
       .onConflictDoUpdate({
         target: [schema.walletTransactions.walletId, schema.walletTransactions.chainId, schema.walletTransactions.hash],
-        // Only running totals change once saved: they keep the latest time and block.
-        set: {
-          ts: sql`greatest(${schema.walletTransactions.ts}, excluded.ts)`,
-          blockNumber: sql`greatest(${schema.walletTransactions.blockNumber}, excluded.block_number)`,
-        },
-        setWhere: sql.raw(t.accumulate === true ? 'true' : 'false'),
+        // Running totals keep the latest time and block; a transaction read again for its programs
+        // (Fase 2 A4) gets them. Nothing else changes once saved.
+        set:
+          t.accumulate === true
+            ? {
+                ts: sql`greatest(${schema.walletTransactions.ts}, excluded.ts)`,
+                blockNumber: sql`greatest(${schema.walletTransactions.blockNumber}, excluded.block_number)`,
+              }
+            : { programs: sql`excluded.programs` },
+        setWhere:
+          t.accumulate === true
+            ? sql`true`
+            : sql`${schema.walletTransactions.programs} IS NULL AND excluded.programs IS NOT NULL`,
       });
     if (t.movements.length === 0) continue;
     await tx
@@ -149,10 +164,42 @@ export class PostgresHistoryStore implements HistoryStore {
     return new Set(rows.map((r) => r.hash));
   }
 
+  async unreadPrograms(ref: WalletRef, chain: ChainId, source: string, limit: number): Promise<string[]> {
+    const rows = await withTenant(this.#db, { tenantId: ref.tenantId }, (tx) =>
+      tx
+        .select({ hash: schema.walletTransactions.hash })
+        .from(schema.walletTransactions)
+        .where(
+          and(
+            eq(schema.walletTransactions.walletId, ref.walletId),
+            eq(schema.walletTransactions.chainId, chain),
+            eq(schema.walletTransactions.source, source),
+            isNull(schema.walletTransactions.programs),
+          ),
+        )
+        .orderBy(desc(schema.walletTransactions.ts))
+        .limit(limit),
+    );
+    return rows.map((r) => r.hash);
+  }
+
   async saveStep(ref: WalletRef, chain: ChainId, step: HistoryStepRecord): Promise<void> {
     const base = { tenantId: ref.tenantId, walletId: ref.walletId, chainId: chain };
     await withTenant(this.#db, { tenantId: ref.tenantId }, async (tx) => {
       await insertTransactions(tx, base, step.transactions);
+      if (step.unreadable && step.unreadable.length > 0) {
+        await tx
+          .update(schema.walletTransactions)
+          .set({ programs: [] })
+          .where(
+            and(
+              eq(schema.walletTransactions.walletId, ref.walletId),
+              eq(schema.walletTransactions.chainId, chain),
+              inArray(schema.walletTransactions.hash, [...step.unreadable]),
+              isNull(schema.walletTransactions.programs),
+            ),
+          );
+      }
       const sync = {
         source: step.source,
         state: step.state,

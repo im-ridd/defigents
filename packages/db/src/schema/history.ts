@@ -40,6 +40,11 @@ export const walletTransactions = pgTable(
     fee: numeric('fee', { precision: 78, scale: 0 }),
     feeAssetId: text('fee_asset_id').notNull(),
     counterparty: text('counterparty'),
+    /**
+     * Programs called (Solana, Fase 2 A4; see LedgerTransaction.programs). Null where the chain has
+     * none or the transaction was stored before they were read.
+     */
+    programs: text('programs').array(),
     /** False when native movements may be missing (see LedgerTransaction.complete). */
     complete: boolean('complete').notNull(),
     source: text('source').notNull(),

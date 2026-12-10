@@ -1,13 +1,13 @@
 'use client';
 
-import type { AirdropCardResponse, AirdropProposalResponse } from '@defigents/api-contract';
+import type { AirdropCardResponse, AirdropProposalGroupResponse, AirdropProposalView } from '@defigents/api-contract';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { CardForm } from '@/components/airdrops/card-form.tsx';
 import { CuratorOnly } from '@/components/airdrops/curator-only.tsx';
 import { Alert, Badge, Button, Card, Page } from '@/components/ui.tsx';
 import { bodyOf, draftOf, EMPTY_DRAFT, withProposal, type CardDraft } from '@/lib/airdrop-draft.ts';
-import { POST_KIND_LABELS } from '@/lib/airdrops.ts';
+import { POST_KIND_LABELS, reviewHref } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { formatDate } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -17,136 +17,210 @@ import { clearApiCache, useApiData } from '@/lib/use-api-data.ts';
 const INBOX = '/airdrops/inbox';
 
 interface Review {
-  readonly proposal: AirdropProposalResponse;
-  /** The card the proposal updates; null for a new card. */
+  readonly group: AirdropProposalGroupResponse;
+  /** The card the group updates; null for a new card. */
   readonly card: AirdropCardResponse | null;
 }
 
-/** The form starts from the card (or an empty one) with what the post adds. */
-function initialDraft({ proposal, card }: Review): CardDraft {
-  const base = card ? draftOf(card) : { ...EMPTY_DRAFT, sourceUrl: proposal.postUrl ?? '' };
-  return withProposal(base, proposal.project);
+/** The timeline line of each post, by proposal. */
+type Lines = Readonly<Record<string, string>>;
+
+/**
+ * The form starts from the card (or an empty one) with what each post adds, oldest first: the
+ * newest status wins, lists gather what every post names.
+ */
+function initialDraft({ group, card }: Review): CardDraft {
+  const base = card ? draftOf(card) : { ...EMPTY_DRAFT, sourceUrl: group.proposals[0]?.postUrl ?? '' };
+  return group.proposals.reduce((draft, proposal) => withProposal(draft, proposal.project), base);
 }
 
-function Post({ proposal }: Readonly<{ proposal: AirdropProposalResponse }>): JSX.Element {
-  return (
-    <Card
-      title="Post"
-      description={[
-        formatDate(proposal.postedAt),
-        proposal.kind ? POST_KIND_LABELS[proposal.kind] : '',
-        proposal.source === 'manual' ? 'pasted' : '',
-      ]
-        .filter((part) => part !== '')
-        .join(' · ')}
-      actions={
-        proposal.postUrl ? (
-          <a
-            href={proposal.postUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="text-sm text-emerald-300 hover:underline"
-          >
-            Open
-          </a>
-        ) : null
-      }
-    >
-      {proposal.summary ? <p className="mb-3 text-sm text-zinc-300">{proposal.summary}</p> : null}
-      <p className="max-h-72 overflow-y-auto rounded-lg bg-zinc-950 p-3 text-sm break-words whitespace-pre-wrap text-zinc-400">
-        {proposal.postText}
-      </p>
-    </Card>
+/** Each post's news goes in the timeline; the post that makes a new card starts it with none. */
+function initialLines({ group, card }: Review): Lines {
+  return Object.fromEntries(
+    group.proposals.map((proposal, index) => [
+      proposal.id,
+      card === null && index === 0 ? '' : (proposal.summary ?? ''),
+    ]),
   );
 }
 
-/** Approves (the card as corrected, and a timeline line) or dismisses, then back to the inbox. */
+function PostItem({
+  proposal,
+  open,
+  line,
+  onLine,
+  onLeaveOut,
+  busy,
+}: Readonly<{
+  proposal: AirdropProposalView;
+  open: boolean;
+  line: string;
+  onLine: (text: string) => void;
+  /** Absent when the post is the group's only one. */
+  onLeaveOut?: (() => void) | undefined;
+  busy: boolean;
+}>): JSX.Element {
+  const facts = [
+    formatDate(proposal.postedAt),
+    proposal.kind ? POST_KIND_LABELS[proposal.kind] : '',
+    proposal.source === 'manual' ? 'pasted' : '',
+  ].filter((part) => part !== '');
+  return (
+    <li className="space-y-2 py-3 first:pt-0 last:pb-0">
+      <div className="flex items-start justify-between gap-3 text-xs text-zinc-500">
+        <span>{facts.join(' · ')}</span>
+        <span className="flex shrink-0 gap-3">
+          {proposal.postUrl ? (
+            <a
+              href={proposal.postUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="text-emerald-300 hover:underline"
+            >
+              Open
+            </a>
+          ) : null}
+          {onLeaveOut ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onLeaveOut}
+              className="text-zinc-400 hover:text-zinc-200 disabled:opacity-50"
+            >
+              Dismiss post
+            </button>
+          ) : null}
+        </span>
+      </div>
+      {proposal.summary ? <p className="text-sm text-zinc-300">{proposal.summary}</p> : null}
+      <details open={open}>
+        <summary className="cursor-pointer text-xs text-zinc-400">Post text</summary>
+        <p className="mt-2 max-h-72 overflow-y-auto rounded-lg bg-zinc-950 p-3 text-sm break-words whitespace-pre-wrap text-zinc-400">
+          {proposal.postText}
+        </p>
+      </details>
+      <textarea
+        rows={2}
+        maxLength={4000}
+        aria-label="Timeline line"
+        placeholder="Timeline line (optional)"
+        value={line}
+        onChange={(event) => {
+          onLine(event.target.value);
+        }}
+        className="block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-emerald-400 focus:outline-none"
+      />
+    </li>
+  );
+}
+
+/** Approves (the card as corrected, a timeline line per post) or dismisses, then back to the inbox. */
 function useDecision(review: Review): {
   busy: boolean;
   error: string | null;
-  approve: (draft: CardDraft, update: string) => void;
+  approve: (draft: CardDraft, lines: Lines) => void;
   dismiss: () => void;
+  leaveOut: (proposalId: string) => void;
 } {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const run = (action: () => Promise<unknown>): void => {
+  const run = (action: () => Promise<unknown>, next: string): void => {
     setBusy(true);
     setError(null);
     action()
       .then(() => {
         clearApiCache();
-        router.push(INBOX);
+        router.push(next);
       })
       .catch((failure: unknown) => {
         setError(errorMessage(failure));
         setBusy(false);
       });
   };
-  const { proposal, card } = review;
-  const approve = (draft: CardDraft, update: string): void => {
+  const { group, card } = review;
+  const ids = group.proposals.map((proposal) => proposal.id);
+  const approve = (draft: CardDraft, lines: Lines): void => {
     const { body, error: refusal } = bodyOf(draft);
     if (body === null) {
       setError(refusal);
       return;
     }
-    run(() =>
-      api.approveAirdropProposal(proposal.id, {
-        projectId: card?.id ?? null,
-        card: body,
-        update: update.trim() === '' ? null : update.trim(),
-      }),
-    );
+    const proposals = ids.map((id) => {
+      const line = (lines[id] ?? '').trim();
+      return { id, update: line === '' ? null : line };
+    });
+    run(() => api.approveAirdropProposal(group.id, { projectId: card?.id ?? null, card: body, proposals }), INBOX);
   };
   const dismiss = (): void => {
-    run(() => api.dismissAirdropProposal(proposal.id));
+    run(() => api.dismissAirdropProposals(group.id, { ids }), INBOX);
   };
-  return { busy, error, approve, dismiss };
+  // A post about another project: dismissed alone, and the review goes on with the others.
+  const leaveOut = (proposalId: string): void => {
+    const rest = ids.find((id) => id !== proposalId);
+    run(
+      () => api.dismissAirdropProposals(proposalId, { ids: [proposalId] }),
+      rest === undefined ? INBOX : reviewHref(rest),
+    );
+  };
+  return { busy, error, approve, dismiss, leaveOut };
 }
 
 function Reviewer({ review }: Readonly<{ review: Review }>): JSX.Element {
-  const { proposal, card } = review;
-  // A card already there gets the post's news in its timeline; a new card starts with none.
-  const [update, setUpdate] = useState(card ? (proposal.summary ?? '') : '');
-  const { busy, error, approve, dismiss } = useDecision(review);
+  const { group, card } = review;
+  const [lines, setLines] = useState<Lines>(() => initialLines(review));
+  const { busy, error, approve, dismiss, leaveOut } = useDecision(review);
+  const several = group.proposals.length > 1;
   return (
     <Page
-      title={card ? `Update ${card.name}` : `New card: ${proposal.name}`}
+      title={card ? `Update ${card.name}` : `New card: ${group.name}`}
       description={
         card
-          ? 'The form shows the card with what the post adds. Correct it, then approve.'
-          : 'The form shows what the model read in the post. Correct it, then approve.'
+          ? 'The form shows the card with what the posts add. Correct it, then approve.'
+          : 'The form shows what the model read in the posts. Correct it, then approve.'
       }
       actions={card ? <Badge tone="warn">Update</Badge> : <Badge tone="good">New card</Badge>}
     >
-      <Post proposal={proposal} />
+      <Card
+        title={several ? `Posts (${String(group.proposals.length)})` : 'Post'}
+        description="Oldest first. Each post can add a line to the card's timeline, dated and linked to it."
+      >
+        <ul className="divide-y divide-zinc-800">
+          {group.proposals.map((proposal) => (
+            <PostItem
+              key={proposal.id}
+              proposal={proposal}
+              open={!several}
+              line={lines[proposal.id] ?? ''}
+              onLine={(text) => {
+                setLines((current) => ({ ...current, [proposal.id]: text }));
+              }}
+              onLeaveOut={
+                several
+                  ? () => {
+                      leaveOut(proposal.id);
+                    }
+                  : undefined
+              }
+              busy={busy}
+            />
+          ))}
+        </ul>
+      </Card>
       <CardForm
         initial={initialDraft(review)}
         busy={busy}
         error={error}
         submitLabel="Approve"
         onSubmit={(draft) => {
-          approve(draft, update);
+          approve(draft, lines);
         }}
         footer={
           <Button variant="ghost" disabled={busy} onClick={dismiss}>
-            Dismiss
+            {several ? 'Dismiss all' : 'Dismiss'}
           </Button>
         }
-      >
-        <Card title="Timeline" description="A line for the card's timeline, dated and linked to the post. Optional.">
-          <textarea
-            rows={2}
-            maxLength={4000}
-            aria-label="Timeline line"
-            value={update}
-            onChange={(event) => {
-              setUpdate(event.target.value);
-            }}
-            className="block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-emerald-400 focus:outline-none"
-          />
-        </Card>
-      </CardForm>
+      />
     </Page>
   );
 }
@@ -157,18 +231,18 @@ function ReviewFromAddress(): JSX.Element {
   const id = useSearchParams().get('id') ?? undefined;
   const load = useCallback(async (): Promise<Review | undefined> => {
     if (id === undefined || tenantId === undefined) return undefined;
-    const proposal = await api.airdropProposal(id);
-    const card = proposal.projectId === null ? null : await api.airdrop(tenantId, proposal.projectId);
-    return { proposal, card };
+    const group = await api.airdropProposalGroup(id);
+    const card = group.projectId === null ? null : await api.airdrop(tenantId, group.projectId);
+    return { group, card };
   }, [id, tenantId]);
   // Read fresh: the form starts from what is saved now.
   const { data, error } = useApiData(load);
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
   if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
-  return <Reviewer key={data.proposal.id} review={data} />;
+  return <Reviewer key={data.group.proposals.map((p) => p.id).join()} review={data} />;
 }
 
-/** One proposal of the inbox (Fase 2 A2): the post, and the card it makes or changes. */
+/** One project of the inbox (Fase 2 A2): its posts, and the card they make or change. */
 export default function AirdropReviewPage(): JSX.Element {
   return (
     <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>

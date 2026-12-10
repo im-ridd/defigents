@@ -91,10 +91,10 @@ function Empty({ tracked, curator }: Readonly<{ tracked: boolean; curator: boole
   );
 }
 
-/** The curator's way to the inbox, with how many proposals wait. */
+/** The curator's way to the inbox, with how many projects have proposals waiting. */
 function InboxLink(): JSX.Element {
   const { data } = useApiData(api.airdropProposals, cacheKey('airdrop-proposals'));
-  const waiting = data?.proposals.length ?? 0;
+  const waiting = data?.groups.length ?? 0;
   return (
     <Link
       href="/airdrops/inbox"

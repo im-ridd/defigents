@@ -2,11 +2,12 @@ import {
   airdropApproveBody,
   airdropCardBody,
   airdropCardResponse,
+  airdropDismissBody,
   airdropParams,
   airdropPostBody,
   airdropProjectParams,
   airdropProposalParams,
-  airdropProposalResponse,
+  airdropProposalGroupResponse,
   airdropProposalsResponse,
   airdropSavedResponse,
   airdropsResponse,
@@ -106,8 +107,8 @@ export function airdropRoutes(airdrops: AirdropService, inbox: AirdropInboxServi
     );
     app.get(
       '/operator/airdrop-proposals/:proposalId',
-      { schema: { tags, params: airdropProposalParams, response: { 200: airdropProposalResponse } } },
-      async (request) => inbox.proposal(requireSession(request), request.params.proposalId),
+      { schema: { tags, params: airdropProposalParams, response: { 200: airdropProposalGroupResponse } } },
+      async (request) => inbox.group(requireSession(request), request.params.proposalId),
     );
     app.post(
       '/operator/airdrop-proposals/:proposalId/approve',
@@ -123,9 +124,9 @@ export function airdropRoutes(airdrops: AirdropService, inbox: AirdropInboxServi
     );
     app.post(
       '/operator/airdrop-proposals/:proposalId/dismiss',
-      { schema: { tags, params: airdropProposalParams, response: { 200: ok } } },
+      { schema: { tags, params: airdropProposalParams, body: airdropDismissBody, response: { 200: ok } } },
       async (request) => {
-        await inbox.dismiss(requireSession(request), request.params.proposalId);
+        await inbox.dismiss(requireSession(request), request.params.proposalId, request.body);
         return { ok: true as const };
       },
     );

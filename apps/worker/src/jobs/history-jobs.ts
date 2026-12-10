@@ -64,6 +64,7 @@ export async function syncHistory(data: HistoryJobData, deps: HistoryDependencie
       chain,
       state: sync?.source === provider.id && sync.state !== '' ? sync.state : undefined,
       known: (hashes) => deps.history.knownHashes(ref, chain, hashes),
+      unreadPrograms: (limit) => deps.history.unreadPrograms(ref, chain, provider.id, limit),
     });
     await deps.store.saveAssets(assetsOf(step, provider.id));
     await deps.history.saveStep(ref, chain, { ...step, source: provider.id });

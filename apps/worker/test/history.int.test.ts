@@ -135,6 +135,45 @@ describe('history steps on Postgres', () => {
     expect(provider.requests[1]?.state).toBe('page-1');
   });
 
+  it('reads again the programs of transactions stored without them, and never twice', async () => {
+    expect((await history.unreadPrograms(ref, ETHEREUM, 'fake', 10)).sort((a, b) => a.localeCompare(b))).toEqual([
+      '0xa',
+      '0xb',
+    ]);
+    expect(await history.unreadPrograms(ref, ETHEREUM, 'other', 10)).toEqual([]);
+    const reread: HistoryProvider = {
+      id: 'fake',
+      supportsChain: (chain: ChainId) => chain === ETHEREUM,
+      async syncStep(request) {
+        const unread = (await request.unreadPrograms?.(10)) ?? [];
+        expect(unread).toHaveLength(2);
+        return {
+          transactions: [{ ...transaction('0xa', [-5n, 10n ** 30n]), programs: ['Perps1'] }],
+          unreadable: ['0xb'],
+          assets: [],
+          state: 'end',
+          complete: true,
+        };
+      },
+    };
+    await syncHistory({ ...ref, chainId: ETHEREUM }, deps(reread));
+    const rows = await withTenant(handle.db, { tenantId: ref.tenantId }, (tx) =>
+      tx
+        .select({ hash: schema.walletTransactions.hash, programs: schema.walletTransactions.programs })
+        .from(schema.walletTransactions)
+        .orderBy(schema.walletTransactions.hash),
+    );
+    expect(rows).toEqual([
+      { hash: '0xa', programs: ['Perps1'] },
+      { hash: '0xb', programs: [] },
+    ]);
+    expect(await history.unreadPrograms(ref, ETHEREUM, 'fake', 10)).toEqual([]);
+    const moves = await withTenant(handle.db, { tenantId: ref.tenantId }, (tx) =>
+      tx.select().from(schema.walletMovements),
+    );
+    expect(moves).toHaveLength(4);
+  });
+
   it('keeps the progress and records the error when a step fails', async () => {
     const provider = fakeProvider([new Error('provider down')]);
     const other = await createTenantWithWallet();

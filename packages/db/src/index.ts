@@ -12,6 +12,7 @@ export {
   airdropCardRefs,
   airdropCardsOfPost,
   airdropFactTargets,
+  airdropOpenProposalNames,
   newestAirdropPost,
   pendingAirdropPosts,
   recordAirdropPosts,

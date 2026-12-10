@@ -1,49 +1,54 @@
 import { databaseError, schema, withUser, type Database, type Transaction } from '@defigents/db';
-import { and, asc, count, eq, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
 import { AirdropExistsError, NotFoundError } from '../errors.ts';
 import type { CardRecord } from './airdrop-repository.ts';
 
 const { airdropPosts, airdropProjects, airdropProposals } = schema;
 
 const UNIQUE_VIOLATION = '23505';
-/** Open proposals listed at most: the operator works through them oldest first. */
-const PROPOSALS_LISTED = 200;
+/** Open proposals read at most: all of them are needed to group them by project. */
+const PROPOSALS_READ = 2000;
 
+/** An open proposal with its post, without the post's text. */
 export interface ProposalRow {
   readonly id: string;
   readonly name: string;
   readonly projectId: string | null;
   readonly project: unknown;
   readonly source: string;
+  readonly postId: number;
+  readonly replyTo: number | null;
   readonly kind: string | null;
   readonly summary: string | null;
   readonly postedAt: Date;
-  readonly postText: string;
-  readonly postUrl: string | null;
+}
+
+export interface CardRow {
+  readonly id: string;
+  readonly name: string;
+  readonly links: string[];
 }
 
 export interface InboxRead {
-  readonly proposals: readonly Omit<ProposalRow, 'project' | 'postText' | 'postUrl'>[];
-  readonly cards: readonly { readonly id: string; readonly name: string }[];
+  /** Oldest post first. */
+  readonly proposals: readonly ProposalRow[];
+  readonly cards: readonly CardRow[];
   readonly pendingPosts: number;
   readonly failedPosts: number;
+}
+
+export interface PostText {
+  readonly id: string;
+  readonly postText: string;
+  readonly postUrl: string | null;
 }
 
 export interface Approval {
   readonly projectId: string | null;
   readonly card: CardRecord;
-  readonly update: string | null;
+  /** The proposals approved with the card, each with its timeline line. */
+  readonly proposals: readonly { readonly id: string; readonly update: string | null }[];
 }
-
-const summaryColumns = {
-  id: airdropProposals.id,
-  name: airdropProposals.name,
-  projectId: airdropProposals.projectId,
-  source: airdropProposals.source,
-  kind: airdropPosts.kind,
-  summary: airdropPosts.summary,
-  postedAt: airdropPosts.postedAt,
-};
 
 const postJoin = and(
   eq(airdropPosts.source, airdropProposals.source),
@@ -55,18 +60,21 @@ async function postsIn(tx: Transaction, state: 'pending' | 'failed'): Promise<nu
   return row?.n ?? 0;
 }
 
-async function openProposal(tx: Transaction, id: string): Promise<ProposalRow | undefined> {
-  const [row] = await tx
-    .select({
-      ...summaryColumns,
-      project: airdropProposals.project,
-      postText: airdropPosts.text,
-      postUrl: airdropPosts.url,
-    })
+/** The open proposals among those given, with the date and link of their post. */
+function openOnes(tx: Transaction, ids: readonly string[]) {
+  return tx
+    .select({ id: airdropProposals.id, postedAt: airdropPosts.postedAt, postUrl: airdropPosts.url })
     .from(airdropProposals)
     .innerJoin(airdropPosts, postJoin)
-    .where(and(eq(airdropProposals.id, id), eq(airdropProposals.state, 'open')));
-  return row;
+    .where(and(inArray(airdropProposals.id, [...ids]), eq(airdropProposals.state, 'open')));
+}
+
+async function decide(tx: Transaction, id: string, state: 'approved' | 'dismissed', card: string | null) {
+  const decided = await tx.execute<{ ok: boolean }>(
+    sql`SELECT app.airdrop_decide_proposal(${id}::uuid, ${state}, ${card}::uuid) AS ok`,
+  );
+  // Decided by another request meanwhile: nothing of this one is kept.
+  if (decided.rows[0]?.ok !== true) throw new NotFoundError('Proposal not found');
 }
 
 /**
@@ -84,55 +92,78 @@ export class AirdropInboxRepository {
   inbox(userId: string): Promise<InboxRead> {
     return withUser(this.#db, userId, async (tx) => {
       const proposals = await tx
-        .select(summaryColumns)
+        .select({
+          id: airdropProposals.id,
+          name: airdropProposals.name,
+          projectId: airdropProposals.projectId,
+          project: airdropProposals.project,
+          source: airdropProposals.source,
+          postId: airdropProposals.postId,
+          replyTo: airdropPosts.replyTo,
+          kind: airdropPosts.kind,
+          summary: airdropPosts.summary,
+          postedAt: airdropPosts.postedAt,
+        })
         .from(airdropProposals)
         .innerJoin(airdropPosts, postJoin)
         .where(eq(airdropProposals.state, 'open'))
         .orderBy(asc(airdropPosts.postedAt), asc(airdropProposals.createdAt))
-        .limit(PROPOSALS_LISTED);
-      const cards = await tx.select({ id: airdropProjects.id, name: airdropProjects.name }).from(airdropProjects);
-      return { proposals, cards, pendingPosts: await postsIn(tx, 'pending'), failedPosts: await postsIn(tx, 'failed') };
+        .limit(PROPOSALS_READ);
+      const cards = await tx
+        .select({ id: airdropProjects.id, name: airdropProjects.name, links: airdropProjects.links })
+        .from(airdropProjects);
+      return {
+        proposals,
+        cards: cards.map((card) => ({ id: card.id, name: card.name, links: card.links.map((link) => link.url) })),
+        pendingPosts: await postsIn(tx, 'pending'),
+        failedPosts: await postsIn(tx, 'failed'),
+      };
     });
   }
 
-  proposal(
-    userId: string,
-    id: string,
-  ): Promise<{ proposal: ProposalRow; cards: { id: string; name: string }[] } | undefined> {
-    return withUser(this.#db, userId, async (tx) => {
-      const proposal = await openProposal(tx, id);
-      if (!proposal) return undefined;
-      const cards = await tx.select({ id: airdropProjects.id, name: airdropProjects.name }).from(airdropProjects);
-      return { proposal, cards };
-    });
+  /** The text and link of the posts of the proposals given. */
+  postTexts(userId: string, ids: readonly string[]): Promise<PostText[]> {
+    return withUser(this.#db, userId, (tx) =>
+      tx
+        .select({ id: airdropProposals.id, postText: airdropPosts.text, postUrl: airdropPosts.url })
+        .from(airdropProposals)
+        .innerJoin(airdropPosts, postJoin)
+        .where(inArray(airdropProposals.id, [...ids])),
+    );
   }
 
   /**
-   * Saves the card (new, or replacing one), adds the timeline line dated and linked to the post,
-   * and closes the proposal, all together. The card's id; undefined when the proposal is no longer
-   * open, the card does not exist or the caller may not.
+   * Saves the card (new, or replacing one), adds a timeline line for each proposal that has one,
+   * dated and linked to its post, and closes the proposals, all together. The card's id; undefined
+   * when a proposal is no longer open, the card does not exist or the caller may not.
    */
-  async approve(userId: string, proposalId: string, approval: Approval): Promise<string | undefined> {
+  async approve(userId: string, approval: Approval): Promise<string | undefined> {
     try {
       return await withUser(this.#db, userId, async (tx) => {
-        const proposal = await openProposal(tx, proposalId);
-        if (!proposal) return undefined;
+        const open = new Map(
+          (
+            await openOnes(
+              tx,
+              approval.proposals.map((p) => p.id),
+            )
+          ).map((row) => [row.id, row]),
+        );
+        if (open.size !== approval.proposals.length) return undefined;
         const saved = await tx.execute<{ id: string | null }>(
           sql`SELECT app.airdrop_save(${approval.projectId}::uuid, ${JSON.stringify(approval.card)}::jsonb) AS id`,
         );
         const id = saved.rows[0]?.id ?? undefined;
         if (id === undefined) return undefined;
-        if (approval.update !== null) {
-          await tx.execute(
-            sql`SELECT app.airdrop_add_update(${id}::uuid, ${proposal.postedAt.toISOString()}::timestamptz,
-                                              ${approval.update}, ${proposal.postUrl})`,
-          );
+        for (const { id: proposalId, update } of approval.proposals) {
+          const post = open.get(proposalId);
+          if (update !== null && post) {
+            await tx.execute(
+              sql`SELECT app.airdrop_add_update(${id}::uuid, ${post.postedAt.toISOString()}::timestamptz,
+                                                ${update}, ${post.postUrl})`,
+            );
+          }
+          await decide(tx, proposalId, 'approved', id);
         }
-        const decided = await tx.execute<{ ok: boolean }>(
-          sql`SELECT app.airdrop_decide_proposal(${proposalId}::uuid, 'approved', ${id}::uuid) AS ok`,
-        );
-        // Decided by another request meanwhile: nothing of this one is kept.
-        if (decided.rows[0]?.ok !== true) throw new NotFoundError('Proposal not found');
         return id;
       });
     } catch (error) {
@@ -141,12 +172,10 @@ export class AirdropInboxRepository {
     }
   }
 
-  dismiss(userId: string, proposalId: string): Promise<boolean> {
+  /** Dismisses the proposals given, all or none: throws NotFoundError when one is not open. */
+  dismiss(userId: string, ids: readonly string[]): Promise<void> {
     return withUser(this.#db, userId, async (tx) => {
-      const { rows } = await tx.execute<{ ok: boolean }>(
-        sql`SELECT app.airdrop_decide_proposal(${proposalId}::uuid, 'dismissed', NULL) AS ok`,
-      );
-      return rows[0]?.ok === true;
+      for (const id of new Set(ids)) await decide(tx, id, 'dismissed', null);
     });
   }
 

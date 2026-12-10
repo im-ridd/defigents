@@ -181,3 +181,21 @@ export function ageLabel(since: string, now: Date): string {
   const rest = months % 12;
   return rest === 0 ? plural(years, 'year') : `${plural(years, 'year')} ${plural(rest, 'month')}`;
 }
+
+/** A project farmed and not used for this many days gets a reminder (A4). */
+export const IDLE_DAYS = 7;
+
+/** Whole days since a moment. */
+export function daysSince(iso: string, now: Date): number {
+  return Math.max(0, Math.floor((now.getTime() - Date.parse(iso)) / 86_400_000));
+}
+
+/**
+ * Days since the workspace's wallets last used a project it farms, when that is IDLE_DAYS or more:
+ * the reminder "not used for N days". Null otherwise, or when its activity is not known.
+ */
+export function idleDays(tracking: TrackingState | null, lastActivityAt: string | null, now: Date): number | null {
+  if (tracking !== 'farming' || lastActivityAt === null) return null;
+  const days = daysSince(lastActivityAt, now);
+  return days >= IDLE_DAYS ? days : null;
+}

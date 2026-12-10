@@ -31,6 +31,12 @@ export interface LedgerTransaction {
   readonly feeAsset: AssetId;
   /** The main other party (recipient of a send, sender of a receive, contract called). */
   readonly counterparty: string | null;
+  /**
+   * The programs the transaction called, on chains where one transaction calls several (Solana),
+   * without the ones nearly every transaction calls: the projects the wallet used (Fase 2 A4).
+   * Absent where the counterparty already is the contract called.
+   */
+  readonly programs?: readonly string[] | undefined;
   readonly kind: LedgerKind;
   /**
    * False when part of the native movements could not be read (e.g. value moved by contracts

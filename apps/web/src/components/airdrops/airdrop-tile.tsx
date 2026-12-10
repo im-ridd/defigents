@@ -2,7 +2,14 @@ import type { AirdropSummary } from '@defigents/api-contract';
 import Link from 'next/link';
 import type { JSX } from 'react';
 import { Badge } from '@/components/ui.tsx';
-import { CATEGORY_LABELS, COST_LABELS, formatDeadlineDay, relativeDay, TRACKING_LABELS } from '@/lib/airdrops.ts';
+import {
+  CATEGORY_LABELS,
+  COST_LABELS,
+  formatDeadlineDay,
+  idleDays,
+  relativeDay,
+  TRACKING_LABELS,
+} from '@/lib/airdrops.ts';
 import { formatUsd } from '@/lib/format.ts';
 
 export const projectHref = (id: string): string => `/airdrops/project?id=${id}`;
@@ -20,6 +27,7 @@ export function ProjectFacts({ project }: Readonly<{ project: AirdropSummary }>)
 /** A card of the list: what it is, the next deadline and, when tracked, how far the tasks are. */
 export function AirdropTile({ project, now }: Readonly<{ project: AirdropSummary; now: Date }>): JSX.Element {
   const deadline = project.nextDeadline;
+  const idle = idleDays(project.tracking, project.lastActivityAt, now);
   return (
     <Link
       href={projectHref(project.id)}
@@ -33,6 +41,7 @@ export function AirdropTile({ project, now }: Readonly<{ project: AirdropSummary
         <span className="flex shrink-0 gap-1">
           <Badge>{CATEGORY_LABELS[project.category]}</Badge>
           {project.tracking ? <Badge tone="good">{TRACKING_LABELS[project.tracking]}</Badge> : null}
+          {idle === null ? null : <Badge tone="warn">Idle {idle}d</Badge>}
         </span>
       </div>
       <ProjectFacts project={project} />

@@ -5,6 +5,7 @@ import {
   daysUntil,
   formatDeadlineDay,
   groupByStatus,
+  idleDays,
   parseUsd,
   raisedTotal,
   relativeDay,
@@ -27,6 +28,7 @@ const project = (id: string, status: AirdropSummary['status'], date: string | nu
   tasks: 0,
   tasksDone: 0,
   tracking: null,
+  lastActivityAt: null,
   updatedAt: NOW.toISOString(),
 });
 
@@ -86,5 +88,14 @@ describe('project facts', () => {
     expect(ageLabel('2026-07-01T00:00:00Z', NOW)).toBe('5 months');
     expect(ageLabel('2025-12-01T00:00:00Z', NOW)).toBe('1 year');
     expect(ageLabel('2024-09-01T00:00:00Z', NOW)).toBe('2 years 3 months');
+  });
+});
+
+describe('activity reminder (A4)', () => {
+  it('reminds of a project being farmed and not used for a week or more', () => {
+    expect(idleDays('farming', '2026-12-01T10:00:00Z', NOW)).toBe(8);
+    expect(idleDays('farming', '2026-12-03T10:00:00Z', NOW)).toBeNull();
+    expect(idleDays('watching', '2026-11-01T10:00:00Z', NOW)).toBeNull();
+    expect(idleDays('farming', null, NOW)).toBeNull();
   });
 });

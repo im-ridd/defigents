@@ -33,7 +33,7 @@ import { PositionsRepository } from './portfolio/positions-repository.ts';
 import { PositionsService } from './portfolio/positions-service.ts';
 import { AnalyticsService } from './portfolio/analytics-service.ts';
 import { FeeRepository } from './portfolio/fee-repository.ts';
-import { PnlRepository } from './portfolio/pnl-repository.ts';
+import { PnlRepository, priceIn } from './portfolio/pnl-repository.ts';
 import { analyticsRoutes } from './routes/analytics-routes.ts';
 import type { BackgroundReads } from './operator/background.ts';
 import { OperatorRepository } from './operator/operator-repository.ts';
@@ -91,6 +91,8 @@ export interface AppDeps {
 }
 
 const BODY_LIMIT = 64 * 1024;
+/** A fee is valued at a price at most this old (the daily prices have gaps). */
+const FEE_PRICE_AGE_MS = 4 * 86_400_000;
 
 /** Builds the HTTP API with every dependency injected (no I/O happens here). */
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -266,6 +268,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     airdrops: airdropRepository,
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     refreshFacts: deps.airdropFactsKickoff,
+    feePrices: async (ids) => {
+      const [decimals, series] = await Promise.all([
+        portfolioRepository.assetDecimals(ids),
+        pnlRepository.priceSeries(ids),
+      ]);
+      return { decimals, priceAt: (assetId, at) => priceIn(series.get(assetId), at.getTime(), FEE_PRICE_AGE_MS) };
+    },
     ...(deps.now ? { now: deps.now } : {}),
   });
   const airdropInbox = new AirdropInboxService({

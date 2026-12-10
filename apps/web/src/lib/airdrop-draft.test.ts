@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bodyOf, EMPTY_DRAFT, linkLabel, providerIdOf, withProposal } from './airdrop-draft.ts';
+import { bodyOf, contractsOf, EMPTY_DRAFT, linkLabel, providerIdOf, withProposal } from './airdrop-draft.ts';
 
 describe('airdrop draft', () => {
   it('turns what was typed into a card, dropping empty rows', () => {
@@ -39,6 +39,7 @@ describe('airdrop draft', () => {
       sourceUrl: null,
       defillama: null,
       coingecko: null,
+      contracts: [],
       tasks: [{ id: 'a', title: 'Trade', url: null, repeat: 'weekly' }],
     });
   });
@@ -56,6 +57,19 @@ describe('airdrop draft', () => {
     expect(providerIdOf('https://defillama.com/chain/solana', 'defillama')).toBeNull();
     expect(providerIdOf('two words', 'defillama')).toBeNull();
     expect(bodyOf({ ...EMPTY_DRAFT, name: 'X', coingecko: '../x' }).error).toMatch(/^CoinGecko/);
+  });
+
+  it('takes contracts and programs one per line, or their explorer pages', () => {
+    const program = 'PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu';
+    const typed = [
+      'https://arbiscan.io/address/0xABCDEF0123456789abcdef0123456789ABCDEF01',
+      '',
+      `${program}, https://solscan.io/account/${program}`,
+    ].join('\n');
+    expect(contractsOf(typed)).toEqual(['0xabcdef0123456789abcdef0123456789abcdef01', program]);
+    expect(contractsOf('')).toEqual([]);
+    expect(contractsOf('0x12')).toBeNull();
+    expect(bodyOf({ ...EMPTY_DRAFT, name: 'X', contracts: 'nope!' }).error).toMatch(/^Contracts/);
   });
 
   it('says what is missing or unreadable', () => {

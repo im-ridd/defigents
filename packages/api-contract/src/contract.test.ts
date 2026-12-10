@@ -73,12 +73,23 @@ describe('API contract', () => {
       sourceUrl: null,
       defillama: null,
       coingecko: null,
+      contracts: [],
       tasks: [],
     };
     expect(airdropCardBody.parse(card).name).toBe('Pacifica');
     expect(airdropCardBody.parse({ ...card, defillama: ' Pacifica ' }).defillama).toBe('pacifica');
     expect(airdropCardBody.safeParse({ ...card, defillama: '../evil' }).success).toBe(false);
     expect(airdropCardBody.safeParse({ ...card, coingecko: 'a/b' }).success).toBe(false);
+    const contracts = (list: string[]) => airdropCardBody.safeParse({ ...card, contracts: list });
+    expect(
+      contracts([' 0xABCDEF0123456789abcdef0123456789ABCDEF01 ', 'PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu']).data
+        ?.contracts,
+    ).toEqual(['0xabcdef0123456789abcdef0123456789abcdef01', 'PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu']);
+    expect(contracts(['0x123']).success).toBe(false);
+    expect(contracts(['not a program!']).success).toBe(false);
+    expect(contracts(Array.from({ length: 21 }, () => '0xabcdef0123456789abcdef0123456789abcdef01')).success).toBe(
+      false,
+    );
     const link = (url: string) => ({ ...card, links: [{ label: 'x', url }] });
     expect(airdropCardBody.safeParse(link('http://app.example')).success).toBe(false);
     expect(airdropCardBody.safeParse(link('javascript:alert(1)')).success).toBe(false);

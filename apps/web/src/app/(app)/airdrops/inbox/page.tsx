@@ -1,36 +1,46 @@
 'use client';
 
-import type { AirdropProposalSummary, AirdropProposalsResponse } from '@defigents/api-contract';
+import type { AirdropProposalGroupSummary, AirdropProposalsResponse } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useState, type JSX } from 'react';
 import { CuratorOnly } from '@/components/airdrops/curator-only.tsx';
 import { Alert, Badge, Button, Card, Field, Page } from '@/components/ui.tsx';
-import { POST_KIND_LABELS, reviewHref } from '@/lib/airdrops.ts';
+import { POST_KIND_LABELS, reviewHref, STATUS_LABELS, STATUS_TONE } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { formatDate } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
-function ProposalRow({ proposal }: Readonly<{ proposal: AirdropProposalSummary }>): JSX.Element {
+/** The dates a group spans: one day, or the first and the last. */
+function spanOf(group: AirdropProposalGroupSummary): string {
+  const first = formatDate(group.firstPostedAt);
+  const last = formatDate(group.lastPostedAt);
+  return first === last ? last : `${first} – ${last}`;
+}
+
+/** How many posts a group gathers, or what its only post is. */
+function postsOf(group: AirdropProposalGroupSummary): string {
+  if (group.posts > 1) return `${String(group.posts)} posts`;
+  return group.kind ? POST_KIND_LABELS[group.kind] : '';
+}
+
+function GroupRow({ group }: Readonly<{ group: AirdropProposalGroupSummary }>): JSX.Element {
   return (
     <li>
-      <Link href={reviewHref(proposal.id)} className="flex items-start justify-between gap-3 py-3">
+      <Link href={reviewHref(group.id)} className="flex items-start justify-between gap-3 py-3">
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="truncate font-medium text-zinc-100">{proposal.name}</span>
-            {proposal.projectName === null ? (
-              <Badge tone="good">New card</Badge>
-            ) : (
-              <Badge tone="warn">Update · {proposal.projectName}</Badge>
-            )}
+            <span className="truncate font-medium text-zinc-100">{group.name}</span>
+            {group.projectName === null ? <Badge tone="good">New card</Badge> : <Badge tone="warn">Update</Badge>}
+            {group.status ? <Badge tone={STATUS_TONE[group.status]}>{STATUS_LABELS[group.status]}</Badge> : null}
           </span>
-          {proposal.summary ? <span className="mt-1 block text-xs text-zinc-400">{proposal.summary}</span> : null}
+          {group.summary ? <span className="mt-1 block text-xs text-zinc-400">{group.summary}</span> : null}
         </span>
         <span className="shrink-0 text-right text-xs text-zinc-500">
-          <span className="block">{formatDate(proposal.postedAt)}</span>
+          <span className="block">{spanOf(group)}</span>
           <span className="block">
-            {proposal.kind ? POST_KIND_LABELS[proposal.kind] : ''}
-            {proposal.source === 'manual' ? ' · pasted' : ''}
+            {postsOf(group)}
+            {group.pasted ? ' · pasted' : ''}
           </span>
         </span>
       </Link>
@@ -121,7 +131,7 @@ function Inbox(): JSX.Element {
   return (
     <Page
       title="Inbox"
-      description="What the model read in the channel's posts. Open one to approve it, corrected if needed, or dismiss it."
+      description="What the model read in the channel's posts, the posts about one project together. Open one to approve it, corrected if needed, or dismiss it."
       actions={
         <Link href="/airdrops" className="text-sm text-zinc-400 hover:text-zinc-200">
           Back to airdrops
@@ -130,12 +140,12 @@ function Inbox(): JSX.Element {
     >
       <Backlog data={data} />
       <Card title="Proposals">
-        {data.proposals.length === 0 ? (
+        {data.groups.length === 0 ? (
           <p className="text-sm text-zinc-500">Nothing to review.</p>
         ) : (
           <ul className="divide-y divide-zinc-800 text-sm">
-            {data.proposals.map((p) => (
-              <ProposalRow key={p.id} proposal={p} />
+            {data.groups.map((group) => (
+              <GroupRow key={group.id} group={group} />
             ))}
           </ul>
         )}
@@ -145,7 +155,7 @@ function Inbox(): JSX.Element {
   );
 }
 
-/** The curator's inbox (Fase 2 A2): proposals from the channel, oldest first. */
+/** The curator's inbox (Fase 2 A2): proposals from the channel by project, newest activity first. */
 export default function AirdropInboxPage(): JSX.Element {
   return (
     <CuratorOnly>

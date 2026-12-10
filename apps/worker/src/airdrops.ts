@@ -3,6 +3,7 @@ import {
   airdropCardRefs,
   airdropCardsOfPost,
   airdropFactTargets,
+  airdropOpenProposalNames,
   newestAirdropPost,
   pendingAirdropPosts,
   recordAirdropPosts,
@@ -31,6 +32,7 @@ export function postgresAirdropStore(db: Database): AirdropStore {
     recordPosts: (source, posts) => recordAirdropPosts(db, source, posts),
     pendingPosts: (limit) => pendingAirdropPosts(db, limit),
     cards: () => airdropCardRefs(db),
+    openProposalNames: (limit) => airdropOpenProposalNames(db, limit),
     cardsOfPost: (source, postId) => airdropCardsOfPost(db, source, postId),
     saveReading: async (source, postId, kind, summary, proposals) => {
       await saveAirdropReading(db, source, postId, { kind, summary, proposals });

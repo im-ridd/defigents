@@ -4,6 +4,7 @@ import type { AirdropCardResponse } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX, type ReactNode } from 'react';
+import { ActivityCard, ActivityMissing } from '@/components/airdrops/activity.tsx';
 import { ProjectData, ProjectDataMissing } from '@/components/airdrops/project-data.tsx';
 import { TaskList } from '@/components/airdrops/task-list.tsx';
 import { Timeline } from '@/components/airdrops/timeline.tsx';
@@ -156,6 +157,8 @@ function Project({ id }: Readonly<{ id: string }>): JSX.Element {
           <Details card={card} />
           {card.facts ? <ProjectData facts={card.facts} now={now} /> : null}
           {!card.facts && me.operator ? <ProjectDataMissing /> : null}
+          <ActivityCard card={card} now={now} />
+          {card.activity === null && me.operator ? <ActivityMissing /> : null}
           <TrackingCard
             tenantId={tenant.id}
             card={card}

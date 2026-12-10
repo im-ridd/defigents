@@ -69,9 +69,12 @@
 - Fatto leggendo la pagina dati di ogni progetto su DefiLlama, che contiene anche i round con gli investitori (non
   serve l'elenco `/raises`, a pagamento); scheda collegata per id o, in mancanza, per nome. Dettagli nell'ADR 0037.
 
-### A4 — Attività dai miei wallet
+### A4 — Attività dai miei wallet (fatto, 2026-12-10)
 - Contratti o programmi del progetto sulla scheda; dallo storico già letto: ultima interazione, commissioni spese,
   costo finora, promemoria "non lo usi da N giorni".
+- Fatto con 7 giorni per il promemoria; su Solana lo storico salva ora i programmi chiamati e rilegge una volta le
+  transazioni salvate prima. Nello stesso blocco l'inbox raggruppa le proposte per progetto (richiesta dell'utente
+  del 2026-12-10). Dettagli nell'ADR 0037.
 
 ### A5 — Perp DEX
 - Adapter per le venue usate e con API pubblica (prima Pacifica, se A0 lo conferma): volume, commissioni, PnL,

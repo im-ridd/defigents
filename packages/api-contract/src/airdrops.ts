@@ -52,6 +52,37 @@ export const providerId = z
   .toLowerCase()
   .regex(/^[a-z0-9][a-z0-9.-]{0,99}$/);
 
+const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+/** A project's contract (EVM, kept in lower case) or Solana program (A4). */
+export const contractAddress = z
+  .string()
+  .trim()
+  .refine((value) => EVM_ADDRESS.test(value) || SOLANA_ADDRESS.test(value), {
+    message: 'Not an EVM contract or a Solana program address',
+  })
+  .transform((value) => (EVM_ADDRESS.test(value) ? value.toLowerCase() : value));
+
+/**
+ * What the workspace's wallets did with a project (A4): the transactions they sent to its
+ * contracts and programs, read from the history already stored.
+ */
+export const airdropActivityView = z.object({
+  transactions: z.number().int().nonnegative(),
+  /** Wallets that sent at least one. */
+  wallets: z.number().int().nonnegative(),
+  firstAt: isoDate.nullable(),
+  lastAt: isoDate.nullable(),
+  /** Network fees paid, each at the dollar price of its day. */
+  feesUsd: decimalString,
+  /** Fees without a price for their day, left out of `feesUsd`. */
+  unpricedFees: z.number().int().nonnegative(),
+  /** The fees plus what the workspace wrote it spent. */
+  costUsd: decimalString,
+});
+export type AirdropActivityView = z.infer<typeof airdropActivityView>;
+
 export const airdropRaiseView = z.object({
   date: isoDate,
   /** `Seed`, `Series A`… */
@@ -117,6 +148,8 @@ export const airdropSummary = z.object({
   tasksDone: z.number().int().nonnegative(),
   /** What the workspace does about it; null when it does not track it. */
   tracking: trackingState.nullable(),
+  /** The last transaction a wallet of the workspace sent to the project's contracts (A4). */
+  lastActivityAt: isoDate.nullable(),
   updatedAt: isoDate,
 });
 export type AirdropSummary = z.infer<typeof airdropSummary>;
@@ -168,6 +201,10 @@ export const airdropCardResponse = airdropSummary.extend({
   coingecko: z.string().nullable(),
   /** Null until the facts are read, or when nothing is known about the project. */
   facts: airdropFactsView.nullable(),
+  /** The project's contracts and programs. */
+  contracts: z.array(z.string()),
+  /** Null when the card names no contracts. */
+  activity: airdropActivityView.nullable(),
   taskList: z.array(airdropTaskView),
   /** Newest first. */
   updates: z.array(airdropUpdateView),
@@ -230,6 +267,8 @@ export const airdropCardBody = z.object({
   defillama: providerId.nullable(),
   /** Its token's CoinGecko id, when DefiLlama does not know it. */
   coingecko: providerId.nullable(),
+  /** Its contracts and programs, so the wallets' transactions with it are found. */
+  contracts: z.array(contractAddress).max(20),
   tasks: z.array(airdropTaskBody).max(30),
 });
 export type AirdropCardBody = z.input<typeof airdropCardBody>;
@@ -274,47 +313,88 @@ export type ProposedProject = z.infer<typeof proposedProject>;
 export const postKind = z.enum(['new_airdrop', 'airdrop_update', 'claim_or_tge', 'market_or_trading', 'other']);
 export type PostKind = z.infer<typeof postKind>;
 
-export const airdropProposalSummary = z.object({
+/**
+ * The open proposals about one project (grouped by card, name, the project's own site and the
+ * replies between posts), reviewed and merged together.
+ */
+export const airdropProposalGroupSummary = z.object({
+  /** Its first proposal, which opens the group. */
   id: uuid,
   name: z.string(),
-  /** The card it updates (matched by name or by the post it answers); null for a new card. */
+  /** The card it updates; null for a new card. */
   projectId: uuid.nullable(),
   projectName: z.string().nullable(),
+  /** How many posts it gathers. */
+  posts: z.number().int().positive(),
+  /** Of the newest post. */
   kind: postKind.nullable(),
-  /** What the post says, in one sentence. */
   summary: z.string().nullable(),
-  postedAt: isoDate,
-  /** `telegram:<channel>`, or `manual` for a post the operator pasted. */
-  source: z.string(),
+  /** The newest status the posts give; null when none does. */
+  status: airdropStatus.nullable(),
+  firstPostedAt: isoDate,
+  lastPostedAt: isoDate,
+  /** Whether a post of it was pasted by the operator. */
+  pasted: z.boolean(),
 });
-export type AirdropProposalSummary = z.infer<typeof airdropProposalSummary>;
+export type AirdropProposalGroupSummary = z.infer<typeof airdropProposalGroupSummary>;
 
 export const airdropProposalsResponse = z.object({
-  /** Oldest first: a reply comes after the post it answers. */
-  proposals: z.array(airdropProposalSummary),
+  /** Newest activity first. */
+  groups: z.array(airdropProposalGroupSummary),
   /** Posts waiting for the model, and those it could not read. */
   pendingPosts: z.number().int().nonnegative(),
   failedPosts: z.number().int().nonnegative(),
 });
 export type AirdropProposalsResponse = z.infer<typeof airdropProposalsResponse>;
 
-export const airdropProposalResponse = airdropProposalSummary.extend({
+/** One post of a group, with what the model read in it. */
+export const airdropProposalView = z.object({
+  id: uuid,
+  kind: postKind.nullable(),
+  /** What the post says, in one sentence. */
+  summary: z.string().nullable(),
+  postedAt: isoDate,
+  /** `telegram:<channel>`, or `manual` for a post the operator pasted. */
+  source: z.string(),
   project: proposedProject,
   postText: z.string(),
   postUrl: z.string().nullable(),
 });
-export type AirdropProposalResponse = z.infer<typeof airdropProposalResponse>;
+export type AirdropProposalView = z.infer<typeof airdropProposalView>;
+
+/** The group a proposal belongs to, opened for review. */
+export const airdropProposalGroupResponse = z.object({
+  id: uuid,
+  name: z.string(),
+  projectId: uuid.nullable(),
+  projectName: z.string().nullable(),
+  /** Oldest first: merged in this order, the newest news wins. */
+  proposals: z.array(airdropProposalView).min(1),
+});
+export type AirdropProposalGroupResponse = z.infer<typeof airdropProposalGroupResponse>;
 
 export const airdropProposalParams = z.object({ proposalId: uuid });
+
+/** At most this many proposals are decided together. */
+const GROUP_LIMIT = 100;
 
 export const airdropApproveBody = z.object({
   /** The card to replace; null to create a new one. */
   projectId: uuid.nullable(),
   card: airdropCardBody,
-  /** A line for the card's timeline, dated and linked to the post; null for none. */
-  update: shortText(4000).nullable(),
+  /** The proposals approved with it (those reviewed), each with its timeline line (null for none). */
+  proposals: z
+    .array(z.object({ id: uuid, update: shortText(4000).nullable() }))
+    .min(1)
+    .max(GROUP_LIMIT),
 });
 export type AirdropApproveBody = z.input<typeof airdropApproveBody>;
+
+export const airdropDismissBody = z.object({
+  /** The proposals dismissed together (those reviewed). */
+  ids: z.array(uuid).min(1).max(GROUP_LIMIT),
+});
+export type AirdropDismissBody = z.input<typeof airdropDismissBody>;
 
 /** A post the operator pastes: an airdrop found elsewhere, read by the same model. */
 export const airdropPostBody = z.object({

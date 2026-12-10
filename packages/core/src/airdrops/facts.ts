@@ -1,6 +1,6 @@
 import type { DecimalString } from '../decimal.ts';
 import type { Provider } from '../portfolio/ports.ts';
-import { nameKey } from './proposals.ts';
+import { nameKey } from './identity.ts';
 
 /**
  * Public facts about an airdrop project (Fase 2 A3, ADR 0037): its size, money raised, hacks, age

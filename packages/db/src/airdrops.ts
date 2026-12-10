@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, max, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, max, ne, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
 import {
   airdropPosts,
@@ -71,14 +71,32 @@ export async function pendingAirdropPosts(db: Executor, limit: number): Promise<
 export interface AirdropCardRef {
   readonly id: string;
   readonly name: string;
+  /** Its links' URLs: a project's own site tells it apart (see matchingCard in core). */
+  readonly links: string[];
 }
 
 /** Every card of the catalog, by name. */
-export function airdropCardRefs(db: Executor): Promise<AirdropCardRef[]> {
-  return db
-    .select({ id: airdropProjects.id, name: airdropProjects.name })
+export async function airdropCardRefs(db: Executor): Promise<AirdropCardRef[]> {
+  const rows = await db
+    .select({ id: airdropProjects.id, name: airdropProjects.name, links: airdropProjects.links })
     .from(airdropProjects)
     .orderBy(asc(airdropProjects.name));
+  return rows.map((row) => ({ id: row.id, name: row.name, links: row.links.map((link) => link.url) }));
+}
+
+/**
+ * The names of the new projects proposed and not decided yet, newest first: given to the model with
+ * the cards' names, so that the next posts about them keep the same name.
+ */
+export async function airdropOpenProposalNames(db: Executor, limit: number): Promise<string[]> {
+  const rows = await db
+    .select({ name: airdropProposals.name, newest: max(airdropProposals.createdAt) })
+    .from(airdropProposals)
+    .where(and(eq(airdropProposals.state, 'open'), isNull(airdropProposals.projectId)))
+    .groupBy(airdropProposals.name)
+    .orderBy(desc(max(airdropProposals.createdAt)))
+    .limit(limit);
+  return rows.map((row) => row.name);
 }
 
 /**

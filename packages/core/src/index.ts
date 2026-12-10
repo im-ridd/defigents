@@ -299,7 +299,9 @@ export {
   type PostExtraction,
   type PostKind,
 } from './airdrops/model.ts';
-export { groundedProject, nameKey, proposalsOf, type CardRef, type ProposalDraft } from './airdrops/proposals.ts';
+export { groupProposals, type GroupableProposal, type ProposalGroup } from './airdrops/groups.ts';
+export { matchingCard, nameKey, projectKey, projectKeys, siteName, type CardRef } from './airdrops/identity.ts';
+export { groundedProject, proposalsOf, type ProposalDraft } from './airdrops/proposals.ts';
 export {
   factsForCard,
   guessedSlug,

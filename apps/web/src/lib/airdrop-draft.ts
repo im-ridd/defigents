@@ -1,11 +1,12 @@
-import type {
-  AirdropCardBody,
-  AirdropCardResponse,
-  AirdropCategory,
-  AirdropCost,
-  AirdropStatus,
-  ProposedProject,
-  TaskRepeat,
+import {
+  contractAddress,
+  type AirdropCardBody,
+  type AirdropCardResponse,
+  type AirdropCategory,
+  type AirdropCost,
+  type AirdropStatus,
+  type ProposedProject,
+  type TaskRepeat,
 } from '@defigents/api-contract';
 import { parseUsd, splitList } from './airdrops.ts';
 
@@ -28,6 +29,8 @@ export interface CardDraft {
   defillama: string;
   /** CoinGecko id or page link of its token; empty when DefiLlama knows it. */
   coingecko: string;
+  /** The project's contracts and programs, one per line (or their explorer pages). */
+  contracts: string;
   links: { label: string; url: string }[];
   deadlines: { what: string; date: string }[];
   tasks: { id?: string; title: string; url: string; repeat: TaskRepeat }[];
@@ -46,6 +49,7 @@ export const EMPTY_DRAFT: CardDraft = {
   sourceUrl: '',
   defillama: '',
   coingecko: '',
+  contracts: '',
   links: [],
   deadlines: [],
   tasks: [],
@@ -66,6 +70,7 @@ export function draftOf(card: AirdropCardResponse): CardDraft {
     sourceUrl: card.sourceUrl ?? '',
     defillama: card.defillama ?? '',
     coingecko: card.coingecko ?? '',
+    contracts: card.contracts.join('\n'),
     links: card.links.map((l) => ({ ...l })),
     deadlines: card.deadlines.map((d) => ({ ...d })),
     tasks: card.taskList.map((t) => ({ id: t.id, title: t.title, url: t.url ?? '', repeat: t.repeat })),
@@ -125,6 +130,23 @@ function idsOf(draft: CardDraft): Ids {
   };
 }
 
+/**
+ * The contracts and programs written one per line (or comma separated), each as its address or
+ * its explorer page (`…/address/0x…`, `…/account/…`): null when one is neither an EVM contract nor
+ * a Solana program.
+ */
+export function contractsOf(text: string): string[] | null {
+  const out: string[] = [];
+  for (const typed of text.split(/[\n,]/).map((line) => line.trim())) {
+    if (typed === '') continue;
+    const address = URL.canParse(typed) ? (new URL(typed).pathname.split('/').findLast(Boolean) ?? '') : typed;
+    const parsed = contractAddress.safeParse(address);
+    if (!parsed.success) return null;
+    if (!out.includes(parsed.data)) out.push(parsed.data);
+  }
+  return out;
+}
+
 /** The card to save, or what is wrong with the draft. Rows left empty are dropped. */
 export function bodyOf(draft: CardDraft): DraftCheck {
   if (draft.name.trim() === '') return refused('The card needs a name.');
@@ -134,10 +156,12 @@ export function bodyOf(draft: CardDraft): DraftCheck {
   }
   const ids = idsOf(draft);
   if (ids.error !== null) return refused(ids.error);
-  return { error: null, body: cardBody(draft, raisedUsd, ids) };
+  const contracts = contractsOf(draft.contracts);
+  if (contracts === null) return refused('Contracts: one EVM contract (0x…) or Solana program per line.');
+  return { error: null, body: cardBody(draft, raisedUsd, ids, contracts) };
 }
 
-function cardBody(draft: CardDraft, raisedUsd: string | null, ids: Ids): AirdropCardBody {
+function cardBody(draft: CardDraft, raisedUsd: string | null, ids: Ids, contracts: string[]): AirdropCardBody {
   return {
     name: draft.name.trim(),
     ticker: orNull(draft.ticker.replace(/^\$/, '')),
@@ -157,6 +181,7 @@ function cardBody(draft: CardDraft, raisedUsd: string | null, ids: Ids): Airdrop
     sourceUrl: orNull(draft.sourceUrl),
     defillama: ids.defillama,
     coingecko: ids.coingecko,
+    contracts,
     tasks: draft.tasks
       .filter((t) => t.title.trim() !== '')
       .map((t) => ({

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExtractedProject, PostExtraction } from './model.ts';
-import { nameKey, proposalsOf } from './proposals.ts';
+import { proposalsOf } from './proposals.ts';
 
 const project = (name: string, extra: Partial<ExtractedProject> = {}): ExtractedProject => ({
   name,
@@ -25,16 +25,11 @@ const post = (kind: PostExtraction['kind'], projects: ExtractedProject[]): PostE
 });
 
 const CARDS = [
-  { id: 'card-hyper', name: 'Hyper Lend' },
-  { id: 'card-var', name: 'Variational' },
+  { id: 'card-hyper', name: 'Hyper Lend', links: [] },
+  { id: 'card-var', name: 'Variational', links: ['https://variational.io'] },
 ];
 
 describe('airdrop proposals', () => {
-  it('compares names without case, spaces or punctuation', () => {
-    expect(nameKey('Hyper Lend.')).toBe(nameKey('hyperlend'));
-    expect(nameKey('Ōkami')).toBe('ōkami');
-  });
-
   it('proposes nothing for market talk, whatever the model listed', () => {
     expect(proposalsOf(post('market_or_trading', [project('Bitcoin')]), '', CARDS, [])).toEqual([]);
     expect(proposalsOf(post('other', []), '', CARDS, ['card-var'])).toEqual([]);
@@ -51,6 +46,17 @@ describe('airdrop proposals', () => {
       ['hyperlend', 'card-hyper'],
       ['PACIFICA', null],
     ]);
+  });
+
+  it('updates the card that is the same project under another name, by its site', () => {
+    const text = 'Omni is live: https://omni.variational.io';
+    const drafts = proposalsOf(
+      post('airdrop_update', [project('Variational Omni', { links: ['https://omni.variational.io'] })]),
+      text,
+      CARDS,
+      [],
+    );
+    expect(drafts.map((d) => d.projectId)).toEqual(['card-var']);
   });
 
   it('takes a reply about one project, or none, as news about the card of the answered post', () => {

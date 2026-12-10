@@ -304,6 +304,11 @@ export interface HistoryRequest {
    * ADR 0032). Adapters that do not support it read the whole history: callers pick those that do.
    */
   readonly notBefore?: Date | undefined;
+  /**
+   * Hashes of stored transactions whose programs were never read (stored before Fase 2 A4), at
+   * most `limit`: adapters that read programs read them again. Absent where none can be missing.
+   */
+  readonly unreadPrograms?: ((limit: number) => Promise<string[]>) | undefined;
 }
 
 export interface HistoryStep {
@@ -319,6 +324,8 @@ export interface HistoryStep {
    * balance check stops there, so a transaction not read yet is never taken for a gap.
    */
   readonly coveredThrough?: bigint | undefined;
+  /** Hashes of `unreadPrograms` the source no longer gives back: stored as calling no program. */
+  readonly unreadable?: readonly string[] | undefined;
 }
 
 /**

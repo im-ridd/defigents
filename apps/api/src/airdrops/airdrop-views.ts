@@ -1,6 +1,6 @@
-import type { AirdropDeadline, AirdropFactsView, TaskRepeat } from '@defigents/api-contract';
-import { knownSince } from '@defigents/core';
-import type { FactsRow } from './airdrop-repository.ts';
+import type { AirdropActivityView, AirdropDeadline, AirdropFactsView, TaskRepeat } from '@defigents/api-contract';
+import { addDecimals, amount, decimal, knownSince, roundDecimal, valueOf, type DecimalString } from '@defigents/core';
+import type { ActivityRow, FactsRow } from './airdrop-repository.ts';
 
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
@@ -127,5 +127,52 @@ export function factsView(row: FactsRow): AirdropFactsView {
             url: `${COINGECKO_PAGE}${id}`,
           },
     checkedAt: row.checkedAt.toISOString(),
+  };
+}
+
+/** Decimals and day prices of the assets fees are paid in. */
+export interface FeePrices {
+  /** A fee in an asset without them counts as unpriced. */
+  readonly decimals: ReadonlyMap<string, number>;
+  /** Dollar price of an asset at a moment, if known. */
+  readonly priceAt: (assetId: string, at: Date) => DecimalString | undefined;
+}
+
+const ZERO = decimal('0');
+/** Dollars and cents. */
+const CENTS = 2;
+
+function feeValue(row: ActivityRow, prices: FeePrices): DecimalString | undefined {
+  const decimals = prices.decimals.get(row.feeAssetId);
+  const price = prices.priceAt(row.feeAssetId, row.ts);
+  if (decimals === undefined || price === undefined) return undefined;
+  return valueOf(amount(BigInt(row.fee), decimals), price);
+}
+
+/**
+ * What the workspace's wallets did with a project (A4), from its transactions with the project's
+ * contracts (oldest first): how many, when, the fees at the price of their day and, with what the
+ * workspace wrote it spent, the cost so far.
+ */
+export function activityView(
+  rows: readonly ActivityRow[],
+  prices: FeePrices,
+  spentUsd: string | null,
+): AirdropActivityView {
+  let fees = ZERO;
+  let unpriced = 0;
+  for (const row of rows) {
+    const value = feeValue(row, prices);
+    if (value === undefined) unpriced++;
+    else fees = addDecimals(fees, value);
+  }
+  return {
+    transactions: rows.length,
+    wallets: new Set(rows.map((row) => row.walletId)).size,
+    firstAt: rows[0]?.ts.toISOString() ?? null,
+    lastAt: rows.at(-1)?.ts.toISOString() ?? null,
+    feesUsd: roundDecimal(fees, CENTS),
+    unpricedFees: unpriced,
+    costUsd: roundDecimal(addDecimals(fees, decimal(spentUsd ?? '0')), CENTS),
   };
 }

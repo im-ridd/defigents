@@ -23,6 +23,28 @@ const BACKFILL_PAGES_PER_STEP = 2;
 const TOKEN_ACCOUNTS_INTERVAL_MS = 3_600_000;
 /** Token accounts followed at most: spam-heavy wallets have thousands. */
 const MAX_TOKEN_ACCOUNTS = 300;
+/**
+ * Transactions stored before their programs were read (Fase 2 A4), read again per step at most:
+ * the history counts as complete only once none is left.
+ */
+const PROGRAMS_PER_STEP = 50;
+
+/**
+ * Programs nearly every transaction calls (system, tokens, fees, memos): they say nothing about the
+ * project the wallet used.
+ */
+const COMMON_PROGRAMS = new Set([
+  '11111111111111111111111111111111',
+  'ComputeBudget111111111111111111111111111111',
+  'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
+  'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb',
+  'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',
+  'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr',
+  'Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo',
+  'Stake11111111111111111111111111111111111111',
+  'Vote111111111111111111111111111111111111111',
+  'L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95',
+]);
 
 /**
  * Newest transaction format the adapter reads: version 1 transactions exist on mainnet (seen
@@ -43,11 +65,14 @@ const TokenBalanceSchema = z.object({
   uiTokenAmount: z.object({ amount: z.string().regex(/^\d+$/) }),
 });
 
+const InstructionSchema = z.object({ programId: z.string() });
+
 const TransactionSchema = z.object({
   slot: z.number().int(),
   blockTime: z.number().int().nullish(),
   meta: z.object({
     err: z.unknown().nullish(),
+    innerInstructions: z.array(z.object({ instructions: z.array(InstructionSchema) })).nullish(),
     fee: Integer,
     preBalances: z.array(Integer),
     postBalances: z.array(Integer),
@@ -56,7 +81,10 @@ const TransactionSchema = z.object({
   }),
   transaction: z.object({
     signatures: z.array(z.string()),
-    message: z.object({ accountKeys: z.array(z.object({ pubkey: z.string(), signer: z.boolean() })) }),
+    message: z.object({
+      accountKeys: z.array(z.object({ pubkey: z.string(), signer: z.boolean() })),
+      instructions: z.array(InstructionSchema).nullish(),
+    }),
   }),
 });
 export type SolanaTransaction = z.infer<typeof TransactionSchema>;
@@ -121,6 +149,18 @@ function tokenDeltas(owner: string, tx: SolanaTransaction): LedgerMovement[] {
   return deltas;
 }
 
+/**
+ * The programs a transaction called, inner calls included, without the common ones: the projects
+ * the wallet used (Fase 2 A4), in first-seen order.
+ */
+export function programsOf(tx: SolanaTransaction): string[] {
+  const called = [
+    ...(tx.transaction.message.instructions ?? []),
+    ...(tx.meta.innerInstructions ?? []).flatMap((inner) => inner.instructions),
+  ].map((instruction) => instruction.programId);
+  return [...new Set(called)].filter((program) => !COMMON_PROGRAMS.has(program));
+}
+
 /** Token accounts of the wallet a transaction touched (closed ones too, which no listing shows). */
 export function ownedTokenAccounts(owner: string, tx: SolanaTransaction): string[] {
   const keys = tx.transaction.message.accountKeys;
@@ -176,6 +216,7 @@ export function solanaMovements(
     fee,
     feeAsset: SOL,
     counterparty: payer ? null : (keys[0]?.pubkey ?? null),
+    programs: programsOf(tx),
     kind,
     complete: !ownerless(tx),
     source,
@@ -247,8 +288,33 @@ export class SolanaHistory implements HistoryProvider {
       transactions.push(transaction);
       for (const account of tokenAccounts) this.#follow(state, account);
     }
-    const complete = Object.values(state.streams).every((s) => s.done);
-    return { transactions, assets: [], state: JSON.stringify(state), complete };
+    const reread = await this.#reread(owner, request, new Set(state.stakes));
+    transactions.push(...reread.transactions);
+    const complete = Object.values(state.streams).every((s) => s.done) && reread.done;
+    return { transactions, assets: [], state: JSON.stringify(state), complete, unreadable: reread.unreadable };
+  }
+
+  /**
+   * Transactions stored before their programs were read, read again (one call each). Those the
+   * node no longer gives back are reported, to be stored with no programs and not asked for again.
+   */
+  async #reread(
+    owner: string,
+    request: HistoryRequest,
+    stakes: ReadonlySet<string>,
+  ): Promise<{ transactions: LedgerTransaction[]; unreadable: string[]; done: boolean }> {
+    const unread = request.unreadPrograms ? await request.unreadPrograms(PROGRAMS_PER_STEP) : [];
+    const transactions: LedgerTransaction[] = [];
+    const unreadable: string[] = [];
+    for (const signature of unread) {
+      try {
+        transactions.push((await this.#transaction(owner, signature, stakes)).transaction);
+      } catch (error) {
+        if (!(error instanceof ProviderError && error.kind === 'invalid-response')) throw error;
+        unreadable.push(signature);
+      }
+    }
+    return { transactions, unreadable, done: unread.length < PROGRAMS_PER_STEP };
   }
 
   #page(): number {

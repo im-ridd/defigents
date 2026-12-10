@@ -187,6 +187,22 @@ function Basics({ draft, set }: Readonly<{ draft: CardDraft; set: (change: Parti
           {...text('coingecko')}
         />
       </div>
+      <label className="mt-4 block text-sm">
+        <span className="font-medium text-zinc-200">Contracts and programs</span>
+        <textarea
+          rows={3}
+          value={draft.contracts}
+          placeholder="0x… or a Solana program, one per line"
+          onChange={(event) => {
+            set({ contracts: event.target.value });
+          }}
+          className={`mt-1.5 font-mono text-xs ${INPUT}`}
+        />
+        <span className="mt-1 block text-xs text-zinc-500">
+          The project's contracts (EVM) or programs (Solana), or their explorer pages: each workspace sees when its
+          wallets used them and the fees paid.
+        </span>
+      </label>
     </Card>
   );
 }

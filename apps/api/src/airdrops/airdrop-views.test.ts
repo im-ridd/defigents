@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { byUrgency, countDone, factsView, isTaskDone, keptIds, mergeTasksDone, nextDeadline } from './airdrop-views.ts';
+import { decimal } from '@defigents/core';
+import {
+  activityView,
+  byUrgency,
+  countDone,
+  factsView,
+  isTaskDone,
+  keptIds,
+  mergeTasksDone,
+  nextDeadline,
+} from './airdrop-views.ts';
 
 const NOW = new Date('2026-12-09T15:00:00Z');
 const at = (iso: string): Date => new Date(iso);
@@ -104,5 +114,53 @@ describe('facts view', () => {
     expect(view.defillama).toBeNull();
     expect(view.since).toBeNull();
     expect(view.token?.url).toBe('https://www.coingecko.com/en/coins/example');
+  });
+});
+
+describe('activityView (A4)', () => {
+  const ETH = 'eip155:1/slip44:60';
+  const row = (ts: string, fee: string, walletId = 'w1', feeAssetId = ETH) => ({
+    walletId,
+    ts: new Date(ts),
+    fee,
+    feeAssetId,
+  });
+  const prices = {
+    decimals: new Map([[ETH, 18]]),
+    priceAt: (assetId: string, at: Date) =>
+      assetId === ETH ? decimal(at.getTime() < Date.parse('2026-11-10') ? '3000' : '2000') : undefined,
+  };
+
+  it('counts the transactions and values each fee at the price of its day, with what was spent', () => {
+    const view = activityView(
+      [
+        row('2026-11-01T00:00:00Z', '1000000000000000'),
+        row('2026-11-20T00:00:00Z', '1500000000000000', 'w2'),
+        row('2026-11-21T00:00:00Z', '5', 'w2', 'unknown:asset'),
+      ],
+      prices,
+      '10.5',
+    );
+    expect(view).toEqual({
+      transactions: 3,
+      wallets: 2,
+      firstAt: '2026-11-01T00:00:00.000Z',
+      lastAt: '2026-11-21T00:00:00.000Z',
+      feesUsd: '6',
+      unpricedFees: 1,
+      costUsd: '16.5',
+    });
+  });
+
+  it('is empty, with the spending alone, when no wallet used the contracts', () => {
+    expect(activityView([], prices, null)).toEqual({
+      transactions: 0,
+      wallets: 0,
+      firstAt: null,
+      lastAt: null,
+      feesUsd: '0',
+      unpricedFees: 0,
+      costUsd: '0',
+    });
   });
 });

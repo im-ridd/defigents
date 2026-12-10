@@ -42,6 +42,7 @@ export interface ProjectRow {
   readonly sourceUrl: string | null;
   readonly defillamaSlug: string | null;
   readonly coingeckoId: string | null;
+  readonly contracts: readonly string[];
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
@@ -78,6 +79,17 @@ export interface CatalogRead {
   readonly projects: ProjectRow[];
   readonly tasks: TaskRow[];
   readonly tracking: TrackingRow[];
+  /** The last transaction the workspace's wallets sent to each card's contracts (A4). */
+  readonly lastActivity: ReadonlyMap<string, Date>;
+}
+
+/** A transaction a wallet of the workspace sent to a card's contracts (A4). */
+export interface ActivityRow {
+  readonly walletId: string;
+  readonly ts: Date;
+  /** Base units of `feeAssetId`. */
+  readonly fee: string;
+  readonly feeAssetId: string;
 }
 
 export interface CardRead {
@@ -86,6 +98,8 @@ export interface CardRead {
   readonly updates: UpdateRow[];
   readonly tracking: TrackingRow | undefined;
   readonly facts: FactsRow | undefined;
+  /** Oldest first; empty when the card names no contracts. */
+  readonly activity: ActivityRow[];
   /** The workspace's wallets, to drop the ids of those removed since. */
   readonly walletIds: ReadonlySet<string>;
 }
@@ -121,6 +135,7 @@ export interface CardRecord {
   readonly source_url: string | null;
   readonly defillama_slug: string | null;
   readonly coingecko_id: string | null;
+  readonly contracts: readonly string[];
   readonly tasks: readonly { id?: string | undefined; title: string; url: string | null; repeat: TaskRepeat }[];
 }
 
@@ -140,6 +155,7 @@ const projectColumns = {
   sourceUrl: airdropProjects.sourceUrl,
   defillamaSlug: airdropProjects.defillamaSlug,
   coingeckoId: airdropProjects.coingeckoId,
+  contracts: airdropProjects.contracts,
   createdAt: airdropProjects.createdAt,
   updatedAt: airdropProjects.updatedAt,
 };
@@ -195,6 +211,45 @@ async function trackingOf(tx: Transaction, projectId: string): Promise<TrackingR
   return row ? asTracking(row) : undefined;
 }
 
+/**
+ * A transaction of the workspace that calls one of a card's contracts: the wallet sent it (it paid
+ * the fee) to the contract (EVM, compared in lower case; the history keeps the contract called as
+ * the counterparty) or it called the program (Solana). Only the wallets the workspace uses for the
+ * card count, all of them when it names none. `p` is the card, `tr` its tracking, `t` the transaction.
+ */
+const CALLS_CARD = sql`t.fee IS NOT NULL
+  AND (lower(t.counterparty) = ANY(p.contracts) OR t.counterparty = ANY(p.contracts) OR t.programs && p.contracts)
+  AND (tr.wallet_ids IS NULL OR cardinality(tr.wallet_ids) = 0 OR t.wallet_id = ANY(tr.wallet_ids))`;
+
+interface ActivitySqlRow extends Record<string, unknown> {
+  wallet_id: string;
+  ts: Date | string;
+  fee: string;
+  fee_asset_id: string;
+}
+
+async function activityOf(tx: Transaction, projectId: string): Promise<ActivityRow[]> {
+  const { rows } = await tx.execute<ActivitySqlRow>(sql`
+    SELECT t.wallet_id, t.ts, t.fee::text AS fee, t.fee_asset_id
+      FROM airdrop_projects p
+      LEFT JOIN airdrop_tracking tr ON tr.project_id = p.id
+      JOIN wallet_transactions t ON ${CALLS_CARD}
+     WHERE p.id = ${projectId} AND cardinality(p.contracts) > 0
+     ORDER BY t.ts`);
+  return rows.map((r) => ({ walletId: r.wallet_id, ts: new Date(r.ts), fee: r.fee, feeAssetId: r.fee_asset_id }));
+}
+
+async function lastActivityOf(tx: Transaction): Promise<Map<string, Date>> {
+  const { rows } = await tx.execute<{ project_id: string; last_at: Date | string }>(sql`
+    SELECT p.id AS project_id, max(t.ts) AS last_at
+      FROM airdrop_projects p
+      LEFT JOIN airdrop_tracking tr ON tr.project_id = p.id
+      JOIN wallet_transactions t ON ${CALLS_CARD}
+     WHERE cardinality(p.contracts) > 0
+     GROUP BY p.id`);
+  return new Map(rows.map((r) => [r.project_id, new Date(r.last_at)]));
+}
+
 async function walletIdsOf(tx: Transaction): Promise<Set<string>> {
   const rows = await tx.select({ id: wallets.id }).from(wallets);
   return new Set(rows.map((w) => w.id));
@@ -217,7 +272,12 @@ export class AirdropRepository {
       const projects = await tx.select(projectColumns).from(airdropProjects);
       const tasks = await tx.select(taskColumns).from(airdropTasks).orderBy(asc(airdropTasks.position));
       const tracking = await tx.select(trackingColumns).from(airdropTracking);
-      return { projects: projects.map(asProject), tasks: tasks.map(asTask), tracking: tracking.map(asTracking) };
+      return {
+        projects: projects.map(asProject),
+        tasks: tasks.map(asTask),
+        tracking: tracking.map(asTracking),
+        lastActivity: await lastActivityOf(tx),
+      };
     });
   }
 
@@ -243,6 +303,7 @@ export class AirdropRepository {
         updates,
         tracking: await trackingOf(tx, projectId),
         facts,
+        activity: await activityOf(tx, projectId),
         walletIds: await walletIdsOf(tx),
       };
     });

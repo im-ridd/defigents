@@ -2,7 +2,7 @@ import type {
   AirdropApproveBody,
   AirdropCardBody,
   AirdropCardResponse,
-  AirdropProposalResponse,
+  AirdropProposalGroupResponse,
   AirdropProposalsResponse,
   AirdropSavedResponse,
   CreateInviteResponse,
@@ -71,9 +71,15 @@ async function inbox(client: TestClient = alice.client): Promise<AirdropProposal
 }
 
 function idOf(list: AirdropProposalsResponse, name: string): string {
-  const found = list.proposals.find((p) => p.name === name);
+  const found = list.groups.find((g) => g.name === name);
   if (!found) throw new Error(`no proposal for ${name}`);
   return found.id;
+}
+
+async function group(id: string): Promise<AirdropProposalGroupResponse> {
+  const response = await alice.client.get(`/api/operator/airdrop-proposals/${id}`);
+  expect(response.status, JSON.stringify(response.body)).toBe(200);
+  return response.body as AirdropProposalGroupResponse;
 }
 
 const card = (name: string): AirdropCardBody => ({
@@ -91,6 +97,7 @@ const card = (name: string): AirdropCardBody => ({
   sourceUrl: 'https://t.me/x/1',
   defillama: null,
   coingecko: null,
+  contracts: [],
   tasks: [{ title: 'Trade weekly', url: null, repeat: 'weekly' }],
 });
 
@@ -122,17 +129,26 @@ describe('airdrop inbox (A2)', () => {
     const list = await inbox();
     const id = idOf(list, 'Inbox Perp');
     expect(errorCode(await bob.get(`/api/operator/airdrop-proposals/${id}`))).toBe('NOT_FOUND');
-    expect(errorCode(await bob.post(`/api/operator/airdrop-proposals/${id}/dismiss`, {}))).toBe('NOT_FOUND');
+    expect(errorCode(await bob.post(`/api/operator/airdrop-proposals/${id}/dismiss`, { ids: [id] }))).toBe('NOT_FOUND');
     expect(errorCode(await bob.post('/api/operator/airdrop-posts', { text: 'hi', url: null }))).toBe('NOT_FOUND');
   });
 
-  it('shows a proposal with its post', async () => {
-    const id = idOf(await inbox(), 'Inbox Perp');
-    const response = await alice.client.get(`/api/operator/airdrop-proposals/${id}`);
-    expect(response.status).toBe(200);
-    expect(response.body as AirdropProposalResponse).toMatchObject({
-      name: 'Inbox Perp',
-      projectId: null,
+  it('groups the posts about one new project, with their posts', async () => {
+    await channelPost(2, ['INBOX PERP Protocol']);
+    const list = await inbox();
+    expect(list.groups).toEqual([
+      expect.objectContaining({
+        name: 'Inbox Perp',
+        projectId: null,
+        posts: 2,
+        summary: 'Summary 2',
+        status: 'farming',
+        pasted: false,
+      }),
+    ]);
+    const read = await group(idOf(list, 'Inbox Perp'));
+    expect(read.proposals).toHaveLength(2);
+    expect(read.proposals[0]).toMatchObject({
       kind: 'new_airdrop',
       summary: 'Summary 1',
       postedAt: POSTED_AT.toISOString(),
@@ -141,16 +157,28 @@ describe('airdrop inbox (A2)', () => {
       postUrl: 'https://t.me/x/1',
       project: project('Inbox Perp'),
     });
+    // Any of its proposals opens the group.
+    expect((await group(read.proposals[1]?.id ?? '')).id).toBe(read.id);
   });
 
-  it('approves a new card with a timeline line dated and linked to the post', async () => {
-    const proposalId = idOf(await inbox(), 'Inbox Perp');
-    const body: AirdropApproveBody = { projectId: null, card: card('Inbox Perp'), update: 'Listed: new perp DEX.' };
-    const response = await alice.client.post(`/api/operator/airdrop-proposals/${proposalId}/approve`, body);
+  it('approves a new card from the group, a timeline line per post', async () => {
+    const read = await group(idOf(await inbox(), 'Inbox Perp'));
+    const [first, second] = read.proposals.map((p) => p.id);
+    const body: AirdropApproveBody = {
+      projectId: null,
+      card: card('Inbox Perp'),
+      proposals: [
+        { id: first ?? '', update: 'Listed: new perp DEX.' },
+        { id: second ?? '', update: null },
+      ],
+    };
+    expect(
+      errorCode(await alice.client.post(`/api/operator/airdrop-proposals/${crypto.randomUUID()}/approve`, body)),
+    ).toBe('NOT_FOUND');
+    const response = await alice.client.post(`/api/operator/airdrop-proposals/${read.id}/approve`, body);
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     const { id } = response.body as AirdropSavedResponse;
-    const read = await alice.client.get(`/api/tenants/${aliceTenant}/airdrops/${id}`);
-    const view = read.body as AirdropCardResponse;
+    const view = (await alice.client.get(`/api/tenants/${aliceTenant}/airdrops/${id}`)).body as AirdropCardResponse;
     expect(view.name).toBe('Inbox Perp');
     expect(view.updates).toEqual([
       expect.objectContaining({
@@ -159,38 +187,36 @@ describe('airdrop inbox (A2)', () => {
         sourceUrl: 'https://t.me/x/1',
       }),
     ]);
-    expect((await inbox()).proposals.map((p) => p.id)).not.toContain(proposalId);
-    expect(errorCode(await alice.client.post(`/api/operator/airdrop-proposals/${proposalId}/approve`, body))).toBe(
+    expect((await inbox()).groups).toEqual([]);
+    expect(errorCode(await alice.client.post(`/api/operator/airdrop-proposals/${read.id}/approve`, body))).toBe(
       'NOT_FOUND',
     );
   });
 
   it('matches a later proposal to the card made since, by name', async () => {
-    await channelPost(2, ['inbox perp']);
-    const list = await inbox();
-    const proposal = list.proposals.find((p) => p.name === 'inbox perp');
-    expect(proposal?.projectName).toBe('Inbox Perp');
-    expect(proposal?.projectId).not.toBeNull();
+    await channelPost(3, ['inbox perp']);
+    const [only] = (await inbox()).groups;
+    expect(only).toMatchObject({ name: 'Inbox Perp', projectName: 'Inbox Perp', posts: 1 });
+    expect(only?.projectId).not.toBeNull();
   });
 
   it('updates the existing card, and keeps nothing when the card name is taken', async () => {
-    const list = await inbox();
-    const proposal = list.proposals.find((p) => p.name === 'inbox perp');
-    const projectId = proposal?.projectId ?? null;
-    await channelPost(3, ['Other Perp']);
+    const update = (await inbox()).groups.find((g) => g.projectName === 'Inbox Perp');
+    const projectId = update?.projectId ?? null;
+    await channelPost(4, ['Other Perp']);
     const other = idOf(await inbox(), 'Other Perp');
     const taken = await alice.client.post(`/api/operator/airdrop-proposals/${other}/approve`, {
       projectId: null,
       card: card('Inbox Perp'),
-      update: 'Should not stay.',
+      proposals: [{ id: other, update: 'Should not stay.' }],
     });
     expect(errorCode(taken)).toBe('AIRDROP_EXISTS');
-    expect((await inbox()).proposals.map((p) => p.id)).toContain(other);
+    expect((await inbox()).groups.map((g) => g.id)).toContain(other);
 
-    const response = await alice.client.post(`/api/operator/airdrop-proposals/${proposal?.id ?? ''}/approve`, {
+    const response = await alice.client.post(`/api/operator/airdrop-proposals/${update?.id ?? ''}/approve`, {
       projectId,
       card: { ...card('Inbox Perp'), status: 'snapshot' },
-      update: null,
+      proposals: [{ id: update?.id ?? '', update: null }],
     });
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     expect((response.body as AirdropSavedResponse).id).toBe(projectId);
@@ -200,11 +226,14 @@ describe('airdrop inbox (A2)', () => {
     expect(view.updates).toHaveLength(1);
   });
 
-  it('dismisses a proposal once', async () => {
+  it('dismisses a group once, all or nothing', async () => {
     const id = idOf(await inbox(), 'Other Perp');
-    expect((await alice.client.post(`/api/operator/airdrop-proposals/${id}/dismiss`, {})).status).toBe(200);
-    expect(errorCode(await alice.client.post(`/api/operator/airdrop-proposals/${id}/dismiss`, {}))).toBe('NOT_FOUND');
-    expect((await inbox()).proposals).toEqual([]);
+    const dismiss = (ids: string[]) => alice.client.post(`/api/operator/airdrop-proposals/${id}/dismiss`, { ids });
+    expect(errorCode(await dismiss([id, crypto.randomUUID()]))).toBe('NOT_FOUND');
+    expect((await inbox()).groups.map((g) => g.id)).toContain(id);
+    expect((await dismiss([id])).status).toBe(200);
+    expect(errorCode(await dismiss([id]))).toBe('NOT_FOUND');
+    expect((await inbox()).groups).toEqual([]);
   });
 
   it('stores a pasted post for the model and asks the worker to read it', async () => {
