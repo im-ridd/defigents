@@ -12,6 +12,7 @@ import {
   airdropLogoBody,
   airdropMergeBody,
   airdropParams,
+  airdropPointsBody,
   airdropPostBody,
   airdropProjectParams,
   airdropProposalParams,
@@ -89,6 +90,15 @@ export function airdropRoutes({ airdrops, inbox, alerts, radar }: AirdropService
       async (request) => {
         const { tenantId, projectId } = request.params;
         await airdrops.track(requireSession(request), tenantId, projectId, request.body);
+        return { ok: true as const };
+      },
+    );
+    app.post(
+      '/tenants/:tenantId/airdrops/:projectId/points',
+      { schema: { tags, params: airdropParams, body: airdropPointsBody, response: { 200: ok } } },
+      async (request) => {
+        const { tenantId, projectId } = request.params;
+        await airdrops.notePoints(requireSession(request), tenantId, projectId, request.body.points);
         return { ok: true as const };
       },
     );

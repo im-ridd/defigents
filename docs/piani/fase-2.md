@@ -133,6 +133,21 @@ noi dopo una ricerca, per ogni tipo di airdrop ([ADR 0038](../adr/0038-schede-cu
   bozze (TxFlow ha sostituito la scheda automatica di prima, che nessuno seguiva); RE in "Watching" perché la
   stagione 2 finisce a dicembre.
 
+### A9 — Farming prima di tutto, referral, account sul progetto (richiesta dell'utente del 2026-12-10; confermato)
+Dopo la pubblicazione delle prime quattro schede: meno dati, più tracciamento di punti e interazioni; il referral
+dell'utente su ogni airdrop; un posto per i wallet interni dei protocolli
+([ADR 0038](../adr/0038-schede-curate-e-radar-degli-airdrop.md), sezione A9).
+- **A9a — Referral e account.** Campo referral della scheda (link, codice, vantaggio) mostrato come "Join with our
+  link" e usato nel task di iscrizione; account sul progetto nel seguito (etichetta + indirizzo pubblico, mai
+  chiavi); il caricamento mantiene lo stato di pubblicazione quando il JSON non lo dice.
+- **A9b — Pagina e lista riordinate.** "My farming" in cima (punti, settimana, nota rapida, ultima attività, giorni
+  e settimane, speso, costo per punto, grafico), "Our take" corto, il resto ripiegato; nella lista i progressi e la
+  nota dei punti senza aprire la scheda; avviso dopo 7 giorni senza punti annotati.
+- **A9c — Storico delle interazioni.** Ogni task spuntato salvato col giorno; giorni e settimane di farming;
+  cronologia "History".
+- Regole di scrittura nella skill (tre frasi di perché, 3–5 rischi, circa 6 fatti) e le quattro schede ricaricate
+  accorciate, con i link referral dell'utente, restando pubblicate.
+
 - Lettura di X (a pagamento) e di altri canali; agente che cerca airdrop da solo.
 - Firma dal wallet esterno e signer interno.
 

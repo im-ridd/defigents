@@ -350,7 +350,25 @@ function Farming(section: Section): JSX.Element {
           }}
         />
       </div>
+      <Referral {...section} />
     </Card>
+  );
+}
+
+/** Our referral (A9): the page offers it as the way to join, marked as ours. */
+function Referral({ draft, set }: Section): JSX.Element {
+  const change = (field: keyof CardDraft['referral']) => ({
+    value: draft.referral[field],
+    onChange: (event: { target: { value: string } }) => {
+      set({ referral: { ...draft.referral, [field]: event.target.value } });
+    },
+  });
+  return (
+    <div className="mt-4 grid gap-4 sm:grid-cols-3">
+      <Field label="Our referral link" type="url" placeholder="https://…" {...change('url')} />
+      <Field label="Referral code" placeholder="If it has one" maxLength={60} {...change('code')} />
+      <Field label="What it gives" placeholder="+5% points" maxLength={120} {...change('benefit')} />
+    </div>
   );
 }
 

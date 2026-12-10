@@ -1,11 +1,17 @@
 'use client';
 
-import type { AirdropCardResponse, AirdropTrackingBody, TrackingState, WalletSummary } from '@defigents/api-contract';
+import type {
+  AirdropAccount,
+  AirdropCardResponse,
+  AirdropTrackingBody,
+  TrackingState,
+  WalletSummary,
+} from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { Alert, Button, Card, cn, Field } from '@/components/ui.tsx';
 import { TRACKING_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
-import { formatAmount, formatDateTime, formatUsd } from '@/lib/format.ts';
+import { formatDateTime, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 
 const STATES = Object.keys(TRACKING_LABELS) as TrackingState[];
@@ -53,6 +59,89 @@ function WalletChips({
   );
 }
 
+/** At most this many accounts on a project. */
+const MAX_ACCOUNTS = 10;
+
+/** An account row of the form, with a key of its own while it is edited. */
+type AccountRow = AirdropAccount & { key: string };
+
+const rowOf = (account: AirdropAccount): AccountRow => ({ ...account, key: crypto.randomUUID() });
+
+/**
+ * The workspace's accounts on the project that are not its wallets (A9): a wallet the protocol made
+ * for it, a deposit address, a user id. Public identifiers only.
+ */
+function AccountsEditor({
+  accounts,
+  onChange,
+}: Readonly<{ accounts: readonly AccountRow[]; onChange: (accounts: AccountRow[]) => void }>): JSX.Element {
+  const update = (key: string, change: Partial<AirdropAccount>): void => {
+    onChange(accounts.map((account) => (account.key === key ? { ...account, ...change } : account)));
+  };
+  return (
+    <div className="text-sm">
+      <p className="font-medium text-zinc-200">Accounts on the project</p>
+      <p className="mt-0.5 mb-2 text-xs text-zinc-500">
+        A wallet the project made for you, a deposit address or a user id: public addresses only, never a key or a seed.
+        On a supported chain, add it as a watch-only wallet too and the app reads its activity.
+      </p>
+      <ul className="space-y-2">
+        {accounts.map((account) => (
+          <li key={account.key} className="flex gap-2">
+            <input
+              aria-label="Account label"
+              placeholder="Label"
+              maxLength={40}
+              value={account.label}
+              onChange={(event) => {
+                update(account.key, { label: event.target.value });
+              }}
+              className="w-32 shrink-0 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
+            />
+            <input
+              aria-label="Account address or id"
+              placeholder="Address or id"
+              maxLength={100}
+              value={account.address}
+              onChange={(event) => {
+                update(account.key, { address: event.target.value });
+              }}
+              className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
+            />
+            <button
+              type="button"
+              aria-label="Remove account"
+              onClick={() => {
+                onChange(accounts.filter((a) => a.key !== account.key));
+              }}
+              className="shrink-0 px-1.5 text-zinc-500 hover:text-zinc-100"
+            >
+              ×
+            </button>
+          </li>
+        ))}
+      </ul>
+      {accounts.length < MAX_ACCOUNTS ? (
+        <button
+          type="button"
+          onClick={() => {
+            onChange([...accounts, rowOf({ label: '', address: '' })]);
+          }}
+          className="mt-2 text-sm text-emerald-300 hover:underline"
+        >
+          Add an account
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** The accounts as saved: those with neither label nor address are dropped. */
+const accountsOf = (accounts: readonly AccountRow[]): AirdropAccount[] =>
+  accounts
+    .map((a) => ({ label: a.label.trim(), address: a.address.trim() }))
+    .filter((a) => a.label !== '' || a.address !== '');
+
 /** What the workspace has saved, for members who cannot change it. */
 function ReadOnly({
   card,
@@ -75,10 +164,12 @@ function ReadOnly({
         <dt className="text-zinc-400">Spent</dt>
         <dd className="text-zinc-100">{formatUsd(mine.spentUsd)}</dd>
       </div>
-      <div className="flex justify-between gap-3">
-        <dt className="text-zinc-400">Points</dt>
-        <dd className="text-zinc-100">{mine.points === null ? '—' : formatAmount(mine.points)}</dd>
-      </div>
+      {mine.accounts.map((account) => (
+        <div key={`${account.label}-${account.address}`} className="flex justify-between gap-3">
+          <dt className="text-zinc-400">{account.label}</dt>
+          <dd className="min-w-0 font-mono text-xs break-all text-zinc-100">{account.address}</dd>
+        </div>
+      ))}
       {mine.notes ? <p className="whitespace-pre-wrap text-zinc-300">{mine.notes}</p> : null}
     </dl>
   );
@@ -98,7 +189,7 @@ function TrackingForm({
   const [state, setState] = useState<TrackingState>(card.mine?.state ?? 'farming');
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set(card.mine?.walletIds ?? []));
   const [spent, setSpent] = useState(card.mine?.spentUsd ?? '');
-  const [points, setPoints] = useState(card.mine?.points ?? '');
+  const [accounts, setAccounts] = useState<AccountRow[]>(() => (card.mine?.accounts ?? []).map(rowOf));
   const [notes, setNotes] = useState(card.mine?.notes ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,7 +210,7 @@ function TrackingForm({
       state,
       walletIds: [...chosen],
       spentUsd: spent.trim() === '' ? null : spent.trim(),
-      points: points.trim() === '' ? null : points.trim().replaceAll(',', ''),
+      accounts: accountsOf(accounts),
       notes: notes.trim() === '' ? null : notes.trim(),
     });
     run(() => api.trackAirdrop(tenantId, card.id, body));
@@ -157,27 +248,17 @@ function TrackingForm({
         <p className="mb-1.5 font-medium text-zinc-200">Wallets used</p>
         <WalletChips wallets={wallets} chosen={chosen} onToggle={toggle} />
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Field
-          label="Spent so far (USD)"
-          inputMode="decimal"
-          placeholder="0"
-          value={spent}
-          onChange={(event) => {
-            setSpent(event.target.value);
-          }}
-        />
-        <Field
-          label="Points"
-          inputMode="decimal"
-          placeholder="Unknown"
-          hint="From the project's dashboard."
-          value={points}
-          onChange={(event) => {
-            setPoints(event.target.value);
-          }}
-        />
-      </div>
+      <AccountsEditor accounts={accounts} onChange={setAccounts} />
+      <Field
+        label="Spent so far (USD)"
+        inputMode="decimal"
+        placeholder="0"
+        hint="Deposits lost, subscriptions… Network and venue fees read by the app are added."
+        value={spent}
+        onChange={(event) => {
+          setSpent(event.target.value);
+        }}
+      />
       <label className="block text-sm">
         <span className="font-medium text-zinc-200">Notes</span>
         <textarea
@@ -229,7 +310,7 @@ export function TrackingCard({
   onSaved: () => Promise<void>;
 }>): JSX.Element {
   return (
-    <Card title="My tracking" description="Only this workspace sees it.">
+    <Card title="My setup" description="State, wallets and accounts used. Only this workspace sees it.">
       {canEdit ? (
         // Keyed by the save: the form starts again from what was saved.
         <TrackingForm

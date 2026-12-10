@@ -1,7 +1,7 @@
 # 0038 — Schede curate e radar degli airdrop
 
 - **Stato:** Accettato (2026-12-10; la scheda completa e il caricamento nel blocco A8a, il radar nel blocco A8c, il
-  2026-12-10)
+  2026-12-10; referral, account sul progetto e pagina centrata sul farming nel blocco A9, il 2026-12-10)
 - **Data:** 2026-12-10
 - **Base:** [ADR 0037](0037-airdrop-da-canale-curato-e-modello-di-linguaggio.md) (ne cambia il flusso: dal canale non
   nascono più schede, ma candidati) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md) (tabelle globali) ·
@@ -108,6 +108,35 @@ La procedura sta in `.claude/skills/airdrop-card/SKILL.md`: scelta dei candidati
 regola dei soli airdrop recenti, modello del JSON con le regole di ogni campo, validazione con gli schemi dell'API,
 caricamento in produzione con `candidateId`. Le prime schede scritte così: TxFlow e Metric (A8d).
 
+## Farming prima di tutto, referral e account sul progetto (blocco A9, 2026-12-10)
+Richiesta dell'utente dopo aver pubblicato le prime quattro schede: troppi dati, si deve puntare sul tracciamento
+di punti, interazioni e di ciò che serve per farmare; il suo link referral su ogni airdrop; un posto per i wallet
+interni che alcuni protocolli danno.
+- **Referral** (`airdrop_projects.referral`, jsonb: link https, codice, vantaggio): il referral è dell'utente che
+  cura il catalogo. La pagina lo offre come pulsante "Join with our link" e lo dichiara sotto ("Our referral link ·
+  code … · +5% points"); senza referral il pulsante apre l'app del progetto. Il task di iscrizione usa lo stesso
+  link. `airdrop_save` sostituita in modo da salvarlo; una scheda salvata **senza `published`** mantiene lo stato
+  (una nuova nasce bozza), così ricaricare una scheda pubblicata non la riporta in bozza.
+- **Account sul progetto** (`airdrop_tracking.accounts`, al massimo 10, etichetta + indirizzo o id): per i wallet
+  interni, gli indirizzi di deposito, gli id utente. Solo identificativi pubblici: l'API rifiuta ciò che sembra una
+  chiave privata (64 cifre esadecimali) o una frase di più parole. Non si leggono da soli: se l'indirizzo è su una
+  chain supportata si aggiunge anche come wallet in sola lettura e lo legge il portafoglio; un lettore per ogni
+  protocollo costerebbe troppo per pochi casi.
+- **Storico delle interazioni** (`airdrop_task_log`, tabella del tenant con RLS forzata: giorno, task, titolo):
+  ogni task spuntato lascia una riga col giorno, toglierlo la cancella; il titolo resta com'era anche se il task
+  cambia. Con i giorni dei punti dà i giorni e le settimane di farming e la cronologia "History" della scheda. I
+  punti si salvano solo quando cambiano (salvare il seguito di nuovo non è una lettura).
+- **Punti in un gesto**: `POST /tenants/:id/airdrops/:id/points` li salva come di oggi (e segue la scheda se non la
+  seguiva), dalla scheda e dalla lista. La lista riceve punti, giorno dell'ultima nota, punti di sette giorni prima
+  e ultimo giorno di farming.
+- **Pagina**: in cima "My farming" (punti, variazione della settimana, nota dei punti, ultima attività, giorni e
+  settimane, speso e costo per punto, grafico), poi i task, "Our take" corto (tre righe, tre rischi, "Read more") e
+  la cronologia; a lato scadenze, cosa serve, attività letta e "My setup" (stato, wallet, account, spesa, note); il
+  resto (fatti chiave, dettagli e link, dati pubblici, notizie) ripiegato in "More about the project". Nella lista,
+  per le schede seguite: punti e variazione, task fatti, giorni dall'ultima attività, "Note points" e l'avviso
+  quando i punti non si annotano da più di 7 giorni.
+- **Regole di scrittura** (skill): perché in tre frasi, da 3 a 5 rischi, circa 6 fatti chiave.
+
 ## Alternative scartate
 - **Schede create dal modello gratuito** (ADR 0037): schede povere e rumore; il modello non sa fare ricerca.
 - **Pubblicare subito dopo l'OK in chat:** una scheda con immagine e dati si giudica meglio vista nell'app; la bozza
@@ -116,6 +145,9 @@ caricamento in produzione con `candidateId`. Le prime schede scritte così: TxFl
 - **Logo linkato al sito del progetto:** il browser dell'utente chiamerebbe un sito di terzi a ogni apertura, e il
   link può cambiare o sparire.
 - **Scrivere le schede con SQL a mano in produzione:** salterebbe le validazioni dell'API.
+- **Leggere da soli i wallet interni dei protocolli** (A9): un adapter per protocollo, spesso senza API pubblica;
+  per ora si annotano e, se sono su una chain supportata, si aggiungono al portafoglio.
+- **Referral come semplice link tra gli altri** (A9): non si vedrebbe, e non sarebbe dichiarato come nostro.
 - **Altre fonti subito** (siti di liste, X a pagamento): l'utente trova utile solo il canale; il radar ha già il
   campo della fonte per aggiungerne.
 

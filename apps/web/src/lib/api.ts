@@ -322,6 +322,8 @@ export const api = {
     request('GET', `/tenants/${tenantId}/airdrops/${projectId}`, airdropCardResponse),
   trackAirdrop: (tenantId: string, projectId: string, body: AirdropTrackingBody): Promise<unknown> =>
     request('PUT', `/tenants/${tenantId}/airdrops/${projectId}/tracking`, ok, body),
+  noteAirdropPoints: (tenantId: string, projectId: string, points: string): Promise<unknown> =>
+    request('POST', `/tenants/${tenantId}/airdrops/${projectId}/points`, ok, { points }),
   untrackAirdrop: (tenantId: string, projectId: string): Promise<unknown> =>
     request('DELETE', `/tenants/${tenantId}/airdrops/${projectId}/tracking`, ok),
   createAirdrop: (body: AirdropCardBody): Promise<AirdropSavedResponse> =>

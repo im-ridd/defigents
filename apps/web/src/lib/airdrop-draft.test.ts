@@ -50,6 +50,7 @@ describe('airdrop draft', () => {
       keyFacts: [],
       reviewedAt: null,
       published: false,
+      referral: null,
       tasks: [{ id: 'a', title: 'Trade', url: null, repeat: 'weekly', kind: 'trading' }],
     });
   });
@@ -69,6 +70,7 @@ describe('airdrop draft', () => {
       ],
       reviewedAt: '2026-12-10',
       published: true,
+      referral: { url: ' https://example.com/r/ours ', code: '', benefit: '+5% points' },
     }).body;
     expect(body).toMatchObject({
       tagline: 'Perp aggregator on Solana',
@@ -80,6 +82,7 @@ describe('airdrop draft', () => {
       keyFacts: [{ label: 'Season 1', value: '16% of supply', sourceUrl: null, asOf: '2026-11-24' }],
       reviewedAt: '2026-12-10',
       published: true,
+      referral: { url: 'https://example.com/r/ours', code: null, benefit: '+5% points' },
     });
     const tooMany = Array.from({ length: 11 }, (_, i) => `Risk ${String(i)}`).join('\n');
     expect(bodyOf({ ...EMPTY_DRAFT, name: 'X', risks: tooMany }).error).toMatch(/^Risks/);

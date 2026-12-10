@@ -1,9 +1,11 @@
 import type {
+  AirdropAccount,
   AirdropCategory,
   AirdropCost,
   AirdropDeadline,
   AirdropKeyFact,
   AirdropPriority,
+  AirdropReferral,
   AirdropRequirement,
   AirdropStatus,
   AirdropVenue,
@@ -25,12 +27,14 @@ import {
 } from '@defigents/db';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { AirdropExistsError } from '../errors.ts';
+import type { TaskLogChanges, TaskLogRow } from './airdrop-farming.ts';
 
 const {
   airdropFacts,
   airdropLogos,
   airdropPoints,
   airdropProjects,
+  airdropTaskLog,
   airdropTasks,
   airdropTracking,
   airdropUpdates,
@@ -43,6 +47,8 @@ const UPDATES_SHOWN = 100;
 const WEEK_MS = 7 * 86_400_000;
 /** The points history shown on a card: the newest days. */
 const POINTS_SHOWN = 90;
+/** The task log read for a card: its newest days. */
+const LOG_DAYS = 60;
 
 /** A link as stored: those saved before A8 have no kind. */
 export interface StoredLink {
@@ -78,6 +84,7 @@ export interface ProjectRow {
   readonly keyFacts: readonly AirdropKeyFact[];
   /** A day, `2026-12-10`. */
   readonly reviewedAt: string | null;
+  readonly referral: AirdropReferral | null;
   readonly published: boolean;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -110,7 +117,17 @@ export interface TrackingRow {
   readonly spentUsd: string | null;
   readonly points: string | null;
   readonly notes: string | null;
+  readonly accounts: readonly AirdropAccount[];
   readonly updatedAt: Date;
+}
+
+/** What the workspace farmed of a card, for the list (A9). */
+export interface FarmedRow {
+  /** The last day it noted points, and the points it had a week ago. */
+  readonly pointsDay: string | null;
+  readonly pointsWeekAgo: string | null;
+  /** The last day it checked a task. */
+  readonly taskDay: string | null;
 }
 
 export interface CatalogRead {
@@ -121,6 +138,7 @@ export interface CatalogRead {
   readonly lastActivity: ReadonlyMap<string, Date>;
   /** When each card's logo was set (A8). */
   readonly logos: ReadonlyMap<string, Date>;
+  readonly farmed: ReadonlyMap<string, FarmedRow>;
 }
 
 /** Points a workspace typed for a card on a day (A8). */
@@ -186,6 +204,10 @@ export interface CardRead {
   readonly logoAt: Date | undefined;
   /** Oldest first. */
   readonly points: PointsRow[];
+  /** Every day the workspace checked a task or noted points (A9). */
+  readonly farmDays: string[];
+  /** The tasks checked in the newest days farmed. */
+  readonly taskLog: TaskLogRow[];
 }
 
 /** What the workspace saves, with what it needs to compute it. */
@@ -202,6 +224,9 @@ export interface TrackingRecord {
   readonly spentUsd: string | null;
   readonly points: string | null;
   readonly notes: string | null;
+  readonly accounts: readonly AirdropAccount[];
+  /** How the log of the tasks done changes (A9). */
+  readonly log: TaskLogChanges;
 }
 
 /** A card as the definer function takes it (snake case keys). */
@@ -230,7 +255,9 @@ export interface CardRecord {
   readonly time_needed: string | null;
   readonly key_facts: readonly AirdropKeyFact[];
   readonly reviewed_at: string | null;
-  readonly published: boolean;
+  readonly referral: AirdropReferral | null;
+  /** Null: a new card is a draft, a card replaced keeps its state. */
+  readonly published: boolean | null;
   readonly tasks: readonly {
     id?: string | undefined;
     title: string;
@@ -266,6 +293,7 @@ const projectColumns = {
   timeNeeded: airdropProjects.timeNeeded,
   keyFacts: airdropProjects.keyFacts,
   reviewedAt: airdropProjects.reviewedAt,
+  referral: airdropProjects.referral,
   published: airdropProjects.published,
   createdAt: airdropProjects.createdAt,
   updatedAt: airdropProjects.updatedAt,
@@ -288,6 +316,7 @@ const trackingColumns = {
   spentUsd: airdropTracking.spentUsd,
   points: airdropTracking.points,
   notes: airdropTracking.notes,
+  accounts: airdropTracking.accounts,
   updatedAt: airdropTracking.updatedAt,
 };
 
@@ -469,9 +498,93 @@ async function pointsOf(tx: Transaction, projectId: string): Promise<PointsRow[]
   return rows.toReversed();
 }
 
+/** Every day the workspace farmed a card: it checked a task or noted its points. */
+async function farmDaysOf(tx: Transaction, projectId: string): Promise<string[]> {
+  const { rows } = await tx.execute<{ day: string }>(sql`
+    SELECT day::text AS day FROM airdrop_task_log WHERE project_id = ${projectId}
+    UNION
+    SELECT day::text FROM airdrop_points WHERE project_id = ${projectId}`);
+  return rows.map((r) => r.day);
+}
+
+/** The tasks checked in the newest days farmed. */
+async function taskLogOf(tx: Transaction, projectId: string): Promise<TaskLogRow[]> {
+  const { rows } = await tx.execute<{ task_id: string; day: string; title: string }>(sql`
+    SELECT task_id, day::text AS day, title FROM airdrop_task_log
+     WHERE project_id = ${projectId}
+       AND day IN (SELECT DISTINCT day FROM airdrop_task_log WHERE project_id = ${projectId}
+                    ORDER BY day DESC LIMIT ${LOG_DAYS})`);
+  return rows.map((r) => ({ taskId: r.task_id, day: r.day, title: r.title }));
+}
+
+interface FarmedSqlRow extends Record<string, unknown> {
+  project_id: string;
+  points_day: string | null;
+  points_week_ago: string | null;
+  task_day: string | null;
+}
+
+/** For each card the workspace farmed: its last points, those of a week ago, its last task (A9). */
+async function farmedOf(tx: Transaction, weekAgo: string): Promise<Map<string, FarmedRow>> {
+  const { rows } = await tx.execute<FarmedSqlRow>(sql`
+    SELECT ids.project_id,
+           (SELECT max(day)::text FROM airdrop_points p WHERE p.project_id = ids.project_id) AS points_day,
+           (SELECT p.points::text FROM airdrop_points p
+             WHERE p.project_id = ids.project_id AND p.day <= ${weekAgo}::date
+             ORDER BY p.day DESC LIMIT 1) AS points_week_ago,
+           (SELECT max(day)::text FROM airdrop_task_log l WHERE l.project_id = ids.project_id) AS task_day
+      FROM (SELECT project_id FROM airdrop_points UNION SELECT project_id FROM airdrop_task_log) AS ids`);
+  return new Map(
+    rows.map((r) => [r.project_id, { pointsDay: r.points_day, pointsWeekAgo: r.points_week_ago, taskDay: r.task_day }]),
+  );
+}
+
 async function walletIdsOf(tx: Transaction): Promise<Set<string>> {
   const rows = await tx.select({ id: wallets.id }).from(wallets);
   return new Set(rows.map((w) => w.id));
+}
+
+async function notePointsOn(
+  tx: Transaction,
+  tenantId: string,
+  projectId: string,
+  day: string,
+  points: string,
+): Promise<void> {
+  await tx
+    .insert(airdropPoints)
+    .values({ tenantId, projectId, day, points })
+    .onConflictDoUpdate({
+      target: [airdropPoints.tenantId, airdropPoints.projectId, airdropPoints.day],
+      set: { points },
+    });
+}
+
+/** Logs the tasks checked as done on `day` and takes out those unchecked (A9). */
+async function applyLog(
+  tx: Transaction,
+  tenantId: string,
+  projectId: string,
+  day: string,
+  log: TaskLogChanges,
+): Promise<void> {
+  if (log.added.length > 0) {
+    await tx
+      .insert(airdropTaskLog)
+      .values(log.added.map((task) => ({ tenantId, projectId, taskId: task.taskId, day, title: task.title })))
+      .onConflictDoNothing();
+  }
+  for (const task of log.removed) {
+    await tx
+      .delete(airdropTaskLog)
+      .where(
+        and(
+          eq(airdropTaskLog.projectId, projectId),
+          eq(airdropTaskLog.taskId, task.taskId),
+          eq(airdropTaskLog.day, task.day),
+        ),
+      );
+  }
 }
 
 /**
@@ -486,7 +599,8 @@ export class AirdropRepository {
     this.#db = db;
   }
 
-  catalog(ctx: TenantContext): Promise<CatalogRead> {
+  /** The catalog with what the workspace did; `weekAgo` (a day) sets the points of a week ago. */
+  catalog(ctx: TenantContext, weekAgo: string): Promise<CatalogRead> {
     return withTenant(this.#db, ctx, async (tx) => {
       const projects = await tx.select(projectColumns).from(airdropProjects);
       const tasks = await tx.select(taskColumns).from(airdropTasks).orderBy(asc(airdropTasks.position));
@@ -497,6 +611,7 @@ export class AirdropRepository {
         tracking: tracking.map(asTracking),
         lastActivity: await lastActivityOf(tx),
         logos: await logosOf(tx),
+        farmed: await farmedOf(tx, weekAgo),
       };
     });
   }
@@ -533,6 +648,8 @@ export class AirdropRepository {
         walletIds: await walletIdsOf(tx),
         logoAt: logo?.updatedAt,
         points: await pointsOf(tx, projectId),
+        farmDays: await farmDaysOf(tx, projectId),
+        taskLog: await taskLogOf(tx, projectId),
       };
     });
   }
@@ -553,26 +670,51 @@ export class AirdropRepository {
         .from(airdropProjects)
         .where(eq(airdropProjects.id, projectId));
       if (!project) return undefined;
-      const record = build({
+      const previous = await trackingOf(tx, projectId);
+      const { log, ...record } = build({
         tasks: await tasksOf(tx, projectId),
-        previous: await trackingOf(tx, projectId),
+        previous,
         walletIds: await walletIdsOf(tx),
       });
-      const values = { ...record, walletIds: [...record.walletIds], updatedAt: new Date() };
+      const values = {
+        ...record,
+        walletIds: [...record.walletIds],
+        accounts: record.accounts.map((a) => ({ ...a })),
+        updatedAt: new Date(),
+      };
       await tx
         .insert(airdropTracking)
         .values({ tenantId: ctx.tenantId, projectId, ...values })
         .onConflictDoUpdate({ target: [airdropTracking.tenantId, airdropTracking.projectId], set: values });
-      if (record.points !== null) {
-        await tx
-          .insert(airdropPoints)
-          .values({ tenantId: ctx.tenantId, projectId, day, points: record.points })
-          .onConflictDoUpdate({
-            target: [airdropPoints.tenantId, airdropPoints.projectId, airdropPoints.day],
-            set: { points: record.points },
-          });
+      // Saving the tracking again does not note the same points again: only a change is a reading.
+      if (record.points !== null && record.points !== previous?.points) {
+        await notePointsOn(tx, ctx.tenantId, projectId, day, record.points);
       }
+      await applyLog(tx, ctx.tenantId, projectId, day, log);
       return { venue: project.venue as AirdropVenue | null };
+    });
+  }
+
+  /**
+   * Notes the workspace's points on a card as today's (A9), tracking the card as farmed if it was
+   * not tracked; false when the card does not exist.
+   */
+  notePoints(ctx: TenantContext, projectId: string, day: string, points: string): Promise<boolean> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const [project] = await tx
+        .select({ id: airdropProjects.id })
+        .from(airdropProjects)
+        .where(eq(airdropProjects.id, projectId));
+      if (!project) return false;
+      await tx
+        .insert(airdropTracking)
+        .values({ tenantId: ctx.tenantId, projectId, state: 'farming', points })
+        .onConflictDoUpdate({
+          target: [airdropTracking.tenantId, airdropTracking.projectId],
+          set: { points, updatedAt: new Date() },
+        });
+      await notePointsOn(tx, ctx.tenantId, projectId, day, points);
+      return true;
     });
   }
 

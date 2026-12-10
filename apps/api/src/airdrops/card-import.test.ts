@@ -32,8 +32,9 @@ const parsed = cardImport.parse({
 });
 
 describe('card import', () => {
-  it('fills the defaults of a card written by hand: a draft, links and tasks of no kind', () => {
-    expect(parsed.card.published).toBe(false);
+  it('fills the defaults of a card written by hand: no state (kept), no referral, links and tasks of no kind', () => {
+    expect(parsed.card.published).toBeUndefined();
+    expect(parsed.card.referral).toBeNull();
     expect(parsed.card.links[0]?.kind).toBe('other');
     expect(parsed.card.tasks[0]?.kind).toBe('other');
     expect(parsed.logo).toBeNull();

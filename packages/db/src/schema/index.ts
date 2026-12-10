@@ -40,6 +40,7 @@ export {
   airdropPosts,
   airdropProjects,
   airdropProposals,
+  airdropTaskLog,
   airdropTasks,
   airdropTracking,
   airdropUpdates,

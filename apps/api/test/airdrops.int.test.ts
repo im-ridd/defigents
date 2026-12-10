@@ -61,6 +61,12 @@ const card = (name: string, extra: Partial<AirdropCardBody> = {}): AirdropCardBo
   ...extra,
 });
 
+function withoutState(body: AirdropCardBody): AirdropCardBody {
+  const copy = { ...body };
+  delete copy.published;
+  return copy;
+}
+
 async function create(client: TestClient, body: AirdropCardBody): Promise<string> {
   const response = await client.post('/api/operator/airdrops', body);
   expect(response.status, JSON.stringify(response.body)).toBe(200);
@@ -558,5 +564,80 @@ describe('curated cards (A8, ADR 0038)', () => {
     expect((await track(null)).status).toBe(200);
     expect((await read(alice.client, aliceTenant, id)).pointsHistory).toEqual([{ day: day(0), points: '250.5' }]);
     expect((await read(bob, bobTenant, id)).pointsHistory).toEqual([]);
+  });
+});
+
+describe('farming (A9, ADR 0038)', () => {
+  const REFERRAL = { url: 'https://example.com/r/ours', code: 'OURS', benefit: '+5% points' };
+  let id: string;
+
+  it('keeps our referral, and the published state of a card replaced without one', async () => {
+    // No `published`: a new card is a draft, a card replaced keeps its state.
+    const noState = withoutState(card('Reffi', { referral: REFERRAL }));
+    id = await create(alice.client, noState);
+    expect((await list(alice.client, aliceTenant)).projects.find((p) => p.id === id)?.published).toBe(false);
+    expect((await alice.client.post(`/api/operator/airdrops/${id}/publish`, { published: true })).status).toBe(200);
+
+    const replaced = await alice.client.put(`/api/operator/airdrops/${id}`, { ...noState, why: 'Shorter.' });
+    expect(replaced.status, JSON.stringify(replaced.body)).toBe(200);
+    expect(await read(bob, bobTenant, id)).toMatchObject({ published: true, why: 'Shorter.', referral: REFERRAL });
+
+    const noReferral = await alice.client.put(`/api/operator/airdrops/${id}`, { ...noState, referral: null });
+    expect(noReferral.status).toBe(200);
+    expect((await read(bob, bobTenant, id)).referral).toBeNull();
+    const plain = { ...noState, referral: { url: 'http://example.com/r/ours' } };
+    expect(errorCode(await alice.client.put(`/api/operator/airdrops/${id}`, plain))).toBe('INVALID_INPUT');
+  });
+
+  it('keeps the accounts on the project, never what looks like a key', async () => {
+    const path = `/api/tenants/${bobTenant}/airdrops/${id}/tracking`;
+    const body = { state: 'farming', walletIds: [], tasksDone: [], spentUsd: null, notes: null };
+    const account = { label: 'Deposit wallet', address: '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU' };
+    expect((await bob.put(path, { ...body, accounts: [account] })).status).toBe(200);
+    expect((await read(bob, bobTenant, id)).mine?.accounts).toEqual([account]);
+    // A save without accounts (a task checked) keeps them.
+    expect((await bob.put(path, body)).status).toBe(200);
+    expect((await read(bob, bobTenant, id)).mine?.accounts).toEqual([account]);
+
+    const key = { label: 'Oops', address: `0x${'ab'.repeat(32)}` };
+    expect(errorCode(await bob.put(path, { ...body, accounts: [key] }))).toBe('INVALID_INPUT');
+    const seed = { label: 'Oops', address: 'word word word' };
+    expect(errorCode(await bob.put(path, { ...body, accounts: [seed] }))).toBe('INVALID_INPUT');
+  });
+
+  it('logs the tasks checked each day, and takes out one unchecked', async () => {
+    const path = `/api/tenants/${bobTenant}/airdrops/${id}/tracking`;
+    const tasks = (await read(bob, bobTenant, id)).taskList;
+    const ids = tasks.map((task) => task.id);
+    const body = { state: 'farming', walletIds: [], spentUsd: null, notes: null };
+    expect((await bob.put(path, { ...body, tasksDone: ids })).status).toBe(200);
+    // Saving the same again logs nothing twice.
+    expect((await bob.put(path, { ...body, tasksDone: ids })).status).toBe(200);
+    expect((await bob.put(path, { ...body, tasksDone: ids.slice(1) })).status).toBe(200);
+
+    const seen = await read(bob, bobTenant, id);
+    expect(seen.farmLog).toEqual([{ day: day(0), tasks: ['Check in', 'Join Discord'], points: null }]);
+    expect(seen.farming).toEqual({ days: 1, weeks: 1, firstDay: day(0) });
+    expect((await list(bob, bobTenant)).projects.find((p) => p.id === id)?.lastFarmedDay).toBe(day(0));
+    expect((await read(alice.client, aliceTenant, id)).farmLog).toEqual([]);
+  });
+
+  it('notes the points from the list, tracking a card not tracked yet', async () => {
+    const path = `/api/tenants/${aliceTenant}/airdrops/${id}/points`;
+    expect(errorCode(await bob.post(path, { points: '10' }))).toBe('NOT_FOUND');
+    expect(errorCode(await alice.client.post(path, { points: '-1' }))).toBe('INVALID_INPUT');
+    expect((await alice.client.post(path, { points: '1200.5' })).status).toBe(200);
+
+    const seen = (await list(alice.client, aliceTenant)).projects.find((p) => p.id === id);
+    expect(seen).toMatchObject({
+      tracking: 'farming',
+      points: '1200.5',
+      pointsDay: day(0),
+      pointsWeekAgo: null,
+      lastFarmedDay: day(0),
+    });
+    const mine = await read(alice.client, aliceTenant, id);
+    expect(mine.farmLog).toEqual([{ day: day(0), tasks: [], points: '1200.5' }]);
+    expect(mine.pointsHistory).toEqual([{ day: day(0), points: '1200.5' }]);
   });
 });

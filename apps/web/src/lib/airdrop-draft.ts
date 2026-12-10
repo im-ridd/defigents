@@ -51,6 +51,8 @@ export interface CardDraft {
   reviewedAt: string;
   /** Drafts are seen only by the curator. */
   published: boolean;
+  /** Our referral (A9): its link (empty for none), code and what it gives. */
+  referral: { url: string; code: string; benefit: string };
   links: { label: string; url: string; kind: LinkKind }[];
   deadlines: { what: string; date: string }[];
   tasks: { id?: string; title: string; url: string; repeat: TaskRepeat; kind: TaskKind }[];
@@ -83,6 +85,7 @@ export const EMPTY_DRAFT: CardDraft = {
   keyFacts: [],
   reviewedAt: '',
   published: false,
+  referral: { url: '', code: '', benefit: '' },
   links: [],
   deadlines: [],
   tasks: [],
@@ -114,6 +117,11 @@ export function draftOf(card: AirdropCardResponse): CardDraft {
     keyFacts: card.keyFacts.map((f) => ({ ...f, sourceUrl: f.sourceUrl ?? '', asOf: f.asOf ?? '' })),
     reviewedAt: card.reviewedAt ?? '',
     published: card.published,
+    referral: {
+      url: card.referral?.url ?? '',
+      code: card.referral?.code ?? '',
+      benefit: card.referral?.benefit ?? '',
+    },
     links: card.links.map((l) => ({ ...l })),
     deadlines: card.deadlines.map((d) => ({ ...d })),
     tasks: card.taskList.map((t) => ({ id: t.id, title: t.title, url: t.url ?? '', repeat: t.repeat, kind: t.kind })),
@@ -266,6 +274,14 @@ function judgementOf(draft: CardDraft) {
       })),
     reviewedAt: draft.reviewedAt === '' ? null : draft.reviewedAt,
     published: draft.published,
+    referral:
+      draft.referral.url.trim() === ''
+        ? null
+        : {
+            url: draft.referral.url.trim(),
+            code: orNull(draft.referral.code),
+            benefit: orNull(draft.referral.benefit),
+          },
   };
 }
 

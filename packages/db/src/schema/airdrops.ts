@@ -52,6 +52,22 @@ export interface AirdropDeadlineRecord {
   date: string;
 }
 
+/** Our referral for a card (A9): the link, its code and what it gives the user. */
+export interface AirdropReferralRecord {
+  url: string;
+  code: string | null;
+  benefit: string | null;
+}
+
+/**
+ * An account the workspace has on a project (A9): a wallet the protocol made for it, a deposit
+ * address, a user id. Public identifiers only, never keys.
+ */
+export interface AirdropAccountRecord {
+  label: string;
+  address: string;
+}
+
 /** Task id → when it was last marked done (ISO instant). */
 export type TasksDoneRecord = Record<string, string>;
 
@@ -116,6 +132,8 @@ export const airdropProjects = pgTable(
     keyFacts: jsonb('key_facts').$type<AirdropKeyFactRecord[]>().notNull().default([]),
     /** The day the card was last checked against its sources. */
     reviewedAt: date('reviewed_at', { mode: 'string' }),
+    /** Our referral (A9): the page shows it as the way to join. */
+    referral: jsonb('referral').$type<AirdropReferralRecord>(),
     /** False for a draft, seen only by the curator. Cards saved before A8 are published. */
     published: boolean('published').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -148,6 +166,10 @@ export const airdropProjects = pgTable(
     check('airdrop_projects_capital', sql`length(${t.capital}) BETWEEN 1 AND 80`),
     check('airdrop_projects_time', sql`length(${t.timeNeeded}) BETWEEN 1 AND 80`),
     check('airdrop_projects_key_facts', sql`jsonb_array_length(${t.keyFacts}) <= 20`),
+    check(
+      'airdrop_projects_referral',
+      sql`jsonb_typeof(${t.referral}) = 'object' AND ${t.referral}->>'url' ~ ${HTTPS} AND length(${t.referral}->>'url') <= 2048`,
+    ),
   ],
 );
 
@@ -221,10 +243,13 @@ export const airdropTracking = pgTable(
     notes: text('notes'),
     /** Points earned, typed by hand (A5): no venue publishes them. Exact decimal. */
     points: numeric('points'),
+    /** Its accounts on the project that are not wallets of the workspace (A9). */
+    accounts: jsonb('accounts').$type<AirdropAccountRecord[]>().notNull().default([]),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     primaryKey({ columns: [t.tenantId, t.projectId] }),
+    check('airdrop_tracking_accounts', sql`jsonb_array_length(${t.accounts}) <= 10`),
     check('airdrop_tracking_state', sql`${t.state} IN ('watching', 'farming', 'done', 'skipped')`),
     check('airdrop_tracking_spent', sql`${t.spentUsd} >= 0`),
     check('airdrop_tracking_points', sql`${t.points} >= 0`),
@@ -523,5 +548,28 @@ export const airdropPoints = pgTable(
   (t) => [
     primaryKey({ columns: [t.tenantId, t.projectId, t.day] }),
     check('airdrop_points_points', sql`${t.points} >= 0`),
+  ],
+);
+
+/**
+ * The tasks a workspace did, day by day (A9): a row each time a task is checked, removed when it is
+ * unchecked. The title is kept as it was, so the history outlives a task renamed or dropped.
+ */
+export const airdropTaskLog = pgTable(
+  'airdrop_task_log',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => airdropProjects.id, { onDelete: 'cascade' }),
+    taskId: uuid('task_id').notNull(),
+    day: date('day', { mode: 'string' }).notNull(),
+    title: text('title').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.projectId, t.taskId, t.day] }),
+    check('airdrop_task_log_title', sql`length(${t.title}) BETWEEN 1 AND 200`),
   ],
 );

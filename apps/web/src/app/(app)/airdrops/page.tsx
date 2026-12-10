@@ -3,7 +3,7 @@
 import type { AirdropStatus, AirdropSummary } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, useState, type JSX } from 'react';
-import { AirdropTile } from '@/components/airdrops/airdrop-tile.tsx';
+import { AirdropTile, type TileActions } from '@/components/airdrops/airdrop-tile.tsx';
 import { AlertsCard, RewardsCard } from '@/components/airdrops/alerts.tsx';
 import { Alert, Page, SectionTitle, ShowMore } from '@/components/ui.tsx';
 import { sectionsOf, STATUS_LABELS } from '@/lib/airdrops.ts';
@@ -23,11 +23,15 @@ const STATUS_HINTS: Readonly<Record<AirdropStatus, string>> = {
 /** Ended or skipped cards shown before "Show more". */
 const PAST_SHOWN = 3;
 
-function Tiles({ projects, now }: Readonly<{ projects: readonly AirdropSummary[]; now: Date }>): JSX.Element {
+function Tiles({
+  projects,
+  now,
+  actions,
+}: Readonly<{ projects: readonly AirdropSummary[]; now: Date; actions?: TileActions | undefined }>): JSX.Element {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {projects.map((p) => (
-        <AirdropTile key={p.id} project={p} now={now} />
+        <AirdropTile key={p.id} project={p} now={now} actions={actions} />
       ))}
     </div>
   );
@@ -42,12 +46,13 @@ function HowItWorks(): JSX.Element {
         <li>
           A card is a project where there is something to do: farm points or claim tokens. We pick it from a curated
           channel, research it and write the card ourselves, with our take and its risks; news about it goes in its
-          timeline.
+          timeline. Where we have a referral, the card&apos;s join button uses it and says so.
         </li>
         <li>
-          Track a card to note your wallets, tasks, costs and points, also for airdrops farmed off chain. Where the
-          project allows it, the app reads by itself your activity on its contracts or trading venue, and it warns you
-          about claims, snapshots and deadlines.
+          Track a card to note your tasks day by day and your points (from the list too), your wallets and the accounts
+          the project gave you, and what you spent, also for airdrops farmed off chain. Where the project allows it, the
+          app reads by itself your activity on its contracts or trading venue, and it warns you about claims, snapshots
+          and deadlines.
         </li>
         <li>
           It cannot know whether you are eligible nor how much you will get: projects do not publish that in advance. It
@@ -58,14 +63,18 @@ function HowItWorks(): JSX.Element {
   );
 }
 
-function Mine({ projects, now }: Readonly<{ projects: readonly AirdropSummary[]; now: Date }>): JSX.Element {
+function Mine({
+  projects,
+  now,
+  actions,
+}: Readonly<{ projects: readonly AirdropSummary[]; now: Date; actions: TileActions | undefined }>): JSX.Element {
   return (
     <section>
       <SectionTitle title="My airdrops" count={projects.length} hint="The cards you track." />
       {projects.length === 0 ? (
         <p className="text-sm text-zinc-500">Nothing tracked yet: open an opportunity below and track it.</p>
       ) : (
-        <Tiles projects={projects} now={now} />
+        <Tiles projects={projects} now={now} actions={actions} />
       )}
     </section>
   );
@@ -149,11 +158,13 @@ function RadarLink(): JSX.Element {
 export default function AirdropsPage(): JSX.Element {
   const { me, tenant } = useSession();
   const load = useCallback(() => (tenant ? api.airdrops(tenant.id) : Promise.resolve(undefined)), [tenant]);
-  const { data, error } = useApiData(load, cacheKey('airdrops', tenant?.id));
+  const { data, error, reload } = useApiData(load, cacheKey('airdrops', tenant?.id));
   const [now] = useState(() => new Date());
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
   if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
   const sections = sectionsOf(data.projects);
+  const canEdit = tenant?.role === 'owner' || tenant?.role === 'admin';
+  const actions = tenant && canEdit ? { tenantId: tenant.id, onSaved: reload } : undefined;
   return (
     <Page
       width="wide"
@@ -177,7 +188,7 @@ export default function AirdropsPage(): JSX.Element {
       {tenant ? (
         <MyAlerts tenantId={tenant.id} canDismiss={tenant.role === 'owner' || tenant.role === 'admin'} />
       ) : null}
-      <Mine projects={sections.mine} now={now} />
+      <Mine projects={sections.mine} now={now} actions={actions} />
       <Opportunities groups={sections.opportunities} now={now} />
       <Past projects={sections.past} now={now} />
     </Page>

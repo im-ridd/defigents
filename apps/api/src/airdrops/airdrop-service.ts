@@ -12,10 +12,12 @@ import type {
 import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
 import { ForbiddenError, NotFoundError } from '../errors.ts';
+import { farmingView, farmLog, taskLogChanges } from './airdrop-farming.ts';
 import { logoBytes } from './airdrop-logo.ts';
 import type {
   AirdropRepository,
   CardRecord,
+  FarmedRow,
   LogoRow,
   ProjectRow,
   StoredLink,
@@ -53,6 +55,13 @@ export interface AirdropDeps {
 }
 
 const NO_PRICES: FeePrices = { decimals: new Map(), priceAt: () => undefined };
+const DAY_MS = 86_400_000;
+/** The days farmed a card shows. */
+const LOG_SHOWN = 60;
+const NOT_FARMED: FarmedRow = { pointsDay: null, pointsWeekAgo: null, taskDay: null };
+
+/** The later of two days, if any. */
+const laterDay = (a: string | null, b: string | null): string | null => (a === null || (b !== null && b > a) ? b : a);
 
 /** The later of two moments, if any. */
 function latest(a: Date | undefined, b: Date | null | undefined): Date | undefined {
@@ -68,9 +77,10 @@ interface SummaryInput {
   readonly now: Date;
   readonly lastActivity: Date | undefined;
   readonly logoAt: Date | undefined;
+  readonly farmed: FarmedRow;
 }
 
-function summary(project: ProjectRow, { tasks, tracking, now, lastActivity, logoAt }: SummaryInput) {
+function summary(project: ProjectRow, { tasks, tracking, now, lastActivity, logoAt, farmed }: SummaryInput) {
   return {
     id: project.id,
     name: project.name,
@@ -89,6 +99,10 @@ function summary(project: ProjectRow, { tasks, tracking, now, lastActivity, logo
     tasksDone: tracking ? countDone(tasks, tracking.tasksDone, now) : 0,
     tracking: tracking?.state ?? null,
     lastActivityAt: lastActivity ?? null,
+    points: tracking?.points ?? null,
+    pointsDay: farmed.pointsDay,
+    pointsWeekAgo: farmed.pointsWeekAgo,
+    lastFarmedDay: laterDay(farmed.pointsDay, farmed.taskDay),
     updatedAt: project.updatedAt,
   };
 }
@@ -98,6 +112,20 @@ const toView = (s: ReturnType<typeof summary>): AirdropSummary => ({
   lastActivityAt: s.lastActivityAt?.toISOString() ?? null,
   updatedAt: s.updatedAt.toISOString(),
 });
+
+/** What the card's own reads say the workspace farmed, as the list reads it for every card. */
+function farmedOfCard(
+  points: readonly { day: string; points: string }[],
+  taskLog: readonly { day: string }[],
+  now: Date,
+): FarmedRow {
+  const weekAgo = utcDay(new Date(now.getTime() - 7 * DAY_MS));
+  return {
+    pointsDay: points.at(-1)?.day ?? null,
+    pointsWeekAgo: points.findLast((p) => p.day <= weekAgo)?.points ?? null,
+    taskDay: taskLog.reduce<string | null>((last, row) => laterDay(last, row.day), null),
+  };
+}
 
 /** Links saved before A8 have no kind. */
 const withKind = (link: StoredLink): AirdropLink => ({ label: link.label, url: link.url, kind: link.kind ?? 'other' });
@@ -129,7 +157,10 @@ export function cardRecord(body: AirdropCardBody): CardRecord {
     time_needed: body.timeNeeded ?? null,
     key_facts: body.keyFacts ?? [],
     reviewed_at: body.reviewedAt ?? null,
-    published: body.published ?? false,
+    referral: body.referral
+      ? { url: body.referral.url, code: body.referral.code ?? null, benefit: body.referral.benefit ?? null }
+      : null,
+    published: body.published ?? null,
     tasks: body.tasks.map((task) => ({ ...task, kind: task.kind ?? 'other' })),
   };
 }
@@ -162,8 +193,8 @@ export class AirdropService {
 
   async list(session: SessionContext, tenantId: string): Promise<AirdropsResponse> {
     const ctx = await this.#access(session, tenantId, false);
-    const read = await this.#deps.airdrops.catalog(ctx);
     const now = this.#now();
+    const read = await this.#deps.airdrops.catalog(ctx, utcDay(new Date(now.getTime() - 7 * DAY_MS)));
     const tasks = Map.groupBy(read.tasks, (t) => t.projectId);
     const tracking = new Map(read.tracking.map((t) => [t.projectId, t]));
     const drafts = await this.#seesDrafts(session, read.projects);
@@ -176,6 +207,7 @@ export class AirdropService {
           now,
           lastActivity: read.lastActivity.get(p.id),
           logoAt: read.logos.get(p.id),
+          farmed: read.farmed.get(p.id) ?? NOT_FARMED,
         }),
       )
       .toSorted(byUrgency)
@@ -207,6 +239,7 @@ export class AirdropService {
           now,
           lastActivity: latest(activity.at(-1)?.ts, read.trading?.totals.lastAt),
           logoAt: read.logoAt,
+          farmed: farmedOfCard(read.points, read.taskLog, now),
         }),
       ),
       backers: [...project.backers],
@@ -217,6 +250,7 @@ export class AirdropService {
       timeNeeded: project.timeNeeded,
       keyFacts: [...project.keyFacts],
       reviewedAt: project.reviewedAt,
+      referral: project.referral,
       links: project.links.map(withKind),
       deadlines: sortedDeadlines(project.deadlines),
       sourceUrl: project.sourceUrl,
@@ -246,10 +280,13 @@ export class AirdropService {
             spentUsd: tracking.spentUsd,
             points: tracking.points,
             notes: tracking.notes,
+            accounts: tracking.accounts.map((a) => ({ ...a })),
             updatedAt: tracking.updatedAt.toISOString(),
           }
         : null,
       pointsHistory: read.points.map((p) => ({ ...p })),
+      farming: farmingView(read.farmDays),
+      farmLog: farmLog(read.taskLog, read.points, LOG_SHOWN),
       createdAt: project.createdAt.toISOString(),
     };
   }
@@ -257,17 +294,31 @@ export class AirdropService {
   async track(session: SessionContext, tenantId: string, projectId: string, body: AirdropTrackingBody): Promise<void> {
     const ctx = await this.#access(session, tenantId, true);
     const now = this.#now();
-    const build = ({ tasks, previous, walletIds }: TrackingInput): TrackingRecord => ({
-      state: body.state,
-      walletIds: keptIds(body.walletIds, walletIds),
-      tasksDone: mergeTasksDone(tasks, previous?.tasksDone ?? {}, body.tasksDone, now),
-      spentUsd: body.spentUsd,
-      points: body.points ?? null,
-      notes: body.notes === null || body.notes === '' ? null : body.notes,
-    });
+    const build = ({ tasks, previous, walletIds }: TrackingInput): TrackingRecord => {
+      const before = previous?.tasksDone ?? {};
+      const tasksDone = mergeTasksDone(tasks, before, body.tasksDone, now);
+      return {
+        state: body.state,
+        walletIds: keptIds(body.walletIds, walletIds),
+        tasksDone,
+        spentUsd: body.spentUsd,
+        points: body.points ?? null,
+        notes: body.notes === null || body.notes === '' ? null : body.notes,
+        accounts: body.accounts ?? previous?.accounts ?? [],
+        log: taskLogChanges(tasks, before, tasksDone, now),
+      };
+    };
     const saved = await this.#deps.airdrops.saveTracking(ctx, projectId, utcDay(now), build);
     if (saved === undefined) throw new NotFoundError('Airdrop not found');
     if (saved.venue !== null && body.state !== 'skipped') await this.#deps.refreshVenues?.();
+  }
+
+  /** Notes the workspace's points as today's (A9): from the list, without opening the card. */
+  async notePoints(session: SessionContext, tenantId: string, projectId: string, points: string): Promise<void> {
+    const ctx = await this.#access(session, tenantId, true);
+    if (!(await this.#deps.airdrops.notePoints(ctx, projectId, utcDay(this.#now()), points))) {
+      throw new NotFoundError('Airdrop not found');
+    }
   }
 
   async untrack(session: SessionContext, tenantId: string, projectId: string): Promise<void> {

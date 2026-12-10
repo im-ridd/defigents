@@ -6,12 +6,13 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX, type ReactNode } from 'react';
 import { ActivityCard, ActivityMissing } from '@/components/airdrops/activity.tsx';
 import { ProjectLogo } from '@/components/airdrops/logo.tsx';
+import { FarmLog, MyFarming } from '@/components/airdrops/my-farming.tsx';
 import { ProjectData, ProjectDataMissing } from '@/components/airdrops/project-data.tsx';
 import { TaskList } from '@/components/airdrops/task-list.tsx';
 import { Timeline } from '@/components/airdrops/timeline.tsx';
-import { CostCard, TradingCard } from '@/components/airdrops/trading.tsx';
+import { TradingCard } from '@/components/airdrops/trading.tsx';
 import { TrackingCard } from '@/components/airdrops/tracking.tsx';
-import { Alert, Badge, Button, Card } from '@/components/ui.tsx';
+import { Alert, Badge, Button, Card, cn } from '@/components/ui.tsx';
 import {
   CATEGORY_LABELS,
   COST_LABELS,
@@ -51,9 +52,20 @@ function External({ href, children }: Readonly<{ href: string; children: ReactNo
 /** A day of the card (`2026-12-10`) as the pages show dates. */
 const day = (date: string): string => formatDate(`${date}T00:00:00Z`);
 
-/** Our judgement (A8): priority, why it is worth it, the risks, and when the card was last checked. */
+/** The risks shown before "Show all". */
+const RISKS_SHOWN = 3;
+/** A longer "why" is cut to three lines until "Read more". */
+const WHY_SHORT = 280;
+
+/**
+ * Our judgement (A8), kept short (A9): priority, why it is worth it in three lines, the main risks;
+ * the rest on "Read more".
+ */
 function OurTake({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.Element | null {
+  const [open, setOpen] = useState(false);
   if (card.why === '' && card.risks.length === 0 && card.priority === null) return null;
+  const long = card.why.length > WHY_SHORT || card.why.includes('\n') || card.risks.length > RISKS_SHOWN;
+  const risks = open ? card.risks : card.risks.slice(0, RISKS_SHOWN);
   return (
     <Card title="Our take" description={card.reviewedAt ? `Reviewed ${day(card.reviewedAt)}` : undefined}>
       {card.priority ? (
@@ -61,16 +73,29 @@ function OurTake({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.Element
           <Badge tone={PRIORITY_TONE[card.priority]}>{PRIORITY_LABELS[card.priority]}</Badge>
         </div>
       ) : null}
-      {card.why ? <p className="text-sm whitespace-pre-wrap text-zinc-200">{card.why}</p> : null}
-      {card.risks.length > 0 ? (
+      {card.why ? (
+        <p className={cn('text-sm whitespace-pre-wrap text-zinc-200', open ? null : 'line-clamp-3')}>{card.why}</p>
+      ) : null}
+      {risks.length > 0 ? (
         <div className="mt-4">
-          <p className="mb-1.5 text-xs font-medium tracking-wide text-zinc-400 uppercase">Risks</p>
+          <p className="mb-1.5 text-xs font-medium tracking-wide text-zinc-400 uppercase">Main risks</p>
           <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-300">
-            {card.risks.map((risk) => (
+            {risks.map((risk) => (
               <li key={risk}>{risk}</li>
             ))}
           </ul>
         </div>
+      ) : null}
+      {long ? (
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(!open);
+          }}
+          className="mt-3 text-sm text-emerald-300 hover:underline"
+        >
+          {open ? 'Read less' : 'Read more'}
+        </button>
       ) : null}
     </Card>
   );
@@ -183,6 +208,37 @@ function Deadlines({ card, now }: Readonly<{ card: AirdropCardResponse; now: Dat
   );
 }
 
+/**
+ * What there is to know about the project but is not needed to farm it (A9), folded: key facts,
+ * details and links, the public data read about it, the timeline of news.
+ */
+function MoreAbout({
+  card,
+  now,
+  curator,
+  onSaved,
+}: Readonly<{ card: AirdropCardResponse; now: Date; curator: boolean; onSaved: () => Promise<void> }>) {
+  return (
+    <details className="group rounded-2xl border border-zinc-800 bg-zinc-900/60">
+      <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-zinc-100 sm:px-6">
+        More about the project
+        <span className="ml-2 font-normal text-zinc-500">key facts, links, funding, news</span>
+      </summary>
+      <div className="grid gap-6 border-t border-zinc-800 p-4 sm:p-6 lg:grid-cols-2">
+        <div className="space-y-6">
+          <KeyFacts card={card} />
+          <Timeline projectId={card.id} updates={card.updates} curator={curator} onSaved={onSaved} />
+        </div>
+        <div className="space-y-6">
+          <Details card={card} />
+          {card.facts ? <ProjectData facts={card.facts} now={now} /> : null}
+          {!card.facts && curator ? <ProjectDataMissing /> : null}
+        </div>
+      </div>
+    </details>
+  );
+}
+
 /** The curator publishes a draft, or takes the card back to draft. */
 function PublishButton({ card, onSaved }: Readonly<{ card: AirdropCardResponse; onSaved: () => void }>) {
   const [busy, setBusy] = useState(false);
@@ -213,6 +269,33 @@ function PublishButton({ card, onSaved }: Readonly<{ card: AirdropCardResponse; 
   );
 }
 
+/**
+ * The way to join (A9): our referral when the card has one, marked as ours with what it gives;
+ * otherwise the project's app.
+ */
+function Join({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.Element | null {
+  const href = card.referral?.url ?? card.links.find((link) => link.kind === 'app')?.url;
+  if (href === undefined) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400"
+    >
+      {card.referral ? 'Join with our link' : 'Open the app'}
+    </a>
+  );
+}
+
+/** What our referral is, under the buttons: it is ours, its code and what it gives. */
+function ReferralTerms({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.Element | null {
+  const referral = card.referral;
+  if (referral === null) return null;
+  const terms = ['Our referral link', referral.code ? `code ${referral.code}` : null, referral.benefit];
+  return <p className="text-xs text-zinc-500">{terms.filter((t) => t !== null).join(' · ')}</p>;
+}
+
 function Header({
   card,
   curator,
@@ -239,17 +322,23 @@ function Header({
             </div>
           </div>
         </div>
-        {curator ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <PublishButton card={card} onSaved={onSaved} />
-            <Link
-              href={`/airdrops/edit?id=${card.id}`}
-              className="rounded-lg bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-100 hover:bg-zinc-700"
-            >
-              Edit card
-            </Link>
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-start gap-2">
+            <Join card={card} />
+            {curator ? (
+              <>
+                <PublishButton card={card} onSaved={onSaved} />
+                <Link
+                  href={`/airdrops/edit?id=${card.id}`}
+                  className="rounded-lg bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-100 hover:bg-zinc-700"
+                >
+                  Edit card
+                </Link>
+              </>
+            ) : null}
           </div>
-        ) : null}
+          <ReferralTerms card={card} />
+        </div>
       </div>
     </header>
   );
@@ -275,17 +364,16 @@ function Project({ id }: Readonly<{ id: string }>): JSX.Element {
       <Header card={card} curator={me.operator} onSaved={() => void reload()} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <OurTake card={card} />
+          <MyFarming tenantId={tenant.id} card={card} canEdit={canEdit} now={now} onSaved={reload} />
           {/* On phones the deadlines come before the tasks; from the large breakpoint, in the side column. */}
           {deadlines ? (
             <div className="lg:hidden">
               <Deadlines card={card} now={now} />
             </div>
           ) : null}
-          <WhatItTakes card={card} />
           <TaskList tenantId={tenant.id} card={card} canEdit={canEdit} onSaved={reload} />
-          <KeyFacts card={card} />
-          <Timeline projectId={card.id} updates={card.updates} curator={me.operator} onSaved={reload} />
+          <OurTake card={card} />
+          <FarmLog card={card} />
         </div>
         <div className="space-y-6">
           {deadlines ? (
@@ -293,13 +381,10 @@ function Project({ id }: Readonly<{ id: string }>): JSX.Element {
               <Deadlines card={card} now={now} />
             </div>
           ) : null}
-          <Details card={card} />
-          {card.facts ? <ProjectData facts={card.facts} now={now} /> : null}
-          {!card.facts && me.operator ? <ProjectDataMissing /> : null}
+          <WhatItTakes card={card} />
           <ActivityCard card={card} now={now} />
           {card.activity === null && card.trading === null && me.operator ? <ActivityMissing /> : null}
           <TradingCard card={card} now={now} />
-          <CostCard card={card} />
           <TrackingCard
             tenantId={tenant.id}
             card={card}
@@ -309,6 +394,7 @@ function Project({ id }: Readonly<{ id: string }>): JSX.Element {
           />
         </div>
       </div>
+      <MoreAbout card={card} now={now} curator={me.operator} onSaved={reload} />
     </div>
   );
 }
@@ -320,8 +406,9 @@ function ProjectFromAddress(): JSX.Element {
 }
 
 /**
- * An airdrop card (A8 layout, the same for every kind of airdrop): our take, what it takes and
- * the tasks, the key facts and the timeline, and what this workspace does about it.
+ * An airdrop card (A9 layout, the same for every kind of airdrop): what the workspace farmed and
+ * the tasks first, our take in short, the history; what it takes and the activity read beside;
+ * everything else about the project folded at the bottom.
  */
 export default function AirdropPage(): JSX.Element {
   return (

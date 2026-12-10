@@ -34,6 +34,10 @@ const project = (id: string, status: AirdropSummary['status'], date: string | nu
   tasksDone: 0,
   tracking: null,
   lastActivityAt: null,
+  points: null,
+  pointsDay: null,
+  pointsWeekAgo: null,
+  lastFarmedDay: null,
   updatedAt: NOW.toISOString(),
 });
 

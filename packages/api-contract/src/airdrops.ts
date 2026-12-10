@@ -90,6 +90,30 @@ export const airdropKeyFact = z.object({
 });
 export type AirdropKeyFact = z.infer<typeof airdropKeyFact>;
 
+/** Our referral for a card (A9): the page offers it as the way to join, marked as ours. */
+export const airdropReferral = z.object({
+  url: httpsUrl,
+  code: shortText(60).nullable().default(null),
+  /** What joining with it gives the user ("+5% points"); null when nothing. */
+  benefit: shortText(120).nullable().default(null),
+});
+export type AirdropReferral = z.infer<typeof airdropReferral>;
+
+/** A private key or seed is never stored: 64 hex digits, or several words. */
+const SECRET_LIKE = /^(?:0x)?[0-9a-fA-F]{64}$/;
+
+/**
+ * An account the workspace has on a project that is not one of its wallets (A9): a wallet the
+ * protocol made for it, a deposit address, a user id. Public identifiers only.
+ */
+export const airdropAccount = z.object({
+  label: shortText(40),
+  address: shortText(100)
+    .regex(/^\S+$/, 'One word: an address or an id')
+    .refine((value) => !SECRET_LIKE.test(value), { message: 'Looks like a private key: only public addresses' }),
+});
+export type AirdropAccount = z.infer<typeof airdropAccount>;
+
 export const airdropDeadline = z.object({ what: shortText(120), date: z.iso.date() });
 export type AirdropDeadline = z.infer<typeof airdropDeadline>;
 
@@ -250,6 +274,13 @@ export const airdropSummary = z.object({
    * last fill on the project's venue (A5).
    */
   lastActivityAt: isoDate.nullable(),
+  /** The points the workspace noted last (A9), and the day it did. */
+  points: decimalString.nullable(),
+  pointsDay: z.iso.date().nullable(),
+  /** The points it had seven days ago (its last note until then), for the week's progress. */
+  pointsWeekAgo: decimalString.nullable(),
+  /** The last day the workspace checked a task or noted its points (A9). */
+  lastFarmedDay: z.iso.date().nullable(),
   updatedAt: isoDate,
 });
 export type AirdropSummary = z.infer<typeof airdropSummary>;
@@ -287,6 +318,8 @@ export const airdropTrackingView = z.object({
   /** Points earned, typed by hand. */
   points: decimalString.nullable(),
   notes: z.string().nullable(),
+  /** Its accounts on the project that are not wallets of the workspace (A9). */
+  accounts: z.array(airdropAccount),
   updatedAt: isoDate,
 });
 export type AirdropTrackingView = z.infer<typeof airdropTrackingView>;
@@ -294,6 +327,23 @@ export type AirdropTrackingView = z.infer<typeof airdropTrackingView>;
 /** Points the workspace had on a day, as typed (A8). */
 export const airdropPointsView = z.object({ day: z.iso.date(), points: decimalString });
 export type AirdropPointsView = z.infer<typeof airdropPointsView>;
+
+/** A day the workspace farmed (A9): the tasks it checked and the points it noted. */
+export const airdropFarmDayView = z.object({
+  day: z.iso.date(),
+  tasks: z.array(z.string()),
+  points: decimalString.nullable(),
+});
+export type AirdropFarmDayView = z.infer<typeof airdropFarmDayView>;
+
+/** How long the workspace has been farming a card (A9), from the days it checked tasks or noted points. */
+export const airdropFarmingView = z.object({
+  days: z.number().int().nonnegative(),
+  /** Distinct ISO weeks (Monday to Sunday, UTC). */
+  weeks: z.number().int().nonnegative(),
+  firstDay: z.iso.date().nullable(),
+});
+export type AirdropFarmingView = z.infer<typeof airdropFarmingView>;
 
 export const airdropCardResponse = airdropSummary.extend({
   backers: z.array(z.string()),
@@ -307,6 +357,7 @@ export const airdropCardResponse = airdropSummary.extend({
   keyFacts: z.array(airdropKeyFact),
   /** The day the card was last checked against its sources. */
   reviewedAt: z.iso.date().nullable(),
+  referral: airdropReferral.nullable(),
   links: z.array(airdropLink),
   /** Every deadline, earliest first. */
   deadlines: z.array(airdropDeadline),
@@ -333,6 +384,9 @@ export const airdropCardResponse = airdropSummary.extend({
   mine: airdropTrackingView.nullable(),
   /** The workspace's points over time, oldest first; empty when it never typed any. */
   pointsHistory: z.array(airdropPointsView),
+  farming: airdropFarmingView,
+  /** The days farmed, newest first (the last 60). */
+  farmLog: z.array(airdropFarmDayView),
   createdAt: isoDate,
 });
 export type AirdropCardResponse = z.infer<typeof airdropCardResponse>;
@@ -361,8 +415,20 @@ export const airdropTrackingBody = z.object({
     .nullable()
     .default(null),
   notes: z.string().trim().max(2000).nullable(),
+  /** The accounts on the project (A9); absent keeps those saved. */
+  accounts: z.array(airdropAccount).max(10).optional(),
 });
 export type AirdropTrackingBody = z.input<typeof airdropTrackingBody>;
+
+/** Points noted from the list or the card (A9): saved as today's, the card tracked as farmed. */
+export const airdropPointsBody = z.object({
+  points: z
+    .string()
+    .trim()
+    .regex(/^\d+(?:\.\d+)?$/)
+    .max(30),
+});
+export type AirdropPointsBody = z.input<typeof airdropPointsBody>;
 
 // ---------------------------------------------------------------------------------------------
 // Curation: the platform's own account only (ADR 0031); anyone else finds nothing.
@@ -401,8 +467,10 @@ export const airdropCardBody = z.object({
   timeNeeded: shortText(80).nullable().default(null),
   keyFacts: z.array(airdropKeyFact).max(20).default([]),
   reviewedAt: z.iso.date().nullable().default(null),
-  /** Drafts are seen only by the curator. */
-  published: z.boolean().default(false),
+  /** Drafts are seen only by the curator. Absent: a new card is a draft, a card replaced keeps its state. */
+  published: z.boolean().optional(),
+  /** Our referral (A9); null when we have none. */
+  referral: airdropReferral.nullable().default(null),
   links: z.array(airdropLink).max(20),
   deadlines: z.array(airdropDeadline).max(10),
   sourceUrl: httpsUrl.nullable(),

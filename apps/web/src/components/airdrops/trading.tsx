@@ -2,7 +2,7 @@ import type { AirdropCardResponse, AirdropTradingView } from '@defigents/api-con
 import type { JSX } from 'react';
 import { Alert, Card } from '@/components/ui.tsx';
 import { idleDays, VENUE_LABELS } from '@/lib/airdrops.ts';
-import { formatAgo, formatAmount, formatDate, formatUsd } from '@/lib/format.ts';
+import { formatAgo, formatDate, formatUsd } from '@/lib/format.ts';
 import { agoLabel, Row } from './rows.tsx';
 
 const pnlTone = (value: string | null): string => {
@@ -82,67 +82,5 @@ export function TradingCard({ card, now }: Readonly<{ card: AirdropCardResponse;
         </p>
       )}
     </Card>
-  );
-}
-
-/** What the airdrop cost the workspace so far and, with the points noted, what each point cost (A5). */
-export function CostCard({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.Element | null {
-  const costs = card.costs;
-  if (costs === null) return null;
-  return (
-    <Card title="Cost" description="Network fees, venue fees and what you noted as spent.">
-      <dl className="divide-y divide-zinc-800 text-sm">
-        <Row label="Spent so far">{formatUsd(costs.totalUsd)}</Row>
-        <Row label="Points">{costs.points === null ? '—' : formatAmount(costs.points)}</Row>
-        <Row label="Cost per point">
-          {costs.perPointUsd === null ? '—' : `$${formatAmount(costs.perPointUsd)}`}
-          {costs.points === null ? (
-            <span className="block text-xs text-zinc-500">note the points in My tracking</span>
-          ) : null}
-        </Row>
-      </dl>
-      <PointsHistory history={card.pointsHistory} />
-    </Card>
-  );
-}
-
-/** At most this many days of the points history are listed. */
-const HISTORY_SHOWN = 8;
-
-/**
- * The points noted day by day (A8), newest first, with what each reading added: the progress of
- * programs that only show points on their own site.
- */
-function PointsHistory({ history }: Readonly<{ history: AirdropCardResponse['pointsHistory'] }>): JSX.Element | null {
-  if (history.length < 2) return null;
-  const rows = history
-    .map((entry, i) => ({ ...entry, added: i === 0 ? null : Number(entry.points) - Number(history[i - 1]?.points) }))
-    .toReversed()
-    .slice(0, HISTORY_SHOWN);
-  return (
-    <div className="mt-4">
-      <p className="mb-1 text-xs font-medium text-zinc-400">Points over time</p>
-      <ul className="space-y-1 text-xs">
-        {rows.map((row) => (
-          <li key={row.day} className="flex justify-between gap-3 tabular-nums">
-            <span className="text-zinc-500">{formatDate(`${row.day}T00:00:00Z`)}</span>
-            <span className="text-zinc-200">
-              {formatAmount(row.points)}
-              <Added value={row.added} />
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function Added({ value }: Readonly<{ value: number | null }>): JSX.Element | null {
-  if (value === null || value === 0) return null;
-  return (
-    <span className={value > 0 ? 'ml-2 text-emerald-300' : 'ml-2 text-red-300'}>
-      {value > 0 ? '+' : ''}
-      {formatAmount(String(value))}
-    </span>
   );
 }
