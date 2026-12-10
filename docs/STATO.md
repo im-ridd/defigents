@@ -238,11 +238,11 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ### Fatto finora (in breve)
 Fasi 0, 1 e 1b (reti, staking nativo, saldi manuali), 3 (Earn), 4 (storico e valore passato), 4b (Analytics: 4b-1
 composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange in sola lettura), pagina operatore,
-Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino), A8a (schede curate) e A8c (radar). I dettagli stanno nei piani e negli ADR.
+Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino) e A8 (schede curate, radar, skill per le analisi, prime schede). I dettagli stanno nei piani e negli ADR.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
 1. **SM-3** dopo il 19/12 (vedi Scadenze).
-2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A7, A8a e A8c fatti; restano A8d (prime analisi) e la skill del repository (A8b). Restano l'interruttore della pubblicazione automatica
+2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A8 fatti (schede curate, radar, skill `airdrop-card`, prime analisi: TxFlow e Metric in bozza). Restano l'interruttore della pubblicazione automatica
    (ormai superato dal radar, da togliere dal piano), la firma dei claim dall'app (ADR 0007) e gli avvisi fuori dall'app (fase degli
    alert).
 3. Altre analisi rimandate dall'utente come "belle da avere": soldi fermi, rendimento contro BTC/ETH, rischio

@@ -54,4 +54,6 @@ Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQub
 - Ogni scelta architetturale importante → ADR in `docs/adr/` (template: contesto, decisione, alternative, conseguenze, quando rivederla).
 - Se una richiesta o una scelta del brief sembra sbagliata o rischiosa, dirlo e proporre un'alternativa.
 - Test per ogni adapter con fixture registrate, mai chiamate live in CI: ogni adapter passa la suite di `@defigents/providers/testing` per la sua capacità. Le fixture si registrano con `pnpm --filter <pacchetto> record-fixtures`, solo su indirizzi pubblici noti; dopo la registrazione verificare che nessuna chiave sia finita nei file.
+- Schede degli airdrop (analisi di un candidato del radar, scrittura e caricamento come bozza): seguire la skill
+  `.claude/skills/airdrop-card`.
 - A fine fase: `pnpm check` verde, README aggiornato, riepilogo di cosa è fatto, cosa resta e cosa non si è potuto verificare.

@@ -102,6 +102,12 @@ browser dell'utente non chiama siti di terzi.
   "Watching" (prima quelli con post nuovi dopo la decisione), e ripiegati i silenziosi, gli ignorati e quelli con la
   scheda. Pagina del candidato con i post, la decisione, la nota e l'unione.
 
+## La skill (blocco A8b, 2026-12-10)
+La procedura sta in `.claude/skills/airdrop-card/SKILL.md`: scelta dei candidati (con la query dei post), ricerca
+(documentazione ufficiale, DefiLlama per slug e logo, raccolte, token, incrocio con il canale), decisione con la
+regola dei soli airdrop recenti, modello del JSON con le regole di ogni campo, validazione con gli schemi dell'API,
+caricamento in produzione con `candidateId`. Le prime schede scritte così: TxFlow e Metric (A8d).
+
 ## Alternative scartate
 - **Schede create dal modello gratuito** (ADR 0037): schede povere e rumore; il modello non sa fare ricerca.
 - **Pubblicare subito dopo l'OK in chat:** una scheda con immagine e dati si giudica meglio vista nell'app; la bozza

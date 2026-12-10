@@ -107,7 +107,7 @@ gare di trading, rimborsi, strumenti dell'autore) ed eventi già finiti proposti
 - Fatto tutto tranne la pulizia della produzione, che si fa dopo il deploy; la pagina è "My airdrops",
   "Opportunities", "Ended or skipped". Dettagli nell'ADR 0037.
 
-### A8 — Schede curate e radar (richiesta dell'utente del 2026-12-10; confermato, A8a e A8c fatti il 2026-12-10)
+### A8 — Schede curate e radar (richiesta dell'utente del 2026-12-10; confermato, fatto il 2026-12-10)
 Dal canale non nascono più schede: il modello gratuito smista, il radar raccoglie i candidati, le schede le scriviamo
 noi dopo una ricerca, per ogni tipo di airdrop ([ADR 0038](../adr/0038-schede-curate-e-radar-degli-airdrop.md)).
 - **A8a — Scheda completa.** Campi nuovi: logo, link con il tipo, priorità, rischi, data di revisione e fonti, fatti
@@ -118,6 +118,8 @@ noi dopo una ricerca, per ogni tipo di airdrop ([ADR 0038](../adr/0038-schede-cu
 - **A8b — Caricamento delle schede.** Script che carica una scheda (JSON con il logo) come bozza con le validazioni
   dell'API, da eseguire nel container dell'API in produzione; skill del repository con la procedura di analisi e il
   modello della scheda. Prima prova: riscrivere Imperial e Pacifica.
+  Fatto: lo script in A8a, la skill in `.claude/skills/airdrop-card` (scelta, ricerca, decisione, modello del JSON,
+  controllo, caricamento).
 - **A8c — Radar.** Candidati (uno per progetto) con i segnali dei post, stato (nuovo, da analizzare, da tenere
   d'occhio, ignorato, scheda) e note; la pagina Inbox diventa Radar, con le proposte di aggiornamento delle schede
   esistenti in cima. Le 73 proposte aperte di produzione diventano candidati.
@@ -127,6 +129,9 @@ noi dopo una ricerca, per ogni tipo di airdrop ([ADR 0038](../adr/0038-schede-cu
   segnati e messi in fondo; unione con un doppione o con una scheda; lo script di caricamento chiude il candidato da
   cui nasce la scheda. Le proposte aperte diventano candidati alla prima lettura del worker dopo il deploy.
 - **A8d — Prime analisi.** I candidati che l'utente segna "da analizzare" diventano bozze di scheda.
+  Fatto: dopo il riordino del radar approvato dall'utente (4 unioni, 11 ignorati), TxFlow e Metric caricate come
+  bozze (TxFlow ha sostituito la scheda automatica di prima, che nessuno seguiva); RE in "Watching" perché la
+  stagione 2 finisce a dicembre.
 
 - Lettura di X (a pagamento) e di altri canali; agente che cerca airdrop da solo.
 - Firma dal wallet esterno e signer interno.
