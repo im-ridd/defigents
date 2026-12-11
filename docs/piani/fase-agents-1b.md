@@ -1,6 +1,6 @@
 # Agents 1b — saldi dei wallet gestiti — piano breve
 
-- **Stato:** confermato il 2026-12-11 con le due proposte; 1b-1 e 1b-2 fatti.
+- **Stato:** confermato il 2026-12-11 con le due proposte; 1b-1, 1b-2 e 1b-3 fatti.
 - **Base:** [ADR 0039](../adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md) (sezione "Lettura": saldi, storico e
   posizioni dalla **stessa pipeline** dei wallet in sola lettura; nella home un **gruppo a parte, fuori dal totale**),
   [ADR 0040](../adr/0040-sezione-agents-e-motore-delle-strategie.md) (rilascio 1b: saldi, totale nell'Overview,

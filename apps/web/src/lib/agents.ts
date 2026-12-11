@@ -1,4 +1,4 @@
-import type { ManagedWalletView, WalletGoal } from '@defigents/api-contract';
+import type { ManagedWalletView, PortfolioResponse, WalletGoal, WalletSummary } from '@defigents/api-contract';
 
 /** What a managed wallet is for (ADR 0040): it decides what its bots may do once they exist. */
 export const GOALS: readonly { value: WalletGoal; label: string; hint: string }[] = [
@@ -29,15 +29,68 @@ export function pickPositions(words: number, random: () => number = Math.random)
   return [first, second].sort((a, b) => a - b);
 }
 
-/** Active wallets per goal, in the order of `GOALS`, without the empty ones. */
+/**
+ * Active wallets per goal, in the order of `GOALS`, without the empty ones; with `values` (USD per
+ * managed wallet, see `managedValues`) their value too, null while unknown.
+ */
 export function goalCounts(
   wallets: readonly ManagedWalletView[],
-): { goal: WalletGoal; label: string; count: number }[] {
-  return GOALS.map((g) => ({
-    goal: g.value,
-    label: g.label,
-    count: wallets.filter((w) => w.state === 'active' && w.goal === g.value).length,
-  })).filter((g) => g.count > 0);
+  values?: ReadonlyMap<string, string>,
+): { goal: WalletGoal; label: string; count: number; valueUsd: string | null }[] {
+  return GOALS.map((g) => {
+    const inGoal = wallets.filter((w) => w.state === 'active' && w.goal === g.value);
+    return {
+      goal: g.value,
+      label: g.label,
+      count: inGoal.length,
+      valueUsd: values ? sumDecimals(inGoal.map((w) => values.get(w.id) ?? '0')) : null,
+    };
+  }).filter((g) => g.count > 0);
+}
+
+/** A decimal string as an integer of `scale` decimals. */
+function scaled(value: string, scale: number): bigint {
+  const negative = value.startsWith('-');
+  const [whole = '0', fraction = ''] = (negative ? value.slice(1) : value).split('.');
+  const digits = BigInt(whole + fraction.padEnd(scale, '0'));
+  return negative ? -digits : digits;
+}
+
+/** The exact sum of decimal strings (USD values, ADR 0003), as a decimal string without trailing zeros. */
+export function sumDecimals(values: readonly string[]): string {
+  const scale = Math.max(0, ...values.map((v) => v.split('.')[1]?.length ?? 0));
+  const total = values.reduce((sum, v) => sum + scaled(v, scale), 0n);
+  const negative = total < 0n;
+  const digits = (negative ? -total : total).toString().padStart(scale + 1, '0');
+  const whole = digits.slice(0, digits.length - scale);
+  let fraction = digits.slice(digits.length - scale);
+  while (fraction.endsWith('0')) fraction = fraction.slice(0, -1);
+  return (negative ? '-' : '') + whole + (fraction === '' ? '' : '.' + fraction);
+}
+
+/** The read wallets of each managed wallet (Agents 1b): one per network, in the order listed. */
+export function readWalletsOf(wallets: readonly WalletSummary[]): Map<string, WalletSummary[]> {
+  const linked = wallets.filter((w) => w.managedWalletId !== null);
+  return Map.groupBy(linked, (w) => w.managedWalletId ?? '');
+}
+
+/** The value of each managed wallet: its read wallets' values in the portfolio of Agents. */
+export function managedValues(
+  byWallet: PortfolioResponse['byWallet'],
+  wallets: readonly WalletSummary[],
+): Map<string, string> {
+  const value = new Map(byWallet.map((w) => [w.walletId, w.valueUsd]));
+  return new Map(
+    [...readWalletsOf(wallets)].map(([managedId, read]) => [
+      managedId,
+      sumDecimals(read.map((w) => value.get(w.id) ?? '0')),
+    ]),
+  );
+}
+
+/** The change of the last 24 hours from price moves, in USD: the sum of the coins' changes. */
+export function dayChangeUsd(coins: PortfolioResponse['coins']): string {
+  return sumDecimals(coins.flatMap((c) => (c.change24hUsd === null ? [] : [c.change24hUsd])));
 }
 
 /** Whole minutes until `iso`, never below zero. */

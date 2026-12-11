@@ -1,13 +1,15 @@
 'use client';
 
-import type { AgentsStatusResponse, ManagedWalletView } from '@defigents/api-contract';
+import type { AgentsStatusResponse, ManagedWalletView, WalletSummary } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Badge, Button, Card, SectionTitle } from '@/components/ui.tsx';
 import { CREATED_PHRASE_WORDS, goalLabel, pickPositions } from '@/lib/agents.ts';
 import { api } from '@/lib/api.ts';
 import { formatDate } from '@/lib/format.ts';
+import type { Money } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
+import { walletHref } from '@/lib/wallet-scope.ts';
 import { ConfirmWords, CreateWallet } from './create-wallet.tsx';
 import { AddressLine, SignerNotice } from './parts.tsx';
 import { DeleteWallet, EditWallet, ExportWallet, ImportWallet } from './wallet-sheets.tsx';
@@ -23,28 +25,65 @@ type Open =
 
 const LINK = 'text-xs text-zinc-400 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40';
 
+/** What a managed wallet's value and read wallets are shown with (Agents 1b). */
+interface Balances {
+  /** USD per managed wallet; undefined while it loads. */
+  values: ReadonlyMap<string, string> | undefined;
+  /** The read wallets of each managed wallet, one per network. */
+  readWallets: ReadonlyMap<string, readonly WalletSummary[]>;
+  money: Money;
+}
+
+/** The portfolio page of the read wallet of one network of a managed wallet. */
+function portfolioHref(read: readonly WalletSummary[] | undefined, family: 'eip155' | 'solana'): string | undefined {
+  const wallet = read?.find((w) => w.family === family);
+  return wallet ? walletHref(wallet.id) : undefined;
+}
+
+/** Name, goal, state and, once active, the value of a managed wallet. */
+function WalletHeader({
+  wallet,
+  value,
+  money,
+}: Readonly<{ wallet: ManagedWalletView; value: string | undefined; money: Money }>): JSX.Element {
+  const pending = wallet.state === 'pending';
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="font-medium text-zinc-100">{wallet.name}</span>
+        <Badge>{goalLabel(wallet.goal)}</Badge>
+        {pending ? <Badge tone="warn">Waiting for confirmation</Badge> : null}
+        {wallet.origin === 'imported' ? <Badge>Imported</Badge> : null}
+      </div>
+      {pending ? null : (
+        <span className="shrink-0 text-sm tabular-nums text-zinc-300">
+          {value === undefined ? '…' : money.format(value)}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function WalletRow({
   wallet,
+  balances,
   canManage,
   signerReady,
   onOpen,
   onDiscard,
 }: Readonly<{
   wallet: ManagedWalletView;
+  balances: Balances;
   canManage: boolean;
   signerReady: boolean;
   onOpen: (open: Open) => void;
   onDiscard: (wallet: ManagedWalletView) => void;
 }>): JSX.Element {
   const pending = wallet.state === 'pending';
+  const read = balances.readWallets.get(wallet.id);
   return (
     <li className="space-y-2 py-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium text-zinc-100">{wallet.name}</span>
-        <Badge>{goalLabel(wallet.goal)}</Badge>
-        {pending ? <Badge tone="warn">Waiting for confirmation</Badge> : null}
-        {wallet.origin === 'imported' ? <Badge>Imported</Badge> : null}
-      </div>
+      <WalletHeader wallet={wallet} value={balances.values?.get(wallet.id)} money={balances.money} />
       {pending ? (
         <p className="text-xs text-zinc-500">
           Addresses appear once two words of the phrase are confirmed. Unconfirmed wallets are discarded after 30
@@ -52,8 +91,12 @@ function WalletRow({
         </p>
       ) : (
         <div className="space-y-1">
-          {wallet.evmAddress ? <AddressLine label="EVM" address={wallet.evmAddress} /> : null}
-          {wallet.solanaAddress ? <AddressLine label="Solana" address={wallet.solanaAddress} /> : null}
+          {wallet.evmAddress ? (
+            <AddressLine label="EVM" address={wallet.evmAddress} href={portfolioHref(read, 'eip155')} />
+          ) : null}
+          {wallet.solanaAddress ? (
+            <AddressLine label="Solana" address={wallet.solanaAddress} href={portfolioHref(read, 'solana')} />
+          ) : null}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -164,13 +207,19 @@ export function ManagedWallets({
   tenantId,
   status,
   wallets,
+  values,
+  readWallets,
+  money,
   onChanged,
-}: Readonly<{
-  tenantId: string;
-  status: AgentsStatusResponse;
-  wallets: readonly ManagedWalletView[];
-  onChanged: () => Promise<void>;
-}>): JSX.Element {
+}: Readonly<
+  {
+    tenantId: string;
+    status: AgentsStatusResponse;
+    wallets: readonly ManagedWalletView[];
+    onChanged: () => Promise<void>;
+  } & Balances
+>): JSX.Element {
+  const balances: Balances = { values, readWallets, money };
   const [open, setOpen] = useState<Open>({ kind: 'none' });
   const [error, setError] = useState<string | null>(null);
   const ready = status.signer === 'ready';
@@ -229,6 +278,7 @@ export function ManagedWallets({
               <WalletRow
                 key={w.id}
                 wallet={w}
+                balances={balances}
                 canManage={status.canManage}
                 signerReady={ready}
                 onOpen={setOpen}

@@ -1,8 +1,9 @@
-import type { ManagedWalletView } from '@defigents/api-contract';
+import type { ManagedWalletView, PortfolioResponse, WalletSummary } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import {
   backupFileName,
   backupText,
+  dayChangeUsd,
   goalCounts,
   goalLabel,
   minutesLeft,
@@ -10,6 +11,9 @@ import {
   phraseLine,
   phraseWords,
   pickPositions,
+  managedValues,
+  readWalletsOf,
+  sumDecimals,
 } from './agents.ts';
 
 function wallet(goal: ManagedWalletView['goal'], state: ManagedWalletView['state']): ManagedWalletView {
@@ -48,7 +52,7 @@ describe('agents helpers', () => {
 
   it('counts the active wallets per goal only', () => {
     const counts = goalCounts([wallet('trading', 'active'), wallet('trading', 'active'), wallet('funding', 'pending')]);
-    expect(counts).toEqual([{ goal: 'trading', label: 'Trading', count: 2 }]);
+    expect(counts).toEqual([{ goal: 'trading', label: 'Trading', count: 2, valueUsd: null }]);
     expect(goalLabel('airdrops')).toBe('Airdrops');
   });
 
@@ -75,5 +79,59 @@ describe('agents helpers', () => {
     expect(backupText('Key', '0xabc')).toContain('Private key:\n0xabc');
     expect(backupFileName('Airdrop farming #1!')).toBe('defigents-airdrop-farming-1-backup.txt');
     expect(backupFileName('???')).toBe('defigents-wallet-backup.txt');
+  });
+});
+
+function readWallet(id: string, managedWalletId: string | null): WalletSummary {
+  return {
+    id,
+    family: 'eip155',
+    address: `0x${id}`,
+    label: 'w',
+    tags: [],
+    createdAt: '2026-12-11T10:00:00.000Z',
+    chainsCheckedAt: null,
+    activeChains: [],
+    lastSnapshotAt: null,
+    historyPending: [],
+    managedWalletId,
+  };
+}
+
+describe('values of the wallets of Agents (1b)', () => {
+  it('adds decimal values exactly', () => {
+    expect(sumDecimals(['0.1', '0.2'])).toBe('0.3');
+    expect(sumDecimals(['1234.5678', '-34.5678', '0'])).toBe('1200');
+    expect(sumDecimals(['-0.05', '0.01'])).toBe('-0.04');
+    expect(sumDecimals([])).toBe('0');
+    expect(sumDecimals(['99999999999999999999.99', '0.01'])).toBe('100000000000000000000');
+  });
+
+  it('values each managed wallet and each goal from its read wallets', () => {
+    const trading = { ...wallet('trading', 'active'), id: 'm1' };
+    const airdrops = { ...wallet('airdrops', 'active'), id: 'm2' };
+    const wallets = [readWallet('a', 'm1'), readWallet('b', 'm1'), readWallet('c', null), readWallet('d', 'm2')];
+    expect([...readWalletsOf(wallets).keys()]).toEqual(['m1', 'm2']);
+    const byWallet: PortfolioResponse['byWallet'] = [
+      { walletId: 'a', label: 'w', valueUsd: '10.5' },
+      { walletId: 'b', label: 'w', valueUsd: '4.5' },
+      { walletId: 'c', label: 'w', valueUsd: '1000' },
+    ];
+    const values = managedValues(byWallet, wallets);
+    expect(values).toEqual(
+      new Map([
+        ['m1', '15'],
+        ['m2', '0'],
+      ]),
+    );
+    expect(goalCounts([trading, airdrops], values).map((g) => [g.goal, g.valueUsd])).toEqual([
+      ['trading', '15'],
+      ['airdrops', '0'],
+    ]);
+  });
+
+  it('sums the 24h change of the coins that have one', () => {
+    const coin = (change: string | null) => ({ change24hUsd: change }) as PortfolioResponse['coins'][number];
+    expect(dayChangeUsd([coin('1.25'), coin(null), coin('-0.25')])).toBe('1');
   });
 });

@@ -3,6 +3,7 @@
 import type { WalletSummary } from '@defigents/api-contract';
 import Link from 'next/link';
 import { Suspense, useCallback, useState, type JSX } from 'react';
+import { AgentsTile } from '@/components/agents/values.tsx';
 import { AlertsBanner } from '@/components/airdrops/alerts.tsx';
 import { PortfolioView } from '@/components/portfolio-view.tsx';
 import { Alert, Badge, Button, Card } from '@/components/ui.tsx';
@@ -47,6 +48,11 @@ function WalletCard({ wallet }: Readonly<{ wallet: WalletSummary }>): JSX.Elemen
     >
       <div className="flex flex-wrap gap-2">
         <Badge>{familyLabel(wallet.family, wallet.address)}</Badge>
+        {wallet.managedWalletId === null ? null : (
+          <Link href="/agents?tab=wallets">
+            <Badge>Agents · not in the total</Badge>
+          </Link>
+        )}
         {wallet.tags.map((tag) => (
           <Badge key={tag} tone="good">
             {tag}
@@ -111,7 +117,11 @@ function Home(): JSX.Element {
   return (
     <div className="space-y-4">
       <AirdropAlerts tenantId={tenantId} />
-      <PortfolioView tenantId={tenantId} totalLabel="Total net worth" />
+      <PortfolioView
+        tenantId={tenantId}
+        totalLabel="Total net worth"
+        above={list.some((w) => w.managedWalletId !== null) ? <AgentsTile tenantId={tenantId} /> : undefined}
+      />
     </div>
   );
 }

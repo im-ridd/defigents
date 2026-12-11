@@ -1,6 +1,7 @@
 'use client';
 
 import type { SignerAvailability, WalletGoal } from '@defigents/api-contract';
+import Link from 'next/link';
 import { useState, type JSX } from 'react';
 import { Alert, Button, cn } from '@/components/ui.tsx';
 import { backupFileName, backupText, CLIPBOARD_CLEAR_MS, GOALS, phraseLine, phraseWords } from '@/lib/agents.ts';
@@ -138,7 +139,16 @@ export function SecretActions({ walletName, secret }: Readonly<{ walletName: str
   );
 }
 
-export function AddressLine({ label, address }: Readonly<{ label: string; address: string }>): JSX.Element {
+export function AddressLine({
+  label,
+  address,
+  href,
+}: Readonly<{
+  label: string;
+  address: string;
+  /** Its portfolio (balances, history), once the app reads it (Agents 1b). */
+  href?: string | undefined;
+}>): JSX.Element {
   const [copied, setCopied] = useState(false);
   const copy = (): void => {
     navigator.clipboard.writeText(address).then(
@@ -160,6 +170,11 @@ export function AddressLine({ label, address }: Readonly<{ label: string; addres
       <button type="button" onClick={copy} className="shrink-0 text-zinc-500 hover:text-zinc-100">
         {copied ? 'Copied' : 'Copy'}
       </button>
+      {href ? (
+        <Link href={href} className="shrink-0 text-emerald-400 hover:underline">
+          Portfolio
+        </Link>
+      ) : null}
     </span>
   );
 }

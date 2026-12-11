@@ -85,20 +85,26 @@ export function WalletSwitcher(): JSX.Element | null {
   const loadWallets = useCallback(() => (tenantId ? api.wallets(tenantId) : Promise.resolve(undefined)), [tenantId]);
   const { data, reload } = useApiData(loadWallets, cacheKey('wallets', tenantId));
   const [values, setValues] = useState<PortfolioResponse | undefined>();
+  const [agentsValues, setAgentsValues] = useState<PortfolioResponse | undefined>();
   // In the currency chosen on the home page.
   const money = useMoney(values);
-  const byWallet = new Map((values?.byWallet ?? []).map((w) => [w.walletId, money.format(w.valueUsd)]));
+  const byWallet = new Map(
+    [...(values?.byWallet ?? []), ...(agentsValues?.byWallet ?? [])].map((w) => [w.walletId, money.format(w.valueUsd)]),
+  );
 
   const loadValues = (): void => {
     if (!tenantId) return;
     // Wallets may have been added or renamed since the page loaded.
     reload().catch(() => undefined);
-    api.portfolio(tenantId, {}).then(
-      (portfolio) => {
+    // The wallets of Agents are valued apart: they are not part of the total (Agents 1b).
+    Promise.all([api.portfolio(tenantId, {}), api.portfolio(tenantId, { group: 'agents' })]).then(
+      ([portfolio, agents]) => {
         setValues(portfolio);
+        setAgentsValues(agents);
       },
       () => {
         setValues(undefined);
+        setAgentsValues(undefined);
       },
     );
   };
@@ -106,6 +112,20 @@ export function WalletSwitcher(): JSX.Element | null {
   const wallets = data?.wallets ?? [];
   if (!tenantId || wallets.length === 0) return null;
   const current = wallets.find((w) => w.id === selected);
+  const own = wallets.filter((w) => w.managedWalletId === null);
+  const ofAgents = wallets.filter((w) => w.managedWalletId !== null);
+  const row = (wallet: WalletSummary, close: () => void): JSX.Element => (
+    <Row
+      key={wallet.id}
+      href={walletHref(wallet.id, pathname)}
+      selected={wallet.id === current?.id}
+      onPick={close}
+      avatar={<Avatar text={wallet.label} />}
+      title={wallet.label}
+      detail={walletDetail(wallet)}
+      value={values ? (byWallet.get(wallet.id) ?? money.format('0')) : undefined}
+    />
+  );
 
   return (
     <Popover
@@ -127,23 +147,20 @@ export function WalletSwitcher(): JSX.Element | null {
             onPick={close}
             avatar={<Avatar text="All" all />}
             title="All wallets"
-            detail={`${String(wallets.length)} wallets`}
+            detail={`${String(own.length)} wallets`}
             value={values === undefined ? undefined : money.format(values.totalUsd)}
           />
           <div className="my-1 border-t border-zinc-800" />
           <div className="sm:max-h-80 sm:overflow-y-auto">
-            {wallets.map((wallet) => (
-              <Row
-                key={wallet.id}
-                href={walletHref(wallet.id, pathname)}
-                selected={wallet.id === current?.id}
-                onPick={close}
-                avatar={<Avatar text={wallet.label} />}
-                title={wallet.label}
-                detail={walletDetail(wallet)}
-                value={values ? (byWallet.get(wallet.id) ?? money.format('0')) : undefined}
-              />
-            ))}
+            {own.map((wallet) => row(wallet, close))}
+            {ofAgents.length > 0 ? (
+              <>
+                <p className="px-3 pt-3 pb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase">
+                  Agents · not in the total
+                </p>
+                {ofAgents.map((wallet) => row(wallet, close))}
+              </>
+            ) : null}
           </div>
           <div className="my-1 border-t border-zinc-800" />
           <Link

@@ -4,6 +4,7 @@ import type { DetectWalletResponse, ManualEntriesResponse, WalletFamily, WalletS
 import Link from 'next/link';
 import { useCallback, useState, type JSX, type ReactNode, type SubmitEvent } from 'react';
 import { Alert, Badge, Button, Card, cn, Field, Page, Toggle } from '@/components/ui.tsx';
+import { useAgentsPortfolio } from '@/components/agents/values.tsx';
 import { AddExchangeAccount, ExchangeAccountsList } from '@/components/exchange-accounts.tsx';
 import { AddEntry, ManualEntriesList } from '@/components/manual-entries.tsx';
 import { api } from '@/lib/api.ts';
@@ -297,7 +298,13 @@ function WalletRow({
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <span className="text-sm tabular-nums text-zinc-300">{valueUsd === undefined ? '' : format(valueUsd)}</span>
-          {canEdit ? (
+          {/* A wallet of Agents follows its managed wallet: renamed or deleted there. */}
+          {wallet.managedWalletId === null ? null : (
+            <Link href="/agents?tab=wallets" className="text-xs text-emerald-400 hover:underline">
+              In Agents
+            </Link>
+          )}
+          {canEdit && wallet.managedWalletId === null ? (
             <button
               type="button"
               className="text-xs text-zinc-500 hover:text-zinc-200"
@@ -456,6 +463,7 @@ export default function WalletsPage(): JSX.Element {
     [tenantId],
   );
   const portfolio = useApiData(loadPortfolio, cacheKey('portfolio', tenantId, undefined, false));
+  const agentsPortfolio = useAgentsPortfolio(tenantId);
   const money = useMoney(portfolio.data);
   const formatTotal = (usd: string | null): string | null => (usd === null ? null : money.format(usd));
   const [search, setSearch] = useState('');
@@ -465,10 +473,18 @@ export default function WalletsPage(): JSX.Element {
     await Promise.all([reload(), manualReload(), exchangesReload()]);
   }, [reload, manualReload, exchangesReload]);
 
-  const values = new Map((portfolio.data?.byWallet ?? []).map((w) => [w.walletId, w.valueUsd]));
+  const values = new Map(
+    [...(portfolio.data?.byWallet ?? []), ...(agentsPortfolio.data?.byWallet ?? [])].map((w) => [
+      w.walletId,
+      w.valueUsd,
+    ]),
+  );
   const byValue = (a: WalletSummary, b: WalletSummary): number =>
     Number(values.get(b.id) ?? '0') - Number(values.get(a.id) ?? '0');
-  const all = data?.wallets ?? [];
+  const listed = data?.wallets ?? [];
+  // The wallets of Agents are listed apart, outside the total (Agents 1b).
+  const all = listed.filter((w) => w.managedWalletId === null);
+  const ofAgents = listed.filter((w) => w.managedWalletId !== null && matches(w, search)).toSorted(byValue);
   const onChain = all
     .filter((w) => w.family !== 'cex' && w.family !== 'manual' && matches(w, search))
     .toSorted(byValue);
@@ -490,7 +506,7 @@ export default function WalletsPage(): JSX.Element {
       {tenantId && canEdit ? (
         <AddCard
           tenantId={tenantId}
-          wallets={all}
+          wallets={listed}
           coins={manual.data?.coins ?? []}
           exchangesEnabled={exchanges.data?.enabled ?? false}
           onAdded={reloadAll}
@@ -538,6 +554,27 @@ export default function WalletsPage(): JSX.Element {
               </ul>
             </Group>
           ))}
+          {tenantId && ofAgents.length > 0 ? (
+            <Group
+              title="Agents · not in the total"
+              count={ofAgents.length}
+              total={formatTotal(sumUsd(ofAgents.map((w) => values.get(w.id))))}
+            >
+              <ul className="divide-y divide-zinc-800/60">
+                {ofAgents.map((wallet) => (
+                  <WalletRow
+                    key={wallet.id}
+                    wallet={wallet}
+                    valueUsd={values.get(wallet.id)}
+                    format={money.format}
+                    tenantId={tenantId}
+                    canEdit={false}
+                    onChanged={reload}
+                  />
+                ))}
+              </ul>
+            </Group>
+          ) : null}
           {tenantId && accounts.length > 0 ? (
             <Group
               title="Exchanges"
