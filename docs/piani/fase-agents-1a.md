@@ -141,7 +141,10 @@ progetto li dava ancora da fare): è una buona base, da collaudare di nuovo qui.
    login di `defigents_signer` abilitato e signer lasciato acceso nei due deploy successivi (hash uguale). Su
    richiesta dell'utente la frase si può anche copiare (in ordine su una riga, come la accettano MetaMask e Phantom;
    appunti svuotati dopo un minuto se la pagina ha ancora il focus) e scaricare in un file di testo numerato, con
-   l'avvertenza che entrambi lasciano una copia fuori dall'app. Resta all'utente la prima passphrase e la prova con
+   l'avvertenza che entrambi lasciano una copia fuori dall'app. Sempre su richiesta, un wallet attivo (creato o
+   importato) si può **eliminare**: passkey e nome riscritto, perché la piattaforma ne dimentica la chiave e gli
+   eventuali fondi restano raggiungibili solo con la frase o la chiave salvate altrove (audit
+   `managed_wallet.deleted`). Resta all'utente la prima passphrase e la prova con
    un wallet vero. README, STATO, `docs/deploy.md` (variabili nuove, primo sblocco), deploy in
    produzione; la prima passphrase della piattaforma la sceglie l'utente dalla pagina operatore.
 

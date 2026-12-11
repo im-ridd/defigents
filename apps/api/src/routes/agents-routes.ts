@@ -103,7 +103,7 @@ export function agentsRoutes(agents: AgentsService, operator: SignerOperatorServ
         agents.update(requireSession(request), request.params.tenantId, request.params.walletId, request.body),
     );
     app.delete(wallet, { schema: { tags, params: managedWalletParams, response: { 200: ok } } }, async (request) => {
-      await agents.discard(requireSession(request), request.params.tenantId, request.params.walletId);
+      await agents.remove(requireSession(request), request.params.tenantId, request.params.walletId);
       return { ok: true as const };
     });
 

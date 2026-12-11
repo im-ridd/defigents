@@ -10,7 +10,7 @@ import { formatDate } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { ConfirmWords, CreateWallet } from './create-wallet.tsx';
 import { AddressLine, SignerNotice } from './parts.tsx';
-import { EditWallet, ExportWallet, ImportWallet } from './wallet-sheets.tsx';
+import { DeleteWallet, EditWallet, ExportWallet, ImportWallet } from './wallet-sheets.tsx';
 
 type Open =
   | { kind: 'none' }
@@ -18,6 +18,7 @@ type Open =
   | { kind: 'import' }
   | { kind: 'export'; wallet: ManagedWalletView }
   | { kind: 'edit'; wallet: ManagedWalletView }
+  | { kind: 'delete'; wallet: ManagedWalletView }
   | { kind: 'confirm'; wallet: ManagedWalletView; positions: number[] };
 
 const LINK = 'text-xs text-zinc-400 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40';
@@ -104,6 +105,15 @@ function WalletRow({
             >
               Export
             </button>
+            <button
+              type="button"
+              className="text-xs text-zinc-500 hover:text-red-300"
+              onClick={() => {
+                onOpen({ kind: 'delete', wallet });
+              }}
+            >
+              Delete
+            </button>
           </>
         ) : null}
       </div>
@@ -120,6 +130,8 @@ function OpenSheet({
   switch (open.kind) {
     case 'export':
       return <ExportWallet tenantId={tenantId} wallet={open.wallet} onClose={close} onChanged={onChanged} />;
+    case 'delete':
+      return <DeleteWallet tenantId={tenantId} wallet={open.wallet} onClose={close} onChanged={onChanged} />;
     case 'edit':
       return <EditWallet tenantId={tenantId} wallet={open.wallet} onClose={close} onChanged={onChanged} />;
     case 'confirm':
@@ -169,7 +181,7 @@ export function ManagedWallets({
     if (!window.confirm(`Discard ${wallet.name}? Its key is deleted; nobody can have funded it yet.`)) return;
     setError(null);
     api
-      .discardManagedWallet(tenantId, wallet.id)
+      .removeManagedWallet(tenantId, wallet.id)
       .then(() => onChanged())
       .catch((failure: unknown) => {
         setError(errorMessage(failure));

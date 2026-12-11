@@ -48,7 +48,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   un workspace attiva Agents dopo l'avviso sui rischi, poi crea un wallet (EVM + Solana da una frase di 24 parole,
   mostrata una volta, con copia e download facoltativi, confermata riscrivendo due parole) o ne importa uno (frase o
   chiave singola). Esportazione con passkey, sfocata finché non si tocca. Nome e obiettivo (trading, airdrop,
-  arbitraggio, funding, altro) modificabili. **Nessun invio e nessun bot ancora.**
+  arbitraggio, funding, altro) modificabili; un wallet si elimina con passkey e nome riscritto. **Nessun invio e nessun bot ancora.**
 - Le chiavi stanno cifrate in `managed_keys`, che solo il ruolo del signer legge; il signer tiene in memoria solo la
   chiave della piattaforma, da quando l'operatore lo sblocca dalla pagina Admin (passkey + passphrase) finché lo
   blocca o il signer riparte. Bloccato, gli utenti vedono "Paused by the platform".

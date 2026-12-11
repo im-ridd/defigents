@@ -221,12 +221,24 @@ describe('creating a managed wallet', () => {
     expectOk(await later.post(`${wallets()}/${created.wallet.id}/confirm`, { answers: rightAnswers(created) }));
   });
 
-  it('discards a pending wallet on request, never an active one', async () => {
+  it('discards a pending wallet without a passkey check, deletes an active one only after one', async () => {
     const created = await createWallet('Thrown away');
-    expectOk(await alice.client.delete(`${wallets()}/${created.wallet.id}`));
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expectOk(await later.delete(`${wallets()}/${created.wallet.id}`));
     expect((await walletRows()).map((w) => w.id)).not.toContain(created.wallet.id);
-    const active = await confirmedWallet('Kept');
-    expect(errorCode(await alice.client.delete(`${wallets()}/${active.id}`))).toBe('WALLET_STATE');
+
+    const active = await confirmedWallet('Deleted later');
+    expect(errorCode(await later.delete(`${wallets()}/${active.id}`))).toBe('REAUTH_REQUIRED');
+    expect((await walletRows()).map((w) => w.id)).toContain(active.id);
+    expectOk(await reauthenticate(later, alice.authenticator));
+    expectOk(await later.delete(`${wallets()}/${active.id}`));
+    expect((await walletRows()).map((w) => w.id)).not.toContain(active.id);
+    expect(errorCode(await later.delete(`${wallets()}/${active.id}`))).toBe('NOT_FOUND');
+    const log = (await auditLog()).filter((e) => e.target === active.id);
+    expect(log.at(-1)).toMatchObject({
+      action: 'managed_wallet.deleted',
+      data: { name: 'Deleted later', origin: 'created' },
+    });
   });
 
   it('discards a wallet not confirmed within 30 minutes', async () => {

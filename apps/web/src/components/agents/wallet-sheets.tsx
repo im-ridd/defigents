@@ -5,6 +5,7 @@ import { useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
+import { formatDate } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { GoalSelect, SecretReveal } from './parts.tsx';
 
@@ -195,6 +196,74 @@ export function EditWallet({
         <div className="flex justify-end">
           <Button type="submit" busy={busy} disabled={name.trim() === ''}>
             Save
+          </Button>
+        </div>
+      </form>
+    </Sheet>
+  );
+}
+
+/**
+ * Deleting an active wallet: its key leaves the platform for good. Funds still in it stay on the
+ * chain, reachable only with the phrase or key saved elsewhere, so the name is typed back and the
+ * passkey asked.
+ */
+export function DeleteWallet({
+  tenantId,
+  wallet,
+  onClose,
+  onChanged,
+}: SheetProps & { wallet: ManagedWalletView }): JSX.Element {
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = (): void => {
+    setBusy(true);
+    setError(null);
+    withReauth(() => api.removeManagedWallet(tenantId, wallet.id))
+      .then(async () => {
+        onClose();
+        await onChanged();
+      })
+      .catch((failure: unknown) => {
+        setError(errorMessage(failure));
+      })
+      .finally(() => {
+        setBusy(false);
+      });
+  };
+  return (
+    <Sheet open onClose={onClose} title={`Delete ${wallet.name}`}>
+      <form
+        className="space-y-3"
+        autoComplete="off"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <Alert tone="error">
+          The platform forgets this wallet&apos;s key for good. Any funds still in it stay on the chain and only your
+          {wallet.origin === 'imported' ? ' phrase or key' : ' recovery phrase'} can reach them: move them out or make
+          sure you have it saved first.
+        </Alert>
+        <p className="text-xs text-zinc-500">
+          {wallet.lastExportedAt === null
+            ? 'Not exported yet: export it first if you are not sure you have the backup.'
+            : `Last exported ${formatDate(wallet.lastExportedAt)}.`}
+        </p>
+        <Field
+          label={`Type “${wallet.name}” to confirm`}
+          spellCheck={false}
+          value={typed}
+          onChange={(event) => {
+            setTyped(event.target.value);
+          }}
+        />
+        {error ? <Alert tone="error">{error}</Alert> : null}
+        <div className="flex justify-end">
+          <Button type="submit" variant="danger" busy={busy} disabled={typed.trim() !== wallet.name}>
+            Delete with passkey
           </Button>
         </div>
       </form>

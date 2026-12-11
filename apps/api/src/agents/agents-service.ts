@@ -201,12 +201,19 @@ export class AgentsService {
     return managedWalletView(confirmed);
   }
 
-  /** Throwing away a wallet nobody can have funded lowers the risk: no passkey check. */
-  async discard(session: SessionContext, tenantId: string, walletId: string): Promise<void> {
-    const ctx = await this.#manager(session, tenantId, false);
-    const row = await this.#existing(ctx, walletId);
-    if (row.state !== 'pending') throw new WalletStateError('Only a wallet waiting for confirmation can be discarded');
-    await this.#deps.repository.remove(ctx, walletId, [discarded(walletId, 'user')]);
+  /**
+   * Removes a wallet and its key. A pending one nobody can have funded goes without a passkey check;
+   * an active one may hold funds that only its phrase or key can reach afterwards, so it needs one.
+   */
+  async remove(session: SessionContext, tenantId: string, walletId: string): Promise<void> {
+    const row = await this.#existing(await this.#manager(session, tenantId, false), walletId);
+    const pending = row.state === 'pending';
+    if (!pending) requireRecentReauth(session, this.#deps.policy, this.#now());
+    const event: AuditEvent = pending
+      ? discarded(walletId, 'user')
+      : { action: 'managed_wallet.deleted', target: walletId, data: { name: row.name, origin: row.origin } };
+    const removed = await this.#deps.repository.remove({ tenantId, userId: session.userId }, walletId, [event]);
+    if (!removed) throw new NotFoundError('Wallet not found');
   }
 
   async import(session: SessionContext, tenantId: string, body: ImportManagedWalletBody): Promise<ManagedWalletView> {

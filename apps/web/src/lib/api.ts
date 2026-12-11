@@ -401,7 +401,7 @@ export const api = {
     body: UpdateManagedWalletBody,
   ): Promise<ManagedWalletView> =>
     request('PATCH', `/tenants/${tenantId}/agents/wallets/${walletId}`, managedWalletView, body),
-  discardManagedWallet: (tenantId: string, walletId: string): Promise<unknown> =>
+  removeManagedWallet: (tenantId: string, walletId: string): Promise<unknown> =>
     request('DELETE', `/tenants/${tenantId}/agents/wallets/${walletId}`, ok),
   operatorSigner: (): Promise<OperatorSignerResponse> => request('GET', '/operator/signer', operatorSignerResponse),
   initializeSigner: (passphrase: string): Promise<OperatorSignerResponse> =>
