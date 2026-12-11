@@ -20,7 +20,7 @@ import {
   type Database,
 } from '@defigents/db';
 import { and, eq, gte, inArray, isNotNull, isNull, like, sql } from 'drizzle-orm';
-import type { PortfolioStore, Snapshot, WalletRecord, WalletRef } from './store.ts';
+import type { ChainHoldings, PortfolioStore, Snapshot, WalletRecord, WalletRef } from './store.ts';
 
 const ROWS_PER_INSERT = 500;
 
@@ -138,6 +138,30 @@ export class PostgresPortfolioStore implements PortfolioStore {
       }
       await tx.update(schema.wallets).set({ chainsCheckedAt: checkedAt }).where(eq(schema.wallets.id, ref.walletId));
     });
+  }
+
+  async latestHoldings(ref: WalletRef): Promise<ChainHoldings> {
+    const { rows } = await withTenant(this.#db, { tenantId: ref.tenantId }, (tx) =>
+      tx.execute<{ chain: string; asset_id: string | null; raw: string | null }>(sql`
+        WITH latest AS (
+          SELECT DISTINCT ON (c.chain) c.chain, r.ts
+          FROM balance_snapshot_runs r CROSS JOIN LATERAL unnest(r.covered) AS c(chain)
+          WHERE r.wallet_id = ${ref.walletId} AND r.ts > now() - interval '30 days'
+          ORDER BY c.chain, r.ts DESC
+        )
+        SELECT l.chain, b.asset_id, b.raw::text AS raw
+        FROM latest l
+        LEFT JOIN tenant_balance_snapshots b
+          ON b.wallet_id = ${ref.walletId} AND b.ts = l.ts AND starts_with(b.asset_id, l.chain || '/')`),
+    );
+    const holdings = new Map<ChainId, Map<AssetId, bigint>>();
+    for (const row of rows) {
+      const chain = holdings.get(row.chain as ChainId) ?? new Map<AssetId, bigint>();
+      holdings.set(row.chain as ChainId, chain);
+      const raw = row.raw === null ? 0n : BigInt(row.raw);
+      if (row.asset_id !== null && raw !== 0n) chain.set(row.asset_id as AssetId, raw);
+    }
+    return holdings;
   }
 
   async saveSnapshot(ref: WalletRef, snapshot: Snapshot): Promise<void> {

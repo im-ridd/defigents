@@ -20,13 +20,14 @@ import { ManualClock } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import {
   describeAssets,
+  holdingsChange,
   refreshPrices,
   snapshotWallet,
   spreadDelays,
   type PortfolioServices,
 } from '../src/jobs/portfolio-jobs.ts';
 import { mergeAssetInfo } from '../src/postgres-store.ts';
-import type { PortfolioStore, Snapshot, WalletRecord, WalletRef } from '../src/store.ts';
+import type { ChainHoldings, PortfolioStore, Snapshot, WalletRecord, WalletRef } from '../src/store.ts';
 
 const ETHEREUM = evmChainId(1);
 const ARBITRUM = evmChainId(42161);
@@ -58,6 +59,17 @@ class MemoryStore implements PortfolioStore {
     this.active.push(...active);
     if (this.record) this.record = { ...this.record, chainsCheckedAt: checkedAt };
     return Promise.resolve();
+  };
+  /** Like Postgres: per chain, the latest snapshot that read it. */
+  latestHoldings = (): Promise<ChainHoldings> => {
+    const holdings = new Map<ChainId, Map<AssetId, bigint>>();
+    for (const snapshot of this.snapshots) {
+      for (const chain of snapshot.covered) {
+        const held = snapshot.balances.filter((b) => b.chainId === chain && b.amount.raw !== 0n);
+        holdings.set(chain, new Map(held.map((b) => [b.assetId, b.amount.raw])));
+      }
+    }
+    return Promise.resolve(holdings);
   };
   saveSnapshot = (_ref: WalletRef, snapshot: Snapshot) => {
     this.snapshots.push(snapshot);
@@ -130,6 +142,47 @@ describe('snapshotWallet', () => {
       sources: { [ARBITRUM]: 'zerion', [BASE]: 'zerion' },
     });
     expect(store.assets.map((a) => a.assetId)).toEqual([USDC_BASE]);
+  });
+
+  it('tells which chains changed since the previous snapshot: only those have a history to read', async () => {
+    const clock = new ManualClock();
+    const store = new MemoryStore(undefined);
+    const { services } = fakeServices(clock);
+    const deps = { store, services, clock, discoveryIntervalMs: DAY };
+    // First snapshot: USDC appears on Base; Arbitrum is read and holds nothing (no change).
+    expect(await snapshotWallet(REF, deps)).toMatchObject({ changed: [BASE], newAssets: true });
+    clock.advance(3_600_000);
+    expect(await snapshotWallet(REF, deps)).toMatchObject({ changed: [], newAssets: false });
+  });
+
+  it('compares holdings chain by chain, exactly, and leaves out chains not read', () => {
+    const provenance = { source: 'test', fetchedAt: new Date(0) };
+    const eth = assetId(ETHEREUM, 'slip44', '60');
+    const previous = new Map([
+      [ETHEREUM, new Map([[eth, 10n ** 30n]])],
+      [BASE, new Map([[USDC_BASE, 5n]])],
+    ]);
+    const balance = (chainId: ChainId, id: AssetId, raw: bigint) => ({
+      chainId,
+      assetId: id,
+      amount: amount(raw, 18),
+      provenance,
+    });
+    // One unit more on Ethereum; Base read with the same USDC and a zero entry; Arbitrum not read.
+    expect(
+      holdingsChange(
+        previous,
+        [ETHEREUM, BASE],
+        [balance(ETHEREUM, eth, 10n ** 30n + 1n), balance(BASE, USDC_BASE, 5n), balance(BASE, eth, 0n)],
+      ),
+    ).toEqual({ changed: [ETHEREUM], newAssets: false });
+    // Everything sent away from Base: a change, nothing new.
+    expect(holdingsChange(previous, [BASE], [])).toEqual({ changed: [BASE], newAssets: false });
+    // A chain never read before, now holding a token.
+    expect(holdingsChange(new Map(), [ARBITRUM], [balance(ARBITRUM, USDC_BASE, 1n)])).toEqual({
+      changed: [ARBITRUM],
+      newAssets: true,
+    });
   });
 
   it('afterwards reads only the active chains until discovery is due again', async () => {

@@ -19,6 +19,7 @@ import {
   type TrackedBalanceRecord,
 } from '@defigents/db';
 import { and, eq, inArray } from 'drizzle-orm';
+import type { StepProgress } from './jobs/step-due.ts';
 
 /** Where the EVM reading of a followed address is. */
 export interface FollowedEvmState {
@@ -29,7 +30,12 @@ export interface FollowedEvmState {
   readonly chains: readonly ChainId[] | null;
   readonly chainsCheckedAt: Date | null;
   /** The history adapter's progress per chain. */
-  readonly sync: ReadonlyMap<ChainId, { readonly state: string | null; readonly complete: boolean }>;
+  readonly sync: ReadonlyMap<ChainId, FollowedSync>;
+}
+
+/** The history adapter's state on one chain, and when it was read (see `isStepDue`). */
+export interface FollowedSync extends StepProgress {
+  readonly state: string | null;
 }
 
 /** What is stored of an asset: decimals, the spam verdict, the names for the spam heuristic. */
@@ -55,6 +61,8 @@ export interface FollowedEvmStore {
     step: { readonly state: string; readonly complete: boolean },
   ): Promise<number>;
   saveBalances(address: TraderAddress, balances: readonly TrackedBalanceRecord[]): Promise<number>;
+  /** The balances stored at the last reading: exact quantities per chain and asset. */
+  balances(address: TraderAddress): Promise<ReadonlyMap<ChainId, ReadonlyMap<AssetId, string>>>;
   /** A failed reading: of one chain's history, or (chain null) of the chains or the balances. */
   recordError(address: TraderAddress, chain: ChainId | null, error: string): Promise<void>;
 }
@@ -76,7 +84,15 @@ export class PostgresFollowedEvmStore implements FollowedEvmStore {
       .from(t)
       .where(inArray(t.address, addresses));
     const syncRows = await this.#db
-      .select({ address: s.address, chainId: s.chainId, state: s.state, complete: s.complete })
+      .select({
+        address: s.address,
+        chainId: s.chainId,
+        state: s.state,
+        complete: s.complete,
+        syncedAt: s.syncedAt,
+        updatedAt: s.updatedAt,
+        lastError: s.lastError,
+      })
       .from(s)
       .where(inArray(s.address, addresses));
     return rows.map((r) => ({
@@ -87,7 +103,19 @@ export class PostgresFollowedEvmStore implements FollowedEvmStore {
       sync: new Map(
         syncRows
           .filter((x) => x.address === r.address)
-          .map((x) => [x.chainId as ChainId, { state: x.state, complete: x.complete }] as const),
+          .map(
+            (x) =>
+              [
+                x.chainId as ChainId,
+                {
+                  state: x.state,
+                  complete: x.complete,
+                  syncedAt: x.syncedAt ?? undefined,
+                  updatedAt: x.updatedAt,
+                  failing: x.lastError !== null,
+                },
+              ] as const,
+          ),
       ),
     }));
   }
@@ -153,6 +181,21 @@ export class PostgresFollowedEvmStore implements FollowedEvmStore {
 
   saveBalances(address: TraderAddress, balances: readonly TrackedBalanceRecord[]): Promise<number> {
     return saveTrackedBalances(this.#db, address, balances);
+  }
+
+  async balances(address: TraderAddress): Promise<ReadonlyMap<ChainId, ReadonlyMap<AssetId, string>>> {
+    const { trackedBalances: b } = schema;
+    const rows = await this.#db
+      .select({ chainId: b.chainId, asset: b.asset, quantity: b.quantity })
+      .from(b)
+      .where(eq(b.address, address));
+    const out = new Map<ChainId, Map<AssetId, string>>();
+    for (const r of rows) {
+      const chain = out.get(r.chainId as ChainId) ?? new Map<AssetId, string>();
+      chain.set(r.asset as AssetId, r.quantity);
+      out.set(r.chainId as ChainId, chain);
+    }
+    return out;
   }
 
   recordError(address: TraderAddress, chain: ChainId | null, error: string): Promise<void> {

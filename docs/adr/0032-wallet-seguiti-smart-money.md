@@ -111,7 +111,7 @@ scoperta **non dà un unico punteggio**: mostra più "lenti" con le metriche che
 
 ### Tempi del worker
 - Hyperliquid: posizioni ogni minuto (peso 2 a indirizzo), trade ogni 2 minuti, curva del conto ogni ora.
-- EVM: storico ogni 15 minuti, come per i wallet propri; saldi ogni ora; reti attive ogni giorno.
+- EVM: storico ogni 15 minuti, come per i wallet propri; saldi ogni ora; reti attive ogni giorno (dal 2026-12-12 lo storico si legge quando i saldi si muovono, vedi in fondo).
 - Code proprie, così i wallet seguiti non rallentano quelli propri.
 
 ### Interfaccia
@@ -220,3 +220,11 @@ Nuova sezione **Smart Money** nella barra delle sezioni (quarta voce, anche nell
   sotto i 25.000 $) restano fuori dalla lista.
 - **API:** `GET /discover` prende `sort` (`steady` | `month`) e i flag `nansen` e `vaults` al posto di `lens` e
   `scope`.
+
+## Aggiornamento 2026-12-12 — mosse lette quando i saldi si muovono
+
+Come per i wallet propri (ADR 0017, aggiornamento del 2026-12-12): la lettura oraria dei saldi confronta le
+quantità con quelle salvate, e su una rete che si è mossa legge subito le mosse. Il giro delle mosse ogni 15 minuti
+legge solo le reti ancora da completare (fino al giorno in cui l'indirizzo è stato seguito), quelle col giro
+giornaliero di sicurezza e quelle in errore da almeno un'ora. Le mosse arrivano quindi entro l'ora invece che entro
+15 minuti, ma un indirizzo fermo non costa più niente.

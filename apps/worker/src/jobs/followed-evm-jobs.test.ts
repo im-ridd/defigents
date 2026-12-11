@@ -58,7 +58,7 @@ class MemoryStore implements FollowedEvmStore {
   chains: [TraderAddress, readonly ChainId[]][] = [];
   savedAssets: AssetInfo[] = [];
   moves: { address: TraderAddress; chain: ChainId; moves: readonly EvmMoveRecord[]; state: string }[] = [];
-  balances = new Map<TraderAddress, readonly TrackedBalanceRecord[]>();
+  savedBalances = new Map<TraderAddress, readonly TrackedBalanceRecord[]>();
   errors: [TraderAddress, ChainId | null, string][] = [];
 
   followed(): Promise<FollowedEvmState[]> {
@@ -88,8 +88,17 @@ class MemoryStore implements FollowedEvmStore {
     return Promise.resolve(moves.length);
   }
   saveBalances(address: TraderAddress, balances: readonly TrackedBalanceRecord[]): Promise<number> {
-    this.balances.set(address, balances);
+    this.savedBalances.set(address, balances);
     return Promise.resolve(balances.length);
+  }
+  balances(address: TraderAddress): Promise<ReadonlyMap<ChainId, ReadonlyMap<AssetId, string>>> {
+    const out = new Map<ChainId, Map<AssetId, string>>();
+    for (const b of this.savedBalances.get(address) ?? []) {
+      const chain = out.get(b.chainId as ChainId) ?? new Map<AssetId, string>();
+      chain.set(b.asset as AssetId, b.quantity);
+      out.set(b.chainId as ChainId, chain);
+    }
+    return Promise.resolve(out);
   }
   recordError(address: TraderAddress, chain: ChainId | null, error: string): Promise<void> {
     this.errors.push([address, chain, error]);
@@ -103,7 +112,9 @@ function state(address: TraderAddress, chains: readonly ChainId[] | null, checke
     since: new Date(NOW - 48 * HOUR),
     chains,
     chainsCheckedAt: checkedHoursAgo === undefined ? null : new Date(NOW - checkedHoursAgo * HOUR),
-    sync: new Map([[ETHEREUM, { state: 'cursor-1', complete: false }]]),
+    sync: new Map([
+      [ETHEREUM, { state: 'cursor-1', complete: false, syncedAt: undefined, updatedAt: new Date(NOW), failing: false }],
+    ]),
   };
 }
 
@@ -255,6 +266,30 @@ describe('followed EVM moves', () => {
     ]);
   });
 
+  it('leaves a complete chain to the balances until the daily pass, and a failing one for an hour', async () => {
+    const store = new MemoryStore();
+    const read = (hoursAgo: number, failing = false) => ({
+      state: 'c',
+      complete: true,
+      syncedAt: new Date(NOW - hoursAgo * HOUR),
+      updatedAt: new Date(NOW - (failing ? 0.5 : hoursAgo) * HOUR),
+      failing,
+    });
+    store.states = [
+      {
+        ...state(A, [ETHEREUM, BASE, ARBITRUM]),
+        sync: new Map([
+          [ETHEREUM, read(1)],
+          [BASE, read(25)],
+          [ARBITRUM, read(30, true)],
+        ]),
+      },
+    ];
+    const { services, requests } = fakeServices();
+    await readFollowedEvm(deps(store, services));
+    expect(requests.map((r) => r.chain)).toEqual([BASE]);
+  });
+
   it('does not read an address before its chains are known', async () => {
     const store = new MemoryStore();
     store.states = [state(A, null)];
@@ -279,11 +314,27 @@ describe('followed EVM balances', () => {
       assets: [{ assetId: SCAM, spam: true, provenance: PROVENANCE }],
     });
     expect(await readFollowedBalances(deps(store, services))).toBe(1);
-    expect(store.balances.get(A)).toEqual([
+    expect(store.savedBalances.get(A)).toEqual([
       { chainId: ETHEREUM, asset: ETH, quantity: '2', priceUsd: '3000', valueUsd: '6000' },
       { chainId: BASE, asset: BASE_ETH, quantity: '0.001', priceUsd: '3000', valueUsd: '3' },
     ]);
-    expect(store.balances.has(B)).toBe(false);
+    expect(store.savedBalances.has(B)).toBe(false);
+  });
+
+  it('reads the moves right away on the chains whose quantities moved, and nowhere else', async () => {
+    const store = new MemoryStore();
+    store.states = [state(A, [ETHEREUM, BASE])];
+    const read = async (ethOnEthereum: bigint) => {
+      const { services, requests } = fakeServices({
+        balances: [balance(ETH, ethOnEthereum, 18), balance(BASE_ETH, 10n ** 15n, 18, BASE)],
+      });
+      await readFollowedBalances(deps(store, services));
+      return requests.map((r) => r.chain);
+    };
+    // First reading: nothing stored yet, both chains moved.
+    expect(await read(2n * 10n ** 18n)).toEqual([ETHEREUM, BASE]);
+    expect(await read(2n * 10n ** 18n)).toEqual([]);
+    expect(await read(3n * 10n ** 18n)).toEqual([ETHEREUM]);
   });
 
   it('records the address when no chain could be read', async () => {

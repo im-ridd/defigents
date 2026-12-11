@@ -430,7 +430,12 @@ export interface WorkerServices extends PortfolioServices {
 
 function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
   return {
-    alchemy: { ...DEFAULT_GATE_POLICY, minIntervalMs: config.alchemyMinIntervalMs },
+    // A daily budget, so that no day spends the month (the readers with another provider fall back to it).
+    alchemy: {
+      ...DEFAULT_GATE_POLICY,
+      minIntervalMs: config.alchemyMinIntervalMs,
+      ...(config.alchemyCallsPerDay > 0 ? { quota: { perDay: config.alchemyCallsPerDay } } : {}),
+    },
     drpc: { ...DEFAULT_GATE_POLICY, minIntervalMs: 100 },
     zerion: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100, quota: { perDay: config.zerionCallsPerDay } },
     // Helius free tier: 10 requests/s; the public Solana RPC: 100 requests per 10 s per IP.

@@ -16,7 +16,7 @@ import {
 } from '@defigents/core';
 import type { Clock, RoutedBalanceReport } from '@defigents/providers';
 import { errorText, log } from '../log.ts';
-import type { PortfolioStore, WalletRecord, WalletRef } from '../store.ts';
+import type { ChainHoldings, PortfolioStore, WalletRecord, WalletRef } from '../store.ts';
 
 /** The capability routers the jobs use (built in services.ts). */
 export interface PortfolioServices {
@@ -51,12 +51,18 @@ export interface SnapshotSummary {
    */
   readonly status: 'done' | 'missing-wallet' | 'manual' | 'exchange-off';
   readonly discovered: boolean;
+  /** Chains whose holdings differ from the previous snapshot: their history has something new. */
+  readonly changed: readonly ChainId[];
+  /** A coin or token the previous snapshot did not hold: to be priced now. */
+  readonly newAssets: boolean;
   readonly covered: number;
   readonly failed: number;
   readonly balances: number;
 }
 
 const PRICE_LOOKBACK_MS = 30 * 24 * 3_600_000;
+
+const NOTHING = { discovered: false, changed: [], newAssets: false, covered: 0, failed: 0, balances: 0 } as const;
 
 /**
  * Networks are looked for on the first snapshot, then once per interval. At every snapshot (the
@@ -126,7 +132,7 @@ async function snapshotPositions(
 /** An exchange account's wallet (Fase 8a): its holdings as one snapshot, its Earn as positions. */
 async function snapshotExchange(record: WalletRecord, deps: JobDependencies): Promise<SnapshotSummary> {
   const exchanges = deps.services.exchanges;
-  if (!exchanges) return { status: 'exchange-off', discovered: false, covered: 0, failed: 0, balances: 0 };
+  if (!exchanges) return { ...NOTHING, status: 'exchange-off' };
   const { report, positions } = await exchanges.read(record.ref);
   await deps.store.saveAssets(report.assets);
   await deps.store.saveSnapshot(record.ref, {
@@ -137,22 +143,47 @@ async function snapshotExchange(record: WalletRecord, deps: JobDependencies): Pr
     sources: report.sources,
   });
   await deps.store.savePositions(record.ref, report.covered, positions, 'exchange');
+  // Exchanges have no history to read: nothing is compared.
   return {
+    ...NOTHING,
     status: 'done',
-    discovered: false,
     covered: report.covered.length,
     failed: report.failed.length,
     balances: report.balances.length,
   };
 }
 
+function sameHoldings(a: ReadonlyMap<AssetId, bigint> | undefined, b: ReadonlyMap<AssetId, bigint>): boolean {
+  const before = a ?? new Map<AssetId, bigint>();
+  return before.size === b.size && [...b].every(([asset, raw]) => before.get(asset) === raw);
+}
+
+/**
+ * What changed since the previous snapshot, on the chains read this time (a chain that failed
+ * keeps its previous values, so it did not change): the chains whose holdings differ, and
+ * whether a coin or token appeared.
+ */
+export function holdingsChange(
+  previous: ChainHoldings,
+  covered: readonly ChainId[],
+  balances: readonly Balance[],
+): { changed: ChainId[]; newAssets: boolean } {
+  const now = new Map<ChainId, Map<AssetId, bigint>>(covered.map((chain) => [chain, new Map()]));
+  for (const b of balances) if (b.amount.raw !== 0n) now.get(b.chainId)?.set(b.assetId, b.amount.raw);
+  const changed = [...now].filter(([chain, held]) => !sameHoldings(previous.get(chain), held)).map(([c]) => c);
+  const newAssets = [...now].some(([chain, held]) =>
+    [...held.keys()].some((a) => previous.get(chain)?.has(a) !== true),
+  );
+  return { changed, newAssets };
+}
+
 /** One balance snapshot of one wallet, discovering its chains first when due (ADR 0008). */
 export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Promise<SnapshotSummary> {
   const record = await deps.store.loadWallet(ref);
-  if (!record) return { status: 'missing-wallet', discovered: false, covered: 0, failed: 0, balances: 0 };
+  if (!record) return { ...NOTHING, status: 'missing-wallet' };
   // No network to read: an empty snapshot would hide the entries.
   if (record.wallet.namespace === MANUAL_NAMESPACE) {
-    return { status: 'manual', discovered: false, covered: 0, failed: 0, balances: 0 };
+    return { ...NOTHING, status: 'manual' };
   }
   if (record.wallet.namespace === CEX_NAMESPACE) return snapshotExchange(record, deps);
   const now = deps.clock.now();
@@ -161,6 +192,7 @@ export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Pro
   const report = discovered
     ? await discover(record, deps)
     : await deps.services.balances.getBalances(record.wallet, chains);
+  const change = holdingsChange(await deps.store.latestHoldings(ref), report.covered, report.balances);
   await deps.store.saveAssets(describeAssets(report.assets, report.balances));
   await deps.store.saveSnapshot(ref, {
     ts: new Date(now),
@@ -173,6 +205,7 @@ export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Pro
   return {
     status: 'done',
     discovered,
+    ...change,
     covered: report.covered.length,
     failed: report.failed.length,
     balances: report.balances.length,

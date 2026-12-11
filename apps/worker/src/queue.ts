@@ -8,12 +8,13 @@ import {
   type ExchangeAccountRef,
   type WalletJobData,
 } from '@defigents/jobs';
+import type { ChainId } from '@defigents/core';
 import { refreshPrices, snapshotWallet, spreadDelays, type JobDependencies } from './jobs/portfolio-jobs.ts';
 import { log } from './log.ts';
 
 export { PORTFOLIO_QUEUE as QUEUE_NAME } from '@defigents/jobs';
 
-/** One pending "prices now" job at a time, whatever the number of wallets discovered together. */
+/** One pending "prices now" job at a time, whatever the number of wallets with new coins together. */
 const PRICES_AFTER_DISCOVERY = 'refresh-prices-after-discovery';
 /** One pending "prices now" job for manual refreshes, whatever the number of clicks. */
 const PRICES_ON_REQUEST = 'refresh-prices-on-request';
@@ -34,9 +35,10 @@ export interface SchedulerSettings {
   readonly pricesIntervalMs: number;
 }
 
-/** What a manual refresh also asks of the other queues: a history step for these wallets. */
+/** What snapshots and manual refreshes ask of the other queues. */
 export interface RefreshHooks {
-  readonly catchUpHistory: (refs: readonly WalletJobData[]) => Promise<number>;
+  /** A history step on the chains whose balances changed (or that were just found). */
+  readonly catchUpHistory: (ref: WalletJobData, chains: readonly ChainId[]) => Promise<number>;
   /** Past prices of what was just added (a coin entered by hand with an old date, ADR 0022). */
   readonly fillPastPrices?: (() => Promise<void>) | undefined;
   /** An exchange account just added (Fase 8a): its key's check; the wallet to snapshot, if accepted. */
@@ -60,8 +62,8 @@ async function snapshotNow(queue: Queue, ref: WalletJobData): Promise<void> {
 
 /**
  * The refresh button (light reads only): a snapshot of each wallet (balances; positions and
- * discovery only when they are due anyway, at every snapshot for the wallets of Agents), prices
- * now, a history step for new transactions.
+ * discovery only when they are due anyway, at every snapshot for the wallets of Agents) and prices
+ * now. Each snapshot asks for a history step where balances changed: nothing else is read.
  * Yields, protocols and past prices keep their own rhythm: they are heavy and change slowly.
  */
 async function refreshWorkspace(queue: Queue, deps: JobDependencies, hooks: RefreshHooks, data: unknown) {
@@ -71,9 +73,8 @@ async function refreshWorkspace(queue: Queue, deps: JobDependencies, hooks: Refr
   );
   for (const ref of refs) await snapshotNow(queue, ref);
   await queue.add(JOB.refreshPrices, {}, { jobId: PRICES_ON_REQUEST, removeOnComplete: true, removeOnFail: 50 });
-  const steps = await hooks.catchUpHistory(refs);
   await hooks.fillPastPrices?.();
-  return { wallets: refs.length, historySteps: steps };
+  return { wallets: refs.length };
 }
 
 /** Recurring jobs. Idempotent: re-running at every start just updates the schedules. */
@@ -125,17 +126,16 @@ export function createProcessor(
         const ref = walletRefSchema.parse(job.data);
         const summary = await snapshotWallet(ref, deps);
         log.info('snapshot salvato', { walletId: ref.walletId, ...summary });
-        // A freshly discovered wallet brings new assets: price them now, not at the next round,
-        // and start reading the history of its networks instead of waiting for the next plan.
-        if (summary.discovered) {
+        // New coins are priced now, not at the next round.
+        if (summary.newAssets) {
           await queue.add(
             JOB.refreshPrices,
             {},
             { jobId: PRICES_AFTER_DISCOVERY, removeOnComplete: true, removeOnFail: 50 },
           );
-          // Best effort: the planned round reads it anyway.
-          await hooks.catchUpHistory([ref]).catch(() => 0);
         }
+        // Best effort: the daily pass of the history reads it anyway.
+        if (summary.changed.length > 0) await hooks.catchUpHistory(ref, summary.changed).catch(() => 0);
         return summary;
       }
       case JOB.refreshWorkspace: {

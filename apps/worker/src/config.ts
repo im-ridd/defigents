@@ -45,6 +45,11 @@ const envSchema = z.object({
   COINGECKO_CALLS_PER_MONTH: integer(0, 10_000_000, 9000),
   /** Spacing between Alchemy calls: bursts triggered throughput warnings in the spikes. */
   ALCHEMY_MIN_INTERVAL_MS: integer(0, 10_000, 250),
+  /**
+   * Alchemy's free tier gives 30M compute units a month, about 1M a day: at some 50 units a call
+   * on average, 20k calls a day spread it over the month. 0 sets no budget (a paid plan).
+   */
+  ALCHEMY_CALLS_PER_DAY: integer(0, 10_000_000, 20_000),
   /** Opens the exchange credentials sealed by the API (ADR 0027); without it exchanges are off. */
   EXCHANGE_SEAL_PRIVATE_KEY: optionalKey,
 });
@@ -80,6 +85,8 @@ export interface WorkerConfig {
   zerionCallsPerDay: number;
   coingeckoCallsPerMonth: number;
   alchemyMinIntervalMs: number;
+  /** 0: no budget. */
+  alchemyCallsPerDay: number;
   /** The private half of the exchange credentials' key pair (ADR 0027). */
   exchangeSealPrivateKey: string | undefined;
 }
@@ -117,6 +124,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
     zerionCallsPerDay: e.ZERION_CALLS_PER_DAY,
     coingeckoCallsPerMonth: e.COINGECKO_CALLS_PER_MONTH,
     alchemyMinIntervalMs: e.ALCHEMY_MIN_INTERVAL_MS,
+    alchemyCallsPerDay: e.ALCHEMY_CALLS_PER_DAY,
     exchangeSealPrivateKey: e.EXCHANGE_SEAL_PRIVATE_KEY,
   };
 }

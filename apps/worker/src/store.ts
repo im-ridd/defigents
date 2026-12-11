@@ -21,6 +21,9 @@ export interface WalletRecord {
   readonly managed: boolean;
 }
 
+/** Holdings of each chain, in base units, without the zero ones. */
+export type ChainHoldings = ReadonlyMap<ChainId, ReadonlyMap<AssetId, bigint>>;
+
 export interface Snapshot {
   readonly ts: Date;
   readonly balances: readonly Balance[];
@@ -43,6 +46,11 @@ export interface PortfolioStore {
     active: readonly { chainId: ChainId; source: string }[],
     checkedAt: Date,
   ): Promise<void>;
+  /**
+   * The holdings of the latest snapshot that read each chain (a chain whose read failed keeps the
+   * values of the one before), over the last month.
+   */
+  latestHoldings(ref: WalletRef): Promise<ChainHoldings>;
   saveSnapshot(ref: WalletRef, snapshot: Snapshot): Promise<void>;
   /** Global: merges metadata from any provider. */
   saveAssets(assets: readonly AssetInfo[]): Promise<void>;

@@ -23,6 +23,7 @@ import type { FollowedEvmState, FollowedEvmStore, StoredAsset } from '../followe
 import { errorText } from '../log.ts';
 import { describeAssets, type PortfolioServices } from './portfolio-jobs.ts';
 import { eachAddress } from './smart-money-jobs.ts';
+import { isStepDue } from './step-due.ts';
 
 /**
  * Followed wallets on EVM chains (ADR 0032): the chains where they are active, their moves from
@@ -132,21 +133,42 @@ async function readChain(deps: FollowedEvmDependencies, state: FollowedEvmState,
 }
 
 /**
- * One history step on every chain of every followed address. A chain that fails is recorded and
- * the others go on; the job fails at the end. Returns the moves written.
+ * A history step on each given chain of an address. A chain that fails is recorded and the others
+ * go on; the first failure is returned.
+ */
+async function readChains(
+  deps: FollowedEvmDependencies,
+  state: FollowedEvmState,
+  chains: readonly ChainId[],
+): Promise<{ written: number; failure: Error | undefined }> {
+  let written = 0;
+  let failure: Error | undefined;
+  for (const chain of chains) {
+    try {
+      written += await readChain(deps, state, chain);
+    } catch (error) {
+      failure ??= error instanceof Error ? error : new Error(errorText(error));
+      await deps.store.recordError(state.address, chain, errorText(error)).catch(() => undefined);
+    }
+  }
+  return { written, failure };
+}
+
+/**
+ * The scheduled round of the moves: a step on the chains that are due (still being read back to
+ * the day the address was followed, the daily pass, a failure to try again). The balances job
+ * reads the chains whose holdings moved. The job fails at the end if a chain failed; returns the
+ * moves written.
  */
 export async function readFollowedEvm(deps: FollowedEvmDependencies): Promise<number> {
   let written = 0;
   let firstFailure: Error | undefined;
+  const now = deps.clock.now();
   for (const state of await deps.store.followed()) {
-    for (const chain of state.chains ?? []) {
-      try {
-        written += await readChain(deps, state, chain);
-      } catch (error) {
-        firstFailure ??= error instanceof Error ? error : new Error(errorText(error));
-        await deps.store.recordError(state.address, chain, errorText(error)).catch(() => undefined);
-      }
-    }
+    const due = (state.chains ?? []).filter((chain) => isStepDue(state.sync.get(chain), now));
+    const result = await readChains(deps, state, due);
+    written += result.written;
+    firstFailure ??= result.failure;
   }
   if (firstFailure !== undefined) throw firstFailure;
   return written;
@@ -181,13 +203,41 @@ async function balanceRecords(
   });
 }
 
-/** The balances of every followed address on its chains; returns how many addresses were read. */
+/** The chains whose quantities differ from the stored ones: a trade happened there. */
+export function movedChains(
+  chains: readonly ChainId[],
+  before: ReadonlyMap<ChainId, ReadonlyMap<AssetId, string>>,
+  now: readonly TrackedBalanceRecord[],
+): ChainId[] {
+  return chains.filter((chain) => {
+    const previous = before.get(chain) ?? new Map<AssetId, string>();
+    const current = now.filter((b) => b.chainId === chain);
+    return (
+      previous.size !== current.length ||
+      current.some((b) => {
+        const was = previous.get(b.asset as AssetId);
+        return was === undefined || compareDecimals(decimal(was), decimal(b.quantity)) !== 0;
+      })
+    );
+  });
+}
+
+/**
+ * The balances of every followed address on its chains, and a history step right away on the
+ * chains where they moved: the moves are read when there are some. Returns how many addresses
+ * were read.
+ */
 export async function readFollowedBalances(deps: FollowedEvmDependencies): Promise<number> {
   const withChains = (await deps.store.followed()).filter((s) => (s.chains ?? []).length > 0);
   return eachAddress(
     withChains,
-    async ({ address, chains }) => {
-      await deps.store.saveBalances(address, await balanceRecords(deps, address, chains ?? []));
+    async (state) => {
+      const chains = state.chains ?? [];
+      const before = await deps.store.balances(state.address);
+      const records = await balanceRecords(deps, state.address, chains);
+      await deps.store.saveBalances(state.address, records);
+      // A chain that fails is recorded on its own and tried again by the round of the moves.
+      await readChains(deps, state, movedChains(chains, before, records));
     },
     (address, error) => deps.store.recordError(address, null, error),
   );

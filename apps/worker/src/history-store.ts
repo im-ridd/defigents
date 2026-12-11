@@ -1,6 +1,7 @@
 import type { AssetId, BalanceCheckpoint, BlockFlow, ChainId, LedgerTransaction } from '@defigents/core';
 import { schema, withTenant, type Database, type Transaction } from '@defigents/db';
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import type { StepProgress } from './jobs/step-due.ts';
 import type { WalletRef } from './store.ts';
 
 export interface HistorySyncRecord {
@@ -12,6 +13,9 @@ export interface HistorySyncRecord {
   /** Where the balance check stopped (block 4d); undefined before the first check. */
   readonly checked?: BalanceCheckpoint | undefined;
 }
+
+/** Where a history stands, for the planner (see `isStepDue`). */
+export type HistoryProgress = StepProgress;
 
 export interface HistoryStepRecord {
   readonly source: string;
@@ -34,6 +38,8 @@ export interface BalanceCheckRecord {
 /** What the history jobs need from storage (Fase 4, ADR 0017); tests use an in-memory one. */
 export interface HistoryStore {
   loadSync(ref: WalletRef, chain: ChainId): Promise<HistorySyncRecord | undefined>;
+  /** Progress of every history of the wallet, by chain. */
+  progress(ref: WalletRef): Promise<Map<ChainId, HistoryProgress>>;
   /** Of the given hashes, those already stored for this wallet and chain. */
   knownHashes(ref: WalletRef, chain: ChainId, hashes: readonly string[]): Promise<Set<string>>;
   /**
@@ -145,6 +151,32 @@ export class PostgresHistoryStore implements HistoryStore {
           ? undefined
           : { block: checkedBlock, balance: BigInt(checkedBalance) },
     };
+  }
+
+  async progress(ref: WalletRef): Promise<Map<ChainId, HistoryProgress>> {
+    const rows = await withTenant(this.#db, { tenantId: ref.tenantId }, (tx) =>
+      tx
+        .select({
+          chainId: schema.historySync.chainId,
+          complete: schema.historySync.complete,
+          syncedAt: schema.historySync.syncedAt,
+          updatedAt: schema.historySync.updatedAt,
+          lastError: schema.historySync.lastError,
+        })
+        .from(schema.historySync)
+        .where(eq(schema.historySync.walletId, ref.walletId)),
+    );
+    return new Map(
+      rows.map((r) => [
+        r.chainId as ChainId,
+        {
+          complete: r.complete,
+          syncedAt: r.syncedAt ?? undefined,
+          updatedAt: r.updatedAt,
+          failing: r.lastError !== null,
+        },
+      ]),
+    );
   }
 
   async knownHashes(ref: WalletRef, chain: ChainId, hashes: readonly string[]): Promise<Set<string>> {

@@ -50,6 +50,7 @@ const CONFIG: WorkerConfig = {
   zerionCallsPerDay: 250,
   coingeckoCallsPerMonth: 9000,
   alchemyMinIntervalMs: 0,
+  alchemyCallsPerDay: 0,
   exchangeSealPrivateKey: undefined,
 };
 

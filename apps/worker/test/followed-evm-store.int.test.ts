@@ -78,7 +78,12 @@ describe('PostgresFollowedEvmStore', () => {
     expect(written).toBe(2);
     expect(await store.knownHashes(address, BASE, ['0xfeed', '0xother'])).toEqual(new Set(['0xfeed']));
     expect(await store.knownHashes(address, evmChainId(1), ['0xfeed'])).toEqual(new Set());
-    expect((await followedState(address))?.sync.get(BASE)).toEqual({ state: 'page-2', complete: false });
+    expect((await followedState(address))?.sync.get(BASE)).toMatchObject({
+      state: 'page-2',
+      complete: false,
+      failing: false,
+    });
+    expect((await followedState(address))?.sync.get(BASE)?.syncedAt).toBeInstanceOf(Date);
     const events = await handle.db.select().from(schema.trackedEvents).where(eq(schema.trackedEvents.address, address));
     expect(events.map((e) => [e.source, e.asset, e.quantity, e.valueUsd, e.approximate])).toEqual(
       expect.arrayContaining([
@@ -119,11 +124,13 @@ describe('PostgresFollowedEvmStore', () => {
       .from(schema.trackedBalances)
       .where(eq(schema.trackedBalances.address, address));
     expect(balances.map((b) => [b.asset, b.quantity])).toEqual([[ETH, '2']]);
+    expect(await store.balances(address)).toEqual(new Map([[BASE, new Map([[ETH, '2']])]]));
 
     await store.recordError(address, BASE, 'rpc down');
     await store.recordError(address, null, 'balances down');
     const [sync] = await handle.db.select().from(schema.trackedSync).where(eq(schema.trackedSync.address, address));
     expect(sync?.lastError).toBe('rpc down');
+    expect((await followedState(address))?.sync.get(BASE)?.failing).toBe(true);
     const [state] = await handle.db
       .select()
       .from(schema.trackedAddresses)

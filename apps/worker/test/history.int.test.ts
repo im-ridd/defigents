@@ -138,6 +138,8 @@ describe('history steps on Postgres', () => {
       complete: true,
     });
     expect(provider.requests[1]?.state).toBe('page-1');
+    expect((await history.progress(ref)).get(ETHEREUM)).toMatchObject({ complete: true, failing: false });
+    expect((await history.progress(ref)).get(ETHEREUM)?.syncedAt).toBeInstanceOf(Date);
   });
 
   it('reads again the programs of transactions stored without them, and never twice', async () => {
@@ -187,6 +189,12 @@ describe('history steps on Postgres', () => {
       tx.select().from(schema.historySync),
     );
     expect(row?.lastError).toContain('provider down');
+    expect((await history.progress(other)).get(ETHEREUM)).toMatchObject({
+      complete: false,
+      syncedAt: undefined,
+      failing: true,
+    });
+    expect(await history.progress({ tenantId: randomUUID(), walletId: other.walletId })).toEqual(new Map());
   });
 
   it('skips chains no provider reads, and never shows a tenant the history of another', async () => {

@@ -1,4 +1,4 @@
-import type { AssetId } from '@defigents/core';
+import type { AssetId, ChainId } from '@defigents/core';
 import {
   createDatabase,
   poolsDueForLinks,
@@ -28,7 +28,7 @@ import {
   trackTransferJobId,
 } from '@defigents/jobs';
 import { PostgresHistoryStore } from './history-store.ts';
-import { createHistoryProcessor, planHistory } from './jobs/history-jobs.ts';
+import { createHistoryProcessor, planHistoryFor } from './jobs/history-jobs.ts';
 import { backfillPrices } from './jobs/price-backfill.ts';
 import { refreshCandles } from './jobs/candles.ts';
 import { refreshPoolLinks } from './jobs/pool-links.ts';
@@ -103,7 +103,7 @@ async function main(): Promise<void> {
   };
   const settings = { snapshotIntervalMs: config.snapshotIntervalMs, pricesIntervalMs: config.pricesIntervalMs };
 
-  // Transaction history (ADR 0017): one step at a time, its own queue, planned every 15 minutes.
+  // Transaction history (ADR 0017): one step at a time, its own queue; read when balances change.
   const historyQueue = new Queue(HISTORY_QUEUE, { connection: redis });
   const historyDeps = {
     store,
@@ -111,9 +111,10 @@ async function main(): Promise<void> {
     providers: services.history,
     balanceReaders: services.balanceReaders,
   };
-  // The refresh button also asks for a history step of the wallets refreshed.
+  // A snapshot that sees the balances of a chain change asks for a history step there.
   const hooks = {
-    catchUpHistory: (refs: readonly WalletRef[]) => planHistory(historyQueue, historyDeps, refs),
+    catchUpHistory: (ref: WalletRef, chains: readonly ChainId[]) =>
+      planHistoryFor(historyQueue, historyDeps, ref, chains),
     // Only the gaps are read: cheap when there is nothing new.
     checkExchange: (ref: { tenantId: string; accountId: string }) => checkExchangeAccount(ref, exchangeDeps),
     fillPastPrices: async () => {

@@ -40,7 +40,7 @@ function fakeQueue() {
 }
 
 describe('manual refresh', () => {
-  it("moves the workspace's snapshots forward, prices now and asks for a history step", async () => {
+  it("moves the workspace's snapshots forward and prices now; the snapshots decide on the history", async () => {
     const { queue, added, promoted } = fakeQueue();
     const refs: WalletJobData[] = [
       { tenantId: TENANT, walletId: W1 },
@@ -48,28 +48,28 @@ describe('manual refresh', () => {
       { tenantId: TENANT, walletId: W3 },
       { tenantId: OTHER, walletId: '00000000-0000-4000-8000-0000000000b1' },
     ];
-    const history: string[][] = [];
+    const history: string[] = [];
     const deps = { store: { listWalletRefs: () => Promise.resolve(refs) } } as unknown as JobDependencies;
     const process = createProcessor(
       queue,
       deps,
       { snapshotIntervalMs: 3_600_000, pricesIntervalMs: 900_000 },
       {
-        catchUpHistory: (asked) => {
-          history.push(asked.map((r) => r.walletId));
-          return Promise.resolve(asked.length);
+        catchUpHistory: (ref) => {
+          history.push(ref.walletId);
+          return Promise.resolve(1);
         },
       },
     );
     const result = await process({ name: JOB.refreshWorkspace, data: { tenantId: TENANT } } as unknown as Job);
-    expect(result).toEqual({ wallets: 3, historySteps: 3 });
+    expect(result).toEqual({ wallets: 3 });
     // W1 was waiting for the round: moved forward. W2 is already waiting. W3 had none: added.
     expect(promoted).toEqual([snapshotJobId(W1)]);
     expect(added).toEqual([
       { name: JOB.snapshotWallet, id: snapshotJobId(W3) },
       { name: JOB.refreshPrices, id: 'refresh-prices-on-request' },
     ]);
-    expect(history).toEqual([[W1, W2, W3]]);
+    expect(history).toEqual([]);
   });
 
   it('refreshes only the wallet asked for', async () => {
@@ -87,65 +87,84 @@ describe('manual refresh', () => {
       queue,
       deps,
       { snapshotIntervalMs: 3_600_000, pricesIntervalMs: 900_000 },
-      { catchUpHistory: (asked) => Promise.resolve(asked.length) },
+      { catchUpHistory: () => Promise.resolve(0) },
     );
     const result = await process({
       name: JOB.refreshWorkspace,
       data: { tenantId: TENANT, walletId: W1 },
     } as unknown as Job);
-    expect(result).toEqual({ wallets: 1, historySteps: 1 });
+    expect(result).toEqual({ wallets: 1 });
     expect(promoted).toEqual([snapshotJobId(W1)]);
   });
 });
 
 describe('snapshot of a wallet', () => {
-  /** A wallet whose networks are looked for (first snapshot) or not (discovered an hour ago). */
-  async function snapshot(checkedAt: Date | undefined): Promise<string[][]> {
-    const { queue } = fakeQueue();
-    const empty = { balances: [], assets: [], covered: [], failed: [], sources: {} };
+  const ETH = 'eip155:1/slip44:60';
+  const USDC = 'eip155:1/erc20:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
+  const provenance = { source: 'test', fetchedAt: new Date(0) };
+
+  /** A wallet read on Ethereum an hour after its networks were looked for, holding `now`. */
+  async function snapshot(before: ReadonlyMap<string, bigint>, now: readonly [string, bigint][]) {
+    const { queue, added } = fakeQueue();
+    const report = {
+      balances: now.map(([assetId, raw]) => ({
+        chainId: 'eip155:1',
+        assetId,
+        amount: { raw, decimals: 18 },
+        provenance,
+      })),
+      assets: [],
+      covered: ['eip155:1'],
+      failed: [],
+      sources: {},
+    };
     const deps = {
       store: {
         loadWallet: () =>
           Promise.resolve({
             ref: { tenantId: TENANT, walletId: W1 },
             wallet: { namespace: 'eip155', address: '0x0000000000000000000000000000000000000001' },
-            chainsCheckedAt: checkedAt,
+            chainsCheckedAt: new Date(Date.UTC(2026, 11, 5, 11)),
             managed: false,
           }),
-        saveDiscovery: () => Promise.resolve(),
         activeChains: () => Promise.resolve(['eip155:1']),
+        latestHoldings: () => Promise.resolve(new Map([['eip155:1', before]])),
         saveAssets: () => Promise.resolve(),
         saveSnapshot: () => Promise.resolve(),
       },
-      services: {
-        familyChains: () => [],
-        activity: { getActivity: () => Promise.resolve({ active: [], checked: [], failed: [] }) },
-        balances: { getBalances: () => Promise.resolve(empty) },
-      },
+      services: { familyChains: () => [], balances: { getBalances: () => Promise.resolve(report) } },
       clock: { now: () => Date.UTC(2026, 11, 5, 12) },
       discoveryIntervalMs: 86_400_000,
     } as unknown as JobDependencies;
-    const history: string[][] = [];
+    const history: [string, readonly string[]][] = [];
     const process = createProcessor(
       queue,
       deps,
       { snapshotIntervalMs: 3_600_000, pricesIntervalMs: 900_000 },
       {
-        catchUpHistory: (asked) => {
-          history.push(asked.map((r) => r.walletId));
-          return Promise.resolve(asked.length);
+        catchUpHistory: (ref, chains) => {
+          history.push([ref.walletId, chains]);
+          return Promise.resolve(chains.length);
         },
       },
     );
     await process({ name: JOB.snapshotWallet, data: { tenantId: TENANT, walletId: W1 } } as unknown as Job);
-    return history;
+    return { history, prices: added.filter((a) => a.name === JOB.refreshPrices).length };
   }
 
-  it('starts reading the history of the networks it just found, without waiting for the next plan', async () => {
-    expect(await snapshot(undefined)).toEqual([[W1]]);
+  it('asks for a history step on a chain whose balances changed, and prices a new coin now', async () => {
+    const result = await snapshot(new Map([[ETH, 5n]]), [
+      [ETH, 4n],
+      [USDC, 10n],
+    ]);
+    expect(result).toEqual({ history: [[W1, ['eip155:1']]], prices: 1 });
   });
 
-  it('leaves the history to its plan when the networks were not looked for', async () => {
-    expect(await snapshot(new Date(Date.UTC(2026, 11, 5, 11)))).toEqual([]);
+  it('only reads the history when an amount moved, without pricing again', async () => {
+    expect(await snapshot(new Map([[ETH, 5n]]), [[ETH, 4n]])).toEqual({ history: [[W1, ['eip155:1']]], prices: 0 });
+  });
+
+  it('reads nothing more when the balances are the same', async () => {
+    expect(await snapshot(new Map([[ETH, 5n]]), [[ETH, 5n]])).toEqual({ history: [], prices: 0 });
   });
 });

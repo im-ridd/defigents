@@ -6,6 +6,7 @@ import { errorText, log } from '../log.ts';
 import type { PortfolioStore, WalletRef } from '../store.ts';
 import { checkNativeBalance } from './balance-check.ts';
 import { describeAssets } from './portfolio-jobs.ts';
+import { isStepDue } from './step-due.ts';
 
 /**
  * A history that is still being filled continues right after each step (a short pause keeps the
@@ -79,34 +80,68 @@ export async function syncHistory(data: HistoryJobData, deps: HistoryDependencie
 }
 
 /**
- * Plans one step for every wallet and active chain a provider can read; already queued ones are
- * skipped, under either id, so two steps of the same history never run together (the queue runs
- * several histories at once). Failed steps are removed (the error stays in `history_sync`): a
- * failed job kept in the queue would hold its id and block every later step of that wallet and chain.
+ * A step planned after a balance change waits this long: the indexers of the history providers
+ * may be a few blocks behind the node that read the balance.
  */
-export async function planHistory(
+const AFTER_CHANGE_DELAY_MS = 60_000;
+
+interface StepJob {
+  name: string;
+  data: HistoryJobData;
+  opts: { jobId: string; delay?: number; removeOnComplete: true; removeOnFail: true };
+}
+
+/** A step for each chain a provider reads and no step holds yet, under either id. */
+async function stepJobs(
   queue: Queue,
   deps: HistoryDependencies,
-  only?: readonly WalletRef[],
-): Promise<number> {
-  const jobs: {
-    name: string;
-    data: HistoryJobData;
-    opts: { jobId: string; removeOnComplete: true; removeOnFail: true };
-  }[] = [];
-  // Every wallet at the scheduled round; only some for a manual refresh.
-  for (const ref of only ?? (await deps.store.listWalletRefs())) {
-    for (const chainId of await deps.store.activeChains(ref)) {
-      if (!providerFor(deps, chainId)) continue;
-      const data = { ...ref, chainId };
-      if (await queue.getJob(nextJobId(data))) continue;
-      jobs.push({
-        name: HISTORY_JOB.sync,
-        data,
-        opts: { jobId: historyJobId(data), removeOnComplete: true, removeOnFail: true },
-      });
-    }
+  ref: WalletRef,
+  chains: readonly ChainId[],
+  delay?: number,
+): Promise<StepJob[]> {
+  const jobs: StepJob[] = [];
+  for (const chainId of chains) {
+    if (!providerFor(deps, chainId)) continue;
+    const data = { ...ref, chainId };
+    const id = historyJobId(data);
+    if ((await queue.getJob(id)) || (await queue.getJob(nextJobId(data)))) continue;
+    jobs.push({
+      name: HISTORY_JOB.sync,
+      data,
+      opts: { jobId: id, ...(delay === undefined ? {} : { delay }), removeOnComplete: true, removeOnFail: true },
+    });
   }
+  return jobs;
+}
+
+/**
+ * The scheduled plan: a step for the histories that are due (never read, still being filled, the
+ * daily pass, a failure to try again). Most rounds plan nothing: the balance changes plan the rest.
+ * Failed steps are removed (the error stays in `history_sync`): a failed job kept in the queue
+ * would hold its id and block every later step of that wallet and chain.
+ */
+export async function planHistory(queue: Queue, deps: HistoryDependencies, now: number = Date.now()): Promise<number> {
+  const jobs: StepJob[] = [];
+  for (const ref of await deps.store.listWalletRefs()) {
+    const progress = await deps.history.progress(ref);
+    const due = (await deps.store.activeChains(ref)).filter((chain) => isStepDue(progress.get(chain), now));
+    jobs.push(...(await stepJobs(queue, deps, ref, due)));
+  }
+  if (jobs.length > 0) await queue.addBulk(jobs);
+  return jobs.length;
+}
+
+/**
+ * A step for the chains whose balances just changed (or that discovery just found): only then
+ * is there something new to read, so a quiet wallet costs nothing between the daily passes.
+ */
+export async function planHistoryFor(
+  queue: Queue,
+  deps: HistoryDependencies,
+  ref: WalletRef,
+  chains: readonly ChainId[],
+): Promise<number> {
+  const jobs = await stepJobs(queue, deps, ref, chains, AFTER_CHANGE_DELAY_MS);
   if (jobs.length > 0) await queue.addBulk(jobs);
   return jobs.length;
 }

@@ -96,6 +96,43 @@ describe('PostgresPortfolioStore', () => {
     expect(runs[0]).toMatchObject({ covered: [ARBITRUM], sources: { [ARBITRUM]: 'alchemy-portfolio' } });
   });
 
+  it('gives the holdings of the latest snapshot that read each chain', async () => {
+    const own = await createTenantWithWallet();
+    const ethereum = evmChainId(1);
+    const ethMainnet = nativeAssetId(ethereum, 60);
+    const at = (hoursAgo: number): Date => new Date(Date.now() - hoursAgo * 3_600_000);
+    const provenance = { source: 'test', fetchedAt: at(0) };
+    expect(await store.latestHoldings(own)).toEqual(new Map());
+    await store.saveSnapshot(own, {
+      ts: at(2),
+      balances: [
+        { chainId: ARBITRUM, assetId: ETH_ARBITRUM, amount: amount(7n, 18), provenance },
+        { chainId: ethereum, assetId: ethMainnet, amount: amount(3n, 18), provenance },
+      ],
+      covered: [ARBITRUM, ethereum],
+      failed: [],
+      sources: {},
+    });
+    // An hour later Arbitrum holds only USDC and Ethereum could not be read: it keeps its values.
+    await store.saveSnapshot(own, {
+      ts: at(1),
+      balances: [
+        { chainId: ARBITRUM, assetId: USDC, amount: amount(5_000_000n, 6), provenance },
+        { chainId: ARBITRUM, assetId: ETH_ARBITRUM, amount: amount(0n, 18), provenance },
+      ],
+      covered: [ARBITRUM],
+      failed: [{ chainId: ethereum, reason: 'down' }],
+      sources: {},
+    });
+    expect(await store.latestHoldings(own)).toEqual(
+      new Map([
+        [ARBITRUM, new Map([[USDC, 5_000_000n]])],
+        [ethereum, new Map([[ethMainnet, 3n]])],
+      ]),
+    );
+    expect(await store.latestHoldings({ tenantId: randomUUID(), walletId: own.walletId })).toEqual(new Map());
+  });
+
   it('keeps asset metadata global and prices only what is not spam', async () => {
     const provenance = { source: 'zerion', fetchedAt: new Date() };
     await store.saveAssets([

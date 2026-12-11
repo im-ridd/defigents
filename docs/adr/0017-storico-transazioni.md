@@ -31,7 +31,7 @@ ottengono solo dalla chain.
     ricerca ripeteva lo stesso nonce all'infinito.
 - **Database:** `wallet_transactions`, `wallet_movements` e `history_sync` sono tabelle del tenant con RLS forzata.
   Importi in `numeric(78,0)`.
-- **Worker:** coda propria `history`, pianificata ogni 15 minuti per ogni wallet e chain attiva.
+- **Worker:** coda propria `history`, pianificata ogni 15 minuti per ogni wallet e chain attiva (dal 2026-12-12 solo quando i saldi cambiano, vedi in fondo).
   - Finché lo storico non è completo, il passo successivo parte dopo 2 secondi (prima 15: il primo riempimento
     durava ore).
   - Tre storici alla volta (dal 2026-12-01). Due passi dello stesso wallet e chain non partono mai insieme: la
@@ -231,3 +231,27 @@ confrontata con lo snapshot dei saldi:
 - **Privacy:** Tronscan riceve l'indirizzo del wallet, come già TronGrid; l'utente l'ha accettato il 2026-12-09.
 - **Stato:** lo stato salvato si estende senza migrazione: i wallet già letti aggiungono la lista al passo
   successivo e tornano "completi" quando è finita.
+
+## Aggiornamento 2026-12-12 — lo storico si legge quando i saldi cambiano
+
+Il 2026-12-11 il piano gratuito di Alchemy (30M di unità di calcolo al mese) si è esaurito. La causa più probabile
+è un passo di storico ogni 15 minuti per ogni wallet e rete attiva, circa 250 unità ciascuno, anche quando non era
+successo niente.
+
+- Un passo parte quando lo snapshot di un wallet vede cambiare i saldi di una rete rispetto allo snapshot prima, o
+  quando la scoperta trova una rete nuova. Parte un minuto dopo, perché gli indici dei fornitori possono essere
+  qualche blocco indietro.
+- Il giro pianificato (sempre ogni 15 minuti, ma ormai solo letture sul database) dà un passo solo:
+  - agli storici mai letti o ancora da completare;
+  - al giro di sicurezza giornaliero, per i trasferimenti che entrano ed escono nella stessa ora lasciando il saldo
+    com'era;
+  - agli storici che falliscono, riprovati dopo un'ora e non a ogni giro.
+- Il pulsante di aggiornamento non chiede più passi di storico su tutte le reti: chiede gli snapshot, e gli snapshot
+  decidono.
+- I prezzi immediati dopo uno snapshot partono solo quando compare una coin nuova, non più a ogni scoperta (che per
+  i wallet di Agents avviene a ogni snapshot).
+- Alchemy ha un budget giornaliero di chiamate (`ALCHEMY_CALLS_PER_DAY`, 20.000 di default, 0 = nessun limite): un
+  giorno non può consumare il mese. Saldi, attività e invii di Agents ripiegano su dRPC; lo storico EVM resta solo
+  su Alchemy.
+- **Quando rivederla:** se un fornitore con indici in tempo reale rende inutile il ritardo, o se servirà un
+  secondo fornitore di storico EVM (Blockscout ha un piano gratuito con una sola chiave per molte reti).
