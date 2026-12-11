@@ -257,6 +257,32 @@ export class AgentsRepository {
     });
   }
 
+  async setWalletPaused(
+    ctx: TenantContext,
+    walletId: string,
+    pausedAt: Date | null,
+    at: Date,
+    events: readonly AuditEvent[],
+  ): Promise<ManagedWalletRow | undefined> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const [row] = await tx
+        .update(managedWallets)
+        .set({ pausedAt, updatedAt: at })
+        .where(eq(managedWallets.id, walletId))
+        .returning();
+      if (row) await audit(tx, ctx, events);
+      return row;
+    });
+  }
+
+  /** "Pause all" of the workspace; Agents must be on (the activation row exists). */
+  async setWorkspacePaused(ctx: TenantContext, pausedAt: Date | null, events: readonly AuditEvent[]): Promise<void> {
+    await withTenant(this.#db, ctx, async (tx) => {
+      await tx.update(agentsActivations).set({ pausedAt }).where(eq(agentsActivations.tenantId, ctx.tenantId));
+      await audit(tx, ctx, events);
+    });
+  }
+
   /** Platform events (the signer) go into the audit of every workspace the operator owns. */
   async auditPlatform(userId: string, tenantIds: readonly string[], event: AuditEvent): Promise<void> {
     for (const tenantId of tenantIds) {

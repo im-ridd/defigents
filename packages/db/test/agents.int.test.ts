@@ -3,7 +3,14 @@ import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant } from '../src/context.ts';
-import { agentsActivations, managedKeys, managedWallets, signerPlatform, wallets } from '../src/schema/index.ts';
+import {
+  agentsActivations,
+  managedKeys,
+  managedWallets,
+  signerPlatform,
+  wallets,
+  withdrawalAddresses,
+} from '../src/schema/index.ts';
 import {
   addWallet,
   appDatabase,
@@ -150,9 +157,16 @@ describe('the signer role', () => {
   });
 
   it('sees nothing else of the database', async () => {
-    for (const table of ['managed_wallets', 'tenants', 'wallets', 'audit_log', 'sessions']) {
+    for (const table of ['tenants', 'wallets', 'audit_log', 'sessions']) {
       await expectDbRefusal(signer.db.execute(sql.raw(`SELECT 1 FROM ${table} LIMIT 1`)), /permission denied/, '42501');
     }
+    // Of the managed wallets only what it checks before signing (Agents 2), never their names.
+    await expectDbRefusal(signer.db.execute(sql.raw(`SELECT name FROM managed_wallets`)), /permission denied/, '42501');
+    await expectDbRefusal(
+      signer.db.execute(sql.raw(`UPDATE managed_wallets SET paused_at = NULL`)),
+      /permission denied/,
+      '42501',
+    );
   });
 });
 
@@ -249,5 +263,109 @@ describe('read wallets of a managed wallet (1b)', () => {
       { id: followed, managedWalletId: adopted, kind: 'execution', label: 'test' },
     ]);
     expect(linked.filter((w) => w.managedWalletId === pending)).toEqual([]);
+  });
+});
+
+describe('the address book of withdrawals (Agents 2)', () => {
+  const book = (ws: Workspace) =>
+    withTenant(app.db, ws, (tx) =>
+      tx
+        .select({ address: withdrawalAddresses.address, activeFrom: withdrawalAddresses.activeFrom })
+        .from(withdrawalAddresses),
+    );
+
+  it('waits 24 hours for a new address, whatever the insert says', async () => {
+    const address = evm();
+    const before = Date.now();
+    await withTenant(app.db, alice, (tx) =>
+      tx.insert(withdrawalAddresses).values({
+        tenantId: alice.tenantId,
+        family: 'eip155',
+        address,
+        label: 'Ledger',
+        activeFrom: new Date(0),
+      }),
+    );
+    const entry = (await book(alice)).find((e) => e.address === address);
+    expect(entry?.activeFrom.getTime()).toBeGreaterThanOrEqual(before + 24 * 3_600_000 - 60_000);
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) =>
+        tx
+          .update(withdrawalAddresses)
+          .set({ activeFrom: new Date(0) })
+          .where(eq(withdrawalAddresses.address, address)),
+      ),
+      /permission denied/,
+      '42501',
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) =>
+        tx.update(withdrawalAddresses).set({ address: evm() }).where(eq(withdrawalAddresses.address, address)),
+      ),
+      /permission denied/,
+      '42501',
+    );
+  });
+
+  it('takes in a read-only wallet added to the workspace, under the same wait, and stays in its workspace', async () => {
+    const address = evm();
+    await addWallet(app.db, alice, address);
+    const entry = (await book(alice)).find((e) => e.address === address);
+    expect(entry?.activeFrom.getTime()).toBeGreaterThan(Date.now() + 23 * 3_600_000);
+    expect((await book(bob)).map((e) => e.address)).not.toContain(address);
+    // The read wallet of a managed wallet is no withdrawal address: the signer knows its own keys.
+    const linked = evm();
+    await linkedWallet(alice, await addManagedWallet(alice, 'active'), linked);
+    expect((await book(alice)).map((e) => e.address)).not.toContain(linked);
+  });
+
+  it('takes in the wallets already followed by the migration, active at once', async () => {
+    const migration = readFileSync(
+      new URL('../migrations/0103_withdrawal_addresses_security.sql', import.meta.url),
+      'utf8',
+    );
+    const start = migration.indexOf('INSERT INTO withdrawal_addresses');
+    const backfill = migration.slice(start, migration.indexOf('--> statement-breakpoint', start));
+    const address = evm();
+    await addWallet(app.db, alice, address);
+    const owner = await ownerClient();
+    try {
+      // As if the wallet had been followed before the address book (and its trigger) existed.
+      await owner.query('BEGIN');
+      await owner.query('DELETE FROM withdrawal_addresses WHERE address = $1', [address]);
+      await owner.query('ALTER TABLE withdrawal_addresses DISABLE TRIGGER withdrawal_addresses_wait');
+      await owner.query(backfill);
+      await owner.query('ALTER TABLE withdrawal_addresses ENABLE TRIGGER withdrawal_addresses_wait');
+      await owner.query('COMMIT');
+    } finally {
+      await owner.end();
+    }
+    const entry = (await book(alice)).find((e) => e.address === address);
+    expect(entry?.activeFrom.getTime()).toBeLessThanOrEqual(Date.now() + 60_000);
+  });
+
+  it('is read by the signer, with the pauses, for every workspace', async () => {
+    const address = evm();
+    await addWallet(app.db, bob, address);
+    const managedId = await addManagedWallet(bob, 'active');
+    await withTenant(app.db, bob, (tx) =>
+      tx.update(managedWallets).set({ pausedAt: new Date() }).where(eq(managedWallets.id, managedId)),
+    );
+    const seen = await signer.db
+      .select({ tenantId: withdrawalAddresses.tenantId, activeFrom: withdrawalAddresses.activeFrom })
+      .from(withdrawalAddresses)
+      .where(eq(withdrawalAddresses.address, address));
+    expect(seen).toHaveLength(1);
+    const [paused] = await signer.db
+      .select({ pausedAt: managedWallets.pausedAt })
+      .from(managedWallets)
+      .where(eq(managedWallets.id, managedId));
+    expect(paused?.pausedAt).not.toBeNull();
+    await signer.db.select({ pausedAt: agentsActivations.pausedAt }).from(agentsActivations);
+    await expectDbRefusal(
+      signer.db.delete(withdrawalAddresses).where(eq(withdrawalAddresses.address, address)),
+      /permission denied/,
+      '42501',
+    );
   });
 });

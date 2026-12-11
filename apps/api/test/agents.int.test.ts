@@ -8,6 +8,8 @@ import type {
   PortfolioResponse,
   WalletListResponse,
   WalletSummary,
+  WithdrawalAddressesResponse,
+  WithdrawalAddressView,
 } from '@defigents/api-contract';
 import { queryAsOwner } from '@defigents/db/testing';
 import type { WalletJobData } from '@defigents/jobs';
@@ -117,6 +119,7 @@ describe('turning Agents on (ADR 0040)', () => {
       currentNotice: 1,
       signer: 'paused',
       canManage: true,
+      pausedAt: null,
     } satisfies AgentsStatusResponse);
   });
 
@@ -507,6 +510,80 @@ describe('the portfolio apart from the wallets of Agents (1b-2)', () => {
     expect(errorCode(await alice.client.patch(wallet, { label: 'Renamed here' }))).toBe('WALLET_STATE');
     expect(errorCode(await alice.client.delete(wallet))).toBe('WALLET_STATE');
     expect(errorCode(await alice.client.get(`/api/tenants/${tenant}/portfolio?group=other`))).toBe('INVALID_INPUT');
+  });
+});
+
+describe('pausing (Agents 2-1)', () => {
+  it('pauses a wallet without a passkey check, resumes it only after one', async () => {
+    const active = await confirmedWallet('To pause');
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    const paused = await later.post(`${wallets()}/${active.id}/pause`);
+    expectOk(paused);
+    expect((paused.body as ManagedWalletView).pausedAt).not.toBeNull();
+    expect(errorCode(await later.post(`${wallets()}/${active.id}/resume`))).toBe('REAUTH_REQUIRED');
+    expectOk(await reauthenticate(later, alice.authenticator));
+    expect(((await later.post(`${wallets()}/${active.id}/resume`)).body as ManagedWalletView).pausedAt).toBeNull();
+    const actions = (await auditLog()).filter((e) => e.target === active.id).map((e) => e.action);
+    expect(actions).toEqual(expect.arrayContaining(['managed_wallet.paused', 'managed_wallet.resumed']));
+  });
+
+  it('pauses the whole workspace the same way', async () => {
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    const paused = await later.post(`${agents()}/pause`);
+    expectOk(paused);
+    expect((paused.body as AgentsStatusResponse).pausedAt).not.toBeNull();
+    expect(errorCode(await later.post(`${agents()}/resume`))).toBe('REAUTH_REQUIRED');
+    expectOk(await reauthenticate(later, alice.authenticator));
+    expect(((await later.post(`${agents()}/resume`)).body as AgentsStatusResponse).pausedAt).toBeNull();
+    expect(errorCode(await bob.post(`/api/tenants/${tenant}/agents/pause`))).toBe('NOT_FOUND');
+  });
+});
+
+describe('the address book of withdrawals (Agents 2-1)', () => {
+  const book = (): string => `${agents()}/addresses`;
+  const EVM_ADDRESS = '0x52908400098527886E0F7030069857D2E4169EE7';
+
+  async function entries(): Promise<WithdrawalAddressView[]> {
+    const response = await alice.client.get(book());
+    expectOk(response);
+    return (response.body as WithdrawalAddressesResponse).addresses;
+  }
+
+  it('takes in a read-only wallet added to the workspace, usable 24 hours later', async () => {
+    const added = await alice.client.post(`/api/tenants/${tenant}/wallets`, {
+      family: 'eip155',
+      address: '0x8617E340B3D01FA5F11F306F4090FD50E238070D',
+      label: 'Cold storage',
+    });
+    expect(added.status, JSON.stringify(added.body)).toBe(201);
+    const entry = (await entries()).find((e) => e.address === '0x8617e340b3d01fa5f11f306f4090fd50e238070d');
+    expect(entry).toMatchObject({ family: 'eip155', label: 'Cold storage', active: false });
+    expect(entry?.walletId).not.toBeNull();
+  });
+
+  it('adds an address after a fresh passkey check, lowercase for EVM, once', async () => {
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    const body = { family: 'eip155', address: EVM_ADDRESS, label: 'Ledger' };
+    expect(errorCode(await later.post(book(), body))).toBe('REAUTH_REQUIRED');
+    const added = await alice.client.post(book(), body);
+    expect(added.status, JSON.stringify(added.body)).toBe(201);
+    const entry = added.body as WithdrawalAddressView;
+    expect(entry).toMatchObject({ address: EVM_ADDRESS.toLowerCase(), label: 'Ledger', walletId: null, active: false });
+    expect(Date.parse(entry.activeFrom)).toBeGreaterThan(Date.now() + 23 * 3_600_000);
+    expect(errorCode(await alice.client.post(book(), body))).toBe('WALLET_EXISTS');
+    expect(errorCode(await alice.client.post(book(), { ...body, address: 'not an address' }))).toBe('INVALID_WALLET');
+    expect(errorCode(await alice.client.post(book(), { ...body, family: 'solana' }))).toBe('INVALID_WALLET');
+    expect(errorCode(await bob.get(`/api/tenants/${tenant}/agents/addresses`))).toBe('NOT_FOUND');
+  });
+
+  it('removes an address without a passkey check, and records both changes', async () => {
+    const id = (await entries()).find((e) => e.address === EVM_ADDRESS.toLowerCase())?.id ?? '';
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expectOk(await later.delete(`${book()}/${id}`));
+    expect(errorCode(await later.delete(`${book()}/${id}`))).toBe('NOT_FOUND');
+    expect((await entries()).map((e) => e.address)).not.toContain(EVM_ADDRESS.toLowerCase());
+    const actions = (await auditLog()).filter((e) => e.target === id).map((e) => e.action);
+    expect(actions).toEqual(['withdrawal_address.added', 'withdrawal_address.removed']);
   });
 });
 

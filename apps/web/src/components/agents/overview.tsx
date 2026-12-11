@@ -1,10 +1,13 @@
 'use client';
 
 import type { AgentsStatusResponse, ManagedWalletView, PortfolioResponse } from '@defigents/api-contract';
-import type { JSX } from 'react';
-import { Badge, Button, Card, Stat } from '@/components/ui.tsx';
+import { useState, type JSX } from 'react';
+import { Alert, Badge, Button, Card, Stat } from '@/components/ui.tsx';
 import { goalCounts } from '@/lib/agents.ts';
+import { api } from '@/lib/api.ts';
+import { formatDateTime } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
+import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { SignerNotice } from './parts.tsx';
 import { DayChange } from './values.tsx';
 
@@ -15,17 +18,65 @@ const PLATFORM: Readonly<Record<AgentsStatusResponse['signer'], { label: string;
 };
 
 /**
+ * "Pause all" (ADR 0041): the signer signs nothing for the workspace's wallets. Pausing needs no
+ * passkey, resuming does.
+ */
+function PauseAll({
+  tenantId,
+  status,
+  onChanged,
+}: Readonly<{ tenantId: string; status: AgentsStatusResponse; onChanged: () => Promise<void> }>): JSX.Element | null {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const paused = status.pausedAt !== null;
+  if (!status.canManage && !paused) return null;
+  const toggle = (): void => {
+    setBusy(true);
+    setError(null);
+    const call = (): Promise<unknown> => api.setAgentsPaused(tenantId, !paused);
+    (paused ? withReauth(call) : call())
+      .then(() => onChanged())
+      .catch((failure: unknown) => {
+        setError(errorMessage(failure));
+      })
+      .finally(() => {
+        setBusy(false);
+      });
+  };
+  return (
+    <div className="space-y-2">
+      {paused ? (
+        <Alert tone="warning">
+          All wallets are paused since {formatDateTime(status.pausedAt)}: nothing is signed for them.
+        </Alert>
+      ) : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      {status.canManage ? (
+        <div className="flex justify-end">
+          <Button variant={paused ? 'primary' : 'secondary'} busy={busy} onClick={toggle}>
+            {paused ? 'Resume all' : 'Pause all'}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * The Overview tab of Agents: the value of the managed wallets (outside the total of the home), the
  * platform's state and the wallets per goal with their value.
  */
 export function AgentsOverview({
+  tenantId,
   status,
   wallets,
   portfolio,
   values,
   money,
   onWallets,
+  onChanged,
 }: Readonly<{
+  tenantId: string;
   status: AgentsStatusResponse;
   wallets: readonly ManagedWalletView[];
   /** The portfolio of the wallets of Agents; undefined while it loads. */
@@ -34,6 +85,7 @@ export function AgentsOverview({
   values: ReadonlyMap<string, string> | undefined;
   money: Money;
   onWallets: () => void;
+  onChanged: () => Promise<void>;
 }>): JSX.Element {
   const active = wallets.filter((w) => w.state === 'active').length;
   const pending = wallets.length - active;
@@ -42,6 +94,7 @@ export function AgentsOverview({
   return (
     <div className="space-y-4">
       <SignerNotice signer={status.signer} />
+      <PauseAll tenantId={tenantId} status={status} onChanged={onChanged} />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         <Stat
           label="Value"

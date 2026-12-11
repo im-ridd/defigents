@@ -282,11 +282,12 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
 3. **Agents** ([ADR 0039](adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md),
    [ADR 0040](adr/0040-sezione-agents-e-motore-delle-strategie.md)): wallet gestiti per tutti gli utenti, strategie
    curate dall'operatore, motore a sé. Rilasci **1a** (wallet senza invii) e **1b** (saldi, totale nell'Overview,
-   riquadro nella home fuori dal totale) fatti il 2026-12-11; il prossimo passo dell'ADR 0040 sono **invii e
-   prelievi** (rubrica, policy, scheda Log), dopo i prerequisiti del punto 4.
+   riquadro nella home fuori dal totale) fatti il 2026-12-11; in corso **invii e prelievi**
+   ([piano Agents 2](piani/fase-agents-2.md): 2-1 rubrica e pausa fatto), con prove sulla mainnet a piccole quantità.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
-4. **Prima del passo degli invii di Agents** (decisioni dell'utente del 2026-12-11):
+4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;
+   i limiti mensili dei fornitori si affrontano quando li si raggiunge):
    - **avvisi Telegram**, progettati insieme ad Agents ma per tutta l'app: signer bloccato, bot e tetti; prezzi;
      scadenze e claim degli airdrop; health factor; segnali Smart Money;
    - **staging con le testnet** sullo stesso VPS (ha risorse in abbondanza: 8 core, 62 GB di RAM, oltre 500 GB

@@ -1,5 +1,6 @@
 import {
   activateAgentsBody,
+  addWithdrawalAddressBody,
   agentsStatusResponse,
   changeSignerPassphraseBody,
   confirmManagedWalletBody,
@@ -15,9 +16,13 @@ import {
   signerUnlockBody,
   tenantParams,
   updateManagedWalletBody,
+  withdrawalAddressesResponse,
+  withdrawalAddressParams,
+  withdrawalAddressView,
 } from '@defigents/api-contract';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import type { AddressBookService } from '../agents/address-book.ts';
 import type { AgentsService } from '../agents/agents-service.ts';
 import type { SignerOperatorService } from '../agents/signer-operator.ts';
 import { requireSession } from '../http/session.ts';
@@ -30,7 +35,11 @@ const PLATFORM_RATE_LIMIT = { rateLimit: { max: 10, timeWindow: '1 minute' } };
  * Agents (ADR 0040) and the signer on the operator page (ADR 0041). Some answers carry a phrase or
  * a key: nothing under these routes may be stored by a browser or a proxy.
  */
-export function agentsRoutes(agents: AgentsService, operator: SignerOperatorService): FastifyPluginCallbackZod {
+export function agentsRoutes(
+  agents: AgentsService,
+  addressBook: AddressBookService,
+  operator: SignerOperatorService,
+): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.addHook('onSend', (_request, reply, payload, next) => {
       reply.header('cache-control', 'no-store');
@@ -106,6 +115,54 @@ export function agentsRoutes(agents: AgentsService, operator: SignerOperatorServ
       await agents.remove(requireSession(request), request.params.tenantId, request.params.walletId);
       return { ok: true as const };
     });
+
+    // Pauses (kill switch, ADR 0039, 0041): pausing needs no passkey, resuming does.
+    for (const [action, paused] of [
+      ['pause', true],
+      ['resume', false],
+    ] as const) {
+      app.post(
+        `${base}/${action}`,
+        { schema: { tags, params: tenantParams, response: { 200: agentsStatusResponse } } },
+        (request) => agents.setAllPaused(requireSession(request), request.params.tenantId, paused),
+      );
+      app.post(
+        `${wallet}/${action}`,
+        { schema: { tags, params: managedWalletParams, response: { 200: managedWalletView } } },
+        (request) =>
+          agents.setWalletPaused(requireSession(request), request.params.tenantId, request.params.walletId, paused),
+      );
+    }
+
+    // The address book of withdrawals (Agents 2).
+    app.get(
+      `${base}/addresses`,
+      { schema: { tags, params: tenantParams, response: { 200: withdrawalAddressesResponse } } },
+      (request) => addressBook.list(requireSession(request), request.params.tenantId),
+    );
+    app.post(
+      `${base}/addresses`,
+      {
+        schema: {
+          tags,
+          params: tenantParams,
+          body: addWithdrawalAddressBody,
+          response: { 201: withdrawalAddressView },
+        },
+      },
+      async (request, reply) => {
+        const added = await addressBook.add(requireSession(request), request.params.tenantId, request.body);
+        return reply.code(201).send(added);
+      },
+    );
+    app.delete(
+      `${base}/addresses/:addressId`,
+      { schema: { tags, params: withdrawalAddressParams, response: { 200: ok } } },
+      async (request) => {
+        await addressBook.remove(requireSession(request), request.params.tenantId, request.params.addressId);
+        return { ok: true as const };
+      },
+    );
 
     const operatorTags = ['operator'];
     app.get(

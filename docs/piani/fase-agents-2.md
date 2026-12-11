@@ -1,0 +1,67 @@
+# Agents 2 — invii e prelievi — piano breve
+
+- **Stato:** confermato il 2026-12-11. L'utente ha scelto di procedere con Agents e di rimandare avvisi
+  Telegram, staging e monitoraggio dei consumi a migliorie successive; niente testnet: le prove si fanno sulla
+  mainnet con piccole quantità.
+- **Base:** [ADR 0039](../adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md) (policy, prelievi solo verso
+  indirizzi dell'utente, rubrica con attesa di 24 ore, kill switch),
+  [ADR 0040](../adr/0040-sezione-agents-e-motore-delle-strategie.md) (rilascio 2: rubrica, policy, scheda Log),
+  [ADR 0041](../adr/0041-sblocco-del-signer-della-piattaforma.md) ("Pause all" degli utenti).
+- **Obiettivo:** dalla pagina di un wallet gestito l'utente manda coin native e token (EVM e Solana) a un proprio
+  indirizzo, conferma con la passkey e segue l'operazione fino alla conferma on-chain nella scheda Log.
+
+## Scelte
+- **Destinazioni ammesse,** e solo queste:
+  - gli altri wallet gestiti del workspace: subito;
+  - la **rubrica**: indirizzi nuovi aggiunti con la passkey, attivi dopo 24 ore. L'ora di attivazione la fissa un
+    trigger del database, così nemmeno un'API compromessa può anticiparla. Toglierli è immediato.
+  - i wallet in sola lettura entrano nella rubrica da soli: quelli già seguiti prima di questo passo subito, quelli
+    aggiunti dopo con la stessa attesa di 24 ore (altrimenti un'API compromessa potrebbe "seguire" un indirizzo
+    estraneo e prelevarci subito).
+- **È il signer a controllare la destinazione:** legge da sé (permesso di sola lettura su quelle tabelle) se
+  l'indirizzo è ammesso per quel workspace. Un'API compromessa può al massimo spostare fondi tra indirizzi
+  dell'utente.
+- **Richieste con uno scopo** (lezione di CRYPTO MANAGER): per lo scopo `transfer` il signer decodifica la
+  transazione e accetta solo un trasferimento nativo o `transfer` di un token (EVM), un trasferimento di SOL o
+  `transferChecked` SPL, con la creazione dell'account del token se manca (Solana). Qualunque altra chiamata viene
+  rifiutata.
+- **Niente tetti in dollari in questo passo:** un prelievo manuale verso i propri indirizzi, confermato con la
+  passkey, non ne ha bisogno. I tetti per operazione e per giorno arrivano con le operazioni automatiche (passo 3).
+- **Il signer resta senza internet:** costruisce niente, simula niente e non trasmette. L'API costruisce la
+  transazione non firmata (pacchetti `evm` e `solana`), la simula via RPC, la manda al signer e trasmette i byte
+  firmati. Cambia l'ADR 0039 ("simula, firma e invia" diventa "decodifica, controlla, firma"): lo aggiorno nel
+  primo blocco.
+- **Pausa:** "Pause all" dell'utente e pausa del singolo wallet. Le applica il signer, quindi bloccano davvero le
+  firme. Fermare non chiede la passkey, riprendere sì.
+- **Chiavi pronte in memoria:** allo sblocco il signer deriva e tiene le chiavi di firma (sezione "Velocità"
+  dell'ADR 0039); a ogni blocco le azzera.
+
+## Blocchi
+1. **2-1 — Rubrica e pausa.** *Fatto il 2026-12-11.*
+   - Database: tabella della rubrica con RLS, trigger delle 24 ore, stato di pausa.
+   - API: rubrica, "Pause all" e pausa di un wallet.
+   - Web: rubrica nella scheda Security, pulsanti di pausa.
+   - *Fatto così:* migrazioni 0102–0103 (`withdrawal_addresses`, `paused_at` su `managed_wallets` e
+     `agents_activations`); il signer ha `SELECT` solo sulle colonne che controlla (test guardia `SIGNER_READS`).
+     Rotte `GET/POST/DELETE …/agents/addresses`, `POST …/agents/pause|resume` e `…/wallets/:id/pause|resume`;
+     audit `withdrawal_address.added/removed`, `managed_wallet.paused/resumed`, `agents.paused/resumed`.
+2. **2-2 — Firma nel signer.**
+   - Rotta `sign` con scopo `transfer`: decodifica EVM e Solana, controllo di destinazione, rete e pausa, firma.
+   - Chiavi pronte in memoria; test con i vettori noti e con transazioni costruite dai test.
+3. **2-3 — Invio dall'API.**
+   - Costruzione della transazione: nonce e fee EIP-1559 su EVM, account del token su Solana; "Max" che lascia il
+     gas.
+   - Simulazione, passkey, firma, trasmissione.
+   - Registro delle operazioni (stato, hash, tempi) e job del worker che segue la conferma e poi aggiorna i saldi.
+4. **2-4 — Web.**
+   - Finestra "Send" dal wallet: rete, coin, importo, destinazione scelta tra quelle ammesse, riepilogo con la fee
+     stimata.
+   - Scheda **Log** con le operazioni, i loro esiti e i link all'explorer.
+5. **2-5 — Documenti, deploy e prova.** Prova vera dell'utente con pochi dollari su Arbitrum e su Solana.
+
+Un commit e un push per blocco, `pnpm check` verde a ogni blocco.
+
+## Cosa non si potrà verificare
+- Senza staging, la prova on-chain vera è quella dell'utente in produzione con pochi fondi. Prima la coprono i test
+  con transazioni firmate e decodificate in locale; se vuoi, provo l'invio in locale su una testnet (Sepolia, Solana
+  devnet) con fondi presi da un faucet.

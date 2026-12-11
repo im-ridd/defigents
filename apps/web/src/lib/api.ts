@@ -5,6 +5,9 @@ import {
   managedWalletsResponse,
   managedWalletView,
   operatorSignerResponse,
+  withdrawalAddressesResponse,
+  withdrawalAddressView,
+  type AddWithdrawalAddressBody,
   type AgentsStatusResponse,
   type ChangeSignerPassphraseBody,
   type ConfirmManagedWalletBody,
@@ -15,6 +18,8 @@ import {
   type ManagedWalletView,
   type OperatorSignerResponse,
   type UpdateManagedWalletBody,
+  type WithdrawalAddressesResponse,
+  type WithdrawalAddressView,
   airdropAlertsResponse,
   airdropCardResponse,
   airdropCandidateResponse,
@@ -403,6 +408,21 @@ export const api = {
     request('PATCH', `/tenants/${tenantId}/agents/wallets/${walletId}`, managedWalletView, body),
   removeManagedWallet: (tenantId: string, walletId: string): Promise<unknown> =>
     request('DELETE', `/tenants/${tenantId}/agents/wallets/${walletId}`, ok),
+  /** "Pause all" of the workspace, or its undo (which needs a fresh passkey check). */
+  setAgentsPaused: (tenantId: string, paused: boolean): Promise<AgentsStatusResponse> =>
+    request('POST', `/tenants/${tenantId}/agents/${paused ? 'pause' : 'resume'}`, agentsStatusResponse),
+  setManagedWalletPaused: (tenantId: string, walletId: string, paused: boolean): Promise<ManagedWalletView> =>
+    request(
+      'POST',
+      `/tenants/${tenantId}/agents/wallets/${walletId}/${paused ? 'pause' : 'resume'}`,
+      managedWalletView,
+    ),
+  withdrawalAddresses: (tenantId: string): Promise<WithdrawalAddressesResponse> =>
+    request('GET', `/tenants/${tenantId}/agents/addresses`, withdrawalAddressesResponse),
+  addWithdrawalAddress: (tenantId: string, body: AddWithdrawalAddressBody): Promise<WithdrawalAddressView> =>
+    request('POST', `/tenants/${tenantId}/agents/addresses`, withdrawalAddressView, body),
+  removeWithdrawalAddress: (tenantId: string, addressId: string): Promise<unknown> =>
+    request('DELETE', `/tenants/${tenantId}/agents/addresses/${addressId}`, ok),
   operatorSigner: (): Promise<OperatorSignerResponse> => request('GET', '/operator/signer', operatorSignerResponse),
   initializeSigner: (passphrase: string): Promise<OperatorSignerResponse> =>
     request('POST', '/operator/signer/initialize', operatorSignerResponse, { passphrase }),

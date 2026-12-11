@@ -43,6 +43,15 @@ const SIGNER_TABLES: Record<string, readonly string[]> = {
   managed_keys: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
   signer_platform: ['SELECT', 'INSERT', 'UPDATE'],
 };
+/**
+ * Columns of app tables the signer reads before signing (Agents 2): where a wallet may send funds
+ * and whether it is paused. Read only, never written.
+ */
+const SIGNER_READS: Record<string, readonly string[]> = {
+  agents_activations: ['paused_at', 'tenant_id'],
+  managed_wallets: ['id', 'paused_at', 'state', 'tenant_id'],
+  withdrawal_addresses: ['active_from', 'address', 'family', 'tenant_id'],
+};
 /** Global hypertables (no tenant data): readable by the app role, never writable. */
 const GLOBAL_HYPERTABLES = new Set([
   'prices',
@@ -187,6 +196,22 @@ describe('security guards', () => {
         .map((privilege) => ({ role: 'defigents_signer', table, privilege })),
     );
     expect(rows).toEqual(expected);
+  });
+
+  it('elsewhere the signer role only reads the columns it checks before signing (Agents 2)', async () => {
+    const { rows } = await owner.query<{ table: string; column: string; privilege: string }>(
+      `
+      SELECT table_name AS table, column_name AS column, privilege_type AS privilege
+      FROM information_schema.column_privileges
+      WHERE grantee = 'defigents_signer' AND table_schema = 'public' AND NOT (table_name = ANY($1::text[]))
+      ORDER BY 1, 2, 3`,
+      [Object.keys(SIGNER_TABLES)],
+    );
+    expect(rows).toEqual(
+      Object.entries(SIGNER_READS).flatMap(([table, columns]) =>
+        [...columns].sort((a, b) => a.localeCompare(b)).map((column) => ({ table, column, privilege: 'SELECT' })),
+      ),
+    );
   });
 
   it('global tables are never writable by the application role', async () => {

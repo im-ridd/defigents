@@ -15,10 +15,9 @@ import {
   type WalletGoal,
 } from '@defigents/api-contract';
 import type { AuditEvent, TenantContext } from '@defigents/db';
-import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
+import type { SessionContext } from '../auth/session.ts';
 import type { SessionPolicy } from '../config.ts';
 import {
-  AgentsNotEnabledError,
   ForbiddenError,
   NoticeOutdatedError,
   NotFoundError,
@@ -27,10 +26,9 @@ import {
   WrongWordsError,
 } from '../errors.ts';
 import type { SnapshotTrigger } from '../portfolio/snapshot-trigger.ts';
+import { AGENTS_WRITERS, AgentsAccess } from './agents-access.ts';
 import type { ActivatedWallet, AgentsRepository, ManagedWalletRow } from './agents-repository.ts';
 import { SignerRequestError, type Signer, type SignerAddresses, type SignerState } from './signer-client.ts';
-
-const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
 
 /** A created wallet whose phrase is not confirmed within this time is discarded with its key. */
 export const PENDING_TTL_MS = 30 * 60_000;
@@ -60,6 +58,7 @@ export function managedWalletView(row: ManagedWalletRow): ManagedWalletView {
     createdAt: row.createdAt.toISOString(),
     confirmedAt: row.confirmedAt?.toISOString() ?? null,
     lastExportedAt: row.lastExportedAt?.toISOString() ?? null,
+    pausedAt: row.pausedAt?.toISOString() ?? null,
   };
 }
 
@@ -90,16 +89,16 @@ function networks(addresses: SignerAddresses): string[] {
 export class AgentsService {
   readonly #deps: AgentsServiceDeps;
   readonly #now: () => Date;
+  readonly #access: AgentsAccess;
 
   constructor(deps: AgentsServiceDeps) {
     this.#deps = deps;
     this.#now = deps.now ?? (() => new Date());
+    this.#access = new AgentsAccess({ ...deps, now: this.#now });
   }
 
-  async #member(session: SessionContext, tenantId: string): Promise<MembershipRole> {
-    const role = await this.#deps.membershipRole(session.userId, tenantId);
-    if (role === undefined) throw new NotFoundError('Workspace not found');
-    return role;
+  #member(session: SessionContext, tenantId: string): Promise<MembershipRole> {
+    return this.#access.member(session, tenantId);
   }
 
   /** Best effort: if the queue is unreachable, the next scheduled round reads the wallets anyway. */
@@ -109,14 +108,8 @@ export class AgentsService {
     }
   }
 
-  /** A writer of a workspace with Agents on; `reauth` also asks for a recent passkey check. */
-  async #manager(session: SessionContext, tenantId: string, reauth: boolean): Promise<TenantContext> {
-    const role = await this.#member(session, tenantId);
-    if (!WRITERS.has(role)) throw new ForbiddenError('Only owners and admins can manage the wallets of Agents');
-    if (reauth) requireRecentReauth(session, this.#deps.policy, this.#now());
-    const ctx = { tenantId, userId: session.userId };
-    if (!(await this.#deps.repository.activation(ctx))) throw new AgentsNotEnabledError();
-    return ctx;
+  #manager(session: SessionContext, tenantId: string, reauth: boolean): Promise<TenantContext> {
+    return this.#access.manager(session, tenantId, reauth);
   }
 
   async #existing(ctx: TenantContext, walletId: string): Promise<ManagedWalletRow> {
@@ -141,13 +134,14 @@ export class AgentsService {
       acceptedNotice: activation?.noticeVersion ?? null,
       currentNotice: AGENTS_NOTICE_VERSION,
       signer: availability(state),
-      canManage: WRITERS.has(role),
+      canManage: AGENTS_WRITERS.has(role),
+      pausedAt: activation?.pausedAt?.toISOString() ?? null,
     };
   }
 
   async activate(session: SessionContext, tenantId: string, body: ActivateAgentsBody): Promise<AgentsStatusResponse> {
     const role = await this.#member(session, tenantId);
-    if (!WRITERS.has(role)) throw new ForbiddenError('Only owners and admins can turn on Agents');
+    if (!AGENTS_WRITERS.has(role)) throw new ForbiddenError('Only owners and admins can turn on Agents');
     if (body.noticeVersion !== AGENTS_NOTICE_VERSION) throw new NoticeOutdatedError();
     await this.#deps.repository.activate({ tenantId, userId: session.userId }, body.noticeVersion);
     return this.status(session, tenantId);
@@ -219,7 +213,7 @@ export class AgentsService {
   async remove(session: SessionContext, tenantId: string, walletId: string): Promise<void> {
     const row = await this.#existing(await this.#manager(session, tenantId, false), walletId);
     const pending = row.state === 'pending';
-    if (!pending) requireRecentReauth(session, this.#deps.policy, this.#now());
+    if (!pending) this.#access.reauth(session);
     const event: AuditEvent = pending
       ? discarded(walletId, 'user')
       : { action: 'managed_wallet.deleted', target: walletId, data: { name: row.name, origin: row.origin } };
@@ -275,7 +269,7 @@ export class AgentsService {
     const goal = body.goal !== undefined && body.goal !== row.goal ? body.goal : undefined;
     if (name === undefined && goal === undefined) return managedWalletView(row);
     // A goal decides what the wallet may do once bots run: changing it is a sensitive action.
-    if (goal !== undefined) requireRecentReauth(session, this.#deps.policy, this.#now());
+    if (goal !== undefined) this.#access.reauth(session);
     const events: AuditEvent[] = [
       ...(name === undefined ? [] : [{ action: 'managed_wallet.renamed', target: walletId, data: { name } }]),
       ...(goal === undefined
@@ -285,6 +279,35 @@ export class AgentsService {
     const updated = await this.#deps.repository.update(ctx, walletId, { name, goal }, this.#now(), events);
     if (!updated) throw new NotFoundError('Wallet not found');
     return managedWalletView(updated);
+  }
+
+  /**
+   * Pauses or resumes one wallet (kill switch, ADR 0039): the signer signs nothing for a paused
+   * wallet. Pausing lowers the risk and needs no passkey; resuming does.
+   */
+  async setWalletPaused(
+    session: SessionContext,
+    tenantId: string,
+    walletId: string,
+    paused: boolean,
+  ): Promise<ManagedWalletView> {
+    const ctx = await this.#manager(session, tenantId, !paused);
+    const row = await this.#existing(ctx, walletId);
+    if ((row.pausedAt !== null) === paused) return managedWalletView(row);
+    const at = this.#now();
+    const event: AuditEvent = { action: paused ? 'managed_wallet.paused' : 'managed_wallet.resumed', target: walletId };
+    const updated = await this.#deps.repository.setWalletPaused(ctx, walletId, paused ? at : null, at, [event]);
+    if (!updated) throw new NotFoundError('Wallet not found');
+    return managedWalletView(updated);
+  }
+
+  /** "Pause all" (ADR 0041) and its undo, with the same passkey rule as a single wallet. */
+  async setAllPaused(session: SessionContext, tenantId: string, paused: boolean): Promise<AgentsStatusResponse> {
+    const ctx = await this.#manager(session, tenantId, !paused);
+    await this.#deps.repository.setWorkspacePaused(ctx, paused ? this.#now() : null, [
+      { action: paused ? 'agents.paused' : 'agents.resumed' },
+    ]);
+    return this.status(session, tenantId);
   }
 
   /** Runs a signer call for a wallet row just inserted; when it fails the row (and any key) goes. */

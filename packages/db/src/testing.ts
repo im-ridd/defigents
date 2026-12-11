@@ -16,7 +16,7 @@ export interface TestDatabase {
   ownerUrl: string;
   /** Application role: RLS applies. */
   appUrl: string;
-  /** The signer's own role (ADR 0039): only the sealed keys and the platform record. */
+  /** The signer's own role (ADR 0039): the sealed keys, the platform record and what it checks before signing. */
   signerUrl: string;
   stop: () => Promise<void>;
 }

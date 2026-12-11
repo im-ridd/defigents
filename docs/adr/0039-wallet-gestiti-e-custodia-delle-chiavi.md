@@ -1,6 +1,8 @@
 # 0039 — Wallet gestiti dall'app per obiettivo: custodia delle chiavi
 
-- **Stato:** Accettato (2026-12-11, con le risposte dell'utente sullo sblocco, sui prelievi e sulla home)
+- **Stato:** Accettato (2026-12-11, con le risposte dell'utente sullo sblocco, sui prelievi e sulla home).
+  Aggiornato il 2026-12-11 con il piano [Agents 2](../piani/fase-agents-2.md): il signer non simula e non trasmette, e
+  anche i wallet in sola lettura aggiunti da quel giorno aspettano 24 ore prima di ricevere prelievi.
 - **Data:** 2026-12-11
 - **Base:** [brief §7 e Fasi 6–7](../PROJECT_BRIEF.md) · [ADR 0007](0007-esecuzione-ibrida.md) (esecuzione ibrida) ·
   [ADR 0004](0004-multi-tenancy-rls.md) (RLS) · [ADR 0006](0006-autenticazione-passkey.md) (passkey e
@@ -83,11 +85,14 @@ Vincoli di oggi:
 - **Non costruisce transazioni** (brief): riceve byte già costruiti dal worker o dall'API e poi:
   1. li decodifica;
   2. applica la policy;
-  3. **simula** (cambi di saldo attesi);
-  4. firma e invia;
-  5. registra l'audit.
+  3. firma e restituisce i byte firmati.
 
   Dipendenze solo per decodificare e firmare: una libreria EVM e una Solana.
+- **Resta senza internet** (aggiornamento di Agents 2): la **simulazione** (cambi di saldo attesi) e la
+  **trasmissione** le fa chi ha costruito la transazione, con gli RPC che usa già. Il signer non ha bisogno di uscire
+  dalla rete interna. Ogni richiesta ha uno **scopo** (per gli invii `transfer`): il signer decodifica la
+  transazione e rifiuta qualunque chiamata diversa da quella che lo scopo ammette.
+- L'audit di ogni richiesta lo registra l'API nella stessa operazione.
 - **Policy per wallet,** con default per obiettivo, regolabili dall'utente con ri-autenticazione:
   - reti ammesse;
   - contratti e programmi ammessi; per un wallet `airdrops` partono da quelli delle schede che segue;
@@ -96,6 +101,10 @@ Vincoli di oggi:
   - **prelievi solo verso indirizzi dell'utente**: i suoi wallet in sola lettura e gli altri wallet gestiti.
     Aggiungere un indirizzo di prelievo nuovo richiede la passkey e diventa attivo dopo **24 ore** (scelta
     dell'utente); toglierlo è immediato.
+  - *Come (Agents 2):* una rubrica (`withdrawal_addresses`) in cui l'ora di attivazione la fissa un trigger del
+    database, così un'API compromessa non può anticiparla. I wallet in sola lettura entrano nella rubrica da soli,
+    con la stessa attesa (quelli che c'erano già prima, subito). Il signer legge la rubrica da sé, con un permesso di
+    sola lettura, e riconosce gli altri wallet gestiti dalle chiavi che tiene, non da ciò che scrive l'API.
 - **Kill switch** globale e per wallet, dall'app. Ridurre il rischio (bloccare, mettere in pausa, revocare) non
   chiede la passkey; aumentarlo sì.
 - **Audit:** ogni richiesta, con intento, esito della policy, simulazione e hash, va nel registro esistente a

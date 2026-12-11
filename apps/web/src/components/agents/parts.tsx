@@ -7,7 +7,7 @@ import { Alert, Button, cn } from '@/components/ui.tsx';
 import { backupFileName, backupText, CLIPBOARD_CLEAR_MS, GOALS, phraseLine, phraseWords } from '@/lib/agents.ts';
 import { shortAddress } from '@/lib/format.ts';
 
-const SELECT =
+export const SELECT =
   'mt-1.5 block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-emerald-400 focus:outline-none';
 
 export function GoalSelect({

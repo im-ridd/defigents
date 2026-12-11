@@ -8,7 +8,7 @@ import { CREATED_PHRASE_WORDS, goalLabel, pickPositions } from '@/lib/agents.ts'
 import { api } from '@/lib/api.ts';
 import { formatDate } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
-import { errorMessage } from '@/lib/passkeys.ts';
+import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { walletHref } from '@/lib/wallet-scope.ts';
 import { ConfirmWords, CreateWallet } from './create-wallet.tsx';
 import { AddressLine, SignerNotice } from './parts.tsx';
@@ -54,6 +54,7 @@ function WalletHeader({
         <Badge>{goalLabel(wallet.goal)}</Badge>
         {pending ? <Badge tone="warn">Waiting for confirmation</Badge> : null}
         {wallet.origin === 'imported' ? <Badge>Imported</Badge> : null}
+        {wallet.pausedAt ? <Badge tone="warn">Paused</Badge> : null}
       </div>
       {pending ? null : (
         <span className="shrink-0 text-sm tabular-nums text-zinc-300">
@@ -64,6 +65,24 @@ function WalletHeader({
   );
 }
 
+/** Kill switch of one wallet: pausing needs no passkey, resuming does. */
+function PauseLink({
+  wallet,
+  onToggle,
+}: Readonly<{ wallet: ManagedWalletView; onToggle: (wallet: ManagedWalletView) => void }>): JSX.Element {
+  return (
+    <button
+      type="button"
+      className={LINK}
+      onClick={() => {
+        onToggle(wallet);
+      }}
+    >
+      {wallet.pausedAt ? 'Resume' : 'Pause'}
+    </button>
+  );
+}
+
 function WalletRow({
   wallet,
   balances,
@@ -71,6 +90,7 @@ function WalletRow({
   signerReady,
   onOpen,
   onDiscard,
+  onTogglePause,
 }: Readonly<{
   wallet: ManagedWalletView;
   balances: Balances;
@@ -78,6 +98,7 @@ function WalletRow({
   signerReady: boolean;
   onOpen: (open: Open) => void;
   onDiscard: (wallet: ManagedWalletView) => void;
+  onTogglePause: (wallet: ManagedWalletView) => void;
 }>): JSX.Element {
   const pending = wallet.state === 'pending';
   const read = balances.readWallets.get(wallet.id);
@@ -129,6 +150,7 @@ function WalletRow({
         ) : null}
         {canManage && !pending ? (
           <>
+            <PauseLink wallet={wallet} onToggle={onTogglePause} />
             <button
               type="button"
               className={LINK}
@@ -236,6 +258,16 @@ export function ManagedWallets({
         setError(errorMessage(failure));
       });
   };
+  const togglePause = (wallet: ManagedWalletView): void => {
+    const paused = wallet.pausedAt !== null;
+    setError(null);
+    const call = (): Promise<unknown> => api.setManagedWalletPaused(tenantId, wallet.id, !paused);
+    (paused ? withReauth(call) : call())
+      .then(() => onChanged())
+      .catch((failure: unknown) => {
+        setError(errorMessage(failure));
+      });
+  };
   const actions = status.canManage ? (
     <div className="flex gap-2">
       <Button
@@ -283,6 +315,7 @@ export function ManagedWallets({
                 signerReady={ready}
                 onOpen={setOpen}
                 onDiscard={discard}
+                onTogglePause={togglePause}
               />
             ))}
           </ul>

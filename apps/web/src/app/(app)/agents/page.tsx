@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { AgentsIntro } from '@/components/agents/intro.tsx';
 import { AgentsOverview } from '@/components/agents/overview.tsx';
+import { AgentsSecurity } from '@/components/agents/security.tsx';
 import { useAgentsPortfolio } from '@/components/agents/values.tsx';
 import { ManagedWallets } from '@/components/agents/wallets.tsx';
 import { KeptSection, SwipeSections, useVisited } from '@/components/swipe-sections.tsx';
@@ -15,11 +16,12 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
-type Tab = 'overview' | 'wallets';
+type Tab = 'overview' | 'wallets' | 'security';
 
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'wallets', label: 'Wallets' },
+  { value: 'security', label: 'Security' },
 ];
 const SECTION_ORDER: readonly Tab[] = TABS.map((t) => t.value);
 
@@ -87,12 +89,14 @@ function Agents(): JSX.Element {
       <SwipeSections label="Section" options={TABS} value={tab} onChange={setTab}>
         <KeptSection shown={tab === 'overview'} visited={visited.has('overview')}>
           <AgentsOverview
+            tenantId={tenantId}
             status={status.data}
             wallets={wallets.data.wallets}
             portfolio={portfolio.data}
             values={values}
             money={money}
             onWallets={toWallets}
+            onChanged={reload}
           />
         </KeptSection>
         <KeptSection shown={tab === 'wallets'} visited={visited.has('wallets')}>
@@ -106,14 +110,18 @@ function Agents(): JSX.Element {
             onChanged={reload}
           />
         </KeptSection>
+        <KeptSection shown={tab === 'security'} visited={visited.has('security')}>
+          <AgentsSecurity tenantId={tenantId} status={status.data} />
+        </KeptSection>
       </SwipeSections>
     </Page>
   );
 }
 
 /**
- * Agents (ADR 0040), release 1a: turning it on after the notice, the platform's state and the
- * managed wallets. Security, bots and their log appear once there is something to show.
+ * Agents (ADR 0040): turning it on after the notice, the platform's state with "Pause all", the
+ * managed wallets and, in Security, the address book of withdrawals. Bots and their log appear once
+ * there is something to show.
  */
 export default function AgentsPage(): JSX.Element {
   return (

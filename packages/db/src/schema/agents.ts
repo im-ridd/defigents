@@ -14,6 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { wallets } from './portfolio.ts';
 import { tenants, users } from './tenancy.ts';
 
 /**
@@ -29,6 +30,8 @@ export const agentsActivations = pgTable('agents_activations', {
   noticeVersion: integer('notice_version').notNull(),
   activatedBy: uuid('activated_by').references(() => users.id, { onDelete: 'set null' }),
   activatedAt: timestamp('activated_at', { withTimezone: true }).notNull().defaultNow(),
+  /** "Pause all" (ADR 0041): the signer signs nothing for the workspace while set. */
+  pausedAt: timestamp('paused_at', { withTimezone: true }),
 });
 
 /**
@@ -56,6 +59,8 @@ export const managedWallets = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
     lastExportedAt: timestamp('last_exported_at', { withTimezone: true }),
+    /** Paused by the user (kill switch of the wallet, ADR 0039): the signer signs nothing for it. */
+    pausedAt: timestamp('paused_at', { withTimezone: true }),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -123,4 +128,35 @@ export const signerPlatform = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check('signer_platform_single_row', sql`${t.id}`)],
+);
+
+/**
+ * The address book of withdrawals (ADR 0039, Agents 2): where a managed wallet may send funds,
+ * besides the other managed wallets of the workspace. `active_from` is set by a trigger to 24 hours
+ * after the insert, whatever the insert says, so a compromised API cannot bring it forward; the
+ * read-only wallets of the workspace enter by a trigger on `wallets`, under the same wait. The signer
+ * reads it on its own before signing.
+ */
+export const withdrawalAddresses = pgTable(
+  'withdrawal_addresses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    /** `eip155` (lowercase address) or `solana`. */
+    family: text('family').notNull(),
+    address: text('address').notNull(),
+    label: text('label').notNull(),
+    /** The read-only wallet it comes from, if any: removing the wallet removes the entry. */
+    walletId: uuid('wallet_id').references(() => wallets.id, { onDelete: 'cascade' }),
+    activeFrom: timestamp('active_from', { withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('withdrawal_addresses_unique').on(t.tenantId, t.family, t.address),
+    check('withdrawal_addresses_family', sql`${t.family} IN ('eip155', 'solana')`),
+    check('withdrawal_addresses_label', sql`length(${t.label}) BETWEEN 1 AND 60`),
+  ],
 );

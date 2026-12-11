@@ -28,6 +28,7 @@ function wallet(goal: ManagedWalletView['goal'], state: ManagedWalletView['state
     createdAt: '2026-12-11T10:00:00.000Z',
     confirmedAt: null,
     lastExportedAt: null,
+    pausedAt: null,
   };
 }
 

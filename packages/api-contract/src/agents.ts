@@ -30,6 +30,8 @@ export const agentsStatusResponse = z.object({
   signer: signerAvailability,
   /** Owners and admins manage the wallets; viewers only see them. */
   canManage: z.boolean(),
+  /** "Pause all": since when the signer signs nothing for this workspace; null when running. */
+  pausedAt: isoDate.nullable(),
 });
 export type AgentsStatusResponse = z.infer<typeof agentsStatusResponse>;
 
@@ -50,6 +52,8 @@ export const managedWalletView = z.object({
   createdAt: isoDate,
   confirmedAt: isoDate.nullable(),
   lastExportedAt: isoDate.nullable(),
+  /** Paused by the user: the signer signs nothing for it. Null when running. */
+  pausedAt: isoDate.nullable(),
 });
 export type ManagedWalletView = z.infer<typeof managedWalletView>;
 
@@ -118,3 +122,36 @@ export const changeSignerPassphraseBody = z.object({
   next: platformPassphrase,
 });
 export type ChangeSignerPassphraseBody = z.infer<typeof changeSignerPassphraseBody>;
+
+/**
+ * The address book of withdrawals (ADR 0039, Agents 2): where a managed wallet may send funds,
+ * besides the other managed wallets of the workspace. A new address, and a read-only wallet added
+ * to the workspace, can be used 24 hours after it was added.
+ */
+export const withdrawalFamily = z.enum(['eip155', 'solana']);
+export type WithdrawalFamily = z.infer<typeof withdrawalFamily>;
+
+export const withdrawalAddressView = z.object({
+  id: uuid,
+  family: withdrawalFamily,
+  address: z.string(),
+  label: z.string(),
+  /** The read-only wallet it comes from; null for an address added by hand. */
+  walletId: uuid.nullable(),
+  activeFrom: isoDate,
+  active: z.boolean(),
+  createdAt: isoDate,
+});
+export type WithdrawalAddressView = z.infer<typeof withdrawalAddressView>;
+
+export const withdrawalAddressesResponse = z.object({ addresses: z.array(withdrawalAddressView) });
+export type WithdrawalAddressesResponse = z.infer<typeof withdrawalAddressesResponse>;
+
+export const addWithdrawalAddressBody = z.object({
+  family: withdrawalFamily,
+  address: z.string().trim().min(1).max(100),
+  label: walletName,
+});
+export type AddWithdrawalAddressBody = z.infer<typeof addWithdrawalAddressBody>;
+
+export const withdrawalAddressParams = tenantParams.extend({ addressId: uuid });

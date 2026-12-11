@@ -715,6 +715,20 @@
       "when": 1797007094778,
       "tag": "0101_operator_scans_workspaces",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797011847539,
+      "tag": "0102_withdrawal_addresses",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1797011857949,
+      "tag": "0103_withdrawal_addresses_security",
+      "breakpoints": true
     }
   ]
 }
