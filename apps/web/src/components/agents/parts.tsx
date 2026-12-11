@@ -1,0 +1,127 @@
+'use client';
+
+import type { SignerAvailability, WalletGoal } from '@defigents/api-contract';
+import { useState, type JSX } from 'react';
+import { Alert, cn } from '@/components/ui.tsx';
+import { GOALS, phraseWords } from '@/lib/agents.ts';
+import { shortAddress } from '@/lib/format.ts';
+
+const SELECT =
+  'mt-1.5 block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-emerald-400 focus:outline-none';
+
+export function GoalSelect({
+  value,
+  onChange,
+}: Readonly<{ value: WalletGoal; onChange: (goal: WalletGoal) => void }>): JSX.Element {
+  return (
+    <label className="block text-sm">
+      <span className="font-medium text-zinc-200">Goal</span>
+      <select
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value as WalletGoal);
+        }}
+        className={SELECT}
+      >
+        {GOALS.map((g) => (
+          <option key={g.value} value={g.value}>
+            {g.label} — {g.hint}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** The words of a phrase in numbered cells, in reading order. */
+export function PhraseGrid({ phrase }: Readonly<{ phrase: string }>): JSX.Element {
+  return (
+    <ol className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+      {phraseWords(phrase).map((word, index) => (
+        <li
+          // The same word may appear twice: the position is the identity, and positions never move.
+          key={index}
+          className="flex items-baseline gap-2 rounded-lg bg-zinc-950 px-2.5 py-1.5 font-mono text-sm text-zinc-100"
+        >
+          <span className="w-5 text-right text-xs text-zinc-500 tabular-nums">{index + 1}</span>
+          {word}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * A phrase or a key, blurred until tapped: someone looking over the shoulder, or a screenshot taken
+ * by habit, does not catch it by accident.
+ */
+export function SecretReveal({ secret }: Readonly<{ secret: string }>): JSX.Element {
+  const [shown, setShown] = useState(false);
+  const isPhrase = phraseWords(secret).length > 1;
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        aria-pressed={shown}
+        onClick={() => {
+          setShown((now) => !now);
+        }}
+        className="block w-full rounded-xl border border-zinc-800 p-2 text-left"
+      >
+        <div className={cn('transition', shown ? '' : 'pointer-events-none blur-md select-none')} aria-hidden={!shown}>
+          {isPhrase ? (
+            <PhraseGrid phrase={secret} />
+          ) : (
+            <p className="font-mono text-sm break-all text-zinc-100">{secret}</p>
+          )}
+        </div>
+      </button>
+      <p className="text-xs text-zinc-500">{shown ? 'Tap to hide.' : 'Tap to reveal.'}</p>
+    </div>
+  );
+}
+
+export function AddressLine({ label, address }: Readonly<{ label: string; address: string }>): JSX.Element {
+  const [copied, setCopied] = useState(false);
+  const copy = (): void => {
+    navigator.clipboard.writeText(address).then(
+      () => {
+        setCopied(true);
+        setTimeout(() => {
+          setCopied(false);
+        }, 1500);
+      },
+      () => undefined,
+    );
+  };
+  return (
+    <span className="flex items-center gap-2 text-xs">
+      <span className="w-14 shrink-0 text-zinc-500">{label}</span>
+      <span className="truncate font-mono text-zinc-300" title={address}>
+        {shortAddress(address)}
+      </span>
+      <button type="button" onClick={copy} className="shrink-0 text-zinc-500 hover:text-zinc-100">
+        {copied ? 'Copied' : 'Copy'}
+      </button>
+    </span>
+  );
+}
+
+/** What users see when the platform's signer is not ready (ADR 0041). */
+export function SignerNotice({ signer }: Readonly<{ signer: SignerAvailability }>): JSX.Element | null {
+  if (signer === 'ready') return null;
+  if (signer === 'paused') {
+    return (
+      <Alert tone="warning">
+        <strong>Paused by the platform.</strong> Creating, importing and exporting wallets wait until the operator
+        unlocks the signer. Your wallets and their keys are safe.
+      </Alert>
+    );
+  }
+  return (
+    <Alert tone="error">
+      The signer cannot be reached right now: creating, importing and exporting wallets are not possible. Try again
+      later.
+    </Alert>
+  );
+}

@@ -1,0 +1,97 @@
+'use client';
+
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useState, type JSX } from 'react';
+import { AgentsIntro } from '@/components/agents/intro.tsx';
+import { AgentsOverview } from '@/components/agents/overview.tsx';
+import { ManagedWallets } from '@/components/agents/wallets.tsx';
+import { KeptSection, SwipeSections, useVisited } from '@/components/swipe-sections.tsx';
+import { Alert, Page } from '@/components/ui.tsx';
+import { api } from '@/lib/api.ts';
+import { errorMessage } from '@/lib/passkeys.ts';
+import { useSession } from '@/lib/session.tsx';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+
+type Tab = 'overview' | 'wallets';
+
+const TABS: readonly { value: Tab; label: string }[] = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'wallets', label: 'Wallets' },
+];
+const SECTION_ORDER: readonly Tab[] = TABS.map((t) => t.value);
+
+const TITLE = 'Agents';
+const DESCRIPTION = 'Wallets the platform manages for you, and soon the bots that use them.';
+
+function linkedTab(value: string | null): Tab {
+  return TABS.find((t) => t.value === value)?.value ?? 'overview';
+}
+
+function Agents(): JSX.Element {
+  const { tenant } = useSession();
+  const tenantId = tenant?.id;
+  const loadStatus = useCallback(() => (tenantId ? api.agents(tenantId) : Promise.resolve(undefined)), [tenantId]);
+  const loadWallets = useCallback(
+    () => (tenantId ? api.managedWallets(tenantId) : Promise.resolve(undefined)),
+    [tenantId],
+  );
+  const status = useApiData(loadStatus, cacheKey('agents', tenantId));
+  const wallets = useApiData(loadWallets, cacheKey('managed-wallets', tenantId));
+  // The tab lives in the address (`/agents?tab=wallets`), as in the other sections.
+  const params = useSearchParams();
+  const [tab, setChosen] = useState<Tab>(linkedTab(params.get('tab')));
+  const setTab = useCallback((next: Tab) => {
+    setChosen(next);
+    const query = new URLSearchParams(window.location.search);
+    query.set('tab', next);
+    window.history.replaceState(null, '', `?${query.toString()}`);
+  }, []);
+  const visited = useVisited(tab, SECTION_ORDER);
+  const reloadStatus = status.reload;
+  const reloadWallets = wallets.reload;
+  const reload = useCallback(async () => {
+    await Promise.all([reloadStatus(), reloadWallets()]);
+  }, [reloadStatus, reloadWallets]);
+  const toWallets = useCallback(() => {
+    setTab('wallets');
+  }, [setTab]);
+
+  const failure = status.error ?? wallets.error;
+  if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;
+  if (!tenantId || !status.data || !wallets.data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  const current = status.data.enabled && status.data.acceptedNotice === status.data.currentNotice;
+  if (!current) {
+    return (
+      <Page title={TITLE} width="wide" description={DESCRIPTION}>
+        {status.data.enabled ? (
+          <Alert tone="info">The notice changed since Agents was turned on: read it again to go on.</Alert>
+        ) : null}
+        <AgentsIntro tenantId={tenantId} status={status.data} onActivated={reload} />
+      </Page>
+    );
+  }
+  return (
+    <Page title={TITLE} width="wide" description={DESCRIPTION}>
+      <SwipeSections label="Section" options={TABS} value={tab} onChange={setTab}>
+        <KeptSection shown={tab === 'overview'} visited={visited.has('overview')}>
+          <AgentsOverview status={status.data} wallets={wallets.data.wallets} onWallets={toWallets} />
+        </KeptSection>
+        <KeptSection shown={tab === 'wallets'} visited={visited.has('wallets')}>
+          <ManagedWallets tenantId={tenantId} status={status.data} wallets={wallets.data.wallets} onChanged={reload} />
+        </KeptSection>
+      </SwipeSections>
+    </Page>
+  );
+}
+
+/**
+ * Agents (ADR 0040), release 1a: turning it on after the notice, the platform's state and the
+ * managed wallets. Security, bots and their log appear once there is something to show.
+ */
+export default function AgentsPage(): JSX.Element {
+  return (
+    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Agents />
+    </Suspense>
+  );
+}

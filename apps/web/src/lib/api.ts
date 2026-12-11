@@ -1,4 +1,20 @@
 import {
+  agentsStatusResponse,
+  createdManagedWalletResponse,
+  exportedManagedWalletResponse,
+  managedWalletsResponse,
+  managedWalletView,
+  operatorSignerResponse,
+  type AgentsStatusResponse,
+  type ChangeSignerPassphraseBody,
+  type ConfirmManagedWalletBody,
+  type CreatedManagedWalletResponse,
+  type CreateManagedWalletBody,
+  type ImportManagedWalletBody,
+  type ManagedWalletsResponse,
+  type ManagedWalletView,
+  type OperatorSignerResponse,
+  type UpdateManagedWalletBody,
   airdropAlertsResponse,
   airdropCardResponse,
   airdropCandidateResponse,
@@ -358,6 +374,44 @@ export const api = {
     request('PATCH', `/operator/airdrop-candidates/${candidateId}`, ok, body),
   mergeAirdropCandidate: (candidateId: string, body: AirdropMergeBody): Promise<unknown> =>
     request('POST', `/operator/airdrop-candidates/${candidateId}/merge`, ok, body),
+
+  agents: (tenantId: string): Promise<AgentsStatusResponse> =>
+    request('GET', `/tenants/${tenantId}/agents`, agentsStatusResponse),
+  activateAgents: (tenantId: string, noticeVersion: number): Promise<AgentsStatusResponse> =>
+    request('POST', `/tenants/${tenantId}/agents/activate`, agentsStatusResponse, { noticeVersion }),
+  managedWallets: (tenantId: string): Promise<ManagedWalletsResponse> =>
+    request('GET', `/tenants/${tenantId}/agents/wallets`, managedWalletsResponse),
+  createManagedWallet: (tenantId: string, body: CreateManagedWalletBody): Promise<CreatedManagedWalletResponse> =>
+    request('POST', `/tenants/${tenantId}/agents/wallets`, createdManagedWalletResponse, body),
+  importManagedWallet: (tenantId: string, body: ImportManagedWalletBody): Promise<ManagedWalletView> =>
+    request('POST', `/tenants/${tenantId}/agents/wallets/import`, managedWalletView, body),
+  confirmManagedWallet: (
+    tenantId: string,
+    walletId: string,
+    body: ConfirmManagedWalletBody,
+  ): Promise<ManagedWalletView> =>
+    request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/confirm`, managedWalletView, body),
+  exportManagedWallet: (tenantId: string, walletId: string): Promise<string> =>
+    request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/export`, exportedManagedWalletResponse).then(
+      (r) => r.secret,
+    ),
+  updateManagedWallet: (
+    tenantId: string,
+    walletId: string,
+    body: UpdateManagedWalletBody,
+  ): Promise<ManagedWalletView> =>
+    request('PATCH', `/tenants/${tenantId}/agents/wallets/${walletId}`, managedWalletView, body),
+  discardManagedWallet: (tenantId: string, walletId: string): Promise<unknown> =>
+    request('DELETE', `/tenants/${tenantId}/agents/wallets/${walletId}`, ok),
+  operatorSigner: (): Promise<OperatorSignerResponse> => request('GET', '/operator/signer', operatorSignerResponse),
+  initializeSigner: (passphrase: string): Promise<OperatorSignerResponse> =>
+    request('POST', '/operator/signer/initialize', operatorSignerResponse, { passphrase }),
+  unlockSigner: (passphrase: string): Promise<OperatorSignerResponse> =>
+    request('POST', '/operator/signer/unlock', operatorSignerResponse, { passphrase }),
+  lockSigner: (): Promise<OperatorSignerResponse> =>
+    request('POST', '/operator/signer/lock', operatorSignerResponse, {}),
+  changeSignerPassphrase: (body: ChangeSignerPassphraseBody): Promise<OperatorSignerResponse> =>
+    request('POST', '/operator/signer/passphrase', operatorSignerResponse, body),
 
   history: (tenantId: string, query: HistoryQuery): Promise<HistoryResponse> =>
     request('GET', `/tenants/${tenantId}/portfolio/history?${queryString(query)}`, historyResponse),

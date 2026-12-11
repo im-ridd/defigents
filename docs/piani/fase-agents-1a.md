@@ -117,7 +117,15 @@ progetto li dava ancora da fare): è una buona base, da collaudare di nuovo qui.
      Frase e chiavi mai nei log, mai salvate, risposte con `Cache-Control: no-store`.
    - Audit: `agents.enabled`, `managed_wallet.created|imported|confirmed|discarded|exported|renamed|goal_changed`;
      per l'operatore `signer.initialized|unlocked|locked|passphrase_changed`.
-5. **1a-5 — Web.**
+5. **1a-5 — Web.** *Fatto il 2026-12-11.* Rispetto al piano:
+   - Agents sta nella barra al secondo posto, dove c'era Activity; `/activity` evidenzia Portfolio;
+   - un wallet in attesa si può confermare anche dopo aver chiuso la finestra (due posizioni nuove a caso), se la
+     frase è stata scritta; chiudere a metà creazione chiede conferma, perché la frase non si rivede;
+   - la frase esportata resta sfocata finché non la si tocca e sparisce alla chiusura; nessuna risposta con frasi o
+     chiavi passa dalla cache delle pagine;
+   - il riquadro del signer sta in cima alla pagina Admin;
+   - screenshot a 390 px e su desktop con l'API simulata nel browser (avvio, panoramica, elenco, pausa, frase,
+     conferma, esportazione, riquadro dell'operatore). Il percorso con un signer vero si prova dopo il deploy.
    - Navbar: **Agents** al posto di Activity; `/activity` resta aperta dalla home e dalla coin ed evidenzia
      Portfolio.
    - Agents, primo accesso: presentazione, avviso (custodia dell'operatore, frase come unico backup, beta
