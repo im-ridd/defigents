@@ -119,6 +119,7 @@ function inUnit(holding: AssetHolding, unit: DisplayUnit, unitPrice: DecimalStri
     ...holding,
     symbol: unit.symbol,
     amount: convert(holding.amount),
+    decimals: null,
     priceUsd: unitPrice ?? null,
     wallets: holding.wallets.map((w) => ({ ...w, amount: convert(w.amount) })),
   };
@@ -152,6 +153,7 @@ function toHolding(
     ...meta,
     spam: isSpam(meta),
     amount: formatUnits(amount(group.raw, group.decimals)),
+    decimals: group.decimals,
     priceUsd: price ?? null,
     valueUsd: priced(group.raw, group.decimals, price),
     change24hUsd: dayChange(group, price, dayAgo),

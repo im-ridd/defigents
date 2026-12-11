@@ -68,7 +68,7 @@ describe('valuePortfolio', () => {
       { walletId: 'w2', label: 'Hot', valueUsd: '1500.06' },
     ]);
     const eth = result.assets.find((a) => a.assetId === ETH);
-    expect(eth).toMatchObject({ amount: '2', valueUsd: '6000.25', symbol: 'ETH' });
+    expect(eth).toMatchObject({ amount: '2', decimals: 18, valueUsd: '6000.25', symbol: 'ETH' });
     expect(eth?.wallets).toEqual([
       { walletId: 'w1', amount: '1.5', valueUsd: '4500.1875' },
       { walletId: 'w2', amount: '0.5', valueUsd: '1500.0625' },
@@ -154,7 +154,14 @@ describe('power shown in its native coin', () => {
       includeHidden: false,
       units: POWER_UNITS,
     });
-    expect(result.assets[0]).toMatchObject({ symbol: 'SP', amount: '1000', priceUsd: '0.2', valueUsd: '200' });
+    // Shown in another unit: its decimals are not the amount's.
+    expect(result.assets[0]).toMatchObject({
+      symbol: 'SP',
+      amount: '1000',
+      decimals: null,
+      priceUsd: '0.2',
+      valueUsd: '200',
+    });
     expect(result.assets[0]?.wallets[0]?.amount).toBe('1000');
   });
 });

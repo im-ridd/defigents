@@ -1,0 +1,146 @@
+'use client';
+
+import type {
+  AgentOperationView,
+  ManagedWalletView,
+  PortfolioResponse,
+  WithdrawalAddressView,
+} from '@defigents/api-contract';
+import { useCallback, useEffect, useRef, type JSX } from 'react';
+import { Alert, Badge, Card, SectionTitle } from '@/components/ui.tsx';
+import { destinationLabel, feeCoin, fromBaseUnits, operationStatus } from '@/lib/agents-send.ts';
+import { api } from '@/lib/api.ts';
+import { explorerTxUrl } from '@/lib/explorers.ts';
+import { formatDateTime, shortAddress } from '@/lib/format.ts';
+import { errorMessage } from '@/lib/passkeys.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+
+/** While an operation can still change, the log reads again this often. */
+const POLL_MS = 5000;
+
+/** Symbol and decimals of an asset, from the portfolio of Agents; unknown once the wallet holds none. */
+type AssetInfo = ReadonlyMap<string, { symbol: string | null; decimals: number | null }>;
+
+function amountText(operation: AgentOperationView, assets: AssetInfo): string {
+  const info = assets.get(operation.asset);
+  const symbol = info?.symbol ?? operation.asset.split('/')[1] ?? operation.asset;
+  if (operation.amount === null) return symbol;
+  if (info?.decimals === null || info?.decimals === undefined) return `${operation.amount} base units of ${symbol}`;
+  return `${fromBaseUnits(operation.amount, info.decimals)} ${symbol}`;
+}
+
+function OperationRow({
+  operation,
+  wallets,
+  book,
+  assets,
+  chainNames,
+}: Readonly<{
+  operation: AgentOperationView;
+  wallets: readonly ManagedWalletView[];
+  book: readonly WithdrawalAddressView[];
+  assets: AssetInfo;
+  chainNames: ReadonlyMap<string, string>;
+}>): JSX.Element {
+  const status = operationStatus(operation.status);
+  const from = wallets.find((w) => w.id === operation.walletId)?.name ?? 'Deleted wallet';
+  const to = destinationLabel(operation.destination, wallets, book);
+  const fee = feeCoin(operation.chain);
+  const link = operation.txHash === null ? undefined : explorerTxUrl(operation.chain, operation.txHash, '');
+  return (
+    <li className="space-y-1 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium text-zinc-100 tabular-nums">{amountText(operation, assets)}</span>
+        <Badge tone={status.tone}>{status.label}</Badge>
+      </div>
+      <p className="text-sm text-zinc-400">
+        {from} → {to ?? ''}{' '}
+        <span className="font-mono text-xs text-zinc-500">{shortAddress(operation.destination)}</span>
+      </p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
+        <span>{chainNames.get(operation.chain) ?? operation.chain}</span>
+        <span>{formatDateTime(operation.createdAt)}</span>
+        {/* A dropped send spent nothing. */}
+        {operation.fee === null || operation.status === 'dropped' ? null : (
+          <span className="tabular-nums">
+            Fee ≈ {fromBaseUnits(operation.fee, fee.decimals)} {fee.symbol}
+          </span>
+        )}
+        {link ? (
+          <a href={link} target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline">
+            Explorer
+          </a>
+        ) : null}
+      </div>
+      {operation.error ? <p className="text-xs text-red-300">{operation.error}</p> : null}
+    </li>
+  );
+}
+
+/**
+ * The Log tab of Agents: every send of the workspace, newest first, with its outcome and its
+ * transaction. Reads again while one is on its way.
+ */
+export function AgentsLog({
+  tenantId,
+  wallets,
+  portfolio,
+  onSettled,
+}: Readonly<{
+  tenantId: string;
+  wallets: readonly ManagedWalletView[];
+  portfolio: PortfolioResponse | undefined;
+  /** An operation finished: balances changed. */
+  onSettled: () => Promise<void>;
+}>): JSX.Element {
+  const load = useCallback(() => api.agentOperations(tenantId), [tenantId]);
+  const { data, error, reload } = useApiData(load, cacheKey('agent-operations', tenantId));
+  const loadBook = useCallback(() => api.withdrawalAddresses(tenantId), [tenantId]);
+  const book = useApiData(loadBook, cacheKey('withdrawal-addresses', tenantId));
+  const moving = data?.operations.filter((o) => !operationStatus(o.status).done).length ?? 0;
+  const before = useRef(moving);
+  useEffect(() => {
+    // Fewer on their way than before: one finished, so the balances moved.
+    if (moving < before.current) onSettled().catch(() => undefined);
+    before.current = moving;
+    if (moving === 0) return undefined;
+    const timer = setInterval(() => {
+      reload().catch(() => undefined);
+    }, POLL_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [moving, reload, onSettled]);
+  if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
+  const assets: AssetInfo = new Map(
+    (portfolio?.assets ?? []).map((a) => [a.assetId, { symbol: a.symbol, decimals: a.decimals }]),
+  );
+  const chainNames = new Map((portfolio?.byChain ?? []).map((c) => [c.chainId, c.name]));
+  return (
+    <Card>
+      <SectionTitle
+        title="Log"
+        count={data?.operations.length}
+        hint="Everything the managed wallets sent, with its transaction."
+      />
+      {data === undefined ? <p className="py-6 text-center text-sm text-zinc-500">Loading…</p> : null}
+      {data?.operations.length === 0 ? (
+        <p className="py-6 text-center text-sm text-zinc-500">Nothing sent yet.</p>
+      ) : null}
+      {data && data.operations.length > 0 ? (
+        <ul className="divide-y divide-zinc-800">
+          {data.operations.map((o) => (
+            <OperationRow
+              key={o.id}
+              operation={o}
+              wallets={wallets}
+              book={book.data?.addresses ?? []}
+              assets={assets}
+              chainNames={chainNames}
+            />
+          ))}
+        </ul>
+      ) : null}
+    </Card>
+  );
+}

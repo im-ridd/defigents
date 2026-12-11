@@ -8,6 +8,7 @@ const asset = (over: Partial<AssetHolding> & Pick<AssetHolding, 'assetId' | 'cha
   logoUrl: null,
   spam: false,
   amount: '1',
+  decimals: 18,
   priceUsd: '1',
   valueUsd: '1',
   change24hUsd: null,

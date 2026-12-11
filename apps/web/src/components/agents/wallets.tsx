@@ -12,6 +12,7 @@ import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { walletHref } from '@/lib/wallet-scope.ts';
 import { ConfirmWords, CreateWallet } from './create-wallet.tsx';
 import { AddressLine, SignerNotice } from './parts.tsx';
+import { SendSheet } from './send.tsx';
 import { DeleteWallet, EditWallet, ExportWallet, ImportWallet } from './wallet-sheets.tsx';
 
 type Open =
@@ -21,6 +22,7 @@ type Open =
   | { kind: 'export'; wallet: ManagedWalletView }
   | { kind: 'edit'; wallet: ManagedWalletView }
   | { kind: 'delete'; wallet: ManagedWalletView }
+  | { kind: 'send'; wallet: ManagedWalletView }
   | { kind: 'confirm'; wallet: ManagedWalletView; positions: number[] };
 
 const LINK = 'text-xs text-zinc-400 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40';
@@ -88,6 +90,7 @@ function WalletRow({
   balances,
   canManage,
   signerReady,
+  allPaused,
   onOpen,
   onDiscard,
   onTogglePause,
@@ -96,6 +99,8 @@ function WalletRow({
   balances: Balances;
   canManage: boolean;
   signerReady: boolean;
+  /** "Pause all" is on: nothing can be sent. */
+  allPaused: boolean;
   onOpen: (open: Open) => void;
   onDiscard: (wallet: ManagedWalletView) => void;
   onTogglePause: (wallet: ManagedWalletView) => void;
@@ -150,6 +155,17 @@ function WalletRow({
         ) : null}
         {canManage && !pending ? (
           <>
+            <button
+              type="button"
+              className="text-xs font-medium text-emerald-400 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={!signerReady || allPaused || wallet.pausedAt !== null}
+              title={wallet.pausedAt === null && !allPaused ? undefined : 'Paused: resume it to send'}
+              onClick={() => {
+                onOpen({ kind: 'send', wallet });
+              }}
+            >
+              Send
+            </button>
             <PauseLink wallet={wallet} onToggle={onTogglePause} />
             <button
               type="button"
@@ -189,10 +205,35 @@ function WalletRow({
 function OpenSheet({
   open,
   tenantId,
+  wallets,
+  readWallets,
   close,
   onChanged,
-}: Readonly<{ open: Open; tenantId: string; close: () => void; onChanged: () => Promise<void> }>): JSX.Element | null {
+  onSent,
+}: Readonly<{
+  open: Open;
+  tenantId: string;
+  wallets: readonly ManagedWalletView[];
+  readWallets: Balances['readWallets'];
+  close: () => void;
+  onChanged: () => Promise<void>;
+  onSent: () => void;
+}>): JSX.Element | null {
   switch (open.kind) {
+    case 'send':
+      return (
+        <SendSheet
+          tenantId={tenantId}
+          wallet={open.wallet}
+          wallets={wallets}
+          readWallets={readWallets.get(open.wallet.id) ?? []}
+          onClose={close}
+          onSent={() => {
+            close();
+            onSent();
+          }}
+        />
+      );
     case 'export':
       return <ExportWallet tenantId={tenantId} wallet={open.wallet} onClose={close} onChanged={onChanged} />;
     case 'delete':
@@ -233,12 +274,15 @@ export function ManagedWallets({
   readWallets,
   money,
   onChanged,
+  onSent,
 }: Readonly<
   {
     tenantId: string;
     status: AgentsStatusResponse;
     wallets: readonly ManagedWalletView[];
     onChanged: () => Promise<void>;
+    /** A send left: the log shows how it goes. */
+    onSent: () => void;
   } & Balances
 >): JSX.Element {
   const balances: Balances = { values, readWallets, money };
@@ -313,6 +357,7 @@ export function ManagedWallets({
                 balances={balances}
                 canManage={status.canManage}
                 signerReady={ready}
+                allPaused={status.pausedAt !== null}
                 onOpen={setOpen}
                 onDiscard={discard}
                 onTogglePause={togglePause}
@@ -323,7 +368,15 @@ export function ManagedWallets({
       </Card>
       <CreateWallet tenantId={tenantId} open={open.kind === 'create'} onClose={close} onChanged={onChanged} />
       <ImportWallet tenantId={tenantId} open={open.kind === 'import'} onClose={close} onChanged={onChanged} />
-      <OpenSheet open={open} tenantId={tenantId} close={close} onChanged={onChanged} />
+      <OpenSheet
+        open={open}
+        tenantId={tenantId}
+        wallets={wallets}
+        readWallets={readWallets}
+        close={close}
+        onChanged={onChanged}
+        onSent={onSent}
+      />
     </div>
   );
 }

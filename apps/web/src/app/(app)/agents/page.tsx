@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { AgentsIntro } from '@/components/agents/intro.tsx';
+import { AgentsLog } from '@/components/agents/log.tsx';
 import { AgentsOverview } from '@/components/agents/overview.tsx';
 import { AgentsSecurity } from '@/components/agents/security.tsx';
 import { useAgentsPortfolio } from '@/components/agents/values.tsx';
@@ -14,13 +15,14 @@ import { api } from '@/lib/api.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
-import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { cacheKey, reloadAllData, useApiData } from '@/lib/use-api-data.ts';
 
-type Tab = 'overview' | 'wallets' | 'security';
+type Tab = 'overview' | 'wallets' | 'log' | 'security';
 
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'wallets', label: 'Wallets' },
+  { value: 'log', label: 'Log' },
   { value: 'security', label: 'Security' },
 ];
 const SECTION_ORDER: readonly Tab[] = TABS.map((t) => t.value);
@@ -67,6 +69,10 @@ function Agents(): JSX.Element {
   const toWallets = useCallback(() => {
     setTab('wallets');
   }, [setTab]);
+  const toLog = useCallback(() => {
+    setTab('log');
+    reloadAllData().catch(() => undefined);
+  }, [setTab]);
 
   const failure = status.error ?? wallets.error;
   if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;
@@ -108,7 +114,11 @@ function Agents(): JSX.Element {
             readWallets={readWallets}
             money={money}
             onChanged={reload}
+            onSent={toLog}
           />
+        </KeptSection>
+        <KeptSection shown={tab === 'log'} visited={visited.has('log')}>
+          <AgentsLog tenantId={tenantId} wallets={wallets.data.wallets} portfolio={portfolio.data} onSettled={reload} />
         </KeptSection>
         <KeptSection shown={tab === 'security'} visited={visited.has('security')}>
           <AgentsSecurity tenantId={tenantId} status={status.data} />
@@ -120,8 +130,8 @@ function Agents(): JSX.Element {
 
 /**
  * Agents (ADR 0040): turning it on after the notice, the platform's state with "Pause all", the
- * managed wallets and, in Security, the address book of withdrawals. Bots and their log appear once
- * there is something to show.
+ * managed wallets with their sends, the Log of what they sent and, in Security, the address book of
+ * withdrawals. Bots appear once there is something to show.
  */
 export default function AgentsPage(): JSX.Element {
   return (

@@ -75,10 +75,17 @@
      `POST …/wallets/:id/transfers` (con passkey) e `GET …/agents/operations`; audit `agents.transfer.sent` /
      `refused`. Nel signer un tetto di fee per rete (zkSync escluso) al posto del solo tetto di gas, che su Arbitrum
      sarebbe stato troppo stretto.
-4. **2-4 — Web.**
+4. **2-4 — Web.** *Fatto il 2026-12-11.*
    - Finestra "Send" dal wallet: rete, coin, importo, destinazione scelta tra quelle ammesse, riepilogo con la fee
      stimata.
    - Scheda **Log** con le operazioni, i loro esiti e i link all'explorer.
+   - *Fatto così:* "Send" su ogni wallet attivo (spento se il wallet o tutto Agents è in pausa, o se il signer non
+     è pronto). Le coin sono quelle dell'ultima scansione, token senza prezzo compresi e spam escluso; per
+     convertire l'importo in unità base il portafoglio ora dà anche i `decimals` di ogni asset (null quando è
+     mostrato in un'altra unità, come lo Steem Power). Destinazioni: gli altri wallet gestiti attivi e le voci
+     pronte della rubrica. "Review" chiede il preventivo (importo, fee stimata e massima nella coin della rete),
+     "Send with passkey" invia la stessa richiesta; ogni modifica al modulo annulla il preventivo. La scheda Log
+     legge di nuovo ogni 5 secondi finché un invio è in corso e, quando uno finisce, ricarica i saldi.
 5. **2-5 — Documenti, deploy e prova.** Prova vera dell'utente con pochi dollari su Arbitrum e su Solana.
 
 Un commit e un push per blocco, `pnpm check` verde a ogni blocco.

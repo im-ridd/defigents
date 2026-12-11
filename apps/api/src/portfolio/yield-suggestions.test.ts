@@ -33,6 +33,7 @@ const holding = (
   logoUrl: null,
   spam: false,
   amount: '1',
+  decimals: 18,
   priceUsd: valueUsd,
   valueUsd,
   change24hUsd: null,

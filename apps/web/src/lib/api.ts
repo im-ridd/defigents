@@ -1,13 +1,18 @@
 import {
+  agentOperationsResponse,
+  agentOperationView,
   agentsStatusResponse,
   createdManagedWalletResponse,
   exportedManagedWalletResponse,
   managedWalletsResponse,
   managedWalletView,
   operatorSignerResponse,
+  transferQuoteResponse,
   withdrawalAddressesResponse,
   withdrawalAddressView,
   type AddWithdrawalAddressBody,
+  type AgentOperationsResponse,
+  type AgentOperationView,
   type AgentsStatusResponse,
   type ChangeSignerPassphraseBody,
   type ConfirmManagedWalletBody,
@@ -17,6 +22,8 @@ import {
   type ManagedWalletsResponse,
   type ManagedWalletView,
   type OperatorSignerResponse,
+  type TransferBody,
+  type TransferQuoteResponse,
   type UpdateManagedWalletBody,
   type WithdrawalAddressesResponse,
   type WithdrawalAddressView,
@@ -423,6 +430,14 @@ export const api = {
     request('POST', `/tenants/${tenantId}/agents/addresses`, withdrawalAddressView, body),
   removeWithdrawalAddress: (tenantId: string, addressId: string): Promise<unknown> =>
     request('DELETE', `/tenants/${tenantId}/agents/addresses/${addressId}`, ok),
+  /** What a send would cost now, read on the chain (nothing is signed). */
+  transferQuote: (tenantId: string, walletId: string, body: TransferBody): Promise<TransferQuoteResponse> =>
+    request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/transfers/quote`, transferQuoteResponse, body),
+  /** A send from a managed wallet: needs a fresh passkey check (`withReauth`). */
+  sendTransfer: (tenantId: string, walletId: string, body: TransferBody): Promise<AgentOperationView> =>
+    request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/transfers`, agentOperationView, body),
+  agentOperations: (tenantId: string): Promise<AgentOperationsResponse> =>
+    request('GET', `/tenants/${tenantId}/agents/operations`, agentOperationsResponse),
   operatorSigner: (): Promise<OperatorSignerResponse> => request('GET', '/operator/signer', operatorSignerResponse),
   initializeSigner: (passphrase: string): Promise<OperatorSignerResponse> =>
     request('POST', '/operator/signer/initialize', operatorSignerResponse, { passphrase }),

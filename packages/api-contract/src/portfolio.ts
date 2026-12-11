@@ -109,6 +109,11 @@ export const assetHolding = z.object({
   /** Flagged by a provider or by the spam heuristic (ADR 0012). */
   spam: z.boolean(),
   amount: decimalString,
+  /**
+   * Decimals of the asset's base units, to turn an amount back into them (a send of Agents); null
+   * when the amount is shown in another unit (Steem Power in STEEM).
+   */
+  decimals: z.number().int().nonnegative().nullable(),
   priceUsd: decimalString.nullable(),
   /** null when the asset has no price yet. */
   valueUsd: decimalString.nullable(),
