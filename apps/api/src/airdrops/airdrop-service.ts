@@ -50,6 +50,8 @@ export interface AirdropDeps {
   readonly refreshFacts?: (() => Promise<void>) | undefined;
   /** Asks the worker to read the wallets' trading on the venues now (A5); absent = next round (hourly). */
   readonly refreshVenues?: (() => Promise<void>) | undefined;
+  /** Asks the worker to read the points of the programs read by address now (A10); absent = next round. */
+  readonly refreshPoints?: (() => Promise<void>) | undefined;
   /** Decimals and day prices of the fee assets (A4); absent = the fees count as unpriced. */
   readonly feePrices?: ((assetIds: readonly string[]) => Promise<FeePrices>) | undefined;
 }
@@ -58,7 +60,13 @@ const NO_PRICES: FeePrices = { decimals: new Map(), priceAt: () => undefined };
 const DAY_MS = 86_400_000;
 /** The days farmed a card shows. */
 const LOG_SHOWN = 60;
-const NOT_FARMED: FarmedRow = { pointsDay: null, pointsWeekAgo: null, taskDay: null };
+const NOT_FARMED: FarmedRow = {
+  pointsDay: null,
+  pointsWeekAgo: null,
+  pointsRead: false,
+  notedDay: null,
+  taskDay: null,
+};
 
 /** The later of two days, if any. */
 const laterDay = (a: string | null, b: string | null): string | null => (a === null || (b !== null && b > a) ? b : a);
@@ -102,7 +110,9 @@ function summary(project: ProjectRow, { tasks, tracking, now, lastActivity, logo
     points: tracking?.points ?? null,
     pointsDay: farmed.pointsDay,
     pointsWeekAgo: farmed.pointsWeekAgo,
-    lastFarmedDay: laterDay(farmed.pointsDay, farmed.taskDay),
+    pointsSource: project.pointsSource,
+    pointsRead: farmed.pointsRead,
+    lastFarmedDay: laterDay(farmed.notedDay, farmed.taskDay),
     updatedAt: project.updatedAt,
   };
 }
@@ -115,7 +125,7 @@ const toView = (s: ReturnType<typeof summary>): AirdropSummary => ({
 
 /** What the card's own reads say the workspace farmed, as the list reads it for every card. */
 function farmedOfCard(
-  points: readonly { day: string; points: string }[],
+  points: readonly { day: string; points: string; read: boolean }[],
   taskLog: readonly { day: string }[],
   now: Date,
 ): FarmedRow {
@@ -123,6 +133,8 @@ function farmedOfCard(
   return {
     pointsDay: points.at(-1)?.day ?? null,
     pointsWeekAgo: points.findLast((p) => p.day <= weekAgo)?.points ?? null,
+    pointsRead: points.at(-1)?.read ?? false,
+    notedDay: points.findLast((p) => !p.read)?.day ?? null,
     taskDay: taskLog.reduce<string | null>((last, row) => laterDay(last, row.day), null),
   };
 }
@@ -149,6 +161,7 @@ export function cardRecord(body: AirdropCardBody): CardRecord {
     coingecko_id: body.coingecko,
     contracts: [...new Set(body.contracts)],
     venue: body.venue ?? null,
+    points_source: body.pointsSource ?? null,
     tagline: body.tagline ?? null,
     priority: body.priority ?? null,
     risks: body.risks ?? [],
@@ -284,7 +297,7 @@ export class AirdropService {
             updatedAt: tracking.updatedAt.toISOString(),
           }
         : null,
-      pointsHistory: read.points.map((p) => ({ ...p })),
+      pointsHistory: read.points.map((p) => ({ day: p.day, points: p.points })),
       farming: farmingView(read.farmDays),
       farmLog: farmLog(read.taskLog, read.points, LOG_SHOWN),
       createdAt: project.createdAt.toISOString(),
@@ -310,7 +323,10 @@ export class AirdropService {
     };
     const saved = await this.#deps.airdrops.saveTracking(ctx, projectId, utcDay(now), build);
     if (saved === undefined) throw new NotFoundError('Airdrop not found');
-    if (saved.venue !== null && body.state !== 'skipped') await this.#deps.refreshVenues?.();
+    if (body.state === 'skipped') return;
+    // A card read by address has its wallets read at once (A5 venues, A10 points).
+    if (saved.venue !== null) await this.#deps.refreshVenues?.();
+    if (saved.pointsSource !== null) await this.#deps.refreshPoints?.();
   }
 
   /** Notes the workspace's points as today's (A9): from the list, without opening the card. */

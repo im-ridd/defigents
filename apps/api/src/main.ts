@@ -3,6 +3,7 @@ import {
   AIRDROP_JOB,
   AIRDROP_QUEUE,
   AIRDROP_FACTS_JOB_ID,
+  AIRDROP_POINTS_JOB_ID,
   AIRDROP_VENUES_JOB_ID,
   AIRDROP_READ_JOB_ID,
   DISCOVERY_QUEUE,
@@ -71,6 +72,14 @@ function openQueues(redis: Redis) {
       { jobId: AIRDROP_VENUES_JOB_ID, removeOnComplete: true, removeOnFail: true },
     );
   };
+  // A card whose points are read by address, once tracked, has them read at once (A10).
+  const airdropPointsKickoff = async (): Promise<void> => {
+    await airdropQueue.add(
+      AIRDROP_JOB.refreshPoints,
+      {},
+      { jobId: AIRDROP_POINTS_JOB_ID, removeOnComplete: true, removeOnFail: true },
+    );
+  };
   const close = async (): Promise<void> => {
     await queue.close();
     await historyQueue.close();
@@ -88,6 +97,7 @@ function openQueues(redis: Redis) {
     airdropReadKickoff,
     airdropFactsKickoff,
     airdropVenuesKickoff,
+    airdropPointsKickoff,
     close,
   };
 }
@@ -119,6 +129,7 @@ async function main(): Promise<void> {
           airdropReadKickoff: queues.airdropReadKickoff,
           airdropFactsKickoff: queues.airdropFactsKickoff,
           airdropVenuesKickoff: queues.airdropVenuesKickoff,
+          airdropPointsKickoff: queues.airdropPointsKickoff,
           snapshotTrigger: new QueueSnapshotTrigger(queues.queue),
           walletLookups: new QueueWalletLookups(queues.lookupQueue, queues.lookupEvents, (error) =>
             logger.warn?.(error),

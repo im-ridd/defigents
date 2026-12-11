@@ -28,6 +28,8 @@ let t: TestApp;
 let factsKickoffs = 0;
 /** Venue readings asked of the worker. */
 let venueKickoffs = 0;
+/** Points readings asked of the worker (A10). */
+let pointsKickoffs = 0;
 /** The platform's own account (setup link): curates the catalog. */
 let alice: Account;
 let aliceTenant: string;
@@ -95,6 +97,10 @@ beforeAll(async () => {
       },
       airdropVenuesKickoff: () => {
         venueKickoffs++;
+        return Promise.resolve();
+      },
+      airdropPointsKickoff: () => {
+        pointsKickoffs++;
         return Promise.resolve();
       },
     },
@@ -639,5 +645,60 @@ describe('farming (A9, ADR 0038)', () => {
     const mine = await read(alice.client, aliceTenant, id);
     expect(mine.farmLog).toEqual([{ day: day(0), tasks: [], points: '1200.5' }]);
     expect(mine.pointsHistory).toEqual([{ day: day(0), points: '1200.5' }]);
+  });
+});
+
+describe('points read by address (A10, ADR 0038)', () => {
+  it('names the program, asks for a reading once tracked, and tells points read from points typed', async () => {
+    const id = await create(alice.client, card('Readpoints', { pointsSource: 'imperial' }));
+    expect((await read(bob, bobTenant, id)).pointsSource).toBe('imperial');
+
+    const path = `/api/tenants/${bobTenant}/airdrops/${id}/tracking`;
+    const body = { state: 'farming', walletIds: [], tasksDone: [], spentUsd: null, notes: null };
+    const kickoffs = pointsKickoffs;
+    expect((await bob.put(path, body)).status).toBe(200);
+    expect(pointsKickoffs).toBe(kickoffs + 1);
+    // A card skipped is not read.
+    expect((await bob.put(path, { ...body, state: 'skipped' })).status).toBe(200);
+    expect(pointsKickoffs).toBe(kickoffs + 1);
+    expect((await bob.put(path, body)).status).toBe(200);
+
+    // The worker's reading, as it saves it.
+    const bobUser = (await bob.me()).user.id;
+    await withTenant(t.database.db, { tenantId: bobTenant, userId: bobUser }, async (tx) => {
+      await tx
+        .insert(schema.airdropPoints)
+        .values({ tenantId: bobTenant, projectId: id, day: day(-1), points: '250.5', source: 'read' });
+    });
+    expect((await list(bob, bobTenant)).projects.find((p) => p.id === id)).toMatchObject({
+      pointsSource: 'imperial',
+      pointsRead: true,
+      pointsDay: day(-1),
+      // A reading is not farming: nothing done yet.
+      lastFarmedDay: null,
+    });
+    expect((await read(bob, bobTenant, id)).farming.days).toBe(0);
+
+    // Points typed on top are typed: the next reading takes over again.
+    expect((await bob.post(`/api/tenants/${bobTenant}/airdrops/${id}/points`, { points: '300' })).status).toBe(200);
+    const typed = await read(bob, bobTenant, id);
+    expect(typed).toMatchObject({ pointsRead: false, points: '300', pointsDay: day(0) });
+    expect(typed.pointsHistory).toEqual([
+      { day: day(-1), points: '250.5' },
+      { day: day(0), points: '300' },
+    ]);
+
+    // A card without a program never says its points are read.
+    expect(
+      (await list(alice.client, aliceTenant)).projects.every((p) => p.pointsSource !== null || !p.pointsRead),
+    ).toBe(true);
+  });
+
+  it('refuses a program it cannot read', async () => {
+    const refused = await alice.client.post('/api/operator/airdrops', {
+      ...card('Unknownpoints'),
+      pointsSource: 'elsewhere',
+    });
+    expect(errorCode(refused)).toBe('INVALID_INPUT');
   });
 });

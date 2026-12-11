@@ -51,6 +51,14 @@ Per ogni progetto, nell'ordine:
 4. **Token**: CoinGecko se il token esiste già (id per i fatti automatici).
 5. **Incrocio con il canale**: ciò che dice solo il canale (quote, cap dei punti, stime di valore) resta nella
    scheda ma dichiarato come tale ("per the channel, not in the docs"), con il link al post.
+6. **Lettura dei punti** (A10): i punti si leggono per indirizzo, senza login? Documentazione dell'API, poi le
+   chiamate che fa l'app web (dal suo JavaScript pubblico), provate solo con un indirizzo pubblico preso da una
+   classifica o da eventi on chain, mai con quelli dell'utente; mai aggirare i controlli (niente `Origin` finto,
+   niente sessioni). Annotare l'esito in [03-lettura-dei-punti.md](../../../docs/research/03-lettura-dei-punti.md)
+   e dirlo all'utente. Se il programma è già tra quelli letti (oggi `imperial`) la scheda mette `pointsSource`; se
+   si può ma non c'è ancora l'adapter, la lettura è un blocco di codice a parte: un adapter della capacità
+   `AirdropPointsProvider` in `packages/adapters-airdrops`, col suo contract test, e il nome nell'elenco dei
+   programmi (core, contratto dell'API, vincolo del database).
 
 ## 3. Decidere
 - Vale una scheda se c'è ancora da fare (farmare o riscuotere) e il tempo rimasto giustifica lo sforzo.
@@ -84,7 +92,7 @@ quello di `cardImport` ([card-import.ts](../../../apps/api/src/airdrops/card-imp
     "deadlines": [{ "what": "Season 1 ends", "date": "2027-03-31" }],
     "sourceUrl": "<primo post del canale>",
     "defillama": "<slug o null>", "coingecko": null,
-    "contracts": [], "venue": null,
+    "contracts": [], "venue": null, "pointsSource": null,
     "tasks": [{ "title": "...", "url": null, "repeat": "weekly", "kind": "trading" }]
   },
   "logo": { "mime": "image/webp", "data": "<base64>" },
@@ -99,7 +107,8 @@ Regole dei campi:
 - `tasks[].kind`: onchain, account, social, quest, testnet, node, deposit, trading, referral, other;
   `repeat`: once, daily, weekly. Un task per azione concreta; il primo è l'iscrizione **con il link referral
   dell'utente** come `url` (e il vantaggio nel titolo), niente task separato "use a referral code"; l'ultimo di
-  solito è "check the week's points ... and note them in My farming". I titoli dei task esistenti non si cambiano
+  solito è "check the week's points ... and note them in My farming", **tranne** quando i punti si leggono da soli
+  (`pointsSource`). I titoli dei task esistenti non si cambiano
   senza motivo: il caricamento tiene ciò che i workspace hanno spuntato solo sui task con lo stesso titolo.
 - `links[].kind`: website, app, docs, x, discord, telegram, source, other. Prima quelli ufficiali, poi le fonti
   (documentazione citata e post del canale).
@@ -107,6 +116,8 @@ Regole dei campi:
   settimana, fee, quota dell'airdrop, raccolta); ognuno con la fonte e la data in cui il fatto era vero. I dati calcolati (TVL, prezzo) non
   vanno qui: li legge il worker da DefiLlama e CoinGecko grazie a `defillama` e `coingecko`.
 - `venue` solo per le venue lette dall'app (oggi `pacifica`); `contracts` solo se si farma con contratti noti.
+- `pointsSource` solo per i programmi di punti letti dall'app per indirizzo (oggi `imperial`): ogni workspace vede i
+  suoi punti letti ogni 6 ore dai wallet della famiglia giusta e dagli account sul progetto, senza annotarli.
 - `updates`: le tappe con la loro data (inizio dei punti, post del canale importanti); il caricamento salta quelle
   che la scheda ha già (stesso link o stesso testo).
 - `referral`: `null` se l'utente non ne ha uno; `benefit` (max 120 caratteri) è ciò che ottiene chi si iscrive, `null`

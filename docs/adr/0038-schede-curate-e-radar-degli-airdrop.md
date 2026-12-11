@@ -1,7 +1,8 @@
 # 0038 — Schede curate e radar degli airdrop
 
 - **Stato:** Accettato (2026-12-10; la scheda completa e il caricamento nel blocco A8a, il radar nel blocco A8c, il
-  2026-12-10; referral, account sul progetto e pagina centrata sul farming nel blocco A9, il 2026-12-10)
+  2026-12-10; referral, account sul progetto e pagina centrata sul farming nel blocco A9, il 2026-12-10; punti
+  letti per indirizzo nel blocco A10, il 2026-12-11)
 - **Data:** 2026-12-10
 - **Base:** [ADR 0037](0037-airdrop-da-canale-curato-e-modello-di-linguaggio.md) (ne cambia il flusso: dal canale non
   nascono più schede, ma candidati) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md) (tabelle globali) ·
@@ -137,6 +138,33 @@ interni che alcuni protocolli danno.
   quando i punti non si annotano da più di 7 giorni.
 - **Regole di scrittura** (skill): perché in tre frasi, da 3 a 5 rischi, circa 6 fatti chiave.
 
+## Punti letti per indirizzo (blocco A10, 2026-12-11)
+Domanda dell'utente: i punti si possono ricevere dalle piattaforme invece di annotarli? La ricerca
+([03-lettura-dei-punti.md](../research/03-lettura-dei-punti.md)) dice di sì solo per Imperial: Pacifica blocca le
+chiamate fuori dal suo sito, TxFlow e Metric vogliono una sessione firmata dal wallet. La lettura è fatta per
+crescere un programma alla volta:
+- **Capacità** `AirdropPointsProvider` (core): `source` (il programma) e `points(address)` → punti esatti
+  (`DecimalString`) o `null` se l'indirizzo non ha punti o non è della sua famiglia. Contract test
+  `describeAirdropPointsContract`. L'elenco dei programmi (`AIRDROP_POINT_SOURCES`, con la famiglia dei wallet in
+  `POINT_SOURCE_WALLETS`) è ripetuto nel contratto dell'API e nel vincolo del database, come per le venue.
+- **Imperial** (`ImperialPoints`, `packages/adapters-airdrops`): la classifica della stagione cercata per wallet,
+  senza chiave; i punti arrivano in milionesimi come interi JSON (client con interi esatti, ADR 0009). Conta solo la
+  riga con lo stesso indirizzo (la ricerca trova anche parti di nomi). API non documentata: una risposta diversa fa
+  fallire la lettura invece di salvare punti sbagliati.
+- **Scheda**: `airdrop_projects.points_source` (null = punti annotati a mano), nel modulo di cura "Points read from"
+  e nel JSON della skill (`pointsSource`). `airdrop_save` sostituita in modo da salvarlo.
+- **Worker**: il job `refresh-airdrop-points` ogni 6 ore, e subito quando un workspace segue una scheda con un
+  programma (non "skipped"). Per ogni scheda seguita legge i wallet della famiglia del programma (tutti, se il
+  seguito non ne sceglie) e gli **account sul progetto** (A9; l'adapter scarta gli indirizzi non suoi), ogni
+  indirizzo una volta per giro anche se più workspace lo usano, e salva la somma come punti del giorno
+  (`airdrop_points.source = 'read'`) e come punti della scheda. Un indirizzo che non si legge lascia la scheda com'era
+  e fa fallire il job alla fine (gli altri si salvano). Nessun punto trovato (account anonimo) = resta la nota a mano.
+- **Pagina e lista**: `pointsSource` e `pointsRead` (l'ultima riga dei punti è letta). Con i punti letti la scheda
+  dice "Read from Imperial <giorno>", non mostra il campo per annotarli, la lista non mostra "Note points" né
+  l'avviso dei 7 giorni. Punti annotati a mano sopra una lettura valgono fino alla lettura successiva. Una lettura
+  non è farming: non conta nei giorni farmati né nell'ultima attività, e in "History" riempie solo i punti dei giorni
+  in cui si è fatto qualcosa (il grafico le mostra tutte).
+
 ## Alternative scartate
 - **Schede create dal modello gratuito** (ADR 0037): schede povere e rumore; il modello non sa fare ricerca.
 - **Pubblicare subito dopo l'OK in chat:** una scheda con immagine e dati si giudica meglio vista nell'app; la bozza
@@ -148,6 +176,11 @@ interni che alcuni protocolli danno.
 - **Leggere da soli i wallet interni dei protocolli** (A9): un adapter per protocollo, spesso senza API pubblica;
   per ora si annotano e, se sono su una chain supportata, si aggiungono al portafoglio.
 - **Referral come semplice link tra gli altri** (A9): non si vedrebbe, e non sarebbe dichiarato come nostro.
+- **Leggere i punti di Pacifica imitando il sito** (A10, `Origin` finto) o **conservare le sessioni di TxFlow e
+  Metric**: aggirerebbe i controlli delle piattaforme, o terrebbe credenziali dell'utente. Per i wallet creati
+  nell'app (Fase 7) il signer potrebbe firmare il login: da decidere nell'ADR sulla custodia.
+- **Campo libero "URL dei punti" sulla scheda** (A10): ogni API risponde in modo diverso; senza un adapter con
+  contract test non si sa cosa si salva.
 - **Altre fonti subito** (siti di liste, X a pagamento): l'utente trova utile solo il canale; il radar ha già il
   campo della fonte per aggiungerne.
 

@@ -4,7 +4,7 @@
  * few projects, and Pacifica's answers about a public account. Run manually:
  * `pnpm --filter @defigents/adapters-airdrops record-fixtures` (reads GOOGLE_AI_API_KEY from the root
  * .env), or `… record-fixtures facts` for DefiLlama only, `… record-fixtures venue` for Pacifica only
- * `… record-fixtures rewards` for Merkl only (no key)
+ * `… record-fixtures rewards` for Merkl only (no key), `… record-fixtures points` for Imperial only (no key)
  * and `… record-fixtures gemini` for Gemini only (needs the key).
  * The key travels in a header and is never saved; check the files anyway.
  */
@@ -17,6 +17,8 @@ import {
   FACTS_KNOWN,
   FACTS_UNKNOWN,
   FIXTURE_CHANNEL,
+  POINTS_ACCOUNT,
+  POINTS_UNKNOWN,
   QUOTE_IDS,
   REWARDS_ACCOUNT,
   REWARDS_CHAINS,
@@ -26,6 +28,7 @@ import {
   VENUE_UNKNOWN,
 } from '../src/fixture-inputs.ts';
 import { DEFILLAMA_COINS_URL, DEFILLAMA_PROTOCOL_URL } from '../src/defillama-facts.ts';
+import { IMPERIAL_POINTS_API } from '../src/imperial-points.ts';
 import { MERKL_USERS_URL } from '../src/merkl-rewards.ts';
 import { PACIFICA_API, PACIFICA_PAGE } from '../src/pacifica-venue.ts';
 
@@ -136,6 +139,41 @@ async function recordRewards(): Promise<void> {
   console.warn(`merkl rewards saved (${String(exchanges.length)} answers)`);
 }
 
+/** The fields of a leaderboard row the adapter reads: the rest (name, PnL, volume) is not kept. */
+function pointsOnly(body: unknown): unknown {
+  if (typeof body !== 'object' || body === null) return body;
+  const record = body as { entries?: unknown };
+  if (!Array.isArray(record.entries)) return body;
+  const entries = (record.entries as Record<string, unknown>[]).map((e) => ({
+    rank: e.rank,
+    wallet: e.wallet,
+    pointsMicros: e.pointsMicros,
+  }));
+  return { ...record, entries };
+}
+
+/** Imperial's season leaderboard searched for the public wallet and for an address with no points. */
+async function recordPoints(): Promise<void> {
+  const exchanges = [];
+  for (const address of [POINTS_ACCOUNT, POINTS_UNKNOWN]) {
+    const query = new URLSearchParams({
+      period: 'season',
+      sort_by: 'points',
+      sort_direction: 'desc',
+      limit: '10',
+      offset: '0',
+      search: address,
+    });
+    exchanges.push(await exchange(`${IMPERIAL_POINTS_API}/leaderboard?${query.toString()}`, pointsOnly));
+  }
+  writeFileSync(
+    resolve(dir, 'imperial-points.json'),
+    `${preciseJson({ exchanges }, 2)}
+`,
+  );
+  console.warn(`imperial points saved (${String(exchanges.length)} answers)`);
+}
+
 /** Gemini's answer to the sample post (the key from GOOGLE_AI_API_KEY, never saved). */
 async function recordGemini(): Promise<void> {
   const apiKey = process.env.GOOGLE_AI_API_KEY?.trim() ?? '';
@@ -158,6 +196,10 @@ if (only === 'gemini') {
 }
 if (only === 'rewards') {
   await recordRewards();
+  process.exit(0);
+}
+if (only === 'points') {
+  await recordPoints();
   process.exit(0);
 }
 if (only === 'venue') {

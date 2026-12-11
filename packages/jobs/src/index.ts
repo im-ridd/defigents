@@ -249,6 +249,8 @@ export const AIRDROP_JOB = {
   refreshVenues: 'refresh-airdrop-venues',
   /** The rewards waiting for the workspace wallets on Merkl (A6). */
   refreshRewards: 'refresh-airdrop-rewards',
+  /** The workspace wallets' points in the programs public by address (A10). */
+  refreshPoints: 'refresh-airdrop-points',
 } as const;
 
 /** One pending reading on request: a second paste while the first waits is read by the same job. */
@@ -259,3 +261,6 @@ export const AIRDROP_FACTS_JOB_ID = 'refresh-airdrop-facts-on-request';
 
 /** One pending venue reading on request: the API asks for one when a card with a venue is tracked (A5). */
 export const AIRDROP_VENUES_JOB_ID = 'refresh-airdrop-venues-on-request';
+
+/** One pending points reading on request: the API asks for one when a card read by address is tracked. */
+export const AIRDROP_POINTS_JOB_ID = 'refresh-airdrop-points-on-request';

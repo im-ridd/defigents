@@ -4,6 +4,7 @@ import {
   type AirdropCardResponse,
   type AirdropCategory,
   type AirdropCost,
+  type AirdropPointSource,
   type AirdropPriority,
   type AirdropRequirement,
   type AirdropStatus,
@@ -38,6 +39,8 @@ export interface CardDraft {
   contracts: string;
   /** The venue whose trading counts for it. */
   venue: AirdropVenue | '';
+  /** The points program read by the wallets' addresses (A10). */
+  pointsSource: AirdropPointSource | '';
   /** What the project is, in one line (A8). */
   tagline: string;
   priority: AirdropPriority | '';
@@ -76,6 +79,7 @@ export const EMPTY_DRAFT: CardDraft = {
   coingecko: '',
   contracts: '',
   venue: '',
+  pointsSource: '',
   tagline: '',
   priority: '',
   risks: '',
@@ -108,6 +112,7 @@ export function draftOf(card: AirdropCardResponse): CardDraft {
     coingecko: card.coingecko ?? '',
     contracts: card.contracts.join('\n'),
     venue: card.venue ?? '',
+    pointsSource: card.pointsSource ?? '',
     tagline: card.tagline ?? '',
     priority: card.priority ?? '',
     risks: card.risks.join('\n'),
@@ -242,6 +247,7 @@ function cardBody(draft: CardDraft, raisedUsd: string | null, ids: Ids, contract
     coingecko: ids.coingecko,
     contracts,
     venue: draft.venue === '' ? null : draft.venue,
+    pointsSource: draft.pointsSource === '' ? null : draft.pointsSource,
     ...judgementOf(draft),
     tasks: draft.tasks
       .filter((t) => t.title.trim() !== '')

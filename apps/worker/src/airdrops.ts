@@ -1,5 +1,6 @@
 import type {
   AirdropExtractor,
+  AirdropPointsProvider,
   ChainId,
   CuratedFeedProvider,
   ProjectFactsProvider,
@@ -29,6 +30,7 @@ import type { Redis } from 'ioredis';
 import { watchJobRuns } from './job-status.ts';
 import { refreshFacts, type FactsStore } from './jobs/airdrop-facts.ts';
 import { readChannel, readPendingPosts, type AirdropStore } from './jobs/airdrop-jobs.ts';
+import { refreshPoints, type PointsStore } from './jobs/points-jobs.ts';
 import { refreshRewards, type RewardStore } from './jobs/reward-jobs.ts';
 import { refreshVenues, type VenueStore } from './jobs/venue-jobs.ts';
 import { errorText, log } from './log.ts';
@@ -41,6 +43,8 @@ const FACTS_EVERY_MS = 6 * 3_600_000;
 const VENUES_EVERY_MS = 3_600_000;
 /** The rewards waiting on Merkl every 6 hours (A6): its distributions are published a few times a day. */
 const REWARDS_EVERY_MS = 6 * 3_600_000;
+/** The points of the programs read by address every 6 hours (A10): most credit them once a week. */
+const POINTS_EVERY_MS = 6 * 3_600_000;
 
 export function postgresAirdropStore(db: Database): AirdropStore {
   return {
@@ -85,6 +89,8 @@ export interface AirdropJobDependencies {
   readonly rewards: readonly RewardClaimsProvider[];
   readonly rewardChains: readonly ChainId[];
   readonly rewardStore: RewardStore;
+  readonly points: readonly AirdropPointsProvider[];
+  readonly pointsStore: PointsStore;
 }
 
 /** What reading the channel needs. */
@@ -125,6 +131,9 @@ export function createAirdropProcessor(deps: AirdropJobDependencies): (job: Pick
     if (job.name === AIRDROP_JOB.refreshRewards) {
       return refreshRewards({ providers: deps.rewards, store: deps.rewardStore, chains: deps.rewardChains });
     }
+    if (job.name === AIRDROP_JOB.refreshPoints) {
+      return refreshPoints({ programs: deps.points, store: deps.pointsStore, clock: deps.clock });
+    }
     return Promise.reject(new Error(`unknown airdrop job: ${job.name}`));
   };
 }
@@ -155,6 +164,11 @@ export async function startAirdrops(
     AIRDROP_JOB.refreshRewards,
     { every: REWARDS_EVERY_MS },
     { name: AIRDROP_JOB.refreshRewards, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
+  await queue.upsertJobScheduler(
+    AIRDROP_JOB.refreshPoints,
+    { every: POINTS_EVERY_MS },
+    { name: AIRDROP_JOB.refreshPoints, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
   const worker = new Worker(AIRDROP_QUEUE, createAirdropProcessor(deps), { connection: redis, concurrency: 1 });
   watchJobRuns(worker, AIRDROP_QUEUE, db);

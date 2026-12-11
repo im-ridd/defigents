@@ -32,6 +32,7 @@ import { createProcessor, QUEUE_NAME, scheduleRecurringJobs } from './queue.ts';
 import { startSmartMoney } from './smart-money.ts';
 import { postgresAirdropStore, postgresFactsStore, startAirdrops } from './airdrops.ts';
 import { PostgresRewardStore } from './reward-store.ts';
+import { PostgresPointsStore } from './points-store.ts';
 import { PostgresVenueStore } from './venue-store.ts';
 import { buildServices, KNOWN_TOKENS_PER_CHAIN } from './services.ts';
 import { ValkeyQuotaStore } from './valkey-quota-store.ts';
@@ -242,6 +243,7 @@ async function main(): Promise<void> {
     factsStore: postgresFactsStore(database.db),
     venueStore: new PostgresVenueStore(database.db),
     rewardStore: new PostgresRewardStore(database.db),
+    pointsStore: new PostgresPointsStore(database.db),
     clock: systemClock,
   });
   // The admin page (ADR 0031): how the external services are doing, and every finished job.

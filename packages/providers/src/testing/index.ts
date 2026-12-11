@@ -10,6 +10,7 @@ export {
   type TokenQuoteContract,
 } from './contracts-airdrops.ts';
 export { describeVenueActivityContract, type VenueActivityContract } from './contracts-venues.ts';
+export { describeAirdropPointsContract, type AirdropPointsContract } from './contracts-points.ts';
 export { describeRewardClaimsContract, type RewardClaimsContract } from './contracts-rewards.ts';
 export { describeHistoryLowerBoundContract, type HistoryLowerBoundContract } from './contracts-history.ts';
 export { describePoolLinkProviderContract, type PoolLinkContract } from './contracts-links.ts';

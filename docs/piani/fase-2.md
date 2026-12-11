@@ -148,6 +148,17 @@ dell'utente su ogni airdrop; un posto per i wallet interni dei protocolli
 - Regole di scrittura nella skill (tre frasi di perché, 3–5 rischi, circa 6 fatti) e le quattro schede ricaricate
   accorciate, con i link referral dell'utente, restando pubblicate.
 
+### A10 — Punti letti dalle piattaforme (richiesta dell'utente del 2026-12-11; confermato)
+Ricerca su Imperial, Pacifica, TxFlow e Metric ([03-lettura-dei-punti.md](../research/03-lettura-dei-punti.md)):
+solo Imperial dà i punti per indirizzo senza login. Implementato in modo generico, un programma alla volta
+([ADR 0038](../adr/0038-schede-curate-e-radar-degli-airdrop.md), sezione A10).
+- Capacità `AirdropPointsProvider` con contract test, adapter `ImperialPoints` con fixture registrate.
+- `points_source` sulla scheda, `source` ('noted' / 'read') sui punti; job del worker ogni 6 ore e subito dopo aver
+  seguito la scheda, su wallet della famiglia del programma e account sul progetto.
+- Pagina e lista: "Read from Imperial", niente nota a mano né avviso quando i punti sono letti.
+- Skill: passo 6 della ricerca e campo `pointsSource`. Da fare dopo il deploy: ricaricare la scheda di Imperial con
+  `pointsSource: "imperial"`.
+
 - Lettura di X (a pagamento) e di altri canali; agente che cerca airdrop da solo.
 - Firma dal wallet esterno e signer interno.
 

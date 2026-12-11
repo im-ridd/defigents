@@ -47,6 +47,7 @@ export async function startApp(
     | 'airdropReadKickoff'
     | 'airdropFactsKickoff'
     | 'airdropVenuesKickoff'
+    | 'airdropPointsKickoff'
   > = {},
 ): Promise<TestApp> {
   const config = testConfig(overrides);

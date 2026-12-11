@@ -185,6 +185,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   "More about the project". Il pulsante "Join with our link" usa il referral dell'utente, dichiarato come tale. In
   "My setup" gli account sul progetto (wallet interni, indirizzi di deposito: solo pubblici). Nella lista punti,
   task, ultima attività e "Note points" per le schede seguite, con l'avviso dopo 7 giorni senza punti.
+- **Punti letti** (A10, [ADR 0038](adr/0038-schede-curate-e-radar-degli-airdrop.md)): per i programmi che li danno
+  per indirizzo (oggi Imperial, [ricerca](research/03-lettura-dei-punti.md)) il worker legge i punti dei wallet e
+  degli account sul progetto ogni 6 ore; la scheda dice "Read from Imperial" e non chiede di annotarli. Pacifica,
+  TxFlow e Metric restano a mano (servono login o il sito stesso).
 
 ### Pagina operatore
 - Solo per l'account della piattaforma ([ADR 0031](adr/0031-pagina-operatore.md)): stato della lettura di ogni
@@ -244,11 +248,11 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ### Fatto finora (in breve)
 Fasi 0, 1 e 1b (reti, staking nativo, saldi manuali), 3 (Earn), 4 (storico e valore passato), 4b (Analytics: 4b-1
 composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange in sola lettura), pagina operatore,
-Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino), A8 (schede curate, radar, skill per le analisi, prime schede) e A9 (farming in cima, referral, account sul progetto, storico delle interazioni). I dettagli stanno nei piani e negli ADR.
+Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino), A8 (schede curate, radar, skill per le analisi, prime schede), A9 (farming in cima, referral, account sul progetto, storico delle interazioni) e A10 (punti letti da Imperial). I dettagli stanno nei piani e negli ADR.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
 1. **SM-3** dopo il 19/12 (vedi Scadenze).
-2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A9 fatti (schede curate, radar, skill `airdrop-card`, quattro schede pubblicate; A9: farming in cima, referral, account sul progetto, storico). Restano l'interruttore della pubblicazione automatica
+2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A10 fatti (schede curate, radar, skill `airdrop-card`, quattro schede pubblicate; A9: farming in cima, referral, account sul progetto, storico; A10: punti letti da Imperial). Restano l'interruttore della pubblicazione automatica
    (ormai superato dal radar, da togliere dal piano), la firma dei claim dall'app (ADR 0007) e gli avvisi fuori dall'app (fase degli
    alert).
 3. Altre analisi rimandate dall'utente come "belle da avere": soldi fermi, rendimento contro BTC/ETH, rischio

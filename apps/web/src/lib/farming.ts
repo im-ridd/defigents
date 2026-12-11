@@ -11,7 +11,14 @@ export const STALE_POINTS_DAYS = 7;
 
 type Farmed = Pick<
   AirdropSummary,
-  'tracking' | 'points' | 'pointsDay' | 'pointsWeekAgo' | 'lastFarmedDay' | 'lastActivityAt'
+  | 'tracking'
+  | 'points'
+  | 'pointsDay'
+  | 'pointsWeekAgo'
+  | 'pointsSource'
+  | 'pointsRead'
+  | 'lastFarmedDay'
+  | 'lastActivityAt'
 >;
 
 const startOf = (day: string): string => `${day}T00:00:00Z`;
@@ -35,9 +42,15 @@ export function weekChange(project: Farmed, format: (value: string) => string): 
   return change > 0 ? `+${format(String(change))}` : `−${format(String(-change))}`;
 }
 
+/**
+ * The points are read from the program by the wallets' addresses (A10): nothing to note by hand.
+ * While no wallet has points there (an anonymous account), they are still typed.
+ */
+export const pointsAreRead = (project: Farmed): boolean => project.pointsSource !== null && project.pointsRead;
+
 /** Days since the points were noted, when a card farmed has not had them noted for a week. */
 export function stalePoints(project: Farmed, now: Date): number | null {
-  if (project.tracking !== 'farming' || project.pointsDay === null) return null;
+  if (project.tracking !== 'farming' || project.pointsDay === null || pointsAreRead(project)) return null;
   const days = daysSince(startOf(project.pointsDay), now);
   return days > STALE_POINTS_DAYS ? days : null;
 }

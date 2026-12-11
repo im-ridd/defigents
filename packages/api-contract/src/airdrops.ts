@@ -159,6 +159,10 @@ export type AirdropActivityView = z.infer<typeof airdropActivityView>;
 export const airdropVenue = z.enum(['pacifica']);
 export type AirdropVenue = z.infer<typeof airdropVenue>;
 
+/** Points programs read by address (A10): the workspace's points on the card are read, not typed. */
+export const airdropPointSource = z.enum(['imperial']);
+export type AirdropPointSource = z.infer<typeof airdropPointSource>;
+
 /**
  * What the workspace's wallets did on the card's venue (A5): fills, volume, fees and PnL read from
  * the venue's public API by the wallets' addresses.
@@ -279,7 +283,11 @@ export const airdropSummary = z.object({
   pointsDay: z.iso.date().nullable(),
   /** The points it had seven days ago (its last note until then), for the week's progress. */
   pointsWeekAgo: decimalString.nullable(),
-  /** The last day the workspace checked a task or noted its points (A9). */
+  /** The program whose points are read by the wallets' addresses (A10); null when they are typed. */
+  pointsSource: airdropPointSource.nullable(),
+  /** The last points were read from the program, not typed (A10). */
+  pointsRead: z.boolean(),
+  /** The last day the workspace checked a task or noted its points (A9); a reading (A10) is not farming. */
   lastFarmedDay: z.iso.date().nullable(),
   updatedAt: isoDate,
 });
@@ -482,6 +490,8 @@ export const airdropCardBody = z.object({
   contracts: z.array(contractAddress).max(20),
   /** The venue whose trading counts for it, read by the wallets' addresses. */
   venue: airdropVenue.nullable().default(null),
+  /** The points program read by the wallets' addresses (A10); null when the points are typed. */
+  pointsSource: airdropPointSource.nullable().default(null),
   tasks: z.array(airdropTaskBody).max(30),
 });
 export type AirdropCardBody = z.input<typeof airdropCardBody>;

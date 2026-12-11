@@ -332,6 +332,14 @@ export {
   VENUE_WALLETS,
 } from './airdrops/venues.ts';
 export {
+  AIRDROP_POINT_SOURCES,
+  isPointSource,
+  POINT_SOURCE_WALLETS,
+  type AirdropPointSource,
+  type AirdropPointsProvider,
+  type PointsReading,
+} from './airdrops/points.ts';
+export {
   REWARD_SOURCES,
   type ClaimableReward,
   type RewardClaimsProvider,

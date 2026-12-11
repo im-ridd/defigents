@@ -35,6 +35,13 @@ export const VENUE_ACCOUNT = 'CYaM6djsbfQCL9d7zqwqKuThktWaHCzDTD7KnWgs6Est';
 export const VENUE_UNKNOWN = '11111111111111111111111111111111';
 
 /**
+ * Imperial (A10): a wallet from the public season leaderboard, named there (not anonymous), recorded
+ * for the points fixtures; the address with none is the System Program, as for the venue.
+ */
+export const POINTS_ACCOUNT = 'GhhFqLoqgtJHj9WAJz7KwiZCnAPoQdCou5jCvWoAyTcj';
+export const POINTS_UNKNOWN = VENUE_UNKNOWN;
+
+/**
  * Merkl (A6): a famous public address with rewards waiting (vitalik.eth), an address with none, and
  * the networks asked for both.
  */

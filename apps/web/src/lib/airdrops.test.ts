@@ -37,6 +37,8 @@ const project = (id: string, status: AirdropSummary['status'], date: string | nu
   points: null,
   pointsDay: null,
   pointsWeekAgo: null,
+  pointsSource: null,
+  pointsRead: false,
   lastFarmedDay: null,
   updatedAt: NOW.toISOString(),
 });

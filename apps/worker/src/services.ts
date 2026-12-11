@@ -20,6 +20,7 @@ import {
 import type {
   AccountDirectory,
   AirdropExtractor,
+  AirdropPointsProvider,
   RewardClaimsProvider,
   VenueActivityProvider,
   AssetId,
@@ -128,6 +129,7 @@ import {
   DefiLlamaProjectFacts,
   DefiLlamaTokenQuotes,
   GeminiAirdropExtractor,
+  ImperialPoints,
   MerklRewards,
   PacificaVenue,
   TelegramChannelFeed,
@@ -398,6 +400,8 @@ export interface WorkerServices extends PortfolioServices {
     readonly venues: readonly VenueActivityProvider[];
     readonly rewards: readonly RewardClaimsProvider[];
     readonly rewardChains: readonly ChainId[];
+    /** The points programs public by address (A10). */
+    readonly points: readonly AirdropPointsProvider[];
   };
   /** Readers of followed EVM wallets (ADR 0032); undefined without an Alchemy key. */
   readonly followedEvm: FollowedEvmServices | undefined;
@@ -463,6 +467,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'defillama-project-facts': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     // Pacifica: 100 credits a minute per IP, about ten a call (measured 2026-12-10).
     pacifica: { ...DEFAULT_GATE_POLICY, minIntervalMs: 7000 },
+    // Imperial's site asks its leaderboard every minute: one call every 2 s is far below that.
+    imperial: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2000 },
     // One call per pool, about a hundred an hour.
     'defillama-pool-links': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     // Binance's public market data allows far more (6000 weight a minute); a few calls a run suffice.
@@ -789,6 +795,8 @@ function airdropServices(ctx: BuildContext): WorkerServices['airdrops'] {
     venues: [new PacificaVenue({ http: ctx.http('pacifica') })],
     rewards: [new MerklRewards({ http: ctx.http('merkl') })],
     rewardChains: EVM_CHAINS.map((c) => c.chainId),
+    // Points as integers of millionths: exact (ADR 0009).
+    points: [new ImperialPoints({ http: ctx.http('imperial', { precise: true }) })],
   };
 }
 

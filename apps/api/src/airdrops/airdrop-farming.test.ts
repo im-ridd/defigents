@@ -66,4 +66,20 @@ describe('airdrop farming', () => {
       { day: '2026-12-09', tasks: ['Daily check-in', 'Sign up'], points: null },
     ]);
   });
+
+  it('shows the points read (A10) only on the days farmed', () => {
+    const log = farmLog(
+      [{ taskId: 'b', day: '2026-12-09', title: 'Daily check-in' }],
+      [
+        { day: '2026-12-08', points: '100', read: true },
+        { day: '2026-12-09', points: '120', read: true },
+        { day: '2026-12-10', points: '150', read: false },
+      ],
+      10,
+    );
+    expect(log).toEqual([
+      { day: '2026-12-10', tasks: [], points: '150' },
+      { day: '2026-12-09', tasks: ['Daily check-in'], points: '120' },
+    ]);
+  });
 });

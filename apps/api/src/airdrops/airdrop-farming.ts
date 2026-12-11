@@ -68,10 +68,14 @@ export function farmingView(days: readonly string[]): AirdropFarmingView {
   };
 }
 
-/** The log the card shows: the days farmed, newest first, with their tasks and points. */
+/**
+ * The log the card shows: the days farmed, newest first, with their tasks and points. Points read
+ * from the program (A10) are no day of farming: they fill in the points of a day farmed, and the
+ * chart shows them all.
+ */
 export function farmLog(
   tasks: readonly TaskLogRow[],
-  points: readonly { day: string; points: string }[],
+  points: readonly { day: string; points: string; read?: boolean }[],
   limit: number,
 ): AirdropFarmDayView[] {
   const days = new Map<string, { tasks: string[]; points: string | null }>();
@@ -84,7 +88,13 @@ export function farmLog(
     return found;
   };
   for (const row of tasks) entry(row.day).tasks.push(row.title);
-  for (const row of points) entry(row.day).points = row.points;
+  for (const row of points) {
+    if (row.read !== true) entry(row.day).points = row.points;
+  }
+  for (const row of points) {
+    const day = days.get(row.day);
+    if (row.read === true && day !== undefined) day.points = row.points;
+  }
   return [...days.entries()]
     .toSorted(([a], [b]) => b.localeCompare(a))
     .slice(0, limit)

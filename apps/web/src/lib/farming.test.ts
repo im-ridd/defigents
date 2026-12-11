@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lastFarmedAt, parsePoints, stalePoints, weekChange } from './farming.ts';
+import { lastFarmedAt, parsePoints, pointsAreRead, stalePoints, weekChange } from './farming.ts';
 
 const NOW = new Date('2026-12-10T15:00:00Z');
 const farmed = {
@@ -7,6 +7,8 @@ const farmed = {
   points: '1500',
   pointsDay: '2026-12-10',
   pointsWeekAgo: '1000',
+  pointsSource: null,
+  pointsRead: false,
   lastFarmedDay: '2026-12-08',
   lastActivityAt: null,
 };
@@ -33,6 +35,15 @@ describe('farming', () => {
     expect(stalePoints({ ...farmed, pointsDay: '2026-12-01' }, NOW)).toBe(9);
     expect(stalePoints({ ...farmed, pointsDay: '2026-12-01', tracking: 'watching' }, NOW)).toBeNull();
     expect(stalePoints({ ...farmed, pointsDay: null }, NOW)).toBeNull();
+  });
+
+  it('does not ask to note points read from the program (A10)', () => {
+    const read = { ...farmed, pointsDay: '2026-12-01', pointsSource: 'imperial' as const, pointsRead: true };
+    expect(pointsAreRead(read)).toBe(true);
+    expect(stalePoints(read, NOW)).toBeNull();
+    // No wallet with points there yet: they are still typed.
+    expect(pointsAreRead({ ...read, pointsRead: false })).toBe(false);
+    expect(stalePoints({ ...read, pointsRead: false }, NOW)).toBe(9);
   });
 
   it('reads points as typed, thousands separators included', () => {

@@ -132,6 +132,8 @@ export const airdropProjects = pgTable(
     keyFacts: jsonb('key_facts').$type<AirdropKeyFactRecord[]>().notNull().default([]),
     /** The day the card was last checked against its sources. */
     reviewedAt: date('reviewed_at', { mode: 'string' }),
+    /** The points program read by address for it (A10): the worker reads the wallets' points. */
+    pointsSource: text('points_source'),
     /** Our referral (A9): the page shows it as the way to join. */
     referral: jsonb('referral').$type<AirdropReferralRecord>(),
     /** False for a draft, seen only by the curator. Cards saved before A8 are published. */
@@ -156,6 +158,7 @@ export const airdropProjects = pgTable(
     check('airdrop_projects_coingecko', sql`${t.coingeckoId} ~ ${PROVIDER_ID}`),
     check('airdrop_projects_contracts', sql`cardinality(${t.contracts}) <= 20`),
     check('airdrop_projects_venue', sql`${t.venue} IN ('pacifica')`),
+    check('airdrop_projects_points_source', sql`${t.pointsSource} IN ('imperial')`),
     check('airdrop_projects_tagline', sql`length(${t.tagline}) BETWEEN 1 AND 140`),
     check('airdrop_projects_priority', sql`${t.priority} IN ('high', 'medium', 'watch')`),
     check('airdrop_projects_risks', sql`cardinality(${t.risks}) <= 10`),
@@ -544,10 +547,13 @@ export const airdropPoints = pgTable(
       .references(() => airdropProjects.id, { onDelete: 'cascade' }),
     day: date('day', { mode: 'string' }).notNull(),
     points: numeric('points').notNull(),
+    /** `noted` by hand, or `read` from the program by the wallets' addresses (A10). */
+    source: text('source').notNull().default('noted'),
   },
   (t) => [
     primaryKey({ columns: [t.tenantId, t.projectId, t.day] }),
     check('airdrop_points_points', sql`${t.points} >= 0`),
+    check('airdrop_points_source', sql`${t.source} IN ('noted', 'read')`),
   ],
 );
 

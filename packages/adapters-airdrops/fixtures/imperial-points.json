@@ -1,0 +1,42 @@
+{
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.imperial.space/api/v1/points/leaderboard?period=season&sort_by=points&sort_direction=desc&limit=10&offset=0&search=GhhFqLoqgtJHj9WAJz7KwiZCnAPoQdCou5jCvWoAyTcj"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "period": "season",
+          "finalized": true,
+          "entries": [
+            {
+              "rank": 1,
+              "wallet": "GhhFqLoqgtJHj9WAJz7KwiZCnAPoQdCou5jCvWoAyTcj",
+              "pointsMicros": 21439947708
+            }
+          ],
+          "hasMore": false,
+          "sortBy": "points"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.imperial.space/api/v1/points/leaderboard?period=season&sort_by=points&sort_direction=desc&limit=10&offset=0&search=11111111111111111111111111111111"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "period": "season",
+          "finalized": true,
+          "entries": [],
+          "hasMore": false,
+          "sortBy": "points"
+        }
+      }
+    }
+  ]
+}

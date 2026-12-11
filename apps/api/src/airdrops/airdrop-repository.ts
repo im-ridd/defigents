@@ -4,6 +4,7 @@ import type {
   AirdropCost,
   AirdropDeadline,
   AirdropKeyFact,
+  AirdropPointSource,
   AirdropPriority,
   AirdropReferral,
   AirdropRequirement,
@@ -75,6 +76,7 @@ export interface ProjectRow {
   readonly coingeckoId: string | null;
   readonly contracts: readonly string[];
   readonly venue: AirdropVenue | null;
+  readonly pointsSource: AirdropPointSource | null;
   readonly tagline: string | null;
   readonly priority: AirdropPriority | null;
   readonly risks: readonly string[];
@@ -126,6 +128,10 @@ export interface FarmedRow {
   /** The last day it noted points, and the points it had a week ago. */
   readonly pointsDay: string | null;
   readonly pointsWeekAgo: string | null;
+  /** The last points were read from the program (A10), not typed. */
+  readonly pointsRead: boolean;
+  /** The last day it typed points: a reading is not farming. */
+  readonly notedDay: string | null;
   /** The last day it checked a task. */
   readonly taskDay: string | null;
 }
@@ -145,6 +151,8 @@ export interface CatalogRead {
 export interface PointsRow {
   readonly day: string;
   readonly points: string;
+  /** Read from the program (A10), not typed. */
+  readonly read: boolean;
 }
 
 /** A card's logo (A8). */
@@ -247,6 +255,7 @@ export interface CardRecord {
   readonly coingecko_id: string | null;
   readonly contracts: readonly string[];
   readonly venue: AirdropVenue | null;
+  readonly points_source: AirdropPointSource | null;
   readonly tagline: string | null;
   readonly priority: AirdropPriority | null;
   readonly risks: readonly string[];
@@ -285,6 +294,7 @@ const projectColumns = {
   coingeckoId: airdropProjects.coingeckoId,
   contracts: airdropProjects.contracts,
   venue: airdropProjects.venue,
+  pointsSource: airdropProjects.pointsSource,
   tagline: airdropProjects.tagline,
   priority: airdropProjects.priority,
   risks: airdropProjects.risks,
@@ -321,13 +331,14 @@ const trackingColumns = {
 };
 
 /** The database keeps the enums as checked text: read back as the contract's types. */
-type CheckedText = 'category' | 'status' | 'cost' | 'venue' | 'priority' | 'requirements' | 'links';
+type CheckedText = 'category' | 'status' | 'cost' | 'venue' | 'pointsSource' | 'priority' | 'requirements' | 'links';
 const asProject = (
   row: {
     category: string;
     status: string;
     cost: string | null;
     venue: string | null;
+    pointsSource: string | null;
     priority: string | null;
     requirements: string[];
     links: { label: string; url: string; kind?: string }[];
@@ -338,6 +349,7 @@ const asProject = (
   status: row.status as AirdropStatus,
   cost: row.cost as AirdropCost | null,
   venue: row.venue as AirdropVenue | null,
+  pointsSource: row.pointsSource as AirdropPointSource | null,
   priority: row.priority as AirdropPriority | null,
   requirements: row.requirements as AirdropRequirement[],
   links: row.links as StoredLink[],
@@ -490,20 +502,20 @@ async function logosOf(tx: Transaction): Promise<Map<string, Date>> {
 
 async function pointsOf(tx: Transaction, projectId: string): Promise<PointsRow[]> {
   const rows = await tx
-    .select({ day: airdropPoints.day, points: airdropPoints.points })
+    .select({ day: airdropPoints.day, points: airdropPoints.points, source: airdropPoints.source })
     .from(airdropPoints)
     .where(eq(airdropPoints.projectId, projectId))
     .orderBy(desc(airdropPoints.day))
     .limit(POINTS_SHOWN);
-  return rows.toReversed();
+  return rows.map((r) => ({ day: r.day, points: r.points, read: r.source === 'read' })).toReversed();
 }
 
-/** Every day the workspace farmed a card: it checked a task or noted its points. */
+/** Every day the workspace farmed a card: it checked a task or noted its points (a reading is not farming, A10). */
 async function farmDaysOf(tx: Transaction, projectId: string): Promise<string[]> {
   const { rows } = await tx.execute<{ day: string }>(sql`
     SELECT day::text AS day FROM airdrop_task_log WHERE project_id = ${projectId}
     UNION
-    SELECT day::text FROM airdrop_points WHERE project_id = ${projectId}`);
+    SELECT day::text FROM airdrop_points WHERE project_id = ${projectId} AND source = 'noted'`);
   return rows.map((r) => r.day);
 }
 
@@ -521,6 +533,8 @@ interface FarmedSqlRow extends Record<string, unknown> {
   project_id: string;
   points_day: string | null;
   points_week_ago: string | null;
+  points_read: boolean | null;
+  noted_day: string | null;
   task_day: string | null;
 }
 
@@ -532,10 +546,23 @@ async function farmedOf(tx: Transaction, weekAgo: string): Promise<Map<string, F
            (SELECT p.points::text FROM airdrop_points p
              WHERE p.project_id = ids.project_id AND p.day <= ${weekAgo}::date
              ORDER BY p.day DESC LIMIT 1) AS points_week_ago,
+           (SELECT p.source = 'read' FROM airdrop_points p WHERE p.project_id = ids.project_id
+             ORDER BY p.day DESC LIMIT 1) AS points_read,
+           (SELECT max(day)::text FROM airdrop_points p
+             WHERE p.project_id = ids.project_id AND p.source = 'noted') AS noted_day,
            (SELECT max(day)::text FROM airdrop_task_log l WHERE l.project_id = ids.project_id) AS task_day
       FROM (SELECT project_id FROM airdrop_points UNION SELECT project_id FROM airdrop_task_log) AS ids`);
   return new Map(
-    rows.map((r) => [r.project_id, { pointsDay: r.points_day, pointsWeekAgo: r.points_week_ago, taskDay: r.task_day }]),
+    rows.map((r) => [
+      r.project_id,
+      {
+        pointsDay: r.points_day,
+        pointsWeekAgo: r.points_week_ago,
+        pointsRead: r.points_read === true,
+        notedDay: r.noted_day,
+        taskDay: r.task_day,
+      },
+    ]),
   );
 }
 
@@ -553,10 +580,10 @@ async function notePointsOn(
 ): Promise<void> {
   await tx
     .insert(airdropPoints)
-    .values({ tenantId, projectId, day, points })
+    .values({ tenantId, projectId, day, points, source: 'noted' })
     .onConflictDoUpdate({
       target: [airdropPoints.tenantId, airdropPoints.projectId, airdropPoints.day],
-      set: { points },
+      set: { points, source: 'noted' },
     });
 }
 
@@ -656,17 +683,17 @@ export class AirdropRepository {
 
   /**
    * Saves the workspace's tracking of a card, and its points as those of the day given (A8); the
-   * card's venue, undefined when the card does not exist.
+   * card's venue and points program, undefined when the card does not exist.
    */
   saveTracking(
     ctx: TenantContext,
     projectId: string,
     day: string,
     build: (input: TrackingInput) => TrackingRecord,
-  ): Promise<{ venue: AirdropVenue | null } | undefined> {
+  ): Promise<{ venue: AirdropVenue | null; pointsSource: AirdropPointSource | null } | undefined> {
     return withTenant(this.#db, ctx, async (tx) => {
       const [project] = await tx
-        .select({ venue: airdropProjects.venue })
+        .select({ venue: airdropProjects.venue, pointsSource: airdropProjects.pointsSource })
         .from(airdropProjects)
         .where(eq(airdropProjects.id, projectId));
       if (!project) return undefined;
@@ -691,7 +718,10 @@ export class AirdropRepository {
         await notePointsOn(tx, ctx.tenantId, projectId, day, record.points);
       }
       await applyLog(tx, ctx.tenantId, projectId, day, log);
-      return { venue: project.venue as AirdropVenue | null };
+      return {
+        venue: project.venue as AirdropVenue | null,
+        pointsSource: project.pointsSource as AirdropPointSource | null,
+      };
     });
   }
 

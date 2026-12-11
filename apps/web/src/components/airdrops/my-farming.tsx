@@ -5,7 +5,8 @@ import { useState, type JSX } from 'react';
 import { Alert, Button, Card, cn } from '@/components/ui.tsx';
 import { ValueChart, type ChartFormat, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
-import { lastFarmedAt, parsePoints, stalePoints, weekChange } from '@/lib/farming.ts';
+import { lastFarmedAt, parsePoints, pointsAreRead, stalePoints, weekChange } from '@/lib/farming.ts';
+import { POINT_SOURCE_LABELS } from '@/lib/airdrops.ts';
 import { formatAmount, formatDate, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { agoLabel, Row } from './rows.tsx';
@@ -90,6 +91,21 @@ export function PointsForm({
   );
 }
 
+/**
+ * Where the points come from: read from the program by the wallets' addresses (A10), or noted by
+ * hand from the project's dashboard.
+ */
+function pointsCaption(card: AirdropCardResponse): string {
+  const program = card.pointsSource === null ? null : POINT_SOURCE_LABELS[card.pointsSource];
+  if (card.pointsDay === null) {
+    return program === null
+      ? "Note them from the project's dashboard to see how they grow."
+      : `Read from ${program} by your wallets' addresses, every 6 hours.`;
+  }
+  if (program !== null && card.pointsRead) return `Read from ${program} ${day(card.pointsDay)}`;
+  return `Noted ${day(card.pointsDay)}`;
+}
+
 function Headline({ card, now }: Readonly<{ card: AirdropCardResponse; now: Date }>): JSX.Element {
   const change = weekChange(card, formatAmount);
   const stale = stalePoints(card, now);
@@ -100,11 +116,7 @@ function Headline({ card, now }: Readonly<{ card: AirdropCardResponse; now: Date
         {card.points === null ? '—' : formatAmount(card.points)}
         {change === null ? null : <span className="ml-2 text-sm font-medium text-emerald-300">{change} this week</span>}
       </p>
-      <p className="mt-1 text-xs text-zinc-500">
-        {card.pointsDay === null
-          ? "Note them from the project's dashboard to see how they grow."
-          : `Noted ${day(card.pointsDay)}`}
-      </p>
+      <p className="mt-1 text-xs text-zinc-500">{pointsCaption(card)}</p>
       {stale === null ? null : (
         <div className="mt-3">
           <Alert tone="warning">Points not noted for {stale} days: check the dashboard and note them.</Alert>
@@ -131,8 +143,8 @@ function Figures({ card, now }: Readonly<{ card: AirdropCardResponse; now: Date 
 
 /**
  * What the workspace farmed (A9), at the top of the card: its points and how they moved this week,
- * when it last did something, what it spent, the chart of the points noted, and a field to note
- * them again.
+ * when it last did something, what it spent, the chart of the points, and a field to note them
+ * again unless they are read from the program (A10).
  */
 export function MyFarming({
   tenantId,
@@ -154,7 +166,7 @@ export function MyFarming({
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-3">
           <Headline card={card} now={now} />
-          {canEdit ? (
+          {canEdit && !pointsAreRead(card) ? (
             <PointsForm tenantId={tenantId} projectId={card.id} current={card.points} onSaved={onSaved} />
           ) : null}
         </div>

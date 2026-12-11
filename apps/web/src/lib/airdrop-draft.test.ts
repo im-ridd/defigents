@@ -41,6 +41,7 @@ describe('airdrop draft', () => {
       coingecko: null,
       contracts: [],
       venue: null,
+      pointsSource: null,
       tagline: null,
       priority: null,
       risks: [],
@@ -119,6 +120,11 @@ describe('airdrop draft', () => {
   it('names the trading venue chosen, none by default', () => {
     expect(bodyOf({ ...EMPTY_DRAFT, name: 'X' }).body?.venue).toBeNull();
     expect(bodyOf({ ...EMPTY_DRAFT, name: 'X', venue: 'pacifica' }).body?.venue).toBe('pacifica');
+  });
+
+  it('names the points program read, none by default', () => {
+    expect(bodyOf({ ...EMPTY_DRAFT, name: 'X' }).body?.pointsSource).toBeNull();
+    expect(bodyOf({ ...EMPTY_DRAFT, name: 'X', pointsSource: 'imperial' }).body?.pointsSource).toBe('imperial');
   });
 
   it('says what is missing or unreadable', () => {

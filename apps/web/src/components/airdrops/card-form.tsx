@@ -3,6 +3,7 @@
 import type {
   AirdropCategory,
   AirdropCost,
+  AirdropPointSource,
   AirdropPriority,
   AirdropRequirement,
   AirdropStatus,
@@ -18,6 +19,7 @@ import {
   CATEGORY_LABELS,
   COST_LABELS,
   LINK_KIND_LABELS,
+  POINT_SOURCE_LABELS,
   PRIORITY_LABELS,
   REPEAT_LABELS,
   REQUIREMENT_LABELS,
@@ -103,6 +105,10 @@ const TASK_KINDS = entries<TaskKind>(TASK_KIND_LABELS);
 const LINK_KINDS = entries<LinkKind>(LINK_KIND_LABELS);
 const REQUIREMENTS = entries<AirdropRequirement>(REQUIREMENT_LABELS);
 const VENUES: Option<AirdropVenue | ''>[] = [{ value: '', label: 'None' }, ...entries(VENUE_LABELS)];
+const POINT_SOURCES: Option<AirdropPointSource | ''>[] = [
+  { value: '', label: 'None' },
+  ...entries(POINT_SOURCE_LABELS),
+];
 
 /** Rows of a list (links, deadlines, tasks, facts), each removable, with a button to add one. */
 function Rows<T>({
@@ -400,7 +406,7 @@ function ProjectSources(section: Section): JSX.Element {
   );
 }
 
-/** What the app reads by itself, only for projects farmed on chain or on a venue with a public API. */
+/** What the app reads by itself: on chain, on a venue or a points program with a public API. */
 function AutomaticReading({ draft, set }: Section): JSX.Element {
   return (
     <Card title="Read automatically (optional)">
@@ -431,6 +437,18 @@ function AutomaticReading({ draft, set }: Section): JSX.Element {
         />
         <p className="text-xs text-zinc-500 sm:pt-7">
           Each workspace sees the volume, fees and PnL of its wallets there, read by their addresses.
+        </p>
+        <Select
+          label="Points read from"
+          value={draft.pointsSource}
+          options={POINT_SOURCES}
+          onChange={(pointsSource: AirdropPointSource | '') => {
+            set({ pointsSource });
+          }}
+        />
+        <p className="text-xs text-zinc-500 sm:pt-7">
+          Each workspace's points are read from the program by its wallets' addresses, every 6 hours: no need to note
+          them.
         </p>
       </div>
     </Card>

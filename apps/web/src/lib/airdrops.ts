@@ -6,6 +6,7 @@ import type {
   AirdropPriority,
   AirdropRequirement,
   AirdropStatus,
+  AirdropPointSource,
   AirdropVenue,
   LinkKind,
   PostKind,
@@ -67,6 +68,11 @@ export const COST_LABELS: Readonly<Record<AirdropCost, string>> = {
 
 export const VENUE_LABELS: Readonly<Record<AirdropVenue, string>> = {
   pacifica: 'Pacifica',
+};
+
+/** The points programs read by address (A10). */
+export const POINT_SOURCE_LABELS: Readonly<Record<AirdropPointSource, string>> = {
+  imperial: 'Imperial',
 };
 
 export const TRACKING_LABELS: Readonly<Record<TrackingState, string>> = {

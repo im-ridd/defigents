@@ -16,7 +16,7 @@ import {
   relativeDay,
   TRACKING_LABELS,
 } from '@/lib/airdrops.ts';
-import { lastFarmedAt, stalePoints, weekChange } from '@/lib/farming.ts';
+import { lastFarmedAt, pointsAreRead, stalePoints, weekChange } from '@/lib/farming.ts';
 import { formatAmount, formatUsd } from '@/lib/format.ts';
 import { agoLabel } from './rows.tsx';
 
@@ -64,7 +64,7 @@ function Progress({ project, now }: Readonly<{ project: AirdropSummary; now: Dat
   return (
     <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs text-zinc-400">
       <span className="text-sm font-medium text-zinc-100 tabular-nums">
-        {project.points === null ? 'No points noted' : `${formatAmount(project.points)} pts`}
+        {project.points === null ? 'No points yet' : `${formatAmount(project.points)} pts`}
       </span>
       {change === null ? null : <span className="text-emerald-300 tabular-nums">{change} this week</span>}
       <span className="min-w-0 truncate">{parts.join(' · ')}</span>
@@ -83,7 +83,7 @@ function NextDeadline({ project, now }: Readonly<{ project: AirdropSummary; now:
   );
 }
 
-/** Points noted from the list (A9), for a card the workspace farms. */
+/** Points noted from the list (A9), for a card the workspace farms whose points are not read (A10). */
 function QuickPoints({
   tenantId,
   project,
@@ -156,7 +156,7 @@ export function AirdropTile({
       </Link>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
         <NextDeadline project={project} now={now} />
-        {actions && project.tracking === 'farming' ? (
+        {actions && project.tracking === 'farming' && !pointsAreRead(project) ? (
           <QuickPoints tenantId={actions.tenantId} project={project} onSaved={actions.onSaved} />
         ) : null}
       </div>

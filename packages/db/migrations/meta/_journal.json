@@ -652,6 +652,20 @@
       "when": 1796942074601,
       "tag": "0092_airdrop_farming_security",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1796949583970,
+      "tag": "0093_airdrop_points_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796949590728,
+      "tag": "0094_airdrop_points_read_security",
+      "breakpoints": true
     }
   ]
 }

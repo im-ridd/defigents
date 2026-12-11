@@ -8,4 +8,5 @@ export {
   DefiLlamaTokenQuotes,
 } from './defillama-facts.ts';
 export { PACIFICA_API, PacificaVenue } from './pacifica-venue.ts';
+export { IMPERIAL_POINTS_API, ImperialPoints } from './imperial-points.ts';
 export { MERKL_USERS_URL, MerklRewards } from './merkl-rewards.ts';
