@@ -255,12 +255,26 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0,
 2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A10 fatti (schede curate, radar, skill `airdrop-card`, quattro schede pubblicate; A9: farming in cima, referral, account sul progetto, storico; A10: punti letti da Imperial). Restano l'interruttore della pubblicazione automatica
    (ormai superato dal radar, da togliere dal piano), la firma dei claim dall'app (ADR 0007) e gli avvisi fuori dall'app (fase degli
    alert).
-3. Altre analisi rimandate dall'utente come "belle da avere": soldi fermi, rendimento contro BTC/ETH, rischio
-   (volatilità, drawdown, correlazioni).
-4. Alert (health factor e altri), poi Fase 5 Radar, Fase 6 Signer, Fase 7 Strategie, Fase 9 SaaS.
-   - Idea dell'utente (2026-12-06) per le Strategie: una sezione **delta neutral che incassa il funding** fra
-     piattaforme diverse (es. long da una parte, short dove il funding paga gli short). Le serie del funding per
-     venue ci sono già da SM-2c (`market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
+3. **Agents** ([ADR 0039](adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md),
+   [ADR 0040](adr/0040-sezione-agents-e-motore-delle-strategie.md)): wallet gestiti per tutti gli utenti, strategie
+   curate dall'operatore, motore a sé. Si parte dal rilascio **1a** (wallet senza invii) in una nuova sessione.
+   Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
+   dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
+4. **Prima del passo degli invii di Agents** (decisioni dell'utente del 2026-12-11):
+   - **avvisi Telegram**, progettati insieme ad Agents ma per tutta l'app: signer bloccato, bot e tetti; prezzi;
+     scadenze e claim degli airdrop; health factor; segnali Smart Money;
+   - **staging con le testnet** sullo stesso VPS (ha risorse in abbondanza: 8 core, 62 GB di RAM, oltre 500 GB
+     liberi al 2026-12-11), con piano da confermare;
+   - **monitoraggio e raccolta degli errori**, con avviso all'operatore.
+5. **Conti sui perp DEX** come capacità per piattaforma: prima per i wallet di Agents, poi anche per i wallet della
+   home dove la piattaforma li espone per indirizzo (Hyperliquid, Pacifica…).
+6. **Earn completo** per Agents: costo del debito dei prestiti, posizioni DeFi su Solana e altre piattaforme, perché
+   l'agente deve poter depositare, mettere in staking e ritirare.
+7. Analisi "belle da avere": rendimento contro BTC/ETH (voluto), soldi fermi, rischio (volatilità, drawdown,
+   correlazioni). Guida per i nuovi utenti.
+8. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
+   wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio
+   in più (alla fine), Fase 5 Radar, Fase 9 SaaS. Scartati: NFT.
 
 ## Come ripartire in una nuova sessione
 1. Leggere [CLAUDE.md](../CLAUDE.md), il [brief](PROJECT_BRIEF.md) e questo file.
