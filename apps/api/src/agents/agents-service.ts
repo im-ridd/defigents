@@ -26,7 +26,8 @@ import {
   WalletStateError,
   WrongWordsError,
 } from '../errors.ts';
-import type { AgentsRepository, ManagedWalletRow } from './agents-repository.ts';
+import type { SnapshotTrigger } from '../portfolio/snapshot-trigger.ts';
+import type { ActivatedWallet, AgentsRepository, ManagedWalletRow } from './agents-repository.ts';
 import { SignerRequestError, type Signer, type SignerAddresses, type SignerState } from './signer-client.ts';
 
 const WRITERS = new Set<MembershipRole>(['owner', 'admin']);
@@ -40,6 +41,8 @@ export interface AgentsServiceDeps {
   readonly membershipRole: (userId: string, tenantId: string) => Promise<MembershipRole | undefined>;
   readonly policy: SessionPolicy;
   readonly newId: () => string;
+  /** Snapshots of the read wallets an active managed wallet gets, so its balances show at once. */
+  readonly trigger: SnapshotTrigger;
   readonly now?: () => Date;
 }
 
@@ -97,6 +100,13 @@ export class AgentsService {
     const role = await this.#deps.membershipRole(session.userId, tenantId);
     if (role === undefined) throw new NotFoundError('Workspace not found');
     return role;
+  }
+
+  /** Best effort: if the queue is unreachable, the next scheduled round reads the wallets anyway. */
+  async #snapshot(tenantId: string, walletIds: readonly string[]): Promise<void> {
+    for (const walletId of walletIds) {
+      await this.#deps.trigger.request({ tenantId, walletId }).catch(() => undefined);
+    }
   }
 
   /** A writer of a workspace with Agents on; `reauth` also asks for a recent passkey check. */
@@ -165,7 +175,7 @@ export class AgentsService {
       origin: 'created',
     });
     const created = await this.#withSigner(ctx, id, () => this.#deps.signer.createWallet({ tenantId, walletId: id }));
-    const row = await this.#deps.repository.setAddresses(ctx, id, created.addresses, undefined, [
+    const { row } = await this.#deps.repository.setAddresses(ctx, id, created.addresses, undefined, [
       { action: 'managed_wallet.created', target: id, data: { name: body.name, goal: body.goal } },
     ]);
     return {
@@ -198,7 +208,8 @@ export class AgentsService {
       { action: 'managed_wallet.confirmed', target: walletId },
     ]);
     if (!confirmed) throw new WalletStateError('This wallet is not waiting for its phrase to be confirmed');
-    return managedWalletView(confirmed);
+    await this.#snapshot(tenantId, confirmed.walletIds);
+    return managedWalletView(confirmed.row);
   }
 
   /**
@@ -229,13 +240,15 @@ export class AgentsService {
       // What kind of secret and which networks, never the secret.
       data: { name: body.name, goal: body.goal, kind: imported.kind, networks: networks(imported.addresses) },
     };
+    let activated: ActivatedWallet;
     try {
-      const row = await this.#deps.repository.setAddresses(ctx, id, imported.addresses, this.#now(), [event]);
-      return managedWalletView(row);
+      activated = await this.#deps.repository.setAddresses(ctx, id, imported.addresses, this.#now(), [event]);
     } catch (error) {
       await this.#discardQuietly(ctx, id);
       throw error;
     }
+    await this.#snapshot(tenantId, activated.walletIds);
+    return managedWalletView(activated.row);
   }
 
   async export(session: SessionContext, tenantId: string, walletId: string): Promise<ExportedManagedWalletResponse> {

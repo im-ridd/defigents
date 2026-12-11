@@ -19,7 +19,8 @@ import {
 
 const WORDS = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf', 'hotel'];
 
-function fakeAddresses(seed: string, families: 'both' | 'evm'): SignerAddresses {
+/** The addresses the fake derives from a secret: tests use them to follow one beforehand. */
+export function fakeAddresses(seed: string, families: 'both' | 'evm'): SignerAddresses {
   const hex = createHash('sha256').update(seed).digest('hex');
   return { evm: `0x${hex.slice(0, 40)}`, ...(families === 'both' ? { solana: `So1${hex.slice(0, 40)}` } : {}) };
 }

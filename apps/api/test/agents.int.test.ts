@@ -5,11 +5,13 @@ import type {
   ManagedWalletsResponse,
   ManagedWalletView,
   OperatorSignerResponse,
+  WalletSummary,
 } from '@defigents/api-contract';
+import type { WalletJobData } from '@defigents/jobs';
 import { schema, withTenant } from '@defigents/db';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { FakeSigner } from './support/fake-signer.ts';
+import { fakeAddresses, FakeSigner } from './support/fake-signer.ts';
 import {
   acceptInvite,
   errorCode,
@@ -28,6 +30,15 @@ const NEXT_PASSPHRASE = 'a different and longer platform passphrase';
 const IMPORTED_PHRASE = 'phrase one two three four five six seven eight nine ten eleven twelve';
 
 const signer = new FakeSigner();
+const requested: WalletJobData[] = [];
+const trigger = {
+  request: (ref: WalletJobData) => {
+    requested.push(ref);
+    return Promise.resolve();
+  },
+  refresh: () => Promise.resolve(),
+  checkExchange: () => Promise.resolve(),
+};
 let t: TestApp;
 let alice: Account;
 let tenant: string;
@@ -47,6 +58,13 @@ async function auditLog(): Promise<{ action: string; target: string | null; data
 
 async function walletRows(): Promise<(typeof schema.managedWallets.$inferSelect)[]> {
   return withTenant(t.database.db, { tenantId: tenant }, (tx) => tx.select().from(schema.managedWallets));
+}
+
+/** The workspace's read wallets that carry the given addresses, linked or not. */
+async function readWallets(addresses: readonly (string | null)[]): Promise<(typeof schema.wallets.$inferSelect)[]> {
+  const rows = await withTenant(t.database.db, { tenantId: tenant }, (tx) => tx.select().from(schema.wallets));
+  const wanted = new Set(addresses.filter((a) => a !== null).map((a) => a.toLowerCase()));
+  return rows.filter((w) => wanted.has(w.address.toLowerCase()));
 }
 
 function expectOk(response: ApiResponse): void {
@@ -74,7 +92,7 @@ async function confirmedWallet(name: string): Promise<ManagedWalletView> {
 }
 
 beforeAll(async () => {
-  t = await startApp({}, { signer });
+  t = await startApp({}, { signer, snapshotTrigger: trigger });
   alice = await setupAccount(t.app, 'Alice agents');
   tenant = alice.me.tenants[0]?.id ?? '';
   const invite = (await alice.client.post('/api/invites', {})).body as CreateInviteResponse;
@@ -338,6 +356,73 @@ describe('exporting and editing a managed wallet', () => {
     const actions = (await auditLog()).filter((e) => e.target === active.id).map((e) => e.action);
     expect(actions).toEqual(expect.arrayContaining(['managed_wallet.renamed', 'managed_wallet.goal_changed']));
     expect(errorCode(await later.patch(`${wallets()}/${active.id}`, {}))).toBe('INVALID_INPUT');
+  });
+});
+
+describe('the read wallets of a managed wallet (1b)', () => {
+  it('get one per network once active, carrying its name, and a snapshot right away', async () => {
+    const created = await createWallet('Linked');
+    const pendingRow = (await walletRows()).find((w) => w.id === created.wallet.id);
+    expect(await readWallets([pendingRow?.evmAddress ?? null])).toHaveLength(0);
+
+    const active = await confirmedWallet('Linked twice');
+    const linked = await readWallets([active.evmAddress, active.solanaAddress]);
+    expect(linked.map((w) => [w.namespace, w.kind, w.label, w.managedWalletId])).toEqual(
+      expect.arrayContaining([
+        ['eip155', 'execution', 'Linked twice', active.id],
+        ['solana', 'execution', 'Linked twice', active.id],
+      ]),
+    );
+    expect(linked).toHaveLength(2);
+    expect(linked.find((w) => w.namespace === 'eip155')?.address).toBe(active.evmAddress?.toLowerCase());
+    for (const w of linked) expect(requested).toContainEqual({ tenantId: tenant, walletId: w.id });
+  });
+
+  it('takes over an address already followed, history and all, and gives it back when deleted', async () => {
+    const secret = 'phrase followed before thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty';
+    const { evm } = fakeAddresses(secret, 'both');
+    const added = await alice.client.post(`/api/tenants/${tenant}/wallets`, {
+      family: 'eip155',
+      address: evm,
+      label: 'My old wallet',
+      tags: [],
+    });
+    expect(added.status).toBe(201);
+    const followed = added.body as WalletSummary;
+
+    const response = await alice.client.post(`${wallets()}/import`, { name: 'Adopted', goal: 'trading', secret });
+    expectOk(response);
+    const imported = response.body as ManagedWalletView;
+    const linked = await readWallets([imported.evmAddress, imported.solanaAddress]);
+    expect(linked).toHaveLength(2);
+    // The same row, so its snapshots and transactions stay with it; the user's label is kept.
+    expect(linked.find((w) => w.namespace === 'eip155')).toMatchObject({
+      id: followed.id,
+      kind: 'execution',
+      label: 'My old wallet',
+      managedWalletId: imported.id,
+    });
+    expect((await auditLog()).find((e) => e.target === followed.id && e.action === 'wallet.adopted')).toMatchObject({
+      action: 'wallet.adopted',
+      data: { managedWalletId: imported.id },
+    });
+
+    expectOk(await alice.client.delete(`${wallets()}/${imported.id}`));
+    const released = await readWallets([imported.evmAddress, imported.solanaAddress]);
+    expect(released.map((w) => [w.kind, w.managedWalletId])).toEqual([
+      ['read-only', null],
+      ['read-only', null],
+    ]);
+    expect(released.map((w) => w.id)).toContain(followed.id);
+    const actions = (await auditLog()).filter((e) => e.action === 'wallet.released').map((e) => e.target);
+    expect(actions).toEqual(expect.arrayContaining(released.map((w) => w.id)));
+  });
+
+  it('follow the name of the managed wallet', async () => {
+    const active = await confirmedWallet('Before');
+    expectOk(await alice.client.patch(`${wallets()}/${active.id}`, { name: 'After' }));
+    const linked = await readWallets([active.evmAddress, active.solanaAddress]);
+    expect(linked.map((w) => w.label)).toEqual(['After', 'After']);
   });
 });
 

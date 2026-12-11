@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  check,
   index,
   jsonb,
   numeric,
@@ -42,8 +43,20 @@ export const wallets = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /**
+     * The Agents wallet this address belongs to (ADR 0039, release 1b): its key is held by the signer and the
+     * wallet is read like any other, but shown in a group of its own. The foreign key `(tenant_id,
+     * managed_wallet_id)` lives in the hand-written migration (ON DELETE SET NULL of this column only).
+     */
+    managedWalletId: uuid('managed_wallet_id'),
   },
-  (t) => [unique('wallets_tenant_address_unique').on(t.tenantId, t.namespace, t.address)],
+  (t) => [
+    unique('wallets_tenant_address_unique').on(t.tenantId, t.namespace, t.address),
+    index('wallets_managed_wallet_idx')
+      .on(t.managedWalletId)
+      .where(sql`${t.managedWalletId} IS NOT NULL`),
+    check('wallets_managed_kind', sql`${t.managedWalletId} IS NULL OR ${t.kind} = 'execution'`),
+  ],
 );
 
 /** Chains of the wallet's family where it was found active (automatic discovery, ADR 0008). */

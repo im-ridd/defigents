@@ -8,11 +8,11 @@ import {
   type TenantContext,
   type Transaction,
 } from '@defigents/db';
-import { and, asc, eq, lt } from 'drizzle-orm';
+import { and, asc, eq, lt, sql } from 'drizzle-orm';
 import { WalletExistsError } from '../errors.ts';
 import type { SignerAddresses } from './signer-client.ts';
 
-const { agentsActivations, managedWallets } = schema;
+const { agentsActivations, managedWallets, wallets } = schema;
 const UNIQUE_VIOLATION = '23505';
 
 export type ManagedWalletRow = typeof managedWallets.$inferSelect;
@@ -32,6 +32,49 @@ export interface WalletChanges {
 
 async function audit(tx: Transaction, ctx: TenantContext, events: readonly AuditEvent[]): Promise<void> {
   for (const event of events) await recordAudit(tx, ctx, event);
+}
+
+/** A managed wallet just made active, and the read wallets now carrying its balances. */
+export interface ActivatedWallet {
+  row: ManagedWalletRow;
+  walletIds: string[];
+}
+
+/**
+ * The read wallets of an active managed wallet (ADR 0039, 1b): one per family, read by the worker
+ * like any other. An address the workspace already follows read-only joins it with its history
+ * (`wallet.adopted`) instead of being added twice.
+ */
+async function linkReadWallets(tx: Transaction, ctx: TenantContext, row: ManagedWalletRow): Promise<string[]> {
+  const addresses = [
+    ...(row.evmAddress ? [{ namespace: 'eip155', address: row.evmAddress.toLowerCase() }] : []),
+    ...(row.solanaAddress ? [{ namespace: 'solana', address: row.solanaAddress }] : []),
+  ];
+  const ids: string[] = [];
+  for (const { namespace, address } of addresses) {
+    const [linked] = await tx
+      .insert(wallets)
+      .values({
+        tenantId: ctx.tenantId,
+        namespace,
+        address,
+        label: row.name,
+        kind: 'execution',
+        managedWalletId: row.id,
+      })
+      .onConflictDoUpdate({
+        target: [wallets.tenantId, wallets.namespace, wallets.address],
+        set: { kind: 'execution', managedWalletId: row.id },
+      })
+      // xmax is 0 only for a row this statement inserted: otherwise an existing wallet was adopted.
+      .returning({ id: wallets.id, inserted: sql<boolean>`(xmax = 0)` });
+    if (!linked) throw new Error('read wallet of a managed wallet not stored');
+    ids.push(linked.id);
+    if (!linked.inserted) {
+      await recordAudit(tx, ctx, { action: 'wallet.adopted', target: linked.id, data: { managedWalletId: row.id } });
+    }
+  }
+  return ids;
 }
 
 /**
@@ -103,8 +146,8 @@ export class AgentsRepository {
   }
 
   /**
-   * Stores the addresses the signer derived; `confirmedAt` also makes the wallet active (imports).
-   * The same address twice in a workspace is a `WalletExistsError`.
+   * Stores the addresses the signer derived; `confirmedAt` also makes the wallet active (imports),
+   * with its read wallets. The same address twice in a workspace is a `WalletExistsError`.
    */
   async setAddresses(
     ctx: TenantContext,
@@ -112,7 +155,7 @@ export class AgentsRepository {
     addresses: SignerAddresses,
     confirmedAt: Date | undefined,
     events: readonly AuditEvent[],
-  ): Promise<ManagedWalletRow> {
+  ): Promise<ActivatedWallet> {
     try {
       return await withTenant(this.#db, ctx, async (tx) => {
         const [row] = await tx
@@ -127,7 +170,7 @@ export class AgentsRepository {
           .returning();
         if (!row) throw new Error('managed wallet vanished before its addresses were stored');
         await audit(tx, ctx, events);
-        return row;
+        return { row, walletIds: confirmedAt ? await linkReadWallets(tx, ctx, row) : [] };
       });
     } catch (error) {
       if (databaseError(error)?.code === UNIQUE_VIOLATION) {
@@ -137,33 +180,46 @@ export class AgentsRepository {
     }
   }
 
-  /** Pending → active; undefined when the wallet is no longer pending. */
+  /** Pending → active, with its read wallets; undefined when the wallet is no longer pending. */
   async confirm(
     ctx: TenantContext,
     walletId: string,
     at: Date,
     events: readonly AuditEvent[],
-  ): Promise<ManagedWalletRow | undefined> {
+  ): Promise<ActivatedWallet | undefined> {
     return withTenant(this.#db, ctx, async (tx) => {
       const [row] = await tx
         .update(managedWallets)
         .set({ state: 'active', confirmedAt: at, updatedAt: at })
         .where(and(eq(managedWallets.id, walletId), eq(managedWallets.state, 'pending')))
         .returning();
-      if (row) await audit(tx, ctx, events);
-      return row;
+      if (!row) return undefined;
+      await audit(tx, ctx, events);
+      return { row, walletIds: await linkReadWallets(tx, ctx, row) };
     });
   }
 
-  /** Deletes the wallet and, through the foreign key, its key. False when it was already gone. */
+  /**
+   * Deletes the wallet and, through the foreign key, its key. Its read wallets go back to read-only
+   * with their history (`wallet.released`): funds left there stay in sight. False when already gone.
+   */
   async remove(ctx: TenantContext, walletId: string, events: readonly AuditEvent[]): Promise<boolean> {
     return withTenant(this.#db, ctx, async (tx) => {
+      const released = await tx
+        .update(wallets)
+        .set({ kind: 'read-only', managedWalletId: null })
+        .where(eq(wallets.managedWalletId, walletId))
+        .returning({ id: wallets.id });
       const removed = await tx
         .delete(managedWallets)
         .where(eq(managedWallets.id, walletId))
         .returning({ id: managedWallets.id });
-      if (removed.length > 0) await audit(tx, ctx, events);
-      return removed.length > 0;
+      if (removed.length === 0) return false;
+      await audit(tx, ctx, [
+        ...events,
+        ...released.map((w) => ({ action: 'wallet.released', target: w.id, data: { managedWalletId: walletId } })),
+      ]);
+      return true;
     });
   }
 
@@ -191,7 +247,12 @@ export class AgentsRepository {
         })
         .where(eq(managedWallets.id, walletId))
         .returning();
-      if (row) await audit(tx, ctx, events);
+      if (!row) return undefined;
+      // Its read wallets carry its name everywhere they are listed.
+      if (changes.name !== undefined) {
+        await tx.update(wallets).set({ label: changes.name }).where(eq(wallets.managedWalletId, walletId));
+      }
+      await audit(tx, ctx, events);
       return row;
     });
   }

@@ -318,6 +318,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     policy: config.session,
     newId: () => randomUUID(),
+    trigger,
     ...(deps.now ? { now: deps.now } : {}),
   });
   const signerOperator = new SignerOperatorService({

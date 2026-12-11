@@ -694,6 +694,20 @@
       "when": 1796991932972,
       "tag": "0098_agents_activation_update",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1797000339826,
+      "tag": "0099_wallets_managed_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1797000351696,
+      "tag": "0100_wallets_managed_link_security",
+      "breakpoints": true
     }
   ]
 }
