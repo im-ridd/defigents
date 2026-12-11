@@ -42,7 +42,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   attive ogni giorno, posizioni ogni 6 ore, prezzi passati ogni 6 ore, rendimenti ogni ora, protocolli ogni giorno,
   candele dei grafici delle coin ogni 15 minuti, candela aperta di Binance ogni minuto.
 
-### Agents (rilascio 1a, [piano](piani/fase-agents-1a.md))
+### Agents (rilasci 1a e 1b, piani [1a](piani/fase-agents-1a.md) e [1b](piani/fase-agents-1b.md))
 - Wallet gestiti dalla piattaforma ([ADR 0039](adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md),
   [0040](adr/0040-sezione-agents-e-motore-delle-strategie.md), [0041](adr/0041-sblocco-del-signer-della-piattaforma.md)):
   un workspace attiva Agents dopo l'avviso sui rischi, poi crea un wallet (EVM + Solana da una frase di 24 parole,
@@ -54,8 +54,16 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   blocca o il signer riparte. Bloccato, gli utenti vedono "Paused by the platform".
 - Il deploy ricrea il signer solo quando cambia il suo codice (hash del contenuto), così non va sbloccato a ogni
   aggiornamento: verificato nei deploy del 2026-12-11.
-- **Da fare dall'utente:** scegliere la passphrase della piattaforma (pagina Admin, salvata prima nel password
-  manager), creare un wallet di prova e provare la frase esportata in MetaMask e Phantom.
+- **Saldi (1b):** un wallet gestito attivo ha un wallet di lettura per rete (EVM, Solana) in `wallets`, collegato con
+  `managed_wallet_id`: il worker lo legge come gli altri (saldi, storico, posizioni). Le letture dell'API prendono
+  `group=portfolio|agents` oltre a `walletId`: la home e le altre viste contano solo i wallet che non sono di Agents.
+  In Agents: valore totale con la variazione di 24 ore, valore per obiettivo e per wallet, link al portafoglio di
+  ogni rete; nella home un riquadro Agents fuori dal totale; nel selettore e in "Manage wallets" un gruppo a parte,
+  in sola lettura (si rinominano ed eliminano da Agents).
+- Un indirizzo già seguito in sola lettura, importato in Agents, passa al wallet gestito con lo storico e il suo nome;
+  eliminato il wallet gestito, i suoi indirizzi tornano wallet in sola lettura della home, con lo storico.
+- **Da fare dall'utente:** un piccolo deposito su un wallet di prova, per vedere il valore in Agents e non nel totale
+  della home.
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,
@@ -264,7 +272,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ### Fatto finora (in breve)
 Fasi 0, 1 e 1b (reti, staking nativo, saldi manuali), 3 (Earn), 4 (storico e valore passato), 4b (Analytics: 4b-1
 composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange in sola lettura), pagina operatore,
-Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (wallet gestiti senza invii), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino), A8 (schede curate, radar, skill per le analisi, prime schede), A9 (farming in cima, referral, account sul progetto, storico delle interazioni) e A10 (punti letti da Imperial). I dettagli stanno nei piani e negli ADR.
+Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (wallet gestiti senza invii) e 1b (loro saldi), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino), A8 (schede curate, radar, skill per le analisi, prime schede), A9 (farming in cima, referral, account sul progetto, storico delle interazioni) e A10 (punti letti da Imperial). I dettagli stanno nei piani e negli ADR.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
 1. **SM-3** dopo il 19/12 (vedi Scadenze).
@@ -273,8 +281,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    alert).
 3. **Agents** ([ADR 0039](adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md),
    [ADR 0040](adr/0040-sezione-agents-e-motore-delle-strategie.md)): wallet gestiti per tutti gli utenti, strategie
-   curate dall'operatore, motore a sé. Rilascio **1a** fatto il 2026-12-11 (wallet senza invii); il prossimo è
-   **1b**: saldi dei wallet gestiti, totale nell'Overview e gruppo nella home.
+   curate dall'operatore, motore a sé. Rilasci **1a** (wallet senza invii) e **1b** (saldi, totale nell'Overview,
+   riquadro nella home fuori dal totale) fatti il 2026-12-11; il prossimo passo dell'ADR 0040 sono **invii e
+   prelievi** (rubrica, policy, scheda Log), dopo i prerequisiti del punto 4.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Prima del passo degli invii di Agents** (decisioni dell'utente del 2026-12-11):

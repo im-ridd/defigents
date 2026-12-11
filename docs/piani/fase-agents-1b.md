@@ -1,6 +1,7 @@
 # Agents 1b — saldi dei wallet gestiti — piano breve
 
-- **Stato:** confermato il 2026-12-11 con le due proposte; 1b-1, 1b-2 e 1b-3 fatti.
+- **Stato:** confermato il 2026-12-11 con le due proposte; **completato il 2026-12-11** (tutti i blocchi in
+  produzione: 1b-1 `e101dd9`, 1b-2 `008fd05`, 1b-3 `3e4d172`).
 - **Base:** [ADR 0039](../adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md) (sezione "Lettura": saldi, storico e
   posizioni dalla **stessa pipeline** dei wallet in sola lettura; nella home un **gruppo a parte, fuori dal totale**),
   [ADR 0040](../adr/0040-sezione-agents-e-motore-delle-strategie.md) (rilascio 1b: saldi, totale nell'Overview,
@@ -59,3 +60,11 @@ Un commit e un push per blocco, controlli verdi a ogni blocco.
 ## Cosa non si potrà verificare
 - I saldi di wallet gestiti con fondi veri li vede solo l'utente in produzione; in locale si prova con indirizzi
   pubblici noti.
+
+## Verifica (2026-12-11)
+- `pnpm check` verde a ogni blocco; test nuovi: collegamento, adozione, rilascio e rinomina dei wallet di lettura
+  (database e API), separazione dei valori tra home e Agents con importi esatti, rifiuto delle modifiche da "Manage
+  wallets", somme e valori per wallet e per obiettivo nel web.
+- Screenshot a 390 px e su desktop con l'API simulata: home con il riquadro Agents, selettore, Manage wallets,
+  Overview e Wallets di Agents, wallet di Agents aperto nella home.
+- CI e deploy verdi per i tre blocchi. Resta all'utente la prova con fondi veri su un wallet di prova.
