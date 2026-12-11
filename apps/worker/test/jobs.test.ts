@@ -48,7 +48,7 @@ class MemoryStore implements PortfolioStore {
   toPrice: AssetId[] = [];
 
   constructor(checkedAt: Date | undefined) {
-    this.record = { ref: REF, wallet: WALLET, chainsCheckedAt: checkedAt };
+    this.record = { ref: REF, wallet: WALLET, chainsCheckedAt: checkedAt, managed: false };
   }
 
   listWalletRefs = (): Promise<WalletRef[]> => Promise.resolve([REF]);
@@ -168,6 +168,20 @@ describe('snapshotWallet', () => {
     expect(store.active.map((a) => a.chainId)).toContain(ARBITRUM);
     clock.advance(3_600_000);
     expect((await snapshotWallet(REF, deps)).discovered).toBe(false);
+  });
+
+  it('looks for the networks of a wallet of Agents at every snapshot (funds move between networks)', async () => {
+    const clock = new ManualClock();
+    const store = new MemoryStore(undefined);
+    const { services } = fakeServices(clock);
+    const deps = { store, services, clock, discoveryIntervalMs: DAY };
+    await snapshotWallet(REF, deps);
+    expect(store.active.length).toBeGreaterThan(0);
+    clock.advance(3_600_000);
+    expect((await snapshotWallet(REF, deps)).discovered).toBe(false);
+    store.record = { ref: REF, wallet: WALLET, chainsCheckedAt: new Date(clock.now()), managed: true };
+    clock.advance(60_000);
+    expect((await snapshotWallet(REF, deps)).discovered).toBe(true);
   });
 
   it('skips wallets deleted in the meantime', async () => {

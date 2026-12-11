@@ -88,7 +88,12 @@ function deps(provider: HistoryProvider, balanceReaders: NativeBalanceReader[] =
       listWalletRefs: () => Promise.resolve([ref]),
       activeChains: () => Promise.resolve([ETHEREUM]),
       loadWallet: (r) =>
-        Promise.resolve({ ref: r, wallet: walletAddress('eip155', ADDRESS), chainsCheckedAt: undefined }),
+        Promise.resolve({
+          ref: r,
+          wallet: walletAddress('eip155', ADDRESS),
+          chainsCheckedAt: undefined,
+          managed: false,
+        }),
       saveAssets: (assets) => {
         savedAssets.push(...assets);
         return Promise.resolve();

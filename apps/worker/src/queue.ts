@@ -60,7 +60,8 @@ async function snapshotNow(queue: Queue, ref: WalletJobData): Promise<void> {
 
 /**
  * The refresh button (light reads only): a snapshot of each wallet (balances; positions and
- * discovery only when they are due anyway), prices now, a history step for new transactions.
+ * discovery only when they are due anyway, at every snapshot for the wallets of Agents), prices
+ * now, a history step for new transactions.
  * Yields, protocols and past prices keep their own rhythm: they are heavy and change slowly.
  */
 async function refreshWorkspace(queue: Queue, deps: JobDependencies, hooks: RefreshHooks, data: unknown) {

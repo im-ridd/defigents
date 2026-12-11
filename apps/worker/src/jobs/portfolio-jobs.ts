@@ -59,12 +59,13 @@ export interface SnapshotSummary {
 const PRICE_LOOKBACK_MS = 30 * 24 * 3_600_000;
 
 /**
- * Networks are looked for on the first snapshot, then once per interval; and at every snapshot while
- * none was found, since there is nothing else to read: a new wallet (such as one of Agents) gets its
- * first funds after it was added, and they would otherwise wait for the next interval.
+ * Networks are looked for on the first snapshot, then once per interval. At every snapshot (the
+ * hourly round and the refresh button) for a wallet of Agents, whose funds move to new networks
+ * (sends, bridges, cross-chain swaps), and for a wallet with no network yet, since there is
+ * nothing else to read: a new wallet gets its first funds after it was added.
  */
 function isDiscoveryDue(record: WalletRecord, active: readonly ChainId[], now: number, intervalMs: number): boolean {
-  if (record.chainsCheckedAt === undefined || active.length === 0) return true;
+  if (record.managed || record.chainsCheckedAt === undefined || active.length === 0) return true;
   return now - record.chainsCheckedAt.getTime() >= intervalMs;
 }
 

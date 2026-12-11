@@ -17,6 +17,8 @@ export interface WalletRecord {
   readonly ref: WalletRef;
   readonly wallet: WalletAddress;
   readonly chainsCheckedAt: Date | undefined;
+  /** Read for a managed wallet of Agents (ADR 0039): its funds move between networks. */
+  readonly managed: boolean;
 }
 
 export interface Snapshot {

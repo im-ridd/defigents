@@ -110,6 +110,7 @@ describe('snapshot of a wallet', () => {
             ref: { tenantId: TENANT, walletId: W1 },
             wallet: { namespace: 'eip155', address: '0x0000000000000000000000000000000000000001' },
             chainsCheckedAt: checkedAt,
+            managed: false,
           }),
         saveDiscovery: () => Promise.resolve(),
         activeChains: () => Promise.resolve(['eip155:1']),

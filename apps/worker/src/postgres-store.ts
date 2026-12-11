@@ -93,6 +93,7 @@ export class PostgresPortfolioStore implements PortfolioStore {
           namespace: schema.wallets.namespace,
           address: schema.wallets.address,
           chainsCheckedAt: schema.wallets.chainsCheckedAt,
+          managedWalletId: schema.wallets.managedWalletId,
         })
         .from(schema.wallets)
         .where(eq(schema.wallets.id, ref.walletId)),
@@ -102,6 +103,7 @@ export class PostgresPortfolioStore implements PortfolioStore {
       ref,
       wallet: walletAddress(row.namespace, row.address),
       chainsCheckedAt: row.chainsCheckedAt ?? undefined,
+      managed: row.managedWalletId !== null,
     };
   }
 
