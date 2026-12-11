@@ -58,8 +58,14 @@ export interface SnapshotSummary {
 
 const PRICE_LOOKBACK_MS = 30 * 24 * 3_600_000;
 
-function isDiscoveryDue(record: WalletRecord, now: number, intervalMs: number): boolean {
-  return record.chainsCheckedAt === undefined || now - record.chainsCheckedAt.getTime() >= intervalMs;
+/**
+ * Networks are looked for on the first snapshot, then once per interval; and at every snapshot while
+ * none was found, since there is nothing else to read: a new wallet (such as one of Agents) gets its
+ * first funds after it was added, and they would otherwise wait for the next interval.
+ */
+function isDiscoveryDue(record: WalletRecord, active: readonly ChainId[], now: number, intervalMs: number): boolean {
+  if (record.chainsCheckedAt === undefined || active.length === 0) return true;
+  return now - record.chainsCheckedAt.getTime() >= intervalMs;
 }
 
 /**
@@ -149,17 +155,11 @@ export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Pro
   }
   if (record.wallet.namespace === CEX_NAMESPACE) return snapshotExchange(record, deps);
   const now = deps.clock.now();
-  const discovered = isDiscoveryDue(record, now, deps.discoveryIntervalMs);
-  let report: RoutedBalanceReport;
-  if (discovered) {
-    report = await discover(record, deps);
-  } else {
-    const chains = await deps.store.activeChains(ref);
-    report =
-      chains.length > 0
-        ? await deps.services.balances.getBalances(record.wallet, chains)
-        : { balances: [], assets: [], covered: [], failed: [], sources: {} };
-  }
+  const chains = await deps.store.activeChains(ref);
+  const discovered = isDiscoveryDue(record, chains, now, deps.discoveryIntervalMs);
+  const report = discovered
+    ? await discover(record, deps)
+    : await deps.services.balances.getBalances(record.wallet, chains);
   await deps.store.saveAssets(describeAssets(report.assets, report.balances));
   await deps.store.saveSnapshot(ref, {
     ts: new Date(now),

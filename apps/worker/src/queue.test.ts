@@ -112,7 +112,7 @@ describe('snapshot of a wallet', () => {
             chainsCheckedAt: checkedAt,
           }),
         saveDiscovery: () => Promise.resolve(),
-        activeChains: () => Promise.resolve([]),
+        activeChains: () => Promise.resolve(['eip155:1']),
         saveAssets: () => Promise.resolve(),
         saveSnapshot: () => Promise.resolve(),
       },

@@ -145,6 +145,31 @@ describe('snapshotWallet', () => {
     expect((await snapshotWallet(REF, deps)).discovered).toBe(true);
   });
 
+  it('looks for the networks again at every snapshot while none was found (a new, empty wallet)', async () => {
+    const clock = new ManualClock();
+    const store = new MemoryStore(undefined);
+    const { services } = fakeServices(clock);
+    let funded = false;
+    const empty = {
+      ...services,
+      activity: { getActivity: () => Promise.resolve({ active: funded ? [ARBITRUM] : [] }) },
+      balances: {
+        getBalances: (wallet: typeof WALLET, chains: readonly ChainId[]) =>
+          services.balances.getBalances(wallet, funded ? chains : []),
+      },
+    };
+    const deps = { store, services: empty, clock, discoveryIntervalMs: DAY };
+    expect((await snapshotWallet(REF, deps)).discovered).toBe(true);
+    expect(store.active).toEqual([]);
+    // Funds arrive on Arbitrum an hour later: the next snapshot finds them, not the next day's.
+    funded = true;
+    clock.advance(3_600_000);
+    expect((await snapshotWallet(REF, deps)).discovered).toBe(true);
+    expect(store.active.map((a) => a.chainId)).toContain(ARBITRUM);
+    clock.advance(3_600_000);
+    expect((await snapshotWallet(REF, deps)).discovered).toBe(false);
+  });
+
   it('skips wallets deleted in the meantime', async () => {
     const clock = new ManualClock();
     const store = new MemoryStore(undefined);
