@@ -10,6 +10,9 @@ import {
   WalletNotFoundError,
   WalletPausedError,
 } from '../errors.ts';
+import { toHex } from '../keys/bytes.ts';
+import { evmPrivateKeyFromSeed } from '../keys/derivation.ts';
+import { mnemonicSeed } from '../keys/mnemonic.ts';
 import { createVault, type Vault } from '../vault/vault.ts';
 import { SYSTEM_PROGRAM } from './solana.ts';
 import type { TransferRequest } from './transfer.ts';
@@ -19,8 +22,8 @@ const OTHER = { tenantId: TENANT_A, walletId: WALLET_2 };
 const BOOK_EVM = '0x52908400098527886e0f7030069857d2e4169ee7';
 const STRANGER = '0x8617e340b3d01fa5f11f306f4090fd50e238070d';
 const BOOK_SOLANA = '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM';
-/** A second key, imported for the other managed wallet of the workspace. */
-const OTHER_KEY = '0x4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318';
+/** A second key, imported for the other managed wallet of the workspace (derived: no key literal in the repository). */
+const OTHER_KEY = `0x${toHex(evmPrivateKeyFromSeed(mnemonicSeed('test test test test test test test test test test test junk')))}`;
 
 let store: MemoryStore;
 let vault: Vault;

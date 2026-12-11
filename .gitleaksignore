@@ -35,3 +35,9 @@ b6908cee8aa06bcfa14b00d3e200424047e518d2:packages/adapters-airdrops/src/merkl-re
 # Hardhat's default account 0 private key in the signer test: a public test key (derived from the
 # public phrase "test test … junk"), flagged by the KEY constant name; now derived at run time. Not a secret.
 7385f1e3ca361508659b34714363780e308183f0:apps/signer/src/keys/secret.test.ts:generic-api-key:10
+# The public Base USDC contract address in the signer's EVM test (0x + 40 hex), flagged by the token
+# key name; now a named constant. Not a secret.
+5f46ad849394039cb7188ca1089dd31498661f7a:apps/signer/src/signing/evm.test.ts:generic-api-key:122
+# The web3.js documentation example private key in the signer's transfer test: a public test key,
+# flagged by the KEY constant name; now derived at run time. Not a secret.
+d160d3999602656990ae64cf68b6e4b4abce7638:apps/signer/src/signing/transfer.test.ts:generic-api-key:23

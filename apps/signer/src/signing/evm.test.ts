@@ -17,6 +17,7 @@ const KEY = evmPrivateKeyFromSeed(mnemonicSeed(ABANDON));
 const OWN = evmAddressFromPrivateKey(KEY);
 const RECIPIENT = '0x52908400098527886E0F7030069857D2E4169EE7';
 const USDC = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
+const BASE_USDC = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913';
 
 const base: TransactionSerializableEIP1559 = {
   type: 'eip1559',
@@ -119,7 +120,7 @@ describe('EVM transfers', () => {
     expect(token.transfer).toEqual({
       chainId: 8453n,
       recipient: RECIPIENT.toLowerCase(),
-      token: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
+      token: BASE_USDC,
       amount: 1_000_000n,
     });
   });
