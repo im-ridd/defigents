@@ -1,6 +1,7 @@
 import { tenantBalanceSnapshots, withTenant, type Database, type TenantContext } from '@defigents/db';
 import { decimal, type DecimalString } from '@defigents/core';
 import { sql } from 'drizzle-orm';
+import { inScope, type WalletScope } from './wallet-scope.ts';
 
 /** One movement of a transaction (or a transaction with only its fee), oldest first. */
 export interface LedgerRow {
@@ -41,7 +42,7 @@ export class PnlRepository {
   }
 
   /** Every movement and fee of the wallets in view, in time order. */
-  ledger(ctx: TenantContext, walletId: string | undefined): Promise<LedgerRow[]> {
+  ledger(ctx: TenantContext, scope: WalletScope): Promise<LedgerRow[]> {
     return withTenant(this.#db, ctx, async (tx) => {
       const { rows } = await tx.execute<Row>(sql`
         SELECT t.wallet_id, t.chain_id, t.hash, t.ts, t.kind, t.counterparty, t.fee::text AS fee, t.fee_asset_id,
@@ -49,7 +50,7 @@ export class PnlRepository {
           FROM wallet_transactions t
           LEFT JOIN wallet_movements m
             ON m.wallet_id = t.wallet_id AND m.chain_id = t.chain_id AND m.hash = t.hash
-         WHERE ${walletId === undefined ? sql`true` : sql`t.wallet_id = ${walletId}`}
+         WHERE ${inScope(sql`t.wallet_id`, scope)}
          ORDER BY t.ts, t.hash`);
       return rows.map((r) => ({
         walletId: r.wallet_id,
@@ -67,13 +68,13 @@ export class PnlRepository {
   }
 
   /** When each asset first showed in a snapshot of the wallets in view: the cost of coins without history. */
-  firstSeen(ctx: TenantContext, walletId: string | undefined, assetIds: readonly string[]): Promise<Map<string, Date>> {
+  firstSeen(ctx: TenantContext, scope: WalletScope, assetIds: readonly string[]): Promise<Map<string, Date>> {
     if (assetIds.length === 0) return Promise.resolve(new Map<string, Date>());
     return withTenant(this.#db, ctx, async (tx) => {
       const { rows } = await tx.execute<{ asset_id: string; first: Date | string }>(sql`
         SELECT asset_id, min(ts) AS first FROM ${tenantBalanceSnapshots}
          WHERE asset_id IN ${[...assetIds]} AND raw > 0
-           AND ${walletId === undefined ? sql`true` : sql`wallet_id = ${walletId}`}
+           AND ${inScope(sql`wallet_id`, scope)}
          GROUP BY asset_id`);
       return new Map(rows.map((r) => [r.asset_id, new Date(r.first)]));
     });

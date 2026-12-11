@@ -1,6 +1,6 @@
 # Agents 1b — saldi dei wallet gestiti — piano breve
 
-- **Stato:** confermato il 2026-12-11 con le due proposte; 1b-1 fatto.
+- **Stato:** confermato il 2026-12-11 con le due proposte; 1b-1 e 1b-2 fatti.
 - **Base:** [ADR 0039](../adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md) (sezione "Lettura": saldi, storico e
   posizioni dalla **stessa pipeline** dei wallet in sola lettura; nella home un **gruppo a parte, fuori dal totale**),
   [ADR 0040](../adr/0040-sezione-agents-e-motore-delle-strategie.md) (rilascio 1b: saldi, totale nell'Overview,
@@ -30,6 +30,11 @@
      i wallet gestiti.
    - L'elenco dei wallet dice quali sono gestiti (e da quale wallet di Agents vengono).
    - Agents: valore di ogni wallet gestito e totale, valore per obiettivo.
+   - *Fatto così:* le letture accettano `group=portfolio|agents` oltre a `walletId` (senza nessuno dei due vale
+     `portfolio`); il filtro è una sola funzione (`inScope`). I valori di Agents vengono dal portafoglio con
+     `group=agents` (`byWallet`), ricondotti a ogni wallet gestito e al suo obiettivo con `managedWalletId`
+     dell'elenco dei wallet: nessuna rotta nuova. Modificare o togliere da "Manage wallets" un wallet di Agents
+     risponde `WALLET_STATE`.
 3. **1b-3 — Web.**
    - Home: un riquadro "Agents" con il valore dei wallet gestiti e la variazione del giorno, separato dal totale,
      che porta ad Agents.

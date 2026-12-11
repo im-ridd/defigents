@@ -1,6 +1,7 @@
 import { withTenant, type Database, type TenantContext } from '@defigents/db';
 import { sql, type SQL } from 'drizzle-orm';
 import { CONTENT_REWARD_TYPES } from './income-sources.ts';
+import { inScope, type WalletScope } from './wallet-scope.ts';
 
 /** One income movement: a day's total of one reward type. */
 export interface RewardRow {
@@ -51,13 +52,13 @@ export class EarnRepository {
   }
 
   /** Rewards that count as income: every type but content rewards (`virtual-<type>-<day>`). */
-  #isIncome(walletId: string | undefined): SQL {
-    const onlyWallet = walletId === undefined ? sql`` : sql`AND t.wallet_id = ${walletId}`;
+  #isIncome(scope: WalletScope): SQL {
     const type = sql`split_part(t.hash, '-', 2)`;
-    return sql`t.kind = 'reward' AND ${notIn(type, this.#excluded)} ${onlyWallet}`;
+    const inView = inScope(sql`t.wallet_id`, scope);
+    return sql`t.kind = 'reward' AND ${notIn(type, this.#excluded)} AND ${inView}`;
   }
 
-  rewards(ctx: TenantContext, from: Date, walletId?: string): Promise<RewardRow[]> {
+  rewards(ctx: TenantContext, from: Date, scope: WalletScope): Promise<RewardRow[]> {
     return withTenant(this.#db, ctx, async (tx) => {
       const { rows } = await tx.execute<Row>(sql`
         SELECT to_char(t.ts AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, t.wallet_id, t.chain_id, t.hash,
@@ -71,7 +72,7 @@ export class EarnRepository {
         FROM wallet_transactions t
         JOIN wallet_movements m USING (wallet_id, chain_id, hash)
         LEFT JOIN assets a ON a.id = m.asset_id
-        WHERE t.ts >= ${from} AND ${this.#isIncome(walletId)}
+        WHERE t.ts >= ${from} AND ${this.#isIncome(scope)}
         ORDER BY t.ts`);
       return rows.map((r) => ({
         day: r.day,
@@ -88,11 +89,11 @@ export class EarnRepository {
     });
   }
 
-  /** Time of the first income of the workspace (or of one wallet), for the `all` range. */
-  firstReward(ctx: TenantContext, walletId?: string): Promise<Date | null> {
+  /** Time of the first income of the wallets in view, for the `all` range. */
+  firstReward(ctx: TenantContext, scope: WalletScope): Promise<Date | null> {
     return withTenant(this.#db, ctx, async (tx) => {
       const { rows } = await tx.execute<{ first: Date | string | null }>(sql`
-        SELECT min(t.ts) AS first FROM wallet_transactions t WHERE ${this.#isIncome(walletId)}`);
+        SELECT min(t.ts) AS first FROM wallet_transactions t WHERE ${this.#isIncome(scope)}`);
       const first = rows[0]?.first ?? null;
       if (first === null) return null;
       return first instanceof Date ? first : new Date(first);

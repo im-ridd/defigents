@@ -27,6 +27,7 @@ import { requireSession } from '../http/session.ts';
 import type { ActivityService } from '../portfolio/activity-service.ts';
 import type { PortfolioService } from '../portfolio/portfolio-service.ts';
 import type { WalletRow } from '../portfolio/wallet-repository.ts';
+import { walletScope } from '../portfolio/wallet-scope.ts';
 
 const ok = z.object({ ok: z.literal(true) });
 
@@ -52,7 +53,11 @@ export function portfolioRoutes(portfolio: PortfolioService, activity: ActivityS
           response: { 200: activityResponse },
         },
       },
-      async (request) => activity.list(requireSession(request), request.params.tenantId, request.query),
+      async (request) =>
+        activity.list(requireSession(request), request.params.tenantId, {
+          ...request.query,
+          scope: walletScope(request.query),
+        }),
     );
 
     app.get(
@@ -65,7 +70,8 @@ export function portfolioRoutes(portfolio: PortfolioService, activity: ActivityS
           response: { 200: activityNetworksResponse },
         },
       },
-      async (request) => activity.networks(requireSession(request), request.params.tenantId, request.query.walletId),
+      async (request) =>
+        activity.networks(requireSession(request), request.params.tenantId, walletScope(request.query)),
     );
 
     app.get(
@@ -135,7 +141,11 @@ export function portfolioRoutes(portfolio: PortfolioService, activity: ActivityS
           response: { 200: portfolioResponse },
         },
       },
-      async (request) => portfolio.portfolio(requireSession(request), request.params.tenantId, request.query),
+      async (request) =>
+        portfolio.portfolio(requireSession(request), request.params.tenantId, {
+          scope: walletScope(request.query),
+          includeHidden: request.query.includeHidden,
+        }),
     );
 
     app.get(
@@ -148,7 +158,11 @@ export function portfolioRoutes(portfolio: PortfolioService, activity: ActivityS
           response: { 200: historyResponse },
         },
       },
-      async (request) => portfolio.history(requireSession(request), request.params.tenantId, request.query),
+      async (request) =>
+        portfolio.history(requireSession(request), request.params.tenantId, {
+          range: request.query.range,
+          scope: walletScope(request.query),
+        }),
     );
 
     app.get(

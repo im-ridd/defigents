@@ -5,12 +5,15 @@ import type {
   ManagedWalletsResponse,
   ManagedWalletView,
   OperatorSignerResponse,
+  PortfolioResponse,
+  WalletListResponse,
   WalletSummary,
 } from '@defigents/api-contract';
+import { queryAsOwner } from '@defigents/db/testing';
 import type { WalletJobData } from '@defigents/jobs';
 import { schema, withTenant } from '@defigents/db';
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { fakeAddresses, FakeSigner } from './support/fake-signer.ts';
 import {
   acceptInvite,
@@ -423,6 +426,87 @@ describe('the read wallets of a managed wallet (1b)', () => {
     expectOk(await alice.client.patch(`${wallets()}/${active.id}`, { name: 'After' }));
     const linked = await readWallets([active.evmAddress, active.solanaAddress]);
     expect(linked.map((w) => w.label)).toEqual(['After', 'After']);
+  });
+});
+
+describe('the portfolio apart from the wallets of Agents (1b-2)', () => {
+  /** A token of this test only, so that other files' prices never change its value. */
+  const TOKEN = 'eip155:1/erc20:0x00000000000000000000000000000000000a6e75';
+
+  async function holds(walletId: string, tokens: bigint): Promise<void> {
+    const owner = inject('ownerUrl');
+    const ts = new Date().toISOString();
+    await queryAsOwner(
+      owner,
+      `INSERT INTO balance_snapshot_runs (tenant_id, wallet_id, ts, covered) VALUES ($1, $2, $3, '{eip155:1}')`,
+      [tenant, walletId, ts],
+    );
+    await queryAsOwner(
+      owner,
+      `INSERT INTO balance_snapshots (tenant_id, wallet_id, asset_id, ts, raw, decimals, source)
+       VALUES ($1, $2, $3, $4, $5, 18, 'test')`,
+      [tenant, walletId, TOKEN, ts, (tokens * 10n ** 18n).toString()],
+    );
+  }
+
+  async function portfolio(query: string): Promise<PortfolioResponse> {
+    const response = await alice.client.get(`/api/tenants/${tenant}/portfolio${query}`);
+    expectOk(response);
+    return response.body as PortfolioResponse;
+  }
+
+  it('counts the wallets of Agents only in their own group, and keeps them out of Manage wallets', async () => {
+    const owner = inject('ownerUrl');
+    await queryAsOwner(
+      owner,
+      `INSERT INTO assets (id, chain_id, symbol, name, decimals, spam, source)
+       VALUES ($1, 'eip155:1', 'AGT', 'Agents test token', 18, false, 'test') ON CONFLICT (id) DO NOTHING`,
+      [TOKEN],
+    );
+    await queryAsOwner(owner, `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, now(), '10', 'test')`, [
+      TOKEN,
+    ]);
+    const added = await alice.client.post(`/api/tenants/${tenant}/wallets`, {
+      family: 'eip155',
+      address: `0x${'5'.repeat(40)}`,
+      label: 'Home wallet',
+      tags: [],
+    });
+    expect(added.status).toBe(201);
+    const home = added.body as WalletSummary;
+    const active = await confirmedWallet('Valued');
+    const [linked] = (await readWallets([active.evmAddress])).map((w) => w.id);
+    if (linked === undefined) throw new Error('no read wallet');
+    await holds(home.id, 2n);
+    await holds(linked, 1n);
+
+    const homePage = await portfolio('');
+    expect(homePage.totalUsd).toBe('20');
+    expect(homePage.byWallet.map((w) => w.walletId)).toContain(home.id);
+    expect(homePage.byWallet.map((w) => w.walletId)).not.toContain(linked);
+    const agentsPage = await portfolio('?group=agents');
+    expect(agentsPage.totalUsd).toBe('10');
+    expect(agentsPage.byWallet.map((w) => w.walletId)).not.toContain(home.id);
+    expect((await portfolio(`?walletId=${linked}`)).totalUsd).toBe('10');
+    // The other views take the same scope.
+    for (const path of [
+      'portfolio/history',
+      'earn',
+      'positions',
+      'activity',
+      'analytics/composition',
+      'analytics/fees',
+    ]) {
+      expectOk(await alice.client.get(`/api/tenants/${tenant}/${path}?group=agents`));
+    }
+
+    const listed = ((await alice.client.get(`/api/tenants/${tenant}/wallets`)).body as WalletListResponse).wallets;
+    expect(listed.find((w) => w.id === linked)?.managedWalletId).toBe(active.id);
+    expect(listed.find((w) => w.id === home.id)?.managedWalletId).toBeNull();
+    const wallet = `/api/tenants/${tenant}/wallets/${linked}`;
+    expect(errorCode(await alice.client.patch(wallet, { label: 'Renamed here' }))).toBe('WALLET_STATE');
+    expect(errorCode(await alice.client.delete(wallet))).toBe('WALLET_STATE');
+    expect(errorCode(await alice.client.get(`/api/tenants/${tenant}/portfolio?group=other`))).toBe('INVALID_INPUT');
   });
 });
 

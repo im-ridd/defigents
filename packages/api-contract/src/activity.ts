@@ -1,10 +1,9 @@
 import { z } from 'zod';
 import { isoDate, uuid } from './common.ts';
-import { decimalString } from './portfolio.ts';
+import { decimalString, walletScopeQuery } from './portfolio.ts';
 
 /** Transaction history of the workspace or of one wallet (Fase 4, ADR 0017), newest first. */
-export const activityQuery = z.object({
-  walletId: uuid.optional(),
+export const activityQuery = walletScopeQuery.extend({
   chainId: z.string().min(3).max(80).optional(),
   /** Only transactions moving one of these assets (comma-separated CAIP-19 ids: a coin's tokens). */
   assetIds: z
@@ -110,7 +109,7 @@ export const activityResponse = z.object({
 export type ActivityResponse = z.infer<typeof activityResponse>;
 
 /** Networks with at least one listed transaction, for the Activity filter. */
-export const activityNetworksQuery = z.object({ walletId: uuid.optional() });
+export const activityNetworksQuery = walletScopeQuery;
 export type ActivityNetworksQuery = z.input<typeof activityNetworksQuery>;
 
 export const activityNetworksResponse = z.object({

@@ -3,6 +3,7 @@ import { schema, withTenant, type Database, type TenantContext, type Transaction
 import { inArray, sql, type SQL } from 'drizzle-orm';
 import { displayLogoUrl } from './logo-url.ts';
 import type { AssetMeta, ChainState, Holding } from './valuation.ts';
+import { inScope, type WalletScope } from './wallet-scope.ts';
 
 const { assets, chains, wallets } = schema;
 
@@ -52,9 +53,10 @@ export interface BucketRow {
   readonly close: DecimalString;
 }
 
-/** Optional `<keyword> r.wallet_id = …` filter: one wallet's page, or the whole workspace. */
-function onlyWallet(keyword: SQL, walletId: string | undefined): SQL {
-  return walletId === undefined ? sql`` : sql`${keyword} r.wallet_id = ${walletId}`;
+/** `<keyword>` and the condition on `r.wallet_id` that keeps the wallets in view. */
+const RUN_WALLET = sql`r.wallet_id`;
+function onlyScope(keyword: SQL, scope: WalletScope): SQL {
+  return sql`${keyword} ${inScope(RUN_WALLET, scope)}`;
 }
 
 /**
@@ -71,12 +73,12 @@ function pgArray(values: readonly string[]): string {
  * balances recorded at that instant for assets of that chain. A chain whose last run failed keeps
  * the previous values. LEFT JOIN: a covered chain without balances still counts (it holds nothing).
  */
-function latestState(walletId: string | undefined): SQL {
+function latestState(scope: WalletScope): SQL {
   return sql`
   WITH latest AS (
     SELECT DISTINCT ON (r.wallet_id, c.chain) r.wallet_id, c.chain, r.ts
     FROM balance_snapshot_runs r CROSS JOIN LATERAL unnest(r.covered) AS c(chain)
-    ${onlyWallet(sql`WHERE`, walletId)}
+    ${onlyScope(sql`WHERE`, scope)}
     ORDER BY r.wallet_id, c.chain, r.ts DESC
   )
   SELECT l.wallet_id, l.chain, b.asset_id, b.raw::text AS raw, b.decimals::int AS decimals, l.ts
@@ -158,10 +160,10 @@ export class PortfolioRepository {
     this.#db = db;
   }
 
-  /** Latest holdings of the workspace, or of one wallet. */
-  current(ctx: TenantContext, walletId?: string): Promise<CurrentHoldings> {
+  /** Latest holdings of the wallets in view. */
+  current(ctx: TenantContext, scope: WalletScope): Promise<CurrentHoldings> {
     return withTenant(this.#db, ctx, async (tx) => {
-      const { rows } = await tx.execute<HoldingRow>(latestState(walletId));
+      const { rows } = await tx.execute<HoldingRow>(latestState(scope));
       const asOf = rows.reduce<Date | null>((oldest, r) => {
         const ts = toDate(r.ts);
         return oldest === null || ts < oldest ? ts : oldest;
@@ -184,9 +186,14 @@ export class PortfolioRepository {
     });
   }
 
-  walletLabels(ctx: TenantContext): Promise<Map<string, string>> {
+  /** Labels of the wallets in view, oldest first; a wallet of another workspace is not there (RLS). */
+  walletLabels(ctx: TenantContext, scope: WalletScope): Promise<Map<string, string>> {
     return withTenant(this.#db, ctx, async (tx) => {
-      const rows = await tx.select({ id: wallets.id, label: wallets.label }).from(wallets).orderBy(wallets.createdAt);
+      const rows = await tx
+        .select({ id: wallets.id, label: wallets.label })
+        .from(wallets)
+        .where(inScope(wallets.id, scope))
+        .orderBy(wallets.createdAt);
       return new Map(rows.map((r) => [r.id, r.label]));
     });
   }
@@ -244,7 +251,7 @@ export class PortfolioRepository {
    * States for a history chart: per (wallet, chain), the last covered run of each bucket in the
    * window, plus the last one before it (bucketStart null = carried in), with their balances.
    */
-  history(ctx: TenantContext, window: HistoryWindow, walletId?: string): Promise<HistoryData> {
+  history(ctx: TenantContext, window: HistoryWindow, scope: WalletScope): Promise<HistoryData> {
     return withTenant(this.#db, ctx, async (tx) => {
       const { rows: picks } = await tx.execute<StateRow>(sql`
         WITH runs AS (
@@ -252,7 +259,7 @@ export class PortfolioRepository {
                  CASE WHEN r.ts < ${window.from} THEN NULL
                       ELSE date_bin(${window.step}::interval, r.ts, ${window.origin}::timestamptz) END AS bucket
           FROM balance_snapshot_runs r CROSS JOIN LATERAL unnest(r.covered) AS c(chain)
-          WHERE r.ts <= ${window.to} ${onlyWallet(sql`AND`, walletId)}
+          WHERE r.ts <= ${window.to} ${onlyScope(sql`AND`, scope)}
         )
         SELECT DISTINCT ON (wallet_id, chain, bucket) wallet_id, chain, ts, bucket
         FROM runs ORDER BY wallet_id, chain, bucket, ts DESC`);
@@ -276,13 +283,13 @@ export class PortfolioRepository {
    * covered snapshot the history had already read when it was taken, so a wrong early reading (a
    * provider that missed an address type) never shapes the past; otherwise it is the first one.
    */
-  past(ctx: TenantContext, window: HistoryWindow, walletId?: string): Promise<PastData> {
+  past(ctx: TenantContext, window: HistoryWindow, scope: WalletScope): Promise<PastData> {
     return withTenant(this.#db, ctx, async (tx) => {
       const { rows: picks } = await tx.execute<StateRow>(sql`
         WITH runs AS (
           SELECT r.wallet_id, c.chain, r.ts
           FROM balance_snapshot_runs r CROSS JOIN LATERAL unnest(r.covered) AS c(chain)
-          ${onlyWallet(sql`WHERE`, walletId)}
+          ${onlyScope(sql`WHERE`, scope)}
         ), firsts AS (
           SELECT DISTINCT ON (wallet_id, chain) wallet_id, chain, ts FROM runs ORDER BY wallet_id, chain, ts ASC
         ), synced AS (
@@ -301,9 +308,9 @@ export class PortfolioRepository {
       if (picks.length === 0)
         return { anchors: [], complete: new Set<string>(), started: new Set<string>(), flows: [] };
       const balances = await balancesAt(tx, picks);
-      const onlyThisWallet = onlyWallet(sql`AND`, walletId);
+      const inView = onlyScope(sql`WHERE`, scope);
       const { rows: synced } = await tx.execute<{ wallet_id: string; chain_id: string; complete: boolean }>(sql`
-        SELECT wallet_id, chain_id, complete FROM history_sync r WHERE true ${onlyThisWallet}`);
+        SELECT wallet_id, chain_id, complete FROM history_sync r ${inView}`);
       const { rows: flows } = await tx.execute<FlowRow>(sql`
         WITH anchors AS (
           SELECT * FROM unnest(
@@ -406,13 +413,13 @@ export class PortfolioRepository {
     return first === null ? null : toDate(first);
   }
 
-  /** Time of the oldest transaction or snapshot of the workspace, or of one wallet. */
-  firstActivity(ctx: TenantContext, walletId?: string): Promise<Date | null> {
+  /** Time of the oldest transaction or snapshot of the wallets in view. */
+  firstActivity(ctx: TenantContext, scope: WalletScope): Promise<Date | null> {
     return withTenant(this.#db, ctx, async (tx) => {
       const { rows } = await tx.execute<{ first: Date | string | null }>(sql`
         SELECT least(
-          (SELECT min(r.ts) FROM wallet_transactions r ${onlyWallet(sql`WHERE`, walletId)}),
-          (SELECT min(r.ts) FROM balance_snapshot_runs r ${onlyWallet(sql`WHERE`, walletId)})
+          (SELECT min(r.ts) FROM wallet_transactions r ${onlyScope(sql`WHERE`, scope)}),
+          (SELECT min(r.ts) FROM balance_snapshot_runs r ${onlyScope(sql`WHERE`, scope)})
         ) AS first`);
       const first = rows[0]?.first ?? null;
       return first === null ? null : toDate(first);

@@ -16,11 +16,12 @@ import { ForbiddenError, NotFoundError } from '../errors.ts';
 import type { CampaignOffer, YieldOffer } from './yield-offers.ts';
 import { exploreCampaigns, explorePools } from './yield-explore.ts';
 import { suggestYields } from './yield-suggestions.ts';
+import type { WalletScope } from './wallet-scope.ts';
 
 export interface YieldSuggestionsDeps {
   /** Holdings of the workspace or wallet; refuses non-members and foreign wallets. */
-  portfolio: (session: SessionContext, tenantId: string, walletId?: string) => Promise<PortfolioResponse>;
-  positions: (session: SessionContext, tenantId: string, walletId?: string) => Promise<PositionsResponse>;
+  portfolio: (session: SessionContext, tenantId: string, scope: WalletScope) => Promise<PortfolioResponse>;
+  positions: (session: SessionContext, tenantId: string, scope: WalletScope) => Promise<PositionsResponse>;
   offers: () => Promise<YieldOffer[]>;
   /** Incentive campaigns paid in tokens (block 3h). */
   campaigns: () => Promise<CampaignOffer[]>;
@@ -86,12 +87,12 @@ export class YieldSuggestionsService {
   }
 
   /** Read-only, any member. */
-  async list(session: SessionContext, tenantId: string, walletId?: string): Promise<YieldSuggestionsResponse> {
-    const portfolio = await this.#deps.portfolio(session, tenantId, walletId);
+  async list(session: SessionContext, tenantId: string, scope: WalletScope): Promise<YieldSuggestionsResponse> {
+    const portfolio = await this.#deps.portfolio(session, tenantId, scope);
     const ctx: TenantContext = { tenantId, userId: session.userId };
     // Every network we read: the same coin may earn more where it is not held yet (ADR 0020).
     const [{ positions }, offers, chainNames, protocols, preferences] = await Promise.all([
-      this.#deps.positions(session, tenantId, walletId),
+      this.#deps.positions(session, tenantId, scope),
       this.#deps.offers(),
       this.#deps.chainNames(),
       this.#deps.protocols(),

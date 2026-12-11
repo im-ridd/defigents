@@ -1,5 +1,4 @@
 import type {
-  AnalyticsQuery,
   CompositionResponse,
   FeesResponse,
   PnlResponse,
@@ -9,23 +8,19 @@ import type {
 import { BTC_REFERENCE, decimal, EUR_REFERENCE, type DecimalString } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
-import { NotFoundError } from '../errors.ts';
 import { composition } from './composition.ts';
 import type { FeeRow } from './fee-repository.ts';
 import { networkFees } from './fees.ts';
 import { profitAndLoss } from './pnl.ts';
 import { priceIn, type LedgerRow, type PriceSeries } from './pnl-repository.ts';
 import type { Holding } from './valuation.ts';
+import { requireWallet, scopeKey, type WalletScope } from './wallet-scope.ts';
 
 /** What the profit and loss reads (Fase 4b). */
 export interface PnlReads {
-  ledger: (ctx: TenantContext, walletId: string | undefined) => Promise<LedgerRow[]>;
-  firstSeen: (
-    ctx: TenantContext,
-    walletId: string | undefined,
-    assetIds: readonly string[],
-  ) => Promise<Map<string, Date>>;
-  current: (ctx: TenantContext, walletId: string | undefined) => Promise<{ holdings: Holding[] }>;
+  ledger: (ctx: TenantContext, scope: WalletScope) => Promise<LedgerRow[]>;
+  firstSeen: (ctx: TenantContext, scope: WalletScope, assetIds: readonly string[]) => Promise<Map<string, Date>>;
+  current: (ctx: TenantContext, scope: WalletScope) => Promise<{ holdings: Holding[] }>;
   decimals: (assetIds: readonly string[]) => Promise<Map<string, number>>;
   spam: (assetIds: readonly string[]) => Promise<Set<string>>;
   latestPrices: (assetIds: readonly string[]) => Promise<ReadonlyMap<string, DecimalString>>;
@@ -55,15 +50,15 @@ interface KeptPnl {
 }
 
 export interface AnalyticsServiceDeps {
-  portfolio: (session: SessionContext, tenantId: string, walletId?: string) => Promise<PortfolioResponse>;
-  positions: (session: SessionContext, tenantId: string, walletId?: string) => Promise<PositionsResponse>;
+  portfolio: (session: SessionContext, tenantId: string, scope: WalletScope) => Promise<PortfolioResponse>;
+  positions: (session: SessionContext, tenantId: string, scope: WalletScope) => Promise<PositionsResponse>;
   /** The workspace's wallets and their families (exchange accounts, entries by hand, on chain). */
   walletFamilies: (session: SessionContext, tenantId: string) => Promise<ReadonlyMap<string, string>>;
   /** Addresses of the workspace's wallets, lower case. */
   ownAddresses: (session: SessionContext, tenantId: string) => Promise<Set<string>>;
   pnl: PnlReads;
   /** Fees the wallets in view paid, oldest first. */
-  fees: (ctx: TenantContext, walletId: string | undefined) => Promise<FeeRow[]>;
+  fees: (ctx: TenantContext, scope: WalletScope) => Promise<FeeRow[]>;
 }
 
 /**
@@ -78,10 +73,10 @@ export class AnalyticsService {
     this.#deps = deps;
   }
 
-  async composition(session: SessionContext, tenantId: string, query: AnalyticsQuery): Promise<CompositionResponse> {
-    const portfolio = await this.#deps.portfolio(session, tenantId, query.walletId);
+  async composition(session: SessionContext, tenantId: string, scope: WalletScope): Promise<CompositionResponse> {
+    const portfolio = await this.#deps.portfolio(session, tenantId, scope);
     const [positions, families] = await Promise.all([
-      this.#deps.positions(session, tenantId, query.walletId),
+      this.#deps.positions(session, tenantId, scope),
       this.#deps.walletFamilies(session, tenantId),
     ]);
     return composition({
@@ -96,23 +91,23 @@ export class AnalyticsService {
   }
 
   /** Profit and loss of the coins (Fase 4b, ADR 0028). */
-  async pnl(session: SessionContext, tenantId: string, query: AnalyticsQuery): Promise<PnlResponse> {
+  async pnl(session: SessionContext, tenantId: string, scope: WalletScope): Promise<PnlResponse> {
     // The portfolio checks the access (and the wallet) first, every time.
-    const portfolio = await this.#deps.portfolio(session, tenantId, query.walletId);
-    const key = `${tenantId}|${query.walletId ?? ''}`;
+    const portfolio = await this.#deps.portfolio(session, tenantId, scope);
+    const key = `${tenantId}|${scopeKey(scope)}`;
     const now = Date.now();
     const kept = this.#pnl.get(key);
     if (kept && now - kept.at < PNL_FRESH_MS) return kept.result;
     if (kept?.done && now - kept.at < PNL_STALE_MS) {
       if (!kept.refreshing) {
         kept.refreshing = true;
-        this.#startPnl(key, session, tenantId, query.walletId, portfolio).catch(() => {
+        this.#startPnl(key, session, tenantId, scope, portfolio).catch(() => {
           kept.refreshing = false;
         });
       }
       return kept.done;
     }
-    return this.#startPnl(key, session, tenantId, query.walletId, portfolio);
+    return this.#startPnl(key, session, tenantId, scope, portfolio);
   }
 
   /** Works the profit and loss out and keeps it; a failure forgets it (the stale one stays meanwhile). */
@@ -120,10 +115,10 @@ export class AnalyticsService {
     key: string,
     session: SessionContext,
     tenantId: string,
-    walletId: string | undefined,
+    scope: WalletScope,
     portfolio: PortfolioResponse,
   ): Promise<PnlResponse> {
-    const result = this.#computePnl(session, tenantId, walletId, portfolio);
+    const result = this.#computePnl(session, tenantId, scope, portfolio);
     result.then(
       (done) => {
         this.#pnl.set(key, { at: Date.now(), result, done });
@@ -138,12 +133,11 @@ export class AnalyticsService {
   }
 
   /** Network fees the wallets paid (Fase 4b), at the price of each fee's day. */
-  async fees(session: SessionContext, tenantId: string, query: AnalyticsQuery): Promise<FeesResponse> {
+  async fees(session: SessionContext, tenantId: string, scope: WalletScope): Promise<FeesResponse> {
     // The wallet list checks the access; a wallet of another workspace is not found.
-    const families = await this.#deps.walletFamilies(session, tenantId);
-    if (query.walletId !== undefined && !families.has(query.walletId)) throw new NotFoundError('Wallet not found');
+    requireWallet(scope, await this.#deps.walletFamilies(session, tenantId));
     const ctx: TenantContext = { tenantId, userId: session.userId };
-    const rows = await this.#deps.fees(ctx, query.walletId);
+    const rows = await this.#deps.fees(ctx, scope);
     const assets = [...new Set(rows.map((r) => r.feeAssetId))];
     const [decimals, series] = await Promise.all([this.#deps.pnl.decimals(assets), this.#deps.pnl.priceSeries(assets)]);
     return networkFees({
@@ -157,15 +151,14 @@ export class AnalyticsService {
   async #computePnl(
     session: SessionContext,
     tenantId: string,
-    walletId: string | undefined,
+    scope: WalletScope,
     portfolio: PortfolioResponse,
   ): Promise<PnlResponse> {
-    const query = { walletId };
     const ctx: TenantContext = { tenantId, userId: session.userId };
     const reads = this.#deps.pnl;
     const [rows, current, own] = await Promise.all([
-      reads.ledger(ctx, query.walletId),
-      reads.current(ctx, query.walletId),
+      reads.ledger(ctx, scope),
+      reads.current(ctx, scope),
       this.#deps.ownAddresses(session, tenantId),
     ]);
     const held = new Map<string, { raw: bigint; decimals: number }>();
@@ -183,7 +176,7 @@ export class AnalyticsService {
       reads.decimals(ids),
       reads.spam(ids),
       reads.latestPrices(ids),
-      reads.firstSeen(ctx, query.walletId, [...held.keys()]),
+      reads.firstSeen(ctx, scope, [...held.keys()]),
     ]);
     const tracked = new Set(ids.filter((id) => latest.has(id) && !spam.has(id)));
     const series = await reads.priceSeries([...tracked, ...Object.values(REFERENCES)]);

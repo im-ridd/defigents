@@ -11,7 +11,7 @@ import type {
 import type { TenantContext } from '@defigents/db';
 import type { SessionPolicy } from '../config.ts';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
-import { ForbiddenError, InvalidWalletError, NotFoundError } from '../errors.ts';
+import { ForbiddenError, InvalidWalletError, NotFoundError, WalletStateError } from '../errors.ts';
 import type { NameStatus } from '@defigents/api-contract';
 import { REFERENCE_ASSETS } from '@defigents/core';
 import {
@@ -31,6 +31,7 @@ import { rateSeries, ratesOf } from './rates.ts';
 import { isSpam, valueHistory, valuePortfolio } from './valuation.ts';
 import type { WalletLookups } from './wallet-lookups.ts';
 import type { WalletRepository, WalletRow } from './wallet-repository.ts';
+import { requireWallet, type WalletScope } from './wallet-scope.ts';
 
 const REFERENCE_SET: ReadonlySet<string> = new Set(REFERENCE_ASSETS);
 const NO_RATES = { eur: null, btc: null };
@@ -88,14 +89,13 @@ const DAY_MS = 86_400_000;
 const DAY_AGO_TOLERANCE_MS = 6 * 3_600_000;
 
 export interface PortfolioOptions {
-  /** One wallet's view; the whole workspace when absent. */
-  readonly walletId?: string | undefined;
+  readonly scope: WalletScope;
   readonly includeHidden: boolean;
 }
 
 export interface HistoryOptions {
   readonly range: HistoryRange;
-  readonly walletId?: string | undefined;
+  readonly scope: WalletScope;
 }
 
 export interface PortfolioServiceDeps {
@@ -227,6 +227,7 @@ export class PortfolioService {
     patch: { label?: string | undefined; tags?: string[] | undefined },
   ): Promise<WalletRow> {
     const ctx = await this.#access(session, tenantId, true);
+    await this.#notManaged(ctx, walletId);
     await this.#deps.wallets.update(ctx, walletId, {
       ...patch,
       ...(patch.tags === undefined ? {} : { tags: [...new Set(patch.tags)] }),
@@ -240,23 +241,28 @@ export class PortfolioService {
   async removeWallet(session: SessionContext, tenantId: string, walletId: string): Promise<void> {
     const ctx = await this.#access(session, tenantId, true);
     requireRecentReauth(session, this.#deps.policy, this.#now());
+    await this.#notManaged(ctx, walletId);
     await this.#deps.wallets.remove(ctx, walletId);
   }
 
+  /** The wallets of Agents follow their managed wallet: renamed or deleted there (ADR 0039). */
+  async #notManaged(ctx: TenantContext, walletId: string): Promise<void> {
+    const wallet = (await this.#deps.wallets.list(ctx)).find((w) => w.id === walletId);
+    if (wallet?.managedWalletId) throw new WalletStateError('This wallet belongs to Agents: change it there');
+  }
+
   /** Labels of the wallets in view; a wallet of another workspace is simply not found (RLS). */
-  async #walletsInView(ctx: TenantContext, walletId: string | undefined): Promise<Map<string, string>> {
-    const labels = await this.#deps.portfolio.walletLabels(ctx);
-    if (walletId === undefined) return labels;
-    const label = labels.get(walletId);
-    if (label === undefined) throw new NotFoundError('Wallet not found');
-    return new Map([[walletId, label]]);
+  async #walletsInView(ctx: TenantContext, scope: WalletScope): Promise<Map<string, string>> {
+    const labels = await this.#deps.portfolio.walletLabels(ctx, scope);
+    requireWallet(scope, labels);
+    return labels;
   }
 
   async portfolio(session: SessionContext, tenantId: string, options: PortfolioOptions): Promise<PortfolioResponse> {
     const ctx = await this.#access(session, tenantId, false);
     const repo = this.#deps.portfolio;
-    const wallets = await this.#walletsInView(ctx, options.walletId);
-    const { holdings, asOf } = await repo.current(ctx, options.walletId);
+    const wallets = await this.#walletsInView(ctx, options.scope);
+    const { holdings, asOf } = await repo.current(ctx, options.scope);
     const assetIds = [...new Set(holdings.map((h) => h.assetId))];
     // Power is shown in its native coin: that coin's price is needed even when none is held.
     const natives = assetIds.flatMap((id) => {
@@ -295,15 +301,14 @@ export class PortfolioService {
 
   async history(session: SessionContext, tenantId: string, options: HistoryOptions): Promise<HistoryResponse> {
     const ctx = await this.#access(session, tenantId, false);
-    await this.#walletsInView(ctx, options.walletId);
-    const { range, walletId } = options;
+    await this.#walletsInView(ctx, options.scope);
+    const { range, scope } = options;
     const to = this.#now();
-    const spec =
-      range === 'all' ? allRange(await this.#deps.portfolio.firstActivity(ctx, walletId), to) : RANGES[range];
+    const spec = range === 'all' ? allRange(await this.#deps.portfolio.firstActivity(ctx, scope), to) : RANGES[range];
     const { buckets, window, index, at } = chartWindow(spec, to);
     const [{ states }, past] = await Promise.all([
-      this.#deps.portfolio.history(ctx, window, walletId),
-      this.#deps.portfolio.past(ctx, window, walletId),
+      this.#deps.portfolio.history(ctx, window, scope),
+      this.#deps.portfolio.past(ctx, window, scope),
     ]);
     const assetIds = [
       ...new Set([

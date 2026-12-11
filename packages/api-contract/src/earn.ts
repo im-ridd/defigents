@@ -1,16 +1,12 @@
 import { z } from 'zod';
 import { uuid } from './common.ts';
-import { decimalString, historyRange } from './portfolio.ts';
+import { decimalString, historyRange, walletScopeQuery } from './portfolio.ts';
 
 /** A link the page can open: https only, never `javascript:` or plain http. */
 const httpsUrl = z.url({ protocol: /^https$/ });
 
 /** Income in a period (Fase 3, blocks 3b and 3d): staking and delegation rewards, interest. */
-export const earnQuery = z.object({
-  range: historyRange.default('30d'),
-  /** Only this wallet; every wallet of the workspace when absent. */
-  walletId: uuid.optional(),
-});
+export const earnQuery = walletScopeQuery.extend({ range: historyRange.default('30d') });
 export type EarnQuery = z.input<typeof earnQuery>;
 
 /**
@@ -50,7 +46,7 @@ export const earnResponse = z.object({
 export type EarnResponse = z.infer<typeof earnResponse>;
 
 /** Where the coins held could earn (Fase 3, block 3d): information, not advice. */
-export const yieldSuggestionsQuery = z.object({ walletId: uuid.optional() });
+export const yieldSuggestionsQuery = walletScopeQuery;
 export type YieldSuggestionsQuery = z.input<typeof yieldSuggestionsQuery>;
 
 /**

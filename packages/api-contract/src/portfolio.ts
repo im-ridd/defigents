@@ -9,6 +9,16 @@ export type WalletFamily = z.infer<typeof walletFamily>;
 export const decimalString = z.string().regex(/^-?\d+(?:\.\d+)?$/);
 
 export const tenantParams = z.object({ tenantId: uuid });
+
+/** The wallets of Agents (ADR 0039) and every other wallet, which make up the portfolio of the home. */
+export const walletGroup = z.enum(['portfolio', 'agents']);
+export type WalletGroup = z.infer<typeof walletGroup>;
+
+/**
+ * Which wallets a view covers (Agents 1b): one wallet with `walletId`; otherwise a group, the
+ * portfolio by default (every wallet but those of Agents) or `agents` (only those).
+ */
+export const walletScopeQuery = z.object({ walletId: uuid.optional(), group: walletGroup.optional() });
 export const walletParams = z.object({ tenantId: uuid, walletId: uuid });
 
 const tag = z.string().trim().min(1).max(32);
@@ -71,6 +81,8 @@ export const walletSummary = z.object({
   lastSnapshotAt: isoDate.nullable(),
   /** Networks whose older transactions are still being read (activity, coins and chart still filling in). */
   historyPending: z.array(z.string()),
+  /** The wallet of Agents whose balances it reads (ADR 0039): changed or removed there, not here. */
+  managedWalletId: uuid.nullable(),
 });
 export type WalletSummary = z.infer<typeof walletSummary>;
 
@@ -82,9 +94,7 @@ const queryFlag = z
   .default('false')
   .transform((value) => value === 'true');
 
-export const portfolioQuery = z.object({
-  /** Only this wallet (its own page); every wallet of the workspace when absent. */
-  walletId: uuid.optional(),
+export const portfolioQuery = walletScopeQuery.extend({
   /** Also list the hidden assets: spam and tokens without a price. */
   includeHidden: queryFlag,
 });
@@ -163,7 +173,7 @@ export type PortfolioResponse = z.infer<typeof portfolioResponse>;
 export const historyRange = z.enum(['1d', '7d', '30d', '90d', '1y', 'all']);
 export type HistoryRange = z.infer<typeof historyRange>;
 
-export const historyQuery = z.object({ range: historyRange.default('30d'), walletId: uuid.optional() });
+export const historyQuery = walletScopeQuery.extend({ range: historyRange.default('30d') });
 export type HistoryQuery = z.input<typeof historyQuery>;
 
 export const historyResponse = z.object({

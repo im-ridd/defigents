@@ -9,20 +9,21 @@ import type { RewardRow } from './earn-repository.ts';
 import type { PositionRow, PositionsRepository } from './positions-repository.ts';
 import { inPowerUnit, powerPriceIds } from './power-units.ts';
 import type { AssetMeta } from './valuation.ts';
+import { requireWallet, type WalletScope } from './wallet-scope.ts';
 
 const DAY_MS = 86_400_000;
 
 export interface PositionsServiceDeps {
   positions: PositionsRepository;
   membershipRole: (userId: string, tenantId: string) => Promise<MembershipRole | undefined>;
-  walletLabels: (ctx: TenantContext) => Promise<Map<string, string>>;
+  walletLabels: (ctx: TenantContext, scope: WalletScope) => Promise<Map<string, string>>;
   latestPrices: (assetIds: readonly string[]) => Promise<Map<string, DecimalString>>;
   assetMeta: (assetIds: readonly string[]) => Promise<Map<string, AssetMeta>>;
   chainNames: () => Promise<Map<string, string>>;
   /** Yields of DeFi pools on these chains (block 3d). */
   pools: (chainIds: readonly string[]) => Promise<PoolYield[]>;
   /** Income since a time (the earn rows): delegation payouts give the yearly rate of delegations. */
-  income: (ctx: TenantContext, from: Date, walletId?: string) => Promise<RewardRow[]>;
+  income: (ctx: TenantContext, from: Date, scope: WalletScope) => Promise<RewardRow[]>;
   now?: () => Date;
 }
 
@@ -130,16 +131,16 @@ export class PositionsService {
     this.#now = deps.now ?? (() => new Date());
   }
 
-  async list(session: SessionContext, tenantId: string, walletId?: string): Promise<PositionsResponse> {
+  async list(session: SessionContext, tenantId: string, scope: WalletScope): Promise<PositionsResponse> {
     const role = await this.#deps.membershipRole(session.userId, tenantId);
     if (role === undefined) throw new NotFoundError('Workspace not found');
     const ctx: TenantContext = { tenantId, userId: session.userId };
-    const labels = await this.#deps.walletLabels(ctx);
-    if (walletId !== undefined && !labels.has(walletId)) throw new NotFoundError('Wallet not found');
+    const labels = await this.#deps.walletLabels(ctx, scope);
+    requireWallet(scope, labels);
     const now = this.#now();
     const [rows, income] = await Promise.all([
-      this.#deps.positions.list(ctx, walletId),
-      this.#deps.income(ctx, new Date(now.getTime() - APR_WINDOW_DAYS * DAY_MS), walletId),
+      this.#deps.positions.list(ctx, scope),
+      this.#deps.income(ctx, new Date(now.getTime() - APR_WINDOW_DAYS * DAY_MS), scope),
     ]);
     const payouts = income.filter((r) => r.counterparty !== null);
     const ids = assetsOf(rows, payouts);

@@ -41,6 +41,9 @@ describe('API contract', () => {
     expect(portfolioQuery.safeParse({ walletId: 'not-a-uuid' }).success).toBe(false);
     expect(historyQuery.parse({})).toEqual({ range: '30d' });
     expect(historyQuery.safeParse({ range: '5y' }).success).toBe(false);
+    // The wallets of Agents apart from the portfolio (Agents 1b).
+    expect(portfolioQuery.parse({ group: 'agents' })).toEqual({ group: 'agents', includeHidden: false });
+    expect(portfolioQuery.safeParse({ group: 'everything' }).success).toBe(false);
   });
 
   it('validates wallet bodies', () => {

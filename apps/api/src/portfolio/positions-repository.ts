@@ -1,5 +1,5 @@
 import { schema, withTenant, type Database, type TenantContext } from '@defigents/db';
-import { eq } from 'drizzle-orm';
+import { inScope, type WalletScope } from './wallet-scope.ts';
 import { positionRole } from '@defigents/api-contract';
 import { z } from 'zod';
 
@@ -42,10 +42,9 @@ export class PositionsRepository {
     this.#db = db;
   }
 
-  list(ctx: TenantContext, walletId?: string): Promise<PositionRow[]> {
+  list(ctx: TenantContext, scope: WalletScope): Promise<PositionRow[]> {
     return withTenant(this.#db, ctx, async (tx) => {
-      const query = tx.select().from(schema.positions);
-      const rows = walletId === undefined ? await query : await query.where(eq(schema.positions.walletId, walletId));
+      const rows = await tx.select().from(schema.positions).where(inScope(schema.positions.walletId, scope));
       return rows.flatMap((r) => {
         const data = PositionDataSchema.safeParse(r.data);
         if (!data.success) return [];

@@ -16,9 +16,10 @@ import { NotFoundError } from '../errors.ts';
 import type { ActivityRepository, ActivityRow, AssetMetaRow, MovementRow } from './activity-repository.ts';
 import { inPowerUnit, powerPriceIds } from './power-units.ts';
 import { swapResult } from './swap-result.ts';
+import { requireWallet, type WalletScope } from './wallet-scope.ts';
 
 export interface ActivityOptions {
-  readonly walletId?: string | undefined;
+  readonly scope: WalletScope;
   readonly chainId?: string | undefined;
   readonly assetIds?: readonly string[] | undefined;
   readonly before?: string | undefined;
@@ -30,7 +31,7 @@ export interface ActivityOptions {
 export interface ActivityServiceDeps {
   activity: ActivityRepository;
   membershipRole: (userId: string, tenantId: string) => Promise<MembershipRole | undefined>;
-  walletLabels: (ctx: TenantContext) => Promise<Map<string, string>>;
+  walletLabels: (ctx: TenantContext, scope: WalletScope) => Promise<Map<string, string>>;
   /** Today's prices, for Steem/Hive Power shown in SP/HP and for what swaps are worth now. */
   latestPrices: (assetIds: readonly string[]) => Promise<ReadonlyMap<string, DecimalString>>;
 }
@@ -165,31 +166,25 @@ export class ActivityService {
   }
 
   /** Any member; a wallet of another workspace is not found. */
-  async #scope(session: SessionContext, tenantId: string, walletId: string | undefined): Promise<TenantContext> {
+  async #access(session: SessionContext, tenantId: string, scope: WalletScope): Promise<TenantContext> {
     const role = await this.#deps.membershipRole(session.userId, tenantId);
     if (role === undefined) throw new NotFoundError('Workspace not found');
     const ctx: TenantContext = { tenantId, userId: session.userId };
-    if (walletId !== undefined && !(await this.#deps.walletLabels(ctx)).has(walletId)) {
-      throw new NotFoundError('Wallet not found');
-    }
+    if ('walletId' in scope) requireWallet(scope, await this.#deps.walletLabels(ctx, scope));
     return ctx;
   }
 
   /** Networks with transactions to list, whatever page is shown (the Activity filter). */
-  async networks(
-    session: SessionContext,
-    tenantId: string,
-    walletId: string | undefined,
-  ): Promise<ActivityNetworksResponse> {
-    const ctx = await this.#scope(session, tenantId, walletId);
-    return { networks: await this.#deps.activity.networks(ctx, walletId) };
+  async networks(session: SessionContext, tenantId: string, scope: WalletScope): Promise<ActivityNetworksResponse> {
+    const ctx = await this.#access(session, tenantId, scope);
+    return { networks: await this.#deps.activity.networks(ctx, scope) };
   }
 
   async list(session: SessionContext, tenantId: string, options: ActivityOptions): Promise<ActivityResponse> {
-    const ctx = await this.#scope(session, tenantId, options.walletId);
+    const ctx = await this.#access(session, tenantId, options.scope);
     const repo = this.#deps.activity;
     const rows = await repo.page(ctx, {
-      walletId: options.walletId,
+      scope: options.scope,
       chainId: options.chainId,
       assetIds: options.assetIds,
       before: decodeCursor(options.before),
@@ -203,7 +198,7 @@ export class ActivityService {
     const [metaRows, prices, syncing] = await Promise.all([
       repo.assetMeta(assetIds),
       this.#deps.latestPrices([...new Set([...assetIds, ...powerPriceIds(assetIds)])]),
-      repo.syncing(ctx, options.walletId),
+      repo.syncing(ctx, options.scope),
     ]);
     const meta = new Map(metaRows.map((a) => [a.id, a]));
     const last = page.at(-1);

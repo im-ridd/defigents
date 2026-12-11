@@ -18,6 +18,8 @@ export interface WalletRow {
   lastSnapshotAt: Date | null;
   /** Names of the networks whose older transactions are still being read. */
   historyPending: string[];
+  /** The wallet of Agents whose balances it reads (ADR 0039); null for every other wallet. */
+  managedWalletId: string | null;
 }
 
 export interface NewWallet {
@@ -35,6 +37,7 @@ const columns = {
   tags: wallets.tags,
   createdAt: wallets.createdAt,
   chainsCheckedAt: wallets.chainsCheckedAt,
+  managedWalletId: wallets.managedWalletId,
 };
 
 type BaseRow = Omit<WalletRow, 'activeChains' | 'lastSnapshotAt' | 'family' | 'historyPending'> & { family: string };

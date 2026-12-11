@@ -15,6 +15,7 @@ import { NotFoundError } from '../errors.ts';
 import type { EarnRepository, RewardRow } from './earn-repository.ts';
 import { DELEGATION_TYPE, MECHANISMS, mechanismOf } from './income-sources.ts';
 import { inPowerUnit, powerPriceIds } from './power-units.ts';
+import { requireWallet, type WalletScope } from './wallet-scope.ts';
 
 const DAY_MS = 86_400_000;
 const RANGE_DAYS: Readonly<Record<Exclude<HistoryRange, 'all'>, number>> = {
@@ -28,13 +29,13 @@ const CENTS = 2;
 
 export interface EarnOptions {
   readonly range: HistoryRange;
-  readonly walletId?: string | undefined;
+  readonly scope: WalletScope;
 }
 
 export interface EarnServiceDeps {
   earn: EarnRepository;
   membershipRole: (userId: string, tenantId: string) => Promise<MembershipRole | undefined>;
-  walletLabels: (ctx: TenantContext) => Promise<Map<string, string>>;
+  walletLabels: (ctx: TenantContext, scope: WalletScope) => Promise<Map<string, string>>;
   latestPrices: (assetIds: readonly string[]) => Promise<Map<string, DecimalString>>;
   chainNames: () => Promise<Map<string, string>>;
   now?: () => Date;
@@ -142,16 +143,14 @@ export class EarnService {
     const role = await this.#deps.membershipRole(session.userId, tenantId);
     if (role === undefined) throw new NotFoundError('Workspace not found');
     const ctx: TenantContext = { tenantId, userId: session.userId };
-    const { range, walletId } = options;
-    if (walletId !== undefined && !(await this.#deps.walletLabels(ctx)).has(walletId)) {
-      throw new NotFoundError('Wallet not found');
-    }
+    const { range, scope } = options;
+    if ('walletId' in scope) requireWallet(scope, await this.#deps.walletLabels(ctx, scope));
     const now = this.#now();
     const from =
       range === 'all'
-        ? ((await this.#deps.earn.firstReward(ctx, walletId)) ?? now)
+        ? ((await this.#deps.earn.firstReward(ctx, scope)) ?? now)
         : new Date(now.getTime() - RANGE_DAYS[range] * DAY_MS);
-    const rows = await this.#deps.earn.rewards(ctx, from, walletId);
+    const rows = await this.#deps.earn.rewards(ctx, from, scope);
     const [latest, chainNames] = await Promise.all([
       this.#deps.latestPrices(powerPriceIds(rows.map((r) => r.assetId))),
       this.#deps.chainNames(),

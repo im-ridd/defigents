@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { isoDate, uuid } from './common.ts';
-import { decimalString } from './portfolio.ts';
+import { isoDate } from './common.ts';
+import { decimalString, walletScopeQuery } from './portfolio.ts';
 
-/** Analytics of the coins (Fase 4b): the workspace, or one wallet. */
-export const analyticsQuery = z.object({ walletId: uuid.optional() });
+/** Analytics of the coins (Fase 4b): a group of wallets, or one wallet. */
+export const analyticsQuery = walletScopeQuery;
 export type AnalyticsQuery = z.infer<typeof analyticsQuery>;
 
 /** A part of the portfolio: its value and its share of the total, in percent (two decimals). */

@@ -1,13 +1,14 @@
 import { schema, withTenant, type Database, type TenantContext } from '@defigents/db';
 import type { SpamMode } from '@defigents/api-contract';
-import { and, desc, eq, inArray, isNotNull, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
 import { decimal, type DecimalString } from '@defigents/core';
 import { displayLogoUrl } from './logo-url.ts';
+import { inScope, type WalletScope } from './wallet-scope.ts';
 
 const { assets, chains, historySync, latestPrices, prices, walletMovements, walletTransactions, wallets } = schema;
 
 export interface ActivityFilter {
-  readonly walletId?: string | undefined;
+  readonly scope: WalletScope;
   readonly chainId?: string | undefined;
   /** Only transactions moving one of these assets. */
   readonly assetIds?: readonly string[] | undefined;
@@ -100,8 +101,7 @@ export class ActivityRepository {
 
   page(ctx: TenantContext, filter: ActivityFilter): Promise<ActivityRow[]> {
     // Every kind is listed, rewards and staking too (the user's choice of 2026-12-03).
-    const conditions: SQL[] = [];
-    if (filter.walletId) conditions.push(eq(walletTransactions.walletId, filter.walletId));
+    const conditions: SQL[] = [inScope(walletTransactions.walletId, filter.scope)];
     if (filter.chainId) conditions.push(eq(walletTransactions.chainId, filter.chainId));
     if (filter.assetIds && filter.assetIds.length > 0) {
       conditions.push(sql`exists (select 1 from ${walletMovements} m where ${sameTx}
@@ -202,8 +202,8 @@ export class ActivityRepository {
     );
   }
 
-  /** Networks with at least one transaction the Activity lists, for the wallets (or wallet) in view. */
-  networks(ctx: TenantContext, walletId: string | undefined): Promise<{ chainId: string; name: string }[]> {
+  /** Networks with at least one transaction the Activity lists, for the wallets in view. */
+  networks(ctx: TenantContext, scope: WalletScope): Promise<{ chainId: string; name: string }[]> {
     const listed = and(
       eq(walletTransactions.walletId, historySync.walletId),
       eq(walletTransactions.chainId, historySync.chainId),
@@ -214,19 +214,16 @@ export class ActivityRepository {
         .from(historySync)
         .innerJoin(chains, eq(chains.id, historySync.chainId))
         .where(
-          and(
-            walletId ? eq(historySync.walletId, walletId) : undefined,
-            sql`exists (select 1 from ${walletTransactions} where ${listed})`,
-          ),
+          and(inScope(historySync.walletId, scope), sql`exists (select 1 from ${walletTransactions} where ${listed})`),
         )
         .orderBy(chains.name),
     );
   }
 
-  /** The wallets (or wallet) in view whose older history is still being read, with their networks. */
+  /** The wallets in view whose older history is still being read, with their networks. */
   async syncing(
     ctx: TenantContext,
-    walletId: string | undefined,
+    scope: WalletScope,
   ): Promise<{ walletId: string; label: string; chains: string[] }[]> {
     const rows = await withTenant(this.#db, ctx, (tx) =>
       tx
@@ -234,12 +231,7 @@ export class ActivityRepository {
         .from(historySync)
         .innerJoin(wallets, eq(wallets.id, historySync.walletId))
         .innerJoin(chains, eq(chains.id, historySync.chainId))
-        .where(
-          and(
-            eq(historySync.complete, false),
-            walletId ? eq(historySync.walletId, walletId) : isNotNull(historySync.walletId),
-          ),
-        )
+        .where(and(eq(historySync.complete, false), inScope(historySync.walletId, scope)))
         .orderBy(wallets.label, chains.name),
     );
     return [...Map.groupBy(rows, (r) => r.walletId)].map(([id, group]) => ({

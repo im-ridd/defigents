@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { isoDate, uuid } from './common.ts';
-import { decimalString } from './portfolio.ts';
+import { decimalString, walletScopeQuery } from './portfolio.ts';
 
 /** Positions of the wallets (Fase 3): staking, delegations, lending, liquidity. */
-export const positionsQuery = z.object({ walletId: uuid.optional() });
+export const positionsQuery = walletScopeQuery;
 export type PositionsQuery = z.input<typeof positionsQuery>;
 
 /** An amount as shown (Steem/Hive Power in SP/HP) and its value today. */

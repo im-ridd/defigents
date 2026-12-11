@@ -162,7 +162,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const activity = new ActivityService({
     activity: activityRepository,
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
-    walletLabels: (ctx) => portfolioRepository.walletLabels(ctx),
+    walletLabels: (ctx, scope) => portfolioRepository.walletLabels(ctx, scope),
     latestPrices: (ids) => portfolioRepository.latestPrices(ids),
   });
   const earnRepository = new EarnRepository(deps.db);
@@ -171,7 +171,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const earn = new EarnService({
     earn: earnRepository,
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
-    walletLabels: (ctx) => portfolioRepository.walletLabels(ctx),
+    walletLabels: (ctx, scope) => portfolioRepository.walletLabels(ctx, scope),
     latestPrices: (ids) => portfolioRepository.latestPrices(ids),
     chainNames: () => portfolioRepository.chainNames(),
     ...(deps.now ? { now: deps.now } : {}),
@@ -179,11 +179,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const positions = new PositionsService({
     positions: new PositionsRepository(deps.db),
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
-    walletLabels: (ctx) => portfolioRepository.walletLabels(ctx),
+    walletLabels: (ctx, scope) => portfolioRepository.walletLabels(ctx, scope),
     latestPrices: (ids) => portfolioRepository.latestPrices(ids),
     assetMeta: (ids) => portfolioRepository.assetMeta(ids),
     chainNames: () => portfolioRepository.chainNames(),
-    income: (ctx, from, walletId) => earnRepository.rewards(ctx, from, walletId),
+    income: (ctx, from, scope) => earnRepository.rewards(ctx, from, scope),
     pools: (chainIds) => yieldsRepository.pools(chainIds),
     ...(deps.now ? { now: deps.now } : {}),
   });
@@ -216,9 +216,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...(deps.now ? { now: deps.now } : {}),
   });
   const suggestions = new YieldSuggestionsService({
-    portfolio: (session, tenantId, walletId) =>
-      portfolio.portfolio(session, tenantId, { walletId, includeHidden: false }),
-    positions: (session, tenantId, walletId) => positions.list(session, tenantId, walletId),
+    portfolio: (session, tenantId, scope) => portfolio.portfolio(session, tenantId, { scope, includeHidden: false }),
+    positions: (session, tenantId, scope) => positions.list(session, tenantId, scope),
     offers: () => yieldsRepository.offers(),
     campaigns: () => yieldsRepository.campaigns(),
     logos: (assetIds, symbols) => yieldsRepository.logos(assetIds, symbols),
@@ -234,24 +233,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   const analytics = new AnalyticsService({
-    portfolio: (session, tenantId, walletId) =>
-      portfolio.portfolio(session, tenantId, { walletId, includeHidden: false }),
-    positions: (session, tenantId, walletId) => positions.list(session, tenantId, walletId),
+    portfolio: (session, tenantId, scope) => portfolio.portfolio(session, tenantId, { scope, includeHidden: false }),
+    positions: (session, tenantId, scope) => positions.list(session, tenantId, scope),
     walletFamilies: async (session, tenantId) =>
       new Map((await portfolio.listWallets(session, tenantId)).map((w) => [w.id, w.family])),
     ownAddresses: async (session, tenantId) =>
       new Set((await portfolio.listWallets(session, tenantId)).map((w) => w.address.toLowerCase())),
     pnl: {
-      ledger: (ctx, walletId) => pnlRepository.ledger(ctx, walletId),
-      firstSeen: (ctx, walletId, assetIds) => pnlRepository.firstSeen(ctx, walletId, assetIds),
-      current: (ctx, walletId) => portfolioRepository.current(ctx, walletId),
+      ledger: (ctx, scope) => pnlRepository.ledger(ctx, scope),
+      firstSeen: (ctx, scope, assetIds) => pnlRepository.firstSeen(ctx, scope, assetIds),
+      current: (ctx, scope) => portfolioRepository.current(ctx, scope),
       decimals: (ids) => portfolioRepository.assetDecimals(ids),
       spam: async (ids) =>
         new Set([...(await portfolioRepository.assetMeta(ids))].filter(([, m]) => m.spam === true).map(([id]) => id)),
       latestPrices: (ids) => portfolioRepository.latestPrices(ids),
       priceSeries: (ids) => pnlRepository.priceSeries(ids),
     },
-    fees: (ctx, walletId) => feeRepository.fees(ctx, walletId),
+    fees: (ctx, scope) => feeRepository.fees(ctx, scope),
   });
 
   const lookups = deps.walletLookups ?? noWalletLookups;
