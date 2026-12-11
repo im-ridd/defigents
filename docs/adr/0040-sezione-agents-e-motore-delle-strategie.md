@@ -1,6 +1,7 @@
 # 0040 — Sezione Agents: wallet gestiti per tutti e motore delle strategie
 
-- **Stato:** Accettato (2026-12-11, con le indicazioni dell'utente su strategie curate, gratuità e agent wallet)
+- **Stato:** Accettato (2026-12-11, con le indicazioni dell'utente su strategie curate, gratuità e agent wallet).
+  Aggiornato il 2026-12-11: niente tetti della beta (scelta dell'utente).
 - **Data:** 2026-12-11
 - **Base:** [ADR 0039](0039-wallet-gestiti-e-custodia-delle-chiavi.md) (wallet gestiti e custodia) ·
   [brief §1, §7 e Fase 7](../PROJECT_BRIEF.md) · [ADR 0003](0003-identificativi-e-importi.md) (importi e prezzi) ·
@@ -33,11 +34,10 @@ Due fatti pesano sulla scelta:
   nessun recupero della passphrase, frase da salvare). Senza attivazione la sezione mostra solo la presentazione.
 - **Ogni utente ha la sua passphrase** (salt per workspace, ADR 0039) e sblocca solo i propri wallet. Il signer
   tiene le chiavi separate per tenant e ogni richiesta porta il tenant, verificato contro il wallet.
-- **Tetti della beta**, decisi dall'operatore e modificabili dalla sua pagina (ADR 0031):
-  - saldo massimo per wallet gestito;
-  - valore totale massimo sulla piattaforma;
-  - superato un tetto, si bloccano depositi suggeriti e nuove operazioni che aumentano l'esposizione; ridurre il
-    rischio resta sempre possibile.
+- **Niente tetti della beta** (scelta dell'utente del 2026-12-11, al posto dei tetti per wallet e sulla piattaforma
+  decisi prima): nessun limite al numero di wallet né al saldo. Restano i limiti della policy di ogni wallet (ADR
+  0039: tetti per operazione e per giorno, decisi dall'utente) e quelli delle strategie. Il valore totale sui wallet
+  gestiti si mostra comunque nella pagina operatore, perché decide quando il signer passa su una macchina dedicata.
 - **Prelievi solo verso indirizzi dell'utente** (ADR 0039): nemmeno l'app può mandare fondi a terzi.
 - **Niente pagamenti per Agents** finché un parere legale non chiarisce MiCA (custodia, copy trading). Prima di
   aprire l'app a persone fuori dalla cerchia dell'operatore, lo stesso parere è una condizione.
@@ -225,11 +225,12 @@ Ogni passo ha il suo piano breve da confermare.
 - Servono candele storiche per il backtest e flussi in tempo reale per le piattaforme scelte: nuove capacità nei
   pacchetti degli adapter.
 - Con più utenti il signer pesa di più: la macchina dedicata entra nel piano degli invii.
-- Senza parere legale Agents resta gratuita e limitata dai tetti della beta.
+- Senza parere legale Agents resta gratuita. Senza tetti della beta il rischio concentrato sul signer cresce con i
+  fondi degli utenti: la soglia per la macchina dedicata è l'unico freno a livello di piattaforma.
 
 ## Quando rivederla
 - Prima di far pagare Agents o di aprire l'app a persone fuori dalla cerchia dell'operatore (parere legale).
-- Quando il valore totale si avvicina ai tetti della beta.
+- Quando il valore totale si avvicina alla soglia della macchina dedicata per il signer.
 - Se le misure mostrano che il motore in TypeScript non regge le latenze richieste: si valuta un linguaggio più
   veloce solo per il percorso caldo.
 - Se una strategia richiede logica che i blocchi non riescono a esprimere (si aggiunge un blocco, non un caso
