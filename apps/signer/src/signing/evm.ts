@@ -1,0 +1,102 @@
+import { secp256k1 } from '@noble/curves/secp256k1';
+import { keccak_256 } from '@noble/hashes/sha3';
+import { TransactionRefusedError } from '../errors.ts';
+import { integerBytes, rlpDecode, rlpEncode, rlpInteger, type RlpItem } from './rlp.ts';
+
+/** EIP-1559 transactions only: every chain of the catalog accepts them. */
+const TYPE_EIP1559 = 0x02;
+/** `transfer(address,uint256)` of an ERC-20 token. */
+const ERC20_TRANSFER = 'a9059cbb';
+/**
+ * Gas a plain transfer may ask for: 21,000 for a coin, about 30,000–100,000 for a token. A higher
+ * limit has no use here and would only let a bad request burn the wallet's coins in fees.
+ */
+export const MAX_TRANSFER_GAS = 200_000n;
+
+/** What an unsigned EVM transaction does, once it is known to be a plain transfer. */
+export interface EvmTransfer {
+  chainId: bigint;
+  /** Lowercase recipient: the address that receives the coin or the token. */
+  recipient: string;
+  /** Lowercase token contract, or undefined for the chain's coin. */
+  token: string | undefined;
+  amount: bigint;
+}
+
+export interface ParsedEvmTransaction {
+  transfer: EvmTransfer;
+  /** The nine fields of the unsigned transaction, as they will be signed. */
+  fields: RlpItem[];
+  /** keccak256 of the unsigned transaction: what the key signs. */
+  digest: Uint8Array;
+}
+
+const refuse = (message: string): never => {
+  throw new TransactionRefusedError(message);
+};
+
+const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString('hex');
+
+function bytesField(item: RlpItem | undefined): Uint8Array {
+  return item instanceof Uint8Array ? item : refuse('the transaction has a malformed field');
+}
+
+function address(item: RlpItem | undefined): string {
+  const bytes = bytesField(item);
+  if (bytes.length !== 20) refuse('the transaction has no recipient');
+  return `0x${hex(bytes)}`;
+}
+
+/** A coin transfer (no data) or an ERC-20 `transfer` with no coin attached; nothing else. */
+function transferOf(chainId: bigint, to: string, value: bigint, data: Uint8Array): EvmTransfer {
+  if (data.length === 0) {
+    if (value === 0n) refuse('the transfer moves nothing');
+    return { chainId, recipient: to, token: undefined, amount: value };
+  }
+  if (data.length !== 68 || hex(data.subarray(0, 4)) !== ERC20_TRANSFER) {
+    refuse('only a plain transfer of a coin or a token can be signed');
+  }
+  if (value !== 0n) refuse('a token transfer cannot also send the coin');
+  const word = data.subarray(4, 36);
+  if (word.subarray(0, 12).some((b) => b !== 0)) refuse('the token recipient is not an address');
+  const amount = BigInt(`0x${hex(data.subarray(36, 68))}`);
+  if (amount === 0n) refuse('the transfer moves nothing');
+  return { chainId, recipient: `0x${hex(word.subarray(12))}`, token: to, amount };
+}
+
+/**
+ * Reads an unsigned EIP-1559 transaction (`0x02 || rlp([chainId, nonce, maxPriorityFeePerGas,
+ * maxFeePerGas, gasLimit, to, value, data, accessList])`) and keeps it only if it is a plain
+ * transfer with a sensible gas limit and no access list.
+ */
+export function parseEvmTransaction(raw: Uint8Array): ParsedEvmTransaction {
+  if (raw[0] !== TYPE_EIP1559) refuse('only EIP-1559 transactions can be signed');
+  const decoded = rlpDecode(raw.subarray(1));
+  if (!Array.isArray(decoded) || decoded.length !== 9) refuse('the transaction does not have nine fields');
+  const fields = decoded as RlpItem[];
+  const [chainField, nonce, tip, maxFee, gasField, toField, valueField, dataField, accessList] = fields;
+  for (const field of [nonce, tip, maxFee]) rlpInteger(field);
+  const gas = rlpInteger(gasField);
+  if (gas === 0n || gas > MAX_TRANSFER_GAS) refuse('the gas limit does not fit a transfer');
+  if (!Array.isArray(accessList) || accessList.length > 0) refuse('the transaction has an access list');
+  const transfer = transferOf(rlpInteger(chainField), address(toField), rlpInteger(valueField), bytesField(dataField));
+  return { transfer, fields, digest: keccak_256(raw) };
+}
+
+/** Signs a parsed transaction: the signed bytes to broadcast and their hash. */
+export function signEvmTransaction(
+  parsed: ParsedEvmTransaction,
+  privateKey: Uint8Array,
+): { signed: Uint8Array; hash: string } {
+  const signature = secp256k1.sign(parsed.digest, privateKey);
+  const body = rlpEncode([
+    ...parsed.fields,
+    integerBytes(BigInt(signature.recovery)),
+    integerBytes(signature.r),
+    integerBytes(signature.s),
+  ]);
+  const signed = new Uint8Array(body.length + 1);
+  signed[0] = TYPE_EIP1559;
+  signed.set(body, 1);
+  return { signed, hash: `0x${hex(keccak_256(signed))}` };
+}

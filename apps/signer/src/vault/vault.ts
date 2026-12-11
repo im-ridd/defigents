@@ -22,15 +22,19 @@ import {
   pickConfirmationPositions,
   rewrapDek,
   sealWalletSecret,
+  signingKeysOf,
   walletPlace,
   wipe,
   wipeSecret,
+  wipeSigningKeys,
   WrongPassphraseError,
   type ConfirmationAnswer,
   type KdfParams,
   type ManagedSecret,
+  type SigningKeys,
   type WalletAddresses,
 } from '../keys/index.ts';
+import { signTransfer, type SignedTransfer, type TransferRequest } from '../signing/transfer.ts';
 import { createAttemptLimiter, type AttemptLimiter } from './attempts.ts';
 import type { KeyStore, PlatformRecord, WalletRef } from './key-store.ts';
 import { createSerialQueue } from './serial.ts';
@@ -62,6 +66,13 @@ export interface Vault {
   confirmWallet(ref: WalletRef, answers: readonly ConfirmationAnswer[]): Promise<boolean>;
   importWallet(ref: WalletRef, text: string): Promise<ImportedWallet>;
   exportWallet(ref: WalletRef): Promise<string>;
+  /**
+   * The wallet's keys ready to sign (Agents 2), derived on first use and kept in memory until the
+   * signer is locked. The caller must not keep or wipe them.
+   */
+  signingKeys(ref: WalletRef): Promise<SigningKeys>;
+  /** Signs one plain transfer to an allowed destination (Agents 2), or refuses it. */
+  signTransfer(request: TransferRequest): Promise<SignedTransfer>;
 }
 
 export interface VaultOptions {
@@ -75,8 +86,9 @@ export interface VaultOptions {
 const DEFAULT_LIMITER = { maxFailures: 5, windowMs: 15 * 60_000 };
 
 /**
- * The signer's key holder (ADR 0039, 0041). The only state is the platform key (KEK) in memory while
- * unlocked; every wallet's data key is opened for one request and wiped right after.
+ * The signer's key holder (ADR 0039, 0041). In memory while unlocked: the platform key (KEK) and the
+ * signing keys of the wallets that signed since (section "Speed" of ADR 0039), all wiped on lock.
+ * For anything else a wallet's data key is opened for one request and wiped right after.
  */
 export function createVault(options: VaultOptions): Vault {
   const { store } = options;
@@ -84,6 +96,11 @@ export function createVault(options: VaultOptions): Vault {
   const limiter = options.limiter ?? createAttemptLimiter(DEFAULT_LIMITER);
   const serial = createSerialQueue();
   let kek: Uint8Array | undefined;
+  const ready = new Map<string, SigningKeys>();
+  const forgetSigningKeys = (): void => {
+    for (const keys of ready.values()) wipeSigningKeys(keys);
+    ready.clear();
+  };
 
   const requireKek = (): Uint8Array => {
     if (!kek) throw new SignerLockedError('the signer is locked');
@@ -137,6 +154,23 @@ export function createVault(options: VaultOptions): Vault {
     }
   };
 
+  const signingKeys = async (ref: WalletRef): Promise<SigningKeys> => {
+    const place = walletPlace(ref.tenantId, ref.walletId);
+    const known = ready.get(place);
+    if (known) {
+      requireKek();
+      return known;
+    }
+    const keys = await withSecret(ref, signingKeysOf);
+    // Locked meanwhile: nothing may stay in memory.
+    if (!kek) {
+      wipeSigningKeys(keys);
+      throw new SignerLockedError('the signer is locked');
+    }
+    ready.set(place, keys);
+    return keys;
+  };
+
   return {
     async state() {
       if (kek) return 'unlocked';
@@ -165,6 +199,7 @@ export function createVault(options: VaultOptions): Vault {
     lock() {
       wipe(kek);
       kek = undefined;
+      forgetSigningKeys();
     },
 
     changePassphrase: (current, next) =>
@@ -219,5 +254,9 @@ export function createVault(options: VaultOptions): Vault {
       }),
 
     exportWallet: (ref) => withSecret(ref, exportText),
+
+    signingKeys,
+    signTransfer: (request) =>
+      signTransfer({ signingKeys, signingContext: (ref, family) => store.signingContext(ref, family) }, request),
   };
 }

@@ -30,8 +30,11 @@ export {
   encodeSecret,
   exportText,
   parseImportedSecret,
+  signingKeysOf,
   wipeSecret,
+  wipeSigningKeys,
   type Family,
   type ManagedSecret,
+  type SigningKeys,
   type WalletAddresses,
 } from './secret.ts';

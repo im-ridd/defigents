@@ -47,6 +47,24 @@ export class KeyExistsError extends SignerError {
   readonly code = 'KEY_EXISTS';
 }
 
+/**
+ * A transaction the signer will not sign (Agents 2): malformed, or not what its purpose allows (for
+ * `transfer`, one plain transfer of a coin or a token and nothing else).
+ */
+export class TransactionRefusedError extends SignerError {
+  readonly code = 'TX_REFUSED';
+}
+
+/** The destination is neither another managed wallet of the workspace nor a usable address of its book. */
+export class DestinationNotAllowedError extends SignerError {
+  readonly code = 'DESTINATION_NOT_ALLOWED';
+}
+
+/** The wallet or its whole workspace is paused, or the wallet is not active (kill switch, ADR 0039). */
+export class WalletPausedError extends SignerError {
+  readonly code = 'WALLET_PAUSED';
+}
+
 /** The stored key is not a recovery phrase, so there are no words to confirm. */
 export class NotAPhraseError extends SignerError {
   readonly code = 'NOT_A_PHRASE';

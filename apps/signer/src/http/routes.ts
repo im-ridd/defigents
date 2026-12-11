@@ -27,6 +27,24 @@ const route = <S extends z.ZodType>(
 
 const ok = { ok: true } as const;
 
+/** A transfer to sign (Agents 2): the unsigned transaction built by the API and its claimed destination. */
+const transferRequest = z.discriminatedUnion('family', [
+  walletRef.extend({
+    family: z.literal('eip155'),
+    chainId: z.number().int().positive(),
+    transaction: z
+      .string()
+      .regex(/^0x[0-9a-fA-F]+$/u)
+      .max(4096),
+    destination: z.string().regex(/^0x[0-9a-fA-F]{40}$/u),
+  }),
+  walletRef.extend({
+    family: z.literal('solana'),
+    transaction: z.base64().max(4096),
+    destination: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/u),
+  }),
+]);
+
 export const ROUTES: readonly Route[] = [
   route('GET', '/status', z.undefined(), async (vault) => ({ state: await vault.state() })),
   route('POST', '/platform/initialize', z.object({ passphrase }), async (vault, body) => {
@@ -62,4 +80,5 @@ export const ROUTES: readonly Route[] = [
     vault.importWallet({ tenantId: body.tenantId, walletId: body.walletId }, body.secret),
   ),
   route('POST', '/wallets/export', walletRef, async (vault, body) => ({ secret: await vault.exportWallet(body) })),
+  route('POST', '/sign/transfer', transferRequest, (vault, body) => vault.signTransfer(body)),
 ];

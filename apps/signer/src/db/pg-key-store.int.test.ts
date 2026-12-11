@@ -66,4 +66,42 @@ describe('the signer key store on PostgreSQL', () => {
     await expect(store.readPlatform()).rejects.toBeInstanceOf(EnvelopeError);
     await owner.query(`UPDATE signer_platform SET kdf = jsonb_set(kdf, '{memoryKiB}', '19456')`);
   });
+
+  it('reads what signing checks through the signer role: state, pauses, other wallets, usable book', async () => {
+    const ref = await newWallet();
+    const other = randomUUID();
+    await owner.query(
+      `INSERT INTO managed_wallets (id, tenant_id, name, goal, origin, state, evm_address, confirmed_at)
+       VALUES ($1, $2, 'Other', 'other', 'imported', 'active', '0x00000000000000000000000000000000000000aa', now())`,
+      [other, ref.tenantId],
+    );
+    expect((await store.signingContext(ref, 'eip155')).wallet).toBe('unavailable');
+    await owner.query(
+      `UPDATE managed_wallets SET state = 'active', evm_address = '0x00000000000000000000000000000000000000bb',
+       confirmed_at = now() WHERE id = $1`,
+      [ref.walletId],
+    );
+    // Agents not turned on yet: nothing is signed.
+    expect((await store.signingContext(ref, 'eip155')).wallet).toBe('paused');
+    await owner.query('INSERT INTO agents_activations (tenant_id, notice_version) VALUES ($1, 1)', [ref.tenantId]);
+    await owner.query(
+      `INSERT INTO withdrawal_addresses (tenant_id, family, address, label) VALUES ($1, 'eip155', '0xaaa', 'Waiting')`,
+      [ref.tenantId],
+    );
+    await owner.query(
+      `INSERT INTO withdrawal_addresses (tenant_id, family, address, label) VALUES ($1, 'eip155', '0xbbb', 'Ready')`,
+      [ref.tenantId],
+    );
+    await owner.query(
+      `UPDATE withdrawal_addresses SET active_from = now() - interval '1 hour' WHERE address = '0xbbb'`,
+    );
+    expect(await store.signingContext(ref, 'eip155')).toEqual({
+      wallet: 'ready',
+      otherWallets: [other],
+      book: ['0xbbb'],
+    });
+    expect((await store.signingContext(ref, 'solana')).book).toEqual([]);
+    await owner.query('UPDATE agents_activations SET paused_at = now() WHERE tenant_id = $1', [ref.tenantId]);
+    expect((await store.signingContext(ref, 'eip155')).wallet).toBe('paused');
+  });
 });

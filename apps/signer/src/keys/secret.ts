@@ -24,6 +24,41 @@ export type ManagedSecret =
 
 export type WalletAddresses = Partial<Record<Family, string>>;
 
+/** Keys ready to sign (Agents 2), each with its address. Owned by the holder, who wipes them. */
+export interface SigningKeys {
+  evm?: { privateKey: Uint8Array; address: string };
+  solana?: { seed: Uint8Array; address: string };
+}
+
+/** The signing keys of a secret, copied: wiping the secret afterwards leaves them intact. */
+export function signingKeysOf(secret: ManagedSecret): SigningKeys {
+  switch (secret.kind) {
+    case 'mnemonic': {
+      const seed = mnemonicSeed(secret.phrase);
+      try {
+        const privateKey = evmPrivateKeyFromSeed(seed);
+        const solanaSeed = solanaSeedFromSeed(seed);
+        return {
+          evm: { privateKey, address: evmAddressFromPrivateKey(privateKey) },
+          solana: { seed: solanaSeed, address: solanaAddressFromSeed(solanaSeed) },
+        };
+      } finally {
+        wipe(seed);
+      }
+    }
+    case 'evm-key':
+      return {
+        evm: { privateKey: Uint8Array.from(secret.privateKey), address: evmAddressFromPrivateKey(secret.privateKey) },
+      };
+    case 'solana-key':
+      return { solana: { seed: Uint8Array.from(secret.seed), address: solanaAddressFromSeed(secret.seed) } };
+  }
+}
+
+export function wipeSigningKeys(keys: SigningKeys): void {
+  wipe(keys.evm?.privateKey, keys.solana?.seed);
+}
+
 /** Public addresses of a secret: what the app stores and shows. */
 export function addressesOf(secret: ManagedSecret): WalletAddresses {
   switch (secret.kind) {

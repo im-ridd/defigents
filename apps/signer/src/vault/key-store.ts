@@ -16,6 +16,22 @@ export interface StoredKey {
   secret: string;
 }
 
+/** The families a managed wallet signs for, named as in the address book. */
+export type SigningFamily = 'eip155' | 'solana';
+
+/** What the signer checks before signing for a wallet (Agents 2), read fresh for every request. */
+export interface SigningContext {
+  /**
+   * `ready`; `paused` by the user (the wallet or "Pause all") or with Agents off; `unavailable` when
+   * the wallet is gone or not active yet.
+   */
+  wallet: 'ready' | 'paused' | 'unavailable';
+  /** The other active managed wallets of the workspace: funds may move between them. */
+  otherWallets: string[];
+  /** The address book entries of this family already usable (24 hours after they were added). */
+  book: string[];
+}
+
 /**
  * Where the signer keeps sealed values (the database in production, memory in tests). Implementations
  * raise `WalletNotFoundError` when the wallet row does not exist in that workspace and
@@ -32,4 +48,5 @@ export interface KeyStore {
    * added. Returns how many keys were rewrapped.
    */
   rotatePlatform(record: PlatformRecord, rewrap: (ref: WalletRef, dek: string) => string): Promise<number>;
+  signingContext(ref: WalletRef, family: SigningFamily): Promise<SigningContext>;
 }

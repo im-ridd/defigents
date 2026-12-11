@@ -2,12 +2,19 @@ import pg from 'pg';
 import { z } from 'zod';
 import { KeyExistsError, WalletNotFoundError } from '../errors.ts';
 import { EnvelopeError, isAcceptableKdf } from '../keys/index.ts';
-import type { KeyStore, PlatformRecord, StoredKey, WalletRef } from '../vault/key-store.ts';
+import type {
+  KeyStore,
+  PlatformRecord,
+  SigningContext,
+  SigningFamily,
+  StoredKey,
+  WalletRef,
+} from '../vault/key-store.ts';
 
 /**
  * The signer's tables (migrations 0095–0096) through its own role `defigents_signer`, which can reach
- * nothing else. Plain SQL with bound parameters: the signer imports no workspace package (ADR 0041,
- * rare restarts).
+ * nothing else but the few columns it checks before signing (migration 0103). Plain SQL with bound
+ * parameters: the signer imports no workspace package (ADR 0041, rare restarts).
  */
 
 const kdfSchema = z.object({
@@ -117,6 +124,31 @@ export function createPgKeyStore(connectionString: string): PgKeyStore {
       } finally {
         client.release();
       }
+    },
+
+    async signingContext(ref: WalletRef, family: SigningFamily): Promise<SigningContext> {
+      const { rows: wallets } = await pool.query<{ id: string; state: string; paused: boolean }>(
+        `SELECT id, state, paused_at IS NOT NULL AS paused FROM managed_wallets WHERE tenant_id = $1`,
+        [ref.tenantId],
+      );
+      const { rows: workspace } = await pool.query<{ paused: boolean }>(
+        'SELECT paused_at IS NOT NULL AS paused FROM agents_activations WHERE tenant_id = $1',
+        [ref.tenantId],
+      );
+      const { rows: book } = await pool.query<{ address: string }>(
+        'SELECT address FROM withdrawal_addresses WHERE tenant_id = $1 AND family = $2 AND active_from <= now()',
+        [ref.tenantId, family],
+      );
+      const own = wallets.find((w) => w.id === ref.walletId);
+      const [activation] = workspace;
+      let state: SigningContext['wallet'] = 'ready';
+      if (own?.state !== 'active') state = 'unavailable';
+      else if (own.paused || !activation || activation.paused) state = 'paused';
+      return {
+        wallet: state,
+        otherWallets: wallets.filter((w) => w.id !== ref.walletId && w.state === 'active').map((w) => w.id),
+        book: book.map((b) => b.address),
+      };
     },
 
     close: () => pool.end(),

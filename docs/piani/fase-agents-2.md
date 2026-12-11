@@ -45,9 +45,18 @@
      `agents_activations`); il signer ha `SELECT` solo sulle colonne che controlla (test guardia `SIGNER_READS`).
      Rotte `GET/POST/DELETE …/agents/addresses`, `POST …/agents/pause|resume` e `…/wallets/:id/pause|resume`;
      audit `withdrawal_address.added/removed`, `managed_wallet.paused/resumed`, `agents.paused/resumed`.
-2. **2-2 — Firma nel signer.**
+2. **2-2 — Firma nel signer.** *Fatto il 2026-12-11.*
    - Rotta `sign` con scopo `transfer`: decodifica EVM e Solana, controllo di destinazione, rete e pausa, firma.
    - Chiavi pronte in memoria; test con i vettori noti e con transazioni costruite dai test.
+   - *Fatto così:* rotta `POST /sign/transfer`. EVM: solo EIP-1559 (RLP rigoroso), trasferimento nativo o
+     `transfer` ERC-20, gas ≤ 200.000, niente access list, chainId uguale a quello chiesto. Solana: solo messaggi
+     legacy con un solo firmatario (il wallet); ammessi ComputeBudget (limite ≤ 400k, priority fee ≤ 0,005 SOL),
+     trasferimento System, `TransferChecked` SPL o Token-2022 verso l'account associato del destinatario, e la sua
+     creazione. Il destinatario è quello che la transazione paga davvero, non quello dichiarato: deve stare nella
+     rubrica usabile o essere un altro wallet gestito attivo dello stesso workspace (indirizzi ricavati dalle chiavi
+     del signer). Nessuna firma prima di tutti i controlli; chiavi di firma in memoria dopo il primo uso e
+     cancellate al blocco. Errori `TX_REFUSED` (422), `DESTINATION_NOT_ALLOWED` (403), `WALLET_PAUSED` (423).
+     Test incrociati con viem (solo in sviluppo: l'immagine del signer resta senza).
 3. **2-3 — Invio dall'API.**
    - Costruzione della transazione: nonce e fee EIP-1559 su EVM, account del token su Solana; "Max" che lascia il
      gas.

@@ -1,8 +1,9 @@
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
+import { serializeTransaction } from 'viem';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ABANDON, LIGHT_KDF, PASSPHRASE, TENANT_A, WALLET_1 } from '../../test/fixtures.ts';
-import { createMemoryStore } from '../../test/memory-store.ts';
+import { createMemoryStore, type MemoryStore } from '../../test/memory-store.ts';
 import type { LogFields } from '../log.ts';
 import { createVault } from '../vault/vault.ts';
 import { createSignerServer } from './server.ts';
@@ -14,9 +15,10 @@ const REF = { tenantId: TENANT_A, walletId: WALLET_1 };
 let server: Server;
 let base: string;
 let logs: string[];
+let store: MemoryStore;
 
 beforeEach(async () => {
-  const store = createMemoryStore();
+  store = createMemoryStore();
   store.addWallet(REF);
   logs = [];
   server = createSignerServer({
@@ -99,5 +101,46 @@ describe('signer HTTP API', () => {
     const huge = await call('/wallets/import', { ...REF, secret: 'a'.repeat(20_000) });
     expect(huge.status).toBe(413);
     expect(logs.some((line) => line.includes('/nope'))).toBe(false);
+  });
+
+  it('signs a transfer to the address book and refuses the rest with stable codes', async () => {
+    await call('/platform/initialize', { passphrase: PASSPHRASE });
+    await call('/wallets/import', { ...REF, secret: ABANDON });
+    const book = '0x52908400098527886e0f7030069857d2e4169ee7';
+    store.signing.book.push({ tenantId: TENANT_A, family: 'eip155', address: book });
+    const transfer = (to: string) => ({
+      ...REF,
+      family: 'eip155',
+      chainId: 8453,
+      destination: to,
+      transaction: serializeTransaction({
+        type: 'eip1559',
+        chainId: 8453,
+        nonce: 0,
+        maxPriorityFeePerGas: 1n,
+        maxFeePerGas: 2n,
+        gas: 21_000n,
+        to: to as `0x${string}`,
+        value: 5n,
+      }),
+    });
+
+    const unknown = await call('/sign/transfer', transfer(book));
+    expect([unknown.status, errorCode(unknown.json)]).toEqual([404, 'WALLET_NOT_FOUND']);
+    store.signing.states.set(`${TENANT_A}:${WALLET_1}`, 'paused');
+    const paused = await call('/sign/transfer', transfer(book));
+    expect([paused.status, errorCode(paused.json)]).toEqual([423, 'WALLET_PAUSED']);
+    store.signing.states.set(`${TENANT_A}:${WALLET_1}`, 'ready');
+    const signed = await call('/sign/transfer', transfer(book));
+    expect(signed.status).toBe(200);
+    expect(signed.cache).toBe('no-store');
+    expect(signed.json).toMatchObject({ recipient: book, token: null, amount: '5' });
+
+    const stranger = await call('/sign/transfer', transfer('0x8617e340b3d01fa5f11f306f4090fd50e238070d'));
+    expect([stranger.status, errorCode(stranger.json)]).toEqual([403, 'DESTINATION_NOT_ALLOWED']);
+    const garbage = await call('/sign/transfer', { ...transfer(book), transaction: '0x02c0' });
+    expect([garbage.status, errorCode(garbage.json)]).toEqual([422, 'TX_REFUSED']);
+    const malformed = await call('/sign/transfer', { ...transfer(book), family: 'bitcoin' });
+    expect(errorCode(malformed.json)).toBe('INVALID_REQUEST');
   });
 });
