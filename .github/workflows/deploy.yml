@@ -70,6 +70,18 @@ jobs:
           tags: ghcr.io/${{ github.repository }}/node-app:${{ steps.commit.outputs.sha }}
           cache-from: type=gha,scope=node-app
           cache-to: type=gha,scope=node-app,mode=max
+      # Built at every commit (cache makes it quick); the VPS keeps the running signer when the content
+      # hash inside the image did not change (deploy/ci-deploy.sh).
+      - name: Image signer
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: signer
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/${{ github.repository }}/signer:${{ steps.commit.outputs.sha }}
+          cache-from: type=gha,scope=signer
+          cache-to: type=gha,scope=signer,mode=max
       - name: Image web
         uses: docker/build-push-action@v6
         with:

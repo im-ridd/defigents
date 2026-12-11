@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
-# DeFiGents images (ADR 0013). Two targets:
+# DeFiGents images (ADR 0013). Three targets:
 # - node-app: API, worker and the database tools; TypeScript runs as is (Node type stripping).
 # - web: the Next.js standalone server.
+# - signer: the signer of the managed wallets (ADR 0039, 0041), with only its own code.
 # Built by GitHub Actions (deploy.yml) or, as a fallback, on the VPS by deploy/deploy.sh.
 # Secrets are never part of an image (.dockerignore).
 
@@ -45,6 +46,30 @@ COPY --from=node-deps /app ./
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}
 USER node
+
+# Signer: its sources without tests and its production dependencies, nothing else (it imports no
+# workspace package). pnpm's state files carry timestamps and the whole lockfile: removed, so the
+# content below depends only on what the signer runs.
+FROM base AS signer-deps
+COPY . .
+RUN rm -rf node_modules \
+    && pnpm install --frozen-lockfile --offline --prod --filter "@defigents/signer" \
+    && rm -f node_modules/.modules.yaml node_modules/.pnpm/lock.yaml node_modules/.pnpm-workspace-state*.json \
+    && find apps/signer/src -name '*.test.ts' -delete
+
+FROM ${NODE_IMAGE} AS signer
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=signer-deps /app/node_modules ./node_modules
+COPY --from=signer-deps /app/apps/signer/package.json ./apps/signer/package.json
+COPY --from=signer-deps /app/apps/signer/node_modules ./apps/signer/node_modules
+COPY --from=signer-deps /app/apps/signer/src ./apps/signer/src
+# Hash of everything the signer runs, independent of build times: the deploy restarts the signer
+# only when it changes (a restart locks the signer until the operator unlocks it, ADR 0041).
+RUN tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - -C /app . \
+    | sha256sum | cut -d' ' -f1 >/signer-content.sha256
+USER node
+CMD ["node", "apps/signer/src/main.ts"]
 
 FROM ${NODE_IMAGE} AS web
 ENV NODE_ENV=production \

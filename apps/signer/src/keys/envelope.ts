@@ -1,7 +1,7 @@
 import { argon2, randomBytes } from 'node:crypto';
 import { xchacha20poly1305 } from '@noble/ciphers/chacha';
 import { wipe } from './bytes.ts';
-import { EnvelopeError, WrongPassphraseError } from './errors.ts';
+import { EnvelopeError, WeakPassphraseError, WrongPassphraseError } from './errors.ts';
 
 /**
  * Envelope encryption of the managed wallets (ADR 0039, 0041):
@@ -105,12 +105,12 @@ export interface PlatformKeyRecord {
   salt: string;
   kdf: KdfParams;
   /** A known text sealed with the key: tells a wrong passphrase from a right one. */
-  check: string;
+  checkValue: string;
 }
 
 export function assertPassphraseStrength(passphrase: string): void {
   if (passphrase.normalize('NFKC').trim().length < MIN_PASSPHRASE_LENGTH) {
-    throw new WrongPassphraseError(`the passphrase needs at least ${MIN_PASSPHRASE_LENGTH} characters`);
+    throw new WeakPassphraseError(`the passphrase needs at least ${MIN_PASSPHRASE_LENGTH} characters`);
   }
 }
 
@@ -122,14 +122,14 @@ export async function createPlatformKey(
   assertPassphraseStrength(passphrase);
   const salt = randomBytes(SALT_BYTES);
   const kek = await deriveKek(passphrase, salt, kdf);
-  return { record: { salt: b64(salt), kdf, check: seal(kek, CHECK_TEXT, CHECK_PLACE) }, kek };
+  return { record: { salt: b64(salt), kdf, checkValue: seal(kek, CHECK_TEXT, CHECK_PLACE) }, kek };
 }
 
 /** Unlock: the platform key when the passphrase is right, otherwise `WrongPassphraseError`. */
 export async function openPlatformKey(passphrase: string, record: PlatformKeyRecord): Promise<Uint8Array> {
   const kek = await deriveKek(passphrase, fromB64(record.salt), record.kdf);
   try {
-    open(kek, record.check, CHECK_PLACE);
+    open(kek, record.checkValue, CHECK_PLACE);
     return kek;
   } catch (error) {
     wipe(kek);

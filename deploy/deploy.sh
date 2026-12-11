@@ -6,6 +6,8 @@ set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 require_env_file
 
+# Unlike ci-deploy.sh, a build here gives the signer a new image every time: it restarts locked and the
+# operator unlocks it again from the operator page (ADR 0041).
 echo "== Building the images (a few minutes of CPU)"
 compose --profile tools build
 

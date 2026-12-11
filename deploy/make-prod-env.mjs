@@ -36,10 +36,12 @@ const lines = [
   `POSTGRES_PASSWORD=${secret()}`,
   `APP_DB_PASSWORD=${secret()}`,
   `VALKEY_PASSWORD=${secret()}`,
+  `SIGNER_DB_PASSWORD=${secret()}`,
+  `SIGNER_API_TOKEN=${randomBytes(32).toString('hex')}`,
   ...PROVIDER_KEYS.map((name) => `${name}=${process.env[name]?.trim() ?? ''}`),
   '',
 ];
 writeFileSync(target, lines.join('\n'), { mode: 0o600 });
 
 const present = PROVIDER_KEYS.filter((name) => (process.env[name]?.trim() ?? '') !== '');
-console.warn(`Creato deploy/.env.production: 3 password nuove, chiavi copiate: ${present.join(', ') || 'nessuna'}.`);
+console.warn(`Created deploy/.env.production: 5 new secrets, keys copied: ${present.join(', ') || 'none'}.`);

@@ -78,7 +78,15 @@ progetto li dava ancora da fare): è una buona base, da collaudare di nuovo qui.
    - Attivazione di Agents per workspace (data e versione dell'avviso accettato).
    - `pnpm db:setup-app-role` abilita anche il login di `defigents_signer`; test guardia aggiornati (l'app non
      legge `managed_keys` né `signer_platform`).
-3. **1a-3 — Servizio signer.**
+3. **1a-3 — Servizio signer.** *Fatto il 2026-12-11.* Rispetto al piano:
+   - il signer **non importa nessun pacchetto del workspace** (né `core` né `db`: base d'errore e query SQL sue),
+     così la sua immagine cambia solo con il suo codice; il deploy confronta l'hash del contenuto (riproducibile,
+     provato con due build senza cache) e lascia girare il signer se è uguale;
+   - i segreti nuovi (`SIGNER_DB_PASSWORD`, `SIGNER_API_TOKEN`) li genera `deploy/lib.sh` sul VPS se mancano;
+   - `managed_keys` ha chiave primaria `(tenant, wallet)` e un wallet `pending` può esistere senza indirizzi
+     (migrazione 0097): la riga serve prima che il signer derivi la chiave;
+   - cinque passphrase sbagliate in 15 minuti sospendono lo sblocco; gli errori imprevisti finiscono nel log solo
+     come classe e codice.
    - `node:http` + Zod, niente framework. Stato `uninitialized` / `locked` / `unlocked`.
    - Endpoint interni: stato; inizializza, sblocca, blocca, cambia passphrase; crea, conferma, scarta, importa,
      esporta un wallet. Ogni richiesta porta il tenant, verificato contro la riga della chiave e l'AAD.

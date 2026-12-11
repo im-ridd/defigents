@@ -55,7 +55,13 @@ Apri il link entro 30 minuti, dal PC o dal telefono, e crea la passkey. Le passk
 - **Ripiego senza GitHub:** `bash /opt/defigents/app/deploy/deploy.sh` costruisce le immagini sul VPS
   (qualche minuto di CPU: meglio in un momento tranquillo per gli altri servizi).
 
-I dati restano nei volumi Docker; `/opt/defigents/.env` non si tocca.
+I dati restano nei volumi Docker; `/opt/defigents/.env` non si tocca, salvo i segreti aggiunti dopo il primo
+deploy, che `deploy/lib.sh` genera da solo se mancano (`SIGNER_DB_PASSWORD`, `SIGNER_API_TOKEN`), senza stamparli.
+
+**Signer (ADR 0039, 0041).** Riparte bloccato: dopo ogni suo riavvio l'operatore lo sblocca dalla pagina operatore
+con la passphrase della piattaforma. Il deploy da GitHub lo ricrea **solo se cambia il suo contenuto** (hash in
+`/signer-content.sha256` dentro l'immagine: codice del signer e sue dipendenze); il log del deploy dice "Signer
+unchanged" oppure "Signer changed". Il ripiego `deploy.sh` invece lo riavvia sempre.
 
 ## 3. Backup sul PC
 
@@ -109,7 +115,7 @@ Register-ScheduledTask -TaskName 'DeFiGents backup' -Action $action -Trigger $tr
 cd /opt/defigents/app
 c() { docker compose -p defigents -f compose.prod.yaml --env-file /opt/defigents/.env "$@"; }
 c ps                         # stato
-c logs -f --tail 50 worker   # log del worker (anche api, web)
+c logs -f --tail 50 worker   # log del worker (anche api, web, signer)
 c restart worker
 docker stats --no-stream     # consumo di CPU e RAM, altri servizi compresi
 tail /var/log/defigents-backup.log

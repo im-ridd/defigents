@@ -7,6 +7,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -31,8 +32,9 @@ export const agentsActivations = pgTable('agents_activations', {
 });
 
 /**
- * Managed wallets (tenant table, forced RLS): public data only. `pending` until the user confirmed
- * the words of a created phrase; addresses are shown only once `active`.
+ * Managed wallets (tenant table, forced RLS): public data only. `pending` from the moment the row
+ * exists (the signer's key needs it) until the user confirmed the words of a created phrase, or the
+ * import finished; addresses are shown only once `active`.
  */
 export const managedWallets = pgTable(
   'managed_wallets',
@@ -70,7 +72,11 @@ export const managedWallets = pgTable(
     check('managed_wallets_goal', sql`${t.goal} IN ('trading', 'airdrops', 'arbitrage', 'funding', 'other')`),
     check('managed_wallets_origin', sql`${t.origin} IN ('created', 'imported')`),
     check('managed_wallets_state', sql`${t.state} IN ('pending', 'active')`),
-    check('managed_wallets_address', sql`${t.evmAddress} IS NOT NULL OR ${t.solanaAddress} IS NOT NULL`),
+    // A pending row exists before the signer has derived its addresses (the key needs the row first).
+    check(
+      'managed_wallets_address',
+      sql`${t.state} = 'pending' OR ${t.evmAddress} IS NOT NULL OR ${t.solanaAddress} IS NOT NULL`,
+    ),
     check('managed_wallets_confirmed', sql`${t.state} = 'pending' OR ${t.confirmedAt} IS NOT NULL`),
   ],
 );
@@ -83,7 +89,7 @@ export const managedWallets = pgTable(
 export const managedKeys = pgTable(
   'managed_keys',
   {
-    walletId: uuid('wallet_id').primaryKey(),
+    walletId: uuid('wallet_id').notNull(),
     tenantId: uuid('tenant_id').notNull(),
     dek: text('dek').notNull(),
     secret: text('secret').notNull(),
@@ -91,6 +97,9 @@ export const managedKeys = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    // Keyed by (tenant, wallet) like its foreign key: a wallet id under the wrong workspace is simply
+    // "no such wallet", never "already has a key".
+    primaryKey({ name: 'managed_keys_pkey', columns: [t.tenantId, t.walletId] }),
     foreignKey({
       name: 'managed_keys_wallet_fk',
       columns: [t.tenantId, t.walletId],

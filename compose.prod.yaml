@@ -4,6 +4,8 @@
 # - Only web and API are published, and only on 127.0.0.1: the host nginx proxies defigents.example.com.
 #   Ports 3310/3311 avoid the ones already used on the VPS.
 # - Postgres and Valkey have no published port at all.
+# - The signer (ADR 0039, 0041) lives alone on an internal network with Postgres and the API: no port,
+#   no way out to the internet, read-only filesystem.
 # - CPU and memory limits, low CPU priority: the other services on the same host always come first.
 name: defigents
 
@@ -30,6 +32,7 @@ services:
       POSTGRES_DB: defigents
       TIMESCALEDB_TELEMETRY: 'off'
     command: [postgres, -c, shared_buffers=512MB, -c, max_connections=50, -c, timescaledb.telemetry_level=off]
+    networks: [defigents, signer]
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -81,6 +84,7 @@ services:
     environment:
       DATABASE_URL: postgres://defigents_owner:${POSTGRES_PASSWORD}@postgres:5432/defigents
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?missing in /opt/defigents/.env}
+      SIGNER_DB_PASSWORD: ${SIGNER_DB_PASSWORD:?missing in /opt/defigents/.env}
       WEB_ORIGIN: https://defigents.example.com
     depends_on:
       postgres: { condition: service_healthy }
@@ -100,6 +104,10 @@ services:
       TRUST_PROXY: 172.16.0.0/12,192.168.0.0/16,10.0.0.0/8
       # Seals exchange credentials for the worker (ADR 0027): the API gets the public key only.
       EXCHANGE_SEAL_PUBLIC_KEY: ${EXCHANGE_SEAL_PUBLIC_KEY:-}
+      # The signer of the managed wallets (ADR 0039), on the internal network.
+      SIGNER_URL: http://signer:3002
+      SIGNER_API_TOKEN: ${SIGNER_API_TOKEN:?missing in /opt/defigents/.env}
+    networks: [defigents, signer]
     ports:
       - '127.0.0.1:3311:3001'
     healthcheck:
@@ -149,6 +157,36 @@ services:
         # Smart Money reads Hyperliquid's leaderboard (~47k traders): ~515 MB at its peak.
         limits: { cpus: '1', memory: 1536m }
 
+  # Holds the managed wallets' keys (ADR 0039, 0041). Starts locked; the operator unlocks it from the
+  # operator page. The deploy recreates it only when its content changes (deploy/ci-deploy.sh).
+  signer:
+    <<: *defaults
+    build: { context: ., target: signer }
+    image: defigents/signer:latest
+    networks: [signer]
+    read_only: true
+    environment:
+      NODE_ENV: production
+      SIGNER_DATABASE_URL: postgres://defigents_signer:${SIGNER_DB_PASSWORD:?missing in /opt/defigents/.env}@postgres:5432/defigents
+      SIGNER_API_TOKEN: ${SIGNER_API_TOKEN:?missing in /opt/defigents/.env}
+      SIGNER_HOST: 0.0.0.0
+      SIGNER_PORT: '3002'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3002/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      postgres: { condition: service_healthy }
+    deploy:
+      resources:
+        # Argon2id takes 256 MiB for about a second at each unlock.
+        limits: { cpus: '0.5', memory: 512m }
+
   web:
     <<: *defaults
     build: { context: ., target: web }
@@ -177,3 +215,7 @@ volumes:
 networks:
   defigents:
     name: defigents-prod
+  # No route to the outside: only Postgres, the API and the signer are on it.
+  signer:
+    name: defigents-prod-signer
+    internal: true

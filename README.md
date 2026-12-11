@@ -33,7 +33,7 @@ pnpm install
 cp .env.example .env      # poi compila .env: mai committarlo
 pnpm infra:up             # Postgres + TimescaleDB e Valkey, solo su 127.0.0.1
 pnpm db:migrate           # crea tabelle, ruoli e regole di isolamento
-pnpm db:setup-app-role    # abilita il login del ruolo applicativo (password da .env)
+pnpm db:setup-app-role    # abilita il login del ruolo applicativo e, se in .env, di quello del signer
 pnpm --filter @defigents/secrets init-keys   # chiavi che proteggono le API key degli exchange (in .env, senza stamparle)
 pnpm check                # lint, typecheck, test, formattazione (i test del DB usano Docker)
 pnpm dev                  # API su :3001, web su http://localhost:3000 e worker (snapshot e prezzi)
@@ -60,6 +60,7 @@ apps/
   api/           API Fastify: accesso con passkey, sessioni, sicurezza, registro, wallet e portafoglio
   web/           interfaccia Next.js (installabile come app): portafoglio, wallet, sicurezza, registro
   worker/        job BullMQ su Valkey: scoperta delle chain, snapshot dei saldi, prezzi
+  signer/        custode delle chiavi dei wallet gestiti di Agents (ADR 0039, 0041): rete interna, nessun import dal workspace
 packages/
   adapters-market/     contesto di mercato pubblico: Binance Futures, Bybit, Deribit, Fear & Greed, stablecoin, Polymarket
   adapters-portfolio/  saldi da Alchemy Portfolio, Helius DAS e Zerion

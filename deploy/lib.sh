@@ -14,8 +14,23 @@ require_env_file() {
   chmod 600 "$ENV_FILE"
 }
 
-# Expects the images defigents/node-app:latest and defigents/web:latest to be present.
+# Secrets added after the first deploy: generated once on the VPS, never printed, never overwritten.
+ensure_generated_secret() {
+  local name=$1 bytes=$2
+  if ! grep -q "^${name}=." "$ENV_FILE"; then
+    sed -i "/^${name}=\$/d" "$ENV_FILE"
+    [[ -z $(tail -c1 "$ENV_FILE") ]] || echo >>"$ENV_FILE"
+    printf '%s=%s\n' "$name" "$(openssl rand -hex "$bytes")" >>"$ENV_FILE"
+    echo "Generated $name in $ENV_FILE."
+  fi
+}
+
+# Expects the images defigents/node-app:latest, defigents/web:latest and defigents/signer:latest.
 migrate_and_start() {
+  # The signer's database role and the token the API presents to it (ADR 0039).
+  ensure_generated_secret SIGNER_DB_PASSWORD 24
+  ensure_generated_secret SIGNER_API_TOKEN 32
+
   echo "== Database and Valkey"
   compose up -d --wait postgres valkey
 
@@ -23,8 +38,9 @@ migrate_and_start() {
   compose run --rm tools node packages/db/src/cli/migrate.ts
   compose run --rm tools node packages/db/src/cli/setup-app-role.ts
 
-  echo "== API, worker and web"
-  compose up -d --wait api worker web
+  echo "== Signer, API, worker and web"
+  # Compose recreates the signer only when its image or settings changed: a restart locks it.
+  compose up -d --wait signer api worker web
 
   docker image prune -f >/dev/null
   compose ps

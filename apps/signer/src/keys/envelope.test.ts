@@ -12,7 +12,7 @@ import {
   walletPlace,
   type KdfParams,
 } from './envelope.ts';
-import { EnvelopeError, WrongPassphraseError } from './errors.ts';
+import { EnvelopeError, WeakPassphraseError, WrongPassphraseError } from './errors.ts';
 
 // The lightest parameters the bounds accept: fast tests, same code path as production.
 const LIGHT: KdfParams = { algorithm: 'argon2id', memoryKiB: 19_456, passes: 2, parallelism: 1 };
@@ -62,7 +62,7 @@ describe('platform key', () => {
   });
 
   it('refuses short passphrases and weak or absurd parameters', async () => {
-    await expect(createPlatformKey('too short', LIGHT)).rejects.toBeInstanceOf(WrongPassphraseError);
+    await expect(createPlatformKey('too short', LIGHT)).rejects.toBeInstanceOf(WeakPassphraseError);
     expect(isAcceptableKdf({ ...LIGHT, memoryKiB: 1024 })).toBe(false);
     expect(isAcceptableKdf({ ...LIGHT, passes: 1 })).toBe(false);
     expect(isAcceptableKdf({ ...LIGHT, parallelism: 64 })).toBe(false);

@@ -1,9 +1,10 @@
-export { wipe } from './bytes.ts';
+export { equalBytes, wipe } from './bytes.ts';
 export { EVM_PATH, SOLANA_PATH } from './derivation.ts';
 export {
   assertPassphraseStrength,
   createPlatformKey,
   DEFAULT_KDF,
+  isAcceptableKdf,
   MIN_PASSPHRASE_LENGTH,
   openPlatformKey,
   openWalletSecret,
@@ -14,11 +15,12 @@ export {
   type PlatformKeyRecord,
   type SealedWalletKey,
 } from './envelope.ts';
-export { EnvelopeError, InvalidSecretError, WrongPassphraseError } from './errors.ts';
+export { EnvelopeError, InvalidSecretError, WeakPassphraseError, WrongPassphraseError } from './errors.ts';
 export {
   confirmationMatches,
   generateMnemonic,
   NEW_PHRASE_WORDS,
+  wordCount,
   pickConfirmationPositions,
   type ConfirmationAnswer,
 } from './mnemonic.ts';

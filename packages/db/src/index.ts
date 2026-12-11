@@ -98,16 +98,6 @@ export {
   type TrackedBalanceRecord,
   type TraderCandidateRecord,
 } from './smart-money.ts';
-export {
-  createSignerPlatform,
-  deleteManagedKey,
-  insertManagedKey,
-  readManagedKey,
-  readSignerPlatform,
-  rotateSignerPlatform,
-  type ManagedKeyRecord,
-  type SignerPlatformRecord,
-} from './signer-keys.ts';
 export { tenantBalanceSnapshots } from './views.ts';
 export {
   marketFiguresBetween,

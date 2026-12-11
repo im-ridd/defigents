@@ -1,0 +1,103 @@
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ABANDON, LIGHT_KDF, PASSPHRASE, TENANT_A, WALLET_1 } from '../../test/fixtures.ts';
+import { createMemoryStore } from '../../test/memory-store.ts';
+import type { LogFields } from '../log.ts';
+import { createVault } from '../vault/vault.ts';
+import { createSignerServer } from './server.ts';
+
+// Low-entropy stand-in: the signer only checks it is the same string.
+const TOKEN = 'x'.repeat(40);
+const REF = { tenantId: TENANT_A, walletId: WALLET_1 };
+
+let server: Server;
+let base: string;
+let logs: string[];
+
+beforeEach(async () => {
+  const store = createMemoryStore();
+  store.addWallet(REF);
+  logs = [];
+  server = createSignerServer({
+    vault: createVault({ store, kdf: LIGHT_KDF }),
+    apiToken: TOKEN,
+    log: (event: string, fields?: LogFields) => logs.push(JSON.stringify({ event, ...fields })),
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterEach(async () => {
+  await new Promise((resolve) => server.close(resolve));
+});
+
+async function call(
+  path: string,
+  body?: unknown,
+  token = TOKEN,
+): Promise<{ status: number; json: unknown; cache: string | null }> {
+  const response = await fetch(`${base}${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
+  });
+  return { status: response.status, json: await response.json(), cache: response.headers.get('cache-control') };
+}
+
+const errorCode = (json: unknown): string | undefined => (json as { error?: { code?: string } }).error?.code;
+
+describe('signer HTTP API', () => {
+  it('answers the health check without a token and everything else only with it', async () => {
+    expect((await fetch(`${base}/health`)).status).toBe(200);
+    const denied = await call('/status', undefined, 'wrong-token');
+    expect(denied.status).toBe(401);
+    expect(errorCode(denied.json)).toBe('UNAUTHORIZED');
+    expect((await call('/status')).json).toEqual({ state: 'uninitialized' });
+  });
+
+  it('goes through the platform life cycle', async () => {
+    expect((await call('/platform/initialize', { passphrase: 'short' })).status).toBe(422);
+    expect((await call('/platform/initialize', { passphrase: PASSPHRASE })).json).toEqual({ ok: true });
+    expect((await call('/platform/lock', {})).json).toEqual({ ok: true });
+    const locked = await call('/wallets/create', REF);
+    expect(locked.status).toBe(423);
+    expect(errorCode(locked.json)).toBe('SIGNER_LOCKED');
+    const wrong = await call('/platform/unlock', { passphrase: 'wrong passphrase, sorry' });
+    expect(errorCode(wrong.json)).toBe('WRONG_PASSPHRASE');
+    expect((await call('/platform/unlock', { passphrase: PASSPHRASE })).json).toEqual({ ok: true });
+    expect((await call('/status')).json).toEqual({ state: 'unlocked' });
+  });
+
+  it('creates, imports and exports wallets without ever logging a secret', async () => {
+    await call('/platform/initialize', { passphrase: PASSPHRASE });
+    const created = await call('/wallets/create', REF);
+    expect(created.cache).toBe('no-store');
+    const { phrase, confirmPositions } = created.json as { phrase: string; confirmPositions: number[] };
+    const words = phrase.split(' ');
+    const confirmed = await call('/wallets/confirm', {
+      ...REF,
+      answers: confirmPositions.map((position) => ({ position, word: words[position - 1] })),
+    });
+    expect(confirmed.json).toEqual({ confirmed: true });
+    const exported = await call('/wallets/export', REF);
+    expect(exported.json).toEqual({ secret: phrase });
+    expect(exported.cache).toBe('no-store');
+
+    const again = await call('/wallets/import', { ...REF, secret: ABANDON });
+    expect(errorCode(again.json)).toBe('KEY_EXISTS');
+    const joined = logs.join('\n');
+    for (const secret of [phrase, PASSPHRASE, ABANDON, ...words.slice(0, 3)]) expect(joined).not.toContain(secret);
+  });
+
+  it('refuses malformed requests', async () => {
+    expect(errorCode((await call('/wallets/export', '{not json')).json)).toBe('INVALID_REQUEST');
+    expect(errorCode((await call('/wallets/export', { tenantId: 'x', walletId: WALLET_1 })).json)).toBe(
+      'INVALID_REQUEST',
+    );
+    expect(errorCode((await call('/nope', {})).json)).toBe('NOT_FOUND');
+    const huge = await call('/wallets/import', { ...REF, secret: 'a'.repeat(20_000) });
+    expect(huge.status).toBe(413);
+    expect(logs.some((line) => line.includes('/nope'))).toBe(false);
+  });
+});

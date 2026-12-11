@@ -1,0 +1,23 @@
+/**
+ * The signer's log: one JSON line per event, with a closed set of fields. Request bodies, phrases,
+ * keys and passphrases have no field here, so they cannot reach the log by mistake.
+ */
+export interface LogFields {
+  method?: string;
+  path?: string;
+  status?: number;
+  ms?: number;
+  code?: string;
+  /** Class and system or SQLSTATE code of an unexpected error; never its message. */
+  error?: string;
+  state?: string;
+  count?: number;
+  host?: string;
+  port?: number;
+}
+
+export type Logger = (event: string, fields?: LogFields) => void;
+
+export const jsonLogger: Logger = (event, fields = {}) => {
+  process.stdout.write(`${JSON.stringify({ time: new Date().toISOString(), service: 'signer', event, ...fields })}\n`);
+};
