@@ -26,6 +26,13 @@ export interface EvmChain {
    * fee goes to the bootloader as such a transfer (research §8).
    */
   readonly nativeViaLogs?: { readonly token: string; readonly feeCollector: string } | undefined;
+  /**
+   * Contract that prices the L1 data fee charged on top of gas (`getL1Fee(bytes)`): the OP Stack's
+   * GasPriceOracle and Scroll's L1GasPriceOracle. Absent where the fee is all in gas (Arbitrum, Linea).
+   */
+  readonly l1FeeOracle?: `0x${string}` | undefined;
+  /** Managed wallets can send from this chain (Agents 2); zkSync's gas units do not fit the signer's checks. */
+  readonly transfers: boolean;
 }
 
 const MULTICALL3 = '0xca11bde05977b3631167028862be2a173976ca11';
@@ -33,6 +40,8 @@ const ZKSYNC_MULTICALL3 = '0xf9cda624fbc7e059355ce98a31693d299facd963';
 const ETH = 60;
 /** WETH predeploy of the OP Stack chains. */
 const OP_WETH = '0x4200000000000000000000000000000000000006';
+/** GasPriceOracle predeploy of the OP Stack chains. */
+const OP_GAS_ORACLE = '0x420000000000000000000000000000000000000f';
 
 interface ChainSpec {
   name: string;
@@ -44,6 +53,8 @@ interface ChainSpec {
   nativeAliases?: string[];
   wrappedNative?: string;
   nativeViaLogs?: { token: string; feeCollector: string };
+  l1FeeOracle?: `0x${string}`;
+  transfers?: false;
 }
 
 function defineChain(evmId: number, spec: ChainSpec): EvmChain {
@@ -60,6 +71,8 @@ function defineChain(evmId: number, spec: ChainSpec): EvmChain {
     nativeAliases: spec.nativeAliases ?? [],
     wrappedNative: spec.wrappedNative,
     nativeViaLogs: spec.nativeViaLogs,
+    l1FeeOracle: spec.l1FeeOracle,
+    transfers: spec.transfers ?? true,
   };
 }
 
@@ -87,6 +100,7 @@ export const EVM_CHAINS: readonly EvmChain[] = [
     alchemy: 'base-mainnet',
     drpc: 'base',
     wrappedNative: OP_WETH,
+    l1FeeOracle: OP_GAS_ORACLE,
   }),
   defineChain(10, {
     name: 'OP Mainnet',
@@ -95,6 +109,7 @@ export const EVM_CHAINS: readonly EvmChain[] = [
     alchemy: 'opt-mainnet',
     drpc: 'optimism',
     wrappedNative: OP_WETH,
+    l1FeeOracle: OP_GAS_ORACLE,
   }),
   defineChain(56, {
     name: 'BNB Smart Chain',
@@ -129,6 +144,7 @@ export const EVM_CHAINS: readonly EvmChain[] = [
     alchemy: 'scroll-mainnet',
     drpc: 'scroll',
     wrappedNative: '0x5300000000000000000000000000000000000004',
+    l1FeeOracle: '0x5300000000000000000000000000000000000002',
   }),
   defineChain(324, {
     name: 'zkSync Era',
@@ -143,6 +159,7 @@ export const EVM_CHAINS: readonly EvmChain[] = [
       token: '0x000000000000000000000000000000000000800a',
       feeCollector: '0x0000000000000000000000000000000000008001',
     },
+    transfers: false,
   }),
   defineChain(146, { name: 'Sonic', symbol: 'S', slip44: 10007, alchemy: 'sonic-mainnet', drpc: 'sonic' }),
   defineChain(80094, {
@@ -166,6 +183,7 @@ export const EVM_CHAINS: readonly EvmChain[] = [
     alchemy: 'unichain-mainnet',
     drpc: 'unichain',
     wrappedNative: OP_WETH,
+    l1FeeOracle: OP_GAS_ORACLE,
   }),
   defineChain(81457, {
     name: 'Blast',
@@ -173,6 +191,7 @@ export const EVM_CHAINS: readonly EvmChain[] = [
     slip44: ETH,
     drpc: 'blast',
     wrappedNative: '0x4300000000000000000000000000000000000004',
+    l1FeeOracle: OP_GAS_ORACLE,
   }),
   defineChain(100, { name: 'Gnosis', symbol: 'XDAI', slip44: 700, drpc: 'gnosis' }),
   // Cronos (block 1b-2, ADR 0030): no Alchemy; history from its explorer, CRO is SLIP-44 394.

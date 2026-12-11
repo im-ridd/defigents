@@ -1,11 +1,14 @@
+import { TransferRefusedError } from '@defigents/core';
 import { z } from 'zod';
 import {
+  DestinationNotAllowedError,
   InvalidSecretError,
   NotFoundError,
   SignerLockedError,
   SignerSetupError,
   SignerUnavailableError,
   TooManyAttemptsError,
+  WalletPausedError,
   WalletStateError,
   WeakPassphraseError,
   WrongPassphraseError,
@@ -44,6 +47,23 @@ export interface ConfirmationAnswer {
   word: string;
 }
 
+/** A transfer for the signer to check and sign (Agents 2): the unsigned transaction and where it should go. */
+export type SignTransferRequest = WalletRef & { transaction: string; destination: string } & (
+    { family: 'eip155'; chainId: number } | { family: 'solana' }
+  );
+
+export interface SignedTransfer {
+  /** `0x` hex (EVM) or base64 (Solana): the bytes to broadcast. */
+  signed: string;
+  /** Transaction hash (EVM) or signature (Solana). */
+  hash: string;
+  /** Who the transaction pays, as the signer read it. */
+  recipient: string;
+  /** Token contract or mint; null for the chain's coin. */
+  token: string | null;
+  amount: string;
+}
+
 export interface Signer {
   state(): Promise<SignerState>;
   initialize(passphrase: string): Promise<void>;
@@ -55,6 +75,7 @@ export interface Signer {
   confirmWallet(ref: WalletRef, answers: readonly ConfirmationAnswer[]): Promise<boolean>;
   importWallet(ref: WalletRef, secret: string): Promise<SignerImportedWallet>;
   exportWallet(ref: WalletRef): Promise<string>;
+  signTransfer(request: SignTransferRequest): Promise<SignedTransfer>;
 }
 
 /** The signer answered something this client does not expect: a bug or a wrong token, never the user's fault. */
@@ -71,6 +92,7 @@ export const noSigner: Signer = {
   confirmWallet: () => Promise.reject(notConfigured()),
   importWallet: () => Promise.reject(notConfigured()),
   exportWallet: () => Promise.reject(notConfigured()),
+  signTransfer: () => Promise.reject(notConfigured()),
 };
 
 function notConfigured(): SignerUnavailableError {
@@ -79,7 +101,14 @@ function notConfigured(): SignerUnavailableError {
 
 const addresses = z.object({ evm: z.string().optional(), solana: z.string().optional() });
 const okAnswer = z.object({ ok: z.literal(true) });
-const errorAnswer = z.object({ error: z.object({ code: z.string() }) });
+const errorAnswer = z.object({ error: z.object({ code: z.string(), message: z.string().max(300).optional() }) });
+const signedTransfer = z.object({
+  signed: z.string().min(1),
+  hash: z.string().min(1),
+  recipient: z.string().min(1),
+  token: z.string().nullable(),
+  amount: z.string().regex(/^\d+$/),
+});
 
 /** Platform operations derive Argon2id keys (about a second each) and may re-seal every wallet key. */
 const PLATFORM_TIMEOUT_MS = 60_000;
@@ -88,8 +117,27 @@ const STATUS_TIMEOUT_MS = 3_000;
 
 const NOT_FOUND_CODES = new Set(['KEY_NOT_FOUND', 'WALLET_NOT_FOUND']);
 
+/** The signer's refusals of a transfer (Agents 2); its messages are written for the user. */
+function transferError(code: string, message: string | undefined): Error | undefined {
+  switch (code) {
+    case 'TX_REFUSED':
+      return new TransferRefusedError(
+        'rejected',
+        `The signer refused this transaction: ${message ?? 'not a plain transfer'}`,
+      );
+    case 'DESTINATION_NOT_ALLOWED':
+      return new DestinationNotAllowedError();
+    case 'WALLET_PAUSED':
+      return new WalletPausedError();
+    default:
+      return undefined;
+  }
+}
+
 /** The signer's error code as the API's typed error; undefined when it is not the user's concern. */
-function knownError(code: string): Error | undefined {
+function knownError(code: string, message?: string): Error | undefined {
+  const transfer = transferError(code, message);
+  if (transfer) return transfer;
   switch (code) {
     case 'SIGNER_LOCKED':
       return new SignerLockedError();
@@ -114,7 +162,7 @@ function knownError(code: string): Error | undefined {
 function answerError(status: number, payload: unknown): Error {
   const parsed = errorAnswer.safeParse(payload);
   const code = parsed.success ? parsed.data.error.code : 'UNKNOWN';
-  const known = knownError(code);
+  const known = knownError(code, parsed.success ? parsed.data.error.message : undefined);
   if (known) return known;
   const detail = `signer answered ${String(status)} ${code}`;
   // The signer's own trouble (its database, a crash) is an outage; anything else is a bug here.
@@ -203,6 +251,10 @@ export class HttpSigner implements Signer {
   async exportWallet(ref: WalletRef): Promise<string> {
     const answer = await this.#call('/wallets/export', ref, WALLET_TIMEOUT_MS, z.object({ secret: z.string().min(1) }));
     return answer.secret;
+  }
+
+  signTransfer(request: SignTransferRequest): Promise<SignedTransfer> {
+    return this.#call('/sign/transfer', request, WALLET_TIMEOUT_MS, signedTransfer);
   }
 
   async #call<S extends z.ZodType>(

@@ -1,14 +1,17 @@
 import { createHash } from 'node:crypto';
 import type {
   ConfirmationAnswer,
+  SignedTransfer,
   Signer,
   SignerAddresses,
   SignerCreatedWallet,
   SignerImportedWallet,
   SignerState,
+  SignTransferRequest,
   WalletRef,
 } from '../../src/agents/signer-client.ts';
 import {
+  DestinationNotAllowedError,
   InvalidSecretError,
   NotFoundError,
   SignerLockedError,
@@ -108,5 +111,28 @@ export class FakeSigner implements Signer {
     const secret = this.secrets.get(this.#key(ref));
     if (secret === undefined) throw new NotFoundError('Wallet not found');
     return Promise.resolve(secret);
+  }
+
+  /** Transfers signed, as asked. */
+  readonly transfers: SignTransferRequest[] = [];
+  /** Set to make the signer refuse the destination, as the real one does outside the book. */
+  refuseDestination = false;
+
+  /**
+   * Reads the fake network's "transaction" (JSON of what it pays) like the real signer reads one,
+   * and answers what it pays: tests can make it lie to see the API refuse to send.
+   */
+  signTransfer(request: SignTransferRequest): Promise<SignedTransfer> {
+    this.#check('signTransfer', true);
+    this.transfers.push(request);
+    if (this.refuseDestination) throw new DestinationNotAllowedError();
+    const paid = JSON.parse(request.transaction) as { to: string; token: string | null; amount: string };
+    return Promise.resolve({
+      signed: `signed:${request.transaction}`,
+      hash: `0x${String(this.transfers.length).padStart(64, '0')}`,
+      recipient: paid.to,
+      token: paid.token,
+      amount: paid.amount,
+    });
   }
 }

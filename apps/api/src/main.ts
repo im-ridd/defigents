@@ -1,5 +1,6 @@
 import { createDatabase } from '@defigents/db';
 import {
+  AGENTS_QUEUE,
   AIRDROP_JOB,
   AIRDROP_QUEUE,
   AIRDROP_FACTS_JOB_ID,
@@ -17,6 +18,7 @@ import {
 import { Queue, QueueEvents } from 'bullmq';
 import { Redis } from 'ioredis';
 import { HttpSigner } from './agents/signer-client.ts';
+import { QueueTransferNetwork } from './agents/transfer-network.ts';
 import { buildApp } from './app.ts';
 import { MemoryFlowStore, type FlowStore } from './auth/flows.ts';
 import { ValkeyFlowStore } from './auth/valkey-flow-store.ts';
@@ -81,7 +83,13 @@ function openQueues(redis: Redis) {
       { jobId: AIRDROP_POINTS_JOB_ID, removeOnComplete: true, removeOnFail: true },
     );
   };
+  // Transfers of managed wallets (Agents 2): built and broadcast by the worker while the user waits.
+  const agentsQueue = new Queue(AGENTS_QUEUE, { connection: redis });
+  const agentsEvents = new QueueEvents(AGENTS_QUEUE, { connection: redis.duplicate({ maxRetriesPerRequest: null }) });
+  const transferNetwork = new QueueTransferNetwork(agentsQueue, agentsEvents);
   const close = async (): Promise<void> => {
+    await agentsEvents.close();
+    await agentsQueue.close();
     await queue.close();
     await historyQueue.close();
     for (const smartMoney of smartMoneyQueues.values()) await smartMoney.close();
@@ -99,6 +107,7 @@ function openQueues(redis: Redis) {
     airdropFactsKickoff,
     airdropVenuesKickoff,
     airdropPointsKickoff,
+    transferNetwork,
     close,
   };
 }
@@ -132,6 +141,7 @@ async function main(): Promise<void> {
           airdropFactsKickoff: queues.airdropFactsKickoff,
           airdropVenuesKickoff: queues.airdropVenuesKickoff,
           airdropPointsKickoff: queues.airdropPointsKickoff,
+          transferNetwork: queues.transferNetwork,
           snapshotTrigger: new QueueSnapshotTrigger(queues.queue),
           walletLookups: new QueueWalletLookups(queues.lookupQueue, queues.lookupEvents, (error) =>
             logger.warn?.(error),

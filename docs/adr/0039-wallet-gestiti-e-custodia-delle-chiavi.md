@@ -92,6 +92,11 @@ Vincoli di oggi:
   **trasmissione** le fa chi ha costruito la transazione, con gli RPC che usa già. Il signer non ha bisogno di uscire
   dalla rete interna. Ogni richiesta ha uno **scopo** (per gli invii `transfer`): il signer decodifica la
   transazione e rifiuta qualunque chiamata diversa da quella che lo scopo ammette.
+  - *Come (Agents 2-3):* per gli invii decisi dall'utente costruisce, simula e trasmette il **worker**, che ha già
+    le chiavi RPC (come per le ricerche dell'ADR 0016); l'API controlla, chiede la passkey, passa i byte al signer e
+    li rimanda al worker. Il signer ha anche un **tetto di fee per rete** (gas limit × max fee per gas, nella coin
+    della rete) e firma solo sulle reti di quella tabella: anche un worker compromesso non può bruciare i fondi in
+    commissioni.
 - L'audit di ogni richiesta lo registra l'API nella stessa operazione.
 - **Policy per wallet,** con default per obiettivo, regolabili dall'utente con ri-autenticazione:
   - reti ammesse;

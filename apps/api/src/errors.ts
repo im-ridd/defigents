@@ -229,3 +229,35 @@ export class SignerSetupError extends DomainError {
     this.code = code;
   }
 }
+
+/** Agents 2: one transfer of a wallet at a time, so that two never share a nonce. */
+export class TransferInProgressError extends DomainError {
+  readonly code = 'TRANSFER_IN_PROGRESS';
+  constructor(message = 'Another transfer of this wallet is being prepared: try again in a moment') {
+    super(message);
+  }
+}
+
+export class DestinationNotAllowedError extends DomainError {
+  readonly code = 'DESTINATION_NOT_ALLOWED';
+  constructor(
+    message = 'Funds can go only to another wallet of Agents or to an address of the book, 24 hours after it was added',
+  ) {
+    super(message);
+  }
+}
+
+export class WalletPausedError extends DomainError {
+  readonly code = 'WALLET_PAUSED';
+  constructor(message = 'This wallet is paused, or Agents is: resume it to send') {
+    super(message);
+  }
+}
+
+/** The worker, which reaches the chains, did not answer: nothing was signed or sent. */
+export class TransfersUnavailableError extends DomainError {
+  readonly code = 'TRANSFERS_UNAVAILABLE';
+  constructor(message = 'The network cannot be reached right now: try again later', options?: ErrorOptions) {
+    super(message, options);
+  }
+}

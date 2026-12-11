@@ -729,6 +729,20 @@
       "when": 1797011857949,
       "tag": "0103_withdrawal_addresses_security",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1797017710033,
+      "tag": "0104_agent_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797017722098,
+      "tag": "0105_agent_operations_security",
+      "breakpoints": true
     }
   ]
 }

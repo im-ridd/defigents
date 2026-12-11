@@ -53,6 +53,7 @@ import type {
   PerpAccountReader,
   SmartTraderListProvider,
   TraderLeaderboardProvider,
+  TransferProvider,
   VaultListProvider,
 } from '@defigents/core';
 import { CEX_NAMESPACE, cexChainId, evmChainId, exchangeOfAddress } from '@defigents/core';
@@ -84,6 +85,7 @@ import {
   evmChainByEvmId,
   EvmRpcActivity,
   EvmRpcBalances,
+  EvmTransfers,
   type RpcUrlResolver,
 } from '@defigents/evm';
 import {
@@ -219,6 +221,7 @@ import {
   SolanaRpcActivity,
   SolanaRpcBalances,
   SolanaStakes,
+  SolanaTransfers,
 } from '@defigents/solana';
 import {
   TON_MAINNET,
@@ -357,6 +360,8 @@ interface FamilyAdapters {
 /** Everything the worker serves: the portfolio jobs and the lookups asked by the API. */
 export interface WorkerServices extends PortfolioServices {
   readonly lookups: LookupServices;
+  /** Transfers of managed wallets (Agents 2), in order of preference for each chain. */
+  readonly transfers: readonly TransferProvider[];
   /** Transaction history, in order of preference (ADR 0017). */
   readonly history: readonly HistoryProvider[];
   /** Past daily prices, in order of preference (block 4d). */
@@ -523,6 +528,21 @@ function evmAdapters(ctx: BuildContext): FamilyAdapters {
     balances.push(new ZerionBalances({ apiKey: keys.zerion, http: ctx.http('zerion'), clock: ctx.clock }));
   }
   return { balances, activity: rpc.map((r) => new EvmRpcActivity(options(r))) };
+}
+
+/** Transfers of managed wallets (Agents 2): Alchemy then dRPC for EVM, Helius then the public RPC for Solana. */
+function transferProviders(ctx: BuildContext): TransferProvider[] {
+  const { keys } = ctx.config;
+  const providers: TransferProvider[] = [];
+  const evm = (id: string, service: string, url: RpcUrlResolver) =>
+    new EvmTransfers({ id, http: ctx.http(service, { rpc: true }), url, clock: ctx.clock });
+  if (keys.alchemy) providers.push(evm('alchemy-rpc', 'alchemy', alchemyRpcUrl(keys.alchemy)));
+  if (keys.drpc) providers.push(evm('drpc', 'drpc', drpcUrl(keys.drpc)));
+  const solana = (id: string, service: string, url: string) =>
+    new SolanaTransfers({ id, http: ctx.http(service, { rpc: true, precise: true }), url, clock: ctx.clock });
+  if (keys.helius) providers.push(solana('helius-rpc', 'helius', heliusRpcUrl(keys.helius)));
+  providers.push(solana('solana-rpc', 'solana-public', SOLANA_PUBLIC_RPC));
+  return providers;
 }
 
 function solanaAdapters(ctx: BuildContext): FamilyAdapters {
@@ -1147,6 +1167,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       directories: families.flatMap((f) => f.directories ?? []),
       perpAccounts: hyperliquid.perpAccounts,
     },
+    transfers: transferProviders(ctx),
     history: [...historyAdapters(ctx), ...families.flatMap((f) => f.history ?? [])],
     // Chains that derive some prices come first: they pass the others through to DefiLlama.
     priceHistory: [...families.flatMap((f) => f.priceHistory ?? []), llamaHistory],

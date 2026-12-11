@@ -1,11 +1,14 @@
+import { TransferRefusedError } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import {
+  DestinationNotAllowedError,
   InvalidSecretError,
   NotFoundError,
   SignerLockedError,
   SignerSetupError,
   SignerUnavailableError,
   TooManyAttemptsError,
+  WalletPausedError,
   WrongPassphraseError,
 } from '../errors.ts';
 import { HttpSigner, noSigner, SignerRequestError } from './signer-client.ts';
@@ -67,6 +70,27 @@ describe('HttpSigner', () => {
   ])('turns %s into the API error', async (code, status, type) => {
     const signer = signerWith(fakeFetch(status, { error: { code, message: 'signer message' } }));
     await expect(signer.unlock('passphrase')).rejects.toBeInstanceOf(type);
+  });
+
+  it('asks for a transfer signature and reads what the signer says the transaction pays', async () => {
+    const seen: Seen[] = [];
+    const answer = { signed: '0x02aa', hash: '0xbb', recipient: '0xcc', token: null, amount: '5' };
+    const request = { ...REF, family: 'eip155' as const, chainId: 42_161, transaction: '0x02', destination: '0xcc' };
+    expect(await signerWith(fakeFetch(200, answer, seen)).signTransfer(request)).toEqual(answer);
+    expect(seen[0]).toMatchObject({ url: 'http://localhost:3002/sign/transfer', body: request });
+  });
+
+  it("turns the signer's refusals of a transfer into the API's errors, with its reason", async () => {
+    const request = { ...REF, family: 'solana' as const, transaction: 'AQ==', destination: 'x' };
+    const refuse = (code: string, status: number) =>
+      signerWith(fakeFetch(status, { error: { code, message: 'only a plain transfer can be signed' } }))
+        .signTransfer(request)
+        .catch((error: unknown) => error);
+    const refused = await refuse('TX_REFUSED', 422);
+    expect(refused).toBeInstanceOf(TransferRefusedError);
+    expect((refused as Error).message).toMatch(/only a plain transfer/u);
+    expect(await refuse('DESTINATION_NOT_ALLOWED', 403)).toBeInstanceOf(DestinationNotAllowedError);
+    expect(await refuse('WALLET_PAUSED', 423)).toBeInstanceOf(WalletPausedError);
   });
 
   it('calls a network failure or a timeout unavailable', async () => {

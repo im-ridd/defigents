@@ -21,6 +21,9 @@ import { AgentsRepository } from './agents/agents-repository.ts';
 import { AgentsService } from './agents/agents-service.ts';
 import { noSigner, type Signer } from './agents/signer-client.ts';
 import { SignerOperatorService } from './agents/signer-operator.ts';
+import { OperationsRepository } from './agents/operations-repository.ts';
+import { noTransferNetwork, type TransferNetwork } from './agents/transfer-network.ts';
+import { TransferService } from './agents/transfers.ts';
 import { AccountService } from './account/account-service.ts';
 import { AuthService } from './auth/auth-service.ts';
 import { CredentialService } from './auth/credential-service.ts';
@@ -104,6 +107,8 @@ export interface AppDeps {
   airdropPointsKickoff?: () => Promise<void>;
   /** The signer of managed wallets (ADR 0039); absent = Agents shows it as unavailable. */
   signer?: Signer;
+  /** The chains for transfers, through the worker (Agents 2); absent = transfers are unavailable. */
+  transferNetwork?: TransferNetwork;
   /** Clock override for tests. */
   now?: () => Date;
 }
@@ -322,14 +327,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     trigger,
     ...(deps.now ? { now: deps.now } : {}),
   });
+  const agentsAccess = new AgentsAccess({
+    repository: agentsRepository,
+    membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
+    policy: config.session,
+    now: deps.now ?? (() => new Date()),
+  });
   const addressBook = new AddressBookService({
     repository: new AddressBookRepository(deps.db),
-    access: new AgentsAccess({
-      repository: agentsRepository,
-      membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
-      policy: config.session,
-      now: deps.now ?? (() => new Date()),
-    }),
+    access: agentsAccess,
+    ...(deps.now ? { now: deps.now } : {}),
+  });
+  const transfers = new TransferService({
+    operations: new OperationsRepository(deps.db),
+    agents: agentsRepository,
+    access: agentsAccess,
+    signer,
+    network: deps.transferNetwork ?? noTransferNetwork,
     ...(deps.now ? { now: deps.now } : {}),
   });
   const signerOperator = new SignerOperatorService({
@@ -356,7 +370,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });
-  await app.register(agentsRoutes(agents, addressBook, signerOperator), { prefix: '/api' });
+  await app.register(agentsRoutes(agents, addressBook, signerOperator, transfers), { prefix: '/api' });
   await app.register(smartMoneyRoutes(smartMoney, positioning, market), { prefix: '/api' });
   await app.register(airdropRoutes({ airdrops, inbox: airdropInbox, alerts: airdropAlerts, radar: airdropRadar }), {
     prefix: '/api',

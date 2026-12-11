@@ -264,3 +264,76 @@ export const AIRDROP_VENUES_JOB_ID = 'refresh-airdrop-venues-on-request';
 
 /** One pending points reading on request: the API asks for one when a card read by address is tracked. */
 export const AIRDROP_POINTS_JOB_ID = 'refresh-airdrop-points-on-request';
+
+/**
+ * Transfers of managed wallets (Agents 2, ADR 0039): the API asks the worker, which holds the RPC
+ * keys, to build and simulate a transfer and to broadcast it once the signer signed it; then the
+ * worker follows it on-chain. Request/response over a dedicated queue, like the lookups.
+ */
+export const AGENTS_QUEUE = 'agents';
+
+export const AGENTS_JOB = {
+  prepareTransfer: 'prepare-transfer',
+  broadcastTransfer: 'broadcast-transfer',
+  trackTransfer: 'track-transfer',
+} as const;
+
+const baseUnits = z.string().regex(/^\d{1,78}$/);
+const refusedTransfer = z.object({
+  status: z.literal('refused'),
+  reason: z.enum(['unsupported', 'insufficient-funds', 'rejected']),
+  message: z.string().max(300),
+});
+
+export const prepareTransferData = z.object({
+  chain: z.string().min(3).max(100),
+  asset: z.string().min(3).max(200),
+  from: z.string().min(1).max(100),
+  to: z.string().min(1).max(100),
+  amount: z.union([baseUnits, z.literal('max')]),
+});
+export type PrepareTransferData = z.infer<typeof prepareTransferData>;
+
+export const prepareTransferResult = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('ready'),
+    amount: baseUnits,
+    fee: baseUnits,
+    maxFee: baseUnits,
+    transaction: z.string().min(1).max(8192),
+  }),
+  refusedTransfer,
+]);
+export type PrepareTransferResult = z.infer<typeof prepareTransferResult>;
+
+export const broadcastTransferData = z.object({
+  chain: z.string().min(3).max(100),
+  signed: z.string().min(1).max(8192),
+});
+export type BroadcastTransferData = z.infer<typeof broadcastTransferData>;
+
+export const broadcastTransferResult = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('sent'), hash: z.string().min(1).max(200) }),
+  refusedTransfer,
+]);
+export type BroadcastTransferResult = z.infer<typeof broadcastTransferResult>;
+
+/** One round of following a sent operation; the worker schedules the next while it is pending. */
+export const trackTransferData = z.object({
+  tenantId: z.uuid(),
+  operationId: z.uuid(),
+  round: z.number().int().min(0).max(1000),
+});
+export type TrackTransferData = z.infer<typeof trackTransferData>;
+
+/** Options of every round: an outage is retried a few times before the round is given up. */
+export const TRACK_TRANSFER_OPTIONS = {
+  attempts: 5,
+  backoff: { type: 'exponential', delay: 30_000 },
+  removeOnComplete: true,
+  removeOnFail: 100,
+} as const;
+
+export function trackTransferJobId(operationId: string, round: number): string {
+  return `track-${operationId}-${String(round)}`;
+}

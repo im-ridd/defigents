@@ -57,11 +57,24 @@
      del signer). Nessuna firma prima di tutti i controlli; chiavi di firma in memoria dopo il primo uso e
      cancellate al blocco. Errori `TX_REFUSED` (422), `DESTINATION_NOT_ALLOWED` (403), `WALLET_PAUSED` (423).
      Test incrociati con viem (solo in sviluppo: l'immagine del signer resta senza).
-3. **2-3 — Invio dall'API.**
+3. **2-3 — Invio dall'API.** *Fatto il 2026-12-11.*
    - Costruzione della transazione: nonce e fee EIP-1559 su EVM, account del token su Solana; "Max" che lascia il
      gas.
    - Simulazione, passkey, firma, trasmissione.
    - Registro delle operazioni (stato, hash, tempi) e job del worker che segue la conferma e poi aggiorna i saldi.
+   - *Fatto così:* costruisce, simula e trasmette il **worker** (ha le chiavi RPC, come per le ricerche dell'ADR
+     0016), su una coda `agents` a domanda e risposta; l'API controlla wallet, pausa e destinazione, chiede la
+     passkey, passa i byte al signer, verifica che la transazione firmata paghi chi è stato chiesto e la rimanda al
+     worker. Nuova capacità `TransferProvider` (core) con contract test; adapter `EvmTransfers` (Alchemy, dRPC:
+     `eth_estimateGas` come simulazione, fee EIP-1559 dall'ultimo blocco, fee L1 su OP Stack e Scroll) e
+     `SolanaTransfers` (Helius, RPC pubblico: messaggio legacy, compute budget dalla simulazione, account del token
+     del destinatario aperto se manca). Fixture registrate su indirizzi pubblici, nulla firmato né inviato.
+     Tabella `agent_operations` (migrazioni 0104–0105): un invio alla volta per wallet, hash salvato prima della
+     trasmissione, stati `preparing` → `sent` → `confirmed` / `failed` / `dropped`; il worker la segue a intervalli
+     crescenti e poi aggiorna i saldi del workspace. Rotte `POST …/wallets/:id/transfers/quote` (senza passkey),
+     `POST …/wallets/:id/transfers` (con passkey) e `GET …/agents/operations`; audit `agents.transfer.sent` /
+     `refused`. Nel signer un tetto di fee per rete (zkSync escluso) al posto del solo tetto di gas, che su Arbitrum
+     sarebbe stato troppo stretto.
 4. **2-4 — Web.**
    - Finestra "Send" dal wallet: rete, coin, importo, destinazione scelta tra quelle ammesse, riepilogo con la fee
      stimata.

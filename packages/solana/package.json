@@ -14,7 +14,8 @@
     "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts",
     "record-fixtures:names": "node --env-file=../../.env scripts/record-names.ts",
     "record-fixtures:history": "node --env-file=../../.env scripts/record-history.ts",
-    "record-fixtures:staking": "node scripts/record-staking.ts"
+    "record-fixtures:staking": "node scripts/record-staking.ts",
+    "record-fixtures:transfers": "node --env-file=../../.env scripts/record-transfers.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",

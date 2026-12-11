@@ -30,3 +30,4 @@ export {
   type RebuildInput,
 } from './history/rebuild.ts';
 export { AAVE_V3_POOLS, AaveHealth, decodeAccountData, type AaveHealthOptions } from './aave.ts';
+export { EvmTransfers, type EvmTransfersOptions } from './transfers.ts';

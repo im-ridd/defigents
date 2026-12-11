@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant } from '../src/context.ts';
 import {
+  agentOperations,
   agentsActivations,
   managedKeys,
   managedWallets,
@@ -367,5 +368,72 @@ describe('the address book of withdrawals (Agents 2)', () => {
       /permission denied/,
       '42501',
     );
+  });
+});
+
+describe('the operations of managed wallets (Agents 2)', () => {
+  const transfer = (ws: Workspace, walletId: string) => ({
+    tenantId: ws.tenantId,
+    walletId,
+    chainId: 'eip155:42161',
+    assetId: 'eip155:42161/slip44:60',
+    destination: evm(),
+  });
+
+  it('hold a wallet while one is prepared, and move only through their states', async () => {
+    const walletId = await addManagedWallet(alice, 'active');
+    const [first] = await withTenant(app.db, alice, (tx) =>
+      tx.insert(agentOperations).values(transfer(alice, walletId)).returning(),
+    );
+    if (!first) throw new Error('operation not inserted');
+    // A second transfer of the same wallet waits for the first: they would share a nonce.
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.insert(agentOperations).values(transfer(alice, walletId))),
+      /agent_operations_preparing_idx/,
+      '23505',
+    );
+    // Sent means a transaction hash exists.
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) =>
+        tx.update(agentOperations).set({ status: 'sent' }).where(eq(agentOperations.id, first.id)),
+      ),
+      /agent_operations_sent/,
+      '23514',
+    );
+    await withTenant(app.db, alice, (tx) =>
+      tx
+        .update(agentOperations)
+        .set({ status: 'sent', txHash: '0xabc', amount: '5', fee: '1', sentAt: new Date() })
+        .where(eq(agentOperations.id, first.id)),
+    );
+    await withTenant(app.db, alice, (tx) => tx.insert(agentOperations).values(transfer(alice, walletId)));
+    for (const change of ['destination', 'chain_id', 'created_by']) {
+      await expectDbRefusal(
+        withTenant(app.db, alice, (tx) =>
+          tx.execute(sql.raw(`UPDATE agent_operations SET ${change} = NULL WHERE id = '${first.id}'`)),
+        ),
+        /permission denied/,
+        '42501',
+      );
+    }
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.delete(agentOperations).where(eq(agentOperations.id, first.id))),
+      /permission denied/,
+      '42501',
+    );
+  });
+
+  it('stay inside their workspace and out of the signer', async () => {
+    const walletId = await addManagedWallet(alice, 'active');
+    await withTenant(app.db, alice, (tx) => tx.insert(agentOperations).values(transfer(alice, walletId)));
+    const seenByBob = await withTenant(app.db, bob, (tx) =>
+      tx.select().from(agentOperations).where(eq(agentOperations.walletId, walletId)),
+    );
+    expect(seenByBob).toEqual([]);
+    await expectDbRefusal(
+      withTenant(app.db, bob, (tx) => tx.insert(agentOperations).values(transfer(alice, walletId))),
+      /row-level security/,
+    );
+    await expectDbRefusal(signer.db.execute(sql.raw('SELECT 1 FROM agent_operations')), /permission denied/, '42501');
   });
 });

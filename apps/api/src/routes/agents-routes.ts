@@ -1,6 +1,8 @@
 import {
   activateAgentsBody,
   addWithdrawalAddressBody,
+  agentOperationsResponse,
+  agentOperationView,
   agentsStatusResponse,
   changeSignerPassphraseBody,
   confirmManagedWalletBody,
@@ -15,6 +17,8 @@ import {
   signerPassphraseBody,
   signerUnlockBody,
   tenantParams,
+  transferBody,
+  transferQuoteResponse,
   updateManagedWalletBody,
   withdrawalAddressesResponse,
   withdrawalAddressParams,
@@ -25,6 +29,7 @@ import { z } from 'zod';
 import type { AddressBookService } from '../agents/address-book.ts';
 import type { AgentsService } from '../agents/agents-service.ts';
 import type { SignerOperatorService } from '../agents/signer-operator.ts';
+import type { TransferService } from '../agents/transfers.ts';
 import { requireSession } from '../http/session.ts';
 
 const ok = z.object({ ok: z.literal(true) });
@@ -39,6 +44,7 @@ export function agentsRoutes(
   agents: AgentsService,
   addressBook: AddressBookService,
   operator: SignerOperatorService,
+  transfers: TransferService,
 ): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.addHook('onSend', (_request, reply, payload, next) => {
@@ -162,6 +168,28 @@ export function agentsRoutes(
         await addressBook.remove(requireSession(request), request.params.tenantId, request.params.addressId);
         return { ok: true as const };
       },
+    );
+
+    // Transfers of managed wallets and the operations log (Agents 2).
+    app.post(
+      `${wallet}/transfers/quote`,
+      { schema: { tags, params: managedWalletParams, body: transferBody, response: { 200: transferQuoteResponse } } },
+      (request) =>
+        transfers.quote(requireSession(request), request.params.tenantId, request.params.walletId, request.body),
+    );
+    app.post(
+      `${wallet}/transfers`,
+      { schema: { tags, params: managedWalletParams, body: transferBody, response: { 201: agentOperationView } } },
+      async (request, reply) => {
+        const { tenantId, walletId } = request.params;
+        const operation = await transfers.send(requireSession(request), tenantId, walletId, request.body);
+        return reply.code(201).send(operation);
+      },
+    );
+    app.get(
+      `${base}/operations`,
+      { schema: { tags, params: tenantParams, response: { 200: agentOperationsResponse } } },
+      (request) => transfers.list(requireSession(request), request.params.tenantId),
     );
 
     const operatorTags = ['operator'];

@@ -111,4 +111,29 @@ describe('Solana transfers', () => {
     versioned[0] = 0x80;
     expect(() => parseSolanaMessage(versioned, PAYER)).toThrow(TransactionRefusedError);
   });
+
+  it('reads the transfers the API builds (messages made by @defigents/solana from recorded chain data)', () => {
+    // A public exchange wallet pays; these are fixtures only, never signed.
+    const payer = '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM';
+    const sol = Buffer.from(
+      'AQACBH6MCIdgv94d3c8ywX8gm4JC7lKq8TH6zYjQ6ixtCwby7778x8TgBvFCNu6P1NusjQ/GGenxG9pseCAgEfRd4OEDBkZv5SEXMv/srbpyw5vnvIzlu8X3EmssQ5s6QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0JRgNjamlkzIq3QoB4KrT7G8OBpI16zS70bipdd79WcDAgAFAhwCAAACAAkDECcAAAAAAAADAgABDAIAAABAQg8AAAAAAA==',
+      'base64',
+    );
+    expect(parseSolanaMessage(sol, payer)).toEqual({
+      kind: 'sol',
+      recipient: 'H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS',
+      amount: 1_000_000n,
+    });
+    const token = Buffer.from(
+      'AQAGCX6MCIdgv94d3c8ywX8gm4JC7lKq8TH6zYjQ6ixtCwby3JwtqLmHPteRg2AOwQaHPWLesAUfAKMHKQCy0IFiRCLT6oz1rKyozQUgdRIXXEPO9Upd2Z7eIKFrVSU3OPOX3AMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAANNjUk43z3mj6FmyBKM8vuwLG51o2ycueSD/IZ/5iSrfG+nrzvtutOj1l82qryXQxsbvkwtL24OR8pgIDRS9dYQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABt324ddloZPZy+FGzut5rBy0he1fWzeROoz1hX7/AKmMlyWPTiSJ8bs9ECkUjg2DC1oTmdr/EIQEjnvY2+n4WVF4tofzq3r23gykbgSJHpH+ANX0bSFRu8C0LtQxKCm9BAMABQJEQQAAAwAJAxAnAAAAAAAACAYAAQQFBgcBAQcEAgUBAAoMAQAAAAAAAAAG',
+      'base64',
+    );
+    expect(parseSolanaMessage(token, payer)).toMatchObject({
+      kind: 'token',
+      account: associatedTokenAccount('4ZHy3Bvb8BfyeD8BGDRJtma1fTdFGBKcLxKC7BkhwxWS', USDC, SPL_CLASSIC_PROGRAM),
+      mint: USDC,
+      amount: 1n,
+      created: { owner: '4ZHy3Bvb8BfyeD8BGDRJtma1fTdFGBKcLxKC7BkhwxWS' },
+    });
+  });
 });

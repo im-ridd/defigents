@@ -79,6 +79,9 @@ describe('EVM transfers', () => {
       { ...base, to: USDC, value: 1n, data: tokenData(RECIPIENT, 1n) },
       { ...base, to: USDC, value: 0n, data: tokenData(RECIPIENT, 0n) },
       { ...base, gas: MAX_TRANSFER_GAS + 1n },
+      // 2,000,000 gas at 1 gwei: 0.002 ETH is the most a transfer may pay on Arbitrum.
+      { ...base, gas: MAX_TRANSFER_GAS, maxFeePerGas: 1_000_000_001n },
+      { ...base, chainId: 324 },
       { ...base, accessList: [{ address: USDC, storageKeys: [] }] },
       { ...base, to: undefined, data: '0x6000' },
     ];
@@ -95,5 +98,29 @@ describe('EVM transfers', () => {
     expect(() => parseEvmTransaction(Uint8Array.from(Buffer.from(legacy.slice(2), 'hex')))).toThrow(
       TransactionRefusedError,
     );
+  });
+
+  it('reads the transfers the API builds (made by @defigents/evm from recorded chain data)', () => {
+    const bytes = (hex: string): Uint8Array => Uint8Array.from(Buffer.from(hex.slice(2), 'hex'));
+    const coin = parseEvmTransaction(
+      bytes('0x02ea82a4b10e808402625a008265149452908400098527886e0f7030069857d2e4169ee785e8d4a5100080c0'),
+    );
+    expect(coin.transfer).toEqual({
+      chainId: 42_161n,
+      recipient: RECIPIENT.toLowerCase(),
+      token: undefined,
+      amount: 1_000_000_000_000n,
+    });
+    const token = parseEvmTransaction(
+      bytes(
+        '0x02f86c82210546830f424083a7d8c082d4f194833589fcd6edb6e08f4c7c32d4f71b54bda0291380b844a9059cbb00000000000000000000000052908400098527886e0f7030069857d2e4169ee700000000000000000000000000000000000000000000000000000000000f4240c0',
+      ),
+    );
+    expect(token.transfer).toEqual({
+      chainId: 8453n,
+      recipient: RECIPIENT.toLowerCase(),
+      token: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
+      amount: 1_000_000n,
+    });
   });
 });

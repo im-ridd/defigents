@@ -16,7 +16,17 @@ import { PostgresPortfolioStore } from './postgres-store.ts';
 import { PostgresExchangeStore } from './exchange-store.ts';
 import { checkExchangeAccount, readExchangeWallet } from './jobs/exchange-jobs.ts';
 import type { WalletRef } from './store.ts';
-import { HISTORY_JOB, HISTORY_QUEUE, LOOKUP_QUEUE } from '@defigents/jobs';
+import {
+  AGENTS_JOB,
+  AGENTS_QUEUE,
+  HISTORY_JOB,
+  HISTORY_QUEUE,
+  JOB,
+  LOOKUP_QUEUE,
+  refreshJobId,
+  TRACK_TRANSFER_OPTIONS,
+  trackTransferJobId,
+} from '@defigents/jobs';
 import { PostgresHistoryStore } from './history-store.ts';
 import { createHistoryProcessor, planHistory } from './jobs/history-jobs.ts';
 import { backfillPrices } from './jobs/price-backfill.ts';
@@ -26,6 +36,8 @@ import { refreshCampaigns, refreshProtocols, refreshYields } from './jobs/yields
 import { PostgresCandleStore } from './candle-store.ts';
 import { PostgresPriceHistoryStore } from './price-history-store.ts';
 import { createLookupProcessor } from './jobs/lookup-jobs.ts';
+import { createAgentsProcessor } from './jobs/transfer-jobs.ts';
+import { PostgresOperationStore } from './operation-store.ts';
 import { watchJobRuns } from './job-status.ts';
 import { publishWorkerStatus } from './worker-status.ts';
 import { createProcessor, QUEUE_NAME, scheduleRecurringJobs } from './queue.ts';
@@ -134,6 +146,36 @@ async function main(): Promise<void> {
   });
   lookups.on('error', (error) => {
     log.error('lookup worker error', { error: errorText(error) });
+  });
+  // Transfers of managed wallets (Agents 2): built and broadcast while the user waits, then followed.
+  const agentsQueue = new Queue(AGENTS_QUEUE, { connection: redis });
+  const agents = new Worker(
+    AGENTS_QUEUE,
+    createAgentsProcessor({
+      providers: services.transfers,
+      store: new PostgresOperationStore(database.db),
+      schedule: async (data, delay) => {
+        await agentsQueue.add(AGENTS_JOB.trackTransfer, data, {
+          ...TRACK_TRANSFER_OPTIONS,
+          jobId: trackTransferJobId(data.operationId, data.round),
+          delay,
+        });
+      },
+      refresh: async (tenantId) => {
+        await queue.add(
+          JOB.refreshWorkspace,
+          { tenantId },
+          { jobId: refreshJobId(tenantId), removeOnComplete: true, removeOnFail: true },
+        );
+      },
+    }),
+    { connection: redis, concurrency: 4 },
+  );
+  agents.on('failed', (job, error) => {
+    log.warn('agents job failed', { job: job?.name, attempts: job?.attemptsMade, error: errorText(error) });
+  });
+  agents.on('error', (error) => {
+    log.error('agents worker error', { error: errorText(error) });
   });
   // Failed steps kept by earlier versions hold their job ids and would block those histories.
   await historyQueue.clean(0, 10_000, 'failed');
@@ -269,6 +311,8 @@ async function main(): Promise<void> {
     stopStatus();
     await worker.close();
     await lookups.close();
+    await agents.close();
+    await agentsQueue.close();
     await history.close();
     await stopSmartMoney();
     await stopAirdrops();

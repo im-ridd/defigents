@@ -30,6 +30,12 @@ const ERC20_ABI = parseAbi([
 const HexQuantity = z.string().regex(/^0x[0-9a-fA-F]+$/);
 const HexData = z.string().regex(/^0x[0-9a-fA-F]*$/);
 
+const LatestBlock = z.object({ baseFeePerGas: HexQuantity });
+const TxHash = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
+const Receipt = z.object({ status: HexQuantity }).nullable();
+
+const toQuantity = (value: bigint): string => `0x${value.toString(16)}`;
+
 function quantity(service: string, value: unknown): bigint {
   const parsed = HexQuantity.safeParse(value);
   if (!parsed.success) throw new ProviderError(service, 'invalid-response', 'quantità esadecimale non valida');
@@ -55,6 +61,60 @@ export class EvmRpc {
       this.#http.service,
       await jsonRpc(this.#http, this.#url, 'eth_getTransactionCount', [owner, 'latest']),
     );
+  }
+
+  /** The next nonce, counting transactions still in the mempool. */
+  async pendingNonce(owner: string): Promise<bigint> {
+    return quantity(
+      this.#http.service,
+      await jsonRpc(this.#http, this.#url, 'eth_getTransactionCount', [owner, 'pending']),
+    );
+  }
+
+  /** Runs the call against the latest block: an RPC error (a revert) is a `rejected` ProviderError. */
+  async estimateGas(call: { from: string; to: string; value: bigint; data: Hex }): Promise<bigint> {
+    const params = { from: call.from, to: call.to, value: toQuantity(call.value), data: call.data };
+    return quantity(this.#http.service, await jsonRpc(this.#http, this.#url, 'eth_estimateGas', [params]));
+  }
+
+  /** Base fee per gas of the latest block (EIP-1559). */
+  async baseFee(): Promise<bigint> {
+    const block = LatestBlock.safeParse(
+      await jsonRpc(this.#http, this.#url, 'eth_getBlockByNumber', ['latest', false]),
+    );
+    if (!block.success) throw new ProviderError(this.#http.service, 'invalid-response', 'block without base fee');
+    return BigInt(block.data.baseFeePerGas);
+  }
+
+  /** The node's suggestion for the priority fee per gas. */
+  async priorityFee(): Promise<bigint> {
+    return quantity(this.#http.service, await jsonRpc(this.#http, this.#url, 'eth_maxPriorityFeePerGas', []));
+  }
+
+  async call(to: string, data: Hex): Promise<Hex> {
+    const raw = HexData.safeParse(await jsonRpc(this.#http, this.#url, 'eth_call', [{ to, data }, 'latest']));
+    if (!raw.success) throw new ProviderError(this.#http.service, 'invalid-response', 'eth_call without data');
+    return raw.data as Hex;
+  }
+
+  /** Sends a signed transaction; returns the hash the node reports. */
+  async sendRawTransaction(signed: Hex): Promise<string> {
+    const hash = TxHash.safeParse(await jsonRpc(this.#http, this.#url, 'eth_sendRawTransaction', [signed]));
+    if (!hash.success) throw new ProviderError(this.#http.service, 'invalid-response', 'no transaction hash');
+    return hash.data.toLowerCase();
+  }
+
+  /** Whether the node knows the transaction at all (mined or in its mempool). */
+  async knowsTransaction(hash: string): Promise<boolean> {
+    return (await jsonRpc(this.#http, this.#url, 'eth_getTransactionByHash', [hash])) !== null;
+  }
+
+  /** `undefined` while not mined; otherwise whether it succeeded. */
+  async receiptStatus(hash: string): Promise<'success' | 'reverted' | undefined> {
+    const receipt = Receipt.safeParse(await jsonRpc(this.#http, this.#url, 'eth_getTransactionReceipt', [hash]));
+    if (!receipt.success) throw new ProviderError(this.#http.service, 'invalid-response', 'malformed receipt');
+    if (receipt.data === null) return undefined;
+    return BigInt(receipt.data.status) === 1n ? 'success' : 'reverted';
   }
 
   /** Many read-only calls in one eth_call through Multicall3; each call may fail on its own. */

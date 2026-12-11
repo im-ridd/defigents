@@ -27,3 +27,14 @@ export {
   type StakeState,
 } from './stake.ts';
 export { SolanaStakingYields, solanaStakingApr, type SolanaStakingYieldsOptions } from './staking-yields.ts';
+export {
+  ASSOCIATED_TOKEN_PROGRAM,
+  associatedTokenAccount,
+  compileLegacyMessage,
+  COMPUTE_BUDGET_PROGRAM,
+  instructions,
+  SYSTEM_PROGRAM,
+  type AccountMeta,
+  type Instruction,
+} from './message.ts';
+export { SolanaTransfers, type SolanaTransfersOptions } from './transfers.ts';

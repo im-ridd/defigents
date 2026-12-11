@@ -8,10 +8,39 @@ const TYPE_EIP1559 = 0x02;
 /** `transfer(address,uint256)` of an ERC-20 token. */
 const ERC20_TRANSFER = 'a9059cbb';
 /**
- * Gas a plain transfer may ask for: 21,000 for a coin, about 30,000–100,000 for a token. A higher
- * limit has no use here and would only let a bad request burn the wallet's coins in fees.
+ * Gas a plain transfer may ask for. A coin costs 21,000 and a token 30,000–100,000 on most chains, but
+ * Arbitrum counts its L1 cost in gas units too: the limit leaves room for that, and the fee ceiling
+ * below is what really bounds the cost.
  */
-export const MAX_TRANSFER_GAS = 200_000n;
+export const MAX_TRANSFER_GAS = 2_000_000n;
+
+const ETH = 10n ** 18n;
+/** ETH-based rollups with cheap gas: a transfer costs well under a cent. */
+const ROLLUP_CEILING = ETH / 500n;
+
+/**
+ * The chains transfers may be signed on, with the most a transfer may pay in fees there (gas limit ×
+ * max fee per gas, in the coin's smallest unit). Far above a normal transfer even when the network is
+ * busy, far below what a bad request could burn. zkSync is left out: its gas units are not comparable.
+ */
+export const MAX_FEE_BY_CHAIN: ReadonlyMap<bigint, bigint> = new Map([
+  [1n, ETH / 50n], // Ethereum: 0.02 ETH
+  [10n, ROLLUP_CEILING], // OP Mainnet
+  [25n, 20n * ETH], // Cronos: 20 CRO
+  [56n, ETH / 100n], // BNB Smart Chain: 0.01 BNB
+  [100n, ETH / 2n], // Gnosis: 0.5 xDAI
+  [130n, ROLLUP_CEILING], // Unichain
+  [137n, 10n * ETH], // Polygon: 10 POL
+  [146n, 5n * ETH], // Sonic: 5 S
+  [999n, ETH / 20n], // HyperEVM: 0.05 HYPE
+  [8453n, ROLLUP_CEILING], // Base
+  [42_161n, ROLLUP_CEILING], // Arbitrum One
+  [43_114n, ETH / 10n], // Avalanche C-Chain: 0.1 AVAX
+  [59_144n, ROLLUP_CEILING], // Linea
+  [80_094n, ETH / 2n], // Berachain: 0.5 BERA
+  [81_457n, ROLLUP_CEILING], // Blast
+  [534_352n, ROLLUP_CEILING], // Scroll
+]);
 
 /** What an unsigned EVM transaction does, once it is known to be a plain transfer. */
 export interface EvmTransfer {
@@ -75,11 +104,15 @@ export function parseEvmTransaction(raw: Uint8Array): ParsedEvmTransaction {
   if (!Array.isArray(decoded) || decoded.length !== 9) refuse('the transaction does not have nine fields');
   const fields = decoded as RlpItem[];
   const [chainField, nonce, tip, maxFee, gasField, toField, valueField, dataField, accessList] = fields;
-  for (const field of [nonce, tip, maxFee]) rlpInteger(field);
+  rlpInteger(nonce);
+  rlpInteger(tip);
+  const chainId = rlpInteger(chainField);
+  const ceiling = MAX_FEE_BY_CHAIN.get(chainId) ?? refuse('transfers are not enabled on this chain');
   const gas = rlpInteger(gasField);
   if (gas === 0n || gas > MAX_TRANSFER_GAS) refuse('the gas limit does not fit a transfer');
+  if (gas * rlpInteger(maxFee) > ceiling) refuse('the fee could exceed the ceiling of this chain');
   if (!Array.isArray(accessList) || accessList.length > 0) refuse('the transaction has an access list');
-  const transfer = transferOf(rlpInteger(chainField), address(toField), rlpInteger(valueField), bytesField(dataField));
+  const transfer = transferOf(chainId, address(toField), rlpInteger(valueField), bytesField(dataField));
   return { transfer, fields, digest: keccak_256(raw) };
 }
 

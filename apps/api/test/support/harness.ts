@@ -50,6 +50,7 @@ export async function startApp(
     | 'airdropVenuesKickoff'
     | 'airdropPointsKickoff'
     | 'signer'
+    | 'transferNetwork'
     | 'now'
   > = {},
 ): Promise<TestApp> {

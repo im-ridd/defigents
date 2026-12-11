@@ -155,3 +155,60 @@ export const addWithdrawalAddressBody = z.object({
 export type AddWithdrawalAddressBody = z.infer<typeof addWithdrawalAddressBody>;
 
 export const withdrawalAddressParams = tenantParams.extend({ addressId: uuid });
+
+/** Exact base units of a coin or token (ADR 0003). */
+const baseUnits = z.string().regex(/^\d{1,78}$/);
+const caipChain = z.string().regex(/^(?:eip155:\d{1,10}|solana:[1-9A-HJ-NP-Za-km-z]{32})$/);
+
+/**
+ * A transfer from a managed wallet (Agents 2): to an address of the book that is usable, or to
+ * another managed wallet of the workspace. `max` sends all of a token, or all of the coin but the fee.
+ */
+export const transferBody = z.object({
+  chain: caipChain,
+  asset: z.string().min(3).max(200),
+  amount: z.union([z.string().regex(/^[1-9]\d{0,77}$/), z.literal('max')]),
+  destination: z.string().trim().min(1).max(100),
+});
+export type TransferBody = z.infer<typeof transferBody>;
+
+/** What a transfer would do now: the amount sent and its fee in the chain's coin, both in base units. */
+export const transferQuoteResponse = z.object({
+  chain: z.string(),
+  asset: z.string(),
+  destination: z.string(),
+  amount: baseUnits,
+  /** Expected cost: the network fee, plus any token account the transfer opens. */
+  fee: baseUnits,
+  /** The most it can cost. */
+  maxFee: baseUnits,
+});
+export type TransferQuoteResponse = z.infer<typeof transferQuoteResponse>;
+
+/** `preparing` until sent or refused; then `confirmed`, `failed` (fee spent) or `dropped` (nothing spent). */
+export const agentOperationStatus = z.enum(['preparing', 'sent', 'confirmed', 'failed', 'dropped']);
+export type AgentOperationStatus = z.infer<typeof agentOperationStatus>;
+
+export const agentOperationView = z.object({
+  id: uuid,
+  walletId: uuid,
+  kind: z.literal('transfer'),
+  chain: z.string(),
+  asset: z.string(),
+  /** Null until prepared (a `max` not resolved yet, or refused before). */
+  amount: baseUnits.nullable(),
+  destination: z.string(),
+  fee: baseUnits.nullable(),
+  status: agentOperationStatus,
+  /** Transaction hash (EVM) or signature (Solana). */
+  txHash: z.string().nullable(),
+  /** Why it was refused or did not land. */
+  error: z.string().nullable(),
+  createdAt: isoDate,
+  sentAt: isoDate.nullable(),
+  finishedAt: isoDate.nullable(),
+});
+export type AgentOperationView = z.infer<typeof agentOperationView>;
+
+export const agentOperationsResponse = z.object({ operations: z.array(agentOperationView) });
+export type AgentOperationsResponse = z.infer<typeof agentOperationsResponse>;

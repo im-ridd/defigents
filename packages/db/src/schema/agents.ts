@@ -6,6 +6,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
   primaryKey,
   text,
@@ -158,5 +159,52 @@ export const withdrawalAddresses = pgTable(
     unique('withdrawal_addresses_unique').on(t.tenantId, t.family, t.address),
     check('withdrawal_addresses_family', sql`${t.family} IN ('eip155', 'solana')`),
     check('withdrawal_addresses_label', sql`length(${t.label}) BETWEEN 1 AND 60`),
+  ],
+);
+
+/**
+ * What the managed wallets did (Agents 2, the Log tab): one row per transfer, from the moment the API
+ * starts preparing it. `preparing` holds the wallet (one at a time, so two sends never share a nonce)
+ * until the transaction is sent or refused; the worker then follows it to `confirmed`, `failed` or
+ * `dropped`. Amounts are exact base units; `amount` is known once prepared ("max" resolved).
+ */
+export const agentOperations = pgTable(
+  'agent_operations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id').notNull(),
+    walletId: uuid('managed_wallet_id').notNull(),
+    kind: text('kind').notNull().default('transfer'),
+    /** CAIP-2 chain and CAIP-19 asset. */
+    chainId: text('chain_id').notNull(),
+    assetId: text('asset_id').notNull(),
+    amount: numeric('amount', { precision: 78, scale: 0 }),
+    destination: text('destination').notNull(),
+    /** Expected cost in the chain's coin, base units. */
+    fee: numeric('fee', { precision: 78, scale: 0 }),
+    status: text('status').notNull().default('preparing'),
+    /** Transaction hash (EVM) or signature (Solana), stored before it is broadcast. */
+    txHash: text('tx_hash'),
+    /** Why it was refused or failed, in English for the user. */
+    error: text('error'),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'agent_operations_wallet_fk',
+      columns: [t.tenantId, t.walletId],
+      foreignColumns: [managedWallets.tenantId, managedWallets.id],
+    }).onDelete('cascade'),
+    index('agent_operations_tenant_idx').on(t.tenantId, t.createdAt),
+    uniqueIndex('agent_operations_preparing_idx')
+      .on(t.walletId)
+      .where(sql`${t.status} = 'preparing'`),
+    check('agent_operations_kind', sql`${t.kind} IN ('transfer')`),
+    check('agent_operations_status', sql`${t.status} IN ('preparing', 'sent', 'confirmed', 'failed', 'dropped')`),
+    check('agent_operations_sent', sql`${t.status} IN ('preparing', 'failed') OR ${t.txHash} IS NOT NULL`),
   ],
 );

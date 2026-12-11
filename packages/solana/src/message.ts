@@ -1,0 +1,169 @@
+import { base58 } from '@scure/base';
+import { TOKEN_PROGRAMS } from './chain.ts';
+import { programAddress } from './sns.ts';
+
+/**
+ * Legacy Solana messages for plain transfers (Agents 2): the instructions the signer accepts and the
+ * compiler that lays them out. Only the fee payer signs.
+ */
+
+export const SYSTEM_PROGRAM = '11111111111111111111111111111111';
+export const COMPUTE_BUDGET_PROGRAM = 'ComputeBudget111111111111111111111111111111';
+export const ASSOCIATED_TOKEN_PROGRAM = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+
+export interface AccountMeta {
+  readonly address: string;
+  readonly signer: boolean;
+  readonly writable: boolean;
+}
+
+export interface Instruction {
+  readonly program: string;
+  readonly accounts: readonly AccountMeta[];
+  readonly data: Uint8Array;
+}
+
+const meta = (address: string, writable: boolean, signer = false): AccountMeta => ({ address, signer, writable });
+
+function u32(value: number): Uint8Array {
+  const bytes = new Uint8Array(4);
+  new DataView(bytes.buffer).setUint32(0, value, true);
+  return bytes;
+}
+
+function u64(value: bigint): Uint8Array {
+  const bytes = new Uint8Array(8);
+  new DataView(bytes.buffer).setBigUint64(0, value, true);
+  return bytes;
+}
+
+const concat = (...parts: readonly Uint8Array[]): Uint8Array => {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let offset = 0;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+  return out;
+};
+
+/** The account holding `owner`'s tokens of `mint` by convention (Associated Token Account). */
+export function associatedTokenAccount(owner: string, mint: string, program: string): string {
+  return programAddress([base58.decode(owner), base58.decode(program), base58.decode(mint)], ASSOCIATED_TOKEN_PROGRAM);
+}
+
+export function isTokenProgram(program: string): boolean {
+  return (TOKEN_PROGRAMS as readonly string[]).includes(program);
+}
+
+export const instructions = {
+  computeLimit: (units: number): Instruction => ({
+    program: COMPUTE_BUDGET_PROGRAM,
+    accounts: [],
+    data: concat(Uint8Array.of(2), u32(units)),
+  }),
+  /** Price of a compute unit in micro-lamports. */
+  computePrice: (microLamports: bigint): Instruction => ({
+    program: COMPUTE_BUDGET_PROGRAM,
+    accounts: [],
+    data: concat(Uint8Array.of(3), u64(microLamports)),
+  }),
+  systemTransfer: (from: string, to: string, lamports: bigint): Instruction => ({
+    program: SYSTEM_PROGRAM,
+    accounts: [meta(from, true, true), meta(to, true)],
+    data: concat(u32(2), u64(lamports)),
+  }),
+  transferChecked: (
+    token: { program: string; mint: string; decimals: number },
+    source: string,
+    destination: string,
+    owner: string,
+    amount: bigint,
+  ): Instruction => ({
+    program: token.program,
+    accounts: [meta(source, true), meta(token.mint, false), meta(destination, true), meta(owner, false, true)],
+    data: concat(Uint8Array.of(12), u64(amount), Uint8Array.of(token.decimals)),
+  }),
+  /** Opens `owner`'s token account for `mint` if missing, paid by `payer`; does nothing if it exists. */
+  createAccountIdempotent: (
+    token: { program: string; mint: string },
+    payer: string,
+    account: string,
+    owner: string,
+  ): Instruction => ({
+    program: ASSOCIATED_TOKEN_PROGRAM,
+    accounts: [
+      meta(payer, true, true),
+      meta(account, true),
+      meta(owner, false),
+      meta(token.mint, false),
+      meta(SYSTEM_PROGRAM, false),
+      meta(token.program, false),
+    ],
+    data: Uint8Array.of(1),
+  }),
+};
+
+/** Solana's compact-u16 length prefix. */
+function compactLength(length: number): Uint8Array {
+  const bytes: number[] = [];
+  let rest = length;
+  do {
+    let byte = rest & 0x7f;
+    rest >>= 7;
+    if (rest > 0) byte |= 0x80;
+    bytes.push(byte);
+  } while (rest > 0);
+  return Uint8Array.from(bytes);
+}
+
+/** Rank of an account in the message: signers first, writable before read-only in each half. */
+const rank = (m: AccountMeta): number => (m.signer ? 0 : 2) + (m.writable ? 0 : 1);
+
+function accountList(payer: string, list: readonly Instruction[]): AccountMeta[] {
+  const merged = new Map<string, AccountMeta>([[payer, meta(payer, true, true)]]);
+  const add = (m: AccountMeta): void => {
+    const known = merged.get(m.address);
+    merged.set(m.address, known ? meta(m.address, known.writable || m.writable, known.signer || m.signer) : m);
+  };
+  for (const instruction of list) {
+    for (const account of instruction.accounts) add(account);
+    add(meta(instruction.program, false));
+  }
+  // A stable sort keeps the payer first and the order of first use inside each group.
+  return [...merged.values()].sort((a, b) => rank(a) - rank(b));
+}
+
+/** Lays out a legacy message: header, account keys, recent blockhash, compiled instructions. */
+export function compileLegacyMessage(payer: string, list: readonly Instruction[], blockhash: string): Uint8Array {
+  const accounts = accountList(payer, list);
+  const index = new Map(accounts.map((m, i) => [m.address, i]));
+  const at = (address: string): number => index.get(address) ?? 0;
+  const header = Uint8Array.of(
+    accounts.filter((m) => m.signer).length,
+    accounts.filter((m) => m.signer && !m.writable).length,
+    accounts.filter((m) => !m.signer && !m.writable).length,
+  );
+  const compiled = list.map((instruction) =>
+    concat(
+      Uint8Array.of(at(instruction.program)),
+      compactLength(instruction.accounts.length),
+      Uint8Array.from(instruction.accounts.map((m) => at(m.address))),
+      compactLength(instruction.data.length),
+      instruction.data,
+    ),
+  );
+  return concat(
+    header,
+    compactLength(accounts.length),
+    ...accounts.map((m) => base58.decode(m.address)),
+    base58.decode(blockhash),
+    compactLength(compiled.length),
+    ...compiled,
+  );
+}
+
+/** A transaction for simulation: the message behind one empty signature. */
+export function unsignedTransaction(message: Uint8Array): Uint8Array {
+  return concat(Uint8Array.of(1), new Uint8Array(64), message);
+}
