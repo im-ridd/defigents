@@ -27,6 +27,7 @@ export function testConfig(overrides: Partial<ApiConfig> = {}): ApiConfig {
     authRateLimitPerMinute: 1000,
     exposeOpenApi: true,
     exchangeSealKey: undefined,
+    signer: undefined,
     ...overrides,
   };
 }
@@ -48,6 +49,8 @@ export async function startApp(
     | 'airdropFactsKickoff'
     | 'airdropVenuesKickoff'
     | 'airdropPointsKickoff'
+    | 'signer'
+    | 'now'
   > = {},
 ): Promise<TestApp> {
   const config = testConfig(overrides);

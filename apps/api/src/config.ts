@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /** Environment of the API process, validated at startup (fail fast, never print values). */
 const envSchema = z.object({
-  APP_DATABASE_URL: z.string().min(1, 'obbligatoria'),
+  APP_DATABASE_URL: z.string().min(1, 'required'),
   VALKEY_URL: z.string().optional(),
   WEB_ORIGIN: z.url().default('http://localhost:3000'),
   API_HOST: z.string().default('127.0.0.1'),
@@ -32,6 +32,9 @@ const envSchema = z.object({
     .string()
     .regex(/^[A-Za-z0-9_-]*$/)
     .optional(),
+  /** The signer of managed wallets (ADR 0039); both or neither. Without them Agents shows it as unavailable. */
+  SIGNER_URL: z.union([z.url(), z.literal('')]).optional(),
+  SIGNER_API_TOKEN: z.union([z.string().min(32), z.literal('')]).optional(),
 });
 
 export interface SessionPolicy {
@@ -58,6 +61,8 @@ export interface ApiConfig {
   exposeOpenApi: boolean;
   /** Seals exchange credentials for the worker (ADR 0027); undefined: exchanges are off. */
   exchangeSealKey: string | undefined;
+  /** Where the signer listens and its bearer token; undefined: managed wallets are unavailable. */
+  signer: { url: string; token: string } | undefined;
 }
 
 export class ConfigError extends Error {}
@@ -67,9 +72,14 @@ export function loadConfig(env: NodeJS.ProcessEnv): ApiConfig {
   if (!parsed.success) {
     // Names and reasons only: values may be secrets.
     const problems = parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
-    throw new ConfigError(`configurazione non valida (vedi .env.example): ${problems.join('; ')}`);
+    throw new ConfigError(`invalid configuration (see .env.example): ${problems.join('; ')}`);
   }
   const e = parsed.data;
+  const signerUrl = e.SIGNER_URL === '' ? undefined : e.SIGNER_URL;
+  const signerToken = e.SIGNER_API_TOKEN === '' ? undefined : e.SIGNER_API_TOKEN;
+  if ((signerUrl === undefined) !== (signerToken === undefined)) {
+    throw new ConfigError('invalid configuration (see .env.example): SIGNER_URL and SIGNER_API_TOKEN go together');
+  }
   const origin = new URL(e.WEB_ORIGIN);
   return {
     databaseUrl: e.APP_DATABASE_URL,
@@ -88,5 +98,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): ApiConfig {
     authRateLimitPerMinute: e.AUTH_RATE_LIMIT_PER_MINUTE,
     exposeOpenApi: e.NODE_ENV !== 'production',
     exchangeSealKey: e.EXCHANGE_SEAL_PUBLIC_KEY === '' ? undefined : e.EXCHANGE_SEAL_PUBLIC_KEY,
+    signer: signerUrl !== undefined && signerToken !== undefined ? { url: signerUrl, token: signerToken } : undefined,
   };
 }

@@ -16,6 +16,7 @@ import {
 } from '@defigents/jobs';
 import { Queue, QueueEvents } from 'bullmq';
 import { Redis } from 'ioredis';
+import { HttpSigner } from './agents/signer-client.ts';
 import { buildApp } from './app.ts';
 import { MemoryFlowStore, type FlowStore } from './auth/flows.ts';
 import { ValkeyFlowStore } from './auth/valkey-flow-store.ts';
@@ -122,6 +123,7 @@ async function main(): Promise<void> {
     db: database.db,
     flows,
     ...(redis ? { redis } : {}),
+    ...(config.signer ? { signer: new HttpSigner(config.signer) } : {}),
     ...(queues
       ? {
           background: queues.background,
@@ -140,6 +142,7 @@ async function main(): Promise<void> {
   logger.warn = (error) => {
     app.log.warn({ err: error }, 'wallet lookup not answered');
   };
+  if (!config.signer) app.log.warn('SIGNER_URL not set: managed wallets (Agents) are unavailable');
   if (!redis) app.log.warn('VALKEY_URL not set: WebAuthn sessions and rate limits kept in memory (development only)');
 
   const shutdown = async (signal: string): Promise<void> => {
@@ -163,7 +166,7 @@ async function main(): Promise<void> {
 
 main().catch((error: unknown) => {
   // Configuration and connection errors: message only, never connection strings.
-  const message = error instanceof Error ? redactUrls(error.message) : 'errore';
-  console.error(`Avvio API fallito: ${message}`);
+  const message = error instanceof Error ? redactUrls(error.message) : 'error';
+  console.error(`API failed to start: ${message}`);
   process.exitCode = 1;
 });

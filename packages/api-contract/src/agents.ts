@@ -1,0 +1,120 @@
+import { z } from 'zod';
+import { isoDate, uuid } from './common.ts';
+import { tenantParams } from './portfolio.ts';
+
+/**
+ * Agents (ADR 0039, 0040, 0041): managed wallets whose keys the platform's signer holds. Release 1a
+ * creates, imports and exports them; nothing is signed yet. Phrases and keys travel only in the
+ * answers that need them (`Cache-Control: no-store`), never in lists, logs or the audit.
+ */
+
+/** Version of the risk notice a workspace accepts to turn Agents on; a new text bumps it. */
+export const AGENTS_NOTICE_VERSION = 1;
+
+export const walletGoal = z.enum(['trading', 'airdrops', 'arbitrage', 'funding', 'other']);
+export type WalletGoal = z.infer<typeof walletGoal>;
+
+/**
+ * The platform's signer as users see it: `ready` (unlocked), `paused` (locked or not set up yet by
+ * the operator) or `unavailable` (not reachable).
+ */
+export const signerAvailability = z.enum(['ready', 'paused', 'unavailable']);
+export type SignerAvailability = z.infer<typeof signerAvailability>;
+
+export const agentsStatusResponse = z.object({
+  enabled: z.boolean(),
+  activatedAt: isoDate.nullable(),
+  /** The notice version the workspace accepted, and the current one. */
+  acceptedNotice: z.number().int().positive().nullable(),
+  currentNotice: z.number().int().positive(),
+  signer: signerAvailability,
+  /** Owners and admins manage the wallets; viewers only see them. */
+  canManage: z.boolean(),
+});
+export type AgentsStatusResponse = z.infer<typeof agentsStatusResponse>;
+
+export const activateAgentsBody = z.object({ noticeVersion: z.number().int().positive() });
+export type ActivateAgentsBody = z.infer<typeof activateAgentsBody>;
+
+const walletName = z.string().trim().min(1).max(60);
+
+/** Addresses stay null until the wallet is `active`: nobody sends funds before the phrase is saved. */
+export const managedWalletView = z.object({
+  id: uuid,
+  name: z.string(),
+  goal: walletGoal,
+  origin: z.enum(['created', 'imported']),
+  state: z.enum(['pending', 'active']),
+  evmAddress: z.string().nullable(),
+  solanaAddress: z.string().nullable(),
+  createdAt: isoDate,
+  confirmedAt: isoDate.nullable(),
+  lastExportedAt: isoDate.nullable(),
+});
+export type ManagedWalletView = z.infer<typeof managedWalletView>;
+
+export const managedWalletsResponse = z.object({ wallets: z.array(managedWalletView) });
+export type ManagedWalletsResponse = z.infer<typeof managedWalletsResponse>;
+
+export const managedWalletParams = tenantParams.extend({ walletId: uuid });
+
+export const createManagedWalletBody = z.object({ name: walletName, goal: walletGoal });
+export type CreateManagedWalletBody = z.infer<typeof createManagedWalletBody>;
+
+/** Shown once: the phrase is never returned again except through an export. */
+export const createdManagedWalletResponse = z.object({
+  wallet: managedWalletView,
+  phrase: z.string(),
+  /** 1-based positions of the words to type back. */
+  confirmPositions: z.array(z.number().int().min(1).max(24)),
+  /** A pending wallet not confirmed by then is discarded with its key. */
+  expiresAt: isoDate,
+});
+export type CreatedManagedWalletResponse = z.infer<typeof createdManagedWalletResponse>;
+
+export const confirmManagedWalletBody = z.object({
+  answers: z
+    .array(z.object({ position: z.number().int().min(1).max(24), word: z.string().trim().min(1).max(16) }))
+    .min(2)
+    .max(4),
+});
+export type ConfirmManagedWalletBody = z.infer<typeof confirmManagedWalletBody>;
+
+/** A recovery phrase (12 to 24 words) or one private key (EVM hex, Solana base58 or JSON array). */
+export const importManagedWalletBody = z.object({
+  name: walletName,
+  goal: walletGoal,
+  secret: z.string().min(1).max(2048),
+});
+export type ImportManagedWalletBody = z.infer<typeof importManagedWalletBody>;
+
+export const updateManagedWalletBody = z
+  .object({ name: walletName.optional(), goal: walletGoal.optional() })
+  .refine((body) => body.name !== undefined || body.goal !== undefined, { message: 'Nothing to change' });
+export type UpdateManagedWalletBody = z.infer<typeof updateManagedWalletBody>;
+
+export const exportedManagedWalletResponse = z.object({ secret: z.string() });
+export type ExportedManagedWalletResponse = z.infer<typeof exportedManagedWalletResponse>;
+
+/** The signer on the operator page (ADR 0041): its real state, or `unavailable` when not reachable. */
+export const operatorSignerState = z.enum(['uninitialized', 'locked', 'unlocked', 'unavailable']);
+export type OperatorSignerState = z.infer<typeof operatorSignerState>;
+
+export const operatorSignerResponse = z.object({ state: operatorSignerState });
+export type OperatorSignerResponse = z.infer<typeof operatorSignerResponse>;
+
+/** At least 16 characters, as the signer requires; the upper bound only limits the request. */
+const platformPassphrase = z.string().min(16).max(1024);
+
+export const signerPassphraseBody = z.object({ passphrase: platformPassphrase });
+export type SignerPassphraseBody = z.infer<typeof signerPassphraseBody>;
+
+/** Unlocking takes whatever was chosen: the length rule applies to new passphrases only. */
+export const signerUnlockBody = z.object({ passphrase: z.string().min(1).max(1024) });
+export type SignerUnlockBody = z.infer<typeof signerUnlockBody>;
+
+export const changeSignerPassphraseBody = z.object({
+  current: z.string().min(1).max(1024),
+  next: platformPassphrase,
+});
+export type ChangeSignerPassphraseBody = z.infer<typeof changeSignerPassphraseBody>;

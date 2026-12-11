@@ -96,7 +96,18 @@ progetto li dava ancora da fare): è una buona base, da collaudare di nuovo qui.
      i suoi file, così il deploy ricrea il container **solo quando cambia il signer** (ADR 0041). Compose con rete
      interna, `read_only`, limiti di CPU e memoria. Variabili nuove `SIGNER_DB_PASSWORD` e `SIGNER_API_TOKEN` in
      `make-prod-env.mjs`.
-4. **1a-4 — API e contratto.**
+4. **1a-4 — API e contratto.** *Fatto il 2026-12-11.* Rispetto al piano:
+   - i wallet in attesa scaduti si scartano quando si legge l'elenco o si tenta la conferma, senza un job del
+     worker: la chiave di un wallet mai mostrato e mai finanziato resta cifrata finché qualcuno apre l'elenco;
+   - la conferma delle parole e la rinomina non chiedono la passkey (scrivere 24 parole può durare più dei 5 minuti
+     della ri-autenticazione); scartare un wallet in attesa nemmeno, perché riduce il rischio;
+   - gli eventi del signer vanno nell'audit dei workspace di cui l'operatore è proprietario, con in più
+     `signer.unlock_failed`; le rotte della passphrase hanno un limite di 10 richieste al minuto oltre a quello
+     del signer;
+   - migrazione 0098: `defigents_app` può aggiornare l'attivazione (accettazione di una versione nuova dell'avviso);
+   - senza `SIGNER_URL` (sviluppo) Agents mostra il signer come non disponibile e il resto dell'API funziona;
+   - il client è provato anche contro il vero server del signer (stati, errori tipizzati, vettore "abandon …
+     about"), oltre che con un signer finto nei test d'integrazione.
    - `/agents`: stato (attivato? signer sbloccato?), attivazione con avviso; wallet: elenco, crea, conferma,
      scarta, importa, esporta, rinomina, cambia obiettivo. Crea, importa, esporta e cambia obiettivo chiedono
      `requireRecentReauth`. Nessun tetto al numero di wallet (scelta dell'utente: niente tetti della beta, ADR 0040

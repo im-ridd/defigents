@@ -14,6 +14,10 @@ import {
 import type { Redis } from 'ioredis';
 import { z } from 'zod';
 import { AccountRepository } from './account/account-repository.ts';
+import { AgentsRepository } from './agents/agents-repository.ts';
+import { AgentsService } from './agents/agents-service.ts';
+import { noSigner, type Signer } from './agents/signer-client.ts';
+import { SignerOperatorService } from './agents/signer-operator.ts';
 import { AccountService } from './account/account-service.ts';
 import { AuthService } from './auth/auth-service.ts';
 import { CredentialService } from './auth/credential-service.ts';
@@ -62,6 +66,7 @@ import { ExchangeAccountsService } from './exchanges/exchange-accounts.ts';
 import { noWalletLookups, type WalletLookups } from './portfolio/wallet-lookups.ts';
 import { WalletRepository } from './portfolio/wallet-repository.ts';
 import { accountRoutes } from './routes/account-routes.ts';
+import { agentsRoutes } from './routes/agents-routes.ts';
 import { authRoutes } from './routes/auth-routes.ts';
 import { portfolioRoutes } from './routes/portfolio-routes.ts';
 import { smartMoneyRoutes } from './routes/smart-money-routes.ts';
@@ -94,6 +99,8 @@ export interface AppDeps {
   airdropVenuesKickoff?: () => Promise<void>;
   /** Asks the worker to read the points of the programs read by address now (A10); absent = next round. */
   airdropPointsKickoff?: () => Promise<void>;
+  /** The signer of managed wallets (ADR 0039); absent = Agents shows it as unavailable. */
+  signer?: Signer;
   /** Clock override for tests. */
   now?: () => Date;
 }
@@ -303,6 +310,27 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     chainNames: () => portfolioRepository.chainNames(),
     ...(deps.now ? { now: deps.now } : {}),
   });
+  const agentsRepository = new AgentsRepository(deps.db);
+  const signer = deps.signer ?? noSigner;
+  const agents = new AgentsService({
+    repository: agentsRepository,
+    signer,
+    membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
+    policy: config.session,
+    newId: () => randomUUID(),
+    ...(deps.now ? { now: deps.now } : {}),
+  });
+  const signerOperator = new SignerOperatorService({
+    signer,
+    operatorWorkspaces: async (userId) => {
+      const profile = await accountRepository.profile(userId);
+      if (!profile?.operator) return undefined;
+      return profile.tenants.filter((t) => t.role === 'owner').map((t) => t.id);
+    },
+    audit: (userId, tenantIds, event) => agentsRepository.auditPlatform(userId, tenantIds, event),
+    policy: config.session,
+    ...(deps.now ? { now: deps.now } : {}),
+  });
   registerSessionResolution(app, auth);
 
   await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
@@ -316,6 +344,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });
+  await app.register(agentsRoutes(agents, signerOperator), { prefix: '/api' });
   await app.register(smartMoneyRoutes(smartMoney, positioning, market), { prefix: '/api' });
   await app.register(airdropRoutes({ airdrops, inbox: airdropInbox, alerts: airdropAlerts, radar: airdropRadar }), {
     prefix: '/api',

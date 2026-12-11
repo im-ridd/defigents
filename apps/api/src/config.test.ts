@@ -28,4 +28,20 @@ describe('loadConfig', () => {
       expect(String(error)).not.toContain('secret-password');
     }
   });
+
+  it('takes the signer only with both its address and its token', () => {
+    const token = 't'.repeat(32);
+    expect(loadConfig(base).signer).toBeUndefined();
+    expect(loadConfig({ ...base, SIGNER_URL: '', SIGNER_API_TOKEN: '' }).signer).toBeUndefined();
+    expect(loadConfig({ ...base, SIGNER_URL: 'http://localhost:3002', SIGNER_API_TOKEN: token }).signer).toEqual({
+      url: 'http://localhost:3002',
+      token,
+    });
+    expect(() => loadConfig({ ...base, SIGNER_URL: 'http://localhost:3002' })).toThrow(
+      /SIGNER_URL and SIGNER_API_TOKEN/,
+    );
+    const short = (): unknown =>
+      loadConfig({ ...base, SIGNER_URL: 'http://localhost:3002', SIGNER_API_TOKEN: 'short' });
+    expect(short).toThrow(/SIGNER_API_TOKEN/);
+  });
 });

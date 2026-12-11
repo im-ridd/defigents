@@ -150,3 +150,82 @@ export class InvalidLogoError extends DomainError {
     super(message);
   }
 }
+
+export class AgentsNotEnabledError extends DomainError {
+  readonly code = 'AGENTS_NOT_ENABLED';
+  constructor(message = 'Turn on Agents for this workspace first') {
+    super(message);
+  }
+}
+
+export class NoticeOutdatedError extends DomainError {
+  readonly code = 'NOTICE_OUTDATED';
+  constructor(message = 'The notice changed: read it again before turning on Agents') {
+    super(message);
+  }
+}
+
+export class WrongWordsError extends DomainError {
+  readonly code = 'WRONG_WORDS';
+  constructor(message = 'The words do not match your recovery phrase: check what you wrote down') {
+    super(message);
+  }
+}
+
+export class WalletStateError extends DomainError {
+  readonly code = 'WALLET_STATE';
+}
+
+export class SignerLockedError extends DomainError {
+  readonly code = 'SIGNER_LOCKED';
+  constructor(message = 'Managed wallets are paused by the platform: try again later') {
+    super(message);
+  }
+}
+
+export class SignerUnavailableError extends DomainError {
+  readonly code = 'SIGNER_UNAVAILABLE';
+  constructor(message = 'The signer cannot be reached right now: try again later', options?: ErrorOptions) {
+    super(message, options);
+  }
+}
+
+export class InvalidSecretError extends DomainError {
+  readonly code = 'INVALID_SECRET';
+  constructor(message = 'Not a valid recovery phrase or private key') {
+    super(message);
+  }
+}
+
+export class WrongPassphraseError extends DomainError {
+  readonly code = 'WRONG_PASSPHRASE';
+  constructor(message = 'Wrong passphrase') {
+    super(message);
+  }
+}
+
+export class WeakPassphraseError extends DomainError {
+  readonly code = 'WEAK_PASSPHRASE';
+  constructor(message = 'The passphrase must be at least 16 characters long') {
+    super(message);
+  }
+}
+
+export class TooManyAttemptsError extends DomainError {
+  readonly code = 'TOO_MANY_ATTEMPTS';
+  constructor(message = 'Too many wrong passphrases: unlocking is paused for a few minutes') {
+    super(message);
+  }
+}
+
+export class SignerSetupError extends DomainError {
+  readonly code: 'ALREADY_INITIALIZED' | 'NOT_INITIALIZED';
+  constructor(code: 'ALREADY_INITIALIZED' | 'NOT_INITIALIZED') {
+    super(
+      code === 'ALREADY_INITIALIZED'
+        ? 'The platform passphrase is already set'
+        : 'Choose the platform passphrase first',
+    );
+    this.code = code;
+  }
+}

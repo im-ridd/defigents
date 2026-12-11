@@ -1,0 +1,347 @@
+import type {
+  AgentsStatusResponse,
+  CreatedManagedWalletResponse,
+  CreateInviteResponse,
+  ManagedWalletsResponse,
+  ManagedWalletView,
+  OperatorSignerResponse,
+} from '@defigents/api-contract';
+import { schema, withTenant } from '@defigents/db';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { FakeSigner } from './support/fake-signer.ts';
+import {
+  acceptInvite,
+  errorCode,
+  loginWithPasskey,
+  reauthenticate,
+  setupAccount,
+  startApp,
+  type Account,
+  type ApiResponse,
+  type TestApp,
+  type TestClient,
+} from './support/harness.ts';
+
+const PASSPHRASE = 'correct horse battery staple, twice';
+const NEXT_PASSPHRASE = 'a different and longer platform passphrase';
+const IMPORTED_PHRASE = 'phrase one two three four five six seven eight nine ten eleven twelve';
+
+const signer = new FakeSigner();
+let t: TestApp;
+let alice: Account;
+let tenant: string;
+let bob: TestClient;
+
+const agents = (): string => `/api/tenants/${tenant}/agents`;
+const wallets = (): string => `${agents()}/wallets`;
+
+async function auditLog(): Promise<{ action: string; target: string | null; data: unknown }[]> {
+  return withTenant(t.database.db, { tenantId: tenant }, (tx) =>
+    tx
+      .select({ action: schema.auditLog.action, target: schema.auditLog.target, data: schema.auditLog.data })
+      .from(schema.auditLog)
+      .orderBy(schema.auditLog.seq),
+  );
+}
+
+async function walletRows(): Promise<(typeof schema.managedWallets.$inferSelect)[]> {
+  return withTenant(t.database.db, { tenantId: tenant }, (tx) => tx.select().from(schema.managedWallets));
+}
+
+function expectOk(response: ApiResponse): void {
+  expect(response.status, JSON.stringify(response.body)).toBe(200);
+}
+
+async function createWallet(name = 'Trading one'): Promise<CreatedManagedWalletResponse> {
+  const response = await alice.client.post(wallets(), { name, goal: 'trading' });
+  expectOk(response);
+  return response.body as CreatedManagedWalletResponse;
+}
+
+function rightAnswers(created: CreatedManagedWalletResponse): { position: number; word: string }[] {
+  const words = created.phrase.split(' ');
+  return created.confirmPositions.map((position) => ({ position, word: words[position - 1] ?? '' }));
+}
+
+async function confirmedWallet(name: string): Promise<ManagedWalletView> {
+  const created = await createWallet(name);
+  const response = await alice.client.post(`${wallets()}/${created.wallet.id}/confirm`, {
+    answers: rightAnswers(created),
+  });
+  expectOk(response);
+  return response.body as ManagedWalletView;
+}
+
+beforeAll(async () => {
+  t = await startApp({}, { signer });
+  alice = await setupAccount(t.app, 'Alice agents');
+  tenant = alice.me.tenants[0]?.id ?? '';
+  const invite = (await alice.client.post('/api/invites', {})).body as CreateInviteResponse;
+  bob = (await acceptInvite(t.app, invite.url, 'Bob agents')).client;
+});
+
+afterAll(async () => {
+  await t.close();
+});
+
+describe('turning Agents on (ADR 0040)', () => {
+  it('starts off, with the signer paused until the operator sets it up', async () => {
+    const response = await alice.client.get(agents());
+    expectOk(response);
+    expect(response.body).toEqual({
+      enabled: false,
+      activatedAt: null,
+      acceptedNotice: null,
+      currentNotice: 1,
+      signer: 'paused',
+      canManage: true,
+    } satisfies AgentsStatusResponse);
+  });
+
+  it('refuses wallets before it is on, and an outdated notice', async () => {
+    expect(errorCode(await alice.client.post(wallets(), { name: 'x', goal: 'trading' }))).toBe('AGENTS_NOT_ENABLED');
+    expect(errorCode(await alice.client.post(`${agents()}/activate`, { noticeVersion: 99 }))).toBe('NOTICE_OUTDATED');
+  });
+
+  it('turns on with the current notice and records it', async () => {
+    const response = await alice.client.post(`${agents()}/activate`, { noticeVersion: 1 });
+    expectOk(response);
+    expect(response.body).toMatchObject({ enabled: true, acceptedNotice: 1 });
+    expect((await auditLog()).map((e) => e.action)).toContain('agents.enabled');
+  });
+
+  it('hides another workspace entirely', async () => {
+    expect(errorCode(await bob.get(agents()))).toBe('NOT_FOUND');
+    expect(errorCode(await bob.get(wallets()))).toBe('NOT_FOUND');
+  });
+
+  it('answers are never cached', async () => {
+    const raw = await alice.client.getRaw(agents());
+    expect(raw.headers['cache-control']).toBe('no-store');
+  });
+});
+
+describe('the signer on the operator page (ADR 0041)', () => {
+  const signerUrl = '/api/operator/signer';
+
+  it('exists only for the operator', async () => {
+    expect(((await alice.client.get(signerUrl)).body as OperatorSignerResponse).state).toBe('uninitialized');
+    expect(errorCode(await bob.get(signerUrl))).toBe('NOT_FOUND');
+    expect(errorCode(await bob.post(`${signerUrl}/lock`, {}))).toBe('NOT_FOUND');
+  });
+
+  it('asks for a long passphrase and a fresh passkey check to set it up', async () => {
+    expect(errorCode(await alice.client.post(`${signerUrl}/initialize`, { passphrase: 'too short' }))).toBe(
+      'INVALID_INPUT',
+    );
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.post(`${signerUrl}/initialize`, { passphrase: PASSPHRASE }))).toBe('REAUTH_REQUIRED');
+    const response = await alice.client.post(`${signerUrl}/initialize`, { passphrase: PASSPHRASE });
+    expectOk(response);
+    expect(response.body).toEqual({ state: 'unlocked' });
+    expect(errorCode(await alice.client.post(`${signerUrl}/initialize`, { passphrase: PASSPHRASE }))).toBe(
+      'ALREADY_INITIALIZED',
+    );
+  });
+
+  it('locks without a passkey check, unlocks only with one and the right passphrase', async () => {
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect((await later.post(`${signerUrl}/lock`, {})).body).toEqual({ state: 'locked' });
+    expect(((await alice.client.get(agents())).body as AgentsStatusResponse).signer).toBe('paused');
+    expect(errorCode(await later.post(`${signerUrl}/unlock`, { passphrase: PASSPHRASE }))).toBe('REAUTH_REQUIRED');
+    expectOk(await reauthenticate(later, alice.authenticator));
+    expect(errorCode(await later.post(`${signerUrl}/unlock`, { passphrase: 'wrong passphrase' }))).toBe(
+      'WRONG_PASSPHRASE',
+    );
+    expect((await later.post(`${signerUrl}/unlock`, { passphrase: PASSPHRASE })).body).toEqual({ state: 'unlocked' });
+    expect(((await alice.client.get(agents())).body as AgentsStatusResponse).signer).toBe('ready');
+  });
+
+  it('changes the passphrase and records every platform event without it', async () => {
+    const response = await alice.client.post(`${signerUrl}/passphrase`, {
+      current: PASSPHRASE,
+      next: NEXT_PASSPHRASE,
+    });
+    expectOk(response);
+    expect(signer.passphrase).toBe(NEXT_PASSPHRASE);
+    const log = await auditLog();
+    expect(log.map((e) => e.action)).toEqual(
+      expect.arrayContaining([
+        'signer.initialized',
+        'signer.locked',
+        'signer.unlock_failed',
+        'signer.unlocked',
+        'signer.passphrase_changed',
+      ]),
+    );
+    expect(JSON.stringify(log)).not.toContain(PASSPHRASE);
+    expect(JSON.stringify(log)).not.toContain(NEXT_PASSPHRASE);
+  });
+});
+
+describe('creating a managed wallet', () => {
+  it('shows the phrase once and hides the addresses until two words are confirmed', async () => {
+    const created = await createWallet();
+    expect(created.phrase.split(' ')).toHaveLength(24);
+    expect(created.wallet).toMatchObject({
+      state: 'pending',
+      origin: 'created',
+      evmAddress: null,
+      solanaAddress: null,
+    });
+    const listed = (await alice.client.get(wallets())).body as ManagedWalletsResponse;
+    const pending = listed.wallets.find((w) => w.id === created.wallet.id);
+    expect(pending).toMatchObject({ state: 'pending', evmAddress: null });
+    expect(JSON.stringify(listed)).not.toContain(created.phrase);
+
+    const confirm = `${wallets()}/${created.wallet.id}/confirm`;
+    const wrong = rightAnswers(created).map((a) => ({ ...a, word: 'zulu' }));
+    expect(errorCode(await alice.client.post(confirm, { answers: wrong }))).toBe('WRONG_WORDS');
+    const response = await alice.client.post(confirm, { answers: rightAnswers(created) });
+    expectOk(response);
+    const active = response.body as ManagedWalletView;
+    expect(active.state).toBe('active');
+    expect(active.evmAddress).toMatch(/^0x[0-9a-f]{40}$/);
+    expect(active.solanaAddress).not.toBeNull();
+    expect(errorCode(await alice.client.post(confirm, { answers: rightAnswers(created) }))).toBe('WALLET_STATE');
+
+    const log = await auditLog();
+    expect(log.filter((e) => e.target === created.wallet.id).map((e) => e.action)).toEqual([
+      'managed_wallet.created',
+      'managed_wallet.confirmed',
+    ]);
+    expect(JSON.stringify(log)).not.toContain(created.phrase);
+  });
+
+  it('asks for a fresh passkey check to create, not to confirm', async () => {
+    const created = await createWallet('Before the check expires');
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.post(wallets(), { name: 'x', goal: 'airdrops' }))).toBe('REAUTH_REQUIRED');
+    expectOk(await later.post(`${wallets()}/${created.wallet.id}/confirm`, { answers: rightAnswers(created) }));
+  });
+
+  it('discards a pending wallet on request, never an active one', async () => {
+    const created = await createWallet('Thrown away');
+    expectOk(await alice.client.delete(`${wallets()}/${created.wallet.id}`));
+    expect((await walletRows()).map((w) => w.id)).not.toContain(created.wallet.id);
+    const active = await confirmedWallet('Kept');
+    expect(errorCode(await alice.client.delete(`${wallets()}/${active.id}`))).toBe('WALLET_STATE');
+  });
+
+  it('discards a wallet not confirmed within 30 minutes', async () => {
+    const created = await createWallet('Forgotten');
+    const longAgo = new Date(Date.now() - 31 * 60_000);
+    await withTenant(t.database.db, { tenantId: tenant }, (tx) =>
+      tx
+        .update(schema.managedWallets)
+        .set({ createdAt: longAgo })
+        .where(eq(schema.managedWallets.id, created.wallet.id)),
+    );
+    const confirm = await alice.client.post(`${wallets()}/${created.wallet.id}/confirm`, {
+      answers: rightAnswers(created),
+    });
+    expect(errorCode(confirm)).toBe('NOT_FOUND');
+    expect((await walletRows()).map((w) => w.id)).not.toContain(created.wallet.id);
+    const discarded = (await auditLog()).find(
+      (e) => e.target === created.wallet.id && e.action === 'managed_wallet.discarded',
+    );
+    expect(discarded?.data).toEqual({ reason: 'expired' });
+  });
+
+  it('leaves no wallet behind when the signer is locked', async () => {
+    const before = (await walletRows()).length;
+    await signer.lock();
+    expect(errorCode(await alice.client.post(wallets(), { name: 'Locked', goal: 'other' }))).toBe('SIGNER_LOCKED');
+    expect(await walletRows()).toHaveLength(before);
+    signer.stateNow = 'unlocked';
+  });
+});
+
+describe('importing a managed wallet', () => {
+  it('refuses what is not a phrase or a key, leaving nothing behind', async () => {
+    const before = (await walletRows()).length;
+    const response = await alice.client.post(`${wallets()}/import`, { name: 'Bad', goal: 'other', secret: 'hello' });
+    expect(errorCode(response)).toBe('INVALID_SECRET');
+    expect(await walletRows()).toHaveLength(before);
+  });
+
+  it('is active at once, and the same wallet cannot come in twice', async () => {
+    const body = { name: 'From MetaMask', goal: 'airdrops', secret: IMPORTED_PHRASE };
+    const response = await alice.client.post(`${wallets()}/import`, body);
+    expectOk(response);
+    const imported = response.body as ManagedWalletView;
+    expect(imported).toMatchObject({ state: 'active', origin: 'imported', goal: 'airdrops' });
+    expect(imported.evmAddress).not.toBeNull();
+    const before = (await walletRows()).length;
+    expect(errorCode(await alice.client.post(`${wallets()}/import`, body))).toBe('WALLET_EXISTS');
+    expect(await walletRows()).toHaveLength(before);
+
+    const event = (await auditLog()).find((e) => e.target === imported.id);
+    expect(event).toMatchObject({
+      action: 'managed_wallet.imported',
+      data: { kind: 'mnemonic', networks: ['evm', 'solana'] },
+    });
+    expect(JSON.stringify(await auditLog())).not.toContain(IMPORTED_PHRASE);
+  });
+
+  it('takes a single EVM key for one network only', async () => {
+    const secret = `0x${'ab'.repeat(32)}`;
+    const response = await alice.client.post(`${wallets()}/import`, { name: 'One key', goal: 'trading', secret });
+    expectOk(response);
+    expect(response.body).toMatchObject({ solanaAddress: null });
+  });
+});
+
+describe('exporting and editing a managed wallet', () => {
+  it('exports only an active wallet, after a fresh passkey check, and records the export', async () => {
+    const created = await createWallet('Not yet');
+    expect(errorCode(await alice.client.post(`${wallets()}/${created.wallet.id}/export`))).toBe('WALLET_STATE');
+
+    const active = await confirmedWallet('To export');
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.post(`${wallets()}/${active.id}/export`))).toBe('REAUTH_REQUIRED');
+    const response = await alice.client.post(`${wallets()}/${active.id}/export`);
+    expectOk(response);
+    const { secret } = response.body as { secret: string };
+    expect(secret.split(' ')).toHaveLength(24);
+
+    const listed = (await alice.client.get(wallets())).body as ManagedWalletsResponse;
+    expect(listed.wallets.find((w) => w.id === active.id)?.lastExportedAt).not.toBeNull();
+    const log = await auditLog();
+    expect(log.filter((e) => e.target === active.id).map((e) => e.action)).toContain('managed_wallet.exported');
+    expect(JSON.stringify(log)).not.toContain(secret);
+  });
+
+  it('renames freely, changes the goal only after a fresh passkey check', async () => {
+    const active = await confirmedWallet('Old name');
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    const renamed = await later.patch(`${wallets()}/${active.id}`, { name: 'New name' });
+    expect(renamed.body).toMatchObject({ name: 'New name', goal: 'trading' });
+    expect(errorCode(await later.patch(`${wallets()}/${active.id}`, { goal: 'funding' }))).toBe('REAUTH_REQUIRED');
+    expectOk(await reauthenticate(later, alice.authenticator));
+    expect((await later.patch(`${wallets()}/${active.id}`, { goal: 'funding' })).body).toMatchObject({
+      goal: 'funding',
+    });
+    const actions = (await auditLog()).filter((e) => e.target === active.id).map((e) => e.action);
+    expect(actions).toEqual(expect.arrayContaining(['managed_wallet.renamed', 'managed_wallet.goal_changed']));
+    expect(errorCode(await later.patch(`${wallets()}/${active.id}`, {}))).toBe('INVALID_INPUT');
+  });
+});
+
+describe('a signer that cannot be reached', () => {
+  it('shows as unavailable and refuses new wallets', async () => {
+    signer.reachable = false;
+    try {
+      expect(((await alice.client.get(agents())).body as AgentsStatusResponse).signer).toBe('unavailable');
+      expect(((await alice.client.get('/api/operator/signer')).body as OperatorSignerResponse).state).toBe(
+        'unavailable',
+      );
+      expect(errorCode(await alice.client.post(wallets(), { name: 'x', goal: 'other' }))).toBe('SIGNER_UNAVAILABLE');
+      // The list never needs the signer.
+      expectOk(await alice.client.get(wallets()));
+    } finally {
+      signer.reachable = true;
+    }
+  });
+});

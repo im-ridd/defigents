@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import {
+  InvalidSecretError,
+  NotFoundError,
+  SignerLockedError,
+  SignerSetupError,
+  SignerUnavailableError,
+  TooManyAttemptsError,
+  WrongPassphraseError,
+} from '../errors.ts';
+import { HttpSigner, noSigner, SignerRequestError } from './signer-client.ts';
+
+const TOKEN = 'x'.repeat(40);
+const REF = { tenantId: '11111111-1111-4111-8111-111111111111', walletId: '22222222-2222-4222-8222-222222222222' };
+
+interface Seen {
+  url: string;
+  method: string | undefined;
+  headers: Record<string, string>;
+  body: unknown;
+}
+
+function fakeFetch(status: number, answer: unknown, seen: Seen[] = []): typeof fetch {
+  return (input, init) => {
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+    seen.push({ url: input instanceof Request ? input.url : input.toString(), method: init?.method, headers, body });
+    return Promise.resolve(Response.json(answer, { status }));
+  };
+}
+
+const signerWith = (fetchFn: typeof fetch): HttpSigner =>
+  new HttpSigner({ url: 'http://localhost:3002', token: TOKEN, fetch: fetchFn });
+
+describe('HttpSigner', () => {
+  it('sends the bearer token and the JSON body to the right path', async () => {
+    const seen: Seen[] = [];
+    const answer = { phrase: 'a b c', addresses: { evm: '0xabc' }, confirmPositions: [2, 9] };
+    const created = await signerWith(fakeFetch(200, answer, seen)).createWallet(REF);
+    expect(created).toEqual(answer);
+    expect(seen).toEqual([
+      {
+        url: 'http://localhost:3002/wallets/create',
+        method: 'POST',
+        headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' },
+        body: REF,
+      },
+    ]);
+  });
+
+  it('reads the state with a GET without a body', async () => {
+    const seen: Seen[] = [];
+    expect(await signerWith(fakeFetch(200, { state: 'locked' }, seen)).state()).toBe('locked');
+    expect(seen[0]).toMatchObject({ url: 'http://localhost:3002/status', method: 'GET', body: undefined });
+  });
+
+  it.each([
+    ['SIGNER_LOCKED', 423, SignerLockedError],
+    ['WRONG_PASSPHRASE', 403, WrongPassphraseError],
+    ['TOO_MANY_ATTEMPTS', 429, TooManyAttemptsError],
+    ['INVALID_SECRET', 422, InvalidSecretError],
+    ['NOT_INITIALIZED', 409, SignerSetupError],
+    ['KEY_NOT_FOUND', 404, NotFoundError],
+    ['WALLET_NOT_FOUND', 404, NotFoundError],
+    ['INTERNAL', 500, SignerUnavailableError],
+    ['UNAUTHORIZED', 401, SignerRequestError],
+  ])('turns %s into the API error', async (code, status, type) => {
+    const signer = signerWith(fakeFetch(status, { error: { code, message: 'signer message' } }));
+    await expect(signer.unlock('passphrase')).rejects.toBeInstanceOf(type);
+  });
+
+  it('calls a network failure or a timeout unavailable', async () => {
+    const refused: typeof fetch = () => Promise.reject(new TypeError('fetch failed'));
+    await expect(signerWith(refused).lock()).rejects.toBeInstanceOf(SignerUnavailableError);
+  });
+
+  it('never repeats an unexpected answer, which may hold a phrase', async () => {
+    const leak = 'secret words that must not travel';
+    const signer = signerWith(fakeFetch(200, { phrase: leak }));
+    const error: unknown = await signer.exportWallet(REF).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(SignerRequestError);
+    expect(String(error)).not.toContain(leak);
+  });
+
+  it('without a configured signer, everything is unavailable', async () => {
+    await expect(noSigner.state()).rejects.toBeInstanceOf(SignerUnavailableError);
+    await expect(noSigner.createWallet(REF)).rejects.toBeInstanceOf(SignerUnavailableError);
+  });
+});
