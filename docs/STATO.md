@@ -1,4 +1,4 @@
-# Stato del progetto (2026-12-09)
+# Stato del progetto (2026-12-11)
 
 Riepilogo di cosa c'è e di cosa resta, per riprendere il lavoro (anche in una nuova sessione). Le decisioni
 motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani/), le convenzioni in
@@ -8,7 +8,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Online su https://defigents.example.com**, sul VPS condiviso con altri servizi ([ADR 0013](adr/0013-deploy-vps-e-backup.md),
   [procedura](deploy.md)). Ogni push su `main` passa la CI e viene messo online da GitHub Actions in circa 9 minuti.
   Se il deploy non parte da solo dopo una CI verde (è successo una volta), si avvia a mano da Actions → Deploy.
-- Servizi: web (Next.js), API (Fastify), worker (BullMQ), Postgres + TimescaleDB, Valkey.
+- Servizi: web (Next.js), API (Fastify), worker (BullMQ), signer (chiavi dei wallet gestiti, rete interna senza
+  porte), Postgres + TimescaleDB, Valkey.
 
 ## Cosa c'è
 
@@ -40,6 +41,21 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Tempi automatici del worker:** prezzi ogni 15 minuti, saldi ogni ora, nuove transazioni ogni 15 minuti, reti
   attive ogni giorno, posizioni ogni 6 ore, prezzi passati ogni 6 ore, rendimenti ogni ora, protocolli ogni giorno,
   candele dei grafici delle coin ogni 15 minuti, candela aperta di Binance ogni minuto.
+
+### Agents (rilascio 1a, [piano](piani/fase-agents-1a.md))
+- Wallet gestiti dalla piattaforma ([ADR 0039](adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md),
+  [0040](adr/0040-sezione-agents-e-motore-delle-strategie.md), [0041](adr/0041-sblocco-del-signer-della-piattaforma.md)):
+  un workspace attiva Agents dopo l'avviso sui rischi, poi crea un wallet (EVM + Solana da una frase di 24 parole,
+  mostrata una volta, con copia e download facoltativi, confermata riscrivendo due parole) o ne importa uno (frase o
+  chiave singola). Esportazione con passkey, sfocata finché non si tocca. Nome e obiettivo (trading, airdrop,
+  arbitraggio, funding, altro) modificabili. **Nessun invio e nessun bot ancora.**
+- Le chiavi stanno cifrate in `managed_keys`, che solo il ruolo del signer legge; il signer tiene in memoria solo la
+  chiave della piattaforma, da quando l'operatore lo sblocca dalla pagina Admin (passkey + passphrase) finché lo
+  blocca o il signer riparte. Bloccato, gli utenti vedono "Paused by the platform".
+- Il deploy ricrea il signer solo quando cambia il suo codice (hash del contenuto), così non va sbloccato a ogni
+  aggiornamento: verificato nei deploy del 2026-12-11.
+- **Da fare dall'utente:** scegliere la passphrase della piattaforma (pagina Admin, salvata prima nel password
+  manager), creare un wallet di prova e provare la frase esportata in MetaMask e Phantom.
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,
@@ -248,7 +264,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ### Fatto finora (in breve)
 Fasi 0, 1 e 1b (reti, staking nativo, saldi manuali), 3 (Earn), 4 (storico e valore passato), 4b (Analytics: 4b-1
 composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange in sola lettura), pagina operatore,
-Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino), A8 (schede curate, radar, skill per le analisi, prime schede), A9 (farming in cima, referral, account sul progetto, storico delle interazioni) e A10 (punti letti da Imperial). I dettagli stanno nei piani e negli ADR.
+Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (wallet gestiti senza invii), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino), A8 (schede curate, radar, skill per le analisi, prime schede), A9 (farming in cima, referral, account sul progetto, storico delle interazioni) e A10 (punti letti da Imperial). I dettagli stanno nei piani e negli ADR.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
 1. **SM-3** dopo il 19/12 (vedi Scadenze).
@@ -257,7 +273,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Airdrops A0,
    alert).
 3. **Agents** ([ADR 0039](adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md),
    [ADR 0040](adr/0040-sezione-agents-e-motore-delle-strategie.md)): wallet gestiti per tutti gli utenti, strategie
-   curate dall'operatore, motore a sé. Si parte dal rilascio **1a** (wallet senza invii) in una nuova sessione.
+   curate dall'operatore, motore a sé. Rilascio **1a** fatto il 2026-12-11 (wallet senza invii); il prossimo è
+   **1b**: saldi dei wallet gestiti, totale nell'Overview e gruppo nella home.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Prima del passo degli invii di Agents** (decisioni dell'utente del 2026-12-11):

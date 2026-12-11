@@ -54,3 +54,43 @@ export function passphraseProblem(passphrase: string, repeated: string): string 
   if (passphrase !== repeated) return 'The two passphrases differ';
   return null;
 }
+
+/** A phrase as wallet apps take it when pasted: the words in order, one space apart. */
+export function phraseLine(secret: string): string {
+  return phraseWords(secret).join(' ');
+}
+
+/** The text of a downloaded backup: the words numbered in order and on one line, or the single key. */
+export function backupText(walletName: string, secret: string): string {
+  const words = phraseWords(secret);
+  const body =
+    words.length > 1
+      ? [
+          'Recovery phrase, in order:',
+          ...words.map((w, i) => `${String(i + 1).padStart(2, ' ')}. ${w}`),
+          '',
+          'On one line:',
+          words.join(' '),
+        ]
+      : ['Private key:', secret.trim()];
+  return [
+    `DeFiGents managed wallet: ${walletName}`,
+    'Anyone with this text controls the funds. Keep it offline and delete this file once stored safely.',
+    '',
+    ...body,
+    '',
+  ].join('\n');
+}
+
+/** `defigents-airdrop-farming-backup.txt`: letters and digits of the name only. */
+export function backupFileName(walletName: string): string {
+  const slug = walletName
+    .toLowerCase()
+    .split(/[^a-z0-9]+/u)
+    .filter((part) => part !== '')
+    .join('-');
+  return `defigents-${slug === '' ? 'wallet' : slug}-backup.txt`;
+}
+
+/** A copied phrase leaves the clipboard after this long (when the page still has the focus). */
+export const CLIPBOARD_CLEAR_MS = 60_000;

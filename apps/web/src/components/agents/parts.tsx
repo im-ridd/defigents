@@ -2,8 +2,8 @@
 
 import type { SignerAvailability, WalletGoal } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, cn } from '@/components/ui.tsx';
-import { GOALS, phraseWords } from '@/lib/agents.ts';
+import { Alert, Button, cn } from '@/components/ui.tsx';
+import { backupFileName, backupText, CLIPBOARD_CLEAR_MS, GOALS, phraseLine, phraseWords } from '@/lib/agents.ts';
 import { shortAddress } from '@/lib/format.ts';
 
 const SELECT =
@@ -55,7 +55,7 @@ export function PhraseGrid({ phrase }: Readonly<{ phrase: string }>): JSX.Elemen
  * A phrase or a key, blurred until tapped: someone looking over the shoulder, or a screenshot taken
  * by habit, does not catch it by accident.
  */
-export function SecretReveal({ secret }: Readonly<{ secret: string }>): JSX.Element {
+export function SecretReveal({ walletName, secret }: Readonly<{ walletName: string; secret: string }>): JSX.Element {
   const [shown, setShown] = useState(false);
   const isPhrase = phraseWords(secret).length > 1;
   return (
@@ -77,6 +77,63 @@ export function SecretReveal({ secret }: Readonly<{ secret: string }>): JSX.Elem
         </div>
       </button>
       <p className="text-xs text-zinc-500">{shown ? 'Tap to hide.' : 'Tap to reveal.'}</p>
+      {shown ? <SecretActions walletName={walletName} secret={secret} /> : null}
+    </div>
+  );
+}
+
+/** Empties the clipboard later, if it still can: browsers allow it only while the page has the focus. */
+function clearClipboardLater(): void {
+  setTimeout(() => {
+    navigator.clipboard.writeText('').catch(() => undefined);
+  }, CLIPBOARD_CLEAR_MS);
+}
+
+function download(fileName: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * Copy (the words in order on one line, as MetaMask and Phantom take them when pasted) and download
+ * (a text file with the words numbered). Both leave a copy outside the app: the note says where.
+ */
+export function SecretActions({ walletName, secret }: Readonly<{ walletName: string; secret: string }>): JSX.Element {
+  const [note, setNote] = useState<string | null>(null);
+  const isPhrase = phraseWords(secret).length > 1;
+  const copy = (): void => {
+    navigator.clipboard.writeText(isPhrase ? phraseLine(secret) : secret.trim()).then(
+      () => {
+        clearClipboardLater();
+        setNote('Copied in order. The clipboard is emptied in a minute if this page keeps the focus.');
+      },
+      () => {
+        setNote('This browser did not allow copying: write the words down instead.');
+      },
+    );
+  };
+  const save = (): void => {
+    download(backupFileName(walletName), backupText(walletName, secret));
+    setNote('Downloaded. Move the file to safe storage (an encrypted drive or a password manager), then delete it.');
+  };
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" onClick={copy}>
+          Copy
+        </Button>
+        <Button variant="secondary" onClick={save}>
+          Download .txt
+        </Button>
+      </div>
+      <p className="text-xs text-zinc-500">
+        {note ??
+          'Copied text can end up in clipboard history or a synced clipboard, and a downloaded file sits unencrypted on this device. Paper is the safest backup.'}
+      </p>
     </div>
   );
 }

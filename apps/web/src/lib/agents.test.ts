@@ -1,6 +1,16 @@
 import type { ManagedWalletView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { goalCounts, goalLabel, minutesLeft, passphraseProblem, phraseWords, pickPositions } from './agents.ts';
+import {
+  backupFileName,
+  backupText,
+  goalCounts,
+  goalLabel,
+  minutesLeft,
+  passphraseProblem,
+  phraseLine,
+  phraseWords,
+  pickPositions,
+} from './agents.ts';
 
 function wallet(goal: ManagedWalletView['goal'], state: ManagedWalletView['state']): ManagedWalletView {
   return {
@@ -52,5 +62,18 @@ describe('agents helpers', () => {
     expect(passphraseProblem('short', 'short')).toMatch(/16/);
     expect(passphraseProblem('a'.repeat(16), 'b'.repeat(16))).toMatch(/differ/);
     expect(passphraseProblem('a'.repeat(16), 'a'.repeat(16))).toBeNull();
+  });
+
+  it('copies a phrase in order on one line, as wallet apps take it', () => {
+    expect(phraseLine(' alpha\n bravo  charlie ')).toBe('alpha bravo charlie');
+  });
+
+  it('writes a backup with the words numbered in order, or the single key', () => {
+    const text = backupText('Main', 'alpha bravo charlie');
+    expect(text).toContain(' 1. alpha\n 2. bravo\n 3. charlie');
+    expect(text).toContain('On one line:\nalpha bravo charlie');
+    expect(backupText('Key', '0xabc')).toContain('Private key:\n0xabc');
+    expect(backupFileName('Airdrop farming #1!')).toBe('defigents-airdrop-farming-1-backup.txt');
+    expect(backupFileName('???')).toBe('defigents-wallet-backup.txt');
   });
 });

@@ -63,6 +63,13 @@ con la passphrase della piattaforma. Il deploy da GitHub lo ricrea **solo se cam
 `/signer-content.sha256` dentro l'immagine: codice del signer e sue dipendenze); il log del deploy dice "Signer
 unchanged" oppure "Signer changed". Il ripiego `deploy.sh` invece lo riavvia sempre.
 
+**Primo avvio del signer.** Il primo deploy che lo contiene genera i suoi segreti, abilita il login del suo ruolo
+e lo avvia senza passphrase. Dalla pagina Admin (riquadro "Signer") l'operatore sceglie la passphrase della
+piattaforma, almeno 16 caratteri, **dopo averla salvata nel password manager**: non è salvata da nessuna parte e
+senza di lei, dopo un riavvio, i wallet gestiti non si riaprono più. Il signer resta sbloccato fino al prossimo
+riavvio (anche del VPS) o a un blocco dalla stessa pagina; cinque passphrase sbagliate in 15 minuti sospendono lo
+sblocco. Stato e log: `c ps signer` e `c logs --tail 50 signer` (mai frasi, chiavi o passphrase nei log).
+
 ## 3. Backup sul PC
 
 ### Chiavi, sul PC (una volta)

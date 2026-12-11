@@ -1,6 +1,7 @@
 # Agents 1a — wallet gestiti senza invii — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-11, senza i tetti della beta (ADR 0040 aggiornato).
+- **Stato:** confermato dall'utente il 2026-12-11, senza i tetti della beta (ADR 0040 aggiornato); **completato il
+  2026-12-11** (tutti i blocchi in produzione).
 - **Base:** [ADR 0039](../adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md) (custodia),
   [ADR 0040](../adr/0040-sezione-agents-e-motore-delle-strategie.md) (sezione Agents, rilascio 1a),
   [ADR 0041](../adr/0041-sblocco-del-signer-della-piattaforma.md) (passphrase della piattaforma, sblocco
@@ -136,7 +137,12 @@ progetto li dava ancora da fare): è una buona base, da collaudare di nuovo qui.
      mostrano finché non servono.
    - Pagina operatore: riquadro del signer (prima passphrase, sblocca, blocca, cambia passphrase).
    - Controllo a 390 px e su desktop con gli screenshot.
-6. **1a-6 — Deploy e documenti.** README, STATO, `docs/deploy.md` (variabili nuove, primo sblocco), deploy in
+6. **1a-6 — Deploy e documenti.** *Fatto il 2026-12-11.* I log dei deploy confermano segreti generati sul VPS,
+   login di `defigents_signer` abilitato e signer lasciato acceso nei due deploy successivi (hash uguale). Su
+   richiesta dell'utente la frase si può anche copiare (in ordine su una riga, come la accettano MetaMask e Phantom;
+   appunti svuotati dopo un minuto se la pagina ha ancora il focus) e scaricare in un file di testo numerato, con
+   l'avvertenza che entrambi lasciano una copia fuori dall'app. Resta all'utente la prima passphrase e la prova con
+   un wallet vero. README, STATO, `docs/deploy.md` (variabili nuove, primo sblocco), deploy in
    produzione; la prima passphrase della piattaforma la sceglie l'utente dalla pagina operatore.
 
 Un commit e un push per blocco, `pnpm check` verde a ogni blocco.

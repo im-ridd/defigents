@@ -18,6 +18,7 @@ Piattaforma crypto self-hosted: portfolio multi-chain, airdrop e point farming, 
 | Smart Money | Trader da seguire e le loro mosse ([piano](docs/piani/fase-smart-money.md), [ADR 0032](docs/adr/0032-wallet-seguiti-smart-money.md)) | ✅ SM-1 fatto: Hyperliquid (classifica, analisi, posizioni, trade), liste smart money di Nansen, wallet EVM seguiti; pagina del trader. ✅ SM-2 ([piano](docs/piani/fase-smart-money-2.md), ADR [0033](docs/adr/0033-smart-money-storie-posizionamento-contesto.md), [0034](docs/adr/0034-contesto-di-mercato.md)): feed a storie, posizionamento dei trader migliori, contesto di mercato (regime, Fear & Greed, stablecoin, volatilità, Fed, folla contro trader migliori, perp più scambiati), segnali di mercato con la loro resa misurata; sezione in quattro schede: Overview, Following, Discover, Coins |
 | 2 | Airdrop da un canale curato ([piano](docs/piani/fase-2.md), [ADR 0037](docs/adr/0037-airdrop-da-canale-curato-e-modello-di-linguaggio.md)) | ✅ A0 (spike sul canale e sul modello gratuito), A1 (catalogo condiviso, schede con task e cronologia, seguito del workspace), A2 (inbox: il worker legge il canale, il modello propone, l'operatore approva), A3 (fatti del progetto da DefiLlama: TVL, round, hack, token), A4 (proposte raggruppate per progetto, attività dei wallet sui contratti del progetto) A5 (trading su Pacifica dall'API pubblica, punti e costo per punto) A6 (avvisi su claim, snapshot e scadenze; ricompense Merkl dei wallet) A7 (riordino: solo opportunità come schede, notizie nella cronologia, suggerimento dei doppioni) A8a (schede curate: logo, giudizio, rischi, requisiti, fatti chiave, bozze) A8c (radar dei candidati al posto dell'inbox, solo quelli recenti in vista) A8b/A8d (skill per le analisi, prime schede TxFlow e Metric) A9 (farming in cima: punti, settimana, storico delle interazioni; referral dell'utente; account sul progetto) e A10 (punti letti per indirizzo, oggi da Imperial) fatti |
 | 3 (anticipata) | Earn e staking ([piano](docs/piani/fase-3.md), [ADR 0018](docs/adr/0018-earn-e-posizioni.md), [ADR 0019](docs/adr/0019-rendimenti-dei-pool.md)) | ✅ fatto: guadagni per meccanismo, Steem/Hive Power con APR base e deleghe con l'APR effettivo, posizioni DeFi su EVM con APR e health factor di Aave, suggerimenti di rendimento (stessa rete, altre reti, stablecoin simili: [ADR 0020](docs/adr/0020-ricerca-dei-rendimenti.md)); in corso il blocco 3e |
+| Agents 1a | Wallet gestiti senza invii ([piano](docs/piani/fase-agents-1a.md), ADR [0039](docs/adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md), [0040](docs/adr/0040-sezione-agents-e-motore-delle-strategie.md), [0041](docs/adr/0041-sblocco-del-signer-della-piattaforma.md)) | ✅ fatto: servizio signer su rete interna, wallet EVM + Solana creati (frase confermata) o importati, esportazione con passkey, sezione Agents al posto di Activity nella barra, riquadro del signer nella pagina Admin. Saldi e bot nei rilasci successivi |
 
 Il riepilogo di cosa c'è e cosa resta da fare è in [docs/STATO.md](docs/STATO.md).
 
@@ -40,6 +41,11 @@ pnpm dev                  # API su :3001, web su http://localhost:3000 e worker 
 pnpm setup-link           # in un altro terminale: stampa il link di primo accesso
 ```
 Apri il link (vale 30 minuti, una sola volta), scegli nome e workspace e crea la passkey con Windows Hello, impronta o telefono. **Salva i 10 codici di recupero**: ti servono solo se perdi tutte le passkey.
+
+**Signer in locale (facoltativo).** Senza le variabili `SIGNER_*` in `.env` il signer non parte e Agents lo mostra
+"non raggiungibile"; il resto funziona. Per provarlo: `SIGNER_DB_PASSWORD`, `SIGNER_DATABASE_URL` e
+`SIGNER_API_TOKEN` (almeno 32 caratteri) in `.env`, poi `pnpm db:setup-app-role` e `pnpm dev`; la prima passphrase
+si sceglie dalla pagina Admin.
 
 ## Comandi
 | Comando | Cosa fa |

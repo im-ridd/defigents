@@ -139,7 +139,7 @@ export function ExportWallet({
           </div>
         </div>
       ) : (
-        <SecretReveal secret={secret} />
+        <SecretReveal walletName={wallet.name} secret={secret} />
       )}
     </Sheet>
   );

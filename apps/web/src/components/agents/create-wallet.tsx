@@ -7,7 +7,7 @@ import { Alert, Button, Field } from '@/components/ui.tsx';
 import { minutesLeft } from '@/lib/agents.ts';
 import { api } from '@/lib/api.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
-import { AddressLine, GoalSelect, PhraseGrid } from './parts.tsx';
+import { AddressLine, GoalSelect, PhraseGrid, SecretActions } from './parts.tsx';
 
 /** Types back the words at the given positions; the signer checks them against the stored phrase. */
 export function ConfirmWords({
@@ -143,6 +143,7 @@ function ShowPhrase({
         are shown <strong>only now</strong>. Anyone with them controls the funds.
       </Alert>
       <PhraseGrid phrase={created.phrase} />
+      <SecretActions walletName={created.wallet.name} secret={created.phrase} />
       <label className="flex items-start gap-2 text-sm text-zinc-300">
         <input
           type="checkbox"
