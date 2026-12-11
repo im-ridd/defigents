@@ -1,0 +1,117 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { tenants, users } from './tenancy.ts';
+
+/**
+ * Agents (ADR 0039, 0040, 0041): managed wallets whose keys the signer holds.
+ * Security (RLS, grants, the signer role) lives in the hand-written migration next to these tables.
+ */
+
+/** A workspace that turned Agents on, after accepting the risk notice of a given version. */
+export const agentsActivations = pgTable('agents_activations', {
+  tenantId: uuid('tenant_id')
+    .primaryKey()
+    .references(() => tenants.id, { onDelete: 'cascade' }),
+  noticeVersion: integer('notice_version').notNull(),
+  activatedBy: uuid('activated_by').references(() => users.id, { onDelete: 'set null' }),
+  activatedAt: timestamp('activated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Managed wallets (tenant table, forced RLS): public data only. `pending` until the user confirmed
+ * the words of a created phrase; addresses are shown only once `active`.
+ */
+export const managedWallets = pgTable(
+  'managed_wallets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** `trading`, `airdrops`, `arbitrage`, `funding`, `other`. */
+    goal: text('goal').notNull(),
+    /** `created` in the app or `imported` (the key may exist elsewhere too). */
+    origin: text('origin').notNull(),
+    /** `pending` (phrase not confirmed yet) or `active`. */
+    state: text('state').notNull().default('pending'),
+    evmAddress: text('evm_address'),
+    solanaAddress: text('solana_address'),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    lastExportedAt: timestamp('last_exported_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('managed_wallets_tenant_idx').on(t.tenantId),
+    // Target of managed_keys' (tenant, wallet) key: a key row always matches its wallet's tenant.
+    unique('managed_wallets_tenant_id_key').on(t.tenantId, t.id),
+    uniqueIndex('managed_wallets_evm_idx')
+      .on(t.tenantId, t.evmAddress)
+      .where(sql`${t.evmAddress} IS NOT NULL`),
+    uniqueIndex('managed_wallets_solana_idx')
+      .on(t.tenantId, t.solanaAddress)
+      .where(sql`${t.solanaAddress} IS NOT NULL`),
+    check('managed_wallets_name', sql`length(${t.name}) BETWEEN 1 AND 60`),
+    check('managed_wallets_goal', sql`${t.goal} IN ('trading', 'airdrops', 'arbitrage', 'funding', 'other')`),
+    check('managed_wallets_origin', sql`${t.origin} IN ('created', 'imported')`),
+    check('managed_wallets_state', sql`${t.state} IN ('pending', 'active')`),
+    check('managed_wallets_address', sql`${t.evmAddress} IS NOT NULL OR ${t.solanaAddress} IS NOT NULL`),
+    check('managed_wallets_confirmed', sql`${t.state} = 'pending' OR ${t.confirmedAt} IS NOT NULL`),
+  ],
+);
+
+/**
+ * Sealed key material of a managed wallet (ADR 0039): its data key sealed with the platform key and
+ * its secret sealed with the data key. Only the signer role reads or writes it; the app role has no
+ * privilege at all. Deleting the wallet deletes the key.
+ */
+export const managedKeys = pgTable(
+  'managed_keys',
+  {
+    walletId: uuid('wallet_id').primaryKey(),
+    tenantId: uuid('tenant_id').notNull(),
+    dek: text('dek').notNull(),
+    secret: text('secret').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'managed_keys_wallet_fk',
+      columns: [t.tenantId, t.walletId],
+      foreignColumns: [managedWallets.tenantId, managedWallets.id],
+    }).onDelete('cascade'),
+  ],
+);
+
+/**
+ * The platform key's public record (ADR 0041), one row: salt, Argon2id parameters and the check
+ * value that tells a wrong passphrase. Never the key or the passphrase. Signer role only.
+ */
+export const signerPlatform = pgTable(
+  'signer_platform',
+  {
+    id: boolean('id').primaryKey().default(true),
+    salt: text('salt').notNull(),
+    kdf: jsonb('kdf').notNull(),
+    checkValue: text('check_value').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check('signer_platform_single_row', sql`${t.id}`)],
+);

@@ -30,6 +30,7 @@ Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQub
   - Nuova tabella con `tenant_id` → `ENABLE` + `FORCE ROW LEVEL SECURITY` e policy nella migrazione (i test guardia falliscono altrimenti).
   - Nuova **hypertable del tenant** → niente RLS, nessun permesso a `defigents_app`, vista `tenant_<nome>` con `security_barrier` e `WITH CASCADED CHECK OPTION`; handle Drizzle in `packages/db/src/views.ts` (fuori da `schema/`).
   - Nuova **tabella o hypertable globale** (senza `tenant_id`, es. `assets`, `prices`) → `defigents_app` solo `SELECT`; si scrive tramite funzioni `SECURITY DEFINER` di un ruolo dedicato `NOLOGIN` (ADR 0008). Aggiungerla a `GLOBAL_TABLES` / `GLOBAL_HYPERTABLES` nei test guardia.
+  - **Tabelle del signer** (`managed_keys`, `signer_platform`, ADR 0039) → nessun permesso a `defigents_app`; permessi diretti solo al ruolo con login `defigents_signer`, e quel ruolo non tocca altro. Registrarle in `SIGNER_TABLES` dei test guardia.
   - Ogni funzione `SECURITY DEFINER` → `search_path` fissato, `EXECUTE` tolto a `PUBLIC`, proprietario registrato in `DEFINER_OWNERS` dei test guardia.
   - Migrazioni: `pnpm db:generate` per le tabelle; SQL a mano (`drizzle-kit generate --custom`) per ruoli, policy, grant, trigger.
   - Errori del database: usare `databaseError()` per leggere SQLSTATE e messaggio originale (Drizzle li incapsula in `cause`).

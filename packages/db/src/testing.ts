@@ -1,6 +1,6 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
-import { enableAppLogin, runMigrations } from './migrate.ts';
+import { enableAppLogin, enableSignerLogin, runMigrations } from './migrate.ts';
 
 /**
  * Disposable PostgreSQL + TimescaleDB for integration tests (any package), migrated and with the
@@ -9,12 +9,15 @@ import { enableAppLogin, runMigrations } from './migrate.ts';
  */
 const IMAGE = 'timescale/timescaledb:2.32.1-pg17';
 const APP_PASSWORD = 'test-only-app-password-not-a-secret';
+const SIGNER_PASSWORD = 'test-only-signer-password-not-a-secret';
 
 export interface TestDatabase {
   /** Owner (superuser in the container): migrations, inspection, tampering. */
   ownerUrl: string;
   /** Application role: RLS applies. */
   appUrl: string;
+  /** The signer's own role (ADR 0039): only the sealed keys and the platform record. */
+  signerUrl: string;
   stop: () => Promise<void>;
 }
 
@@ -27,13 +30,18 @@ export async function startTestDatabase(): Promise<TestDatabase> {
   const ownerUrl = container.getConnectionUri();
   await runMigrations(ownerUrl);
   await enableAppLogin(ownerUrl, APP_PASSWORD);
+  await enableSignerLogin(ownerUrl, SIGNER_PASSWORD);
 
   const appUrl = new URL(ownerUrl);
   appUrl.username = 'defigents_app';
   appUrl.password = APP_PASSWORD;
+  const signerUrl = new URL(ownerUrl);
+  signerUrl.username = 'defigents_signer';
+  signerUrl.password = SIGNER_PASSWORD;
   return {
     ownerUrl,
     appUrl: appUrl.toString(),
+    signerUrl: signerUrl.toString(),
     stop: async () => {
       await container.stop();
     },

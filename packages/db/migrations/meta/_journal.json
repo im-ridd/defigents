@@ -666,6 +666,20 @@
       "when": 1796949590728,
       "tag": "0094_airdrop_points_read_security",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796989140129,
+      "tag": "0095_agents",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796989164132,
+      "tag": "0096_agents_security",
+      "breakpoints": true
     }
   ]
 }

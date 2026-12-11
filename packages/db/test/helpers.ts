@@ -11,6 +11,11 @@ export function appDatabase(maxConnections = 5): DatabaseHandle {
   return createDatabase({ connectionString: inject('appUrl'), maxConnections });
 }
 
+/** Connection as the signer's own role (ADR 0039): only managed_keys and signer_platform. */
+export function signerDatabase(): DatabaseHandle {
+  return createDatabase({ connectionString: inject('signerUrl'), maxConnections: 2 });
+}
+
 /** Connection as the owner (superuser in the test container): bypasses RLS, used only to inspect or tamper. */
 export async function ownerClient(): Promise<pg.Client> {
   const client = new pg.Client({ connectionString: inject('ownerUrl') });

@@ -34,6 +34,15 @@ const GLOBAL_TABLES = new Set([
   'airdrop_logos',
   'airdrop_candidates',
 ]);
+/**
+ * Tables of the signer's own role only (ADR 0039, 0041): the app role has no privilege at all, the
+ * signer role none elsewhere. signer_platform is global (one row, no RLS); managed_keys is tenant
+ * data with forced RLS that lets only the signer role through.
+ */
+const SIGNER_TABLES: Record<string, readonly string[]> = {
+  managed_keys: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+  signer_platform: ['SELECT', 'INSERT', 'UPDATE'],
+};
 /** Global hypertables (no tenant data): readable by the app role, never writable. */
 const GLOBAL_HYPERTABLES = new Set([
   'prices',
@@ -145,10 +154,39 @@ describe('security guards', () => {
       ]),
     );
     const unprotected = rows
-      .filter((r) => !GLOBAL_TABLES.has(r.table))
+      .filter((r) => !GLOBAL_TABLES.has(r.table) && r.table !== 'signer_platform')
       .filter((r) => !r.rls || !r.forced || r.policies === 0)
       .map((r) => r.table);
     expect(unprotected).toEqual([]);
+  });
+
+  it('the signer role is a plain login role, never superuser, never able to bypass RLS', async () => {
+    const { rows } = await owner.query<{ rolsuper: boolean; rolbypassrls: boolean; rolcanlogin: boolean }>(
+      `SELECT rolsuper, rolbypassrls, rolcanlogin FROM pg_roles WHERE rolname = 'defigents_signer'`,
+    );
+    expect(rows[0]).toEqual({ rolsuper: false, rolbypassrls: false, rolcanlogin: true });
+  });
+
+  it('only the signer role reaches the sealed keys, and it reaches nothing else', async () => {
+    const privileges = ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'];
+    const { rows } = await owner.query<{ role: string; table: string; privilege: string }>(
+      `
+      SELECT r AS role, c.relname AS table, p AS privilege
+      FROM unnest(ARRAY['defigents_app', 'defigents_signer']) AS r
+      CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      CROSS JOIN unnest($1::text[]) AS p
+      WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v')
+        AND has_table_privilege(r, c.oid, p)
+        AND (r = 'defigents_signer' OR c.relname = ANY($2::text[]))
+      ORDER BY 1, 2, 3`,
+      [privileges, Object.keys(SIGNER_TABLES)],
+    );
+    const expected = Object.entries(SIGNER_TABLES).flatMap(([table, granted]) =>
+      [...granted]
+        .sort((a, b) => a.localeCompare(b))
+        .map((privilege) => ({ role: 'defigents_signer', table, privilege })),
+    );
+    expect(rows).toEqual(expected);
   });
 
   it('global tables are never writable by the application role', async () => {

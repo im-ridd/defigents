@@ -72,8 +72,9 @@ Vincoli di oggi:
     degli avvisi).
 - **Nel database:**
   - il testo cifrato sta in una tabella (`managed_keys`) che **il ruolo dell'app (`defigents_app`) non può leggere**;
-  - la legge e la scrive solo il ruolo `defigents_signer`, con funzioni `SECURITY DEFINER` come le altre tabelle
-    protette (ADR 0008);
+  - la legge e la scrive solo `defigents_signer`, il ruolo con login proprio del signer, che ha permessi diretti
+    solo su questa tabella e su quella della chiave della piattaforma, e nessuno altrove (deciso nel piano 1a: un
+    ruolo dedicato rende superflue le funzioni `SECURITY DEFINER` dell'ADR 0008);
   - un'API o un worker compromessi non vedono nemmeno i testi cifrati.
 
 ### Signer isolato (`apps/signer`)

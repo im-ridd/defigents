@@ -48,7 +48,7 @@ export {
   revokeInvite,
   type InviteRecord,
 } from './invites.ts';
-export { enableAppLogin, MIGRATIONS_FOLDER, runMigrations } from './migrate.ts';
+export { enableAppLogin, enableSignerLogin, MIGRATIONS_FOLDER, runMigrations } from './migrate.ts';
 export {
   addMarketMetrics,
   listWalletRefs,
@@ -98,6 +98,16 @@ export {
   type TrackedBalanceRecord,
   type TraderCandidateRecord,
 } from './smart-money.ts';
+export {
+  createSignerPlatform,
+  deleteManagedKey,
+  insertManagedKey,
+  readManagedKey,
+  readSignerPlatform,
+  rotateSignerPlatform,
+  type ManagedKeyRecord,
+  type SignerPlatformRecord,
+} from './signer-keys.ts';
 export { tenantBalanceSnapshots } from './views.ts';
 export {
   marketFiguresBetween,

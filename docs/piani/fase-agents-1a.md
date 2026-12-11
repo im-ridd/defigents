@@ -64,7 +64,10 @@ progetto li dava ancora da fare): è una buona base, da collaudare di nuovo qui.
      controllo per riconoscere una passphrase sbagliata; ricifratura delle DEK al cambio di passphrase.
    - Test: vettori noti (frasi di prova pubbliche con gli indirizzi che danno MetaMask e Phantom), AAD spostato,
      testo alterato, passphrase sbagliata.
-2. **1a-2 — Database.**
+2. **1a-2 — Database.** *Fatto il 2026-12-11* (migrazioni 0095–0096): `defigents_signer` ha permessi diretti
+   solo sulle sue due tabelle (niente funzioni `SECURITY DEFINER`: il ruolo è già dedicato); la chiave segue il
+   wallet con una chiave esterna `(tenant, wallet)`, così non può finire sotto un altro workspace e si cancella con
+   il wallet; il cambio di passphrase ricifra tutte le DEK in una transazione con la tabella bloccata in scrittura.
    - `managed_wallets` (tenant, RLS forzata): nome, obiettivo (`trading`, `airdrops`, `arbitrage`, `funding`,
      `other`), origine (`created` / `imported`), stato (`pending`, `active`; `paused` e `retired` arrivano con gli
      invii), indirizzi pubblici per famiglia, ultima esportazione.

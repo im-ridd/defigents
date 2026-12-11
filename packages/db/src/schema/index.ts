@@ -48,3 +48,4 @@ export {
   venueAccounts,
   venueFills,
 } from './airdrops.ts';
+export { agentsActivations, managedKeys, managedWallets, signerPlatform } from './agents.ts';
