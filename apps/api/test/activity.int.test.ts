@@ -188,6 +188,11 @@ describe('activity', () => {
       [tenant, wallet.id, ETHEREUM],
     );
     expect((await listed())?.historyPending).toEqual(['Ethereum']);
+    // A network whose last step failed is not "still reading": the operator page shows its error.
+    await queryAsOwner(owner, `UPDATE history_sync SET last_error = 'HTTP 403' WHERE wallet_id = $1`, [wallet.id]);
+    expect((await listed())?.historyPending).toEqual([]);
+    const failing = (await alice.client.get(`/api/tenants/${tenant}/activity`)).body as ActivityResponse;
+    expect(failing.syncingWallets).toEqual([]);
     await queryAsOwner(owner, `DELETE FROM wallet_chains WHERE wallet_id = $1`, [wallet.id]);
     await queryAsOwner(owner, `DELETE FROM history_sync WHERE wallet_id = $1`, [wallet.id]);
   });

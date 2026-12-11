@@ -16,8 +16,14 @@ export const operatorScansResponse = z.object({
   wallets: z.array(
     z.object({
       id: uuid,
+      /** Workspaces are told apart by id: two can share a name. */
+      workspaceId: uuid,
       workspace: z.string(),
+      /** The workspace's first owner, by display name. */
+      owner: z.string().nullable(),
       label: z.string(),
+      /** A wallet the app reads for a managed wallet of Agents. */
+      managed: z.boolean(),
       family: z.string(),
       createdAt: isoDate,
       /** Last search for the networks the wallet is active on; null before the first. */

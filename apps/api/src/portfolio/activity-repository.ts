@@ -1,6 +1,6 @@
 import { schema, withTenant, type Database, type TenantContext } from '@defigents/db';
 import type { SpamMode } from '@defigents/api-contract';
-import { and, desc, eq, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import { decimal, type DecimalString } from '@defigents/core';
 import { displayLogoUrl } from './logo-url.ts';
 import { inScope, type WalletScope } from './wallet-scope.ts';
@@ -220,7 +220,7 @@ export class ActivityRepository {
     );
   }
 
-  /** The wallets in view whose older history is still being read, with their networks. */
+  /** The wallets in view whose older history is still being read (not failing), with their networks. */
   async syncing(
     ctx: TenantContext,
     scope: WalletScope,
@@ -231,7 +231,9 @@ export class ActivityRepository {
         .from(historySync)
         .innerJoin(wallets, eq(wallets.id, historySync.walletId))
         .innerJoin(chains, eq(chains.id, historySync.chainId))
-        .where(and(eq(historySync.complete, false), inScope(historySync.walletId, scope)))
+        .where(
+          and(eq(historySync.complete, false), isNull(historySync.lastError), inScope(historySync.walletId, scope)),
+        )
         .orderBy(wallets.label, chains.name),
     );
     return [...Map.groupBy(rows, (r) => r.walletId)].map(([id, group]) => ({

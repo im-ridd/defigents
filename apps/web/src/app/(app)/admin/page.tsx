@@ -37,7 +37,7 @@ function scanning(wallet: OperatorWallet): boolean {
 }
 
 function Summary({ wallets }: Readonly<{ wallets: readonly OperatorWallet[] }>): JSX.Element {
-  const workspaces = new Set(wallets.map((w) => w.workspace)).size;
+  const workspaces = new Set(wallets.map((w) => w.workspaceId)).size;
   const failing = wallets.flatMap((w) => w.chains).filter((c) => c.state === 'failing').length;
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
@@ -59,6 +59,12 @@ function WalletScan({ wallet }: Readonly<{ wallet: OperatorWallet }>): JSX.Eleme
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="min-w-0 font-medium text-zinc-100">
           {wallet.label} <span className="text-xs font-normal text-zinc-500">· {familyLabel(wallet.family)}</span>
+          {wallet.managed ? (
+            <>
+              {' '}
+              <Badge tone="neutral">Agents</Badge>
+            </>
+          ) : null}
         </p>
         <p className="text-xs text-zinc-500">
           {wallet.lastSnapshotAt === null
@@ -90,6 +96,12 @@ function WalletScan({ wallet }: Readonly<{ wallet: OperatorWallet }>): JSX.Eleme
   );
 }
 
+/** Two workspaces can share a name: the owner tells them apart. */
+function workspaceTitle(wallet: OperatorWallet | undefined): string {
+  if (!wallet) return '';
+  return wallet.owner === null ? wallet.workspace : `${wallet.workspace} · ${wallet.owner}`;
+}
+
 function Scans(): JSX.Element {
   const { data, error, reload } = useApiData(api.operatorScans);
   useEffect(() => {
@@ -102,12 +114,12 @@ function Scans(): JSX.Element {
   }, [reload]);
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
   if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
-  const byWorkspace = Map.groupBy(data.wallets, (w) => w.workspace);
+  const byWorkspace = Map.groupBy(data.wallets, (w) => w.workspaceId);
   return (
     <>
       <Summary wallets={data.wallets} />
-      {[...byWorkspace].map(([workspace, wallets]) => (
-        <Card key={workspace} title={workspace} description={`${String(wallets.length)} wallets`}>
+      {[...byWorkspace].map(([id, wallets]) => (
+        <Card key={id} title={workspaceTitle(wallets[0])} description={`${String(wallets.length)} wallets`}>
           <ul className="divide-y divide-zinc-800">
             {wallets.map((w) => (
               <WalletScan key={w.id} wallet={w} />

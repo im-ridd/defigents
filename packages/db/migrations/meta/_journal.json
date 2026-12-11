@@ -708,6 +708,13 @@
       "when": 1797000351696,
       "tag": "0100_wallets_managed_link_security",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797007094778,
+      "tag": "0101_operator_scans_workspaces",
+      "breakpoints": true
     }
   ]
 }

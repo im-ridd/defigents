@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { chainState, operatorScans, type ScanRow } from './operator-scans.ts';
 
 const base: ScanRow = {
+  tenantId: '00000000-0000-4000-8000-0000000000b1',
   tenantName: 'Bob workspace',
+  ownerName: 'Bob',
   walletId: '00000000-0000-4000-8000-0000000000a1',
   walletLabel: 'Phantom',
   family: 'solana',
+  managed: false,
   walletCreatedAt: new Date('2026-12-05T10:00:00Z'),
   chainsCheckedAt: new Date('2026-12-05T10:01:00Z'),
   lastSnapshotAt: new Date('2026-12-05T10:02:00Z'),

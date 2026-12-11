@@ -1,6 +1,6 @@
 import type { WalletFamily } from '@defigents/api-contract';
 import { databaseError, recordAudit, schema, withTenant, type Database, type TenantContext } from '@defigents/db';
-import { and, eq, max } from 'drizzle-orm';
+import { and, eq, isNull, max } from 'drizzle-orm';
 import { NotFoundError, WalletExistsError } from '../errors.ts';
 
 const { balanceSnapshotRuns, chains, historySync, walletChains, wallets } = schema;
@@ -75,7 +75,8 @@ export class WalletRepository {
         .select({ walletId: balanceSnapshotRuns.walletId, last: max(balanceSnapshotRuns.ts) })
         .from(balanceSnapshotRuns)
         .groupBy(balanceSnapshotRuns.walletId);
-      // Histories still going back: only on the networks the wallet is active on.
+      // Histories still going back: only on the networks the wallet is active on, and not while
+      // their last step failed (the operator page shows the error; a step that works clears it).
       const reading = await tx
         .select({ walletId: historySync.walletId, name: chains.name })
         .from(historySync)
@@ -84,7 +85,7 @@ export class WalletRepository {
           walletChains,
           and(eq(walletChains.walletId, historySync.walletId), eq(walletChains.chainId, historySync.chainId)),
         )
-        .where(eq(historySync.complete, false));
+        .where(and(eq(historySync.complete, false), isNull(historySync.lastError)));
       const chainsOf = Map.groupBy(active, (c) => c.walletId);
       const lastOf = new Map(runs.map((r) => [r.walletId, r.last]));
       const readingOf = Map.groupBy(reading, (r) => r.walletId);

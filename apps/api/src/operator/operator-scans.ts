@@ -2,10 +2,13 @@ import type { OperatorScansResponse, ScanChainState } from '@defigents/api-contr
 
 /** One row of `app.operator_scans()`: a wallet and one network it is active on (none: nulls). */
 export interface ScanRow {
+  readonly tenantId: string;
   readonly tenantName: string;
+  readonly ownerName: string | null;
   readonly walletId: string;
   readonly walletLabel: string;
   readonly family: string;
+  readonly managed: boolean;
   readonly walletCreatedAt: Date;
   readonly chainsCheckedAt: Date | null;
   readonly lastSnapshotAt: Date | null;
@@ -47,9 +50,12 @@ export function operatorScans(rows: readonly ScanRow[], now: number): OperatorSc
     if (!wallet) {
       wallet = {
         id: row.walletId,
+        workspaceId: row.tenantId,
         workspace: row.tenantName,
+        owner: row.ownerName,
         label: row.walletLabel,
         family: row.family,
+        managed: row.managed,
         createdAt: row.walletCreatedAt.toISOString(),
         chainsCheckedAt: iso(row.chainsCheckedAt),
         lastSnapshotAt: iso(row.lastSnapshotAt),

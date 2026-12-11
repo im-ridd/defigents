@@ -7,10 +7,13 @@ import type { ScanRow } from './operator-scans.ts';
 type Stamp = Date | string;
 
 interface Row extends Record<string, unknown> {
+  tenant_id: string;
   tenant_name: string;
+  owner_name: string | null;
   wallet_id: string;
   wallet_label: string;
   family: string;
+  managed: boolean;
   wallet_created_at: Stamp;
   chains_checked_at: Stamp | null;
   last_snapshot_at: Stamp | null;
@@ -55,10 +58,13 @@ export class OperatorRepository {
       if (!(await inviteAllowed(tx))) return undefined;
       const { rows } = await tx.execute<Row>(sql`SELECT * FROM app.operator_scans()`);
       return rows.map((r) => ({
+        tenantId: r.tenant_id,
         tenantName: r.tenant_name,
+        ownerName: r.owner_name,
         walletId: r.wallet_id,
         walletLabel: r.wallet_label,
         family: r.family,
+        managed: r.managed,
         walletCreatedAt: new Date(r.wallet_created_at),
         chainsCheckedAt: date(r.chains_checked_at),
         lastSnapshotAt: date(r.last_snapshot_at),

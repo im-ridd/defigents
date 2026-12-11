@@ -67,7 +67,14 @@ describe('invites from the site', () => {
     const scans = await alice.client.get('/api/operator/scans');
     expect(scans.status, JSON.stringify(scans.body)).toBe(200);
     const bobWallet = (scans.body as OperatorScansResponse).wallets.find((w) => w.label === 'Bob main');
-    expect(bobWallet).toMatchObject({ workspace: 'Bob workspace', family: 'eip155', lastSnapshotAt: null });
+    expect(bobWallet).toMatchObject({
+      workspaceId: bobMe.tenants[0]?.id,
+      workspace: 'Bob workspace',
+      owner: 'Bob',
+      family: 'eip155',
+      managed: false,
+      lastSnapshotAt: null,
+    });
     expect(JSON.stringify(scans.body).toLowerCase()).not.toContain('0xd8da6bf26964af9d7eed9e03e53415d37aa96045');
     expect(errorCode(await bob.client.get('/api/operator/scans'))).toBe('NOT_FOUND');
     const system = await alice.client.get('/api/operator/system');
