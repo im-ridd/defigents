@@ -32,3 +32,6 @@
 # The public ZARP token contract address in the Merkl rewards test (0x + 40 hex), flagged by the
 # TOKEN constant name; renamed since. Not a secret.
 b6908cee8aa06bcfa14b00d3e200424047e518d2:packages/adapters-airdrops/src/merkl-rewards.test.ts:generic-api-key:37
+# Hardhat's default account 0 private key in the signer test: a public test key (derived from the
+# public phrase "test test … junk"), flagged by the KEY constant name; now derived at run time. Not a secret.
+7385f1e3ca361508659b34714363780e308183f0:apps/signer/src/keys/secret.test.ts:generic-api-key:10

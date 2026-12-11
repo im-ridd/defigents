@@ -1,13 +1,14 @@
 import { base58 } from '@scure/base';
 import { describe, expect, it } from 'vitest';
 import { toHex } from './bytes.ts';
-import { solanaPublicKey } from './derivation.ts';
+import { evmPrivateKeyFromSeed, solanaPublicKey } from './derivation.ts';
 import { InvalidSecretError } from './errors.ts';
+import { mnemonicSeed } from './mnemonic.ts';
 import { addressesOf, decodeSecret, encodeSecret, exportText, parseImportedSecret, wipeSecret } from './secret.ts';
 
 const ABANDON = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
-// Hardhat's public account 0.
-const HARDHAT_KEY = '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80';
+// Hardhat's public account 0, derived from its public phrase (no key literal in the repository).
+const HARDHAT_KEY = `0x${toHex(evmPrivateKeyFromSeed(mnemonicSeed('test test test test test test test test test test test junk')))}`;
 const SOLANA_SEED = Uint8Array.from({ length: 32 }, (_, i) => i + 1);
 
 function solanaPair(): Uint8Array {
