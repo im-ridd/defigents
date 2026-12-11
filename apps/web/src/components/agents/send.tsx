@@ -25,6 +25,7 @@ import { formatAmount, shortAddress } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { SELECT } from './parts.tsx';
+import { useAgentsPortfolio } from './values.tsx';
 
 /** What the form holds: any change throws the quote away. */
 interface Draft {
@@ -68,6 +69,7 @@ function AssetSelect({
         {assets.map((a) => (
           <option key={a.asset} value={a.asset}>
             {a.symbol} on {a.chainName} — {formatAmount(a.amount)} held
+            {a.contract === null ? '' : ` · ${shortAddress(a.contract)}`}
           </option>
         ))}
       </select>
@@ -265,12 +267,8 @@ export function SendSheet({
 }>): JSX.Element {
   const loadBook = useCallback(() => api.withdrawalAddresses(tenantId), [tenantId]);
   const book = useApiData(loadBook, cacheKey('withdrawal-addresses', tenantId));
-  // Unpriced tokens too (often the ones to move), not only what the portfolio shows by default.
-  const loadHoldings = useCallback(
-    () => api.portfolio(tenantId, { group: 'agents', includeHidden: 'true' }),
-    [tenantId],
-  );
-  const holdings = useApiData(loadHoldings, cacheKey('portfolio', tenantId, 'agents', true));
+  // Only coins the market knows (a price) and the networks' own coins: never spam or airdropped junk.
+  const holdings = useAgentsPortfolio(tenantId);
   return (
     <Sheet open onClose={onClose} title={`Send from ${wallet.name}`}>
       {holdings.data ? (

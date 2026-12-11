@@ -101,12 +101,21 @@ describe('send helpers', () => {
     expect(fromBaseUnits('100000000000000000000', 18)).toBe('100');
   });
 
-  it('lists what a managed wallet can send: its EVM and Solana holdings, no spam, no other unit', () => {
+  it('lists what a managed wallet can send: its coins and priced tokens, no spam, no junk, no other unit', () => {
     const portfolio: Pick<PortfolioResponse, 'assets' | 'byChain'> = {
       byChain: [{ chainId: 'eip155:42161', name: 'Arbitrum', valueUsd: '1' }],
       assets: [
         holding({ assetId: 'eip155:42161/slip44:60', chainId: 'eip155:42161', symbol: 'ETH' }),
-        holding({ assetId: 'eip155:42161/erc20:0xspam', chainId: 'eip155:42161', spam: true }),
+        holding({ assetId: 'eip155:42161/erc20:0xspam', chainId: 'eip155:42161', spam: true, priceUsd: '1' }),
+        // An airdropped token nobody prices: not offered.
+        holding({ assetId: 'eip155:42161/erc20:0xjunk', chainId: 'eip155:42161', symbol: 'CLAIM' }),
+        holding({
+          assetId: 'eip155:42161/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831',
+          chainId: 'eip155:42161',
+          symbol: 'USDC',
+          decimals: 6,
+          priceUsd: '1',
+        }),
         holding({
           assetId: `${SOLANA}/slip44:501`,
           chainId: SOLANA,
@@ -138,6 +147,17 @@ describe('send helpers', () => {
         symbol: 'ETH',
         decimals: 18,
         amount: '1',
+        contract: null,
+      },
+      {
+        family: 'eip155',
+        chain: 'eip155:42161',
+        chainName: 'Arbitrum',
+        asset: 'eip155:42161/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831',
+        symbol: 'USDC',
+        decimals: 6,
+        amount: '1',
+        contract: '0xaf88d065e77c8cc2239327c5edb3a432268e5831',
       },
       {
         family: 'solana',
@@ -147,6 +167,7 @@ describe('send helpers', () => {
         symbol: 'SOL',
         decimals: 9,
         amount: '0.25',
+        contract: null,
       },
     ]);
   });

@@ -17,6 +17,8 @@ export interface SendableAsset {
   decimals: number;
   /** Held at the last scan, as a decimal: the quote reads the chain again. */
   amount: string;
+  /** The token's contract (or mint); null for the network's own coin. */
+  contract: string | null;
 }
 
 /** Where a managed wallet may send: a usable address of the book, or another managed wallet. */
@@ -32,11 +34,18 @@ function familyOf(chain: string): WithdrawalFamily | undefined {
   return FAMILY_OF[chain.split(':')[0] ?? ''];
 }
 
+/** The contract or mint of a token's asset id (`…/erc20:0x…`, `…/token:mint`); null for a native coin. */
+function contractOf(assetId: string): string | null {
+  const [namespace, reference] = (assetId.split('/')[1] ?? '').split(':');
+  return namespace === 'slip44' || reference === undefined ? null : reference;
+}
+
 const isPositive = (value: string): boolean => /[1-9]/u.test(value) && !value.startsWith('-');
 
 /**
- * What a managed wallet holds on EVM networks and Solana, from the portfolio of Agents: without
- * spam, without amounts in another unit, highest value first (the order of the portfolio).
+ * What a managed wallet holds on EVM networks and Solana, from the portfolio of Agents: its
+ * networks' coins and the tokens with a price, never spam; highest value first (the order of the
+ * portfolio).
  */
 export function sendableAssets(
   portfolio: Pick<PortfolioResponse, 'assets' | 'byChain'>,
@@ -47,7 +56,10 @@ export function sendableAssets(
   return portfolio.assets.flatMap((holding) => {
     const family = familyOf(holding.chainId);
     const held = holding.wallets.find((w) => ids.has(w.walletId));
-    if (family === undefined || holding.spam || holding.decimals === null || !held || !isPositive(held.amount)) {
+    const contract = contractOf(holding.assetId);
+    // A token needs a price: the market knows it. Spam and airdropped junk have none.
+    const official = !holding.spam && (contract === null || holding.priceUsd !== null);
+    if (family === undefined || !official || holding.decimals === null || !held || !isPositive(held.amount)) {
       return [];
     }
     return [
@@ -59,6 +71,7 @@ export function sendableAssets(
         symbol: holding.symbol ?? 'Unknown token',
         decimals: holding.decimals,
         amount: held.amount,
+        contract,
       },
     ];
   });
