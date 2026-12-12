@@ -23,6 +23,22 @@ import type { EvmChain } from '../chains.ts';
 /** Cronos's explorer, Etherscan-compatible (v2, checked 2026-12-05); a free key from explorer.cronos.com. */
 export const CRONOS_EXPLORER_API = 'https://explorer-api.cronos.org/mainnet/api/v2';
 
+/** Etherscan API v2: one key for every chain it serves, the chain in the query (checked 2026-12-12). */
+export function etherscanApi(chainId: number): string {
+  return `https://api.etherscan.io/v2/api?chainid=${String(chainId)}`;
+}
+
+/** Blockscout PRO API, Etherscan-compatible: one key for every chain it serves, the chain in the path. */
+export function blockscoutApi(chainId: number): string {
+  return `https://api.blockscout.com/${String(chainId)}/api`;
+}
+
+/**
+ * Blockscout's answer while it has not traced a transaction yet (status "2"): not "nothing moved",
+ * so the step fails and runs again later instead of saving a transaction without its coins.
+ */
+const NOT_PROCESSED = /not (?:yet )?(?:been )?processed|have not been processed/i;
+
 const Integer = z.string().regex(/^\d+$/);
 const Base = z.object({ blockNumber: Integer, timeStamp: Integer, hash: z.string(), from: z.string(), to: z.string() });
 const NormalTx = Base.extend({ value: Integer, gasUsed: Integer, gasPrice: Integer, isError: z.string() });
@@ -224,7 +240,7 @@ export interface ExplorerHistoryOptions {
   /** Adapter id, e.g. `cronos-explorer-history`. */
   readonly id: string;
   readonly http: HttpClient;
-  /** Etherscan-style endpoint, e.g. https://explorer-api.cronos.org/mainnet/api/v2 */
+  /** Etherscan-style endpoint, e.g. https://explorer-api.cronos.org/mainnet/api/v2; may carry a query (`?chainid=1`). */
   readonly baseUrl: string;
   readonly apiKey: string;
   readonly chain: EvmChain;
@@ -364,13 +380,19 @@ export class ExplorerHistory implements HistoryProvider {
   }
 
   async #get<T extends z.ZodType>(query: Record<string, string>, schema: T): Promise<z.infer<T>[]> {
-    const params = new URLSearchParams({ module: 'account', ...query, apikey: this.#options.apiKey });
+    const url = new URL(this.#options.baseUrl);
+    for (const [name, value] of Object.entries({ module: 'account', ...query, apikey: this.#options.apiKey })) {
+      url.searchParams.set(name, value);
+    }
     const what = query.action ?? 'account';
-    const raw = await this.#options.http.json({ url: `${this.#options.baseUrl}?${params.toString()}` });
+    const raw = await this.#options.http.json({ url: url.toString() });
     const envelope = Envelope.safeParse(raw);
     if (!envelope.success) throw new ProviderError(this.#options.http.service, 'invalid-response', what);
     const { status, message, result } = envelope.data;
     if (status !== '1') {
+      if (NOT_PROCESSED.test(message)) {
+        throw new ProviderError(this.#options.http.service, 'transient', `${what}: not processed yet`);
+      }
       // "No transactions found" is an empty list; anything else is a refusal.
       if (Array.isArray(result) && result.length === 0) return [];
       const text = typeof result === 'string' ? result : message;

@@ -12,7 +12,9 @@ import {
 import { describe, expect, it } from 'vitest';
 import { findEvmChain } from '../chains.ts';
 import {
+  blockscoutApi,
   CRONOS_EXPLORER_API,
+  etherscanApi,
   ExplorerHistory,
   explorerMovements,
   windowOf,
@@ -198,11 +200,72 @@ describe('ExplorerHistory (recorded on Cronos, WCRO contract)', () => {
     expect(urls.some((u) => new URL(u).searchParams.get('txhash') === '0xfeed')).toBe(true);
   });
 
+  it('fails a step, to run it again later, while the explorer has not traced a transaction yet', async () => {
+    // Blockscout's answer for a transaction whose internal calls it has not processed (status "2").
+    const sentTx = normal({ hash: '0xfeed', to: ROUTER });
+    const fetch: FetchFn = (url) => {
+      const action = new URL(url).searchParams.get('action');
+      if (action === 'txlist')
+        return Promise.resolve(jsonResponse(200, { status: '1', message: 'OK', result: [sentTx] }));
+      if (action === 'txlistinternal') {
+        const message = 'Internal transactions for this transaction have not been processed yet';
+        return Promise.resolve(jsonResponse(200, { status: '2', message, result: [] }));
+      }
+      return Promise.resolve(jsonResponse(200, { status: '0', message: 'No transactions found', result: [] }));
+    };
+    await expect(
+      history(fetch, new ManualClock(checkedAt)).syncStep({
+        wallet: walletAddress('eip155', ME),
+        chain: chain.chainId,
+        known: none,
+      }),
+    ).rejects.toMatchObject({ kind: 'transient' });
+  });
+
   it('turns a refusal into a provider error, a rate limit into a pause', async () => {
     const limited: FetchFn = () =>
       Promise.resolve(jsonResponse(200, { status: '0', message: 'NOTOK', result: 'Max rate limit reached' }));
     await expect(
       history(limited, new ManualClock(checkedAt)).syncStep({ wallet, chain: chain.chainId, known: none }),
     ).rejects.toMatchObject({ kind: 'rate-limited' });
+  });
+});
+
+describe.each([
+  { file: 'etherscan-history.json', id: 'etherscan-history', chainId: 42161, url: etherscanApi },
+  { file: 'blockscout-history.json', id: 'blockscout-history', chainId: 100, url: blockscoutApi },
+])('ExplorerHistory on $id (recorded on vitalik.eth)', ({ file, id, chainId, url }) => {
+  const recorded = parsePreciseJson(readFileSync(resolve(import.meta.dirname, `../../fixtures/${file}`), 'utf8')) as {
+    states: { first: string };
+    exchanges: RecordedExchange[];
+  };
+  const target = findEvmChain(evmChainId(chainId));
+  if (!target) throw new Error(`chain ${String(chainId)} missing`);
+  const { checkedAt } = JSON.parse(recorded.states.first) as { checkedAt: number };
+  const clock = new ManualClock(checkedAt);
+  const adapter = new ExplorerHistory({
+    id,
+    http: new HttpClient(new ProviderGate(id, DEFAULT_GATE_POLICY, { clock }), {
+      fetch: replayFetch(recorded.exchanges),
+    }),
+    // The chain in the query (Etherscan) or in the path (Blockscout): the adapter keeps it.
+    baseUrl: url(chainId),
+    apiKey: 'test-key',
+    chain: target,
+    clock,
+    pageSize: 5,
+    backfillWindows: 1,
+  });
+  const wallet = walletAddress('eip155', '0xd8da6bf26964af9d7eed9e03e53415d37aa96045');
+
+  it('reads the real answers: windows going back, each transaction once, on its chain', async () => {
+    const first = await adapter.syncStep({ wallet, chain: target.chainId, known: none });
+    expect(first.state).toBe(recorded.states.first);
+    expect(first.transactions.length).toBeGreaterThan(0);
+    for (const t of first.transactions) expect(t.chainId).toBe(target.chainId);
+    const second = await adapter.syncStep({ wallet, chain: target.chainId, known: none, state: first.state });
+    const firstHashes = new Set(first.transactions.map((t) => t.hash));
+    expect(second.transactions.some((t) => firstHashes.has(t.hash))).toBe(false);
+    expect(first.assets.every((a) => a.assetId.startsWith(`${target.chainId}/erc20:`))).toBe(true);
   });
 });

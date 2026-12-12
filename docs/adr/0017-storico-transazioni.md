@@ -255,3 +255,34 @@ successo niente.
   su Alchemy.
 - **Quando rivederla:** se un fornitore con indici in tempo reale rende inutile il ritardo, o se servirà un
   secondo fornitore di storico EVM (Blockscout ha un piano gratuito con una sola chiave per molte reti).
+
+## Aggiornamento 2026-12-12 — Etherscan e Blockscout prima di Alchemy
+- **Contesto:** il piano gratuito di Alchemy si è esaurito, e lo storico EVM era solo su Alchemy.
+- **Decisione:** lo storico EVM passa dall'adapter in stile Etherscan già usato per Cronos (ADR 0030), configurato con
+  la chiave gratuita di Etherscan (API v2, rete nella query) o di Blockscout PRO (rete nel percorso). Ogni rete ha un
+  solo fornitore, il primo della lista che la serve; Alchemy resta per le altre.
+
+  | Fornitore | Reti (provate il 2026-12-12 con le chiavi gratuite) |
+  |---|---|
+  | Etherscan | Ethereum, Arbitrum, Polygon, Unichain, Sonic, Berachain |
+  | Blockscout | Optimism, Gnosis (prima senza storico), Scroll |
+  | Alchemy | Base, BNB, Avalanche, Linea e le altre |
+
+- **Perché queste reti:**
+  - Etherscan gratuito non serve Base, BNB, Optimism, Avalanche e Gnosis;
+  - Blockscout gratuito non serve Base, Polygon e zkSync, e non conosce BNB, Avalanche, Linea, Sonic, Berachain;
+  - su Blockscout le transazioni interne di Arbitrum risultano "non ancora elaborate" e su Ethereum danno errore:
+    senza di loro mancherebbero le coin pagate dai contratti (swap verso ETH, WETH sciolto).
+- **Limiti e budget:**
+  - Etherscan: 5 chiamate al secondo e 100.000 al giorno su tutte le reti insieme; budget 90.000;
+  - Blockscout: 5 al secondo, 100.000 crediti al giorno a 20 crediti per chiamata, cioè 5.000 chiamate; budget 4.500.
+- **Risposte "non ancora elaborata":** quando un explorer non ha ancora tracciato una transazione (Blockscout risponde
+  con stato "2"), il passo fallisce come errore temporaneo e si ripete più tardi. Non si salva una transazione senza
+  le sue coin.
+- **Conseguenze:**
+  - cambiando fornitore, una rete rilegge lo storico di ogni wallet da capo con il nuovo; le transazioni già salvate
+    si riconoscono dall'hash e non si duplicano;
+  - le chiavi `ETHERSCAN_API_KEY` e `BLOCKSCOUT_API_KEY` vanno anche nel `.env` di produzione; senza, quelle reti
+    restano su Alchemy.
+- **Quando rivederla:** se i piani gratuiti cambiano reti servite, o se Blockscout traccia le transazioni interne di
+  Arbitrum.

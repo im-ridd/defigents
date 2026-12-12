@@ -40,6 +40,8 @@ const CONFIG: WorkerConfig = {
     tronscan: undefined,
     tonapi: undefined,
     cronosExplorer: undefined,
+    etherscan: undefined,
+    blockscout: undefined,
     nansen: undefined,
     googleAi: undefined,
   },

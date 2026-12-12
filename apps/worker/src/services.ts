@@ -74,7 +74,9 @@ import {
 import {
   AaveHealth,
   AlchemyHistory,
+  blockscoutApi,
   CRONOS_EXPLORER_API,
+  etherscanApi,
   ExplorerHistory,
   findEvmChain,
   alchemyRpcUrl,
@@ -457,6 +459,10 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'liquify-midgard': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // Cronos's explorer: no published limits for the free key; a few calls a second at most.
     'cronos-explorer': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    // Etherscan's free key: 5 calls a second and 100,000 a day, for every chain together.
+    etherscan: { ...DEFAULT_GATE_POLICY, minIntervalMs: 250, quota: { perDay: 90_000 } },
+    // Blockscout PRO's free key: 5 calls a second, 100,000 credits a day at 20 a call (read 2026-12-12).
+    blockscout: { ...DEFAULT_GATE_POLICY, minIntervalMs: 250, quota: { perDay: 4500 } },
     // Crypto.org's explorer (Cronos POS history older than the nodes keep): no published limits.
     'crypto-org-explorer': { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     // The Kaspa community's API: no published limits.
@@ -913,12 +919,39 @@ function nameResolvers(ctx: BuildContext): NameResolver[] {
 }
 
 /**
- * Transaction history (ADR 0017): Alchemy for the EVM chains it serves (Transfers API + receipts),
- * Cronos from its explorer (ADR 0030); Solana from its RPC (Helius when configured, else the public one).
+ * EVM chains whose history the free explorer keys read in full, internal transactions included
+ * (tried 2026-12-12): Etherscan serves Base, BNB, Optimism, Avalanche and Gnosis only paid; Blockscout
+ * serves Base, Polygon and zkSync only paid, and has not traced Arbitrum's internal transactions.
+ */
+const ETHERSCAN_CHAINS = [1, 42161, 137, 130, 146, 80094] as const;
+const BLOCKSCOUT_CHAINS = [10, 100, 534352] as const;
+
+/** Etherscan and Blockscout for the chains above: before Alchemy, which keeps the others (ADR 0017). */
+function explorerHistories(ctx: BuildContext): HistoryProvider[] {
+  const { etherscan, blockscout } = ctx.config.keys;
+  const sources = [
+    { id: 'etherscan-history', service: 'etherscan', key: etherscan, url: etherscanApi, chains: ETHERSCAN_CHAINS },
+    { id: 'blockscout-history', service: 'blockscout', key: blockscout, url: blockscoutApi, chains: BLOCKSCOUT_CHAINS },
+  ];
+  return sources.flatMap(({ id, service, key, url, chains }) => {
+    if (!key) return [];
+    return chains.flatMap((chainId) => {
+      const chain = findEvmChain(evmChainId(chainId));
+      if (!chain) return [];
+      const http = ctx.http(service);
+      return [new ExplorerHistory({ id, http, baseUrl: url(chainId), apiKey: key, chain, clock: ctx.clock })];
+    });
+  });
+}
+
+/**
+ * Transaction history (ADR 0017): Etherscan and Blockscout for the EVM chains their free keys serve,
+ * Alchemy for the others (Transfers API + receipts), Cronos from its explorer (ADR 0030); Solana
+ * from its RPC (Helius when configured, else the public one).
  */
 function historyAdapters(ctx: BuildContext): HistoryProvider[] {
   const { alchemy, helius, cronosExplorer } = ctx.config.keys;
-  const adapters: HistoryProvider[] = [];
+  const adapters: HistoryProvider[] = [...explorerHistories(ctx)];
   const cronos = findEvmChain(evmChainId(25));
   if (cronosExplorer && cronos) {
     adapters.push(

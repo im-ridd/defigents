@@ -12,7 +12,9 @@ export {
 export { ENS_REGISTRY, EnsResolver, type EnsResolverOptions } from './ens.ts';
 export { AlchemyHistory, HISTORY_PAGE, type AlchemyHistoryOptions } from './history/alchemy-history.ts';
 export {
+  blockscoutApi,
   CRONOS_EXPLORER_API,
+  etherscanApi,
   ExplorerHistory,
   explorerMovements,
   windowOf,
