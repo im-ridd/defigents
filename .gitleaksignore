@@ -1,43 +1,43 @@
 # Public EVM token contract addresses in the Nansen fixture, flagged as generic-api-key by the
 # token_address key name (checked 2026-12-06: all 0x + 40 hex). Not secrets.
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:54
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:62
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:94
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:102
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:110
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:118
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:150
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:158
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:166
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:222
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:238
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:246
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:278
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:294
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:302
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:310
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:334
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:342
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:350
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:358
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:366
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:390
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:398
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:406
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:414
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:422
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:461
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:509
-3c1493d2f507b5e13781207c0ac9d37f79861282:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:565
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:54
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:62
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:94
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:102
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:110
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:118
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:150
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:158
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:166
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:222
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:238
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:246
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:278
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:294
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:302
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:310
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:334
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:342
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:350
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:358
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:366
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:390
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:398
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:406
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:414
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:422
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:461
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:509
+cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/nansen-smart-traders.json:generic-api-key:565
 # The public ZARP token contract address in the Merkl rewards test (0x + 40 hex), flagged by the
 # TOKEN constant name; renamed since. Not a secret.
-b6908cee8aa06bcfa14b00d3e200424047e518d2:packages/adapters-airdrops/src/merkl-rewards.test.ts:generic-api-key:37
+2bcb24c6fab7ad23bdd4dc94eaa09df4ddc67908:packages/adapters-airdrops/src/merkl-rewards.test.ts:generic-api-key:37
 # Hardhat's default account 0 private key in the signer test: a public test key (derived from the
 # public phrase "test test … junk"), flagged by the KEY constant name; now derived at run time. Not a secret.
-7385f1e3ca361508659b34714363780e308183f0:apps/signer/src/keys/secret.test.ts:generic-api-key:10
+4a27f127e49b11705019804f0dc1bf85561fb5d5:apps/signer/src/keys/secret.test.ts:generic-api-key:10
 # The public Base USDC contract address in the signer's EVM test (0x + 40 hex), flagged by the token
 # key name; now a named constant. Not a secret.
-5f46ad849394039cb7188ca1089dd31498661f7a:apps/signer/src/signing/evm.test.ts:generic-api-key:122
+3c02d2b98f99bc393fe1da56137b57e68990a1e8:apps/signer/src/signing/evm.test.ts:generic-api-key:122
 # The web3.js documentation example private key in the signer's transfer test: a public test key,
 # flagged by the KEY constant name; now derived at run time. Not a secret.
-d160d3999602656990ae64cf68b6e4b4abce7638:apps/signer/src/signing/transfer.test.ts:generic-api-key:23
+3de6c5dfec3f89319c1b592628e2309e203ff5c5:apps/signer/src/signing/transfer.test.ts:generic-api-key:23
