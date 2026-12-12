@@ -5,7 +5,7 @@
 - **Base:** [piano della Fase 1, blocco 1d](../piani/fase-1.md) · [ADR 0004](0004-multi-tenancy-rls.md) · [ADR 0006](0006-autenticazione-passkey.md) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md)
 
 ## Contesto
-DeFiGents va online su `https://defigents.example.com`, sullo stesso VPS di altri servizi. I vincoli sono quattro:
+DeFiGents va online su un dominio dell'utente, sullo stesso VPS di altri servizi, alcuni critici. I vincoli sono quattro:
 - gli altri servizi non devono mai essere disturbati;
 - l'host ha già nginx con certbot su 80/443 e molte porte occupate;
 - il disco è un RAID0 senza ridondanza;
@@ -35,7 +35,7 @@ DeFiGents va online su `https://defigents.example.com`, sullo stesso VPS di altr
   - priorità CPU bassa (`cpu_shares: 512`);
   - log ruotati.
 - **Segreti in un solo file, `/opt/defigents/.env` (permessi 600):**
-  - lo genera `deploy/make-prod-env.mjs` sul PC: copia le chiavi dei fornitori dal `.env` locale e genera password nuove, diverse da quelle di sviluppo;
+  - lo genera `deploy/make-prod-env.mjs` sul PC: scrive il dominio (`WEB_ORIGIN`), copia le chiavi dei fornitori dal `.env` locale e genera password nuove, diverse da quelle di sviluppo;
   - ogni servizio riceve solo le sue variabili: la connessione owner ce l'ha solo il servizio `tools`, usato per migrazioni, ruolo applicativo e link di primo accesso; le chiavi dei fornitori solo il worker.
 - **Migrazioni, ruolo applicativo e avvio** sono gli stessi passi per il primo deploy e per gli aggiornamenti.
 
@@ -44,7 +44,7 @@ DeFiGents va online su `https://defigents.example.com`, sullo stesso VPS di altr
 - **`X-Forwarded-For` viene sovrascritto da nginx, mai accodato.**
   - L'API si fida solo degli indirizzi privati da cui arriva il bridge Docker (`TRUST_PROXY`).
   - Verificato in locale: le richieste arrivano dal gateway del bridge (172.x).
-- **`WEB_ORIGIN=https://defigents.example.com`:** le passkey sono legate al dominio, quindi l'account di produzione si crea da capo con il link di primo accesso.
+- **`WEB_ORIGIN` nel `.env` del VPS:** le passkey sono legate al dominio, quindi l'account di produzione si crea da capo con il link di primo accesso. Il dominio sta solo lì, non nel repository: lo leggono compose e il controllo del sito pubblico alla fine del deploy, che parte dal VPS.
 
 ### Backup
 - **Ogni notte (cron) due file, entrambi cifrati con age:**

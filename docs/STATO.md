@@ -5,7 +5,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 [CLAUDE.md](../CLAUDE.md).
 
 ## Dove gira
-- **Online su https://defigents.example.com**, sul VPS condiviso con altri servizi ([ADR 0013](adr/0013-deploy-vps-e-backup.md),
+- **Online** sul VPS condiviso con altri servizi ([ADR 0013](adr/0013-deploy-vps-e-backup.md),
   [procedura](deploy.md)). Ogni push su `main` passa la CI e viene messo online da GitHub Actions in circa 9 minuti.
   Se il deploy non parte da solo dopo una CI verde (è successo una volta), si avvia a mano da Actions → Deploy.
 - Servizi: web (Next.js), API (Fastify), worker (BullMQ), signer (chiavi dei wallet gestiti, rete interna senza

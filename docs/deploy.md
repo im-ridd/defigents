@@ -11,7 +11,7 @@ In più costruisce le immagini su GitHub, così il VPS non compila mai accanto a
 ### Una volta sola: segreti e chiave (dal PC, Git Bash)
 ```bash
 ssh root@<IP-VPS> 'mkdir -p /opt/defigents'
-node --env-file=.env deploy/make-prod-env.mjs       # crea deploy/.env.production (password nuove + chiavi)
+node --env-file=.env deploy/make-prod-env.mjs https://<dominio>   # crea deploy/.env.production (dominio, password nuove, chiavi)
 scp deploy/.env.production root@<IP-VPS>:/opt/defigents/.env
 rm deploy/.env.production                           # i segreti restano solo sul server
 
@@ -34,19 +34,20 @@ servizi: `api`, `web`, `postgres` e `valkey` devono essere `healthy`, `worker` `
 
 ### HTTPS con nginx e certbot (VPS)
 ```bash
-dig +short defigents.example.com                            # deve rispondere con l'IP del VPS
-cp /opt/defigents/app/deploy/nginx/defigents.example.com.conf /etc/nginx/sites-available/defigents.example.com
-ln -s /etc/nginx/sites-available/defigents.example.com /etc/nginx/sites-enabled/defigents.example.com
+domain=<il tuo dominio>                             # lo stesso di WEB_ORIGIN nel .env
+dig +short "$domain"                                # deve rispondere con l'IP del VPS
+sed "s/DOMAIN/$domain/" /opt/defigents/app/deploy/nginx/defigents.conf >/etc/nginx/sites-available/defigents
+ln -s /etc/nginx/sites-available/defigents /etc/nginx/sites-enabled/defigents
 nginx -t && systemctl reload nginx
-certbot --nginx -d defigents.example.com                    # scegli il redirect da HTTP a HTTPS se lo chiede
-curl -s https://defigents.example.com/api/health            # {"status":"ok"}
+certbot --nginx -d "$domain"                        # scegli il redirect da HTTP a HTTPS se lo chiede
+curl -s "https://$domain/api/health"                # {"status":"ok"}
 ```
 
 ### Primo accesso (VPS)
 ```bash
 bash /opt/defigents/app/deploy/setup-link.sh
 ```
-Apri il link entro 30 minuti, dal PC o dal telefono, e crea la passkey. Le passkey di `localhost` non valgono su `defigents.example.com`: l'account di produzione è nuovo, quindi i wallet vanno aggiunti di nuovo.
+Apri il link entro 30 minuti, dal PC o dal telefono, e crea la passkey. Le passkey di `localhost` non valgono sul dominio di produzione: l'account di produzione è nuovo, quindi i wallet vanno aggiunti di nuovo.
 
 ## 2. Aggiornamenti
 **Basta `git push` su `main`.** Se la CI è verde, il workflow Deploy parte da solo.
@@ -55,7 +56,7 @@ Apri il link entro 30 minuti, dal PC o dal telefono, e crea la passkey. Le passk
 - **Ripiego senza GitHub:** `bash /opt/defigents/app/deploy/deploy.sh` costruisce le immagini sul VPS
   (qualche minuto di CPU: meglio in un momento tranquillo per gli altri servizi).
 
-I dati restano nei volumi Docker; `/opt/defigents/.env` non si tocca, salvo i segreti aggiunti dopo il primo
+I dati restano nei volumi Docker; `/opt/defigents/.env` non si tocca (deve contenere `WEB_ORIGIN=https://<dominio>`: senza, il deploy si ferma prima di toccare i servizi), salvo i segreti aggiunti dopo il primo
 deploy, che `deploy/lib.sh` genera da solo se mancano (`SIGNER_DB_PASSWORD`, `SIGNER_API_TOKEN`), senza stamparli.
 
 **Signer (ADR 0039, 0041).** Riparte bloccato: dopo ogni suo riavvio l'operatore lo sblocca dalla pagina operatore

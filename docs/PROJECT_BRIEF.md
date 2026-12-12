@@ -200,7 +200,7 @@ Tabelle principali:
 - Rate limiting sull'API, header di sicurezza, dipendenze bloccate con lockfile e audit automatico.
 
 **Deploy su VPS condivisa**
-L'app gira sulla stessa VPS di altri servizi (alcuni critici). Regole:
+L'app gira sulla stessa VPS di altri servizi, alcuni critici. Regole:
 - Docker rootless o utente di sistema dedicato; rete Docker dedicata, isolata da quella degli altri servizi.
 - Postgres e Redis propri dell'app, non condivisi.
 - Nessun container (di questo progetto) monta il docker socket; nessun volume condiviso con altri servizi.

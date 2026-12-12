@@ -12,6 +12,21 @@ require_env_file() {
     exit 1
   fi
   chmod 600 "$ENV_FILE"
+  # The public address lives only here, never in the repository.
+  WEB_ORIGIN=$(sed -n 's/^WEB_ORIGIN=//p' "$ENV_FILE" | tail -n 1)
+  if [[ ! $WEB_ORIGIN =~ ^https://[a-z0-9.-]+$ ]]; then
+    echo "Missing WEB_ORIGIN=https://<domain> in $ENV_FILE (docs/deploy.md)." >&2
+    exit 1
+  fi
+}
+
+# The public site through nginx and certbot, as a browser reaches it. Never prints the address.
+check_public_site() {
+  if curl -fsS -o /dev/null --max-time 15 "$WEB_ORIGIN/api/health"; then
+    echo "== Public site answers."
+  else
+    echo "::warning::The public site does not answer /api/health (nginx and certbot set up?)"
+  fi
 }
 
 # Secrets added after the first deploy: generated once on the VPS, never printed, never overwritten.

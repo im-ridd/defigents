@@ -129,10 +129,6 @@ jobs:
           # stdin carries the registry login (user, then token); the token expires with this job.
           printf '%s\n%s\n' "$GITHUB_ACTOR" "$REGISTRY_TOKEN" |
             ssh "$SERVER" "bash /opt/defigents/app/deploy/ci-deploy.sh $COMMIT $IMAGE_REPO"
-      - name: Check the public site
-        run: |
-          if curl -fsS https://defigents.example.com/api/health; then
-            echo "### Deployed ${{ needs.images.outputs.commit }} to https://defigents.example.com" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::warning::https://defigents.example.com/api/health does not answer (nginx and certbot set up?)"
-          fi
+      # ci-deploy.sh also checks the public site from the VPS: its address stays in the VPS's .env.
+      - name: Summary
+        run: echo "### Deployed ${{ needs.images.outputs.commit }}" >> "$GITHUB_STEP_SUMMARY"

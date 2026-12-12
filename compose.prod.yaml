@@ -1,7 +1,7 @@
 # Production on the shared VPS (ADR 0013). Run through deploy/ci-deploy.sh or deploy.sh, which pass the secrets
 # file (/opt/defigents/.env) for interpolation. Each service receives only the variables it needs.
 #
-# - Only web and API are published, and only on 127.0.0.1: the host nginx proxies defigents.example.com.
+# - Only web and API are published, and only on 127.0.0.1: the host nginx proxies the domain in WEB_ORIGIN.
 #   Ports 3310/3311 avoid the ones already used on the VPS.
 # - Postgres and Valkey have no published port at all.
 # - The signer (ADR 0039, 0041) lives alone on an internal network with Postgres and the API: no port,
@@ -85,7 +85,7 @@ services:
       DATABASE_URL: postgres://defigents_owner:${POSTGRES_PASSWORD}@postgres:5432/defigents
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?missing in /opt/defigents/.env}
       SIGNER_DB_PASSWORD: ${SIGNER_DB_PASSWORD:?missing in /opt/defigents/.env}
-      WEB_ORIGIN: https://defigents.example.com
+      WEB_ORIGIN: ${WEB_ORIGIN:?missing in /opt/defigents/.env}
     depends_on:
       postgres: { condition: service_healthy }
 
@@ -97,7 +97,7 @@ services:
       NODE_ENV: production
       APP_DATABASE_URL: postgres://defigents_app:${APP_DB_PASSWORD}@postgres:5432/defigents
       VALKEY_URL: redis://:${VALKEY_PASSWORD}@valkey:6379
-      WEB_ORIGIN: https://defigents.example.com
+      WEB_ORIGIN: ${WEB_ORIGIN:?missing in /opt/defigents/.env}
       API_HOST: 0.0.0.0
       API_PORT: '3001'
       # nginx runs on the host and reaches the container through the Docker bridge gateway.

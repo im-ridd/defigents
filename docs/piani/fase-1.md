@@ -4,7 +4,7 @@
 - **Riferimenti:** [brief §8.1–8.2 e §9](../PROJECT_BRIEF.md) · [ADR 0002](../adr/0002-capacita-e-registro-fornitori.md) (capacità e registro) · [ADR 0003](../adr/0003-identificativi-e-importi.md) (CAIP e importi) · [ADR 0004](../adr/0004-multi-tenancy-rls.md) (RLS e hypertable) · [ADR 0005](../adr/0005-fornitori-dati-v1.md) (fornitori scelti) · [ADR 0007](../adr/0007-esecuzione-ibrida.md) (esecuzione)
 
 ## Obiettivo
-Vedere in un'unica pagina, da PC e da telefono, il patrimonio totale e la sua storia, su tutti i wallet e le reti dell'utente. Alla fine della fase l'app gira in produzione su `https://defigents.example.com`.
+Vedere in un'unica pagina, da PC e da telefono, il patrimonio totale e la sua storia, su tutti i wallet e le reti dell'utente. Alla fine della fase l'app gira in produzione sul dominio dell'utente.
 
 Fuori da questa fase: posizioni DeFi dettagliate (Fase 3), storico delle transazioni e PnL (Fase 4), qualsiasi firma (Fase 2 in poi).
 
@@ -50,10 +50,10 @@ Solana (Helius DAS, verità via RPC) e Steem/Hive (nodi pubblici, poi il nodo de
 Il VPS è condiviso con altri servizi: i dettagli stanno nelle note di sessione, non nel repository.
 - Immagini Docker, `compose.prod.yaml` con limiti di CPU e RAM e una rete dedicata.
 - Porte solo su `127.0.0.1`, diverse da quelle già usate: 3000, 3001, 8000–8002, 8090, 1317, 8545–8546, 9090, 26656–26657, 2001.
-- **Niente Caddy: c'è già nginx su 80/443.** Si aggiunge un blocco `server` per `defigents.example.com`, con il certificato di certbot come per gli altri sottodomini `*.example.com`.
+- **Niente Caddy: c'è già nginx su 80/443.** Si aggiunge un blocco `server` per il dominio dell'app, con il certificato di certbot come per gli altri sottodomini.
 - Il record DNS `defi` → IP del VPS va creato in questo blocco.
 - **`TRUST_PROXY`:** nginx gira sull'host e raggiunge i container dal bridge Docker, quindi `loopback` non basta.
-- **`WEB_ORIGIN=https://defigents.example.com`:** le passkey sono legate a questo dominio. Il primo accesso in produzione si rifà con `pnpm setup-link`.
+- **`WEB_ORIGIN`:** le passkey sono legate al dominio. Il primo accesso in produzione si rifà con `pnpm setup-link`.
 - **Backup cifrati del database copiati fuori dal server**, obbligatori perché il disco del VPS è un RAID0 senza ridondanza. Ripristino provato.
 
 ## Richieste dell'utente rimandate (dopo 1d)
@@ -75,4 +75,4 @@ Il VPS è condiviso con altri servizi: i dettagli stanno nelle note di sessione,
 - Patrimonio totale corretto sui wallet reali dell'utente, confrontato a mano con almeno un altro strumento.
 - Lo spegnimento di un fornitore fa scattare la riserva senza errori visibili all'utente (test).
 - I test di guardia sull'isolamento coprono le nuove tabelle.
-- L'app è raggiungibile su `https://defigents.example.com` da PC e telefono, il backup è stato ripristinato con successo e gli altri servizi non sono stati disturbati.
+- L'app è raggiungibile sul suo dominio da PC e telefono, il backup è stato ripristinato con successo e gli altri servizi non sono stati disturbati.

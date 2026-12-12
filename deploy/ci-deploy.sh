@@ -52,4 +52,5 @@ docker rmi "$node_image" "$web_image" "$signer_image" >/dev/null
 
 migrate_and_start
 echo "$commit" >/opt/defigents/deployed-commit
+check_public_site
 echo "Deployed $commit."
