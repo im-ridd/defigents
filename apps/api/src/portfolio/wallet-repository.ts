@@ -68,9 +68,11 @@ export class WalletRepository {
   list(ctx: TenantContext): Promise<WalletRow[]> {
     return withTenant(this.#db, ctx, async (tx) => {
       const rows = await tx.select(columns).from(wallets).orderBy(wallets.createdAt);
+      // The networks read at every snapshot: a dormant one (nothing real left there) is not listed.
       const active = await tx
         .select({ walletId: walletChains.walletId, chainId: walletChains.chainId })
-        .from(walletChains);
+        .from(walletChains)
+        .where(isNull(walletChains.dormantSince));
       const runs = await tx
         .select({ walletId: balanceSnapshotRuns.walletId, last: max(balanceSnapshotRuns.ts) })
         .from(balanceSnapshotRuns)
@@ -83,7 +85,11 @@ export class WalletRepository {
         .innerJoin(chains, eq(chains.id, historySync.chainId))
         .innerJoin(
           walletChains,
-          and(eq(walletChains.walletId, historySync.walletId), eq(walletChains.chainId, historySync.chainId)),
+          and(
+            eq(walletChains.walletId, historySync.walletId),
+            eq(walletChains.chainId, historySync.chainId),
+            isNull(walletChains.dormantSince),
+          ),
         )
         .where(and(eq(historySync.complete, false), isNull(historySync.lastError)));
       const chainsOf = Map.groupBy(active, (c) => c.walletId);

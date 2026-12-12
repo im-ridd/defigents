@@ -75,6 +75,11 @@ export const walletChains = pgTable(
     /** Provider that detected the activity. */
     source: text('source').notNull(),
     detectedAt: timestamp('detected_at', { withTimezone: true }).notNull().defaultNow(),
+    /**
+     * Since when the wallet holds nothing real there (no native coin, only spam or nothing): not read
+     * at every snapshot nor its history, until a later discovery finds holdings again. Null: active.
+     */
+    dormantSince: timestamp('dormant_since', { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.walletId, t.chainId] }), index('wallet_chains_tenant_idx').on(t.tenantId)],
 );

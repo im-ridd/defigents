@@ -743,6 +743,13 @@
       "when": 1797017722098,
       "tag": "0105_agent_operations_security",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797082045371,
+      "tag": "0106_wallet_chains_dormant",
+      "breakpoints": true
     }
   ]
 }

@@ -56,16 +56,38 @@ describe('PostgresPortfolioStore', () => {
       wallet: { namespace: 'eip155', address: ADDRESS },
       chainsCheckedAt: undefined,
       managed: false,
+      everHeld: false,
     });
     expect(await store.loadWallet({ tenantId: randomUUID(), walletId: ref.walletId })).toBeUndefined();
   });
 
   it('adds discovered chains without duplicates and stamps the check', async () => {
     const checkedAt = new Date('2026-11-30T10:00:00Z');
-    await store.saveDiscovery(ref, [{ chainId: ARBITRUM, source: 'rpc-activity' }], checkedAt);
-    await store.saveDiscovery(ref, [{ chainId: ARBITRUM, source: 'zerion' }], checkedAt);
+    await store.saveDiscovery(ref, { active: [{ chainId: ARBITRUM, source: 'drpc' }], read: [ARBITRUM] }, checkedAt);
+    await store.saveDiscovery(ref, { active: [{ chainId: ARBITRUM, source: 'zerion' }], read: [ARBITRUM] }, checkedAt);
     expect(await store.activeChains(ref)).toEqual([ARBITRUM]);
     expect((await store.loadWallet(ref))?.chainsCheckedAt).toEqual(checkedAt);
+    expect((await store.loadWallet(ref))?.everHeld).toBe(true);
+  });
+
+  it('a chain read with nothing real turns dormant; one not read keeps its state; holdings wake it', async () => {
+    const at = new Date('2026-11-30T10:30:00Z');
+    // Ethereum not read (its provider failed): Arbitrum's state cannot be judged from it.
+    await store.saveDiscovery(ref, { active: [], read: [] }, at);
+    expect(await store.activeChains(ref)).toEqual([ARBITRUM]);
+    await store.saveDiscovery(ref, { active: [], read: [ARBITRUM] }, at);
+    expect(await store.activeChains(ref)).toEqual([]);
+    expect((await store.loadWallet(ref))?.everHeld).toBe(true);
+    await store.saveDiscovery(ref, { active: [{ chainId: ARBITRUM, source: 'drpc' }], read: [ARBITRUM] }, at);
+    expect(await store.activeChains(ref)).toEqual([ARBITRUM]);
+  });
+
+  it('knows which assets were judged spam before', async () => {
+    const scam = assetId(ARBITRUM, 'erc20', '0x00000000000000000000000000000000000000ee');
+    const provenance = { source: 'test', fetchedAt: new Date() };
+    await store.saveAssets([{ assetId: scam, symbol: 'VISIT', spam: true, provenance }]);
+    expect(await store.knownSpam([scam, USDC, scam])).toEqual(new Set([scam]));
+    expect(await store.knownSpam([])).toEqual(new Set());
   });
 
   it('writes a snapshot with exact amounts and its run', async () => {

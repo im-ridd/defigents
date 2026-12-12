@@ -12,6 +12,8 @@ describe('looksLikeSpam', () => {
     { symbol: 'app.uniswap.cab', name: 'UNI' },
     { symbol: 'sandbox.claims', name: 'Sandbox.claims' },
     { symbol: 'wRDNT', name: '# RADIANTCAPITAL.US' },
+    { symbol: 'xdai.worldcoin.pm', name: 'worldcoin.pm' },
+    { symbol: 'LZ', name: 'lzero.lat' },
     // Address-poisoning lookalikes seen live (2026-11-30).
     { symbol: 'EꓔH.', name: null },
     { symbol: 'U⁯S⁯DΤ', name: null },

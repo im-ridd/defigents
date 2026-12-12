@@ -1,0 +1,1 @@
+ALTER TABLE "wallet_chains" ADD COLUMN "dormant_since" timestamp with time zone;

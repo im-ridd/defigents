@@ -19,10 +19,19 @@ export interface WalletRecord {
   readonly chainsCheckedAt: Date | undefined;
   /** Read for a managed wallet of Agents (ADR 0039): its funds move between networks. */
   readonly managed: boolean;
+  /** Some discovery found holdings on a chain once (active or dormant now): not a brand new wallet. */
+  readonly everHeld: boolean;
 }
 
 /** Holdings of each chain, in base units, without the zero ones. */
 export type ChainHoldings = ReadonlyMap<ChainId, ReadonlyMap<AssetId, bigint>>;
+
+/** What a discovery found: the chains holding something real, among the chains it could read. */
+export interface Discovery {
+  readonly active: readonly { chainId: ChainId; source: string }[];
+  /** Chains whose holdings were read: a chain whose read failed keeps its state. */
+  readonly read: readonly ChainId[];
+}
 
 export interface Snapshot {
   readonly ts: Date;
@@ -39,13 +48,15 @@ export interface Snapshot {
 export interface PortfolioStore {
   listWalletRefs(): Promise<WalletRef[]>;
   loadWallet(ref: WalletRef): Promise<WalletRecord | undefined>;
+  /** The chains read at every snapshot and whose history is kept up: active, not dormant. */
   activeChains(ref: WalletRef): Promise<ChainId[]>;
-  /** Adds newly active chains (never removes: a chain once used stays relevant) and stamps the check. */
-  saveDiscovery(
-    ref: WalletRef,
-    active: readonly { chainId: ChainId; source: string }[],
-    checkedAt: Date,
-  ): Promise<void>;
+  /**
+   * Saves what a discovery found and stamps the check: chains holding something real become (or
+   * stay) active; chains read that hold nothing real become dormant; chains not read stay as they were.
+   */
+  saveDiscovery(ref: WalletRef, discovery: Discovery, checkedAt: Date): Promise<void>;
+  /** Global: the assets among these that a provider or the heuristic judged spam before. */
+  knownSpam(assets: readonly AssetId[]): Promise<Set<AssetId>>;
   /**
    * The holdings of the latest snapshot that read each chain (a chain whose read failed keeps the
    * values of the one before), over the last month.

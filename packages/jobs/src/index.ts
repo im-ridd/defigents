@@ -19,6 +19,13 @@ export const JOB = {
 export const walletRefSchema = z.object({ tenantId: z.uuid(), walletId: z.uuid() });
 export type WalletJobData = z.infer<typeof walletRefSchema>;
 
+/**
+ * A wallet's snapshot. `discover`: look for holdings on every network of its family now, dormant
+ * ones included, even if the periodic search is not due (the refresh button).
+ */
+export const snapshotJobSchema = walletRefSchema.extend({ discover: z.boolean().optional() });
+export type SnapshotJobData = z.infer<typeof snapshotJobSchema>;
+
 export const exchangeAccountRefSchema = z.object({ tenantId: z.uuid(), accountId: z.uuid() });
 export type ExchangeAccountRef = z.infer<typeof exchangeAccountRefSchema>;
 

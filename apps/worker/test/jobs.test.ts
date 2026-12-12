@@ -27,7 +27,7 @@ import {
   type PortfolioServices,
 } from '../src/jobs/portfolio-jobs.ts';
 import { mergeAssetInfo } from '../src/postgres-store.ts';
-import type { ChainHoldings, PortfolioStore, Snapshot, WalletRecord, WalletRef } from '../src/store.ts';
+import type { ChainHoldings, Discovery, PortfolioStore, Snapshot, WalletRecord, WalletRef } from '../src/store.ts';
 
 const ETHEREUM = evmChainId(1);
 const ARBITRUM = evmChainId(42161);
@@ -42,24 +42,40 @@ const USDC_BASE = assetId(BASE, 'erc20', '0x833589fcd6edb6e08f4c7c32d4f71b54bda0
 
 class MemoryStore implements PortfolioStore {
   record: WalletRecord | undefined;
-  active: { chainId: ChainId; source: string }[] = [];
+  /** Like wallet_chains: every chain found once, dormant or not. */
+  chains = new Map<ChainId, { source: string; dormant: boolean }>();
+  spam = new Set<AssetId>();
   snapshots: Snapshot[] = [];
   assets: AssetInfo[] = [];
   prices: Price[] = [];
   toPrice: AssetId[] = [];
 
   constructor(checkedAt: Date | undefined) {
-    this.record = { ref: REF, wallet: WALLET, chainsCheckedAt: checkedAt, managed: false };
+    this.record = { ref: REF, wallet: WALLET, chainsCheckedAt: checkedAt, managed: false, everHeld: false };
+  }
+
+  get active(): { chainId: ChainId; source: string }[] {
+    return [...this.chains].filter(([, c]) => !c.dormant).map(([chainId, c]) => ({ chainId, source: c.source }));
   }
 
   listWalletRefs = (): Promise<WalletRef[]> => Promise.resolve([REF]);
-  loadWallet = (): Promise<WalletRecord | undefined> => Promise.resolve(this.record);
+  loadWallet = (): Promise<WalletRecord | undefined> =>
+    Promise.resolve(this.record && { ...this.record, everHeld: this.chains.size > 0 });
   activeChains = (): Promise<ChainId[]> => Promise.resolve(this.active.map((a) => a.chainId));
-  saveDiscovery = (_ref: WalletRef, active: readonly { chainId: ChainId; source: string }[], checkedAt: Date) => {
-    this.active.push(...active);
+  saveDiscovery = (_ref: WalletRef, discovery: Discovery, checkedAt: Date) => {
+    const held = new Set(discovery.active.map((a) => a.chainId));
+    for (const a of discovery.active) {
+      this.chains.set(a.chainId, { source: this.chains.get(a.chainId)?.source ?? a.source, dormant: false });
+    }
+    for (const chain of discovery.read) {
+      const known = this.chains.get(chain);
+      if (known && !held.has(chain)) known.dormant = true;
+    }
     if (this.record) this.record = { ...this.record, chainsCheckedAt: checkedAt };
     return Promise.resolve();
   };
+  knownSpam = (assets: readonly AssetId[]): Promise<Set<AssetId>> =>
+    Promise.resolve(new Set(assets.filter((a) => this.spam.has(a))));
   /** Like Postgres: per chain, the latest snapshot that read it. */
   latestHoldings = (): Promise<ChainHoldings> => {
     const holdings = new Map<ChainId, Map<AssetId, bigint>>();
@@ -125,16 +141,14 @@ function fakeServices(clock: ManualClock) {
 }
 
 describe('snapshotWallet', () => {
-  it('discovers chains on first run, from activity and from holdings, and reuses the scan as snapshot', async () => {
+  it('discovers the chains holding something on first run, and reuses the scan as snapshot', async () => {
     const clock = new ManualClock();
     const store = new MemoryStore(undefined);
     const { services, balanceCalls } = fakeServices(clock);
     const summary = await snapshotWallet(REF, { store, services, clock, discoveryIntervalMs: DAY });
     expect(summary).toMatchObject({ status: 'done', discovered: true, balances: 1, failed: 1 });
-    expect(store.active).toEqual([
-      { chainId: ARBITRUM, source: 'rpc-activity' },
-      { chainId: BASE, source: 'zerion' },
-    ]);
+    // Arbitrum was read and holds nothing: a transaction sent there once is not a reason to read it hourly.
+    expect(store.active).toEqual([{ chainId: BASE, source: 'zerion' }]);
     expect(balanceCalls).toEqual([[ETHEREUM, ARBITRUM, BASE]]);
     expect(store.snapshots[0]).toMatchObject({
       covered: [ARBITRUM, BASE],
@@ -193,9 +207,20 @@ describe('snapshotWallet', () => {
     await snapshotWallet(REF, deps);
     clock.advance(3_600_000);
     expect((await snapshotWallet(REF, deps)).discovered).toBe(false);
-    expect(balanceCalls[1]).toEqual([ARBITRUM, BASE]);
+    expect(balanceCalls[1]).toEqual([BASE]);
     clock.advance(DAY);
     expect((await snapshotWallet(REF, deps)).discovered).toBe(true);
+  });
+
+  it('looks for the networks when asked (the refresh button), even if the search is not due', async () => {
+    const clock = new ManualClock();
+    const store = new MemoryStore(undefined);
+    const { services } = fakeServices(clock);
+    const deps = { store, services, clock, discoveryIntervalMs: DAY };
+    await snapshotWallet(REF, deps);
+    clock.advance(60_000);
+    expect((await snapshotWallet(REF, deps)).discovered).toBe(false);
+    expect((await snapshotWallet(REF, deps, { discover: true })).discovered).toBe(true);
   });
 
   it('looks for the networks again at every snapshot while none was found (a new, empty wallet)', async () => {
@@ -214,11 +239,11 @@ describe('snapshotWallet', () => {
     const deps = { store, services: empty, clock, discoveryIntervalMs: DAY };
     expect((await snapshotWallet(REF, deps)).discovered).toBe(true);
     expect(store.active).toEqual([]);
-    // Funds arrive on Arbitrum an hour later: the next snapshot finds them, not the next day's.
+    // Funds arrive on Base an hour later: the next snapshot finds them, not the next day's.
     funded = true;
     clock.advance(3_600_000);
     expect((await snapshotWallet(REF, deps)).discovered).toBe(true);
-    expect(store.active.map((a) => a.chainId)).toContain(ARBITRUM);
+    expect(store.active.map((a) => a.chainId)).toContain(BASE);
     clock.advance(3_600_000);
     expect((await snapshotWallet(REF, deps)).discovered).toBe(false);
   });
@@ -232,9 +257,61 @@ describe('snapshotWallet', () => {
     expect(store.active.length).toBeGreaterThan(0);
     clock.advance(3_600_000);
     expect((await snapshotWallet(REF, deps)).discovered).toBe(false);
-    store.record = { ref: REF, wallet: WALLET, chainsCheckedAt: new Date(clock.now()), managed: true };
+    store.record = { ref: REF, wallet: WALLET, chainsCheckedAt: new Date(clock.now()), managed: true, everHeld: true };
     clock.advance(60_000);
     expect((await snapshotWallet(REF, deps)).discovered).toBe(true);
+  });
+
+  it('a chain reached only by scam airdrops is not active; an emptied one turns dormant until funds return', async () => {
+    const clock = new ManualClock();
+    const store = new MemoryStore(undefined);
+    const { services, balanceCalls } = fakeServices(clock);
+    const provenance = { source: 'drpc', fetchedAt: new Date(clock.now()) };
+    const scam = assetId(ARBITRUM, 'erc20', '0x00000000000000000000000000000000000000ee');
+    const judged = assetId(ARBITRUM, 'erc20', '0x00000000000000000000000000000000000000ef');
+    store.spam.add(judged);
+    let baseHeld = true;
+    const scanned = {
+      ...services,
+      balances: {
+        getBalances: async (wallet: typeof WALLET, chains: readonly ChainId[]) => {
+          const report = await services.balances.getBalances(wallet, chains);
+          const airdrops = chains.includes(ARBITRUM)
+            ? [
+                { chainId: ARBITRUM, assetId: scam, amount: amount(1n, 0), provenance },
+                { chainId: ARBITRUM, assetId: judged, amount: amount(1n, 0), provenance },
+              ]
+            : [];
+          const kept = baseHeld ? report.balances : [];
+          return {
+            ...report,
+            balances: [...kept, ...airdrops],
+            assets: [...report.assets, { assetId: scam, symbol: 'VISIT claim-arb.com', provenance }],
+          };
+        },
+      },
+    };
+    const deps = { store, services: scanned, clock, discoveryIntervalMs: DAY };
+    await snapshotWallet(REF, deps);
+    // Arbitrum holds a token whose name advertises a site and one judged spam before: not active.
+    expect(store.active.map((a) => a.chainId)).toEqual([BASE]);
+    // Everything leaves Base: the next discovery makes it dormant, and no snapshot reads it.
+    baseHeld = false;
+    clock.advance(DAY);
+    await snapshotWallet(REF, deps);
+    expect(store.active).toEqual([]);
+    expect(store.chains.get(BASE)?.dormant).toBe(true);
+    // An emptied wallet is not scanned at every snapshot like a brand new one.
+    clock.advance(3_600_000);
+    const calls = balanceCalls.length;
+    expect((await snapshotWallet(REF, deps)).discovered).toBe(false);
+    expect(balanceCalls).toHaveLength(calls + 1);
+    expect(balanceCalls.at(-1)).toEqual([]);
+    // Funds back on Base: the daily discovery makes it active again.
+    baseHeld = true;
+    clock.advance(DAY);
+    await snapshotWallet(REF, deps);
+    expect(store.active.map((a) => a.chainId)).toEqual([BASE]);
   });
 
   it('skips wallets deleted in the meantime', async () => {

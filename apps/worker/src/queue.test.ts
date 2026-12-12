@@ -12,8 +12,9 @@ const W3 = '00000000-0000-4000-8000-0000000000a3';
 
 /** A queue holding one delayed snapshot (W1, planned by the round) and one waiting (W2). */
 function fakeQueue() {
-  const added: { name: string; id: string | undefined }[] = [];
+  const added: { name: string; id: string | undefined; data: unknown }[] = [];
   const promoted: string[] = [];
+  const updated: { id: string; data: unknown }[] = [];
   const jobs = new Map([
     [snapshotJobId(W1), { delayed: true }],
     [snapshotJobId(W2), { delayed: false }],
@@ -24,6 +25,11 @@ function fakeQueue() {
       return Promise.resolve(
         job && {
           isDelayed: () => Promise.resolve(job.delayed),
+          isWaiting: () => Promise.resolve(!job.delayed),
+          updateData: (data: unknown) => {
+            updated.push({ id, data });
+            return Promise.resolve();
+          },
           promote: () => {
             promoted.push(id);
             return Promise.resolve();
@@ -31,17 +37,17 @@ function fakeQueue() {
         },
       );
     },
-    add: (name: string, _data: unknown, opts: { jobId?: string }) => {
-      added.push({ name, id: opts.jobId });
+    add: (name: string, data: unknown, opts: { jobId?: string }) => {
+      added.push({ name, id: opts.jobId, data });
       return Promise.resolve({});
     },
   } as unknown as Queue;
-  return { queue, added, promoted };
+  return { queue, added, promoted, updated };
 }
 
 describe('manual refresh', () => {
   it("moves the workspace's snapshots forward and prices now; the snapshots decide on the history", async () => {
-    const { queue, added, promoted } = fakeQueue();
+    const { queue, added, promoted, updated } = fakeQueue();
     const refs: WalletJobData[] = [
       { tenantId: TENANT, walletId: W1 },
       { tenantId: TENANT, walletId: W2 },
@@ -66,8 +72,13 @@ describe('manual refresh', () => {
     // W1 was waiting for the round: moved forward. W2 is already waiting. W3 had none: added.
     expect(promoted).toEqual([snapshotJobId(W1)]);
     expect(added).toEqual([
-      { name: JOB.snapshotWallet, id: snapshotJobId(W3) },
-      { name: JOB.refreshPrices, id: 'refresh-prices-on-request' },
+      { name: JOB.snapshotWallet, id: snapshotJobId(W3), data: { tenantId: TENANT, walletId: W3, discover: true } },
+      { name: JOB.refreshPrices, id: 'refresh-prices-on-request', data: {} },
+    ]);
+    // The jobs not started yet search all the networks too (funds may sit on a dormant one).
+    expect(updated).toEqual([
+      { id: snapshotJobId(W1), data: { tenantId: TENANT, walletId: W1, discover: true } },
+      { id: snapshotJobId(W2), data: { tenantId: TENANT, walletId: W2, discover: true } },
     ]);
     expect(history).toEqual([]);
   });
@@ -126,6 +137,7 @@ describe('snapshot of a wallet', () => {
             wallet: { namespace: 'eip155', address: '0x0000000000000000000000000000000000000001' },
             chainsCheckedAt: new Date(Date.UTC(2026, 11, 5, 11)),
             managed: false,
+            everHeld: true,
           }),
         activeChains: () => Promise.resolve(['eip155:1']),
         latestHoldings: () => Promise.resolve(new Map([['eip155:1', before]])),

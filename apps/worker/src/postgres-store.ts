@@ -20,7 +20,7 @@ import {
   type Database,
 } from '@defigents/db';
 import { and, eq, gte, inArray, isNotNull, isNull, like, sql } from 'drizzle-orm';
-import type { ChainHoldings, PortfolioStore, Snapshot, WalletRecord, WalletRef } from './store.ts';
+import type { ChainHoldings, Discovery, PortfolioStore, Snapshot, WalletRecord, WalletRef } from './store.ts';
 
 const ROWS_PER_INSERT = 500;
 
@@ -94,6 +94,7 @@ export class PostgresPortfolioStore implements PortfolioStore {
           address: schema.wallets.address,
           chainsCheckedAt: schema.wallets.chainsCheckedAt,
           managedWalletId: schema.wallets.managedWalletId,
+          everHeld: sql<boolean>`exists (select 1 from wallet_chains c where c.wallet_id = ${schema.wallets.id})`,
         })
         .from(schema.wallets)
         .where(eq(schema.wallets.id, ref.walletId)),
@@ -104,6 +105,7 @@ export class PostgresPortfolioStore implements PortfolioStore {
       wallet: walletAddress(row.namespace, row.address),
       chainsCheckedAt: row.chainsCheckedAt ?? undefined,
       managed: row.managedWalletId !== null,
+      everHeld: row.everHeld,
     };
   }
 
@@ -112,29 +114,41 @@ export class PostgresPortfolioStore implements PortfolioStore {
       tx
         .select({ chainId: schema.walletChains.chainId })
         .from(schema.walletChains)
-        .where(eq(schema.walletChains.walletId, ref.walletId)),
+        .where(and(eq(schema.walletChains.walletId, ref.walletId), isNull(schema.walletChains.dormantSince))),
     );
     return rows.map((r) => r.chainId as ChainId);
   }
 
-  async saveDiscovery(
-    ref: WalletRef,
-    active: readonly { chainId: ChainId; source: string }[],
-    checkedAt: Date,
-  ): Promise<void> {
+  async saveDiscovery(ref: WalletRef, discovery: Discovery, checkedAt: Date): Promise<void> {
+    const { walletChains } = schema;
+    const held = new Set(discovery.active.map((a) => a.chainId));
+    const emptied = discovery.read.filter((chain) => !held.has(chain));
     await withTenant(this.#db, { tenantId: ref.tenantId }, async (tx) => {
-      if (active.length > 0) {
+      if (discovery.active.length > 0) {
         await tx
-          .insert(schema.walletChains)
+          .insert(walletChains)
           .values(
-            active.map((a) => ({
+            discovery.active.map((a) => ({
               tenantId: ref.tenantId,
               walletId: ref.walletId,
               chainId: a.chainId,
               source: a.source,
             })),
           )
-          .onConflictDoNothing();
+          // Holdings again on a dormant chain: active again, with its history.
+          .onConflictDoUpdate({ target: [walletChains.walletId, walletChains.chainId], set: { dormantSince: null } });
+      }
+      if (emptied.length > 0) {
+        await tx
+          .update(walletChains)
+          .set({ dormantSince: checkedAt })
+          .where(
+            and(
+              eq(walletChains.walletId, ref.walletId),
+              inArray(walletChains.chainId, emptied),
+              isNull(walletChains.dormantSince),
+            ),
+          );
       }
       await tx.update(schema.wallets).set({ chainsCheckedAt: checkedAt }).where(eq(schema.wallets.id, ref.walletId));
     });
@@ -205,6 +219,15 @@ export class PostgresPortfolioStore implements PortfolioStore {
       source: a.provenance.source,
     }));
     for (const part of chunk(records, ROWS_PER_INSERT)) await upsertAssets(this.#db, part);
+  }
+
+  async knownSpam(assets: readonly AssetId[]): Promise<Set<AssetId>> {
+    if (assets.length === 0) return new Set();
+    const rows = await this.#db
+      .select({ id: schema.assets.id })
+      .from(schema.assets)
+      .where(and(inArray(schema.assets.id, [...new Set(assets)]), eq(schema.assets.spam, true)));
+    return new Set(rows.map((r) => r.id as AssetId));
   }
 
   async unjudgedAssets(limit: number): Promise<AssetInfo[]> {

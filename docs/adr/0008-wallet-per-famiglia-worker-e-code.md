@@ -75,3 +75,19 @@ Servono poi processi in background che fotografino i saldi e aggiornino i prezzi
 - Se un fornitore di saldi copre bene la scoperta delle chain (per esempio un endpoint "chain attive" affidabile): può sostituire la scansione completa giornaliera.
 - Se SLIP-44 assegna un coin type a MNT: Mantle entra nel catalogo.
 - Se il volume di `prices` cresce molto (SaaS): politiche di compressione e retention automatiche su TimescaleDB.
+
+## Aggiornamento 2026-12-12 — reti dormienti
+- **Contesto:** una rete restava attiva per sempre dopo una sola transazione, o per un token qualsiasi ricevuto. Sui
+  wallet dell'utente Gnosis risultava attiva su 8 wallet e Berachain su 9 solo per token spam ("VISIT … TO CLAIM
+  REWARDS"): ogni ora se ne leggevano saldi e storico a vuoto, con i fornitori al limite.
+- **Decisione:** una rete è attiva solo se il wallet ci tiene qualcosa di reale: la coin nativa o un token che nessun
+  fornitore né l'euristica ha giudicato spam. La scoperta legge i saldi di tutte le reti della famiglia (non più
+  l'attività via RPC): le reti lette senza niente di reale diventano **dormienti** (`wallet_chains.dormant_since`),
+  quelle che non si sono potute leggere restano com'erano. Una rete dormiente non si legge a ogni snapshot e il suo
+  storico non avanza; resta nell'elenco e torna attiva, con lo storico, quando una scoperta ci trova di nuovo fondi.
+- **Wallet vuoti:** la scoperta a ogni snapshot resta solo per i wallet che non hanno mai avuto fondi (appena
+  aggiunti) e per quelli di Agents; un wallet svuotato aspetta l'intervallo come gli altri.
+- **Conseguenze:** i fondi che arrivano su una rete dormiente di un wallet della home si vedono alla scoperta
+  successiva (al più `DISCOVERY_INTERVAL_HOURS`, 24 ore), o subito con il pulsante di aggiornamento, che chiede
+  sempre la scoperta su tutte le reti (flag `discover` del job di snapshot); lo storico di una rete svuotata resta
+  quello già letto.

@@ -67,32 +67,34 @@ const NOTHING = { discovered: false, changed: [], newAssets: false, covered: 0, 
 /**
  * Networks are looked for on the first snapshot, then once per interval. At every snapshot (the
  * hourly round and the refresh button) for a wallet of Agents, whose funds move to new networks
- * (sends, bridges, cross-chain swaps), and for a wallet with no network yet, since there is
- * nothing else to read: a new wallet gets its first funds after it was added.
+ * (sends, bridges, cross-chain swaps), and for a wallet that never held anything, since there is
+ * nothing else to read: a new wallet gets its first funds after it was added. An emptied wallet
+ * (every chain dormant) waits for the interval like the others.
  */
 function isDiscoveryDue(record: WalletRecord, active: readonly ChainId[], now: number, intervalMs: number): boolean {
-  if (record.managed || record.chainsCheckedAt === undefined || active.length === 0) return true;
+  if (record.managed || record.chainsCheckedAt === undefined) return true;
+  if (active.length === 0 && !record.everHeld) return true;
   return now - record.chainsCheckedAt.getTime() >= intervalMs;
 }
 
 /**
- * Finds the chains where the wallet is active: RPC activity (nonce or native coin) plus any chain
- * where a balance provider sees holdings (airdropped tokens leave no nonce). The broad balance
- * scan is returned so that the snapshot can reuse it instead of calling providers twice.
+ * Finds the chains where the wallet holds something real: its native coin or a token nobody judged
+ * spam. A chain used once and emptied, or reached only by scam airdrops, is not worth reading every
+ * hour: it turns dormant until a later discovery finds holdings there again. The broad balance scan
+ * is returned so that the snapshot can reuse it instead of calling providers twice.
  */
 async function discover(record: WalletRecord, deps: JobDependencies): Promise<RoutedBalanceReport> {
-  const candidates = deps.services.familyChains(record.wallet);
-  const [activity, scan] = await Promise.all([
-    deps.services.activity.getActivity(record.wallet, candidates),
-    deps.services.balances.getBalances(record.wallet, candidates),
-  ]);
+  const scan = await deps.services.balances.getBalances(record.wallet, deps.services.familyChains(record.wallet));
+  const judged = new Map(describeAssets(scan.assets, scan.balances).map((a) => [a.assetId, a.spam === true]));
+  const spam = await deps.store.knownSpam(scan.balances.map((b) => b.assetId));
   const found = new Map<ChainId, string>();
-  for (const chain of activity.active) found.set(chain, 'rpc-activity');
   for (const balance of scan.balances) {
-    if (!found.has(balance.chainId)) found.set(balance.chainId, balance.provenance.source);
+    if (balance.amount.raw === 0n || found.has(balance.chainId)) continue;
+    if (judged.get(balance.assetId) === true || spam.has(balance.assetId)) continue;
+    found.set(balance.chainId, balance.provenance.source);
   }
   const active = [...found].map(([chainId, source]) => ({ chainId, source }));
-  await deps.store.saveDiscovery(record.ref, active, new Date(deps.clock.now()));
+  await deps.store.saveDiscovery(record.ref, { active, read: scan.covered }, new Date(deps.clock.now()));
   return scan;
 }
 
@@ -177,8 +179,20 @@ export function holdingsChange(
   return { changed, newAssets };
 }
 
-/** One balance snapshot of one wallet, discovering its chains first when due (ADR 0008). */
-export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Promise<SnapshotSummary> {
+/** What a snapshot was asked for beyond its routine. */
+export interface SnapshotOptions {
+  /** Search all the family's networks now, dormant ones included (the refresh button). */
+  readonly discover?: boolean | undefined;
+}
+
+/**
+ * One balance snapshot of one wallet, discovering its chains first when due or asked (ADR 0008).
+ */
+export async function snapshotWallet(
+  ref: WalletRef,
+  deps: JobDependencies,
+  options: SnapshotOptions = {},
+): Promise<SnapshotSummary> {
   const record = await deps.store.loadWallet(ref);
   if (!record) return { ...NOTHING, status: 'missing-wallet' };
   // No network to read: an empty snapshot would hide the entries.
@@ -188,7 +202,7 @@ export async function snapshotWallet(ref: WalletRef, deps: JobDependencies): Pro
   if (record.wallet.namespace === CEX_NAMESPACE) return snapshotExchange(record, deps);
   const now = deps.clock.now();
   const chains = await deps.store.activeChains(ref);
-  const discovered = isDiscoveryDue(record, chains, now, deps.discoveryIntervalMs);
+  const discovered = options.discover === true || isDiscoveryDue(record, chains, now, deps.discoveryIntervalMs);
   const report = discovered
     ? await discover(record, deps)
     : await deps.services.balances.getBalances(record.wallet, chains);

@@ -36,6 +36,9 @@ const TLDS = new Set([
   'gifts',
   'promo',
   'us',
+  // Seen on Gnosis (2026-12-12): "xdai.worldcoin.pm", "lzero.lat".
+  'pm',
+  'lat',
 ]);
 
 function hasDomain(text: string): boolean {

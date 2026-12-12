@@ -4,7 +4,7 @@ import {
   JOB,
   refreshRequestSchema,
   snapshotJobId,
-  walletRefSchema,
+  snapshotJobSchema,
   type ExchangeAccountRef,
   type WalletJobData,
 } from '@defigents/jobs';
@@ -47,23 +47,26 @@ export interface RefreshHooks {
 }
 
 /**
- * A snapshot of the wallet as soon as possible: the round's delayed job is moved forward, a
- * missing one is added, a waiting or running one is left as it is.
+ * A snapshot of the wallet as soon as possible, with a search on all its networks: the round's
+ * delayed job is moved forward, a missing one is added, a running one is left as it is. A job not
+ * started yet is told to search, so funds arrived on a dormant network show up now.
  */
 async function snapshotNow(queue: Queue, ref: WalletJobData): Promise<void> {
   const id = snapshotJobId(ref.walletId);
+  const data = { ...ref, discover: true };
   const existing = await queue.getJob(id);
   if (existing === undefined) {
-    await queue.add(JOB.snapshotWallet, ref, { ...SNAPSHOT_JOB_OPTIONS, jobId: id });
-  } else if (await existing.isDelayed()) {
-    await existing.promote();
+    await queue.add(JOB.snapshotWallet, data, { ...SNAPSHOT_JOB_OPTIONS, jobId: id });
+    return;
   }
+  const delayed = await existing.isDelayed();
+  if (delayed || (await existing.isWaiting())) await existing.updateData(data);
+  if (delayed) await existing.promote();
 }
 
 /**
- * The refresh button (light reads only): a snapshot of each wallet (balances; positions and
- * discovery only when they are due anyway, at every snapshot for the wallets of Agents) and prices
- * now. Each snapshot asks for a history step where balances changed: nothing else is read.
+ * The refresh button (light reads only): a snapshot of each wallet (balances and a search for
+ * holdings on all its networks; positions only when they are due anyway) and prices now. Each snapshot asks for a history step where balances changed: nothing else is read.
  * Yields, protocols and past prices keep their own rhythm: they are heavy and change slowly.
  */
 async function refreshWorkspace(queue: Queue, deps: JobDependencies, hooks: RefreshHooks, data: unknown) {
@@ -123,8 +126,8 @@ export function createProcessor(
         return planned;
       }
       case JOB.snapshotWallet: {
-        const ref = walletRefSchema.parse(job.data);
-        const summary = await snapshotWallet(ref, deps);
+        const { discover, ...ref } = snapshotJobSchema.parse(job.data);
+        const summary = await snapshotWallet(ref, deps, { discover: discover === true });
         log.info('snapshot salvato', { walletId: ref.walletId, ...summary });
         // New coins are priced now, not at the next round.
         if (summary.newAssets) {
