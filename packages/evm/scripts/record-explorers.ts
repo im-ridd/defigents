@@ -10,6 +10,7 @@ import { evmChainId, walletAddress } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate } from '@defigents/providers';
 import { preciseJson, recordingFetch, type RecordedExchange } from '@defigents/providers/testing';
 import { blockscoutApi, etherscanApi, ExplorerHistory, findEvmChain } from '../src/index.ts';
+import { sameHead } from './same-head.ts';
 
 const VITALIK = '0xd8da6bf26964af9d7eed9e03e53415d37aa96045';
 
@@ -35,6 +36,8 @@ interface Target {
   readonly chainId: number;
   readonly keyName: string;
   readonly url: (chainId: number) => string;
+  readonly dialect: 'etherscan' | 'blockscout';
+  readonly settleBlocks: number;
 }
 
 const TARGETS: readonly Target[] = [
@@ -45,6 +48,8 @@ const TARGETS: readonly Target[] = [
     chainId: 42161,
     keyName: 'ETHERSCAN_API_KEY',
     url: etherscanApi,
+    dialect: 'etherscan',
+    settleBlocks: 0,
   },
   {
     file: 'blockscout-history.json',
@@ -53,6 +58,8 @@ const TARGETS: readonly Target[] = [
     chainId: 100,
     keyName: 'BLOCKSCOUT_API_KEY',
     url: blockscoutApi,
+    dialect: 'blockscout',
+    settleBlocks: 2400,
   },
 ];
 
@@ -65,12 +72,14 @@ async function record(target: Target): Promise<void> {
   const history = new ExplorerHistory({
     id: target.id,
     http: new HttpClient(new ProviderGate(target.service, { ...DEFAULT_GATE_POLICY, minIntervalMs: 600 }), {
-      fetch: recorder.fetch,
+      fetch: sameHead(recorder.fetch),
     }),
     baseUrl: target.url(target.chainId),
     apiKey: key,
     chain,
     internalByAddress: true,
+    dialect: target.dialect,
+    settleBlocks: target.settleBlocks,
     pageSize: 5,
     backfillWindows: 1,
   });

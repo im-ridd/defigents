@@ -33,6 +33,14 @@ const USDC = '0x00000000000000000000000000000000000000dd';
 const WCRO = chain.wrappedNative ?? '';
 const none: HistoryRequest['known'] = () => Promise.resolve(new Set());
 
+/** The explorer's latest block (1,000) in both dialects; undefined for any other request. */
+const HEAD = 1000;
+const latest = (url: string): Promise<Response> | undefined => {
+  const action = new URL(url).searchParams.get('action');
+  if (action !== 'eth_blockNumber' && action !== 'eth_block_number') return undefined;
+  return Promise.resolve(jsonResponse(200, { jsonrpc: '2.0', id: 1, result: `0x${HEAD.toString(16)}` }));
+};
+
 const base = { blockNumber: '100', timeStamp: '1796431252', hash: '0xabc' };
 const normal = (over: Partial<ExplorerNormalTx>): ExplorerNormalTx => ({
   ...base,
@@ -176,6 +184,8 @@ describe('ExplorerHistory (recorded on Cronos, WCRO contract)', () => {
     const sentTx = normal({ hash: '0xfeed', to: ROUTER });
     const fetch: FetchFn = (url) => {
       urls.push(url);
+      const head = latest(url);
+      if (head) return head;
       const action = new URL(url).searchParams.get('action');
       if (action === 'txlist')
         return Promise.resolve(jsonResponse(200, { status: '1', message: 'OK', result: [sentTx] }));
@@ -204,6 +214,8 @@ describe('ExplorerHistory (recorded on Cronos, WCRO contract)', () => {
     // Blockscout's answer for a transaction whose internal calls it has not processed (status "2").
     const sentTx = normal({ hash: '0xfeed', to: ROUTER });
     const fetch: FetchFn = (url) => {
+      const head = latest(url);
+      if (head) return head;
       const action = new URL(url).searchParams.get('action');
       if (action === 'txlist')
         return Promise.resolve(jsonResponse(200, { status: '1', message: 'OK', result: [sentTx] }));
@@ -223,7 +235,8 @@ describe('ExplorerHistory (recorded on Cronos, WCRO contract)', () => {
   });
 
   it('turns a refusal into a provider error, a rate limit into a pause', async () => {
-    const limited: FetchFn = () =>
+    const limited: FetchFn = (url) =>
+      latest(url) ??
       Promise.resolve(jsonResponse(200, { status: '0', message: 'NOTOK', result: 'Max rate limit reached' }));
     await expect(
       history(limited, new ManualClock(checkedAt)).syncStep({ wallet, chain: chain.chainId, known: none }),
@@ -232,9 +245,15 @@ describe('ExplorerHistory (recorded on Cronos, WCRO contract)', () => {
 });
 
 describe.each([
-  { file: 'etherscan-history.json', id: 'etherscan-history', chainId: 42161, url: etherscanApi },
-  { file: 'blockscout-history.json', id: 'blockscout-history', chainId: 100, url: blockscoutApi },
-])('ExplorerHistory on $id (recorded on vitalik.eth)', ({ file, id, chainId, url }) => {
+  { file: 'etherscan-history.json', id: 'etherscan-history', chainId: 42161, url: etherscanApi, dialect: 'etherscan' },
+  {
+    file: 'blockscout-history.json',
+    id: 'blockscout-history',
+    chainId: 100,
+    url: blockscoutApi,
+    dialect: 'blockscout',
+  },
+] as const)('ExplorerHistory on $id (recorded on vitalik.eth)', ({ file, id, chainId, url, dialect }) => {
   const recorded = parsePreciseJson(readFileSync(resolve(import.meta.dirname, `../../fixtures/${file}`), 'utf8')) as {
     states: { first: string };
     exchanges: RecordedExchange[];
@@ -253,6 +272,8 @@ describe.each([
     apiKey: 'test-key',
     chain: target,
     internalByAddress: true,
+    dialect,
+    settleBlocks: dialect === 'blockscout' ? 2400 : 0,
     clock,
     pageSize: 5,
     backfillWindows: 1,
@@ -284,6 +305,8 @@ describe('ExplorerHistory with internal transfers by address', () => {
       id: 'blockscout-history',
       http: new HttpClient(new ProviderGate('blockscout', DEFAULT_GATE_POLICY, { clock }), {
         fetch: (url) => {
+          const head = latest(url);
+          if (head) return head;
           const params = new URL(url).searchParams;
           asked.push(`${params.get('action') ?? ''}:${params.get('address') === null ? 'hash' : 'address'}`);
           // Blockscout names the hash of an internal call `transactionHash`.
@@ -316,5 +339,63 @@ describe('ExplorerHistory with internal transfers by address', () => {
     // Listed by address: never asked again per hash.
     expect(asked).toContain('txlistinternal:address');
     expect(asked).not.toContain('txlistinternal:hash');
+  });
+});
+
+describe('ExplorerHistory coverage', () => {
+  const clock = new ManualClock(1_796_431_252_000);
+  const received = token({ blockNumber: '900', hash: '0x900' });
+  const adapter = (ends: string[], rows: () => ExplorerTokenTx[]) =>
+    new ExplorerHistory({
+      id: 'blockscout-history',
+      http: new HttpClient(new ProviderGate('blockscout', DEFAULT_GATE_POLICY, { clock }), {
+        fetch: (url) => {
+          const head = latest(url);
+          if (head) return head;
+          const params = new URL(url).searchParams;
+          ends.push(`${params.get('action') ?? ''}:${params.get('endblock') ?? ''}`);
+          const result = params.get('action') === 'tokentx' ? rows() : [];
+          return Promise.resolve(
+            jsonResponse(
+              200,
+              result.length > 0
+                ? { status: '1', message: 'OK', result }
+                : { status: '0', message: 'No transactions found', result },
+            ),
+          );
+        },
+      }),
+      baseUrl: blockscoutApi(25),
+      apiKey: 'test-key',
+      chain,
+      internalByAddress: true,
+      dialect: 'blockscout',
+      settleBlocks: 50,
+      clock,
+    });
+
+  it('reads up to the settled head on every stream and says the history is whole up to there', async () => {
+    const ends: string[] = [];
+    const step = await adapter(ends, () => [received]).syncStep({
+      wallet: walletAddress('eip155', ME),
+      chain: chain.chainId,
+      known: none,
+    });
+    expect(step.complete).toBe(true);
+    expect(step.coveredThrough).toBe(BigInt(HEAD - 50));
+    expect(new Set(ends)).toEqual(new Set(['txlist:950', 'tokentx:950', 'txlistinternal:950']));
+  });
+
+  it('a complete history catches up at every step, so new blocks are covered without waiting an hour', async () => {
+    const ends: string[] = [];
+    const history = adapter(ends, () => [received]);
+    const wallet = walletAddress('eip155', ME);
+    const first = await history.syncStep({ wallet, chain: chain.chainId, known: none });
+    ends.length = 0;
+    clock.advance(60_000);
+    const second = await history.syncStep({ wallet, chain: chain.chainId, known: none, state: first.state });
+    expect(ends).toContain('tokentx:950');
+    expect(second.coveredThrough).toBe(BigInt(HEAD - 50));
+    expect(second.transactions).toHaveLength(1);
   });
 });

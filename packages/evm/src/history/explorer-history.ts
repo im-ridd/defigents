@@ -76,6 +76,14 @@ interface Rows {
 const noRows = (): Rows => ({ normal: [], token: [], internal: [] });
 
 const Envelope = z.object({ status: z.string(), message: z.string(), result: z.unknown() });
+/** The latest block, as a JSON-RPC answer (`0x…`). */
+const LatestBlock = z.object({ result: z.string().regex(/^0x[0-9a-f]+$/i) });
+
+/** How each explorer names "latest block" (checked 2026-12-12): Etherscan and Cronos as a proxied RPC call. */
+const LATEST_BLOCK = {
+  etherscan: { module: 'proxy', action: 'eth_blockNumber' },
+  blockscout: { module: 'block', action: 'eth_block_number' },
+} as const;
 
 /** Rows per explorer page. */
 const PAGE_SIZE = 100;
@@ -87,8 +95,6 @@ const CATCH_UP_INTERVAL_MS = 3_600_000;
 /** Internal calls per page of one transaction, and pages at most (the explorer's limit is 10,000 rows). */
 const INTERNAL_PAGE_SIZE = 1000;
 const MAX_INTERNAL_PAGES = 10;
-/** Above any block the chain will reach soon. */
-const TOP_BLOCK = 999_999_999;
 
 /**
  * A wallet's transaction rebuilt from the explorer's rows of one hash: native coins sent and
@@ -205,8 +211,10 @@ function byHash(rows: Rows): Map<string, HashRows> {
 
 const StateSchema = z.object({
   v: z.literal(1),
-  /** Highest block read. */
+  /** Highest block of a transaction read. */
   newest: z.number().int().nullable(),
+  /** Every transaction up to this block is read (from the first step, or the last full catch-up). */
+  covered: z.number().int().nullish(),
   checkedAt: z.number().nullable(),
   /** Next window going back ends at this block; null before the first. */
   cursor: z.number().int().nullable(),
@@ -268,6 +276,14 @@ export interface ExplorerHistoryOptions {
    * lists them by address only within 10,000 blocks).
    */
   readonly internalByAddress?: boolean | undefined;
+  /** How the explorer names its latest block request; Etherscan's by default. */
+  readonly dialect?: keyof typeof LATEST_BLOCK | undefined;
+  /**
+   * Blocks below the explorer's latest left for a later step: Blockscout traces the internal calls of
+   * the newest blocks (about an hour on Gnosis, 2026-12-12) after listing them, and refuses a range
+   * that reaches them ("not processed yet").
+   */
+  readonly settleBlocks?: number | undefined;
   /** Smaller in fixtures. */
   readonly pageSize?: number | undefined;
   readonly backfillWindows?: number | undefined;
@@ -297,13 +313,21 @@ export class ExplorerHistory implements HistoryProvider {
     const state = parseState(request.state);
     const now = this.#clock.now();
     const rows = noRows();
-    const due = state.checkedAt === null || now - state.checkedAt >= CATCH_UP_INTERVAL_MS;
-    if (state.checkedAt !== null && due && state.newest !== null) await this.#catchUp(owner, state.newest, rows);
+    const top = await this.#settledHead();
+    // A complete history catches up at every step (steps follow balance changes); a long backfill once an hour.
+    const due = state.done || state.checkedAt === null || now - state.checkedAt >= CATCH_UP_INTERVAL_MS;
+    let caughtUp = true;
+    if (state.checkedAt !== null && due && state.newest !== null) {
+      caughtUp = await this.#catchUp(owner, top, state.newest, rows);
+      if (caughtUp) state.covered = Math.max(state.covered ?? 0, top);
+    }
     if (due) state.checkedAt = now;
-    await this.#back(owner, state, rows);
+    if (state.cursor === null) state.covered = top;
+    await this.#back(owner, state, rows, top);
     const groups = byHash(rows);
     const blocks = [...groups.values()].map((g) => Number((g.normal ?? g.token[0] ?? g.internal[0])?.blockNumber ?? 0));
-    if (blocks.length > 0) state.newest = Math.max(state.newest ?? 0, ...blocks);
+    // An unfinished catch-up leaves a gap below its rows: the next one reads down to the old newest again.
+    if (blocks.length > 0 && caughtUp) state.newest = Math.max(state.newest ?? 0, ...blocks);
     const known = await request.known([...groups.keys()]);
     const transactions: LedgerTransaction[] = [];
     for (const [hash, g] of groups) {
@@ -317,6 +341,7 @@ export class ExplorerHistory implements HistoryProvider {
       assets: this.#assets(rows.token, now),
       state: JSON.stringify(state),
       complete: state.done,
+      coveredThrough: state.covered === null || state.covered === undefined ? undefined : BigInt(state.covered),
     };
   }
 
@@ -336,25 +361,38 @@ export class ExplorerHistory implements HistoryProvider {
   }
 
   /** Windows going back from the cursor, a few per step, down to the wallet's first transaction. */
-  async #back(owner: string, state: SyncState, rows: Rows): Promise<void> {
+  async #back(owner: string, state: SyncState, rows: Rows, top: number): Promise<void> {
     const windows = this.#options.backfillWindows ?? BACKFILL_WINDOWS_PER_STEP;
     for (let i = 0; i < windows && !state.done; i++) {
-      const window = await this.#window(owner, state.cursor ?? TOP_BLOCK);
+      const window = await this.#window(owner, state.cursor ?? top);
       append(rows, window.rows);
       state.done = window.low === 0;
       state.cursor = window.low - 1;
     }
   }
 
-  /** New transactions: windows from the top down to the newest block read (that block again). */
-  async #catchUp(owner: string, newest: number, rows: Rows): Promise<void> {
-    let high = TOP_BLOCK;
+  /** New transactions: windows from `top` down to the newest block read (that block again). True once there. */
+  async #catchUp(owner: string, top: number, newest: number, rows: Rows): Promise<boolean> {
+    let high = top;
     for (let i = 0; i < MAX_CATCH_UP_WINDOWS; i++) {
       const window = await this.#window(owner, high, newest);
       append(rows, window.rows);
-      if (window.low <= newest) return;
+      if (window.low <= newest) return true;
       high = window.low - 1;
     }
+    return false;
+  }
+
+  /** The explorer's latest block, less the blocks it still has to settle. */
+  async #settledHead(): Promise<number> {
+    const url = new URL(this.#options.baseUrl);
+    const query = LATEST_BLOCK[this.#options.dialect ?? 'etherscan'];
+    for (const [name, value] of Object.entries({ ...query, apikey: this.#options.apiKey })) {
+      url.searchParams.set(name, value);
+    }
+    const parsed = LatestBlock.safeParse(await this.#options.http.json({ url: url.toString() }));
+    if (!parsed.success) throw new ProviderError(this.#options.http.service, 'invalid-response', 'latest block');
+    return Math.max(0, Number.parseInt(parsed.data.result, 16) - (this.#options.settleBlocks ?? 0));
   }
 
   /** Coins contracts moved in one transaction: listed by address already, or asked by hash when the wallet sent it. */

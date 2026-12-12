@@ -287,6 +287,15 @@ successo niente.
   - Etherscan: 100.000 chiamate al giorno su tutte le reti insieme, budget 90.000; dichiara 5 al secondo, ma una
     chiamata ogni 300 ms è stata rifiutata, quindi l'adapter ne fa una ogni 400 ms;
   - Blockscout: 5 al secondo, 100.000 crediti al giorno a 20 crediti per chiamata, cioè 5.000 chiamate; budget 4.500.
+- **Fin dove si legge e controllo del saldo:** a ogni passo l'adapter chiede all'explorer il suo ultimo blocco
+  (`proxy/eth_blockNumber` su Etherscan e Cronos, `block/eth_block_number` su Blockscout) e legge fino a lì; poi
+  dichiara fin dove lo storico è completo (`coveredThrough`), come Alchemy. Così il controllo del saldo nativo
+  contro la chain gira anche sulle reti degli explorer (prima no: lo storico non diceva fin dove era completo).
+  Uno storico completo rilegge i blocchi nuovi a ogni passo; uno ancora da completare, una volta l'ora.
+- **Margine su Blockscout:** Blockscout traccia le transazioni interne degli ultimi blocchi di Gnosis con circa
+  un'ora di ritardo (tra 760 e 1.760 blocchi, misurato il 2026-12-12) e rifiuta un intervallo che li tocca. Lì
+  i passi si fermano 2.400 blocchi (circa 3 ore) sotto l'ultimo: le transazioni di Gnosis arrivano con qualche ora
+  di ritardo. Prima del margine 4 wallet su 7 fallivano per sempre.
 - **Risposte "non ancora elaborata":** quando un explorer non ha ancora tracciato una transazione (Blockscout risponde
   con stato "2"), il passo fallisce come errore temporaneo e si ripete più tardi. Non si salva una transazione senza
   le sue coin.

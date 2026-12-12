@@ -10,6 +10,7 @@ import { evmChainId, walletAddress } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate } from '@defigents/providers';
 import { preciseJson, recordingFetch } from '@defigents/providers/testing';
 import { CRONOS_EXPLORER_API, ExplorerHistory, findEvmChain } from '../src/index.ts';
+import { sameHead } from './same-head.ts';
 
 const key = process.env.CRONOS_EXPLORER_API_KEY;
 if (!key) throw new Error('CRONOS_EXPLORER_API_KEY missing');
@@ -21,7 +22,7 @@ const recorder = recordingFetch([]);
 const history = new ExplorerHistory({
   id: 'cronos-explorer-history',
   http: new HttpClient(new ProviderGate('cronos-explorer', { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 }), {
-    fetch: recorder.fetch,
+    fetch: sameHead(recorder.fetch),
   }),
   baseUrl: CRONOS_EXPLORER_API,
   apiKey: key,

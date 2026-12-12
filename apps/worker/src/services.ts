@@ -928,15 +928,36 @@ function nameResolvers(ctx: BuildContext): NameResolver[] {
  */
 const ETHERSCAN_CHAINS = [1, 42161, 137, 146] as const;
 const BLOCKSCOUT_CHAINS = [100] as const;
+/**
+ * Blockscout traces the internal calls of Gnosis's newest blocks within about an hour (760 to 1,760 blocks
+ * behind, 2026-12-12) and refuses a range reaching them: steps stop 2,400 blocks (about 3 hours) below.
+ */
+const BLOCKSCOUT_SETTLE_BLOCKS = 2400;
 
 /** Etherscan and Blockscout for the chains above: before Alchemy, which keeps the others (ADR 0017). */
 function explorerHistories(ctx: BuildContext): HistoryProvider[] {
   const { etherscan, blockscout } = ctx.config.keys;
   const sources = [
-    { id: 'etherscan-history', service: 'etherscan', key: etherscan, url: etherscanApi, chains: ETHERSCAN_CHAINS },
-    { id: 'blockscout-history', service: 'blockscout', key: blockscout, url: blockscoutApi, chains: BLOCKSCOUT_CHAINS },
-  ];
-  return sources.flatMap(({ id, service, key, url, chains }) => {
+    {
+      id: 'etherscan-history',
+      service: 'etherscan',
+      key: etherscan,
+      url: etherscanApi,
+      chains: ETHERSCAN_CHAINS,
+      dialect: 'etherscan',
+      settleBlocks: 0,
+    },
+    {
+      id: 'blockscout-history',
+      service: 'blockscout',
+      key: blockscout,
+      url: blockscoutApi,
+      chains: BLOCKSCOUT_CHAINS,
+      dialect: 'blockscout',
+      settleBlocks: BLOCKSCOUT_SETTLE_BLOCKS,
+    },
+  ] as const;
+  return sources.flatMap(({ id, service, key, url, chains, dialect, settleBlocks }) => {
     if (!key) return [];
     return chains.flatMap((chainId) => {
       const chain = findEvmChain(evmChainId(chainId));
@@ -949,6 +970,8 @@ function explorerHistories(ctx: BuildContext): HistoryProvider[] {
         apiKey: key,
         chain,
         internalByAddress: true,
+        dialect,
+        settleBlocks,
         clock: ctx.clock,
       };
       return [new ExplorerHistory(options)];
