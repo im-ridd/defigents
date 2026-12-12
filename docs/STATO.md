@@ -243,10 +243,6 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - Togliere l'override di `ws` quando viem dipende da ws 8.23 o più recente; togliere gli override di vite e
   @types/node quando le versioni nuove hanno 7 giorni.
 
-### Domande aperte per l'utente
-- **Open interest di OKX:** somma i contratti in USDT, USDC e USD, mentre Binance e Bybit solo quelli in USDT (BTC
-  2,19 miliardi contro 1,54). Da decidere se contare anche su OKX solo USDT.
-
 ### Limiti noti e lavori piccoli
 - **Candele:** le coin senza mercato su Binance hanno dai fornitori solo prezzi, non candele vere: le candele vecchie
   di quelle coin non hanno massimi e minimi.

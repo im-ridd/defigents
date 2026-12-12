@@ -466,9 +466,10 @@ export class ExplorerHistory implements HistoryProvider {
       }
       // "No transactions found" is an empty list; anything else is a refusal.
       if (Array.isArray(result) && result.length === 0) return [];
+      // Etherscan says why in `result` ("NOTOK" alone is no reason): kept, short, in the error.
       const text = typeof result === 'string' ? result : message;
       const kind = /rate limit/i.test(text) ? 'rate-limited' : 'rejected';
-      throw new ProviderError(this.#options.http.service, kind, `${what}: ${message}`);
+      throw new ProviderError(this.#options.http.service, kind, `${what}: ${message} (${text.slice(0, 120)})`);
     }
     const parsed = z.array(schema).safeParse(result);
     if (!parsed.success) throw new ProviderError(this.#options.http.service, 'invalid-response', what);

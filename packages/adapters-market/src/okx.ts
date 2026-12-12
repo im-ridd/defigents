@@ -51,8 +51,7 @@ export interface OkxOptions {
 
 /**
  * OKX's perpetual swaps (SM-2h), public data without a key: the funding of every swap paid in USDT
- * (per hour, from its own interval), the open interest of every swap in USD (the coin-margined ones
- * added), and for the majors the share of accounts long and the taker buy over sell volume of the
+ * (per hour, from its own interval), the open interest in USD of the same swaps, and for the majors the share of accounts long and the taker buy over sell volume of the
  * last hour. Two calls for every coin, two for each major.
  */
 export class OkxMarket implements MarketMetricsProvider {
