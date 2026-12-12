@@ -459,8 +459,9 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'liquify-midgard': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // Cronos's explorer: no published limits for the free key; a few calls a second at most.
     'cronos-explorer': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
-    // Etherscan's free key: 5 calls a second and 100,000 a day, for every chain together.
-    etherscan: { ...DEFAULT_GATE_POLICY, minIntervalMs: 250, quota: { perDay: 90_000 } },
+    // Etherscan's free key: 100,000 calls a day for every chain together; it refused one call every
+    // 300 ms on 2026-12-12 (3 a second at most), so a little slower.
+    etherscan: { ...DEFAULT_GATE_POLICY, minIntervalMs: 400, quota: { perDay: 90_000 } },
     // Blockscout PRO's free key: 5 calls a second, 100,000 credits a day at 20 a call (read 2026-12-12).
     blockscout: { ...DEFAULT_GATE_POLICY, minIntervalMs: 250, quota: { perDay: 4500 } },
     // Crypto.org's explorer (Cronos POS history older than the nodes keep): no published limits.
@@ -919,12 +920,14 @@ function nameResolvers(ctx: BuildContext): NameResolver[] {
 }
 
 /**
- * EVM chains whose history the free explorer keys read in full, internal transactions included
- * (tried 2026-12-12): Etherscan serves Base, BNB, Optimism, Avalanche and Gnosis only paid; Blockscout
- * serves Base, Polygon and zkSync only paid, and has not traced Arbitrum's internal transactions.
+ * EVM chains whose history the free explorer keys read as Alchemy does (tried 2026-12-12): every
+ * coin contracts move to the wallet listed by address, and fees with nothing left out. Not the rollups
+ * that charge an L1 fee apart (Optimism, Base, Unichain, Scroll): their explorers' lists leave it out.
+ * Etherscan serves Base, BNB, Optimism, Avalanche and Gnosis only paid; Blockscout serves Base, Polygon
+ * and zkSync only paid, and has not traced every internal transaction on Ethereum, Arbitrum and Optimism.
  */
-const ETHERSCAN_CHAINS = [1, 42161, 137, 130, 146, 80094] as const;
-const BLOCKSCOUT_CHAINS = [10, 100, 534352] as const;
+const ETHERSCAN_CHAINS = [1, 42161, 137, 146] as const;
+const BLOCKSCOUT_CHAINS = [100] as const;
 
 /** Etherscan and Blockscout for the chains above: before Alchemy, which keeps the others (ADR 0017). */
 function explorerHistories(ctx: BuildContext): HistoryProvider[] {
@@ -939,7 +942,16 @@ function explorerHistories(ctx: BuildContext): HistoryProvider[] {
       const chain = findEvmChain(evmChainId(chainId));
       if (!chain) return [];
       const http = ctx.http(service);
-      return [new ExplorerHistory({ id, http, baseUrl: url(chainId), apiKey: key, chain, clock: ctx.clock })];
+      const options = {
+        id,
+        http,
+        baseUrl: url(chainId),
+        apiKey: key,
+        chain,
+        internalByAddress: true,
+        clock: ctx.clock,
+      };
+      return [new ExplorerHistory(options)];
     });
   });
 }

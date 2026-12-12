@@ -64,12 +64,13 @@ async function record(target: Target): Promise<void> {
   const recorder = recordingFetch([key]);
   const history = new ExplorerHistory({
     id: target.id,
-    http: new HttpClient(new ProviderGate(target.service, { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 }), {
+    http: new HttpClient(new ProviderGate(target.service, { ...DEFAULT_GATE_POLICY, minIntervalMs: 600 }), {
       fetch: recorder.fetch,
     }),
     baseUrl: target.url(target.chainId),
     apiKey: key,
     chain,
+    internalByAddress: true,
     pageSize: 5,
     backfillWindows: 1,
   });

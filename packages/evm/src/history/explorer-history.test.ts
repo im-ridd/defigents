@@ -252,6 +252,7 @@ describe.each([
     baseUrl: url(chainId),
     apiKey: 'test-key',
     chain: target,
+    internalByAddress: true,
     clock,
     pageSize: 5,
     backfillWindows: 1,
@@ -267,5 +268,53 @@ describe.each([
     const firstHashes = new Set(first.transactions.map((t) => t.hash));
     expect(second.transactions.some((t) => firstHashes.has(t.hash))).toBe(false);
     expect(first.assets.every((a) => a.assetId.startsWith(`${target.chainId}/erc20:`))).toBe(true);
+  });
+});
+
+describe('ExplorerHistory with internal transfers by address', () => {
+  const clock = new ManualClock(1_796_431_252_000);
+  // A bridge paying out ETH in a transaction its relayer sent: no row in txlist or tokentx for the wallet.
+  const payout = {
+    ...internal({ hash: '0xbr1d', from: ROUTER, value: '50' }),
+    hash: undefined,
+    transactionHash: '0xbr1d',
+  };
+  const adapter = (asked: string[]) =>
+    new ExplorerHistory({
+      id: 'blockscout-history',
+      http: new HttpClient(new ProviderGate('blockscout', DEFAULT_GATE_POLICY, { clock }), {
+        fetch: (url) => {
+          const params = new URL(url).searchParams;
+          asked.push(`${params.get('action') ?? ''}:${params.get('address') === null ? 'hash' : 'address'}`);
+          // Blockscout names the hash of an internal call `transactionHash`.
+          if (params.get('action') === 'txlistinternal')
+            return Promise.resolve(jsonResponse(200, { status: '1', message: 'OK', result: [payout] }));
+          return Promise.resolve(jsonResponse(200, { status: '0', message: 'No transactions found', result: [] }));
+        },
+      }),
+      baseUrl: blockscoutApi(25),
+      apiKey: 'test-key',
+      chain,
+      internalByAddress: true,
+      clock,
+    });
+
+  it('counts coins a contract paid the wallet in a transaction someone else sent, as Alchemy does', async () => {
+    const asked: string[] = [];
+    const step = await adapter(asked).syncStep({
+      wallet: walletAddress('eip155', ME),
+      chain: chain.chainId,
+      known: none,
+    });
+    expect(step.transactions).toHaveLength(1);
+    expect(step.transactions[0]).toMatchObject({
+      hash: '0xbr1d',
+      movements: [{ assetId: chain.nativeAsset, delta: 50n }],
+      fee: null,
+      counterparty: ROUTER,
+    });
+    // Listed by address: never asked again per hash.
+    expect(asked).toContain('txlistinternal:address');
+    expect(asked).not.toContain('txlistinternal:hash');
   });
 });

@@ -260,21 +260,32 @@ successo niente.
 - **Contesto:** il piano gratuito di Alchemy si è esaurito, e lo storico EVM era solo su Alchemy.
 - **Decisione:** lo storico EVM passa dall'adapter in stile Etherscan già usato per Cronos (ADR 0030), configurato con
   la chiave gratuita di Etherscan (API v2, rete nella query) o di Blockscout PRO (rete nel percorso). Ogni rete ha un
-  solo fornitore, il primo della lista che la serve; Alchemy resta per le altre.
+  solo fornitore, il primo della lista che la serve; Alchemy resta per le altre. Un explorer prende una rete **solo se
+  dà gli stessi dati di Alchemy**, così cambiare fornitore non cambia lo storico.
 
-  | Fornitore | Reti (provate il 2026-12-12 con le chiavi gratuite) |
+  | Fornitore | Reti |
   |---|---|
-  | Etherscan | Ethereum, Arbitrum, Polygon, Unichain, Sonic, Berachain |
-  | Blockscout | Optimism, Gnosis (prima senza storico), Scroll |
-  | Alchemy | Base, BNB, Avalanche, Linea e le altre |
+  | Etherscan | Ethereum, Arbitrum, Polygon, Sonic |
+  | Blockscout | Gnosis (prima senza storico) |
+  | Alchemy | tutte le altre |
 
-- **Perché queste reti:**
-  - Etherscan gratuito non serve Base, BNB, Optimism, Avalanche e Gnosis;
+- **Stessi dati di Alchemy:**
+  - le transazioni interne si leggono per indirizzo (`txlistinternal`), come la categoria `internal` di Alchemy:
+    così entrano anche le coin pagate da un contratto in una transazione mandata da altri (i pagamenti dei bridge,
+    mandati dai loro relayer), non solo quelle delle transazioni del wallet;
+  - le reti rollup con una commissione L1 a parte (Optimism, Base, Unichain e le altre OP Stack, Scroll) restano su
+    Alchemy, che la legge dalle ricevute: gli explorer danno solo la commissione L2, e le commissioni del wallet
+    risulterebbero più basse;
+  - Blockscout chiama `transactionHash` l'hash delle transazioni interne: l'adapter lo accetta come `hash`.
+- **Perché non altre reti** (prove del 2026-12-12 con le chiavi gratuite):
+  - Etherscan gratuito non serve Base, BNB, Optimism, Avalanche e Gnosis; su Berachain le transazioni interne vanno
+    in timeout, Linea ha superato il limite comune;
   - Blockscout gratuito non serve Base, Polygon e zkSync, e non conosce BNB, Avalanche, Linea, Sonic, Berachain;
-  - su Blockscout le transazioni interne di Arbitrum risultano "non ancora elaborate" e su Ethereum danno errore:
-    senza di loro mancherebbero le coin pagate dai contratti (swap verso ETH, WETH sciolto).
+  - su Blockscout le transazioni interne di Arbitrum e Optimism risultano "non ancora elaborate" e su Ethereum
+    danno errore: senza di loro mancherebbero le coin pagate dai contratti (swap verso ETH, WETH sciolto).
 - **Limiti e budget:**
-  - Etherscan: 5 chiamate al secondo e 100.000 al giorno su tutte le reti insieme; budget 90.000;
+  - Etherscan: 100.000 chiamate al giorno su tutte le reti insieme, budget 90.000; dichiara 5 al secondo, ma una
+    chiamata ogni 300 ms è stata rifiutata, quindi l'adapter ne fa una ogni 400 ms;
   - Blockscout: 5 al secondo, 100.000 crediti al giorno a 20 crediti per chiamata, cioè 5.000 chiamate; budget 4.500.
 - **Risposte "non ancora elaborata":** quando un explorer non ha ancora tracciato una transazione (Blockscout risponde
   con stato "2"), il passo fallisce come errore temporaneo e si ripete più tardi. Non si salva una transazione senza
@@ -284,5 +295,5 @@ successo niente.
     si riconoscono dall'hash e non si duplicano;
   - le chiavi `ETHERSCAN_API_KEY` e `BLOCKSCOUT_API_KEY` vanno anche nel `.env` di produzione; senza, quelle reti
     restano su Alchemy.
-- **Quando rivederla:** se i piani gratuiti cambiano reti servite, o se Blockscout traccia le transazioni interne di
-  Arbitrum.
+- **Quando rivederla:** se i piani gratuiti cambiano reti servite, se Blockscout traccia le transazioni interne di
+  Arbitrum e Optimism, o se un explorer espone la commissione L1 dei rollup.

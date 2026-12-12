@@ -42,7 +42,14 @@ const NOT_PROCESSED = /not (?:yet )?(?:been )?processed|have not been processed/
 const Integer = z.string().regex(/^\d+$/);
 const Base = z.object({ blockNumber: Integer, timeStamp: Integer, hash: z.string(), from: z.string(), to: z.string() });
 const NormalTx = Base.extend({ value: Integer, gasUsed: Integer, gasPrice: Integer, isError: z.string() });
-const InternalTx = Base.extend({ value: Integer, isError: z.string(), traceId: z.string().nullish() });
+/** Blockscout names the hash of an internal call `transactionHash`; Etherscan and Cronos `hash`. */
+const InternalTx = z.preprocess(
+  (raw) =>
+    raw !== null && typeof raw === 'object' && !('hash' in raw) && 'transactionHash' in raw
+      ? { ...raw, hash: raw.transactionHash }
+      : raw,
+  Base.extend({ value: Integer, isError: z.string(), traceId: z.string().nullish() }),
+);
 const TokenTx = Base.extend({
   value: Integer,
   logIndex: z.string().nullish(),
@@ -55,15 +62,18 @@ export type ExplorerNormalTx = z.infer<typeof NormalTx>;
 export type ExplorerInternalTx = z.infer<typeof InternalTx>;
 export type ExplorerTokenTx = z.infer<typeof TokenTx>;
 
-const ACTIONS = { normal: 'txlist', token: 'tokentx' } as const;
+const ACTIONS = { normal: 'txlist', token: 'tokentx', internal: 'txlistinternal' } as const;
 type Stream = keyof typeof ACTIONS;
-const STREAMS: readonly Stream[] = ['normal', 'token'];
-const SCHEMAS = { normal: NormalTx, token: TokenTx } as const;
+const SCHEMAS = { normal: NormalTx, token: TokenTx, internal: InternalTx } as const;
 
 interface Rows {
   normal: ExplorerNormalTx[];
   token: ExplorerTokenTx[];
+  /** Native coins contracts moved to or from the wallet; read by address only with `internalByAddress`. */
+  internal: ExplorerInternalTx[];
 }
+
+const noRows = (): Rows => ({ normal: [], token: [], internal: [] });
 
 const Envelope = z.object({ status: z.string(), message: z.string(), result: z.unknown() });
 
@@ -156,33 +166,40 @@ function wrapped(
 
 function counterpartyOf(
   me: string,
-  rows: { normal?: ExplorerNormalTx | undefined; token: readonly ExplorerTokenTx[] },
+  rows: {
+    normal?: ExplorerNormalTx | undefined;
+    token: readonly ExplorerTokenTx[];
+    internal: readonly ExplorerInternalTx[];
+  },
 ): string | null {
   const other = (from: string, to: string): string => (from.toLowerCase() === me ? to : from).toLowerCase();
   if (rows.normal) return other(rows.normal.from, rows.normal.to) || null;
-  const [token] = rows.token;
-  return token ? other(token.from, token.to) : null;
+  // A transaction someone else sent: whoever moved the tokens or the coins (a bridge paying out).
+  const [moved] = [...rows.token, ...rows.internal];
+  return moved ? other(moved.from, moved.to) : null;
 }
 
 interface HashRows {
   normal?: ExplorerNormalTx;
   token: ExplorerTokenTx[];
+  internal: ExplorerInternalTx[];
 }
 
-/** Rows of both lists grouped by transaction. */
+/** Rows of every list grouped by transaction. */
 function byHash(rows: Rows): Map<string, HashRows> {
   const out = new Map<string, HashRows>();
   const entry = (hash: string): HashRows => {
     const key = hash.toLowerCase();
     let e = out.get(key);
     if (!e) {
-      e = { token: [] };
+      e = { token: [], internal: [] };
       out.set(key, e);
     }
     return e;
   };
   for (const r of rows.normal) entry(r.hash).normal = r;
   for (const r of rows.token) entry(r.hash).token.push(r);
+  for (const r of rows.internal) entry(r.hash).internal.push(r);
   return out;
 }
 
@@ -221,13 +238,12 @@ interface Window {
  * of the full pages; rows below are read again with the next window.
  */
 export function windowOf(
-  pages: Readonly<Record<Stream, readonly { blockNumber: string }[]>>,
+  pages: Readonly<Partial<Record<Stream, readonly { blockNumber: string }[]>>>,
   high: number,
   limit: number,
 ): number {
   let low = 0;
-  for (const stream of STREAMS) {
-    const page = pages[stream];
+  for (const page of Object.values(pages)) {
     if (page.length < limit) continue;
     const lowest = Math.min(...page.map((r) => Number(r.blockNumber)));
     low = Math.max(low, lowest + 1);
@@ -245,6 +261,13 @@ export interface ExplorerHistoryOptions {
   readonly apiKey: string;
   readonly chain: EvmChain;
   readonly clock?: Clock | undefined;
+  /**
+   * Also list, by address, the native coins contracts moved to or from the wallet, in any
+   * transaction (a bridge paying out ETH in a transaction its relayer sent), as Alchemy does.
+   * Otherwise they are asked per hash, only for transactions the wallet sent (Cronos's explorer
+   * lists them by address only within 10,000 blocks).
+   */
+  readonly internalByAddress?: boolean | undefined;
   /** Smaller in fixtures. */
   readonly pageSize?: number | undefined;
   readonly backfillWindows?: number | undefined;
@@ -273,22 +296,21 @@ export class ExplorerHistory implements HistoryProvider {
     const owner = request.wallet.address.toLowerCase();
     const state = parseState(request.state);
     const now = this.#clock.now();
-    const rows: Rows = { normal: [], token: [] };
+    const rows = noRows();
     const due = state.checkedAt === null || now - state.checkedAt >= CATCH_UP_INTERVAL_MS;
     if (state.checkedAt !== null && due && state.newest !== null) await this.#catchUp(owner, state.newest, rows);
     if (due) state.checkedAt = now;
     await this.#back(owner, state, rows);
     const groups = byHash(rows);
-    const blocks = [...groups.values()].map((g) => Number((g.normal ?? g.token[0])?.blockNumber ?? 0));
+    const blocks = [...groups.values()].map((g) => Number((g.normal ?? g.token[0] ?? g.internal[0])?.blockNumber ?? 0));
     if (blocks.length > 0) state.newest = Math.max(state.newest ?? 0, ...blocks);
     const known = await request.known([...groups.keys()]);
     const transactions: LedgerTransaction[] = [];
     for (const [hash, g] of groups) {
       if (known.has(hash)) continue;
-      // Coins contracts paid out: only in transactions the wallet sent (swaps, unwraps, refunds).
-      const sent = g.normal?.from.toLowerCase() === owner && g.normal.isError !== '1';
-      const internal = sent ? await this.#internal(hash) : [];
-      transactions.push(explorerMovements(chain, owner, { ...g, internal }, this.id));
+      transactions.push(
+        explorerMovements(chain, owner, { ...g, internal: await this.#internalOf(owner, hash, g) }, this.id),
+      );
     }
     return {
       transactions,
@@ -335,16 +357,27 @@ export class ExplorerHistory implements HistoryProvider {
     }
   }
 
+  /** Coins contracts moved in one transaction: listed by address already, or asked by hash when the wallet sent it. */
+  async #internalOf(owner: string, hash: string, rows: HashRows): Promise<ExplorerInternalTx[]> {
+    if (this.#options.internalByAddress === true) return rows.internal;
+    // Only in transactions the wallet sent (swaps, unwraps, refunds).
+    const sent = rows.normal?.from.toLowerCase() === owner && rows.normal.isError !== '1';
+    return sent ? this.#internal(hash) : [];
+  }
+
   async #window(owner: string, high: number, floor = 0): Promise<Window> {
     const limit = this.#options.pageSize ?? PAGE_SIZE;
+    const byAddress = this.#options.internalByAddress === true;
     const pages = {
       normal: await this.#page('normal', owner, floor, high, limit),
       token: await this.#page('token', owner, floor, high, limit),
+      internal: byAddress ? await this.#page('internal', owner, floor, high, limit) : [],
     };
+    // A list not read is empty: it never bounds the window.
     const low = Math.max(windowOf(pages, high, limit), floor);
     const keep = <T extends { blockNumber: string }>(list: readonly T[]): T[] =>
       list.filter((r) => Number(r.blockNumber) >= low);
-    return { rows: { normal: keep(pages.normal), token: keep(pages.token) }, low };
+    return { rows: { normal: keep(pages.normal), token: keep(pages.token), internal: keep(pages.internal) }, low };
   }
 
   async #page<S extends Stream>(stream: S, owner: string, start: number, end: number, limit: number): Promise<Rows[S]> {
@@ -413,4 +446,5 @@ function append(into: Rows, rows: Rows): void {
   };
   add(into.normal, rows.normal);
   add(into.token, rows.token);
+  add(into.internal, rows.internal);
 }
