@@ -8,3 +8,5 @@ pnpm-lock.yaml
 **/coverage/
 # Recorded provider answers, kept byte for byte.
 **/fixtures/*.html
+# Report of the secret scan, written by the CI job.
+results.sarif
