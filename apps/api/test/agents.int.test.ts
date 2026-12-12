@@ -491,7 +491,14 @@ describe('the portfolio apart from the wallets of Agents (1b-2)', () => {
     expect(agentsPage.totalUsd).toBe('10');
     expect(agentsPage.byWallet.map((w) => w.walletId)).not.toContain(home.id);
     expect((await portfolio(`?walletId=${linked}`)).totalUsd).toBe('10');
-    // The other views take the same scope.
+    const agentPage = await portfolio(`?managedWalletId=${active.id}`);
+    expect(agentPage.totalUsd).toBe('10');
+    // Its EVM and Solana read wallets, nothing else.
+    expect(agentPage.byWallet).toHaveLength(2);
+    expect(agentPage.byWallet.map((w) => w.walletId)).toContain(linked);
+    expect(agentPage.byWallet.map((w) => w.walletId)).not.toContain(home.id);
+    expect((await portfolio(`?managedWalletId=${home.id}`)).totalUsd).toBe('0');
+    // The other views take the same scopes.
     for (const path of [
       'portfolio/history',
       'earn',
@@ -499,8 +506,10 @@ describe('the portfolio apart from the wallets of Agents (1b-2)', () => {
       'activity',
       'analytics/composition',
       'analytics/fees',
+      'analytics/pnl',
     ]) {
       expectOk(await alice.client.get(`/api/tenants/${tenant}/${path}?group=agents`));
+      expectOk(await alice.client.get(`/api/tenants/${tenant}/${path}?managedWalletId=${active.id}`));
     }
 
     const listed = ((await alice.client.get(`/api/tenants/${tenant}/wallets`)).body as WalletListResponse).wallets;

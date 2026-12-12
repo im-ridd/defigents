@@ -19,6 +19,10 @@ export interface SendableAsset {
   amount: string;
   /** The token's contract (or mint); null for the network's own coin. */
   contract: string | null;
+  logoUrl: string | null;
+  /** Price of one coin, and what the amount held was worth; null without a price. */
+  priceUsd: string | null;
+  valueUsd: string | null;
 }
 
 /** Where a managed wallet may send: a usable address of the book, or another managed wallet. */
@@ -72,6 +76,9 @@ export function sendableAssets(
         decimals: holding.decimals,
         amount: held.amount,
         contract,
+        logoUrl: holding.logoUrl,
+        priceUsd: holding.priceUsd,
+        valueUsd: held.valueUsd,
       },
     ];
   });

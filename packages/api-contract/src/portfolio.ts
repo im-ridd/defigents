@@ -15,10 +15,15 @@ export const walletGroup = z.enum(['portfolio', 'agents']);
 export type WalletGroup = z.infer<typeof walletGroup>;
 
 /**
- * Which wallets a view covers (Agents 1b): one wallet with `walletId`; otherwise a group, the
- * portfolio by default (every wallet but those of Agents) or `agents` (only those).
+ * Which wallets a view covers (Agents 1b): one wallet with `walletId`; the wallets reading one
+ * managed wallet of Agents with `managedWalletId` (its EVM and Solana addresses); otherwise a
+ * group, the portfolio by default (every wallet but those of Agents) or `agents` (only those).
  */
-export const walletScopeQuery = z.object({ walletId: uuid.optional(), group: walletGroup.optional() });
+export const walletScopeQuery = z.object({
+  walletId: uuid.optional(),
+  managedWalletId: uuid.optional(),
+  group: walletGroup.optional(),
+});
 export const walletParams = z.object({ tenantId: uuid, walletId: uuid });
 
 const tag = z.string().trim().min(1).max(32);

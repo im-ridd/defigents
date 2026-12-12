@@ -115,6 +115,8 @@ describe('send helpers', () => {
           symbol: 'USDC',
           decimals: 6,
           priceUsd: '1',
+          logoUrl: 'https://logos.example/usdc.png',
+          wallets: [{ walletId: READ_EVM, amount: '1', valueUsd: '1' }],
         }),
         holding({
           assetId: `${SOLANA}/slip44:501`,
@@ -148,6 +150,9 @@ describe('send helpers', () => {
         decimals: 18,
         amount: '1',
         contract: null,
+        logoUrl: null,
+        priceUsd: null,
+        valueUsd: null,
       },
       {
         family: 'eip155',
@@ -158,6 +163,9 @@ describe('send helpers', () => {
         decimals: 6,
         amount: '1',
         contract: '0xaf88d065e77c8cc2239327c5edb3a432268e5831',
+        logoUrl: 'https://logos.example/usdc.png',
+        priceUsd: '1',
+        valueUsd: '1',
       },
       {
         family: 'solana',
@@ -168,6 +176,9 @@ describe('send helpers', () => {
         decimals: 9,
         amount: '0.25',
         contract: null,
+        logoUrl: null,
+        priceUsd: null,
+        valueUsd: null,
       },
     ]);
   });

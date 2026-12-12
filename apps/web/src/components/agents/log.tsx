@@ -78,18 +78,21 @@ function OperationRow({
 }
 
 /**
- * The Log tab of Agents: every send of the workspace, newest first, with its outcome and its
- * transaction. Reads again while one is on its way.
+ * The Log tab of Agents: every send of the workspace (or of one wallet, on its page), newest first,
+ * with its outcome and its transaction. Reads again while one is on its way.
  */
 export function AgentsLog({
   tenantId,
   wallets,
   portfolio,
+  walletId,
   onSettled,
 }: Readonly<{
   tenantId: string;
   wallets: readonly ManagedWalletView[];
   portfolio: PortfolioResponse | undefined;
+  /** Only the sends of this managed wallet. */
+  walletId?: string | undefined;
   /** An operation finished: balances changed. */
   onSettled: () => Promise<void>;
 }>): JSX.Element {
@@ -97,7 +100,8 @@ export function AgentsLog({
   const { data, error, reload } = useApiData(load, cacheKey('agent-operations', tenantId));
   const loadBook = useCallback(() => api.withdrawalAddresses(tenantId), [tenantId]);
   const book = useApiData(loadBook, cacheKey('withdrawal-addresses', tenantId));
-  const moving = data?.operations.filter((o) => !operationStatus(o.status).done).length ?? 0;
+  const operations = data?.operations.filter((o) => walletId === undefined || o.walletId === walletId);
+  const moving = operations?.filter((o) => !operationStatus(o.status).done).length ?? 0;
   const before = useRef(moving);
   useEffect(() => {
     // Fewer on their way than before: one finished, so the balances moved.
@@ -116,20 +120,24 @@ export function AgentsLog({
     (portfolio?.assets ?? []).map((a) => [a.assetId, { symbol: a.symbol, decimals: a.decimals }]),
   );
   const chainNames = new Map((portfolio?.byChain ?? []).map((c) => [c.chainId, c.name]));
+  // On a wallet's page the log sits in that page's card.
+  const Frame = walletId === undefined ? Card : 'div';
   return (
-    <Card>
+    <Frame>
       <SectionTitle
-        title="Log"
-        count={data?.operations.length}
-        hint="Everything the managed wallets sent, with its transaction."
+        title={walletId === undefined ? 'Log' : 'Sends'}
+        count={operations?.length}
+        hint={
+          walletId === undefined
+            ? 'Everything the managed wallets sent, with its transaction.'
+            : 'What this wallet sent from here, with its transaction.'
+        }
       />
-      {data === undefined ? <p className="py-6 text-center text-sm text-zinc-500">Loading…</p> : null}
-      {data?.operations.length === 0 ? (
-        <p className="py-6 text-center text-sm text-zinc-500">Nothing sent yet.</p>
-      ) : null}
-      {data && data.operations.length > 0 ? (
+      {operations === undefined ? <p className="py-6 text-center text-sm text-zinc-500">Loading…</p> : null}
+      {operations?.length === 0 ? <p className="py-6 text-center text-sm text-zinc-500">Nothing sent yet.</p> : null}
+      {operations && operations.length > 0 ? (
         <ul className="divide-y divide-zinc-800">
-          {data.operations.map((o) => (
+          {operations.map((o) => (
             <OperationRow
               key={o.id}
               operation={o}
@@ -141,6 +149,6 @@ export function AgentsLog({
           ))}
         </ul>
       ) : null}
-    </Card>
+    </Frame>
   );
 }

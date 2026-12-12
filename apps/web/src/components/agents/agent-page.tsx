@@ -1,0 +1,523 @@
+'use client';
+
+import type {
+  ActivityItem,
+  AgentsStatusResponse,
+  HistoryResponse,
+  ManagedWalletView,
+  MeasuresView,
+  PortfolioResponse,
+  WalletSummary,
+} from '@defigents/api-contract';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useCallback, useState, type JSX } from 'react';
+import { ActivityList } from '@/components/activity-list.tsx';
+import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
+import { Sheet } from '@/components/sheet.tsx';
+import { TokenLogo } from '@/components/token-logo.tsx';
+import { Alert, Badge, Button, cn, Toggle } from '@/components/ui.tsx';
+import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
+import { goalLabel } from '@/lib/agents.ts';
+import { avatarColors, avatarSeed, heldNetworks } from '@/lib/agents-view.ts';
+import { api } from '@/lib/api.ts';
+import { formatAmount, formatDate, formatDateTime, shortAddress } from '@/lib/format.ts';
+import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.tsx';
+import { errorMessage, withReauth } from '@/lib/passkeys.ts';
+import { inCurrency, signed, tone } from '@/lib/pnl.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { AgentsLog } from './log.tsx';
+import { ActionButton, AgentAvatar, ChainChip, ChainDot, GLASS, MoreIcon, ReceiveIcon, SendIcon } from './look.tsx';
+import { AddressLine, SignerNotice } from './parts.tsx';
+import { ReceiveSheet } from './receive.tsx';
+import { SendSheet } from './send.tsx';
+import { DayChange } from './values.tsx';
+import { DeleteWallet, EditWallet, ExportWallet } from './wallet-sheets.tsx';
+
+type Tab = 'holdings' | 'activity' | 'sends';
+const TABS: readonly { value: Tab; label: string }[] = [
+  { value: 'holdings', label: 'Holdings' },
+  { value: 'activity', label: 'Activity' },
+  { value: 'sends', label: 'Sends' },
+];
+
+type Open = 'none' | 'send' | 'receive' | 'manage' | 'edit' | 'export' | 'delete';
+
+const NO_POINTS: HistoryResponse['points'] = [];
+const ACTIVITY_PAGE = 25;
+
+/** The profit of the wallet: what is held over its cost, plus what was sold; nothing until it is known. */
+function profitOf(pnl: Readonly<{ unrealized: MeasuresView; realized: MeasuresView }>, money: Money): number | null {
+  const held = inCurrency(pnl.unrealized, money);
+  const sold = inCurrency(pnl.realized, money);
+  return held === null || sold === null ? null : held + sold;
+}
+
+/** Name, goal, value, the day's change and the profit, over a glow in the wallet's colours. */
+function Hero({
+  wallet,
+  portfolio,
+  profit,
+  money,
+}: Readonly<{
+  wallet: ManagedWalletView;
+  portfolio: PortfolioResponse | undefined;
+  profit: number | null | undefined;
+  money: Money;
+}>): JSX.Element {
+  const [from, to] = avatarColors(avatarSeed(wallet));
+  const networks = portfolio ? heldNetworks(portfolio) : [];
+  return (
+    <div className={cn(GLASS, 'relative overflow-hidden p-5 sm:p-6')}>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full opacity-30 blur-3xl"
+        style={{ backgroundImage: `radial-gradient(circle, ${from}, transparent 70%)` }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-28 -left-20 size-72 rounded-full opacity-20 blur-3xl"
+        style={{ backgroundImage: `radial-gradient(circle, ${to}, transparent 70%)` }}
+      />
+      <div className="relative space-y-4">
+        <div className="flex items-center gap-3">
+          <AgentAvatar seed={avatarSeed(wallet)} name={wallet.name} size="lg" />
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-50">{wallet.name}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <Badge>{goalLabel(wallet.goal)}</Badge>
+              {wallet.origin === 'imported' ? <Badge>Imported</Badge> : null}
+              {wallet.pausedAt ? <Badge tone="warn">Paused</Badge> : <Badge tone="good">Running</Badge>}
+            </div>
+          </div>
+        </div>
+        <div>
+          <button
+            type="button"
+            onClick={money.cycle}
+            title={`Show in ${CURRENCY_NAMES[money.next]}`}
+            className="block text-left text-4xl font-semibold tracking-tight text-zinc-50 tabular-nums hover:text-emerald-200 sm:text-5xl"
+          >
+            {portfolio ? money.format(portfolio.totalUsd) : '…'}
+          </button>
+          <div className="mt-2 flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            {portfolio ? <DayChange portfolio={portfolio} money={money} /> : null}
+            {profit === undefined ? null : (
+              <span className={cn('tabular-nums', tone(profit))}>
+                {signed(profit, money, 'fine')}
+                <span className="ml-1 text-zinc-500">profit</span>
+              </span>
+            )}
+          </div>
+        </div>
+        {networks.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {networks.map((c) => (
+              <ChainChip key={c.chainId} chainId={c.chainId} name={c.name} />
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** The value of the wallet over time, in the currency shown. */
+function ValueCard({
+  tenantId,
+  walletId,
+  money,
+}: Readonly<{ tenantId: string; walletId: string; money: Money }>): JSX.Element {
+  const [range, setRange] = useRangePreference('portfolio');
+  const load = useCallback(
+    () => api.history(tenantId, { managedWalletId: walletId, range }),
+    [tenantId, walletId, range],
+  );
+  const history = useApiData(load, cacheKey('history', tenantId, `managed:${walletId}`, range));
+  const points: ChartPoint[] = (history.data?.points ?? NO_POINTS).map((p) => ({
+    ts: p.ts,
+    value: String(money.convert(p.totalUsd, p.rates)),
+  }));
+  return (
+    <div className={cn(GLASS, 'overflow-hidden p-4 sm:p-6')}>
+      <div className="flex min-h-7 items-center justify-between gap-3">
+        <h2 className="text-sm font-medium text-zinc-300">Value</h2>
+        <Change
+          points={points}
+          range={range}
+          format={(amount) => money.formatAmount(amount, 'fine')}
+          unit={CURRENCY_NAMES[money.currency]}
+        />
+      </div>
+      {history.error === undefined ? (
+        <div className="-mx-4 mt-3 sm:-mx-6">
+          <ValueChart points={points} busy={history.data?.range !== range} format={money.formatAmount} />
+        </div>
+      ) : (
+        <p className="py-6 text-sm text-zinc-500">{errorMessage(history.error)}</p>
+      )}
+      <div className="mt-3 flex justify-center">
+        <RangePicker value={range} onChange={setRange} />
+      </div>
+    </div>
+  );
+}
+
+/** What the wallet holds, network by network, the largest first. */
+function Holdings({ portfolio, money }: Readonly<{ portfolio: PortfolioResponse | undefined; money: Money }>) {
+  if (!portfolio) return <p className="py-6 text-center text-sm text-zinc-500">Loading…</p>;
+  if (portfolio.assets.length === 0) {
+    return <p className="py-6 text-center text-sm text-zinc-500">Nothing yet: use Receive to fund this wallet.</p>;
+  }
+  const chains = new Map(portfolio.byChain.map((c) => [c.chainId, c.name]));
+  return (
+    <ul className="divide-y divide-white/5">
+      {portfolio.assets.map((a) => {
+        const chain = chains.get(a.chainId) ?? a.chainId;
+        const contract = a.assetId.includes('/slip44:') ? null : (a.assetId.split(':').at(-1) ?? null);
+        return (
+          <li key={a.assetId} className="flex items-center gap-3 py-3">
+            <span className="relative">
+              <TokenLogo url={a.logoUrl} symbol={a.symbol} load={!a.spam} />
+              <span className="absolute -right-1 -bottom-1">
+                <ChainDot chainId={a.chainId} name={chain} />
+              </span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium text-zinc-100">{a.symbol ?? a.name ?? 'Unknown'}</span>
+              <span className="block truncate text-xs text-zinc-400">
+                {chain}
+                {contract === null ? '' : ` · ${shortAddress(contract)}`}
+              </span>
+            </span>
+            <span className="shrink-0 text-right">
+              <span className="block text-sm font-medium text-zinc-100 tabular-nums">{money.format(a.valueUsd)}</span>
+              <span className="block text-xs text-zinc-400 tabular-nums">
+                {formatAmount(a.amount)} {a.symbol ?? ''}
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Its transactions on chain, receives included, newest first; older pages on demand. */
+function Activity({ tenantId, walletId }: Readonly<{ tenantId: string; walletId: string }>): JSX.Element {
+  const load = useCallback(
+    () => api.activity(tenantId, { managedWalletId: walletId, limit: ACTIVITY_PAGE }),
+    [tenantId, walletId],
+  );
+  const first = useApiData(load, cacheKey('activity-agent', tenantId, walletId));
+  const [older, setOlder] = useState<{ items: ActivityItem[]; next: string | null } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (first.error !== undefined) return <Alert tone="error">{errorMessage(first.error)}</Alert>;
+  if (!first.data) return <p className="py-6 text-center text-sm text-zinc-500">Loading…</p>;
+  const items = [...first.data.items, ...(older?.items ?? [])];
+  const next = older === null ? first.data.next : older.next;
+  const more = (): void => {
+    if (next === null) return;
+    setBusy(true);
+    setError(null);
+    api
+      .activity(tenantId, { managedWalletId: walletId, limit: ACTIVITY_PAGE, before: next })
+      .then((page) => {
+        setOlder((now) => ({ items: [...(now?.items ?? []), ...page.items], next: page.next }));
+      })
+      .catch((failure: unknown) => {
+        setError(errorMessage(failure));
+      })
+      .finally(() => {
+        setBusy(false);
+      });
+  };
+  return (
+    <div className="space-y-3">
+      <ActivityList items={items} showWallet={false} />
+      {first.data.syncing ? <p className="text-xs text-zinc-500">Older transactions are still being read.</p> : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      {next === null ? null : (
+        <div className="flex justify-center">
+          <Button variant="ghost" busy={busy} onClick={more}>
+            Load older
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Pause, edit, export, delete: kept behind "More", away from Send and Receive. */
+function ManageSheet({
+  wallet,
+  status,
+  onPick,
+  onTogglePause,
+  onClose,
+}: Readonly<{
+  wallet: ManagedWalletView;
+  status: AgentsStatusResponse;
+  onPick: (open: Open) => void;
+  onTogglePause: () => void;
+  onClose: () => void;
+}>): JSX.Element {
+  const ready = status.signer === 'ready';
+  const row =
+    'flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left text-sm transition hover:border-white/20 disabled:cursor-not-allowed disabled:opacity-40';
+  return (
+    <Sheet open onClose={onClose} title={wallet.name}>
+      <div className="space-y-2">
+        <button type="button" className={row} onClick={onTogglePause}>
+          <span className="text-zinc-100">{wallet.pausedAt ? 'Resume' : 'Pause'}</span>
+          <span className="text-xs text-zinc-500">
+            {wallet.pausedAt ? 'Needs your passkey' : 'Nothing is signed while paused'}
+          </span>
+        </button>
+        <button
+          type="button"
+          className={row}
+          onClick={() => {
+            onPick('edit');
+          }}
+        >
+          <span className="text-zinc-100">Edit</span>
+          <span className="text-xs text-zinc-500">Name and goal</span>
+        </button>
+        <button
+          type="button"
+          className={row}
+          disabled={!ready}
+          onClick={() => {
+            onPick('export');
+          }}
+        >
+          <span className="text-zinc-100">Export</span>
+          <span className="text-xs text-zinc-500">Its phrase or key</span>
+        </button>
+        <button
+          type="button"
+          className={row}
+          onClick={() => {
+            onPick('delete');
+          }}
+        >
+          <span className="text-red-300">Delete</span>
+          <span className="text-xs text-zinc-500">Export it first</span>
+        </button>
+        <div className="space-y-1 pt-2">
+          {wallet.evmAddress ? <AddressLine label="EVM" address={wallet.evmAddress} /> : null}
+          {wallet.solanaAddress ? <AddressLine label="Solana" address={wallet.solanaAddress} /> : null}
+          <p className="pt-1 text-xs text-zinc-500">
+            {wallet.origin === 'imported' ? 'Imported' : 'Created'} {formatDate(wallet.createdAt)}
+            {wallet.lastExportedAt ? ` · exported ${formatDate(wallet.lastExportedAt)}` : ''}
+          </p>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Why Send is off, or nothing when it can be used. */
+function sendBlock(wallet: ManagedWalletView, status: AgentsStatusResponse): string | undefined {
+  if (!status.canManage) return 'Only owners and admins can send';
+  if (status.signer !== 'ready') return 'The signer is not ready';
+  if (status.pausedAt !== null || wallet.pausedAt !== null) return 'Paused: resume it to send';
+  return undefined;
+}
+
+function OpenSheets({
+  open,
+  tenantId,
+  wallet,
+  wallets,
+  readWallets,
+  status,
+  setOpen,
+  onChanged,
+  onSent,
+  onDeleted,
+  onTogglePause,
+}: Readonly<{
+  open: Open;
+  tenantId: string;
+  wallet: ManagedWalletView;
+  wallets: readonly ManagedWalletView[];
+  readWallets: readonly WalletSummary[];
+  status: AgentsStatusResponse;
+  setOpen: (open: Open) => void;
+  onChanged: () => Promise<void>;
+  onSent: () => void;
+  onDeleted: () => Promise<void>;
+  onTogglePause: () => void;
+}>): JSX.Element | null {
+  const close = (): void => {
+    setOpen('none');
+  };
+  switch (open) {
+    case 'send':
+      return (
+        <SendSheet
+          tenantId={tenantId}
+          wallet={wallet}
+          wallets={wallets}
+          readWallets={readWallets}
+          onClose={close}
+          onSent={() => {
+            close();
+            onSent();
+          }}
+        />
+      );
+    case 'receive':
+      return <ReceiveSheet wallet={wallet} onClose={close} />;
+    case 'manage':
+      return (
+        <ManageSheet
+          wallet={wallet}
+          status={status}
+          onPick={setOpen}
+          onTogglePause={() => {
+            close();
+            onTogglePause();
+          }}
+          onClose={close}
+        />
+      );
+    case 'edit':
+      return <EditWallet tenantId={tenantId} wallet={wallet} onClose={close} onChanged={onChanged} />;
+    case 'export':
+      return <ExportWallet tenantId={tenantId} wallet={wallet} onClose={close} onChanged={onChanged} />;
+    case 'delete':
+      return <DeleteWallet tenantId={tenantId} wallet={wallet} onClose={close} onChanged={onDeleted} />;
+    case 'none':
+      return null;
+  }
+}
+
+/**
+ * The page of one managed wallet (Agents): its value, the day's change and its profit, its value
+ * over time, and in tabs what it holds, its transactions on chain and what was sent from here. Send
+ * and Receive at hand; pausing, editing, exporting and deleting behind "More".
+ */
+export function AgentWallet({
+  tenantId,
+  wallet,
+  wallets,
+  readWallets,
+  status,
+  onChanged,
+}: Readonly<{
+  tenantId: string;
+  wallet: ManagedWalletView;
+  wallets: readonly ManagedWalletView[];
+  /** Its read wallets, one per network. */
+  readWallets: readonly WalletSummary[];
+  status: AgentsStatusResponse;
+  onChanged: () => Promise<void>;
+}>): JSX.Element {
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>('holdings');
+  const [open, setOpen] = useState<Open>('none');
+  const [error, setError] = useState<string | null>(null);
+  const loadPortfolio = useCallback(
+    () => api.portfolio(tenantId, { managedWalletId: wallet.id, includeHidden: 'false' }),
+    [tenantId, wallet.id],
+  );
+  const portfolio = useApiData(loadPortfolio, cacheKey('portfolio', tenantId, `managed:${wallet.id}`, false));
+  const loadPnl = useCallback(() => api.pnl(tenantId, { managedWalletId: wallet.id }), [tenantId, wallet.id]);
+  const pnl = useApiData(loadPnl, cacheKey('pnl', tenantId, `managed:${wallet.id}`));
+  const money = useMoney(portfolio.data);
+  const reloadPortfolio = portfolio.reload;
+  const reloadAll = useCallback(async () => {
+    await Promise.all([onChanged(), reloadPortfolio()]);
+  }, [onChanged, reloadPortfolio]);
+  const togglePause = (): void => {
+    const paused = wallet.pausedAt !== null;
+    setError(null);
+    const call = (): Promise<unknown> => api.setManagedWalletPaused(tenantId, wallet.id, !paused);
+    (paused ? withReauth(call) : call())
+      .then(() => onChanged())
+      .catch((failure: unknown) => {
+        setError(errorMessage(failure));
+      });
+  };
+  const blocked = sendBlock(wallet, status);
+  const profit = pnl.data ? profitOf(pnl.data.total, money) : undefined;
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <Link href="/agents?tab=wallets" className="inline-flex text-sm text-zinc-400 hover:text-zinc-100">
+        ← Agents
+      </Link>
+      <SignerNotice signer={status.signer} />
+      {status.pausedAt ? (
+        <Alert tone="warning">All wallets are paused since {formatDateTime(status.pausedAt)}.</Alert>
+      ) : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      {portfolio.error === undefined ? null : <Alert tone="error">{errorMessage(portfolio.error)}</Alert>}
+      <Hero wallet={wallet} portfolio={portfolio.data} profit={profit} money={money} />
+      <div className="flex justify-center gap-6">
+        <ActionButton
+          label="Send"
+          icon={<SendIcon />}
+          primary
+          disabled={blocked !== undefined}
+          title={blocked}
+          onClick={() => {
+            setOpen('send');
+          }}
+        />
+        <ActionButton
+          label="Receive"
+          icon={<ReceiveIcon />}
+          onClick={() => {
+            setOpen('receive');
+          }}
+        />
+        {status.canManage ? (
+          <ActionButton
+            label="More"
+            icon={<MoreIcon />}
+            onClick={() => {
+              setOpen('manage');
+            }}
+          />
+        ) : null}
+      </div>
+      <ValueCard tenantId={tenantId} walletId={wallet.id} money={money} />
+      <div className={cn(GLASS, 'p-4 sm:p-6')}>
+        <Toggle label="Section" options={TABS} value={tab} onChange={setTab} className="mb-4 w-fit" />
+        {tab === 'holdings' ? <Holdings portfolio={portfolio.data} money={money} /> : null}
+        {tab === 'activity' ? <Activity tenantId={tenantId} walletId={wallet.id} /> : null}
+        {tab === 'sends' ? (
+          <AgentsLog
+            tenantId={tenantId}
+            wallets={wallets}
+            portfolio={portfolio.data}
+            walletId={wallet.id}
+            onSettled={reloadAll}
+          />
+        ) : null}
+      </div>
+      <OpenSheets
+        open={open}
+        tenantId={tenantId}
+        wallet={wallet}
+        wallets={wallets}
+        readWallets={readWallets}
+        status={status}
+        setOpen={setOpen}
+        onChanged={onChanged}
+        onSent={() => {
+          setTab('sends');
+        }}
+        onDeleted={async () => {
+          await onChanged();
+          router.push('/agents?tab=wallets');
+        }}
+        onTogglePause={togglePause}
+      />
+    </div>
+  );
+}

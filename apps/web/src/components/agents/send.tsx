@@ -10,7 +10,8 @@ import type {
 } from '@defigents/api-contract';
 import { useCallback, useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
-import { Alert, Button, Field } from '@/components/ui.tsx';
+import { TokenLogo } from '@/components/token-logo.tsx';
+import { Alert, Button, cn } from '@/components/ui.tsx';
 import {
   allowedDestinations,
   feeCoin,
@@ -20,11 +21,13 @@ import {
   type Destination,
   type SendableAsset,
 } from '@/lib/agents-send.ts';
+import { multiplyDecimals } from '@/lib/agents-view.ts';
 import { api } from '@/lib/api.ts';
 import { formatAmount, shortAddress } from '@/lib/format.ts';
+import { useMoney, type Money } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { SELECT } from './parts.tsx';
+import { AgentAvatar, ChainDot } from './look.tsx';
 import { useAgentsPortfolio } from './values.tsx';
 
 /** What the form holds: any change throws the quote away. */
@@ -51,33 +54,97 @@ function maxHint(asset: SendableAsset | undefined): string {
   return asset?.asset.includes('/slip44:') === true ? 'All of it, less the fee' : 'All of it';
 }
 
-function AssetSelect({
-  assets,
-  value,
-  onChange,
-}: Readonly<{ assets: readonly SendableAsset[]; value: string; onChange: (asset: string) => void }>): JSX.Element {
+/** One coin of the picker: logo, symbol, network and contract; what is held and its value. */
+function AssetOption({
+  asset,
+  chosen,
+  money,
+  onPick,
+}: Readonly<{ asset: SendableAsset; chosen: boolean; money: Money; onPick: () => void }>): JSX.Element {
   return (
-    <label className="block text-sm">
-      <span className="font-medium text-zinc-200">Coin</span>
-      <select
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-        className={SELECT}
-      >
-        {assets.map((a) => (
-          <option key={a.asset} value={a.asset}>
-            {a.symbol} on {a.chainName} — {formatAmount(a.amount)} held
-            {a.contract === null ? '' : ` · ${shortAddress(a.contract)}`}
-          </option>
-        ))}
-      </select>
-    </label>
+    <button
+      type="button"
+      aria-pressed={chosen}
+      onClick={onPick}
+      className={cn(
+        'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition',
+        chosen ? 'border-emerald-400/60 bg-emerald-400/10' : 'border-white/10 bg-white/5 hover:border-white/20',
+      )}
+    >
+      <span className="relative">
+        <TokenLogo url={asset.logoUrl} symbol={asset.symbol} />
+        <span className="absolute -right-1 -bottom-1">
+          <ChainDot chainId={asset.chain} name={asset.chainName} />
+        </span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium text-zinc-100">{asset.symbol}</span>
+        <span className="block truncate text-xs text-zinc-400">
+          {asset.chainName}
+          {asset.contract === null ? ' · native coin' : ` · ${shortAddress(asset.contract)}`}
+        </span>
+      </span>
+      <span className="shrink-0 text-right">
+        <span className="block text-sm text-zinc-100 tabular-nums">{formatAmount(asset.amount)}</span>
+        <span className="block text-xs text-zinc-400 tabular-nums">
+          {asset.valueUsd === null ? '' : money.format(asset.valueUsd)}
+        </span>
+      </span>
+    </button>
   );
 }
 
-function DestinationSelect({
+/** The coins the wallet can send; once one is picked, only it shows, with a way to change it. */
+function AssetPicker({
+  assets,
+  value,
+  money,
+  onChange,
+}: Readonly<{
+  assets: readonly SendableAsset[];
+  value: string;
+  money: Money;
+  onChange: (asset: string) => void;
+}>): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const chosen = assets.find((a) => a.asset === value);
+  const shown = open || !chosen ? assets : [chosen];
+  return (
+    <fieldset className="space-y-2">
+      <legend className="flex w-full items-center justify-between text-sm font-medium text-zinc-200">
+        Coin
+        {assets.length > 1 ? (
+          <button
+            type="button"
+            className="text-xs font-normal text-emerald-400 hover:text-emerald-300"
+            onClick={() => {
+              setOpen(!open);
+            }}
+          >
+            {open ? 'Close' : `Change (${String(assets.length)})`}
+          </button>
+        ) : null}
+      </legend>
+      <div className={cn('space-y-1.5', open ? 'max-h-72 overflow-y-auto pr-1' : '')}>
+        {shown.map((a) => (
+          <AssetOption
+            key={a.asset}
+            asset={a}
+            chosen={a.asset === value}
+            money={money}
+            onPick={() => {
+              onChange(a.asset);
+              setOpen(false);
+            }}
+          />
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Where to send: the other managed wallets with their avatar, the addresses of the book. */
+function DestinationList({
   destinations,
   value,
   onChange,
@@ -87,45 +154,84 @@ function DestinationSelect({
   onChange: (address: string) => void;
 }>): JSX.Element {
   return (
-    <label className="block text-sm">
-      <span className="font-medium text-zinc-200">To</span>
-      <select
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-        className={SELECT}
-      >
-        <option value="">Choose…</option>
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium text-zinc-200">To</legend>
+      <div className="grid gap-1.5 sm:grid-cols-2">
         {destinations.map((d) => (
-          <option key={d.address} value={d.address}>
-            {d.label} ({d.kind === 'wallet' ? 'managed wallet' : shortAddress(d.address)})
-          </option>
+          <button
+            key={d.address}
+            type="button"
+            aria-pressed={value === d.address}
+            onClick={() => {
+              onChange(d.address);
+            }}
+            className={cn(
+              'flex min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition',
+              value === d.address
+                ? 'border-emerald-400/60 bg-emerald-400/10'
+                : 'border-white/10 bg-white/5 hover:border-white/20',
+            )}
+          >
+            {d.kind === 'wallet' ? (
+              <AgentAvatar seed={d.address} name={d.label} />
+            ) : (
+              <span
+                aria-hidden
+                className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-zinc-800 text-zinc-300"
+              >
+                ⌂
+              </span>
+            )}
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium text-zinc-100">{d.label}</span>
+              <span className="block truncate font-mono text-xs text-zinc-400">
+                {d.kind === 'wallet' ? 'Managed wallet · ' : ''}
+                {shortAddress(d.address)}
+              </span>
+            </span>
+          </button>
         ))}
-      </select>
-      <span className="mt-1 block text-xs text-zinc-500">
+      </div>
+      <p className="text-xs text-zinc-500">
         Your other managed wallets and the ready addresses of the book in Security.
-      </span>
-    </label>
+      </p>
+    </fieldset>
   );
+}
+
+/** The dollar value of a typed amount, exact; nothing without a price or a valid amount. */
+function typedValue(typed: string, asset: SendableAsset | undefined): string | null {
+  if (!asset?.priceUsd || toBaseUnits(typed, asset.decimals) === null) return null;
+  return multiplyDecimals(typed.trim().replace(',', '.'), asset.priceUsd);
 }
 
 function AmountField({
   asset,
   draft,
+  money,
   onTyped,
   onMax,
 }: Readonly<{
   asset: SendableAsset | undefined;
   draft: Draft;
+  money: Money;
   onTyped: (typed: string) => void;
   onMax: (max: boolean) => void;
 }>): JSX.Element {
+  const value = draft.max ? (asset?.valueUsd ?? null) : typedValue(draft.typed, asset);
   return (
-    <div className="flex items-end gap-2">
-      <div className="min-w-0 flex-1">
-        <Field
-          label="Amount"
+    <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+      <div className="flex items-center justify-between text-sm">
+        <label htmlFor="send-amount" className="font-medium text-zinc-200">
+          Amount
+        </label>
+        <span className="text-xs text-zinc-400 tabular-nums">
+          {asset ? `${formatAmount(asset.amount)} ${asset.symbol} held` : ''}
+        </span>
+      </div>
+      <div className="mt-1 flex items-center gap-2">
+        <input
+          id="send-amount"
           inputMode="decimal"
           autoComplete="off"
           value={draft.max ? '' : draft.typed}
@@ -134,17 +240,26 @@ function AmountField({
           onChange={(event) => {
             onTyped(event.target.value);
           }}
+          className="min-w-0 flex-1 bg-transparent text-2xl font-semibold text-zinc-50 tabular-nums placeholder:text-zinc-600 focus:outline-none disabled:placeholder:text-base disabled:placeholder:text-zinc-400"
         />
+        <span className="shrink-0 text-sm text-zinc-300">{asset?.symbol}</span>
+        <button
+          type="button"
+          aria-pressed={draft.max}
+          onClick={() => {
+            onMax(!draft.max);
+          }}
+          className={cn(
+            'shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition',
+            draft.max ? 'bg-emerald-400 text-zinc-950' : 'bg-white/10 text-zinc-100 hover:bg-white/15',
+          )}
+        >
+          Max
+        </button>
       </div>
-      <Button
-        variant={draft.max ? 'primary' : 'secondary'}
-        aria-pressed={draft.max}
-        onClick={() => {
-          onMax(!draft.max);
-        }}
-      >
-        Max
-      </Button>
+      <p className="mt-1 min-h-4 text-xs text-zinc-400 tabular-nums">
+        {value === null ? '' : `≈ ${money.format(value)}`}
+      </p>
     </div>
   );
 }
@@ -269,6 +384,7 @@ export function SendSheet({
   const book = useApiData(loadBook, cacheKey('withdrawal-addresses', tenantId));
   // Only coins the market knows (a price) and the networks' own coins: never spam or airdropped junk.
   const holdings = useAgentsPortfolio(tenantId);
+  const money = useMoney(holdings.data);
   return (
     <Sheet open onClose={onClose} title={`Send from ${wallet.name}`}>
       {holdings.data ? (
@@ -278,6 +394,7 @@ export function SendSheet({
           wallets={wallets}
           assets={sendableAssets(holdings.data, readWallets)}
           book={book.data?.addresses}
+          money={money}
           onSent={onSent}
         />
       ) : (
@@ -296,6 +413,7 @@ function SendBody({
   wallets,
   assets,
   book,
+  money,
   onSent,
 }: Readonly<{
   tenantId: string;
@@ -303,6 +421,7 @@ function SendBody({
   wallets: readonly ManagedWalletView[];
   assets: readonly SendableAsset[];
   book: readonly WithdrawalAddressView[] | undefined;
+  money: Money;
   onSent: () => void;
 }>): JSX.Element {
   const form = useSend(tenantId, wallet.id, assets);
@@ -310,13 +429,13 @@ function SendBody({
     <>
       {form.sent ? (
         <div className="space-y-3">
-          <Alert tone="success">Sent to the network. The Log tab shows when it is confirmed.</Alert>
+          <Alert tone="success">Sent to the network. Its progress shows under Sends until it is confirmed.</Alert>
           <div className="flex justify-end">
-            <Button onClick={onSent}>Open the log</Button>
+            <Button onClick={onSent}>Follow it</Button>
           </div>
         </div>
       ) : (
-        <SendForm form={form} assets={assets} wallet={wallet} wallets={wallets} book={book} />
+        <SendForm form={form} assets={assets} wallet={wallet} wallets={wallets} book={book} money={money} />
       )}
     </>
   );
@@ -328,12 +447,14 @@ function SendForm({
   wallet,
   wallets,
   book,
+  money,
 }: Readonly<{
   form: SendState;
   assets: readonly SendableAsset[];
   wallet: ManagedWalletView;
   wallets: readonly ManagedWalletView[];
   book: readonly WithdrawalAddressView[] | undefined;
+  money: Money;
 }>): JSX.Element {
   if (assets.length === 0) {
     return <p className="text-sm text-zinc-400">Nothing to send yet: this wallet held nothing at its last scan.</p>;
@@ -342,7 +463,7 @@ function SendForm({
   const destinations = asset && book ? allowedDestinations(wallet, asset.family, wallets, book) : [];
   return (
     <form
-      className="space-y-3"
+      className="space-y-4"
       autoComplete="off"
       onSubmit={(event) => {
         event.preventDefault();
@@ -350,9 +471,10 @@ function SendForm({
         else form.review();
       }}
     >
-      <AssetSelect
+      <AssetPicker
         assets={assets}
         value={draft.asset}
+        money={money}
         onChange={(next) => {
           form.change({ asset: next, destination: '' });
         }}
@@ -360,6 +482,7 @@ function SendForm({
       <AmountField
         asset={asset}
         draft={draft}
+        money={money}
         onTyped={(typed) => {
           form.change({ typed });
         }}
@@ -373,7 +496,7 @@ function SendForm({
           managed wallet.
         </Alert>
       ) : (
-        <DestinationSelect
+        <DestinationList
           destinations={destinations}
           value={draft.destination}
           onChange={(destination) => {

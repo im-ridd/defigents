@@ -86,6 +86,16 @@
      pronte della rubrica. "Review" chiede il preventivo (importo, fee stimata e massima nella coin della rete),
      "Send with passkey" invia la stessa richiesta; ogni modifica al modulo annulla il preventivo. La scheda Log
      legge di nuovo ogni 5 secondi finché un invio è in corso e, quando uno finisce, ricarica i saldi.
+   - *Rivisto il 2026-12-12, su richiesta dell'utente:*
+     - nel Send solo le coin delle reti e i token con un prezzo, ciascuno con il suo contratto;
+     - ogni wallet gestito ha la sua pagina (`/agents/wallet?id=…`): valore, variazione 24h, profitto, grafico del
+       valore, schede Holdings / Activity (transazioni on-chain, ricezioni comprese) / Sends;
+     - Send e Receive (QR e indirizzo EVM o Solana) a portata di mano; Pause, Edit, Export e Delete sotto "More";
+     - nella scheda Wallets di Agents i wallet sono card cliccabili con avatar dai colori dell'indirizzo, valore,
+       variazione del giorno e reti;
+     - l'API accetta `managedWalletId` come ambito delle viste (portafoglio, storico, attività, Earn, analisi):
+       i due wallet in lettura di un wallet gestito, EVM e Solana. Un id di un altro workspace dà una vista vuota
+       (RLS), non un errore.
 5. **2-5 — Documenti, deploy e prova.** Prova vera dell'utente con pochi dollari su Arbitrum e su Solana.
 
 Un commit e un push per blocco, `pnpm check` verde a ogni blocco.

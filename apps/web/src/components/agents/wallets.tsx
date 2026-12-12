@@ -1,31 +1,30 @@
 'use client';
 
-import type { AgentsStatusResponse, ManagedWalletView, WalletSummary } from '@defigents/api-contract';
+import type {
+  AgentsStatusResponse,
+  ManagedWalletView,
+  PortfolioResponse,
+  WalletSummary,
+} from '@defigents/api-contract';
+import Link from 'next/link';
 import { useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
-import { Alert, Badge, Button, Card, SectionTitle } from '@/components/ui.tsx';
+import { Alert, Badge, Button, cn, SectionTitle } from '@/components/ui.tsx';
 import { CREATED_PHRASE_WORDS, goalLabel, pickPositions } from '@/lib/agents.ts';
+import { agentHref, avatarColors, avatarSeed, walletGlance } from '@/lib/agents-view.ts';
 import { api } from '@/lib/api.ts';
-import { formatDate } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
-import { errorMessage, withReauth } from '@/lib/passkeys.ts';
-import { walletHref } from '@/lib/wallet-scope.ts';
+import { errorMessage } from '@/lib/passkeys.ts';
 import { ConfirmWords, CreateWallet } from './create-wallet.tsx';
-import { AddressLine, SignerNotice } from './parts.tsx';
-import { SendSheet } from './send.tsx';
-import { DeleteWallet, EditWallet, ExportWallet, ImportWallet } from './wallet-sheets.tsx';
+import { AgentAvatar, ChainStack, GLASS } from './look.tsx';
+import { SignerNotice } from './parts.tsx';
+import { ImportWallet } from './wallet-sheets.tsx';
 
 type Open =
   | { kind: 'none' }
   | { kind: 'create' }
   | { kind: 'import' }
-  | { kind: 'export'; wallet: ManagedWalletView }
-  | { kind: 'edit'; wallet: ManagedWalletView }
-  | { kind: 'delete'; wallet: ManagedWalletView }
-  | { kind: 'send'; wallet: ManagedWalletView }
   | { kind: 'confirm'; wallet: ManagedWalletView; positions: number[] };
-
-const LINK = 'text-xs text-zinc-400 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40';
 
 /** What a managed wallet's value and read wallets are shown with (Agents 1b). */
 interface Balances {
@@ -33,238 +32,131 @@ interface Balances {
   values: ReadonlyMap<string, string> | undefined;
   /** The read wallets of each managed wallet, one per network. */
   readWallets: ReadonlyMap<string, readonly WalletSummary[]>;
+  /** The portfolio of Agents: where each wallet holds something and its day's change. */
+  portfolio: PortfolioResponse | undefined;
   money: Money;
 }
 
-/** The portfolio page of the read wallet of one network of a managed wallet. */
-function portfolioHref(read: readonly WalletSummary[] | undefined, family: 'eip155' | 'solana'): string | undefined {
-  const wallet = read?.find((w) => w.family === family);
-  return wallet ? walletHref(wallet.id) : undefined;
-}
-
-/** Name, goal, state and, once active, the value of a managed wallet. */
-function WalletHeader({
-  wallet,
+/** The day's change of a card, green up and red down; nothing without prices. */
+function CardChange({
   value,
+  changeUsd,
   money,
-}: Readonly<{ wallet: ManagedWalletView; value: string | undefined; money: Money }>): JSX.Element {
-  const pending = wallet.state === 'pending';
+}: Readonly<{ value: string; changeUsd: number | null; money: Money }>): JSX.Element | null {
+  if (changeUsd === null) return null;
+  const change = money.dayChange(value, changeUsd.toFixed(6));
+  if (change === null) return null;
+  const pct = Math.round(change.pct * 100) / 100;
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="font-medium text-zinc-100">{wallet.name}</span>
-        <Badge>{goalLabel(wallet.goal)}</Badge>
-        {pending ? <Badge tone="warn">Waiting for confirmation</Badge> : null}
-        {wallet.origin === 'imported' ? <Badge>Imported</Badge> : null}
-        {wallet.pausedAt ? <Badge tone="warn">Paused</Badge> : null}
-      </div>
-      {pending ? null : (
-        <span className="shrink-0 text-sm tabular-nums text-zinc-300">
-          {value === undefined ? '…' : money.format(value)}
-        </span>
-      )}
-    </div>
+    <span className={cn('text-xs tabular-nums', pct >= 0 ? 'text-emerald-300' : 'text-red-300')}>
+      {pct >= 0 ? '▲' : '▼'} {Math.abs(pct).toLocaleString('en-US', { maximumFractionDigits: 2 })}%
+    </span>
   );
 }
 
-/** Kill switch of one wallet: pausing needs no passkey, resuming does. */
-function PauseLink({
-  wallet,
-  onToggle,
-}: Readonly<{ wallet: ManagedWalletView; onToggle: (wallet: ManagedWalletView) => void }>): JSX.Element {
+/** An active wallet as a card: a click opens its page (value, profit, holdings, activity, sends). */
+function WalletCard({ wallet, balances }: Readonly<{ wallet: ManagedWalletView; balances: Balances }>): JSX.Element {
+  const value = balances.values?.get(wallet.id);
+  const ids = new Set((balances.readWallets.get(wallet.id) ?? []).map((w) => w.id));
+  const glance = balances.portfolio ? walletGlance(balances.portfolio, ids) : undefined;
+  const [from] = avatarColors(avatarSeed(wallet));
   return (
-    <button
-      type="button"
-      className={LINK}
-      onClick={() => {
-        onToggle(wallet);
-      }}
-    >
-      {wallet.pausedAt ? 'Resume' : 'Pause'}
-    </button>
-  );
-}
-
-function WalletRow({
-  wallet,
-  balances,
-  canManage,
-  signerReady,
-  allPaused,
-  onOpen,
-  onDiscard,
-  onTogglePause,
-}: Readonly<{
-  wallet: ManagedWalletView;
-  balances: Balances;
-  canManage: boolean;
-  signerReady: boolean;
-  /** "Pause all" is on: nothing can be sent. */
-  allPaused: boolean;
-  onOpen: (open: Open) => void;
-  onDiscard: (wallet: ManagedWalletView) => void;
-  onTogglePause: (wallet: ManagedWalletView) => void;
-}>): JSX.Element {
-  const pending = wallet.state === 'pending';
-  const read = balances.readWallets.get(wallet.id);
-  return (
-    <li className="space-y-2 py-3">
-      <WalletHeader wallet={wallet} value={balances.values?.get(wallet.id)} money={balances.money} />
-      {pending ? (
-        <p className="text-xs text-zinc-500">
-          Addresses appear once two words of the phrase are confirmed. Unconfirmed wallets are discarded after 30
-          minutes.
-        </p>
-      ) : (
-        <div className="space-y-1">
-          {wallet.evmAddress ? (
-            <AddressLine label="EVM" address={wallet.evmAddress} href={portfolioHref(read, 'eip155')} />
-          ) : null}
-          {wallet.solanaAddress ? (
-            <AddressLine label="Solana" address={wallet.solanaAddress} href={portfolioHref(read, 'solana')} />
-          ) : null}
-        </div>
-      )}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span className="text-xs text-zinc-500">
-          {wallet.origin === 'imported' ? 'Imported' : 'Created'} {formatDate(wallet.createdAt)}
-          {wallet.lastExportedAt ? ` · exported ${formatDate(wallet.lastExportedAt)}` : ''}
+    <li>
+      <Link
+        href={agentHref(wallet.id)}
+        className={cn(
+          GLASS,
+          'group relative flex h-full flex-col gap-4 overflow-hidden p-4 transition hover:border-white/20 hover:bg-zinc-900/70',
+        )}
+      >
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -top-16 -right-10 size-40 rounded-full opacity-25 blur-2xl transition group-hover:opacity-40"
+          style={{ backgroundImage: `radial-gradient(circle, ${from}, transparent 70%)` }}
+        />
+        <span className="relative flex items-center gap-3">
+          <AgentAvatar seed={avatarSeed(wallet)} name={wallet.name} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium text-zinc-100">{wallet.name}</span>
+            <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+              <Badge>{goalLabel(wallet.goal)}</Badge>
+              {wallet.pausedAt ? <Badge tone="warn">Paused</Badge> : null}
+            </span>
+          </span>
+          <span aria-hidden className="text-zinc-500 transition group-hover:translate-x-0.5 group-hover:text-zinc-200">
+            →
+          </span>
         </span>
-        {canManage && pending ? (
-          <>
-            <button
-              type="button"
-              className={LINK}
-              disabled={!signerReady}
-              onClick={() => {
-                onOpen({ kind: 'confirm', wallet, positions: pickPositions(CREATED_PHRASE_WORDS) });
-              }}
-            >
-              Confirm words
-            </button>
-            <button
-              type="button"
-              className="text-xs text-zinc-500 hover:text-red-300"
-              onClick={() => {
-                onDiscard(wallet);
-              }}
-            >
-              Discard
-            </button>
-          </>
-        ) : null}
-        {canManage && !pending ? (
-          <>
-            <button
-              type="button"
-              className="text-xs font-medium text-emerald-400 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"
-              disabled={!signerReady || allPaused || wallet.pausedAt !== null}
-              title={wallet.pausedAt === null && !allPaused ? undefined : 'Paused: resume it to send'}
-              onClick={() => {
-                onOpen({ kind: 'send', wallet });
-              }}
-            >
-              Send
-            </button>
-            <PauseLink wallet={wallet} onToggle={onTogglePause} />
-            <button
-              type="button"
-              className={LINK}
-              onClick={() => {
-                onOpen({ kind: 'edit', wallet });
-              }}
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              className={LINK}
-              disabled={!signerReady}
-              onClick={() => {
-                onOpen({ kind: 'export', wallet });
-              }}
-            >
-              Export
-            </button>
-            <button
-              type="button"
-              className="text-xs text-zinc-500 hover:text-red-300"
-              onClick={() => {
-                onOpen({ kind: 'delete', wallet });
-              }}
-            >
-              Delete
-            </button>
-          </>
-        ) : null}
-      </div>
+        <span className="relative flex items-end justify-between gap-3">
+          <span>
+            <span className="block text-2xl font-semibold tracking-tight text-zinc-50 tabular-nums">
+              {value === undefined ? '…' : balances.money.format(value)}
+            </span>
+            {value === undefined ? null : (
+              <CardChange value={value} changeUsd={glance?.changeUsd ?? null} money={balances.money} />
+            )}
+          </span>
+          <ChainStack chains={glance?.chains ?? []} />
+        </span>
+      </Link>
     </li>
   );
 }
 
-function OpenSheet({
-  open,
-  tenantId,
-  wallets,
-  readWallets,
-  close,
-  onChanged,
-  onSent,
+/** A wallet whose phrase is not confirmed yet: confirm two words, or discard it. */
+function PendingRow({
+  wallet,
+  canManage,
+  signerReady,
+  onOpen,
+  onDiscard,
 }: Readonly<{
-  open: Open;
-  tenantId: string;
-  wallets: readonly ManagedWalletView[];
-  readWallets: Balances['readWallets'];
-  close: () => void;
-  onChanged: () => Promise<void>;
-  onSent: () => void;
-}>): JSX.Element | null {
-  switch (open.kind) {
-    case 'send':
-      return (
-        <SendSheet
-          tenantId={tenantId}
-          wallet={open.wallet}
-          wallets={wallets}
-          readWallets={readWallets.get(open.wallet.id) ?? []}
-          onClose={close}
-          onSent={() => {
-            close();
-            onSent();
-          }}
-        />
-      );
-    case 'export':
-      return <ExportWallet tenantId={tenantId} wallet={open.wallet} onClose={close} onChanged={onChanged} />;
-    case 'delete':
-      return <DeleteWallet tenantId={tenantId} wallet={open.wallet} onClose={close} onChanged={onChanged} />;
-    case 'edit':
-      return <EditWallet tenantId={tenantId} wallet={open.wallet} onClose={close} onChanged={onChanged} />;
-    case 'confirm':
-      return (
-        <Sheet open onClose={close} title={`Confirm ${open.wallet.name}`}>
-          <ConfirmWords
-            tenantId={tenantId}
-            walletId={open.wallet.id}
-            positions={open.positions}
-            onConfirmed={() => {
-              close();
-              onChanged().catch(() => undefined);
+  wallet: ManagedWalletView;
+  canManage: boolean;
+  signerReady: boolean;
+  onOpen: (open: Open) => void;
+  onDiscard: (wallet: ManagedWalletView) => void;
+}>): JSX.Element {
+  return (
+    <li className={cn(GLASS, 'space-y-2 border-dashed p-4')}>
+      <div className="flex flex-wrap items-center gap-2">
+        <AgentAvatar seed={wallet.id} name={wallet.name} />
+        <span className="font-medium text-zinc-100">{wallet.name}</span>
+        <Badge tone="warn">Waiting for confirmation</Badge>
+      </div>
+      <p className="text-xs text-zinc-500">
+        Addresses appear once two words of the phrase are confirmed. Unconfirmed wallets are discarded after 30 minutes.
+      </p>
+      {canManage ? (
+        <div className="flex gap-4">
+          <button
+            type="button"
+            className="text-xs font-medium text-emerald-400 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={!signerReady}
+            onClick={() => {
+              onOpen({ kind: 'confirm', wallet, positions: pickPositions(CREATED_PHRASE_WORDS) });
             }}
-          />
-        </Sheet>
-      );
-    case 'none':
-    case 'create':
-    case 'import':
-      // Kept mounted below: they hold their own form state.
-      return null;
-  }
+          >
+            Confirm words
+          </button>
+          <button
+            type="button"
+            className="text-xs text-zinc-500 hover:text-red-300"
+            onClick={() => {
+              onDiscard(wallet);
+            }}
+          >
+            Discard
+          </button>
+        </div>
+      ) : null}
+    </li>
+  );
 }
 
 /**
- * The Wallets tab of Agents: managed wallets, created here or imported, with their addresses once
- * confirmed. Owners and admins create, import, export and edit them.
+ * The Wallets tab of Agents: managed wallets, created here or imported, as cards that open their
+ * page. Owners and admins create and import them here; the rest is on each wallet's page.
  */
 export function ManagedWallets({
   tenantId,
@@ -272,20 +164,18 @@ export function ManagedWallets({
   wallets,
   values,
   readWallets,
+  portfolio,
   money,
   onChanged,
-  onSent,
 }: Readonly<
   {
     tenantId: string;
     status: AgentsStatusResponse;
     wallets: readonly ManagedWalletView[];
     onChanged: () => Promise<void>;
-    /** A send left: the log shows how it goes. */
-    onSent: () => void;
   } & Balances
 >): JSX.Element {
-  const balances: Balances = { values, readWallets, money };
+  const balances: Balances = { values, readWallets, portfolio, money };
   const [open, setOpen] = useState<Open>({ kind: 'none' });
   const [error, setError] = useState<string | null>(null);
   const ready = status.signer === 'ready';
@@ -297,16 +187,6 @@ export function ManagedWallets({
     setError(null);
     api
       .removeManagedWallet(tenantId, wallet.id)
-      .then(() => onChanged())
-      .catch((failure: unknown) => {
-        setError(errorMessage(failure));
-      });
-  };
-  const togglePause = (wallet: ManagedWalletView): void => {
-    const paused = wallet.pausedAt !== null;
-    setError(null);
-    const call = (): Promise<unknown> => api.setManagedWalletPaused(tenantId, wallet.id, !paused);
-    (paused ? withReauth(call) : call())
       .then(() => onChanged())
       .catch((failure: unknown) => {
         setError(errorMessage(failure));
@@ -337,7 +217,7 @@ export function ManagedWallets({
     <div className="space-y-4">
       <SignerNotice signer={status.signer} />
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <Card>
+      <div>
         <SectionTitle
           title="Managed wallets"
           count={wallets.length}
@@ -345,38 +225,43 @@ export function ManagedWallets({
           actions={actions}
         />
         {wallets.length === 0 ? (
-          <p className="py-6 text-center text-sm text-zinc-500">
+          <p className={cn(GLASS, 'py-8 text-center text-sm text-zinc-500')}>
             {status.canManage ? 'No wallet yet: create one or import one.' : 'No wallet yet.'}
           </p>
         ) : (
-          <ul className="divide-y divide-zinc-800">
-            {wallets.map((w) => (
-              <WalletRow
-                key={w.id}
-                wallet={w}
-                balances={balances}
-                canManage={status.canManage}
-                signerReady={ready}
-                allPaused={status.pausedAt !== null}
-                onOpen={setOpen}
-                onDiscard={discard}
-                onTogglePause={togglePause}
-              />
-            ))}
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {wallets.map((w) =>
+              w.state === 'pending' ? (
+                <PendingRow
+                  key={w.id}
+                  wallet={w}
+                  canManage={status.canManage}
+                  signerReady={ready}
+                  onOpen={setOpen}
+                  onDiscard={discard}
+                />
+              ) : (
+                <WalletCard key={w.id} wallet={w} balances={balances} />
+              ),
+            )}
           </ul>
         )}
-      </Card>
+      </div>
       <CreateWallet tenantId={tenantId} open={open.kind === 'create'} onClose={close} onChanged={onChanged} />
       <ImportWallet tenantId={tenantId} open={open.kind === 'import'} onClose={close} onChanged={onChanged} />
-      <OpenSheet
-        open={open}
-        tenantId={tenantId}
-        wallets={wallets}
-        readWallets={readWallets}
-        close={close}
-        onChanged={onChanged}
-        onSent={onSent}
-      />
+      {open.kind === 'confirm' ? (
+        <Sheet open onClose={close} title={`Confirm ${open.wallet.name}`}>
+          <ConfirmWords
+            tenantId={tenantId}
+            walletId={open.wallet.id}
+            positions={open.positions}
+            onConfirmed={() => {
+              close();
+              onChanged().catch(() => undefined);
+            }}
+          />
+        </Sheet>
+      ) : null}
     </div>
   );
 }

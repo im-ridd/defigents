@@ -15,7 +15,7 @@ import { api } from '@/lib/api.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
-import { cacheKey, reloadAllData, useApiData } from '@/lib/use-api-data.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
 type Tab = 'overview' | 'wallets' | 'log' | 'security';
 
@@ -69,10 +69,6 @@ function Agents(): JSX.Element {
   const toWallets = useCallback(() => {
     setTab('wallets');
   }, [setTab]);
-  const toLog = useCallback(() => {
-    setTab('log');
-    reloadAllData().catch(() => undefined);
-  }, [setTab]);
 
   const failure = status.error ?? wallets.error;
   if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;
@@ -112,9 +108,9 @@ function Agents(): JSX.Element {
             wallets={wallets.data.wallets}
             values={values}
             readWallets={readWallets}
+            portfolio={portfolio.data}
             money={money}
             onChanged={reload}
-            onSent={toLog}
           />
         </KeptSection>
         <KeptSection shown={tab === 'log'} visited={visited.has('log')}>
@@ -130,8 +126,8 @@ function Agents(): JSX.Element {
 
 /**
  * Agents (ADR 0040): turning it on after the notice, the platform's state with "Pause all", the
- * managed wallets with their sends, the Log of what they sent and, in Security, the address book of
- * withdrawals. Bots appear once there is something to show.
+ * managed wallets as cards opening their page (`/agents/wallet`), the Log of what they sent and, in
+ * Security, the address book of withdrawals. Bots appear once there is something to show.
  */
 export default function AgentsPage(): JSX.Element {
   return (
