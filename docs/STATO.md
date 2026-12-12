@@ -1,4 +1,4 @@
-# Stato del progetto (2026-12-11)
+# Stato del progetto (2026-12-12)
 
 Riepilogo di cosa c'è e di cosa resta, per riprendere il lavoro (anche in una nuova sessione). Le decisioni
 motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani/), le convenzioni in
@@ -42,13 +42,13 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   attive ogni giorno, posizioni ogni 6 ore, prezzi passati ogni 6 ore, rendimenti ogni ora, protocolli ogni giorno,
   candele dei grafici delle coin ogni 15 minuti, candela aperta di Binance ogni minuto.
 
-### Agents (rilasci 1a e 1b, piani [1a](piani/fase-agents-1a.md) e [1b](piani/fase-agents-1b.md))
+### Agents (rilasci 1a, 1b e 2, piani [1a](piani/fase-agents-1a.md), [1b](piani/fase-agents-1b.md) e [2](piani/fase-agents-2.md))
 - Wallet gestiti dalla piattaforma ([ADR 0039](adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md),
   [0040](adr/0040-sezione-agents-e-motore-delle-strategie.md), [0041](adr/0041-sblocco-del-signer-della-piattaforma.md)):
   un workspace attiva Agents dopo l'avviso sui rischi, poi crea un wallet (EVM + Solana da una frase di 24 parole,
   mostrata una volta, con copia e download facoltativi, confermata riscrivendo due parole) o ne importa uno (frase o
   chiave singola). Esportazione con passkey, sfocata finché non si tocca. Nome e obiettivo (trading, airdrop,
-  arbitraggio, funding, altro) modificabili; un wallet si elimina con passkey e nome riscritto. **Nessun invio e nessun bot ancora.**
+  arbitraggio, funding, altro) modificabili; un wallet si elimina con passkey e nome riscritto. **Nessun bot ancora.**
 - Le chiavi stanno cifrate in `managed_keys`, che solo il ruolo del signer legge; il signer tiene in memoria solo la
   chiave della piattaforma, da quando l'operatore lo sblocca dalla pagina Admin (passkey + passphrase) finché lo
   blocca o il signer riparte. Bloccato, gli utenti vedono "Paused by the platform".
@@ -62,8 +62,11 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   in sola lettura (si rinominano ed eliminano da Agents).
 - Un indirizzo già seguito in sola lettura, importato in Agents, passa al wallet gestito con lo storico e il suo nome;
   eliminato il wallet gestito, i suoi indirizzi tornano wallet in sola lettura della home, con lo storico.
-- **Da fare dall'utente:** un piccolo deposito su un wallet di prova, per vedere il valore in Agents e non nel totale
-  della home.
+- **Invii e prelievi (2):** rubrica degli indirizzi di prelievo (attivi dopo 24 ore), pausa del wallet e di tutto
+  Agents, "Send" di coin native e token (EVM e Solana) verso un indirizzo della rubrica, confermato con la passkey:
+  il worker costruisce e simula, il signer firma, il worker trasmette e segue la conferma; scheda "Log" con le
+  operazioni. Una pagina per ogni wallet gestito (valore, coin, "Send", "Receive" con il codice QR, operazioni).
+  Provato dall'utente con un invio vero il 2026-12-12.
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,
@@ -220,7 +223,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 
 ### Dati e fornitori
 - Ogni fornitore è un adapter dietro una capacità con contract test ([ADR 0002](adr/0002-capacita-e-registro-fornitori.md)):
-  Alchemy e dRPC (EVM), explorer di Cronos (storico Cronos), Helius e RPC pubbliche (Solana), nodi Steem/Hive,
+  Alchemy e dRPC (EVM), Etherscan e Blockscout (storico di Ethereum, Arbitrum, Polygon, Sonic e Gnosis, ADR 0017),
+  explorer di Cronos (storico Cronos), Helius e RPC pubbliche (Solana), nodi Steem/Hive,
   Blockstream e mempool.space (Bitcoin), litecoinspace (Litecoin), BlockCypher (Dogecoin), TronGrid e Tronscan
   (Tron), TonAPI, LCD pubblici Cosmos (Polkachu, cosmos.directory), explorer di crypto.org (storico vecchio di
   Cronos POS), Liquify e Midgard (THORChain), API di Kaspa, Zerion (posizioni), DefiLlama e CoinGecko (prezzi),
@@ -254,7 +258,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   alla crescita misurata.
 - **Riconciliazione:** Cosmos Hub ha solo i mesi che i nodi pubblici tengono (lo storico più vecchio richiederebbe
   una chiave di Mintscan; l'utente ha scelto di lasciarlo così il 2026-12-09); Solana prima del 2021 incompleta;
-  Gnosis senza storico; Steem con un residuo di circa 0,2% del Power; Cronos EVM con circa 3 CRO di commissioni di
+  Gnosis con qualche ora di ritardo (margine di Blockscout, ADR 0017); Steem con un residuo di circa 0,2% del Power; Cronos EVM con circa 3 CRO di commissioni di
   transazioni fallite non lette. Tron, Cronos POS e Cronos EVM tornano dal 2026-12-09.
 - **Prezzi passati di CRO e ATOM:** arrivano con il job dei prezzi passati (ogni 6 ore) dopo che uno storico nuovo
   è stato letto; fino ad allora il valore di quelle reti nel grafico parte dal primo prezzo noto.
@@ -282,8 +286,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
 3. **Agents** ([ADR 0039](adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md),
    [ADR 0040](adr/0040-sezione-agents-e-motore-delle-strategie.md)): wallet gestiti per tutti gli utenti, strategie
    curate dall'operatore, motore a sé. Rilasci **1a** (wallet senza invii) e **1b** (saldi, totale nell'Overview,
-   riquadro nella home fuori dal totale) fatti il 2026-12-11; in corso **invii e prelievi**
-   ([piano Agents 2](piani/fase-agents-2.md): 2-1 rubrica e pausa fatto), con prove sulla mainnet a piccole quantità.
+   riquadro nella home fuori dal totale) fatti il 2026-12-11; **invii e prelievi** ([piano Agents 2](piani/fase-agents-2.md)) fatti
+   il 2026-12-12. Prossimo: **Agents 3**, esecuzione sulle piattaforme (swap, ordini perp con take profit, stop e
+   trailing usati a mano) con il registro di ogni operazione e il suo risultato; piano da scrivere e confermare.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;

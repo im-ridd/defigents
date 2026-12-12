@@ -1,6 +1,6 @@
 # Agents 2 — invii e prelievi — piano breve
 
-- **Stato:** confermato il 2026-12-11. L'utente ha scelto di procedere con Agents e di rimandare avvisi
+- **Stato:** confermato il 2026-12-11, **fatto il 2026-12-12**. L'utente ha scelto di procedere con Agents e di rimandare avvisi
   Telegram, staging e monitoraggio dei consumi a migliorie successive; niente testnet: le prove si fanno sulla
   mainnet con piccole quantità.
 - **Base:** [ADR 0039](../adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md) (policy, prelievi solo verso
@@ -96,7 +96,9 @@
      - l'API accetta `managedWalletId` come ambito delle viste (portafoglio, storico, attività, Earn, analisi):
        i due wallet in lettura di un wallet gestito, EVM e Solana. Un id di un altro workspace dà una vista vuota
        (RLS), non un errore.
-5. **2-5 — Documenti, deploy e prova.** Prova vera dell'utente con pochi dollari su Arbitrum e su Solana.
+5. **2-5 — Documenti, deploy e prova.** *Fatto il 2026-12-12:* l'utente ha provato un invio vero con pochi
+   dollari e funziona. Nello stesso giorno la pagina di Agents è stata ridisegnata: una pagina per wallet gestito,
+   "Receive" con il codice QR, un selettore delle coin in "Send", schede dei wallet cliccabili.
 
 Un commit e un push per blocco, `pnpm check` verde a ogni blocco.
 
