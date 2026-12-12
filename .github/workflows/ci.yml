@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # Documents only: nothing to check, nothing to deploy (Actions minutes are limited).
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
 
 permissions:
@@ -15,46 +17,13 @@ concurrency:
 env:
   TURBO_TELEMETRY_DISABLED: '1'
 
+# One job: every job is billed by the started minute, and the small ones cost a minute each.
+# The images built by Deploy compile the web app, so a broken build never reaches the VPS.
 jobs:
   check:
-    name: Lint, typecheck, test, build
+    name: Lint, typecheck, test, audit, secret scan
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
-        env:
-          NEXT_TELEMETRY_DISABLED: '1'
-      - run: pnpm format:check
-
-  audit:
-    name: Dependency audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .node-version
-          # The audit installs nothing: with the automatic pnpm cache, the post step fails when the
-          # store directory does not exist (first run after a lockfile change).
-          package-manager-cache: false
-      - run: pnpm audit --audit-level high
-
-  secrets:
-    name: Secret scan
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
@@ -62,3 +31,21 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --audit-level high
+      # Turbo's cache of the last run: packages whose files and dependencies did not change are
+      # not linted, typechecked or tested again.
+      - uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm format:check
