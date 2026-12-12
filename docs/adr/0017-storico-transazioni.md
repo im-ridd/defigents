@@ -284,8 +284,11 @@ successo niente.
   - su Blockscout le transazioni interne di Arbitrum e Optimism risultano "non ancora elaborate" e su Ethereum
     danno errore: senza di loro mancherebbero le coin pagate dai contratti (swap verso ETH, WETH sciolto).
 - **Limiti e budget:**
-  - Etherscan: 100.000 chiamate al giorno su tutte le reti insieme, budget 90.000; dichiara 5 al secondo, ma una
-    chiamata ogni 300 ms è stata rifiutata, quindi l'adapter ne fa una ogni 400 ms;
+  - Etherscan: 100.000 chiamate al giorno su tutte le reti insieme, budget 90.000; dichiara 5 al secondo, ma la chiave
+    gratuita ne accetta 3 ("Max calls per sec rate limit reached (3/sec)"): rifiutate chiamate ogni 300 ms e, in
+    produzione, a volte anche ogni 400 ms, perché la rete le raggruppa. L'adapter ne fa una ogni 500 ms e il rifiuto,
+    che arriva con HTTP 200, si riconosce (`isExplorerRateLimit`) e si ritenta dopo una pausa invece di far fallire il
+    passo;
   - Blockscout: 5 al secondo, 100.000 crediti al giorno a 20 crediti per chiamata, cioè 5.000 chiamate; budget 4.500.
 - **Fin dove si legge e controllo del saldo:** a ogni passo l'adapter chiede all'explorer il suo ultimo blocco
   (`proxy/eth_blockNumber` su Etherscan e Cronos, `block/eth_block_number` su Blockscout) e legge fino a lì; poi

@@ -17,6 +17,7 @@ export {
   etherscanApi,
   ExplorerHistory,
   explorerMovements,
+  isExplorerRateLimit,
   windowOf,
   type ExplorerHistoryOptions,
   type ExplorerInternalTx,

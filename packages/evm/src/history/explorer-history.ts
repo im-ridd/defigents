@@ -76,6 +76,19 @@ interface Rows {
 const noRows = (): Rows => ({ normal: [], token: [], internal: [] });
 
 const Envelope = z.object({ status: z.string(), message: z.string(), result: z.unknown() });
+
+/**
+ * Etherscan-style explorers refuse a call over the key's rate with HTTP 200 and a body
+ * (`{ status: "0", message: "NOTOK", result: "Max calls per sec rate limit reached (3/sec)" }`).
+ * Given to the HttpClient (`detectRateLimit`), it turns that body into a `rate-limited` error the
+ * gate retries after a pause, instead of a refusal that fails the whole step.
+ */
+export function isExplorerRateLimit(body: unknown): boolean {
+  const envelope = Envelope.safeParse(body);
+  if (!envelope.success || envelope.data.status === '1') return false;
+  const { message, result } = envelope.data;
+  return /rate limit/i.test(typeof result === 'string' ? result : message);
+}
 /** The latest block, as a JSON-RPC answer (`0x…`). */
 const LatestBlock = z.object({ result: z.string().regex(/^0x[0-9a-f]+$/i) });
 

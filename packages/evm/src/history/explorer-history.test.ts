@@ -17,6 +17,7 @@ import {
   etherscanApi,
   ExplorerHistory,
   explorerMovements,
+  isExplorerRateLimit,
   windowOf,
   type ExplorerInternalTx,
   type ExplorerNormalTx,
@@ -397,5 +398,20 @@ describe('ExplorerHistory coverage', () => {
     expect(ends).toContain('tokentx:950');
     expect(second.coveredThrough).toBe(BigInt(HEAD - 50));
     expect(second.transactions).toHaveLength(1);
+  });
+});
+
+describe('isExplorerRateLimit', () => {
+  it("recognises the explorer's refusal over the key's rate, sent with HTTP 200", () => {
+    const refusal = { status: '0', message: 'NOTOK', result: 'Max calls per sec rate limit reached (3/sec)' };
+    expect(isExplorerRateLimit(refusal)).toBe(true);
+    expect(isExplorerRateLimit({ status: '0', message: 'Rate limit exceeded', result: null })).toBe(true);
+  });
+
+  it('leaves answers, empty lists and other refusals alone', () => {
+    expect(isExplorerRateLimit({ status: '1', message: 'OK', result: [] })).toBe(false);
+    expect(isExplorerRateLimit({ status: '0', message: 'No transactions found', result: [] })).toBe(false);
+    expect(isExplorerRateLimit({ status: '0', message: 'NOTOK', result: 'Invalid API Key' })).toBe(false);
+    expect(isExplorerRateLimit({ jsonrpc: '2.0', id: 1, result: '0x10' })).toBe(false);
   });
 });

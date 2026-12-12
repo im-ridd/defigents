@@ -78,6 +78,7 @@ import {
   CRONOS_EXPLORER_API,
   etherscanApi,
   ExplorerHistory,
+  isExplorerRateLimit,
   findEvmChain,
   alchemyRpcUrl,
   EvmNativeBalanceReader,
@@ -330,6 +331,8 @@ export interface ServiceDependencies {
 interface HttpOptions {
   /** JSON-RPC: recognise rate limits delivered with HTTP 200. */
   readonly rpc?: boolean;
+  /** Rate limits delivered with HTTP 200 in another shape (Etherscan-style explorers). */
+  readonly rateLimit?: (body: unknown) => boolean;
   /** Amounts sent as JSON numbers beyond 2^53 (Solana). */
   readonly precise?: boolean;
   /** Large answers (the yield pools list is about 11 MB). */
@@ -459,9 +462,10 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'liquify-midgard': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // Cronos's explorer: no published limits for the free key; a few calls a second at most.
     'cronos-explorer': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
-    // Etherscan's free key: 100,000 calls a day for every chain together; it refused one call every
-    // 300 ms on 2026-12-12 (3 a second at most), so a little slower.
-    etherscan: { ...DEFAULT_GATE_POLICY, minIntervalMs: 400, quota: { perDay: 90_000 } },
+    // Etherscan's free key: 100,000 calls a day and 3 a second for every chain together. It refused
+    // calls 300 ms apart and, now and then, 400 ms apart (network jitter bunches them): 500 ms, and
+    // a refusal is retried after a pause (`isExplorerRateLimit`).
+    etherscan: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500, quota: { perDay: 90_000 } },
     // Blockscout PRO's free key: 5 calls a second, 100,000 credits a day at 20 a call (read 2026-12-12).
     blockscout: { ...DEFAULT_GATE_POLICY, minIntervalMs: 250, quota: { perDay: 4500 } },
     // Crypto.org's explorer (Cronos POS history older than the nodes keep): no published limits.
@@ -962,7 +966,7 @@ function explorerHistories(ctx: BuildContext): HistoryProvider[] {
     return chains.flatMap((chainId) => {
       const chain = findEvmChain(evmChainId(chainId));
       if (!chain) return [];
-      const http = ctx.http(service);
+      const http = ctx.http(service, { rateLimit: isExplorerRateLimit });
       const options = {
         id,
         http,
@@ -992,7 +996,7 @@ function historyAdapters(ctx: BuildContext): HistoryProvider[] {
     adapters.push(
       new ExplorerHistory({
         id: 'cronos-explorer-history',
-        http: ctx.http('cronos-explorer'),
+        http: ctx.http('cronos-explorer', { rateLimit: isExplorerRateLimit }),
         baseUrl: CRONOS_EXPLORER_API,
         apiKey: cronosExplorer,
         chain: cronos,
@@ -1184,7 +1188,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     http: (service, options = {}) =>
       new HttpClient(gates.gate(service), {
         fetch: deps.fetch,
-        detectRateLimit: options.rpc === true ? isJsonRpcRateLimit : undefined,
+        detectRateLimit: options.rateLimit ?? (options.rpc === true ? isJsonRpcRateLimit : undefined),
         preciseIntegers: options.precise === true,
         timeoutMs: options.timeoutMs,
       }),
