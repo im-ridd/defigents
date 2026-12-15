@@ -21,3 +21,11 @@ export const UNSIGNED_WITHDRAWAL = {
   signature: { r: `0x${'1'.repeat(64)}`, s: `0x${'2'.repeat(64)}`, v: 27 },
   expiresAfter: null,
 };
+
+/**
+ * The throwaway account of the execution spike (Agents 3-2, run on the mainnet 2026-12-16): its key
+ * stays outside the repository and the account was emptied after the run. Never a user's wallet.
+ */
+export const SPIKE_ACCOUNT = '0x6edfb6dd1d1069336bbf6304f51d6f3d8aec6bb5';
+/** The spike's trading key (an approved API wallet of `SPIKE_ACCOUNT`, one day only): it signed the orders. */
+export const SPIKE_AGENT = '0x18d61628b93ac914213cbaed87eddf87e93d5537';

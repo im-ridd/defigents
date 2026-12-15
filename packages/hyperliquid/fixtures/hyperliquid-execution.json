@@ -1,0 +1,303 @@
+{
+  "recordedAt": "2026-12-15T23:10:07.341Z",
+  "since": "2026-12-15T23:00:07.341Z",
+  "known": "00000000-0000-0000-0000-01a27bf82332",
+  "unknown": "abababab-abab-abab-abab-abababababab",
+  "submitted": {
+    "request": {
+      "method": "POST",
+      "url": "https://api.hyperliquid.xyz/exchange",
+      "body": {
+        "action": {
+          "type": "order",
+          "orders": [
+            {
+              "a": 0,
+              "b": true,
+              "p": "45847",
+              "s": "0.00033",
+              "r": false,
+              "t": {
+                "limit": {
+                  "tif": "Ioc"
+                }
+              },
+              "c": "0x0000000000000000000001a27bf82331"
+            },
+            {
+              "a": 0,
+              "b": false,
+              "p": "49443",
+              "s": "0.00033",
+              "r": true,
+              "t": {
+                "trigger": {
+                  "isMarket": true,
+                  "triggerPx": "49443",
+                  "tpsl": "tp"
+                }
+              },
+              "c": "0x0000000000000000000001a27bf82332"
+            },
+            {
+              "a": 0,
+              "b": false,
+              "p": "40454",
+              "s": "0.00033",
+              "r": true,
+              "t": {
+                "trigger": {
+                  "isMarket": true,
+                  "triggerPx": "40454",
+                  "tpsl": "sl"
+                }
+              },
+              "c": "0x0000000000000000000001a27bf82333"
+            }
+          ],
+          "grouping": "normalTpsl"
+        },
+        "nonce": 1797376189232,
+        "signature": {
+          "r": "0xea8830e191e278976b10c8771bc9985ad3ad78165a3a80648438eea5385cdb35",
+          "s": "0x56051161f7a2a190bf9ce7a6153149dc714f72e65d399bdfd882975d155c1158",
+          "v": 27
+        }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "response": {
+          "type": "order",
+          "data": {
+            "statuses": [
+              {
+                "filled": {
+                  "totalSz": "0.00033",
+                  "avgPx": "44933.0",
+                  "oid": 635841479103,
+                  "cloid": "0x0000000000000000000001a27bf82331"
+                }
+              },
+              "waitingForTrigger",
+              "waitingForTrigger"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "refused": {
+    "request": {
+      "method": "POST",
+      "url": "https://api.hyperliquid.xyz/exchange",
+      "body": {
+        "action": {
+          "type": "order",
+          "orders": [
+            {
+              "a": 0,
+              "b": true,
+              "p": "35959",
+              "s": "0.00033",
+              "r": false,
+              "t": {
+                "limit": {
+                  "tif": "Gtc"
+                }
+              },
+              "c": "0x0000000000000000000001a27bf815e4"
+            }
+          ],
+          "grouping": "na"
+        },
+        "nonce": 1797376193348,
+        "signature": {
+          "r": "0xc97542fa604ae68a45baab68c2f805bdf96ae164788558a5cf3bcd2f3f181e07",
+          "s": "0x3c98711c4245f7f30fb0c627380cb8a7a0876fed56cee6706a018ced3891143e",
+          "v": 27
+        },
+        "expiresAfter": 1797376192348
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "status": "err",
+        "response": "Action already expired"
+      }
+    }
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.hyperliquid.xyz/info",
+        "body": {
+          "type": "frontendOpenOrders",
+          "user": "0x6edfb6dd1d1069336bbf6304f51d6f3d8aec6bb5"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.hyperliquid.xyz/info",
+        "body": {
+          "type": "userFillsByTime",
+          "user": "0x6edfb6dd1d1069336bbf6304f51d6f3d8aec6bb5",
+          "startTime": 1797375607341,
+          "aggregateByTime": false
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "coin": "BTC",
+            "px": "44933.0",
+            "sz": "0.00033",
+            "side": "B",
+            "time": 1797376189490,
+            "startPosition": "0.0",
+            "dir": "Open Long",
+            "closedPnl": "0.0",
+            "hash": "0x38fb636dd4a136803a75044b0cc4350201e900536fa45552dcc40ec093a5106a",
+            "oid": 635841479103,
+            "crossed": true,
+            "fee": "0.006672",
+            "tid": 207144288602553,
+            "cloid": "0x0000000000000000000001a27bf82331",
+            "feeToken": "USDC",
+            "twapId": null
+          },
+          {
+            "coin": "BTC",
+            "px": "44927.0",
+            "sz": "0.00033",
+            "side": "A",
+            "time": 1797376204776,
+            "startPosition": "0.00033",
+            "dir": "Close Long",
+            "closedPnl": "-0.00198",
+            "hash": "0x885803d3a1a7082389d1044b0cc5110201ed00b93caa26f52c20af2660aae20e",
+            "oid": 635841588416,
+            "crossed": true,
+            "fee": "0.006671",
+            "tid": 642567662358324,
+            "feeToken": "USDC",
+            "twapId": null
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.hyperliquid.xyz/info",
+        "body": {
+          "type": "userFunding",
+          "user": "0x6edfb6dd1d1069336bbf6304f51d6f3d8aec6bb5",
+          "startTime": 1797375607341
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.hyperliquid.xyz/info",
+        "body": {
+          "type": "clearinghouseState",
+          "user": "0x6edfb6dd1d1069336bbf6304f51d6f3d8aec6bb5"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "marginSummary": {
+            "accountValue": "19.984677",
+            "totalNtlPos": "0.0",
+            "totalRawUsd": "19.984677",
+            "totalMarginUsed": "0.0"
+          },
+          "crossMarginSummary": {
+            "accountValue": "19.984677",
+            "totalNtlPos": "0.0",
+            "totalRawUsd": "19.984677",
+            "totalMarginUsed": "0.0"
+          },
+          "crossMaintenanceMarginUsed": "0.0",
+          "withdrawable": "19.984677",
+          "assetPositions": [],
+          "time": 1797376274264
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.hyperliquid.xyz/info",
+        "body": {
+          "type": "orderStatus",
+          "user": "0x6edfb6dd1d1069336bbf6304f51d6f3d8aec6bb5",
+          "oid": "0x0000000000000000000001a27bf82332"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "order",
+          "order": {
+            "order": {
+              "coin": "BTC",
+              "side": "A",
+              "limitPx": "49443.0",
+              "sz": "0.00033",
+              "oid": 635841479104,
+              "timestamp": 1797376189490,
+              "triggerCondition": "Price above 49443",
+              "isTrigger": true,
+              "triggerPx": "49443.0",
+              "children": [],
+              "isPositionTpsl": false,
+              "reduceOnly": true,
+              "orderType": "Take Profit Market",
+              "origSz": "0.00033",
+              "tif": null,
+              "cloid": "0x0000000000000000000001a27bf82332"
+            },
+            "status": "reduceOnlyCanceled",
+            "statusTimestamp": 1797376204776
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.hyperliquid.xyz/info",
+        "body": {
+          "type": "orderStatus",
+          "user": "0x6edfb6dd1d1069336bbf6304f51d6f3d8aec6bb5",
+          "oid": "0xabababababababababababababababab"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "unknownOid"
+        }
+      }
+    }
+  ]
+}

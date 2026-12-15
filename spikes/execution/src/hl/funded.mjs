@@ -93,10 +93,17 @@ if (process.argv[2] === 'return') {
   process.exit(0);
 }
 
+// A plain send arrives on the spot balance: move it to the perps first (master key).
+const spotUsdc = Number((await info({ type: 'spotClearinghouseState', user })).balances.find((b) => b.coin === 'USDC')?.total ?? 0);
+if (spotUsdc >= 15) {
+  const amount = wireDecimal((Math.floor(spotUsdc * 100) / 100).toFixed(2));
+  await userSigned('usdClassTransfer spot -> perp (master)', { type: 'usdClassTransfer', amount, toPerp: true, nonce: nextNonce() }, privateKey);
+  await sleep(1500);
+}
 const state = await info({ type: 'clearinghouseState', user });
 console.log(`${NETWORK} account ${user}: value ${state.marginSummary.accountValue}, withdrawable ${state.withdrawable}`);
-if (Number(state.withdrawable) < 20) {
-  console.log(`Needs at least 20 USDC on ${user} (${NETWORK}).`);
+if (Number(state.withdrawable) < 15) {
+  console.log(`Needs at least 15 USDC on ${user} (${NETWORK}).`);
   process.exit(0);
 }
 const size = wireDecimal((15 / mid).toFixed(szDecimals));

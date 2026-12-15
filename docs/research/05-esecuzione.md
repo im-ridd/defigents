@@ -48,7 +48,7 @@ Domande del [piano Agents 3](../piani/fase-agents-3.md), blocco 3-2:
 | TP/SL nativi | sì | `grouping: normalTpsl`: legati all'ordine padre (OCO), messi solo se il padre si esegue tutto. `positionTpsl`: legati alla posizione, che seguono la quantità. Scattano sul mark; in versione market hanno il 10% di slittamento massimo. |
 | **Trailing stop nativo** | **sì** | Azione `trailingStop`: distanza in % o in prezzo, prezzo di attivazione facoltativo, sul mark. **Nell'ADR 0042 era sintetico**: ora può essere nativo. |
 | TWAP | sì | Da 5 minuti a 7 giorni, totale minimo 100 USDC, sotto-ordini ogni 30 secondi o più, slittamento massimo 3%. |
-| Cancellazione programmata | sì | `scheduleCancel` cancella tutti gli ordini aperti all'ora data (almeno 5 secondi dopo). Al massimo 10 scatti al giorno. **Da verificare con i fondi** se cancella anche TP/SL e trailing: se sì, come dead man's switch lascerebbe le posizioni senza stop. |
+| Cancellazione programmata | **non per noi** | `scheduleCancel` cancella tutti gli ordini aperti all'ora data. **Sulla mainnet si attiva solo dopo 1 milione di dollari di volume scambiato** dal conto (verificato il 2026-12-16): per i wallet gestiti non c'è. |
 | Modifica | sì | `modify`, `batchModify`. |
 | Sotto-conti e vault | sì | `vaultAddress` nell'azione. |
 
@@ -56,7 +56,7 @@ Domande del [piano Agents 3](../piani/fase-agents-3.md), blocco 3-2:
 - Si autorizzano con `approveAgent`, firmato dalla chiave principale. Per conto si possono avere una chiave senza nome e fino a 3 con nome, più 2 per ogni sotto-conto.
 - La scadenza si scrive nel nome (`valid_until <ms>`), al massimo 180 giorni.
 - Una chiave nuova senza nome sostituisce la precedente; una con lo stesso nome la sostituisce. La documentazione chiede di **non riusare mai l'indirizzo di una chiave revocata**: i suoi nonce possono essere cancellati e le vecchie firme tornerebbero valide. Al rinnovo il signer genera sempre una chiave nuova.
-- **Una chiave di sola operatività non può prelevare né trasferire.** È scritto nella documentazione, ma la prova (`withdraw3` e `usdSend` firmati dall'agente) è nel giro con i fondi, ancora da fare.
+- **Una chiave di sola operatività non può prelevare né trasferire** (verificato sulla mainnet il 2026-12-16): `withdraw3` e `usdSend` firmati dall'agente vengono letti come azioni del conto dell'agente, che è vuoto ("Must deposit before performing actions"), e il saldo del conto principale non cambia.
 - **Nonce:**
   - si tengono i 100 più alti per firmatario (la chiave di sola operatività ha i suoi);
   - ogni nonce nuovo deve superare il più piccolo dei 100 e non essere mai stato usato;
@@ -208,22 +208,26 @@ Il mid della mainnet di Hyperliquid confrontato con lo swap eseguibile nello ste
 
 La differenza tra perp e spot (basis e funding) si mostra all'utente accanto al prezzo di scatto.
 
-## Da completare con fondi della testnet
-Serve un conto che abbia depositato sulla mainnet di Hyperliquid. Chiede i 1.000 USDC finti al faucet (`app.hyperliquid-testnet.xyz/drip`) e ne manda almeno 50 all'indirizzo usa e getta dello spike. Poi `node src/hl/funded.mjs` verifica:
-- l'autorizzazione della chiave di sola operatività (con nome e scadenza);
-- **che quella chiave non possa prelevare né trasferire**;
-- cloid ripetuto, lettura e cancellazione per cloid;
-- TP/SL nativi con l'ordine;
-- trailing stop nativo;
-- **cosa cancella `scheduleCancel`** (anche TP/SL?);
-- `expiresAfter` scaduto, fill e commissioni, consumo del limite per indirizzo.
+## Giro con i fondi, sulla mainnet (2026-12-16)
+Niente testnet: l'utente ha mandato 20 USDC (con "Send" dall'app) all'indirizzo usa e getta, e `HL_NETWORK=mainnet node src/hl/funded.mjs` ha fatto un ordine BTC da circa 15 USDC. Costo del giro: circa 0,015 USDC fra commissioni e differenza di prezzo, più 1 USDC che Hyperliquid prende a chi invia verso un indirizzo nuovo.
 
-Deposito e prelievo veri (Arbitrum Sepolia) si provano nel blocco 3-5.
+- **Un invio arriva sul saldo spot**, non sui perp: prima si sposta con `usdClassTransfer` (firmato dalla chiave principale). Un deposito dal Bridge2, come quello dei wallet gestiti, va invece sui perp.
+- **Chiave di sola operatività:** autorizzata con nome e scadenza; `extraAgents` la elenca come `{name, address, validUntil}`. Non può prelevare né trasferire (sopra).
+- **Il cloid non è unico:** lo stesso ordine mandato due volte con lo stesso cloid diventa **due ordini aperti**; `orderStatus` per cloid dà l'ultimo e `cancelByCloid` cancella solo quello. La regola del motore (mai un secondo invio dello stesso ordine; senza risposta si cerca per id) è quindi necessaria, non solo prudente.
+- **Lettura per cloid:** ordine aperto, poi `canceled` dopo `cancelByCloid`; un cloid mai visto dà `unknownOid`.
+- **TP/SL agganciati (`normalTpsl`):** l'entrata IOC si esegue (`filled`), i due figli rispondono `waitingForTrigger` e compaiono subito fra gli ordini aperti **con il loro cloid**, come "Take Profit Market" e "Stop Market". Chiusa la posizione, la piattaforma li cancella da sé (`reduceOnlyCanceled`). Il rischio aperto del motore (figli senza cloid visti come ordini altrui) non c'è. Se un figlio scatta, il suo fill porta il suo oid, che il motore conosce già dagli ordini aperti.
+- **Trailing stop nativo:** l'azione `trailingStop` è accettata e resta aperta come "Trailing Stop Market", ma **senza cloid**: il motore dovrebbe riconoscerlo dall'oid della risposta. Da decidere nella 3-7.
+- **`expiresAfter` nel passato:** rifiutata come azione intera, "Action already expired".
+- **`scheduleCancel`:** rifiutato, serve 1 milione di dollari di volume (sopra).
+- **Fill:** ognuno con `tid`, oid, cloid (se l'ordine lo aveva), commissione in USDC (0,0067 per 15 USDC: 0,045%) e PnL chiuso.
+- **Limite per indirizzo:** 18 richieste usate su 10.029 (il tetto cresce con il volume).
+
+Le risposte vere (un ordine con TP e SL, un'azione scaduta) e le letture del conto usa e getta sono le fixture della suite di contratto di `HyperliquidVenue` (`packages/hyperliquid/fixtures/hyperliquid-execution.json`, registrate con `record-fixtures execution <run.json>`). Nessuna chiave e nessun indirizzo dell'utente nei file.
 
 ## Effetti sul piano e sull'ADR 0042
-- **Trailing:** su Hyperliquid diventa nativo (`trailingStop`). Il trailing sintetico del motore serve per gli swap e per le piattaforme che non lo hanno. Nella 3-7 resta lo stop nativo come rete di sicurezza.
+- **Trailing:** su Hyperliquid diventa nativo (`trailingStop`, verificato, ma senza cloid). Il trailing sintetico del motore serve per gli swap e per le piattaforme che non lo hanno. Nella 3-7 resta lo stop nativo come rete di sicurezza.
 - **`venue-deposit` su Hyperliquid:** è un invio di USDC al Bridge2, con un minimo di 5 USDC controllato dal signer.
 - **Firma di Hyperliquid nel signer:** circa 200 righe e nessuna dipendenza nuova. I vettori dell'SDK diventano i test del blocco 3-4.
 - **Motore:** limite di 10 utenti per IP nei flussi per utente, e budget delle azioni per indirizzo nel risk engine.
-- **Dead man's switch:** si decide dopo la prova con i fondi. Se `scheduleCancel` cancella anche gli stop, non si usa sui wallet con posizioni.
+- **Dead man's switch:** non disponibile (`scheduleCancel` chiede 1 milione di volume). La protezione quando il motore è fermo resta lo stop nativo, sempre presente sugli ordini che aprono rischio.
 - **Scelte da confermare:** Pacifica come seconda piattaforma; KyberSwap (più Velora) come aggregatore EVM; Jupiter `/build`.

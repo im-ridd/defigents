@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   clientIdOf,
+  orderIdOf,
   decimal,
   HYPERLIQUID,
   perpAssetId,
@@ -14,6 +15,7 @@ import {
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
 import {
   describeMarketStreamContract,
+  describeVenueAdapterContract,
   ManualClock,
   parsePreciseJson,
   replayFetch,
@@ -23,7 +25,7 @@ import { describe, expect, it } from 'vitest';
 import { HyperliquidApi } from './api.ts';
 import { HyperliquidExchange } from './exchange.ts';
 import { HyperliquidMarketStream } from './stream.ts';
-import { HLP_STRATEGY } from './test-addresses.ts';
+import { HLP_STRATEGY, SPIKE_ACCOUNT, SPIKE_AGENT } from './test-addresses.ts';
 import { HyperliquidVenue } from './venue.ts';
 import { HYPERLIQUID_WEIGHT_PER_MINUTE, WeightBudget } from './weight.ts';
 
@@ -254,4 +256,87 @@ describeMarketStreamContract('HyperliquidMarketStream', {
   recordedAt,
   markets: [perpAssetId(HYPERLIQUID, 'AAVE'), perpAssetId(HYPERLIQUID, 'ADA')],
   messages: fixture.stream,
+});
+
+interface PostedAction {
+  readonly action: Record<string, unknown>;
+  readonly nonce: number;
+  readonly signature: { readonly r: string; readonly s: string; readonly v: number };
+  readonly expiresAfter?: number;
+}
+
+/** The spike's mainnet run (2026-12-16): two answers of `/exchange` and the reads of its throwaway account. */
+const execution = parsePreciseJson(
+  readFileSync(resolve(import.meta.dirname, '../fixtures/hyperliquid-execution.json'), 'utf8'),
+) as {
+  recordedAt: string;
+  since: string;
+  known: string;
+  unknown: string;
+  submitted: RecordedExchange;
+  refused: RecordedExchange;
+  exchanges: RecordedExchange[];
+};
+
+/** A recorded post as the adapter gets it back from the signer. */
+function signedOf(exchange: RecordedExchange): SignedVenueAction {
+  const posted = exchange.request.body as PostedAction;
+  const { r, s, v } = posted.signature;
+  return {
+    unsigned: {
+      venue: HYPERLIQUID,
+      network: 'mainnet',
+      purpose: 'venue-order',
+      key: 'trading',
+      action: posted.action,
+      expiresAt: posted.expiresAfter === undefined ? null : new Date(posted.expiresAfter),
+    },
+    action: posted.action,
+    nonce: posted.nonce,
+    signature: `0x${r.slice(2)}${s.slice(2)}${v.toString(16)}`,
+    signer: SPIKE_AGENT,
+  };
+}
+
+const spikeReads = replayFetch(execution.exchanges);
+
+describeVenueAdapterContract('HyperliquidVenue', {
+  create: (fetch, clock) => venue(fetch, clock),
+  recordedAt: new Date(execution.recordedAt),
+  instruments: replayFetch(fixture.exchanges),
+  orders: [entry, takeProfit, stop],
+  unsupported: request(STOP, 'sell', { kind: 'trailing', distanceBps: 100, activationPrice: null }, true),
+  submitted: {
+    signed: signedOf(execution.submitted),
+    fetch: replayFetch([execution.submitted]),
+    statuses: ['filled', 'waiting', 'waiting'],
+  },
+  refused: { signed: signedOf(execution.refused), fetch: replayFetch([execution.refused]) },
+  account: { address: SPIKE_ACCOUNT, since: new Date(execution.since), fetch: spikeReads },
+  lookup: { fetch: spikeReads, known: execution.known, unknown: execution.unknown },
+});
+
+describe('HyperliquidVenue on the mainnet (the spike run)', () => {
+  const spike = venue(spikeReads);
+
+  it('keeps the client id on a take profit attached to its entry, and reads its cancel by it', async () => {
+    // Cancelled by the venue when the position closed: reduce-only orders left without a position go.
+    expect(await spike.orderById(SPIKE_ACCOUNT, execution.known)).toMatchObject({
+      status: 'cancelled',
+      reason: 'reduceOnlyCanceled',
+    });
+  });
+
+  it('gives the fills of our orders their order id, and none to an order sent without one', async () => {
+    const fills = await spike.fills(SPIKE_ACCOUNT, new Date(execution.since));
+    const action = (execution.submitted.request.body as PostedAction).action as { orders: { c: string }[] };
+    expect(fills.map((f) => f.orderId)).toEqual([orderIdOf(action.orders[0]?.c ?? ''), undefined]);
+    expect(fills.every((f) => f.kind === 'trade')).toBe(true);
+  });
+
+  it('refuses an expired action as a whole', async () => {
+    await expect(venue(replayFetch([execution.refused])).submit(signedOf(execution.refused))).rejects.toThrow(
+      /already expired/,
+    );
+  });
 });

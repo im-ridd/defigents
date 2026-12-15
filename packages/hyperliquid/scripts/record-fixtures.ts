@@ -11,10 +11,13 @@
  * `... record-fixtures engine` records what the engine reads (Agents 3-6a): the perp markets (first
  * ones only), the HLP account's open orders, own fills and funding, and a few frames of the mid
  * price stream.
+ * `... record-fixtures execution <run.json>` records the VenueAdapter contract (Agents 3-6): two answers of
+ * `/exchange` from the spike's mainnet run (an order with take profit and stop, an expired action), then
+ * the reads of the spike's throwaway account (orders, fills, funding, account, lookups by client id).
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { traderAddress } from '@defigents/core';
+import { orderIdOf, traderAddress } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate } from '@defigents/providers';
 import { preciseJson, recordingFetch, type RecordedExchange } from '@defigents/providers/testing';
 import {
@@ -30,7 +33,7 @@ import {
   HyperliquidVenueAccounts,
   WeightBudget,
 } from '../src/index.ts';
-import { HLP_STRATEGY, UNSIGNED_WITHDRAWAL } from '../src/test-addresses.ts';
+import { HLP_STRATEGY, SPIKE_ACCOUNT, UNSIGNED_WITHDRAWAL } from '../src/test-addresses.ts';
 
 const LEADERBOARD_ROWS = 30;
 const MARKET_COINS_KEPT = 60;
@@ -216,6 +219,69 @@ async function recordEngine(): Promise<void> {
   });
 }
 
+interface SpikeCall {
+  readonly label: string;
+  readonly request: { readonly action: { readonly type: string; readonly orders?: { c?: string }[] } };
+  readonly status: number;
+  readonly response: unknown;
+}
+
+const EXCHANGE_URL = 'https://api.hyperliquid.xyz/exchange';
+
+/** One `/exchange` call of the spike's run, as the fixtures keep a request and its answer. */
+function spikeExchange(call: SpikeCall): RecordedExchange {
+  return {
+    request: { method: 'POST', url: EXCHANGE_URL, body: call.request },
+    response: { status: call.status, body: call.response },
+  };
+}
+
+async function recordExecution(runFile: string | undefined): Promise<void> {
+  if (runFile === undefined) throw new Error('usage: record-fixtures execution <path of mainnet-run.json>');
+  const run = JSON.parse(readFileSync(runFile, 'utf8')) as { at: string; user: string; recorded: SpikeCall[] };
+  if (run.user !== SPIKE_ACCOUNT) throw new Error('not the run of the spike account');
+  const find = (label: string): SpikeCall => {
+    const call = run.recorded.find((c) => c.label.startsWith(label));
+    if (!call) throw new Error(`no call "${label}" in the run`);
+    return call;
+  };
+  const submitted = find('IOC buy with TP');
+  const refused = find('order with expiresAfter in the past');
+  const cloids = (submitted.request.action.orders ?? []).map((o) => o.c ?? '');
+  const known = orderIdOf(cloids[1] ?? '');
+  if (known === undefined) throw new Error('no client id on the take profit');
+  const unknown = orderIdOf(`0x${'ab'.repeat(16)}`) ?? '';
+  recorder.exchanges.length = 0;
+  const exchange = new HyperliquidExchange({
+    http: new HttpClient(gate('hyperliquid-exchange'), { fetch: recorder.fetch }),
+    network: 'mainnet',
+  });
+  const venue = new HyperliquidVenue({ id: 'hyperliquid-venue', network: 'mainnet', api, exchange });
+  const since = new Date(new Date(run.at).getTime() - 10 * 60_000);
+  const open = await venue.openOrders(SPIKE_ACCOUNT);
+  const fills = await venue.fills(SPIKE_ACCOUNT, since);
+  const funding = await venue.funding(SPIKE_ACCOUNT, since);
+  const account = await venue.account(SPIKE_ACCOUNT);
+  const views = [await venue.orderById(SPIKE_ACCOUNT, known), await venue.orderById(SPIKE_ACCOUNT, unknown)];
+  console.warn(
+    `execution: ${open.length} open, ${fills.length} fills, ${funding.length} funding, equity ${account.equity}, ` +
+      `lookups ${views.map((v) => v?.status ?? 'none').join(', ')}`,
+  );
+  save('hyperliquid-execution.json', {
+    recordedAt: run.at,
+    since: since.toISOString(),
+    known,
+    unknown,
+    submitted: spikeExchange(submitted),
+    refused: spikeExchange(refused),
+    exchanges: recorder.exchanges,
+  });
+}
+
+if (process.argv[2] === 'execution') {
+  await recordExecution(process.argv[3]);
+  process.exit(0);
+}
 if (process.argv[2] === 'engine') {
   await recordEngine();
   process.exit(0);

@@ -148,11 +148,10 @@
      - peso di Hyperliquid diviso per IP: 900 al worker, 300 al motore;
      - deploy: servizio `engine` nel compose (reti `defigents` e `signer`), `SIGNER_ENGINE_TOKEN` generato dal
        deploy e passato anche al signer, che quindi si riavvia una volta e va sbloccato.
-   - Da verificare con lo spike sulla mainnet **prima di mettere in produzione la 3-6b**: se take profit e stop
-     agganciati a un ordine tengono il loro cloid quando si armano (altrimenti la riconciliazione li vedrebbe come
-     ordini altrui e metterebbe in pausa il wallet); che la chiave di sola operatività non possa prelevare; cosa
-     cancella `scheduleCancel`. Le risposte registrate diventano le fixture della suite di contratto di
-     `HyperliquidVenue`.
+   - ✅ Spike sulla mainnet fatto il 2026-12-16 ([ricerca 05](../research/05-esecuzione.md)): take profit e stop
+     agganciati tengono il loro cloid; la chiave di sola operatività non preleva né trasferisce; `scheduleCancel`
+     non è disponibile (serve 1 milione di volume); lo stesso cloid mandato due volte fa due ordini. Le risposte
+     registrate sono le fixture della suite di contratto di `HyperliquidVenue`.
    - `apps/engine`: configurazione, lease per wallet, flussi in streaming con soglia di freschezza, riconciliazione,
      gestore degli ordini, tabelle `trade_orders`, `trade_fills`, `trade_positions`, `trade_funding`. Container
      nel compose sulla rete del signer, con i suoi limiti di CPU e memoria.

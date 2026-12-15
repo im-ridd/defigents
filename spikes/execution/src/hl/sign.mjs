@@ -160,6 +160,15 @@ export const USER_SIGNED = {
       { name: 'time', type: 'uint64' },
     ],
   },
+  usdClassTransfer: {
+    primary: 'HyperliquidTransaction:UsdClassTransfer',
+    fields: [
+      { name: 'hyperliquidChain', type: 'string' },
+      { name: 'amount', type: 'string' },
+      { name: 'toPerp', type: 'bool' },
+      { name: 'nonce', type: 'uint64' },
+    ],
+  },
   approveAgent: {
     primary: 'HyperliquidTransaction:ApproveAgent',
     fields: [

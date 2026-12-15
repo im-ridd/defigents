@@ -271,8 +271,11 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
   evento in `trade_events`, non un errore. I limiti di perdita valgono per i bot.
 - **Attività altrui = pausa**: un ordine aperto o un trade senza nostro cloid né nostro id della piattaforma mette
   in pausa il wallet, scrive l'audit e avvisa i membri (`agents.trading.foreign`); liquidazioni e ADL non contano.
-  Rischio aperto: se take profit e stop agganciati perdessero il cloid quando si armano, sarebbero visti come
-  altrui. Lo spike sulla mainnet lo verifica prima che gli ordini arrivino agli utenti (3-6b).
+  Lo spike sulla mainnet (2026-12-16) ha verificato che take profit e stop agganciati tengono il loro cloid.
+- **Hyperliquid non rende unico il cloid**: lo stesso ordine mandato due volte resta due volte. Il motore non
+  rimanda mai un ordine; per questo è una regola, non una prudenza.
+- **Nessun dead man's switch**: `scheduleCancel` si attiva solo dopo 1 milione di dollari di volume. Quando il
+  motore è fermo protegge lo stop nativo.
 - **Peso di Hyperliquid diviso per IP**: 900 al worker, 300 al motore (`ENGINE_HYPERLIQUID_WEIGHT_PER_MINUTE`).
 - **Niente testnet per le prove** (decisione dell'utente): test automatici con risposte simulate e prova vera in
   produzione con pochi dollari.
