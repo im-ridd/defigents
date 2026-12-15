@@ -3,11 +3,15 @@ import { describe, expect, it } from 'vitest';
 import {
   DestinationNotAllowedError,
   InvalidSecretError,
+  MandateRefusedError,
   NotFoundError,
+  PlatformLimitError,
   SignerLockedError,
+  SignerRefusedError,
   SignerSetupError,
   SignerUnavailableError,
   TooManyAttemptsError,
+  TradingNotEnabledError,
   WalletPausedError,
   WrongPassphraseError,
 } from '../errors.ts';
@@ -91,6 +95,54 @@ describe('HttpSigner', () => {
     expect((refused as Error).message).toMatch(/only a plain transfer/u);
     expect(await refuse('DESTINATION_NOT_ALLOWED', 403)).toBeInstanceOf(DestinationNotAllowedError);
     expect(await refuse('WALLET_PAUSED', 423)).toBeInstanceOf(WalletPausedError);
+  });
+
+  it('asks the signer for venue actions and reads back exactly what goes to the venue', async () => {
+    const venueRef = { ...REF, venue: 'venue:hyperliquid', network: 'testnet' as const };
+    const signed = {
+      action: { type: 'withdraw3', amount: '25.5' },
+      nonce: 1_797_336_000_001,
+      signature: { r: `0x${'1'.repeat(64)}`, s: `0x${'2'.repeat(64)}`, v: 28 },
+      expiresAfter: null,
+      signer: '0x9858effd232b4033e47d90003d41ec34ecaeda94',
+    };
+    const seen: Seen[] = [];
+    // The signing address is not part of what goes to the venue: it is left out.
+    expect(await signerWith(fakeFetch(200, signed, seen)).signVenueWithdraw(venueRef, '25.5')).toEqual({
+      action: signed.action,
+      nonce: signed.nonce,
+      signature: signed.signature,
+      expiresAfter: null,
+    });
+    expect(seen[0]).toMatchObject({
+      url: 'http://localhost:3002/sign/venue-withdraw',
+      body: { ...venueRef, amount: '25.5' },
+    });
+    const agentAddress = `0x${'a'.repeat(40)}`;
+    expect(await signerWith(fakeFetch(200, { ...signed, agentAddress })).approveVenueAgent(venueRef)).toMatchObject({
+      agentAddress,
+    });
+    expect(await signerWith(fakeFetch(200, { address: null })).venueTradingAddress(venueRef)).toBeNull();
+    await expect(
+      signerWith(fakeFetch(200, { ...signed, signature: { r: '0x1', s: '0x2', v: 27 } })).signVenueWithdraw(
+        venueRef,
+        '1',
+      ),
+    ).rejects.toBeInstanceOf(SignerRequestError);
+  });
+
+  it.each([
+    ['ACTION_REFUSED', 422, SignerRefusedError],
+    ['MANDATE_REFUSED', 403, MandateRefusedError],
+    ['PLATFORM_LIMIT', 429, PlatformLimitError],
+    ['NO_TRADING_KEY', 409, TradingNotEnabledError],
+    ['WALLET_PAUSED', 423, WalletPausedError],
+  ])("turns the signer's %s on a venue into the API error", async (code, status, type) => {
+    const venueRef = { ...REF, venue: 'venue:hyperliquid', network: 'mainnet' as const };
+    const signer = signerWith(
+      fakeFetch(status, { error: { code, message: 'this signer signs only for the testnet' } }),
+    );
+    await expect(signer.approveVenueAgent(venueRef)).rejects.toBeInstanceOf(type);
   });
 
   it('calls a network failure or a timeout unavailable', async () => {

@@ -8,6 +8,7 @@ import {
   managedWalletView,
   operatorSignerResponse,
   transferQuoteResponse,
+  venueAccountResponse,
   withdrawalAddressesResponse,
   withdrawalAddressView,
   type AddWithdrawalAddressBody,
@@ -25,6 +26,7 @@ import {
   type TransferBody,
   type TransferQuoteResponse,
   type UpdateManagedWalletBody,
+  type VenueAccountResponse,
   type WithdrawalAddressesResponse,
   type WithdrawalAddressView,
   airdropAlertsResponse,
@@ -448,6 +450,25 @@ export const api = {
   /** A send from a managed wallet: needs a fresh passkey check (`withReauth`). */
   sendTransfer: (tenantId: string, walletId: string, body: TransferBody): Promise<AgentOperationView> =>
     request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/transfers`, agentOperationView, body),
+  /** The wallet's account on Hyperliquid (Agents 3-5), read now through the worker. */
+  hyperliquidAccount: (tenantId: string, walletId: string): Promise<VenueAccountResponse> =>
+    request('GET', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid`, venueAccountResponse),
+  /** A new trading key, approved on the venue: needs a fresh passkey check (`withReauth`). */
+  enableHyperliquidTrading: (tenantId: string, walletId: string): Promise<unknown> =>
+    request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/trading`, ok),
+  /** USDC base units to the venue's bridge on Arbitrum (`withReauth`). */
+  depositToHyperliquid: (tenantId: string, walletId: string, amount: string): Promise<AgentOperationView> =>
+    request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/deposits`, agentOperationView, {
+      amount,
+    }),
+  /** USDC base units back to the wallet on Arbitrum (`withReauth`). */
+  withdrawFromHyperliquid: (tenantId: string, walletId: string, amount: string): Promise<AgentOperationView> =>
+    request(
+      'POST',
+      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/withdrawals`,
+      agentOperationView,
+      { amount },
+    ),
   agentOperations: (tenantId: string): Promise<AgentOperationsResponse> =>
     request('GET', `/tenants/${tenantId}/agents/operations`, agentOperationsResponse),
   operatorSigner: (): Promise<OperatorSignerResponse> => request('GET', '/operator/signer', operatorSignerResponse),

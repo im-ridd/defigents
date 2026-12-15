@@ -156,12 +156,14 @@ async function main(): Promise<void> {
   lookups.on('error', (error) => {
     log.error('lookup worker error', { error: errorText(error) });
   });
-  // Transfers of managed wallets (Agents 2): built and broadcast while the user waits, then followed.
+  // Transfers of managed wallets (Agents 2): built and broadcast while the user waits, then followed;
+  // accounts on venues (Agents 3-5): read and sent to while the user waits.
   const agentsQueue = new Queue(AGENTS_QUEUE, { connection: redis });
   const agents = new Worker(
     AGENTS_QUEUE,
     createAgentsProcessor({
       providers: services.transfers,
+      venueAccounts: services.venueAccounts,
       store: new PostgresOperationStore(database.db),
       schedule: async (data, delay) => {
         await agentsQueue.add(AGENTS_JOB.trackTransfer, data, {

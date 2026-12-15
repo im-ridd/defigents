@@ -6,6 +6,8 @@
  * open ones from $100k plus a few others, without their PnL series: the real file is ~14 MB).
  * Run manually: `pnpm --filter @defigents/hyperliquid record-fixtures` (everything) or
  * `... record-fixtures market` / `... record-fixtures vaults` (one part only). Only public data is used.
+ * `... record-fixtures venue` records the account side of Agents 3-5: the overview of the same HLP
+ * account, and a withdrawal with a made-up signature posted to the testnet, which refuses it.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -16,12 +18,14 @@ import {
   HYPERLIQUID_WEIGHT_PER_MINUTE,
   HyperliquidAccounts,
   HyperliquidApi,
+  HyperliquidExchange,
   HyperliquidLeaderboard,
   HyperliquidMarket,
   HyperliquidVaults,
+  HyperliquidVenueAccounts,
   WeightBudget,
 } from '../src/index.ts';
-import { HLP_STRATEGY } from '../src/test-addresses.ts';
+import { HLP_STRATEGY, UNSIGNED_WITHDRAWAL } from '../src/test-addresses.ts';
 
 const LEADERBOARD_ROWS = 30;
 const MARKET_COINS_KEPT = 60;
@@ -97,6 +101,38 @@ async function recordVaults(): Promise<void> {
   );
 }
 
+const VENUE_POSITIONS_KEPT = 10;
+
+/** The account's answer with its first positions only (the HLP account holds ~180). */
+function trimPositions(exchanges: readonly RecordedExchange[]): RecordedExchange[] {
+  return exchanges.map((exchange): RecordedExchange => {
+    if ((exchange.request.body as { type?: string } | undefined)?.type !== 'clearinghouseState') return exchange;
+    const body = exchange.response.body as { assetPositions: unknown[] };
+    const assetPositions = body.assetPositions.slice(0, VENUE_POSITIONS_KEPT);
+    return { ...exchange, response: { ...exchange.response, body: { ...body, assetPositions } } };
+  });
+}
+
+async function recordVenue(): Promise<void> {
+  recorder.exchanges.length = 0;
+  const exchange = new HyperliquidExchange({
+    http: new HttpClient(gate('hyperliquid-exchange'), { fetch: recorder.fetch }),
+    network: 'testnet',
+  });
+  const accounts = new HyperliquidVenueAccounts({ id: 'hyperliquid-accounts', network: 'mainnet', api, exchange });
+  const overview = await accounts.overview(HLP_STRATEGY);
+  const answer = await exchange.submit(UNSIGNED_WITHDRAWAL);
+  console.warn(`venue: positions ${overview.positions.length}, refused withdrawal answer ${answer.status}`);
+  save('hyperliquid-venue.json', {
+    recordedAt: new Date().toISOString(),
+    exchanges: trimPositions(recorder.exchanges),
+  });
+}
+
+if (process.argv[2] === 'venue') {
+  await recordVenue();
+  process.exit(0);
+}
 if (process.argv[2] === 'market') {
   await recordMarket();
   process.exit(0);

@@ -21,12 +21,27 @@ const POLL_MS = 5000;
 /** Symbol and decimals of an asset, from the portfolio of Agents; unknown once the wallet holds none. */
 type AssetInfo = ReadonlyMap<string, { symbol: string | null; decimals: number | null }>;
 
+/** Deposits to and withdrawals from a venue move USDC (6 decimals), wherever the wallet holds it. */
+const VENUE_USDC = { symbol: 'USDC', decimals: 6 };
+
 function amountText(operation: AgentOperationView, assets: AssetInfo): string {
-  const info = assets.get(operation.asset);
+  const info = assets.get(operation.asset) ?? (operation.kind === 'transfer' ? undefined : VENUE_USDC);
   const symbol = info?.symbol ?? operation.asset.split('/')[1] ?? operation.asset;
   if (operation.amount === null) return symbol;
   if (info?.decimals === null || info?.decimals === undefined) return `${operation.amount} base units of ${symbol}`;
   return `${fromBaseUnits(operation.amount, info.decimals)} ${symbol}`;
+}
+
+/** Who sent and who received: a venue's deposit goes to Hyperliquid, its withdrawal comes from it. */
+function endsOf(
+  operation: AgentOperationView,
+  wallets: readonly ManagedWalletView[],
+  book: readonly WithdrawalAddressView[],
+): { from: string; to: string | undefined } {
+  const wallet = wallets.find((w) => w.id === operation.walletId)?.name ?? 'Deleted wallet';
+  if (operation.kind === 'venue-deposit') return { from: wallet, to: 'Hyperliquid' };
+  if (operation.kind === 'venue-withdraw') return { from: 'Hyperliquid', to: wallet };
+  return { from: wallet, to: destinationLabel(operation.destination, wallets, book) };
 }
 
 function OperationRow({
@@ -43,8 +58,7 @@ function OperationRow({
   chainNames: ReadonlyMap<string, string>;
 }>): JSX.Element {
   const status = operationStatus(operation.status);
-  const from = wallets.find((w) => w.id === operation.walletId)?.name ?? 'Deleted wallet';
-  const to = destinationLabel(operation.destination, wallets, book);
+  const { from, to } = endsOf(operation, wallets, book);
   const fee = feeCoin(operation.chain);
   const link = operation.txHash === null ? undefined : explorerTxUrl(operation.chain, operation.txHash, '');
   return (

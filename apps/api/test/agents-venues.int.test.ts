@@ -1,0 +1,217 @@
+import type {
+  AgentOperationsResponse,
+  AgentOperationView,
+  CreatedManagedWalletResponse,
+  CreateInviteResponse,
+  ManagedWalletView,
+  VenueAccountResponse,
+} from '@defigents/api-contract';
+import { schema, withTenant } from '@defigents/db';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { FakeTransferNetwork, FakeVenueGateway } from './support/fake-network.ts';
+import { FakeSigner } from './support/fake-signer.ts';
+import {
+  acceptInvite,
+  errorCode,
+  loginWithPasskey,
+  setupAccount,
+  startApp,
+  TestClient,
+  type Account,
+  type ApiResponse,
+  type TestApp,
+} from './support/harness.ts';
+
+const USDC = 'eip155:42161/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831';
+const BRIDGE = '0x2df1c51e09aecf9cacb7bc98cb1742757f163df7';
+
+const signer = new FakeSigner();
+const network = new FakeTransferNetwork();
+const venue = new FakeVenueGateway();
+let t: TestApp;
+let alice: Account;
+let tenant: string;
+let stranger: TestClient;
+let wallet: ManagedWalletView;
+
+const agents = (): string => `/api/tenants/${tenant}/agents`;
+const hyperliquid = (): string => `${agents()}/wallets/${wallet.id}/venues/hyperliquid`;
+const account = (): string => wallet.evmAddress?.toLowerCase() ?? '';
+
+function expectStatus(response: ApiResponse, status: number): void {
+  expect(response.status, JSON.stringify(response.body)).toBe(status);
+}
+
+async function readAccount(client: TestClient = alice.client): Promise<VenueAccountResponse> {
+  const response = await client.get(hyperliquid());
+  expectStatus(response, 200);
+  return response.body as VenueAccountResponse;
+}
+
+async function operations(): Promise<AgentOperationView[]> {
+  const response = await alice.client.get(`${agents()}/operations`);
+  expectStatus(response, 200);
+  return (response.body as AgentOperationsResponse).operations;
+}
+
+async function auditActions(): Promise<string[]> {
+  const rows = await withTenant(t.database.db, { tenantId: tenant }, (tx) =>
+    tx.select({ action: schema.auditLog.action }).from(schema.auditLog).orderBy(schema.auditLog.seq),
+  );
+  return rows.map((r) => r.action);
+}
+
+beforeAll(async () => {
+  t = await startApp({}, { signer, transferNetwork: network, venueGateway: venue });
+  alice = await setupAccount(t.app, 'Alice venues');
+  tenant = alice.me.tenants[0]?.id ?? '';
+  const invite = (await alice.client.post('/api/invites', {})).body as CreateInviteResponse;
+  stranger = (await acceptInvite(t.app, invite.url, 'Bob elsewhere')).client;
+  await signer.initialize('correct horse battery staple, twice');
+  expectStatus(await alice.client.post(`${agents()}/activate`, { noticeVersion: 1 }), 200);
+  const created = (await alice.client.post(`${agents()}/wallets`, { name: 'Perps', goal: 'trading' }))
+    .body as CreatedManagedWalletResponse;
+  const words = created.phrase.split(' ');
+  const confirmed = await alice.client.post(`${agents()}/wallets/${created.wallet.id}/confirm`, {
+    answers: created.confirmPositions.map((position) => ({ position, word: words[position - 1] ?? '' })),
+  });
+  expectStatus(confirmed, 200);
+  wallet = confirmed.body as ManagedWalletView;
+});
+
+afterAll(async () => {
+  await t.close();
+});
+
+beforeEach(() => {
+  venue.submitAnswer = undefined;
+  venue.down = false;
+  signer.reachable = true;
+});
+
+describe('the Hyperliquid account of a managed wallet (Agents 3-5)', () => {
+  it('reads the account of the wallet address, with where deposits go on the mainnet', async () => {
+    const read = await readAccount();
+    expect(read).toMatchObject({
+      venue: 'venue:hyperliquid',
+      network: 'mainnet',
+      account: account(),
+      equity: '250.5',
+      withdrawable: '200',
+      trading: 'not-enabled',
+      tradingKeyExpiresAt: null,
+      deposit: { chain: 'eip155:42161', asset: USDC, bridge: BRIDGE, minimum: '5000000', decimals: 6 },
+    });
+    expect(read.positions).toEqual([expect.objectContaining({ market: 'venue:hyperliquid/perp:BTC', side: 'long' })]);
+    expect(venue.reads.at(-1)).toEqual({ venue: 'venue:hyperliquid', network: 'mainnet', account: account() });
+    expect(errorCode(await stranger.get(hyperliquid()))).toBe('NOT_FOUND');
+  });
+
+  it('shows the account while the signer is away, with trading unknown; says when the venue is', async () => {
+    signer.reachable = false;
+    expect((await readAccount()).trading).toBe('unknown');
+    signer.reachable = true;
+    venue.down = true;
+    expect(errorCode(await alice.client.get(hyperliquid()))).toBe('VENUE_UNAVAILABLE');
+  });
+
+  it('enables trading after a fresh passkey check: a new key in the signer, approved on the venue', async () => {
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.post(`${hyperliquid()}/trading`, {}))).toBe('REAUTH_REQUIRED');
+    expectStatus(await alice.client.post(`${hyperliquid()}/trading`, {}), 200);
+    const key = signer.tradingKeys.get(`${tenant}/${wallet.id}`)?.at(-1) ?? '';
+    expect(venue.submitted.at(-1)).toMatchObject({
+      venue: 'venue:hyperliquid',
+      network: 'mainnet',
+      action: { type: 'approveAgent', agentAddress: key },
+    });
+    // Until the venue lists the key, trading is not on.
+    expect((await readAccount()).trading).toBe('not-enabled');
+    venue.approve(account(), key, Date.UTC(2027, 5, 1));
+    expect(await readAccount()).toMatchObject({ trading: 'enabled', tradingKeyExpiresAt: '2027-06-01T00:00:00.000Z' });
+    expect(await auditActions()).toContain('agents.venue.trading-enabled');
+  });
+
+  it("tells the venue's refusal and a missing answer apart when enabling trading", async () => {
+    venue.submitAnswer = { status: 'refused', message: 'Must deposit before performing actions.' };
+    const refused = await alice.client.post(`${hyperliquid()}/trading`, {});
+    expectStatus(refused, 422);
+    expect((refused.body as { error: { message: string } }).error.message).toMatch(/Must deposit/u);
+    venue.submitAnswer = 'unknown';
+    expect(errorCode(await alice.client.post(`${hyperliquid()}/trading`, {}))).toBe('VENUE_UNAVAILABLE');
+    // A renewed key replaces the one the venue lists: trading is off until it is approved.
+    expect((await readAccount()).trading).toBe('not-enabled');
+  });
+
+  it('withdraws to the wallet itself, records it, and lets it through while paused', async () => {
+    const response = await alice.client.post(`${hyperliquid()}/withdrawals`, { amount: '25500000' });
+    expectStatus(response, 201);
+    expect(response.body).toMatchObject({
+      kind: 'venue-withdraw',
+      chain: 'eip155:42161',
+      asset: USDC,
+      amount: '25500000',
+      destination: account(),
+      status: 'confirmed',
+      txHash: null,
+    });
+    expect(signer.venueActions.at(-1)).toMatchObject({ kind: 'withdraw', detail: '25.5' });
+    expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/pause`, {}), 200);
+    venue.submitAnswer = 'unknown';
+    const unknown = await alice.client.post(`${hyperliquid()}/withdrawals`, { amount: '1000000' });
+    expectStatus(unknown, 201);
+    expect(unknown.body).toMatchObject({ status: 'sent', finishedAt: null });
+    expect(errorCode(await alice.client.post(`${hyperliquid()}/trading`, {}))).toBe('WALLET_PAUSED');
+    expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/resume`, {}), 200);
+    expect(await auditActions()).toContain('agents.venue.withdraw.sent');
+  });
+
+  it("records the venue's refusal of a withdrawal with its reason", async () => {
+    venue.submitAnswer = { status: 'refused', message: 'Insufficient balance for withdrawal' };
+    expect(errorCode(await alice.client.post(`${hyperliquid()}/withdrawals`, { amount: '999000000' }))).toBe(
+      'VENUE_REFUSED',
+    );
+    expect((await operations())[0]).toMatchObject({
+      kind: 'venue-withdraw',
+      status: 'failed',
+      error: expect.stringMatching(/Insufficient balance/u) as unknown,
+    });
+    expect(errorCode(await alice.client.post(`${hyperliquid()}/withdrawals`, { amount: '0' }))).toBe('INVALID_INPUT');
+  });
+
+  it("deposits USDC on Arbitrum to the venue's bridge, from 5 USDC, and follows it", async () => {
+    expect(errorCode(await alice.client.post(`${hyperliquid()}/deposits`, { amount: '4999999' }))).toBe(
+      'TRANSFER_REFUSED',
+    );
+    const response = await alice.client.post(`${hyperliquid()}/deposits`, { amount: '10000000' });
+    expectStatus(response, 201);
+    const deposit = response.body as AgentOperationView;
+    expect(deposit).toMatchObject({ kind: 'venue-deposit', destination: BRIDGE, asset: USDC, status: 'sent' });
+    expect(network.prepared.at(-1)).toMatchObject({ chain: 'eip155:42161', to: BRIDGE, amount: '10000000' });
+    expect(signer.venueActions.at(-1)).toMatchObject({ kind: 'deposit', detail: BRIDGE });
+    expect(network.tracked).toContain(deposit.id);
+    expect(await auditActions()).toContain('agents.venue.deposit.sent');
+  });
+});
+
+describe('the Hyperliquid account on the testnet (development)', () => {
+  let testnet: TestApp;
+  beforeAll(async () => {
+    testnet = await startApp({ venueNetwork: 'testnet' }, { signer, transferNetwork: network, venueGateway: venue });
+  });
+  afterAll(async () => {
+    await testnet.close();
+  });
+
+  it('reads the testnet and sends people to its faucet for deposits', async () => {
+    // The same session, on an API configured for the testnet.
+    const client = new TestClient(testnet.app);
+    client.sessionToken = alice.client.sessionToken;
+    const read = await client.get(hyperliquid());
+    expectStatus(read, 200);
+    expect(read.body).toMatchObject({ network: 'testnet', deposit: null });
+    const refused = await client.post(`${hyperliquid()}/deposits`, { amount: '10000000' });
+    expect(errorCode(refused)).toBe('TRANSFER_REFUSED');
+    expect((refused.body as { error: { message: string } }).error.message).toMatch(/faucet/u);
+  });
+});

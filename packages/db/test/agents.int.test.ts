@@ -427,6 +427,44 @@ describe('the operations of managed wallets (Agents 2)', () => {
     );
   });
 
+  it('hold venue deposits and withdrawals; only a withdrawal is final without a hash (Agents 3-5)', async () => {
+    const walletId = await addManagedWallet(alice, 'active');
+    const [withdrawal] = await withTenant(app.db, alice, (tx) =>
+      tx
+        .insert(agentOperations)
+        .values({ ...transfer(alice, walletId), kind: 'venue-withdraw' })
+        .returning(),
+    );
+    if (!withdrawal) throw new Error('operation not inserted');
+    await withTenant(app.db, alice, (tx) =>
+      tx
+        .update(agentOperations)
+        .set({ status: 'confirmed', amount: '5000000', finishedAt: new Date() })
+        .where(eq(agentOperations.id, withdrawal.id)),
+    );
+    const [deposit] = await withTenant(app.db, alice, (tx) =>
+      tx
+        .insert(agentOperations)
+        .values({ ...transfer(alice, walletId), kind: 'venue-deposit' })
+        .returning(),
+    );
+    if (!deposit) throw new Error('operation not inserted');
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) =>
+        tx.update(agentOperations).set({ status: 'sent' }).where(eq(agentOperations.id, deposit.id)),
+      ),
+      /agent_operations_sent/,
+      '23514',
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) =>
+        tx.insert(agentOperations).values({ ...transfer(alice, walletId), kind: 'venue-swap' }),
+      ),
+      /agent_operations_kind/,
+      '23514',
+    );
+  });
+
   it('stay inside their workspace and out of the signer', async () => {
     const walletId = await addManagedWallet(alice, 'active');
     await withTenant(app.db, alice, (tx) => tx.insert(agentOperations).values(transfer(alice, walletId)));

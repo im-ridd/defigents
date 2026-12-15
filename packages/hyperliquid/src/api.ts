@@ -3,7 +3,14 @@ import { ProviderError, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
 import type { WeightBudget } from './weight.ts';
 
-export const HYPERLIQUID_INFO_URL = 'https://api.hyperliquid.xyz/info';
+export type HyperliquidNetwork = 'mainnet' | 'testnet';
+
+/** The venue's API per network: the testnet has its own (fake USDC, same rules). */
+export const HYPERLIQUID_API_URLS: Readonly<Record<HyperliquidNetwork, string>> = {
+  mainnet: 'https://api.hyperliquid.xyz',
+  testnet: 'https://api.hyperliquid-testnet.xyz',
+};
+export const HYPERLIQUID_INFO_URL = `${HYPERLIQUID_API_URLS.mainnet}/info`;
 /** Not documented: the file the leaderboard page of the app loads (ADR 0032). */
 export const HYPERLIQUID_LEADERBOARD_URL = 'https://stats-data.hyperliquid.xyz/Mainnet/leaderboard';
 /** Not documented either: the file the vaults page of the app loads (~14 MB, every vault ever made). */
@@ -33,10 +40,27 @@ const PositionSchema = z.object({
   }),
 });
 const ClearinghouseSchema = z.object({
-  marginSummary: z.object({ accountValue: Dec }),
+  marginSummary: z.object({ accountValue: Dec, totalMarginUsed: Dec.nullish() }),
+  /** What can be withdrawn now (USDC). */
+  withdrawable: Dec.nullish(),
   assetPositions: z.array(PositionSchema),
 });
 export type RawClearinghouse = z.infer<typeof ClearinghouseSchema>;
+
+/** The API wallets an account approved (`extraAgents`): who may trade for it. */
+const AgentsSchema = z.array(
+  z.object({
+    name: z.string().max(200),
+    address: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
+    validUntil: z.number().int().nonnegative().nullish(),
+  }),
+);
+export type RawAgent = z.infer<typeof AgentsSchema>[number];
+
+const SpotStateSchema = z.object({
+  balances: z.array(z.object({ coin: z.string(), total: Dec, hold: Dec.nullish() })),
+});
+export type RawSpotState = z.infer<typeof SpotStateSchema>;
 
 const FillSchema = z.object({
   coin: z.string(),
@@ -120,6 +144,8 @@ export interface HyperliquidApiOptions {
   /** A separate client: the leaderboard file is ~40 MB and needs a longer timeout. */
   readonly stats: HttpClient;
   readonly budget: WeightBudget;
+  /** Mainnet unless set; the leaderboard and the vaults exist on the mainnet only. */
+  readonly network?: HyperliquidNetwork | undefined;
 }
 
 /** Reads of the public Hyperliquid API, each answer checked, within the weight budget. */
@@ -127,11 +153,13 @@ export class HyperliquidApi {
   readonly #info: HttpClient;
   readonly #stats: HttpClient;
   readonly #budget: WeightBudget;
+  readonly #infoUrl: string;
 
   constructor(options: HyperliquidApiOptions) {
     this.#info = options.info;
     this.#stats = options.stats;
     this.#budget = options.budget;
+    this.#infoUrl = `${HYPERLIQUID_API_URLS[options.network ?? 'mainnet']}/info`;
   }
 
   get service(): string {
@@ -144,7 +172,7 @@ export class HyperliquidApi {
     schema: z.ZodType<T>,
   ): Promise<T> {
     await this.#budget.reserve(weight);
-    const raw = await this.#info.json({ url: HYPERLIQUID_INFO_URL, method: 'POST', body });
+    const raw = await this.#info.json({ url: this.#infoUrl, method: 'POST', body });
     const parsed = schema.safeParse(raw);
     if (!parsed.success) throw new ProviderError(this.#info.service, 'invalid-response', body.type);
     return parsed.data;
@@ -152,6 +180,14 @@ export class HyperliquidApi {
 
   clearinghouse(user: string): Promise<RawClearinghouse> {
     return this.#call({ type: 'clearinghouseState', user }, WEIGHT_LIGHT, ClearinghouseSchema);
+  }
+
+  agents(user: string): Promise<RawAgent[]> {
+    return this.#call({ type: 'extraAgents', user }, WEIGHT_LIGHT, AgentsSchema);
+  }
+
+  spotState(user: string): Promise<RawSpotState> {
+    return this.#call({ type: 'spotClearinghouseState', user }, WEIGHT_LIGHT, SpotStateSchema);
   }
 
   /** One page of fills from `startTime`, oldest first; partial fills at the same time merged. */

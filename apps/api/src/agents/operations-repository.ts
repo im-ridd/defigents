@@ -18,6 +18,8 @@ export type OperationRow = typeof agentOperations.$inferSelect;
 
 export interface NewTransfer {
   walletId: string;
+  /** `transfer` unless set. */
+  kind?: 'transfer' | 'venue-deposit' | 'venue-withdraw';
   chainId: string;
   assetId: string;
   destination: string;
@@ -108,6 +110,30 @@ export class OperationsRepository {
   /** Broadcast (or possibly broadcast): from now on the worker follows it. */
   sent(ctx: TenantContext, id: string, event: AuditEvent): Promise<OperationRow> {
     return this.#finishStep(ctx, id, { status: 'sent', sentAt: new Date() }, event);
+  }
+
+  /**
+   * A venue's withdrawal (Agents 3-5) once posted: `confirmed` when the venue accepted it (its bridge
+   * pays it out on-chain), `sent` when it gave no answer in time and may have.
+   */
+  venueWithdrawal(
+    ctx: TenantContext,
+    id: string,
+    outcome: { status: 'confirmed' | 'sent'; amount: bigint },
+    event: AuditEvent,
+  ): Promise<OperationRow> {
+    const now = new Date();
+    return this.#finishStep(
+      ctx,
+      id,
+      {
+        status: outcome.status,
+        amount: outcome.amount.toString(),
+        sentAt: now,
+        ...(outcome.status === 'confirmed' ? { finishedAt: now } : {}),
+      },
+      event,
+    );
   }
 
   /** Refused or interrupted before anything went out: nothing was spent. */

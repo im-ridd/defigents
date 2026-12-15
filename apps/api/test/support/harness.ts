@@ -29,6 +29,7 @@ export function testConfig(overrides: Partial<ApiConfig> = {}): ApiConfig {
     exchangeSealKey: undefined,
     signer: undefined,
     telegramBot: undefined,
+    venueNetwork: 'mainnet',
     ...overrides,
   };
 }
@@ -52,6 +53,7 @@ export async function startApp(
     | 'airdropPointsKickoff'
     | 'signer'
     | 'transferNetwork'
+    | 'venueGateway'
     | 'now'
   > = {},
 ): Promise<TestApp> {

@@ -5,6 +5,7 @@ import {
   type ChainId,
   type TransferProvider,
   type TransferStatus,
+  type VenueAccounts,
 } from '@defigents/core';
 import {
   AGENTS_JOB,
@@ -16,6 +17,7 @@ import {
   type TrackTransferData,
 } from '@defigents/jobs';
 import type { Job } from 'bullmq';
+import { readVenueAccount, submitVenueAction } from './venue-account-jobs.ts';
 
 /**
  * Transfers of managed wallets (Agents 2, ADR 0039) on the worker's side: it holds the RPC keys, so
@@ -48,6 +50,11 @@ export interface TransferJobDeps {
   readonly schedule: (data: TrackTransferData, delayMs: number) => Promise<void>;
   /** Fresh balances and history for the workspace once a transfer landed. */
   readonly refresh: (tenantId: string) => Promise<void>;
+}
+
+export interface AgentsJobDeps extends TransferJobDeps {
+  /** Accounts on venues (Agents 3-5), one adapter per venue and network. */
+  readonly venueAccounts: readonly VenueAccounts[];
 }
 
 /** Five seconds, doubling, at most two minutes between two looks at a pending transaction. */
@@ -147,7 +154,7 @@ export async function trackTransfer(deps: TransferJobDeps, data: unknown): Promi
 }
 
 /** BullMQ processor of the agents queue: validates job data at the boundary. */
-export function createAgentsProcessor(deps: TransferJobDeps): (job: Job) => Promise<unknown> {
+export function createAgentsProcessor(deps: AgentsJobDeps): (job: Job) => Promise<unknown> {
   return async (job) => {
     switch (job.name) {
       case AGENTS_JOB.prepareTransfer:
@@ -156,6 +163,10 @@ export function createAgentsProcessor(deps: TransferJobDeps): (job: Job) => Prom
         return broadcastTransfer(deps.providers, job.data);
       case AGENTS_JOB.trackTransfer:
         return trackTransfer(deps, job.data);
+      case AGENTS_JOB.submitVenueAction:
+        return submitVenueAction(deps.venueAccounts, job.data);
+      case AGENTS_JOB.readVenueAccount:
+        return readVenueAccount(deps.venueAccounts, job.data);
       default:
         throw new Error(`unknown agents job: ${job.name}`);
     }

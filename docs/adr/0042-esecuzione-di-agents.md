@@ -240,6 +240,23 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
   cancellazione programmata, leva, approvazione della chiave, prelievo, deposito su Bridge2 da 5 USDC in su.
   Trailing e TWAP dopo il giro con i fondi della testnet.
 
+### Note dal conto Hyperliquid del wallet gestito (3-5, 2026-12-15)
+- **Le azioni di conto hanno una porta loro** (`VenueAccounts` in `core`: leggere il conto e inviare un'azione già
+  firmata), separata da `VenueAdapter`, che resta per ordini e cancellazioni del motore (3-6). Suite di contratto
+  `describeVenueAccountsContract`; l'adapter Hyperliquid legge margine, prelevabile, USDC spot, posizioni e API
+  wallet approvati (`extraAgents`).
+- **"Trading attivo" lo dicono il signer e la piattaforma, non il database:** il signer dà l'indirizzo della chiave
+  di sola operatività attiva (`/venues/agent-address`, leggibile anche da bloccato: un indirizzo è pubblico) e il
+  trading è attivo solo se Hyperliquid elenca proprio quell'indirizzo fra gli API wallet del conto, non scaduto.
+  Nessuna tabella nuova: una chiave rinnovata ma non approvata (invio fallito) si vede subito come "non attivo".
+- **La rete la decide una sola variabile**, `SIGNER_VENUE_NETWORK`, letta da signer e API; il worker serve
+  entrambe le reti e usa quella scritta nel job.
+- **Deposito = invio di USDC su Arbitrum al bridge** con il flusso degli invii di Agents 2 (costruisce e simula il
+  worker, firma il signer sulla rotta `venue-deposit`, che accetta solo USDC verso il bridge da 5 USDC). Solo
+  mainnet: sulla testnet si usa il faucet.
+- **Prelievo verso il wallet stesso**, registrato nel Log come `venue-withdraw` senza hash (lo paga il bridge della
+  piattaforma): `confirmed` quando Hyperliquid lo accetta, `sent` se la risposta non arriva in tempo.
+
 ## Alternative scartate
 - **Chiave di sola operatività nel motore** (ADR 0040 com'era): qualche millisecondo in meno per ordine, ma un
   motore compromesso userebbe la chiave senza limiti.

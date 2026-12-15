@@ -55,6 +55,7 @@ import type {
   SmartTraderListProvider,
   TraderLeaderboardProvider,
   TransferProvider,
+  VenueAccounts,
   VaultListProvider,
 } from '@defigents/core';
 import { CEX_NAMESPACE, cexChainId, evmChainId, exchangeOfAddress } from '@defigents/core';
@@ -144,9 +145,11 @@ import {
   HYPERLIQUID_WEIGHT_PER_MINUTE,
   HyperliquidAccounts,
   HyperliquidApi,
+  HyperliquidExchange,
   HyperliquidLeaderboard,
   HyperliquidVaults,
   HyperliquidMarket,
+  HyperliquidVenueAccounts,
   WeightBudget,
 } from '@defigents/hyperliquid';
 import {
@@ -371,6 +374,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly lookups: LookupServices;
   /** Transfers of managed wallets (Agents 2), in order of preference for each chain. */
   readonly transfers: readonly TransferProvider[];
+  /** Accounts of managed wallets on venues (Agents 3-5), one per venue and network. */
+  readonly venueAccounts: readonly VenueAccounts[];
   /** Transaction history, in order of preference (ADR 0017). */
   readonly history: readonly HistoryProvider[];
   /** Past daily prices, in order of preference (block 4d). */
@@ -750,7 +755,7 @@ function kaspaAdapters(ctx: BuildContext): FamilyAdapters {
  */
 function hyperliquidAdapters(ctx: BuildContext): Pick<
   WorkerServices,
-  'perpAccounts' | 'traderLeaderboard' | 'vaults'
+  'perpAccounts' | 'traderLeaderboard' | 'vaults' | 'venueAccounts'
 > & {
   market: MarketMetricsProvider;
 } {
@@ -759,11 +764,26 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<
     stats: ctx.http('hyperliquid-stats', { timeoutMs: 120_000 }),
     budget: new WeightBudget(HYPERLIQUID_WEIGHT_PER_MINUTE, ctx.clock),
   });
+  // The testnet is another host with its own limits: its own budget.
+  const testnet = new HyperliquidApi({
+    info: ctx.http('hyperliquid-testnet'),
+    stats: ctx.http('hyperliquid-stats', { timeoutMs: 120_000 }),
+    budget: new WeightBudget(HYPERLIQUID_WEIGHT_PER_MINUTE, ctx.clock),
+    network: 'testnet',
+  });
+  const accounts = (network: 'mainnet' | 'testnet', reads: HyperliquidApi): HyperliquidVenueAccounts =>
+    new HyperliquidVenueAccounts({
+      id: `hyperliquid-accounts-${network}`,
+      network,
+      api: reads,
+      exchange: new HyperliquidExchange({ http: ctx.http(`hyperliquid-exchange-${network}`), network }),
+    });
   return {
     perpAccounts: new HyperliquidAccounts({ id: 'hyperliquid', api, clock: ctx.clock }),
     traderLeaderboard: new HyperliquidLeaderboard({ id: 'hyperliquid-leaderboard', api }),
     vaults: new HyperliquidVaults({ id: 'hyperliquid-vaults', api }),
     market: new HyperliquidMarket({ id: 'hyperliquid-market', api, clock: ctx.clock }),
+    venueAccounts: [accounts('mainnet', api), accounts('testnet', testnet)],
   };
 }
 

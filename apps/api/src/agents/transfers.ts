@@ -1,4 +1,5 @@
 import type {
+  AgentOperationKind,
   AgentOperationsResponse,
   AgentOperationStatus,
   AgentOperationView,
@@ -6,6 +7,8 @@ import type {
   TransferQuoteResponse,
 } from '@defigents/api-contract';
 import {
+  HYPERLIQUID,
+  HYPERLIQUID_DEPOSITS,
   InvalidIdentifierError,
   parseAssetId,
   parseChainId,
@@ -23,9 +26,9 @@ import {
   WalletStateError,
 } from '../errors.ts';
 import type { AgentsAccess } from './agents-access.ts';
-import type { AgentsRepository } from './agents-repository.ts';
+import type { AgentsRepository, ManagedWalletRow } from './agents-repository.ts';
 import type { OperationRow, OperationsRepository } from './operations-repository.ts';
-import type { SignedTransfer, Signer, SignTransferRequest } from './signer-client.ts';
+import type { SignedTransfer, Signer, SignTransferRequest, VenueRef } from './signer-client.ts';
 import type { TransferNetwork } from './transfer-network.ts';
 
 /** A request that died mid-way leaves its wallet held this long at most. */
@@ -37,7 +40,17 @@ export interface TransferServiceDeps {
   readonly access: AgentsAccess;
   readonly signer: Signer;
   readonly network: TransferNetwork;
+  /** The venues' network (Agents 3-5): deposits go to the mainnet's bridge only. */
+  readonly venueNetwork?: 'mainnet' | 'testnet';
   readonly now?: () => Date;
+}
+
+/** What is being sent, and who signs it: a plain transfer, or a deposit to a venue's bridge. */
+interface Flow {
+  readonly kind: Exclude<AgentOperationKind, 'venue-withdraw'>;
+  /** Audit actions: `<audit>.sent` and `<audit>.refused`. */
+  readonly audit: string;
+  sign(ctx: TenantContext, target: Target, transaction: string): Promise<SignedTransfer>;
 }
 
 /** What a transfer moves, checked against the wallet and the workspace before anything is built. */
@@ -56,7 +69,7 @@ export function operationView(row: OperationRow): AgentOperationView {
   return {
     id: row.id,
     walletId: row.walletId,
-    kind: 'transfer',
+    kind: row.kind as AgentOperationKind,
     chain: row.chainId,
     asset: row.assetId,
     amount: row.amount,
@@ -151,22 +164,82 @@ export class TransferService {
   ): Promise<AgentOperationView> {
     const ctx = await this.#deps.access.manager(session, tenantId, true);
     const target = await this.#target(ctx, walletId, body);
-    const { operations } = this.#deps;
-    const stale = await operations.recoverStale(ctx, walletId, new Date(this.#now().getTime() - STALE_AFTER_MS));
-    for (const row of stale) await this.#deps.network.track(tenantId, row.id);
-    const row = await operations.start(ctx, {
+    const flow: Flow = {
+      kind: 'transfer',
+      audit: 'agents.transfer',
+      sign: (signCtx, signTarget, transaction) =>
+        this.#deps.signer.signTransfer(this.#signRequest(signCtx, signTarget, transaction)),
+    };
+    return this.#run(ctx, target, body.amount, flow);
+  }
+
+  /**
+   * A deposit to Hyperliquid (Agents 3-5): USDC on Arbitrum to the venue's bridge, which credits the
+   * wallet's account on the venue. The bridge is no destination of the book: the signer checks it
+   * against its own copy of the address, and signs nothing else on this route.
+   */
+  async deposit(
+    session: SessionContext,
+    tenantId: string,
+    walletId: string,
+    amount: string,
+  ): Promise<AgentOperationView> {
+    const ctx = await this.#deps.access.manager(session, tenantId, true);
+    const network = this.#deps.venueNetwork ?? 'mainnet';
+    if (network !== 'mainnet') {
+      throw new TransferRefusedError('unsupported', 'On the testnet, fund the account from the faucet of Hyperliquid');
+    }
+    const route = HYPERLIQUID_DEPOSITS[network];
+    if (BigInt(amount) < route.minimum) {
+      throw new TransferRefusedError('rejected', 'Hyperliquid loses deposits under 5 USDC: send at least 5');
+    }
+    const wallet = await this.#activeWallet(ctx, walletId);
+    if (!wallet.evmAddress) throw new WalletStateError('This wallet has no EVM address');
+    const target: Target = {
       walletId,
+      family: 'eip155',
+      chain: route.chain,
+      asset: route.asset,
+      token: tokenOf(route.chain, route.asset),
+      from: wallet.evmAddress.toLowerCase(),
+      to: route.bridge,
+    };
+    const ref: VenueRef = { tenantId, walletId, venue: HYPERLIQUID, network };
+    const flow: Flow = {
+      kind: 'venue-deposit',
+      audit: 'agents.venue.deposit',
+      sign: async (_ctx, signTarget, transaction) => {
+        const signed = await this.#deps.signer.signVenueDeposit(ref, transaction);
+        // The signer refuses anything but USDC to the bridge: what it paid is the target.
+        return { ...signed, recipient: signTarget.to, token: signTarget.token ?? null };
+      },
+    };
+    return this.#run(ctx, target, amount, flow);
+  }
+
+  async #run(
+    ctx: TenantContext,
+    target: Target,
+    amount: TransferBody['amount'],
+    flow: Flow,
+  ): Promise<AgentOperationView> {
+    const { operations } = this.#deps;
+    const stale = await operations.recoverStale(ctx, target.walletId, new Date(this.#now().getTime() - STALE_AFTER_MS));
+    for (const row of stale) await this.#deps.network.track(ctx.tenantId, row.id);
+    const row = await operations.start(ctx, {
+      walletId: target.walletId,
+      kind: flow.kind,
       chainId: target.chain,
       assetId: target.asset,
       destination: target.to,
     });
     const progress = { mayHaveLeft: false };
     try {
-      return operationView(await this.#sign(ctx, target, body.amount, row.id, progress));
+      return operationView(await this.#sign(ctx, target, amount, row.id, flow, progress));
     } catch (error) {
       // Once the bytes may have left, the operation stays `preparing` with its hash: the next send
       // of the wallet finds it stale and follows it. Before, it failed and nothing was spent.
-      if (!progress.mayHaveLeft) await this.#fail(ctx, target, row.id, error);
+      if (!progress.mayHaveLeft) await this.#fail(ctx, target, row.id, flow, error);
       throw error;
     }
   }
@@ -177,10 +250,11 @@ export class TransferService {
     target: Target,
     amount: TransferBody['amount'],
     id: string,
+    flow: Flow,
     progress: { mayHaveLeft: boolean },
   ): Promise<OperationRow> {
     const prepared = ready(await this.#prepare(target, amount));
-    const signed = await this.#deps.signer.signTransfer(this.#signRequest(ctx, target, prepared.transaction));
+    const signed = await flow.sign(ctx, target, prepared.transaction);
     this.#check(target, prepared.amount, signed);
     const { operations, network } = this.#deps;
     await operations.prepared(ctx, id, {
@@ -195,7 +269,7 @@ export class TransferService {
       throw new TransferRefusedError(sent.reason, sent.message);
     }
     const row = await operations.sent(ctx, id, {
-      action: 'agents.transfer.sent',
+      action: `${flow.audit}.sent`,
       data: {
         walletId: target.walletId,
         chain: target.chain,
@@ -210,11 +284,11 @@ export class TransferService {
   }
 
   /** Recorded as failed with its reason; the user's request then fails with the same error. */
-  async #fail(ctx: TenantContext, target: Target, id: string, error: unknown): Promise<void> {
+  async #fail(ctx: TenantContext, target: Target, id: string, flow: Flow, error: unknown): Promise<void> {
     const message = error instanceof Error && 'code' in error ? error.message : 'Interrupted before it was sent';
     await this.#deps.operations
       .failed(ctx, id, message, {
-        action: 'agents.transfer.refused',
+        action: `${flow.audit}.refused`,
         data: {
           walletId: target.walletId,
           chain: target.chain,
@@ -250,12 +324,18 @@ export class TransferService {
     }
   }
 
-  async #target(ctx: TenantContext, walletId: string, body: TransferBody): Promise<Target> {
+  /** An active wallet that is not paused, nor is Agents. */
+  async #activeWallet(ctx: TenantContext, walletId: string): Promise<ManagedWalletRow> {
     const wallet = await this.#deps.agents.wallet(ctx, walletId);
     if (!wallet) throw new NotFoundError('Wallet not found');
     if (wallet.state !== 'active') throw new WalletStateError('This wallet is not active yet');
     const activation = await this.#deps.agents.activation(ctx);
     if (wallet.pausedAt || activation?.pausedAt) throw new WalletPausedError();
+    return wallet;
+  }
+
+  async #target(ctx: TenantContext, walletId: string, body: TransferBody): Promise<Target> {
+    const wallet = await this.#activeWallet(ctx, walletId);
     const family = familyOf(body.chain);
     const from = family === 'eip155' ? wallet.evmAddress?.toLowerCase() : wallet.solanaAddress;
     if (!from) throw new WalletStateError('This wallet has no address on this network');

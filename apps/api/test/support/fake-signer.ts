@@ -2,12 +2,15 @@ import { createHash } from 'node:crypto';
 import type {
   ConfirmationAnswer,
   SignedTransfer,
+  SignedVenueAction,
+  SignedVenueDeposit,
   Signer,
   SignerAddresses,
   SignerCreatedWallet,
   SignerImportedWallet,
   SignerState,
   SignTransferRequest,
+  VenueRef,
   WalletRef,
 } from '../../src/agents/signer-client.ts';
 import {
@@ -17,6 +20,7 @@ import {
   SignerLockedError,
   SignerSetupError,
   SignerUnavailableError,
+  WalletPausedError,
   WrongPassphraseError,
 } from '../../src/errors.ts';
 
@@ -132,6 +136,58 @@ export class FakeSigner implements Signer {
       hash: `0x${String(this.transfers.length).padStart(64, '0')}`,
       recipient: paid.to,
       token: paid.token,
+      amount: paid.amount,
+    });
+  }
+
+  /** Trading keys made, per wallet (the last one is active). */
+  readonly tradingKeys = new Map<string, string[]>();
+  /** Venue actions signed, in order. */
+  readonly venueActions: { kind: 'agent' | 'withdraw' | 'deposit'; ref: VenueRef; detail: string }[] = [];
+  /** Wallets the fake treats as paused, as the real signer reads the pause from the database. */
+  readonly paused = new Set<string>();
+  #nonce = 1_797_336_000_000;
+
+  #signedAction(action: Record<string, unknown>): SignedVenueAction {
+    this.#nonce += 1;
+    return {
+      action,
+      nonce: this.#nonce,
+      signature: { r: `0x${'1'.repeat(64)}`, s: `0x${'2'.repeat(64)}`, v: 27 },
+      expiresAfter: null,
+    };
+  }
+
+  venueTradingAddress(ref: VenueRef): Promise<string | null> {
+    this.#check('venueTradingAddress', false);
+    return Promise.resolve(this.tradingKeys.get(this.#key(ref))?.at(-1) ?? null);
+  }
+
+  approveVenueAgent(ref: VenueRef): Promise<SignedVenueAction & { agentAddress: string }> {
+    this.#check('approveVenueAgent', true);
+    if (this.paused.has(this.#key(ref))) throw new WalletPausedError();
+    const keys = this.tradingKeys.get(this.#key(ref)) ?? [];
+    const seed = `${this.#key(ref)}/${String(keys.length)}`;
+    const agentAddress = `0x${createHash('sha256').update(seed).digest('hex').slice(0, 40)}`;
+    this.tradingKeys.set(this.#key(ref), [...keys, agentAddress]);
+    this.venueActions.push({ kind: 'agent', ref, detail: agentAddress });
+    return Promise.resolve({ ...this.#signedAction({ type: 'approveAgent', agentAddress }), agentAddress });
+  }
+
+  signVenueWithdraw(ref: VenueRef, amount: string): Promise<SignedVenueAction> {
+    this.#check('signVenueWithdraw', true);
+    this.venueActions.push({ kind: 'withdraw', ref, detail: amount });
+    return Promise.resolve(this.#signedAction({ type: 'withdraw3', amount }));
+  }
+
+  /** Reads the fake network's "transaction" back, like the real signer, and pays the bridge only. */
+  signVenueDeposit(ref: VenueRef, transaction: string): Promise<SignedVenueDeposit> {
+    this.#check('signVenueDeposit', true);
+    const paid = JSON.parse(transaction) as { to: string; amount: string };
+    this.venueActions.push({ kind: 'deposit', ref, detail: paid.to });
+    return Promise.resolve({
+      signed: `signed:${transaction}`,
+      hash: `0x${String(this.venueActions.length).padStart(64, 'd')}`,
       amount: paid.amount,
     });
   }

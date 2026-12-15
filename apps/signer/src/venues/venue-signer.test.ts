@@ -162,6 +162,17 @@ describe('trading keys', () => {
     expect(l1Signer(await order([{}]))).toBe(second);
   });
 
+  it('tells the active trading address, also while locked, and only for its own network', async () => {
+    expect(await vault.venues.tradingAddress(VENUE)).toEqual({ address: null });
+    const agent = await approve();
+    vault.lock();
+    expect(await vault.venues.tradingAddress(VENUE)).toEqual({ address: agent });
+    await expect(vault.venues.tradingAddress({ ...VENUE, network: 'mainnet' })).rejects.toBeInstanceOf(
+      ActionRefusedError,
+    );
+    expect(await vault.venues.tradingAddress({ ...VENUE, tenantId: TENANT_B })).toEqual({ address: null });
+  });
+
   it('forgets the trading key on lock, and opens it again after a passphrase change', async () => {
     const agent = await approve();
     vault.lock();

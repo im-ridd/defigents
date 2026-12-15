@@ -3,11 +3,15 @@ import { z } from 'zod';
 import {
   DestinationNotAllowedError,
   InvalidSecretError,
+  MandateRefusedError,
   NotFoundError,
+  PlatformLimitError,
   SignerLockedError,
+  SignerRefusedError,
   SignerSetupError,
   SignerUnavailableError,
   TooManyAttemptsError,
+  TradingNotEnabledError,
   WalletPausedError,
   WalletStateError,
   WeakPassphraseError,
@@ -64,6 +68,27 @@ export interface SignedTransfer {
   amount: string;
 }
 
+/** A wallet on a venue (Agents 3-5); the signer refuses any network but the one it signs for. */
+export interface VenueRef extends WalletRef {
+  venue: string;
+  network: 'mainnet' | 'testnet';
+}
+
+/** An account action as the signer signed it, to post to the venue unchanged. */
+export interface SignedVenueAction {
+  action: Record<string, unknown>;
+  nonce: number;
+  signature: { r: string; s: string; v: number };
+  expiresAfter: number | null;
+}
+
+export interface SignedVenueDeposit {
+  signed: string;
+  hash: string;
+  /** USDC base units, as the signer read the transaction. */
+  amount: string;
+}
+
 export interface Signer {
   state(): Promise<SignerState>;
   initialize(passphrase: string): Promise<void>;
@@ -76,6 +101,14 @@ export interface Signer {
   importWallet(ref: WalletRef, secret: string): Promise<SignerImportedWallet>;
   exportWallet(ref: WalletRef): Promise<string>;
   signTransfer(request: SignTransferRequest): Promise<SignedTransfer>;
+  /** The active trading key's address on the venue; null when there is none yet. */
+  venueTradingAddress(ref: VenueRef): Promise<string | null>;
+  /** Makes a new trading key and signs its approval with the wallet's own key. */
+  approveVenueAgent(ref: VenueRef): Promise<SignedVenueAction & { agentAddress: string }>;
+  /** A withdrawal of `amount` USDC (a decimal) to the wallet itself. */
+  signVenueWithdraw(ref: VenueRef, amount: string): Promise<SignedVenueAction>;
+  /** A USDC transfer on Arbitrum to the venue's bridge, built by the worker. */
+  signVenueDeposit(ref: VenueRef, transaction: string): Promise<SignedVenueDeposit>;
 }
 
 /** The signer answered something this client does not expect: a bug or a wrong token, never the user's fault. */
@@ -93,6 +126,10 @@ export const noSigner: Signer = {
   importWallet: () => Promise.reject(notConfigured()),
   exportWallet: () => Promise.reject(notConfigured()),
   signTransfer: () => Promise.reject(notConfigured()),
+  venueTradingAddress: () => Promise.reject(notConfigured()),
+  approveVenueAgent: () => Promise.reject(notConfigured()),
+  signVenueWithdraw: () => Promise.reject(notConfigured()),
+  signVenueDeposit: () => Promise.reject(notConfigured()),
 };
 
 function notConfigured(): SignerUnavailableError {
@@ -109,6 +146,15 @@ const signedTransfer = z.object({
   token: z.string().nullable(),
   amount: z.string().regex(/^\d+$/),
 });
+
+const hex64 = z.string().regex(/^0x[0-9a-f]{64}$/);
+const signedVenueAction = z.object({
+  action: z.record(z.string(), z.unknown()),
+  nonce: z.number().int().positive(),
+  signature: z.object({ r: hex64, s: hex64, v: z.number().int().min(27).max(28) }),
+  expiresAfter: z.number().int().positive().nullable(),
+});
+const evmAddress = z.string().regex(/^0x[0-9a-f]{40}$/);
 
 /** Platform operations derive Argon2id keys (about a second each) and may re-seal every wallet key. */
 const PLATFORM_TIMEOUT_MS = 60_000;
@@ -134,9 +180,26 @@ function transferError(code: string, message: string | undefined): Error | undef
   }
 }
 
+/** The signer's refusals of an action on a venue (Agents 3); its messages are written for the user. */
+function venueError(code: string, message: string | undefined): Error | undefined {
+  const reason = message ?? 'refused';
+  switch (code) {
+    case 'ACTION_REFUSED':
+      return new SignerRefusedError(`The signer refused this action: ${reason}`);
+    case 'MANDATE_REFUSED':
+      return new MandateRefusedError(`The signer refused this order: ${reason}`);
+    case 'PLATFORM_LIMIT':
+      return new PlatformLimitError(`Over a limit of the platform: ${reason}`);
+    case 'NO_TRADING_KEY':
+      return new TradingNotEnabledError();
+    default:
+      return undefined;
+  }
+}
+
 /** The signer's error code as the API's typed error; undefined when it is not the user's concern. */
 function knownError(code: string, message?: string): Error | undefined {
-  const transfer = transferError(code, message);
+  const transfer = transferError(code, message) ?? venueError(code, message);
   if (transfer) return transfer;
   switch (code) {
     case 'SIGNER_LOCKED':
@@ -255,6 +318,33 @@ export class HttpSigner implements Signer {
 
   signTransfer(request: SignTransferRequest): Promise<SignedTransfer> {
     return this.#call('/sign/transfer', request, WALLET_TIMEOUT_MS, signedTransfer);
+  }
+
+  async venueTradingAddress(ref: VenueRef): Promise<string | null> {
+    const answer = await this.#call(
+      '/venues/agent-address',
+      ref,
+      STATUS_TIMEOUT_MS,
+      z.object({ address: evmAddress.nullable() }),
+    );
+    return answer.address;
+  }
+
+  approveVenueAgent(ref: VenueRef): Promise<SignedVenueAction & { agentAddress: string }> {
+    return this.#call('/venues/agent', ref, WALLET_TIMEOUT_MS, signedVenueAction.extend({ agentAddress: evmAddress }));
+  }
+
+  signVenueWithdraw(ref: VenueRef, amount: string): Promise<SignedVenueAction> {
+    return this.#call('/sign/venue-withdraw', { ...ref, amount }, WALLET_TIMEOUT_MS, signedVenueAction);
+  }
+
+  signVenueDeposit(ref: VenueRef, transaction: string): Promise<SignedVenueDeposit> {
+    return this.#call(
+      '/sign/venue-deposit',
+      { ...ref, transaction },
+      WALLET_TIMEOUT_MS,
+      z.object({ signed: z.string().min(1), hash: z.string().min(1), amount: z.string().regex(/^\d+$/) }),
+    );
   }
 
   async #call<S extends z.ZodType>(

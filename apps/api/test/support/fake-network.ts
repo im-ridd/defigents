@@ -4,9 +4,14 @@ import type {
   BroadcastTransferResult,
   PrepareTransferData,
   PrepareTransferResult,
+  ReadVenueAccountData,
+  ReadVenueAccountResult,
+  SubmitVenueActionData,
+  SubmitVenueActionResult,
 } from '@defigents/jobs';
 import type { TransferNetwork } from '../../src/agents/transfer-network.ts';
-import { TransfersUnavailableError } from '../../src/errors.ts';
+import type { VenueGateway } from '../../src/agents/venue-gateway.ts';
+import { TransfersUnavailableError, VenueUnavailableError } from '../../src/errors.ts';
 
 /** Base units a "max" resolves to in the fake. */
 export const FAKE_MAX = '999';
@@ -49,5 +54,55 @@ export class FakeTransferNetwork implements TransferNetwork {
   track(_tenantId: string, operationId: string): Promise<void> {
     this.tracked.push(operationId);
     return Promise.resolve();
+  }
+}
+
+/**
+ * Hyperliquid as the API reaches it through the worker, in memory: an account per address, and the
+ * signed actions posted. An approved trading key shows up among the account's API wallets.
+ */
+export class FakeVenueGateway implements VenueGateway {
+  readonly submitted: SubmitVenueActionData[] = [];
+  readonly reads: ReadVenueAccountData[] = [];
+  /** Overrides the answer to `submit` (`unknown`: no answer in time). */
+  submitAnswer: SubmitVenueActionResult | 'unknown' | undefined;
+  /** The account read is down. */
+  down = false;
+  readonly #agents = new Map<string, { address: string; validUntil: number | null }>();
+
+  account(data: ReadVenueAccountData): Promise<ReadVenueAccountResult> {
+    this.reads.push(data);
+    if (this.down) return Promise.reject(new VenueUnavailableError());
+    const agent = this.#agents.get(data.account);
+    return Promise.resolve({
+      equity: '250.5',
+      withdrawable: '200',
+      marginUsed: '50.5',
+      spotQuote: '0',
+      positions: [
+        {
+          asset: 'venue:hyperliquid/perp:BTC',
+          side: 'long',
+          size: '0.002',
+          entryPrice: '95000',
+          value: '190',
+          unrealizedPnl: '-1.5',
+          leverage: '3',
+          liquidationPrice: '70000',
+        },
+      ],
+      tradingKeys: agent ? [{ name: 'defigents', ...agent }] : [],
+    });
+  }
+
+  /** The approval of a trading key lands on the account it was signed for. */
+  approve(account: string, address: string, validUntil: number | null = null): void {
+    this.#agents.set(account, { address, validUntil });
+  }
+
+  submit(data: SubmitVenueActionData): Promise<SubmitVenueActionResult | undefined> {
+    this.submitted.push(data);
+    if (this.submitAnswer === 'unknown') return Promise.resolve(undefined);
+    return Promise.resolve(this.submitAnswer ?? { status: 'accepted' });
   }
 }

@@ -24,6 +24,8 @@ import { SignerOperatorService } from './agents/signer-operator.ts';
 import { OperationsRepository } from './agents/operations-repository.ts';
 import { noTransferNetwork, type TransferNetwork } from './agents/transfer-network.ts';
 import { TransferService } from './agents/transfers.ts';
+import { noVenueGateway, type VenueGateway } from './agents/venue-gateway.ts';
+import { VenueAccountService } from './agents/venue-accounts.ts';
 import { AccountService } from './account/account-service.ts';
 import { TelegramRepository } from './alerts/telegram-repository.ts';
 import { TelegramService } from './alerts/telegram-service.ts';
@@ -112,6 +114,8 @@ export interface AppDeps {
   signer?: Signer;
   /** The chains for transfers, through the worker (Agents 2); absent = transfers are unavailable. */
   transferNetwork?: TransferNetwork;
+  /** Venues for managed wallets' accounts, through the worker (Agents 3-5); absent = unavailable. */
+  venueGateway?: VenueGateway;
   /** Clock override for tests. */
   now?: () => Date;
 }
@@ -123,6 +127,8 @@ const FEE_PRICE_AGE_MS = 4 * 86_400_000;
 /** Builds the HTTP API with every dependency injected (no I/O happens here). */
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const { config } = deps;
+  /** The test clock, handed to every service that reads the time. */
+  const clock = deps.now ? { now: deps.now } : {};
   const app = Fastify({
     logger: {
       level: config.logLevel,
@@ -158,7 +164,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     flows: deps.flows,
     webauthn: new WebAuthn({ ...config.relyingParty, origin: config.webOrigin }),
     policy: config.session,
-    ...(deps.now ? { now: deps.now } : {}),
+    ...clock,
   };
   const auth = new AuthService(authDeps);
   const credentials = new CredentialService(authDeps);
@@ -191,7 +197,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     walletLabels: (ctx, scope) => portfolioRepository.walletLabels(ctx, scope),
     latestPrices: (ids) => portfolioRepository.latestPrices(ids),
     chainNames: () => portfolioRepository.chainNames(),
-    ...(deps.now ? { now: deps.now } : {}),
+    ...clock,
   });
   const positions = new PositionsService({
     positions: new PositionsRepository(deps.db),
@@ -202,7 +208,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     chainNames: () => portfolioRepository.chainNames(),
     income: (ctx, from, scope) => earnRepository.rewards(ctx, from, scope),
     pools: (chainIds) => yieldsRepository.pools(chainIds),
-    ...(deps.now ? { now: deps.now } : {}),
+    ...clock,
   });
   const portfolio = new PortfolioService({
     wallets: new WalletRepository(deps.db),
@@ -211,7 +217,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     trigger: deps.snapshotTrigger ?? noSnapshotTrigger,
     lookups: deps.walletLookups ?? noWalletLookups,
     policy: config.session,
-    ...(deps.now ? { now: deps.now } : {}),
+    ...clock,
   });
 
   const trigger = deps.snapshotTrigger ?? noSnapshotTrigger;
@@ -230,7 +236,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     policy: config.session,
     requestCheck: (ref) => trigger.checkExchange(ref),
     newId: () => randomUUID(),
-    ...(deps.now ? { now: deps.now } : {}),
+    ...clock,
   });
   const suggestions = new YieldSuggestionsService({
     portfolio: (session, tenantId, scope) => portfolio.portfolio(session, tenantId, { scope, includeHidden: false }),
@@ -246,7 +252,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       remove: (ctx, protocol) => protocolsRepository.remove(ctx, protocol),
     },
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
-    ...(deps.now ? { now: deps.now } : {}),
+    ...clock,
   });
 
   const analytics = new AnalyticsService({
@@ -307,7 +313,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       ]);
       return { decimals, priceAt: (assetId, at) => priceIn(series.get(assetId), at.getTime(), FEE_PRICE_AGE_MS) };
     },
-    ...(deps.now ? { now: deps.now } : {}),
+    ...clock,
   });
   const airdropInbox = new AirdropInboxService({
     inbox: new AirdropInboxRepository(deps.db),
@@ -323,7 +329,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     alerts: new AirdropAlertRepository(deps.db),
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     chainNames: () => portfolioRepository.chainNames(),
-    ...(deps.now ? { now: deps.now } : {}),
+    ...clock,
   });
   const agentsRepository = new AgentsRepository(deps.db);
   const signer = deps.signer ?? noSigner;
@@ -334,7 +340,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     policy: config.session,
     newId: () => randomUUID(),
     trigger,
-    ...(deps.now ? { now: deps.now } : {}),
+    ...clock,
   });
   const agentsAccess = new AgentsAccess({
     repository: agentsRepository,
@@ -345,7 +351,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const addressBook = new AddressBookService({
     repository: new AddressBookRepository(deps.db),
     access: agentsAccess,
-    ...(deps.now ? { now: deps.now } : {}),
+    ...clock,
   });
   const transfers = new TransferService({
     operations: new OperationsRepository(deps.db),
@@ -353,7 +359,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     access: agentsAccess,
     signer,
     network: deps.transferNetwork ?? noTransferNetwork,
-    ...(deps.now ? { now: deps.now } : {}),
+    venueNetwork: config.venueNetwork,
+    ...clock,
+  });
+  const venueAccounts = new VenueAccountService({
+    operations: new OperationsRepository(deps.db),
+    agents: agentsRepository,
+    access: agentsAccess,
+    signer,
+    gateway: deps.venueGateway ?? noVenueGateway,
+    network: config.venueNetwork,
+    ...clock,
   });
   const signerOperator = new SignerOperatorService({
     signer,
@@ -364,7 +380,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
     audit: (userId, tenantIds, event) => agentsRepository.auditPlatform(userId, tenantIds, event),
     policy: config.session,
-    ...(deps.now ? { now: deps.now } : {}),
+    ...clock,
   });
   registerSessionResolution(app, auth);
 
@@ -380,7 +396,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });
-  await app.register(agentsRoutes(agents, addressBook, signerOperator, transfers), { prefix: '/api' });
+  await app.register(agentsRoutes({ agents, addressBook, operator: signerOperator, transfers, venueAccounts }), {
+    prefix: '/api',
+  });
   await app.register(smartMoneyRoutes(smartMoney, positioning, market), { prefix: '/api' });
   await app.register(airdropRoutes({ airdrops, inbox: airdropInbox, alerts: airdropAlerts, radar: airdropRadar }), {
     prefix: '/api',

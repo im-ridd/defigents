@@ -269,3 +269,33 @@ export class TelegramDisabledError extends DomainError {
     super(message);
   }
 }
+
+/** Agents 3-5: the wallet has no trading key approved on the venue yet. */
+export class TradingNotEnabledError extends DomainError {
+  readonly code = 'TRADING_NOT_ENABLED';
+  constructor(message = 'Trading is not enabled for this wallet yet') {
+    super(message);
+  }
+}
+
+/** The signer refused an action on a venue; its message is written for the user. */
+export class SignerRefusedError extends DomainError {
+  readonly code = 'ACTION_REFUSED';
+}
+
+export class MandateRefusedError extends DomainError {
+  readonly code = 'MANDATE_REFUSED';
+}
+
+/** Over a cap of the platform (ADR 0042), whatever the mandate allows. */
+export class PlatformLimitError extends DomainError {
+  readonly code = 'PLATFORM_LIMIT';
+}
+
+/** The venue cannot be reached, or did not answer in time: the action may or may not have arrived. */
+export class VenueUnavailableError extends DomainError {
+  readonly code = 'VENUE_UNAVAILABLE';
+  constructor(message = 'Hyperliquid cannot be reached right now: try again later', options?: ErrorOptions) {
+    super(message, options);
+  }
+}

@@ -31,6 +31,12 @@ const TIMEOUT_MS = 20_000;
 const KEEP = { age: 300 } as const;
 const FIRST_LOOK_MS = 5000;
 
+/** One request to the worker, answered while the user waits; a timeout or a failed job throws. */
+export async function askWorker(queue: Queue, events: QueueEvents, job: string, data: object): Promise<unknown> {
+  const added = await queue.add(job, data, { attempts: 1, removeOnComplete: KEEP, removeOnFail: KEEP });
+  return added.waitUntilFinished(events, TIMEOUT_MS);
+}
+
 export class QueueTransferNetwork implements TransferNetwork {
   readonly #queue: Queue;
   readonly #events: QueueEvents;
@@ -40,9 +46,8 @@ export class QueueTransferNetwork implements TransferNetwork {
     this.#events = events;
   }
 
-  async #ask(job: string, data: object): Promise<unknown> {
-    const added = await this.#queue.add(job, data, { attempts: 1, removeOnComplete: KEEP, removeOnFail: KEEP });
-    return added.waitUntilFinished(this.#events, TIMEOUT_MS);
+  #ask(job: string, data: object): Promise<unknown> {
+    return askWorker(this.#queue, this.#events, job, data);
   }
 
   async prepare(data: PrepareTransferData): Promise<PrepareTransferResult> {

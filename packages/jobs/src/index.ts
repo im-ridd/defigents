@@ -283,6 +283,10 @@ export const AGENTS_JOB = {
   prepareTransfer: 'prepare-transfer',
   broadcastTransfer: 'broadcast-transfer',
   trackTransfer: 'track-transfer',
+  /** Agents 3-5: an account action the signer signed, posted to the venue. */
+  submitVenueAction: 'submit-venue-action',
+  /** Agents 3-5: a managed wallet's account on a venue, read now. */
+  readVenueAccount: 'read-venue-account',
 } as const;
 
 const baseUnits = z.string().regex(/^\d{1,78}$/);
@@ -344,3 +348,45 @@ export const TRACK_TRANSFER_OPTIONS = {
 export function trackTransferJobId(operationId: string, round: number): string {
   return `track-${operationId}-${String(round)}`;
 }
+
+/** A venue and its network (Agents 3-5): the API names both, the worker serves what it has. */
+const venueTarget = z.object({
+  venue: z.string().min(3).max(64),
+  network: z.enum(['mainnet', 'testnet']),
+});
+const evmAccount = z.string().regex(/^0x[0-9a-f]{40}$/);
+
+/** As the signer returned it; the worker posts it unchanged. */
+export const submitVenueActionData = venueTarget.extend({
+  action: z.record(z.string(), z.unknown()),
+  nonce: z.number().int().positive(),
+  signature: z.object({
+    r: z.string().regex(/^0x[0-9a-f]{64}$/),
+    s: z.string().regex(/^0x[0-9a-f]{64}$/),
+    v: z.number().int().min(27).max(28),
+  }),
+  expiresAfter: z.number().int().positive().nullable(),
+});
+export type SubmitVenueActionData = z.infer<typeof submitVenueActionData>;
+
+/** `refused`: the venue said no (its reason, for the user); an outage fails the job instead. */
+export const submitVenueActionResult = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('accepted') }),
+  z.object({ status: z.literal('refused'), message: z.string().max(300) }),
+]);
+export type SubmitVenueActionResult = z.infer<typeof submitVenueActionResult>;
+
+export const readVenueAccountData = venueTarget.extend({ account: evmAccount });
+export type ReadVenueAccountData = z.infer<typeof readVenueAccountData>;
+
+export const readVenueAccountResult = z.object({
+  equity: exactDecimal,
+  withdrawable: exactDecimal,
+  marginUsed: exactDecimal,
+  spotQuote: exactDecimal,
+  positions: z.array(perpPositionResult),
+  tradingKeys: z.array(
+    z.object({ name: z.string().max(200), address: evmAccount, validUntil: z.number().int().nullable() }),
+  ),
+});
+export type ReadVenueAccountResult = z.infer<typeof readVenueAccountResult>;

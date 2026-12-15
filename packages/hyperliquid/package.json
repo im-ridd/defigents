@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Hyperliquid, read-only: perp accounts (positions, fills, account curves) and the public trader leaderboard, by address, without keys (ADR 0032).",
+  "description": "Hyperliquid: perp accounts (positions, fills, account curves) and the public trader leaderboard by address, without keys (ADR 0032); the accounts of managed wallets and the actions the signer signed for them (Agents 3-5, ADR 0042).",
   "exports": {
     ".": "./src/index.ts"
   },

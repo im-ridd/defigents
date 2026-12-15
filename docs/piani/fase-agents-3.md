@@ -107,6 +107,21 @@
    - Nella pagina del wallet: la card Hyperliquid con saldo, margine, posizioni (lettura già esistente in
      `packages/hyperliquid`).
    - Prova: testnet; poi l'utente con pochi dollari sulla mainnet.
+   - ✅ Fatto il 2026-12-15, non ancora in produzione:
+     - porta `VenueAccounts` in `core` con la sua suite di contratto; adapter `HyperliquidVenueAccounts` (lettura del
+       conto, invio a `/exchange` di ciò che ha firmato il signer) su mainnet e testnet; fixture registrate sul conto
+       HLP e un rifiuto vero della testnet;
+     - job `read-venue-account` e `submit-venue-action` sulla coda di Agents: legge e invia il worker, come per gli
+       invii;
+     - API con la passkey: abilitare il trading (nuova chiave nel signer, approvata con la chiave del wallet),
+       deposito (invio di USDC su Arbitrum al bridge, da 5 USDC, solo mainnet), prelievo verso il wallet stesso
+       (passa anche in pausa). Lettura del conto per ogni membro;
+     - `agent_operations` con i tipi `venue-deposit` e `venue-withdraw` (migrazione 0111); il Log li mostra;
+     - web: card "Hyperliquid" nella pagina del wallet (valore del conto, prelevabile, margine, USDC spot,
+       posizioni, stato del trading, Deposit e Withdraw);
+     - rete unica: `SIGNER_VENUE_NETWORK` la leggono signer e API.
+   - Cambiato rispetto al piano: nessuna tabella dei conti; lo stato del trading lo danno signer e piattaforma
+     (ADR 0042, note della 3-5).
 6. **3-6 — Motore e ordini manuali su Hyperliquid.**
    - `apps/engine`: configurazione, lease per wallet, flussi in streaming con soglia di freschezza, riconciliazione,
      gestore degli ordini, tabelle `trade_orders`, `trade_fills`, `trade_positions`, `trade_funding`. Container
@@ -142,7 +157,8 @@ Un commit per blocco, `pnpm check` verde a ogni blocco; push e deploy quando c'�
 ## Da decidere con l'utente
 - **Prima della 3-6:** la soglia di valore oltre la quale il signer passa su una macchina dedicata (ADR 0040: andava
   fissata nel piano degli invii, ma non è stata fissata).
-- **Prima della 3-6:** i tetti della piattaforma nel signer (nozionale per ordine e per giorno per wallet).
+- ~~**Prima della 3-6:** i tetti della piattaforma nel signer~~ → confermati dall'utente il 2026-12-15: 500 USDC
+  per ordine, 2.000 USDC per wallet nelle 24 ore, 20 ordini al minuto (i valori predefiniti del signer).
 - **Dopo lo spike:** la seconda piattaforma perp e l'aggregatore EVM.
 - **Prima di Agents 4 (bot live):** i backup del database, rimandati con l'ADR 0013. Ordini e risultati dei bot
   stanno solo lì.

@@ -109,6 +109,8 @@ export interface VenueSigner {
   cancel(request: CancelRequest): Promise<SignedVenueAction>;
   /** Makes a new trading key and signs its approval with the wallet's own key. */
   approveAgent(request: VenueRequest): Promise<SignedVenueAction & { agentAddress: string }>;
+  /** The active trading key's address (null: none yet). An address is public: read while locked too. */
+  tradingAddress(request: VenueRequest): Promise<{ address: string | null }>;
   withdraw(request: WithdrawRequest): Promise<SignedVenueAction>;
   deposit(request: DepositRequest): Promise<SignedDeposit>;
 }
@@ -279,6 +281,11 @@ export function createVenueSigner(deps: VenueDeps): VenueSigner {
           wipe(privateKey);
         }
       });
+    },
+
+    async tradingAddress(request) {
+      const stored = await deps.store.readVenueKey(venueRefOf(request, settings));
+      return { address: stored?.address ?? null };
     },
 
     // Allowed while paused: the funds can only come back to the wallet itself.

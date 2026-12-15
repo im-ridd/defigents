@@ -35,6 +35,8 @@ const envSchema = z.object({
   /** The signer of managed wallets (ADR 0039); both or neither. Without them Agents shows it as unavailable. */
   SIGNER_URL: z.union([z.url(), z.literal('')]).optional(),
   SIGNER_API_TOKEN: z.union([z.string().min(32), z.literal('')]).optional(),
+  /** The venues' network the signer signs for (Agents 3): the same variable as the signer's; testnet only in development. */
+  SIGNER_VENUE_NETWORK: z.enum(['mainnet', 'testnet', '']).optional(),
   /** The platform's Telegram bot (ADR 0043), without the @; only the worker holds its token. */
   TELEGRAM_BOT_USERNAME: z.union([z.string().regex(/^\w{5,32}$/), z.literal('')]).optional(),
 });
@@ -67,6 +69,8 @@ export interface ApiConfig {
   signer: { url: string; token: string } | undefined;
   /** Username of the Telegram bot; undefined: alerts on Telegram are off. */
   telegramBot: string | undefined;
+  /** The venues' network of managed wallets (Agents 3): mainnet unless set, testnet never in production. */
+  venueNetwork: 'mainnet' | 'testnet';
 }
 
 export class ConfigError extends Error {}
@@ -83,6 +87,10 @@ export function loadConfig(env: NodeJS.ProcessEnv): ApiConfig {
   const signerToken = e.SIGNER_API_TOKEN === '' ? undefined : e.SIGNER_API_TOKEN;
   if ((signerUrl === undefined) !== (signerToken === undefined)) {
     throw new ConfigError('invalid configuration (see .env.example): SIGNER_URL and SIGNER_API_TOKEN go together');
+  }
+  const venueNetwork = e.SIGNER_VENUE_NETWORK === 'testnet' ? 'testnet' : 'mainnet';
+  if (venueNetwork === 'testnet' && e.NODE_ENV === 'production') {
+    throw new ConfigError('invalid configuration (see .env.example): SIGNER_VENUE_NETWORK=testnet is for development');
   }
   const origin = new URL(e.WEB_ORIGIN);
   return {
@@ -104,5 +112,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): ApiConfig {
     exchangeSealKey: e.EXCHANGE_SEAL_PUBLIC_KEY === '' ? undefined : e.EXCHANGE_SEAL_PUBLIC_KEY,
     signer: signerUrl !== undefined && signerToken !== undefined ? { url: signerUrl, token: signerToken } : undefined,
     telegramBot: e.TELEGRAM_BOT_USERNAME === '' ? undefined : e.TELEGRAM_BOT_USERNAME,
+    venueNetwork,
   };
 }

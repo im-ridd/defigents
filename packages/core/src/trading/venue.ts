@@ -132,6 +132,65 @@ export class VenueRefusedError extends DomainError {
   }
 }
 
+/**
+ * An account action the signer signed (Agents 3-5): a trading key's approval or a withdrawal to the
+ * wallet itself. Sent as signed; the adapter never builds or changes it.
+ */
+export interface SignedAccountAction {
+  readonly action: Readonly<Record<string, unknown>>;
+  readonly nonce: number;
+  /** EVM-style signature parts, as the venue wants them. */
+  readonly signature: { readonly r: string; readonly s: string; readonly v: number };
+  /** Milliseconds; null when the action has no expiry. */
+  readonly expiresAfter: number | null;
+}
+
+/** A key the venue lets trade for the account (Hyperliquid: an API wallet). */
+export interface VenueTradingKey {
+  readonly name: string;
+  /** Lowercase. */
+  readonly address: string;
+  /** Null when the venue gives no expiry. */
+  readonly validUntil: Date | null;
+}
+
+export interface VenuePositionView {
+  readonly market: AssetId;
+  readonly side: 'long' | 'short';
+  /** Coins, positive. */
+  readonly size: DecimalString;
+  readonly entryPrice: DecimalString | null;
+  /** In the quote currency. */
+  readonly value: DecimalString;
+  readonly unrealizedPnl: DecimalString;
+  readonly leverage: number | null;
+  readonly liquidationPrice: DecimalString | null;
+}
+
+/** An account as the user sees it: what it holds, what can leave, and who may trade for it. */
+export interface VenueAccountOverview {
+  /** Margin account value in the quote currency (margin plus open profit). */
+  readonly equity: DecimalString;
+  readonly withdrawable: DecimalString;
+  readonly marginUsed: DecimalString;
+  /** Quote currency held outside the margin account (Hyperliquid: spot USDC). */
+  readonly spotQuote: DecimalString;
+  readonly positions: readonly VenuePositionView[];
+  readonly tradingKeys: readonly VenueTradingKey[];
+}
+
+/** The account side of a venue (Agents 3-5): reading it, and sending what the signer signed for it. */
+export interface VenueAccounts extends Provider {
+  readonly venue: ChainId;
+  readonly network: VenueNetwork;
+  overview(account: string): Promise<VenueAccountOverview>;
+  /**
+   * Sends a signed account action. A refusal is a `VenueRefusedError` (`rejected`, with the venue's
+   * reason); an outage or a timeout is any other error, and then the outcome is unknown.
+   */
+  submitAccountAction(signed: SignedAccountAction): Promise<void>;
+}
+
 /** A market's price as it streams in: the mid of the book, or the venue's mark. */
 export interface MarketTick {
   readonly market: AssetId;

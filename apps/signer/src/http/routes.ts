@@ -99,6 +99,7 @@ export const ROUTES: readonly Route[] = [
   route('POST', '/wallets/export', walletRef, async (vault, body) => ({ secret: await vault.exportWallet(body) })),
   route('POST', '/sign/transfer', transferRequest, (vault, body) => vault.signTransfer(body)),
   route('POST', '/venues/agent', venueRef, (vault, body) => vault.venues.approveAgent(body)),
+  route('POST', '/venues/agent-address', venueRef, (vault, body) => vault.venues.tradingAddress(body)),
   route(
     'POST',
     '/sign/venue-order',

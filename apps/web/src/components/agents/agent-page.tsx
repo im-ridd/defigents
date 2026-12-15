@@ -26,6 +26,7 @@ import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { inCurrency, signed, tone } from '@/lib/pnl.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { HyperliquidCard } from './hyperliquid.tsx';
 import { AgentsLog } from './log.tsx';
 import { ActionButton, AgentAvatar, ChainChip, ChainDot, GLASS, MoreIcon, ReceiveIcon, SendIcon } from './look.tsx';
 import { AddressLine, SignerNotice } from './parts.tsx';
@@ -398,8 +399,8 @@ function OpenSheets({
 
 /**
  * The page of one managed wallet (Agents): its value, the day's change and its profit, its value
- * over time, and in tabs what it holds, its transactions on chain and what was sent from here. Send
- * and Receive at hand; pausing, editing, exporting and deleting behind "More".
+ * over time, its Hyperliquid account, and in tabs what it holds, its transactions on chain and what
+ * was sent from here. Send and Receive at hand; pausing, editing, exporting and deleting behind "More".
  */
 export function AgentWallet({
   tenantId,
@@ -486,6 +487,16 @@ export function AgentWallet({
         ) : null}
       </div>
       <ValueCard tenantId={tenantId} walletId={wallet.id} money={money} />
+      {wallet.evmAddress ? (
+        <HyperliquidCard
+          tenantId={tenantId}
+          wallet={wallet}
+          status={status}
+          onMoved={() => {
+            setTab('sends');
+          }}
+        />
+      ) : null}
       <div className={cn(GLASS, 'p-4 sm:p-6')}>
         <Toggle label="Section" options={TABS} value={tab} onChange={setTab} className="mb-4 w-fit" />
         {tab === 'holdings' ? <Holdings portfolio={portfolio.data} money={money} /> : null}

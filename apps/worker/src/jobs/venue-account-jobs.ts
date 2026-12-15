@@ -1,0 +1,62 @@
+import { VenueRefusedError, type VenueAccounts } from '@defigents/core';
+import {
+  readVenueAccountData,
+  submitVenueActionData,
+  type ReadVenueAccountResult,
+  type SubmitVenueActionResult,
+} from '@defigents/jobs';
+
+/**
+ * Accounts of managed wallets on venues (Agents 3-5), on the worker's side: it reads the account and
+ * posts what the signer signed for it (a trading key's approval, a withdrawal). It never signs.
+ */
+
+function accountsFor(accounts: readonly VenueAccounts[], venue: string, network: string): VenueAccounts {
+  const found = accounts.find((a) => a.venue === venue && a.network === network);
+  if (!found) throw new Error(`no account adapter for ${venue} on ${network}`);
+  return found;
+}
+
+/** A refusal is the answer; an outage fails the job (the API then cannot say whether it went out). */
+export async function submitVenueAction(
+  accounts: readonly VenueAccounts[],
+  data: unknown,
+): Promise<SubmitVenueActionResult> {
+  const { venue, network, ...signed } = submitVenueActionData.parse(data);
+  try {
+    await accountsFor(accounts, venue, network).submitAccountAction(signed);
+    return { status: 'accepted' };
+  } catch (error) {
+    if (error instanceof VenueRefusedError) return { status: 'refused', message: error.message.slice(0, 300) };
+    throw error;
+  }
+}
+
+export async function readVenueAccount(
+  accounts: readonly VenueAccounts[],
+  data: unknown,
+): Promise<ReadVenueAccountResult> {
+  const request = readVenueAccountData.parse(data);
+  const overview = await accountsFor(accounts, request.venue, request.network).overview(request.account);
+  return {
+    equity: overview.equity,
+    withdrawable: overview.withdrawable,
+    marginUsed: overview.marginUsed,
+    spotQuote: overview.spotQuote,
+    positions: overview.positions.map((p) => ({
+      asset: p.market,
+      side: p.side,
+      size: p.size,
+      entryPrice: p.entryPrice,
+      value: p.value,
+      unrealizedPnl: p.unrealizedPnl,
+      leverage: p.leverage === null ? null : String(p.leverage),
+      liquidationPrice: p.liquidationPrice,
+    })),
+    tradingKeys: overview.tradingKeys.map((k) => ({
+      name: k.name,
+      address: k.address,
+      validUntil: k.validUntil?.getTime() ?? null,
+    })),
+  };
+}

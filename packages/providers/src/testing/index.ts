@@ -20,9 +20,11 @@ export { describeTransferProviderContract, type TransferCase, type TransferContr
 export {
   describeMarketStreamContract,
   describeSwapRouteContract,
+  describeVenueAccountsContract,
   describeVenueAdapterContract,
   type MarketStreamContract,
   type SwapRouteContract,
+  type VenueAccountsContract,
   type VenueAdapterContract,
 } from './contracts-trading.ts';
 export {

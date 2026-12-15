@@ -7,11 +7,13 @@ import {
   type ChainId,
   type MarketStream,
   type MarketTick,
+  type SignedAccountAction,
   type SignedVenueAction,
   type SubmitOutcome,
   type SwapRequest,
   type SwapRouteProvider,
   type UnsignedVenueAction,
+  type VenueAccounts,
   type VenueAdapter,
   type VenueOrderRequest,
 } from '@defigents/core';
@@ -181,6 +183,66 @@ export function describeVenueAdapterContract(name: string, contract: VenueAdapte
   describe(`VenueAdapter contract: ${name}`, () => {
     describeVenueReads(contract);
     describeVenueActions(contract);
+  });
+}
+
+export interface VenueAccountsContract {
+  readonly create: AdapterFactory<VenueAccounts>;
+  /** A public account with a position, and the answers of its reading. */
+  readonly account: { readonly address: string; readonly fetch: FetchFn };
+  /** A signed account action the venue accepted, and its answer. */
+  readonly accepted: { readonly signed: SignedAccountAction; readonly fetch: FetchFn };
+  /** One it refused as a whole (an invalid signature, say), as recorded on the testnet. */
+  readonly refused: { readonly signed: SignedAccountAction; readonly fetch: FetchFn };
+  readonly rateLimitBody?: unknown;
+}
+
+/**
+ * The account side of a venue (Agents 3-5): exact amounts and lowercase addresses, a refusal told
+ * apart from an outage (then a withdrawal may have gone out, and nobody may say it did not).
+ */
+export function describeVenueAccountsContract(name: string, contract: VenueAccountsContract): void {
+  describe(`VenueAccounts contract: ${name}`, () => {
+    const accounts = (fetch: FetchFn) => contract.create(fetch, new ManualClock());
+
+    it('reads the account with exact amounts', async () => {
+      const overview = await accounts(contract.account.fetch).overview(contract.account.address);
+      for (const amount of [overview.equity, overview.withdrawable, overview.marginUsed, overview.spotQuote]) {
+        expect(amount).toMatch(DECIMAL);
+      }
+      expect(overview.positions.length).toBeGreaterThan(0);
+      for (const position of overview.positions) {
+        expect(parseAssetId(position.market).chainId).toBe(accounts(silentFetch).venue);
+        expect(isPositive(position.size)).toBe(true);
+        expect(position.unrealizedPnl).toMatch(DECIMAL);
+      }
+      for (const key of overview.tradingKeys) expect(key.address).toBe(key.address.toLowerCase());
+    });
+
+    it('sends an accepted action and says when the venue refuses one', async () => {
+      await expect(accounts(contract.accepted.fetch).submitAccountAction(contract.accepted.signed)).resolves.toBe(
+        undefined,
+      );
+      const refused = await rejectionOf(() =>
+        accounts(contract.refused.fetch).submitAccountAction(contract.refused.signed),
+      );
+      expect(refused).toBeInstanceOf(VenueRefusedError);
+      expect((refused as VenueRefusedError).reason).toBe('rejected');
+      expect((refused as VenueRefusedError).message.length).toBeGreaterThan(0);
+    });
+
+    it.each(failureScenarios(contract.rateLimitBody).map((s) => [s.name, s] as const))(
+      'never mistakes %s for a refusal',
+      async (_label, scenario) => {
+        const failed = await rejectionOf(() => accounts(scenario.fetch).submitAccountAction(contract.accepted.signed));
+        expect(failed).toBeInstanceOf(ProviderError);
+        expect(failed).not.toBeInstanceOf(VenueRefusedError);
+        await expectCleanFailure(async () => {
+          await accounts(scenario.fetch).overview(contract.account.address);
+          return { failedCount: 0, requested: 1 };
+        }, scenario.kinds);
+      },
+    );
   });
 }
 

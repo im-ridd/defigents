@@ -437,6 +437,7 @@ export {
   type VenueOrderView,
 } from './trading/order.ts';
 export { clientIdOf, orderIdOf } from './trading/client-id.ts';
+export { HYPERLIQUID_DEPOSITS, type VenueDepositRoute } from './trading/hyperliquid.ts';
 export {
   applyFill,
   applyFunding,
@@ -480,9 +481,12 @@ export {
   type MarketStream,
   type MarketTick,
   type OpenVenueOrder,
+  type SignedAccountAction,
   type SignedVenueAction,
   type SubmitOutcome,
   type UnsignedVenueAction,
+  type VenueAccountOverview,
+  type VenueAccounts,
   type VenueAccountState,
   type VenueAdapter,
   type VenueCancelRequest,
@@ -491,6 +495,8 @@ export {
   type VenueNetwork,
   type VenueOrderRequest,
   type VenuePositionRecord,
+  type VenuePositionView,
   type VenuePurpose,
   type VenueRefusal,
+  type VenueTradingKey,
 } from './trading/venue.ts';

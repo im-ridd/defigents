@@ -20,6 +20,8 @@ import {
   transferBody,
   transferQuoteResponse,
   updateManagedWalletBody,
+  venueAccountResponse,
+  venueAmountBody,
   withdrawalAddressesResponse,
   withdrawalAddressParams,
   withdrawalAddressView,
@@ -30,6 +32,7 @@ import type { AddressBookService } from '../agents/address-book.ts';
 import type { AgentsService } from '../agents/agents-service.ts';
 import type { SignerOperatorService } from '../agents/signer-operator.ts';
 import type { TransferService } from '../agents/transfers.ts';
+import type { VenueAccountService } from '../agents/venue-accounts.ts';
 import { requireSession } from '../http/session.ts';
 
 const ok = z.object({ ok: z.literal(true) });
@@ -40,12 +43,16 @@ const PLATFORM_RATE_LIMIT = { rateLimit: { max: 10, timeWindow: '1 minute' } };
  * Agents (ADR 0040) and the signer on the operator page (ADR 0041). Some answers carry a phrase or
  * a key: nothing under these routes may be stored by a browser or a proxy.
  */
-export function agentsRoutes(
-  agents: AgentsService,
-  addressBook: AddressBookService,
-  operator: SignerOperatorService,
-  transfers: TransferService,
-): FastifyPluginCallbackZod {
+export interface AgentsRouteServices {
+  readonly agents: AgentsService;
+  readonly addressBook: AddressBookService;
+  readonly operator: SignerOperatorService;
+  readonly transfers: TransferService;
+  readonly venueAccounts: VenueAccountService;
+}
+
+export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallbackZod {
+  const { agents, addressBook, operator, transfers, venueAccounts } = services;
   return (app, _options, done) => {
     app.addHook('onSend', (_request, reply, payload, next) => {
       reply.header('cache-control', 'no-store');
@@ -183,6 +190,44 @@ export function agentsRoutes(
       async (request, reply) => {
         const { tenantId, walletId } = request.params;
         const operation = await transfers.send(requireSession(request), tenantId, walletId, request.body);
+        return reply.code(201).send(operation);
+      },
+    );
+    // The wallet's account on Hyperliquid (Agents 3-5).
+    const hyperliquid = `${wallet}/venues/hyperliquid`;
+    app.get(
+      hyperliquid,
+      { schema: { tags, params: managedWalletParams, response: { 200: venueAccountResponse } } },
+      (request) => venueAccounts.account(requireSession(request), request.params.tenantId, request.params.walletId),
+    );
+    app.post(
+      `${hyperliquid}/trading`,
+      { schema: { tags, params: managedWalletParams, response: { 200: ok } } },
+      async (request) => {
+        await venueAccounts.enableTrading(requireSession(request), request.params.tenantId, request.params.walletId);
+        return { ok: true as const };
+      },
+    );
+    app.post(
+      `${hyperliquid}/withdrawals`,
+      { schema: { tags, params: managedWalletParams, body: venueAmountBody, response: { 201: agentOperationView } } },
+      async (request, reply) => {
+        const { tenantId, walletId } = request.params;
+        const operation = await venueAccounts.withdraw(
+          requireSession(request),
+          tenantId,
+          walletId,
+          request.body.amount,
+        );
+        return reply.code(201).send(operation);
+      },
+    );
+    app.post(
+      `${hyperliquid}/deposits`,
+      { schema: { tags, params: managedWalletParams, body: venueAmountBody, response: { 201: agentOperationView } } },
+      async (request, reply) => {
+        const { tenantId, walletId } = request.params;
+        const operation = await transfers.deposit(requireSession(request), tenantId, walletId, request.body.amount);
         return reply.code(201).send(operation);
       },
     );

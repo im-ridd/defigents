@@ -174,6 +174,7 @@ export const agentOperations = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     tenantId: uuid('tenant_id').notNull(),
     walletId: uuid('managed_wallet_id').notNull(),
+    /** `transfer`, `venue-deposit` or `venue-withdraw`. */
     kind: text('kind').notNull().default('transfer'),
     /** CAIP-2 chain and CAIP-19 asset. */
     chainId: text('chain_id').notNull(),
@@ -203,8 +204,13 @@ export const agentOperations = pgTable(
     uniqueIndex('agent_operations_preparing_idx')
       .on(t.walletId)
       .where(sql`${t.status} = 'preparing'`),
-    check('agent_operations_kind', sql`${t.kind} IN ('transfer')`),
+    // Agents 3-5: deposits to a venue (a transfer to its bridge) and withdrawals from it.
+    check('agent_operations_kind', sql`${t.kind} IN ('transfer', 'venue-deposit', 'venue-withdraw')`),
     check('agent_operations_status', sql`${t.status} IN ('preparing', 'sent', 'confirmed', 'failed', 'dropped')`),
-    check('agent_operations_sent', sql`${t.status} IN ('preparing', 'failed') OR ${t.txHash} IS NOT NULL`),
+    // A venue's withdrawal has no transaction of ours: the venue's bridge pays it out on-chain.
+    check(
+      'agent_operations_sent',
+      sql`${t.status} IN ('preparing', 'failed') OR ${t.txHash} IS NOT NULL OR ${t.kind} = 'venue-withdraw'`,
+    ),
   ],
 );

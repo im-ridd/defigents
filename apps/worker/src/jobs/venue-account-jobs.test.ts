@@ -1,0 +1,102 @@
+import {
+  decimal,
+  HYPERLIQUID,
+  perpAssetId,
+  VenueRefusedError,
+  type SignedAccountAction,
+  type VenueAccountOverview,
+  type VenueAccounts,
+} from '@defigents/core';
+import { ProviderError } from '@defigents/providers';
+import { describe, expect, it } from 'vitest';
+import { readVenueAccount, submitVenueAction } from './venue-account-jobs.ts';
+
+const ACCOUNT = '0x00000000000000000000000000000000000000aa';
+const signed = {
+  action: { type: 'withdraw3', amount: '10' },
+  nonce: 1_797_336_000_000,
+  signature: { r: `0x${'1'.repeat(64)}`, s: `0x${'2'.repeat(64)}`, v: 27 },
+  expiresAfter: null,
+};
+
+function venue(network: 'mainnet' | 'testnet', submit: (signed: SignedAccountAction) => Promise<void>): VenueAccounts {
+  const overview: VenueAccountOverview = {
+    equity: decimal('120.5'),
+    withdrawable: decimal('100'),
+    marginUsed: decimal('20.5'),
+    spotQuote: decimal('0'),
+    positions: [
+      {
+        market: perpAssetId(HYPERLIQUID, 'BTC'),
+        side: 'long',
+        size: decimal('0.001'),
+        entryPrice: decimal('90000'),
+        value: decimal('91'),
+        unrealizedPnl: decimal('1'),
+        leverage: 3,
+        liquidationPrice: null,
+      },
+    ],
+    tradingKeys: [{ name: 'defigents', address: `0x${'b'.repeat(40)}`, validUntil: new Date(1_800_000_000_000) }],
+  };
+  return {
+    id: `test-${network}`,
+    venue: HYPERLIQUID,
+    network,
+    overview: () => Promise.resolve(overview),
+    submitAccountAction: submit,
+  };
+}
+
+describe('venue account jobs', () => {
+  it('posts to the adapter of the network asked, and passes a refusal back as the answer', async () => {
+    const sent: string[] = [];
+    const accounts = [
+      venue('mainnet', () => Promise.reject(new Error('wrong network'))),
+      venue('testnet', (action) => {
+        sent.push(String(action.nonce));
+        return Promise.resolve();
+      }),
+    ];
+    const data = { venue: HYPERLIQUID, network: 'testnet', ...signed };
+    expect(await submitVenueAction(accounts, data)).toEqual({ status: 'accepted' });
+    expect(sent).toEqual(['1797336000000']);
+    const refusing = [
+      venue('testnet', () => Promise.reject(new VenueRefusedError('rejected', 'Insufficient balance'))),
+    ];
+    expect(await submitVenueAction(refusing, data)).toEqual({ status: 'refused', message: 'Insufficient balance' });
+  });
+
+  it('lets an outage fail the job: the outcome is unknown', async () => {
+    const down = [venue('mainnet', () => Promise.reject(new ProviderError('hyperliquid-exchange', 'transient', 'x')))];
+    await expect(submitVenueAction(down, { venue: HYPERLIQUID, network: 'mainnet', ...signed })).rejects.toBeInstanceOf(
+      ProviderError,
+    );
+    await expect(submitVenueAction(down, { venue: HYPERLIQUID, network: 'testnet', ...signed })).rejects.toThrow(
+      /no account adapter/,
+    );
+  });
+
+  it('refuses a malformed signature before anything is posted', async () => {
+    const accounts = [venue('mainnet', () => Promise.reject(new Error('must not be called')))];
+    const bad = { venue: HYPERLIQUID, network: 'mainnet', ...signed, signature: { r: '0x1', s: '0x2', v: 27 } };
+    await expect(submitVenueAction(accounts, bad)).rejects.toThrow();
+  });
+
+  it('reads the account in the shape of the job answer', async () => {
+    const answer = await readVenueAccount([venue('mainnet', () => Promise.resolve())], {
+      venue: HYPERLIQUID,
+      network: 'mainnet',
+      account: ACCOUNT,
+    });
+    expect(answer).toMatchObject({ equity: '120.5', withdrawable: '100', marginUsed: '20.5', spotQuote: '0' });
+    expect(answer.positions[0]).toMatchObject({
+      asset: 'venue:hyperliquid/perp:BTC',
+      leverage: '3',
+      liquidationPrice: null,
+    });
+    expect(answer.tradingKeys).toEqual([
+      { name: 'defigents', address: `0x${'b'.repeat(40)}`, validUntil: 1_800_000_000_000 },
+    ]);
+  });
+});

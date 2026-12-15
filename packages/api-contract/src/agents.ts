@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isoDate, uuid } from './common.ts';
-import { tenantParams } from './portfolio.ts';
+import { decimalString, tenantParams } from './portfolio.ts';
 
 /**
  * Agents (ADR 0039, 0040, 0041): managed wallets whose keys the platform's signer holds. Release 1a
@@ -189,10 +189,14 @@ export type TransferQuoteResponse = z.infer<typeof transferQuoteResponse>;
 export const agentOperationStatus = z.enum(['preparing', 'sent', 'confirmed', 'failed', 'dropped']);
 export type AgentOperationStatus = z.infer<typeof agentOperationStatus>;
 
+/** `venue-deposit` is a transfer to the venue's bridge; `venue-withdraw` comes back from the venue. */
+export const agentOperationKind = z.enum(['transfer', 'venue-deposit', 'venue-withdraw']);
+export type AgentOperationKind = z.infer<typeof agentOperationKind>;
+
 export const agentOperationView = z.object({
   id: uuid,
   walletId: uuid,
-  kind: z.literal('transfer'),
+  kind: agentOperationKind,
   chain: z.string(),
   asset: z.string(),
   /** Null until prepared (a `max` not resolved yet, or refused before). */
@@ -200,7 +204,7 @@ export const agentOperationView = z.object({
   destination: z.string(),
   fee: baseUnits.nullable(),
   status: agentOperationStatus,
-  /** Transaction hash (EVM) or signature (Solana). */
+  /** Transaction hash (EVM) or signature (Solana); null for a venue's withdrawal (the venue pays it out). */
   txHash: z.string().nullable(),
   /** Why it was refused or did not land. */
   error: z.string().nullable(),
@@ -212,3 +216,59 @@ export type AgentOperationView = z.infer<typeof agentOperationView>;
 
 export const agentOperationsResponse = z.object({ operations: z.array(agentOperationView) });
 export type AgentOperationsResponse = z.infer<typeof agentOperationsResponse>;
+
+/** A venue's network: the mainnet in production, the testnet (fake USDC) in development only. */
+export const venueNetwork = z.enum(['mainnet', 'testnet']);
+export type VenueNetwork = z.infer<typeof venueNetwork>;
+
+export const venuePositionView = z.object({
+  /** `venue:hyperliquid/perp:BTC`. */
+  market: z.string(),
+  side: z.enum(['long', 'short']),
+  size: decimalString,
+  entryPrice: decimalString.nullable(),
+  value: decimalString,
+  unrealizedPnl: decimalString,
+  leverage: decimalString.nullable(),
+  liquidationPrice: decimalString.nullable(),
+});
+export type VenuePositionView = z.infer<typeof venuePositionView>;
+
+/**
+ * Trading by the signer's key: `enabled` when the venue lists it as an API wallet of the account,
+ * `unknown` when the signer cannot be asked.
+ */
+export const venueTradingState = z.enum(['enabled', 'not-enabled', 'unknown']);
+export type VenueTradingState = z.infer<typeof venueTradingState>;
+
+/** A managed wallet's account on Hyperliquid (Agents 3-5); amounts in USDC. */
+export const venueAccountResponse = z.object({
+  venue: z.string(),
+  network: venueNetwork,
+  /** The wallet's EVM address: the account on the venue. */
+  account: z.string(),
+  equity: decimalString,
+  withdrawable: decimalString,
+  marginUsed: decimalString,
+  /** USDC on the venue's spot side. */
+  spotUsdc: decimalString,
+  positions: z.array(venuePositionView),
+  trading: venueTradingState,
+  /** When the venue stops honouring the trading key; null without an expiry or when not enabled. */
+  tradingKeyExpiresAt: isoDate.nullable(),
+  /** How to deposit: USDC on Arbitrum to the venue's bridge. Null on the testnet (use its faucet). */
+  deposit: z
+    .object({
+      chain: z.string(),
+      asset: z.string(),
+      bridge: z.string(),
+      minimum: baseUnits,
+      decimals: z.number().int(),
+    })
+    .nullable(),
+});
+export type VenueAccountResponse = z.infer<typeof venueAccountResponse>;
+
+/** USDC in base units (6 decimals). */
+export const venueAmountBody = z.object({ amount: z.string().regex(/^[1-9]\d{0,17}$/) });
+export type VenueAmountBody = z.infer<typeof venueAmountBody>;

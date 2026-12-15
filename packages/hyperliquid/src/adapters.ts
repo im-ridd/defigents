@@ -30,6 +30,7 @@ import {
   FILLS_PER_PAGE,
   MAX_FILLS,
   type HyperliquidApi,
+  type RawClearinghouse,
   type RawFill,
   type RawLeaderboardRow,
   type RawPortfolio,
@@ -101,6 +102,27 @@ function curve(raw: RawPortfolio, window: CurveWindow): CurvePoint[] {
 }
 
 /** A trader's perp account on Hyperliquid, read by address from the public `info` API. */
+/** The open positions of the main perp market; closed ones (size 0) and odd coins left out. */
+export function positionsOf(raw: RawClearinghouse): PerpPosition[] {
+  return raw.assetPositions.flatMap(({ position: p }): PerpPosition[] => {
+    const asset = assetOf(p.coin);
+    const side = compareDecimals(p.szi, ZERO);
+    if (!asset || side === 0) return [];
+    return [
+      {
+        asset,
+        side: side < 0 ? 'short' : 'long',
+        size: abs(p.szi),
+        entryPrice: p.entryPx ?? undefined,
+        value: p.positionValue,
+        unrealizedPnl: p.unrealizedPnl,
+        leverage: p.leverage?.value,
+        liquidationPrice: p.liquidationPx ?? undefined,
+      },
+    ];
+  });
+}
+
 export class HyperliquidAccounts implements PerpAccountReader {
   readonly id: string;
   readonly venue: ChainId = HYPERLIQUID;
@@ -116,28 +138,11 @@ export class HyperliquidAccounts implements PerpAccountReader {
   /** Main perp market only: HIP-3 positions need one more request per deployer. */
   async account(address: TraderAddress): Promise<PerpAccount> {
     const raw = await this.#api.clearinghouse(address);
-    const positions = raw.assetPositions.flatMap(({ position: p }): PerpPosition[] => {
-      const asset = assetOf(p.coin);
-      const side = compareDecimals(p.szi, ZERO);
-      if (!asset || side === 0) return [];
-      return [
-        {
-          asset,
-          side: side < 0 ? 'short' : 'long',
-          size: abs(p.szi),
-          entryPrice: p.entryPx ?? undefined,
-          value: p.positionValue,
-          unrealizedPnl: p.unrealizedPnl,
-          leverage: p.leverage?.value,
-          liquidationPrice: p.liquidationPx ?? undefined,
-        },
-      ];
-    });
     return {
       venue: HYPERLIQUID,
       address,
       accountValue: raw.marginSummary.accountValue,
-      positions,
+      positions: positionsOf(raw),
       provenance: { source: this.id, fetchedAt: new Date(this.#clock.now()) },
     };
   }

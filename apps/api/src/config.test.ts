@@ -29,6 +29,13 @@ describe('loadConfig', () => {
     }
   });
 
+  it("reads the venues' network like the signer: the mainnet unless set, the testnet never in production", () => {
+    expect(loadConfig(base).venueNetwork).toBe('mainnet');
+    expect(loadConfig({ ...base, SIGNER_VENUE_NETWORK: '' }).venueNetwork).toBe('mainnet');
+    expect(loadConfig({ ...base, SIGNER_VENUE_NETWORK: 'testnet' }).venueNetwork).toBe('testnet');
+    expect(() => loadConfig({ ...base, NODE_ENV: 'production', SIGNER_VENUE_NETWORK: 'testnet' })).toThrow(ConfigError);
+  });
+
   it('takes the signer only with both its address and its token', () => {
     const token = 't'.repeat(32);
     expect(loadConfig(base).signer).toBeUndefined();

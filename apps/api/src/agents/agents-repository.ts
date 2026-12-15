@@ -321,6 +321,11 @@ export class AgentsRepository {
   }
 
   /** Platform events (the signer) go into the audit of every workspace the operator owns. */
+  /** One event of the workspace's Agents, outside any other change. */
+  async audit(ctx: TenantContext, event: AuditEvent): Promise<void> {
+    await withTenant(this.#db, ctx, (tx) => recordAudit(tx, ctx, event));
+  }
+
   async auditPlatform(userId: string, tenantIds: readonly string[], event: AuditEvent): Promise<void> {
     for (const tenantId of tenantIds) {
       await withTenant(this.#db, { tenantId, userId }, (tx) => recordAudit(tx, { tenantId, userId }, event));
