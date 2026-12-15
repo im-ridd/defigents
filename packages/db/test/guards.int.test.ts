@@ -42,14 +42,34 @@ const GLOBAL_TABLES = new Set([
 const SIGNER_TABLES: Record<string, readonly string[]> = {
   managed_keys: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
   signer_platform: ['SELECT', 'INSERT', 'UPDATE'],
+  venue_keys: ['SELECT', 'INSERT', 'UPDATE'],
+  venue_nonces: ['SELECT', 'INSERT', 'UPDATE'],
+  venue_signatures: ['SELECT', 'INSERT'],
 };
 /**
- * Columns of app tables the signer reads before signing (Agents 2): where a wallet may send funds
- * and whether it is paused. Read only, never written.
+ * Columns of app tables the signer reads before signing: where a wallet may send funds and whether
+ * it is paused (Agents 2), and the mandates of orders (Agents 3). Read only, never written.
  */
 const SIGNER_READS: Record<string, readonly string[]> = {
   agents_activations: ['paused_at', 'tenant_id'],
   managed_wallets: ['id', 'paused_at', 'state', 'tenant_id'],
+  trade_mandates: [
+    'cross_margin',
+    'expires_at',
+    'id',
+    'kind',
+    'managed_wallet_id',
+    'markets',
+    'max_leverage',
+    'max_order_notional',
+    'max_total_notional',
+    'network',
+    'reduce_only',
+    'revoked_at',
+    'sides',
+    'tenant_id',
+    'venue',
+  ],
   withdrawal_addresses: ['active_from', 'address', 'family', 'tenant_id'],
 };
 /** Global hypertables (no tenant data): readable by the app role, never writable. */

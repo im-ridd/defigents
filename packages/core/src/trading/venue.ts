@@ -25,14 +25,20 @@ export interface UnsignedVenueAction {
   readonly purpose: VenuePurpose;
   readonly key: VenueKey;
   readonly action: Readonly<Record<string, unknown>>;
-  /** The venue's nonce (Hyperliquid: milliseconds, unique per signer). */
-  readonly nonce: number;
   /** The venue refuses it after this; null when it has no such field. */
   readonly expiresAt: Date | null;
 }
 
+/**
+ * An action as the signer signed it: the signer writes the action again from what it checked, and
+ * picks the nonce itself (one counter per signing address), so a caller can never reuse one.
+ */
 export interface SignedVenueAction {
   readonly unsigned: UnsignedVenueAction;
+  /** The action exactly as signed: what goes to the venue. */
+  readonly action: Readonly<Record<string, unknown>>;
+  /** The venue's nonce (Hyperliquid: milliseconds, unique per signer). */
+  readonly nonce: number;
   /** As the signer returns it: `0x` r‖s‖v (EVM-style venues) or base58 (ed25519 venues). */
   readonly signature: string;
   /** The address that signed, when the venue wants it sent along. */

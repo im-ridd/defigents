@@ -9,6 +9,10 @@ import {
   managedKeys,
   managedWallets,
   signerPlatform,
+  tradeMandates,
+  venueKeys,
+  venueNonces,
+  venueSignatures,
   wallets,
   withdrawalAddresses,
 } from '../src/schema/index.ts';
@@ -435,5 +439,95 @@ describe('the operations of managed wallets (Agents 2)', () => {
       /row-level security/,
     );
     await expectDbRefusal(signer.db.execute(sql.raw('SELECT 1 FROM agent_operations')), /permission denied/, '42501');
+  });
+});
+
+describe('mandates and the trading tables (Agents 3)', () => {
+  const mandate = (ws: Workspace, walletId: string): typeof tradeMandates.$inferInsert => ({
+    tenantId: ws.tenantId,
+    walletId,
+    venue: 'venue:hyperliquid',
+    network: 'mainnet',
+    markets: [{ asset: 'venue:hyperliquid/perp:BTC', venueRef: '0', maxBuyPrice: null, minSellPrice: '90000' }],
+    sides: ['buy', 'sell'],
+    maxOrderNotional: '100',
+    maxTotalNotional: '300',
+    maxLeverage: 3,
+    expiresAt: new Date(Date.now() + 3_600_000),
+  });
+
+  it('are written by the app inside its workspace, and only revoked afterwards', async () => {
+    const walletId = await addManagedWallet(alice, 'active');
+    const [row] = await withTenant(app.db, alice, (tx) =>
+      tx.insert(tradeMandates).values(mandate(alice, walletId)).returning({ id: tradeMandates.id }),
+    );
+    const id = row?.id ?? '';
+    expect(
+      await withTenant(app.db, bob, (tx) => tx.select().from(tradeMandates).where(eq(tradeMandates.id, id))),
+    ).toEqual([]);
+    await expectDbRefusal(
+      withTenant(app.db, bob, (tx) => tx.insert(tradeMandates).values(mandate(alice, walletId))),
+      /row-level security/,
+    );
+    await withTenant(app.db, alice, (tx) =>
+      tx.update(tradeMandates).set({ revokedAt: new Date() }).where(eq(tradeMandates.id, id)),
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) =>
+        tx.update(tradeMandates).set({ maxTotalNotional: '1000000' }).where(eq(tradeMandates.id, id)),
+      ),
+      /permission denied/,
+      '42501',
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.delete(tradeMandates).where(eq(tradeMandates.id, id))),
+      /permission denied/,
+      '42501',
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) =>
+        tx.insert(tradeMandates).values({ ...mandate(alice, walletId), maxTotalNotional: '50' }),
+      ),
+      /trade_mandates_notional/,
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) =>
+        tx.insert(tradeMandates).values({ ...mandate(alice, walletId), sides: ['hold'] }),
+      ),
+      /trade_mandates_sides/,
+    );
+    const seen = await signer.db.execute(sql.raw(`SELECT max_total_notional FROM trade_mandates WHERE id = '${id}'`));
+    expect(seen.rows).toHaveLength(1);
+    await expectDbRefusal(
+      signer.db.execute(sql.raw('SELECT created_by FROM trade_mandates')),
+      /permission denied/,
+      '42501',
+    );
+  });
+
+  it("keep the signer's trading tables away from the app role", async () => {
+    for (const table of [venueKeys, venueNonces, venueSignatures]) {
+      await expectDbRefusal(
+        withTenant(app.db, alice, (tx) => tx.select().from(table)),
+        /permission denied/,
+        '42501',
+      );
+    }
+    await expectDbRefusal(signer.db.execute(sql.raw('DELETE FROM venue_signatures')), /permission denied/, '42501');
+  });
+
+  it("lose a wallet's trading keys and signatures together with the wallet", async () => {
+    const walletId = await addManagedWallet(alice, 'active');
+    const venue = { tenantId: alice.tenantId, walletId, venue: 'venue:hyperliquid', network: 'mainnet' };
+    await signer.db.insert(venueKeys).values({ ...venue, address: evm(), dek: 'd', secret: 's' });
+    await signer.db.insert(venueSignatures).values({ ...venue, purpose: 'venue-agent' });
+    await expectDbRefusal(
+      signer.db.insert(venueKeys).values({ ...venue, address: evm(), dek: 'd', secret: 's' }),
+      /venue_keys_active_idx/,
+      '23505',
+    );
+    await withTenant(app.db, alice, (tx) => tx.delete(managedWallets).where(eq(managedWallets.id, walletId)));
+    expect(await signer.db.select().from(venueKeys).where(eq(venueKeys.walletId, walletId))).toEqual([]);
+    expect(await signer.db.select().from(venueSignatures).where(eq(venueSignatures.walletId, walletId))).toEqual([]);
   });
 });

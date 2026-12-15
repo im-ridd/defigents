@@ -18,8 +18,8 @@ const PLATFORM: Readonly<Record<AgentsStatusResponse['signer'], { label: string;
 };
 
 /**
- * "Pause all" (ADR 0041): the signer signs nothing for the workspace's wallets. Pausing needs no
- * passkey, resuming does.
+ * "Pause all" (ADR 0041, 0042): no new risk for the workspace's wallets, only cancels and closing
+ * orders. Pausing needs no passkey, resuming does.
  */
 function PauseAll({
   tenantId,
@@ -47,7 +47,8 @@ function PauseAll({
     <div className="space-y-2">
       {paused ? (
         <Alert tone="warning">
-          All wallets are paused since {formatDateTime(status.pausedAt)}: nothing is signed for them.
+          All wallets are paused since {formatDateTime(status.pausedAt)}: no sends and no new positions. Cancels and
+          closing orders still go through.
         </Alert>
       ) : null}
       {error ? <Alert tone="error">{error}</Alert> : null}

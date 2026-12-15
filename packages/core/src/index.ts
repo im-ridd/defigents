@@ -457,6 +457,7 @@ export {
   type Mandate,
   type MandatedOrder,
   type MandatedSwap,
+  type MandateMarket,
   type MandateRefusal,
   type OrderMandate,
   type SwapMandate,

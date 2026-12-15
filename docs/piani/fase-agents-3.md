@@ -74,6 +74,33 @@
    - Secondo token per il motore, con i soli scopi che gli spettano.
    - Test: vettori di firma della testnet, azioni rifiutate (mercato fuori dal mandato, leva, tetti, rete
      sbagliata), ordine reduce-only in pausa.
+   - ✅ Fatto il 2026-12-15, non ancora in produzione:
+     - firma di Hyperliquid nel signer (msgpack, hash dell'azione, EIP-712), senza dipendenze nuove: i vettori
+       dell'SDK Python coincidono;
+     - rotte `/venues/agent`, `/sign/venue-order`, `/sign/venue-cancel`, `/sign/venue-withdraw`,
+       `/sign/venue-deposit`; il signer riscrive l'azione da ciò che ha controllato e **sceglie lui il nonce**
+       (`venue_nonces`, un contatore per indirizzo che firma);
+     - chiave di sola operatività: generata nel signer, cifrata con la sua "place" (wallet, piattaforma, rete,
+       indirizzo), nome `defigents`; il rinnovo crea sempre una chiave nuova e segna la vecchia `replaced`;
+       anche il cambio di passphrase la cifra di nuovo;
+     - `trade_mandates` (RLS forzata; l'app crea e può solo revocare), `venue_keys`, `venue_nonces` e
+       `venue_signatures` del solo signer; un mandato con i mercati illeggibili non copre nulla;
+     - tetti nella configurazione (`SIGNER_MAX_ORDER_NOTIONAL`, `SIGNER_MAX_DAILY_NOTIONAL`,
+       `SIGNER_MAX_ORDERS_PER_MINUTE`; senza valori 500 USDC, 2.000 USDC al giorno per wallet, 20 al minuto);
+     - testnet solo con `SIGNER_VENUE_NETWORK=testnet`, rifiutata in produzione;
+     - `SIGNER_ENGINE_TOKEN`: il motore raggiunge solo ordini e cancellazioni (403 `FORBIDDEN` sul resto);
+     - pausa nuova: in pausa passano cancellazioni, ordini reduce-only e prelievi verso il wallet stesso; si
+       fermano ordini che aprono, leva, depositi, nuove chiavi e invii. Testi dell'interfaccia aggiornati.
+   - Cambiato rispetto al piano:
+     - **limiti di prezzo per mercato nel mandato** (`maxBuyPrice`, `minSellPrice`) al posto di un solo prezzo
+       peggiore: prezzo limite × quantità limita quanto paga un acquisto, ma non quanto regala una vendita a un
+       prezzo basso. Una vendita che apre rischio vuole quindi un prezzo minimo. Aggiornato anche `core`;
+     - il mandato tiene l'id del mercato della piattaforma (`venueRef`, su Hyperliquid l'indice dell'asset): è ciò
+       che il signer confronta con l'azione;
+     - trailing stop e TWAP non sono ancora firmabili: si aggiungono quando il giro con i fondi ne avrà confermato
+       la forma (3-7);
+     - la leva si controlla quando la si cambia (`updateLeverage`): il signer non conosce la leva del conto,
+       quindi il motore la imposta prima del primo ordine su un mercato.
 5. **3-5 — Conto Hyperliquid del wallet gestito.**
    - Deposito di USDC da Arbitrum, prelievo verso il wallet stesso, autorizzazione della chiave di sola operatività
      al primo uso. Costruisce e invia il worker, come per gli invii; l'API chiede la passkey.

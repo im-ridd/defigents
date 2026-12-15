@@ -121,15 +121,13 @@ class TestVenue implements VenueAdapter {
   }
 
   #action(purpose: UnsignedVenueAction['purpose'], action: Json, now: Date): UnsignedVenueAction {
-    const nonce = now.getTime();
     return {
       venue: this.venue,
       network: this.network,
       purpose,
       key: 'trading',
       action,
-      nonce,
-      expiresAt: new Date(nonce + 10_000),
+      expiresAt: new Date(now.getTime() + 10_000),
     };
   }
 
@@ -156,7 +154,7 @@ class TestVenue implements VenueAdapter {
     const answer = await this.#http.json({
       url: EXCHANGE,
       method: 'POST',
-      body: { ...signed.unsigned.action, signature: signed.signature },
+      body: { action: signed.action, nonce: signed.nonce, signature: signed.signature },
     });
     if (text(answer, 'status') === 'err') throw new VenueRefusedError('rejected', 'the venue refused the action');
     return list(answer, 'statuses').map((s): SubmitOutcome => {
@@ -255,6 +253,8 @@ const orders = [
 
 const signed = (action: UnsignedVenueAction, signature: string): SignedVenueAction => ({
   unsigned: action,
+  action: action.action,
+  nonce: recordedAt.getTime(),
   signature,
   signer: ACCOUNT,
 });
@@ -263,7 +263,7 @@ const placing = new TestVenue(() => Promise.reject(new Error('no call')), new Ma
   recordedAt,
 );
 const exchange = (signature: string, answer: unknown): RecordedExchange => ({
-  request: { method: 'POST', url: EXCHANGE, body: { ...placing.action, signature } },
+  request: { method: 'POST', url: EXCHANGE, body: { action: placing.action, nonce: recordedAt.getTime(), signature } },
   response: { status: 200, body: answer },
 });
 
@@ -365,7 +365,9 @@ describeVenueAdapterContract('in-memory test venue', {
 
 const solana: ChainId = chainId('solana', '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp');
 const SOL = assetId(solana, 'slip44', '501');
-const USDC = assetId(solana, 'token', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
+/** The public mint of USDC on Solana. */
+const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const USDC = assetId(solana, 'token', USDC_MINT);
 const ROUTES = 'https://routes.test/build';
 
 class TestRoutes implements SwapRouteProvider {

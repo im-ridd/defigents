@@ -148,6 +148,20 @@ export function walletPlace(tenantId: string, walletId: string): string {
   return `${tenantId}:${walletId}`;
 }
 
+/**
+ * Where a trading key's sealed values belong (ADR 0042): its wallet, venue, network and address, so
+ * a key copied to another wallet, venue or row does not open.
+ */
+export function venueKeyPlace(
+  tenantId: string,
+  walletId: string,
+  venue: string,
+  network: string,
+  address: string,
+): string {
+  return `venue:${tenantId}:${walletId}:${venue}:${network}:${address}`;
+}
+
 const dekPlace = (place: string): string => `dek:${place}`;
 const secretPlace = (place: string): string => `secret:${place}`;
 

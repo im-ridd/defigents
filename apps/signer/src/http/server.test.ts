@@ -8,8 +8,9 @@ import type { LogFields } from '../log.ts';
 import { createVault } from '../vault/vault.ts';
 import { createSignerServer } from './server.ts';
 
-// Low-entropy stand-in: the signer only checks it is the same string.
+// Low-entropy stand-ins: the signer only checks it is the same string.
 const TOKEN = 'x'.repeat(40);
+const ENGINE = 'e'.repeat(40);
 const REF = { tenantId: TENANT_A, walletId: WALLET_1 };
 
 let server: Server;
@@ -24,6 +25,7 @@ beforeEach(async () => {
   server = createSignerServer({
     vault: createVault({ store, kdf: LIGHT_KDF }),
     apiToken: TOKEN,
+    engineToken: ENGINE,
     log: (event: string, fields?: LogFields) => logs.push(JSON.stringify({ event, ...fields })),
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -142,5 +144,42 @@ describe('signer HTTP API', () => {
     expect([garbage.status, errorCode(garbage.json)]).toEqual([422, 'TX_REFUSED']);
     const malformed = await call('/sign/transfer', { ...transfer(book), family: 'bitcoin' });
     expect(errorCode(malformed.json)).toBe('INVALID_REQUEST');
+  });
+
+  it('lets the engine reach only orders and cancels, and answers venue refusals with stable codes', async () => {
+    await call('/platform/initialize', { passphrase: PASSPHRASE });
+    await call('/wallets/import', { ...REF, secret: ABANDON });
+    store.signing.states.set(`${TENANT_A}:${WALLET_1}`, 'ready');
+    const venue = { ...REF, venue: 'venue:hyperliquid', network: 'mainnet' };
+    for (const path of ['/wallets/export', '/venues/agent', '/sign/venue-withdraw', '/sign/transfer', '/status']) {
+      const denied = await call(path, path === '/status' ? undefined : { ...venue, amount: '1' }, ENGINE);
+      expect([path, denied.status, errorCode(denied.json)]).toEqual([path, 403, 'FORBIDDEN']);
+    }
+    const cancel = { ...venue, action: { type: 'scheduleCancel' }, expiresAfter: null };
+    const noKey = await call('/sign/venue-cancel', cancel, ENGINE);
+    expect([noKey.status, errorCode(noKey.json)]).toEqual([409, 'NO_TRADING_KEY']);
+    expect((await call('/venues/agent', venue)).status).toBe(200);
+    const cancelled = await call('/sign/venue-cancel', cancel, ENGINE);
+    expect(cancelled.json).toMatchObject({ action: { type: 'scheduleCancel' }, expiresAfter: null });
+
+    const order = {
+      ...venue,
+      mandateId: null,
+      expiresAfter: null,
+      action: {
+        type: 'order',
+        grouping: 'na',
+        orders: [
+          { a: 0, b: true, p: '100000', s: '0.001', r: false, t: { limit: { tif: 'Gtc' } }, c: `0x${'1'.repeat(32)}` },
+        ],
+      },
+    };
+    const refused = await call('/sign/venue-order', order, ENGINE);
+    expect([refused.status, errorCode(refused.json)]).toEqual([403, 'MANDATE_REFUSED']);
+    const testnet = await call('/sign/venue-order', { ...order, network: 'testnet' }, ENGINE);
+    expect([testnet.status, errorCode(testnet.json)]).toEqual([422, 'ACTION_REFUSED']);
+    const extra = { ...order, action: { ...order.action, vaultAddress: '0x0' } };
+    expect(errorCode((await call('/sign/venue-order', extra, ENGINE)).json)).toBe('INVALID_REQUEST');
+    expect(logs.some((line) => line.includes('"code":"MANDATE_REFUSED"'))).toBe(true);
   });
 });

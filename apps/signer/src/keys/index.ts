@@ -10,6 +10,7 @@ export {
   openWalletSecret,
   rewrapDek,
   sealWalletSecret,
+  venueKeyPlace,
   walletPlace,
   type KdfParams,
   type PlatformKeyRecord,

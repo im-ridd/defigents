@@ -104,4 +104,89 @@ describe('the signer key store on PostgreSQL', () => {
     await owner.query('UPDATE agents_activations SET paused_at = now() WHERE tenant_id = $1', [ref.tenantId]);
     expect((await store.signingContext(ref, 'eip155')).wallet).toBe('paused');
   });
+
+  it('signs on a venue through the signer role: trading keys, mandates, usage and nonces', async () => {
+    const ref = await newWallet();
+    await owner.query(
+      `UPDATE managed_wallets SET state = 'active', evm_address = $2, confirmed_at = now() WHERE id = $1`,
+      [ref.walletId, '0x9858effd232b4033e47d90003d41ec34ecaeda94'],
+    );
+    await owner.query('INSERT INTO agents_activations (tenant_id, notice_version) VALUES ($1, 1)', [ref.tenantId]);
+    const vault = createVault({ store, kdf: LIGHT_KDF });
+    await vault.unlock('the next platform passphrase');
+    await vault.importWallet(ref, ABANDON);
+    const venue = { ...ref, venue: 'venue:hyperliquid', network: 'mainnet' as const };
+    const first = await vault.venues.approveAgent(venue);
+    const second = await vault.venues.approveAgent(venue);
+    const { rows: keys } = await owner.query<{ address: string; state: string }>(
+      'SELECT address, state FROM venue_keys WHERE managed_wallet_id = $1 ORDER BY created_at, state',
+      [ref.walletId],
+    );
+    expect(keys.map((k) => k.state).sort((a, b) => a.localeCompare(b))).toEqual(['active', 'replaced']);
+    expect(keys.find((k) => k.state === 'active')?.address).toBe(second.agentAddress);
+    expect(second.nonce).toBeGreaterThan(first.nonce);
+
+    const { rows: mandates } = await owner.query<{ id: string }>(
+      `INSERT INTO trade_mandates (tenant_id, managed_wallet_id, venue, network, markets, sides,
+         max_order_notional, max_total_notional, max_leverage, expires_at)
+       VALUES ($1, $2, 'venue:hyperliquid', 'mainnet', $3, ARRAY['buy'], 300, 500, 3, now() + interval '1 hour')
+       RETURNING id`,
+      [
+        ref.tenantId,
+        ref.walletId,
+        JSON.stringify([{ asset: 'venue:hyperliquid/perp:BTC', venueRef: '0', maxBuyPrice: null, minSellPrice: null }]),
+      ],
+    );
+    const mandateId = mandates[0]?.id ?? '';
+    expect(await store.readMandate(mandateId)).toMatchObject({ maxOrderNotional: '300', maxTotalNotional: '500' });
+    expect(await store.readMandate('not-a-uuid')).toBeUndefined();
+    const order = (size: string) =>
+      vault.venues.order({
+        ...venue,
+        mandateId,
+        expiresAfter: null,
+        action: {
+          type: 'order',
+          grouping: 'na',
+          orders: [
+            { a: 0, b: true, p: '100000', s: size, r: false, t: { limit: { tif: 'Ioc' } }, c: `0x${'2'.repeat(32)}` },
+          ],
+        },
+      });
+    const signed = await order('0.003');
+    expect((await order('0.002')).nonce).toBeGreaterThan(signed.nonce);
+    await expect(order('0.0001')).rejects.toThrow(/total-exceeded/u);
+    expect(await store.signedSoFar(venue, mandateId, new Date())).toEqual({
+      mandate: 500n * 10n ** 18n,
+      walletDay: 500n * 10n ** 18n,
+      walletMinute: 2,
+    });
+    expect(await store.signedSoFar(venue, null, new Date(Date.now() + 2 * 86_400_000))).toEqual({
+      mandate: 0n,
+      walletDay: 0n,
+      walletMinute: 0,
+    });
+
+    // A mandate whose markets do not read as expected covers nothing.
+    await owner.query(`UPDATE trade_mandates SET markets = '[{"asset": 1}]' WHERE id = $1`, [mandateId]);
+    expect(await store.readMandate(mandateId)).toBeUndefined();
+
+    // The passphrase change seals the trading keys again too, all or nothing.
+    expect(await vault.changePassphrase('the next platform passphrase', 'a third platform passphrase')).toBeGreaterThan(
+      2,
+    );
+    vault.lock();
+    await vault.unlock('a third platform passphrase');
+    const cancel = await vault.venues.cancel({ ...venue, action: { type: 'scheduleCancel' }, expiresAfter: null });
+    expect(cancel.signer).toBe(second.agentAddress);
+    const { rows: purposes } = await owner.query<{ purpose: string; n: number }>(
+      `SELECT purpose, count(*)::int AS n FROM venue_signatures WHERE managed_wallet_id = $1 GROUP BY purpose ORDER BY purpose`,
+      [ref.walletId],
+    );
+    expect(purposes).toEqual([
+      { purpose: 'venue-agent', n: 2 },
+      { purpose: 'venue-cancel', n: 1 },
+      { purpose: 'venue-order', n: 2 },
+    ]);
+  });
 });

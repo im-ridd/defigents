@@ -30,7 +30,7 @@ export const agentsStatusResponse = z.object({
   signer: signerAvailability,
   /** Owners and admins manage the wallets; viewers only see them. */
   canManage: z.boolean(),
-  /** "Pause all": since when the signer signs nothing for this workspace; null when running. */
+  /** "Pause all": since when the signer signs no new risk for this workspace (ADR 0042); null when running. */
   pausedAt: isoDate.nullable(),
 });
 export type AgentsStatusResponse = z.infer<typeof agentsStatusResponse>;
@@ -52,7 +52,7 @@ export const managedWalletView = z.object({
   createdAt: isoDate,
   confirmedAt: isoDate.nullable(),
   lastExportedAt: isoDate.nullable(),
-  /** Paused by the user: the signer signs nothing for it. Null when running. */
+  /** Paused by the user: no sends or new positions, only cancels and closing orders. Null when running. */
   pausedAt: isoDate.nullable(),
 });
 export type ManagedWalletView = z.infer<typeof managedWalletView>;

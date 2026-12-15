@@ -272,7 +272,7 @@ function ManageSheet({
         <button type="button" className={row} onClick={onTogglePause}>
           <span className="text-zinc-100">{wallet.pausedAt ? 'Resume' : 'Pause'}</span>
           <span className="text-xs text-zinc-500">
-            {wallet.pausedAt ? 'Needs your passkey' : 'Nothing is signed while paused'}
+            {wallet.pausedAt ? 'Needs your passkey' : 'No sends or new positions while paused'}
           </span>
         </button>
         <button

@@ -2,19 +2,23 @@ import pg from 'pg';
 import { z } from 'zod';
 import { KeyExistsError, WalletNotFoundError } from '../errors.ts';
 import { EnvelopeError, isAcceptableKdf } from '../keys/index.ts';
+import { parseUnits, formatUnits } from '../venues/decimal.ts';
+import type { MandateRecord } from '../venues/policy.ts';
 import type {
   KeyStore,
   PlatformRecord,
+  SealedPlace,
   SigningContext,
   SigningFamily,
   StoredKey,
+  VenueRef,
   WalletRef,
 } from '../vault/key-store.ts';
 
 /**
- * The signer's tables (migrations 0095–0096) through its own role `defigents_signer`, which can reach
- * nothing else but the few columns it checks before signing (migration 0103). Plain SQL with bound
- * parameters: the signer imports no workspace package (ADR 0041, rare restarts).
+ * The signer's tables (migrations 0095–0096, 0110) through its own role `defigents_signer`, which can
+ * reach nothing else but the few columns it checks before signing (migrations 0103, 0110). Plain SQL
+ * with bound parameters: the signer imports no workspace package (ADR 0041, rare restarts).
  */
 
 const kdfSchema = z.object({
@@ -29,6 +33,96 @@ function sqlState(error: unknown): string | undefined {
   if (typeof error !== 'object' || error === null) return undefined;
   const code = (error as { code?: unknown }).code;
   return typeof code === 'string' ? code : undefined;
+}
+
+const decimalText = z.string().refine((text) => parseUnits(text) !== undefined);
+
+const mandateRow = z.object({
+  id: z.string(),
+  tenant_id: z.string(),
+  managed_wallet_id: z.string(),
+  kind: z.string(),
+  venue: z.string(),
+  network: z.string(),
+  markets: z.array(
+    z.object({
+      asset: z.string(),
+      venueRef: z.string(),
+      maxBuyPrice: decimalText.nullable(),
+      minSellPrice: decimalText.nullable(),
+    }),
+  ),
+  sides: z.array(z.string()),
+  max_order_notional: z.string(),
+  max_total_notional: z.string(),
+  max_leverage: z.number().int(),
+  cross_margin: z.boolean(),
+  reduce_only: z.boolean(),
+  expires_at: z.date(),
+  revoked_at: z.date().nullable(),
+});
+
+/** A mandate row; one whose markets do not read as expected covers nothing. */
+function mandateOf(row: unknown): MandateRecord | undefined {
+  const parsed = mandateRow.safeParse(row);
+  if (!parsed.success) return undefined;
+  const m = parsed.data;
+  return {
+    id: m.id,
+    tenantId: m.tenant_id,
+    walletId: m.managed_wallet_id,
+    kind: m.kind,
+    venue: m.venue,
+    network: m.network,
+    markets: m.markets,
+    sides: m.sides,
+    // numeric(38,18) comes back with trailing zeros: the same value as a plain decimal.
+    maxOrderNotional: formatUnits(parseUnits(m.max_order_notional) ?? 0n),
+    maxTotalNotional: formatUnits(parseUnits(m.max_total_notional) ?? 0n),
+    maxLeverage: m.max_leverage,
+    crossMargin: m.cross_margin,
+    reduceOnly: m.reduce_only,
+    expiresAt: m.expires_at,
+    revokedAt: m.revoked_at,
+  };
+}
+
+/** Rewraps every data key of one table, inside the rotation's transaction. */
+async function rewrapTable(
+  client: pg.PoolClient,
+  table: 'managed_keys' | 'venue_keys',
+  rewrap: (place: SealedPlace, dek: string) => string,
+): Promise<number> {
+  if (table === 'managed_keys') {
+    const { rows } = await client.query<{ tenant_id: string; wallet_id: string; dek: string }>(
+      'SELECT tenant_id, wallet_id, dek FROM managed_keys',
+    );
+    for (const row of rows) {
+      const ref = { tenantId: row.tenant_id, walletId: row.wallet_id };
+      await client.query(
+        'UPDATE managed_keys SET dek = $1, updated_at = now() WHERE tenant_id = $2 AND wallet_id = $3',
+        [rewrap({ kind: 'wallet', ref }, row.dek), row.tenant_id, row.wallet_id],
+      );
+    }
+    return rows.length;
+  }
+  const { rows } = await client.query<{
+    id: string;
+    tenant_id: string;
+    managed_wallet_id: string;
+    venue: string;
+    network: 'mainnet' | 'testnet';
+    address: string;
+    dek: string;
+  }>('SELECT id, tenant_id, managed_wallet_id, venue, network, address, dek FROM venue_keys');
+  for (const row of rows) {
+    const ref = { tenantId: row.tenant_id, walletId: row.managed_wallet_id, venue: row.venue, network: row.network };
+    await client.query('UPDATE venue_keys SET dek = $1 WHERE id = $2', [
+      rewrap({ kind: 'venue', ref, address: row.address }, row.dek),
+      row.id,
+    ]);
+  }
+  return rows.length;
 }
 
 function platformOf(row: { salt: string; kdf: unknown; check_value: string }): PlatformRecord {
@@ -100,24 +194,16 @@ export function createPgKeyStore(connectionString: string): PgKeyStore {
       try {
         await client.query('BEGIN');
         // No key can be added meanwhile: it would stay sealed with the old platform key.
-        await client.query('LOCK TABLE managed_keys IN EXCLUSIVE MODE');
-        const { rows } = await client.query<{ tenant_id: string; wallet_id: string; dek: string }>(
-          'SELECT tenant_id, wallet_id, dek FROM managed_keys',
-        );
-        for (const row of rows) {
-          const dek = rewrap({ tenantId: row.tenant_id, walletId: row.wallet_id }, row.dek);
-          await client.query(
-            'UPDATE managed_keys SET dek = $1, updated_at = now() WHERE tenant_id = $2 AND wallet_id = $3',
-            [dek, row.tenant_id, row.wallet_id],
-          );
-        }
+        await client.query('LOCK TABLE managed_keys, venue_keys IN EXCLUSIVE MODE');
+        const count =
+          (await rewrapTable(client, 'managed_keys', rewrap)) + (await rewrapTable(client, 'venue_keys', rewrap));
         const updated = await client.query(
           'UPDATE signer_platform SET salt = $1, kdf = $2, check_value = $3, updated_at = now()',
           [record.salt, JSON.stringify(record.kdf), record.checkValue],
         );
         if (updated.rowCount !== 1) throw new Error('the platform key does not exist yet');
         await client.query('COMMIT');
-        return rows.length;
+        return count;
       } catch (error) {
         await client.query('ROLLBACK');
         throw error;
@@ -149,6 +235,106 @@ export function createPgKeyStore(connectionString: string): PgKeyStore {
         otherWallets: wallets.filter((w) => w.id !== ref.walletId && w.state === 'active').map((w) => w.id),
         book: book.map((b) => b.address),
       };
+    },
+
+    async readVenueKey(ref: VenueRef) {
+      const { rows } = await pool.query<{ address: string; dek: string; secret: string }>(
+        `SELECT address, dek, secret FROM venue_keys
+         WHERE tenant_id = $1 AND managed_wallet_id = $2 AND venue = $3 AND network = $4 AND state = 'active'`,
+        [ref.tenantId, ref.walletId, ref.venue, ref.network],
+      );
+      return rows[0];
+    },
+
+    async replaceVenueKey(ref, key) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(
+          `UPDATE venue_keys SET state = 'replaced', replaced_at = now()
+           WHERE tenant_id = $1 AND managed_wallet_id = $2 AND venue = $3 AND network = $4 AND state = 'active'`,
+          [ref.tenantId, ref.walletId, ref.venue, ref.network],
+        );
+        await client.query(
+          `INSERT INTO venue_keys (tenant_id, managed_wallet_id, venue, network, address, dek, secret)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [ref.tenantId, ref.walletId, ref.venue, ref.network, key.address, key.dek, key.secret],
+        );
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK');
+        if (sqlState(error) === '23503')
+          throw new WalletNotFoundError('no such wallet in this workspace', { cause: error });
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
+
+    async readMandate(id) {
+      try {
+        const { rows } = await pool.query(
+          `SELECT id, tenant_id, managed_wallet_id, kind, venue, network, markets, sides,
+                  max_order_notional::text, max_total_notional::text, max_leverage, cross_margin,
+                  reduce_only, expires_at, revoked_at
+           FROM trade_mandates WHERE id = $1`,
+          [id],
+        );
+        return mandateOf(rows[0]);
+      } catch (error) {
+        if (sqlState(error) === '22P02') return undefined;
+        throw error;
+      }
+    },
+
+    async signedSoFar(ref, mandateId, now) {
+      const { rows } = await pool.query<{ mandate: string; day: string; minute: number }>(
+        `SELECT
+           coalesce(sum(notional) FILTER (WHERE mandate_id = $3::uuid), 0)::text AS mandate,
+           coalesce(sum(notional) FILTER (WHERE signed_at > $4::timestamptz - interval '24 hours'), 0)::text AS day,
+           (count(*) FILTER (WHERE opening > 0 AND signed_at > $4::timestamptz - interval '1 minute'))::int AS minute
+         FROM venue_signatures
+         WHERE tenant_id = $1 AND managed_wallet_id = $2
+           AND (mandate_id = $3::uuid OR signed_at > $4::timestamptz - interval '24 hours')`,
+        [ref.tenantId, ref.walletId, mandateId, now],
+      );
+      const [row] = rows;
+      return {
+        mandate: parseUnits(row?.mandate ?? '0') ?? 0n,
+        walletDay: parseUnits(row?.day ?? '0') ?? 0n,
+        walletMinute: row?.minute ?? 0,
+      };
+    },
+
+    async recordSignature(record) {
+      const { ref } = record;
+      await pool.query(
+        `INSERT INTO venue_signatures
+           (tenant_id, managed_wallet_id, venue, network, purpose, mandate_id, opening, notional, signed_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          ref.tenantId,
+          ref.walletId,
+          ref.venue,
+          ref.network,
+          record.purpose,
+          record.mandateId,
+          record.opening,
+          formatUnits(record.notional),
+          record.at,
+        ],
+      );
+    },
+
+    async nextNonce(ref, signer, floor) {
+      const { rows } = await pool.query<{ last_nonce: string }>(
+        `INSERT INTO venue_nonces (venue, network, signer, last_nonce) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (venue, network, signer)
+           DO UPDATE SET last_nonce = greatest(venue_nonces.last_nonce + 1, EXCLUDED.last_nonce), updated_at = now()
+         RETURNING last_nonce::text`,
+        [ref.venue, ref.network, signer, floor],
+      );
+      return Number(rows[0]?.last_nonce);
     },
 
     close: () => pool.end(),

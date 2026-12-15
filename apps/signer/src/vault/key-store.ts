@@ -1,4 +1,5 @@
 import type { PlatformKeyRecord } from '../keys/index.ts';
+import type { MandateRecord, SignedSoFar } from '../venues/policy.ts';
 
 /** The platform key's stored record (ADR 0041): never the key or the passphrase. */
 export type PlatformRecord = PlatformKeyRecord;
@@ -32,6 +33,34 @@ export interface SigningContext {
   book: string[];
 }
 
+/** A wallet on a venue and network: where its trading key and nonces belong. */
+export interface VenueRef extends WalletRef {
+  /** CAIP-2 of the venue (`venue:hyperliquid`). */
+  venue: string;
+  network: 'mainnet' | 'testnet';
+}
+
+/** A trading key as stored: its lowercase address, its sealed data key and its sealed secret. */
+export interface StoredVenueKey extends StoredKey {
+  address: string;
+}
+
+export type VenuePurpose = 'venue-order' | 'venue-cancel' | 'venue-agent' | 'venue-withdraw' | 'venue-deposit';
+
+/** One signature on a venue, written before it leaves the signer. */
+export interface SignatureRecord {
+  ref: VenueRef;
+  purpose: VenuePurpose;
+  mandateId: string | null;
+  /** Orders that open risk, and their value in units of 10^-18 of the quote currency. */
+  opening: number;
+  notional: bigint;
+  at: Date;
+}
+
+/** Where a sealed data key belongs, for a passphrase change: a wallet's key or a trading key. */
+export type SealedPlace = { kind: 'wallet'; ref: WalletRef } | { kind: 'venue'; ref: VenueRef; address: string };
+
 /**
  * Where the signer keeps sealed values (the database in production, memory in tests). Implementations
  * raise `WalletNotFoundError` when the wallet row does not exist in that workspace and
@@ -47,6 +76,16 @@ export interface KeyStore {
    * Seals every data key again and replaces the platform record, all or nothing, while no key can be
    * added. Returns how many keys were rewrapped.
    */
-  rotatePlatform(record: PlatformRecord, rewrap: (ref: WalletRef, dek: string) => string): Promise<number>;
+  rotatePlatform(record: PlatformRecord, rewrap: (place: SealedPlace, dek: string) => string): Promise<number>;
   signingContext(ref: WalletRef, family: SigningFamily): Promise<SigningContext>;
+  /** The wallet's active trading key on the venue, if any. */
+  readVenueKey(ref: VenueRef): Promise<StoredVenueKey | undefined>;
+  /** Stores a new trading key; the active one, if any, becomes `replaced` (never used again). */
+  replaceVenueKey(ref: VenueRef, key: StoredVenueKey): Promise<void>;
+  readMandate(id: string): Promise<MandateRecord | undefined>;
+  /** What was signed in the mandate (null: none), and for the wallet over 24 hours and a minute. */
+  signedSoFar(ref: VenueRef, mandateId: string | null, now: Date): Promise<SignedSoFar>;
+  recordSignature(record: SignatureRecord): Promise<void>;
+  /** The next nonce of a signing address: above the last one given, and at least `floor`. */
+  nextNonce(ref: Pick<VenueRef, 'venue' | 'network'>, signer: string, floor: number): Promise<number>;
 }

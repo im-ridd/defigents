@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { SignerError } from '../errors.ts';
 import type { Logger } from '../log.ts';
 import type { Vault } from '../vault/vault.ts';
-import { ROUTES, type Route } from './routes.ts';
+import { ROUTES, type Caller, type Route } from './routes.ts';
 
 /** Largest accepted body: a phrase or key plus ids fit in far less. */
 const MAX_BODY_BYTES = 16 * 1024;
@@ -26,6 +26,11 @@ const STATUS_BY_CODE: Record<string, number> = {
   DESTINATION_NOT_ALLOWED: 403,
   WALLET_PAUSED: 423,
   WEAK_PASSPHRASE: 422,
+  FORBIDDEN: 403,
+  ACTION_REFUSED: 422,
+  MANDATE_REFUSED: 403,
+  PLATFORM_LIMIT: 429,
+  NO_TRADING_KEY: 409,
   SIGNER_LOCKED: 423,
   TOO_MANY_ATTEMPTS: 429,
 };
@@ -41,11 +46,18 @@ class HttpError extends SignerError {
 
 const digest = (value: string): Buffer => createHash('sha256').update(value).digest();
 
-/** Compares the bearer token in constant time (hashing first makes the lengths equal). */
-function authorized(request: IncomingMessage, expected: Buffer): boolean {
+/**
+ * Who presents the bearer token, compared in constant time with every known token (hashing first
+ * makes the lengths equal); undefined when it is none of them.
+ */
+function callerOf(request: IncomingMessage, tokens: ReadonlyMap<Caller, Buffer>): Caller | undefined {
   const header = request.headers.authorization ?? '';
-  const token = header.startsWith('Bearer ') ? header.slice('Bearer '.length) : '';
-  return timingSafeEqual(digest(token), expected);
+  const presented = digest(header.startsWith('Bearer ') ? header.slice('Bearer '.length) : '');
+  let found: Caller | undefined;
+  for (const [caller, expected] of tokens) {
+    if (timingSafeEqual(presented, expected)) found = caller;
+  }
+  return found;
 }
 
 async function readJson(request: IncomingMessage): Promise<unknown> {
@@ -96,7 +108,8 @@ function findRoute(method: string | undefined, path: string): Route {
   return found;
 }
 
-async function dispatch(vault: Vault, route: Route, request: IncomingMessage): Promise<unknown> {
+async function dispatch(vault: Vault, route: Route, caller: Caller, request: IncomingMessage): Promise<unknown> {
+  if (!route.callers.includes(caller)) throw new HttpError('FORBIDDEN', 'this caller may not use this route');
   const parsed = route.body.safeParse(await readJson(request));
   if (!parsed.success) throw new HttpError('INVALID_REQUEST', 'invalid request body');
   return route.handle(vault, parsed.data as never);
@@ -105,6 +118,8 @@ async function dispatch(vault: Vault, route: Route, request: IncomingMessage): P
 export interface SignerServerOptions {
   vault: Vault;
   apiToken: string;
+  /** The engine's own token (ADR 0042): it reaches only the routes of orders and cancels. */
+  engineToken?: string;
   log: Logger;
 }
 
@@ -113,7 +128,8 @@ export interface SignerServerOptions {
  * nothing about the state; every other route needs the bearer token. Bodies are never logged.
  */
 export function createSignerServer(options: SignerServerOptions): Server {
-  const expected = digest(options.apiToken);
+  const tokens = new Map<Caller, Buffer>([['api', digest(options.apiToken)]]);
+  if (options.engineToken !== undefined) tokens.set('engine', digest(options.engineToken));
 
   const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const started = performance.now();
@@ -126,8 +142,9 @@ export function createSignerServer(options: SignerServerOptions): Server {
         send(response, 200, { status: 'ok' });
         return;
       }
-      if (!authorized(request, expected)) throw new HttpError('UNAUTHORIZED', 'missing or wrong token');
-      send(response, 200, await dispatch(options.vault, findRoute(request.method, path), request));
+      const caller = callerOf(request, tokens);
+      if (!caller) throw new HttpError('UNAUTHORIZED', 'missing or wrong token');
+      send(response, 200, await dispatch(options.vault, findRoute(request.method, path), caller, request));
     } catch (error) {
       const result = failure(error);
       status = result.status;

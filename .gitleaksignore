@@ -41,3 +41,7 @@ cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/
 # The web3.js documentation example private key in the signer's transfer test: a public test key,
 # flagged by the KEY constant name; now derived at run time. Not a secret.
 3de6c5dfec3f89319c1b592628e2309e203ff5c5:apps/signer/src/signing/transfer.test.ts:generic-api-key:23
+# The public mint of USDC on Solana in two tests of Agents 3-3, flagged as generic-api-key by the 'token'
+# asset namespace on the same line (checked 2026-12-15). Not a secret; the lines were rewritten in 3-4.
+807293dc576f197fd8b753b02ed638069bad2af6:packages/core/src/trading/mandate.test.ts:generic-api-key:82
+807293dc576f197fd8b753b02ed638069bad2af6:packages/providers/src/testing/contracts-trading.test.ts:generic-api-key:368

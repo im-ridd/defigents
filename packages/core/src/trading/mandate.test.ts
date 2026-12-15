@@ -19,12 +19,12 @@ const mandate: OrderMandate = {
   kind: 'orders',
   id: 'm1',
   venue: HYPERLIQUID,
-  markets: [BTC],
+  markets: [{ asset: BTC, venueRef: '0', maxBuyPrice: d('100000'), minSellPrice: null }],
   sides: ['buy'],
   maxOrderNotional: d('500'),
   maxTotalNotional: d('800'),
-  worstPrice: d('100000'),
   maxLeverage: 3,
+  crossMargin: false,
   reduceOnly: false,
   expiresAt: new Date(now.getTime() + 3_600_000),
 };
@@ -51,7 +51,10 @@ describe('order mandates', () => {
       'wrong-venue',
     ]);
     expect(orderMandateRefusals(mandate, { ...order, market: ETH }, d('0'), null, now)).toEqual(['market']);
-    expect(orderMandateRefusals(mandate, { ...order, side: 'sell' }, d('0'), null, now)).toEqual(['side']);
+    expect(orderMandateRefusals(mandate, { ...order, side: 'sell' }, d('0'), null, now)).toEqual([
+      'side',
+      'worse-price',
+    ]);
     expect(orderMandateRefusals(mandate, { ...order, size: d('0.006') }, d('0'), null, now)).toEqual([
       'order-too-large',
     ]);
@@ -62,12 +65,27 @@ describe('order mandates', () => {
     expect(orderMandateRefusals(mandate, order, d('0'), 4, now)).toEqual(['leverage']);
   });
 
-  it('reads the worst price the other way for sells, and holds a stop mandate to reduce-only', () => {
-    const stops: OrderMandate = { ...mandate, sides: ['sell'], worstPrice: d('90000'), reduceOnly: true };
+  it('reads the bound the other way for sells, and holds a stop mandate to reduce-only', () => {
+    const markets = [{ asset: BTC, venueRef: '0', maxBuyPrice: null, minSellPrice: d('90000') }];
+    const stops: OrderMandate = { ...mandate, sides: ['sell'], markets, reduceOnly: true };
     const stop = { ...order, side: 'sell' as const, price: d('90000'), reduceOnly: true };
     expect(orderMandateRefusals(stops, stop, d('0'), null, now)).toEqual([]);
     expect(orderMandateRefusals(stops, { ...stop, price: d('89999') }, d('0'), null, now)).toEqual(['worse-price']);
     expect(orderMandateRefusals(stops, { ...stop, reduceOnly: false }, d('0'), null, now)).toEqual(['reduce-only']);
+  });
+
+  it('wants a floor for a sell that opens risk, and none for a buy or a reducing sell', () => {
+    const open: OrderMandate = {
+      ...mandate,
+      sides: ['buy', 'sell'],
+      markets: [{ asset: BTC, venueRef: '0', maxBuyPrice: null, minSellPrice: null }],
+    };
+    const sell = { ...order, side: 'sell' as const, price: d('1'), size: d('0.001') };
+    expect(orderMandateRefusals(open, sell, d('0'), null, now)).toEqual(['worse-price']);
+    expect(orderMandateRefusals(open, { ...sell, reduceOnly: true }, d('0'), null, now)).toEqual([]);
+    expect(orderMandateRefusals(open, { ...order, price: d('150000'), size: d('0.001') }, d('0'), null, now)).toEqual(
+      [],
+    );
   });
 
   it('asks a mandate only of what opens risk', () => {
@@ -79,7 +97,9 @@ describe('order mandates', () => {
 describe('swap mandates', () => {
   const solana = chainId('solana', '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp');
   const sol = assetId(solana, 'slip44', '501');
-  const usdc = assetId(solana, 'token', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
+  // The public mint of USDC on Solana.
+  const mint = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  const usdc = assetId(solana, 'token', mint);
   const swapMandate: SwapMandate = {
     kind: 'swap',
     id: 's1',

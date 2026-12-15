@@ -10,19 +10,34 @@ import { notionalOf, type OrderSide } from './instrument.ts';
  * has its own, written again, and is the authority. Reducing risk needs no mandate.
  */
 
+/**
+ * A market a mandate allows, with the prices that bound its orders. Value is counted as limit price
+ * × size, which bounds what a buy pays but not what a sell gives away: a sell that opens risk needs a
+ * floor, or a low limit could sell at a loss to whoever waits on the other side.
+ */
+export interface MandateMarket {
+  /** The market as an asset (`perpAssetId`). */
+  readonly asset: AssetId;
+  /** The venue's own id of the market, the one written in its actions (Hyperliquid: the asset index). */
+  readonly venueRef: string;
+  /** A buy may not pay more (null: not bounded here, the risk engine's band only). */
+  readonly maxBuyPrice: DecimalString | null;
+  /** A sell may not take less; required for sells that open risk. */
+  readonly minSellPrice: DecimalString | null;
+}
+
 export interface OrderMandate {
   readonly kind: 'orders';
   readonly id: string;
   readonly venue: ChainId;
-  /** Markets allowed, as assets (`perpAssetId`). */
-  readonly markets: readonly AssetId[];
+  readonly markets: readonly MandateMarket[];
   readonly sides: readonly OrderSide[];
   /** Largest value of one order and of all orders signed in it, in the quote currency. */
   readonly maxOrderNotional: DecimalString;
   readonly maxTotalNotional: DecimalString;
-  /** A buy may not pay more, a sell may not take less (null: the risk engine's band only). */
-  readonly worstPrice: DecimalString | null;
   readonly maxLeverage: number;
+  /** Isolated margin unless set. */
+  readonly crossMargin: boolean;
   /** A mandate for stops and take profits on a position: its orders must only reduce. */
   readonly reduceOnly: boolean;
   readonly expiresAt: Date;
@@ -80,9 +95,13 @@ export function needsMandate(order: Pick<MandatedOrder, 'reduceOnly'>): boolean 
   return !order.reduceOnly;
 }
 
-function worse(side: OrderSide, price: DecimalString, worst: DecimalString): boolean {
-  const order = compareDecimals(price, worst);
-  return side === 'buy' ? order > 0 : order < 0;
+/** Whether the price is beyond the market's bound for that side; an opening sell needs a floor. */
+function worse(market: MandateMarket, order: MandatedOrder): boolean {
+  if (order.side === 'buy') {
+    return market.maxBuyPrice !== null && compareDecimals(order.price, market.maxBuyPrice) > 0;
+  }
+  if (market.minSellPrice === null) return !order.reduceOnly;
+  return compareDecimals(order.price, market.minSellPrice) < 0;
 }
 
 /**
@@ -99,13 +118,14 @@ export function orderMandateRefusals(
   const refusals: MandateRefusal[] = [];
   if (now.getTime() >= mandate.expiresAt.getTime()) refusals.push('expired');
   if (order.venue !== mandate.venue) refusals.push('wrong-venue');
-  if (!mandate.markets.includes(order.market)) refusals.push('market');
+  const market = mandate.markets.find((m) => m.asset === order.market);
+  if (!market) refusals.push('market');
   if (!mandate.sides.includes(order.side)) refusals.push('side');
   if (mandate.reduceOnly && !order.reduceOnly) refusals.push('reduce-only');
   const notional = notionalOf(order.size, order.price);
   if (compareDecimals(notional, mandate.maxOrderNotional) > 0) refusals.push('order-too-large');
   if (compareDecimals(addDecimals(used, notional), mandate.maxTotalNotional) > 0) refusals.push('total-exceeded');
-  if (mandate.worstPrice !== null && worse(order.side, order.price, mandate.worstPrice)) refusals.push('worse-price');
+  if (market && worse(market, order)) refusals.push('worse-price');
   if (leverage !== null && leverage > mandate.maxLeverage) refusals.push('leverage');
   return refusals;
 }

@@ -57,3 +57,4 @@ export {
   withdrawalAddresses,
 } from './agents.ts';
 export { alerts, telegramLinkCodes, telegramLinks } from './alerts.ts';
+export { tradeMandates, venueKeys, venueNonces, venueSignatures } from './trading.ts';

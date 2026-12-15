@@ -14,6 +14,8 @@ export interface LogFields {
   count?: number;
   host?: string;
   port?: number;
+  /** The venue network signed for. */
+  network?: string;
 }
 
 export type Logger = (event: string, fields?: LogFields) => void;

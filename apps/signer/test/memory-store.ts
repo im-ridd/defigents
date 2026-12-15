@@ -1,10 +1,14 @@
 import { KeyExistsError, WalletNotFoundError } from '../src/errors.ts';
+import type { MandateRecord } from '../src/venues/policy.ts';
 import type {
   KeyStore,
   PlatformRecord,
+  SignatureRecord,
   SigningContext,
   SigningFamily,
   StoredKey,
+  StoredVenueKey,
+  VenueRef,
   WalletRef,
 } from '../src/vault/key-store.ts';
 
@@ -17,6 +21,11 @@ export interface MemoryStore extends KeyStore {
     states: Map<string, SigningContext['wallet']>;
     book: { tenantId: string; family: SigningFamily; address: string }[];
   };
+  /** Trading keys, active and replaced, in the order they were made. */
+  venueKeys: (StoredVenueKey & VenueRef & { state: 'active' | 'replaced' })[];
+  mandates: Map<string, MandateRecord>;
+  signatures: SignatureRecord[];
+  nonces: Map<string, number>;
 }
 
 export function createMemoryStore(): MemoryStore {
@@ -25,9 +34,48 @@ export function createMemoryStore(): MemoryStore {
   const keys = new Map<string, StoredKey & WalletRef>();
   const id = (ref: WalletRef): string => `${ref.tenantId}:${ref.walletId}`;
   const signing: MemoryStore['signing'] = { states: new Map(), book: [] };
+  const venueKeys: MemoryStore['venueKeys'] = [];
+  const mandates = new Map<string, MandateRecord>();
+  const signatures: SignatureRecord[] = [];
+  const nonces = new Map<string, number>();
+  const sameVenue = (a: VenueRef, b: VenueRef): boolean =>
+    a.tenantId === b.tenantId && a.walletId === b.walletId && a.venue === b.venue && a.network === b.network;
   return {
     keys,
     signing,
+    venueKeys,
+    mandates,
+    signatures,
+    nonces,
+    readVenueKey: (ref) => Promise.resolve(venueKeys.find((k) => k.state === 'active' && sameVenue(k, ref))),
+    replaceVenueKey(ref, key) {
+      if (!wallets.has(id(ref))) return Promise.reject(new WalletNotFoundError('no such wallet'));
+      for (const k of venueKeys) if (k.state === 'active' && sameVenue(k, ref)) k.state = 'replaced';
+      venueKeys.push({ ...ref, ...key, state: 'active' });
+      return Promise.resolve();
+    },
+    readMandate: (mandateId) => Promise.resolve(mandates.get(mandateId)),
+    signedSoFar(ref, mandateId, now) {
+      const own = signatures.filter((s) => s.ref.tenantId === ref.tenantId && s.ref.walletId === ref.walletId);
+      const since = (ms: number): SignatureRecord[] => own.filter((s) => s.at.getTime() > now.getTime() - ms);
+      return Promise.resolve({
+        mandate: own
+          .filter((s) => mandateId !== null && s.mandateId === mandateId)
+          .reduce((n, s) => n + s.notional, 0n),
+        walletDay: since(86_400_000).reduce((n, s) => n + s.notional, 0n),
+        walletMinute: since(60_000).filter((s) => s.opening > 0).length,
+      });
+    },
+    recordSignature(record) {
+      signatures.push(record);
+      return Promise.resolve();
+    },
+    nextNonce(ref, signer, floor) {
+      const key = `${ref.venue}:${ref.network}:${signer}`;
+      const next = Math.max((nonces.get(key) ?? 0) + 1, floor);
+      nonces.set(key, next);
+      return Promise.resolve(next);
+    },
     signingContext(ref, family) {
       const others = [...signing.states]
         .filter(([key, state]) => key.startsWith(`${ref.tenantId}:`) && key !== id(ref) && state !== 'unavailable')
@@ -53,10 +101,11 @@ export function createMemoryStore(): MemoryStore {
     },
     readKey: (ref) => Promise.resolve(keys.get(id(ref))),
     rotatePlatform(record, rewrap) {
-      const next = new Map([...keys].map(([k, v]) => [k, { ...v, dek: rewrap(v, v.dek) }]));
+      const next = new Map([...keys].map(([k, v]) => [k, { ...v, dek: rewrap({ kind: 'wallet', ref: v }, v.dek) }]));
       for (const [k, v] of next) keys.set(k, v);
+      for (const key of venueKeys) key.dek = rewrap({ kind: 'venue', ref: key, address: key.address }, key.dek);
       platform = record;
-      return Promise.resolve(next.size);
+      return Promise.resolve(next.size + venueKeys.length);
     },
   };
 }

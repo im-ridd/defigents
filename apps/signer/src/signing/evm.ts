@@ -16,7 +16,7 @@ export const MAX_TRANSFER_GAS = 2_000_000n;
 
 const ETH = 10n ** 18n;
 /** ETH-based rollups with cheap gas: a transfer costs well under a cent. */
-const ROLLUP_CEILING = ETH / 500n;
+export const ROLLUP_CEILING = ETH / 500n;
 
 /**
  * The chains transfers may be signed on, with the most a transfer may pay in fees there (gas limit ×
@@ -96,9 +96,13 @@ function transferOf(chainId: bigint, to: string, value: bigint, data: Uint8Array
 /**
  * Reads an unsigned EIP-1559 transaction (`0x02 || rlp([chainId, nonce, maxPriorityFeePerGas,
  * maxFeePerGas, gasLimit, to, value, data, accessList])`) and keeps it only if it is a plain
- * transfer with a sensible gas limit and no access list.
+ * transfer with a sensible gas limit and no access list, on a chain of `ceilings` (by default the
+ * chains transfers may be signed on).
  */
-export function parseEvmTransaction(raw: Uint8Array): ParsedEvmTransaction {
+export function parseEvmTransaction(
+  raw: Uint8Array,
+  ceilings: ReadonlyMap<bigint, bigint> = MAX_FEE_BY_CHAIN,
+): ParsedEvmTransaction {
   if (raw[0] !== TYPE_EIP1559) refuse('only EIP-1559 transactions can be signed');
   const decoded = rlpDecode(raw.subarray(1));
   if (!Array.isArray(decoded) || decoded.length !== 9) refuse('the transaction does not have nine fields');
@@ -107,7 +111,7 @@ export function parseEvmTransaction(raw: Uint8Array): ParsedEvmTransaction {
   rlpInteger(nonce);
   rlpInteger(tip);
   const chainId = rlpInteger(chainField);
-  const ceiling = MAX_FEE_BY_CHAIN.get(chainId) ?? refuse('transfers are not enabled on this chain');
+  const ceiling = ceilings.get(chainId) ?? refuse('transfers are not enabled on this chain');
   const gas = rlpInteger(gasField);
   if (gas === 0n || gas > MAX_TRANSFER_GAS) refuse('the gas limit does not fit a transfer');
   if (gas * rlpInteger(maxFee) > ceiling) refuse('the fee could exceed the ceiling of this chain');

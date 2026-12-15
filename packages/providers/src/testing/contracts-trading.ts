@@ -71,7 +71,6 @@ export interface VenueAdapterContract {
 
 function expectActionFor(adapter: VenueAdapter, action: UnsignedVenueAction, now: Date): void {
   expect(action).toMatchObject({ venue: adapter.venue, network: adapter.network, key: 'trading' });
-  expect(Number.isSafeInteger(action.nonce) && action.nonce > 0).toBe(true);
   if (action.expiresAt !== null) expect(action.expiresAt.getTime()).toBeGreaterThan(now.getTime());
 }
 

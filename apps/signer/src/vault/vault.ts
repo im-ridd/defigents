@@ -1,10 +1,12 @@
 import {
   AlreadyInitializedError,
   KeyNotFoundError,
+  NoTradingKeyError,
   NotAPhraseError,
   NotInitializedError,
   SignerLockedError,
 } from '../errors.ts';
+import { evmAddressFromPrivateKey } from '../keys/derivation.ts';
 import {
   addressesOf,
   confirmationMatches,
@@ -23,6 +25,7 @@ import {
   rewrapDek,
   sealWalletSecret,
   signingKeysOf,
+  venueKeyPlace,
   walletPlace,
   wipe,
   wipeSecret,
@@ -35,8 +38,10 @@ import {
   type WalletAddresses,
 } from '../keys/index.ts';
 import { signTransfer, type SignedTransfer, type TransferRequest } from '../signing/transfer.ts';
+import { DEFAULT_CAPS } from '../venues/caps.ts';
+import { createVenueSigner, type TradingKey, type VenueSettings, type VenueSigner } from '../venues/venue-signer.ts';
 import { createAttemptLimiter, type AttemptLimiter } from './attempts.ts';
-import type { KeyStore, PlatformRecord, WalletRef } from './key-store.ts';
+import type { KeyStore, PlatformRecord, SealedPlace, VenueRef, WalletRef } from './key-store.ts';
 import { createSerialQueue } from './serial.ts';
 
 export type SignerState = 'uninitialized' | 'locked' | 'unlocked';
@@ -73,6 +78,8 @@ export interface Vault {
   signingKeys(ref: WalletRef): Promise<SigningKeys>;
   /** Signs one plain transfer to an allowed destination (Agents 2), or refuses it. */
   signTransfer(request: TransferRequest): Promise<SignedTransfer>;
+  /** Signing on venues (Agents 3): trading keys, orders, cancels, deposits and withdrawals. */
+  venues: VenueSigner;
 }
 
 export interface VaultOptions {
@@ -80,10 +87,21 @@ export interface VaultOptions {
   /** Argon2id parameters for new platform keys (tests use lighter ones). */
   kdf?: KdfParams;
   limiter?: AttemptLimiter;
+  /** Venues: the network signed for and the platform's caps (default: mainnet, default caps). */
+  venues?: VenueSettings;
+  /** The clock of venue signatures (tests move it). */
+  now?: () => Date;
 }
 
 /** Five wrong passphrases in fifteen minutes pause unlocking. */
 const DEFAULT_LIMITER = { maxFailures: 5, windowMs: 15 * 60_000 };
+
+const placeOf = (place: SealedPlace): string =>
+  place.kind === 'wallet'
+    ? walletPlace(place.ref.tenantId, place.ref.walletId)
+    : venueKeyPlace(place.ref.tenantId, place.ref.walletId, place.ref.venue, place.ref.network, place.address);
+
+const venueKeyId = (ref: VenueRef): string => `${ref.tenantId}:${ref.walletId}:${ref.venue}:${ref.network}`;
 
 /**
  * The signer's key holder (ADR 0039, 0041). In memory while unlocked: the platform key (KEK) and the
@@ -97,9 +115,12 @@ export function createVault(options: VaultOptions): Vault {
   const serial = createSerialQueue();
   let kek: Uint8Array | undefined;
   const ready = new Map<string, SigningKeys>();
+  const trading = new Map<string, TradingKey>();
   const forgetSigningKeys = (): void => {
     for (const keys of ready.values()) wipeSigningKeys(keys);
     ready.clear();
+    for (const key of trading.values()) wipe(key.privateKey);
+    trading.clear();
   };
 
   const requireKek = (): Uint8Array => {
@@ -171,6 +192,51 @@ export function createVault(options: VaultOptions): Vault {
     return keys;
   };
 
+  /** The active trading key of a wallet on a venue, opened once and kept until the signer locks. */
+  const tradingKey = async (ref: VenueRef): Promise<TradingKey> => {
+    const id = venueKeyId(ref);
+    const known = trading.get(id);
+    if (known) {
+      requireKek();
+      return known;
+    }
+    const key = requireKek();
+    const stored = await store.readVenueKey(ref);
+    if (!stored) throw new NoTradingKeyError('this wallet has no trading key on the venue yet');
+    const place = venueKeyPlace(ref.tenantId, ref.walletId, ref.venue, ref.network, stored.address);
+    const bytes = openWalletSecret(key, place, stored);
+    let secret: ManagedSecret | undefined;
+    try {
+      secret = decodeSecret(bytes);
+      if (secret.kind !== 'evm-key') throw new NoTradingKeyError('the stored trading key is not readable');
+      if (evmAddressFromPrivateKey(secret.privateKey).toLowerCase() !== stored.address) {
+        throw new NoTradingKeyError('the stored trading key does not match its address');
+      }
+      // Locked meanwhile: nothing may stay in memory.
+      if (!kek) throw new SignerLockedError('the signer is locked');
+      const opened = { address: stored.address, privateKey: Uint8Array.from(secret.privateKey) };
+      trading.set(id, opened);
+      return opened;
+    } finally {
+      if (secret) wipeSecret(secret);
+      wipe(bytes);
+    }
+  };
+
+  /** Seals a new trading key and makes it the active one; the old one is forgotten here too. */
+  const storeTradingKey = async (ref: VenueRef, privateKey: Uint8Array, address: string): Promise<void> => {
+    const place = venueKeyPlace(ref.tenantId, ref.walletId, ref.venue, ref.network, address);
+    const plaintext = encodeSecret({ kind: 'evm-key', privateKey });
+    try {
+      await store.replaceVenueKey(ref, { address, ...sealWalletSecret(requireKek(), place, plaintext) });
+    } finally {
+      wipe(plaintext);
+    }
+    const old = trading.get(venueKeyId(ref));
+    if (old) wipe(old.privateKey);
+    trading.delete(venueKeyId(ref));
+  };
+
   return {
     async state() {
       if (kek) return 'unlocked';
@@ -211,8 +277,8 @@ export function createVault(options: VaultOptions): Vault {
         if (!same) throw new WrongPassphraseError('wrong passphrase');
         const created = await createPlatformKey(next, kdf);
         try {
-          const count = await store.rotatePlatform(created.record, (ref, dek) =>
-            rewrapDek(oldKek, created.kek, walletPlace(ref.tenantId, ref.walletId), dek),
+          const count = await store.rotatePlatform(created.record, (place, dek) =>
+            rewrapDek(oldKek, created.kek, placeOf(place), dek),
           );
           kek = created.kek;
           wipe(oldKek);
@@ -258,5 +324,13 @@ export function createVault(options: VaultOptions): Vault {
     signingKeys,
     signTransfer: (request) =>
       signTransfer({ signingKeys, signingContext: (ref, family) => store.signingContext(ref, family) }, request),
+    venues: createVenueSigner({
+      store,
+      settings: options.venues ?? { network: 'mainnet', caps: DEFAULT_CAPS },
+      now: options.now ?? (() => new Date()),
+      signingKeys,
+      tradingKey,
+      storeTradingKey,
+    }),
   };
 }

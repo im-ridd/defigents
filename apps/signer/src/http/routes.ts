@@ -1,29 +1,39 @@
 import { z } from 'zod';
+import { cancelActionSchema, orderActionSchema } from '../venues/hyperliquid/actions.ts';
 import type { Vault } from '../vault/vault.ts';
 
 /**
- * The signer's internal API (ADR 0039, 0041), reached only by the API over a private Docker network.
- * Every route is a POST with a JSON body (or a GET without one) and answers JSON. The tenant always
- * travels with the wallet: a key is found only under the workspace that owns it.
+ * The signer's internal API (ADR 0039, 0041, 0042), reached only by the API and the engine over a
+ * private Docker network, each with its own token. Every route is a POST with a JSON body (or a GET
+ * without one) and answers JSON. The tenant always travels with the wallet: a key is found only
+ * under the workspace that owns it.
  */
 
 const uuid = z.uuid();
 const walletRef = z.object({ tenantId: uuid, walletId: uuid });
 const passphrase = z.string().min(1).max(1024);
 
+/** Who calls: the API (everything) or the engine (orders and cancels only, ADR 0042). */
+export type Caller = 'api' | 'engine';
+
 export interface Route {
   method: 'GET' | 'POST';
   path: string;
   body: z.ZodType;
+  callers: readonly Caller[];
   handle: (vault: Vault, body: never) => Promise<unknown>;
 }
+
+const API_ONLY: readonly Caller[] = ['api'];
+const TRADING: readonly Caller[] = ['api', 'engine'];
 
 const route = <S extends z.ZodType>(
   method: Route['method'],
   path: string,
   body: S,
   handle: (vault: Vault, body: z.infer<S>) => Promise<unknown>,
-): Route => ({ method, path, body, handle });
+  callers: readonly Caller[] = API_ONLY,
+): Route => ({ method, path, body, callers, handle });
 
 const ok = { ok: true } as const;
 
@@ -44,6 +54,13 @@ const transferRequest = z.discriminatedUnion('family', [
     destination: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/u),
   }),
 ]);
+
+/** A wallet on a venue; the signer refuses any network but the one it is configured for. */
+const venueRef = walletRef.extend({
+  venue: z.string().min(1).max(64),
+  network: z.enum(['mainnet', 'testnet']),
+});
+const expiresAfter = z.number().int().positive().nullable();
 
 export const ROUTES: readonly Route[] = [
   route('GET', '/status', z.undefined(), async (vault) => ({ state: await vault.state() })),
@@ -81,4 +98,33 @@ export const ROUTES: readonly Route[] = [
   ),
   route('POST', '/wallets/export', walletRef, async (vault, body) => ({ secret: await vault.exportWallet(body) })),
   route('POST', '/sign/transfer', transferRequest, (vault, body) => vault.signTransfer(body)),
+  route('POST', '/venues/agent', venueRef, (vault, body) => vault.venues.approveAgent(body)),
+  route(
+    'POST',
+    '/sign/venue-order',
+    venueRef.extend({ mandateId: uuid.nullable(), action: orderActionSchema, expiresAfter }),
+    (vault, body) => vault.venues.order(body),
+    TRADING,
+  ),
+  route(
+    'POST',
+    '/sign/venue-cancel',
+    venueRef.extend({ action: cancelActionSchema, expiresAfter }),
+    (vault, body) => vault.venues.cancel(body),
+    TRADING,
+  ),
+  route('POST', '/sign/venue-withdraw', venueRef.extend({ amount: z.string().min(1).max(40) }), (vault, body) =>
+    vault.venues.withdraw(body),
+  ),
+  route(
+    'POST',
+    '/sign/venue-deposit',
+    venueRef.extend({
+      transaction: z
+        .string()
+        .regex(/^0x[0-9a-fA-F]+$/u)
+        .max(4096),
+    }),
+    (vault, body) => vault.venues.deposit(body),
+  ),
 ];

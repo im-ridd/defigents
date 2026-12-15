@@ -282,7 +282,7 @@ export class AgentsService {
   }
 
   /**
-   * Pauses or resumes one wallet (kill switch, ADR 0039): the signer signs nothing for a paused
+   * Pauses or resumes one wallet (kill switch, ADR 0039): the signer signs no new risk for a paused
    * wallet. Pausing lowers the risk and needs no passkey; resuming does.
    */
   async setWalletPaused(

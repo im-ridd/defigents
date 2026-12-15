@@ -60,7 +60,10 @@ export class DestinationNotAllowedError extends SignerError {
   readonly code = 'DESTINATION_NOT_ALLOWED';
 }
 
-/** The wallet or its whole workspace is paused, or the wallet is not active (kill switch, ADR 0039). */
+/**
+ * The wallet or its whole workspace is paused (kill switch, ADR 0039): no new risk. Since Agents 3
+ * (ADR 0042) cancels, reduce-only orders and withdrawals back to the wallet still pass.
+ */
 export class WalletPausedError extends SignerError {
   readonly code = 'WALLET_PAUSED';
 }
@@ -68,4 +71,27 @@ export class WalletPausedError extends SignerError {
 /** The stored key is not a recovery phrase, so there are no words to confirm. */
 export class NotAPhraseError extends SignerError {
   readonly code = 'NOT_A_PHRASE';
+}
+
+/**
+ * A venue action the signer will not sign: malformed, for another network than the one it signs
+ * for, or not what its purpose allows.
+ */
+export class ActionRefusedError extends SignerError {
+  readonly code = 'ACTION_REFUSED';
+}
+
+/** An order that opens risk outside any active mandate of the wallet (ADR 0042). */
+export class MandateRefusedError extends SignerError {
+  readonly code = 'MANDATE_REFUSED';
+}
+
+/** Over a cap of the platform (per order, per wallet per day, per minute): no mandate goes beyond them. */
+export class PlatformLimitError extends SignerError {
+  readonly code = 'PLATFORM_LIMIT';
+}
+
+/** The wallet has no trading key on this venue yet: it has to be created and approved first. */
+export class NoTradingKeyError extends SignerError {
+  readonly code = 'NO_TRADING_KEY';
 }

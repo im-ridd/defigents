@@ -225,6 +225,21 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
 3. **Agents 5 — funding:** spot contro perp su Hyperliquid, poi perp contro perp con la seconda piattaforma.
 4. **Agents 6 — task degli airdrop:** swap, bridge e depositi delle schede, con gli scopi del signer già pronti.
 
+### Note dall'implementazione del signer (3-4, 2026-12-15)
+- **Limiti di prezzo per mercato.** Il valore di un ordine è prezzo limite × quantità: limita quanto paga un
+  acquisto, non quanto regala una vendita a un prezzo basso. Ogni mercato del mandato ha quindi `maxBuyPrice` e
+  `minSellPrice`, e una vendita che apre rischio senza prezzo minimo si rifiuta.
+- **Il mandato nomina il mercato come lo scrive la piattaforma** (`venueRef`, su Hyperliquid l'indice dell'asset),
+  accanto all'asset CAIP: il signer non ha la tabella dei mercati e confronta l'id scritto nell'azione.
+- **Il nonce lo sceglie il signer**, con un contatore per indirizzo che firma: nessun chiamante può riusarne uno.
+- **In pausa passano anche i prelievi** dalla piattaforma verso il wallet stesso: la destinazione è fissa e i fondi
+  tornano a casa. Si fermano depositi, nuove chiavi di sola operatività e cambi di leva.
+- **La leva si controlla quando cambia** (`updateLeverage` dentro un mandato, isolata se il mandato non dice
+  altrimenti). Il signer non conosce la leva corrente del conto: il motore la imposta prima del primo ordine.
+- Firmabili per ora: ordini limit e trigger con id cliente obbligatorio, cancellazioni (per id e per id cliente),
+  cancellazione programmata, leva, approvazione della chiave, prelievo, deposito su Bridge2 da 5 USDC in su.
+  Trailing e TWAP dopo il giro con i fondi della testnet.
+
 ## Alternative scartate
 - **Chiave di sola operatività nel motore** (ADR 0040 com'era): qualche millisecondo in meno per ordine, ma un
   motore compromesso userebbe la chiave senza limiti.

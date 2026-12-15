@@ -764,6 +764,20 @@
       "when": 1797331346833,
       "tag": "0108_alerts_telegram_security",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1797343374441,
+      "tag": "0109_trading_mandates",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797343383293,
+      "tag": "0110_trading_mandates_security",
+      "breakpoints": true
     }
   ]
 }

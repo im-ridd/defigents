@@ -31,7 +31,7 @@ export const agentsActivations = pgTable('agents_activations', {
   noticeVersion: integer('notice_version').notNull(),
   activatedBy: uuid('activated_by').references(() => users.id, { onDelete: 'set null' }),
   activatedAt: timestamp('activated_at', { withTimezone: true }).notNull().defaultNow(),
-  /** "Pause all" (ADR 0041): the signer signs nothing for the workspace while set. */
+  /** "Pause all" (ADR 0041, 0042): while set the signer signs no new risk for the workspace. */
   pausedAt: timestamp('paused_at', { withTimezone: true }),
 });
 
@@ -60,7 +60,7 @@ export const managedWallets = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
     lastExportedAt: timestamp('last_exported_at', { withTimezone: true }),
-    /** Paused by the user (kill switch of the wallet, ADR 0039): the signer signs nothing for it. */
+    /** Paused by the user (kill switch, ADR 0039, 0042): no new risk, only cancels and closing orders. */
     pausedAt: timestamp('paused_at', { withTimezone: true }),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
