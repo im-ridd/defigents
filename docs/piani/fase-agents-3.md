@@ -29,7 +29,11 @@
      quota; per l'utente invio confermato o fallito, wallet in pausa. Gli avvisi di ordini, mandati, riconciliazione
      e liquidazione arrivano con i loro blocchi.
    - Preferenze per categoria (acceso o spento) nella pagina dell'account.
-2. **3-2 — Spike di esecuzione** (in `spikes/`, risultati in `docs/research/05-esecuzione.md`).
+2. **3-2 — Spike di esecuzione** (in `spikes/execution/`, risultati in
+   [docs/research/05-esecuzione.md](../research/05-esecuzione.md)). ✅ Fatto il 2026-12-15, tranne il giro con i
+   fondi della testnet (servono USDC finti da un conto che ha depositato sulla mainnet). Proposte: Pacifica come
+   seconda piattaforma, KyberSwap (più Velora) come aggregatore EVM, Jupiter `/build`; trailing nativo su
+   Hyperliquid.
    - **Hyperliquid, sulla testnet:**
      - firma delle azioni (EIP-712 e codifica dell'azione) con le librerie del signer (`@noble`);
      - id cliente dell'ordine, scadenza dell'ordine, take profit e stop nativi legati alla posizione, TWAP,

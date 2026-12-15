@@ -1,0 +1,213 @@
+# Spike di esecuzione (Agents 3-2, 2026-12-15)
+
+Domande del [piano Agents 3](../piani/fase-agents-3.md), blocco 3-2:
+
+- il signer sa firmare le azioni di Hyperliquid con le librerie che ha già?
+- cosa offre Hyperliquid tra tipi d'ordine, chiavi di sola operatività, flussi, limiti e latenze?
+- come si verificano gli swap di Jupiter e di un aggregatore EVM?
+- quale seconda piattaforma perp conviene?
+- quale prezzo usare per gli ordini sintetici?
+
+**Metodo**
+- Documentazione ufficiale, scaricata in markdown il 2026-12-15.
+- Chiamate vere: testnet di Hyperliquid e Pacifica, API pubbliche degli aggregatori e di Jupiter.
+- Le firme le fa una chiave usa e getta generata dallo spike, senza fondi. Si usano solo indirizzi pubblici noti, mai quelli dell'utente.
+- Il codice sta in [`spikes/execution/`](../../spikes/execution/README.md) (fuori dal workspace). Le chiavi usa e getta stanno in `spikes/execution/output/`, che git ignora.
+
+## 1. Hyperliquid
+
+### Firma con le sole librerie del signer
+- `spikes/execution/src/hl/sign.mjs` usa solo `@noble/curves` e `@noble/hashes`, le stesse versioni del signer, e implementa tre cose (circa 200 righe):
+  - un msgpack ridotto: mappe con chiavi stringa, liste, stringhe, interi, booleani, nil;
+  - l'hash dell'azione L1: `keccak(msgpack(azione) ‖ nonce u64 ‖ flag vault [‖ vault] [‖ 0x00 ‖ expiresAfter u64])`;
+  - EIP-712 per i due schemi:
+    - "Agent" `{source, connectionId}` con dominio `Exchange`, chainId 1337, per ordini, cancellazioni, leva, TWAP, trailing e scheduleCancel;
+    - `HyperliquidSignTransaction` per le azioni firmate dall'utente (prelievo, invii, `approveAgent`), con `signatureChainId` 0x66eee.
+- **Tutti i 21 vettori di prova dell'SDK Python ufficiale coincidono** (`tests/signing_test.py`), su mainnet e testnet, compresi vault, cloid, trigger, prelievo e invio di USDC.
+- **Testnet, con la chiave usa e getta** (senza fondi): l'API risponde "User or API Wallet `<indirizzo>` does not exist", dove l'indirizzo è quello recuperato dalla firma. È sempre stato il nostro per tutte queste azioni:
+  - ordine GTC con cloid;
+  - ordine con `expiresAfter`;
+  - TP/SL legati alla posizione;
+  - `trailingStop`, `twapOrder`, `scheduleCancel`, `cancelByCloid`, `updateLeverage`;
+  - `approveAgent`, che risponde "Must deposit before performing actions", con il nostro indirizzo.
+- **Conseguenza:** il signer firma Hyperliquid senza dipendenze nuove. Riceve l'azione strutturata, la controlla, la codifica e la firma da sé, come prevede l'ADR 0042. Le prove del blocco 3-4 partono da questi vettori.
+- **Attenzioni:**
+  - l'ordine dei campi conta (msgpack mantiene l'ordine di inserimento);
+  - gli importi viaggiano come stringhe decimali senza zeri finali;
+  - gli indirizzi vanno in minuscolo;
+  - un errore di firma non dice cosa è sbagliato, ma restituisce un indirizzo diverso dal nostro.
+
+### Tipi d'ordine e funzioni (documentazione, verificata dove indicato)
+
+| Funzione | C'è? | Note |
+|---|---|---|
+| Limit GTC, IOC, ALO (post-only), market (IOC aggressivo) | sì | Nozionale minimo 10 USDC. Prezzo con al massimo 5 cifre significative e `6 − szDecimals` decimali. |
+| Reduce-only | sì | |
+| Id cliente (`cloid`, 128 bit) | sì | Lettura per cloid con `orderStatus`; cancellazione con `cancelByCloid`. |
+| Scadenza dell'azione (`expiresAfter`) | sì | Scaduta, costa 5 volte il limite per indirizzo. |
+| TP/SL nativi | sì | `grouping: normalTpsl`: legati all'ordine padre (OCO), messi solo se il padre si esegue tutto. `positionTpsl`: legati alla posizione, che seguono la quantità. Scattano sul mark; in versione market hanno il 10% di slittamento massimo. |
+| **Trailing stop nativo** | **sì** | Azione `trailingStop`: distanza in % o in prezzo, prezzo di attivazione facoltativo, sul mark. **Nell'ADR 0042 era sintetico**: ora può essere nativo. |
+| TWAP | sì | Da 5 minuti a 7 giorni, totale minimo 100 USDC, sotto-ordini ogni 30 secondi o più, slittamento massimo 3%. |
+| Cancellazione programmata | sì | `scheduleCancel` cancella tutti gli ordini aperti all'ora data (almeno 5 secondi dopo). Al massimo 10 scatti al giorno. **Da verificare con i fondi** se cancella anche TP/SL e trailing: se sì, come dead man's switch lascerebbe le posizioni senza stop. |
+| Modifica | sì | `modify`, `batchModify`. |
+| Sotto-conti e vault | sì | `vaultAddress` nell'azione. |
+
+### Chiavi di sola operatività (agent wallet)
+- Si autorizzano con `approveAgent`, firmato dalla chiave principale. Per conto si possono avere una chiave senza nome e fino a 3 con nome, più 2 per ogni sotto-conto.
+- La scadenza si scrive nel nome (`valid_until <ms>`), al massimo 180 giorni.
+- Una chiave nuova senza nome sostituisce la precedente; una con lo stesso nome la sostituisce. La documentazione chiede di **non riusare mai l'indirizzo di una chiave revocata**: i suoi nonce possono essere cancellati e le vecchie firme tornerebbero valide. Al rinnovo il signer genera sempre una chiave nuova.
+- **Una chiave di sola operatività non può prelevare né trasferire.** È scritto nella documentazione, ma la prova (`withdraw3` e `usdSend` firmati dall'agente) è nel giro con i fondi, ancora da fare.
+- **Nonce:**
+  - si tengono i 100 più alti per firmatario (la chiave di sola operatività ha i suoi);
+  - ogni nonce nuovo deve superare il più piccolo dei 100 e non essere mai stato usato;
+  - deve stare tra T − 2 giorni e T + 1 giorno.
+
+  Basta un contatore atomico per chiave, portato avanti all'ora in millisecondi, che il signer tiene da sé.
+
+### Deposito e prelievo
+- **Deposito:** si mandano USDC nativi su Arbitrum (`0xaf88…5831`) al contratto Bridge2 (`0x2df1c51e09aecf9cacb7bc98cb1742757f163df7`), che li accredita al mittente in meno di un minuto.
+  - **Sotto i 5 USDC si perdono:** il signer deve rifiutare un deposito sotto i 5 USDC.
+  - È un normale `transfer` di un token: lo scopo `venue-deposit` è un invio verso un indirizzo fisso, che il signer sa già controllare.
+  - La documentazione chiama questo ponte "legacy" e consiglia il CCTP di Circle, ma è ancora molto usato: 84 depositi in 20.000 blocchi (circa 1,4 ore) il 2026-12-15. Il CCTP (approve + `depositForBurn`) resta un'opzione per dopo.
+  - Testnet: Bridge2 `0x08cfc1B6b2dCF36A1480b99353A354AA8AC56f89` su Arbitrum Sepolia, token `USDC2` `0x1baAbB04529D43a73232B713C0FE471f7c7334d5` (letti dal contratto).
+- **Prelievo:** azione `withdraw3` firmata dalla chiave principale, senza transazione su Arbitrum. Costa 1 USDC e arriva in 3–5 minuti. Il signer controlla che la destinazione sia il wallet stesso.
+- **Faucet della testnet:** 1.000 USDC finti solo agli indirizzi che hanno già depositato sulla mainnet. La chiave usa e getta non li riceve: servono USDC mandati da un conto che ha usato il faucet (vedi "Da completare").
+
+### Flussi websocket (misurati per 20 secondi sulla testnet e sulla mainnet, dal PC)
+- Connessione aperta in circa 0,5 secondi; prima risposta a una sottoscrizione in circa 0,25–0,45 secondi.
+- `ping` → `pong` in circa 0,25 secondi. Il server chiude la connessione dopo 60 secondi senza messaggi.
+- Riconnessione: nuova connessione in circa 0,5 secondi, primo libro dopo 0,24 secondi.
+- Le richieste (`post`) passano anche dal websocket, sia le letture sia le azioni firmate, in circa 0,26 secondi.
+
+| Flusso (BTC, mainnet) | Messaggi al secondo | Note |
+|---|---|---|
+| `bbo` (miglior denaro e lettera) | ~4 | Il più rapido per il prezzo. |
+| `trades` | ~2,7 | |
+| `activeAssetCtx` (mark, funding, OI) | ~1 | |
+| `l2Book` | 0,1–0,3 | Meno frequente del previsto: per gli scatti usare `bbo` o il mark. |
+| `allMids` | ~0,1 | Grosso: 50–230 KiB in 20 secondi. |
+| `clearinghouseState`, `openOrders` (utente) | ~0,25 | Una fotografia ogni circa 4 secondi. |
+| `userFills` (utente) | — | Il primo messaggio è una fotografia (`isSnapshot`). |
+
+### Limiti
+- **Per IP:**
+  - 1.200 punti di peso al minuto in REST: un'azione pesa 1 (+1 ogni 40 nel batch); `l2Book`, `allMids`, `clearinghouseState` e `orderStatus` pesano 2; le altre letture 20;
+  - websocket: al massimo 10 connessioni, 1.000 sottoscrizioni, 2.000 messaggi al minuto;
+  - **al massimo 10 utenti diversi nei flussi per utente.**
+- **Per indirizzo:** 10.000 azioni iniziali, più 1 per ogni USDC scambiato. A limite raggiunto resta un'azione ogni 10 secondi; le cancellazioni hanno un margine in più. In alternativa `reserveRequestWeight` compra azioni a 0,0005 USDC l'una.
+  - Un wallet piccolo che opera molto se le consuma presto: il risk engine deve contare le azioni.
+- **Ordini aperti:** 1.000 per utente.
+- **Conseguenza per il motore (nuova rispetto all'ADR 0042):** con un solo IP, i flussi per utente reggono al massimo 10 wallet gestiti con conto su Hyperliquid. Oltre i 10 servono altre strade:
+  - letture REST periodiche: `clearinghouseState` pesa 2, quindi 100 wallet ogni 10 secondi costano 1.200 al minuto, cioè tutto il limite;
+  - più IP in uscita;
+  - un nodo Hyperliquid in sola lettura.
+
+  Da scrivere nel blocco 3-6; per la beta i 10 bastano.
+
+### Latenze (5 richieste per tipo, con curl)
+
+| Da | Lettura (`l2Book`) | Azione (`/exchange`) |
+|---|---|---|
+| PC dell'utente (Italia) | 0,26–0,37 s | 0,27–0,28 s |
+| VPS (Hetzner) | 0,29–0,34 s | 0,30–0,42 s |
+
+- La connessione TLS si chiude in Europa (CDN) in 35–75 ms; il resto è il viaggio verso i server di Hyperliquid.
+- La documentazione dà una mediana di 0,2 secondi per chi sta vicino ai server.
+- **Dal VPS ogni azione costa circa 0,3 secondi.** Basta per ordini manuali, stop e strategie su candele; non per fare market making.
+- Obiettivo proposto per la 3-7: intento → accettazione sotto 1 secondo al 95° percentile, da misurare nel Log.
+
+## 2. Swap
+
+### Jupiter (Solana)
+- **Swap API V2** su `api.jup.ag/swap/v2`. La V1 (`/quote`, `/swap-instructions`) è da migrare.
+- Senza chiave: 0,5 richieste al secondo. Con la chiave gratuita del portale, di più.
+- `/build` restituisce le istruzioni grezze e nessuna commissione di Jupiter. `/order` restituisce una transazione già fatta, che passa anche dagli RFQ (JupiterZ) e non si può modificare. **Per noi `/build`**: costruisce il worker, controlla il signer.
+- **Cosa decodifica il signer senza fidarsi dell'API** (`spikes/execution/src/swap/jupiter.mjs`, provato su SOL→USDC e USDC→BONK):
+  - programma Jupiter v6 `JUP6Lkb…`, istruzione `shared_accounts_route_v2`, riconosciuta dal discriminatore Anchor;
+  - i campi fissi stanno all'inizio dei dati: `in_amount`, `quoted_out_amount`, `slippage_bps`, `platform_fee_bps`;
+  - minimo ricevuto = `quoted − quoted × slippage / 10.000`, identico a `otherAmountThreshold` dell'API;
+  - il conto che riceve è all'indice 5 ed è l'ATA del wallet per il token d'uscita (ricalcolato dallo spike); il firmatario è solo il wallet.
+- **Istruzioni accessorie** da ammettere una per una nel decodificatore:
+  - prezzo del compute budget;
+  - creazione idempotente dell'ATA del wallet;
+  - `transfer` di SOL verso il proprio conto WSOL e `syncNative`;
+  - `closeAccount` del WSOL verso il wallet.
+- **Attenzione alle lookup table** (4–5 per swap): un conto preso da una lookup table non è scritto nel messaggio e il signer, senza RPC, non lo può leggere. Regola: wallet, ATA d'origine e ATA di destinazione devono stare tra le chiavi scritte nel messaggio, altrimenti il signer rifiuta. Il worker compila il messaggio da sé e le tiene fuori dalle lookup table.
+
+### Aggregatori EVM (USDC → WETH su Arbitrum, 100 USDC, provati senza chiave)
+
+| Aggregatore | Senza chiave | Reti | Commissione | Calldata decodificabile | Spender da approvare |
+|---|---|---|---|---|---|
+| **KyberSwap** | sì, 3 richieste/s con `x-client-id` | 18 (Ethereum, Arbitrum, Base, BNB, OP, Polygon, Avalanche, Linea, Sonic, Berachain, Unichain, **HyperEVM**, Monad…) | nessuna | **sì**: `swap(SwapExecutionParams)`, la descrizione contiene token d'ingresso e d'uscita, importo, `minReturnAmount`, `dstReceiver`; letti dallo spike | router `0x6131B5fa…37b5` |
+| **Velora** (ex ParaSwap) | sì, 1/s e 5.000 al giorno | 10+ | commissione partner di 0,01% nella risposta di prova | **sì**: `swapExactAmountIn(executor, GenericData{…, toAmount = minimo, beneficiary})`; altre funzioni per alcune route | Augustus v6.2 `0x6a000f20…1068` |
+| **LI.FI** | sì, ma 200 richieste ogni 2 ore | molte, anche cross-chain | **0,25%** senza accordo | sì (`swapTokens…V3`: `receiver`, `minAmountOut`), ma molte facet | diamond `0x1231DEB6…4EaE` |
+| 0x | no: chiave gratuita | molte | dipende dal piano | da documentazione: Settler con `(recipient, buyToken, minAmountOut)`; non provato | AllowanceHolder |
+| 1inch | no: chiave gratuita | molte | — | da documentazione: `swap(executor, desc, data)` sì, le varianti `unoswap` impacchettano gli indirizzi; non provato | router v6 |
+| Odos | API non raggiungibile il 2026-12-15 (errore Cloudflare 1033, anche la documentazione) | — | — | `swapCompact` ha una codifica compressa, difficile da decodificare | — |
+| OpenOcean | bloccato da Cloudflare (403) da questo IP | — | — | — | — |
+
+- Risultato della prova:
+  - minimo ricevuto: Kyber 0,071579 WETH, Velora 0,071596, LI.FI 0,071419 (con la sua commissione);
+  - destinatario sempre il wallet che chiedeva;
+  - Kyber e Velora hanno risposto in 0,3–1,5 secondi.
+- **Proposta: KyberSwap come aggregatore EVM**, con Velora come seconda route dietro la stessa capacità: due decodificatori nel signer. È gratis, non ha commissione, ha più reti (anche HyperEVM) e il calldata si legge.
+  - Il signer controlla: router della rete nella lista, `dstReceiver` = wallet, token e importo, `minReturnAmount` non sotto il prezzo peggiore del mandato, nessun destinatario di commissioni.
+  - L'approvazione è dell'importo esatto verso il router.
+  - Il router stesso garantisce che il destinatario riceva almeno il minimo, oppure la transazione fallisce.
+
+## 3. Seconda piattaforma perp
+
+| | **Pacifica** | Lighter | Extended | Aster | dYdX v4 |
+|---|---|---|---|---|---|
+| Rete | Solana | zk-rollup su Ethereum (e Robinhood Chain) | Arc, la L1 di Circle (da Starknet il 22/10/2026) | BNB Chain / sua chain | Cosmos |
+| Chiave di sola operatività | **sì**: "API Agent Keys", legate dal wallet principale; collegamento e revoca solo dal principale (i prelievi da verificare) | sì: ECDSA secp256k1, con whitelist di mercati, scadenza e IP; i prelievi tornano solo al proprietario | sì (chiavi Stark) | sì (API wallet) | sì (authenticator) |
+| Firma | **ed25519 su JSON compatto con chiavi ordinate**: il signer ha già ed25519 (Solana) | tx con hash Poseidon, solo con la loro libreria Go/WASM, anche con le chiavi ECDSA | Stark (Pedersen): libreria nuova nel signer | da approfondire | protobuf Cosmos, firma secp256k1 |
+| Testnet | **sì**, `test-api.pacifica.fi`, provata | sì | sì | sì (Aster Chain) | sì |
+| Punti | **sì**, 10M a settimana, in corso | solo su Robinhood Chain | sì | sì (stage 6) | no |
+| Funzioni native | limit, stop, TP/SL, TWAP; OCO, trailing e scale tra le "strategie" (da verificare se passano dall'API) | limit, stop, TWAP | da approfondire | da approfondire | da approfondire |
+
+- **Pacifica provata** (`spikes/execution/src/perp/pacifica.mjs`) con una chiave usa e getta:
+  - un ordine firmato bene arriva fino al controllo del conto ("Account must have registered … first deposit");
+  - lo stesso ordine con la firma sbagliata riceve "signature_verification_failed";
+  - dunque lo schema di firma è giusto.
+  - Limiti: 100 crediti al minuto senza chiave di configurazione, 300 con la chiave, di più con il livello di commissioni.
+- **Proposta: Pacifica.** È l'unica che il signer firma con quello che ha già, ha testnet e punti attivi, e la segui già tra gli airdrop.
+  - Il deposito passa da un programma Solana: un decodificatore in più, da studiare nel blocco della piattaforma.
+  - Lighter è interessante per le restrizioni delle chiavi, ma obbliga a portare la loro libreria di firma nel signer.
+
+## 4. Prezzo di riferimento per gli ordini sintetici sugli swap
+
+Il mid della mainnet di Hyperliquid confrontato con lo swap eseguibile nello stesso momento (3 campioni):
+
+| | Hyperliquid (mid del perp) | Swap | Differenza |
+|---|---|---|---|
+| SOL | 55,87 | Jupiter, 1 SOL → USDC: 55,82–55,85 | da −2,6 a −9,5 bps |
+| ETH | 1.390,5 | Kyber su Arbitrum, 1 WETH → USDC: 1.389,5–1.389,8 | da −4,4 a −7,3 bps |
+
+**Proposta, in due fasi:**
+1. **Scatto:** sul prezzo in streaming di Hyperliquid (`bbo` o mark), per gli asset che ci sono. È gratis, aggiornato più volte al secondo e vicino allo swap entro una decina di bps sui grandi.
+   - Per gli asset che non ci sono: preventivo dell'aggregatore a intervalli, con i limiti di sopra (Jupiter 0,5/s senza chiave, Kyber 3/s).
+   - I prezzi del database (ogni 15 minuti) sono troppo lenti.
+2. **Esecuzione:** preventivo nuovo, con minimo ricevuto pari al prezzo peggiore scelto dall'utente (nel mandato). Se il preventivo è sotto, non si esegue e si avvisa, come previsto nella 3-9.
+
+La differenza tra perp e spot (basis e funding) si mostra all'utente accanto al prezzo di scatto.
+
+## Da completare con fondi della testnet
+Serve un conto che abbia depositato sulla mainnet di Hyperliquid. Chiede i 1.000 USDC finti al faucet (`app.hyperliquid-testnet.xyz/drip`) e ne manda almeno 50 all'indirizzo usa e getta dello spike. Poi `node src/hl/funded.mjs` verifica:
+- l'autorizzazione della chiave di sola operatività (con nome e scadenza);
+- **che quella chiave non possa prelevare né trasferire**;
+- cloid ripetuto, lettura e cancellazione per cloid;
+- TP/SL nativi con l'ordine;
+- trailing stop nativo;
+- **cosa cancella `scheduleCancel`** (anche TP/SL?);
+- `expiresAfter` scaduto, fill e commissioni, consumo del limite per indirizzo.
+
+Deposito e prelievo veri (Arbitrum Sepolia) si provano nel blocco 3-5.
+
+## Effetti sul piano e sull'ADR 0042
+- **Trailing:** su Hyperliquid diventa nativo (`trailingStop`). Il trailing sintetico del motore serve per gli swap e per le piattaforme che non lo hanno. Nella 3-7 resta lo stop nativo come rete di sicurezza.
+- **`venue-deposit` su Hyperliquid:** è un invio di USDC al Bridge2, con un minimo di 5 USDC controllato dal signer.
+- **Firma di Hyperliquid nel signer:** circa 200 righe e nessuna dipendenza nuova. I vettori dell'SDK diventano i test del blocco 3-4.
+- **Motore:** limite di 10 utenti per IP nei flussi per utente, e budget delle azioni per indirizzo nel risk engine.
+- **Dead man's switch:** si decide dopo la prova con i fondi. Se `scheduleCancel` cancella anche gli stop, non si usa sui wallet con posizioni.
+- **Scelte da confermare:** Pacifica come seconda piattaforma; KyberSwap (più Velora) come aggregatore EVM; Jupiter `/build`.

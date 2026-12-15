@@ -1,0 +1,22 @@
+# Spike di esecuzione (Agents 3-2)
+
+Prototipo usa e getta del [piano Agents 3](../../docs/piani/fase-agents-3.md), fuori dal workspace e dalle regole
+di qualità. Non importare nulla da qui: il codice vero si riscrive pulito nel signer e negli adapter.
+Risultati: [docs/research/05-esecuzione.md](../../docs/research/05-esecuzione.md).
+
+`npm install` in questa cartella (le stesse librerie del signer: `@noble/curves`, `@noble/hashes`; `viem` solo per
+leggere i contratti e decodificare il calldata degli aggregatori).
+
+| Comando | Cosa fa |
+|---|---|
+| `node src/hl/vectors.mjs` | rifà i vettori di firma dell'SDK Python di Hyperliquid con `src/hl/sign.mjs` |
+| `node src/hl/probe.mjs` | testnet: letture e azioni firmate da una chiave usa e getta (creata in `output/testnet-key.json`); controlla l'indirizzo recuperato dalla firma |
+| `node src/hl/stream.mjs [secondi] [mainnet]` | flussi websocket: frequenza, ping, richieste dal websocket, riconnessione |
+| `node src/hl/bridge.mjs` | quale USDC accetta il Bridge2 su Arbitrum e su Arbitrum Sepolia |
+| `node src/hl/funded.mjs` | giro completo sulla testnet: servono USDC finti sul conto usa e getta |
+| `node src/swap/jupiter.mjs [in] [out] [importo]` | Jupiter `/build` e cosa il signer può controllare nell'istruzione |
+| `node src/swap/decode-evm.mjs <cartella>` | decodifica il calldata di Kyber, Velora e LI.FI salvato dalle chiamate curl |
+| `node src/swap/reference.mjs` | mid di Hyperliquid contro il prezzo eseguibile di Jupiter e Kyber |
+| `node src/perp/pacifica.mjs` | testnet di Pacifica: un ordine firmato bene e uno firmato male |
+
+`output/` (chiavi usa e getta della testnet) e `node_modules/` non vanno nel repository.

@@ -32,3 +32,5 @@ spikes/airdrops/output/
 
 # Report of the secret scan, written by the CI job.
 results.sarif
+spikes/execution/output/
+spikes/execution/node_modules/

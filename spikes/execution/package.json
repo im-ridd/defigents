@@ -1,0 +1,14 @@
+{
+  "name": "@defigents/spike-execution",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway spike (Agents 3-2): Hyperliquid signing and streams on the testnet, swap routers.",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@noble/curves": "1.9.1",
+    "@noble/hashes": "1.8.0",
+    "viem": "2.58.4"
+  }
+}
