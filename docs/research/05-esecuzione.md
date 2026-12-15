@@ -155,6 +155,22 @@ Domande del [piano Agents 3](../piani/fase-agents-3.md), blocco 3-2:
   - L'approvazione è dell'importo esatto verso il router.
   - Il router stesso garantisce che il destinatario riceva almeno il minimo, oppure la transazione fallisce.
 
+### Confronto con CRYPTO MANAGER (rilettura del modulo `routing`, 2026-12-15)
+- Lì le route erano quattro, dietro una porta `RouteProvider`:
+  - **1inch** e **Uniswap Trading API**, entrambe con chiave;
+  - Uniswap scartava da sé le route che chiedevano una firma Permit2;
+  - **Relay**, per gli spostamenti tra reti;
+  - **FixedFloat**, un exchange custodial con tetto per operazione.
+- Il signer di allora trattava il calldata del router come **opaco**:
+  - controllava solo il router in una lista e una seconda firma della chiave di approvazione;
+  - non leggeva destinatario né minimo ricevuto.
+  - La proposta di oggi è più forte: il signer decodifica il calldata e confronta destinatario e minimo con il mandato. Senza internet, la seconda firma non dice nulla su cosa fa davvero la transazione.
+- Si riprende la **scelta delle route come funzione pura**, con fallback in ordine e spareggi deterministici: `rankSwapQuotes` in `core` (Agents 3-3). Si confronta il guadagno netto dopo il gas, con il minimo garantito come spareggio.
+- **1inch e Uniswap** restano possibili come route in più dietro la stessa capacità, se Kyber e Velora risultano peggiori in pratica. Servono una chiave e un decodificatore ciascuno:
+  - Uniswap con Permit2 richiederebbe al signer di firmare messaggi EIP-712 di permesso: per ora no;
+  - le varianti `unoswap` di 1inch impacchettano gli indirizzi.
+- **Relay** servirà per i bridge, per esempio USDC verso Arbitrum per il deposito su Hyperliquid, nei task degli airdrop (Agents 6). **FixedFloat** no: è custodial, e Agents resta non custodial.
+
 ## 3. Seconda piattaforma perp
 
 | | **Pacifica** | Lighter | Extended | Aster | dYdX v4 |

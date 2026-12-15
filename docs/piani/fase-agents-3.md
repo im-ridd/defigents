@@ -57,6 +57,13 @@
      controllo, riscritto, starà nel signer).
    - Capacità `VenueAdapter`, `MarketStream` e `SwapRouteProvider` con le loro suite di contract test in
      `@defigents/providers/testing`.
+   - ✅ Fatto il 2026-12-15:
+     - `instrument`, `order` (macchina a stati, ricerca per id dopo un timeout), `client-id`, `position`, `risk`, `mandate`, `swap` (scelta delle route come in CRYPTO MANAGER), `venue` (porte e flussi);
+     - le suite `describeVenueAdapterContract`, `describeSwapRouteContract` e `describeMarketStreamContract`, provate su adapter di prova in memoria.
+   - Un ordine non trovato dopo la sua scadenza (`expiresAfter`) è `expired` con motivo `never-arrived`: il nuovo tentativo è un ordine nuovo, con un id nuovo.
+   - Rimandati:
+     - le azioni di conto (autorizzazione della chiave, deposito, prelievo) nella porta `VenueAdapter`, alla 3-4 e 3-5;
+     - gli intenti composti, ad Agents 5.
 4. **3-4 — Signer per Hyperliquid.**
    - Chiave di sola operatività: generata nel signer, cifrata come le altre, legata a wallet e piattaforma.
    - Scopi `venue-deposit`, `venue-withdraw`, `venue-agent`, `venue-order`, `venue-cancel`; testnet solo con la

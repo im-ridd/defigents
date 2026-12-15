@@ -18,6 +18,14 @@ export { describePoolLinkProviderContract, type PoolLinkContract } from './contr
 export { describeMarketMetricsContract, type MarketMetricsContract } from './contracts-market.ts';
 export { describeTransferProviderContract, type TransferCase, type TransferContract } from './contracts-transfers.ts';
 export {
+  describeMarketStreamContract,
+  describeSwapRouteContract,
+  describeVenueAdapterContract,
+  type MarketStreamContract,
+  type SwapRouteContract,
+  type VenueAdapterContract,
+} from './contracts-trading.ts';
+export {
   describePerpAccountReaderContract,
   describeSmartTraderListContract,
   describeTraderLeaderboardContract,

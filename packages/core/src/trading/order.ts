@@ -1,0 +1,269 @@
+import { DomainError } from '../errors.ts';
+import { decimal, type DecimalString } from '../decimal.ts';
+import { addDecimals, compareDecimals } from '../decimal-math.ts';
+import type { AssetId, ChainId } from '../ids/caip.ts';
+import type { OrderSide } from './instrument.ts';
+
+/**
+ * Orders of the order manager (ADR 0042): what was asked (the intent), how it is carried out
+ * (native on the venue, or synthetic by the engine) and the order's life as a pure state machine.
+ * The position comes from the fills, never from the order.
+ */
+
+export type TimeInForce = 'gtc' | 'ioc' | 'post-only';
+
+export type TriggerKind = 'take-profit' | 'stop';
+
+export type OrderType =
+  | { readonly kind: 'limit'; readonly price: DecimalString; readonly timeInForce: TimeInForce }
+  /** Sent as an IOC limit at the worst price accepted: a venue "market" order has no bound. */
+  | { readonly kind: 'market'; readonly worstPrice: DecimalString }
+  /** Becomes a market order with this worst price when the mark crosses the trigger. */
+  | {
+      readonly kind: 'trigger';
+      readonly trigger: TriggerKind;
+      readonly triggerPrice: DecimalString;
+      readonly worstPrice: DecimalString;
+    }
+  /** A stop that follows the best mark since it started (or since the activation price) by a distance. */
+  | { readonly kind: 'trailing'; readonly distanceBps: number; readonly activationPrice: DecimalString | null }
+  | { readonly kind: 'twap'; readonly minutes: number };
+
+export type OrderKind = OrderType['kind'];
+
+/** What a strategy, a bot or the user asks for one market. */
+export interface OrderIntent {
+  readonly venue: ChainId;
+  readonly market: AssetId;
+  readonly side: OrderSide;
+  /** Base units of the market (coins), positive, already rounded to the lot. */
+  readonly size: DecimalString;
+  readonly type: OrderType;
+  /** Only shrinks a position: always allowed, even in pause and without a mandate. */
+  readonly reduceOnly: boolean;
+  /** The bot the order belongs to; null for the user's own orders. */
+  readonly bot: string | null;
+}
+
+/** What a venue can do by itself (`VenueAdapter.features`). */
+export interface VenueFeatures {
+  readonly postOnly: boolean;
+  readonly reduceOnly: boolean;
+  /** Take profit and stop held by the venue. */
+  readonly triggers: boolean;
+  readonly trailing: boolean;
+  readonly twap: boolean;
+  /** Orders carry an id chosen by us and can be read and cancelled by it. */
+  readonly clientIds: boolean;
+  /** Cancels the open orders at a set time unless pushed back (dead man's switch). */
+  readonly scheduledCancel: boolean;
+  readonly subAccounts: boolean;
+  /** Keys that can trade but not withdraw. */
+  readonly tradingKeys: boolean;
+  readonly testnet: boolean;
+}
+
+/** `native`: the venue keeps it, even if our server stops; `synthetic`: the engine watches the price. */
+export type Execution = 'native' | 'synthetic';
+
+/** How the order manager carries out an order on a venue; null when it cannot at all. */
+export function chooseExecution(type: OrderType, reduceOnly: boolean, features: VenueFeatures): Execution | null {
+  if (reduceOnly && !features.reduceOnly) return null;
+  switch (type.kind) {
+    case 'market':
+      return 'native';
+    case 'limit':
+      return type.timeInForce === 'post-only' && !features.postOnly ? null : 'native';
+    case 'trigger':
+      return features.triggers ? 'native' : 'synthetic';
+    case 'trailing':
+      return features.trailing ? 'native' : 'synthetic';
+    case 'twap':
+      return features.twap ? 'native' : null;
+  }
+}
+
+export const ORDER_STATUSES = [
+  'pending',
+  'submitted',
+  'open',
+  'partially_filled',
+  'filled',
+  'cancelled',
+  'rejected',
+  'expired',
+  'unknown',
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+const FINAL: ReadonlySet<OrderStatus> = new Set(['filled', 'cancelled', 'rejected', 'expired']);
+
+export function isFinalStatus(status: OrderStatus): boolean {
+  return FINAL.has(status);
+}
+
+/** A trade on the venue: price and fee exact, fee in the quote currency (negative for a rebate). */
+export interface TradeFill {
+  /** The venue's id of the fill: the same fill read twice counts once. */
+  readonly id: string;
+  readonly market: AssetId;
+  readonly side: OrderSide;
+  readonly size: DecimalString;
+  readonly price: DecimalString;
+  readonly fee: DecimalString;
+  readonly at: Date;
+}
+
+export interface Order {
+  /** Our id (a UUID), written before signing: the venue's client id comes from it. */
+  readonly id: string;
+  readonly intent: OrderIntent;
+  readonly execution: Execution;
+  readonly status: OrderStatus;
+  /** Sum of the fills applied, in base units of the market. */
+  readonly filled: DecimalString;
+  readonly fillIds: readonly string[];
+  readonly venueOrderId: string | null;
+  /** Why it was rejected or expired. */
+  readonly reason: string | null;
+  /** The venue refuses the signed action after this (Hyperliquid `expiresAfter`). */
+  readonly sendBy: Date | null;
+  readonly updatedAt: Date;
+}
+
+export type OrderEvent =
+  | { readonly type: 'submitted'; readonly at: Date; readonly sendBy: Date | null }
+  | { readonly type: 'accepted'; readonly at: Date; readonly venueOrderId: string }
+  | { readonly type: 'fill'; readonly at: Date; readonly fill: TradeFill }
+  | { readonly type: 'cancelled'; readonly at: Date }
+  | { readonly type: 'expired'; readonly at: Date; readonly reason: string }
+  | { readonly type: 'rejected'; readonly at: Date; readonly reason: string }
+  /** The send had no answer: the order may or may not be on the venue. */
+  | { readonly type: 'timed-out'; readonly at: Date };
+
+/** An event that contradicts the order (a fill on a rejected order, more filled than asked). */
+export class OrderStateError extends DomainError {
+  readonly code = 'ORDER_STATE';
+}
+
+const ZERO = decimal('0');
+
+export function newOrder(id: string, intent: OrderIntent, execution: Execution, now: Date): Order {
+  return {
+    id,
+    intent,
+    execution,
+    status: 'pending',
+    filled: ZERO,
+    fillIds: [],
+    venueOrderId: null,
+    reason: null,
+    sendBy: null,
+    updatedAt: now,
+  };
+}
+
+const NOT_SENT: ReadonlySet<OrderStatus> = new Set(['pending', 'submitted', 'unknown']);
+
+function isComplete(order: Order, filled: DecimalString): boolean {
+  return compareDecimals(filled, order.intent.size) === 0;
+}
+
+function onAccepted(order: Order, event: Extract<OrderEvent, { type: 'accepted' }>): Order {
+  if (isFinalStatus(order.status)) return order;
+  const venueOrderId = order.venueOrderId ?? event.venueOrderId;
+  if (order.status === 'open' || order.status === 'partially_filled') return { ...order, venueOrderId };
+  return { ...order, status: 'open', venueOrderId, updatedAt: event.at };
+}
+
+function onFill(order: Order, event: Extract<OrderEvent, { type: 'fill' }>): Order {
+  const { fill } = event;
+  if (order.fillIds.includes(fill.id)) return order;
+  if (order.status === 'rejected') throw new OrderStateError(`fill ${fill.id} on rejected order ${order.id}`);
+  if (fill.market !== order.intent.market || fill.side !== order.intent.side) {
+    throw new OrderStateError(`fill ${fill.id} is not of order ${order.id}`);
+  }
+  const filled = addDecimals(order.filled, fill.size);
+  if (compareDecimals(filled, order.intent.size) > 0) {
+    throw new OrderStateError(`order ${order.id} filled past its size (${filled} of ${order.intent.size})`);
+  }
+  const status = statusAfterFill(order, filled);
+  return { ...order, status, filled, fillIds: [...order.fillIds, fill.id], updatedAt: event.at };
+}
+
+function statusAfterFill(order: Order, filled: DecimalString): OrderStatus {
+  if (isComplete(order, filled)) return 'filled';
+  // A fill read late, after the venue said cancelled or expired, adds up but keeps the status.
+  if (order.status === 'cancelled' || order.status === 'expired') return order.status;
+  return 'partially_filled';
+}
+
+function onClosed(order: Order, status: 'cancelled' | 'expired', at: Date, reason: string | null): Order {
+  if (isFinalStatus(order.status)) return order;
+  return { ...order, status: isComplete(order, order.filled) ? 'filled' : status, reason, updatedAt: at };
+}
+
+function onRejected(order: Order, event: Extract<OrderEvent, { type: 'rejected' }>): Order {
+  if (order.status === 'rejected') return order;
+  if (!NOT_SENT.has(order.status) || compareDecimals(order.filled, ZERO) > 0) {
+    throw new OrderStateError(`order ${order.id} rejected while ${order.status}`);
+  }
+  return { ...order, status: 'rejected', reason: event.reason, updatedAt: event.at };
+}
+
+/**
+ * The order after an event. Events read late or twice (an acceptance after the first fill, the same
+ * fill twice) change nothing; contradictions are an `OrderStateError`, for reconciliation to look at.
+ */
+export function applyOrderEvent(order: Order, event: OrderEvent): Order {
+  switch (event.type) {
+    case 'submitted':
+      if (order.status !== 'pending') return order;
+      return { ...order, status: 'submitted', sendBy: event.sendBy, updatedAt: event.at };
+    case 'accepted':
+      return onAccepted(order, event);
+    case 'fill':
+      return onFill(order, event);
+    case 'cancelled':
+      return onClosed(order, 'cancelled', event.at, null);
+    case 'expired':
+      return onClosed(order, 'expired', event.at, event.reason);
+    case 'rejected':
+      return onRejected(order, event);
+    case 'timed-out':
+      return order.status === 'submitted' ? { ...order, status: 'unknown', updatedAt: event.at } : order;
+  }
+}
+
+/** An order as the venue reports it, read by our client id. */
+export interface VenueOrderView {
+  readonly venueOrderId: string;
+  readonly status: 'open' | 'filled' | 'cancelled' | 'rejected' | 'expired';
+  readonly reason: string | null;
+}
+
+/**
+ * What a lookup by client id says about an order in `unknown`. Not found and past `sendBy` means it
+ * never arrived: the order expires, and a new attempt is a new order with a new id (never a blind
+ * resend). Not found before `sendBy` says nothing yet: ask again later.
+ */
+export function eventsOfLookup(order: Order, view: VenueOrderView | null, now: Date): readonly OrderEvent[] {
+  if (view === null) {
+    const arrived = order.sendBy === null || now.getTime() <= order.sendBy.getTime();
+    return arrived ? [] : [{ type: 'expired', at: now, reason: 'never-arrived' }];
+  }
+  const accepted: OrderEvent = { type: 'accepted', at: now, venueOrderId: view.venueOrderId };
+  switch (view.status) {
+    case 'open':
+    case 'filled':
+      // Filled comes from the fills, read on their own.
+      return [accepted];
+    case 'cancelled':
+      return [accepted, { type: 'cancelled', at: now }];
+    case 'expired':
+      return [accepted, { type: 'expired', at: now, reason: view.reason ?? 'expired' }];
+    case 'rejected':
+      return [{ type: 'rejected', at: now, reason: view.reason ?? 'rejected' }];
+  }
+}

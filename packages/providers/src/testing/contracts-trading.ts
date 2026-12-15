@@ -1,0 +1,357 @@
+import {
+  chooseExecution,
+  parseAssetId,
+  SwapRefusedError,
+  VenueRefusedError,
+  type AssetId,
+  type ChainId,
+  type MarketStream,
+  type MarketTick,
+  type SignedVenueAction,
+  type SubmitOutcome,
+  type SwapRequest,
+  type SwapRouteProvider,
+  type UnsignedVenueAction,
+  type VenueAdapter,
+  type VenueOrderRequest,
+} from '@defigents/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Clock } from '../clock.ts';
+import { ProviderError } from '../errors.ts';
+import type { FetchFn } from '../http.ts';
+import type { SocketFactory, SocketLike } from '../socket.ts';
+import { expectCleanFailure, failureScenarios, type AdapterFactory } from './contracts.ts';
+import { ManualClock } from './fixtures.ts';
+
+/** Capability contract suites of execution (ADR 0042): order-book venues, swap routes, price streams. */
+
+const DECIMAL = /^-?\d+(?:\.\d+)?$/;
+const NONZERO = /[1-9]/;
+
+/** An exact decimal above zero. */
+const isPositive = (value: string): boolean => DECIMAL.test(value) && !value.startsWith('-') && NONZERO.test(value);
+
+const silentFetch: FetchFn = () => Promise.reject(new Error('no call expected'));
+
+async function rejectionOf(run: () => Promise<unknown>): Promise<unknown> {
+  return run().then(
+    () => undefined,
+    (reason: unknown) => reason,
+  );
+}
+
+export interface VenueAdapterContract {
+  readonly create: AdapterFactory<VenueAdapter>;
+  readonly recordedAt: Date;
+  /** Answers the reading of the venue's markets. */
+  readonly instruments: FetchFn;
+  /** Orders to build: at least one of each kind the venue says it holds. */
+  readonly orders: readonly VenueOrderRequest[];
+  /** An order the venue cannot hold natively, when there is such a kind. */
+  readonly unsupported?: VenueOrderRequest;
+  /** A signed action, as recorded on the testnet, with the venue's answer for each order. */
+  readonly submitted: {
+    readonly signed: SignedVenueAction;
+    readonly fetch: FetchFn;
+    readonly statuses: readonly SubmitOutcome['status'][];
+  };
+  /** A signed action the venue refused as a whole (an invalid signature, say). */
+  readonly refused: { readonly signed: SignedVenueAction; readonly fetch: FetchFn };
+  /** An account with open orders, fills since `since` and a position. */
+  readonly account: { readonly address: string; readonly since: Date; readonly fetch: FetchFn };
+  /** Lookups by our order id: one the venue has, one it never saw. */
+  readonly lookup: {
+    readonly fetch: FetchFn;
+    readonly known: string;
+    readonly unknown: string;
+  };
+  /** The venue's "rate limited" answer delivered with HTTP 200, when it has one. */
+  readonly rateLimitBody?: unknown;
+}
+
+function expectActionFor(adapter: VenueAdapter, action: UnsignedVenueAction, now: Date): void {
+  expect(action).toMatchObject({ venue: adapter.venue, network: adapter.network, key: 'trading' });
+  expect(Number.isSafeInteger(action.nonce) && action.nonce > 0).toBe(true);
+  if (action.expiresAt !== null) expect(action.expiresAt.getTime()).toBeGreaterThan(now.getTime());
+}
+
+function describeVenueReads(contract: VenueAdapterContract): void {
+  const adapter = (fetch: FetchFn) => contract.create(fetch, new ManualClock(contract.recordedAt.getTime()));
+
+  it('lists its markets with the shape orders need', async () => {
+    const venue = adapter(contract.instruments);
+    const instruments = await venue.instruments();
+    expect(instruments.length).toBeGreaterThan(0);
+    expect(new Set(instruments.map((i) => i.symbol)).size).toBe(instruments.length);
+    for (const instrument of instruments) {
+      expect(instrument.venue).toBe(venue.venue);
+      expect(parseAssetId(instrument.market).chainId).toBe(venue.venue);
+      expect(instrument.lot).toSatisfy(isPositive);
+      expect(instrument.minNotional).toMatch(DECIMAL);
+      expect(Number.isInteger(instrument.maxLeverage) && instrument.maxLeverage >= 1).toBe(true);
+    }
+  });
+
+  it('reads open orders, fills and the account in exact decimals', async () => {
+    const { address, since, fetch } = contract.account;
+    const venue = adapter(fetch);
+    for (const order of await venue.openOrders(address)) {
+      expect(order.size).toSatisfy(isPositive);
+      expect(order.remaining).toMatch(DECIMAL);
+      expect(order.price).toSatisfy(isPositive);
+      expect(order.status).toBe('open');
+    }
+    const fills = await venue.fills(address, since);
+    expect(new Set(fills.map((f) => f.id)).size).toBe(fills.length);
+    for (const [index, fill] of fills.entries()) {
+      expect(fill.at.getTime()).toBeGreaterThanOrEqual(since.getTime());
+      if (index > 0) expect(fill.at.getTime()).toBeGreaterThanOrEqual(fills[index - 1]?.at.getTime() ?? 0);
+      expect(fill.size).toSatisfy(isPositive);
+      expect(fill.price).toSatisfy(isPositive);
+      expect(fill.fee).toMatch(DECIMAL);
+    }
+    const account = await venue.account(address);
+    expect(account.equity).toMatch(DECIMAL);
+    expect(account.withdrawable).toMatch(DECIMAL);
+    for (const position of account.positions) expect(position.size).toMatch(DECIMAL);
+  });
+
+  it('finds our order by its id, and says so when it never saw one', async () => {
+    const venue = adapter(contract.lookup.fetch);
+    const known = await venue.orderById(contract.account.address, contract.lookup.known);
+    expect(known?.venueOrderId.length).toBeGreaterThan(0);
+    expect(await venue.orderById(contract.account.address, contract.lookup.unknown)).toBeNull();
+  });
+
+  it.each(failureScenarios(contract.rateLimitBody).map((s) => [s.name, s] as const))(
+    'fails cleanly on %s when reading, never as a refusal',
+    async (_label, scenario) => {
+      await expectCleanFailure(async () => {
+        await adapter(scenario.fetch).fills(contract.account.address, contract.account.since);
+        return { failedCount: 0, requested: 1 };
+      }, [...scenario.kinds, 'circuit-open']);
+    },
+  );
+}
+
+function describeVenueActions(contract: VenueAdapterContract): void {
+  const now = contract.recordedAt;
+  const adapter = (fetch: FetchFn) => contract.create(fetch, new ManualClock(now.getTime()));
+
+  it('builds order and cancel actions for the trading key, without calling anyone', () => {
+    const venue = adapter(silentFetch);
+    for (const request of contract.orders) {
+      expect(chooseExecution(request.intent.type, request.intent.reduceOnly, venue.features)).toBe('native');
+    }
+    const orders = venue.orderAction(contract.orders, now);
+    expect(orders.purpose).toBe('venue-order');
+    expectActionFor(venue, orders, now);
+    const cancels = venue.cancelAction(
+      contract.orders.map((o) => ({ instrument: o.instrument, orderId: o.orderId })),
+      now,
+    );
+    expect(cancels.purpose).toBe('venue-cancel');
+    expectActionFor(venue, cancels, now);
+  });
+
+  it('refuses to build an order it cannot hold natively', () => {
+    const { unsupported } = contract;
+    if (unsupported === undefined) return;
+    const venue = adapter(silentFetch);
+    expect(() => venue.orderAction([unsupported], now)).toThrow(VenueRefusedError);
+  });
+
+  it('sends a signed action and answers for each order, in turn', async () => {
+    const outcomes = await adapter(contract.submitted.fetch).submit(contract.submitted.signed);
+    expect(outcomes.map((o) => o.status)).toEqual(contract.submitted.statuses);
+  });
+
+  it('tells a refused action from an outage', async () => {
+    const refused = await rejectionOf(() => adapter(contract.refused.fetch).submit(contract.refused.signed));
+    expect(refused).toBeInstanceOf(VenueRefusedError);
+    const outage = await rejectionOf(() =>
+      adapter(failureScenarios(undefined)[1]?.fetch ?? silentFetch).submit(contract.submitted.signed),
+    );
+    // Unknown outcome: never a refusal, or the engine would think the order is not there.
+    expect(outage).toBeInstanceOf(ProviderError);
+  });
+}
+
+/** An order-book venue: markets, actions for the signer, sending, and reading back what happened. */
+export function describeVenueAdapterContract(name: string, contract: VenueAdapterContract): void {
+  describe(`VenueAdapter contract: ${name}`, () => {
+    describeVenueReads(contract);
+    describeVenueActions(contract);
+  });
+}
+
+export interface SwapRouteContract {
+  readonly create: AdapterFactory<SwapRouteProvider>;
+  readonly recordedAt: Date;
+  readonly request: SwapRequest;
+  /** Answers the quote and the build of `request`. */
+  readonly fetch: FetchFn;
+  /** A pair with no route, and its answer. */
+  readonly noRoute: { readonly request: SwapRequest; readonly fetch: FetchFn };
+  readonly unsupportedChain: ChainId;
+  readonly rateLimitBody?: unknown;
+}
+
+/**
+ * Swap routes: a quote for exactly what was asked, a transaction that keeps the quote's guaranteed
+ * output and an exact allowance, and an outage never mistaken for "no route".
+ */
+export function describeSwapRouteContract(name: string, contract: SwapRouteContract): void {
+  describe(`SwapRouteProvider contract: ${name}`, () => {
+    const provider = (fetch: FetchFn) => contract.create(fetch, new ManualClock(contract.recordedAt.getTime()));
+    const { request } = contract;
+
+    it('quotes what was asked and builds it with the same guaranteed output', async () => {
+      const routes = provider(contract.fetch);
+      const quote = await routes.quote(request);
+      expect(quote).toMatchObject({ chain: request.chain, sell: request.sell, buy: request.buy });
+      expect(quote.sellAmount).toBe(request.amount);
+      expect(quote.minBuy).toBeGreaterThan(0n);
+      expect(quote.minBuy).toBeLessThanOrEqual(quote.expectedBuy);
+      expect(quote.router.length).toBeGreaterThan(0);
+      expect(quote.expiresAt.getTime()).toBeGreaterThan(contract.recordedAt.getTime());
+      const swap = await routes.build(request, quote);
+      expect(swap).toMatchObject({ chain: request.chain, router: quote.router, minBuy: quote.minBuy });
+      expect(swap.transaction.length).toBeGreaterThan(0);
+      if (swap.approval !== null)
+        expect(swap.approval).toMatchObject({ spender: quote.router, amount: request.amount });
+    });
+
+    it('says when there is no route', async () => {
+      const refused = await rejectionOf(() => provider(contract.noRoute.fetch).quote(contract.noRoute.request));
+      expect(refused).toBeInstanceOf(SwapRefusedError);
+      expect((refused as SwapRefusedError).reason).toBe('no-route');
+    });
+
+    it('refuses a chain it does not serve, without calling anyone', async () => {
+      const silent = provider(silentFetch);
+      expect(silent.supportsChain(contract.unsupportedChain)).toBe(false);
+      expect(silent.supportsChain(request.chain)).toBe(true);
+      const refused = await rejectionOf(() => silent.quote({ ...request, chain: contract.unsupportedChain }));
+      expect((refused as SwapRefusedError).reason).toBe('unsupported');
+    });
+
+    it.each(failureScenarios(contract.rateLimitBody).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s, never as a refusal',
+      async (_label, scenario) => {
+        await expectCleanFailure(async () => {
+          await provider(scenario.fetch).quote(request);
+          return { failedCount: 0, requested: 1 };
+        }, [...scenario.kinds, 'circuit-open']);
+      },
+    );
+  });
+}
+
+type Listener = (event: { data: unknown }) => void;
+
+/** A socket the test drives: it opens, delivers messages and closes on command. */
+class ScriptedSocket implements SocketLike {
+  readonly sent: string[] = [];
+  closed = false;
+  readonly #listeners = new Map<string, Listener[]>();
+
+  send(data: string): void {
+    this.sent.push(data);
+  }
+
+  close(): void {
+    this.closed = true;
+  }
+
+  addEventListener(type: string, listener: Listener): void {
+    this.#listeners.set(type, [...(this.#listeners.get(type) ?? []), listener]);
+  }
+
+  emit(type: 'open' | 'close' | 'message', data?: unknown): void {
+    for (const listener of this.#listeners.get(type) ?? []) listener({ data });
+  }
+}
+
+export interface MarketStreamContract {
+  readonly create: (connect: SocketFactory, clock: Clock) => MarketStream;
+  readonly recordedAt: Date;
+  readonly markets: readonly AssetId[];
+  /** Frames recorded from the venue after subscribing, prices of other markets included. */
+  readonly messages: readonly string[];
+}
+
+/**
+ * Price streams: subscribe on each connection, pass on exact prices of the markets asked only, say
+ * when the connection goes and comes back (the engine reconciles then), and stop when told.
+ */
+export function describeMarketStreamContract(name: string, contract: MarketStreamContract): void {
+  describe(`MarketStream contract: ${name}`, () => {
+    let sockets: ScriptedSocket[];
+    const connect: SocketFactory = () => {
+      const socket = new ScriptedSocket();
+      sockets.push(socket);
+      return socket;
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ now: contract.recordedAt });
+      sockets = [];
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function listen() {
+      const ticks: MarketTick[] = [];
+      const states: string[] = [];
+      const stream = contract.create(connect, new ManualClock(contract.recordedAt.getTime()));
+      const stop = stream.listen({
+        markets: () => contract.markets,
+        ticks: (batch) => ticks.push(...batch),
+        connection: (state) => states.push(state),
+      });
+      return { ticks, states, stop };
+    }
+
+    it('subscribes on connection and passes on exact prices of the markets asked only', () => {
+      const { ticks, states, stop } = listen();
+      sockets[0]?.emit('open');
+      expect(states).toEqual(['up']);
+      expect(sockets[0]?.sent.length).toBeGreaterThan(0);
+      for (const message of contract.messages) sockets[0]?.emit('message', message);
+      expect(ticks.length).toBeGreaterThan(0);
+      for (const tick of ticks) {
+        expect(contract.markets).toContain(tick.market);
+        expect(tick.price).toSatisfy(isPositive);
+        expect(['mid', 'mark']).toContain(tick.kind);
+        expect(Number.isNaN(tick.at.getTime())).toBe(false);
+      }
+      stop();
+    });
+
+    it('says when the connection goes, and subscribes again when it comes back', () => {
+      const { states, stop } = listen();
+      sockets[0]?.emit('open');
+      sockets[0]?.emit('close');
+      expect(states).toEqual(['up', 'down']);
+      vi.advanceTimersByTime(60_000);
+      expect(sockets).toHaveLength(2);
+      sockets[1]?.emit('open');
+      expect(states).toEqual(['up', 'down', 'up']);
+      expect(sockets[1]?.sent.length).toBeGreaterThan(0);
+      stop();
+    });
+
+    it('stops when told: the socket closes and nothing more comes', () => {
+      const { ticks, stop } = listen();
+      sockets[0]?.emit('open');
+      stop();
+      expect(sockets[0]?.closed).toBe(true);
+      for (const message of contract.messages) sockets[0]?.emit('message', message);
+      expect(ticks).toEqual([]);
+      vi.advanceTimersByTime(60_000);
+      expect(sockets).toHaveLength(1);
+    });
+  });
+}
