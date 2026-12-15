@@ -40,8 +40,10 @@ export interface Instrument {
   readonly venue: ChainId;
   /** The market as an asset (`perpAssetId(venue, coin)` for perps). */
   readonly market: AssetId;
-  /** The venue's own name of the market (`BTC`, `xyz:TSLA`), as orders write it. */
+  /** The venue's own name of the market (`BTC`, `xyz:TSLA`). */
   readonly symbol: string;
+  /** The market's id as the venue's actions write it (Hyperliquid: the asset index, `0` for BTC). */
+  readonly venueRef: string;
   readonly kind: InstrumentKind;
   /** Sizes are multiples of this (Hyperliquid: `10^−szDecimals`). */
   readonly lot: DecimalString;

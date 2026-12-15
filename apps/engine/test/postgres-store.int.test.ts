@@ -1,0 +1,186 @@
+import { randomUUID } from 'node:crypto';
+import { applyOrderEvent, HYPERLIQUID, newOrder } from '@defigents/core';
+import {
+  claimEngineLeases,
+  createDatabase,
+  releaseEngineLeases,
+  schema,
+  withTenant,
+  type DatabaseHandle,
+} from '@defigents/db';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { PostgresEngineStore } from '../src/postgres-store.ts';
+import type { VenueScope, WalletRef } from '../src/store.ts';
+import { BTC, d, marketBuy, T0 } from './fakes.ts';
+
+const SCOPE: VenueScope = { venue: HYPERLIQUID, network: 'mainnet' };
+const ADDRESS = '0x00000000000000000000000000000000000E0002';
+
+let owner: DatabaseHandle;
+let handle: DatabaseHandle;
+let store: PostgresEngineStore;
+let ref: WalletRef;
+
+async function insertOrder(extra: Partial<typeof schema.tradeOrders.$inferInsert> = {}): Promise<string> {
+  const id = randomUUID();
+  await withTenant(handle.db, ref, (tx) =>
+    tx.insert(schema.tradeOrders).values({
+      id,
+      tenantId: ref.tenantId,
+      walletId: ref.walletId,
+      venue: SCOPE.venue,
+      network: SCOPE.network,
+      market: BTC,
+      side: 'buy',
+      size: '0.001',
+      orderType: { kind: 'market', worstPrice: '101000' },
+      execution: 'native',
+      ...extra,
+    }),
+  );
+  return id;
+}
+
+beforeAll(async () => {
+  owner = createDatabase({ connectionString: inject('ownerUrl') });
+  handle = createDatabase({ connectionString: inject('appUrl') });
+  store = new PostgresEngineStore(handle.db);
+  const tenantId = randomUUID();
+  const walletId = await withTenant(handle.db, { tenantId }, async (tx) => {
+    await tx.insert(schema.tenants).values({ id: tenantId, name: 'engine test' });
+    const [row] = await tx
+      .insert(schema.managedWallets)
+      .values({
+        tenantId,
+        name: 'Trading',
+        goal: 'trading',
+        origin: 'created',
+        state: 'active',
+        evmAddress: ADDRESS,
+        confirmedAt: new Date(),
+      })
+      .returning({ id: schema.managedWallets.id });
+    if (!row) throw new Error('wallet not inserted');
+    return row.id;
+  });
+  ref = { tenantId, walletId };
+});
+
+afterAll(async () => {
+  await releaseEngineLeases(handle.db, 'engine-test');
+  await handle.close();
+  await owner.close();
+});
+
+describe('PostgresEngineStore', () => {
+  it('reads the wallet with its address in lowercase', async () => {
+    expect(await store.wallet(ref)).toEqual({ ...ref, name: 'Trading', address: ADDRESS.toLowerCase(), paused: false });
+    expect(await store.wallet({ ...ref, walletId: randomUUID() })).toBeUndefined();
+  });
+
+  it('holds a lease on the wallet', async () => {
+    const held = await claimEngineLeases(handle.db, 'engine-test', 60);
+    expect(held).toContainEqual(ref);
+  });
+
+  it('reads live orders back as written, and saves their new states', async () => {
+    const entry = await insertOrder({ mandateId: null, leverage: 5 });
+    const exit = await insertOrder({
+      parentId: entry,
+      side: 'sell',
+      reduceOnly: true,
+      orderType: { kind: 'trigger', trigger: 'stop', triggerPrice: '95000', worstPrice: '94000' },
+    });
+    const live = await store.liveOrders(ref, SCOPE);
+    expect(live.map((o) => o.order.id)).toEqual([entry, exit]);
+    expect(live[0]).toMatchObject({ parentId: null, leverage: 5, crossMargin: false, cancelRequested: false });
+    expect(live[0]?.order).toMatchObject({ status: 'pending', intent: marketBuy('0.001', '101000'), filled: d('0') });
+    expect(live[1]?.parentId).toBe(entry);
+
+    const sent = live.map((o) =>
+      applyOrderEvent(o.order, { type: 'submitted', at: T0, sendBy: new Date(T0.getTime() + 20_000) }),
+    );
+    await store.saveOrders(ref, sent, T0);
+    expect(await store.sentSince(ref, SCOPE, new Date(T0.getTime() - 1))).toBe(2);
+    const [first] = await store.ordersByIds(ref, [entry]);
+    expect(first).toMatchObject({ submittedAt: T0, order: { status: 'submitted' } });
+  });
+
+  it('stores a reconciliation: fills once, positions replaced, events once', async () => {
+    const id = await insertOrder({ status: 'open', venueOrderId: '1234' });
+    const [stored] = await store.ordersByIds(ref, [id]);
+    if (!stored) throw new Error('order not read');
+    const fill = {
+      id: `fill-${id}`,
+      market: BTC,
+      side: 'buy' as const,
+      size: d('0.001'),
+      price: d('100000'),
+      fee: d('0.05'),
+      at: T0,
+      orderId: id,
+      venueOrderId: '1234',
+      kind: 'trade' as const,
+      closedPnl: d('0'),
+    };
+    const filled = applyOrderEvent(stored.order, { type: 'fill', at: T0, fill });
+    const position = { market: BTC, size: d('0.001'), entryPrice: d('100000'), liquidationPrice: null, leverage: 5 };
+    const write = {
+      orders: [filled],
+      fills: [{ fill, orderId: id }],
+      positions: [position],
+      funding: [{ market: BTC, at: T0, amount: d('-0.01'), rate: d('0.0000125'), size: d('0.001') }],
+      events: [{ kind: 'order-conflict' as const, orderId: id, details: { note: 'test' }, once: `c-${id}` }],
+    };
+    await store.saveReconciliation(ref, SCOPE, write);
+    await store.saveReconciliation(ref, SCOPE, write);
+
+    const [again] = await store.ordersByIds(ref, [id]);
+    expect(again?.order).toMatchObject({ status: 'filled', fillIds: [fill.id] });
+    const cursors = await store.cursors(ref, SCOPE);
+    expect(cursors).toEqual({ lastFillAt: T0, lastFundingAt: T0, positions: 1 });
+    const known = await store.knownOrders(ref, SCOPE, [], ['1234']);
+    expect(known.byVenueId.get('1234')).toBe(id);
+    const events = await withTenant(handle.db, ref, (tx) =>
+      tx.select().from(schema.tradeEvents).where(eq(schema.tradeEvents.walletId, ref.walletId)),
+    );
+    expect(events.filter((e) => e.kind === 'order-conflict')).toHaveLength(1);
+
+    await store.saveReconciliation(ref, SCOPE, {
+      ...write,
+      orders: [],
+      fills: [],
+      funding: [],
+      events: [],
+      positions: [],
+    });
+    expect((await store.cursors(ref, SCOPE)).positions).toBe(0);
+  });
+
+  it('pauses the wallet, audits and alerts once on foreign trading', async () => {
+    const activity = {
+      events: [{ kind: 'foreign-order' as const, orderId: null, details: { venueOrderId: '999' }, once: '999' }],
+      orders: 1,
+      trades: 0,
+      venueName: 'Hyperliquid',
+    };
+    await store.foreignActivity(ref, SCOPE, activity);
+    await store.foreignActivity(ref, SCOPE, activity);
+
+    expect((await store.wallet(ref))?.paused).toBe(true);
+    const audit = await withTenant(handle.db, ref, (tx) =>
+      tx.select().from(schema.auditLog).where(eq(schema.auditLog.action, 'agents.wallet.foreign-trading')),
+    );
+    expect(audit).toHaveLength(1);
+    // The alert goes to the workspace's members: this one has none, so the call only has to succeed.
+  });
+
+  it('keeps a new order of core in the same shape it reads back', () => {
+    // A guard on the test data: `marketBuy` is what the API writes as `market` with these values.
+    expect(newOrder('x', marketBuy('0.001', '101000'), 'native', T0).intent.type).toEqual({
+      kind: 'market',
+      worstPrice: d('101000'),
+    });
+  });
+});

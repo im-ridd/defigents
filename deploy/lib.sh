@@ -45,6 +45,8 @@ migrate_and_start() {
   # The signer's database role and the token the API presents to it (ADR 0039).
   ensure_generated_secret SIGNER_DB_PASSWORD 24
   ensure_generated_secret SIGNER_API_TOKEN 32
+  # The engine's own token at the signer (ADR 0042), different from the API's.
+  ensure_generated_secret SIGNER_ENGINE_TOKEN 32
 
   echo "== Database and Valkey"
   compose up -d --wait postgres valkey
@@ -53,9 +55,9 @@ migrate_and_start() {
   compose run --rm tools node packages/db/src/cli/migrate.ts
   compose run --rm tools node packages/db/src/cli/setup-app-role.ts
 
-  echo "== Signer, API, worker and web"
+  echo "== Signer, API, worker, engine and web"
   # Compose recreates the signer only when its image or settings changed: a restart locks it.
-  compose up -d --wait signer api worker web
+  compose up -d --wait signer api worker engine web
 
   docker image prune -f >/dev/null
   compose ps

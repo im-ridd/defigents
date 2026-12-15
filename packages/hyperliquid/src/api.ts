@@ -135,6 +135,80 @@ const PredictedFundingsSchema = z.array(
 );
 export type RawPredictedFundings = z.infer<typeof PredictedFundingsSchema>;
 
+/** The perp markets: an asset's index in `universe` is its id in actions. */
+const MetaSchema = z.object({
+  universe: z.array(
+    z.object({
+      name: z.string().min(1).max(40),
+      szDecimals: z.number().int().min(0).max(10),
+      maxLeverage: z.number().int().min(1).max(200),
+      onlyIsolated: z.boolean().nullish(),
+      isDelisted: z.boolean().nullish(),
+    }),
+  ),
+});
+export type RawMeta = z.infer<typeof MetaSchema>;
+
+const CLOID = /^0x[0-9a-fA-F]{32}$/;
+const OpenOrderSchema = z.object({
+  coin: z.string(),
+  side: z.enum(['A', 'B']),
+  limitPx: Dec,
+  sz: Dec,
+  origSz: Dec,
+  oid: z.number().int().nonnegative(),
+  timestamp: z.number().int(),
+  isTrigger: z.boolean().nullish(),
+  triggerPx: Dec.nullish(),
+  reduceOnly: z.boolean().nullish(),
+  orderType: z.string().nullish(),
+  cloid: z.string().regex(CLOID).nullish(),
+});
+export type RawOpenOrder = z.infer<typeof OpenOrderSchema>;
+
+/** `orderStatus` by client id: the order and its state, or `unknownOid`. */
+const OrderStatusSchema = z.union([
+  z.object({ status: z.literal('unknownOid') }),
+  z.object({
+    status: z.literal('order'),
+    order: z.object({
+      order: z.object({ oid: z.number().int().nonnegative(), coin: z.string(), cloid: z.string().nullish() }),
+      status: z.string().min(1).max(60),
+      statusTimestamp: z.number().int().nullish(),
+    }),
+  }),
+]);
+export type RawOrderStatus = z.infer<typeof OrderStatusSchema>;
+
+/** A fill of the account, one per match (not merged): `tid` is the trade's id. */
+const AccountFillSchema = z.object({
+  coin: z.string(),
+  px: Dec,
+  sz: Dec,
+  side: z.enum(['A', 'B']),
+  time: z.number().int(),
+  dir: z.string(),
+  closedPnl: Dec,
+  fee: Dec,
+  oid: z.number().int().nonnegative(),
+  tid: z.number().int().nonnegative(),
+  cloid: z.string().regex(CLOID).nullish(),
+  liquidation: z.object({ liquidatedUser: z.string().nullish() }).nullish(),
+});
+export type RawAccountFill = z.infer<typeof AccountFillSchema>;
+
+const FundingSchema = z.object({
+  time: z.number().int(),
+  delta: z.object({
+    type: z.string(),
+    coin: z.string().optional(),
+    usdc: Dec.optional(),
+    szi: Dec.optional(),
+    fundingRate: Dec.optional(),
+  }),
+});
+export type RawFunding = z.infer<typeof FundingSchema>;
+
 /** The venue serves at most 2000 fills per request and only the 10000 most recent of an address. */
 export const FILLS_PER_PAGE = 2000;
 export const MAX_FILLS = 10_000;
@@ -199,6 +273,40 @@ export class HyperliquidApi {
     );
     this.#budget.charge(Math.floor(fills.length / ITEMS_PER_EXTRA_WEIGHT));
     return fills;
+  }
+
+  meta(): Promise<RawMeta> {
+    return this.#call({ type: 'meta' }, WEIGHT_DEFAULT, MetaSchema);
+  }
+
+  /** Open orders with their trigger, reduce-only and client id. */
+  async openOrders(user: string): Promise<RawOpenOrder[]> {
+    const orders = await this.#call({ type: 'frontendOpenOrders', user }, WEIGHT_DEFAULT, z.array(OpenOrderSchema));
+    this.#budget.charge(Math.floor(orders.length / ITEMS_PER_EXTRA_WEIGHT));
+    return orders;
+  }
+
+  /** One order by its client id (`0x` and 32 hex digits) or its venue id. */
+  orderStatus(user: string, id: string | number): Promise<RawOrderStatus> {
+    return this.#call({ type: 'orderStatus', user, oid: id }, WEIGHT_LIGHT, OrderStatusSchema);
+  }
+
+  /** One page of the account's own fills from `startTime`, oldest first, each match on its own. */
+  async accountFillsPage(user: string, startTime: number): Promise<RawAccountFill[]> {
+    const fills = await this.#call(
+      { type: 'userFillsByTime', user, startTime, aggregateByTime: false },
+      WEIGHT_DEFAULT,
+      z.array(AccountFillSchema),
+    );
+    this.#budget.charge(Math.floor(fills.length / ITEMS_PER_EXTRA_WEIGHT));
+    return fills;
+  }
+
+  /** One page of the account's funding payments from `startTime` (at most 500), oldest first. */
+  async fundingPage(user: string, startTime: number): Promise<RawFunding[]> {
+    const payments = await this.#call({ type: 'userFunding', user, startTime }, WEIGHT_DEFAULT, z.array(FundingSchema));
+    this.#budget.charge(Math.floor(payments.length / ITEMS_PER_EXTRA_WEIGHT));
+    return payments;
   }
 
   portfolio(user: string): Promise<RawPortfolio> {

@@ -124,3 +124,4 @@ export {
   type AlertOutcome,
   type DueAlert,
 } from './alerts.ts';
+export { claimEngineLeases, releaseEngineLeases, type LeasedWallet } from './engine.ts';

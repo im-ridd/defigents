@@ -47,12 +47,12 @@ export interface HyperliquidOptions {
 const ZERO = decimal('0');
 
 /** Spot pairs are `@107` or `PURR/USDC`: everything else is a perp market, HIP-3 included. */
-function isPerpCoin(coin: string): boolean {
+export function isPerpCoin(coin: string): boolean {
   return !coin.startsWith('@') && !coin.includes('/');
 }
 
 /** A coin whose name CAIP-19 cannot hold is left out rather than failing the whole answer. */
-function assetOf(coin: string): ReturnType<typeof perpAssetId> | undefined {
+export function assetOf(coin: string): ReturnType<typeof perpAssetId> | undefined {
   try {
     return perpAssetId(HYPERLIQUID, coin);
   } catch (error) {

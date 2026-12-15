@@ -1,0 +1,169 @@
+import { randomUUID } from 'node:crypto';
+import { hostname } from 'node:os';
+import { claimEngineLeases, createDatabase, releaseEngineLeases } from '@defigents/db';
+import {
+  HyperliquidApi,
+  HyperliquidExchange,
+  HyperliquidMarketStream,
+  HyperliquidVenue,
+  WeightBudget,
+} from '@defigents/hyperliquid';
+import { ENGINE_ORDERS_CHANNEL, engineWakeSchema } from '@defigents/jobs';
+import { DEFAULT_GATE_POLICY, GateRegistry, HttpClient, systemClock } from '@defigents/providers';
+import { Redis } from 'ioredis';
+import { ConfigError, EngineOffError, loadConfig, type EngineConfig } from './config.ts';
+import type { TraderDeps } from './deps.ts';
+import { errorText, log } from './log.ts';
+import { InstrumentBook, PriceBoard } from './market.ts';
+import { PostgresEngineStore } from './postgres-store.ts';
+import { Reconciler } from './reconciler.ts';
+import { WalletRunner } from './runner.ts';
+import { OrderSender } from './sender.ts';
+import { HttpEngineSigner } from './signer-client.ts';
+import { Supervisor } from './supervisor.ts';
+
+/**
+ * The execution engine (ADR 0042): sends the orders of the managed wallets it holds a lease on,
+ * through the signer, and keeps them in step with Hyperliquid. One process; a second one started
+ * by mistake finds every wallet taken and waits.
+ */
+
+function venueOf(config: EngineConfig): HyperliquidVenue {
+  const gates = new GateRegistry({
+    // The weight budget paces the reads; a few quick retries for a hiccup.
+    hyperliquid: { ...DEFAULT_GATE_POLICY, minIntervalMs: 50 },
+    // Never retried: a send without an answer is looked up by its id, never sent again blind.
+    'hyperliquid-exchange': {
+      ...DEFAULT_GATE_POLICY,
+      minIntervalMs: 0,
+      maxAttempts: 1,
+      breaker: { failureThreshold: 20, cooldownMs: 30_000 },
+    },
+  });
+  const http = (service: string, timeoutMs?: number) => new HttpClient(gates.gate(service), { timeoutMs });
+  const network = config.network;
+  const api = new HyperliquidApi({
+    info: http('hyperliquid'),
+    stats: http('hyperliquid-stats', 120_000),
+    budget: new WeightBudget(config.hyperliquidWeightPerMinute, systemClock),
+    network,
+  });
+  const exchange = new HyperliquidExchange({ http: http('hyperliquid-exchange', 15_000), network });
+  return new HyperliquidVenue({ id: `hyperliquid-venue-${network}`, network, api, exchange });
+}
+
+function wakeListener(url: string, wake: (walletId: string) => void): Redis {
+  const redis = new Redis(url, { maxRetriesPerRequest: null });
+  redis.on('error', (error) => {
+    log.warn('valkey', { error: errorText(error) });
+  });
+  redis.on('message', (_channel: string, text: string) => {
+    let payload: unknown;
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      return;
+    }
+    const parsed = engineWakeSchema.safeParse(payload);
+    if (parsed.success) wake(parsed.data.walletId);
+  });
+  void redis.subscribe(ENGINE_ORDERS_CHANNEL);
+  return redis;
+}
+
+async function main(): Promise<void> {
+  let config: EngineConfig;
+  try {
+    config = loadConfig(process.env);
+  } catch (error) {
+    if (!(error instanceof EngineOffError)) throw error;
+    log.info('engine off', { reason: error.message });
+    return;
+  }
+  const database = createDatabase({
+    connectionString: config.databaseUrl,
+    maxConnections: 3,
+    applicationName: 'defigents-engine',
+  });
+  const venue = venueOf(config);
+  const instruments = new InstrumentBook(venue);
+  await instruments.refresh();
+  const holder = `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
+  // Filled in below: the price board and the supervisor need each other.
+  const supervisor: { current?: Supervisor } = {};
+  const prices = new PriceBoard({
+    markets: () => instruments.markets(),
+    onReconnect: () => supervisor.current?.reconcileAll(),
+  });
+  const deps: TraderDeps = {
+    store: new PostgresEngineStore(database.db),
+    venue,
+    venueName: 'Hyperliquid',
+    signer: new HttpEngineSigner(config.signer),
+    instruments,
+    prices,
+    limits: config.manualLimits,
+    now: () => new Date(),
+  };
+  const running = new Supervisor({
+    holder,
+    leases: {
+      claim: (who, ttl) => claimEngineLeases(database.db, who, ttl),
+      release: (who) => releaseEngineLeases(database.db, who),
+    },
+    runnerOf: (ref, leaseValid) => {
+      const sender = new OrderSender(deps, ref);
+      const reconciler = new Reconciler(deps, ref);
+      const work = {
+        send: async () => {
+          const cancelled = await sender.sendCancels();
+          return (await sender.sendPending()) || cancelled;
+        },
+        reconcile: () => reconciler.run(),
+      };
+      return new WalletRunner(ref, work, leaseValid);
+    },
+    reconcileMs: config.reconcileMs,
+  });
+  supervisor.current = running;
+  const stream = new HyperliquidMarketStream({
+    id: `hyperliquid-stream-${config.network}`,
+    network: config.network,
+    onEvent: (event, details) => {
+      if (event !== 'open') log.warn(`price stream ${event}`, details);
+    },
+  });
+  const stopStream = stream.listen(prices);
+  const redis =
+    config.valkeyUrl === undefined
+      ? undefined
+      : wakeListener(config.valkeyUrl, (id) => {
+          running.wake(id);
+        });
+  await running.start();
+  log.info('engine started', { network: config.network, holder, wallets: running.wallets().length });
+
+  const shutdown = async (signal: string): Promise<void> => {
+    log.info('engine stopping', { signal });
+    stopStream();
+    await running.stop();
+    await redis?.quit();
+    await database.close();
+  };
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.once(signal, () => {
+      shutdown(signal).then(
+        () => process.exit(0),
+        (error: unknown) => {
+          log.error('unclean stop', { error: errorText(error) });
+          process.exit(1);
+        },
+      );
+    });
+  }
+}
+
+main().catch((error: unknown) => {
+  log.error(error instanceof ConfigError ? 'engine config' : 'engine start failed', { error: errorText(error) });
+  process.exit(1);
+});

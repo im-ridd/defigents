@@ -8,6 +8,9 @@
  * `... record-fixtures market` / `... record-fixtures vaults` (one part only). Only public data is used.
  * `... record-fixtures venue` records the account side of Agents 3-5: the overview of the same HLP
  * account, and a withdrawal with a made-up signature posted to the testnet, which refuses it.
+ * `... record-fixtures engine` records what the engine reads (Agents 3-6a): the perp markets (first
+ * ones only), the HLP account's open orders, own fills and funding, and a few frames of the mid
+ * price stream.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -19,8 +22,10 @@ import {
   HyperliquidAccounts,
   HyperliquidApi,
   HyperliquidExchange,
+  HYPERLIQUID_WS_URLS,
   HyperliquidLeaderboard,
   HyperliquidMarket,
+  HyperliquidVenue,
   HyperliquidVaults,
   HyperliquidVenueAccounts,
   WeightBudget,
@@ -129,6 +134,92 @@ async function recordVenue(): Promise<void> {
   });
 }
 
+const ENGINE_MARKETS_KEPT = 20;
+const ENGINE_ITEMS_KEPT = 12;
+const STREAM_FRAMES = 2;
+const STREAM_COINS_KEPT = 15;
+
+/** Long answers cut to their first items: the universe, the open orders, the fills, the funding. */
+function trimEngine(exchanges: readonly RecordedExchange[]): RecordedExchange[] {
+  return trimPositions(exchanges).map((exchange): RecordedExchange => {
+    const type = (exchange.request.body as { type?: string } | undefined)?.type;
+    const body = exchange.response.body;
+    if (type === 'meta') {
+      const meta = body as { universe: unknown[] };
+      return {
+        ...exchange,
+        response: { ...exchange.response, body: { universe: meta.universe.slice(0, ENGINE_MARKETS_KEPT) } },
+      };
+    }
+    if (Array.isArray(body))
+      return { ...exchange, response: { ...exchange.response, body: body.slice(0, ENGINE_ITEMS_KEPT) } };
+    return exchange;
+  });
+}
+
+/** A few `allMids` frames, each cut to its first coins. */
+async function streamFrames(): Promise<string[]> {
+  const socket = new WebSocket(HYPERLIQUID_WS_URLS.mainnet);
+  const frames: string[] = [];
+  await new Promise<void>((resolveFrames, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error('no allMids frame in 90 s'));
+    }, 90_000);
+    socket.addEventListener('open', () => {
+      socket.send(JSON.stringify({ method: 'subscribe', subscription: { type: 'allMids' } }));
+    });
+    socket.addEventListener('message', (event) => {
+      const message = JSON.parse(String(event.data)) as { channel?: string; data?: { mids: Record<string, string> } };
+      if (message.channel !== 'allMids' || !message.data) return;
+      // Perps first (spot `@n` and outcome `#n` markets are left out by the stream adapter anyway), and one spot.
+      const entries = Object.entries(message.data.mids);
+      const perps = entries.filter(([coin]) => /^[A-Z0-9]/.test(coin)).slice(0, STREAM_COINS_KEPT);
+      const others = entries.filter(([coin]) => !/^[A-Z0-9]/.test(coin)).slice(0, 2);
+      const mids = Object.fromEntries([...perps, ...others]);
+      frames.push(JSON.stringify({ channel: 'allMids', data: { mids } }));
+      if (frames.length >= STREAM_FRAMES) {
+        clearTimeout(timer);
+        resolveFrames();
+      }
+    });
+  });
+  socket.close();
+  return frames;
+}
+
+async function recordEngine(): Promise<void> {
+  recorder.exchanges.length = 0;
+  const exchange = new HyperliquidExchange({
+    http: new HttpClient(gate('hyperliquid-exchange'), { fetch: recorder.fetch }),
+    network: 'mainnet',
+  });
+  const venue = new HyperliquidVenue({ id: 'hyperliquid-venue', network: 'mainnet', api, exchange });
+  const now = Date.now();
+  const since = new Date(now - 60_000);
+  const fundingSince = new Date(now - 2 * 3_600_000);
+  const instruments = await venue.instruments();
+  const open = await venue.openOrders(HLP_STRATEGY);
+  const fills = await venue.fills(HLP_STRATEGY, since);
+  const funding = await venue.funding(HLP_STRATEGY, fundingSince);
+  const account = await venue.account(HLP_STRATEGY);
+  const stream = await streamFrames();
+  console.warn(
+    `engine: ${instruments.length} markets, ${open.length} open, ${fills.length} fills, ${funding.length} funding, ` +
+      `${account.positions.length} positions, ${stream.length} frames`,
+  );
+  save('hyperliquid-engine.json', {
+    recordedAt: new Date(now).toISOString(),
+    since: since.toISOString(),
+    fundingSince: fundingSince.toISOString(),
+    exchanges: trimEngine(recorder.exchanges),
+    stream,
+  });
+}
+
+if (process.argv[2] === 'engine') {
+  await recordEngine();
+  process.exit(0);
+}
 if (process.argv[2] === 'venue') {
   await recordVenue();
   process.exit(0);

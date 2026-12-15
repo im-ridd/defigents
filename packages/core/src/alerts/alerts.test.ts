@@ -29,6 +29,17 @@ describe('renderAlert', () => {
     expect(one).toBe('<b>▶️ Wallet Farm &lt;1&gt; resumed</b>\nIn Home.');
   });
 
+  it('tells of trading the app did not do, and where to look', () => {
+    const text = renderAlert({
+      kind: 'agents.trading.foreign',
+      data: { wallet: 'Perp <1>', venue: 'Hyperliquid', orders: 2, trades: 1 },
+    });
+    expect(text).toBe(
+      '<b>🚨 Wallet Perp &lt;1&gt; was paused: someone else trades with it</b>\n' +
+        'On Hyperliquid: 2 orders and 1 trades the app did not place. Check where its keys are.',
+    );
+  });
+
   it('tells the operator what to do with the signer', () => {
     const unreachable = renderAlert({ kind: 'operator.signer.locked', data: { state: 'unreachable' } });
     expect(unreachable.split('\n')[0]).toBe('<b>🔌 The signer does not answer</b>');

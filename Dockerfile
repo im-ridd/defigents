@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # DeFiGents images (ADR 0013). Three targets:
-# - node-app: API, worker and the database tools; TypeScript runs as is (Node type stripping).
+# - node-app: API, worker, engine and the database tools; TypeScript runs as is (Node type stripping).
 # - web: the Next.js standalone server.
 # - signer: the signer of the managed wallets (ADR 0039, 0041), with only its own code.
 # Built by GitHub Actions (deploy.yml) or, as a fallback, on the VPS by deploy/deploy.sh.
@@ -34,7 +34,8 @@ COPY . .
 # store left by `pnpm fetch` holds every package, and the lint config package pulls in Next.js.
 RUN rm -rf node_modules \
     && pnpm install --frozen-lockfile --offline --prod \
-      --filter "@defigents/api..." --filter "@defigents/worker..." --filter "@defigents/db..." \
+      --filter "@defigents/api..." --filter "@defigents/worker..." --filter "@defigents/engine..." \
+      --filter "@defigents/db..." \
       --filter "!@defigents/config"
 
 # Clean runtime: the sources and their node_modules, without the pnpm store of the build stages.

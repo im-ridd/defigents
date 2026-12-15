@@ -167,3 +167,220 @@ export const venueSignatures = pgTable(
     ),
   ],
 );
+
+const ORDER_STATUS_CHECK = sql.raw(
+  `('pending', 'submitted', 'open', 'partially_filled', 'filled', 'cancelled', 'rejected', 'expired', 'unknown')`,
+);
+
+/**
+ * An order on a venue (tenant table, forced RLS; ADR 0042). Written with its id before it is signed:
+ * the venue's client id comes from the id, so a send that timed out is looked up, never sent again.
+ * The API writes it (with the passkey, in 3-6b) as `pending`; the engine moves it through its life.
+ * `order_type` is the order's `OrderType` of `core` as JSON (exact decimals as strings).
+ */
+export const tradeOrders = pgTable(
+  'trade_orders',
+  {
+    id: uuid('id').primaryKey(),
+    tenantId: uuid('tenant_id').notNull(),
+    walletId: uuid('managed_wallet_id').notNull(),
+    venue: text('venue').notNull(),
+    network: text('network').notNull(),
+    /** CAIP-19 of the market. */
+    market: text('market').notNull(),
+    side: text('side').notNull(),
+    size: numeric('size', { precision: 38, scale: 18 }).notNull(),
+    orderType: jsonb('order_type').notNull(),
+    reduceOnly: boolean('reduce_only').notNull().default(false),
+    /** Set on the market before the order is sent, when it opens risk. */
+    leverage: integer('leverage'),
+    crossMargin: boolean('cross_margin').notNull().default(false),
+    /** `native` (the venue holds it) or `synthetic` (the engine watches the price). */
+    execution: text('execution').notNull(),
+    status: text('status').notNull().default('pending'),
+    filled: numeric('filled', { precision: 38, scale: 18 }).notNull().default('0'),
+    venueOrderId: text('venue_order_id'),
+    reason: text('reason'),
+    /** The venue refuses the signed action after this. */
+    sendBy: timestamp('send_by', { withTimezone: true }),
+    /** The user asked to cancel it (3-6b): the engine sends the cancel and the venue says when it is done. */
+    cancelRequestedAt: timestamp('cancel_requested_at', { withTimezone: true }),
+    /** A take profit or stop sent together with its entry (same action). */
+    parentId: uuid('parent_order_id'),
+    mandateId: uuid('mandate_id').references(() => tradeMandates.id, { onDelete: 'set null' }),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'trade_orders_wallet_fk',
+      columns: [t.tenantId, t.walletId],
+      foreignColumns: [managedWallets.tenantId, managedWallets.id],
+    }).onDelete('cascade'),
+    foreignKey({ name: 'trade_orders_parent_fk', columns: [t.parentId], foreignColumns: [t.id] }).onDelete('cascade'),
+    index('trade_orders_wallet_idx').on(t.tenantId, t.walletId, t.createdAt),
+    index('trade_orders_live_idx')
+      .on(t.tenantId, t.walletId)
+      .where(sql`${t.status} IN ('pending', 'submitted', 'open', 'partially_filled', 'unknown')`),
+    uniqueIndex('trade_orders_venue_order_idx')
+      .on(t.walletId, t.venue, t.network, t.venueOrderId)
+      .where(sql`${t.venueOrderId} IS NOT NULL`),
+    check('trade_orders_network', sql`${t.network} IN ('mainnet', 'testnet')`),
+    check('trade_orders_side', sql`${t.side} IN ('buy', 'sell')`),
+    check('trade_orders_execution', sql`${t.execution} IN ('native', 'synthetic')`),
+    check('trade_orders_status', sql`${t.status} IN ${ORDER_STATUS_CHECK}`),
+    check('trade_orders_size', sql`${t.size} > 0 AND ${t.filled} >= 0 AND ${t.filled} <= ${t.size}`),
+    check('trade_orders_leverage', sql`${t.leverage} IS NULL OR ${t.leverage} BETWEEN 1 AND 100`),
+    check('trade_orders_type', sql`jsonb_typeof(${t.orderType}) = 'object'`),
+  ],
+);
+
+/**
+ * A trade on the account of a managed wallet, as the venue reports it: price and fee exact. The same
+ * fill read twice is stored once (the venue's id). `orderId` is ours when the fill is of one of our
+ * orders; `kind` tells a liquidation or an auto-deleveraging from a trade.
+ */
+export const tradeFills = pgTable(
+  'trade_fills',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id').notNull(),
+    walletId: uuid('managed_wallet_id').notNull(),
+    venue: text('venue').notNull(),
+    network: text('network').notNull(),
+    /** The venue's id of the fill (Hyperliquid: `tid`). */
+    fillId: text('fill_id').notNull(),
+    orderId: uuid('order_id').references(() => tradeOrders.id, { onDelete: 'set null' }),
+    venueOrderId: text('venue_order_id').notNull(),
+    market: text('market').notNull(),
+    side: text('side').notNull(),
+    size: numeric('size', { precision: 38, scale: 18 }).notNull(),
+    price: numeric('price', { precision: 38, scale: 18 }).notNull(),
+    /** In the quote currency; negative for a rebate. */
+    fee: numeric('fee', { precision: 38, scale: 18 }).notNull(),
+    /** Profit or loss the venue booked on the part of the position it closed. */
+    closedPnl: numeric('closed_pnl', { precision: 38, scale: 18 }).notNull().default('0'),
+    kind: text('kind').notNull().default('trade'),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'trade_fills_wallet_fk',
+      columns: [t.tenantId, t.walletId],
+      foreignColumns: [managedWallets.tenantId, managedWallets.id],
+    }).onDelete('cascade'),
+    uniqueIndex('trade_fills_venue_idx').on(t.walletId, t.venue, t.network, t.fillId),
+    index('trade_fills_wallet_idx').on(t.tenantId, t.walletId, t.at),
+    index('trade_fills_order_idx')
+      .on(t.orderId)
+      .where(sql`${t.orderId} IS NOT NULL`),
+    check('trade_fills_network', sql`${t.network} IN ('mainnet', 'testnet')`),
+    check('trade_fills_side', sql`${t.side} IN ('buy', 'sell')`),
+    check('trade_fills_size', sql`${t.size} > 0 AND ${t.price} > 0`),
+    check('trade_fills_kind', sql`${t.kind} IN ('trade', 'liquidation', 'adl')`),
+  ],
+);
+
+/**
+ * A position as the venue holds it now (the venue is the truth): one row per open market, written
+ * at each reconciliation; a market closed since is deleted.
+ */
+export const tradePositions = pgTable(
+  'trade_positions',
+  {
+    tenantId: uuid('tenant_id').notNull(),
+    walletId: uuid('managed_wallet_id').notNull(),
+    venue: text('venue').notNull(),
+    network: text('network').notNull(),
+    market: text('market').notNull(),
+    /** Signed: positive long, negative short. */
+    size: numeric('size', { precision: 38, scale: 18 }).notNull(),
+    entryPrice: numeric('entry_price', { precision: 38, scale: 18 }),
+    liquidationPrice: numeric('liquidation_price', { precision: 38, scale: 18 }),
+    leverage: integer('leverage'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'trade_positions_pkey', columns: [t.walletId, t.venue, t.network, t.market] }),
+    foreignKey({
+      name: 'trade_positions_wallet_fk',
+      columns: [t.tenantId, t.walletId],
+      foreignColumns: [managedWallets.tenantId, managedWallets.id],
+    }).onDelete('cascade'),
+    index('trade_positions_tenant_idx').on(t.tenantId, t.walletId),
+    check('trade_positions_network', sql`${t.network} IN ('mainnet', 'testnet')`),
+    check('trade_positions_size', sql`${t.size} <> 0`),
+  ],
+);
+
+/** A funding payment on a position (signed: positive received, negative paid), in the quote currency. */
+export const tradeFunding = pgTable(
+  'trade_funding',
+  {
+    tenantId: uuid('tenant_id').notNull(),
+    walletId: uuid('managed_wallet_id').notNull(),
+    venue: text('venue').notNull(),
+    network: text('network').notNull(),
+    market: text('market').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    amount: numeric('amount', { precision: 38, scale: 18 }).notNull(),
+    rate: numeric('rate', { precision: 38, scale: 18 }).notNull(),
+    /** Signed size of the position paid on. */
+    size: numeric('size', { precision: 38, scale: 18 }).notNull(),
+  },
+  (t) => [
+    primaryKey({ name: 'trade_funding_pkey', columns: [t.walletId, t.venue, t.network, t.market, t.at] }),
+    foreignKey({
+      name: 'trade_funding_wallet_fk',
+      columns: [t.tenantId, t.walletId],
+      foreignColumns: [managedWallets.tenantId, managedWallets.id],
+    }).onDelete('cascade'),
+    index('trade_funding_tenant_idx').on(t.tenantId, t.walletId, t.at),
+    check('trade_funding_network', sql`${t.network} IN ('mainnet', 'testnet')`),
+  ],
+);
+
+/**
+ * What the engine noticed and did not just apply (ADR 0042: every difference stays recorded): an
+ * order or a fill that is not ours, an order the venue saw differently, a risk refusal.
+ */
+export const tradeEvents = pgTable(
+  'trade_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id').notNull(),
+    walletId: uuid('managed_wallet_id').notNull(),
+    venue: text('venue').notNull(),
+    network: text('network').notNull(),
+    orderId: uuid('order_id').references(() => tradeOrders.id, { onDelete: 'set null' }),
+    kind: text('kind').notNull(),
+    details: jsonb('details').notNull().default({}),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'trade_events_wallet_fk',
+      columns: [t.tenantId, t.walletId],
+      foreignColumns: [managedWallets.tenantId, managedWallets.id],
+    }).onDelete('cascade'),
+    index('trade_events_wallet_idx').on(t.tenantId, t.walletId, t.at),
+    check(
+      'trade_events_kind',
+      sql`${t.kind} IN ('foreign-order', 'foreign-fill', 'order-corrected', 'order-conflict', 'risk-refused', 'signer-refused')`,
+    ),
+  ],
+);
+
+/**
+ * Which engine serves which managed wallet (global, no tenant: wallet ids are unique). Written only
+ * by `app.engine_claim` and `app.engine_release` (scheduler role): two engines never work on the
+ * same wallet, during a deploy either.
+ */
+export const engineLeases = pgTable('engine_leases', {
+  walletId: uuid('managed_wallet_id').primaryKey(),
+  holder: text('holder').notNull(),
+  claimedAt: timestamp('claimed_at', { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});

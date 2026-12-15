@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import { applyOrderEvent, newOrder, type Order, type OrderEvent } from './order.ts';
+import { reconcile, type OurOrders } from './reconcile.ts';
+import { BTC, d, fill, limitBuy } from './trading-fixtures.test-support.ts';
+import type { OpenVenueOrder, VenueFillRecord } from './venue.ts';
+
+const at = new Date(Date.UTC(2026, 11, 15, 12));
+const sendBy = new Date(at.getTime() + 10_000);
+const A = '11111111-1111-4111-8111-111111111111';
+const B = '22222222-2222-4222-8222-222222222222';
+const C = '33333333-3333-4333-8333-333333333333';
+
+function order(id: string, ...events: OrderEvent[]): Order {
+  return events.reduce(applyOrderEvent, newOrder(id, limitBuy('0.002', '97000'), 'native', at));
+}
+const submitted: OrderEvent = { type: 'submitted', at, sendBy };
+const accepted = (venueOrderId: string): OrderEvent => ({ type: 'accepted', at, venueOrderId });
+
+function venueOpen(venueOrderId: string, orderId: string | undefined): OpenVenueOrder {
+  return {
+    venueOrderId,
+    orderId,
+    status: 'open',
+    reason: null,
+    market: BTC,
+    side: 'buy',
+    size: d('0.002'),
+    remaining: d('0.002'),
+    price: d('97000'),
+    reduceOnly: false,
+  };
+}
+
+function venueFill(
+  venueOrderId: string,
+  orderId: string | undefined,
+  size = '0.001',
+  kind: VenueFillRecord['kind'] = 'trade',
+): VenueFillRecord {
+  return { ...fill('buy', size, '97000', '0.04'), venueOrderId, orderId, kind, closedPnl: d('0') };
+}
+
+function ours(...orders: Order[]): OurOrders {
+  return {
+    ids: new Set(orders.map((o) => o.id)),
+    byVenueId: new Map(orders.flatMap((o) => (o.venueOrderId === null ? [] : [[o.venueOrderId, o.id] as const]))),
+  };
+}
+
+describe('reconciliation', () => {
+  it('accepts an order the venue lists, and leaves alone what it already knew', () => {
+    const waiting = order(A, submitted);
+    const known = order(B, submitted, accepted('20'));
+    const result = reconcile({
+      now: at,
+      orders: [waiting, known],
+      ours: ours(waiting, known),
+      open: [venueOpen('10', A), venueOpen('20', B)],
+      fills: [],
+    });
+    expect(result.events.get(A)).toEqual([{ type: 'accepted', at, venueOrderId: '10' }]);
+    expect(result.events.has(B)).toBe(false);
+    expect(result.lookups).toEqual([]);
+    expect(result.foreignOrders).toEqual([]);
+  });
+
+  it('turns fills into events of their order, by client id or by venue order id', () => {
+    const byClient = order(A, submitted);
+    const byVenue = order(B, submitted, accepted('20'));
+    const first = venueFill('10', A);
+    const second = venueFill('20', undefined);
+    const result = reconcile({
+      now: at,
+      orders: [byClient, byVenue],
+      ours: ours(byClient, byVenue),
+      open: [],
+      fills: [first, second],
+    });
+    // The fill tells the order arrived, even though the send had no answer.
+    expect(result.events.get(A)?.map((e) => e.type)).toEqual(['accepted', 'fill']);
+    expect(result.events.get(B)?.map((e) => e.type)).toEqual(['fill']);
+    expect(result.fills.map((f) => f.orderId)).toEqual([A, B]);
+    expect(result.foreignFills).toEqual([]);
+    const after = (result.events.get(A) ?? []).reduce(applyOrderEvent, byClient);
+    expect(after).toMatchObject({ status: 'partially_filled', venueOrderId: '10', filled: '0.001' });
+  });
+
+  it('looks up our native orders the venue no longer lists, never a pending or synthetic one', () => {
+    const gone = order(B, submitted, accepted('20'));
+    const unknown = applyOrderEvent(order(C, submitted), { type: 'timed-out', at });
+    const pending = order(A);
+    const synthetic = { ...order('44444444-4444-4444-8444-444444444444', submitted), execution: 'synthetic' as const };
+    const result = reconcile({
+      now: at,
+      orders: [gone, unknown, pending, synthetic],
+      ours: ours(gone, unknown, pending, synthetic),
+      open: [],
+      fills: [],
+    });
+    expect(result.lookups).toEqual([B, C]);
+  });
+
+  it('tells orders and trades of someone else, but not the venue’s liquidations', () => {
+    const mine = order(A, submitted, accepted('10'));
+    const result = reconcile({
+      now: at,
+      orders: [mine],
+      ours: ours(mine),
+      open: [venueOpen('10', A), venueOpen('99', undefined), venueOpen('98', B)],
+      fills: [venueFill('97', undefined), venueFill('96', undefined, '0.001', 'liquidation')],
+    });
+    expect(result.foreignOrders.map((o) => o.venueOrderId)).toEqual(['99', '98']);
+    expect(result.foreignFills.map((f) => f.venueOrderId)).toEqual(['97']);
+    expect(result.fills.map((f) => f.orderId)).toEqual([null, null]);
+  });
+
+  it('counts a late fill of a final order, read once', () => {
+    const cancelled = order(A, submitted, accepted('10'), { type: 'cancelled', at });
+    const late = venueFill('10', A);
+    const result = reconcile({ now: at, orders: [cancelled], ours: ours(cancelled), open: [], fills: [late] });
+    const after = (result.events.get(A) ?? []).reduce(applyOrderEvent, cancelled);
+    expect(after).toMatchObject({ status: 'cancelled', filled: '0.001' });
+    expect((result.events.get(A) ?? []).reduce(applyOrderEvent, after)).toEqual(after);
+  });
+});

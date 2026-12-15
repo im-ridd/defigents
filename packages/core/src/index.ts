@@ -384,6 +384,7 @@ export {
   type AlertCategory,
   type AlertKind,
   type JobFailingAlert,
+  type ForeignTradingAlert,
   type PauseChangedAlert,
   type PauseChannel,
   type ProviderQuotaAlert,
@@ -475,6 +476,13 @@ export {
   type UnsignedSwap,
 } from './trading/swap.ts';
 export {
+  reconcile,
+  type OurOrders,
+  type OwnedFill,
+  type ReconcileInput,
+  type Reconciliation,
+} from './trading/reconcile.ts';
+export {
   isFresh,
   VenueRefusedError,
   type MarketListener,
@@ -490,6 +498,8 @@ export {
   type VenueAccountState,
   type VenueAdapter,
   type VenueCancelRequest,
+  type FillKind,
+  type FundingPayment,
   type VenueFillRecord,
   type VenueKey,
   type VenueNetwork,

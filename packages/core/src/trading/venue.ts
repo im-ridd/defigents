@@ -50,6 +50,11 @@ export interface VenueOrderRequest {
   readonly orderId: string;
   readonly instrument: Instrument;
   readonly intent: OrderIntent;
+  /**
+   * The entry this take profit or stop goes with, sent in the same action: the venue arms it once
+   * the entry fills. Only the first order of an action can be an entry.
+   */
+  readonly parentId?: string | undefined;
 }
 
 export interface VenueCancelRequest {
@@ -57,9 +62,14 @@ export interface VenueCancelRequest {
   readonly orderId: string;
 }
 
-/** The venue's answer for one order of a sent action, in the order sent. */
+/**
+ * The venue's answer for one item of a sent action, in the order sent: an order resting or filled; a
+ * take profit or stop `waiting` for its entry to fill (its venue id comes later, with the open
+ * orders); a cancel or a setting `done`; or refused alone.
+ */
 export type SubmitOutcome =
   | { readonly status: 'open' | 'filled'; readonly venueOrderId: string }
+  | { readonly status: 'waiting' | 'done' }
   | { readonly status: 'rejected'; readonly reason: string };
 
 export interface OpenVenueOrder extends VenueOrderView {
@@ -73,16 +83,32 @@ export interface OpenVenueOrder extends VenueOrderView {
   readonly reduceOnly: boolean;
 }
 
+/** `trade` for an order's fill; a liquidation or an auto-deleveraging is the venue's own doing. */
+export type FillKind = 'trade' | 'liquidation' | 'adl';
+
 export interface VenueFillRecord extends TradeFill {
   readonly orderId: string | undefined;
   readonly venueOrderId: string;
+  readonly kind: FillKind;
+  /** Profit or loss the venue booked on the part of the position this fill closed. */
+  readonly closedPnl: DecimalString;
+}
+
+/** A funding payment on a position: positive received, negative paid, in the quote currency. */
+export interface FundingPayment {
+  readonly market: AssetId;
+  readonly at: Date;
+  readonly amount: DecimalString;
+  readonly rate: DecimalString;
+  /** Signed size of the position paid on. */
+  readonly size: DecimalString;
 }
 
 export interface VenuePositionRecord {
   readonly market: AssetId;
   /** Signed: positive long, negative short. */
   readonly size: DecimalString;
-  readonly entryPrice: DecimalString;
+  readonly entryPrice: DecimalString | null;
   readonly liquidationPrice: DecimalString | null;
   readonly leverage: number;
 }
@@ -102,10 +128,16 @@ export interface VenueAdapter extends Provider {
   instruments(): Promise<readonly Instrument[]>;
   /**
    * The action that places these orders, without calling anyone. An order the venue cannot hold
-   * natively (`chooseExecution`) is a `VenueRefusedError` with `unsupported`.
+   * natively (`chooseExecution`), or take profits and stops not shaped as children of the first
+   * order, are a `VenueRefusedError` with `unsupported`.
    */
   orderAction(orders: readonly VenueOrderRequest[], now: Date): UnsignedVenueAction;
   cancelAction(cancels: readonly VenueCancelRequest[], now: Date): UnsignedVenueAction;
+  /**
+   * The action that sets a market's leverage, isolated unless `cross`, before an order that opens
+   * risk there; signed like an order (inside the order's mandate).
+   */
+  leverageAction(instrument: Instrument, leverage: number, cross: boolean, now: Date): UnsignedVenueAction;
   /**
    * Sends a signed action. A refusal of the whole action is a `VenueRefusedError`; an outage or a
    * timeout is any other error, and then the outcome is unknown: look the orders up by client id.
@@ -116,6 +148,8 @@ export interface VenueAdapter extends Provider {
   openOrders(account: string): Promise<readonly OpenVenueOrder[]>;
   /** Fills at or after `since`, oldest first. */
   fills(account: string, since: Date): Promise<readonly VenueFillRecord[]>;
+  /** Funding payments at or after `since`, oldest first. */
+  funding(account: string, since: Date): Promise<readonly FundingPayment[]>;
   account(account: string): Promise<VenueAccountState>;
 }
 

@@ -33,6 +33,7 @@ const GLOBAL_TABLES = new Set([
   'airdrop_facts',
   'airdrop_logos',
   'airdrop_candidates',
+  'engine_leases',
 ]);
 /**
  * Tables of the signer's own role only (ADR 0039, 0041): the app role has no privilege at all, the
@@ -106,6 +107,8 @@ const DEFINER_OWNERS: Record<string, string> = {
   bootstrap_token_consume: 'defigents_auth',
   device_link_check: 'defigents_auth',
   device_link_consume: 'defigents_auth',
+  engine_claim: 'defigents_scheduler',
+  engine_release: 'defigents_scheduler',
   invite_allowed: 'defigents_auth',
   invite_create: 'defigents_auth',
   invite_revoke: 'defigents_auth',

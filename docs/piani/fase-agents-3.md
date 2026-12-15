@@ -107,7 +107,8 @@
    - Nella pagina del wallet: la card Hyperliquid con saldo, margine, posizioni (lettura già esistente in
      `packages/hyperliquid`).
    - Prova: testnet; poi l'utente con pochi dollari sulla mainnet.
-   - ✅ Fatto il 2026-12-15, non ancora in produzione:
+   - ✅ Fatto il 2026-12-15 e in produzione lo stesso giorno; l'utente ha provato il deposito sulla mainnet (il
+     prelievo non ancora):
      - porta `VenueAccounts` in `core` con la sua suite di contratto; adapter `HyperliquidVenueAccounts` (lettura del
        conto, invio a `/exchange` di ciò che ha firmato il signer) su mainnet e testnet; fixture registrate sul conto
        HLP e un rifiuto vero della testnet;
@@ -122,7 +123,36 @@
      - rete unica: `SIGNER_VENUE_NETWORK` la leggono signer e API.
    - Cambiato rispetto al piano: nessuna tabella dei conti; lo stato del trading lo danno signer e piattaforma
      (ADR 0042, note della 3-5).
-6. **3-6 — Motore e ordini manuali su Hyperliquid.**
+6. **3-6 — Motore e ordini manuali su Hyperliquid.** Divisa in due blocchi (confermato dall'utente il 2026-12-15):
+   **3-6a** motore, tabelle e riconciliazione; **3-6b** API, scheda Trade e avvisi. Niente testnet: procurarsi i
+   fondi finti è scomodo, quindi i test di accettazione diventano test automatici con risposte simulate, più la
+   prova vera dell'utente in produzione con pochi dollari. Lo spike gira sulla mainnet all'inizio della 3-6.
+   - ✅ **3-6a** fatto il 2026-12-15, non ancora in produzione:
+     - tabelle `trade_orders` (l'intento non si modifica dopo l'inserimento), `trade_fills`, `trade_positions`,
+       `trade_funding`, `trade_events` (solo aggiunte) con RLS, ed `engine_leases` (globale, si scrive solo con
+       `app.engine_claim` / `app.engine_release` del ruolo scheduler); migrazioni 0112 e 0113;
+     - `core`: riconciliazione pura (ordini aperti e fill contro i nostri ordini; ricerche per id; attività altrui),
+       fill con tipo (trade, liquidazione, ADL) e PnL chiuso, funding e azione della leva nella porta `VenueAdapter`;
+     - `packages/hyperliquid`: `HyperliquidVenue` (strumenti, azioni d'ordine, cancellazione per cloid, leva, invio,
+       ricerca per cloid, ordini aperti, fill, funding, conto) e `HyperliquidMarketStream` (prezzi medi via
+       websocket), con fixture registrate su indirizzi pubblici;
+     - `apps/engine`: lease per wallet rinnovato ogni 20 s (dura 60 s; si smette di inviare 15 s prima che scada),
+       coda seriale per wallet, invio (controlli di rischio, leva, ordine scritto come inviato prima della firma,
+       firma del signer col token del motore, esito; senza risposta l'ordine resta `unknown` e lo risolve la
+       ricerca per id, mai un secondo invio), cancellazioni chieste dall'utente, riconciliazione ogni 60 s e dopo
+       ogni invio o ritorno del websocket, funding ogni 10 minuti finché c'è una posizione; un ordine o un trade
+       non nostro mette in pausa il wallet, scrive l'audit e manda l'avviso `agents.trading.foreign`;
+     - limiti degli ordini manuali come i tetti del signer (500 per ordine, 2.000 per mercato, leva 20, 20 ordini
+       al minuto), fascia di prezzo del 5% dal prezzo medio, prezzo vecchio più di 15 s rifiutato; i limiti di
+       perdita valgono per i bot (Agents 4);
+     - peso di Hyperliquid diviso per IP: 900 al worker, 300 al motore;
+     - deploy: servizio `engine` nel compose (reti `defigents` e `signer`), `SIGNER_ENGINE_TOKEN` generato dal
+       deploy e passato anche al signer, che quindi si riavvia una volta e va sbloccato.
+   - Da verificare con lo spike sulla mainnet **prima di mettere in produzione la 3-6b**: se take profit e stop
+     agganciati a un ordine tengono il loro cloid quando si armano (altrimenti la riconciliazione li vedrebbe come
+     ordini altrui e metterebbe in pausa il wallet); che la chiave di sola operatività non possa prelevare; cosa
+     cancella `scheduleCancel`. Le risposte registrate diventano le fixture della suite di contratto di
+     `HyperliquidVenue`.
    - `apps/engine`: configurazione, lease per wallet, flussi in streaming con soglia di freschezza, riconciliazione,
      gestore degli ordini, tabelle `trade_orders`, `trade_fills`, `trade_positions`, `trade_funding`. Container
      nel compose sulla rete del signer, con i suoi limiti di CPU e memoria.
@@ -131,9 +161,13 @@
    - Web: "Trade" nella pagina del wallet (mercato, lato, quantità, leva, market o limit, post-only, take profit e
      stop nativi), ordini aperti, posizioni con distanza dalla liquidazione, scheda Log con gli ordini.
    - Avvisi: ordine sconosciuto o posizione sconosciuta (pausa del wallet), mandato nuovo.
-   - Test di accettazione sulla testnet: ordine eseguito a metà; motore ucciso durante l'invio e riavviato senza
-     ordini doppi; websocket staccato e ripreso con lo stato giusto; riconciliazione che trova un ordine aperto
-     fuori dall'app.
+   - Test di accettazione (automatici, con risposte simulate): ordine eseguito a metà; motore ucciso durante
+     l'invio e riavviato senza ordini doppi; websocket staccato e ripreso con lo stato giusto; riconciliazione che
+     trova un ordine aperto fuori dall'app. Fatti nella 3-6a (`apps/engine/test`).
+   - **Guidare l'utente sui fondi che servono** (richiesta dell'utente del 2026-12-15): prima di un'azione, dire
+     cosa manca e su quale chain. Per Hyperliquid servono USDC su Arbitrum e un po' di ETH su Arbitrum per il gas
+     del deposito; lo stesso vale per ogni chain usata (la moneta nativa per le fee, oltre al token da muovere).
+     Da fare nella scheda Trade (3-6b) e da riprendere negli swap (3-8) e nei task degli airdrop (Agents 6).
 7. **3-7 — Ordini gestiti dal motore.**
    - Trailing stop (in % o in valore), stop a pareggio dopo un guadagno, take profit a scalini, uscita a tempo; OCO
      dove la piattaforma non lo fa da sé. Uno stop nativo resta sempre sotto, come rete di sicurezza.
@@ -155,8 +189,8 @@
 Un commit per blocco, `pnpm check` verde a ogni blocco; push e deploy quando c'è qualcosa da provare in produzione.
 
 ## Da decidere con l'utente
-- **Prima della 3-6:** la soglia di valore oltre la quale il signer passa su una macchina dedicata (ADR 0040: andava
-  fissata nel piano degli invii, ma non è stata fissata).
+- ~~**Prima della 3-6:** la soglia di valore oltre la quale il signer passa su una macchina dedicata~~ → l'utente
+  il 2026-12-15: nessuna soglia, perché una macchina dedicata non c'è. Si riprende quando ci sarà.
 - ~~**Prima della 3-6:** i tetti della piattaforma nel signer~~ → confermati dall'utente il 2026-12-15: 500 USDC
   per ordine, 2.000 USDC per wallet nelle 24 ore, 20 ordini al minuto (i valori predefiniti del signer).
 - **Dopo lo spike:** la seconda piattaforma perp e l'aggregatore EVM.
@@ -172,7 +206,7 @@ Un commit per blocco, `pnpm check` verde a ogni blocco; push e deploy quando c'�
 - **Agents 6 — task degli airdrop** delle schede (swap, bridge, depositi) con orari e importi variati.
 
 ## Cosa non si potrà verificare
-- Il comportamento sulla mainnet di Hyperliquid in condizioni estreme (code lunghe, mercato che salta): la testnet
-  ha un altro carico. Si copre con soglie prudenti e con lo stop nativo sempre presente.
+- Il comportamento sulla mainnet di Hyperliquid in condizioni estreme (code lunghe, mercato che salta): non si
+  può provocare. Si copre con soglie prudenti e con lo stop nativo sempre presente.
 - Gli swap non hanno una testnet utile (liquidità finta): le prove vere sono dell'utente, con pochi dollari.
 - Gli avvisi Telegram veri li vede solo l'utente, sul suo telefono.

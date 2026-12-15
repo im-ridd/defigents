@@ -59,7 +59,7 @@ export interface VenueAdapterContract {
   };
   /** A signed action the venue refused as a whole (an invalid signature, say). */
   readonly refused: { readonly signed: SignedVenueAction; readonly fetch: FetchFn };
-  /** An account with open orders, fills since `since` and a position. */
+  /** An account with open orders, fills and funding since `since`, and a position. */
   readonly account: { readonly address: string; readonly since: Date; readonly fetch: FetchFn };
   /** Lookups by our order id: one the venue has, one it never saw. */
   readonly lookup: {
@@ -84,6 +84,7 @@ function describeVenueReads(contract: VenueAdapterContract): void {
     const instruments = await venue.instruments();
     expect(instruments.length).toBeGreaterThan(0);
     expect(new Set(instruments.map((i) => i.symbol)).size).toBe(instruments.length);
+    expect(new Set(instruments.map((i) => i.venueRef)).size).toBe(instruments.length);
     for (const instrument of instruments) {
       expect(instrument.venue).toBe(venue.venue);
       expect(parseAssetId(instrument.market).chainId).toBe(venue.venue);
@@ -110,6 +111,17 @@ function describeVenueReads(contract: VenueAdapterContract): void {
       expect(fill.size).toSatisfy(isPositive);
       expect(fill.price).toSatisfy(isPositive);
       expect(fill.fee).toMatch(DECIMAL);
+      expect(fill.closedPnl).toMatch(DECIMAL);
+      expect(['trade', 'liquidation', 'adl']).toContain(fill.kind);
+    }
+    const funding = await venue.funding(address, since);
+    for (const [index, payment] of funding.entries()) {
+      expect(payment.at.getTime()).toBeGreaterThanOrEqual(since.getTime());
+      if (index > 0) expect(payment.at.getTime()).toBeGreaterThanOrEqual(funding[index - 1]?.at.getTime() ?? 0);
+      expect(parseAssetId(payment.market).chainId).toBe(venue.venue);
+      expect(payment.amount).toMatch(DECIMAL);
+      expect(payment.rate).toMatch(DECIMAL);
+      expect(payment.size).toMatch(DECIMAL);
     }
     const account = await venue.account(address);
     expect(account.equity).toMatch(DECIMAL);
@@ -139,7 +151,7 @@ function describeVenueActions(contract: VenueAdapterContract): void {
   const now = contract.recordedAt;
   const adapter = (fetch: FetchFn) => contract.create(fetch, new ManualClock(now.getTime()));
 
-  it('builds order and cancel actions for the trading key, without calling anyone', () => {
+  it('builds order, cancel and leverage actions for the trading key, without calling anyone', () => {
     const venue = adapter(silentFetch);
     for (const request of contract.orders) {
       expect(chooseExecution(request.intent.type, request.intent.reduceOnly, venue.features)).toBe('native');
@@ -153,6 +165,12 @@ function describeVenueActions(contract: VenueAdapterContract): void {
     );
     expect(cancels.purpose).toBe('venue-cancel');
     expectActionFor(venue, cancels, now);
+    const first = contract.orders[0];
+    if (first) {
+      const leverage = venue.leverageAction(first.instrument, 1, false, now);
+      expect(leverage.purpose).toBe('venue-order');
+      expectActionFor(venue, leverage, now);
+    }
   });
 
   it('refuses to build an order it cannot hold natively', () => {

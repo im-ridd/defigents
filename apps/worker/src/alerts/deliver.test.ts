@@ -59,6 +59,10 @@ describe('parseAlert', () => {
         kind: 'agents.pause.changed',
         data: { paused: true, workspace: 'Home', wallet: null, channel: 'telegram' },
       },
+      'agents.trading.foreign': {
+        kind: 'agents.trading.foreign',
+        data: { wallet: 'Trading', venue: 'Hyperliquid', orders: 1, trades: 0 },
+      },
       'operator.signer.locked': { kind: 'operator.signer.locked', data: { state: 'unreachable' } },
       'operator.job.failing': {
         kind: 'operator.job.failing',

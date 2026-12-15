@@ -390,3 +390,12 @@ export const readVenueAccountResult = z.object({
   ),
 });
 export type ReadVenueAccountResult = z.infer<typeof readVenueAccountResult>;
+
+/**
+ * The engine (Agents 3-6, ADR 0042) hears of a wallet's new orders or cancels on this Valkey channel
+ * right away; the database stays the truth, and the engine finds them on its own a few seconds later
+ * without it.
+ */
+export const ENGINE_ORDERS_CHANNEL = 'engine:orders';
+export const engineWakeSchema = z.object({ tenantId: z.uuid(), walletId: z.uuid() });
+export type EngineWake = z.infer<typeof engineWakeSchema>;

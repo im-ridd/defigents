@@ -38,6 +38,20 @@ export interface PauseChangedAlert {
   };
 }
 
+/**
+ * Orders or trades on a managed wallet's venue account that the app did not place (ADR 0042): its
+ * keys are used by someone else, so the engine paused the wallet.
+ */
+export interface ForeignTradingAlert {
+  readonly kind: 'agents.trading.foreign';
+  readonly data: {
+    readonly wallet: string;
+    readonly venue: string;
+    readonly orders: number;
+    readonly trades: number;
+  };
+}
+
 /** Why the signer cannot sign (ADR 0041): every bot is stopped until the operator acts. */
 export type SignerTrouble = 'locked' | 'uninitialized' | 'unreachable';
 
@@ -64,12 +78,18 @@ export interface ProviderQuotaAlert {
 }
 
 export type Alert =
-  TransferFinishedAlert | PauseChangedAlert | SignerLockedAlert | JobFailingAlert | ProviderQuotaAlert;
+  | TransferFinishedAlert
+  | PauseChangedAlert
+  | ForeignTradingAlert
+  | SignerLockedAlert
+  | JobFailingAlert
+  | ProviderQuotaAlert;
 export type AlertKind = Alert['kind'];
 
 export const ALERT_KINDS: readonly AlertKind[] = [
   'agents.transfer.finished',
   'agents.pause.changed',
+  'agents.trading.foreign',
   'operator.signer.locked',
   'operator.job.failing',
   'operator.provider.quota',
@@ -120,6 +140,13 @@ function lines(alert: Alert): readonly string[] {
     }
     case 'agents.pause.changed':
       return pauseLines(alert.data);
+    case 'agents.trading.foreign': {
+      const { wallet, venue, orders, trades } = alert.data;
+      return [
+        `<b>🚨 Wallet ${e(wallet)} was paused: someone else trades with it</b>`,
+        `On ${e(venue)}: ${orders} orders and ${trades} trades the app did not place. Check where its keys are.`,
+      ];
+    }
     case 'operator.signer.locked':
       return SIGNER_TROUBLE[alert.data.state];
     case 'operator.job.failing': {

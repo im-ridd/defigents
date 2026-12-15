@@ -1,0 +1,404 @@
+import {
+  decimal,
+  HYPERLIQUID,
+  hyperliquidPriceRule,
+  lotOfDecimals,
+  newOrder,
+  perpAssetId,
+  type FundingPayment,
+  type Instrument,
+  type OpenVenueOrder,
+  type Order,
+  type OrderIntent,
+  type OurOrders,
+  type RiskLimits,
+  type SignedVenueAction,
+  type SubmitOutcome,
+  type UnsignedVenueAction,
+  type VenueAccountState,
+  type VenueAdapter,
+  type VenueCancelRequest,
+  type VenueFillRecord,
+  type VenueOrderRequest,
+  type VenueOrderView,
+} from '@defigents/core';
+import { HYPERLIQUID_FEATURES } from '@defigents/hyperliquid';
+import type { TraderDeps } from '../src/deps.ts';
+import { InstrumentBook, PriceBoard } from '../src/market.ts';
+import {
+  SignerRefusedError,
+  SignerUnavailableError,
+  type EngineSigner,
+  type VenueWallet,
+} from '../src/signer-client.ts';
+import type {
+  Cursors,
+  EngineStore,
+  EngineWallet,
+  ForeignActivity,
+  ReconcileWrite,
+  StoredOrder,
+  TradeEvent,
+  VenueScope,
+  WalletRef,
+} from '../src/store.ts';
+
+/** In-memory stand-ins of the engine's ports, for its unit tests. */
+
+export const d = decimal;
+export const BTC = perpAssetId(HYPERLIQUID, 'BTC');
+export const BTC_PERP: Instrument = {
+  venue: HYPERLIQUID,
+  market: BTC,
+  symbol: 'BTC',
+  venueRef: '0',
+  kind: 'perp',
+  lot: lotOfDecimals(5),
+  price: hyperliquidPriceRule('perp', 5),
+  minNotional: d('10'),
+  maxLeverage: 40,
+};
+
+export const REF: WalletRef = {
+  tenantId: '11111111-1111-4111-8111-111111111111',
+  walletId: '22222222-2222-4222-8222-222222222222',
+};
+export const ADDRESS = '0x00000000000000000000000000000000000e0001';
+export const T0 = new Date('2026-12-15T10:00:00Z');
+
+export const LIMITS: RiskLimits = {
+  maxOrderNotional: d('500'),
+  maxMarketExposure: d('2000'),
+  maxLeverage: 20,
+  maxDailyLoss: d('1000000000000'),
+  maxTotalLoss: d('1000000000000'),
+  maxOrdersPerMinute: 20,
+  priceBandBps: 500,
+  maxDataAgeMs: 15_000,
+  minLiquidationDistanceBps: 0,
+};
+
+export function marketBuy(size: string, worstPrice: string, extra: Partial<OrderIntent> = {}): OrderIntent {
+  return {
+    venue: HYPERLIQUID,
+    market: BTC,
+    side: 'buy',
+    size: d(size),
+    type: { kind: 'market', worstPrice: d(worstPrice) },
+    reduceOnly: false,
+    bot: null,
+    ...extra,
+  };
+}
+
+export function stopSell(size: string, triggerPrice: string, worstPrice: string): OrderIntent {
+  return {
+    venue: HYPERLIQUID,
+    market: BTC,
+    side: 'sell',
+    size: d(size),
+    type: { kind: 'trigger', trigger: 'stop', triggerPrice: d(triggerPrice), worstPrice: d(worstPrice) },
+    reduceOnly: true,
+    bot: null,
+  };
+}
+
+let ids = 0;
+export function orderId(): string {
+  ids += 1;
+  return `00000000-0000-4000-8000-${ids.toString().padStart(12, '0')}`;
+}
+
+export class MemoryStore implements EngineStore {
+  wallets = new Map<string, EngineWallet>([
+    [REF.walletId, { ...REF, name: 'Trading', address: ADDRESS, paused: false }],
+  ]);
+  readonly orders = new Map<string, StoredOrder>();
+  readonly fills: VenueFillRecord[] = [];
+  readonly fillOwners = new Map<string, string | null>();
+  positions: VenueAccountState['positions'] = [];
+  readonly funding: FundingPayment[] = [];
+  readonly events: TradeEvent[] = [];
+  readonly foreign: ForeignActivity[] = [];
+
+  add(
+    intent: OrderIntent,
+    extra: Partial<Omit<StoredOrder, 'order'>> & { readonly order?: Partial<Order> } = {},
+  ): string {
+    const id = orderId();
+    const { order: changes, ...rest } = extra;
+    this.orders.set(id, {
+      order: { ...newOrder(id, intent, 'native', T0), ...changes },
+      parentId: null,
+      mandateId: 'mandate-1',
+      leverage: null,
+      crossMargin: false,
+      cancelRequested: false,
+      submittedAt: null,
+      ...rest,
+    });
+    return id;
+  }
+
+  get(id: string): StoredOrder {
+    const found = this.orders.get(id);
+    if (!found) throw new Error(`no order ${id}`);
+    return found;
+  }
+
+  status(id: string): string {
+    return this.get(id).order.status;
+  }
+
+  wallet(ref: WalletRef): Promise<EngineWallet | undefined> {
+    return Promise.resolve(this.wallets.get(ref.walletId));
+  }
+
+  liveOrders(): Promise<StoredOrder[]> {
+    const live = ['pending', 'submitted', 'open', 'partially_filled', 'unknown'];
+    return Promise.resolve([...this.orders.values()].filter((o) => live.includes(o.order.status)));
+  }
+
+  ordersByIds(_ref: WalletRef, list: readonly string[]): Promise<StoredOrder[]> {
+    return Promise.resolve(list.flatMap((id) => this.orders.get(id) ?? []));
+  }
+
+  knownOrders(
+    _ref: WalletRef,
+    _scope: VenueScope,
+    list: readonly string[],
+    venueIds: readonly string[],
+  ): Promise<OurOrders> {
+    const all = [...this.orders.values()];
+    const found = all.filter(
+      (o) => list.includes(o.order.id) || (o.order.venueOrderId !== null && venueIds.includes(o.order.venueOrderId)),
+    );
+    return Promise.resolve({
+      ids: new Set(found.map((o) => o.order.id)),
+      byVenueId: new Map(
+        found.flatMap((o) => (o.order.venueOrderId === null ? [] : [[o.order.venueOrderId, o.order.id]])),
+      ),
+    });
+  }
+
+  cursors(): Promise<Cursors> {
+    const last = this.fills.at(-1)?.at;
+    return Promise.resolve({
+      lastFillAt: last,
+      lastFundingAt: this.funding.at(-1)?.at,
+      positions: this.positions.length,
+    });
+  }
+
+  sentSince(_ref: WalletRef, _scope: VenueScope, since: Date): Promise<number> {
+    const sent = [...this.orders.values()].filter((o) => o.submittedAt !== null && o.submittedAt >= since);
+    return Promise.resolve(sent.length);
+  }
+
+  saveOrders(_ref: WalletRef, list: readonly Order[], submittedAt?: Date): Promise<void> {
+    for (const order of list) {
+      const stored = this.get(order.id);
+      this.orders.set(order.id, { ...stored, order, submittedAt: submittedAt ?? stored.submittedAt });
+    }
+    return Promise.resolve();
+  }
+
+  async saveReconciliation(ref: WalletRef, scope: VenueScope, write: ReconcileWrite): Promise<void> {
+    for (const { fill, orderId: owner } of write.fills) {
+      if (this.fillOwners.has(fill.id)) continue;
+      this.fillOwners.set(fill.id, owner);
+      this.fills.push(fill);
+    }
+    await this.saveOrders(ref, write.orders);
+    this.positions = write.positions;
+    this.funding.push(...write.funding);
+    await this.recordEvents(ref, scope, write.events);
+  }
+
+  recordEvents(_ref: WalletRef, _scope: VenueScope, list: readonly TradeEvent[]): Promise<void> {
+    this.#insert(list);
+    return Promise.resolve();
+  }
+
+  #insert(list: readonly TradeEvent[]): number {
+    const fresh = list.filter(
+      (e) => e.once === undefined || !this.events.some((seen) => seen.kind === e.kind && seen.once === e.once),
+    );
+    this.events.push(...fresh);
+    return fresh.length;
+  }
+
+  foreignActivity(ref: WalletRef, _scope: VenueScope, activity: ForeignActivity): Promise<void> {
+    if (this.#insert(activity.events) > 0) {
+      this.foreign.push(activity);
+      const wallet = this.wallets.get(ref.walletId);
+      if (wallet) this.wallets.set(ref.walletId, { ...wallet, paused: true });
+    }
+    return Promise.resolve();
+  }
+}
+
+type SubmitHandler = (signed: SignedVenueAction) => readonly SubmitOutcome[];
+
+export class FakeVenue implements VenueAdapter {
+  readonly id = 'fake-venue';
+  readonly venue = HYPERLIQUID;
+  readonly network = 'mainnet' as const;
+  readonly features = HYPERLIQUID_FEATURES;
+  readonly sent: SignedVenueAction[] = [];
+  onSubmit: SubmitHandler = (signed) => {
+    const orders = (signed.action.orders ?? []) as string[];
+    return orders.map((id, i) => ({
+      status: 'open',
+      venueOrderId: `${String(this.sent.length)}${String(i)}-${id.slice(-4)}`,
+    }));
+  };
+  views = new Map<string, VenueOrderView | null>();
+  open: OpenVenueOrder[] = [];
+  fillList: VenueFillRecord[] = [];
+  fundingList: FundingPayment[] = [];
+  state: VenueAccountState = { equity: d('1000'), withdrawable: d('1000'), positions: [] };
+  lookups: string[] = [];
+
+  instruments(): Promise<readonly Instrument[]> {
+    return Promise.resolve([BTC_PERP]);
+  }
+
+  #action(purpose: UnsignedVenueAction['purpose'], action: Record<string, unknown>, now: Date): UnsignedVenueAction {
+    return {
+      venue: HYPERLIQUID,
+      network: 'mainnet',
+      purpose,
+      key: 'trading',
+      action,
+      expiresAt: new Date(now.getTime() + 20_000),
+    };
+  }
+
+  orderAction(orders: readonly VenueOrderRequest[], now: Date): UnsignedVenueAction {
+    return this.#action('venue-order', { type: 'order', orders: orders.map((o) => o.orderId) }, now);
+  }
+
+  cancelAction(cancels: readonly VenueCancelRequest[], now: Date): UnsignedVenueAction {
+    return this.#action('venue-cancel', { type: 'cancel', orders: cancels.map((c) => c.orderId) }, now);
+  }
+
+  leverageAction(_instrument: Instrument, leverage: number, cross: boolean, now: Date): UnsignedVenueAction {
+    return this.#action('venue-order', { type: 'updateLeverage', leverage, cross }, now);
+  }
+
+  submit(signed: SignedVenueAction): Promise<readonly SubmitOutcome[]> {
+    try {
+      const outcomes = this.onSubmit(signed);
+      this.sent.push(signed);
+      return Promise.resolve(outcomes);
+    } catch (error) {
+      this.sent.push(signed);
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+
+  orderById(_account: string, id: string): Promise<VenueOrderView | null> {
+    this.lookups.push(id);
+    return Promise.resolve(this.views.get(id) ?? null);
+  }
+
+  openOrders(): Promise<readonly OpenVenueOrder[]> {
+    return Promise.resolve(this.open);
+  }
+
+  fills(_account: string, since: Date): Promise<readonly VenueFillRecord[]> {
+    return Promise.resolve(this.fillList.filter((f) => f.at >= since));
+  }
+
+  funding(_account: string, since: Date): Promise<readonly FundingPayment[]> {
+    return Promise.resolve(this.fundingList.filter((f) => f.at >= since));
+  }
+
+  account(): Promise<VenueAccountState> {
+    return Promise.resolve(this.state);
+  }
+}
+
+export class FakeSigner implements EngineSigner {
+  mode: 'ok' | 'refuse' | 'down' = 'ok';
+  readonly calls: { wallet: VenueWallet; mandateId: string | null; unsigned: UnsignedVenueAction }[] = [];
+
+  signOrder(wallet: VenueWallet, mandateId: string | null, unsigned: UnsignedVenueAction): Promise<SignedVenueAction> {
+    return this.#sign(wallet, mandateId, unsigned);
+  }
+
+  signCancel(wallet: VenueWallet, unsigned: UnsignedVenueAction): Promise<SignedVenueAction> {
+    return this.#sign(wallet, null, unsigned);
+  }
+
+  #sign(wallet: VenueWallet, mandateId: string | null, unsigned: UnsignedVenueAction): Promise<SignedVenueAction> {
+    this.calls.push({ wallet, mandateId, unsigned });
+    if (this.mode === 'refuse') return Promise.reject(new SignerRefusedError('MANDATE_REFUSED', 'outside the mandate'));
+    if (this.mode === 'down') return Promise.reject(new SignerUnavailableError('the signer did not answer'));
+    return Promise.resolve({
+      unsigned,
+      action: unsigned.action,
+      nonce: this.calls.length,
+      signature: `0x${'1'.repeat(128)}1b`,
+      signer: ADDRESS,
+    });
+  }
+}
+
+export interface Harness {
+  readonly deps: TraderDeps;
+  readonly store: MemoryStore;
+  readonly venue: FakeVenue;
+  readonly signer: FakeSigner;
+  readonly prices: PriceBoard;
+  /** Moves the clock. */
+  readonly at: (time: Date) => void;
+}
+
+export function harness(): Harness {
+  const store = new MemoryStore();
+  const venue = new FakeVenue();
+  const signer = new FakeSigner();
+  let now = T0;
+  const instruments = new InstrumentBook(venue, () => now.getTime());
+  const prices = new PriceBoard({ markets: () => instruments.markets(), onReconnect: () => undefined });
+  prices.ticks([{ market: BTC, kind: 'mid', price: d('100000'), at: T0 }]);
+  const deps: TraderDeps = {
+    store,
+    venue,
+    venueName: 'Hyperliquid',
+    signer,
+    instruments,
+    prices,
+    limits: LIMITS,
+    now: () => now,
+  };
+  return {
+    deps,
+    store,
+    venue,
+    signer,
+    prices,
+    at: (time) => {
+      now = time;
+      prices.ticks([{ market: BTC, kind: 'mid', price: d('100000'), at: time }]);
+    },
+  };
+}
+
+export function fill(id: string, order: StoredOrder, size: string, at: Date, venueOrderId?: string): VenueFillRecord {
+  return {
+    id,
+    market: order.order.intent.market,
+    side: order.order.intent.side,
+    size: d(size),
+    price: d('100000'),
+    fee: d('0.05'),
+    at,
+    orderId: order.order.id,
+    venueOrderId: venueOrderId ?? order.order.venueOrderId ?? 'v-unknown',
+    kind: 'trade',
+    closedPnl: d('0'),
+  };
+}

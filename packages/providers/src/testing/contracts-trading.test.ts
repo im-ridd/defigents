@@ -104,13 +104,14 @@ class TestVenue implements VenueAdapter {
 
   async instruments(): Promise<readonly Instrument[]> {
     const markets = list(await this.#info({ type: 'meta' }), 'markets');
-    return markets.map((market) => {
+    return markets.map((market, index) => {
       const symbol = text(market, 'symbol');
       const sizeDecimals = Number(field(market, 'szDecimals'));
       return {
         venue: this.venue,
         market: perpAssetId(this.venue, symbol),
         symbol,
+        venueRef: String(index),
         kind: 'perp',
         lot: lotOfDecimals(sizeDecimals),
         price: hyperliquidPriceRule('perp', sizeDecimals),
@@ -148,6 +149,10 @@ class TestVenue implements VenueAdapter {
   cancelAction(cancels: readonly VenueCancelRequest[], now: Date): UnsignedVenueAction {
     const written = cancels.map((c) => ({ coin: c.instrument.symbol, cloid: clientIdOf(c.orderId) }));
     return this.#action('venue-cancel', { type: 'cancelByCloid', cancels: written }, now);
+  }
+
+  leverageAction(instrument: Instrument, leverage: number, cross: boolean, now: Date): UnsignedVenueAction {
+    return this.#action('venue-order', { type: 'leverage', coin: instrument.symbol, leverage, cross }, now);
   }
 
   async submit(signed: SignedVenueAction): Promise<readonly SubmitOutcome[]> {
@@ -199,6 +204,19 @@ class TestVenue implements VenueAdapter {
       at: new Date(Number(field(f, 'time'))),
       orderId: orderIdOf(text(f, 'cloid')),
       venueOrderId: text(f, 'oid'),
+      kind: 'trade' as const,
+      closedPnl: decimal(text(f, 'closedPnl')),
+    }));
+  }
+
+  async funding(account: string, since: Date) {
+    const payments = list(await this.#info({ type: 'funding', user: account, since: since.getTime() }), 'payments');
+    return payments.map((p) => ({
+      market: perpAssetId(this.venue, text(p, 'coin')),
+      at: new Date(Number(field(p, 'time'))),
+      amount: decimal(text(p, 'usdc')),
+      rate: decimal(text(p, 'rate')),
+      size: decimal(text(p, 'szi')),
     }));
   }
 
@@ -221,6 +239,7 @@ const instrument: Instrument = {
   venue: HYPERLIQUID,
   market: perpAssetId(HYPERLIQUID, 'BTC'),
   symbol: 'BTC',
+  venueRef: '0',
   kind: 'perp',
   lot: lotOfDecimals(5),
   price: hyperliquidPriceRule('perp', 5),
@@ -334,6 +353,7 @@ describeVenueAdapterContract('in-memory test venue', {
               sz: '0.002',
               px: '91000',
               fee: '0.05',
+              closedPnl: '0',
               time: recordedAt.getTime() - 60_000,
             },
             {
@@ -345,8 +365,17 @@ describeVenueAdapterContract('in-memory test venue', {
               sz: '0.001',
               px: '91001',
               fee: '-0.01',
+              closedPnl: '0',
               time: recordedAt.getTime() - 30_000,
             },
+          ],
+        },
+      ),
+      info(
+        { type: 'funding', user: ACCOUNT, since: recordedAt.getTime() - 3_600_000 },
+        {
+          payments: [
+            { coin: 'BTC', time: recordedAt.getTime() - 1_800_000, usdc: '-0.0123', rate: '0.0000125', szi: '0.003' },
           ],
         },
       ),

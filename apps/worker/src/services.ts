@@ -750,6 +750,12 @@ function kaspaAdapters(ctx: BuildContext): FamilyAdapters {
 }
 
 /**
+ * The worker's share of Hyperliquid's weight on the mainnet: the engine (ADR 0042), on the same
+ * address, takes the rest (`ENGINE_HYPERLIQUID_WEIGHT_PER_MINUTE`, 300 by default).
+ */
+const WORKER_HYPERLIQUID_WEIGHT = HYPERLIQUID_WEIGHT_PER_MINUTE - 300;
+
+/**
  * Hyperliquid, read-only and without a key (ADR 0032): one weight budget for every call of this
  * process, as the venue limits by IP. The leaderboard file is ~40 MB: its own client, a long timeout.
  */
@@ -762,7 +768,7 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<
   const api = new HyperliquidApi({
     info: ctx.http('hyperliquid'),
     stats: ctx.http('hyperliquid-stats', { timeoutMs: 120_000 }),
-    budget: new WeightBudget(HYPERLIQUID_WEIGHT_PER_MINUTE, ctx.clock),
+    budget: new WeightBudget(WORKER_HYPERLIQUID_WEIGHT, ctx.clock),
   });
   // The testnet is another host with its own limits: its own budget.
   const testnet = new HyperliquidApi({

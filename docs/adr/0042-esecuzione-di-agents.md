@@ -257,6 +257,26 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
 - **Prelievo verso il wallet stesso**, registrato nel Log come `venue-withdraw` senza hash (lo paga il bridge della
   piattaforma): `confirmed` quando Hyperliquid lo accetta, `sent` se la risposta non arriva in tempo.
 
+### Note dal motore (3-6a, 2026-12-15)
+- **Il motore è un servizio a sé** (`apps/engine`), con il ruolo dell'app e `withTenant` come il worker. Quale
+  motore serve quale wallet lo dicono i lease in `engine_leases` (tabella globale, scritta solo dalle funzioni
+  `app.engine_claim` e `app.engine_release` del ruolo scheduler): lease di 60 s rinnovato ogni 20 s, e il motore
+  smette di inviare 15 s prima che scada. Un secondo motore avviato per sbaglio trova i wallet presi e aspetta.
+- **Un ordine si scrive come inviato prima che il signer lo veda**, con la scadenza dell'azione (`expiresAfter`,
+  20 s). Senza risposta resta `unknown`: la riconciliazione lo cerca per cloid; non trovato dopo la scadenza
+  diventa `expired` (mai arrivato). Mai un secondo invio dello stesso ordine; il client HTTP di `/exchange` non
+  ripete le chiamate.
+- **Il risk engine viene prima del signer**: gli ordini manuali hanno gli stessi limiti dei tetti del signer, la
+  fascia di prezzo del 5% dal prezzo medio del websocket e un prezzo non più vecchio di 15 s. Un rifiuto è un
+  evento in `trade_events`, non un errore. I limiti di perdita valgono per i bot.
+- **Attività altrui = pausa**: un ordine aperto o un trade senza nostro cloid né nostro id della piattaforma mette
+  in pausa il wallet, scrive l'audit e avvisa i membri (`agents.trading.foreign`); liquidazioni e ADL non contano.
+  Rischio aperto: se take profit e stop agganciati perdessero il cloid quando si armano, sarebbero visti come
+  altrui. Lo spike sulla mainnet lo verifica prima che gli ordini arrivino agli utenti (3-6b).
+- **Peso di Hyperliquid diviso per IP**: 900 al worker, 300 al motore (`ENGINE_HYPERLIQUID_WEIGHT_PER_MINUTE`).
+- **Niente testnet per le prove** (decisione dell'utente): test automatici con risposte simulate e prova vera in
+  produzione con pochi dollari.
+
 ## Alternative scartate
 - **Chiave di sola operatività nel motore** (ADR 0040 com'era): qualche millisecondo in meno per ordine, ma un
   motore compromesso userebbe la chiave senza limiti.

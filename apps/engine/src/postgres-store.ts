@@ -1,0 +1,358 @@
+import {
+  decimal,
+  ORDER_STATUSES,
+  type AssetId,
+  type ChainId,
+  type Order,
+  type OrderStatus,
+  type OurOrders,
+} from '@defigents/core';
+import { raiseAlert, recordAudit, schema, withTenant, type Database, type Transaction } from '@defigents/db';
+import { and, asc, count, eq, gte, inArray, isNull, max, or, sql } from 'drizzle-orm';
+import { orderTypeSchema } from './order-type.ts';
+import type {
+  Cursors,
+  EngineStore,
+  EngineWallet,
+  ForeignActivity,
+  ReconcileWrite,
+  StoredOrder,
+  TradeEvent,
+  VenueScope,
+  WalletRef,
+} from './store.ts';
+
+const {
+  tradeOrders: orders,
+  tradeFills: fills,
+  tradePositions: positions,
+  tradeFunding: funding,
+  tradeEvents: events,
+} = schema;
+
+const LIVE: readonly OrderStatus[] = ['pending', 'submitted', 'open', 'partially_filled', 'unknown'];
+const STATUSES: ReadonlySet<string> = new Set(ORDER_STATUSES);
+/** One alert per wallet an hour at most, however many reconciliations see the same thing. */
+const FOREIGN_ALERT_COOLDOWN_S = 3600;
+
+type OrderRow = typeof orders.$inferSelect & { fillIds: string[] | null };
+
+function statusOf(text: string): OrderStatus {
+  if (!STATUSES.has(text)) throw new Error(`unknown order status in the database: ${text}`);
+  return text as OrderStatus;
+}
+
+function storedOf(row: OrderRow): StoredOrder {
+  const order: Order = {
+    id: row.id,
+    intent: {
+      venue: row.venue as ChainId,
+      market: row.market as AssetId,
+      side: row.side === 'sell' ? 'sell' : 'buy',
+      size: decimal(row.size),
+      type: orderTypeSchema.parse(row.orderType),
+      reduceOnly: row.reduceOnly,
+      bot: null,
+    },
+    execution: row.execution === 'synthetic' ? 'synthetic' : 'native',
+    status: statusOf(row.status),
+    filled: decimal(row.filled),
+    fillIds: row.fillIds ?? [],
+    venueOrderId: row.venueOrderId,
+    reason: row.reason,
+    sendBy: row.sendBy,
+    updatedAt: row.updatedAt,
+  };
+  return {
+    order,
+    parentId: row.parentId,
+    mandateId: row.mandateId,
+    leverage: row.leverage,
+    crossMargin: row.crossMargin,
+    cancelRequested: row.cancelRequestedAt !== null,
+    submittedAt: row.submittedAt,
+  };
+}
+
+/** Qualified by hand: inside a select of one table Drizzle writes `"id"` alone, which the subquery would take as its own. */
+const fillIdsOf = sql<string[]>`coalesce((SELECT array_agg(f.fill_id ORDER BY f.at) FROM trade_fills f
+  WHERE f.order_id = "trade_orders"."id"), '{}')`;
+
+function inScope(ref: WalletRef, scope: VenueScope) {
+  return and(eq(orders.walletId, ref.walletId), eq(orders.venue, scope.venue), eq(orders.network, scope.network));
+}
+
+/** Events with a `once` key are recorded only the first time; returns how many were new. */
+async function insertEvents(
+  tx: Transaction,
+  ref: WalletRef,
+  scope: VenueScope,
+  list: readonly TradeEvent[],
+): Promise<number> {
+  let added = 0;
+  for (const event of list) {
+    if (event.once !== undefined) {
+      const [seen] = await tx
+        .select({ id: events.id })
+        .from(events)
+        .where(
+          and(
+            eq(events.walletId, ref.walletId),
+            eq(events.kind, event.kind),
+            sql`${events.details} ->> 'once' = ${event.once}`,
+          ),
+        )
+        .limit(1);
+      if (seen) continue;
+    }
+    await tx.insert(events).values({
+      tenantId: ref.tenantId,
+      walletId: ref.walletId,
+      venue: scope.venue,
+      network: scope.network,
+      orderId: event.orderId,
+      kind: event.kind,
+      details: event.once === undefined ? event.details : { ...event.details, once: event.once },
+    });
+    added += 1;
+  }
+  return added;
+}
+
+async function updateOrders(tx: Transaction, ref: WalletRef, list: readonly Order[], submittedAt?: Date) {
+  for (const order of list) {
+    await tx
+      .update(orders)
+      .set({
+        status: order.status,
+        filled: order.filled,
+        venueOrderId: order.venueOrderId,
+        reason: order.reason,
+        sendBy: order.sendBy,
+        updatedAt: order.updatedAt,
+        ...(submittedAt === undefined ? {} : { submittedAt }),
+      })
+      .where(and(eq(orders.id, order.id), eq(orders.walletId, ref.walletId)));
+  }
+}
+
+export class PostgresEngineStore implements EngineStore {
+  readonly #db: Database;
+
+  constructor(db: Database) {
+    this.#db = db;
+  }
+
+  async wallet(ref: WalletRef): Promise<EngineWallet | undefined> {
+    const { managedWallets, agentsActivations } = schema;
+    const [row] = await withTenant(this.#db, ref, (tx) =>
+      tx
+        .select({
+          name: managedWallets.name,
+          address: managedWallets.evmAddress,
+          state: managedWallets.state,
+          walletPausedAt: managedWallets.pausedAt,
+          allPausedAt: agentsActivations.pausedAt,
+        })
+        .from(managedWallets)
+        .leftJoin(agentsActivations, eq(agentsActivations.tenantId, managedWallets.tenantId))
+        .where(eq(managedWallets.id, ref.walletId)),
+    );
+    if (row?.state !== 'active' || row.address === null) return undefined;
+    const paused = row.walletPausedAt !== null || (row.allPausedAt ?? null) !== null;
+    return { ...ref, name: row.name, address: row.address.toLowerCase(), paused };
+  }
+
+  async liveOrders(ref: WalletRef, scope: VenueScope): Promise<StoredOrder[]> {
+    const rows = await withTenant(this.#db, ref, (tx) =>
+      tx
+        .select({ row: orders, fillIds: fillIdsOf })
+        .from(orders)
+        .where(and(inScope(ref, scope), inArray(orders.status, [...LIVE])))
+        .orderBy(asc(orders.createdAt), asc(orders.id)),
+    );
+    return rows.map((r) => storedOf({ ...r.row, fillIds: r.fillIds }));
+  }
+
+  async ordersByIds(ref: WalletRef, ids: readonly string[]): Promise<StoredOrder[]> {
+    if (ids.length === 0) return [];
+    const rows = await withTenant(this.#db, ref, (tx) =>
+      tx
+        .select({ row: orders, fillIds: fillIdsOf })
+        .from(orders)
+        .where(and(eq(orders.walletId, ref.walletId), inArray(orders.id, [...ids]))),
+    );
+    return rows.map((r) => storedOf({ ...r.row, fillIds: r.fillIds }));
+  }
+
+  async knownOrders(
+    ref: WalletRef,
+    scope: VenueScope,
+    ids: readonly string[],
+    venueOrderIds: readonly string[],
+  ): Promise<OurOrders> {
+    const matches = [
+      ...(ids.length > 0 ? [inArray(orders.id, [...ids])] : []),
+      ...(venueOrderIds.length > 0 ? [inArray(orders.venueOrderId, [...venueOrderIds])] : []),
+    ];
+    if (matches.length === 0) return { ids: new Set(), byVenueId: new Map() };
+    const rows = await withTenant(this.#db, ref, (tx) =>
+      tx
+        .select({ id: orders.id, venueOrderId: orders.venueOrderId })
+        .from(orders)
+        .where(and(inScope(ref, scope), or(...matches))),
+    );
+    return {
+      ids: new Set(rows.map((r) => r.id)),
+      byVenueId: new Map(rows.flatMap((r) => (r.venueOrderId === null ? [] : [[r.venueOrderId, r.id] as const]))),
+    };
+  }
+
+  async cursors(ref: WalletRef, scope: VenueScope): Promise<Cursors> {
+    return withTenant(this.#db, ref, async (tx) => {
+      const scoped = (table: typeof fills | typeof funding | typeof positions) =>
+        and(eq(table.walletId, ref.walletId), eq(table.venue, scope.venue), eq(table.network, scope.network));
+      const [lastFill] = await tx
+        .select({ at: max(fills.at) })
+        .from(fills)
+        .where(scoped(fills));
+      const [lastFunding] = await tx
+        .select({ at: max(funding.at) })
+        .from(funding)
+        .where(scoped(funding));
+      const [held] = await tx.select({ n: count() }).from(positions).where(scoped(positions));
+      return {
+        lastFillAt: lastFill?.at ?? undefined,
+        lastFundingAt: lastFunding?.at ?? undefined,
+        positions: held?.n ?? 0,
+      };
+    });
+  }
+
+  async sentSince(ref: WalletRef, scope: VenueScope, since: Date): Promise<number> {
+    const [row] = await withTenant(this.#db, ref, (tx) =>
+      tx
+        .select({ n: count() })
+        .from(orders)
+        .where(and(inScope(ref, scope), gte(orders.submittedAt, since))),
+    );
+    return row?.n ?? 0;
+  }
+
+  async saveOrders(ref: WalletRef, list: readonly Order[], submittedAt?: Date): Promise<void> {
+    if (list.length === 0) return;
+    await withTenant(this.#db, ref, (tx) => updateOrders(tx, ref, list, submittedAt));
+  }
+
+  async saveReconciliation(ref: WalletRef, scope: VenueScope, write: ReconcileWrite): Promise<void> {
+    const base = { tenantId: ref.tenantId, walletId: ref.walletId, venue: scope.venue, network: scope.network };
+    await withTenant(this.#db, ref, async (tx) => {
+      if (write.fills.length > 0) {
+        await tx
+          .insert(fills)
+          .values(
+            write.fills.map(({ fill, orderId }) => ({
+              ...base,
+              fillId: fill.id,
+              orderId,
+              venueOrderId: fill.venueOrderId,
+              market: fill.market,
+              side: fill.side,
+              size: fill.size,
+              price: fill.price,
+              fee: fill.fee,
+              closedPnl: fill.closedPnl,
+              kind: fill.kind,
+              at: fill.at,
+            })),
+          )
+          .onConflictDoNothing();
+      }
+      await updateOrders(tx, ref, write.orders);
+      await tx
+        .delete(positions)
+        .where(
+          and(
+            eq(positions.walletId, ref.walletId),
+            eq(positions.venue, scope.venue),
+            eq(positions.network, scope.network),
+          ),
+        );
+      if (write.positions.length > 0) {
+        await tx.insert(positions).values(
+          write.positions.map((p) => ({
+            ...base,
+            market: p.market,
+            size: p.size,
+            entryPrice: p.entryPrice,
+            liquidationPrice: p.liquidationPrice,
+            leverage: p.leverage,
+          })),
+        );
+      }
+      if (write.funding.length > 0) {
+        await tx
+          .insert(funding)
+          .values(
+            write.funding.map((f) => ({
+              ...base,
+              market: f.market,
+              at: f.at,
+              amount: f.amount,
+              rate: f.rate,
+              size: f.size,
+            })),
+          )
+          .onConflictDoNothing();
+      }
+      await insertEvents(tx, ref, scope, write.events);
+    });
+  }
+
+  async recordEvents(ref: WalletRef, scope: VenueScope, list: readonly TradeEvent[]): Promise<void> {
+    if (list.length === 0) return;
+    await withTenant(this.#db, ref, (tx) => insertEvents(tx, ref, scope, list));
+  }
+
+  async foreignActivity(ref: WalletRef, scope: VenueScope, activity: ForeignActivity): Promise<void> {
+    const { managedWallets } = schema;
+    await withTenant(this.#db, ref, async (tx) => {
+      const added = await insertEvents(tx, ref, scope, activity.events);
+      if (added === 0) return;
+      const now = new Date();
+      const [paused] = await tx
+        .update(managedWallets)
+        .set({ pausedAt: now, updatedAt: now })
+        .where(and(eq(managedWallets.id, ref.walletId), isNull(managedWallets.pausedAt)))
+        .returning({ name: managedWallets.name });
+      await recordAudit(tx, ref, {
+        action: 'agents.wallet.foreign-trading',
+        target: ref.walletId,
+        data: {
+          venue: scope.venue,
+          network: scope.network,
+          orders: activity.orders,
+          trades: activity.trades,
+          paused: paused !== undefined,
+        },
+      });
+      const [wallet] = await tx
+        .select({ name: managedWallets.name })
+        .from(managedWallets)
+        .where(eq(managedWallets.id, ref.walletId));
+      await raiseAlert(
+        tx,
+        {
+          kind: 'agents.trading.foreign',
+          data: {
+            wallet: wallet?.name ?? 'Managed wallet',
+            venue: activity.venueName,
+            orders: activity.orders,
+            trades: activity.trades,
+          },
+        },
+        { dedupKey: `foreign-trading:${ref.walletId}`, cooldownSeconds: FOREIGN_ALERT_COOLDOWN_S },
+      );
+    });
+  }
+}
