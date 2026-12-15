@@ -1,0 +1,122 @@
+# Agents 3 — esecuzione sulle piattaforme — piano breve
+
+- **Stato:** proposto il 2026-12-15, da confermare.
+- **Base:** [ADR 0042](../adr/0042-esecuzione-di-agents.md) (piattaforme, mandati, ordini, motore),
+  [ADR 0039](../adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md) (signer e policy),
+  [ADR 0040](../adr/0040-sezione-agents-e-motore-delle-strategie.md) (Agents, rilascio 3),
+  [ADR 0041](../adr/0041-sblocco-del-signer-della-piattaforma.md) (sblocco dell'operatore).
+- **Scelte dell'utente del 2026-12-15:** swap previsti da subito per la gestione dello spot; più perp DEX oltre a
+  Hyperliquid; chiave di sola operatività nel signer; testnet di Hyperliquid per gli ordini; funding prima dei task
+  degli airdrop; avvisi Telegram da iniziare ora.
+- **Obiettivo:** dalla pagina di un wallet gestito l'utente apre e chiude posizioni su Hyperliquid con take profit,
+  stop e trailing, e fa swap su EVM e Solana con limit e stop. Ogni ordine è tracciato, riconciliato e coperto da un
+  mandato; il motore regge riavvii e disconnessioni; gli avvisi arrivano su Telegram. **Niente strategie
+  automatiche** in questa fase: arrivano in Agents 4 sopra queste fondamenta.
+
+## Blocchi
+1. **3-1 — Avvisi Telegram** (per tutta l'app; ADR 0043 all'inizio del blocco).
+   - Un bot della piattaforma: l'utente lo crea con BotFather, il token va nel `.env` del VPS.
+   - Collegamento: "Connect Telegram" nell'account → codice monouso (10 minuti) → link `t.me/<bot>?start=<codice>`
+     → la chat si lega all'utente. Scollegamento dall'app o con `/stop`.
+   - Ricezione con long polling dal worker: nessun webhook pubblico da proteggere.
+   - Avvisi in una coda nel database (outbox): chi produce l'evento scrive una riga nella stessa transazione, il
+     worker la manda e la segna. Chiave anti-doppione e pausa minima tra avvisi uguali; limiti di Telegram
+     rispettati.
+   - Comandi: `/status` (sola lettura), `/pause` ("Pause all" dell'utente), `/help`. Mai sblocchi né avvii.
+   - Primi avvisi: per l'operatore signer bloccato dopo un riavvio, job che falliscono di fila, fornitori senza
+     quota; per l'utente invio confermato o fallito, wallet in pausa. Gli avvisi di ordini, mandati, riconciliazione
+     e liquidazione arrivano con i loro blocchi.
+   - Preferenze per categoria (acceso o spento) nella pagina dell'account.
+2. **3-2 — Spike di esecuzione** (in `spikes/`, risultati in `docs/research/05-esecuzione.md`).
+   - **Hyperliquid, sulla testnet:**
+     - firma delle azioni (EIP-712 e codifica dell'azione) con le librerie del signer (`@noble`);
+     - id cliente dell'ordine, scadenza dell'ordine, take profit e stop nativi legati alla posizione, TWAP,
+       cancellazione programmata, se esiste un trailing nativo;
+     - autorizzazione di una chiave di sola operatività, quante se ne possono avere, nonce;
+     - deposito da Arbitrum e prelievo; faucet della testnet;
+     - flussi websocket (prezzi, libro, ordini e fill dell'account), riconnessione, limiti di richiesta;
+     - latenze dal VPS.
+   - **Swap:**
+     - Jupiter: preventivo e istruzioni, e come il signer riconosce destinatario e minimo ricevuto;
+     - aggregatori EVM a confronto (1inch, 0x, KyberSwap, Velora, Odos, LI.FI): chiave e limiti gratuiti, reti,
+       calldata decodificabile (destinatario, token, importi, minimo), spender da approvare.
+   - **Seconda piattaforma perp** (Pacifica, Lighter, Aster, dYdX, Extended…): chiavi di sola operatività, schema di
+     firma, testnet, API, punti. Si sceglie con l'utente.
+   - **Prezzo di riferimento** per gli ordini sintetici sugli swap (preventivo dell'aggregatore, prezzo di un
+     mercato veloce, nostro prezzo).
+3. **3-3 — Dominio degli ordini** (`packages/core/src/trading`, solo funzioni pure e test).
+   - Strumento (tick, lotto, nozionale minimo, leva massima), intento, ordine e sua macchina a stati, fill, posizione
+     ricavata dai fill (decimali esatti), arrotondamento a tick e lotto.
+   - Id cliente deterministico, controlli del risk engine come funzioni pure, controllo dei mandati (lo stesso
+     controllo, riscritto, starà nel signer).
+   - Capacità `VenueAdapter`, `MarketStream` e `SwapRouteProvider` con le loro suite di contract test in
+     `@defigents/providers/testing`.
+4. **3-4 — Signer per Hyperliquid.**
+   - Chiave di sola operatività: generata nel signer, cifrata come le altre, legata a wallet e piattaforma.
+   - Scopi `venue-deposit`, `venue-withdraw`, `venue-agent`, `venue-order`, `venue-cancel`; testnet solo con la
+     configurazione di sviluppo.
+   - Mandati: tabella `trade_mandates` (tenant, RLS forzata, sola lettura per il signer), consumo dei mandati in
+     una tabella del signer (`SIGNER_TABLES`), tetti della piattaforma nella configurazione del signer.
+   - Pausa nuova: cancellazioni e reduce-only passano anche in pausa. Aggiornati test e testi di Agents 2.
+   - Secondo token per il motore, con i soli scopi che gli spettano.
+   - Test: vettori di firma della testnet, azioni rifiutate (mercato fuori dal mandato, leva, tetti, rete
+     sbagliata), ordine reduce-only in pausa.
+5. **3-5 — Conto Hyperliquid del wallet gestito.**
+   - Deposito di USDC da Arbitrum, prelievo verso il wallet stesso, autorizzazione della chiave di sola operatività
+     al primo uso. Costruisce e invia il worker, come per gli invii; l'API chiede la passkey.
+   - Nella pagina del wallet: la card Hyperliquid con saldo, margine, posizioni (lettura già esistente in
+     `packages/hyperliquid`).
+   - Prova: testnet; poi l'utente con pochi dollari sulla mainnet.
+6. **3-6 — Motore e ordini manuali su Hyperliquid.**
+   - `apps/engine`: configurazione, lease per wallet, flussi in streaming con soglia di freschezza, riconciliazione,
+     gestore degli ordini, tabelle `trade_orders`, `trade_fills`, `trade_positions`, `trade_funding`. Container
+     nel compose sulla rete del signer, con i suoi limiti di CPU e memoria.
+   - API: ordine (con la passkey, crea il mandato monouso), cancellazione, chiusura; l'ordine va al motore tramite il
+     database e un messaggio su Valkey.
+   - Web: "Trade" nella pagina del wallet (mercato, lato, quantità, leva, market o limit, post-only, take profit e
+     stop nativi), ordini aperti, posizioni con distanza dalla liquidazione, scheda Log con gli ordini.
+   - Avvisi: ordine sconosciuto o posizione sconosciuta (pausa del wallet), mandato nuovo.
+   - Test di accettazione sulla testnet: ordine eseguito a metà; motore ucciso durante l'invio e riavviato senza
+     ordini doppi; websocket staccato e ripreso con lo stato giusto; riconciliazione che trova un ordine aperto
+     fuori dall'app.
+7. **3-7 — Ordini gestiti dal motore.**
+   - Trailing stop (in % o in valore), stop a pareggio dopo un guadagno, take profit a scalini, uscita a tempo; OCO
+     dove la piattaforma non lo fa da sé. Uno stop nativo resta sempre sotto, come rete di sicurezza.
+   - "Flatten" per wallet e per tutto Agents dell'utente.
+   - Liquidazione: avviso a una soglia, riduzione automatica a una soglia più stretta.
+   - Latenze misurate e mostrate nel Log; obiettivi fissati dopo lo spike.
+8. **3-8 — Swap manuali.**
+   - Adapter Jupiter e dell'aggregatore EVM scelto; scelta della route pura in `core`.
+   - Signer: scopi `swap` e `approve` (importo esatto) con il decodificatore di ogni router.
+   - Web: "Swap" nella pagina del wallet (preventivo, slippage, minimo ricevuto, fee, passkey).
+   - Costruisce, simula e trasmette il worker, come per gli invii; un invio alla volta per wallet e rete.
+9. **3-9 — Ordini sintetici sugli swap.**
+   - Limit, stop, take profit e trailing sullo spot dei wallet gestiti: li tiene il motore e li esegue con uno swap
+     dentro il mandato (prezzo peggiore fissato dall'utente).
+   - Avviso a ogni ordine scattato o non riuscito (slippage oltre il limite: non si esegue, si avvisa).
+10. **3-10 — Documenti, deploy e prova.** README, STATO, ADR 0042 accettato con le note di ciò che è cambiato
+    strada facendo; prova dell'utente con pochi dollari: un perp con stop e trailing, uno swap con uno stop.
+
+Un commit per blocco, `pnpm check` verde a ogni blocco; push e deploy quando c'è qualcosa da provare in produzione.
+
+## Da decidere con l'utente
+- **Prima della 3-6:** la soglia di valore oltre la quale il signer passa su una macchina dedicata (ADR 0040: andava
+  fissata nel piano degli invii, ma non è stata fissata).
+- **Prima della 3-6:** i tetti della piattaforma nel signer (nozionale per ordine e per giorno per wallet).
+- **Dopo lo spike:** la seconda piattaforma perp e l'aggregatore EVM.
+- **Prima di Agents 4 (bot live):** i backup del database, rimandati con l'ADR 0013. Ordini e risultati dei bot
+  stanno solo lì.
+
+## Dopo Agents 3 (piani a parte)
+- **Agents 4 — strategie:** registro degli indicatori (test contro TA-Lib), condizioni, dimensione della posizione,
+  `market_candles` e storico del funding, backtest con i costi, paper nel motore, prima strategia curata lungo
+  tutto il ciclo (ADR 0040), scheda Bots, kill switch per bot.
+- **Agents 5 — funding:** spot contro perp su Hyperliquid con l'intento a due gambe, poi perp contro perp con la
+  seconda piattaforma.
+- **Agents 6 — task degli airdrop** delle schede (swap, bridge, depositi) con orari e importi variati.
+
+## Cosa non si potrà verificare
+- Il comportamento sulla mainnet di Hyperliquid in condizioni estreme (code lunghe, mercato che salta): la testnet
+  ha un altro carico. Si copre con soglie prudenti e con lo stop nativo sempre presente.
+- Gli swap non hanno una testnet utile (liquidità finta): le prove vere sono dell'utente, con pochi dollari.
+- Gli avvisi Telegram veri li vede solo l'utente, sul suo telefono.

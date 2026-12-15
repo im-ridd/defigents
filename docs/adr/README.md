@@ -44,7 +44,8 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0037](0037-airdrop-da-canale-curato-e-modello-di-linguaggio.md) | Airdrop da un canale Telegram curato, estratti da un modello di linguaggio gratuito (Gemini Flash-Lite) e approvati dall'operatore | Accettato |
 | [0038](0038-schede-curate-e-radar-degli-airdrop.md) | Schede degli airdrop scritte da noi dopo una ricerca, su un modello uguale per ogni tipo; il canale alimenta un radar di candidati | Accettato |
 | [0039](0039-wallet-gestiti-e-custodia-delle-chiavi.md) | Wallet gestiti dall'app per obiettivo: una frase per wallet, cifrata con la passphrase dell'utente, signer isolato con policy | Accettato (sblocco sostituito da 0041) |
-| [0040](0040-sezione-agents-e-motore-delle-strategie.md) | Sezione Agents per tutti gli utenti con tetti in beta; strategie pronte collaudate dall'operatore, costruite da blocchi (indicatori, condizioni, ordini avanzati) in un motore a sé | Accettato |
+| [0040](0040-sezione-agents-e-motore-delle-strategie.md) | Sezione Agents per tutti gli utenti (senza tetti della beta); strategie pronte collaudate dall'operatore, costruite da blocchi (indicatori, condizioni, ordini avanzati) in un motore a sé | Accettato |
 | [0041](0041-sblocco-del-signer-della-piattaforma.md) | Signer sbloccato dall'operatore con una passphrase della piattaforma, al posto delle passphrase degli utenti | Accettato |
+| [0042](0042-esecuzione-di-agents.md) | Esecuzione di Agents: libro degli ordini e swap sotto un solo gestore, chiavi di sola operatività nel signer, mandati di firma, pausa che lascia ridurre il rischio, motore con lease e riconciliazione | Proposto |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.
