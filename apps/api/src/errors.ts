@@ -261,3 +261,11 @@ export class TransfersUnavailableError extends DomainError {
     super(message, options);
   }
 }
+
+/** The platform has no Telegram bot (ADR 0043): alerts stay inside the app. */
+export class TelegramDisabledError extends DomainError {
+  readonly code = 'TELEGRAM_DISABLED';
+  constructor(message = 'Telegram alerts are not enabled on this server') {
+    super(message);
+  }
+}

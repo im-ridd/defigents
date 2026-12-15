@@ -56,3 +56,4 @@ export {
   signerPlatform,
   withdrawalAddresses,
 } from './agents.ts';
+export { alerts, telegramLinkCodes, telegramLinks } from './alerts.ts';

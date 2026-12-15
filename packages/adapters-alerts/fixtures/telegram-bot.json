@@ -1,0 +1,85 @@
+{
+  "note": "Written from the Telegram Bot API documentation (getUpdates, sendMessage, error answers), not recorded: recording needs the platform's bot token. Fake ids and token.",
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bottest-key/getUpdates",
+        "body": { "offset": 101, "timeout": 0, "allowed_updates": ["message"] }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "result": [
+            {
+              "update_id": 101,
+              "message": {
+                "message_id": 7,
+                "from": { "id": 555000111, "is_bot": false, "first_name": "Test", "username": "test_user" },
+                "chat": { "id": 555000111, "first_name": "Test", "username": "test_user", "type": "private" },
+                "date": 1765800000,
+                "text": "/start AbCdEfGhIjKlMnOpQrStUv",
+                "entities": [{ "offset": 0, "length": 6, "type": "bot_command" }]
+              }
+            },
+            {
+              "update_id": 102,
+              "message": {
+                "message_id": 8,
+                "from": { "id": 555000111, "is_bot": false, "first_name": "Test" },
+                "chat": { "id": 555000111, "first_name": "Test", "type": "private" },
+                "date": 1765800005,
+                "sticker": { "file_id": "x", "width": 512, "height": 512 }
+              }
+            },
+            {
+              "update_id": 103,
+              "message": {
+                "message_id": 3,
+                "from": { "id": 555000222, "is_bot": false, "first_name": "Other" },
+                "chat": { "id": -1001234567890, "title": "Some group", "type": "supergroup" },
+                "date": 1765800010,
+                "text": "/status"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bottest-key/sendMessage",
+        "body": {
+          "chat_id": "555000111",
+          "text": "<b>test</b>",
+          "parse_mode": "HTML",
+          "link_preview_options": { "is_disabled": true }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "result": {
+            "message_id": 9,
+            "from": { "id": 900000001, "is_bot": true, "first_name": "DeFiGents", "username": "test_bot" },
+            "chat": { "id": 555000111, "first_name": "Test", "type": "private" },
+            "date": 1765800020,
+            "text": "test",
+            "entities": [{ "offset": 0, "length": 4, "type": "bold" }]
+          }
+        }
+      }
+    }
+  ],
+  "refused": {
+    "status": 403,
+    "body": { "ok": false, "error_code": 403, "description": "Forbidden: bot was blocked by the user" }
+  },
+  "badRequest": {
+    "status": 400,
+    "body": { "ok": false, "error_code": 400, "description": "Bad Request: can't parse entities: unclosed tag" }
+  }
+}

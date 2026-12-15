@@ -1,7 +1,10 @@
 import type { AssetId, ChainId } from '@defigents/core';
 import {
+  alertDelivered,
   createDatabase,
+  dueAlerts,
   poolsDueForLinks,
+  raiseOperatorAlert,
   replaceIncentiveCampaigns,
   replaceProtocols,
   replaceYieldPools,
@@ -49,6 +52,9 @@ import { PostgresVenueStore } from './venue-store.ts';
 import { buildServices, KNOWN_TOKENS_PER_CHAIN } from './services.ts';
 import { ValkeyQuotaStore } from './valkey-quota-store.ts';
 import { ValkeyRecallStore } from './valkey-recall-store.ts';
+import { quotaAlerts } from './alerts/operator-watch.ts';
+import { PostgresChatAccounts } from './alerts/telegram-store.ts';
+import { startTelegramLoops } from './alerts/telegram-loop.ts';
 
 /**
  * Worker process (ADR 0008): one process, concurrency 1. Providers are rate-limited anyway, and a
@@ -66,6 +72,8 @@ const YIELDS_INTERVAL_MS = 3_600_000;
 const CANDLES_INTERVAL_MS = 15 * 60_000;
 /** How often the exchange's open candles are read (ADR 0021): the coin pages show the price live. */
 const LIVE_CANDLES_INTERVAL_MS = 60_000;
+/** Where the reading of the Telegram bot's queue stopped (ADR 0043). */
+const TELEGRAM_POSITION_KEY = 'telegram:position';
 /** How often the facts about DeFi protocols are read again (block 3e-2): they change slowly. */
 const PROTOCOLS_INTERVAL_MS = 24 * 3_600_000;
 
@@ -289,8 +297,41 @@ async function main(): Promise<void> {
     pointsStore: new PostgresPointsStore(database.db),
     clock: systemClock,
   });
-  // The admin page (ADR 0031): how the external services are doing, and every finished job.
-  const stopStatus = publishWorkerStatus(redis, services.providerStatus, process.env.APP_VERSION ?? 'dev');
+  // The admin page (ADR 0031): how the external services are doing, and every finished job. A
+  // provider whose budget is used up is also told to the operator (ADR 0043).
+  const stopStatus = publishWorkerStatus(
+    redis,
+    services.providerStatus,
+    process.env.APP_VERSION ?? 'dev',
+    async (providers) => {
+      for (const { alert, once } of quotaAlerts(providers)) await raiseOperatorAlert(database.db, alert, once);
+    },
+  );
+  // Alerts on Telegram (ADR 0043): the bot's commands and the delivery of the queued alerts.
+  const stopTelegram = services.chat
+    ? startTelegramLoops({
+        channel: services.chat,
+        accounts: new PostgresChatAccounts(database.db),
+        queue: {
+          due: (limit) => dueAlerts(database.db, limit),
+          delivered: (id, outcome, error) => alertDelivered(database.db, id, outcome, error),
+        },
+        position: {
+          get: async () => {
+            const value = await redis.get(TELEGRAM_POSITION_KEY);
+            return value === null ? undefined : Number(value);
+          },
+          set: async (updateId) => {
+            await redis.set(TELEGRAM_POSITION_KEY, String(updateId));
+          },
+        },
+        appUrl: config.appUrl,
+        sleep: (ms) => systemClock.sleep(ms),
+        warn: (message, error) => {
+          log.warn(message, { error: errorText(error) });
+        },
+      })
+    : undefined;
   watchJobRuns(worker, QUEUE_NAME, database.db);
   watchJobRuns(history, HISTORY_QUEUE, database.db);
   history.on('failed', (job, error) => {
@@ -305,11 +346,13 @@ async function main(): Promise<void> {
     providers: Object.entries(config.keys)
       .filter(([, key]) => key !== undefined)
       .map(([name]) => name),
+    telegram: services.chat !== undefined,
   });
 
   const shutdown = async (signal: string): Promise<void> => {
     log.info('arresto del worker', { signal });
     stopStatus();
+    stopTelegram?.();
     await worker.close();
     await lookups.close();
     await agents.close();

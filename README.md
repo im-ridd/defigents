@@ -21,6 +21,7 @@ Piattaforma crypto self-hosted: portfolio multi-chain, airdrop e point farming, 
 | Agents 1a | Wallet gestiti senza invii ([piano](docs/piani/fase-agents-1a.md), ADR [0039](docs/adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md), [0040](docs/adr/0040-sezione-agents-e-motore-delle-strategie.md), [0041](docs/adr/0041-sblocco-del-signer-della-piattaforma.md)) | ✅ fatto: servizio signer su rete interna, wallet EVM + Solana creati (frase confermata) o importati, esportazione con passkey, sezione Agents al posto di Activity nella barra, riquadro del signer nella pagina Admin. Saldi e bot nei rilasci successivi |
 | Agents 1b | Saldi dei wallet gestiti ([piano](docs/piani/fase-agents-1b.md)) | ✅ fatto: ogni wallet gestito ha i suoi wallet di lettura (EVM e Solana) letti dalla stessa pipeline della home; valore, grafico, storico e posizioni; valore totale e per obiettivo in Agents; nella home un riquadro Agents fuori dal totale; un indirizzo già seguito passa ad Agents con lo storico e torna tra i wallet della home se il wallet gestito si elimina |
 | Agents 2 | Invii e prelievi ([piano](docs/piani/fase-agents-2.md)) | ✅ fatto: rubrica con attesa di 24 ore, pausa, invio di coin e token (EVM e Solana) confermato con la passkey e firmato dal signer, scheda Log, una pagina per wallet gestito con Receive; provato con un invio vero |
+| Agents 3 | Esecuzione sulle piattaforme ([piano](docs/piani/fase-agents-3.md), ADR [0042](docs/adr/0042-esecuzione-di-agents.md), [0043](docs/adr/0043-avvisi-telegram.md)) | 🔨 in corso: 3-1 avvisi su Telegram scritti (collegamento dalla pagina Security, invii finiti, pause, signer bloccato, job che falliscono, quote dei fornitori; comandi `/status` e `/pause`), da provare con il bot vero |
 
 Il riepilogo di cosa c'è e cosa resta da fare è in [docs/STATO.md](docs/STATO.md).
 
@@ -48,6 +49,10 @@ Apri il link (vale 30 minuti, una sola volta), scegli nome e workspace e crea la
 "non raggiungibile"; il resto funziona. Per provarlo: `SIGNER_DB_PASSWORD`, `SIGNER_DATABASE_URL` e
 `SIGNER_API_TOKEN` (almeno 32 caratteri) in `.env`, poi `pnpm db:setup-app-role` e `pnpm dev`; la prima passphrase
 si sceglie dalla pagina Admin.
+
+**Avvisi su Telegram in locale (facoltativi).** Senza `TELEGRAM_BOT_TOKEN` il worker non riceve né manda nulla e
+senza `TELEGRAM_BOT_USERNAME` la pagina Security non mostra il collegamento. Per provarli serve un bot creato con
+@BotFather: un bot di prova, non quello di produzione (Telegram consegna i messaggi a un solo programma alla volta).
 
 ## Comandi
 | Comando | Cosa fa |

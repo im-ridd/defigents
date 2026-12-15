@@ -28,6 +28,7 @@ export function testConfig(overrides: Partial<ApiConfig> = {}): ApiConfig {
     exposeOpenApi: true,
     exchangeSealKey: undefined,
     signer: undefined,
+    telegramBot: undefined,
     ...overrides,
   };
 }

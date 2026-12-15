@@ -291,7 +291,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;
    i limiti mensili dei fornitori si affrontano quando li si raggiunge):
-   - **avvisi Telegram** (iniziati con il blocco 3-1 di Agents 3), per tutta l'app: signer bloccato, bot e tetti; prezzi;
+   - **avvisi Telegram**: il blocco 3-1 di Agents 3 ([ADR 0043](adr/0043-avvisi-telegram.md)) ha messo il bot, il
+     collegamento dalla pagina Security, la coda e i primi avvisi (invii finiti, pause, signer bloccato, job che
+     falliscono, quote dei fornitori). Da aggiungere con lo stesso meccanismo: bot e tetti; prezzi;
      scadenze e claim degli airdrop; health factor; segnali Smart Money;
    - **staging con le testnet** sullo stesso VPS (ha risorse in abbondanza: 8 core, 62 GB di RAM, oltre 500 GB
      liberi al 2026-12-11), con piano da confermare;

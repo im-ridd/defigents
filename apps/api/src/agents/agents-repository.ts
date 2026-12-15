@@ -1,5 +1,6 @@
 import {
   databaseError,
+  raiseAlert,
   recordAudit,
   schema,
   withTenant,
@@ -12,8 +13,33 @@ import { and, asc, eq, lt, sql } from 'drizzle-orm';
 import { WalletExistsError } from '../errors.ts';
 import type { SignerAddresses } from './signer-client.ts';
 
-const { agentsActivations, managedWallets, wallets } = schema;
+const { agentsActivations, managedWallets, tenants, wallets } = schema;
 const UNIQUE_VIOLATION = '23505';
+
+/** Repeated clicks within this time are told once. */
+const PAUSE_ALERT_COOLDOWN_SECONDS = 60;
+
+/** Tells the workspace's members on Telegram (ADR 0043), in the transaction of the change. */
+async function pauseAlert(
+  tx: Transaction,
+  ctx: TenantContext,
+  paused: boolean,
+  wallet: { id: string; name: string } | null,
+): Promise<void> {
+  const [tenant] = await tx.select({ name: tenants.name }).from(tenants).where(eq(tenants.id, ctx.tenantId));
+  await raiseAlert(
+    tx,
+    {
+      kind: 'agents.pause.changed',
+      data: { paused, workspace: tenant?.name ?? '', wallet: wallet?.name ?? null, channel: 'app' },
+    },
+    {
+      // The key is per recipient: the workspace and the wallet keep two pauses apart.
+      dedupKey: `pause:${ctx.tenantId}:${wallet?.id ?? 'all'}:${String(paused)}`,
+      cooldownSeconds: PAUSE_ALERT_COOLDOWN_SECONDS,
+    },
+  );
+}
 
 export type ManagedWalletRow = typeof managedWallets.$inferSelect;
 export type ActivationRow = typeof agentsActivations.$inferSelect;
@@ -270,7 +296,10 @@ export class AgentsRepository {
         .set({ pausedAt, updatedAt: at })
         .where(eq(managedWallets.id, walletId))
         .returning();
-      if (row) await audit(tx, ctx, events);
+      if (row) {
+        await audit(tx, ctx, events);
+        await pauseAlert(tx, ctx, pausedAt !== null, { id: row.id, name: row.name });
+      }
       return row;
     });
   }
@@ -278,8 +307,16 @@ export class AgentsRepository {
   /** "Pause all" of the workspace; Agents must be on (the activation row exists). */
   async setWorkspacePaused(ctx: TenantContext, pausedAt: Date | null, events: readonly AuditEvent[]): Promise<void> {
     await withTenant(this.#db, ctx, async (tx) => {
+      const [before] = await tx
+        .select({ pausedAt: agentsActivations.pausedAt })
+        .from(agentsActivations)
+        .where(eq(agentsActivations.tenantId, ctx.tenantId));
       await tx.update(agentsActivations).set({ pausedAt }).where(eq(agentsActivations.tenantId, ctx.tenantId));
       await audit(tx, ctx, events);
+      // Only a change is told: "Pause all" on a paused workspace is not news.
+      if (before !== undefined && (before.pausedAt === null) !== (pausedAt === null)) {
+        await pauseAlert(tx, ctx, pausedAt !== null, null);
+      }
     });
   }
 

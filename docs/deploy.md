@@ -59,6 +59,11 @@ Apri il link entro 30 minuti, dal PC o dal telefono, e crea la passkey. Le passk
 I dati restano nei volumi Docker; `/opt/defigents/.env` non si tocca (deve contenere `WEB_ORIGIN=https://<dominio>`: senza, il deploy si ferma prima di toccare i servizi), salvo i segreti aggiunti dopo il primo
 deploy, che `deploy/lib.sh` genera da solo se mancano (`SIGNER_DB_PASSWORD`, `SIGNER_API_TOKEN`), senza stamparli.
 
+**Avvisi su Telegram (ADR 0043).** Facoltativi. L'operatore crea il bot con @BotFather (`/newbot`) e aggiunge a
+`/opt/defigents/.env` `TELEGRAM_BOT_TOKEN` (lo legge solo il worker) e `TELEGRAM_BOT_USERNAME` (il nome del bot
+senza @, per l'API); poi `c up -d api worker` (la funzione `c` è nella sezione sotto) o il deploy successivo. Ognuno collega la propria
+chat dalla pagina Security. Un bot si usa da un solo posto: per provare in locale serve un altro bot.
+
 **Signer (ADR 0039, 0041).** Riparte bloccato: dopo ogni suo riavvio l'operatore lo sblocca dalla pagina operatore
 con la passphrase della piattaforma. Il deploy da GitHub lo ricrea **solo se cambia il suo contenuto** (hash in
 `/signer-content.sha256` dentro l'immagine: codice del signer e sue dipendenze); il log del deploy dice "Signer

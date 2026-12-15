@@ -140,6 +140,11 @@ import {
   createInviteResponse,
   deviceLinkResponse,
   type DeviceLinkResponse,
+  telegramLinkResponse,
+  telegramResponse,
+  type AlertCategoryName,
+  type TelegramLinkResponse,
+  type TelegramResponse,
   invitesResponse,
   type CreateInviteResponse,
   type InvitesResponse,
@@ -252,6 +257,13 @@ export const api = {
   revokeSession: (id: string): Promise<unknown> => request('DELETE', `/security/sessions/${id}`, ok),
 
   createDeviceLink: (): Promise<DeviceLinkResponse> => request('POST', '/security/device-links', deviceLinkResponse),
+
+  telegram: (): Promise<TelegramResponse> => request('GET', '/security/telegram', telegramResponse),
+  createTelegramLink: (): Promise<TelegramLinkResponse> =>
+    request('POST', '/security/telegram/link', telegramLinkResponse),
+  unlinkTelegram: (): Promise<unknown> => request('DELETE', '/security/telegram', ok),
+  setTelegramMuted: (muted: AlertCategoryName[]): Promise<unknown> =>
+    request('PUT', '/security/telegram/muted', ok, { muted }),
 
   invites: (): Promise<InvitesResponse> => request('GET', '/invites', invitesResponse),
   createInvite: (note: string): Promise<CreateInviteResponse> =>

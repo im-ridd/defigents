@@ -365,3 +365,30 @@ export {
   type TransferStatus,
   type UnsignedTransfer,
 } from './agents/transfers.ts';
+export {
+  ALERT_CATEGORIES,
+  ALERT_KINDS,
+  alertCategory,
+  escapeHtml,
+  isAlertCategory,
+  renderAlert,
+  type Alert,
+  type AlertCategory,
+  type AlertKind,
+  type JobFailingAlert,
+  type PauseChangedAlert,
+  type PauseChannel,
+  type ProviderQuotaAlert,
+  type SignerLockedAlert,
+  type SignerTrouble,
+  type TransferFinishedAlert,
+  type TransferOutcome,
+} from './alerts/alerts.ts';
+export {
+  parseChatCommand,
+  type ChatChannel,
+  type ChatCommand,
+  type ChatDelivery,
+  type ChatMessage,
+  type ChatPoll,
+} from './alerts/chat.ts';

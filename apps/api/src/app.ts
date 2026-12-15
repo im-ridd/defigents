@@ -25,6 +25,8 @@ import { OperationsRepository } from './agents/operations-repository.ts';
 import { noTransferNetwork, type TransferNetwork } from './agents/transfer-network.ts';
 import { TransferService } from './agents/transfers.ts';
 import { AccountService } from './account/account-service.ts';
+import { TelegramRepository } from './alerts/telegram-repository.ts';
+import { TelegramService } from './alerts/telegram-service.ts';
 import { AuthService } from './auth/auth-service.ts';
 import { CredentialService } from './auth/credential-service.ts';
 import { DeviceLinkService } from './auth/device-link-service.ts';
@@ -76,6 +78,7 @@ import { agentsRoutes } from './routes/agents-routes.ts';
 import { authRoutes } from './routes/auth-routes.ts';
 import { portfolioRoutes } from './routes/portfolio-routes.ts';
 import { smartMoneyRoutes } from './routes/smart-money-routes.ts';
+import { telegramRoutes } from './routes/telegram-routes.ts';
 import { MarketRepository } from './smart-money/market-repository.ts';
 import { MarketService } from './smart-money/market-service.ts';
 import { PositioningRepository } from './smart-money/positioning-repository.ts';
@@ -163,6 +166,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const deviceLinks = new DeviceLinkService({ ...authDeps, webOrigin: config.webOrigin });
   const accountRepository = new AccountRepository(deps.db);
   const account = new AccountService(accountRepository);
+  const telegram = new TelegramService({
+    links: new TelegramRepository(deps.db),
+    bot: config.telegramBot,
+    policy: config.session,
+    now: deps.now,
+  });
   const portfolioRepository = new PortfolioRepository(deps.db);
   const activityRepository = new ActivityRepository(deps.db);
   const pnlRepository = new PnlRepository(deps.db);
@@ -361,6 +370,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
   await app.register(accountRoutes({ auth, credentials, account, invites, deviceLinks }), { prefix: '/api' });
+  await app.register(telegramRoutes(telegram), { prefix: '/api' });
   await app.register(portfolioRoutes(portfolio, activity), { prefix: '/api' });
   await app.register(analyticsRoutes(analytics), { prefix: '/api' });
   await app.register(

@@ -1,0 +1,30 @@
+import { z } from 'zod';
+import { isoDate } from './common.ts';
+
+/** Categories of alerts a user can switch off (ADR 0043); `operator` only matters to the platform's account. */
+export const alertCategory = z.enum(['agents', 'operator']);
+export type AlertCategoryName = z.infer<typeof alertCategory>;
+
+/** The user's Telegram chat, if linked, and whether the platform has a bot at all. */
+export const telegramResponse = z.object({
+  /** False when the platform has no bot: the page hides the card. */
+  available: z.boolean(),
+  link: z
+    .object({
+      username: z.string().nullable(),
+      linkedAt: isoDate,
+      muted: z.array(alertCategory),
+    })
+    .nullable(),
+});
+export type TelegramResponse = z.infer<typeof telegramResponse>;
+
+/** A one-time link that opens the bot and links the chat that presses Start. */
+export const telegramLinkResponse = z.object({
+  url: z.url(),
+  expiresAt: isoDate,
+});
+export type TelegramLinkResponse = z.infer<typeof telegramLinkResponse>;
+
+export const telegramMutedBody = z.object({ muted: z.array(alertCategory).max(2) });
+export type TelegramMutedBody = z.infer<typeof telegramMutedBody>;

@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { alertCategory, escapeHtml, renderAlert } from './alerts.ts';
+import { parseChatCommand } from './chat.ts';
+
+describe('renderAlert', () => {
+  it('writes a finished transfer with its facts escaped', () => {
+    const text = renderAlert({
+      kind: 'agents.transfer.finished',
+      data: { outcome: 'confirmed', wallet: 'Farm <1>', amount: '0.5', symbol: 'ETH', network: 'Arbitrum' },
+    });
+    expect(text).toBe('<b>✅ Transfer confirmed</b>\n0.5 ETH from Farm &lt;1&gt; on Arbitrum');
+  });
+
+  it('links to the page of the fact when the app address is known', () => {
+    const text = renderAlert({ kind: 'operator.signer.locked', data: { state: 'locked' } }, 'https://app.example');
+    expect(text.split('\n').at(-1)).toBe('<a href="https://app.example/admin">Open DeFiGents</a>');
+  });
+
+  it('says what was paused or resumed, and where it was asked from', () => {
+    const all = renderAlert({
+      kind: 'agents.pause.changed',
+      data: { paused: true, workspace: 'Home & Co', wallet: null, channel: 'telegram' },
+    });
+    expect(all).toBe('<b>⏸ Agents paused</b>\nIn Home &amp; Co from Telegram.');
+    const one = renderAlert({
+      kind: 'agents.pause.changed',
+      data: { paused: false, workspace: 'Home', wallet: 'Farm <1>', channel: 'app' },
+    });
+    expect(one).toBe('<b>▶️ Wallet Farm &lt;1&gt; resumed</b>\nIn Home.');
+  });
+
+  it('tells the operator what to do with the signer', () => {
+    const unreachable = renderAlert({ kind: 'operator.signer.locked', data: { state: 'unreachable' } });
+    expect(unreachable.split('\n')[0]).toBe('<b>🔌 The signer does not answer</b>');
+    const fresh = renderAlert({ kind: 'operator.signer.locked', data: { state: 'uninitialized' } });
+    expect(fresh).toContain('Choose it on the admin page.');
+  });
+
+  it('says how many times a job failed and why', () => {
+    const text = renderAlert({
+      kind: 'operator.job.failing',
+      data: { job: 'snapshot', queue: 'portfolio', failures: 3, error: 'a & b' },
+    });
+    expect(text).toBe('<b>⚠️ Job snapshot failed 3 times in a row</b>\nQueue portfolio: a &amp; b');
+  });
+
+  it('names the budget period of a provider', () => {
+    const text = renderAlert({
+      kind: 'operator.provider.quota',
+      data: { provider: 'zerion', period: 'day', used: 250, limit: 250 },
+    });
+    expect(text).toBe('<b>⛽ zerion used its daily budget</b>\n250 of 250 calls.');
+  });
+});
+
+describe('alertCategory', () => {
+  it('is the first segment of the kind', () => {
+    expect(alertCategory('agents.transfer.finished')).toBe('agents');
+    expect(alertCategory('operator.signer.locked')).toBe('operator');
+  });
+});
+
+describe('escapeHtml', () => {
+  it('escapes the three characters of Telegram HTML', () => {
+    expect(escapeHtml('<a & b>')).toBe('&lt;a &amp; b&gt;');
+  });
+});
+
+describe('parseChatCommand', () => {
+  it('reads a start with its link code', () => {
+    expect(parseChatCommand('/start abcdefghijklmnop_-12')).toEqual({ name: 'start', code: 'abcdefghijklmnop_-12' });
+  });
+
+  it('drops a start parameter that is not a link code', () => {
+    expect(parseChatCommand('/start short')).toEqual({ name: 'start', code: undefined });
+    expect(parseChatCommand('/start')).toEqual({ name: 'start', code: undefined });
+  });
+
+  it('reads the simple commands, also addressed to the bot and in capitals', () => {
+    expect(parseChatCommand('/status')).toEqual({ name: 'status' });
+    expect(parseChatCommand('/PAUSE@DefiGentsBot')).toEqual({ name: 'pause' });
+    expect(parseChatCommand(' /stop ')).toEqual({ name: 'stop' });
+  });
+
+  it('ignores plain text and unknown commands', () => {
+    expect(parseChatCommand('hello')).toBeUndefined();
+    expect(parseChatCommand('/unlock')).toBeUndefined();
+    expect(parseChatCommand('/resume')).toBeUndefined();
+  });
+});

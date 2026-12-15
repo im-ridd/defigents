@@ -35,6 +35,8 @@ const envSchema = z.object({
   /** The signer of managed wallets (ADR 0039); both or neither. Without them Agents shows it as unavailable. */
   SIGNER_URL: z.union([z.url(), z.literal('')]).optional(),
   SIGNER_API_TOKEN: z.union([z.string().min(32), z.literal('')]).optional(),
+  /** The platform's Telegram bot (ADR 0043), without the @; only the worker holds its token. */
+  TELEGRAM_BOT_USERNAME: z.union([z.string().regex(/^\w{5,32}$/), z.literal('')]).optional(),
 });
 
 export interface SessionPolicy {
@@ -63,6 +65,8 @@ export interface ApiConfig {
   exchangeSealKey: string | undefined;
   /** Where the signer listens and its bearer token; undefined: managed wallets are unavailable. */
   signer: { url: string; token: string } | undefined;
+  /** Username of the Telegram bot; undefined: alerts on Telegram are off. */
+  telegramBot: string | undefined;
 }
 
 export class ConfigError extends Error {}
@@ -99,5 +103,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): ApiConfig {
     exposeOpenApi: e.NODE_ENV !== 'production',
     exchangeSealKey: e.EXCHANGE_SEAL_PUBLIC_KEY === '' ? undefined : e.EXCHANGE_SEAL_PUBLIC_KEY,
     signer: signerUrl !== undefined && signerToken !== undefined ? { url: signerUrl, token: signerToken } : undefined,
+    telegramBot: e.TELEGRAM_BOT_USERNAME === '' ? undefined : e.TELEGRAM_BOT_USERNAME,
   };
 }

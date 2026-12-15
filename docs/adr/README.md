@@ -47,5 +47,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0040](0040-sezione-agents-e-motore-delle-strategie.md) | Sezione Agents per tutti gli utenti (senza tetti della beta); strategie pronte collaudate dall'operatore, costruite da blocchi (indicatori, condizioni, ordini avanzati) in un motore a sé | Accettato |
 | [0041](0041-sblocco-del-signer-della-piattaforma.md) | Signer sbloccato dall'operatore con una passphrase della piattaforma, al posto delle passphrase degli utenti | Accettato |
 | [0042](0042-esecuzione-di-agents.md) | Esecuzione di Agents: libro degli ordini e swap sotto un solo gestore, chiavi di sola operatività nel signer, mandati di firma, pausa che lascia ridurre il rischio, motore con lease e riconciliazione | Proposto |
+| [0043](0043-avvisi-telegram.md) | Avvisi su Telegram: un bot della piattaforma, chat legata all'utente con un codice monouso, long polling dal worker, coda nel database con anti-doppione, comandi che leggono o mettono in pausa e mai sbloccano | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

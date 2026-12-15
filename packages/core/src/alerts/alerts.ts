@@ -1,0 +1,148 @@
+/**
+ * Alerts outside the app (ADR 0043): what happened, as a kind and a few facts. Producers raise them
+ * in the same transaction as the fact; the worker renders them in English and sends them. Facts are
+ * names and amounts, never addresses or keys: the messages pass through the chat service.
+ */
+
+/** Groups the user can switch off; `operator` reaches only the platform's own account. */
+export const ALERT_CATEGORIES = ['agents', 'operator'] as const;
+export type AlertCategory = (typeof ALERT_CATEGORIES)[number];
+
+export type TransferOutcome = 'confirmed' | 'failed' | 'dropped';
+
+/** A transfer of a managed wallet reached its end on-chain (Agents 2). */
+export interface TransferFinishedAlert {
+  readonly kind: 'agents.transfer.finished';
+  readonly data: {
+    readonly outcome: TransferOutcome;
+    readonly wallet: string;
+    /** Exact, in whole units (already formatted from base units). */
+    readonly amount: string;
+    readonly symbol: string;
+    readonly network: string;
+  };
+}
+
+/** Where a pause or a resume was asked from. */
+export type PauseChannel = 'app' | 'telegram';
+
+/** Agents, or one managed wallet, was paused or resumed (ADR 0041): every member hears of it. */
+export interface PauseChangedAlert {
+  readonly kind: 'agents.pause.changed';
+  readonly data: {
+    readonly paused: boolean;
+    readonly workspace: string;
+    /** The managed wallet; null for "Pause all". */
+    readonly wallet: string | null;
+    readonly channel: PauseChannel;
+  };
+}
+
+/** Why the signer cannot sign (ADR 0041): every bot is stopped until the operator acts. */
+export type SignerTrouble = 'locked' | 'uninitialized' | 'unreachable';
+
+export interface SignerLockedAlert {
+  readonly kind: 'operator.signer.locked';
+  readonly data: { readonly state: SignerTrouble };
+}
+
+/** A job failed several times in a row. */
+export interface JobFailingAlert {
+  readonly kind: 'operator.job.failing';
+  readonly data: { readonly job: string; readonly queue: string; readonly failures: number; readonly error: string };
+}
+
+/** A provider's budget for the day or the month is used up. */
+export interface ProviderQuotaAlert {
+  readonly kind: 'operator.provider.quota';
+  readonly data: {
+    readonly provider: string;
+    readonly period: 'day' | 'month';
+    readonly used: number;
+    readonly limit: number;
+  };
+}
+
+export type Alert =
+  TransferFinishedAlert | PauseChangedAlert | SignerLockedAlert | JobFailingAlert | ProviderQuotaAlert;
+export type AlertKind = Alert['kind'];
+
+export const ALERT_KINDS: readonly AlertKind[] = [
+  'agents.transfer.finished',
+  'agents.pause.changed',
+  'operator.signer.locked',
+  'operator.job.failing',
+  'operator.provider.quota',
+];
+
+/** The category of a kind: its first segment. */
+export function alertCategory(kind: AlertKind): AlertCategory {
+  return kind.startsWith('operator.') ? 'operator' : 'agents';
+}
+
+export function isAlertCategory(value: string): value is AlertCategory {
+  return (ALERT_CATEGORIES as readonly string[]).includes(value);
+}
+
+/** Escapes text for a message in Telegram's HTML mode (the only characters it treats specially). */
+export function escapeHtml(text: string): string {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+const TRANSFER_HEADLINES: Readonly<Record<TransferOutcome, string>> = {
+  confirmed: '✅ Transfer confirmed',
+  failed: '❌ Transfer failed on-chain (its network fee was spent)',
+  dropped: '⚠️ Transfer dropped by the network (nothing was spent)',
+};
+
+const PERIODS = { day: 'daily', month: 'monthly' } as const;
+
+const SIGNER_TROUBLE: Readonly<Record<SignerTrouble, readonly string[]>> = {
+  locked: ['<b>🔒 The signer is locked</b>', 'Managed wallets cannot sign until you unlock it on the admin page.'],
+  uninitialized: ['<b>🔐 The signer has no platform passphrase yet</b>', 'Choose it on the admin page.'],
+  unreachable: ['<b>🔌 The signer does not answer</b>', 'Managed wallets cannot sign: check the signer service.'],
+};
+
+function pauseLines({ paused, workspace, wallet, channel }: PauseChangedAlert['data']): readonly string[] {
+  const what = wallet === null ? 'Agents' : `Wallet ${escapeHtml(wallet)}`;
+  const headline = paused ? `<b>⏸ ${what} paused</b>` : `<b>▶️ ${what} resumed</b>`;
+  const from = channel === 'telegram' ? ' from Telegram' : '';
+  return [headline, `In ${escapeHtml(workspace)}${from}.`];
+}
+
+/** The message's lines; every fact that comes from data is escaped here. */
+function lines(alert: Alert): readonly string[] {
+  const e = escapeHtml;
+  switch (alert.kind) {
+    case 'agents.transfer.finished': {
+      const { outcome, wallet, amount, symbol, network } = alert.data;
+      return [`<b>${TRANSFER_HEADLINES[outcome]}</b>`, `${e(amount)} ${e(symbol)} from ${e(wallet)} on ${e(network)}`];
+    }
+    case 'agents.pause.changed':
+      return pauseLines(alert.data);
+    case 'operator.signer.locked':
+      return SIGNER_TROUBLE[alert.data.state];
+    case 'operator.job.failing': {
+      const { job, queue, failures, error } = alert.data;
+      return [`<b>⚠️ Job ${e(job)} failed ${failures} times in a row</b>`, `Queue ${e(queue)}: ${e(error)}`];
+    }
+    case 'operator.provider.quota': {
+      const { provider, period, used, limit } = alert.data;
+      return [`<b>⛽ ${e(provider)} used its ${PERIODS[period]} budget</b>`, `${used} of ${limit} calls.`];
+    }
+  }
+}
+
+/** Where an alert leads in the app, relative to its origin. */
+function path(alert: Alert): string {
+  return alert.kind.startsWith('agents.') ? '/agents' : '/admin';
+}
+
+/**
+ * The message of an alert, in Telegram's HTML mode. Facts are escaped; `appUrl` (the app's origin)
+ * adds a link to the page that shows the fact.
+ */
+export function renderAlert(alert: Alert, appUrl?: string): string {
+  const link = appUrl === undefined ? [] : [`<a href="${escapeHtml(appUrl + path(alert))}">Open DeFiGents</a>`];
+  return [...lines(alert), ...link].join('\n');
+}

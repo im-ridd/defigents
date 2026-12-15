@@ -56,6 +56,10 @@ const envSchema = z.object({
   ALCHEMY_CALLS_PER_DAY: integer(0, 10_000_000, 20_000),
   /** Opens the exchange credentials sealed by the API (ADR 0027); without it exchanges are off. */
   EXCHANGE_SEAL_PRIVATE_KEY: optionalKey,
+  /** The platform's Telegram bot (ADR 0043); without it no alert leaves the app. */
+  TELEGRAM_BOT_TOKEN: optionalKey,
+  /** The app's public origin, for the link under each alert; without it the alerts carry no link. */
+  WEB_ORIGIN: optionalKey.pipe(z.url().optional()),
 });
 
 export interface ProviderKeys {
@@ -95,6 +99,10 @@ export interface WorkerConfig {
   alchemyCallsPerDay: number;
   /** The private half of the exchange credentials' key pair (ADR 0027). */
   exchangeSealPrivateKey: string | undefined;
+  /** The Telegram bot's token (ADR 0043). */
+  telegramBotToken: string | undefined;
+  /** The app's origin, without a trailing slash. */
+  appUrl: string | undefined;
 }
 
 export class ConfigError extends Error {}
@@ -134,5 +142,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
     alchemyMinIntervalMs: e.ALCHEMY_MIN_INTERVAL_MS,
     alchemyCallsPerDay: e.ALCHEMY_CALLS_PER_DAY,
     exchangeSealPrivateKey: e.EXCHANGE_SEAL_PRIVATE_KEY,
+    telegramBotToken: e.TELEGRAM_BOT_TOKEN,
+    appUrl: e.WEB_ORIGIN === undefined ? undefined : new URL(e.WEB_ORIGIN).origin,
   };
 }

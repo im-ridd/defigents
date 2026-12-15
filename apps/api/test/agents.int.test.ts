@@ -13,7 +13,7 @@ import type {
 } from '@defigents/api-contract';
 import { queryAsOwner } from '@defigents/db/testing';
 import type { WalletJobData } from '@defigents/jobs';
-import { schema, withTenant } from '@defigents/db';
+import { createTelegramLinkCode, dueAlerts, linkTelegramChat, schema, withTenant, withUser } from '@defigents/db';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { fakeAddresses, FakeSigner } from './support/fake-signer.ts';
@@ -545,6 +545,30 @@ describe('pausing (Agents 2-1)', () => {
     expectOk(await reauthenticate(later, alice.authenticator));
     expect(((await later.post(`${agents()}/resume`)).body as AgentsStatusResponse).pausedAt).toBeNull();
     expect(errorCode(await bob.post(`/api/tenants/${tenant}/agents/pause`))).toBe('NOT_FOUND');
+  });
+
+  it('tells the members on Telegram, once per change', async () => {
+    const aliceId = alice.me.user.id;
+    const chatId = '5550001';
+    await withUser(t.database.db, aliceId, (tx) =>
+      createTelegramLinkCode(tx, aliceId, 'alice-agents-link-code', new Date(Date.now() + 60_000)),
+    );
+    expect(await linkTelegramChat(t.database.db, 'alice-agents-link-code', chatId, undefined)).toBe(aliceId);
+    const active = await confirmedWallet('Told');
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expectOk(await later.post(`${wallets()}/${active.id}/pause`));
+    expectOk(await later.post(`${agents()}/pause`));
+    expectOk(await later.post(`${agents()}/pause`));
+
+    const told = (await dueAlerts(t.database.db, 100)).filter((a) => a.chatId === chatId);
+    expect(told.map((a) => a.data)).toEqual([
+      { paused: true, workspace: 'Alice agents workspace', wallet: 'Told', channel: 'app' },
+      { paused: true, workspace: 'Alice agents workspace', wallet: null, channel: 'app' },
+    ]);
+    expectOk(await reauthenticate(later, alice.authenticator));
+    expectOk(await later.post(`${agents()}/resume`));
+    expectOk(await later.post(`${wallets()}/${active.id}/resume`));
+    await later.delete('/api/security/telegram');
   });
 });
 

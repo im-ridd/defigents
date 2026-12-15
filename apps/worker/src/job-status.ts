@@ -1,6 +1,7 @@
-import type { Database } from '@defigents/db';
+import { raiseOperatorAlert, type Database } from '@defigents/db';
 import type { Job, Worker } from 'bullmq';
 import { sql } from 'drizzle-orm';
+import { FailureStreaks } from './alerts/operator-watch.ts';
 import { errorText, log } from './log.ts';
 
 /** One run of a job, as the admin page shows it (ADR 0031). */
@@ -41,15 +42,24 @@ export async function recordJobRun(db: Database, run: JobRun): Promise<void> {
     ${run.finishedAt.toISOString()}::timestamptz, ${run.ok}, ${run.result}, ${run.error})`);
 }
 
+/** Failures in a row of every job of this process, whatever its queue (ADR 0043). */
+const streaks = new FailureStreaks();
+
 /**
- * Records every finished job of a worker. Best effort: a failed write is logged and never fails or
- * slows the job (it runs after the job is done).
+ * Records every finished job of a worker, and tells the operator about a job that keeps failing.
+ * Best effort: a failed write is logged and never fails or slows the job (it runs after the job is
+ * done).
  */
 export function watchJobRuns(worker: Worker, queue: string, db: Database): void {
   const save = (run: JobRun | undefined): void => {
     if (run === undefined) return;
     recordJobRun(db, run).catch((error: unknown) => {
       log.warn('job run not recorded', { job: run.job, error: errorText(error) });
+    });
+    const failing = streaks.record(run);
+    if (failing === undefined) return;
+    raiseOperatorAlert(db, failing.alert, failing.once).catch((error: unknown) => {
+      log.warn('operator alert not raised', { job: run.job, error: errorText(error) });
     });
   };
   worker.on('completed', (job, result) => {

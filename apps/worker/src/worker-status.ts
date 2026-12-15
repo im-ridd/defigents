@@ -23,12 +23,23 @@ export function workerStatus(
   };
 }
 
-/** Writes the status now and every minute; best effort, never stops the worker. Returns a stop function. */
-export function publishWorkerStatus(redis: Redis, providers: () => Promise<GateStatus[]>, version: string): () => void {
+/**
+ * Writes the status now and every minute, and hands the providers' status to `onStatus` (the
+ * operator hears about a budget used up, ADR 0043); best effort, never stops the worker. Returns a
+ * stop function.
+ */
+export function publishWorkerStatus(
+  redis: Redis,
+  providers: () => Promise<GateStatus[]>,
+  version: string,
+  onStatus: (providers: readonly GateStatus[]) => Promise<void> = () => Promise.resolve(),
+): () => void {
   const startedAt = new Date();
   const publish = async (): Promise<void> => {
-    const status = workerStatus(new Date(), startedAt, version, await providers());
+    const current = await providers();
+    const status = workerStatus(new Date(), startedAt, version, current);
     await redis.set(WORKER_STATUS_KEY, JSON.stringify(status), 'EX', WORKER_STATUS_TTL_SECONDS);
+    await onStatus(current);
   };
   const run = (): void => {
     publish().catch((error: unknown) => {

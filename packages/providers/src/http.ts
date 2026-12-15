@@ -22,6 +22,11 @@ export interface HttpClientOptions {
    * number. For providers that send amounts as JSON numbers (Solana lamports).
    */
   readonly preciseIntegers?: boolean | undefined;
+  /**
+   * Error statuses whose JSON body is the answer, for providers that explain a refusal in the body
+   * (Telegram: a blocked chat is HTTP 403). The caller reads the body; the gate counts a success.
+   */
+  readonly answeredStatuses?: readonly number[] | undefined;
 }
 
 const INTEGER_TEXT = /^-?\d+$/;
@@ -72,6 +77,7 @@ export class HttpClient {
   readonly #timeoutMs: number;
   readonly #detectRateLimit: ((body: unknown) => boolean) | undefined;
   readonly #preciseIntegers: boolean;
+  readonly #answered: ReadonlySet<number>;
 
   constructor(gate: ProviderGate, options: HttpClientOptions = {}) {
     this.#gate = gate;
@@ -79,6 +85,7 @@ export class HttpClient {
     this.#timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.#detectRateLimit = options.detectRateLimit;
     this.#preciseIntegers = options.preciseIntegers ?? false;
+    this.#answered = new Set(options.answeredStatuses ?? []);
   }
 
   get service(): string {
@@ -122,7 +129,7 @@ export class HttpClient {
     } catch (error) {
       throw networkError(service, error);
     }
-    if (!response.ok) throw statusError(service, response);
+    if (!response.ok && !this.#answered.has(response.status)) throw statusError(service, response);
     return response;
   }
 

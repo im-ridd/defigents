@@ -107,6 +107,8 @@ services:
       # The signer of the managed wallets (ADR 0039), on the internal network.
       SIGNER_URL: http://signer:3002
       SIGNER_API_TOKEN: ${SIGNER_API_TOKEN:?missing in /opt/defigents/.env}
+      # Telegram alerts (ADR 0043): the API only builds the link, with the bot's name.
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
     networks: [defigents, signer]
     ports:
       - '127.0.0.1:3311:3001'
@@ -151,6 +153,9 @@ services:
       GOOGLE_AI_API_KEY: ${GOOGLE_AI_API_KEY:-}
       STEEM_NODE_URL: ${STEEM_NODE_URL:-}
       HIVE_NODE_URL: ${HIVE_NODE_URL:-}
+      # Telegram alerts (ADR 0043): only the worker holds the bot's token; WEB_ORIGIN for the links in the messages.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      WEB_ORIGIN: ${WEB_ORIGIN:?missing in /opt/defigents/.env}
     depends_on:
       postgres: { condition: service_healthy }
       valkey: { condition: service_healthy }

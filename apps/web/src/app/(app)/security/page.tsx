@@ -4,6 +4,7 @@ import type { DeviceLinkResponse, SecurityResponse } from '@defigents/api-contra
 import { useState, type JSX, type SubmitEvent } from 'react';
 import { QrCode } from '@/components/qr-code.tsx';
 import { RecoveryCodesPanel } from '@/components/recovery-codes.tsx';
+import { TelegramAlertsCard } from '@/components/telegram-alerts.tsx';
 import { Alert, Badge, Button, Card, Field, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { describeDevice, eventLabel, formatDateTime, sessionMethodLabel } from '@/lib/format.ts';
@@ -278,7 +279,10 @@ export default function SecurityPage(): JSX.Element {
   }
 
   return (
-    <Page title="Security" description="How you sign in: devices, passkeys, recovery codes and sessions.">
+    <Page
+      title="Security"
+      description="How you sign in: devices, passkeys, recovery codes and sessions. Alerts on Telegram."
+    >
       {me.session.method === 'recovery' ? (
         <Alert tone="warning">You signed in with a recovery code: add a new passkey now.</Alert>
       ) : null}
@@ -287,6 +291,7 @@ export default function SecurityPage(): JSX.Element {
       <PasskeysCard data={data} busy={busy} act={act} />
       <RecoveryCard remaining={data.recoveryCodesRemaining} busy={busy} act={act} />
       <SessionsCard data={data} busy={busy} act={act} />
+      <TelegramAlertsCard operator={me.operator} busy={busy} act={act} />
       <ActivityCard events={data.events} />
     </Page>
   );

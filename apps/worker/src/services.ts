@@ -26,6 +26,7 @@ import type {
   AssetId,
   BalanceProvider,
   CandleProvider,
+  ChatChannel,
   ChainActivityProvider,
   ChainFailure,
   ChainId,
@@ -245,6 +246,7 @@ import {
   TronscanInternalCalls,
   TronStakingYields,
 } from '@defigents/tron';
+import { TELEGRAM_ANSWERED_STATUSES, TelegramBot } from '@defigents/adapters-alerts';
 import type { WorkerConfig } from './config.ts';
 import type { FollowedEvmServices } from './jobs/followed-evm-jobs.ts';
 import type { LookupServices } from './jobs/lookup-jobs.ts';
@@ -335,8 +337,10 @@ interface HttpOptions {
   readonly rateLimit?: (body: unknown) => boolean;
   /** Amounts sent as JSON numbers beyond 2^53 (Solana). */
   readonly precise?: boolean;
-  /** Large answers (the yield pools list is about 11 MB). */
+  /** Large answers (the yield pools list is about 11 MB), or long polls. */
   readonly timeoutMs?: number;
+  /** Error statuses explained in the body (Telegram). */
+  readonly answered?: readonly number[];
 }
 
 interface BuildContext {
@@ -415,6 +419,8 @@ export interface WorkerServices extends PortfolioServices {
   };
   /** Readers of followed EVM wallets (ADR 0032); undefined without an Alchemy key. */
   readonly followedEvm: FollowedEvmServices | undefined;
+  /** The platform's Telegram bot (ADR 0043); undefined without its token. */
+  readonly chat: ChatChannel | undefined;
   /**
    * Prices for the wallets of others (ADR 0032): every price source but CoinGecko, whose small
    * monthly budget is kept for the user's own coins (a whale holds hundreds of unknown tokens).
@@ -1169,6 +1175,19 @@ function familyChains(wallet: WalletAddress): readonly ChainId[] {
   return FAMILY_CHAINS[wallet.namespace] ?? [];
 }
 
+/**
+ * The platform's bot (ADR 0043). Its polls wait up to 25 s for a message, so the client waits longer;
+ * one gate for polls and messages, a few messages a second at most (Telegram allows 30).
+ */
+function telegramBot(ctx: BuildContext): ChatChannel | undefined {
+  const token = ctx.config.telegramBotToken;
+  if (token === undefined) return undefined;
+  return new TelegramBot({
+    http: ctx.http('telegram', { timeoutMs: 40_000, answered: TELEGRAM_ANSWERED_STATUSES }),
+    token,
+  });
+}
+
 /** Every chain the worker can read, all families together (they must exist in the `chains` table). */
 export const ALL_CHAINS: readonly ChainId[] = Object.values(FAMILY_CHAINS).flat();
 
@@ -1191,6 +1210,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
         detectRateLimit: options.rateLimit ?? (options.rpc === true ? isJsonRpcRateLimit : undefined),
         preciseIntegers: options.precise === true,
         timeoutMs: options.timeoutMs,
+        answeredStatuses: options.answered,
       }),
     tokenHints: (_wallet, chain) => deps.knownTokens(chain),
     get llamaHistory() {
@@ -1234,6 +1254,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     smartTraderLists: smartTraderLists(ctx),
     airdrops: airdropServices(ctx),
     followedEvm: followedEvmServices(ctx),
+    chat: telegramBot(ctx),
     familyChains,
     balances: new BalanceRouter(new ProviderRegistry('balances', balances, { order: only(BALANCE_ORDER, balances) })),
     activity: new ActivityRouter(new ProviderRegistry('activity', activity, { order: only(ACTIVITY_ORDER, activity) })),

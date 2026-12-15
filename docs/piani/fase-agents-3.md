@@ -14,7 +14,9 @@
   automatiche** in questa fase: arrivano in Agents 4 sopra queste fondamenta.
 
 ## Blocchi
-1. **3-1 — Avvisi Telegram** (per tutta l'app; ADR 0043 all'inizio del blocco).
+1. **3-1 — Avvisi Telegram** (per tutta l'app; [ADR 0043](../adr/0043-avvisi-telegram.md)). ✅ Scritto il
+   2026-12-15, da provare in produzione con il bot vero (`TELEGRAM_BOT_TOKEN` e `TELEGRAM_BOT_USERNAME` nel `.env`
+   del VPS). Il signer senza risposta per tre minuti è un avviso in più rispetto al piano.
    - Un bot della piattaforma: l'utente lo crea con BotFather, il token va nel `.env` del VPS.
    - Collegamento: "Connect Telegram" nell'account → codice monouso (10 minuti) → link `t.me/<bot>?start=<codice>`
      → la chat si lega all'utente. Scollegamento dall'app o con `/stop`.

@@ -1,4 +1,4 @@
-import { createDatabase } from '@defigents/db';
+import { createDatabase, raiseOperatorAlert } from '@defigents/db';
 import {
   AGENTS_QUEUE,
   AIRDROP_JOB,
@@ -18,6 +18,7 @@ import {
 import { Queue, QueueEvents } from 'bullmq';
 import { Redis } from 'ioredis';
 import { HttpSigner } from './agents/signer-client.ts';
+import { SignerWatch, startSignerWatch } from './agents/signer-watch.ts';
 import { QueueTransferNetwork } from './agents/transfer-network.ts';
 import { buildApp } from './app.ts';
 import { MemoryFlowStore, type FlowStore } from './auth/flows.ts';
@@ -127,12 +128,13 @@ async function main(): Promise<void> {
   const queues = redis ? openQueues(redis) : undefined;
   // The app's logger exists only once the app is built: lookups that fail before that are not logged.
   const logger: { warn?: (error: unknown) => void } = {};
+  const signer = config.signer ? new HttpSigner(config.signer) : undefined;
   const app = await buildApp({
     config,
     db: database.db,
     flows,
     ...(redis ? { redis } : {}),
-    ...(config.signer ? { signer: new HttpSigner(config.signer) } : {}),
+    ...(signer ? { signer } : {}),
     ...(queues
       ? {
           background: queues.background,
@@ -153,10 +155,24 @@ async function main(): Promise<void> {
     app.log.warn({ err: error }, 'wallet lookup not answered');
   };
   if (!config.signer) app.log.warn('SIGNER_URL not set: managed wallets (Agents) are unavailable');
+  if (!config.telegramBot) app.log.warn('TELEGRAM_BOT_USERNAME not set: linking a Telegram chat is unavailable');
+  // A locked signer after a restart is told to the operator on Telegram (ADR 0043).
+  const stopSignerWatch = signer
+    ? startSignerWatch(
+        new SignerWatch({
+          state: () => signer.state(),
+          raise: (alert, once) => raiseOperatorAlert(database.db, alert, once),
+          warn: (error) => {
+            app.log.warn({ err: error }, 'signer alert not queued');
+          },
+        }),
+      )
+    : undefined;
   if (!redis) app.log.warn('VALKEY_URL not set: WebAuthn sessions and rate limits kept in memory (development only)');
 
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info({ signal }, 'shutting down');
+    stopSignerWatch?.();
     await app.close();
     await queues?.close();
     await database.close();

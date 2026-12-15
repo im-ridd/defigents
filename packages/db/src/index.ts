@@ -111,3 +111,16 @@ export {
   type PositioningSidesRow,
   type SignalObservationRow,
 } from './market.ts';
+export {
+  alertDelivered,
+  createTelegramLinkCode,
+  dueAlerts,
+  linkTelegramChat,
+  raiseAlert,
+  raiseOperatorAlert,
+  telegramChatUser,
+  unlinkTelegramChat,
+  type AlertOnce,
+  type AlertOutcome,
+  type DueAlert,
+} from './alerts.ts';
