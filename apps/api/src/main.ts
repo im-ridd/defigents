@@ -20,6 +20,7 @@ import { Redis } from 'ioredis';
 import { HttpSigner } from './agents/signer-client.ts';
 import { SignerWatch, startSignerWatch } from './agents/signer-watch.ts';
 import { QueueTransferNetwork } from './agents/transfer-network.ts';
+import { QueueSwapQuoter } from './agents/swap-quoter.ts';
 import { QueueVenueGateway } from './agents/venue-gateway.ts';
 import { buildApp } from './app.ts';
 import { MemoryFlowStore, type FlowStore } from './auth/flows.ts';
@@ -91,6 +92,7 @@ function openQueues(redis: Redis) {
   const agentsEvents = new QueueEvents(AGENTS_QUEUE, { connection: redis.duplicate({ maxRetriesPerRequest: null }) });
   const transferNetwork = new QueueTransferNetwork(agentsQueue, agentsEvents);
   const venueGateway = new QueueVenueGateway(agentsQueue, agentsEvents);
+  const swapQuoter = new QueueSwapQuoter(agentsQueue, agentsEvents);
   const close = async (): Promise<void> => {
     await agentsEvents.close();
     await agentsQueue.close();
@@ -113,6 +115,7 @@ function openQueues(redis: Redis) {
     airdropPointsKickoff,
     transferNetwork,
     venueGateway,
+    swapQuoter,
     close,
   };
 }
@@ -149,6 +152,7 @@ async function main(): Promise<void> {
           airdropPointsKickoff: queues.airdropPointsKickoff,
           transferNetwork: queues.transferNetwork,
           venueGateway: queues.venueGateway,
+          swapQuoter: queues.swapQuoter,
           snapshotTrigger: new QueueSnapshotTrigger(queues.queue),
           walletLookups: new QueueWalletLookups(queues.lookupQueue, queues.lookupEvents, (error) =>
             logger.warn?.(error),

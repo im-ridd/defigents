@@ -362,6 +362,29 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
   giornaliero e quello al minuto del wallet; `venue_signatures.amount` tiene quanto ha venduto ogni mandato.
 - **Corpo delle richieste** fino a 96 KiB: il calldata di una route con molti passaggi supera i 16 KiB di prima.
 
+### Note dall'esecuzione degli swap (3-8b, 2026-12-16)
+- **Ordine di swap** in `swap_orders` (RLS del tenant): l'API lo scrive col suo mandato monouso (15 minuti), l'audit
+  e l'avviso "piazzato" in una transazione; il ruolo dell'app può aggiornare solo l'avanzamento (stato, route,
+  hash, motivo, annullo), mai importi, asset o mandato. Stati: `pending` → `approving` (approve inviato) →
+  `sent` → `confirmed` / `failed`; `cancelled` e `expired` solo prima dell'invio.
+- **Il motore** fa un passo per giro su ogni swap vivo del wallet, uno alla volta per rete (il nonce è della rete),
+  il più vecchio prima: chiede al worker la transazione successiva (approve, o lo swap su una route nuova che dia
+  ancora il minimo del mandato), la fa firmare, **scrive l'hash prima di trasmettere**, poi chiede lo stato.
+  Approve confermato o mai incluso → di nuovo `pending` con un preventivo nuovo. Il giro degli swap parte dal giro
+  d'invio ma non lo aspetta: una route richiede secondi e le uscite gestite non devono attendere.
+- **Il worker** (job `prepare-swap`) chiede tutte le route della rete, le ordina con `rankSwapQuotes` contro il
+  minimo; se nessuna basta richiede la migliore con lo slippage stretto (`tightenedSlippage`) e altrimenti rifiuta
+  con `price-moved`. Se il router non può ancora prendere il token prepara l'approve esatto (prima a zero, se
+  resta un'autorizzazione vecchia). Su Solana i conti del wallet e delle istruzioni di contorno restano nel
+  messaggio (`staticAccounts`), il resto va nelle tabelle di lookup lette dalla chain.
+- **Rifiuti**: un preventivo senza route sufficiente, un rifiuto del signer o della rete chiudono lo swap come
+  `failed` con il motivo in parole; signer o worker irraggiungibili lo lasciano in attesa fino alla scadenza.
+- **API**: il minimo accettato dall'utente deve stare dentro lo slippage scelto rispetto al preventivo, e lo swap
+  deve valere al massimo 500 USD contati come il signer (il maggiore fra venduto e minimo ricevuto); al massimo
+  5 swap in corso per wallet. Senza Valkey il motore lascia gli swap spenti.
+- **Limite noto**: il motore prende in carico solo i wallet con un indirizzo EVM (i lease vengono da lì); un wallet
+  solo Solana non viene servito finché i lease non lo includono.
+
 ## Alternative scartate
 - **Chiave di sola operatività nel motore** (ADR 0040 com'era): qualche millisecondo in meno per ordine, ma un
   motore compromesso userebbe la chiave senza limiti.

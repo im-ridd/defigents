@@ -9,6 +9,7 @@ import {
   managedKeys,
   managedWallets,
   signerPlatform,
+  swapOrders,
   tradeMandates,
   venueKeys,
   venueNonces,
@@ -589,5 +590,43 @@ describe('mandates and the trading tables (Agents 3)', () => {
     await withTenant(app.db, alice, (tx) => tx.delete(managedWallets).where(eq(managedWallets.id, walletId)));
     expect(await signer.db.select().from(venueKeys).where(eq(venueKeys.walletId, walletId))).toEqual([]);
     expect(await signer.db.select().from(venueSignatures).where(eq(venueSignatures.walletId, walletId))).toEqual([]);
+  });
+
+  it('keep swaps inside their workspace: what was asked never changes, only its progress (3-8b)', async () => {
+    const walletId = await addManagedWallet(alice, 'active');
+    const swap = {
+      tenantId: alice.tenantId,
+      walletId,
+      chain: 'eip155:42161',
+      sellAsset: 'eip155:42161/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831',
+      buyAsset: 'eip155:42161/slip44:60',
+      sellAmount: '100000000',
+      minBuy: '30000000000000000',
+      quotedBuy: '30150000000000000',
+      slippageBps: 50,
+      expiresAt: new Date(Date.now() + 600_000),
+    };
+    const [row] = await withTenant(app.db, alice, (tx) =>
+      tx.insert(swapOrders).values(swap).returning({ id: swapOrders.id }),
+    );
+    const id = row?.id ?? '';
+    expect(await withTenant(app.db, bob, (tx) => tx.select().from(swapOrders))).toEqual([]);
+    await withTenant(app.db, alice, (tx) =>
+      tx.update(swapOrders).set({ status: 'sent', txHash: '0xabc', sentAt: new Date() }).where(eq(swapOrders.id, id)),
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.update(swapOrders).set({ minBuy: '1' }).where(eq(swapOrders.id, id))),
+      /permission denied/,
+      '42501',
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.insert(swapOrders).values({ ...swap, quotedBuy: '1' })),
+      /swap_orders_amounts/,
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.update(swapOrders).set({ status: 'done' }).where(eq(swapOrders.id, id))),
+      /swap_orders_status/,
+    );
+    await expectDbRefusal(signer.db.execute(sql.raw('SELECT id FROM swap_orders')), /permission denied/, '42501');
   });
 });

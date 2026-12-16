@@ -848,6 +848,20 @@
       "when": 1797423030600,
       "tag": "0120_swap_mandates_security",
       "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1797426156931,
+      "tag": "0121_swap_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1797426161338,
+      "tag": "0122_swap_orders_security",
+      "breakpoints": true
     }
   ]
 }

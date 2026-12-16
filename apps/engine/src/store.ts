@@ -34,6 +34,8 @@ export interface EngineWallet extends WalletRef {
   readonly name: string;
   /** Lowercase EVM address: the venue account. */
   readonly address: string;
+  /** Its Solana address, for swaps there (Agents 3-8b); null when it has none. */
+  readonly solanaAddress: string | null;
   readonly paused: boolean;
 }
 

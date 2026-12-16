@@ -33,10 +33,12 @@ import { z } from 'zod';
 import type { AddressBookService } from '../agents/address-book.ts';
 import type { AgentsService } from '../agents/agents-service.ts';
 import type { SignerOperatorService } from '../agents/signer-operator.ts';
+import type { SwapService } from '../agents/swaps.ts';
 import type { TradingService } from '../agents/trading.ts';
 import type { TransferService } from '../agents/transfers.ts';
 import type { VenueAccountService } from '../agents/venue-accounts.ts';
 import { requireSession } from '../http/session.ts';
+import { registerSwapRoutes } from './swap-routes.ts';
 import { registerTradingRoutes } from './trading-routes.ts';
 
 const ok = z.object({ ok: z.literal(true) });
@@ -54,10 +56,11 @@ export interface AgentsRouteServices {
   readonly transfers: TransferService;
   readonly venueAccounts: VenueAccountService;
   readonly trading: TradingService;
+  readonly swaps: SwapService;
 }
 
 export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallbackZod {
-  const { agents, addressBook, operator, transfers, venueAccounts, trading } = services;
+  const { agents, addressBook, operator, transfers, venueAccounts, trading, swaps } = services;
   return (app, _options, done) => {
     app.addHook('onSend', (_request, reply, payload, next) => {
       reply.header('cache-control', 'no-store');
@@ -253,6 +256,7 @@ export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallba
       },
     );
     registerTradingRoutes(app, trading, hyperliquid, tags);
+    registerSwapRoutes(app, swaps, wallet, tags);
     app.get(
       `${base}/operations`,
       { schema: { tags, params: tenantParams, response: { 200: agentOperationsResponse } } },

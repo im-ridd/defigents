@@ -1,10 +1,13 @@
 import {
   parseAssetId,
   TransferRefusedError,
+  type CallDraft,
+  type ChainCallProvider,
   type ChainId,
   type TransferDraft,
   type TransferProvider,
   type TransferStatus,
+  type UnsignedCall,
   type UnsignedTransfer,
 } from '@defigents/core';
 import { jsonRpc, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
@@ -14,10 +17,13 @@ import { SOL, SOLANA_MAINNET, TOKEN_PROGRAMS } from './chain.ts';
 import {
   associatedTokenAccount,
   compileLegacyMessage,
+  compileV0Message,
   instructions,
   isTokenProgram,
+  readLookupTable,
   unsignedTransaction,
   type Instruction,
+  type LookupTable,
 } from './message.ts';
 
 /** Every Solana transaction pays this per signature; ours have one. */
@@ -28,6 +34,13 @@ const COMPUTE_MARGIN_PERCENT = 120;
 /** Priority price bounds in micro-lamports per unit: enough to land, never more than 0.0004 SOL. */
 const MIN_PRIORITY_PRICE = 10_000n;
 const MAX_PRIORITY_PRICE = 1_000_000n;
+/** A swap through several pools needs more than a transfer: the signer's ceiling for a swap (Agents 3-8). */
+const MAX_CALL_COMPUTE_UNITS = 1_400_000;
+/** One signature and the message must fit in one packet. */
+const MAX_TRANSACTION_BYTES = 1232;
+/** `getRecentPrioritizationFees` takes at most this many accounts. */
+const MAX_FEE_ACCOUNTS = 128;
+const LOOKUP_TABLE_PROGRAM = 'AddressLookupTab1e1111111111111111111111111';
 /** A recent blockhash lives about a minute: past this, a transaction not seen will never land. */
 const DROPPED_AFTER_MS = 3 * 60_000;
 /** Size of a token account: classic, and Token-2022 with the immutable owner its accounts carry. */
@@ -59,6 +72,9 @@ const Simulation = z.object({
   value: z.object({ err: z.unknown(), unitsConsumed: Integer.optional(), logs: z.array(z.string()).nullish() }),
 });
 const Signature = z.string().min(64).max(100);
+const Accounts = z.object({
+  value: z.array(z.object({ owner: z.string(), data: z.tuple([z.string(), z.literal('base64')]) }).nullable()),
+});
 const Statuses = z.object({
   value: z.array(z.object({ err: z.unknown(), confirmationStatus: z.string().nullish() }).nullable()),
 });
@@ -121,9 +137,10 @@ function simulationError(err: unknown, logs: readonly string[] | null | undefine
 /**
  * Plain transfers of SOL or an SPL token on Solana (Agents 2), over one RPC service: a legacy message
  * with a compute budget sized by a simulation, the recipient's token account opened when missing.
+ * Calls to programs (a route's swap, Agents 3-8) become v0 messages with the route's lookup tables.
  * Never signs.
  */
-export class SolanaTransfers implements TransferProvider {
+export class SolanaTransfers implements TransferProvider, ChainCallProvider {
   readonly id: string;
   readonly #http: HttpClient;
   readonly #url: string;
@@ -261,6 +278,75 @@ export class SolanaTransfers implements TransferProvider {
       refuse('rejected', `The network says this transfer would fail: ${simulationError(value.err, value.logs)}`);
     }
     return Number(value.unitsConsumed ?? BigInt(MAX_COMPUTE_UNITS));
+  }
+
+  async prepareCall(draft: CallDraft): Promise<UnsignedCall> {
+    const { call } = draft;
+    if (draft.chain !== SOLANA_MAINNET || call.family !== 'solana') {
+      return refuse('unsupported', 'Only Solana calls are made here');
+    }
+    const list: Instruction[] = call.instructions.map((i) => ({
+      program: i.program,
+      accounts: i.accounts,
+      data: base64.decode(i.data),
+    }));
+    const writable = [...new Set(list.flatMap((i) => i.accounts.filter((a) => a.writable).map((a) => a.address)))];
+    const [blockhash, tables, coins, fees] = await Promise.all([
+      this.#call('getLatestBlockhash', [{ commitment: 'confirmed' }], Blockhash),
+      this.#lookupTables(call.lookupTables.map((t) => t.address)),
+      this.#lamports(draft.from),
+      this.#call('getRecentPrioritizationFees', [writable.slice(0, MAX_FEE_ACCOUNTS)], PriorityFees),
+    ]);
+    const price = priorityPrice(fees.map((f) => f.prioritizationFee));
+    const keepStatic = new Set(call.staticAccounts);
+    const compile = (limit: number): Uint8Array =>
+      compileV0Message(
+        draft.from,
+        [instructions.computeLimit(limit), instructions.computePrice(price), ...list],
+        tables,
+        keepStatic,
+        blockhash.value.blockhash,
+      );
+    const units = await this.#simulateMessage(compile(MAX_CALL_COMPUTE_UNITS), MAX_CALL_COMPUTE_UNITS);
+    const limit = Math.min(MAX_CALL_COMPUTE_UNITS, Math.ceil((units * COMPUTE_MARGIN_PERCENT) / 100));
+    const message = compile(limit);
+    if (message.length + 65 > MAX_TRANSACTION_BYTES) refuse('rejected', 'The route is too large for one transaction');
+    const fee = SIGNATURE_FEE + priorityFee(limit, price);
+    if (coins < fee) refuse('insufficient-funds', 'Not enough SOL to pay the network fee');
+    return { chain: draft.chain, fee, maxFee: fee, transaction: base64.encode(message) };
+  }
+
+  allowance(): Promise<bigint> {
+    return Promise.reject(new TransferRefusedError('unsupported', 'Solana tokens have no allowances'));
+  }
+
+  /** The route's lookup tables as the chain holds them; a table that is gone or closing is left out. */
+  async #lookupTables(addresses: readonly string[]): Promise<LookupTable[]> {
+    if (addresses.length === 0) return [];
+    const params = [addresses, { encoding: 'base64', commitment: 'confirmed' }];
+    const { value } = await this.#call('getMultipleAccounts', params, Accounts);
+    const tables: LookupTable[] = [];
+    for (const [i, address] of addresses.entries()) {
+      const account = value[i];
+      const table =
+        account?.owner === LOOKUP_TABLE_PROGRAM ? readLookupTable(address, base64.decode(account.data[0])) : undefined;
+      if (table) tables.push(table);
+    }
+    return tables;
+  }
+
+  /** Runs a message against the chain; returns the compute units it used. */
+  async #simulateMessage(message: Uint8Array, limit: number): Promise<number> {
+    const options = { encoding: 'base64', sigVerify: false, replaceRecentBlockhash: false, commitment: 'confirmed' };
+    const { value } = await this.#call(
+      'simulateTransaction',
+      [base64.encode(unsignedTransaction(message)), options],
+      Simulation,
+    );
+    if (value.err !== null && value.err !== undefined) {
+      refuse('rejected', `The network says this call would fail: ${simulationError(value.err, value.logs)}`);
+    }
+    return Number(value.unitsConsumed ?? BigInt(limit));
   }
 
   async broadcast(chain: ChainId, signed: string): Promise<string> {

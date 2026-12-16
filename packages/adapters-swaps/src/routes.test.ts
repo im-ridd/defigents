@@ -208,6 +208,13 @@ describe('JupiterRoutes', () => {
     expect(programs).not.toContain('ComputeBudget111111111111111111111111111111');
     expect(built.call.lookupTables.length).toBeGreaterThan(0);
     expect(built.approval).toBeNull();
+    // The wallet and its token accounts stay out of the lookup tables, for the signer to read.
+    const swap = built.call.instructions.find((i) => i.program === JUPITER_PROGRAM);
+    const walletAccounts = swap?.accounts.filter((a) => a.writable && !a.signer).slice(0, 2) ?? [];
+    expect(built.call.staticAccounts).toContain(SOLANA_TAKER);
+    for (const account of walletAccounts) expect(built.call.staticAccounts).toContain(account.address);
+    const loaded = new Set(built.call.lookupTables.flatMap((t) => t.addresses));
+    expect(built.call.staticAccounts.length).toBeLessThan(loaded.size);
   });
 
   it('refuses a route whose least output is not what its instruction guarantees', async () => {

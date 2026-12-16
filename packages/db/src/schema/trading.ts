@@ -508,3 +508,68 @@ export const engineLeases = pgTable('engine_leases', {
   claimedAt: timestamp('claimed_at', { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 });
+
+const SWAP_STATUS_CHECK = sql.raw(`('pending', 'approving', 'sent', 'confirmed', 'failed', 'cancelled', 'expired')`);
+
+/**
+ * A swap of a managed wallet (tenant table, forced RLS; Agents 3-8). The API writes it with its
+ * one-time mandate (passkey); the engine carries it out: the token's approval when needed, a fresh
+ * route, the signer's signature, the broadcast, the confirmation. Amounts in base units. The hash of
+ * each transaction is written before it is broadcast, so a send without an answer is followed, never
+ * signed again.
+ */
+export const swapOrders = pgTable(
+  'swap_orders',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id').notNull(),
+    walletId: uuid('managed_wallet_id').notNull(),
+    /** CAIP-2 of the chain. */
+    chain: text('chain').notNull(),
+    sellAsset: text('sell_asset').notNull(),
+    buyAsset: text('buy_asset').notNull(),
+    sellAmount: numeric('sell_amount', { precision: 78, scale: 0 }).notNull(),
+    /** The least it must give: the user's worst price, also in its mandate. */
+    minBuy: numeric('min_buy', { precision: 78, scale: 0 }).notNull(),
+    /** What the user's quote expected. */
+    quotedBuy: numeric('quoted_buy', { precision: 78, scale: 0 }).notNull(),
+    slippageBps: integer('slippage_bps').notNull(),
+    mandateId: uuid('mandate_id').references(() => tradeMandates.id, { onDelete: 'set null' }),
+    status: text('status').notNull().default('pending'),
+    /** The route that was signed and the least it gives. */
+    provider: text('provider'),
+    router: text('router'),
+    routeMinBuy: numeric('route_min_buy', { precision: 78, scale: 0 }),
+    /** The network fee expected for the swap, in the chain's coin (base units). */
+    fee: numeric('fee', { precision: 78, scale: 0 }),
+    approveTxHash: text('approve_tx_hash'),
+    approveSentAt: timestamp('approve_sent_at', { withTimezone: true }),
+    txHash: text('tx_hash'),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+    reason: text('reason'),
+    /** `user` (manual swaps); the synthetic orders of 3-9 add theirs. */
+    origin: text('origin').notNull().default('user'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    cancelRequestedAt: timestamp('cancel_requested_at', { withTimezone: true }),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: 'swap_orders_wallet_fk',
+      columns: [t.tenantId, t.walletId],
+      foreignColumns: [managedWallets.tenantId, managedWallets.id],
+    }).onDelete('cascade'),
+    index('swap_orders_wallet_idx').on(t.tenantId, t.walletId, t.createdAt),
+    index('swap_orders_live_idx')
+      .on(t.tenantId, t.walletId)
+      .where(sql`${t.status} IN ('pending', 'approving', 'sent')`),
+    check('swap_orders_status', sql`${t.status} IN ${SWAP_STATUS_CHECK}`),
+    check('swap_orders_assets', sql`${t.sellAsset} <> ${t.buyAsset}`),
+    check('swap_orders_amounts', sql`${t.sellAmount} > 0 AND ${t.minBuy} > 0 AND ${t.quotedBuy} >= ${t.minBuy}`),
+    check('swap_orders_slippage', sql`${t.slippageBps} BETWEEN 1 AND 1000`),
+    check('swap_orders_origin', sql`${t.origin} IN ('user')`),
+  ],
+);

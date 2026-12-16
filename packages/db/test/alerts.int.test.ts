@@ -13,10 +13,18 @@ import {
   telegramChatUser,
   unlinkTelegramChat,
 } from '../src/alerts.ts';
+import { raiseSwapAlert } from '../src/swaps.ts';
 import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant, withUser } from '../src/context.ts';
-import { telegramLinks } from '../src/schema/index.ts';
-import { appDatabase, createWorkspace, expectDbRefusal, ownerClient, type Workspace } from './helpers.ts';
+import { managedWallets, swapOrders, telegramLinks } from '../src/schema/index.ts';
+import {
+  appDatabase,
+  createWorkspace,
+  expectDbRefusal,
+  ownerClient,
+  randomAddress,
+  type Workspace,
+} from './helpers.ts';
 
 let app: DatabaseHandle;
 let owner: pg.Client;
@@ -211,5 +219,68 @@ describe('alerts', () => {
     );
     await owner.query(`UPDATE alerts SET created_at = now() - interval '25 hours' WHERE status = 'pending'`);
     expect(await dueAlerts(app.db, 100)).toEqual([]);
+  });
+});
+
+describe('swap alerts (Agents 3-8b)', () => {
+  it('tell the swap in whole units with its symbols and network, once per stage', async () => {
+    const ws = await createWorkspace(app.db, 'Swapper');
+    const chatId = await linkChat(ws.userId);
+    const usdc = `eip155:42161/erc20:${randomAddress()}`;
+    const unknown = `eip155:42161/erc20:${randomAddress()}`;
+    await owner.query(
+      `INSERT INTO assets (id, chain_id, source, symbol, decimals) VALUES ($1, 'eip155:42161', 'test', 'USDC', 6)`,
+      [usdc],
+    );
+    const swapId = await withTenant(app.db, ws, async (tx) => {
+      const [wallet] = await tx
+        .insert(managedWallets)
+        .values({
+          tenantId: ws.tenantId,
+          name: 'Trading',
+          goal: 'trading',
+          origin: 'created',
+          state: 'active',
+          evmAddress: randomAddress(),
+          confirmedAt: new Date(),
+        })
+        .returning({ id: managedWallets.id });
+      const [swap] = await tx
+        .insert(swapOrders)
+        .values({
+          tenantId: ws.tenantId,
+          walletId: wallet?.id ?? '',
+          chain: 'eip155:42161',
+          sellAsset: usdc,
+          buyAsset: unknown,
+          sellAmount: '12500000',
+          minBuy: '777',
+          quotedBuy: '800',
+          slippageBps: 50,
+          expiresAt: new Date(Date.now() + 600_000),
+        })
+        .returning({ id: swapOrders.id });
+      return swap?.id ?? '';
+    });
+    await withTenant(app.db, ws, (tx) => raiseSwapAlert(tx, swapId, 'placed'));
+    await withTenant(app.db, ws, (tx) => raiseSwapAlert(tx, swapId, 'placed'));
+    await withTenant(app.db, ws, (tx) => raiseSwapAlert(tx, swapId, 'failed', 'the price moved'));
+    const due = await deliverAll();
+    expect(due.map((a) => [a.chatId, a.data])).toEqual([
+      [
+        chatId,
+        {
+          stage: 'placed',
+          wallet: 'Trading',
+          network: 'Arbitrum One',
+          sold: '12.5',
+          sellSymbol: 'USDC',
+          minimum: '777',
+          buySymbol: 'tokens',
+          reason: null,
+        },
+      ],
+      [chatId, expect.objectContaining({ stage: 'failed', reason: 'the price moved' })],
+    ]);
   });
 });

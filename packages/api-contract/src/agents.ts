@@ -157,8 +157,8 @@ export type AddWithdrawalAddressBody = z.infer<typeof addWithdrawalAddressBody>;
 export const withdrawalAddressParams = tenantParams.extend({ addressId: uuid });
 
 /** Exact base units of a coin or token (ADR 0003). */
-const baseUnits = z.string().regex(/^\d{1,78}$/);
-const caipChain = z.string().regex(/^(?:eip155:\d{1,10}|solana:[1-9A-HJ-NP-Za-km-z]{32})$/);
+export const baseUnits = z.string().regex(/^\d{1,78}$/);
+export const caipChain = z.string().regex(/^(?:eip155:\d{1,10}|solana:[1-9A-HJ-NP-Za-km-z]{32})$/);
 
 /**
  * A transfer from a managed wallet (Agents 2): to an address of the book that is usable, or to

@@ -131,6 +131,9 @@ importers:
       '@defigents/providers':
         specifier: workspace:*
         version: link:../../packages/providers
+      bullmq:
+        specifier: 6.7.8
+        version: 6.7.8(ioredis@6.0.0)(pg@8.23.1)
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
@@ -293,6 +296,9 @@ importers:
       '@defigents/adapters-smart-money':
         specifier: workspace:*
         version: link:../../packages/adapters-smart-money
+      '@defigents/adapters-swaps':
+        specifier: workspace:*
+        version: link:../../packages/adapters-swaps
       '@defigents/bitcoin':
         specifier: workspace:*
         version: link:../../packages/bitcoin

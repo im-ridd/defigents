@@ -270,6 +270,11 @@
    - ✅ **3-8a** (2026-12-16, non ancora in produzione): pacchetto `adapters-swaps` (Jupiter, KyberSwap, Velora con
      fixture registrate e contract test), `BuiltSwap` in `core`, signer con `/sign/swap` e `/sign/approve`
      (decodificatori dei router, mandati di swap, tetti in dollari dai prezzi del DB), migrazioni 0119–0120.
+   - ✅ **3-8b** (2026-12-16, non ancora in produzione): tabella `swap_orders` (migrazioni 0121–0122), capacità
+     `ChainCallProvider` (chiamate a contratto su EVM e Solana, con tabelle di lookup), job del worker
+     `quote-swap`, `prepare-swap` e `chain-transaction-status`, esecutore degli swap nel motore (accanto al lavoro
+     della venue, senza fermarlo), API (preventivo, swap con passkey e mandato monouso, elenco, annullo) e avvisi
+     `agents.trading.swap` (piazzato, confermato, fallito, scaduto).
 9. **3-9 — Ordini sintetici sugli swap.**
    - Limit, stop, take profit e trailing sullo spot dei wallet gestiti: li tiene il motore e li esegue con uno swap
      dentro il mandato (prezzo peggiore fissato dall'utente).

@@ -55,6 +55,8 @@ import type {
   SmartTraderListProvider,
   TraderLeaderboardProvider,
   TransferProvider,
+  ChainCallProvider,
+  SwapRouteProvider,
   VenueAccounts,
   VenueAdapter,
   VaultListProvider,
@@ -133,6 +135,14 @@ import {
   MidgardApi,
 } from '@defigents/cosmos';
 import { NansenSmartTraders } from '@defigents/adapters-smart-money';
+import {
+  JUPITER_ANSWERED_STATUSES,
+  JupiterRoutes,
+  KYBERSWAP_ANSWERED_STATUSES,
+  KyberSwapRoutes,
+  VELORA_ANSWERED_STATUSES,
+  VeloraRoutes,
+} from '@defigents/adapters-swaps';
 import {
   DefiLlamaProjectFacts,
   DefiLlamaTokenQuotes,
@@ -376,6 +386,10 @@ export interface WorkerServices extends PortfolioServices {
   readonly lookups: LookupServices;
   /** Transfers of managed wallets (Agents 2), in order of preference for each chain. */
   readonly transfers: readonly TransferProvider[];
+  /** Calls of managed wallets to contracts and programs (Agents 3-8): the same adapters as the transfers. */
+  readonly calls: readonly ChainCallProvider[];
+  /** Swap routes (Agents 3-8): Jupiter on Solana, KyberSwap and Velora on the EVM chains. */
+  readonly swapRoutes: readonly SwapRouteProvider[];
   /** Accounts of managed wallets on venues (Agents 3-5), one per venue and network. */
   readonly venueAccounts: readonly VenueAccounts[];
   /** Venues' markets for manual orders (Agents 3-6b); orders themselves go through the engine. */
@@ -535,6 +549,11 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     nansen: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000, maxAttempts: 1, quota: { perDay: 2 } },
     // The channel's public preview (ADR 0037): a few pages every 30 minutes, gently.
     telegram: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2000 },
+    // Swap routes (Agents 3-8): KyberSwap's free API allows a few calls a second, Velora about one
+    // without a key; Jupiter half a call a second without a key, one with the portal's free key.
+    kyberswap: { ...DEFAULT_GATE_POLICY, minIntervalMs: 400 },
+    velora: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100 },
+    jupiter: { ...DEFAULT_GATE_POLICY, minIntervalMs: config.keys.jupiter ? 1100 : 2100 },
     // Gemini's free tier: about 10 requests a minute; the day's budget stays well under its daily cap.
     gemini: { ...DEFAULT_GATE_POLICY, minIntervalMs: 6500, quota: { perDay: 500 } },
   };
@@ -561,10 +580,13 @@ function evmAdapters(ctx: BuildContext): FamilyAdapters {
   return { balances, activity: rpc.map((r) => new EvmRpcActivity(options(r))) };
 }
 
-/** Transfers of managed wallets (Agents 2): Alchemy then dRPC for EVM, Helius then the public RPC for Solana. */
-function transferProviders(ctx: BuildContext): TransferProvider[] {
+/**
+ * Transfers and calls of managed wallets (Agents 2, 3-8): Alchemy then dRPC for EVM, Helius then the
+ * public RPC for Solana.
+ */
+function transferProviders(ctx: BuildContext): (TransferProvider & ChainCallProvider)[] {
   const { keys } = ctx.config;
-  const providers: TransferProvider[] = [];
+  const providers: (TransferProvider & ChainCallProvider)[] = [];
   const evm = (id: string, service: string, url: RpcUrlResolver) =>
     new EvmTransfers({ id, http: ctx.http(service, { rpc: true }), url, clock: ctx.clock });
   if (keys.alchemy) providers.push(evm('alchemy-rpc', 'alchemy', alchemyRpcUrl(keys.alchemy)));
@@ -574,6 +596,24 @@ function transferProviders(ctx: BuildContext): TransferProvider[] {
   if (keys.helius) providers.push(solana('helius-rpc', 'helius', heliusRpcUrl(keys.helius)));
   providers.push(solana('solana-rpc', 'solana-public', SOLANA_PUBLIC_RPC));
   return providers;
+}
+
+/** Swap routes (Agents 3-8): no key needed but Jupiter's optional one; no fee taken by any. */
+function swapRoutes(ctx: BuildContext): SwapRouteProvider[] {
+  const { clock } = ctx;
+  return [
+    new KyberSwapRoutes({
+      http: ctx.http('kyberswap', { answered: KYBERSWAP_ANSWERED_STATUSES }),
+      clientId: 'defigents',
+      clock,
+    }),
+    new VeloraRoutes({ http: ctx.http('velora', { answered: VELORA_ANSWERED_STATUSES }), clock }),
+    new JupiterRoutes({
+      http: ctx.http('jupiter', { answered: JUPITER_ANSWERED_STATUSES }),
+      apiKey: ctx.config.keys.jupiter,
+      clock,
+    }),
+  ];
 }
 
 function solanaAdapters(ctx: BuildContext): FamilyAdapters {
@@ -1274,6 +1314,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     clock,
   );
   const { market: hyperliquidMarket, ...hyperliquid } = hyperliquidAdapters(ctx);
+  const transfers = transferProviders(ctx);
   const llamaYields = new DefiLlamaYields({
     http: ctx.http('defillama-yields', { timeoutMs: 60_000 }),
     coinsHttp: ctx.http('defillama'),
@@ -1301,7 +1342,9 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       directories: families.flatMap((f) => f.directories ?? []),
       perpAccounts: hyperliquid.perpAccounts,
     },
-    transfers: transferProviders(ctx),
+    transfers,
+    calls: transfers,
+    swapRoutes: swapRoutes(ctx),
     history: [...historyAdapters(ctx), ...families.flatMap((f) => f.history ?? [])],
     // Chains that derive some prices come first: they pass the others through to DefiLlama.
     priceHistory: [...families.flatMap((f) => f.priceHistory ?? []), llamaHistory],

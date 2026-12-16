@@ -151,6 +151,8 @@ services:
       BLOCKSCOUT_API_KEY: ${BLOCKSCOUT_API_KEY:-}
       NANSEN_API_KEY: ${NANSEN_API_KEY:-}
       GOOGLE_AI_API_KEY: ${GOOGLE_AI_API_KEY:-}
+      # Swap routes on Solana (Agents 3-8): optional, Jupiter's keyless tier without it.
+      JUPITER_API_KEY: ${JUPITER_API_KEY:-}
       STEEM_NODE_URL: ${STEEM_NODE_URL:-}
       HIVE_NODE_URL: ${HIVE_NODE_URL:-}
       # Telegram alerts (ADR 0043): only the worker holds the bot's token; WEB_ORIGIN for the links in the messages.

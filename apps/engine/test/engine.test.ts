@@ -86,7 +86,7 @@ describe('OrderSender', () => {
 
   it('lets only reduce-only orders through while the wallet is paused', async () => {
     const h = harness();
-    h.store.wallets.set(REF.walletId, { ...REF, name: 'Trading', address: ADDRESS, paused: true });
+    h.store.wallets.set(REF.walletId, { ...REF, name: 'Trading', address: ADDRESS, solanaAddress: null, paused: true });
     h.venue.state = {
       ...h.venue.state,
       positions: [{ market: BTC, size: d('0.002'), entryPrice: d('99000'), liquidationPrice: null, leverage: 5 }],

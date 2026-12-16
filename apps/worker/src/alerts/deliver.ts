@@ -74,6 +74,19 @@ const AlertSchema = z.discriminatedUnion('kind', [
     }),
   }),
   z.object({
+    kind: z.literal('agents.trading.swap'),
+    data: z.object({
+      stage: z.enum(['placed', 'confirmed', 'failed', 'expired']),
+      wallet: Text,
+      network: Text,
+      sold: Text,
+      sellSymbol: Text,
+      minimum: Text,
+      buySymbol: Text,
+      reason: Text.nullable(),
+    }),
+  }),
+  z.object({
     kind: z.literal('operator.signer.locked'),
     data: z.object({ state: z.enum(['locked', 'uninitialized', 'unreachable']) }),
   }),

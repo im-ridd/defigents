@@ -60,6 +60,7 @@ export { alerts, telegramLinkCodes, telegramLinks } from './alerts.ts';
 export {
   engineLeases,
   liquidationGuards,
+  swapOrders,
   tradeEvents,
   tradeFills,
   tradeFlattens,

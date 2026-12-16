@@ -18,6 +18,7 @@ import {
   type TrackTransferData,
 } from '@defigents/jobs';
 import type { Job } from 'bullmq';
+import { chainTransactionStatus, prepareSwap, quoteSwap, type SwapJobDeps } from './swap-jobs.ts';
 import { readVenueAccount, readVenueMarkets, submitVenueAction } from './venue-account-jobs.ts';
 
 /**
@@ -58,6 +59,8 @@ export interface AgentsJobDeps extends TransferJobDeps {
   readonly venueAccounts: readonly VenueAccounts[];
   /** Venues' markets (Agents 3-6b), one adapter per venue and network. */
   readonly venues: readonly VenueAdapter[];
+  /** Swap routes and the chains' calls (Agents 3-8). */
+  readonly swaps: Omit<SwapJobDeps, 'transfers'>;
 }
 
 /** Five seconds, doubling, at most two minutes between two looks at a pending transaction. */
@@ -172,6 +175,12 @@ export function createAgentsProcessor(deps: AgentsJobDeps): (job: Job) => Promis
         return readVenueAccount(deps.venueAccounts, job.data);
       case AGENTS_JOB.readVenueMarkets:
         return readVenueMarkets(deps.venues, job.data);
+      case AGENTS_JOB.quoteSwap:
+        return quoteSwap({ ...deps.swaps, transfers: deps.providers }, job.data);
+      case AGENTS_JOB.prepareSwap:
+        return prepareSwap({ ...deps.swaps, transfers: deps.providers }, job.data);
+      case AGENTS_JOB.chainTransactionStatus:
+        return chainTransactionStatus({ ...deps.swaps, transfers: deps.providers }, job.data);
       default:
         throw new Error(`unknown agents job: ${job.name}`);
     }

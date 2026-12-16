@@ -235,6 +235,7 @@ export class PostgresEngineStore implements EngineStore {
         .select({
           name: managedWallets.name,
           address: managedWallets.evmAddress,
+          solanaAddress: managedWallets.solanaAddress,
           state: managedWallets.state,
           walletPausedAt: managedWallets.pausedAt,
           allPausedAt: agentsActivations.pausedAt,
@@ -245,7 +246,7 @@ export class PostgresEngineStore implements EngineStore {
     );
     if (row?.state !== 'active' || row.address === null) return undefined;
     const paused = row.walletPausedAt !== null || (row.allPausedAt ?? null) !== null;
-    return { ...ref, name: row.name, address: row.address.toLowerCase(), paused };
+    return { ...ref, name: row.name, address: row.address.toLowerCase(), solanaAddress: row.solanaAddress, paused };
   }
 
   async liveOrders(ref: WalletRef, scope: VenueScope): Promise<StoredOrder[]> {

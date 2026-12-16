@@ -75,7 +75,13 @@ afterAll(async () => {
 
 describe('PostgresEngineStore', () => {
   it('reads the wallet with its address in lowercase', async () => {
-    expect(await store.wallet(ref)).toEqual({ ...ref, name: 'Trading', address: ADDRESS.toLowerCase(), paused: false });
+    expect(await store.wallet(ref)).toEqual({
+      ...ref,
+      name: 'Trading',
+      address: ADDRESS.toLowerCase(),
+      solanaAddress: null,
+      paused: false,
+    });
     expect(await store.wallet({ ...ref, walletId: randomUUID() })).toBeUndefined();
   });
 

@@ -123,7 +123,7 @@ export function orderId(): string {
 
 export class MemoryStore implements EngineStore {
   wallets = new Map<string, EngineWallet>([
-    [REF.walletId, { ...REF, name: 'Trading', address: ADDRESS, paused: false }],
+    [REF.walletId, { ...REF, name: 'Trading', address: ADDRESS, solanaAddress: null, paused: false }],
   ]);
   readonly orders = new Map<string, StoredOrder>();
   readonly fills: VenueFillRecord[] = [];

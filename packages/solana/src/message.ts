@@ -167,3 +167,126 @@ export function compileLegacyMessage(payer: string, list: readonly Instruction[]
 export function unsignedTransaction(message: Uint8Array): Uint8Array {
   return concat(Uint8Array.of(1), new Uint8Array(64), message);
 }
+
+/** A lookup table as the chain holds it now. */
+export interface LookupTable {
+  readonly address: string;
+  readonly addresses: readonly string[];
+}
+
+/** The most an account index can be, and the most addresses a message may name. */
+const MAX_ACCOUNTS = 256;
+
+interface Loaded {
+  table: number;
+  index: number;
+  meta: AccountMeta;
+}
+
+/** Where each account of a v0 message comes from: written out, or taken from a lookup table. */
+function placeAccounts(
+  payer: string,
+  list: readonly Instruction[],
+  tables: readonly LookupTable[],
+  keepStatic: ReadonlySet<string>,
+): { statics: AccountMeta[]; loaded: Loaded[] } {
+  const programs = new Set(list.map((i) => i.program));
+  const statics: AccountMeta[] = [];
+  const loaded: Loaded[] = [];
+  for (const account of accountList(payer, list)) {
+    const fixed = account.signer || programs.has(account.address) || keepStatic.has(account.address);
+    const found = fixed ? undefined : findInTables(tables, account.address);
+    if (found === undefined) statics.push(account);
+    else loaded.push({ ...found, meta: account });
+  }
+  return { statics, loaded };
+}
+
+/** The first table that holds the address at an index a message can name. */
+function findInTables(tables: readonly LookupTable[], address: string): { table: number; index: number } | undefined {
+  for (const [table, { addresses }] of tables.entries()) {
+    const index = addresses.indexOf(address);
+    if (index >= 0 && index < MAX_ACCOUNTS) return { table, index };
+  }
+  return undefined;
+}
+
+/**
+ * Lays out a v0 message (Agents 3-8): the payer, the signers, the programs and the accounts in
+ * `keepStatic` written out; any other account found in a lookup table taken from it, writable ones
+ * first. The signer reads the accounts written out, so the wallet's own must be in `keepStatic`.
+ */
+export function compileV0Message(
+  payer: string,
+  list: readonly Instruction[],
+  tables: readonly LookupTable[],
+  keepStatic: ReadonlySet<string>,
+  blockhash: string,
+): Uint8Array {
+  const { statics, loaded } = placeAccounts(payer, list, tables, keepStatic);
+  const used = tables.map((table, at) => ({
+    table,
+    writable: loaded.filter((l) => l.table === at && l.meta.writable),
+    readonly: loaded.filter((l) => l.table === at && !l.meta.writable),
+  }));
+  const order = [
+    ...statics.map((m) => m.address),
+    ...used.flatMap((u) => u.writable.map((l) => l.meta.address)),
+    ...used.flatMap((u) => u.readonly.map((l) => l.meta.address)),
+  ];
+  if (order.length > MAX_ACCOUNTS) throw new RangeError('the message names too many accounts');
+  const index = new Map(order.map((address, i) => [address, i]));
+  const at = (address: string): number => index.get(address) ?? 0;
+  const header = Uint8Array.of(
+    statics.filter((m) => m.signer).length,
+    statics.filter((m) => m.signer && !m.writable).length,
+    statics.filter((m) => !m.signer && !m.writable).length,
+  );
+  const compiled = list.map((instruction) =>
+    concat(
+      Uint8Array.of(at(instruction.program)),
+      compactLength(instruction.accounts.length),
+      Uint8Array.from(instruction.accounts.map((m) => at(m.address))),
+      compactLength(instruction.data.length),
+      instruction.data,
+    ),
+  );
+  const lookups = used
+    .filter((u) => u.writable.length + u.readonly.length > 0)
+    .map((u) =>
+      concat(
+        base58.decode(u.table.address),
+        compactLength(u.writable.length),
+        Uint8Array.from(u.writable.map((l) => l.index)),
+        compactLength(u.readonly.length),
+        Uint8Array.from(u.readonly.map((l) => l.index)),
+      ),
+    );
+  return concat(
+    Uint8Array.of(0x80),
+    header,
+    compactLength(statics.length),
+    ...statics.map((m) => base58.decode(m.address)),
+    base58.decode(blockhash),
+    compactLength(compiled.length),
+    ...compiled,
+    compactLength(lookups.length),
+    ...lookups,
+  );
+}
+
+/** Size of a lookup table account's header; the addresses follow, 32 bytes each. */
+const LOOKUP_TABLE_HEADER = 56;
+const NEVER_DEACTIVATED = 0xffff_ffff_ffff_ffffn;
+
+/** The addresses of a lookup table account; undefined when it is not an active table. */
+export function readLookupTable(address: string, data: Uint8Array): LookupTable | undefined {
+  if (data.length < LOOKUP_TABLE_HEADER || (data.length - LOOKUP_TABLE_HEADER) % 32 !== 0) return undefined;
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  if (view.getUint32(0, true) !== 1 || view.getBigUint64(4, true) !== NEVER_DEACTIVATED) return undefined;
+  const addresses: string[] = [];
+  for (let offset = LOOKUP_TABLE_HEADER; offset < data.length; offset += 32) {
+    addresses.push(base58.encode(data.subarray(offset, offset + 32)));
+  }
+  return { address, addresses };
+}

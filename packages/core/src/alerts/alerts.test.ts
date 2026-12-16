@@ -82,6 +82,30 @@ describe('renderAlert', () => {
     expect(reduced.split('\n')[0]).toBe('<b>🛟 Long BTC of wallet Perp: the guard is closing 0.0025 BTC</b>');
   });
 
+  it('tells a swap when it is placed and when it ends', () => {
+    const data = {
+      stage: 'placed',
+      wallet: 'Spot',
+      network: 'Arbitrum One',
+      sold: '100',
+      sellSymbol: 'USDC',
+      minimum: '0.03',
+      buySymbol: 'ETH',
+      reason: null,
+    } as const;
+    expect(renderAlert({ kind: 'agents.trading.swap', data })).toBe(
+      '<b>🔁 New swap</b>\n' +
+        '100 USDC for at least 0.03 ETH, wallet Spot on Arbitrum One. If you did not place it, pause Agents.',
+    );
+    const failed = renderAlert({
+      kind: 'agents.trading.swap',
+      data: { ...data, stage: 'failed', reason: 'the price moved past <the worst>' },
+    });
+    expect(failed.split('\n')[1]).toBe(
+      '100 USDC for at least 0.03 ETH, wallet Spot on Arbitrum One: the price moved past &lt;the worst&gt;.',
+    );
+  });
+
   it('tells the operator what to do with the signer', () => {
     const unreachable = renderAlert({ kind: 'operator.signer.locked', data: { state: 'unreachable' } });
     expect(unreachable.split('\n')[0]).toBe('<b>🔌 The signer does not answer</b>');

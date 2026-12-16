@@ -18,3 +18,4 @@ export * from './market.ts';
 export * from './airdrops.ts';
 export * from './agents.ts';
 export * from './trading.ts';
+export * from './swaps.ts';

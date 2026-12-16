@@ -373,6 +373,7 @@ export {
   type TransferStatus,
   type UnsignedTransfer,
 } from './agents/transfers.ts';
+export { approvalCall, type CallDraft, type ChainCallProvider, type UnsignedCall } from './agents/calls.ts';
 export {
   ALERT_CATEGORIES,
   ALERT_KINDS,
@@ -393,6 +394,8 @@ export {
   type ProviderQuotaAlert,
   type SignerLockedAlert,
   type SignerTrouble,
+  type SwapStage,
+  type TradingSwapAlert,
   type TransferFinishedAlert,
   type TransferOutcome,
 } from './alerts/alerts.ts';
@@ -527,8 +530,16 @@ export {
   type SwapMandate,
 } from './trading/mandate.ts';
 export {
+  LIVE_SWAP_STATUSES,
+  SWAP_ORDER_STATUSES,
+  swapCancellable,
+  type SwapOrderStatus,
+} from './trading/swap-order.ts';
+export {
+  mandateMinimum,
   rankSwapQuotes,
   SwapRefusedError,
+  tightenedSlippage,
   type QuoteRanking,
   type SwapApproval,
   type SwapQuote,
@@ -576,3 +587,4 @@ export {
   type VenueRefusal,
   type VenueTradingKey,
 } from './trading/venue.ts';
+export { coinDecimals, swapValueUsd, type PricedSwapSide } from './trading/swap-value.ts';

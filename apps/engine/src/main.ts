@@ -8,8 +8,9 @@ import {
   HyperliquidVenue,
   WeightBudget,
 } from '@defigents/hyperliquid';
-import { ENGINE_ORDERS_CHANNEL, engineWakeSchema } from '@defigents/jobs';
+import { AGENTS_QUEUE, ENGINE_ORDERS_CHANNEL, engineWakeSchema } from '@defigents/jobs';
 import { DEFAULT_GATE_POLICY, GateRegistry, HttpClient, systemClock } from '@defigents/providers';
+import { Queue, QueueEvents } from 'bullmq';
 import { Redis } from 'ioredis';
 import { ConfigError, EngineOffError, loadConfig, type EngineConfig } from './config.ts';
 import type { TraderDeps } from './deps.ts';
@@ -19,11 +20,14 @@ import { LiquidationGuardian } from './guard.ts';
 import { errorText, log } from './log.ts';
 import { InstrumentBook, PriceBoard } from './market.ts';
 import { PostgresEngineStore } from './postgres-store.ts';
+import { PostgresSwapStore } from './postgres-swap-store.ts';
 import { Reconciler } from './reconciler.ts';
 import { eachOf, WalletRunner } from './runner.ts';
 import { OrderSender } from './sender.ts';
 import { HttpEngineSigner } from './signer-client.ts';
 import { Supervisor } from './supervisor.ts';
+import { QueueSwapNetwork } from './swap-network.ts';
+import { SwapExecutor, type SwapDeps } from './swaps.ts';
 
 /**
  * The execution engine (ADR 0042): sends the orders of the managed wallets it holds a lease on,
@@ -74,6 +78,24 @@ function wakeListener(url: string, wake: (walletId: string) => void): Redis {
   return redis;
 }
 
+/** Swaps go through the worker's queue (Agents 3-8b): without Valkey they stay off. */
+function swapsOf(url: string, base: Omit<SwapDeps, 'network'>) {
+  const redis = new Redis(url, { maxRetriesPerRequest: null });
+  redis.on('error', (error) => {
+    log.warn('valkey', { error: errorText(error) });
+  });
+  const queue = new Queue(AGENTS_QUEUE, { connection: redis });
+  // QueueEvents blocks: it gets its own connection.
+  const events = new QueueEvents(AGENTS_QUEUE, { connection: redis.duplicate({ maxRetriesPerRequest: null }) });
+  const deps: SwapDeps = { ...base, network: new QueueSwapNetwork(queue, events) };
+  const close = async (): Promise<void> => {
+    await events.close();
+    await queue.close();
+    await redis.quit();
+  };
+  return { deps, close };
+}
+
 async function main(): Promise<void> {
   let config: EngineConfig;
   try {
@@ -98,16 +120,23 @@ async function main(): Promise<void> {
     markets: () => instruments.markets(),
     onReconnect: () => supervisor.current?.reconcileAll(),
   });
+  const store = new PostgresEngineStore(database.db);
+  const signer = new HttpEngineSigner(config.signer);
   const deps: TraderDeps = {
-    store: new PostgresEngineStore(database.db),
+    store,
     venue,
     venueName: 'Hyperliquid',
-    signer: new HttpEngineSigner(config.signer),
+    signer,
     instruments,
     prices,
     limits: config.manualLimits,
     now: () => new Date(),
   };
+  const swapBase = { store: new PostgresSwapStore(database.db), wallets: store, signer, now: () => new Date() };
+  const swaps = config.valkeyUrl === undefined ? undefined : swapsOf(config.valkeyUrl, swapBase);
+  if (!swaps) log.info('swaps off', { reason: 'VALKEY_URL is not set' });
+  /** The swap work of each wallet, waited for on the way out. */
+  const swapExecutors = new Map<string, SwapExecutor>();
   const running = new Supervisor({
     holder,
     leases: {
@@ -120,10 +149,19 @@ async function main(): Promise<void> {
       const exits = new ExitManager(deps, ref);
       const flattener = new Flattener(deps, ref);
       const guard = new LiquidationGuardian(deps, ref);
+      const swapper = swaps ? new SwapExecutor(swaps.deps, ref, leaseValid) : undefined;
+      if (swapper) swapExecutors.set(ref.walletId, swapper);
       const work = {
         // A flatten places its closes and asks its cancels first: they leave in the same round.
-        send: () =>
-          eachOf(ref.walletId, 'send', [() => flattener.run(), () => sender.sendCancels(), () => sender.sendPending()]),
+        // Swaps run beside it and are not waited for: a route takes seconds.
+        send: () => {
+          swapper?.kick();
+          return eachOf(ref.walletId, 'send', [
+            () => flattener.run(),
+            () => sender.sendCancels(),
+            () => sender.sendPending(),
+          ]);
+        },
         manage: () => eachOf(ref.walletId, 'manage', [() => guard.run(), () => exits.run()]),
         reconcile: () => reconciler.run(),
       };
@@ -153,6 +191,8 @@ async function main(): Promise<void> {
     log.info('engine stopping', { signal });
     stopStream();
     await running.stop();
+    await Promise.all([...swapExecutors.values()].map((e) => e.idle()));
+    await swaps?.close();
     await redis?.quit();
     await database.close();
   };

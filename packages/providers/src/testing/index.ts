@@ -16,7 +16,14 @@ export { describeRewardClaimsContract, type RewardClaimsContract } from './contr
 export { describeHistoryLowerBoundContract, type HistoryLowerBoundContract } from './contracts-history.ts';
 export { describePoolLinkProviderContract, type PoolLinkContract } from './contracts-links.ts';
 export { describeMarketMetricsContract, type MarketMetricsContract } from './contracts-market.ts';
-export { describeTransferProviderContract, type TransferCase, type TransferContract } from './contracts-transfers.ts';
+export {
+  describeChainCallContract,
+  describeTransferProviderContract,
+  type CallCase,
+  type ChainCallContract,
+  type TransferCase,
+  type TransferContract,
+} from './contracts-transfers.ts';
 export {
   describeMarketStreamContract,
   describeSwapRouteContract,

@@ -14,7 +14,7 @@ const integer = (min: number, max: number, fallback: number) =>
 /** Environment of the engine, checked at start (fail fast, never print values). */
 const envSchema = z.object({
   APP_DATABASE_URL: z.string().min(1),
-  /** Where the API announces new orders; without it the engine finds them on its own every few seconds. */
+  /** Where the API announces new orders (found anyway every few seconds without it), and the worker's queue for swaps (off without it). */
   VALKEY_URL: unsetIfEmpty(z.string().min(1)),
   SIGNER_URL: unsetIfEmpty(z.url()),
   /** The engine's own token at the signer (orders and cancels only), different from the API's. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assetId, chainId } from '../ids/caip.ts';
-import { rankSwapQuotes, type SwapQuote, type SwapRequest } from './swap.ts';
+import { mandateMinimum, rankSwapQuotes, tightenedSlippage, type SwapQuote, type SwapRequest } from './swap.ts';
 
 const now = new Date(Date.UTC(2026, 11, 15, 12));
 const base = chainId('eip155', '8453');
@@ -67,5 +67,22 @@ describe('swap quote ranking', () => {
     );
     expect(ranked.map((q) => q.provider)).toEqual(['good']);
     expect(rejected.map((r) => r.provider)).toEqual(['expired', 'other', 'pair', 'loose', 'low']);
+  });
+});
+
+describe('mandate minimum and tightened slippage', () => {
+  it('scales the least output to the amount, rounding up as the signer does', () => {
+    expect(mandateMinimum(300n, 1000n, 1000n)).toBe(300n);
+    expect(mandateMinimum(300n, 1000n, 333n)).toBe(100n);
+    expect(mandateMinimum(1n, 3n, 1n)).toBe(1n);
+    expect(() => mandateMinimum(1n, 0n, 1n)).toThrow(RangeError);
+  });
+
+  it('keeps the route above the minimum, never past the slippage allowed', () => {
+    expect(tightenedSlippage(10_000n, 9_950n, 50)).toBe(50);
+    expect(tightenedSlippage(10_000n, 9_980n, 50)).toBe(20);
+    expect(tightenedSlippage(10_000n, 9_999n, 50)).toBe(1);
+    expect(tightenedSlippage(100_000n, 99_999n, 50)).toBeUndefined();
+    expect(tightenedSlippage(9_950n, 9_950n, 50)).toBeUndefined();
   });
 });

@@ -458,7 +458,7 @@ class TestRoutes implements SwapRouteProvider {
     };
   }
 
-  build(_request: SwapRequest, quote: SwapQuote): Promise<BuiltSwap> {
+  build(request: SwapRequest, quote: SwapQuote): Promise<BuiltSwap> {
     const data = typeof quote.raw === 'string' ? quote.raw : '';
     return Promise.resolve({
       provider: this.id,
@@ -467,7 +467,12 @@ class TestRoutes implements SwapRouteProvider {
       sellAmount: quote.sellAmount,
       minBuy: quote.minBuy,
       approval: null,
-      call: { family: 'solana', instructions: [{ program: quote.router, accounts: [], data }], lookupTables: [] },
+      call: {
+        family: 'solana',
+        instructions: [{ program: quote.router, accounts: [], data }],
+        lookupTables: [],
+        staticAccounts: [request.wallet],
+      },
       expiresAt: quote.expiresAt,
     });
   }

@@ -25,6 +25,9 @@ import { OperationsRepository } from './agents/operations-repository.ts';
 import { noTransferNetwork, type TransferNetwork } from './agents/transfer-network.ts';
 import { TransferService } from './agents/transfers.ts';
 import { ValkeyEngineWaker } from './agents/engine-waker.ts';
+import { noSwapQuoter, type SwapQuoter } from './agents/swap-quoter.ts';
+import { SwapService } from './agents/swaps.ts';
+import { SwapsRepository } from './agents/swaps-repository.ts';
 import { quietWaker, TradingService, type EngineWaker } from './agents/trading.ts';
 import { TradingRepository } from './agents/trading-repository.ts';
 import { noVenueGateway, type VenueGateway } from './agents/venue-gateway.ts';
@@ -121,6 +124,8 @@ export interface AppDeps {
   venueGateway?: VenueGateway;
   /** Tells the engine of new orders (Agents 3-6b); absent = Valkey when there is one, else nobody (it polls). */
   engineWaker?: EngineWaker;
+  /** Quotes of swaps through the worker (Agents 3-8b); absent = swaps are unavailable. */
+  swapQuoter?: SwapQuoter;
   /** Clock override for tests. */
   now?: () => Date;
 }
@@ -376,14 +381,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     network: config.venueNetwork,
     ...clock,
   });
+  const engineWaker = deps.engineWaker ?? (deps.redis ? new ValkeyEngineWaker(deps.redis) : quietWaker);
   const trading = new TradingService({
     repository: new TradingRepository(deps.db),
     agents: agentsRepository,
     access: agentsAccess,
     signer,
     gateway: deps.venueGateway ?? noVenueGateway,
-    waker: deps.engineWaker ?? (deps.redis ? new ValkeyEngineWaker(deps.redis) : quietWaker),
+    waker: engineWaker,
     network: config.venueNetwork,
+    ...clock,
+  });
+  const swaps = new SwapService({
+    repository: new SwapsRepository(deps.db),
+    agents: agentsRepository,
+    access: agentsAccess,
+    quoter: deps.swapQuoter ?? noSwapQuoter,
+    waker: engineWaker,
     ...clock,
   });
   const signerOperator = new SignerOperatorService({
@@ -412,7 +426,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });
   await app.register(
-    agentsRoutes({ agents, addressBook, operator: signerOperator, transfers, venueAccounts, trading }),
+    agentsRoutes({ agents, addressBook, operator: signerOperator, transfers, venueAccounts, trading, swaps }),
     {
       prefix: '/api',
     },

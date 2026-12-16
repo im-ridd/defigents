@@ -16,7 +16,8 @@
     "record-fixtures:history": "node --env-file=../../.env scripts/record-history.ts",
     "record-fixtures:cronos": "node --env-file=../../.env scripts/record-cronos.ts",
     "record-fixtures:explorers": "node --env-file=../../.env scripts/record-explorers.ts",
-    "record-fixtures:transfers": "node --env-file=../../.env scripts/record-transfers.ts"
+    "record-fixtures:transfers": "node --env-file=../../.env scripts/record-transfers.ts",
+    "record-fixtures:calls": "node --env-file=../../.env scripts/record-calls.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",

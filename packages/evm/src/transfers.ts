@@ -1,10 +1,13 @@
 import {
   parseAssetId,
   TransferRefusedError,
+  type CallDraft,
+  type ChainCallProvider,
   type ChainId,
   type TransferDraft,
   type TransferProvider,
   type TransferStatus,
+  type UnsignedCall,
   type UnsignedTransfer,
 } from '@defigents/core';
 import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
@@ -24,10 +27,14 @@ import { EvmRpc, type RpcUrlResolver } from './rpc.ts';
 const GAS_MARGIN_PERCENT = 120n;
 /** The L1 data fee follows Ethereum's fees, which can move before the transaction lands. */
 const L1_FEE_MARGIN = 2n;
+/** The most gas a call may get: the signer's ceiling for a swap (Agents 3-8). */
+const MAX_CALL_GAS = 6_000_000n;
 /** A transaction the node no longer knows this long after it was sent will not land. */
 const DROPPED_AFTER_MS = 60 * 60_000;
 
 const L1_FEE_ABI = parseAbi(['function getL1Fee(bytes data) view returns (uint256)']);
+const HEX_DATA = /^0x(?:[0-9a-f]{2})*$/iu;
+const ADDRESS = /^0x[0-9a-f]{40}$/u;
 
 export interface EvmTransfersOptions {
   /** Adapter id, e.g. `alchemy-rpc`: one adapter per RPC service. */
@@ -83,11 +90,12 @@ function probeAmount(draft: TransferDraft, token: Hex | undefined, held: Holding
 }
 
 /**
- * Plain transfers of a coin or an ERC-20 token on an EVM chain (Agents 2), over one RPC service:
- * EIP-1559 fees from the latest block, a gas limit from `eth_estimateGas` (which runs the transfer,
- * so it is the simulation), and the L1 data fee where a rollup charges one. Never signs.
+ * Plain transfers of a coin or an ERC-20 token on an EVM chain (Agents 2), and calls to contracts
+ * (a route's swap, a token's approval, Agents 3-8), over one RPC service: EIP-1559 fees from the
+ * latest block, a gas limit from `eth_estimateGas` (which runs the transaction, so it is the
+ * simulation), and the L1 data fee where a rollup charges one. Never signs.
  */
-export class EvmTransfers implements TransferProvider {
+export class EvmTransfers implements TransferProvider, ChainCallProvider {
   readonly id: string;
   readonly #http: HttpClient;
   readonly #url: RpcUrlResolver;
@@ -178,11 +186,59 @@ export class EvmTransfers implements TransferProvider {
     }
   }
 
-  async #estimate(rpc: EvmRpc, from: string, call: Call): Promise<bigint> {
+  async #estimate(rpc: EvmRpc, from: string, call: Call, what = 'transfer'): Promise<bigint> {
     try {
       return await rpc.estimateGas({ from, ...call });
     } catch (error) {
-      throw refusal(error, 'says this transfer would fail');
+      throw refusal(error, `says this ${what} would fail`);
+    }
+  }
+
+  async prepareCall(draft: CallDraft): Promise<UnsignedCall> {
+    const { call: asked } = draft;
+    if (asked.family !== 'eip155') return refuse('unsupported', 'Only EVM calls are made here');
+    if (!ADDRESS.test(asked.to) || !HEX_DATA.test(asked.data) || asked.value < 0n) {
+      throw new TypeError('the call must name a lowercase address, hex data and a value');
+    }
+    const { rpc, spec } = this.#target(draft.chain);
+    const call: Call = { to: asked.to as Hex, value: asked.value, data: asked.data as Hex };
+    const [nonce, base, tip, coins] = await Promise.all([
+      rpc.pendingNonce(draft.from),
+      rpc.baseFee(),
+      rpc.priorityFee(),
+      rpc.nativeBalance(draft.from),
+    ]);
+    const used = await this.#estimate(rpc, draft.from, call, 'call');
+    if (used > MAX_CALL_GAS) {
+      throw new TransferRefusedError('rejected', 'The call needs more gas than a managed wallet may use');
+    }
+    const margin = (used * GAS_MARGIN_PERCENT + 99n) / 100n;
+    const gas = margin > MAX_CALL_GAS ? MAX_CALL_GAS : margin;
+    const maxFeePerGas = base * 2n + tip;
+    const transaction = serializeTransaction({
+      type: 'eip1559',
+      chainId: spec.evmId,
+      nonce: Number(nonce),
+      maxPriorityFeePerGas: tip,
+      maxFeePerGas,
+      gas,
+      ...call,
+    });
+    const l1Fee = await this.#l1Fee(rpc, spec, transaction);
+    const maxFee = gas * maxFeePerGas + l1Fee * L1_FEE_MARGIN;
+    if (coins < asked.value + maxFee) refuse('insufficient-funds', 'Not enough of the coin to pay the network fee');
+    return { chain: draft.chain, fee: used * (base + tip) + l1Fee, maxFee, transaction };
+  }
+
+  async allowance(chain: ChainId, token: string, owner: string, spender: string): Promise<bigint> {
+    const { rpc } = this.#target(chain);
+    if (![token, owner, spender].every((a) => ADDRESS.test(a))) throw new TypeError('addresses must be lowercase');
+    const data = encodeFunctionData({ abi: erc20Abi, functionName: 'allowance', args: [owner as Hex, spender as Hex] });
+    const answer = await rpc.call(token, data);
+    try {
+      return decodeFunctionResult({ abi: erc20Abi, functionName: 'allowance', data: answer });
+    } catch {
+      return refuse('unsupported', 'This token does not answer like an ERC-20');
     }
   }
 

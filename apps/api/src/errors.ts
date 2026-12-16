@@ -304,3 +304,24 @@ export class VenueUnavailableError extends DomainError {
 export class FlattenInProgressError extends DomainError {
   readonly code = 'FLATTEN_IN_PROGRESS';
 }
+
+/** No route, the price moved, not enough funds, a swap that cannot be valued (Agents 3-8b). */
+export class SwapRefusedError extends DomainError {
+  readonly code = 'SWAP_REFUSED';
+}
+
+/** The worker, which reaches the routes, did not answer: nothing was quoted. */
+export class SwapsUnavailableError extends DomainError {
+  readonly code = 'SWAPS_UNAVAILABLE';
+  constructor(message = 'Swaps cannot be quoted right now: try again later', options?: ErrorOptions) {
+    super(message, options);
+  }
+}
+
+/** The swap is already on its way to the chain, or over. */
+export class SwapNotCancellableError extends DomainError {
+  readonly code = 'SWAP_NOT_CANCELLABLE';
+  constructor(message = 'This swap is already on its way to the network, or over: it cannot be cancelled') {
+    super(message);
+  }
+}

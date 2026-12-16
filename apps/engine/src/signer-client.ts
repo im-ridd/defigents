@@ -39,6 +39,29 @@ export interface EngineSigner {
   signCancel(wallet: VenueWallet, unsigned: UnsignedVenueAction): Promise<SignedVenueAction>;
 }
 
+/** A chain transaction of a swap (Agents 3-8b), as the worker built it. */
+export interface SwapTransaction {
+  readonly tenantId: string;
+  readonly walletId: string;
+  readonly mandateId: string;
+  /** CAIP-2 of the chain. */
+  readonly chain: string;
+  /** Unsigned: EIP-1559 hex, or a Solana message in base64. */
+  readonly transaction: string;
+}
+
+/** Signed bytes to broadcast, and the hash they will have. */
+export interface SignedChainTransaction {
+  readonly signed: string;
+  readonly hash: string;
+}
+
+/** The signer reads each transaction on its own and checks it against the swap's mandate. */
+export interface SwapSigner {
+  signSwap(request: SwapTransaction): Promise<SignedChainTransaction>;
+  signApproval(request: SwapTransaction): Promise<SignedChainTransaction>;
+}
+
 const hex64 = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
 const signedSchema = z.object({
   action: z.record(z.string(), z.unknown()),
@@ -47,6 +70,7 @@ const signedSchema = z.object({
   expiresAfter: z.number().int().positive().nullable(),
   signer: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
 });
+const signedTransactionSchema = z.object({ signed: z.string().min(1).max(262_144), hash: z.string().min(1).max(200) });
 const errorSchema = z.object({ error: z.object({ code: z.string(), message: z.string().optional() }) });
 
 /** Unknown or locked answers are an outage, not a refusal: the order is not the problem. */
@@ -59,7 +83,7 @@ export interface HttpEngineSignerOptions {
   readonly fetch?: typeof fetch;
 }
 
-export class HttpEngineSigner implements EngineSigner {
+export class HttpEngineSigner implements EngineSigner, SwapSigner {
   readonly #base: URL;
   readonly #token: string;
   readonly #fetch: typeof fetch;
@@ -78,9 +102,22 @@ export class HttpEngineSigner implements EngineSigner {
     return this.#sign('/sign/venue-cancel', { ...wallet }, unsigned);
   }
 
-  async #sign(path: string, ref: object, unsigned: UnsignedVenueAction): Promise<SignedVenueAction> {
-    const expiresAfter = unsigned.expiresAt?.getTime() ?? null;
-    const body = { ...ref, action: unsigned.action, expiresAfter };
+  signSwap(request: SwapTransaction): Promise<SignedChainTransaction> {
+    return this.#signTransaction('/sign/swap', request);
+  }
+
+  signApproval(request: SwapTransaction): Promise<SignedChainTransaction> {
+    return this.#signTransaction('/sign/approve', request);
+  }
+
+  async #signTransaction(path: string, request: SwapTransaction): Promise<SignedChainTransaction> {
+    const parsed = signedTransactionSchema.safeParse(await this.#post(path, request));
+    if (!parsed.success) throw new SignerUnavailableError(`unexpected answer from the signer on ${path}`);
+    return parsed.data;
+  }
+
+  /** The answer of the signer when it signed; its refusals and outages as errors. */
+  async #post(path: string, body: object): Promise<unknown> {
     let response: Response;
     try {
       response = await this.#fetch(new URL(path, this.#base), {
@@ -95,6 +132,12 @@ export class HttpEngineSigner implements EngineSigner {
     }
     const payload: unknown = await response.json().catch(() => undefined);
     if (!response.ok) throw errorOf(response.status, payload);
+    return payload;
+  }
+
+  async #sign(path: string, ref: object, unsigned: UnsignedVenueAction): Promise<SignedVenueAction> {
+    const expiresAfter = unsigned.expiresAt?.getTime() ?? null;
+    const payload = await this.#post(path, { ...ref, action: unsigned.action, expiresAfter });
     const parsed = signedSchema.safeParse(payload);
     if (!parsed.success) throw new SignerUnavailableError(`unexpected answer from the signer on ${path}`);
     const signed = parsed.data;

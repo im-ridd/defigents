@@ -1,5 +1,7 @@
 import {
   TransferRefusedError,
+  type CallDraft,
+  type ChainCallProvider,
   type ChainId,
   type TransferDraft,
   type TransferProvider,
@@ -81,6 +83,76 @@ export function describeTransferProviderContract(name: string, contract: Transfe
         // Its calls run together: the breaker may open before the first of them gives up.
         await expectCleanFailure(async () => {
           await contract.create(scenario.fetch, new ManualClock()).prepare(contract.ready.draft);
+          return { failedCount: 0, requested: 1 };
+        }, [...scenario.kinds, 'circuit-open']);
+      },
+    );
+  });
+}
+
+export interface CallCase {
+  readonly draft: CallDraft;
+  readonly fetch: FetchFn;
+}
+
+export interface ChainCallContract {
+  readonly create: AdapterFactory<ChainCallProvider>;
+  /** A call the wallet can make (simulated, never sent). */
+  readonly ready: CallCase;
+  /** A call the chain says would fail. */
+  readonly failing: CallCase;
+  /** An allowance read (EVM only). */
+  readonly allowance?: {
+    readonly chain: ChainId;
+    readonly token: string;
+    readonly owner: string;
+    readonly spender: string;
+    readonly fetch: FetchFn;
+  };
+  readonly unsupportedChain: ChainId;
+  readonly rateLimitBody?: unknown;
+}
+
+/**
+ * Calls of managed wallets (Agents 3-8): a call becomes a simulated transaction with its fee, a call
+ * the chain refuses is a refusal, and an outage is never mistaken for one.
+ */
+export function describeChainCallContract(name: string, contract: ChainCallContract): void {
+  describe(`ChainCallProvider contract: ${name}`, () => {
+    const provider = (fetch: FetchFn) => contract.create(fetch, new ManualClock());
+
+    it('makes a transaction of the call, with a fee no larger than its ceiling', async () => {
+      const prepared = await provider(contract.ready.fetch).prepareCall(contract.ready.draft);
+      expect(prepared.chain).toBe(contract.ready.draft.chain);
+      expect(prepared.fee).toBeGreaterThan(0n);
+      expect(prepared.maxFee).toBeGreaterThanOrEqual(prepared.fee);
+      expect(prepared.transaction.length).toBeGreaterThan(0);
+    });
+
+    it('refuses a call the chain says would fail', async () => {
+      const refused = await refusalOf(() => provider(contract.failing.fetch).prepareCall(contract.failing.draft));
+      expect(refused.reason).toBe('rejected');
+    });
+
+    it('refuses a chain it does not serve, without calling anyone', async () => {
+      const silent = provider(() => Promise.reject(new Error('no call expected')));
+      expect(silent.supportsChain(contract.unsupportedChain)).toBe(false);
+      const draft = { ...contract.ready.draft, chain: contract.unsupportedChain };
+      expect((await refusalOf(() => silent.prepareCall(draft))).reason).toBe('unsupported');
+    });
+
+    if (contract.allowance !== undefined) {
+      const { chain, token, owner, spender, fetch } = contract.allowance;
+      it('reads an allowance', async () => {
+        expect(await provider(fetch).allowance(chain, token, owner, spender)).toBeGreaterThanOrEqual(0n);
+      });
+    }
+
+    it.each(failureScenarios(contract.rateLimitBody).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s, never as a refusal',
+      async (_label, scenario) => {
+        await expectCleanFailure(async () => {
+          await contract.create(scenario.fetch, new ManualClock()).prepareCall(contract.ready.draft);
           return { failedCount: 0, requested: 1 };
         }, [...scenario.kinds, 'circuit-open']);
       },

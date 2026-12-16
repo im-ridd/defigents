@@ -37,6 +37,8 @@ const envSchema = z.object({
   NANSEN_API_KEY: optionalKey,
   /** Optional: Google's free language model reads the airdrop channel (ADR 0037); without it nothing is read. */
   GOOGLE_AI_API_KEY: optionalKey,
+  /** Optional: Jupiter's portal key for the Solana swap routes (Agents 3-8); without it, the free limit. */
+  JUPITER_API_KEY: optionalKey,
   /** The user's own Steem/Hive nodes, asked before the public ones. */
   STEEM_NODE_URL: optionalKey.pipe(z.url().optional()),
   HIVE_NODE_URL: optionalKey.pipe(z.url().optional()),
@@ -76,6 +78,7 @@ export interface ProviderKeys {
   blockscout: string | undefined;
   nansen: string | undefined;
   googleAi: string | undefined;
+  jupiter: string | undefined;
 }
 
 /** Own nodes of chains without API keys (Steem, Hive). */
@@ -132,6 +135,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
       blockscout: e.BLOCKSCOUT_API_KEY,
       nansen: e.NANSEN_API_KEY,
       googleAi: e.GOOGLE_AI_API_KEY,
+      jupiter: e.JUPITER_API_KEY,
     },
     nodes: { steem: e.STEEM_NODE_URL, hive: e.HIVE_NODE_URL },
     snapshotIntervalMs: e.SNAPSHOT_INTERVAL_MINUTES * 60_000,

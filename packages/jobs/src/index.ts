@@ -289,6 +289,12 @@ export const AGENTS_JOB = {
   readVenueAccount: 'read-venue-account',
   /** Agents 3-6b: a venue's markets and their marks, to price a manual order. */
   readVenueMarkets: 'read-venue-markets',
+  /** Agents 3-8: the best route for a swap now, for the user to accept. */
+  quoteSwap: 'quote-swap',
+  /** Agents 3-8: the next transaction of a swap (its approval, or the swap), built and simulated. */
+  prepareSwap: 'prepare-swap',
+  /** Agents 3-8: where a sent transaction stands. */
+  chainTransactionStatus: 'chain-transaction-status',
 } as const;
 
 const baseUnits = z.string().regex(/^\d{1,78}$/);
@@ -321,7 +327,8 @@ export type PrepareTransferResult = z.infer<typeof prepareTransferResult>;
 
 export const broadcastTransferData = z.object({
   chain: z.string().min(3).max(100),
-  signed: z.string().min(1).max(8192),
+  /** A swap's calldata can be tens of kilobytes (Agents 3-8). */
+  signed: z.string().min(1).max(262_144),
 });
 export type BroadcastTransferData = z.infer<typeof broadcastTransferData>;
 
@@ -430,3 +437,83 @@ export type ReadVenueMarketsResult = z.infer<typeof readVenueMarketsResult>;
 export const ENGINE_ORDERS_CHANNEL = 'engine:orders';
 export const engineWakeSchema = z.object({ tenantId: z.uuid(), walletId: z.uuid() });
 export type EngineWake = z.infer<typeof engineWakeSchema>;
+
+/**
+ * Swaps of managed wallets (Agents 3-8, ADR 0042): the API asks the worker for a quote, the engine
+ * asks it for the next transaction of a swap (the token's approval, or the swap with a fresh route),
+ * signs it at the signer, has the worker broadcast it and asks it where it stands.
+ */
+const swapRequest = z.object({
+  chain: z.string().min(3).max(100),
+  /** The managed wallet's address on the chain. */
+  wallet: z.string().min(1).max(100),
+  sell: z.string().min(3).max(200),
+  buy: z.string().min(3).max(200),
+  amount: baseUnits,
+  slippageBps: z.number().int().min(1).max(1000),
+});
+
+export const quoteSwapData = swapRequest;
+export type QuoteSwapData = z.infer<typeof quoteSwapData>;
+
+const refusedSwap = z.object({
+  status: z.literal('refused'),
+  /** `price-moved`: no route gives the least the mandate accepts any more. */
+  reason: z.enum(['unsupported', 'no-route', 'insufficient-funds', 'rejected', 'price-moved']),
+  message: z.string().max(300),
+});
+
+export const quoteSwapResult = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('quoted'),
+    provider: z.string().max(64),
+    router: z.string().max(100),
+    expectedBuy: baseUnits,
+    minBuy: baseUnits,
+    /** Network cost valued in the asset bought, when the provider estimates it. */
+    networkFeeInBuy: baseUnits.nullable(),
+    /** The router must be allowed to take the token first: one more transaction. */
+    approval: z.boolean(),
+  }),
+  refusedSwap,
+]);
+export type QuoteSwapResult = z.infer<typeof quoteSwapResult>;
+
+/** `minimum`: the least the swap must give, from its mandate. */
+export const prepareSwapData = swapRequest.extend({ minimum: baseUnits });
+export type PrepareSwapData = z.infer<typeof prepareSwapData>;
+
+const unsignedCall = { transaction: z.string().min(1).max(200_000), fee: baseUnits, maxFee: baseUnits };
+
+export const prepareSwapResult = z.discriminatedUnion('status', [
+  /** The router must be allowed first: this approval (zero when an old allowance must go first). */
+  z.object({
+    status: z.literal('approve'),
+    token: z.string().max(100),
+    spender: z.string().max(100),
+    amount: baseUnits,
+    ...unsignedCall,
+  }),
+  z.object({
+    status: z.literal('ready'),
+    provider: z.string().max(64),
+    router: z.string().max(100),
+    expectedBuy: baseUnits,
+    minBuy: baseUnits,
+    ...unsignedCall,
+  }),
+  refusedSwap,
+]);
+export type PrepareSwapResult = z.infer<typeof prepareSwapResult>;
+
+export const chainTransactionStatusData = z.object({
+  chain: z.string().min(3).max(100),
+  hash: z.string().min(1).max(200),
+  sentAt: z.iso.datetime(),
+});
+export type ChainTransactionStatusData = z.infer<typeof chainTransactionStatusData>;
+
+export const chainTransactionStatusResult = z.object({
+  status: z.enum(['pending', 'confirmed', 'failed', 'dropped']),
+});
+export type ChainTransactionStatusResult = z.infer<typeof chainTransactionStatusResult>;

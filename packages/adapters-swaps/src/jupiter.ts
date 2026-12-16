@@ -23,11 +23,12 @@ export const JUPITER_ANSWERED_STATUSES = [400] as const;
 /**
  * The swap instructions the signer decodes (Anchor discriminators): exact input only. Their fixed
  * fields come first: (shared: one id byte) in_amount u64, quoted_out_amount u64, slippage_bps u16,
- * platform_fee_bps u16, positive_slippage_bps u16.
+ * platform_fee_bps u16, positive_slippage_bps u16. `walletAccounts` are the indices of the accounts
+ * the signer reads (authority, source, destination): they stay out of the lookup tables.
  */
 const ROUTES = new Map([
-  ['bb64facc31c4af14', { name: 'route_v2', offset: 8 }],
-  ['d19853937cfed8e9', { name: 'shared_accounts_route_v2', offset: 9 }],
+  ['bb64facc31c4af14', { name: 'route_v2', offset: 8, walletAccounts: [0, 1, 2] }],
+  ['d19853937cfed8e9', { name: 'shared_accounts_route_v2', offset: 9, walletAccounts: [1, 2, 5] }],
 ]);
 const BPS = 10_000n;
 
@@ -179,6 +180,13 @@ export class JupiterRoutes implements SwapRouteProvider {
       ([address, addresses]) => ({ address, addresses }),
     );
     const cleanup = answer.cleanupInstruction ? [instruction(answer.cleanupInstruction)] : [];
+    const setup = answer.setupInstructions.map(instruction);
+    const swap = instruction(answer.swapInstruction);
+    const route = ROUTES.get(Buffer.from(answer.swapInstruction.data, 'base64').subarray(0, 8).toString('hex'));
+    const routeAccounts = (route?.walletAccounts ?? []).flatMap((i) => swap.accounts[i]?.address ?? []);
+    const staticAccounts = [
+      ...new Set([...[...setup, ...cleanup].flatMap((i) => i.accounts.map((a) => a.address)), ...routeAccounts]),
+    ];
     return Promise.resolve({
       provider: this.id,
       chain: request.chain,
@@ -188,8 +196,9 @@ export class JupiterRoutes implements SwapRouteProvider {
       approval: null,
       call: {
         family: 'solana',
-        instructions: [...answer.setupInstructions.map(instruction), instruction(answer.swapInstruction), ...cleanup],
+        instructions: [...setup, swap, ...cleanup],
         lookupTables: tables,
+        staticAccounts,
       },
       expiresAt: quote.expiresAt,
     });

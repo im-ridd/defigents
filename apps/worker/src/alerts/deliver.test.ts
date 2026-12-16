@@ -83,6 +83,19 @@ describe('parseAlert', () => {
           reduced: '0.001',
         },
       },
+      'agents.trading.swap': {
+        kind: 'agents.trading.swap',
+        data: {
+          stage: 'failed',
+          wallet: 'Spot',
+          network: 'Base',
+          sold: '100',
+          sellSymbol: 'USDC',
+          minimum: '0.03',
+          buySymbol: 'ETH',
+          reason: 'the price moved',
+        },
+      },
       'operator.signer.locked': { kind: 'operator.signer.locked', data: { state: 'unreachable' } },
       'operator.job.failing': {
         kind: 'operator.job.failing',

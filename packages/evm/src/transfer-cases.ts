@@ -1,4 +1,4 @@
-import { assetId, evmChainId, type TransferDraft } from '@defigents/core';
+import { approvalCall, assetId, evmChainId, type CallDraft, type TransferDraft } from '@defigents/core';
 import { findEvmChain } from './chains.ts';
 
 const ARBITRUM = evmChainId(42161);
@@ -22,3 +22,25 @@ export const TRANSFER_CASES = {
   /** USDC's contract takes no ETH: the estimate reverts. */
   reverting: { chain: ARBITRUM, asset: ARBITRUM_ETH, from: VITALIK, to: ARBITRUM_USDC, amount: 10n ** 12n },
 } as const satisfies Record<string, TransferDraft>;
+
+/** KyberSwap's router on Arbitrum: a real spender for the approval and allowance cases. */
+const KYBERSWAP_ROUTER = '0x6131b5fae19ea4f9d964eac0408e4408b66337b5';
+/** `transfer(RECIPIENT, 10^12)` of USDC: far more than the wallet holds, so the call reverts. */
+const TOO_MUCH_USDC = `0xa9059cbb${RECIPIENT.slice(2).padStart(64, '0')}${(10n ** 12n).toString(16).padStart(64, '0')}`;
+
+/** The calls the fixtures are recorded for (Agents 3-8): only simulated, never signed or sent. */
+export const CALL_CASES = {
+  /** An exact approval of 1 USDC for the router: an approval never reverts. */
+  approve: {
+    chain: ARBITRUM,
+    from: VITALIK,
+    call: approvalCall({ token: ARBITRUM_USDC, spender: KYBERSWAP_ROUTER, amount: 1_000_000n }),
+  },
+  reverting: {
+    chain: ARBITRUM,
+    from: VITALIK,
+    call: { family: 'eip155', to: ARBITRUM_USDC, data: TOO_MUCH_USDC, value: 0n },
+  },
+} as const satisfies Record<string, CallDraft>;
+
+export const ALLOWANCE_CASE = { chain: ARBITRUM, token: ARBITRUM_USDC, owner: VITALIK, spender: KYBERSWAP_ROUTER };

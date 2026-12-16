@@ -87,6 +87,11 @@ export type SwapCall =
       /** Setup (token accounts, wrapping SOL), the swap, then the cleanup, in order. */
       readonly instructions: readonly SolanaInstruction[];
       readonly lookupTables: readonly SolanaLookupTable[];
+      /**
+       * Accounts the signer must read in the message, never taken from a lookup table: the wallet's
+       * own token accounts and whatever the route names on its behalf. Programs are always written out.
+       */
+      readonly staticAccounts: readonly string[];
     };
 
 /** An accepted quote made ready to run for the request's wallet. */
@@ -168,4 +173,27 @@ export function rankSwapQuotes(
     return a.provider.localeCompare(b.provider);
   });
   return { ranked, rejected };
+}
+
+const BPS = 10_000n;
+
+/**
+ * The least a swap of `amount` must give under a mandate that sells up to `maxSell` for at least
+ * `minBuy` in proportion, rounded up: the signer checks the same with integers.
+ */
+export function mandateMinimum(minBuy: bigint, maxSell: bigint, amount: bigint): bigint {
+  if (maxSell <= 0n || amount <= 0n) throw new RangeError('amounts must be positive');
+  return (minBuy * amount + maxSell - 1n) / maxSell;
+}
+
+/**
+ * The slippage that keeps a route's least output at or above `minimum` when the price moved since
+ * the user's quote: what is left between the expected output and the minimum, never more than the
+ * slippage the user allowed. Undefined when nothing is left (the price moved past the worst accepted).
+ */
+export function tightenedSlippage(expectedBuy: bigint, minimum: bigint, allowedBps: number): number | undefined {
+  if (expectedBuy <= minimum || expectedBuy <= 0n) return undefined;
+  const room = Number(((expectedBuy - minimum) * BPS) / expectedBuy);
+  const bps = Math.min(room, allowedBps);
+  return bps >= 1 ? bps : undefined;
 }

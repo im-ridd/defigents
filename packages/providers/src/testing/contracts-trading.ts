@@ -322,6 +322,8 @@ export function describeSwapRouteContract(name: string, contract: SwapRouteContr
         expect(swap.call.data).toMatch(/^0x(?:[0-9a-f]{2})+$/u);
       } else {
         expect(swap.call.instructions.some((i) => i.program === quote.router)).toBe(true);
+        // The wallet signs: its address is one of the accounts the signer reads in the message.
+        expect(swap.call.staticAccounts).toContain(request.wallet);
       }
       if (swap.approval !== null) {
         expect(swap.approval).toMatchObject({ spender: quote.router, amount: request.amount });

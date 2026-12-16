@@ -44,6 +44,7 @@ const CONFIG: WorkerConfig = {
     blockscout: undefined,
     nansen: undefined,
     googleAi: undefined,
+    jupiter: undefined,
   },
   nodes: { steem: undefined, hive: undefined },
   snapshotIntervalMs: 3_600_000,

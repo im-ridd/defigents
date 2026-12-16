@@ -106,6 +106,30 @@ export interface LiquidationAlert {
   };
 }
 
+/** Where a swap stands: written (`placed`), or its end. */
+export type SwapStage = 'placed' | 'confirmed' | 'failed' | 'expired';
+
+/**
+ * A swap of a managed wallet (Agents 3-8): told when it is placed, so a swap nobody asked for is
+ * noticed at once, and when it ends.
+ */
+export interface TradingSwapAlert {
+  readonly kind: 'agents.trading.swap';
+  readonly data: {
+    readonly stage: SwapStage;
+    readonly wallet: string;
+    readonly network: string;
+    /** Exact, in whole units. */
+    readonly sold: string;
+    readonly sellSymbol: string;
+    /** The least it gives, in whole units. */
+    readonly minimum: string;
+    readonly buySymbol: string;
+    /** Why it failed or expired; null otherwise. */
+    readonly reason: string | null;
+  };
+}
+
 /** Why the signer cannot sign (ADR 0041): every bot is stopped until the operator acts. */
 export type SignerTrouble = 'locked' | 'uninitialized' | 'unreachable';
 
@@ -138,6 +162,7 @@ export type Alert =
   | TradingOrderAlert
   | TradingFlattenAlert
   | LiquidationAlert
+  | TradingSwapAlert
   | SignerLockedAlert
   | JobFailingAlert
   | ProviderQuotaAlert;
@@ -150,6 +175,7 @@ export const ALERT_KINDS: readonly AlertKind[] = [
   'agents.trading.order',
   'agents.trading.flatten',
   'agents.trading.liquidation',
+  'agents.trading.swap',
   'operator.signer.locked',
   'operator.job.failing',
   'operator.provider.quota',
@@ -211,6 +237,24 @@ function liquidationLines(data: LiquidationAlert['data']): readonly string[] {
   return [`<b>🛟 ${position}: the guard is closing ${e(reduced)} ${e(market)}</b>`, where];
 }
 
+const SWAP_HEADLINES: Readonly<Record<SwapStage, string>> = {
+  placed: '🔁 New swap',
+  confirmed: '✅ Swap confirmed',
+  failed: '❌ Swap failed',
+  expired: '⌛ Swap not done in time',
+};
+
+function swapLines(data: TradingSwapAlert['data']): readonly string[] {
+  const e = escapeHtml;
+  const { stage, wallet, network, sold, sellSymbol, minimum, buySymbol, reason } = data;
+  const what = `${e(sold)} ${e(sellSymbol)} for at least ${e(minimum)} ${e(buySymbol)}`;
+  const where = `wallet ${e(wallet)} on ${e(network)}`;
+  const headline = `<b>${SWAP_HEADLINES[stage]}</b>`;
+  if (stage === 'placed') return [headline, `${what}, ${where}. If you did not place it, pause Agents.`];
+  if (stage === 'confirmed') return [headline, `${what}, ${where}.`];
+  return [headline, `${what}, ${where}: ${e(reason ?? 'no reason given')}.`];
+}
+
 /** The message's lines; every fact that comes from data is escaped here. */
 function lines(alert: Alert): readonly string[] {
   const e = escapeHtml;
@@ -239,6 +283,8 @@ function lines(alert: Alert): readonly string[] {
       return flattenLines(alert.data);
     case 'agents.trading.liquidation':
       return liquidationLines(alert.data);
+    case 'agents.trading.swap':
+      return swapLines(alert.data);
     case 'operator.signer.locked':
       return SIGNER_TROUBLE[alert.data.state];
     case 'operator.job.failing': {

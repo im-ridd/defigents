@@ -125,3 +125,4 @@ export {
   type DueAlert,
 } from './alerts.ts';
 export { claimEngineLeases, releaseEngineLeases, type LeasedWallet } from './engine.ts';
+export { raiseSwapAlert } from './swaps.ts';
