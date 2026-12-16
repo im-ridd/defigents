@@ -5,6 +5,8 @@
  */
 
 export const SWAP_ORDER_STATUSES = [
+  /** A synthetic order (3-9) waiting for its price: nothing is asked of the chain until it is reached. */
+  'armed',
   /** Waiting for its route (and, before it, for an approval to be signed). */
   'pending',
   /** The token's approval was sent: the swap waits for it to be confirmed. */
@@ -20,9 +22,13 @@ export const SWAP_ORDER_STATUSES = [
 ] as const;
 export type SwapOrderStatus = (typeof SWAP_ORDER_STATUSES)[number];
 
+/** Swaps on their way: the engine is carrying them out (one per chain at a time). */
 export const LIVE_SWAP_STATUSES: readonly SwapOrderStatus[] = ['pending', 'approving', 'sent'];
+
+/** Every swap the engine still looks after: the armed orders and those on their way. */
+export const OPEN_SWAP_STATUSES: readonly SwapOrderStatus[] = ['armed', ...LIVE_SWAP_STATUSES];
 
 /** A swap the user can still cancel: nothing of it is on its way to the chain. */
 export function swapCancellable(status: SwapOrderStatus): boolean {
-  return status === 'pending' || status === 'approving';
+  return status === 'armed' || status === 'pending' || status === 'approving';
 }

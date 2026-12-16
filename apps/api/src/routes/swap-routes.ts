@@ -1,6 +1,7 @@
 import {
   managedWalletParams,
   placeSwapBody,
+  placeSwapOrderBody,
   swapOrderParams,
   swapOrderResponse,
   swapOrdersResponse,
@@ -44,6 +45,15 @@ export function registerSwapRoutes(
     async (request, reply) => {
       const { tenantId, walletId } = request.params;
       const placed = await swaps.place(requireSession(request), tenantId, walletId, request.body);
+      return reply.code(201).send(placed);
+    },
+  );
+  typed.post(
+    `${wallet}/swaps/orders`,
+    { schema: { tags, params: managedWalletParams, body: placeSwapOrderBody, response: { 201: swapOrderResponse } } },
+    async (request, reply) => {
+      const { tenantId, walletId } = request.params;
+      const placed = await swaps.placeOrder(requireSession(request), tenantId, walletId, request.body);
       return reply.code(201).send(placed);
     },
   );

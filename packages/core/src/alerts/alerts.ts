@@ -106,8 +106,22 @@ export interface LiquidationAlert {
   };
 }
 
-/** Where a swap stands: written (`placed`), or its end. */
-export type SwapStage = 'placed' | 'confirmed' | 'failed' | 'expired';
+/**
+ * Where a swap stands: written (`placed`), its price reached (`triggered`), reached without a route at
+ * the worst price (`missed`: it stays armed), or its end.
+ */
+export type SwapStage = 'placed' | 'triggered' | 'missed' | 'confirmed' | 'failed' | 'expired';
+
+/** The synthetic order a swap is (Agents 3-9), in words: one priced token in units of the other. */
+export interface SwapOrderFacts {
+  readonly kind: 'limit-buy' | 'limit-sell' | 'stop-loss';
+  readonly pricedSymbol: string;
+  readonly otherSymbol: string;
+  /** Exact decimals. */
+  readonly trigger: string;
+  /** The price seen when it was reached; null before. */
+  readonly seen: string | null;
+}
 
 /**
  * A swap of a managed wallet (Agents 3-8): told when it is placed, so a swap nobody asked for is
@@ -127,6 +141,8 @@ export interface TradingSwapAlert {
     readonly buySymbol: string;
     /** Why it failed or expired; null otherwise. */
     readonly reason: string | null;
+    /** A synthetic order; absent or null for a swap done at once. */
+    readonly order?: SwapOrderFacts | null;
   };
 }
 
@@ -239,18 +255,52 @@ function liquidationLines(data: LiquidationAlert['data']): readonly string[] {
 
 const SWAP_HEADLINES: Readonly<Record<SwapStage, string>> = {
   placed: '🔁 New swap',
+  triggered: '🎯 Swap order reached',
+  missed: '⏸ Swap order reached, not swapped',
   confirmed: '✅ Swap confirmed',
   failed: '❌ Swap failed',
   expired: '⌛ Swap not done in time',
 };
 
+const ORDER_NAMES: Readonly<Record<SwapOrderFacts['kind'], string>> = {
+  'limit-buy': 'limit buy',
+  'limit-sell': 'limit sell',
+  'stop-loss': 'stop loss',
+};
+
+function headlineOf(stage: SwapStage, order: SwapOrderFacts | null | undefined): string {
+  if (!order) return SWAP_HEADLINES[stage];
+  const name = ORDER_NAMES[order.kind];
+  if (stage === 'placed') return `🎯 New ${name}`;
+  if (stage === 'triggered') return `🎯 ${capitalize(name)} reached`;
+  if (stage === 'missed') return `⏸ ${capitalize(name)} reached, not swapped`;
+  return SWAP_HEADLINES[stage];
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "1 ETH ≤ 3000 USDC" (the condition), or "1 ETH = 2999.5 USDC" (the price seen). */
+function priceText(order: SwapOrderFacts, seen: boolean): string {
+  const e = escapeHtml;
+  const sign = order.kind === 'limit-sell' ? '≥' : '≤';
+  const [op, price] = seen && order.seen !== null ? ['=', order.seen] : [sign, order.trigger];
+  return `1 ${e(order.pricedSymbol)} ${op} ${e(price)} ${e(order.otherSymbol)}`;
+}
+
 function swapLines(data: TradingSwapAlert['data']): readonly string[] {
   const e = escapeHtml;
-  const { stage, wallet, network, sold, sellSymbol, minimum, buySymbol, reason } = data;
+  const { stage, wallet, network, sold, sellSymbol, minimum, buySymbol, reason, order } = data;
   const what = `${e(sold)} ${e(sellSymbol)} for at least ${e(minimum)} ${e(buySymbol)}`;
   const where = `wallet ${e(wallet)} on ${e(network)}`;
-  const headline = `<b>${SWAP_HEADLINES[stage]}</b>`;
-  if (stage === 'placed') return [headline, `${what}, ${where}. If you did not place it, pause Agents.`];
+  const headline = `<b>${headlineOf(stage, order)}</b>`;
+  const when = order ? ` when ${priceText(order, false)}` : '';
+  if (stage === 'placed') return [headline, `${what}${when}, ${where}. If you did not place it, pause Agents.`];
+  if (stage === 'triggered' && order) return [headline, `${priceText(order, true)}: swapping ${what}, ${where}.`];
+  if (stage === 'missed') {
+    return [headline, `${what}, ${where}: no route gives your worst price now. It stays armed and tries again.`];
+  }
   if (stage === 'confirmed') return [headline, `${what}, ${where}.`];
   return [headline, `${what}, ${where}: ${e(reason ?? 'no reason given')}.`];
 }

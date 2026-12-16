@@ -76,7 +76,7 @@ const AlertSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('agents.trading.swap'),
     data: z.object({
-      stage: z.enum(['placed', 'confirmed', 'failed', 'expired']),
+      stage: z.enum(['placed', 'triggered', 'missed', 'confirmed', 'failed', 'expired']),
       wallet: Text,
       network: Text,
       sold: Text,
@@ -84,6 +84,17 @@ const AlertSchema = z.discriminatedUnion('kind', [
       minimum: Text,
       buySymbol: Text,
       reason: Text.nullable(),
+      order: z
+        .object({
+          kind: z.enum(['limit-buy', 'limit-sell', 'stop-loss']),
+          pricedSymbol: Text,
+          otherSymbol: Text,
+          trigger: Text,
+          seen: Text.nullable(),
+        })
+        .nullable()
+        // Alerts written before 3-9 have no order.
+        .default(null),
     }),
   }),
   z.object({

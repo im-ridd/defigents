@@ -509,7 +509,10 @@ export const engineLeases = pgTable('engine_leases', {
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 });
 
-const SWAP_STATUS_CHECK = sql.raw(`('pending', 'approving', 'sent', 'confirmed', 'failed', 'cancelled', 'expired')`);
+const SWAP_STATUS_CHECK = sql.raw(
+  `('armed', 'pending', 'approving', 'sent', 'confirmed', 'failed', 'cancelled', 'expired')`,
+);
+const SWAP_KIND_CHECK = sql.raw(`('market', 'limit-buy', 'limit-sell', 'stop-loss')`);
 
 /**
  * A swap of a managed wallet (tenant table, forced RLS; Agents 3-8). The API writes it with its
@@ -517,6 +520,9 @@ const SWAP_STATUS_CHECK = sql.raw(`('pending', 'approving', 'sent', 'confirmed',
  * route, the signer's signature, the broadcast, the confirmation. Amounts in base units. The hash of
  * each transaction is written before it is broadcast, so a send without an answer is followed, never
  * signed again.
+ *
+ * A synthetic order (Agents 3-9: limit buy, limit sell, stop loss) waits `armed` for its price; its
+ * mandate's least-bought is the user's worst price, so the engine can swap only at that or better.
  */
 export const swapOrders = pgTable(
   'swap_orders',
@@ -549,6 +555,16 @@ export const swapOrders = pgTable(
     reason: text('reason'),
     /** `user` (manual swaps); the synthetic orders of 3-9 add theirs. */
     origin: text('origin').notNull().default('user'),
+    /** `market`, or the synthetic order it is (3-9). */
+    kind: text('kind').notNull().default('market'),
+    /** Synthetic orders: the price that fires it and the worst price accepted (other token per priced token). */
+    triggerPrice: numeric('trigger_price'),
+    worstPrice: numeric('worst_price'),
+    /** When its price was reached, and the price seen then. */
+    triggeredAt: timestamp('triggered_at', { withTimezone: true }),
+    triggeredPrice: numeric('triggered_price'),
+    /** The last time its price was reached but no route gave the worst price: it stays armed. */
+    missedAt: timestamp('missed_at', { withTimezone: true }),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     cancelRequestedAt: timestamp('cancel_requested_at', { withTimezone: true }),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
@@ -565,11 +581,16 @@ export const swapOrders = pgTable(
     index('swap_orders_wallet_idx').on(t.tenantId, t.walletId, t.createdAt),
     index('swap_orders_live_idx')
       .on(t.tenantId, t.walletId)
-      .where(sql`${t.status} IN ('pending', 'approving', 'sent')`),
+      .where(sql`${t.status} IN ('armed', 'pending', 'approving', 'sent')`),
     check('swap_orders_status', sql`${t.status} IN ${SWAP_STATUS_CHECK}`),
     check('swap_orders_assets', sql`${t.sellAsset} <> ${t.buyAsset}`),
     check('swap_orders_amounts', sql`${t.sellAmount} > 0 AND ${t.minBuy} > 0 AND ${t.quotedBuy} >= ${t.minBuy}`),
     check('swap_orders_slippage', sql`${t.slippageBps} BETWEEN 1 AND 1000`),
     check('swap_orders_origin', sql`${t.origin} IN ('user')`),
+    check('swap_orders_kind', sql`${t.kind} IN ${SWAP_KIND_CHECK}`),
+    check(
+      'swap_orders_trigger',
+      sql`CASE WHEN ${t.kind} = 'market' THEN ${t.triggerPrice} IS NULL AND ${t.worstPrice} IS NULL AND ${t.status} <> 'armed' ELSE COALESCE(${t.triggerPrice} > 0 AND ${t.worstPrice} > 0, false) END`,
+    ),
   ],
 );

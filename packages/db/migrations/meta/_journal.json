@@ -869,6 +869,20 @@
       "when": 1797428656402,
       "tag": "0123_gnosis_off",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1797451458265,
+      "tag": "0124_swap_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1797451462574,
+      "tag": "0125_swap_triggers_security",
+      "breakpoints": true
     }
   ]
 }

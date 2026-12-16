@@ -215,6 +215,7 @@ describe('swaps of managed wallets (Agents 3-8b)', () => {
       minimum: '0.024875',
       buySymbol: 'WETX',
       reason: null,
+      order: null,
     });
     const list = await alice.client.get(swaps());
     expectStatus(list, 200);
@@ -247,5 +248,88 @@ describe('swaps of managed wallets (Agents 3-8b)', () => {
     expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/pause`, {}), 200);
     expect(errorCode(await alice.client.post(swaps(), accepted))).toBe('WALLET_PAUSED');
     expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/resume`, {}), 200);
+  });
+});
+
+describe('synthetic swap orders (Agents 3-9)', () => {
+  const orders = (): string => `${swaps()}/orders`;
+  /** Sell 0.02 WETX (80 USD) if it falls to 3800 USDX, at 3780 or better. */
+  const stop = { chain: ARBITRUM, sell: WETX, buy: USDX, amount: '20000000000000000', kind: 'stop-loss' };
+  const prices = { triggerPrice: '3800', worstPrice: '3780' };
+
+  it('arms an order with a passkey under a mandate at the worst price, for the days chosen', async () => {
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.post(orders(), { ...stop, ...prices }))).toBe('REAUTH_REQUIRED');
+    const before = (await swapMandates()).length;
+    const response = await alice.client.post(orders(), { ...stop, ...prices, days: 3 });
+    expectStatus(response, 201);
+    const { swap } = response.body as SwapOrderResponse;
+    expect(swap).toMatchObject({
+      status: 'armed',
+      kind: 'stop-loss',
+      triggerPrice: '3800',
+      worstPrice: '3780',
+      minBuy: '75600000',
+      quotedBuy: '76000000',
+      slippageBps: 53,
+      triggeredAt: null,
+      missedAt: null,
+      cancellable: true,
+    });
+    const mandates = await swapMandates();
+    expect(mandates).toHaveLength(before + 1);
+    const mandate = mandates.find((m) => m.sellAsset === WETX);
+    expect(mandate).toMatchObject({ maxSell: '20000000000000000', minBuy: '75600000', buyAsset: USDX });
+    const lifetime = (mandate?.expiresAt.getTime() ?? 0) - Date.now();
+    expect(lifetime).toBeGreaterThan(3 * 86_400_000 - 60_000);
+    expect(lifetime).toBeLessThanOrEqual(3 * 86_400_000);
+    const told = (await dueAlerts(t.database.db, 100)).filter((a) => a.chatId === chatId);
+    expect(told.map((a) => a.data)).toContainEqual(
+      expect.objectContaining({
+        stage: 'placed',
+        order: { kind: 'stop-loss', pricedSymbol: 'WETX', otherSymbol: 'USDX', trigger: '3800', seen: null },
+      }),
+    );
+    const cancelled = await alice.client.post(`${swaps()}/${swap.id}/cancel`, {});
+    expect((cancelled.body as SwapOrderResponse).swap).toMatchObject({ status: 'armed', cancelRequested: true });
+  });
+
+  it('prices a limit buy in the token bought, the least bought rounded up', async () => {
+    const buy = {
+      chain: ARBITRUM,
+      sell: USDX,
+      buy: WETX,
+      amount: '100000000',
+      kind: 'limit-buy',
+      triggerPrice: '3500',
+      worstPrice: '3535',
+    };
+    const response = await alice.client.post(orders(), buy);
+    expectStatus(response, 201);
+    expect((response.body as SwapOrderResponse).swap).toMatchObject({
+      minBuy: '28288543140028289',
+      quotedBuy: '28571428571428571',
+      slippageBps: 100,
+    });
+  });
+
+  it('refuses prices that do not fit, an order over the cap, and tokens it does not know', async () => {
+    const wrong = await alice.client.post(orders(), { ...stop, triggerPrice: '3800', worstPrice: '3801' });
+    expect([wrong.status, errorCode(wrong)]).toEqual([422, 'SWAP_REFUSED']);
+    expect(errorCode(await alice.client.post(orders(), { ...stop, triggerPrice: '3800', worstPrice: '3000' }))).toBe(
+      'SWAP_REFUSED',
+    );
+    const big = await alice.client.post(orders(), { ...stop, ...prices, amount: '1000000000000000000' });
+    expect(errorCode(big)).toBe('PLATFORM_LIMIT');
+    const unknown = await alice.client.post(orders(), { ...stop, ...prices, sell: token() });
+    expect(errorCode(unknown)).toBe('SWAP_REFUSED');
+    expect(errorCode(await alice.client.post(orders(), { ...stop, ...prices, kind: 'trailing' }))).toBe(
+      'INVALID_INPUT',
+    );
+    expect(errorCode(await alice.client.post(orders(), { ...stop, triggerPrice: '0', worstPrice: '0' }))).toBe(
+      'INVALID_INPUT',
+    );
+    expect(errorCode(await alice.client.post(orders(), { ...stop, ...prices, days: 31 }))).toBe('INVALID_INPUT');
+    expect(errorCode(await stranger.post(orders(), { ...stop, ...prices }))).toBe('NOT_FOUND');
   });
 });

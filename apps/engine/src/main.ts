@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import { claimEngineLeases, createDatabase, releaseEngineLeases } from '@defigents/db';
+import type { AssetId } from '@defigents/core';
 import {
   HyperliquidApi,
   HyperliquidExchange,
@@ -27,6 +28,7 @@ import { OrderSender } from './sender.ts';
 import { HttpEngineSigner } from './signer-client.ts';
 import { Supervisor } from './supervisor.ts';
 import { QueueSwapNetwork } from './swap-network.ts';
+import { SwapPrices, type SwapPriceDeps } from './swap-prices.ts';
 import { SwapExecutor, type SwapDeps } from './swaps.ts';
 
 /**
@@ -79,7 +81,7 @@ function wakeListener(url: string, wake: (walletId: string) => void): Redis {
 }
 
 /** Swaps go through the worker's queue (Agents 3-8b): without Valkey they stay off. */
-function swapsOf(url: string, base: Omit<SwapDeps, 'network'>) {
+function swapsOf(url: string, base: Omit<SwapDeps, 'network' | 'prices'>, mark: SwapPriceDeps['mark']) {
   const redis = new Redis(url, { maxRetriesPerRequest: null });
   redis.on('error', (error) => {
     log.warn('valkey', { error: errorText(error) });
@@ -87,7 +89,9 @@ function swapsOf(url: string, base: Omit<SwapDeps, 'network'>) {
   const queue = new Queue(AGENTS_QUEUE, { connection: redis });
   // QueueEvents blocks: it gets its own connection.
   const events = new QueueEvents(AGENTS_QUEUE, { connection: redis.duplicate({ maxRetriesPerRequest: null }) });
-  const deps: SwapDeps = { ...base, network: new QueueSwapNetwork(queue, events) };
+  const network = new QueueSwapNetwork(queue, events);
+  const prices = new SwapPrices({ ...(mark ? { mark } : {}), network, now: base.now });
+  const deps: SwapDeps = { ...base, network, prices };
   const close = async (): Promise<void> => {
     await events.close();
     await queue.close();
@@ -133,7 +137,9 @@ async function main(): Promise<void> {
     now: () => new Date(),
   };
   const swapBase = { store: new PostgresSwapStore(database.db), wallets: store, signer, now: () => new Date() };
-  const swaps = config.valkeyUrl === undefined ? undefined : swapsOf(config.valkeyUrl, swapBase);
+  // Swap orders follow the perps' mids only where they are mainnet prices; elsewhere they ask quotes.
+  const mark = config.network === 'mainnet' ? (market: AssetId) => prices.mark(market) : undefined;
+  const swaps = config.valkeyUrl === undefined ? undefined : swapsOf(config.valkeyUrl, swapBase, mark);
   if (!swaps) log.info('swaps off', { reason: 'VALKEY_URL is not set' });
   /** The swap work of each wallet, waited for on the way out. */
   const swapExecutors = new Map<string, SwapExecutor>();

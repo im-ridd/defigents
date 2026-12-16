@@ -1,4 +1,4 @@
-import type { AssetId, ChainId } from '@defigents/core';
+import { decimal, type AssetId, type ChainId, type DecimalString } from '@defigents/core';
 import type {
   BroadcastTransferData,
   BroadcastTransferResult,
@@ -6,6 +6,8 @@ import type {
   ChainTransactionStatusResult,
   PrepareSwapData,
   PrepareSwapResult,
+  QuoteSwapData,
+  QuoteSwapResult,
 } from '@defigents/jobs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -16,6 +18,7 @@ import {
   type SwapTransaction,
 } from '../src/signer-client.ts';
 import { SwapNetworkUnavailableError, type SwapNetwork } from '../src/swap-network.ts';
+import { SwapPrices, type ArmedSwap, type SeenPrice, type SwapPriceSource } from '../src/swap-prices.ts';
 import type { SentSwap, StoredSwap, SwapEnd, SwapStore } from '../src/swap-store.ts';
 import type { EngineWallet, WalletRef } from '../src/store.ts';
 import { addressOn, SwapExecutor } from '../src/swaps.ts';
@@ -37,6 +40,9 @@ function swap(extra: Partial<StoredSwap> = {}): StoredSwap {
     amount: 100_000_000n,
     minBuy: 30_000_000_000_000_000n,
     slippageBps: 50,
+    sellDecimals: 6,
+    buyDecimals: 18,
+    trigger: null,
     mandateId: MANDATE,
     status: 'pending',
     approveTxHash: null,
@@ -53,6 +59,7 @@ class MemorySwaps implements SwapStore {
   readonly swaps = new Map<string, StoredSwap>();
   readonly ended = new Map<string, SwapEnd>();
   readonly sentAs = new Map<string, SentSwap>();
+  readonly told: string[] = [];
 
   add(s: StoredSwap): void {
     this.swaps.set(s.id, s);
@@ -67,6 +74,20 @@ class MemorySwaps implements SwapStore {
     if (current?.status !== from) return Promise.resolve(false);
     this.swaps.set(id, { ...current, ...change });
     return Promise.resolve(true);
+  }
+
+  async trigger(_ref: WalletRef, id: string, seen: DecimalString): Promise<boolean> {
+    const moved = await this.#move(id, 'armed', { status: 'pending' });
+    if (moved) this.told.push(`triggered ${seen}`);
+    return moved;
+  }
+
+  async rearm(_ref: WalletRef, id: string, at: Date): Promise<boolean> {
+    const current = this.swaps.get(id);
+    const trigger = current?.trigger ? { ...current.trigger, missedAt: at } : null;
+    const moved = await this.#move(id, 'pending', { status: 'armed', trigger });
+    if (moved) this.told.push('missed');
+    return moved;
   }
 
   approving(_ref: WalletRef, id: string, hash: string, sentAt: Date): Promise<boolean> {
@@ -106,6 +127,13 @@ class FakeNetwork implements SwapNetwork {
   readonly prepared: PrepareSwapData[] = [];
   readonly broadcasts: BroadcastTransferData[] = [];
   readonly looks: ChainTransactionStatusData[] = [];
+  readonly quotes: QuoteSwapData[] = [];
+  quoteAnswer: QuoteSwapResult | undefined = undefined;
+
+  quote(data: QuoteSwapData): Promise<QuoteSwapResult | undefined> {
+    this.quotes.push(data);
+    return Promise.resolve(this.quoteAnswer);
+  }
 
   prepare(data: PrepareSwapData): Promise<PrepareSwapResult> {
     this.prepared.push(data);
@@ -121,6 +149,20 @@ class FakeNetwork implements SwapNetwork {
   status(data: ChainTransactionStatusData): Promise<ChainTransactionStatusResult | undefined> {
     this.looks.push(data);
     return Promise.resolve({ status: this.chainStatus });
+  }
+}
+
+class FakePrices implements SwapPriceSource {
+  seen: SeenPrice | undefined = undefined;
+  readonly asked: string[] = [];
+
+  observe(swap: ArmedSwap): Promise<SeenPrice | undefined> {
+    this.asked.push(swap.id);
+    return Promise.resolve(this.seen);
+  }
+
+  keepOnly(): void {
+    // Nothing kept.
   }
 }
 
@@ -152,6 +194,7 @@ describe('swaps of a managed wallet (Agents 3-8b)', () => {
   let now: Date;
   let lease: boolean;
   let executor: SwapExecutor;
+  let prices: FakePrices;
 
   beforeEach(() => {
     store = new MemorySwaps();
@@ -161,7 +204,8 @@ describe('swaps of a managed wallet (Agents 3-8b)', () => {
     now = T0;
     lease = true;
     const wallets = { wallet: () => Promise.resolve(wallet) };
-    executor = new SwapExecutor({ store, wallets, signer, network, now: () => now }, REF, () => lease);
+    prices = new FakePrices();
+    executor = new SwapExecutor({ store, wallets, signer, network, prices, now: () => now }, REF, () => lease);
   });
 
   it('signs the swap on a fresh route, writes its hash, then broadcasts it', async () => {
@@ -302,5 +346,192 @@ describe('swaps of a managed wallet (Agents 3-8b)', () => {
     expect(addressOn(wallet, ARBITRUM)).toBe(ADDRESS);
     expect(addressOn(wallet, SOLANA)).toBe(SOL_ADDRESS);
     expect(addressOn(wallet, 'cosmos:cosmoshub-4')).toBeNull();
+  });
+});
+
+/** A stop loss selling 0.1 ETH for USDC at 3000 (worst 2985). */
+function stopLoss(extra: Partial<StoredSwap> = {}): StoredSwap {
+  return swap({
+    id: 'order-1',
+    sell: ETH,
+    buy: USDC,
+    amount: 100_000_000_000_000_000n,
+    minBuy: 298_500_000n,
+    sellDecimals: 18,
+    buyDecimals: 6,
+    status: 'armed',
+    trigger: { kind: 'stop-loss', price: decimal('3000'), missedAt: null },
+    expiresAt: new Date(T0.getTime() + 7 * 86_400_000),
+    ...extra,
+  });
+}
+
+describe('synthetic swap orders (Agents 3-9)', () => {
+  let store: MemorySwaps;
+  let network: FakeNetwork;
+  let signer: FakeSwapSigner;
+  let prices: FakePrices;
+  let wallet: EngineWallet;
+  let now: Date;
+  let executor: SwapExecutor;
+
+  beforeEach(() => {
+    store = new MemorySwaps();
+    network = new FakeNetwork();
+    signer = new FakeSwapSigner();
+    prices = new FakePrices();
+    wallet = { ...REF, name: 'Trading', address: ADDRESS, solanaAddress: SOL_ADDRESS, paused: false };
+    now = T0;
+    const wallets = { wallet: () => Promise.resolve(wallet) };
+    executor = new SwapExecutor({ store, wallets, signer, network, prices, now: () => now }, REF, () => true);
+  });
+
+  it('waits while the price is above a stop, then swaps in the same round once it is reached', async () => {
+    store.add(stopLoss());
+    prices.seen = { price: decimal('3000.01'), source: 'market' };
+    await executor.run();
+    expect(store.swaps.get('order-1')?.status).toBe('armed');
+    expect(network.prepared).toEqual([]);
+    prices.seen = { price: decimal('2999.123456789123'), source: 'market' };
+    await executor.run();
+    expect(store.told).toEqual(['triggered 2999.123456']);
+    expect(network.prepared).toEqual([expect.objectContaining({ sell: ETH, buy: USDC, minimum: '298500000' })]);
+    expect(store.swaps.get('order-1')).toMatchObject({ status: 'sent', txHash: '0xhash' });
+  });
+
+  it('fires a limit sell from below', async () => {
+    store.add(stopLoss({ trigger: { kind: 'limit-sell', price: decimal('4000'), missedAt: null } }));
+    prices.seen = { price: decimal('3999'), source: 'quote' };
+    await executor.run();
+    expect(store.swaps.get('order-1')?.status).toBe('armed');
+    prices.seen = { price: decimal('4000'), source: 'quote' };
+    await executor.run();
+    expect(store.swaps.get('order-1')?.status).toBe('sent');
+  });
+
+  it('waits armed again when no route gives the worst price, tells once, and tries a minute later', async () => {
+    store.add(stopLoss());
+    prices.seen = { price: decimal('2900'), source: 'market' };
+    network.next = { status: 'refused', reason: 'price-moved', message: '' };
+    await executor.run();
+    expect(store.swaps.get('order-1')).toMatchObject({ status: 'armed', trigger: { missedAt: T0 } });
+    expect(store.told).toEqual(['triggered 2900', 'missed']);
+    now = new Date(T0.getTime() + 30_000);
+    await executor.run();
+    expect(network.prepared).toHaveLength(1);
+    now = new Date(T0.getTime() + 61_000);
+    await executor.run();
+    expect(network.prepared).toHaveLength(2);
+    expect(signer.calls).toEqual([]);
+  });
+
+  it('fails on any other refusal, like a swap done at once', async () => {
+    store.add(stopLoss());
+    prices.seen = { price: decimal('2900'), source: 'market' };
+    network.next = { status: 'refused', reason: 'insufficient-funds', message: '' };
+    await executor.run();
+    expect(store.ended.get('order-1')).toEqual({
+      status: 'failed',
+      reason: 'not enough funds for the swap and its network fee',
+    });
+  });
+
+  it('keeps waiting while paused or without a price; can be cancelled; expires with its reason', async () => {
+    store.add(stopLoss());
+    wallet = { ...wallet, paused: true };
+    prices.seen = { price: decimal('2900'), source: 'market' };
+    await executor.run();
+    expect(store.swaps.get('order-1')?.status).toBe('armed');
+    expect(prices.asked).toEqual([]);
+    wallet = { ...wallet, paused: false };
+    prices.seen = undefined;
+    await executor.run();
+    expect(store.swaps.get('order-1')?.status).toBe('armed');
+    now = new Date(T0.getTime() + 8 * 86_400_000);
+    await executor.run();
+    expect(store.ended.get('order-1')).toEqual({
+      status: 'expired',
+      reason: 'its price was not reached before it expired',
+    });
+    store.add(stopLoss({ id: 'order-2', cancelRequested: true }));
+    await executor.run();
+    expect(store.ended.get('order-2')).toEqual({ status: 'cancelled', reason: null });
+  });
+
+  it('tells a missed order that expires why', async () => {
+    store.add(stopLoss({ trigger: { kind: 'stop-loss', price: decimal('3000'), missedAt: T0 } }));
+    now = new Date(T0.getTime() + 8 * 86_400_000);
+    await executor.run();
+    expect(store.ended.get('order-1')?.reason).toBe('no route gave your worst price before it expired');
+  });
+});
+
+describe('the price an armed order watches (Agents 3-9)', () => {
+  const BASE_ETH = 'eip155:8453/slip44:60' as AssetId;
+  const BASE_USDC = 'eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913' as AssetId;
+  const ODD = 'eip155:8453/erc20:0x0000000000000000000000000000000000000001' as AssetId;
+  let network: FakeNetwork;
+  let now: Date;
+  let marks: Map<string, { price: DecimalString; at: Date }>;
+  let watcher: SwapPrices;
+
+  beforeEach(() => {
+    network = new FakeNetwork();
+    now = T0;
+    marks = new Map([['venue:hyperliquid/perp:ETH', { price: decimal('3412.5'), at: T0 }]]);
+    watcher = new SwapPrices({ mark: (m) => marks.get(m) ?? null, network, now: () => now });
+  });
+
+  const order = (extra: Partial<StoredSwap>): ArmedSwap =>
+    ({ ...stopLoss({ chain: 'eip155:8453' as ChainId, sell: BASE_ETH, buy: BASE_USDC }), ...extra }) as ArmedSwap;
+
+  it("reads Hyperliquid's mid when both tokens follow a perp or the dollar", async () => {
+    expect(await watcher.observe(order({}), ADDRESS)).toEqual({ price: '3412.5', source: 'market' });
+    expect(network.quotes).toEqual([]);
+    const buy = order({
+      sell: BASE_USDC,
+      buy: BASE_ETH,
+      trigger: { kind: 'limit-buy', price: decimal('3000'), missedAt: null },
+    });
+    expect(await watcher.observe(buy, ADDRESS)).toEqual({ price: '3412.5', source: 'market' });
+  });
+
+  it('asks a quote of the swap itself when a token has no fast price, at most every 30 seconds', async () => {
+    network.quoteAnswer = {
+      status: 'quoted',
+      provider: 'kyberswap',
+      router: '0xrouter',
+      expectedBuy: '250000000',
+      minBuy: '248750000',
+      networkFeeInBuy: null,
+      approval: false,
+    };
+    const odd = order({ sell: ODD, sellDecimals: 18 });
+    expect(await watcher.observe(odd, ADDRESS)).toEqual({ price: '2500', source: 'quote' });
+    expect(network.quotes).toEqual([
+      {
+        chain: 'eip155:8453',
+        wallet: ADDRESS,
+        sell: ODD,
+        buy: BASE_USDC,
+        amount: '100000000000000000',
+        slippageBps: 50,
+      },
+    ]);
+    now = new Date(T0.getTime() + 20_000);
+    await watcher.observe(odd, ADDRESS);
+    expect(network.quotes).toHaveLength(1);
+    now = new Date(T0.getTime() + 31_000);
+    await watcher.observe(odd, ADDRESS);
+    expect(network.quotes).toHaveLength(2);
+  });
+
+  it('falls back on a quote when the mid is stale, and has none without an answer', async () => {
+    now = new Date(T0.getTime() + 11_000);
+    expect(await watcher.observe(order({}), ADDRESS)).toBeUndefined();
+    expect(network.quotes).toHaveLength(1);
+    const noMarks = new SwapPrices({ network, now: () => now });
+    expect(await noMarks.observe(order({ id: 'other' }), ADDRESS)).toBeUndefined();
+    expect(network.quotes).toHaveLength(2);
   });
 });

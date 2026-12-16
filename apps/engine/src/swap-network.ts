@@ -3,12 +3,15 @@ import {
   broadcastTransferResult,
   chainTransactionStatusResult,
   prepareSwapResult,
+  quoteSwapResult,
   type BroadcastTransferData,
   type BroadcastTransferResult,
   type ChainTransactionStatusData,
   type ChainTransactionStatusResult,
   type PrepareSwapData,
   type PrepareSwapResult,
+  type QuoteSwapData,
+  type QuoteSwapResult,
 } from '@defigents/jobs';
 import type { Queue, QueueEvents } from 'bullmq';
 
@@ -18,6 +21,8 @@ import type { Queue, QueueEvents } from 'bullmq';
  * signs.
  */
 export interface SwapNetwork {
+  /** The best route now (for an armed order without a fast price); `undefined` when the worker does not answer. */
+  quote(data: QuoteSwapData): Promise<QuoteSwapResult | undefined>;
   /** Throws `SwapNetworkUnavailableError` when the worker does not answer: the swap waits. */
   prepare(data: PrepareSwapData): Promise<PrepareSwapResult>;
   /** `undefined` when the outcome is unknown: the bytes may have gone out, the hash tells later. */
@@ -51,6 +56,14 @@ export class QueueSwapNetwork implements SwapNetwork {
   async #ask(job: string, data: object, timeoutMs: number): Promise<unknown> {
     const added = await this.#queue.add(job, data, { attempts: 1, removeOnComplete: KEEP, removeOnFail: KEEP });
     return added.waitUntilFinished(this.#events, timeoutMs);
+  }
+
+  async quote(data: QuoteSwapData): Promise<QuoteSwapResult | undefined> {
+    try {
+      return quoteSwapResult.parse(await this.#ask(AGENTS_JOB.quoteSwap, data, TIMEOUT_MS));
+    } catch {
+      return undefined;
+    }
   }
 
   async prepare(data: PrepareSwapData): Promise<PrepareSwapResult> {

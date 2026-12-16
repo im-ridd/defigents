@@ -106,6 +106,34 @@ describe('renderAlert', () => {
     );
   });
 
+  it('tells a synthetic swap order in words: armed, reached, reached without a route', () => {
+    const data = {
+      stage: 'placed',
+      wallet: 'Spot',
+      network: 'Arbitrum One',
+      sold: '0.1',
+      sellSymbol: 'ETH',
+      minimum: '298.5',
+      buySymbol: 'USDC',
+      reason: null,
+      order: { kind: 'stop-loss', pricedSymbol: 'ETH', otherSymbol: 'USDC', trigger: '3000', seen: null },
+    } as const;
+    expect(renderAlert({ kind: 'agents.trading.swap', data })).toBe(
+      '<b>🎯 New stop loss</b>\n' +
+        '0.1 ETH for at least 298.5 USDC when 1 ETH ≤ 3000 USDC, wallet Spot on Arbitrum One. ' +
+        'If you did not place it, pause Agents.',
+    );
+    const reached = { ...data, stage: 'triggered', order: { ...data.order, seen: '2999.5' } } as const;
+    expect(renderAlert({ kind: 'agents.trading.swap', data: reached })).toBe(
+      '<b>🎯 Stop loss reached</b>\n' +
+        '1 ETH = 2999.5 USDC: swapping 0.1 ETH for at least 298.5 USDC, wallet Spot on Arbitrum One.',
+    );
+    const missed = renderAlert({ kind: 'agents.trading.swap', data: { ...data, stage: 'missed' } });
+    expect(missed.split('\n')[0]).toBe('<b>⏸ Stop loss reached, not swapped</b>');
+    const sell = { ...data, order: { ...data.order, kind: 'limit-sell', trigger: '4000' } } as const;
+    expect(renderAlert({ kind: 'agents.trading.swap', data: sell })).toContain('when 1 ETH ≥ 4000 USDC');
+  });
+
   it('tells the operator what to do with the signer', () => {
     const unreachable = renderAlert({ kind: 'operator.signer.locked', data: { state: 'unreachable' } });
     expect(unreachable.split('\n')[0]).toBe('<b>🔌 The signer does not answer</b>');

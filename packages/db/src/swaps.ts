@@ -1,4 +1,4 @@
-import { amount, formatUnits, type SwapStage } from '@defigents/core';
+import { amount, formatUnits, type SwapOrderFacts, type SwapStage } from '@defigents/core';
 import { eq } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { raiseAlert } from './alerts.ts';
@@ -20,6 +20,26 @@ function whole(units: string, decimals: number | null): string {
   return decimals === null ? units : formatUnits(amount(BigInt(units), decimals));
 }
 
+const TRIGGER_KINDS: ReadonlySet<string> = new Set<SwapOrderFacts['kind']>(['limit-buy', 'limit-sell', 'stop-loss']);
+
+interface OrderColumns {
+  readonly kind: string;
+  readonly trigger: string | null;
+  readonly seen: string | null;
+  readonly sellSymbol: string | null;
+  readonly buySymbol: string | null;
+}
+
+/** The synthetic order in words; null for a swap done at once. */
+function orderFacts(row: OrderColumns): SwapOrderFacts | null {
+  if (!TRIGGER_KINDS.has(row.kind) || row.trigger === null) return null;
+  const kind = row.kind as SwapOrderFacts['kind'];
+  const sell = row.sellSymbol ?? 'tokens';
+  const buy = row.buySymbol ?? 'tokens';
+  const [pricedSymbol, otherSymbol] = kind === 'limit-buy' ? [buy, sell] : [sell, buy];
+  return { kind, pricedSymbol, otherSymbol, trigger: row.trigger, seen: row.seen };
+}
+
 /** Call it inside `withTenant`: it reads the swap through the workspace's policy. */
 export async function raiseSwapAlert(
   tx: Transaction,
@@ -31,6 +51,9 @@ export async function raiseSwapAlert(
     .select({
       sold: swapOrders.sellAmount,
       minimum: swapOrders.minBuy,
+      kind: swapOrders.kind,
+      trigger: swapOrders.triggerPrice,
+      seen: swapOrders.triggeredPrice,
       wallet: managedWallets.name,
       network: chains.name,
       sellSymbol: sellAssets.symbol,
@@ -58,6 +81,7 @@ export async function raiseSwapAlert(
         minimum: whole(row.minimum, row.buyDecimals),
         buySymbol: row.buySymbol ?? 'tokens',
         reason,
+        order: orderFacts(row),
       },
     },
     { dedupKey: `swap:${swapId}:${stage}`, cooldownSeconds: COOLDOWN_SECONDS },

@@ -629,4 +629,53 @@ describe('mandates and the trading tables (Agents 3)', () => {
     );
     await expectDbRefusal(signer.db.execute(sql.raw('SELECT id FROM swap_orders')), /permission denied/, '42501');
   });
+
+  it('arm synthetic swap orders with their prices, which only the API writes (3-9)', async () => {
+    const walletId = await addManagedWallet(alice, 'active');
+    const order = {
+      tenantId: alice.tenantId,
+      walletId,
+      chain: 'eip155:42161',
+      sellAsset: 'eip155:42161/slip44:60',
+      buyAsset: 'eip155:42161/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831',
+      sellAmount: '100000000000000000',
+      minBuy: '298500000',
+      quotedBuy: '300000000',
+      slippageBps: 50,
+      status: 'armed',
+      kind: 'stop-loss',
+      triggerPrice: '3000',
+      worstPrice: '2985',
+      expiresAt: new Date(Date.now() + 86_400_000),
+    };
+    const [row] = await withTenant(app.db, alice, (tx) =>
+      tx.insert(swapOrders).values(order).returning({ id: swapOrders.id }),
+    );
+    const id = row?.id ?? '';
+    await withTenant(app.db, alice, (tx) =>
+      tx
+        .update(swapOrders)
+        .set({ status: 'pending', triggeredAt: new Date(), triggeredPrice: '2999.5', missedAt: new Date() })
+        .where(eq(swapOrders.id, id)),
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.update(swapOrders).set({ worstPrice: '1' }).where(eq(swapOrders.id, id))),
+      /permission denied/,
+      '42501',
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.insert(swapOrders).values({ ...order, triggerPrice: null })),
+      /swap_orders_trigger/,
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) =>
+        tx.insert(swapOrders).values({ ...order, kind: 'market', triggerPrice: null, worstPrice: null }),
+      ),
+      /swap_orders_trigger/,
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.insert(swapOrders).values({ ...order, kind: 'trailing' })),
+      /swap_orders_kind/,
+    );
+  });
 });

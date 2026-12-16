@@ -1,3 +1,4 @@
+import { roundToSignificant, triggerReached } from '@defigents/core';
 import type { PrepareSwapResult } from '@defigents/jobs';
 import { errorText, log } from './log.ts';
 import {
@@ -8,6 +9,7 @@ import {
   type SwapTransaction,
 } from './signer-client.ts';
 import { SwapNetworkUnavailableError, type SwapNetwork } from './swap-network.ts';
+import type { SwapPriceSource } from './swap-prices.ts';
 import type { StoredSwap, SwapStore } from './swap-store.ts';
 import type { EngineStore, EngineWallet, WalletRef } from './store.ts';
 
@@ -18,6 +20,9 @@ import type { EngineStore, EngineWallet, WalletRef } from './store.ts';
  * only then broadcasts it; a sent one asks where its transaction stands. One swap at a time per
  * chain, oldest first: the nonce is the chain's. Rounds run on their own, beside the venue's work:
  * a route takes seconds, and the managed exits do not wait for it.
+ *
+ * An armed order (3-9) waits for its price; once reached it becomes a pending swap like any other.
+ * When no route gives its worst price it waits armed again (told once) and is tried a minute later.
  */
 
 export interface SwapDeps {
@@ -25,12 +30,17 @@ export interface SwapDeps {
   readonly wallets: Pick<EngineStore, 'wallet'>;
   readonly signer: SwapSigner;
   readonly network: SwapNetwork;
+  readonly prices: SwapPriceSource;
   readonly now: () => Date;
 }
 
 /** A transaction on its way is looked up at most this often. */
 const LOOK_EVERY_MS = 10_000;
 const MAX_REASON = 300;
+/** After a miss (reached, but no route at the worst price), an order is tried again this much later. */
+const RETRY_AFTER_MISS_MS = 60_000;
+/** The price seen when an order fires, as kept and told: ten figures are plenty. */
+const SEEN_FIGURES = 10;
 
 type Refused = Extract<PrepareSwapResult, { status: 'refused' }>;
 
@@ -45,6 +55,13 @@ const REFUSALS: Record<Refused['reason'], string> = {
 function refusalText(refused: Refused): string {
   const text = REFUSALS[refused.reason];
   return refused.reason === 'rejected' && refused.message !== '' ? `${text} (${refused.message})` : text;
+}
+
+function expiryReason(swap: StoredSwap): string {
+  if (swap.status !== 'armed') return 'the network or the signer did not answer in time';
+  return (swap.trigger?.missedAt ?? null) === null
+    ? 'its price was not reached before it expired'
+    : 'no route gave your worst price before it expired';
 }
 
 /** The wallet's address on the swap's chain; null when it has none there. */
@@ -85,16 +102,24 @@ export class SwapExecutor {
     await this.#running;
   }
 
-  /** One round over the wallet's live swaps. */
+  /** One round over the wallet's armed orders, then its swaps on their way. */
   async run(): Promise<void> {
-    const swaps = await this.#deps.store.liveSwaps(this.#ref);
+    let swaps = await this.#deps.store.liveSwaps(this.#ref);
+    this.#deps.prices.keepOnly(new Set(swaps.map((s) => s.id)));
     if (swaps.length === 0) return;
     const wallet = await this.#deps.wallets.wallet(this.#ref);
     if (!wallet) return;
     const hashes = new Set(swaps.flatMap((s) => [s.approveTxHash, s.txHash]));
     for (const hash of this.#lookedAt.keys()) if (!hashes.has(hash)) this.#lookedAt.delete(hash);
+    // An order that fires now starts in this same round.
+    if (await this.#watch(wallet, swaps)) swaps = await this.#deps.store.liveSwaps(this.#ref);
+    await this.#carry(wallet, swaps);
+  }
+
+  /** Moves the swaps on their way one step each, one per chain, oldest first. */
+  async #carry(wallet: EngineWallet, swaps: readonly StoredSwap[]): Promise<void> {
     const busy = new Set<string>();
-    for (const swap of swaps) {
+    for (const swap of swaps.filter((s) => s.status !== 'armed')) {
       const first = !busy.has(swap.chain);
       busy.add(swap.chain);
       try {
@@ -104,6 +129,38 @@ export class SwapExecutor {
         log.warn('swap step failed', { walletId: this.#ref.walletId, swapId: swap.id, error: errorText(error) });
       }
     }
+  }
+
+  /** Looks at the price of every armed order; true when any fired. */
+  async #watch(wallet: EngineWallet, swaps: readonly StoredSwap[]): Promise<boolean> {
+    let fired = false;
+    for (const swap of swaps.filter((s) => s.status === 'armed')) {
+      try {
+        fired = (await this.#armed(wallet, swap)) || fired;
+      } catch (error) {
+        log.warn('swap order check failed', { walletId: this.#ref.walletId, swapId: swap.id, error: errorText(error) });
+      }
+    }
+    return fired;
+  }
+
+  /** True when the order's price was reached and it became a pending swap. */
+  async #armed(wallet: EngineWallet, swap: StoredSwap): Promise<boolean> {
+    if (await this.#endIfDue(swap)) return false;
+    const { trigger } = swap;
+    const address = addressOn(wallet, swap.chain);
+    if (trigger === null || address === null) {
+      await this.#fail(swap, trigger === null ? 'its price is missing' : 'the wallet has no address on this network');
+      return false;
+    }
+    const now = this.#deps.now();
+    // Paused: it keeps waiting (it can still be cancelled or run out of time).
+    if (wallet.paused || !this.#leaseValid()) return false;
+    if (trigger.missedAt !== null && now.getTime() - trigger.missedAt.getTime() < RETRY_AFTER_MISS_MS) return false;
+    const seen = await this.#deps.prices.observe({ ...swap, trigger }, address);
+    if (seen === undefined || !triggerReached(trigger.kind, trigger.price, seen.price)) return false;
+    const kept = roundToSignificant(seen.price, SEEN_FIGURES, 18, 'down');
+    return this.#deps.store.trigger(this.#ref, swap.id, kept, now);
   }
 
   async #step(wallet: EngineWallet, swap: StoredSwap): Promise<void> {
@@ -117,6 +174,8 @@ export class SwapExecutor {
       case 'sent':
         await this.#sent(swap);
         return;
+      case 'armed':
+        return;
     }
   }
 
@@ -128,10 +187,7 @@ export class SwapExecutor {
       return true;
     }
     if (this.#deps.now() >= swap.expiresAt) {
-      await this.#deps.store.finish(this.#ref, swap.id, {
-        status: 'expired',
-        reason: 'the network or the signer did not answer in time',
-      });
+      await this.#deps.store.finish(this.#ref, swap.id, { status: 'expired', reason: expiryReason(swap) });
       return true;
     }
     return false;
@@ -175,7 +231,7 @@ export class SwapExecutor {
       return;
     }
     if (prepared.status === 'refused') {
-      await this.#fail(swap, refusalText(prepared));
+      await this.#refused(swap, prepared);
       return;
     }
     const request: SwapTransaction = {
@@ -202,6 +258,15 @@ export class SwapExecutor {
       fee: BigInt(prepared.fee),
     };
     if (await this.#deps.store.sent(this.#ref, swap.id, sent)) await this.#broadcast(swap, signed, 'swap');
+  }
+
+  /** An order reached but without a route at the user's worst price waits for its price again; the rest fail. */
+  async #refused(swap: StoredSwap, refused: Refused): Promise<void> {
+    if (refused.reason === 'price-moved' && swap.trigger !== null) {
+      await this.#deps.store.rearm(this.#ref, swap.id, this.#deps.now());
+      return;
+    }
+    await this.#fail(swap, refusalText(refused));
   }
 
   /** The signed transaction; undefined when the signer refused it (the swap fails) or did not answer. */

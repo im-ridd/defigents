@@ -94,6 +94,7 @@ describe('parseAlert', () => {
           minimum: '0.03',
           buySymbol: 'ETH',
           reason: 'the price moved',
+          order: { kind: 'limit-buy', pricedSymbol: 'ETH', otherSymbol: 'USDC', trigger: '3000', seen: '2999.5' },
         },
       },
       'operator.signer.locked': { kind: 'operator.signer.locked', data: { state: 'unreachable' } },

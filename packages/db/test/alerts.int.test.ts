@@ -232,6 +232,7 @@ describe('swap alerts (Agents 3-8b)', () => {
       `INSERT INTO assets (id, chain_id, source, symbol, decimals) VALUES ($1, 'eip155:42161', 'test', 'USDC', 6)`,
       [usdc],
     );
+    let orderId = '';
     const swapId = await withTenant(app.db, ws, async (tx) => {
       const [wallet] = await tx
         .insert(managedWallets)
@@ -260,11 +261,33 @@ describe('swap alerts (Agents 3-8b)', () => {
           expiresAt: new Date(Date.now() + 600_000),
         })
         .returning({ id: swapOrders.id });
+      const [order] = await tx
+        .insert(swapOrders)
+        .values({
+          tenantId: ws.tenantId,
+          walletId: wallet?.id ?? '',
+          chain: 'eip155:42161',
+          sellAsset: unknown,
+          buyAsset: usdc,
+          sellAmount: '1000',
+          minBuy: '12000000',
+          quotedBuy: '12500000',
+          slippageBps: 400,
+          status: 'armed',
+          kind: 'limit-sell',
+          triggerPrice: '12500',
+          worstPrice: '12000',
+          triggeredPrice: '12501.5',
+          expiresAt: new Date(Date.now() + 600_000),
+        })
+        .returning({ id: swapOrders.id });
+      orderId = order?.id ?? '';
       return swap?.id ?? '';
     });
     await withTenant(app.db, ws, (tx) => raiseSwapAlert(tx, swapId, 'placed'));
     await withTenant(app.db, ws, (tx) => raiseSwapAlert(tx, swapId, 'placed'));
     await withTenant(app.db, ws, (tx) => raiseSwapAlert(tx, swapId, 'failed', 'the price moved'));
+    await withTenant(app.db, ws, (tx) => raiseSwapAlert(tx, orderId, 'triggered'));
     const due = await deliverAll();
     expect(due.map((a) => [a.chatId, a.data])).toEqual([
       [
@@ -278,9 +301,17 @@ describe('swap alerts (Agents 3-8b)', () => {
           minimum: '777',
           buySymbol: 'tokens',
           reason: null,
+          order: null,
         },
       ],
       [chatId, expect.objectContaining({ stage: 'failed', reason: 'the price moved' })],
+      [
+        chatId,
+        expect.objectContaining({
+          stage: 'triggered',
+          order: { kind: 'limit-sell', pricedSymbol: 'tokens', otherSymbol: 'USDC', trigger: '12500', seen: '12501.5' },
+        }),
+      ],
     ]);
   });
 });

@@ -118,6 +118,7 @@ export function quoteIsStale(fetchedAt: number, now: number): boolean {
 type Tone = 'neutral' | 'good' | 'warn' | 'bad';
 
 const STATUS: Readonly<Record<SwapOrderStatusView, { label: string; tone: Tone; done: boolean }>> = {
+  armed: { label: 'Waiting for its price', tone: 'neutral', done: false },
   pending: { label: 'Waiting to start', tone: 'neutral', done: false },
   approving: { label: 'Approving the token', tone: 'warn', done: false },
   sent: { label: 'Waiting for confirmation', tone: 'warn', done: false },

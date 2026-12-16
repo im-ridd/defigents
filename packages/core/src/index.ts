@@ -394,6 +394,7 @@ export {
   type ProviderQuotaAlert,
   type SignerLockedAlert,
   type SignerTrouble,
+  type SwapOrderFacts,
   type SwapStage,
   type TradingSwapAlert,
   type TransferFinishedAlert,
@@ -531,10 +532,27 @@ export {
 } from './trading/mandate.ts';
 export {
   LIVE_SWAP_STATUSES,
+  OPEN_SWAP_STATUSES,
   SWAP_ORDER_STATUSES,
   swapCancellable,
   type SwapOrderStatus,
 } from './trading/swap-order.ts';
+export {
+  buyAtPrice,
+  isSwapTriggerKind,
+  MAX_TRIGGER_ROOM_BPS,
+  pricedSide,
+  priceOfReferences,
+  priceOfSwap,
+  SWAP_ORDER_KINDS,
+  swapReference,
+  triggerReached,
+  triggerRoomBps,
+  type SwapOrderKind,
+  type SwapReference,
+  type SwapTriggerKind,
+  type TriggerPricesProblem,
+} from './trading/swap-trigger.ts';
 export {
   mandateMinimum,
   rankSwapQuotes,

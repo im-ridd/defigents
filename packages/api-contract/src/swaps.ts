@@ -61,6 +61,40 @@ export const placeSwapBody = z
   });
 export type PlaceSwapBody = z.infer<typeof placeSwapBody>;
 
+/** Synthetic orders (Agents 3-9): when the price is reached, the engine swaps at the worst price or better. */
+export const swapTriggerKind = z.enum(['limit-buy', 'limit-sell', 'stop-loss']);
+export type SwapTriggerKindView = z.infer<typeof swapTriggerKind>;
+export const swapOrderKind = z.enum(['market', ...swapTriggerKind.options]);
+
+/** A positive price, at most 18 decimals: the other token per priced token. */
+const price = z
+  .string()
+  .regex(/^\d{1,30}(?:\.\d{1,18})?$/)
+  .refine((value) => /[1-9]/.test(value), { message: 'Must be more than zero' });
+
+export const MAX_SWAP_ORDER_DAYS = 30;
+
+/**
+ * A synthetic order. The priced token is the one sold by a limit sell or a stop loss, the one bought
+ * by a limit buy; prices are in the other token. The worst price is at or below the trigger for a
+ * sale, at or above for a purchase, at most 10% away.
+ */
+export const placeSwapOrderBody = z
+  .object({
+    chain: caipChain,
+    sell: asset,
+    buy: asset,
+    /** Base units of `sell`. */
+    amount: positiveUnits,
+    kind: swapTriggerKind,
+    triggerPrice: price,
+    worstPrice: price,
+    /** How many days it waits for its price. */
+    days: z.number().int().min(1).max(MAX_SWAP_ORDER_DAYS).default(7),
+  })
+  .refine((body) => body.sell !== body.buy, differentAssets);
+export type PlaceSwapOrderBody = z.infer<typeof placeSwapOrderBody>;
+
 /** What a wallet is offered to buy on each chain a route serves (its own holdings are offered too). */
 export const swapTokenView = z.object({
   asset: z.string(),
@@ -79,7 +113,16 @@ export type SwapTokensResponse = z.infer<typeof swapTokensResponse>;
 
 export const swapOrderParams = managedWalletParams.extend({ swapId: uuid });
 
-export const swapOrderStatus = z.enum(['pending', 'approving', 'sent', 'confirmed', 'failed', 'cancelled', 'expired']);
+export const swapOrderStatus = z.enum([
+  'armed',
+  'pending',
+  'approving',
+  'sent',
+  'confirmed',
+  'failed',
+  'cancelled',
+  'expired',
+]);
 export type SwapOrderStatusView = z.infer<typeof swapOrderStatus>;
 
 export const swapOrderView = z.object({
@@ -92,13 +135,22 @@ export const swapOrderView = z.object({
   quotedBuy: baseUnits,
   slippageBps: z.number().int(),
   status: swapOrderStatus,
+  kind: swapOrderKind,
+  /** Synthetic orders: the price that fires it and the worst accepted; null for a swap done at once. */
+  triggerPrice: decimalString.nullable(),
+  worstPrice: decimalString.nullable(),
+  /** When its price was reached, and the price seen then. */
+  triggeredAt: isoDate.nullable(),
+  triggeredPrice: decimalString.nullable(),
+  /** The last time its price was reached without a route at the worst price (it stays armed). */
+  missedAt: isoDate.nullable(),
   /** The route that was signed, once it was. */
   provider: z.string().nullable(),
   txHash: z.string().nullable(),
   approveTxHash: z.string().nullable(),
   /** Why it failed or expired. */
   reason: z.string().nullable(),
-  /** Pending or approving: nothing of it is on its way to the chain yet. */
+  /** Armed, pending or approving: nothing of it is on its way to the chain yet. */
   cancellable: z.boolean(),
   cancelRequested: z.boolean(),
   expiresAt: isoDate,

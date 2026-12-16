@@ -2,9 +2,13 @@ import type { SwapOrderView } from '@defigents/api-contract';
 import {
   decimal,
   LIVE_SWAP_STATUSES,
+  SWAP_ORDER_KINDS,
+  SWAP_ORDER_STATUSES,
   swapCancellable,
   type DecimalString,
+  type SwapOrderKind,
   type SwapOrderStatus,
+  type SwapTriggerKind,
 } from '@defigents/core';
 import {
   raiseSwapAlert,
@@ -36,6 +40,12 @@ export interface NewSwap {
   readonly quotedBuy: bigint;
   readonly slippageBps: number;
   readonly expiresAt: Date;
+  /** A synthetic order (3-9): it waits armed for its price. */
+  readonly order?: {
+    readonly kind: SwapTriggerKind;
+    readonly triggerPrice: DecimalString;
+    readonly worstPrice: DecimalString;
+  };
   readonly audit: (swapId: string, mandateId: string) => AuditEvent;
 }
 
@@ -47,19 +57,16 @@ export interface AssetPrice {
 }
 
 const RECENT_SWAPS = 50;
-const STATUSES: ReadonlySet<string> = new Set<SwapOrderStatus>([
-  'pending',
-  'approving',
-  'sent',
-  'confirmed',
-  'failed',
-  'cancelled',
-  'expired',
-]);
-
 function statusOf(text: string): SwapOrderStatus {
-  if (!STATUSES.has(text)) throw new Error(`unknown swap status in the database: ${text}`);
-  return text as SwapOrderStatus;
+  const status = SWAP_ORDER_STATUSES.find((s) => s === text);
+  if (status === undefined) throw new Error(`unknown swap status in the database: ${text}`);
+  return status;
+}
+
+function kindOf(text: string): SwapOrderKind {
+  const kind = SWAP_ORDER_KINDS.find((k) => k === text);
+  if (kind === undefined) throw new Error(`unknown swap kind in the database: ${text}`);
+  return kind;
 }
 
 export function swapOrderView(row: SwapRow): SwapOrderView {
@@ -74,6 +81,12 @@ export function swapOrderView(row: SwapRow): SwapOrderView {
     quotedBuy: row.quotedBuy,
     slippageBps: row.slippageBps,
     status,
+    kind: kindOf(row.kind),
+    triggerPrice: row.triggerPrice,
+    worstPrice: row.worstPrice,
+    triggeredAt: row.triggeredAt?.toISOString() ?? null,
+    triggeredPrice: row.triggeredPrice,
+    missedAt: row.missedAt?.toISOString() ?? null,
     provider: row.provider,
     txHash: row.txHash,
     approveTxHash: row.approveTxHash,
@@ -128,6 +141,14 @@ export class SwapsRepository {
           mandateId: mandate.id,
           expiresAt: swap.expiresAt,
           createdBy: ctx.userId ?? null,
+          ...(swap.order
+            ? {
+                status: 'armed',
+                kind: swap.order.kind,
+                triggerPrice: swap.order.triggerPrice,
+                worstPrice: swap.order.worstPrice,
+              }
+            : {}),
         })
         .returning();
       if (!row) throw new Error('swap insert returned no row');
@@ -149,15 +170,24 @@ export class SwapsRepository {
     );
   }
 
-  /** Swaps of the wallet not over yet. */
-  async live(ctx: TenantContext, walletId: string): Promise<number> {
+  /** Swaps of the wallet on their way. */
+  live(ctx: TenantContext, walletId: string): Promise<number> {
+    return this.#count(ctx, walletId, LIVE_SWAP_STATUSES);
+  }
+
+  /** Synthetic orders of the wallet waiting for their price. */
+  armed(ctx: TenantContext, walletId: string): Promise<number> {
+    return this.#count(ctx, walletId, ['armed']);
+  }
+
+  async #count(ctx: TenantContext, walletId: string, statuses: readonly SwapOrderStatus[]): Promise<number> {
     const [row] = await withTenant(this.#db, ctx, (tx) =>
       tx
-        .select({ live: count() })
+        .select({ n: count() })
         .from(swapOrders)
-        .where(and(eq(swapOrders.walletId, walletId), inArray(swapOrders.status, [...LIVE_SWAP_STATUSES]))),
+        .where(and(eq(swapOrders.walletId, walletId), inArray(swapOrders.status, [...statuses]))),
     );
-    return row?.live ?? 0;
+    return row?.n ?? 0;
   }
 
   async swap(ctx: TenantContext, walletId: string, swapId: string): Promise<SwapRow | undefined> {
@@ -185,7 +215,7 @@ export class SwapsRepository {
           and(
             eq(swapOrders.id, swapId),
             eq(swapOrders.walletId, walletId),
-            inArray(swapOrders.status, ['pending', 'approving']),
+            inArray(swapOrders.status, ['armed', 'pending', 'approving']),
             isNull(swapOrders.cancelRequestedAt),
           ),
         )

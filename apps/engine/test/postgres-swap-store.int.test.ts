@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { decimal } from '@defigents/core';
 import { createDatabase, schema, withTenant, type DatabaseHandle } from '@defigents/db';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -94,5 +95,46 @@ describe('PostgresSwapStore', () => {
     );
     expect(row).toMatchObject({ status: 'confirmed', routeMinBuy: '31', fee: '7', provider: 'kyberswap' });
     expect(row?.finishedAt).toBeInstanceOf(Date);
+  });
+
+  it('fires an armed order and arms it again after a miss, each step once (3-9)', async () => {
+    const [inserted] = await withTenant(handle.db, ref, (tx) =>
+      tx
+        .insert(schema.swapOrders)
+        .values({
+          tenantId: ref.tenantId,
+          walletId: ref.walletId,
+          chain: 'eip155:42161',
+          sellAsset: ETH,
+          buyAsset: USDC,
+          sellAmount: '100000000000000000',
+          minBuy: '298500000',
+          quotedBuy: '300000000',
+          slippageBps: 50,
+          status: 'armed',
+          kind: 'stop-loss',
+          triggerPrice: '3000',
+          worstPrice: '2985',
+          expiresAt: new Date(T0.getTime() + 86_400_000),
+        })
+        .returning({ id: schema.swapOrders.id }),
+    );
+    const id = inserted?.id ?? '';
+    const [armed] = await store.liveSwaps(ref);
+    // The chain's coin has no row in the test's assets: its decimals are known anyway.
+    expect(armed).toMatchObject({
+      status: 'armed',
+      sellDecimals: 18,
+      trigger: { kind: 'stop-loss', price: '3000', missedAt: null },
+    });
+    expect(await store.trigger(ref, id, decimal('2999.5'), T0)).toBe(true);
+    expect(await store.trigger(ref, id, decimal('2999.5'), T0)).toBe(false);
+    expect(await store.rearm(ref, id, T0)).toBe(true);
+    expect((await store.liveSwaps(ref))[0]).toMatchObject({ status: 'armed', trigger: { missedAt: T0 } });
+    const [row] = await withTenant(handle.db, ref, (tx) =>
+      tx.select().from(schema.swapOrders).where(eq(schema.swapOrders.id, id)),
+    );
+    expect(row).toMatchObject({ triggeredAt: T0, triggeredPrice: '2999.5', missedAt: T0 });
+    expect(await store.finish(ref, id, { status: 'cancelled', reason: null })).toBe(true);
   });
 });

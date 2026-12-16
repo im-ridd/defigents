@@ -1,12 +1,23 @@
 import type {
   PlaceSwapBody,
+  PlaceSwapOrderBody,
   SwapOrderResponse,
   SwapOrdersResponse,
   SwapQuoteBody,
   SwapQuoteResponse,
   SwapTokensResponse,
 } from '@defigents/api-contract';
-import { compareDecimals, decimal, SWAP_CHAINS, swapValueUsd, type DecimalString } from '@defigents/core';
+import {
+  buyAtPrice,
+  coinDecimals,
+  compareDecimals,
+  decimal,
+  SWAP_CHAINS,
+  swapValueUsd,
+  triggerRoomBps,
+  type DecimalString,
+  type TriggerPricesProblem,
+} from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import type { QuoteSwapData, QuoteSwapResult } from '@defigents/jobs';
 import type { SessionContext } from '../auth/session.ts';
@@ -41,6 +52,15 @@ const MANDATE_TTL_MS = 15 * 60_000;
 const PRICE_MAX_AGE_MS = 24 * 3_600_000;
 /** Swaps waiting per wallet: the engine does one per chain at a time. */
 const MAX_LIVE_SWAPS = 5;
+/** Synthetic orders waiting for their price per wallet (3-9). */
+const MAX_ARMED_ORDERS = 20;
+const DAY_MS = 86_400_000;
+
+const PRICE_PROBLEMS: Record<TriggerPricesProblem, string> = {
+  'not-positive': 'Prices must be more than zero',
+  'worst-on-wrong-side': 'The worst price must be at or below the trigger to sell, at or above it to buy',
+  'too-far': 'The worst price may be at most 10% away from the trigger',
+};
 const BPS = 10_000n;
 
 type Refused = Extract<QuoteSwapResult, { status: 'refused' }>;
@@ -129,16 +149,7 @@ export class SwapService {
     if (minBuy * BPS < quotedBuy * (BPS - BigInt(ask.slippageBps) - 1n)) {
       throw new SwapRefusedError('The least it gives is lower than the slippage you chose allows');
     }
-    const value = await this.#value(ask, minBuy);
-    if (value === undefined) {
-      throw new SwapRefusedError('This swap cannot be valued in USD: one of its assets needs a price');
-    }
-    if (compareDecimals(value, MAX_SWAP_USD) > 0) {
-      throw new PlatformLimitError(`A swap may be worth at most ${MAX_SWAP_USD} USD for now`);
-    }
-    if ((await this.#deps.repository.live(ctx, walletId)) >= MAX_LIVE_SWAPS) {
-      throw new PlatformLimitError('Too many swaps of this wallet are under way: wait for them to finish');
-    }
+    const value = await this.#withinCaps(ctx, walletId, ask, minBuy, 'live');
     const row = await this.#deps.repository.place(ctx, {
       walletId,
       chain: ask.chain,
@@ -160,6 +171,71 @@ export class SwapService {
           buy: ask.buy,
           amount: ask.amount,
           minBuy: body.minBuy,
+          valueUsd: value,
+        },
+      }),
+    });
+    await this.#wake(ctx, walletId);
+    return { swap: swapOrderView(row) };
+  }
+
+  /**
+   * A synthetic order (3-9): written armed with its one-time mandate, whose least-bought comes from
+   * the worst price; the engine swaps once the trigger is reached. Asks for a fresh passkey.
+   */
+  async placeOrder(
+    session: SessionContext,
+    tenantId: string,
+    walletId: string,
+    body: PlaceSwapOrderBody,
+  ): Promise<SwapOrderResponse> {
+    const ctx = await this.#deps.access.manager(session, tenantId, true);
+    await this.#address(ctx, walletId, body.chain, { unpaused: true });
+    const room = triggerRoomBps(body.kind, decimal(body.triggerPrice), decimal(body.worstPrice));
+    if ('problem' in room) throw new SwapRefusedError(PRICE_PROBLEMS[room.problem]);
+    const prices = await this.#deps.repository.prices([body.sell, body.buy], this.#priceSince());
+    const sellDecimals = prices.get(body.sell)?.decimals ?? coinDecimals(body.sell);
+    const buyDecimals = prices.get(body.buy)?.decimals ?? coinDecimals(body.buy);
+    if (sellDecimals === undefined || buyDecimals === undefined) {
+      throw new SwapRefusedError('One of these tokens is not known yet: swap it once before placing an order');
+    }
+    const sell = { units: BigInt(body.amount), decimals: sellDecimals };
+    const minBuy = buyAtPrice(body.kind, sell, buyDecimals, decimal(body.worstPrice), 'up');
+    const atTrigger = buyAtPrice(body.kind, sell, buyDecimals, decimal(body.triggerPrice), 'down');
+    if (minBuy <= 0n) throw new SwapRefusedError('The amount is too small for this price');
+    const ask: SwapAsk = {
+      chain: body.chain,
+      sell: body.sell,
+      buy: body.buy,
+      amount: body.amount,
+      slippageBps: room.bps,
+    };
+    const value = await this.#withinCaps(ctx, walletId, ask, minBuy, 'armed');
+    const row = await this.#deps.repository.place(ctx, {
+      walletId,
+      chain: body.chain,
+      sell: body.sell,
+      buy: body.buy,
+      amount: sell.units,
+      minBuy,
+      quotedBuy: atTrigger > minBuy ? atTrigger : minBuy,
+      slippageBps: room.bps,
+      expiresAt: new Date(this.#now().getTime() + body.days * DAY_MS),
+      order: { kind: body.kind, triggerPrice: decimal(body.triggerPrice), worstPrice: decimal(body.worstPrice) },
+      audit: (swapId, mandateId) => ({
+        action: 'agents.trading.swap-order',
+        target: walletId,
+        data: {
+          swapId,
+          mandateId,
+          chain: body.chain,
+          sell: body.sell,
+          buy: body.buy,
+          amount: body.amount,
+          kind: body.kind,
+          triggerPrice: body.triggerPrice,
+          worstPrice: body.worstPrice,
+          days: body.days,
           valueUsd: value,
         },
       }),
@@ -196,6 +272,30 @@ export class SwapService {
     }
     if (!(await this.#deps.repository.swap(ctx, walletId, swapId))) throw new NotFoundError('Swap not found');
     throw new SwapNotCancellableError();
+  }
+
+  /** The swap's value in USD, refused above the cap, without a price, or with too many waiting. */
+  async #withinCaps(
+    ctx: TenantContext,
+    walletId: string,
+    ask: SwapAsk,
+    minBuy: bigint,
+    queue: 'live' | 'armed',
+  ): Promise<DecimalString> {
+    const value = await this.#value(ask, minBuy);
+    if (value === undefined) {
+      throw new SwapRefusedError('This swap cannot be valued in USD: one of its assets needs a price');
+    }
+    if (compareDecimals(value, MAX_SWAP_USD) > 0) {
+      throw new PlatformLimitError(`A swap may be worth at most ${MAX_SWAP_USD} USD for now`);
+    }
+    if (queue === 'live' && (await this.#deps.repository.live(ctx, walletId)) >= MAX_LIVE_SWAPS) {
+      throw new PlatformLimitError('Too many swaps of this wallet are under way: wait for them to finish');
+    }
+    if (queue === 'armed' && (await this.#deps.repository.armed(ctx, walletId)) >= MAX_ARMED_ORDERS) {
+      throw new PlatformLimitError(`A wallet may have at most ${String(MAX_ARMED_ORDERS)} orders waiting`);
+    }
+    return value;
   }
 
   /** What the swap is worth in USD: the larger of what it sells and the least it buys. */
