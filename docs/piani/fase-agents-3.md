@@ -152,7 +152,7 @@
      agganciati tengono il loro cloid; la chiave di sola operatività non preleva né trasferisce; `scheduleCancel`
      non è disponibile (serve 1 milione di volume); lo stesso cloid mandato due volte fa due ordini. Le risposte
      registrate sono le fixture della suite di contratto di `HyperliquidVenue`.
-   - ✅ **3-6b** fatto il 2026-12-16, non ancora in produzione:
+   - ✅ **3-6b** fatto il 2026-12-16, in produzione lo stesso giorno (3-6a, spike e 3-6b insieme):
      - `core`: `buildTicket` (quantità arrotondata al lotto, prezzo limite valido per la piattaforma oppure prezzo
        peggiore del market a 1% dal mark, take profit e stop come trigger reduce-only con il 5% di margine) e
        `ticketMandate` (mandato monouso: un mercato, un lato, prezzo peggiore e valore dell'ordine);
@@ -177,12 +177,44 @@
      cosa manca e su quale chain. Per Hyperliquid servono USDC su Arbitrum e un po' di ETH su Arbitrum per il gas
      del deposito; lo stesso vale per ogni chain usata (la moneta nativa per le fee, oltre al token da muovere).
      Fatto per Hyperliquid nella 3-6b; da riprendere negli swap (3-8) e nei task degli airdrop (Agents 6).
-7. **3-7 — Ordini gestiti dal motore.**
-   - Trailing stop (in % o in valore), stop a pareggio dopo un guadagno, take profit a scalini, uscita a tempo; OCO
-     dove la piattaforma non lo fa da sé. Uno stop nativo resta sempre sotto, come rete di sicurezza.
-   - "Flatten" per wallet e per tutto Agents dell'utente.
-   - Liquidazione: avviso a una soglia, riduzione automatica a una soglia più stretta.
-   - Latenze misurate e mostrate nel Log; obiettivi fissati dopo lo spike.
+7. **3-7 — Ordini gestiti dal motore.** Divisa in due blocchi (confermato dall'utente il 2026-12-16): **3-7a**
+   uscite gestite, **3-7b** emergenze.
+   - Scelte confermate dall'utente il 2026-12-16:
+     - il trailing si sposta di almeno lo 0,2% e al più una volta ogni 30 secondi: ogni spostamento costa due azioni
+       del budget per indirizzo di Hyperliquid (10.000 iniziali, più una per USDC scambiato);
+     - liquidazione (3-7b): avviso al 10% di distanza, riduzione automatica del 25% della posizione al 5%, al più
+       una volta ogni 2 minuti; attiva di base, soglie modificabili per wallet;
+     - "Flatten" (3-7b) di tutto Agents mette anche in pausa Agents; quello del singolo wallet no; nessuno dei due
+       chiede la passkey;
+     - obiettivi di latenza: sotto 1 secondo al 95° percentile dall'invio alla risposta della piattaforma (dal VPS
+       circa 0,3 s per azione nello spike), sotto 2 secondi dal trigger all'invio per gli ordini del motore.
+   - ✅ **3-7a** fatto il 2026-12-16, non ancora in produzione:
+     - `core`: tipi d'ordine `trailing` (distanza in punti base o in USDC, prezzo di partenza facoltativo),
+       `breakeven` (dopo un guadagno, stop all'entrata più lo 0,1% per le commissioni) e `time-exit`; logica pura
+       `manageExit` (quando piazzare o spostare lo stop, quando chiudere), `dependencyOf` (un ordine che aspetta
+       la sua entrata), `withCarrierFills` e `orphanedExits` (OCO per qualunque piattaforma);
+     - biglietto: take profit fino a 4 scalini (quote intere che fanno 100; l'ultimo prende il resto), uscite
+       gestite, e `protectPosition` per aggiungere uscite a una posizione già aperta;
+     - tabella `trade_orders`: `managed_by` (l'entrata che un'uscita aspetta, o l'uscita gestita a cui appartiene
+       uno stop piazzato dal motore), `engine_state` (memoria del trailing), `triggered_at` e `answered_at` per le
+       latenze (migrazioni 0114 e 0115);
+     - motore: `ExitManager` ogni secondo (lettura del database solo se il wallet ha uscite gestite, sennò ogni
+       5 s); lo stop nuovo va sulla piattaforma prima, il vecchio si cancella solo quando il nuovo è aperto; il
+       sender manda da soli gli scalini e gli stop quando la loro entrata è eseguita, e li cancella se l'entrata non
+       si è eseguita; la riconciliazione chiude le uscite di una posizione che non c'è più;
+     - API: uscite nel nuovo ordine e `POST …/positions/protect` (senza passkey, anche in pausa: riducono il
+       rischio); la vista degli ordini dà dove sta lo stop del trailing e le latenze, e nasconde gli stop
+       sostituiti; Cancel su un'entrata cancella anche ciò che la aspetta;
+     - web: take profit a scalini, stop, "Trailing stop, break-even, closing time" nel Trade; "Protect" accanto a
+       Close su ogni posizione; nella lista ordini le uscite gestite con lo stop attuale e i tempi dell'ultimo
+       stop ("triggered → sent", "answered in").
+   - Cambiato rispetto al piano:
+     - lo stop nativo "sotto" è lo stop che l'utente mette nel biglietto: il trailing e il break-even piazzano uno
+       stop loro in più, senza toccarlo;
+     - con più di un take profit, gli scalini partono dopo l'esecuzione dell'entrata (non si sa se Hyperliquid
+       accetta più figli `normalTpsl`); un take profit solo resta agganciato all'entrata come prima;
+     - le latenze si vedono nella lista ordini della card, non nel Log.
+   - **3-7b** da fare: "Flatten" per wallet e per tutto Agents; liquidazione (avviso, poi riduzione automatica).
 8. **3-8 — Swap manuali.**
    - Adapter Jupiter e dell'aggregatore EVM scelto; scelta della route pura in `core`.
    - Signer: scopi `swap` e `approve` (importo esatto) con il decodificatore di ogni router.

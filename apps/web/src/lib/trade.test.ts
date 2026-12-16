@@ -1,14 +1,21 @@
 import type { TradeOrderView, VenueMarketView, VenuePositionView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import {
+  bpsOf,
   coinOf,
+  EMPTY_EXITS,
   estimateTicket,
+  exitsOf,
+  groupOrders,
   isLive,
+  latencyText,
   liquidationDistance,
+  orderDetail,
   orderState,
   sizeFromCoins,
   sizeFromValue,
   ticketProblem,
+  type ExitDraft,
   type TicketDraft,
 } from './trade.ts';
 
@@ -28,9 +35,14 @@ const draft: TicketDraft = {
   size: '0.001',
   price: '',
   leverage: 5,
-  takeProfit: '',
-  stopLoss: '',
+  exits: EMPTY_EXITS,
 };
+
+function withExits(change: Partial<ExitDraft>, base: TicketDraft = draft): TicketDraft {
+  return { ...base, exits: { ...EMPTY_EXITS, ...change } };
+}
+
+const tp = (price: string, percent = '100') => ({ id: `tp-${price}`, price, percent });
 
 function order(over: Partial<TradeOrderView>): TradeOrderView {
   return {
@@ -46,6 +58,13 @@ function order(over: Partial<TradeOrderView>): TradeOrderView {
     reduceOnly: false,
     leverage: 2,
     parentId: null,
+    managedBy: null,
+    trailing: null,
+    breakevenAfterBps: null,
+    closeAt: null,
+    currentStop: null,
+    sendMs: null,
+    triggerMs: null,
     status: 'open',
     reason: null,
     cancelRequested: false,
@@ -93,10 +112,67 @@ describe('the ticket before it is sent', () => {
     expect(check(draft)).toBeUndefined();
     expect(check({ ...draft, size: '0.00005' })).toMatch(/at least 10/u);
     expect(check({ ...draft, size: '0.01' })).toMatch(/at most 500/u);
-    expect(check({ ...draft, takeProfit: '100500' })).toMatch(/take profit must be above/u);
-    expect(check({ ...draft, stopLoss: '102000' })).toMatch(/stop loss must be below/u);
-    expect(check({ ...draft, side: 'sell', takeProfit: '90000', stopLoss: '105000' })).toBeUndefined();
+    expect(check(withExits({ takeProfits: [tp('99500')] }))).toMatch(/take profit must be above/u);
+    expect(check(withExits({ stopLoss: '100500' }))).toMatch(/stop loss must be below/u);
+    expect(
+      check(withExits({ takeProfits: [tp('90000')], stopLoss: '105000' }, { ...draft, side: 'sell' })),
+    ).toBeUndefined();
     expect(check({ ...draft, type: 'limit' })).toBe('Enter a size and a price');
+  });
+});
+
+describe('exits', () => {
+  const now = new Date('2026-12-16T10:00:00Z');
+  const check = (change: Partial<ExitDraft>, long = true) => exitsOf({ ...EMPTY_EXITS, ...change }, long, 100_000, now);
+
+  it('reads percents in basis points, two decimals at most', () => {
+    expect(bpsOf('1.5')).toBe(150);
+    expect(bpsOf('0.25')).toBe(25);
+    expect(bpsOf('0.125')).toBeNull();
+    expect(bpsOf('x')).toBeNull();
+  });
+
+  it('turns the typed exits into what the API takes', () => {
+    const closeAt = '2026-12-16T12:00';
+    expect(
+      check({
+        takeProfits: [tp('105000', '40'), tp('110000', '60'), tp('', '0')],
+        stopLoss: '95000',
+        trailing: { on: true, unit: 'percent', value: '1.5', activation: '102000' },
+        breakeven: { on: true, percent: '1' },
+        closeAt: { on: true, at: closeAt },
+      }),
+    ).toEqual({
+      value: {
+        takeProfits: [
+          { price: '105000', percent: 40 },
+          { price: '110000', percent: 60 },
+        ],
+        stopLoss: '95000',
+        trailing: { unit: 'bps', value: 150, activationPrice: '102000' },
+        breakevenAfterBps: 100,
+        closeAt: new Date(closeAt).toISOString(),
+      },
+    });
+    expect(check({})).toEqual({ value: {} });
+    expect(check({ trailing: { on: true, unit: 'usdc', value: '1500', activation: '' } })).toEqual({
+      value: { trailing: { unit: 'price', value: '1500' } },
+    });
+  });
+
+  it('says what is wrong with them', () => {
+    const problem = (change: Partial<ExitDraft>, long = true) => {
+      const result = check(change, long);
+      return 'problem' in result ? result.problem : undefined;
+    };
+    expect(problem({ takeProfits: [tp('105000', '50'), tp('110000', '40')] })).toMatch(/add up to 100/u);
+    expect(problem({ takeProfits: [tp('105000')] }, false)).toMatch(/below the price/u);
+    expect(problem({ trailing: { on: true, unit: 'percent', value: '0.05', activation: '' } })).toMatch(/0.1%/u);
+    expect(problem({ trailing: { on: true, unit: 'usdc', value: '100000', activation: '' } })).toMatch(
+      /below the price/u,
+    );
+    expect(problem({ breakeven: { on: true, percent: '0.1' } })).toMatch(/break-even/u);
+    expect(problem({ closeAt: { on: true, at: '2026-12-16T09:00' } })).toMatch(/closing time/u);
   });
 });
 
@@ -125,5 +201,31 @@ describe('positions and orders', () => {
     expect(orderState(order({ cancelRequested: true }))).toEqual({ label: 'Cancelling', tone: 'warn' });
     expect(orderState(order({ type: 'stop' })).label).toBe('Waiting');
     expect(orderState(order({ status: 'rejected' })).tone).toBe('bad');
+    expect(orderState(order({ type: 'trailing', price: null })).label).toBe('Watching');
+    expect(orderState(order({ status: 'pending', managedBy: order({}).id })).label).toBe('After the fill');
+  });
+
+  it('describes the exits the engine keeps, with where their stop is now', () => {
+    const trailing = order({
+      type: 'trailing',
+      price: null,
+      trailing: { unit: 'bps', value: '150', activationPrice: '102000' },
+      currentStop: '100470',
+    });
+    expect(orderDetail(trailing)).toBe('1.5% behind from $102,000.00 · stop now $100,470.00');
+    expect(orderDetail(order({ type: 'breakeven', price: null, breakevenAfterBps: 100 }))).toBe('after +1%');
+    expect(orderDetail(order({ type: 'stop', triggerPrice: '95000' }))).toBe('at $95,000.00');
+  });
+
+  it('folds the stops the engine placed into their exit, with the latest timings', () => {
+    const exit = order({ id: 'e', type: 'trailing', price: null });
+    const newest = order({ id: 'c2', managedBy: 'e', sendMs: 310, triggerMs: 820 });
+    const older = order({ id: 'c1', managedBy: 'e', status: 'filled' });
+    const step = order({ id: 's', managedBy: 'entry', type: 'take-profit' });
+    const { rows, latestCarrier } = groupOrders([newest, exit, older, step]);
+    expect(rows.map((o) => o.id)).toEqual(['e', 's']);
+    expect(latestCarrier.get('e')?.id).toBe('c2');
+    expect(latencyText(newest)).toBe('triggered → sent 0.82 s · answered in 0.31 s');
+    expect(latencyText(exit)).toBe('');
   });
 });

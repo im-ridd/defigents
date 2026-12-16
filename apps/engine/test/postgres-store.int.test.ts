@@ -101,7 +101,7 @@ describe('PostgresEngineStore', () => {
     const sent = live.map((o) =>
       applyOrderEvent(o.order, { type: 'submitted', at: T0, sendBy: new Date(T0.getTime() + 20_000) }),
     );
-    await store.saveOrders(ref, sent, T0);
+    await store.saveOrders(ref, sent, { submittedAt: T0 });
     expect(await store.sentSince(ref, SCOPE, new Date(T0.getTime() - 1))).toBe(2);
     const [first] = await store.ordersByIds(ref, [entry]);
     expect(first).toMatchObject({ submittedAt: T0, order: { status: 'submitted' } });
@@ -182,5 +182,51 @@ describe('PostgresEngineStore', () => {
       kind: 'market',
       worstPrice: d('101000'),
     });
+  });
+
+  it('keeps managed exits: their stops, their memory, the cancels asked and the send times', async () => {
+    const managed = await insertOrder({
+      side: 'sell',
+      reduceOnly: true,
+      execution: 'synthetic',
+      orderType: { kind: 'time-exit', at: '2026-12-17T10:00:00.000Z' },
+    });
+    const carrier = newOrder(
+      randomUUID(),
+      marketBuy('0.001', '99000', { side: 'sell', reduceOnly: true }),
+      'native',
+      T0,
+    );
+    await store.addOrders(ref, SCOPE, [{ order: carrier, managedBy: managed, triggeredAt: T0 }]);
+    const state = { best: d('101000'), stop: d('99990'), placedAt: T0, retries: 1 };
+    await store.saveManagedState(ref, managed, state);
+
+    const [exit] = await store.ordersByIds(ref, [managed]);
+    expect(exit).toMatchObject({ engineState: state, order: { execution: 'synthetic' } });
+    expect(exit?.order.intent.type).toEqual({ kind: 'time-exit', at: new Date('2026-12-17T10:00:00Z') });
+    const [stop] = await store.managedOrders(ref, [managed]);
+    expect(stop).toMatchObject({ managedBy: managed, order: { id: carrier.id, status: 'pending' } });
+
+    const answeredAt = new Date(T0.getTime() + 300);
+    await store.saveOrders(ref, [{ ...carrier, status: 'open', venueOrderId: '991' }], { answeredAt });
+    await store.requestCancels(ref, [carrier.id]);
+    const [row] = await withTenant(handle.db, ref, (tx) =>
+      tx.select().from(schema.tradeOrders).where(eq(schema.tradeOrders.id, carrier.id)),
+    );
+    expect(row).toMatchObject({ triggeredAt: T0, answeredAt, status: 'open' });
+    expect(row?.cancelRequestedAt).not.toBeNull();
+  });
+
+  it('reads back the positions the last reconciliation stored', async () => {
+    await store.saveReconciliation(ref, SCOPE, {
+      orders: [],
+      fills: [],
+      positions: [{ market: BTC, size: d('-0.002'), entryPrice: d('100000'), liquidationPrice: null, leverage: 5 }],
+      funding: [],
+      events: [],
+    });
+    expect(await store.positions(ref, SCOPE)).toEqual([
+      { market: BTC, size: '-0.002', entryPrice: '100000', liquidationPrice: null, leverage: 5 },
+    ]);
   });
 });

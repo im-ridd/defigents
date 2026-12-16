@@ -799,6 +799,20 @@
       "when": 1797372483972,
       "tag": "0113_engine_security",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1797400521385,
+      "tag": "0114_managed_exits",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1797400526504,
+      "tag": "0115_managed_exits_security",
+      "breakpoints": true
     }
   ]
 }

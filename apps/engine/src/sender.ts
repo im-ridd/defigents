@@ -3,6 +3,7 @@ import {
   applyOrderEvent,
   compareDecimals,
   decimal,
+  dependencyOf,
   multiplyDecimals,
   negateDecimal,
   riskRefusals,
@@ -37,9 +38,12 @@ const CANCELLABLE = new Set(['submitted', 'open', 'partially_filled', 'unknown']
 
 type Check = { readonly ok: true; readonly instrument: Instrument } | { readonly ok: false; readonly reason: string };
 
-/** Entries with their exits; exits whose entry already left are refused (they go with it, or not at all). */
+/**
+ * Entries with their exits; exits whose entry already left are refused (they go with it, or not at
+ * all). Orders that wait for another (`managedBy`) are not here: they go on their own when it is time.
+ */
 export function groupsOf(pending: readonly StoredOrder[]): { groups: StoredOrder[][]; orphans: StoredOrder[] } {
-  const entries = pending.filter((o) => o.parentId === null);
+  const entries = pending.filter((o) => o.parentId === null && o.managedBy === null);
   const ids = new Set(entries.map((o) => o.order.id));
   const groups = entries.map((entry) => [entry, ...pending.filter((o) => o.parentId === entry.order.id)]);
   const orphans = pending.filter((o) => o.parentId !== null && !ids.has(o.parentId));
@@ -64,6 +68,10 @@ function exposureOf(account: VenueAccountState, mark: (market: string) => Decima
 
 function rejectAll(group: readonly Order[], reason: string, at: Date): Order[] {
   return group.map((order) => applyOrderEvent(order, { type: 'rejected', at, reason }));
+}
+
+function cancelledLocally(order: Order, reason: string | null, at: Date): Order {
+  return { ...applyOrderEvent(order, { type: 'cancelled', at }), reason };
 }
 
 /** Each order's events from the venue's answer, item by item. */
@@ -97,23 +105,57 @@ export class OrderSender {
     const { store } = this.#deps;
     const wallet = await store.wallet(this.#ref);
     if (!wallet) return false;
-    const pending = (await store.liveOrders(this.#ref, scopeOf(this.#deps))).filter(
-      (o) => o.order.status === 'pending',
+    const live = await store.liveOrders(this.#ref, scopeOf(this.#deps));
+    // Managed exits never go to the venue themselves: their stops and closes do.
+    // Those asked to be cancelled are not sent: the cancel round ends them here.
+    const pending = live.filter(
+      (o) => o.order.status === 'pending' && o.order.execution === 'native' && !o.cancelRequested,
     );
     if (pending.length === 0) return false;
     const { groups, orphans } = groupsOf(pending);
+    const { ready, gone } = await this.#waiting(live, pending);
     const now = this.#deps.now();
-    await store.saveOrders(
-      this.#ref,
-      rejectAll(
+    await store.saveOrders(this.#ref, [
+      ...rejectAll(
         orphans.map((o) => o.order),
         'its entry was already sent',
         now,
       ),
-    );
+      ...gone,
+    ]);
     let sent = false;
-    for (const group of groups) sent = (await this.#send(wallet, group)) || sent;
+    for (const group of [...groups, ...ready.map((o) => [o])]) sent = (await this.#send(wallet, group)) || sent;
     return sent;
+  }
+
+  /**
+   * Orders that wait for another: a take profit step for its entry to fill, a stop for its managed
+   * exit to be live. Ready ones go on their own; those whose wait is over for nothing are cancelled.
+   */
+  async #waiting(
+    live: readonly StoredOrder[],
+    pending: readonly StoredOrder[],
+  ): Promise<{ ready: StoredOrder[]; gone: Order[] }> {
+    const waiting = pending.filter((o) => o.parentId === null && o.managedBy !== null);
+    if (waiting.length === 0) return { ready: [], gone: [] };
+    const known = new Map(live.map((o) => [o.order.id, o.order]));
+    const missing = [
+      ...new Set(waiting.flatMap((o) => (o.managedBy !== null && !known.has(o.managedBy) ? [o.managedBy] : []))),
+    ];
+    for (const found of await this.#deps.store.ordersByIds(this.#ref, missing)) known.set(found.order.id, found.order);
+    const now = this.#deps.now();
+    const ready: StoredOrder[] = [];
+    const gone: Order[] = [];
+    for (const o of waiting) {
+      const manager = o.managedBy === null ? undefined : known.get(o.managedBy);
+      const dependency = dependencyOf(manager);
+      if (dependency === 'ready') ready.push(o);
+      if (dependency === 'gone') {
+        const reason = manager?.execution === 'synthetic' ? 'its exit has ended' : 'its entry did not fill';
+        gone.push(cancelledLocally(o.order, reason, now));
+      }
+    }
+    return { ready, gone };
   }
 
   async #send(wallet: EngineWallet, group: readonly StoredOrder[]): Promise<boolean> {
@@ -146,7 +188,7 @@ export class OrderSender {
     if (!(await this.#leverage(group, check.instrument, now))) return false;
     // Written as sent before the signer sees it: from here on the order may exist on the venue.
     const submitted = orders.map((o) => applyOrderEvent(o, { type: 'submitted', at: now, sendBy: unsigned.expiresAt }));
-    await store.saveOrders(this.#ref, submitted, now);
+    await store.saveOrders(this.#ref, submitted, { submittedAt: now });
     const action = await this.#sign(submitted, () =>
       this.#deps.signer.signOrder(venueWallet(this.#deps, this.#ref), entry.mandateId, unsigned),
     );
@@ -262,7 +304,7 @@ export class OrderSender {
     } catch (error) {
       const at = this.#deps.now();
       if (error instanceof VenueRefusedError) {
-        await store.saveOrders(this.#ref, rejectAll(orders, error.message, at));
+        await store.saveOrders(this.#ref, rejectAll(orders, error.message, at), { answeredAt: at });
         return;
       }
       // No answer: the orders may or may not be on the venue. The reconciliation looks them up.
@@ -275,22 +317,37 @@ export class OrderSender {
     }
     const at = this.#deps.now();
     const answered = orders.map((order, i) => eventsOfOutcome(outcomes[i], at).reduce(applyOrderEvent, order));
-    await store.saveOrders(this.#ref, answered);
+    await store.saveOrders(this.#ref, answered, { answeredAt: at });
   }
 
-  /** Sends the cancels the user asked for; orders not sent yet are cancelled here. */
+  /**
+   * Sends the cancels asked for. Orders not sent yet, and managed exits (they are not on the venue),
+   * are cancelled here; a managed exit's stop on the venue is cancelled with it.
+   */
   async sendCancels(): Promise<boolean> {
-    const { store, venue, instruments, signer } = this.#deps;
+    const { store } = this.#deps;
     const live = await store.liveOrders(this.#ref, scopeOf(this.#deps));
     const asked = live.filter((o) => o.cancelRequested);
     if (asked.length === 0) return false;
     const now = this.#deps.now();
-    const unsent = asked.filter((o) => o.order.status === 'pending').map((o) => o.order);
+    const local = asked.filter((o) => o.order.status === 'pending' || o.order.execution === 'synthetic');
     await store.saveOrders(
       this.#ref,
-      unsent.map((o) => applyOrderEvent(o, { type: 'cancelled', at: now })),
+      local.map((o) => cancelledLocally(o.order, null, now)),
     );
-    const due = asked.filter((o) => {
+    const ended = new Set(local.filter((o) => o.order.execution === 'synthetic').map((o) => o.order.id));
+    const carriers = live.filter((o) => o.managedBy !== null && ended.has(o.managedBy) && !o.cancelRequested);
+    await store.requestCancels(
+      this.#ref,
+      carriers.map((o) => o.order.id),
+    );
+    const onVenue = [...asked, ...carriers].filter((o) => o.order.execution === 'native');
+    return (await this.#cancelOnVenue(onVenue, now)) || local.length > 0;
+  }
+
+  async #cancelOnVenue(orders: readonly StoredOrder[], now: Date): Promise<boolean> {
+    const { venue, instruments, signer } = this.#deps;
+    const due = orders.filter((o) => {
       const last = this.#cancelSentAt.get(o.order.id);
       return CANCELLABLE.has(o.order.status) && (last === undefined || now.getTime() - last > CANCEL_AGAIN_MS);
     });
@@ -299,7 +356,7 @@ export class OrderSender {
       const instrument = await instruments.get(o.order.intent.market);
       if (instrument) requests.push({ instrument, orderId: o.order.id });
     }
-    if (requests.length === 0) return unsent.length > 0;
+    if (requests.length === 0) return false;
     for (const r of requests) this.#cancelSentAt.set(r.orderId, now.getTime());
     try {
       const unsigned = venue.cancelAction(requests, now);

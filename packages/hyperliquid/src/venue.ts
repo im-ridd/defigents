@@ -106,6 +106,8 @@ function wireType(type: OrderType): { price: string; type: WireType } {
         },
       };
     case 'trailing':
+    case 'breakeven':
+    case 'time-exit':
     case 'twap':
       throw unsupported(`${type.kind} is not held by Hyperliquid`);
   }

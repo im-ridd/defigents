@@ -83,11 +83,24 @@ describe('orders, fills and positions of the engine (Agents 3-6a)', () => {
     await withTenant(app.db, alice, (tx) =>
       tx
         .update(tradeOrders)
-        .set({ status: 'open', venueOrderId: '123', filled: '0.0005', updatedAt: new Date() })
+        .set({
+          status: 'open',
+          venueOrderId: '123',
+          filled: '0.0005',
+          engineState: { best: '100000' },
+          answeredAt: new Date(),
+          updatedAt: new Date(),
+        })
         .where(eq(tradeOrders.id, placed.id)),
     );
     await expectDbRefusal(
       withTenant(app.db, alice, (tx) => tx.update(tradeOrders).set({ size: '5' }).where(eq(tradeOrders.id, placed.id))),
+      /permission denied/,
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) =>
+        tx.update(tradeOrders).set({ managedBy: placed.id }).where(eq(tradeOrders.id, placed.id)),
+      ),
       /permission denied/,
     );
     await expectDbRefusal(

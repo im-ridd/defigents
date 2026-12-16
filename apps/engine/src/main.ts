@@ -13,6 +13,7 @@ import { DEFAULT_GATE_POLICY, GateRegistry, HttpClient, systemClock } from '@def
 import { Redis } from 'ioredis';
 import { ConfigError, EngineOffError, loadConfig, type EngineConfig } from './config.ts';
 import type { TraderDeps } from './deps.ts';
+import { ExitManager } from './exits.ts';
 import { errorText, log } from './log.ts';
 import { InstrumentBook, PriceBoard } from './market.ts';
 import { PostgresEngineStore } from './postgres-store.ts';
@@ -114,11 +115,13 @@ async function main(): Promise<void> {
     runnerOf: (ref, leaseValid) => {
       const sender = new OrderSender(deps, ref);
       const reconciler = new Reconciler(deps, ref);
+      const exits = new ExitManager(deps, ref);
       const work = {
         send: async () => {
           const cancelled = await sender.sendCancels();
           return (await sender.sendPending()) || cancelled;
         },
+        manage: () => exits.run(),
         reconcile: () => reconciler.run(),
       };
       return new WalletRunner(ref, work, leaseValid);

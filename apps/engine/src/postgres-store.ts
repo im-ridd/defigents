@@ -3,19 +3,23 @@ import {
   ORDER_STATUSES,
   type AssetId,
   type ChainId,
+  type ManagedState,
   type Order,
   type OrderStatus,
   type OurOrders,
+  type VenuePositionRecord,
 } from '@defigents/core';
 import { raiseAlert, recordAudit, schema, withTenant, type Database, type Transaction } from '@defigents/db';
 import { and, asc, count, eq, gte, inArray, isNull, max, or, sql } from 'drizzle-orm';
-import { orderTypeSchema } from './order-type.ts';
+import { managedStateOf, orderTypeSchema } from './order-type.ts';
 import type {
   Cursors,
+  EngineOrder,
   EngineStore,
   EngineWallet,
   ForeignActivity,
   ReconcileWrite,
+  SendTimes,
   StoredOrder,
   TradeEvent,
   VenueScope,
@@ -71,6 +75,8 @@ function storedOf(row: OrderRow): StoredOrder {
     crossMargin: row.crossMargin,
     cancelRequested: row.cancelRequestedAt !== null,
     submittedAt: row.submittedAt,
+    managedBy: row.managedBy,
+    engineState: managedStateOf(row.engineState),
   };
 }
 
@@ -119,7 +125,7 @@ async function insertEvents(
   return added;
 }
 
-async function updateOrders(tx: Transaction, ref: WalletRef, list: readonly Order[], submittedAt?: Date) {
+async function updateOrders(tx: Transaction, ref: WalletRef, list: readonly Order[], times: SendTimes = {}) {
   for (const order of list) {
     await tx
       .update(orders)
@@ -130,7 +136,8 @@ async function updateOrders(tx: Transaction, ref: WalletRef, list: readonly Orde
         reason: order.reason,
         sendBy: order.sendBy,
         updatedAt: order.updatedAt,
-        ...(submittedAt === undefined ? {} : { submittedAt }),
+        ...(times.submittedAt === undefined ? {} : { submittedAt: times.submittedAt }),
+        ...(times.answeredAt === undefined ? {} : { answeredAt: times.answeredAt }),
       })
       .where(and(eq(orders.id, order.id), eq(orders.walletId, ref.walletId)));
   }
@@ -239,9 +246,95 @@ export class PostgresEngineStore implements EngineStore {
     return row?.n ?? 0;
   }
 
-  async saveOrders(ref: WalletRef, list: readonly Order[], submittedAt?: Date): Promise<void> {
+  async saveOrders(ref: WalletRef, list: readonly Order[], times?: SendTimes): Promise<void> {
     if (list.length === 0) return;
-    await withTenant(this.#db, ref, (tx) => updateOrders(tx, ref, list, submittedAt));
+    await withTenant(this.#db, ref, (tx) => updateOrders(tx, ref, list, times));
+  }
+
+  async addOrders(ref: WalletRef, scope: VenueScope, list: readonly EngineOrder[]): Promise<void> {
+    if (list.length === 0) return;
+    await withTenant(this.#db, ref, (tx) =>
+      tx.insert(orders).values(
+        list.map(({ order, managedBy, triggeredAt }) => ({
+          id: order.id,
+          tenantId: ref.tenantId,
+          walletId: ref.walletId,
+          venue: scope.venue,
+          network: scope.network,
+          market: order.intent.market,
+          side: order.intent.side,
+          size: order.intent.size,
+          orderType: order.intent.type,
+          reduceOnly: order.intent.reduceOnly,
+          execution: order.execution,
+          status: order.status,
+          managedBy,
+          triggeredAt,
+          createdAt: order.updatedAt,
+          updatedAt: order.updatedAt,
+        })),
+      ),
+    );
+  }
+
+  async saveManagedState(ref: WalletRef, orderId: string, state: ManagedState): Promise<void> {
+    await withTenant(this.#db, ref, (tx) =>
+      tx
+        .update(orders)
+        .set({ engineState: state })
+        .where(and(eq(orders.id, orderId), eq(orders.walletId, ref.walletId))),
+    );
+  }
+
+  async requestCancels(ref: WalletRef, orderIds: readonly string[]): Promise<void> {
+    if (orderIds.length === 0) return;
+    await withTenant(this.#db, ref, (tx) =>
+      tx
+        .update(orders)
+        .set({ cancelRequestedAt: new Date() })
+        .where(
+          and(
+            eq(orders.walletId, ref.walletId),
+            inArray(orders.id, [...orderIds]),
+            inArray(orders.status, [...LIVE]),
+            isNull(orders.cancelRequestedAt),
+          ),
+        ),
+    );
+  }
+
+  async managedOrders(ref: WalletRef, managerIds: readonly string[]): Promise<StoredOrder[]> {
+    if (managerIds.length === 0) return [];
+    const rows = await withTenant(this.#db, ref, (tx) =>
+      tx
+        .select({ row: orders, fillIds: fillIdsOf })
+        .from(orders)
+        .where(and(eq(orders.walletId, ref.walletId), inArray(orders.managedBy, [...managerIds])))
+        .orderBy(asc(orders.createdAt), asc(orders.id)),
+    );
+    return rows.map((r) => storedOf({ ...r.row, fillIds: r.fillIds }));
+  }
+
+  async positions(ref: WalletRef, scope: VenueScope): Promise<VenuePositionRecord[]> {
+    const rows = await withTenant(this.#db, ref, (tx) =>
+      tx
+        .select()
+        .from(positions)
+        .where(
+          and(
+            eq(positions.walletId, ref.walletId),
+            eq(positions.venue, scope.venue),
+            eq(positions.network, scope.network),
+          ),
+        ),
+    );
+    return rows.map((r) => ({
+      market: r.market as AssetId,
+      size: decimal(r.size),
+      entryPrice: r.entryPrice === null ? null : decimal(r.entryPrice),
+      liquidationPrice: r.liquidationPrice === null ? null : decimal(r.liquidationPrice),
+      leverage: r.leverage ?? 1,
+    }));
   }
 
   async saveReconciliation(ref: WalletRef, scope: VenueScope, write: ReconcileWrite): Promise<void> {

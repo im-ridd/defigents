@@ -7,6 +7,7 @@ import {
   perpAssetId,
   type FundingPayment,
   type Instrument,
+  type ManagedState,
   type MarketTick,
   type OpenVenueOrder,
   type Order,
@@ -22,6 +23,7 @@ import {
   type VenueFillRecord,
   type VenueOrderRequest,
   type VenueOrderView,
+  type VenuePositionRecord,
 } from '@defigents/core';
 import { HYPERLIQUID_FEATURES } from '@defigents/hyperliquid';
 import type { TraderDeps } from '../src/deps.ts';
@@ -34,10 +36,12 @@ import {
 } from '../src/signer-client.ts';
 import type {
   Cursors,
+  EngineOrder,
   EngineStore,
   EngineWallet,
   ForeignActivity,
   ReconcileWrite,
+  SendTimes,
   StoredOrder,
   TradeEvent,
   VenueScope,
@@ -117,7 +121,7 @@ export class MemoryStore implements EngineStore {
   readonly orders = new Map<string, StoredOrder>();
   readonly fills: VenueFillRecord[] = [];
   readonly fillOwners = new Map<string, string | null>();
-  positions: VenueAccountState['positions'] = [];
+  held: VenueAccountState['positions'] = [];
   readonly funding: FundingPayment[] = [];
   readonly events: TradeEvent[] = [];
   readonly foreign: ForeignActivity[] = [];
@@ -136,9 +140,27 @@ export class MemoryStore implements EngineStore {
       crossMargin: false,
       cancelRequested: false,
       submittedAt: null,
+      managedBy: null,
+      engineState: null,
       ...rest,
     });
     return id;
+  }
+
+  /** A managed exit, as the API writes it. */
+  addManaged(
+    intent: OrderIntent,
+    extra: Partial<Omit<StoredOrder, 'order'>> & { readonly order?: Partial<Order> } = {},
+  ): string {
+    const id = this.add(intent, { mandateId: null, ...extra });
+    const stored = this.get(id);
+    this.orders.set(id, { ...stored, order: { ...stored.order, execution: 'synthetic', ...extra.order } });
+    return id;
+  }
+
+  /** Orders that belong to or wait for this one. */
+  managedBy(id: string): StoredOrder[] {
+    return [...this.orders.values()].filter((o) => o.managedBy === id);
   }
 
   get(id: string): StoredOrder {
@@ -187,7 +209,7 @@ export class MemoryStore implements EngineStore {
     return Promise.resolve({
       lastFillAt: last,
       lastFundingAt: this.funding.at(-1)?.at,
-      positions: this.positions.length,
+      positions: this.held.length,
     });
   }
 
@@ -196,12 +218,56 @@ export class MemoryStore implements EngineStore {
     return Promise.resolve(sent.length);
   }
 
-  saveOrders(_ref: WalletRef, list: readonly Order[], submittedAt?: Date): Promise<void> {
+  readonly answeredAt = new Map<string, Date>();
+  readonly triggeredAt = new Map<string, Date>();
+
+  saveOrders(_ref: WalletRef, list: readonly Order[], times: SendTimes = {}): Promise<void> {
     for (const order of list) {
       const stored = this.get(order.id);
-      this.orders.set(order.id, { ...stored, order, submittedAt: submittedAt ?? stored.submittedAt });
+      this.orders.set(order.id, { ...stored, order, submittedAt: times.submittedAt ?? stored.submittedAt });
+      if (times.answeredAt) this.answeredAt.set(order.id, times.answeredAt);
     }
     return Promise.resolve();
+  }
+
+  addOrders(_ref: WalletRef, _scope: VenueScope, list: readonly EngineOrder[]): Promise<void> {
+    for (const { order, managedBy, triggeredAt } of list) {
+      this.orders.set(order.id, {
+        order,
+        parentId: null,
+        mandateId: null,
+        leverage: null,
+        crossMargin: false,
+        cancelRequested: false,
+        submittedAt: null,
+        managedBy,
+        engineState: null,
+      });
+      this.triggeredAt.set(order.id, triggeredAt);
+    }
+    return Promise.resolve();
+  }
+
+  saveManagedState(_ref: WalletRef, id: string, state: ManagedState): Promise<void> {
+    this.orders.set(id, { ...this.get(id), engineState: state });
+    return Promise.resolve();
+  }
+
+  requestCancels(_ref: WalletRef, list: readonly string[]): Promise<void> {
+    const live = ['pending', 'submitted', 'open', 'partially_filled', 'unknown'];
+    for (const id of list) {
+      const stored = this.get(id);
+      if (live.includes(stored.order.status)) this.orders.set(id, { ...stored, cancelRequested: true });
+    }
+    return Promise.resolve();
+  }
+
+  managedOrders(_ref: WalletRef, list: readonly string[]): Promise<StoredOrder[]> {
+    return Promise.resolve([...this.orders.values()].filter((o) => o.managedBy !== null && list.includes(o.managedBy)));
+  }
+
+  positions(): Promise<VenuePositionRecord[]> {
+    return Promise.resolve([...this.held]);
   }
 
   async saveReconciliation(ref: WalletRef, scope: VenueScope, write: ReconcileWrite): Promise<void> {
@@ -211,7 +277,7 @@ export class MemoryStore implements EngineStore {
       this.fills.push(fill);
     }
     await this.saveOrders(ref, write.orders);
-    this.positions = write.positions;
+    this.held = write.positions;
     this.funding.push(...write.funding);
     await this.recordEvents(ref, scope, write.events);
   }

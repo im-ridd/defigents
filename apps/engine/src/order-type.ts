@@ -1,4 +1,4 @@
-import { decimal, type OrderType } from '@defigents/core';
+import { decimal, type ManagedState, type OrderType } from '@defigents/core';
 import { z } from 'zod';
 
 /**
@@ -22,9 +22,18 @@ export const orderTypeSchema: z.ZodType<OrderType> = z.discriminatedUnion('kind'
   }),
   z.strictObject({
     kind: z.literal('trailing'),
-    distanceBps: z.number().int().min(1).max(5000),
+    distance: z.discriminatedUnion('unit', [
+      z.strictObject({ unit: z.literal('bps'), value: z.number().int().min(1).max(5000) }),
+      z.strictObject({ unit: z.literal('price'), value: price }),
+    ]),
     activationPrice: price.nullable(),
   }),
+  z.strictObject({
+    kind: z.literal('breakeven'),
+    afterGainBps: z.number().int().min(1).max(5000),
+    offsetBps: z.number().int().min(0).max(1000),
+  }),
+  z.strictObject({ kind: z.literal('time-exit'), at: z.iso.datetime().transform((text) => new Date(text)) }),
   z.strictObject({
     kind: z.literal('twap'),
     minutes: z
@@ -34,3 +43,20 @@ export const orderTypeSchema: z.ZodType<OrderType> = z.discriminatedUnion('kind'
       .max(24 * 60),
   }),
 ]);
+
+/** A managed exit's memory as `trade_orders.engine_state` holds it; a row that does not match starts afresh. */
+const managedStateSchema = z.strictObject({
+  best: price.nullable(),
+  stop: price.nullable(),
+  placedAt: z.iso
+    .datetime()
+    .transform((text) => new Date(text))
+    .nullable(),
+  retries: z.number().int().min(0),
+});
+
+export function managedStateOf(value: unknown): ManagedState | null {
+  if (value === null || value === undefined) return null;
+  const parsed = managedStateSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}

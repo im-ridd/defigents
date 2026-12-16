@@ -323,7 +323,7 @@ describeVenueAdapterContract('in-memory test venue', {
     ),
   ]),
   orders,
-  unsupported: order(KNOWN, { kind: 'trailing', distanceBps: 100, activationPrice: null }, true),
+  unsupported: order(KNOWN, { kind: 'trailing', distance: { unit: 'bps', value: 100 }, activationPrice: null }, true),
   submitted: {
     signed: signed(placing, '0xgood'),
     fetch: replayFetch([

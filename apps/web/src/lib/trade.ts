@@ -1,8 +1,10 @@
-import type { TradeOrderView, VenueMarketView, VenuePositionView } from '@defigents/api-contract';
+import type { ProtectPositionBody, TradeOrderView, VenueMarketView, VenuePositionView } from '@defigents/api-contract';
+import { formatDateTime, formatUsd } from './format.ts';
 
 /**
- * Manual trading on Hyperliquid (Agents 3-6b), the parts the page computes: sizes from a USDC value,
- * estimates shown before the passkey, and how orders read. The API checks everything again, exactly.
+ * Manual trading on Hyperliquid (Agents 3-6b, 3-7a), the parts the page computes: sizes from a USDC
+ * value, exits as the API takes them, estimates shown before the passkey, and how orders read. The
+ * API checks everything again, exactly.
  */
 
 const LIVE: ReadonlySet<TradeOrderView['status']> = new Set([
@@ -68,6 +70,37 @@ export function sizeFromCoins(typed: string, lot: string): string | null {
   return size > 0n ? unscaled(size, decimals) : null;
 }
 
+/** A take profit step as typed: its price and the share of the position it closes. */
+export interface StepDraft {
+  /** Only for the page to tell the steps apart. */
+  id: string;
+  price: string;
+  percent: string;
+}
+
+/** The exits as typed, for a new order or for a position already open. */
+export interface ExitDraft {
+  /** One step closes everything; more need shares that add up to 100. */
+  takeProfits: StepDraft[];
+  stopLoss: string;
+  trailing: { on: boolean; unit: 'percent' | 'usdc'; value: string; activation: string };
+  breakeven: { on: boolean; percent: string };
+  /** `datetime-local` text, in the browser's time zone. */
+  closeAt: { on: boolean; at: string };
+}
+
+export const EMPTY_EXITS: ExitDraft = {
+  takeProfits: [{ id: 'tp-0', price: '', percent: '100' }],
+  stopLoss: '',
+  trailing: { on: false, unit: 'percent', value: '', activation: '' },
+  breakeven: { on: false, percent: '' },
+  closeAt: { on: false, at: '' },
+};
+
+export type ExitsBody = Omit<ProtectPositionBody, 'market'>;
+
+type Checked<T> = { value: T } | { problem: string };
+
 export interface TicketDraft {
   side: 'buy' | 'sell';
   type: 'market' | 'limit';
@@ -76,8 +109,7 @@ export interface TicketDraft {
   /** The limit, for a limit order. */
   price: string;
   leverage: number;
-  takeProfit: string;
-  stopLoss: string;
+  exits: ExitDraft;
 }
 
 export interface TicketEstimate {
@@ -111,20 +143,113 @@ export function ticketProblem(
   if (estimate === null) return draft.type === 'limit' ? 'Enter a size and a price' : 'Enter a size';
   if (estimate.value < Number(market.minNotional)) return `An order must be worth at least ${market.minNotional} USDC`;
   if (estimate.value > Number(maxValue)) return `An order may be worth at most ${maxValue} USDC for now`;
-  return exitProblem(draft, estimate.price);
+  const reference = draft.type === 'limit' ? Number(draft.price) : Number(market.mark);
+  const exits = exitsOf(draft.exits, draft.side === 'buy', reference, new Date());
+  return 'problem' in exits ? exits.problem : undefined;
 }
 
-function exitProblem(draft: TicketDraft, price: number): string | undefined {
-  const buy = draft.side === 'buy';
-  const profit = draft.takeProfit === '' ? undefined : Number(draft.takeProfit);
-  const stop = draft.stopLoss === '' ? undefined : Number(draft.stopLoss);
-  if (profit !== undefined && (buy ? profit <= price : profit >= price)) {
-    return `The take profit must be ${buy ? 'above' : 'below'} the entry price`;
+/** A percent typed with at most two decimals, in basis points (1.5 → 150); null when it is not one. */
+export function bpsOf(percent: string): number | null {
+  const units = scaled(percent, 2);
+  if (units === null || (percent.trim().split('.')[1]?.length ?? 0) > 2) return null;
+  return Number(units);
+}
+
+function filledSteps(steps: readonly StepDraft[]): StepDraft[] {
+  return steps.filter((step) => step.price.trim() !== '');
+}
+
+function takeProfitsOf(
+  steps: readonly StepDraft[],
+  long: boolean,
+  reference: number,
+): Checked<ExitsBody['takeProfits']> {
+  const filled = filledSteps(steps);
+  if (filled.length === 0) return { value: undefined };
+  if (filled.some((step) => (long ? Number(step.price) <= reference : Number(step.price) >= reference))) {
+    return { problem: `The take profit must be ${long ? 'above' : 'below'} the price` };
   }
-  if (stop !== undefined && (buy ? stop >= price : stop <= price)) {
-    return `The stop loss must be ${buy ? 'below' : 'above'} the entry price`;
+  if (filled.length === 1) return { value: [{ price: filled[0]?.price.trim() ?? '', percent: 100 }] };
+  const shares = filled.map((step) => Number(step.percent));
+  if (shares.some((share) => !Number.isInteger(share) || share < 1) || shares.reduce((a, b) => a + b, 0) !== 100) {
+    return { problem: 'The take profit shares must add up to 100%' };
   }
-  return undefined;
+  return { value: filled.map((step, i) => ({ price: step.price.trim(), percent: shares[i] ?? 0 })) };
+}
+
+function stopOf(stop: string, long: boolean, reference: number): Checked<string | undefined> {
+  const typed = stop.trim();
+  if (typed === '') return { value: undefined };
+  const price = Number(typed);
+  if (long ? price >= reference : price <= reference) {
+    return { problem: `The stop loss must be ${long ? 'below' : 'above'} the price` };
+  }
+  return { value: typed };
+}
+
+function trailingOf(trailing: ExitDraft['trailing'], reference: number): Checked<ExitsBody['trailing']> {
+  if (!trailing.on) return { value: undefined };
+  const activation = trailing.activation.trim() === '' ? {} : { activationPrice: trailing.activation.trim() };
+  if (trailing.unit === 'percent') {
+    const bps = bpsOf(trailing.value);
+    if (bps === null || bps < 10 || bps > 5000)
+      return { problem: 'The trailing distance must be between 0.1% and 50%' };
+    return { value: { unit: 'bps', value: bps, ...activation } };
+  }
+  const amount = Number(trailing.value);
+  if (!positive(amount) || amount >= reference) {
+    return { problem: 'The trailing distance must be above zero and below the price' };
+  }
+  return { value: { unit: 'price', value: trailing.value.trim(), ...activation } };
+}
+
+function breakevenOf(breakeven: ExitDraft['breakeven']): Checked<number | undefined> {
+  if (!breakeven.on) return { value: undefined };
+  const bps = bpsOf(breakeven.percent);
+  if (bps === null || bps <= 10 || bps > 5000) return { problem: 'The break-even gain must be between 0.11% and 50%' };
+  return { value: bps };
+}
+
+const MINUTE_MS = 60_000;
+const MAX_CLOSE_AHEAD_MS = 30 * 86_400_000;
+
+function closeAtOf(closeAt: ExitDraft['closeAt'], now: Date): Checked<string | undefined> {
+  if (!closeAt.on) return { value: undefined };
+  const at = new Date(closeAt.at);
+  const ahead = at.getTime() - now.getTime();
+  if (Number.isNaN(ahead) || ahead < MINUTE_MS || ahead > MAX_CLOSE_AHEAD_MS) {
+    return { problem: 'The closing time must be between a minute and 30 days from now' };
+  }
+  return { value: at.toISOString() };
+}
+
+/**
+ * The exits as the API takes them, or what is wrong with them. `reference` is the price the
+ * position starts from: the limit, or the mark.
+ */
+export function exitsOf(draft: ExitDraft, long: boolean, reference: number, now: Date): Checked<ExitsBody> {
+  const takeProfits = takeProfitsOf(draft.takeProfits, long, reference);
+  if ('problem' in takeProfits) return takeProfits;
+  const stopLoss = stopOf(draft.stopLoss, long, reference);
+  if ('problem' in stopLoss) return stopLoss;
+  const trailing = trailingOf(draft.trailing, reference);
+  if ('problem' in trailing) return trailing;
+  const breakeven = breakevenOf(draft.breakeven);
+  if ('problem' in breakeven) return breakeven;
+  const closeAt = closeAtOf(draft.closeAt, now);
+  if ('problem' in closeAt) return closeAt;
+  const body: ExitsBody = {};
+  if (takeProfits.value) body.takeProfits = takeProfits.value;
+  if (stopLoss.value !== undefined) body.stopLoss = stopLoss.value;
+  if (trailing.value) body.trailing = trailing.value;
+  if (breakeven.value !== undefined) body.breakevenAfterBps = breakeven.value;
+  if (closeAt.value !== undefined) body.closeAt = closeAt.value;
+  return { value: body };
+}
+
+/** At least one exit is asked. */
+export function hasExits(body: ExitsBody): boolean {
+  return Object.keys(body).length > 0;
 }
 
 /** How far the mark is from the liquidation price, in percent of the mark; null without one. */
@@ -142,23 +267,99 @@ const TYPE_LABEL: Readonly<Record<TradeOrderView['type'], string>> = {
   limit: 'Limit',
   'take-profit': 'Take profit',
   stop: 'Stop loss',
+  trailing: 'Trailing stop',
+  breakeven: 'Break-even stop',
+  'time-exit': 'Close',
 };
 
 export function orderTypeLabel(order: TradeOrderView): string {
   return TYPE_LABEL[order.type];
 }
 
+/** The exits the engine keeps itself, through a stop or a close it places on the venue. */
+export function isManaged(order: TradeOrderView): boolean {
+  return order.type === 'trailing' || order.type === 'breakeven' || order.type === 'time-exit';
+}
+
+function stopNow(order: TradeOrderView): string {
+  return order.currentStop === null ? '' : ` · stop now ${formatUsd(order.currentStop)}`;
+}
+
+/** What follows the type: its price, its distance, its time. */
+export function orderDetail(order: TradeOrderView): string {
+  switch (order.type) {
+    case 'market':
+      return '';
+    case 'limit':
+      return `at ${formatUsd(order.price)}`;
+    case 'take-profit':
+    case 'stop':
+      return `at ${formatUsd(order.triggerPrice)}`;
+    case 'trailing': {
+      const trail = order.trailing;
+      if (trail === null) return '';
+      const distance = trail.unit === 'bps' ? `${Number(trail.value) / 100}%` : formatUsd(trail.value);
+      const start = trail.activationPrice === null ? '' : ` from ${formatUsd(trail.activationPrice)}`;
+      return `${distance} behind${start}${stopNow(order)}`;
+    }
+    case 'breakeven':
+      return `after +${(order.breakevenAfterBps ?? 0) / 100}%${stopNow(order)}`;
+    case 'time-exit':
+      return `at ${formatDateTime(order.closeAt)}`;
+  }
+}
+
+/**
+ * Orders as the list shows them: the stops and closes the engine placed for a managed exit are not
+ * rows of their own; the exit shows the latest one's timings.
+ */
+export function groupOrders(orders: readonly TradeOrderView[]): {
+  rows: TradeOrderView[];
+  latestCarrier: ReadonlyMap<string, TradeOrderView>;
+} {
+  const managed = new Set(orders.filter(isManaged).map((o) => o.id));
+  const latestCarrier = new Map<string, TradeOrderView>();
+  const rows: TradeOrderView[] = [];
+  // Newest first: the first carrier met is the latest.
+  for (const order of orders) {
+    if (order.managedBy !== null && managed.has(order.managedBy)) {
+      if (!latestCarrier.has(order.managedBy)) latestCarrier.set(order.managedBy, order);
+    } else {
+      rows.push(order);
+    }
+  }
+  return { rows, latestCarrier };
+}
+
+function seconds(ms: number): string {
+  return `${(ms / 1000).toFixed(2)} s`;
+}
+
+/** How fast it went: from seeing the condition to the send, and from the send to the venue's answer. */
+export function latencyText(order: TradeOrderView): string {
+  const parts: string[] = [];
+  if (order.triggerMs !== null) parts.push(`triggered → sent ${seconds(order.triggerMs)}`);
+  if (order.sendMs !== null) parts.push(`answered in ${seconds(order.sendMs)}`);
+  return parts.join(' · ');
+}
+
 export type OrderTone = 'neutral' | 'good' | 'warn' | 'bad';
+
+function openLabel(order: TradeOrderView): string {
+  if (isManaged(order)) return 'Watching';
+  return order.type === 'market' || order.type === 'limit' ? 'Open' : 'Waiting';
+}
 
 /** The order's state as the page says it. */
 export function orderState(order: TradeOrderView): { label: string; tone: OrderTone } {
   if (order.cancelRequested && isLive(order)) return { label: 'Cancelling', tone: 'warn' };
   switch (order.status) {
     case 'pending':
+      return { label: order.managedBy === null ? 'Sending' : 'After the fill', tone: 'neutral' };
     case 'submitted':
       return { label: 'Sending', tone: 'neutral' };
     case 'open':
-      return { label: order.type === 'market' || order.type === 'limit' ? 'Open' : 'Waiting', tone: 'neutral' };
+      return { label: openLabel(order), tone: 'neutral' };
     case 'partially_filled':
       return { label: 'Partly filled', tone: 'good' };
     case 'unknown':

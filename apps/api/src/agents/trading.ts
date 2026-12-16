@@ -3,21 +3,28 @@ import type {
   ClosePositionBody,
   PlacedOrderResponse,
   PlaceOrderBody,
+  ProtectPositionBody,
   TradeOrdersResponse,
   VenueMarketsResponse,
 } from '@defigents/api-contract';
 import {
   buildTicket,
+  checkCloseAt,
   compareDecimals,
   decimal,
   DEFAULT_TICKET_OPTIONS,
   HYPERLIQUID,
   InvalidOrderError,
+  isManagedType,
+  protectPosition,
   ticketMandate,
   type AssetId,
   type DecimalString,
+  type ExitInput,
   type Instrument,
+  type OrderIntent,
   type Ticket,
+  type TicketExit,
 } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import type { ReadVenueMarketsResult, VenueMarketResult } from '@defigents/jobs';
@@ -82,6 +89,51 @@ function abs(value: DecimalString): DecimalString {
   return value.startsWith('-') ? decimal(value.slice(1)) : value;
 }
 
+type ExitFields = Pick<PlaceOrderBody, 'takeProfits' | 'stopLoss' | 'trailing' | 'breakevenAfterBps' | 'closeAt'>;
+
+const optionalDecimal = (text: string | undefined): DecimalString | undefined =>
+  text === undefined ? undefined : decimal(text);
+
+/** The exits asked in a body, the closing time checked against now. */
+function exitInput(body: ExitFields, now: Date): ExitInput {
+  const closeAt = body.closeAt === undefined ? undefined : new Date(body.closeAt);
+  if (closeAt !== undefined) checkCloseAt(closeAt, now);
+  const { trailing } = body;
+  return {
+    takeProfits: body.takeProfits?.map((step) => ({ price: decimal(step.price), percent: step.percent })),
+    stopLoss: optionalDecimal(body.stopLoss),
+    trailing:
+      trailing === undefined
+        ? undefined
+        : {
+            distance:
+              trailing.unit === 'bps'
+                ? { unit: 'bps', value: trailing.value }
+                : { unit: 'price', value: decimal(trailing.value) },
+            activationPrice: optionalDecimal(trailing.activationPrice),
+          },
+    breakevenAfterBps: body.breakevenAfterBps,
+    closeAt,
+  };
+}
+
+function executionOf(intent: OrderIntent): 'native' | 'synthetic' {
+  return isManagedType(intent.type) ? 'synthetic' : 'native';
+}
+
+/** Exits as rows: sent with the entry, waiting for it to fill, or (no entry) on their own. */
+function exitOrders(exits: readonly TicketExit[], entryId: string | null): NewTradeOrder[] {
+  return exits.map((exit) => ({
+    id: randomUUID(),
+    intent: exit.intent,
+    parentId: exit.withEntry ? entryId : null,
+    managedBy: exit.withEntry ? null : entryId,
+    leverage: null,
+    execution: executionOf(exit.intent),
+    inMandate: exit.withEntry,
+  }));
+}
+
 /**
  * Manual orders on Hyperliquid (Agents 3-6b, ADR 0042). An order that opens risk asks for a fresh
  * passkey and carries a one-time mandate: the signer signs that order and nothing else. Closing and
@@ -141,18 +193,25 @@ export class TradingService {
       side: body.side,
       size: decimal(body.size),
       kind: body.type,
-      limitPrice: body.price === undefined ? undefined : decimal(body.price),
+      limitPrice: optionalDecimal(body.price),
       postOnly: body.postOnly,
-      takeProfit: body.takeProfit === undefined ? undefined : decimal(body.takeProfit),
-      stopLoss: body.stopLoss === undefined ? undefined : decimal(body.stopLoss),
       reduceOnly: false,
+      ...exitInput(body, this.#now()),
     });
     this.#checkValue(instrument, ticket);
     const mandate = ticketMandate(randomUUID(), instrument, ticket, leverage, this.#later(MANDATE_TTL_MS));
     const entryId = randomUUID();
     const orders: NewTradeOrder[] = [
-      { id: entryId, intent: ticket.entry, parentId: null, leverage },
-      ...ticket.exits.map((intent) => ({ id: randomUUID(), intent, parentId: entryId, leverage: null })),
+      {
+        id: entryId,
+        intent: ticket.entry,
+        parentId: null,
+        managedBy: null,
+        leverage,
+        execution: 'native',
+        inMandate: true,
+      },
+      ...exitOrders(ticket.exits, entryId),
     ];
     const rows = await this.#deps.repository.place(ctx, {
       walletId,
@@ -198,13 +257,7 @@ export class TradingService {
   ): Promise<PlacedOrderResponse> {
     const ctx = await this.#deps.access.manager(session, tenantId, false);
     const wallet = await this.#wallet(ctx, walletId);
-    const account = await this.#deps.gateway.account({
-      venue: HYPERLIQUID,
-      network: this.#deps.network,
-      account: wallet.evmAddress,
-    });
-    const position = account.positions.find((p) => p.asset === body.market);
-    if (!position) throw new NotFoundError('There is no position on this market');
+    const position = await this.#position(wallet.evmAddress, body.market);
     const { instrument, mark } = await this.#market(body.market);
     const ticket = buildTicket(instrument, mark, {
       side: position.side === 'long' ? 'sell' : 'buy',
@@ -217,11 +270,59 @@ export class TradingService {
       walletId,
       network: this.#deps.network,
       mandate: null,
-      orders: [{ id, intent: ticket.entry, parentId: null, leverage: null }],
+      orders: [
+        {
+          id,
+          intent: ticket.entry,
+          parentId: null,
+          managedBy: null,
+          leverage: null,
+          execution: 'native',
+          inMandate: false,
+        },
+      ],
       audit: {
         action: 'agents.trading.close',
         target: walletId,
         data: { orderId: id, market: instrument.market, side: ticket.entry.side, size: ticket.entry.size },
+      },
+      alert: null,
+    });
+    await this.#wake(ctx, walletId);
+    return { orders: rows.map(tradeOrderView) };
+  }
+
+  /**
+   * Exits added to a position already open: a stop, take profits, the exits the engine keeps. They
+   * only reduce it: no passkey, allowed while paused.
+   */
+  async protect(
+    session: SessionContext,
+    tenantId: string,
+    walletId: string,
+    body: ProtectPositionBody,
+  ): Promise<PlacedOrderResponse> {
+    const ctx = await this.#deps.access.manager(session, tenantId, false);
+    const wallet = await this.#wallet(ctx, walletId);
+    await this.#requireTrading(ctx, walletId);
+    const position = await this.#position(wallet.evmAddress, body.market);
+    const { instrument, mark } = await this.#market(body.market);
+    const exits = protectPosition(
+      instrument,
+      mark,
+      { side: position.side, size: abs(decimal(position.size)) },
+      exitInput(body, this.#now()),
+    );
+    const orders = exitOrders(exits, null);
+    const rows = await this.#deps.repository.place(ctx, {
+      walletId,
+      network: this.#deps.network,
+      mandate: null,
+      orders,
+      audit: {
+        action: 'agents.trading.protect',
+        target: walletId,
+        data: { market: instrument.market, orderIds: orders.map((o) => o.id) },
       },
       alert: null,
     });
@@ -239,6 +340,13 @@ export class TradingService {
     });
     if (rows.length === 0) throw new NotFoundError('There is no open order with this id');
     await this.#wake(ctx, walletId);
+  }
+
+  async #position(account: string, market: string) {
+    const overview = await this.#deps.gateway.account({ venue: HYPERLIQUID, network: this.#deps.network, account });
+    const position = overview.positions.find((p) => p.asset === market);
+    if (!position) throw new NotFoundError('There is no position on this market');
+    return position;
   }
 
   async #wake(ctx: TenantContext, walletId: string): Promise<void> {

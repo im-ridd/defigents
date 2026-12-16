@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTicket, InvalidOrderError, ticketMandate } from './ticket.ts';
+import { buildTicket, checkCloseAt, InvalidOrderError, protectPosition, ticketMandate } from './ticket.ts';
 import { BTC, BTC_PERP, d } from './trading-fixtures.test-support.ts';
 
 const MARK = d('100000');
@@ -25,34 +25,146 @@ describe('buildTicket', () => {
       kind: 'limit',
       limitPrice: d('101234.56'),
       postOnly: true,
-      takeProfit: d('90000'),
+      takeProfits: [{ price: d('90000'), percent: 100 }],
       stopLoss: d('110000'),
       reduceOnly: false,
     });
     expect(ticket.entry.type).toEqual({ kind: 'limit', price: '101235', timeInForce: 'post-only' });
-    expect(ticket.exits).toEqual([
-      expect.objectContaining({
-        side: 'buy',
-        reduceOnly: true,
-        type: { kind: 'trigger', trigger: 'take-profit', triggerPrice: '90000', worstPrice: '94500' },
-      }),
-      expect.objectContaining({
-        side: 'buy',
-        reduceOnly: true,
-        type: { kind: 'trigger', trigger: 'stop', triggerPrice: '110000', worstPrice: '115500' },
-      }),
+    expect(ticket.exits).toMatchObject([
+      {
+        withEntry: true,
+        intent: {
+          side: 'buy',
+          size: '0.001',
+          reduceOnly: true,
+          type: { kind: 'trigger', trigger: 'take-profit', triggerPrice: '90000', worstPrice: '94500' },
+        },
+      },
+      {
+        withEntry: true,
+        intent: {
+          side: 'buy',
+          reduceOnly: true,
+          type: { kind: 'trigger', trigger: 'stop', triggerPrice: '110000', worstPrice: '115500' },
+        },
+      },
     ]);
   });
 
   it('refuses exits on the wrong side of the price, sizes below the lot and a missing limit', () => {
     const buy = { side: 'buy' as const, size: d('0.001'), kind: 'market' as const, reduceOnly: false };
-    expect(() => buildTicket(BTC_PERP, MARK, { ...buy, takeProfit: d('99000') })).toThrow(/above the price/);
+    expect(() => buildTicket(BTC_PERP, MARK, { ...buy, takeProfits: [{ price: d('99000'), percent: 100 }] })).toThrow(
+      /above the price/,
+    );
     expect(() => buildTicket(BTC_PERP, MARK, { ...buy, stopLoss: d('101000') })).toThrow(/below the price/);
     expect(() => buildTicket(BTC_PERP, MARK, { ...buy, size: d('0.000001') })).toThrow(InvalidOrderError);
     expect(() => buildTicket(BTC_PERP, MARK, { ...buy, kind: 'limit' })).toThrow(/limit price/);
     expect(() => buildTicket(BTC_PERP, MARK, { ...buy, reduceOnly: true, stopLoss: d('90000') })).toThrow(
       /closing order/,
     );
+  });
+
+  it('splits the take profit in steps sent after the fill, the last one taking what is left', () => {
+    const ticket = buildTicket(BTC_PERP, MARK, {
+      side: 'buy',
+      size: d('0.00101'),
+      kind: 'market',
+      reduceOnly: false,
+      takeProfits: [
+        { price: d('105000'), percent: 33 },
+        { price: d('110000'), percent: 67 },
+      ],
+      stopLoss: d('95000'),
+    });
+    expect(ticket.exits.map((e) => [e.intent.size, e.withEntry, e.intent.type.kind])).toEqual([
+      ['0.00033', false, 'trigger'],
+      ['0.00068', false, 'trigger'],
+      ['0.00101', true, 'trigger'],
+    ]);
+  });
+
+  it('refuses steps that do not add up, are too many or worth too little', () => {
+    const buy = { side: 'buy' as const, size: d('0.001'), kind: 'market' as const, reduceOnly: false };
+    const step = (price: string, percent: number) => ({ price: d(price), percent });
+    expect(() => buildTicket(BTC_PERP, MARK, { ...buy, takeProfits: [step('105000', 50)] })).toThrow(/100%/);
+    expect(() => buildTicket(BTC_PERP, MARK, { ...buy, takeProfits: [step('105000', 95), step('110000', 5)] })).toThrow(
+      /at least 10 USDC/,
+    );
+    const five = Array.from({ length: 5 }, (_, i) => step(String(105000 + i * 1000), 20));
+    expect(() => buildTicket(BTC_PERP, MARK, { ...buy, size: d('0.01'), takeProfits: five })).toThrow(/At most 4/);
+  });
+
+  it('adds the exits the engine manages: trailing, break-even and a time exit', () => {
+    const closeAt = new Date('2026-12-17T10:00:00Z');
+    const ticket = buildTicket(BTC_PERP, MARK, {
+      side: 'sell',
+      size: d('0.001'),
+      kind: 'market',
+      reduceOnly: false,
+      trailing: { distance: { unit: 'price', value: d('1500') }, activationPrice: d('98000.04') },
+      breakevenAfterBps: 150,
+      closeAt,
+    });
+    expect(ticket.exits).toMatchObject([
+      {
+        withEntry: false,
+        intent: {
+          side: 'buy',
+          size: '0.001',
+          reduceOnly: true,
+          type: { kind: 'trailing', distance: { unit: 'price', value: '1500' }, activationPrice: '98000' },
+        },
+      },
+      { withEntry: false, intent: { type: { kind: 'breakeven', afterGainBps: 150, offsetBps: 10 } } },
+      { withEntry: false, intent: { type: { kind: 'time-exit', at: closeAt } } },
+    ]);
+  });
+
+  it('refuses a trailing distance or a break-even gain out of bounds', () => {
+    const buy = { side: 'buy' as const, size: d('0.001'), kind: 'market' as const, reduceOnly: false };
+    expect(() => buildTicket(BTC_PERP, MARK, { ...buy, trailing: { distance: { unit: 'bps', value: 5 } } })).toThrow(
+      /trailing distance/,
+    );
+    expect(() =>
+      buildTicket(BTC_PERP, MARK, { ...buy, trailing: { distance: { unit: 'price', value: d('100000') } } }),
+    ).toThrow(/trailing distance/);
+    expect(() => buildTicket(BTC_PERP, MARK, { ...buy, breakevenAfterBps: 10 })).toThrow(/break-even/);
+  });
+});
+
+describe('protectPosition', () => {
+  it('makes exits for an open short, each on its own', () => {
+    const exits = protectPosition(
+      BTC_PERP,
+      MARK,
+      { side: 'short', size: d('0.002') },
+      { stopLoss: d('103000'), takeProfits: [{ price: d('95000'), percent: 100 }] },
+    );
+    expect(exits.map((e) => [e.intent.side, e.intent.size, e.withEntry])).toEqual([
+      ['buy', '0.002', false],
+      ['buy', '0.002', false],
+    ]);
+  });
+
+  it('needs at least one exit, on the right side of the mark', () => {
+    const long = { side: 'long' as const, size: d('0.002') };
+    expect(() => protectPosition(BTC_PERP, MARK, long, {})).toThrow(/at least one exit/);
+    expect(() => protectPosition(BTC_PERP, MARK, long, { stopLoss: d('101000') })).toThrow(/below the price/);
+  });
+});
+
+describe('checkCloseAt', () => {
+  const now = new Date('2026-12-16T10:00:00Z');
+  it('takes a time between a minute and 30 days ahead', () => {
+    expect(() => {
+      checkCloseAt(new Date('2026-12-16T11:00:00Z'), now);
+    }).not.toThrow();
+    expect(() => {
+      checkCloseAt(new Date('2026-12-16T10:00:30Z'), now);
+    }).toThrow(InvalidOrderError);
+    expect(() => {
+      checkCloseAt(new Date('2027-02-16T10:00:00Z'), now);
+    }).toThrow(InvalidOrderError);
   });
 });
 

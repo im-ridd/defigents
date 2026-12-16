@@ -86,6 +86,8 @@ function orderPrice(intent: OrderIntent, mark: DecimalString | undefined): Decim
     case 'trigger':
       return intent.type.worstPrice;
     case 'trailing':
+    case 'breakeven':
+    case 'time-exit':
     case 'twap':
       return mark;
   }
@@ -163,6 +165,8 @@ function pricesOf(intent: OrderIntent): readonly DecimalString[] {
       return [intent.type.triggerPrice, intent.type.worstPrice];
     case 'trailing':
       return intent.type.activationPrice === null ? [] : [intent.type.activationPrice];
+    case 'breakeven':
+    case 'time-exit':
     case 'twap':
       return [];
   }

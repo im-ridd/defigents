@@ -7,12 +7,18 @@ import type { WalletRef } from './store.ts';
  * busy are merged: ten wake-ups during a send make one more round, not ten.
  */
 
-export type WalletTask = 'send' | 'reconcile';
+export type WalletTask = 'send' | 'manage' | 'reconcile';
+
+/** Sending first (an order waiting is the user waiting), then the managed exits, then reading. */
+const PRIORITY: readonly WalletTask[] = ['send', 'manage', 'reconcile'];
 
 export interface WalletWork {
   /** True when an order or a cancel went to the venue (a quick reconciliation follows). */
   send(): Promise<boolean>;
-  reconcile(): Promise<void>;
+  /** True when a managed exit placed or cancelled something (a send follows). */
+  manage(): Promise<boolean>;
+  /** True when it asked for cancels (a send follows). */
+  reconcile(): Promise<boolean>;
 }
 
 export class WalletRunner {
@@ -42,8 +48,7 @@ export class WalletRunner {
   }
 
   #next(): WalletTask | undefined {
-    // Sending first: an order waiting is the user waiting.
-    const task = this.#wanted.has('send') ? 'send' : this.#wanted.values().next().value;
+    const task = PRIORITY.find((t) => this.#wanted.has(t));
     if (task !== undefined) this.#wanted.delete(task);
     return task;
   }
@@ -55,8 +60,11 @@ export class WalletRunner {
         return;
       }
       try {
-        if (task === 'reconcile') await this.#work.reconcile();
-        else if (await this.#work.send()) this.#wanted.add('reconcile');
+        if (task === 'send') {
+          if (await this.#work.send()) this.#wanted.add('reconcile');
+        } else if (await this.#work[task]()) {
+          this.#wanted.add('send');
+        }
       } catch (error) {
         log.warn(`${task} failed`, { walletId: this.ref.walletId, error: errorText(error) });
       }

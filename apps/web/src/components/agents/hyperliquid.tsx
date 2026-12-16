@@ -4,6 +4,7 @@ import type {
   AgentsStatusResponse,
   ManagedWalletView,
   PlaceOrderBody,
+  ProtectPositionBody,
   TradeOrderView,
   VenueAccountResponse,
   VenueMarketView,
@@ -19,6 +20,7 @@ import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { coinOf, isLive, liquidationDistance } from '@/lib/trade.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { GLASS } from './look.tsx';
+import { ProtectSheet } from './exits.tsx';
 import { OrdersList, TradeSheet } from './trade.tsx';
 
 /** USDC on Hyperliquid and on Arbitrum. */
@@ -96,15 +98,20 @@ function LiquidationNote({
   );
 }
 
+/** What can be done to a position from here; absent when nothing (trading off, wallet removed). */
+interface PositionActions {
+  close: (market: string) => Promise<void>;
+  protect: (market: string) => void;
+}
+
 function PositionRow({
   position,
   mark,
-  onClose,
+  actions,
 }: Readonly<{
   position: VenuePositionView;
   mark: string | null;
-  /** Absent when it cannot be closed from here. */
-  onClose: (() => Promise<void>) | undefined;
+  actions: PositionActions | undefined;
 }>): JSX.Element {
   const coin = coinOf(position.market);
   const pnl = Number(position.unrealizedPnl);
@@ -125,7 +132,19 @@ function PositionRow({
           {formatUsd(position.unrealizedPnl)}
         </span>
         <LiquidationNote position={position} mark={mark} />
-        {onClose ? <CloseButton onClose={onClose} /> : null}
+        {actions ? (
+          <span className="flex gap-1">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                actions.protect(position.market);
+              }}
+            >
+              Protect
+            </Button>
+            <CloseButton onClose={() => actions.close(position.market)} />
+          </span>
+        ) : null}
       </span>
     </li>
   );
@@ -212,22 +231,17 @@ function FundsGuide({
 function Positions({
   account,
   marks,
-  onClose,
+  actions,
 }: Readonly<{
   account: VenueAccountResponse;
   marks: ReadonlyMap<string, string | null>;
-  onClose: ((market: string) => Promise<void>) | undefined;
+  actions: PositionActions | undefined;
 }>): JSX.Element {
   if (account.positions.length === 0) return <p className="text-sm text-zinc-500">No open positions.</p>;
   return (
     <ul className="divide-y divide-zinc-800">
       {account.positions.map((p) => (
-        <PositionRow
-          key={p.market}
-          position={p}
-          mark={marks.get(p.market) ?? null}
-          onClose={onClose ? () => onClose(p.market) : undefined}
-        />
+        <PositionRow key={p.market} position={p} mark={marks.get(p.market) ?? null} actions={actions} />
       ))}
     </ul>
   );
@@ -303,14 +317,14 @@ function AccountBody({
   status,
   marks,
   actions,
-  onClosePosition,
+  positionActions,
 }: Readonly<{
   account: VenueAccountResponse;
   wallet: ManagedWalletView;
   status: AgentsStatusResponse;
   marks: ReadonlyMap<string, string | null>;
   actions: AccountActions;
-  onClosePosition: (market: string) => Promise<void>;
+  positionActions: PositionActions;
 }>): JSX.Element {
   const canReduce = blockOf('reduce', wallet, status) === undefined && account.trading === 'enabled';
   return (
@@ -321,7 +335,7 @@ function AccountBody({
         <Figure label="Margin used" value={formatUsd(account.marginUsed)} />
         <Figure label="Spot USDC" value={formatUsd(account.spotUsdc)} />
       </div>
-      <Positions account={account} marks={marks} onClose={canReduce ? onClosePosition : undefined} />
+      <Positions account={account} marks={marks} actions={canReduce ? positionActions : undefined} />
       {account.trading === 'enabled' && account.tradingKeyExpiresAt ? (
         <p className="text-xs text-zinc-500">
           The trading key is valid until {formatDate(account.tradingKeyExpiresAt)}. It can place orders, never withdraw.
@@ -377,10 +391,11 @@ function useOrders(
 }
 
 /**
- * The wallet's account on Hyperliquid (Agents 3-5, 3-6b): what it holds, its positions and orders,
- * and whether the signer's trading key may trade for it. Enabling trading, depositing, withdrawing
- * and placing an order ask for the passkey; closing a position and cancelling an order do not, as
- * they only lower the risk. Deposits and withdrawals show up among the wallet's sends.
+ * The wallet's account on Hyperliquid (Agents 3-5, 3-6b, 3-7a): what it holds, its positions and
+ * orders, and whether the signer's trading key may trade for it. Enabling trading, depositing,
+ * withdrawing and placing an order ask for the passkey; closing or protecting a position and
+ * cancelling an order do not, as they only lower the risk. Deposits and withdrawals show up among
+ * the wallet's sends.
  */
 export function HyperliquidCard({
   tenantId,
@@ -401,6 +416,8 @@ export function HyperliquidCard({
   const reload = account.reload;
   const orders = useOrders(tenantId, wallet.id, reload);
   const [open, setOpen] = useState<Move | 'trade' | null>(null);
+  /** The market of the position whose exits are being set. */
+  const [protecting, setProtecting] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const enable = (): void => {
@@ -439,6 +456,15 @@ export function HyperliquidCard({
       setError(errorMessage(failure));
     }
   };
+  const protect = async (body: ProtectPositionBody): Promise<void> => {
+    await api.protectHyperliquidPosition(tenantId, wallet.id, body);
+    setProtecting(null);
+    await orders.reload();
+  };
+  const openProtect = (market: string): void => {
+    setProtecting(market);
+    void markets.reload();
+  };
   const cancel = async (orderId: string): Promise<void> => {
     await api.cancelHyperliquidOrder(tenantId, wallet.id, orderId);
     await orders.reload();
@@ -448,6 +474,7 @@ export function HyperliquidCard({
     void markets.reload();
   };
   const data = account.data;
+  const protectedPosition = data?.positions.find((p) => p.market === protecting);
   return (
     <section className={cn(GLASS, 'space-y-4 p-4 sm:p-6')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -467,7 +494,7 @@ export function HyperliquidCard({
           status={status}
           marks={marksOf(markets.data?.markets)}
           actions={{ busy, onEnable: enable, onOpen: setOpen, onTrade: openTrade }}
-          onClosePosition={closePosition}
+          positionActions={{ close: closePosition, protect: openProtect }}
         />
       ) : null}
       {orders.orders ? (
@@ -495,6 +522,16 @@ export function HyperliquidCard({
             setOpen(null);
           }}
           onPlace={place}
+        />
+      ) : null}
+      {protectedPosition ? (
+        <ProtectSheet
+          position={protectedPosition}
+          market={markets.data?.markets.find((m) => m.market === protectedPosition.market)}
+          onClose={() => {
+            setProtecting(null);
+          }}
+          onProtect={protect}
         />
       ) : null}
       {open === 'trade' && markets.data === undefined && markets.error !== undefined ? (

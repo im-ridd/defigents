@@ -8,16 +8,24 @@ import { formatAmount, formatTime, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import {
   coinOf,
+  EMPTY_EXITS,
   estimateTicket,
+  exitsOf,
+  groupOrders,
   isLive,
+  isManaged,
+  latencyText,
+  orderDetail,
   orderState,
   orderTypeLabel,
   sizeFromCoins,
   sizeFromValue,
   ticketProblem,
+  type ExitDraft,
   type TicketDraft,
   type TicketEstimate,
 } from '@/lib/trade.ts';
+import { ExitFields } from './exits.tsx';
 import { SELECT } from './parts.tsx';
 
 type SizeUnit = 'usdc' | 'coin';
@@ -41,8 +49,7 @@ interface FormState {
   price: string;
   postOnly: boolean;
   leverage: number;
-  takeProfit: string;
-  stopLoss: string;
+  exits: ExitDraft;
 }
 
 function sizeOf(form: FormState, market: VenueMarketView): string | null {
@@ -58,12 +65,15 @@ function draftOf(form: FormState, size: string | null): TicketDraft {
     size: size ?? '',
     price: form.price,
     leverage: form.leverage,
-    takeProfit: form.takeProfit.trim(),
-    stopLoss: form.stopLoss.trim(),
+    exits: form.exits,
   };
 }
 
-function bodyOf(form: FormState, draft: TicketDraft): PlaceOrderBody {
+/** The order as the API takes it; null while something is wrong (the page says what). */
+function bodyOf(form: FormState, draft: TicketDraft, market: VenueMarketView): PlaceOrderBody | null {
+  const reference = form.type === 'limit' ? Number(form.price) : Number(market.mark);
+  const exits = exitsOf(form.exits, form.side === 'buy', reference, new Date());
+  if ('problem' in exits) return null;
   return {
     market: form.market,
     side: form.side,
@@ -71,8 +81,7 @@ function bodyOf(form: FormState, draft: TicketDraft): PlaceOrderBody {
     type: form.type,
     ...(form.type === 'limit' ? { price: form.price.trim(), postOnly: form.postOnly } : { postOnly: false }),
     leverage: form.leverage,
-    ...(draft.takeProfit === '' ? {} : { takeProfit: draft.takeProfit }),
-    ...(draft.stopLoss === '' ? {} : { stopLoss: draft.stopLoss }),
+    ...exits.value,
   };
 }
 
@@ -155,36 +164,6 @@ function Summary({
   );
 }
 
-function ExitFields({
-  form,
-  onChange,
-}: Readonly<{ form: FormState; onChange: (patch: Partial<FormState>) => void }>): JSX.Element {
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      <Field
-        label="Take profit"
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder="Optional"
-        value={form.takeProfit}
-        onChange={(event) => {
-          onChange({ takeProfit: event.target.value });
-        }}
-      />
-      <Field
-        label="Stop loss"
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder="Optional"
-        value={form.stopLoss}
-        onChange={(event) => {
-          onChange({ stopLoss: event.target.value });
-        }}
-      />
-    </div>
-  );
-}
-
 function PriceFields({
   form,
   onChange,
@@ -216,8 +195,9 @@ function PriceFields({
 }
 
 /**
- * A new order on Hyperliquid: an entry at the market or at a limit, with a take profit and a stop
- * held by the venue. The engine sends it a moment after the passkey confirms it.
+ * A new order on Hyperliquid: an entry at the market or at a limit, with its exits (take profits in
+ * steps and a stop held by the venue, the exits the engine keeps). The engine sends it a moment
+ * after the passkey confirms it.
  */
 export function TradeSheet({
   markets,
@@ -238,8 +218,7 @@ export function TradeSheet({
     price: '',
     postOnly: false,
     leverage: Math.min(DEFAULT_LEVERAGE, first?.maxLeverage ?? 1),
-    takeProfit: '',
-    stopLoss: '',
+    exits: EMPTY_EXITS,
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -260,9 +239,11 @@ export function TradeSheet({
   const estimate = market.mark === null ? null : estimateTicket(draft, market.mark, markets.slippageBps);
   const problem = ticketProblem(draft, market, estimate, markets.maxOrderNotional);
   const submit = (): void => {
+    const body = bodyOf(form, draft, market);
+    if (body === null) return;
     setBusy(true);
     setError(null);
-    onPlace(bodyOf(form, draft))
+    onPlace(body)
       .catch((failure: unknown) => {
         setError(errorMessage(failure));
       })
@@ -331,7 +312,12 @@ export function TradeSheet({
             patch({ leverage });
           }}
         />
-        <ExitFields form={form} onChange={patch} />
+        <ExitFields
+          draft={form.exits}
+          onChange={(change) => {
+            setForm((previous) => ({ ...previous, exits: { ...previous.exits, ...change } }));
+          }}
+        />
         <Summary estimate={estimate} coin={coin} size={size} maxValue={markets.maxOrderNotional} />
         {typed && problem ? <Alert tone="warning">{problem}</Alert> : null}
         {error ? <Alert tone="error">{error}</Alert> : null}
@@ -354,44 +340,59 @@ export function TradeSheet({
 
 function OrderRow({
   order,
+  carrier,
   canCancel,
   onCancel,
-}: Readonly<{ order: TradeOrderView; canCancel: boolean; onCancel: (id: string) => void }>): JSX.Element {
+}: Readonly<{
+  order: TradeOrderView;
+  /** For an exit the engine keeps: the latest stop or close it placed. */
+  carrier: TradeOrderView | undefined;
+  canCancel: boolean;
+  onCancel: (id: string) => void;
+}>): JSX.Element {
   const state = orderState(order);
   const live = isLive(order);
-  const price = order.triggerPrice ?? order.price;
+  const timing = latencyText(carrier ?? order);
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-      <span className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className={cn('font-medium', order.side === 'buy' ? 'text-emerald-300' : 'text-red-300')}>
-          {order.side === 'buy' ? 'Buy' : 'Sell'}
-        </span>
-        <span className="text-zinc-100 tabular-nums">
-          {formatAmount(order.size)} {coinOf(order.market)}
-        </span>
-        <span className="text-zinc-400">
-          {orderTypeLabel(order)} {order.type === 'market' ? '' : `at ${formatUsd(price)}`}
-        </span>
-        <Badge tone={state.tone}>{state.label}</Badge>
-      </span>
-      <span className="flex items-center gap-3 text-xs text-zinc-500">
-        {order.reason && !live ? (
-          <span className="max-w-48 truncate" title={order.reason}>
-            {order.reason}
+    <li className="space-y-0.5 py-2 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className={cn('font-medium', order.side === 'buy' ? 'text-emerald-300' : 'text-red-300')}>
+            {order.side === 'buy' ? 'Buy' : 'Sell'}
           </span>
-        ) : null}
-        <span className="tabular-nums">{formatTime(order.createdAt)}</span>
-        {live && canCancel && !order.cancelRequested ? (
-          <Button
-            variant="ghost"
-            onClick={() => {
-              onCancel(order.id);
-            }}
-          >
-            Cancel
-          </Button>
-        ) : null}
-      </span>
+          <span className="text-zinc-100 tabular-nums">
+            {formatAmount(order.size)} {coinOf(order.market)}
+          </span>
+          <span className="text-zinc-400">
+            {orderTypeLabel(order)} {orderDetail(order)}
+          </span>
+          <Badge tone={state.tone}>{state.label}</Badge>
+        </span>
+        <span className="flex items-center gap-3 text-xs text-zinc-500">
+          {order.reason && !live ? (
+            <span className="max-w-48 truncate" title={order.reason}>
+              {order.reason}
+            </span>
+          ) : null}
+          <span className="tabular-nums">{formatTime(order.createdAt)}</span>
+          {live && canCancel && !order.cancelRequested ? (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                onCancel(order.id);
+              }}
+            >
+              Cancel
+            </Button>
+          ) : null}
+        </span>
+      </div>
+      {timing === '' ? null : (
+        <p className="text-xs text-zinc-500 tabular-nums">
+          {isManaged(order) ? 'Last stop: ' : ''}
+          {timing}
+        </p>
+      )}
     </li>
   );
 }
@@ -411,8 +412,9 @@ export function OrdersList({
   const [allPast, setAllPast] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (orders.length === 0) return null;
-  const live = orders.filter(isLive);
-  const past = orders.filter((o) => !isLive(o));
+  const { rows, latestCarrier } = groupOrders(orders);
+  const live = rows.filter(isLive);
+  const past = rows.filter((o) => !isLive(o));
   const shownPast = allPast ? past : past.slice(0, PAST_SHOWN);
   const cancel = (id: string): void => {
     setError(null);
@@ -427,7 +429,7 @@ export function OrdersList({
       {live.length > 0 ? (
         <ul className="divide-y divide-zinc-800">
           {live.map((o) => (
-            <OrderRow key={o.id} order={o} canCancel={canCancel} onCancel={cancel} />
+            <OrderRow key={o.id} order={o} carrier={latestCarrier.get(o.id)} canCancel={canCancel} onCancel={cancel} />
           ))}
         </ul>
       ) : (
@@ -437,7 +439,7 @@ export function OrdersList({
         <div>
           <ul className="divide-y divide-zinc-800 opacity-80">
             {shownPast.map((o) => (
-              <OrderRow key={o.id} order={o} canCancel={false} onCancel={cancel} />
+              <OrderRow key={o.id} order={o} carrier={latestCarrier.get(o.id)} canCancel={false} onCancel={cancel} />
             ))}
           </ul>
           <ShowMore

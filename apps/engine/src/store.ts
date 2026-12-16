@@ -1,6 +1,7 @@
 import type {
   ChainId,
   FundingPayment,
+  ManagedState,
   Order,
   OurOrders,
   OwnedFill,
@@ -44,6 +45,24 @@ export interface StoredOrder {
   readonly crossMargin: boolean;
   readonly cancelRequested: boolean;
   readonly submittedAt: Date | null;
+  /** The order it waits for (an entry) or belongs to (a managed exit): `managed_by`. */
+  readonly managedBy: string | null;
+  /** A managed exit's memory; null until it has some. */
+  readonly engineState: ManagedState | null;
+}
+
+/** A stop or close the engine places for a managed exit. */
+export interface EngineOrder {
+  readonly order: Order;
+  readonly managedBy: string;
+  /** When the engine saw the condition. */
+  readonly triggeredAt: Date;
+}
+
+/** When an order left and when the venue answered (the send latency). */
+export interface SendTimes {
+  readonly submittedAt?: Date | undefined;
+  readonly answeredAt?: Date | undefined;
 }
 
 export type TradeEventKind =
@@ -96,8 +115,17 @@ export interface EngineStore {
   cursors(ref: WalletRef, scope: VenueScope): Promise<Cursors>;
   /** Orders sent in the minute before `now` (the risk engine's rate). */
   sentSince(ref: WalletRef, scope: VenueScope, since: Date): Promise<number>;
-  /** New states of orders; `submittedAt` is set on those that just left. */
-  saveOrders(ref: WalletRef, orders: readonly Order[], submittedAt?: Date): Promise<void>;
+  /** New states of orders; the times are set on those that just left or were answered. */
+  saveOrders(ref: WalletRef, orders: readonly Order[], times?: SendTimes): Promise<void>;
+  /** Orders the engine places itself, as `pending`: the sender sends them. */
+  addOrders(ref: WalletRef, scope: VenueScope, orders: readonly EngineOrder[]): Promise<void>;
+  saveManagedState(ref: WalletRef, orderId: string, state: ManagedState): Promise<void>;
+  /** Asks for these orders to be cancelled (the sender sends the cancels). */
+  requestCancels(ref: WalletRef, orderIds: readonly string[]): Promise<void>;
+  /** Every order, live or not, that waits for or belongs to one of these. */
+  managedOrders(ref: WalletRef, managerIds: readonly string[]): Promise<StoredOrder[]>;
+  /** The venue's positions as the last reconciliation stored them. */
+  positions(ref: WalletRef, scope: VenueScope): Promise<VenuePositionRecord[]>;
   saveReconciliation(ref: WalletRef, scope: VenueScope, write: ReconcileWrite): Promise<void>;
   recordEvents(ref: WalletRef, scope: VenueScope, events: readonly TradeEvent[]): Promise<void>;
   /**

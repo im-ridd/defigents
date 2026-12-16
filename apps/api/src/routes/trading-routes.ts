@@ -3,6 +3,7 @@ import {
   managedWalletParams,
   placedOrderResponse,
   placeOrderBody,
+  protectPositionBody,
   tradeOrderParams,
   tradeOrdersResponse,
   venueMarketsResponse,
@@ -15,7 +16,7 @@ import { requireSession } from '../http/session.ts';
 
 const ok = z.object({ ok: z.literal(true) });
 
-/** Manual trading on Hyperliquid (Agents 3-6b): the API writes orders, the engine sends them. */
+/** Manual trading on Hyperliquid (Agents 3-6b, 3-7a): the API writes orders, the engine sends them. */
 export function registerTradingRoutes(
   app: FastifyInstance,
   trading: TradingService,
@@ -50,6 +51,17 @@ export function registerTradingRoutes(
     async (request, reply) => {
       const { tenantId, walletId } = request.params;
       const placed = await trading.close(requireSession(request), tenantId, walletId, request.body);
+      return reply.code(201).send(placed);
+    },
+  );
+  typed.post(
+    `${hyperliquid}/positions/protect`,
+    {
+      schema: { tags, params: managedWalletParams, body: protectPositionBody, response: { 201: placedOrderResponse } },
+    },
+    async (request, reply) => {
+      const { tenantId, walletId } = request.params;
+      const placed = await trading.protect(requireSession(request), tenantId, walletId, request.body);
       return reply.code(201).send(placed);
     },
   );

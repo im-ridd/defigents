@@ -8,6 +8,7 @@ import type {
   VenueMarketsResponse,
 } from '@defigents/api-contract';
 import { createTelegramLinkCode, dueAlerts, linkTelegramChat, schema, withTenant, withUser } from '@defigents/db';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { EngineWaker } from '../src/agents/trading.ts';
 import { FakeVenueGateway } from './support/fake-network.ts';
@@ -152,7 +153,7 @@ describe('manual trading on Hyperliquid (Agents 3-6b)', () => {
       size: '0.001',
       type: 'market',
       leverage: 20,
-      takeProfit: '110000',
+      takeProfits: [{ price: '110000', percent: 100 }],
       stopLoss: '95000',
     });
     const [entry, ...exits] = orders;
@@ -233,7 +234,14 @@ describe('manual trading on Hyperliquid (Agents 3-6b)', () => {
     const small = await place({ ...base, size: '0.00005' });
     expectStatus(small, 422);
     expect(errorCode(small)).toBe('INVALID_ORDER');
-    expect(errorCode(await place({ ...base, size: '0.001', takeProfit: '90000' }))).toBe('INVALID_ORDER');
+    expect(errorCode(await place({ ...base, size: '0.001', takeProfits: [{ price: '90000', percent: 100 }] }))).toBe(
+      'INVALID_ORDER',
+    );
+    const past = new Date(Date.now() - 60_000).toISOString();
+    expect(errorCode(await place({ ...base, size: '0.001', closeAt: past }))).toBe('INVALID_ORDER');
+    expect(errorCode(await place({ ...base, size: '0.001', trailing: { unit: 'bps', value: 5 } }))).toBe(
+      'INVALID_INPUT',
+    );
     expect(errorCode(await place({ ...base, size: '0.001', type: 'limit' }))).toBe('INVALID_INPUT');
     expect(errorCode(await place({ ...base, size: '1', market: 'venue:hyperliquid/perp:QUIET' }))).toBe(
       'INVALID_ORDER',
@@ -280,5 +288,125 @@ describe('manual trading on Hyperliquid (Agents 3-6b)', () => {
     ).toBe('NOT_FOUND');
     expect(await auditActions()).toContain('agents.trading.close');
     expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/resume`, {}), 200);
+  });
+});
+
+describe('exits the engine keeps (Agents 3-7a)', () => {
+  async function rows(): Promise<(typeof schema.tradeOrders.$inferSelect)[]> {
+    return withTenant(t.database.db, { tenantId: tenant }, (tx) => tx.select().from(schema.tradeOrders));
+  }
+
+  it('writes take profit steps and managed exits that wait for the entry, outside its mandate', async () => {
+    const closeAt = new Date(Date.now() + 3_600_000).toISOString();
+    const [entry, ...exits] = await placed({
+      market: BTC,
+      side: 'buy',
+      size: '0.002',
+      type: 'market',
+      leverage: 5,
+      takeProfits: [
+        { price: '105000', percent: 50 },
+        { price: '110000', percent: 50 },
+      ],
+      stopLoss: '95000',
+      trailing: { unit: 'bps', value: 150, activationPrice: '102000' },
+      breakevenAfterBps: 100,
+      closeAt,
+    });
+    expect(exits.map((e) => [e.type, e.size, e.parentId, e.managedBy, e.price === null])).toEqual([
+      ['take-profit', '0.001', null, entry?.id, false],
+      ['take-profit', '0.001', null, entry?.id, false],
+      ['stop', '0.002', entry?.id, null, false],
+      ['trailing', '0.002', null, entry?.id, true],
+      ['breakeven', '0.002', null, entry?.id, true],
+      ['time-exit', '0.002', null, entry?.id, true],
+    ]);
+    expect(exits[3]?.trailing).toEqual({ unit: 'bps', value: '150', activationPrice: '102000' });
+    expect(exits[4]?.breakevenAfterBps).toBe(100);
+    expect(exits[5]?.closeAt).toBe(closeAt);
+
+    const stored = new Map((await rows()).map((r) => [r.id, r]));
+    expect(stored.get(entry?.id ?? '')?.mandateId).not.toBeNull();
+    expect(stored.get(exits[2]?.id ?? '')?.mandateId).not.toBeNull();
+    expect(exits.filter((e) => e.parentId === null).map((e) => stored.get(e.id)?.mandateId)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
+    expect(exits.slice(3).map((e) => stored.get(e.id)?.execution)).toEqual(['synthetic', 'synthetic', 'synthetic']);
+
+    // Cancelling the entry takes everything that waits for it.
+    expectStatus(await alice.client.post(`${hyperliquid()}/orders/${entry?.id ?? ''}/cancel`, {}), 200);
+    const after = await rows();
+    expect(exits.every((e) => after.find((r) => r.id === e.id)?.cancelRequestedAt !== null)).toBe(true);
+  });
+
+  it('protects an open position without a passkey check, also while paused', async () => {
+    expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/pause`, {}), 200);
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    const protect = (body: Record<string, unknown>) =>
+      later.post(`${hyperliquid()}/positions/protect`, { market: BTC, ...body });
+    const response = await protect({ stopLoss: '95000', trailing: { unit: 'price', value: '1500' } });
+    expectStatus(response, 201);
+    expect(
+      (response.body as PlacedOrderResponse).orders.map((o) => [o.type, o.side, o.size, o.parentId, o.managedBy]),
+    ).toEqual([
+      ['stop', 'sell', '0.002', null, null],
+      ['trailing', 'sell', '0.002', null, null],
+    ]);
+    expect(errorCode(await protect({}))).toBe('INVALID_ORDER');
+    expect(errorCode(await protect({ stopLoss: '101000' }))).toBe('INVALID_ORDER');
+    expect(errorCode(await protect({ market: 'venue:hyperliquid/perp:ETH', stopLoss: '1' }))).toBe('NOT_FOUND');
+    expect(await auditActions()).toContain('agents.trading.protect');
+    expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/resume`, {}), 200);
+  });
+
+  it('shows where the engine keeps the stop and how fast it went, not the stops it replaced', async () => {
+    const [, trailing] = await placed({
+      market: BTC,
+      side: 'buy',
+      size: '0.001',
+      type: 'market',
+      leverage: 2,
+      trailing: { unit: 'bps', value: 100 },
+    });
+    const managedBy = trailing?.id ?? '';
+    const t0 = new Date('2026-12-16T10:00:00Z');
+    const at = (ms: number): Date => new Date(t0.getTime() + ms);
+    const carrier = (id: string, status: string, triggerPrice: string) => ({
+      id,
+      tenantId: tenant,
+      walletId: wallet.id,
+      venue: 'venue:hyperliquid',
+      network: 'mainnet',
+      market: BTC,
+      side: 'sell',
+      size: '0.001',
+      orderType: { kind: 'trigger', trigger: 'stop', triggerPrice, worstPrice: '90000' },
+      reduceOnly: true,
+      execution: 'native',
+      status,
+      managedBy,
+      triggeredAt: at(0),
+      submittedAt: at(800),
+      answeredAt: at(1100),
+    });
+    const replaced = crypto.randomUUID();
+    const current = crypto.randomUUID();
+    await withTenant(t.database.db, { tenantId: tenant }, async (tx) => {
+      await tx
+        .insert(schema.tradeOrders)
+        .values([carrier(replaced, 'cancelled', '99000'), carrier(current, 'open', '99990')]);
+      await tx
+        .update(schema.tradeOrders)
+        .set({ engineState: { best: '101000', stop: '99990', placedAt: at(0).toISOString(), retries: 0 } })
+        .where(eq(schema.tradeOrders.id, managedBy));
+    });
+    const orders = ((await alice.client.get(`${hyperliquid()}/orders`)).body as TradeOrdersResponse).orders;
+    expect(orders.some((o) => o.id === replaced)).toBe(false);
+    expect(orders.find((o) => o.id === current)).toMatchObject({ managedBy, sendMs: 300, triggerMs: 800 });
+    expect(orders.find((o) => o.id === managedBy)).toMatchObject({ type: 'trailing', currentStop: '99990' });
   });
 });

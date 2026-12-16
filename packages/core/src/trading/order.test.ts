@@ -23,7 +23,7 @@ const submitted = () => run(fresh(), { type: 'submitted', at, sendBy });
 
 describe('execution', () => {
   const none = { ...HYPERLIQUID_FEATURES, postOnly: false, triggers: false, trailing: false, twap: false };
-  const trailing = { kind: 'trailing', distanceBps: 100, activationPrice: null } as const;
+  const trailing = { kind: 'trailing', distance: { unit: 'bps', value: 100 }, activationPrice: null } as const;
   const stop = { kind: 'trigger', trigger: 'stop', triggerPrice: d('90000'), worstPrice: d('89000') } as const;
 
   it('keeps on the venue what the venue can hold', () => {
@@ -36,6 +36,14 @@ describe('execution', () => {
     expect(chooseExecution(trailing, true, none)).toBe('synthetic');
     expect(chooseExecution(stop, true, none)).toBe('synthetic');
     expect(chooseExecution({ kind: 'market', worstPrice: d('1') }, false, none)).toBe('native');
+  });
+
+  it('manages break-even stops and time exits itself, only to reduce', () => {
+    const breakeven = { kind: 'breakeven', afterGainBps: 100, offsetBps: 10 } as const;
+    const timeExit = { kind: 'time-exit', at } as const;
+    expect(chooseExecution(breakeven, true, HYPERLIQUID_FEATURES)).toBe('synthetic');
+    expect(chooseExecution(timeExit, true, HYPERLIQUID_FEATURES)).toBe('synthetic');
+    expect(chooseExecution(timeExit, false, HYPERLIQUID_FEATURES)).toBeNull();
   });
 
   it('cannot fake post-only, a TWAP or reduce-only', () => {

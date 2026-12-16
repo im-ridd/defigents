@@ -14,6 +14,10 @@ export type TimeInForce = 'gtc' | 'ioc' | 'post-only';
 
 export type TriggerKind = 'take-profit' | 'stop';
 
+/** How far a trailing stop stays from the best price: a share of it (basis points) or a fixed amount. */
+export type TrailDistance =
+  { readonly unit: 'bps'; readonly value: number } | { readonly unit: 'price'; readonly value: DecimalString };
+
 export type OrderType =
   | { readonly kind: 'limit'; readonly price: DecimalString; readonly timeInForce: TimeInForce }
   /** Sent as an IOC limit at the worst price accepted: a venue "market" order has no bound. */
@@ -26,7 +30,14 @@ export type OrderType =
       readonly worstPrice: DecimalString;
     }
   /** A stop that follows the best mark since it started (or since the activation price) by a distance. */
-  | { readonly kind: 'trailing'; readonly distanceBps: number; readonly activationPrice: DecimalString | null }
+  | { readonly kind: 'trailing'; readonly distance: TrailDistance; readonly activationPrice: DecimalString | null }
+  /**
+   * A stop moved to the entry price (past it by `offsetBps`, for the fees) once the position gains
+   * `afterGainBps`.
+   */
+  | { readonly kind: 'breakeven'; readonly afterGainBps: number; readonly offsetBps: number }
+  /** Closes the position at a set time. */
+  | { readonly kind: 'time-exit'; readonly at: Date }
   | { readonly kind: 'twap'; readonly minutes: number };
 
 export type OrderKind = OrderType['kind'];
@@ -78,6 +89,10 @@ export function chooseExecution(type: OrderType, reduceOnly: boolean, features: 
       return features.triggers ? 'native' : 'synthetic';
     case 'trailing':
       return features.trailing ? 'native' : 'synthetic';
+    case 'breakeven':
+    case 'time-exit':
+      // No venue holds these: the engine watches and places a stop or a close when the time comes.
+      return reduceOnly ? 'synthetic' : null;
     case 'twap':
       return features.twap ? 'native' : null;
   }

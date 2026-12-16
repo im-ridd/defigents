@@ -220,7 +220,7 @@ describe('Reconciler', () => {
     h.at(later(2_000));
     await reconciler.run();
     expect(h.store.get(id).order).toMatchObject({ status: 'partially_filled', filled: d('0.001') });
-    expect(h.store.positions).toHaveLength(1);
+    expect(h.store.held).toHaveLength(1);
 
     h.venue.open = [];
     h.venue.fillList = [...h.venue.fillList, fill('f2', h.store.get(id), '0.001', later(3_000))];
@@ -369,9 +369,10 @@ describe('WalletRunner', () => {
           done.push('send');
           return done.length === 1;
         },
+        manage: () => Promise.resolve(false),
         reconcile: () => {
           done.push('reconcile');
-          return Promise.resolve();
+          return Promise.resolve(false);
         },
       },
       () => true,
@@ -388,7 +389,11 @@ describe('WalletRunner', () => {
     let calls = 0;
     const runner = new WalletRunner(
       REF,
-      { send: () => Promise.resolve(Boolean(++calls)), reconcile: () => Promise.resolve() },
+      {
+        send: () => Promise.resolve(Boolean(++calls)),
+        manage: () => Promise.resolve(false),
+        reconcile: () => Promise.resolve(false),
+      },
       () => false,
     );
     runner.request('send');
@@ -416,7 +421,15 @@ describe('Supervisor', () => {
         const record = { valid, tasks: [] as string[] };
         runners.push(record);
         return Object.assign(
-          new WalletRunner(ref, { send: () => Promise.resolve(false), reconcile: () => Promise.resolve() }, valid),
+          new WalletRunner(
+            ref,
+            {
+              send: () => Promise.resolve(false),
+              manage: () => Promise.resolve(false),
+              reconcile: () => Promise.resolve(false),
+            },
+            valid,
+          ),
           {
             request: (task: string) => record.tasks.push(task),
           },

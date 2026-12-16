@@ -156,7 +156,12 @@ describe('HyperliquidVenue actions (built, never signed)', () => {
   });
 
   it('refuses what it cannot hold: trailing, children out of place, another market', () => {
-    const trailing = request(STOP, 'sell', { kind: 'trailing', distanceBps: 100, activationPrice: null }, true);
+    const trailing = request(
+      STOP,
+      'sell',
+      { kind: 'trailing', distance: { unit: 'bps', value: 100 }, activationPrice: null },
+      true,
+    );
     expect(() => quiet.orderAction([trailing], recordedAt)).toThrow(VenueRefusedError);
     expect(() => quiet.orderAction([takeProfit, entry], recordedAt)).toThrow(/after their entry/);
     const opening = request(TAKE_PROFIT, 'sell', trigger('take-profit', '108000', '107000'), false, ENTRY);
@@ -309,7 +314,12 @@ describeVenueAdapterContract('HyperliquidVenue', {
   instruments: replayFetch(fixture.exchanges),
   marks: replayFetch(market.exchanges),
   orders: [entry, takeProfit, stop],
-  unsupported: request(STOP, 'sell', { kind: 'trailing', distanceBps: 100, activationPrice: null }, true),
+  unsupported: request(
+    STOP,
+    'sell',
+    { kind: 'trailing', distance: { unit: 'bps', value: 100 }, activationPrice: null },
+    true,
+  ),
   submitted: {
     signed: signedOf(execution.submitted),
     fetch: replayFetch([execution.submitted]),

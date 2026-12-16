@@ -5,8 +5,8 @@ import type { WalletRef } from './store.ts';
 /**
  * The engine's wallets (ADR 0042): it holds a lease on each one it serves and renews them all
  * together; a wallet whose lease is not renewed in time is left alone, so two engines never send
- * for the same wallet. Wakes the wallets when an order comes, every few seconds anyway, and for a
- * reconciliation on its own clock.
+ * for the same wallet. Wakes the wallets when an order comes, every few seconds anyway, every second
+ * for the managed exits, and for a reconciliation on its own clock.
  */
 
 export interface LeaseStore {
@@ -23,12 +23,15 @@ export interface SupervisorOptions {
   readonly claimEveryMs?: number;
   /** New orders are found this often even without a wake-up. */
   readonly pollMs?: number;
+  /** Managed exits look at the price this often. */
+  readonly manageMs?: number;
   readonly reconcileMs: number;
 }
 
 const TTL_SECONDS = 60;
 const CLAIM_EVERY_MS = 20_000;
 const POLL_MS = 5_000;
+const MANAGE_MS = 1_000;
 /** Sending stops this long before the lease ends: a send in progress has time to finish. */
 const SAFETY_MS = 15_000;
 
@@ -67,6 +70,9 @@ export class Supervisor {
     every(this.#options.claimEveryMs ?? CLAIM_EVERY_MS, () => void this.claim());
     every(this.#options.pollMs ?? POLL_MS, () => {
       for (const runner of this.#runners.values()) runner.request('send');
+    });
+    every(this.#options.manageMs ?? MANAGE_MS, () => {
+      for (const runner of this.#runners.values()) runner.request('manage');
     });
     every(this.#options.reconcileMs, () => {
       this.reconcileAll();

@@ -4,7 +4,9 @@ import {
   decimal,
   eventsOfLookup,
   OrderStateError,
+  orphanedExits,
   reconcile,
+  type ArmedExit,
   type FundingPayment,
   type Order,
   type OrderEvent,
@@ -29,6 +31,24 @@ const FIRST_LOOK_BACK_MS = 24 * 3_600_000;
 const FUNDING_EVERY_MS = 10 * 60_000;
 /** Lookups by id cost weight: the rest wait for the next reconciliation. */
 const MAX_LOOKUPS = 10;
+
+/** Statuses of an order on the venue: resting, or waiting for its trigger. */
+const ON_VENUE = new Set(['open', 'partially_filled']);
+
+/**
+ * Exits that were live before this reconciliation read the account: managed exits armed, and stops
+ * or take profits standing on their own. Those sent with their entry are the venue's to cancel.
+ */
+function armedExits(live: readonly StoredOrder[]): ArmedExit[] {
+  return live
+    .filter((o) => {
+      const { order } = o;
+      if (!order.intent.reduceOnly || o.cancelRequested) return false;
+      if (order.execution === 'synthetic') return order.status === 'open';
+      return o.parentId === null && ON_VENUE.has(order.status);
+    })
+    .map((o) => ({ id: o.order.id, market: o.order.intent.market, side: o.order.intent.side }));
+}
 
 /** Nothing can have happened on an account without money, positions or orders. */
 function isIdle(account: VenueAccountState, live: readonly StoredOrder[], storedPositions: number): boolean {
@@ -93,15 +113,17 @@ export class Reconciler {
     this.#ref = ref;
   }
 
-  async run(): Promise<void> {
+  /** True when it asked for cancels (exits left without a position): a send round follows. */
+  async run(): Promise<boolean> {
     const { store, venue } = this.#deps;
     const scope = scopeOf(this.#deps);
     const wallet = await store.wallet(this.#ref);
-    if (!wallet) return;
+    if (!wallet) return false;
+    // Read before the account: an exit armed now was armed when the account was read.
     const live = await store.liveOrders(this.#ref, scope);
     const cursors = await store.cursors(this.#ref, scope);
     const account = await venue.account(wallet.address);
-    if (isIdle(account, live, cursors.positions)) return;
+    if (isIdle(account, live, cursors.positions)) return false;
 
     const now = this.#deps.now();
     const sent = earliest(...live.map((o) => o.submittedAt));
@@ -146,6 +168,33 @@ export class Reconciler {
         venueName: this.#deps.venueName,
       });
     }
+    return this.#endOrphans(live, orphanedExits(armedExits(live), account.positions), now);
+  }
+
+  /**
+   * One cancels the other, for any venue: exits whose position is gone end. A managed exit ends here
+   * (it is not on the venue), with its stop; the others are cancelled on the venue.
+   */
+  async #endOrphans(live: readonly StoredOrder[], ids: readonly string[], now: Date): Promise<boolean> {
+    if (ids.length === 0) return false;
+    const { store } = this.#deps;
+    const ended = new Set(ids);
+    const managed = live.filter((o) => ended.has(o.order.id) && o.order.execution === 'synthetic');
+    await store.saveOrders(
+      this.#ref,
+      managed.map((o) => ({ ...o.order, status: 'cancelled', reason: 'the position is closed', updatedAt: now })),
+    );
+    const managedIds = new Set(managed.map((o) => o.order.id));
+    const onVenue = live.filter(
+      (o) =>
+        o.order.execution === 'native' &&
+        (ended.has(o.order.id) || (o.managedBy !== null && managedIds.has(o.managedBy))),
+    );
+    await store.requestCancels(
+      this.#ref,
+      onVenue.map((o) => o.order.id),
+    );
+    return true;
   }
 
   /** Orders the venue no longer lists, one by one by their id: closed, or never arrived. */

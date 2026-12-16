@@ -33,6 +33,7 @@ import {
   type VenueMarketsResponse,
   type PlacedOrderResponse,
   type PlaceOrderBody,
+  type ProtectPositionBody,
   type TradeOrdersResponse,
   type WithdrawalAddressesResponse,
   type WithdrawalAddressView,
@@ -496,6 +497,18 @@ export const api = {
       `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/positions/close`,
       placedOrderResponse,
       { market },
+    ),
+  /** Exits added to a position already open (Agents 3-7a): no passkey, they only reduce it. */
+  protectHyperliquidPosition: (
+    tenantId: string,
+    walletId: string,
+    body: ProtectPositionBody,
+  ): Promise<PlacedOrderResponse> =>
+    request(
+      'POST',
+      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/positions/protect`,
+      placedOrderResponse,
+      body,
     ),
   cancelHyperliquidOrder: (tenantId: string, walletId: string, orderId: string): Promise<unknown> =>
     request(

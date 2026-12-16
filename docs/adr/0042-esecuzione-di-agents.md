@@ -292,6 +292,22 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
   del biglietto è in `core`, uguale per API e motore.
 - **Un avviso per ogni ordine nuovo** (`agents.trading.order`): chi non l'ha fatto mette in pausa.
 
+### Note dalle uscite gestite (3-7a, 2026-12-16)
+- **Ogni uscita gestita lavora con un ordine vero sulla piattaforma** (uno stop, o un market reduce-only per
+  l'uscita a tempo) che il motore piazza e sostituisce. Lo stop nuovo va prima; il vecchio si cancella solo quando
+  il nuovo risulta aperto. Se il motore si ferma, l'ultimo stop piazzato resta su Hyperliquid.
+- **Niente modifiche al signer**: sono tutti ordini reduce-only, che il signer firma senza mandato anche in pausa.
+  Per questo il blocco non riavvia il signer.
+- **Spostamenti limitati** (almeno 0,2% e al più ogni 30 s): Hyperliquid conta le azioni per indirizzo e uno stop
+  che insegue ogni tick consumerebbe il budget.
+- **OCO per qualunque piattaforma**: quando la riconciliazione trova la posizione chiusa, le uscite armate prima di
+  leggere il conto si chiudono (le gestite qui, le altre con una cancellazione). Quelle agganciate all'entrata le
+  cancella Hyperliquid da sé.
+- **Più take profit = scalini dopo l'esecuzione**: mandati da soli quando l'entrata è eseguita, cancellati se non
+  si è eseguita. Da verificare sulla mainnet se Hyperliquid accetta più figli `normalTpsl`: se sì, si possono
+  agganciare tutti.
+- **Uscite su posizioni già aperte** (`protect`): senza passkey e anche in pausa, come Close.
+
 ## Alternative scartate
 - **Chiave di sola operatività nel motore** (ADR 0040 com'era): qualche millisecondo in meno per ordine, ma un
   motore compromesso userebbe la chiave senza limiti.

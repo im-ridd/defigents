@@ -207,6 +207,17 @@ export const tradeOrders = pgTable(
     cancelRequestedAt: timestamp('cancel_requested_at', { withTimezone: true }),
     /** A take profit or stop sent together with its entry (same action). */
     parentId: uuid('parent_order_id'),
+    /**
+     * The order this one waits for or belongs to (3-7a): a take profit step or a managed exit waits
+     * for its entry to fill; a stop or close the engine placed belongs to its managed exit.
+     */
+    managedBy: uuid('managed_by'),
+    /** What the engine remembers of a managed exit between rounds (best price, stop placed). */
+    engineState: jsonb('engine_state'),
+    /** For an order the engine placed: when it saw the condition (the trigger-to-send latency). */
+    triggeredAt: timestamp('triggered_at', { withTimezone: true }),
+    /** When the venue answered the send (the send latency). */
+    answeredAt: timestamp('answered_at', { withTimezone: true }),
     mandateId: uuid('mandate_id').references(() => tradeMandates.id, { onDelete: 'set null' }),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -220,6 +231,12 @@ export const tradeOrders = pgTable(
       foreignColumns: [managedWallets.tenantId, managedWallets.id],
     }).onDelete('cascade'),
     foreignKey({ name: 'trade_orders_parent_fk', columns: [t.parentId], foreignColumns: [t.id] }).onDelete('cascade'),
+    foreignKey({ name: 'trade_orders_managed_by_fk', columns: [t.managedBy], foreignColumns: [t.id] }).onDelete(
+      'cascade',
+    ),
+    index('trade_orders_managed_by_idx')
+      .on(t.managedBy)
+      .where(sql`${t.managedBy} IS NOT NULL`),
     index('trade_orders_wallet_idx').on(t.tenantId, t.walletId, t.createdAt),
     index('trade_orders_live_idx')
       .on(t.tenantId, t.walletId)
