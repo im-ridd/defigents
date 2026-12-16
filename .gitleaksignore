@@ -45,3 +45,32 @@ cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/
 # asset namespace on the same line (checked 2026-12-15). Not a secret; the lines were rewritten in 3-4.
 807293dc576f197fd8b753b02ed638069bad2af6:packages/core/src/trading/mandate.test.ts:generic-api-key:82
 807293dc576f197fd8b753b02ed638069bad2af6:packages/providers/src/testing/contracts-trading.test.ts:generic-api-key:368
+# Public token contracts and mints of Agents 3-8 (checked 2026-12-16): USDC and WETH on Arbitrum
+# (0xaf88…5831, 0x82af…bab1), USDC, USDT and JUP mints on Solana, and a public Jupiter AMM pool (ammKey) in
+# the recorded route, flagged as generic-api-key by the token/tokenIn key names. Not secrets.
+55e58d3516cdd9e81703ff4519f288584ad1f887:packages/core/src/trading/swap-tokens.ts:generic-api-key:156
+55e58d3516cdd9e81703ff4519f288584ad1f887:packages/core/src/trading/swap-tokens.ts:generic-api-key:161
+55e58d3516cdd9e81703ff4519f288584ad1f887:packages/core/src/trading/swap-tokens.ts:generic-api-key:166
+425ebf6088402f04ac61d6e3df7a57eac29b217a:apps/engine/test/swaps.test.ts:generic-api-key:193
+425ebf6088402f04ac61d6e3df7a57eac29b217a:apps/worker/src/jobs/swap-jobs.test.ts:generic-api-key:21
+45c34d53747f02d160b493b76d130840aa9e574f:apps/signer/src/swaps/swap-signer.test.ts:generic-api-key:35
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/velora.json:generic-api-key:15
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/velora.json:generic-api-key:26
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/velora.json:generic-api-key:46
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/velora.json:generic-api-key:47
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/velora.json:generic-api-key:80
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/velora.json:generic-api-key:97
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/velora.json:generic-api-key:104
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/velora.json:generic-api-key:124
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/velora.json:generic-api-key:125
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/kyberswap.json:generic-api-key:16
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/kyberswap.json:generic-api-key:36
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/kyberswap.json:generic-api-key:37
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/kyberswap.json:generic-api-key:52
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/kyberswap.json:generic-api-key:53
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/kyberswap.json:generic-api-key:97
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/kyberswap.json:generic-api-key:113
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/kyberswap.json:generic-api-key:114
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/kyberswap.json:generic-api-key:129
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/kyberswap.json:generic-api-key:130
+45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/jupiter.json:generic-api-key:25
