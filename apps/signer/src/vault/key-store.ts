@@ -1,5 +1,9 @@
 import type { PlatformKeyRecord } from '../keys/index.ts';
+import type { PriceRecord, SwapMandateRecord } from '../swaps/policy.ts';
 import type { MandateRecord, SignedSoFar } from '../venues/policy.ts';
+
+/** A row of `trade_mandates`: orders on a venue, or swaps on a chain. */
+export type StoredMandate = MandateRecord | SwapMandateRecord;
 
 /** The platform key's stored record (ADR 0041): never the key or the passphrase. */
 export type PlatformRecord = PlatformKeyRecord;
@@ -46,16 +50,28 @@ export interface StoredVenueKey extends StoredKey {
 }
 
 export type VenuePurpose =
-  'venue-order' | 'venue-cancel' | 'venue-agent' | 'venue-withdraw' | 'venue-deposit' | 'venue-transfer';
+  | 'venue-order'
+  | 'venue-cancel'
+  | 'venue-agent'
+  | 'venue-withdraw'
+  | 'venue-deposit'
+  | 'venue-transfer'
+  | 'swap'
+  | 'approve';
 
-/** One signature on a venue, written before it leaves the signer. */
+/**
+ * One signature on a venue or a chain (swaps: `venue` is the chain's CAIP-2, `network` mainnet),
+ * written before it leaves the signer.
+ */
 export interface SignatureRecord {
   ref: VenueRef;
   purpose: VenuePurpose;
   mandateId: string | null;
-  /** Orders that open risk, and their value in units of 10^-18 of the quote currency. */
+  /** Orders or swaps that open risk, and their value in units of 10^-18 of USDC (USD for swaps). */
   opening: number;
   notional: bigint;
+  /** What a swap sold, in base units of the mandate's sell asset; zero for anything else. */
+  amount: bigint;
   at: Date;
 }
 
@@ -83,9 +99,11 @@ export interface KeyStore {
   readVenueKey(ref: VenueRef): Promise<StoredVenueKey | undefined>;
   /** Stores a new trading key; the active one, if any, becomes `replaced` (never used again). */
   replaceVenueKey(ref: VenueRef, key: StoredVenueKey): Promise<void>;
-  readMandate(id: string): Promise<MandateRecord | undefined>;
+  readMandate(id: string): Promise<StoredMandate | undefined>;
   /** What was signed in the mandate (null: none), and for the wallet over 24 hours and a minute. */
-  signedSoFar(ref: VenueRef, mandateId: string | null, now: Date): Promise<SignedSoFar>;
+  signedSoFar(ref: WalletRef, mandateId: string | null, now: Date): Promise<SignedSoFar>;
+  /** The newest price of each asset with its decimals (assets without a price are left out). */
+  latestPrices(assets: readonly string[]): Promise<Map<string, PriceRecord>>;
   recordSignature(record: SignatureRecord): Promise<void>;
   /** The next nonce of a signing address: above the last one given, and at least `floor`. */
   nextNonce(ref: Pick<VenueRef, 'venue' | 'network'>, signer: string, floor: number): Promise<number>;

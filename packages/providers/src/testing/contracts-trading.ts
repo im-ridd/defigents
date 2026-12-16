@@ -291,8 +291,8 @@ export interface SwapRouteContract {
 }
 
 /**
- * Swap routes: a quote for exactly what was asked, a transaction that keeps the quote's guaranteed
- * output and an exact allowance, and an outage never mistaken for "no route".
+ * Swap routes: a quote for exactly what was asked, a call to the quote's router that guarantees a
+ * least output and needs at most an exact allowance, and an outage never mistaken for "no route".
  */
 export function describeSwapRouteContract(name: string, contract: SwapRouteContract): void {
   describe(`SwapRouteProvider contract: ${name}`, () => {
@@ -309,10 +309,23 @@ export function describeSwapRouteContract(name: string, contract: SwapRouteContr
       expect(quote.router.length).toBeGreaterThan(0);
       expect(quote.expiresAt.getTime()).toBeGreaterThan(contract.recordedAt.getTime());
       const swap = await routes.build(request, quote);
-      expect(swap).toMatchObject({ chain: request.chain, router: quote.router, minBuy: quote.minBuy });
-      expect(swap.transaction.length).toBeGreaterThan(0);
-      if (swap.approval !== null)
+      expect(swap).toMatchObject({
+        provider: quote.provider,
+        chain: request.chain,
+        router: quote.router,
+        sellAmount: request.amount,
+      });
+      expect(swap.minBuy).toBeGreaterThan(0n);
+      expect(swap.minBuy).toBeLessThanOrEqual(quote.expectedBuy);
+      if (swap.call.family === 'eip155') {
+        expect(swap.call.to).toBe(quote.router);
+        expect(swap.call.data).toMatch(/^0x(?:[0-9a-f]{2})+$/u);
+      } else {
+        expect(swap.call.instructions.some((i) => i.program === quote.router)).toBe(true);
+      }
+      if (swap.approval !== null) {
         expect(swap.approval).toMatchObject({ spender: quote.router, amount: request.amount });
+      }
     });
 
     it('says when there is no route', async () => {

@@ -158,11 +158,13 @@ describe('the signer key store on PostgreSQL', () => {
     await expect(order('0.0001')).rejects.toThrow(/total-exceeded/u);
     expect(await store.signedSoFar(venue, mandateId, new Date())).toEqual({
       mandate: 500n * 10n ** 18n,
+      mandateSold: 0n,
       walletDay: 500n * 10n ** 18n,
       walletMinute: 2,
     });
     expect(await store.signedSoFar(venue, null, new Date(Date.now() + 2 * 86_400_000))).toEqual({
       mandate: 0n,
+      mandateSold: 0n,
       walletDay: 0n,
       walletMinute: 0,
     });
@@ -190,5 +192,80 @@ describe('the signer key store on PostgreSQL', () => {
       { purpose: 'venue-order', n: 2 },
       { purpose: 'venue-transfer', n: 1 },
     ]);
+  });
+
+  it('reads swap mandates and the newest prices, and keeps what each swap sold (Agents 3-8a)', async () => {
+    const ref = await newWallet();
+    const usdc = 'eip155:42161/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831';
+    const eth = 'eip155:42161/slip44:60';
+    const { rows } = await owner.query<{ id: string }>(
+      `INSERT INTO trade_mandates (tenant_id, managed_wallet_id, kind, venue, network, sell_asset, buy_asset,
+         max_sell, min_buy, reduce_only, expires_at)
+       VALUES ($1, $2, 'swap', 'eip155:42161', 'mainnet', $3, $4, 300000000, 90000000000000000, true,
+         now() + interval '10 minutes')
+       RETURNING id`,
+      [ref.tenantId, ref.walletId, usdc, eth],
+    );
+    const mandateId = rows[0]?.id ?? '';
+    expect(await store.readMandate(mandateId)).toMatchObject({
+      kind: 'swap',
+      chain: 'eip155:42161',
+      network: 'mainnet',
+      sellAsset: usdc,
+      buyAsset: eth,
+      maxSell: 300_000_000n,
+      minBuy: 90_000_000_000_000_000n,
+      exit: true,
+    });
+    // A swap mandate that is not one in the table's terms is refused by the table itself.
+    await expect(
+      owner.query(
+        `INSERT INTO trade_mandates (tenant_id, managed_wallet_id, kind, venue, network, sell_asset, buy_asset,
+           max_sell, min_buy, expires_at)
+         VALUES ($1, $2, 'swap', 'eip155:42161', 'testnet', $3, $4, 1, 1, now())`,
+        [ref.tenantId, ref.walletId, usdc, eth],
+      ),
+    ).rejects.toThrow(/trade_mandates_swap/u);
+
+    await owner.query(
+      `INSERT INTO assets (id, chain_id, symbol, decimals, spam, source) VALUES ($1, 'eip155:42161', 'USDC', 6, false, 'test')
+       ON CONFLICT (id) DO UPDATE SET decimals = 6, spam = false`,
+      [usdc],
+    );
+    await owner.query(
+      `INSERT INTO latest_prices (asset_id, ts, usd, source) VALUES ($1, now(), 0.9998, 'test'), ($2, now(), 3000.5, 'test')
+       ON CONFLICT (asset_id) DO UPDATE SET ts = EXCLUDED.ts, usd = EXCLUDED.usd`,
+      [usdc, eth],
+    );
+    const prices = await store.latestPrices([
+      usdc,
+      eth,
+      'eip155:42161/erc20:0x0000000000000000000000000000000000000001',
+    ]);
+    expect([...prices.keys()].sort((a, b) => a.localeCompare(b))).toEqual(
+      [usdc, eth].sort((a, b) => a.localeCompare(b)),
+    );
+    expect(prices.get(usdc)).toMatchObject({ usd: '0.9998', decimals: 6, spam: false });
+    expect(prices.get(eth)).toMatchObject({ usd: '3000.5' });
+
+    const at = new Date();
+    const swapRef = { ...ref, venue: 'eip155:42161', network: 'mainnet' as const };
+    for (const purpose of ['approve', 'swap'] as const) {
+      await store.recordSignature({
+        ref: swapRef,
+        purpose,
+        mandateId,
+        opening: purpose === 'swap' ? 1 : 0,
+        notional: purpose === 'swap' ? 100n * 10n ** 18n : 0n,
+        amount: purpose === 'swap' ? 100_000_000n : 0n,
+        at,
+      });
+    }
+    expect(await store.signedSoFar(ref, mandateId, new Date(at.getTime() + 1000))).toEqual({
+      mandate: 100n * 10n ** 18n,
+      mandateSold: 100_000_000n,
+      walletDay: 100n * 10n ** 18n,
+      walletMinute: 1,
+    });
   });
 });

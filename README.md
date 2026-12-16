@@ -78,6 +78,7 @@ packages/
   adapters-market/     contesto di mercato pubblico: Binance Futures, Bybit, Deribit, Fear & Greed, stablecoin, Polymarket
   adapters-portfolio/  saldi da Alchemy Portfolio, Helius DAS e Zerion
   adapters-prices/     prezzi e metadati da DefiLlama, Jupiter (Solana) e CoinGecko
+  adapters-swaps/      route degli swap di Agents: Jupiter (Solana), KyberSwap e Velora (EVM), transazioni non firmate
   api-contract/  contratto HTTP (schemi Zod) condiviso da API e web
   bitcoin/       Bitcoin: indirizzi e xpub/ypub/zpub con derivazione locale e gap limit, saldi e storico (API Esplora);
                  Dogecoin: indirizzi, saldi e storico (BlockCypher)

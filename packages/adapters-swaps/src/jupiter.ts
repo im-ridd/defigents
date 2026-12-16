@@ -1,0 +1,197 @@
+import {
+  SwapRefusedError,
+  type BuiltSwap,
+  type ChainId,
+  type SolanaInstruction,
+  type SolanaLookupTable,
+  type SwapQuote,
+  type SwapRequest,
+  type SwapRouteProvider,
+} from '@defigents/core';
+import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
+import { z } from 'zod';
+import { checkRequest, QUOTE_LIFETIME_MS, readAnswer, solanaMint } from './assets.ts';
+
+/** Jupiter's Swap API V2 (ADR 0042): `/build` gives the raw instructions and takes no fee of its own. */
+export const JUPITER_API = 'https://api.jup.ag/swap/v2';
+/** Jupiter's aggregator program (v6): the swap instruction must call it. */
+export const JUPITER_PROGRAM = 'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4';
+export const SOLANA_MAINNET_CHAIN = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
+/** Its answers with HTTP 400 carry the reason in the body. */
+export const JUPITER_ANSWERED_STATUSES = [400] as const;
+
+/**
+ * The swap instructions the signer decodes (Anchor discriminators): exact input only. Their fixed
+ * fields come first: (shared: one id byte) in_amount u64, quoted_out_amount u64, slippage_bps u16,
+ * platform_fee_bps u16, positive_slippage_bps u16.
+ */
+const ROUTES = new Map([
+  ['bb64facc31c4af14', { name: 'route_v2', offset: 8 }],
+  ['d19853937cfed8e9', { name: 'shared_accounts_route_v2', offset: 9 }],
+]);
+const BPS = 10_000n;
+
+const Integer = z.string().regex(/^\d+$/u);
+const Address = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/u);
+const Instruction = z.object({
+  programId: Address,
+  accounts: z.array(z.object({ pubkey: Address, isSigner: z.boolean(), isWritable: z.boolean() })),
+  data: z.base64(),
+});
+const Refusal = z.object({ error: z.string() });
+const BuildAnswer = z.object({
+  inputMint: Address,
+  outputMint: Address,
+  inAmount: Integer,
+  outAmount: Integer,
+  otherAmountThreshold: Integer,
+  swapMode: z.string(),
+  slippageBps: z.number().int(),
+  setupInstructions: z.array(Instruction),
+  swapInstruction: Instruction,
+  cleanupInstruction: Instruction.nullish(),
+  otherInstructions: z.array(Instruction).nullish(),
+  tipInstruction: Instruction.nullish(),
+  addressesByLookupTableAddress: z.record(Address, z.array(Address)).nullish(),
+});
+type BuildAnswer = z.infer<typeof BuildAnswer>;
+
+export interface JupiterRoutesOptions {
+  readonly id?: string;
+  readonly http: HttpClient;
+  /** The free key of Jupiter's portal raises the limit; without one, half a request a second. */
+  readonly apiKey?: string | undefined;
+  readonly clock?: Clock | undefined;
+}
+
+function instruction(raw: z.infer<typeof Instruction>): SolanaInstruction {
+  return {
+    program: raw.programId,
+    accounts: raw.accounts.map((a) => ({ address: a.pubkey, signer: a.isSigner, writable: a.isWritable })),
+    data: raw.data,
+  };
+}
+
+/** The fixed fields of the swap instruction, as the program will read them. */
+function swapFields(
+  data: Uint8Array,
+): { inAmount: bigint; quoted: bigint; slippage: number; fees: number } | undefined {
+  const route = ROUTES.get(Buffer.from(data.subarray(0, 8)).toString('hex'));
+  if (route === undefined || data.length < route.offset + 22) return undefined;
+  const view = Buffer.from(data);
+  return {
+    inAmount: view.readBigUInt64LE(route.offset),
+    quoted: view.readBigUInt64LE(route.offset + 8),
+    slippage: view.readUInt16LE(route.offset + 16),
+    fees: view.readUInt16LE(route.offset + 18) + view.readUInt16LE(route.offset + 20),
+  };
+}
+
+/**
+ * Swap routes through Jupiter on Solana. One `/build` call gives the quote and the instructions for
+ * the wallet, so `quote` keeps them and `build` only hands them over: the chain's adapter compiles
+ * the transaction (with the wallet's accounts outside the lookup tables, for the signer to read).
+ */
+export class JupiterRoutes implements SwapRouteProvider {
+  readonly id: string;
+  readonly #http: HttpClient;
+  readonly #apiKey: string | undefined;
+  readonly #clock: Clock;
+
+  constructor(options: JupiterRoutesOptions) {
+    this.id = options.id ?? 'jupiter';
+    this.#http = options.http;
+    this.#apiKey = options.apiKey;
+    this.#clock = options.clock ?? systemClock;
+  }
+
+  supportsChain(chain: ChainId): boolean {
+    return chain === SOLANA_MAINNET_CHAIN;
+  }
+
+  async quote(request: SwapRequest): Promise<SwapQuote> {
+    if (!this.supportsChain(request.chain)) throw new SwapRefusedError('unsupported', 'Jupiter serves Solana only');
+    checkRequest(request);
+    const params = new URLSearchParams({
+      inputMint: solanaMint(request.chain, request.sell),
+      outputMint: solanaMint(request.chain, request.buy),
+      amount: request.amount.toString(),
+      taker: request.wallet,
+      slippageBps: String(request.slippageBps),
+    });
+    const body = await this.#http.json({
+      url: `${JUPITER_API}/build?${params.toString()}`,
+      headers: this.#apiKey === undefined ? {} : { 'x-api-key': this.#apiKey },
+    });
+    const refusal = Refusal.safeParse(body);
+    if (refusal.success) throw new SwapRefusedError('no-route', `Jupiter found no route: ${refusal.data.error}`);
+    const answer = readAnswer(this.#http.service, BuildAnswer, body, 'build');
+    const minBuy = this.#check(answer, request);
+    return {
+      provider: this.id,
+      chain: request.chain,
+      sell: request.sell,
+      buy: request.buy,
+      sellAmount: request.amount,
+      expectedBuy: BigInt(answer.outAmount),
+      minBuy,
+      networkFeeInBuy: null,
+      router: JUPITER_PROGRAM,
+      expiresAt: new Date(this.#clock.now() + QUOTE_LIFETIME_MS),
+      raw: answer,
+    };
+  }
+
+  /** The least output, once the answer is known to be exactly the swap asked, with no fee and nothing extra. */
+  #check(answer: BuildAnswer, request: SwapRequest): bigint {
+    const invalid = (what: string): never => {
+      throw new ProviderError(this.#http.service, 'invalid-response', what);
+    };
+    if (answer.swapInstruction.programId !== JUPITER_PROGRAM) invalid('the swap does not call Jupiter');
+    const fields = swapFields(Buffer.from(answer.swapInstruction.data, 'base64'));
+    if (fields === undefined) {
+      throw new SwapRefusedError('no-route', 'Jupiter offered a kind of swap the signer does not read');
+    }
+    const quoted = BigInt(answer.outAmount);
+    const minBuy = quoted - (quoted * BigInt(fields.slippage)) / BPS;
+    const fits =
+      answer.inputMint === solanaMint(request.chain, request.sell) &&
+      answer.outputMint === solanaMint(request.chain, request.buy) &&
+      answer.swapMode === 'ExactIn' &&
+      BigInt(answer.inAmount) === request.amount &&
+      fields.inAmount === request.amount &&
+      fields.quoted === quoted &&
+      fields.slippage === request.slippageBps &&
+      fields.fees === 0 &&
+      BigInt(answer.otherAmountThreshold) === minBuy &&
+      minBuy > 0n;
+    if (!fits) invalid('the route is not the swap asked');
+    if ((answer.otherInstructions?.length ?? 0) > 0 || answer.tipInstruction) {
+      throw new SwapRefusedError('no-route', 'Jupiter asked for instructions the signer does not accept');
+    }
+    return minBuy;
+  }
+
+  build(request: SwapRequest, quote: SwapQuote): Promise<BuiltSwap> {
+    const answer = readAnswer(this.#http.service, BuildAnswer, quote.raw, 'kept build');
+    const minBuy = this.#check(answer, request);
+    const tables: SolanaLookupTable[] = Object.entries(answer.addressesByLookupTableAddress ?? {}).map(
+      ([address, addresses]) => ({ address, addresses }),
+    );
+    const cleanup = answer.cleanupInstruction ? [instruction(answer.cleanupInstruction)] : [];
+    return Promise.resolve({
+      provider: this.id,
+      chain: request.chain,
+      router: JUPITER_PROGRAM,
+      sellAmount: request.amount,
+      minBuy,
+      approval: null,
+      call: {
+        family: 'solana',
+        instructions: [...answer.setupInstructions.map(instruction), instruction(answer.swapInstruction), ...cleanup],
+        lookupTables: tables,
+      },
+      expiresAt: quote.expiresAt,
+    });
+  }
+}

@@ -25,12 +25,17 @@ import { users } from './tenancy.ts';
 
 /**
  * A mandate (tenant table, forced RLS): what the signer may sign that opens risk for one managed
- * wallet on one venue. Born from a user action with the passkey; the app may only revoke it. The
- * signer reads it on its own and keeps what it signed inside it in `venue_signatures`.
+ * wallet on one venue or chain. Born from a user action with the passkey; the app may only revoke
+ * it. The signer reads it on its own and keeps what it signed inside it in `venue_signatures`.
  *
- * `markets` is a JSON array of `{ asset, venueRef, maxBuyPrice, minSellPrice }`: the venue's own id
- * of the market (Hyperliquid: the asset index) is what the signer matches against the action, and
- * the prices bound what an order may pay or take (decimal strings, null when not bounded).
+ * Kind `orders` (Agents 3-4): `markets` is a JSON array of `{ asset, venueRef, maxBuyPrice,
+ * minSellPrice }`: the venue's own id of the market (Hyperliquid: the asset index) is what the
+ * signer matches against the action, and the prices bound what an order may pay or take (decimal
+ * strings, null when not bounded).
+ *
+ * Kind `swap` (Agents 3-8): `venue` is the CAIP-2 of the chain, `sell_asset` / `buy_asset` CAIP-19,
+ * and the mandate allows selling up to `max_sell` for at least `min_buy` in proportion (base units).
+ * `reduce_only` marks an exit the user set (a stop): it may still swap while the wallet is paused.
  */
 export const tradeMandates = pgTable(
   'trade_mandates',
@@ -38,19 +43,25 @@ export const tradeMandates = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     tenantId: uuid('tenant_id').notNull(),
     walletId: uuid('managed_wallet_id').notNull(),
-    /** `orders` for now; swaps get their own kind with their block. */
+    /** `orders` (venue orders) or `swap`. */
     kind: text('kind').notNull().default('orders'),
-    /** CAIP-2 of the venue (`venue:hyperliquid`). */
+    /** CAIP-2 of the venue (`venue:hyperliquid`), or of the chain for a swap. */
     venue: text('venue').notNull(),
     /** `mainnet` or `testnet`. */
     network: text('network').notNull(),
-    markets: jsonb('markets').notNull(),
+    /** Orders only, like `sides`, the notionals and the leverage. */
+    markets: jsonb('markets'),
     /** `buy`, `sell` or both. */
-    sides: text('sides').array().notNull(),
+    sides: text('sides').array(),
     /** In the quote currency (USDC on Hyperliquid): limit price × size of one order, and of all. */
-    maxOrderNotional: numeric('max_order_notional', { precision: 38, scale: 18 }).notNull(),
-    maxTotalNotional: numeric('max_total_notional', { precision: 38, scale: 18 }).notNull(),
-    maxLeverage: integer('max_leverage').notNull(),
+    maxOrderNotional: numeric('max_order_notional', { precision: 38, scale: 18 }),
+    maxTotalNotional: numeric('max_total_notional', { precision: 38, scale: 18 }),
+    maxLeverage: integer('max_leverage'),
+    /** Swaps only: CAIP-19 of what is sold and bought, and the amounts in base units. */
+    sellAsset: text('sell_asset'),
+    buyAsset: text('buy_asset'),
+    maxSell: numeric('max_sell', { precision: 78, scale: 0 }),
+    minBuy: numeric('min_buy', { precision: 78, scale: 0 }),
     /** Isolated margin unless this is set. */
     crossMargin: boolean('cross_margin').notNull().default(false),
     /** Stops and take profits on a position: its orders may only reduce it. */
@@ -67,15 +78,25 @@ export const tradeMandates = pgTable(
       foreignColumns: [managedWallets.tenantId, managedWallets.id],
     }).onDelete('cascade'),
     index('trade_mandates_wallet_idx').on(t.tenantId, t.walletId, t.createdAt),
-    check('trade_mandates_kind', sql`${t.kind} IN ('orders')`),
+    check('trade_mandates_kind', sql`${t.kind} IN ('orders', 'swap')`),
     check('trade_mandates_network', sql`${t.network} IN ('mainnet', 'testnet')`),
-    check('trade_mandates_markets', sql`jsonb_typeof(${t.markets}) = 'array' AND jsonb_array_length(${t.markets}) > 0`),
     check(
-      'trade_mandates_sides',
-      sql`cardinality(${t.sides}) BETWEEN 1 AND 2 AND ${t.sides} <@ ARRAY['buy', 'sell']::text[]`,
+      'trade_mandates_orders',
+      sql`${t.kind} <> 'orders' OR (
+        jsonb_typeof(${t.markets}) = 'array' AND jsonb_array_length(${t.markets}) > 0
+        AND cardinality(${t.sides}) BETWEEN 1 AND 2 AND ${t.sides} <@ ARRAY['buy', 'sell']::text[]
+        AND ${t.maxOrderNotional} > 0 AND ${t.maxTotalNotional} >= ${t.maxOrderNotional}
+        AND ${t.maxLeverage} BETWEEN 1 AND 100
+        AND ${t.sellAsset} IS NULL AND ${t.buyAsset} IS NULL AND ${t.maxSell} IS NULL AND ${t.minBuy} IS NULL)`,
     ),
-    check('trade_mandates_notional', sql`${t.maxOrderNotional} > 0 AND ${t.maxTotalNotional} >= ${t.maxOrderNotional}`),
-    check('trade_mandates_leverage', sql`${t.maxLeverage} BETWEEN 1 AND 100`),
+    check(
+      'trade_mandates_swap',
+      sql`${t.kind} <> 'swap' OR (
+        ${t.network} = 'mainnet' AND ${t.sellAsset} IS NOT NULL AND ${t.buyAsset} IS NOT NULL
+        AND ${t.sellAsset} <> ${t.buyAsset} AND ${t.maxSell} > 0 AND ${t.minBuy} >= 0
+        AND ${t.markets} IS NULL AND ${t.sides} IS NULL AND ${t.maxOrderNotional} IS NULL
+        AND ${t.maxTotalNotional} IS NULL AND ${t.maxLeverage} IS NULL AND NOT ${t.crossMargin})`,
+    ),
   ],
 );
 
@@ -132,9 +153,10 @@ export const venueNonces = pgTable(
 );
 
 /**
- * What the signer signed on venues (signer role only, written before the signature leaves it): how
- * much of each mandate is used, and the platform's caps per wallet per day and per minute. `notional`
- * counts only orders that open risk; reduce-only orders and cancels count zero.
+ * What the signer signed on venues and chains (signer role only, written before the signature leaves
+ * it): how much of each mandate is used, and the platform's caps per wallet per day and per minute.
+ * `notional` (USD for swaps) counts only what opens risk; reduce-only orders and cancels count zero.
+ * For a swap `venue` is the chain and `amount` what it sold in base units (a swap mandate's use).
  */
 export const venueSignatures = pgTable(
   'venue_signatures',
@@ -149,6 +171,7 @@ export const venueSignatures = pgTable(
     /** Orders in the action that open risk. */
     opening: integer('opening').notNull().default(0),
     notional: numeric('notional', { precision: 38, scale: 18 }).notNull().default('0'),
+    amount: numeric('amount', { precision: 78, scale: 0 }).notNull().default('0'),
     signedAt: timestamp('signed_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -163,7 +186,7 @@ export const venueSignatures = pgTable(
       .where(sql`${t.mandateId} IS NOT NULL`),
     check(
       'venue_signatures_purpose',
-      sql`${t.purpose} IN ('venue-order', 'venue-cancel', 'venue-agent', 'venue-withdraw', 'venue-deposit', 'venue-transfer')`,
+      sql`${t.purpose} IN ('venue-order', 'venue-cancel', 'venue-agent', 'venue-withdraw', 'venue-deposit', 'venue-transfer', 'swap', 'approve')`,
     ),
   ],
 );

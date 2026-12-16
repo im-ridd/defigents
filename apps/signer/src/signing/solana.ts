@@ -85,22 +85,76 @@ function u64(data: Uint8Array, at: number): bigint {
   return Buffer.from(data).readBigUInt64LE(at);
 }
 
-/** Legacy messages only: the API builds them, and they name every account they touch. */
-function readMessage(message: Uint8Array): { signers: number; keys: string[]; instructions: Instruction[] } {
+/** An instruction as read from a message; an account loaded from a lookup table is `undefined`. */
+export interface ReadInstruction {
+  program: string;
+  accounts: (string | undefined)[];
+  data: Uint8Array;
+}
+
+/** A message as read: its version, its signers and the keys it writes out in full. */
+export interface ReadMessage {
+  version: 'legacy' | 0;
+  signers: number;
+  keys: string[];
+  instructions: ReadInstruction[];
+}
+
+/** Bit of the first byte that marks a versioned message. */
+const VERSIONED = 0x80;
+
+/** The accounts a v0 message loads from its lookup tables: the signer cannot know which they are. */
+function loadedCount(reader: Reader): number {
+  let loaded = 0;
+  const tables = reader.length();
+  for (let i = 0; i < tables; i++) {
+    reader.take(32);
+    loaded += reader.take(reader.length()).length;
+    loaded += reader.take(reader.length()).length;
+  }
+  return loaded;
+}
+
+/**
+ * Reads a legacy or a v0 message. Programs must be written in the message itself; an account taken
+ * from a lookup table is left unknown (`undefined`): whoever relies on an account must find it written.
+ */
+export function readSolanaMessage(message: Uint8Array): ReadMessage {
   const reader = new Reader(message);
-  const signers = reader.byte();
-  if ((signers & 0x80) !== 0) refuse('only legacy Solana messages can be signed');
+  const first = reader.byte();
+  const versioned = (first & VERSIONED) !== 0;
+  if (versioned && (first & ~VERSIONED) !== 0) refuse('only legacy and v0 Solana messages can be signed');
+  const signers = versioned ? reader.byte() : first;
   reader.take(2);
   const keys = Array.from({ length: reader.length() }, () => base58.encode(reader.take(32)));
   reader.take(32); // recent blockhash
-  const key = (index: number): string => keys[index] ?? refuse('the message names an unknown account');
-  const instructions = Array.from({ length: reader.length() }, () => {
-    const program = key(reader.byte());
-    const accounts = Array.from(reader.take(reader.length()), key);
-    return { program, accounts, data: reader.take(reader.length()) };
-  });
+  const raw = Array.from({ length: reader.length() }, () => ({
+    program: reader.byte(),
+    accounts: Array.from(reader.take(reader.length())),
+    data: reader.take(reader.length()),
+  }));
+  const total = keys.length + (versioned ? loadedCount(reader) : 0);
   if (!reader.done()) refuse('the message has trailing bytes');
-  return { signers, keys, instructions };
+  const account = (index: number): string | undefined =>
+    index < total ? keys[index] : refuse('the message names an unknown account');
+  const instructions = raw.map((i) => ({
+    program: keys[i.program] ?? refuse('the message calls a program it does not write out'),
+    accounts: i.accounts.map(account),
+    data: i.data,
+  }));
+  return { version: versioned ? 0 : 'legacy', signers, keys, instructions };
+}
+
+/** Legacy messages only, for transfers: the worker builds them, and they name every account they touch. */
+function readMessage(message: Uint8Array): { signers: number; keys: string[]; instructions: Instruction[] } {
+  const read = readSolanaMessage(message);
+  if (read.version !== 'legacy') refuse('only legacy Solana messages can be signed');
+  const instructions = read.instructions.map((i) => ({
+    program: i.program,
+    accounts: i.accounts.map((a) => a ?? refuse('the message names an unknown account')),
+    data: i.data,
+  }));
+  return { signers: read.signers, keys: read.keys, instructions };
 }
 
 function onCurve(bytes: Uint8Array): boolean {
@@ -130,12 +184,13 @@ export function associatedTokenAccount(owner: string, mint: string, program: str
   return programAddress([base58.decode(owner), base58.decode(program), base58.decode(mint)], ASSOCIATED_TOKEN_PROGRAM);
 }
 
-interface Budget {
+/** The compute budget a message sets: unit limit (unset: the runtime's default) and price. */
+export interface Budget {
   limit: bigint | undefined;
   price: bigint;
 }
 
-function readBudget(instruction: Instruction, budget: Budget): void {
+export function readBudget(instruction: Pick<Instruction, 'data'>, budget: Budget): void {
   const { data } = instruction;
   if (data[0] === SET_COMPUTE_UNIT_LIMIT && data.length === 5) {
     budget.limit = BigInt(Buffer.from(data).readUInt32LE(1));
@@ -146,8 +201,9 @@ function readBudget(instruction: Instruction, budget: Budget): void {
   }
 }
 
-function checkBudget(budget: Budget): void {
-  if (budget.limit !== undefined && budget.limit > MAX_COMPUTE_UNITS) refuse('the compute unit limit is too high');
+/** At most `maxUnits`, and a priority fee within the signer's ceiling. */
+export function checkBudget(budget: Budget, maxUnits: bigint = MAX_COMPUTE_UNITS): void {
+  if (budget.limit !== undefined && budget.limit > maxUnits) refuse('the compute unit limit is too high');
   if (budget.price === 0n) return;
   if (budget.limit === undefined) refuse('a priority fee needs a compute unit limit');
   const fee = (budget.price * (budget.limit ?? 0n)) / 1_000_000n;

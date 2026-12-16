@@ -340,6 +340,28 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
 - **I rifiuti del risk engine** arrivano all'utente in parole (`RISK_REFUSAL_TEXT`); il codice resta negli
   eventi.
 
+### Note dalle route e dal signer degli swap (3-8a, 2026-12-16)
+- **Fornitori**: Jupiter (`/swap/v2/build`, senza chiave a 0,5 richieste al secondo) su Solana; KyberSwap e Velora
+  (Augustus v6.2, `partner=defigents`: senza partner Velora trattiene lo 0,01%) sulle reti EVM. Nessuna commissione
+  della piattaforma: ogni adapter rifiuta una route che ne contiene una. Il pacchetto è `adapters-swaps`; l'adapter
+  ricontrolla la transazione che riceve (token, importo, destinatario, minimo) prima di passarla.
+- **Il signer decodifica da sé**: router ammessi per rete (KyberSwap su 12 reti, Velora su 10, Sonic esclusa da
+  Velora), le tre funzioni d'ingresso osservate (`swap` e `swapSimpleMode` di KyberSwap, `swapExactAmountIn` di
+  Velora), niente fee né permit, destinatario uguale al wallet, valore nativo uguale all'importo solo se si vende la
+  moneta della rete. Su Solana solo le route esatte in ingresso di Jupiter (`route_v2`, `shared_accounts_route_v2`)
+  con le istruzioni di contorno ammesse (compute budget fino a 1,4M, creazione dei propri conti token, wrap e
+  unwrap del SOL), messaggi v0 con le tabelle di lookup ma i conti del wallet scritti nel messaggio.
+- **Approve**: solo `approve` esatto verso un router della rete, dentro ciò che il mandato può ancora vendere;
+  revocare (importo 0) passa sempre, anche in pausa e senza mandato.
+- **Mandato di swap** in `trade_mandates` (`kind = 'swap'`, rete nella colonna `venue`, `sell_asset`, `buy_asset`,
+  `max_sell`, `min_buy` in unità base; `reduce_only` segna un'uscita, che passa anche in pausa). Il signer
+  confronta il minimo ricevuto con interi: `minOut × max_sell ≥ min_buy × amountIn`. Gli swap solo su mainnet.
+- **Tetti in dollari**: il signer legge `latest_prices` (asset, prezzo, ora) e `assets` (decimali, spam) colonna
+  per colonna (migrazione 0120). Il valore di uno swap è il maggiore fra venduto e minimo ricevuto, con prezzi di
+  meno di 24 ore e asset non spam; senza nessun lato valutabile rifiuta. Swap e ordini perp condividono il tetto
+  giornaliero e quello al minuto del wallet; `venue_signatures.amount` tiene quanto ha venduto ogni mandato.
+- **Corpo delle richieste** fino a 96 KiB: il calldata di una route con molti passaggi supera i 16 KiB di prima.
+
 ## Alternative scartate
 - **Chiave di sola operatività nel motore** (ADR 0040 com'era): qualche millisecondo in meno per ordine, ma un
   motore compromesso userebbe la chiave senza limiti.

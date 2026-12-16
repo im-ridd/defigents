@@ -38,11 +38,12 @@ import {
   type WalletAddresses,
 } from '../keys/index.ts';
 import { signTransfer, type SignedTransfer, type TransferRequest } from '../signing/transfer.ts';
+import { createSwapSigner, type SwapSigner } from '../swaps/swap-signer.ts';
 import { DEFAULT_CAPS } from '../venues/caps.ts';
 import { createVenueSigner, type TradingKey, type VenueSettings, type VenueSigner } from '../venues/venue-signer.ts';
 import { createAttemptLimiter, type AttemptLimiter } from './attempts.ts';
 import type { KeyStore, PlatformRecord, SealedPlace, VenueRef, WalletRef } from './key-store.ts';
-import { createSerialQueue } from './serial.ts';
+import { createKeyedQueue, createSerialQueue } from './serial.ts';
 
 export type SignerState = 'uninitialized' | 'locked' | 'unlocked';
 
@@ -80,6 +81,8 @@ export interface Vault {
   signTransfer(request: TransferRequest): Promise<SignedTransfer>;
   /** Signing on venues (Agents 3): trading keys, orders, cancels, deposits and withdrawals. */
   venues: VenueSigner;
+  /** Swaps and their approvals (Agents 3-8), under the same caps and per-wallet order as venues. */
+  swaps: SwapSigner;
 }
 
 export interface VaultOptions {
@@ -115,6 +118,10 @@ export function createVault(options: VaultOptions): Vault {
   const serial = createSerialQueue();
   let kek: Uint8Array | undefined;
   const ready = new Map<string, SigningKeys>();
+  const venueSettings = options.venues ?? { network: 'mainnet', caps: DEFAULT_CAPS };
+  const now = options.now ?? (() => new Date());
+  /** One queue per wallet for everything that counts against the caps: orders and swaps in turn. */
+  const perWallet = createKeyedQueue();
   const trading = new Map<string, TradingKey>();
   const forgetSigningKeys = (): void => {
     for (const keys of ready.values()) wipeSigningKeys(keys);
@@ -326,11 +333,13 @@ export function createVault(options: VaultOptions): Vault {
       signTransfer({ signingKeys, signingContext: (ref, family) => store.signingContext(ref, family) }, request),
     venues: createVenueSigner({
       store,
-      settings: options.venues ?? { network: 'mainnet', caps: DEFAULT_CAPS },
-      now: options.now ?? (() => new Date()),
+      settings: venueSettings,
+      now,
       signingKeys,
       tradingKey,
       storeTradingKey,
+      perWallet,
     }),
+    swaps: createSwapSigner({ store, caps: venueSettings.caps, now, signingKeys, perWallet }),
   };
 }

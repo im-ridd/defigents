@@ -13,7 +13,7 @@ const uuid = z.uuid();
 const walletRef = z.object({ tenantId: uuid, walletId: uuid });
 const passphrase = z.string().min(1).max(1024);
 
-/** Who calls: the API (everything) or the engine (orders and cancels only, ADR 0042). */
+/** Who calls: the API (everything) or the engine (orders, cancels, swaps and approvals only, ADR 0042). */
 export type Caller = 'api' | 'engine';
 
 export interface Route {
@@ -54,6 +54,12 @@ const transferRequest = z.discriminatedUnion('family', [
     destination: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/u),
   }),
 ]);
+
+/** A swap or an approval to sign (Agents 3-8): the chain, and the transaction the worker built. */
+const chainTransaction = walletRef.extend({
+  chain: z.string().regex(/^(?:eip155:[1-9]\d{0,15}|solana:[1-9A-HJ-NP-Za-km-z]{32})$/u),
+  transaction: z.string().min(1).max(65_536),
+});
 
 /** A wallet on a venue; the signer refuses any network but the one it is configured for. */
 const venueRef = walletRef.extend({
@@ -98,6 +104,20 @@ export const ROUTES: readonly Route[] = [
   ),
   route('POST', '/wallets/export', walletRef, async (vault, body) => ({ secret: await vault.exportWallet(body) })),
   route('POST', '/sign/transfer', transferRequest, (vault, body) => vault.signTransfer(body)),
+  route(
+    'POST',
+    '/sign/swap',
+    chainTransaction.extend({ mandateId: uuid }),
+    (vault, body) => vault.swaps.swap(body),
+    TRADING,
+  ),
+  route(
+    'POST',
+    '/sign/approve',
+    chainTransaction.extend({ mandateId: uuid.nullable() }),
+    (vault, body) => vault.swaps.approve(body),
+    TRADING,
+  ),
   route('POST', '/venues/agent', venueRef, (vault, body) => vault.venues.approveAgent(body)),
   route('POST', '/venues/agent-address', venueRef, (vault, body) => vault.venues.tradingAddress(body)),
   route(

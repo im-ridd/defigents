@@ -535,7 +535,11 @@ export {
   type SwapRefusal,
   type SwapRequest,
   type SwapRouteProvider,
-  type UnsignedSwap,
+  type BuiltSwap,
+  type SolanaAccountMeta,
+  type SolanaInstruction,
+  type SolanaLookupTable,
+  type SwapCall,
 } from './trading/swap.ts';
 export {
   reconcile,

@@ -3,9 +3,9 @@ import type { AssetId, ChainId } from '../ids/caip.ts';
 import type { ChainScopedProvider } from '../portfolio/ports.ts';
 
 /**
- * Swaps through an aggregator (ADR 0042): quote, then an unsigned transaction for the signer, which
- * decodes it and checks router, recipient, tokens and the least it gives. No order book: limits and
- * stops on swaps are synthetic, carried out by the engine with a fresh quote.
+ * Swaps through an aggregator (ADR 0042): quote, then the router call the chain's adapter makes a
+ * transaction of; the signer decodes it and checks router, recipient, tokens and the least it gives.
+ * No order book: limits and stops on swaps are synthetic, carried out by the engine with a fresh quote.
  */
 
 export interface SwapRequest {
@@ -41,27 +41,73 @@ export interface SwapQuote {
 
 /** An allowance the router needs first (EVM tokens): exact amount, never unlimited. */
 export interface SwapApproval {
+  /** Lowercase token contract. */
   readonly token: string;
+  /** Lowercase address allowed to take it: the router. */
   readonly spender: string;
   readonly amount: bigint;
 }
 
-export interface UnsignedSwap {
+/** An account an instruction touches, as Solana writes it. */
+export interface SolanaAccountMeta {
+  readonly address: string;
+  readonly signer: boolean;
+  readonly writable: boolean;
+}
+
+/** One instruction of a Solana transaction: program, accounts and data (base64). */
+export interface SolanaInstruction {
+  readonly program: string;
+  readonly accounts: readonly SolanaAccountMeta[];
+  readonly data: string;
+}
+
+/** A lookup table and the addresses it holds, as the route says (the chain has the last word). */
+export interface SolanaLookupTable {
+  readonly address: string;
+  readonly addresses: readonly string[];
+}
+
+/**
+ * What a route asks the chain to run, before any network detail (nonce, fees, blockhash): the
+ * chain's own adapter turns it into a transaction, simulates it and hands it to the signer.
+ */
+export type SwapCall =
+  | {
+      readonly family: 'eip155';
+      /** Lowercase router address. */
+      readonly to: string;
+      /** Calldata, `0x` hex. */
+      readonly data: string;
+      /** Coin attached: the amount sold when it is the chain's coin, zero otherwise. */
+      readonly value: bigint;
+    }
+  | {
+      readonly family: 'solana';
+      /** Setup (token accounts, wrapping SOL), the swap, then the cleanup, in order. */
+      readonly instructions: readonly SolanaInstruction[];
+      readonly lookupTables: readonly SolanaLookupTable[];
+    };
+
+/** An accepted quote made ready to run for the request's wallet. */
+export interface BuiltSwap {
+  readonly provider: string;
   readonly chain: ChainId;
   readonly router: string;
+  readonly sellAmount: bigint;
+  /** The least the call gives the wallet, as written in it. */
   readonly minBuy: bigint;
   readonly approval: SwapApproval | null;
-  /** Unsigned transaction: `0x` hex (EVM) or base64 (Solana). */
-  readonly transaction: string;
-  /** After this the transaction is no good (Solana blockhash, the route's deadline). */
+  readonly call: SwapCall;
+  /** After this the route is stale: quote again. */
   readonly expiresAt: Date;
 }
 
 export interface SwapRouteProvider extends ChainScopedProvider {
   /** A route for the request; none is a `SwapRefusedError` with `no-route`. */
   quote(request: SwapRequest): Promise<SwapQuote>;
-  /** The transaction of an accepted quote, built for the request's wallet. */
-  build(request: SwapRequest, quote: SwapQuote): Promise<UnsignedSwap>;
+  /** The call of an accepted quote, built for the request's wallet. */
+  build(request: SwapRequest, quote: SwapQuote): Promise<BuiltSwap>;
 }
 
 export type SwapRefusal = 'unsupported' | 'no-route' | 'insufficient-funds' | 'rejected';

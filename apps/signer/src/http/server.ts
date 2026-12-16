@@ -5,8 +5,8 @@ import type { Logger } from '../log.ts';
 import type { Vault } from '../vault/vault.ts';
 import { ROUTES, type Caller, type Route } from './routes.ts';
 
-/** Largest accepted body: a phrase or key plus ids fit in far less. */
-const MAX_BODY_BYTES = 16 * 1024;
+/** Largest accepted body: a swap built by a router (Agents 3-8) can carry tens of kilobytes of calldata. */
+const MAX_BODY_BYTES = 96 * 1024;
 
 /** HTTP status of each error code; anything else is a 500 that says nothing more. */
 const STATUS_BY_CODE: Record<string, number> = {

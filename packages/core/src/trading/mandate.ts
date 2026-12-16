@@ -1,5 +1,5 @@
-import { amount as amountOf, formatUnits, type Amount } from '../amount.ts';
-import { decimal, type DecimalString } from '../decimal.ts';
+import { amount as amountOf, type Amount } from '../amount.ts';
+import type { DecimalString } from '../decimal.ts';
 import { addDecimals, compareDecimals, valueOf } from '../decimal-math.ts';
 import type { AssetId, ChainId } from '../ids/caip.ts';
 import { notionalOf, type OrderSide } from './instrument.ts';
@@ -43,6 +43,11 @@ export interface OrderMandate {
   readonly expiresAt: Date;
 }
 
+/**
+ * A mandate for swaps (Agents 3-8). The worst price is written as two integers, the least of `buy`
+ * that `maxSell` must give, so the signer checks it without decimals or prices: a swap of part of
+ * `maxSell` must give at least the same part of `minBuy`.
+ */
 export interface SwapMandate {
   readonly kind: 'swap';
   readonly id: string;
@@ -51,8 +56,10 @@ export interface SwapMandate {
   readonly buy: AssetId;
   /** Most of `sell` that may go out, in its base units, over all swaps of the mandate. */
   readonly maxSell: bigint;
-  /** Worst price accepted: units of `buy` per unit of `sell`, in whole coins. */
-  readonly worstPrice: DecimalString;
+  /** The least of `buy`, in its base units, that all of `maxSell` must give. */
+  readonly minBuy: bigint;
+  /** An exit (a stop or a take profit the user set): it passes while the wallet is paused. */
+  readonly exit: boolean;
   readonly expiresAt: Date;
 }
 
@@ -142,9 +149,7 @@ export function swapMandateRefusals(
   if (swap.chain !== mandate.chain) refusals.push('wrong-venue');
   if (swap.sellAsset !== mandate.sell || swap.buyAsset !== mandate.buy) refusals.push('market');
   if (used + swap.sell.raw > mandate.maxSell) refusals.push('total-exceeded');
-  if (compareDecimals(decimal(formatUnits(swap.minBuy)), valueOf(swap.sell, mandate.worstPrice)) < 0) {
-    refusals.push('worse-price');
-  }
+  if (swap.minBuy.raw * mandate.maxSell < mandate.minBuy * swap.sell.raw) refusals.push('worse-price');
   return refusals;
 }
 

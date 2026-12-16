@@ -52,12 +52,28 @@ export interface EvmTransfer {
   amount: bigint;
 }
 
-export interface ParsedEvmTransaction {
-  transfer: EvmTransfer;
-  /** The nine fields of the unsigned transaction, as they will be signed. */
+/** Any unsigned EIP-1559 transaction, read but not yet judged: what it calls, with what. */
+export interface EvmCall {
+  chainId: bigint;
+  /** Lowercase address called. */
+  to: string;
+  value: bigint;
+  data: Uint8Array;
+}
+
+/** A transaction ready to sign: the nine fields as they will be signed, and their digest. */
+export interface SignableEvmTransaction {
   fields: RlpItem[];
   /** keccak256 of the unsigned transaction: what the key signs. */
   digest: Uint8Array;
+}
+
+export interface ParsedEvmCall extends SignableEvmTransaction {
+  call: EvmCall;
+}
+
+export interface ParsedEvmTransaction extends SignableEvmTransaction {
+  transfer: EvmTransfer;
 }
 
 const refuse = (message: string): never => {
@@ -77,7 +93,8 @@ function address(item: RlpItem | undefined): string {
 }
 
 /** A coin transfer (no data) or an ERC-20 `transfer` with no coin attached; nothing else. */
-function transferOf(chainId: bigint, to: string, value: bigint, data: Uint8Array): EvmTransfer {
+function transferOf(call: EvmCall): EvmTransfer {
+  const { chainId, to, value, data } = call;
   if (data.length === 0) {
     if (value === 0n) refuse('the transfer moves nothing');
     return { chainId, recipient: to, token: undefined, amount: value };
@@ -95,14 +112,11 @@ function transferOf(chainId: bigint, to: string, value: bigint, data: Uint8Array
 
 /**
  * Reads an unsigned EIP-1559 transaction (`0x02 || rlp([chainId, nonce, maxPriorityFeePerGas,
- * maxFeePerGas, gasLimit, to, value, data, accessList])`) and keeps it only if it is a plain
- * transfer with a sensible gas limit and no access list, on a chain of `ceilings` (by default the
- * chains transfers may be signed on).
+ * maxFeePerGas, gasLimit, to, value, data, accessList])`) on a chain of `ceilings`, with a gas limit
+ * up to `maxGas` and a fee within the chain's ceiling, no access list and a recipient. What it calls
+ * is for the caller to judge.
  */
-export function parseEvmTransaction(
-  raw: Uint8Array,
-  ceilings: ReadonlyMap<bigint, bigint> = MAX_FEE_BY_CHAIN,
-): ParsedEvmTransaction {
+export function parseEvmCall(raw: Uint8Array, ceilings: ReadonlyMap<bigint, bigint>, maxGas: bigint): ParsedEvmCall {
   if (raw[0] !== TYPE_EIP1559) refuse('only EIP-1559 transactions can be signed');
   const decoded = rlpDecode(raw.subarray(1));
   if (!Array.isArray(decoded) || decoded.length !== 9) refuse('the transaction does not have nine fields');
@@ -111,18 +125,30 @@ export function parseEvmTransaction(
   rlpInteger(nonce);
   rlpInteger(tip);
   const chainId = rlpInteger(chainField);
-  const ceiling = ceilings.get(chainId) ?? refuse('transfers are not enabled on this chain');
+  const ceiling = ceilings.get(chainId) ?? refuse('signing is not enabled on this chain');
   const gas = rlpInteger(gasField);
-  if (gas === 0n || gas > MAX_TRANSFER_GAS) refuse('the gas limit does not fit a transfer');
+  if (gas === 0n || gas > maxGas) refuse('the gas limit is out of bounds');
   if (gas * rlpInteger(maxFee) > ceiling) refuse('the fee could exceed the ceiling of this chain');
   if (!Array.isArray(accessList) || accessList.length > 0) refuse('the transaction has an access list');
-  const transfer = transferOf(chainId, address(toField), rlpInteger(valueField), bytesField(dataField));
-  return { transfer, fields, digest: keccak_256(raw) };
+  const call = { chainId, to: address(toField), value: rlpInteger(valueField), data: bytesField(dataField) };
+  return { call, fields, digest: keccak_256(raw) };
+}
+
+/**
+ * Reads an unsigned EIP-1559 transaction and keeps it only if it is a plain transfer with a sensible
+ * gas limit, on a chain of `ceilings` (by default the chains transfers may be signed on).
+ */
+export function parseEvmTransaction(
+  raw: Uint8Array,
+  ceilings: ReadonlyMap<bigint, bigint> = MAX_FEE_BY_CHAIN,
+): ParsedEvmTransaction {
+  const { call, fields, digest } = parseEvmCall(raw, ceilings, MAX_TRANSFER_GAS);
+  return { transfer: transferOf(call), fields, digest };
 }
 
 /** Signs a parsed transaction: the signed bytes to broadcast and their hash. */
 export function signEvmTransaction(
-  parsed: ParsedEvmTransaction,
+  parsed: SignableEvmTransaction,
   privateKey: Uint8Array,
 ): { signed: Uint8Array; hash: string } {
   const signature = secp256k1.sign(parsed.digest, privateKey);

@@ -254,6 +254,22 @@
    - Signer: scopi `swap` e `approve` (importo esatto) con il decodificatore di ogni router.
    - Web: "Swap" nella pagina del wallet (preventivo, slippage, minimo ricevuto, fee, passkey).
    - Costruisce, simula e trasmette il worker, come per gli invii; un invio alla volta per wallet e rete.
+   - Scelte dell'utente del 2026-12-16:
+     - **gli swap li esegue il motore**, anche quelli manuali: l'API scrive l'ordine di swap e il suo mandato
+       monouso (passkey), il motore fa approve → attesa della conferma → preventivo nuovo → firma → invio
+       tramite il worker. Un solo esecutore per la 3-8 e la 3-9;
+     - **tetti in dollari anche sugli swap**: il signer legge in sola lettura `latest_prices` e i decimali di
+       `assets` (le scrive solo il worker) e applica gli stessi tetti dei perp (500 per swap, 2.000 al giorno per
+       wallet, insieme ai perp). Serve almeno un lato con un prezzo noto, altrimenti rifiuta;
+     - **tutte le reti**: Solana (Jupiter) e ogni rete EVM del catalogo servita da KyberSwap o Velora;
+     - divisa in **3-8a** route e signer, **3-8b** esecuzione (tabelle, motore, worker, API, avvisi), **3-8c**
+       scheda Swap nel web; push e deploy dopo la 3-8c.
+   - Il mandato di uno swap dice rete, asset venduto e comprato, quanto vendere al massimo e quanto ricevere
+     almeno per quella quantità (in unità base, proporzionale): il signer confronta tutto con numeri interi, senza
+     decimali né prezzi.
+   - ✅ **3-8a** (2026-12-16, non ancora in produzione): pacchetto `adapters-swaps` (Jupiter, KyberSwap, Velora con
+     fixture registrate e contract test), `BuiltSwap` in `core`, signer con `/sign/swap` e `/sign/approve`
+     (decodificatori dei router, mandati di swap, tetti in dollari dai prezzi del DB), migrazioni 0119–0120.
 9. **3-9 — Ordini sintetici sugli swap.**
    - Limit, stop, take profit e trailing sullo spot dei wallet gestiti: li tiene il motore e li esegue con uno swap
      dentro il mandato (prezzo peggiore fissato dall'utente).

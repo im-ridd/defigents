@@ -22,7 +22,7 @@ export interface MandateRecord {
   id: string;
   tenantId: string;
   walletId: string;
-  kind: string;
+  kind: 'orders';
   venue: string;
   network: string;
   markets: MandateMarket[];
@@ -48,7 +48,9 @@ export interface PlatformCaps {
 
 /** What the signer already signed: in the mandate, and for the wallet today and in the last minute. */
 export interface SignedSoFar {
+  /** Value signed in the mandate (orders), and base units it sold (swaps). */
   mandate: bigint;
+  mandateSold: bigint;
   walletDay: bigint;
   walletMinute: number;
 }
@@ -73,7 +75,6 @@ function mandateStateRefusals(mandate: MandateRecord | undefined, scope: VenueSc
   if (!mandate) return ['no-mandate'];
   const reasons: string[] = [];
   if (mandate.tenantId !== scope.tenantId || mandate.walletId !== scope.walletId) reasons.push('other-wallet');
-  if (mandate.kind !== 'orders') reasons.push('kind');
   if (mandate.venue !== scope.venue || mandate.network !== scope.network) reasons.push('wrong-venue');
   if (mandate.revokedAt !== null) reasons.push('revoked');
   if (now.getTime() >= mandate.expiresAt.getTime()) reasons.push('expired');

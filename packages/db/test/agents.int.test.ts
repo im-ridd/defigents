@@ -526,13 +526,35 @@ describe('mandates and the trading tables (Agents 3)', () => {
       withTenant(app.db, alice, (tx) =>
         tx.insert(tradeMandates).values({ ...mandate(alice, walletId), maxTotalNotional: '50' }),
       ),
-      /trade_mandates_notional/,
+      /trade_mandates_orders/,
     );
     await expectDbRefusal(
       withTenant(app.db, alice, (tx) =>
         tx.insert(tradeMandates).values({ ...mandate(alice, walletId), sides: ['hold'] }),
       ),
-      /trade_mandates_sides/,
+      /trade_mandates_orders/,
+    );
+    // A swap mandate (3-8a) names what it sells and buys, and nothing of an order mandate.
+    const swap = {
+      tenantId: alice.tenantId,
+      walletId,
+      kind: 'swap',
+      venue: 'eip155:42161',
+      network: 'mainnet',
+      sellAsset: 'eip155:42161/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831',
+      buyAsset: 'eip155:42161/slip44:60',
+      maxSell: '300000000',
+      minBuy: '90000000000000000',
+      expiresAt: new Date(Date.now() + 600_000),
+    };
+    await withTenant(app.db, alice, (tx) => tx.insert(tradeMandates).values(swap));
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.insert(tradeMandates).values({ ...swap, maxLeverage: 3 })),
+      /trade_mandates_swap/,
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.insert(tradeMandates).values({ ...swap, buyAsset: swap.sellAsset })),
+      /trade_mandates_swap/,
     );
     const seen = await signer.db.execute(sql.raw(`SELECT max_total_notional FROM trade_mandates WHERE id = '${id}'`));
     expect(seen.rows).toHaveLength(1);

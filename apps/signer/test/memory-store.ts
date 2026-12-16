@@ -1,5 +1,5 @@
 import { KeyExistsError, WalletNotFoundError } from '../src/errors.ts';
-import type { MandateRecord } from '../src/venues/policy.ts';
+import type { PriceRecord } from '../src/swaps/policy.ts';
 import type {
   KeyStore,
   PlatformRecord,
@@ -7,6 +7,7 @@ import type {
   SigningContext,
   SigningFamily,
   StoredKey,
+  StoredMandate,
   StoredVenueKey,
   VenueRef,
   WalletRef,
@@ -23,8 +24,10 @@ export interface MemoryStore extends KeyStore {
   };
   /** Trading keys, active and replaced, in the order they were made. */
   venueKeys: (StoredVenueKey & VenueRef & { state: 'active' | 'replaced' })[];
-  mandates: Map<string, MandateRecord>;
+  mandates: Map<string, StoredMandate>;
   signatures: SignatureRecord[];
+  /** Newest prices by asset id, as the worker keeps them. */
+  prices: Map<string, PriceRecord>;
   nonces: Map<string, number>;
 }
 
@@ -35,7 +38,8 @@ export function createMemoryStore(): MemoryStore {
   const id = (ref: WalletRef): string => `${ref.tenantId}:${ref.walletId}`;
   const signing: MemoryStore['signing'] = { states: new Map(), book: [] };
   const venueKeys: MemoryStore['venueKeys'] = [];
-  const mandates = new Map<string, MandateRecord>();
+  const mandates = new Map<string, StoredMandate>();
+  const prices = new Map<string, PriceRecord>();
   const signatures: SignatureRecord[] = [];
   const nonces = new Map<string, number>();
   const sameVenue = (a: VenueRef, b: VenueRef): boolean =>
@@ -46,7 +50,17 @@ export function createMemoryStore(): MemoryStore {
     venueKeys,
     mandates,
     signatures,
+    prices,
     nonces,
+    latestPrices: (assets) =>
+      Promise.resolve(
+        new Map(
+          assets.flatMap((asset) => {
+            const price = prices.get(asset);
+            return price === undefined ? [] : [[asset, price] as const];
+          }),
+        ),
+      ),
     readVenueKey: (ref) => Promise.resolve(venueKeys.find((k) => k.state === 'active' && sameVenue(k, ref))),
     replaceVenueKey(ref, key) {
       if (!wallets.has(id(ref))) return Promise.reject(new WalletNotFoundError('no such wallet'));
@@ -58,10 +72,10 @@ export function createMemoryStore(): MemoryStore {
     signedSoFar(ref, mandateId, now) {
       const own = signatures.filter((s) => s.ref.tenantId === ref.tenantId && s.ref.walletId === ref.walletId);
       const since = (ms: number): SignatureRecord[] => own.filter((s) => s.at.getTime() > now.getTime() - ms);
+      const inMandate = own.filter((s) => mandateId !== null && s.mandateId === mandateId);
       return Promise.resolve({
-        mandate: own
-          .filter((s) => mandateId !== null && s.mandateId === mandateId)
-          .reduce((n, s) => n + s.notional, 0n),
+        mandate: inMandate.reduce((n, s) => n + s.notional, 0n),
+        mandateSold: inMandate.reduce((n, s) => n + s.amount, 0n),
         walletDay: since(86_400_000).reduce((n, s) => n + s.notional, 0n),
         walletMinute: since(60_000).filter((s) => s.opening > 0).length,
       });

@@ -2,8 +2,8 @@ import pg from 'pg';
 import { z } from 'zod';
 import { KeyExistsError, WalletNotFoundError } from '../errors.ts';
 import { EnvelopeError, isAcceptableKdf } from '../keys/index.ts';
+import type { PriceRecord } from '../swaps/policy.ts';
 import { parseUnits, formatUnits } from '../venues/decimal.ts';
-import type { MandateRecord } from '../venues/policy.ts';
 import type {
   KeyStore,
   PlatformRecord,
@@ -11,13 +11,15 @@ import type {
   SigningContext,
   SigningFamily,
   StoredKey,
+  StoredMandate,
   VenueRef,
   WalletRef,
 } from '../vault/key-store.ts';
 
 /**
- * The signer's tables (migrations 0095–0096, 0110) through its own role `defigents_signer`, which can
- * reach nothing else but the few columns it checks before signing (migrations 0103, 0110). Plain SQL
+ * The signer's tables (migrations 0095–0096, 0110, 0119) through its own role `defigents_signer`,
+ * which can reach nothing else but the few columns it checks before signing (migrations 0103, 0110,
+ * 0120: also the newest prices that value a swap). Plain SQL
  * with bound parameters: the signer imports no workspace package (ADR 0041, rare restarts).
  */
 
@@ -37,11 +39,11 @@ function sqlState(error: unknown): string | undefined {
 
 const decimalText = z.string().refine((text) => parseUnits(text) !== undefined);
 
-const mandateRow = z.object({
+const ordersRow = z.object({
   id: z.string(),
   tenant_id: z.string(),
   managed_wallet_id: z.string(),
-  kind: z.string(),
+  kind: z.literal('orders'),
   venue: z.string(),
   network: z.string(),
   markets: z.array(
@@ -62,18 +64,55 @@ const mandateRow = z.object({
   revoked_at: z.date().nullable(),
 });
 
-/** A mandate row; one whose markets do not read as expected covers nothing. */
-function mandateOf(row: unknown): MandateRecord | undefined {
+const baseUnits = z.string().regex(/^\d{1,78}$/u);
+
+const swapRow = z.object({
+  id: z.string(),
+  tenant_id: z.string(),
+  managed_wallet_id: z.string(),
+  kind: z.literal('swap'),
+  venue: z.string(),
+  network: z.string(),
+  sell_asset: z.string(),
+  buy_asset: z.string(),
+  max_sell: baseUnits,
+  min_buy: baseUnits,
+  reduce_only: z.boolean(),
+  expires_at: z.date(),
+  revoked_at: z.date().nullable(),
+});
+
+const mandateRow = z.discriminatedUnion('kind', [ordersRow, swapRow]);
+
+/** A mandate row; one whose fields do not read as expected covers nothing. */
+function mandateOf(row: unknown): StoredMandate | undefined {
   const parsed = mandateRow.safeParse(row);
   if (!parsed.success) return undefined;
   const m = parsed.data;
-  return {
+  const common = {
     id: m.id,
     tenantId: m.tenant_id,
     walletId: m.managed_wallet_id,
-    kind: m.kind,
-    venue: m.venue,
     network: m.network,
+    expiresAt: m.expires_at,
+    revokedAt: m.revoked_at,
+  };
+  if (m.kind === 'swap') {
+    return {
+      ...common,
+      kind: 'swap',
+      chain: m.venue,
+      sellAsset: m.sell_asset,
+      buyAsset: m.buy_asset,
+      maxSell: BigInt(m.max_sell),
+      minBuy: BigInt(m.min_buy),
+      exit: m.reduce_only,
+    };
+  }
+  return {
+    ...common,
+    kind: 'orders',
+    venue: m.venue,
     markets: m.markets,
     sides: m.sides,
     // numeric(38,18) comes back with trailing zeros: the same value as a plain decimal.
@@ -82,10 +121,16 @@ function mandateOf(row: unknown): MandateRecord | undefined {
     maxLeverage: m.max_leverage,
     crossMargin: m.cross_margin,
     reduceOnly: m.reduce_only,
-    expiresAt: m.expires_at,
-    revokedAt: m.revoked_at,
   };
 }
+
+const priceRow = z.object({
+  asset_id: z.string(),
+  usd: z.string(),
+  ts: z.date(),
+  decimals: z.number().int().nullable(),
+  spam: z.boolean().nullable(),
+});
 
 /** Rewraps every data key of one table, inside the rotation's transaction. */
 async function rewrapTable(
@@ -276,7 +321,7 @@ export function createPgKeyStore(connectionString: string): PgKeyStore {
         const { rows } = await pool.query(
           `SELECT id, tenant_id, managed_wallet_id, kind, venue, network, markets, sides,
                   max_order_notional::text, max_total_notional::text, max_leverage, cross_margin,
-                  reduce_only, expires_at, revoked_at
+                  sell_asset, buy_asset, max_sell::text, min_buy::text, reduce_only, expires_at, revoked_at
            FROM trade_mandates WHERE id = $1`,
           [id],
         );
@@ -288,9 +333,10 @@ export function createPgKeyStore(connectionString: string): PgKeyStore {
     },
 
     async signedSoFar(ref, mandateId, now) {
-      const { rows } = await pool.query<{ mandate: string; day: string; minute: number }>(
+      const { rows } = await pool.query<{ mandate: string; sold: string; day: string; minute: number }>(
         `SELECT
            coalesce(sum(notional) FILTER (WHERE mandate_id = $3::uuid), 0)::text AS mandate,
+           coalesce(sum(amount) FILTER (WHERE mandate_id = $3::uuid), 0)::text AS sold,
            coalesce(sum(notional) FILTER (WHERE signed_at > $4::timestamptz - interval '24 hours'), 0)::text AS day,
            (count(*) FILTER (WHERE opening > 0 AND signed_at > $4::timestamptz - interval '1 minute'))::int AS minute
          FROM venue_signatures
@@ -301,6 +347,7 @@ export function createPgKeyStore(connectionString: string): PgKeyStore {
       const [row] = rows;
       return {
         mandate: parseUnits(row?.mandate ?? '0') ?? 0n,
+        mandateSold: BigInt(row?.sold ?? '0'),
         walletDay: parseUnits(row?.day ?? '0') ?? 0n,
         walletMinute: row?.minute ?? 0,
       };
@@ -310,8 +357,8 @@ export function createPgKeyStore(connectionString: string): PgKeyStore {
       const { ref } = record;
       await pool.query(
         `INSERT INTO venue_signatures
-           (tenant_id, managed_wallet_id, venue, network, purpose, mandate_id, opening, notional, signed_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+           (tenant_id, managed_wallet_id, venue, network, purpose, mandate_id, opening, notional, amount, signed_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
         [
           ref.tenantId,
           ref.walletId,
@@ -321,9 +368,27 @@ export function createPgKeyStore(connectionString: string): PgKeyStore {
           record.mandateId,
           record.opening,
           formatUnits(record.notional),
+          record.amount.toString(),
           record.at,
         ],
       );
+    },
+
+    async latestPrices(assets) {
+      const { rows } = await pool.query(
+        `SELECT p.asset_id, p.usd::text AS usd, p.ts, a.decimals, a.spam
+         FROM latest_prices p LEFT JOIN assets a ON a.id = p.asset_id
+         WHERE p.asset_id = ANY($1::text[])`,
+        [assets],
+      );
+      const prices = new Map<string, PriceRecord>();
+      for (const row of rows) {
+        const parsed = priceRow.safeParse(row);
+        if (!parsed.success) continue;
+        const { asset_id: asset, usd, ts, decimals, spam } = parsed.data;
+        prices.set(asset, { usd, at: ts, decimals, spam });
+      }
+      return prices;
     },
 
     async nextNonce(ref, signer, floor) {

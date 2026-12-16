@@ -227,7 +227,7 @@ describe('manual trading on Hyperliquid (Agents 3-6b)', () => {
     });
     // Whole prices are always valid on Hyperliquid, whatever the significant figures.
     expect(order).toMatchObject({ type: 'limit', price: '104322', postOnly: true, side: 'sell', leverage: 2 });
-    const latest = (await mandates()).find((m) => m.sides.includes('sell'));
+    const latest = (await mandates()).find((m) => m.sides?.includes('sell'));
     expect(latest?.markets).toEqual([{ asset: BTC, venueRef: '0', maxBuyPrice: null, minSellPrice: '104322' }]);
   });
 

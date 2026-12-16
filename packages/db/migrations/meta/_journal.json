@@ -834,6 +834,20 @@
       "when": 1797418599865,
       "tag": "0118_venue_transfers",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1797423022409,
+      "tag": "0119_swap_mandates",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1797423030600,
+      "tag": "0120_swap_mandates_security",
+      "breakpoints": true
     }
   ]
 }

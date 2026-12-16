@@ -20,7 +20,7 @@ import {
   type SwapQuote,
   type SwapRequest,
   type SwapRouteProvider,
-  type UnsignedSwap,
+  type BuiltSwap,
   type UnsignedVenueAction,
   type VenueAdapter,
   type VenueCancelRequest,
@@ -458,14 +458,16 @@ class TestRoutes implements SwapRouteProvider {
     };
   }
 
-  build(_request: SwapRequest, quote: SwapQuote): Promise<UnsignedSwap> {
-    const transaction = typeof quote.raw === 'string' ? quote.raw : '';
+  build(_request: SwapRequest, quote: SwapQuote): Promise<BuiltSwap> {
+    const data = typeof quote.raw === 'string' ? quote.raw : '';
     return Promise.resolve({
+      provider: this.id,
       chain: quote.chain,
       router: quote.router,
+      sellAmount: quote.sellAmount,
       minBuy: quote.minBuy,
       approval: null,
-      transaction,
+      call: { family: 'solana', instructions: [{ program: quote.router, accounts: [], data }], lookupTables: [] },
       expiresAt: quote.expiresAt,
     });
   }

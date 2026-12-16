@@ -107,7 +107,9 @@ describe('swap mandates', () => {
     sell: sol,
     buy: usdc,
     maxSell: 2_000_000_000n,
-    worstPrice: d('140'),
+    // 140 USDC per SOL: 280 USDC for the 2 SOL of the mandate.
+    minBuy: 280_000_000n,
+    exit: false,
     expiresAt: new Date(now.getTime() + 60_000),
   };
   const swap = {

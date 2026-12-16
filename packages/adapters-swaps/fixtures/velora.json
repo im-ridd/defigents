@@ -1,0 +1,178 @@
+{
+  "recordedAt": "2026-12-16T11:53:09.818Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.paraswap.io/prices?srcToken=0xaf88d065e77c8cc2239327c5edb3a432268e5831&destToken=0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee&amount=10000000&side=SELL&network=42161&version=6.2&partner=defigents&includeContractMethods=swapExactAmountIn"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "priceRoute": {
+            "blockNumber": 533832088,
+            "network": 42161,
+            "srcToken": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+            "srcDecimals": 6,
+            "srcAmount": "10000000",
+            "destToken": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "destDecimals": 18,
+            "destAmount": "7275873624887341",
+            "bestRoute": [
+              {
+                "percent": 100,
+                "swaps": [
+                  {
+                    "srcToken": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+                    "srcDecimals": 6,
+                    "destToken": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                    "destDecimals": 18,
+                    "swapExchanges": [
+                      {
+                        "exchange": "uniswapv3",
+                        "srcAmount": "10000000",
+                        "destAmount": "7275873624887341",
+                        "percent": 100,
+                        "poolAddresses": ["0x6f38e884725a116c9c7fbf208e79fe8828a2595f"],
+                        "poolIdentifiers": [
+                          "uniswapv3_0x82af49447d8a07e3bd95bd0d56f35241523fbab1_0xaf88d065e77c8cc2239327c5edb3a432268e5831_100"
+                        ],
+                        "data": {
+                          "gasUSD": "0.002307",
+                          "path": [
+                            {
+                              "currentFee": "100",
+                              "fee": "100",
+                              "tokenIn": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+                              "tokenOut": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+                            }
+                          ]
+                        },
+                        "targetExchange": "0xe592427a0aece92de3edee1f18e0157c05861564"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "gasCostUSD": "0.004671",
+            "gasCost": "169350",
+            "side": "SELL",
+            "version": "6.2",
+            "contractAddress": "0x6a000f20005980200259b80c5102003040001068",
+            "tokenTransferProxy": "0x6a000f20005980200259b80c5102003040001068",
+            "contractMethod": "swapExactAmountIn",
+            "partnerFee": 0,
+            "srcUSD": "10.00",
+            "destUSD": "9.99",
+            "partner": "defigents",
+            "maxImpactReached": false,
+            "hmac": "c007e69fe8060551241db7ba15731d750b956a75"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.paraswap.io/transactions/42161?ignoreChecks=true&ignoreGasEstimate=true",
+        "body": {
+          "srcToken": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "srcDecimals": 6,
+          "destToken": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "destDecimals": 18,
+          "srcAmount": "10000000",
+          "slippage": 50,
+          "priceRoute": {
+            "srcAmount": "10000000",
+            "destAmount": "7275873624887341",
+            "srcDecimals": 6,
+            "destDecimals": 18,
+            "contractAddress": "0x6a000f20005980200259b80c5102003040001068",
+            "contractMethod": "swapExactAmountIn",
+            "gasCostUSD": "0.004671",
+            "destUSD": "9.99",
+            "blockNumber": 533832088,
+            "network": 42161,
+            "srcToken": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+            "destToken": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "bestRoute": [
+              {
+                "percent": 100,
+                "swaps": [
+                  {
+                    "srcToken": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+                    "srcDecimals": 6,
+                    "destToken": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                    "destDecimals": 18,
+                    "swapExchanges": [
+                      {
+                        "exchange": "uniswapv3",
+                        "srcAmount": "10000000",
+                        "destAmount": "7275873624887341",
+                        "percent": 100,
+                        "poolAddresses": ["0x6f38e884725a116c9c7fbf208e79fe8828a2595f"],
+                        "poolIdentifiers": [
+                          "uniswapv3_0x82af49447d8a07e3bd95bd0d56f35241523fbab1_0xaf88d065e77c8cc2239327c5edb3a432268e5831_100"
+                        ],
+                        "data": {
+                          "gasUSD": "0.002307",
+                          "path": [
+                            {
+                              "currentFee": "100",
+                              "fee": "100",
+                              "tokenIn": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+                              "tokenOut": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+                            }
+                          ]
+                        },
+                        "targetExchange": "0xe592427a0aece92de3edee1f18e0157c05861564"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "gasCost": "169350",
+            "side": "SELL",
+            "version": "6.2",
+            "tokenTransferProxy": "0x6a000f20005980200259b80c5102003040001068",
+            "partnerFee": 0,
+            "srcUSD": "10.00",
+            "partner": "defigents",
+            "maxImpactReached": false,
+            "hmac": "c007e69fe8060551241db7ba15731d750b956a75"
+          },
+          "userAddress": "0x52908400098527886e0f7030069857d2e4169ee7",
+          "receiver": "0x52908400098527886e0f7030069857d2e4169ee7",
+          "partner": "defigents"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "from": "0x52908400098527886e0f7030069857d2e4169ee7",
+          "to": "0x6a000f20005980200259b80c5102003040001068",
+          "value": "0",
+          "data": "0xe3ead59e000000000000000000000000006d0e0d006109f0020f3050000a713780b7b000000000000000000000000000af88d065e77c8cc2239327c5edb3a432268e5831000000000000000000000000eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee00000000000000000000000000000000000000000000000000000000009896800000000000000000000000000000000000000000000000000019b8481b8720180000000000000000000000000000000000000000000000000019d95e56d7902d8ad4ebeb2d2a4de0962393fdfed93f970000000000000000000000001fd1a19800000000000000000000000052908400098527886e0f7030069857d2e4169ee70000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000016000000000000000000000000000000000000000000000000000000000000001800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000024000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000240e592427a0aece92de3edee1f18e0157c0586156400000140008400ef0000000b00000000000000000000000000000000000000000000000000000000c04b8d59000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000006d0e0d006109f0020f3050000a713780b7b000000000000000000000000000000000000000000000000000000000006b2bb62600000000000000000000000000000000000000000000000000000000009896800000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000002baf88d065e77c8cc2239327c5edb3a432268e583100006482af49447d8a07e3bd95bd0d56f35241523fbab100000000000000000000000000000000000000000082af49447d8a07e3bd95bd0d56f35241523fbab10000004000040000ff000007000000000000000000000000000000000000000000000000000000002e1a7d4d0000000000000000000000000000000000000000000000000019d95e56d7902d6a000f20005980200259b80c51020030400010680000002000000000ff0400090000000000000000000000000000000000000000000000000000000000000000",
+          "chainId": 42161,
+          "gasPrice": "20000000"
+        }
+      }
+    }
+  ],
+  "noRoute": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.paraswap.io/prices?srcToken=0xaf88d065e77c8cc2239327c5edb3a432268e5831&destToken=0x1111111111111111111111111111111111111111&amount=10000000&side=SELL&network=42161&version=6.2&partner=defigents&includeContractMethods=swapExactAmountIn"
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": "Invalid tokens"
+        }
+      }
+    }
+  ]
+}

@@ -12,7 +12,7 @@ import type { SigningKeys } from '../keys/index.ts';
 import { wipe } from '../keys/bytes.ts';
 import { parseEvmTransaction, ROLLUP_CEILING, signEvmTransaction } from '../signing/evm.ts';
 import type { KeyStore, SignatureRecord, VenuePurpose, VenueRef, WalletRef } from '../vault/key-store.ts';
-import { createKeyedQueue } from '../vault/serial.ts';
+import { createKeyedQueue, type KeyedQueue } from '../vault/serial.ts';
 import { parseUnits, wireDecimal } from './decimal.ts';
 import {
   canonicalCancelAction,
@@ -104,6 +104,8 @@ export interface VenueDeps {
   store: KeyStore;
   settings: VenueSettings;
   now(): Date;
+  /** One queue per wallet shared with swaps, so the caps count every signature in turn. */
+  perWallet?: KeyedQueue;
   signingKeys(ref: WalletRef): Promise<SigningKeys>;
   /** The active trading key, opened and kept in memory until the signer locks. */
   tradingKey(ref: VenueRef): Promise<TradingKey>;
@@ -170,7 +172,7 @@ function mainKey(keys: SigningKeys): { privateKey: Uint8Array; address: string }
 
 export function createVenueSigner(deps: VenueDeps): VenueSigner {
   const { store, settings } = deps;
-  const perWallet = createKeyedQueue();
+  const perWallet = deps.perWallet ?? createKeyedQueue();
   const constants = HYPERLIQUID_NETWORKS[settings.network];
 
   /** Paused or not; a wallet that is gone or not active yet signs nothing at all. */
@@ -193,6 +195,7 @@ export function createVenueSigner(deps: VenueDeps): VenueSigner {
       mandateId: usage.mandateId ?? null,
       opening: usage.opening ?? 0,
       notional: usage.notional ?? 0n,
+      amount: 0n,
     });
 
   /** Signs an L1 action with the trading key, after recording it. */
@@ -212,7 +215,9 @@ export function createVenueSigner(deps: VenueDeps): VenueSigner {
   };
 
   const verdictOf = async (ref: VenueRef, request: OrderRequest, paused: boolean, now: Date): Promise<Verdict> => {
-    const mandate = request.mandateId === null ? undefined : await store.readMandate(request.mandateId);
+    const stored = request.mandateId === null ? undefined : await store.readMandate(request.mandateId);
+    if (stored !== undefined && stored.kind !== 'orders') return { kind: 'mandate', reasons: ['kind'] };
+    const mandate = stored;
     const { action } = request;
     if (action.type === 'updateLeverage') {
       const change = { market: String(action.asset), leverage: action.leverage, cross: action.isCross };

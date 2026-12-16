@@ -100,7 +100,7 @@ describe('signer HTTP API', () => {
       'INVALID_REQUEST',
     );
     expect(errorCode((await call('/nope', {})).json)).toBe('NOT_FOUND');
-    const huge = await call('/wallets/import', { ...REF, secret: 'a'.repeat(20_000) });
+    const huge = await call('/wallets/import', { ...REF, secret: 'a'.repeat(100_000) });
     expect(huge.status).toBe(413);
     expect(logs.some((line) => line.includes('/nope'))).toBe(false);
   });
@@ -189,5 +189,18 @@ describe('signer HTTP API', () => {
     const extra = { ...order, action: { ...order.action, vaultAddress: '0x0' } };
     expect(errorCode((await call('/sign/venue-order', extra, ENGINE)).json)).toBe('INVALID_REQUEST');
     expect(logs.some((line) => line.includes('"code":"MANDATE_REFUSED"'))).toBe(true);
+  });
+
+  it('lets the engine ask for swaps and approvals, and reads them before any mandate', async () => {
+    await call('/platform/initialize', { passphrase: PASSPHRASE });
+    await call('/wallets/import', { ...REF, secret: ABANDON });
+    store.signing.states.set(`${TENANT_A}:${WALLET_1}`, 'ready');
+    const garbage = { ...REF, chain: 'eip155:42161', transaction: '0x02c0' };
+    const swap = await call('/sign/swap', { ...garbage, mandateId: '66666666-6666-4666-8666-666666666666' }, ENGINE);
+    expect([swap.status, errorCode(swap.json)]).toEqual([422, 'TX_REFUSED']);
+    const approve = await call('/sign/approve', { ...garbage, mandateId: null }, ENGINE);
+    expect([approve.status, errorCode(approve.json)]).toEqual([422, 'TX_REFUSED']);
+    const otherChain = await call('/sign/swap', { ...garbage, chain: 'cosmos:hub', mandateId: null }, ENGINE);
+    expect(errorCode(otherChain.json)).toBe('INVALID_REQUEST');
   });
 });

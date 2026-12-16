@@ -49,12 +49,16 @@ const SIGNER_TABLES: Record<string, readonly string[]> = {
 };
 /**
  * Columns of app tables the signer reads before signing: where a wallet may send funds and whether
- * it is paused (Agents 2), and the mandates of orders (Agents 3). Read only, never written.
+ * it is paused (Agents 2), the mandates of orders and swaps (Agents 3), and the newest prices that
+ * value a swap (3-8a). Read only, never written.
  */
 const SIGNER_READS: Record<string, readonly string[]> = {
   agents_activations: ['paused_at', 'tenant_id'],
+  assets: ['decimals', 'id', 'spam'],
+  latest_prices: ['asset_id', 'ts', 'usd'],
   managed_wallets: ['id', 'paused_at', 'state', 'tenant_id'],
   trade_mandates: [
+    'buy_asset',
     'cross_margin',
     'expires_at',
     'id',
@@ -63,10 +67,13 @@ const SIGNER_READS: Record<string, readonly string[]> = {
     'markets',
     'max_leverage',
     'max_order_notional',
+    'max_sell',
     'max_total_notional',
+    'min_buy',
     'network',
     'reduce_only',
     'revoked_at',
+    'sell_asset',
     'sides',
     'tenant_id',
     'venue',
