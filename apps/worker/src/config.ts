@@ -31,8 +31,6 @@ const envSchema = z.object({
   CRONOS_EXPLORER_API_KEY: optionalKey,
   /** Optional: Etherscan (free key) reads the EVM history of the chains it serves free, before Alchemy (ADR 0017). */
   ETHERSCAN_API_KEY: optionalKey,
-  /** Optional: Blockscout PRO (free key) reads the EVM history of a few more chains, before Alchemy (ADR 0017). */
-  BLOCKSCOUT_API_KEY: optionalKey,
   /** Optional: Nansen's smart money lists in the discovery (ADR 0032), 10 credits a day. */
   NANSEN_API_KEY: optionalKey,
   /** Optional: Google's free language model reads the airdrop channel (ADR 0037); without it nothing is read. */
@@ -75,7 +73,6 @@ export interface ProviderKeys {
   tonapi: string | undefined;
   cronosExplorer: string | undefined;
   etherscan: string | undefined;
-  blockscout: string | undefined;
   nansen: string | undefined;
   googleAi: string | undefined;
   jupiter: string | undefined;
@@ -132,7 +129,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
       tonapi: e.TONAPI_API_KEY,
       cronosExplorer: e.CRONOS_EXPLORER_API_KEY,
       etherscan: e.ETHERSCAN_API_KEY,
-      blockscout: e.BLOCKSCOUT_API_KEY,
       nansen: e.NANSEN_API_KEY,
       googleAi: e.GOOGLE_AI_API_KEY,
       jupiter: e.JUPITER_API_KEY,

@@ -148,7 +148,6 @@ services:
       TONAPI_API_KEY: ${TONAPI_API_KEY:-}
       CRONOS_EXPLORER_API_KEY: ${CRONOS_EXPLORER_API_KEY:-}
       ETHERSCAN_API_KEY: ${ETHERSCAN_API_KEY:-}
-      BLOCKSCOUT_API_KEY: ${BLOCKSCOUT_API_KEY:-}
       NANSEN_API_KEY: ${NANSEN_API_KEY:-}
       GOOGLE_AI_API_KEY: ${GOOGLE_AI_API_KEY:-}
       # Swap routes on Solana (Agents 3-8): optional, Jupiter's keyless tier without it.

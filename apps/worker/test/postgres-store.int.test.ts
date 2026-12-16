@@ -82,6 +82,12 @@ describe('PostgresPortfolioStore', () => {
     expect(await store.activeChains(ref)).toEqual([ARBITRUM]);
   });
 
+  it('skips a chain switched off for everyone (Gnosis, 2026-12-16)', async () => {
+    const gnosis = evmChainId(100);
+    await store.saveDiscovery(ref, { active: [{ chainId: gnosis, source: 'zerion' }], read: [gnosis] }, new Date());
+    expect(await store.activeChains(ref)).toEqual([ARBITRUM]);
+  });
+
   it('knows which assets were judged spam before', async () => {
     const scam = assetId(ARBITRUM, 'erc20', '0x00000000000000000000000000000000000000ee');
     const provenance = { source: 'test', fetchedAt: new Date() };

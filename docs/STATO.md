@@ -223,7 +223,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 
 ### Dati e fornitori
 - Ogni fornitore è un adapter dietro una capacità con contract test ([ADR 0002](adr/0002-capacita-e-registro-fornitori.md)):
-  Alchemy e dRPC (EVM), Etherscan e Blockscout (storico di Ethereum, Arbitrum, Polygon, Sonic e Gnosis, ADR 0017),
+  Alchemy e dRPC (EVM), Etherscan (storico di Ethereum, Arbitrum, Polygon e Sonic, ADR 0017; Gnosis tolta il 2026-12-16),
   explorer di Cronos (storico Cronos), Helius e RPC pubbliche (Solana), nodi Steem/Hive,
   Blockstream e mempool.space (Bitcoin), litecoinspace (Litecoin), BlockCypher (Dogecoin), TronGrid e Tronscan
   (Tron), TonAPI, LCD pubblici Cosmos (Polkachu, cosmos.directory), explorer di crypto.org (storico vecchio di
@@ -254,7 +254,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   alla crescita misurata.
 - **Riconciliazione:** Cosmos Hub ha solo i mesi che i nodi pubblici tengono (lo storico più vecchio richiederebbe
   una chiave di Mintscan; l'utente ha scelto di lasciarlo così il 2026-12-09); Solana prima del 2021 incompleta;
-  Gnosis con qualche ora di ritardo (margine di Blockscout, ADR 0017); Steem con un residuo di circa 0,2% del Power; Cronos EVM con circa 3 CRO di commissioni di
+  Steem con un residuo di circa 0,2% del Power; Cronos EVM con circa 3 CRO di commissioni di
   transazioni fallite non lette. Tron, Cronos POS e Cronos EVM tornano dal 2026-12-09.
 - **Prezzi passati di CRO e ATOM:** arrivano con il job dei prezzi passati (ogni 6 ore) dopo che uno storico nuovo
   è stato letto; fino ad allora il valore di quelle reti nel grafico parte dal primo prezzo noto.

@@ -307,5 +307,10 @@ successo niente.
     si riconoscono dall'hash e non si duplicano;
   - le chiavi `ETHERSCAN_API_KEY` e `BLOCKSCOUT_API_KEY` vanno anche nel `.env` di produzione; senza, quelle reti
     restano su Alchemy.
+- **Aggiornamento del 2026-12-16:** Gnosis non si legge più (errori continui in produzione, rete non usata): resta
+  fra le reti "ritirate" del catalogo, così i dati di terzi che la nominano (prezzi, rendimenti) si mappano come
+  prima, ma non è fra quelle che il worker scopre, legge o usa per gli swap; le righe già in `wallet_chains` si
+  saltano con `chains.enabled = false` (migrazione 0123). Blockscout, che serviva solo Gnosis, non è più collegato;
+  il suo dialetto resta in `packages/evm` con i test. `BLOCKSCOUT_API_KEY` non serve più.
 - **Quando rivederla:** se i piani gratuiti cambiano reti servite, se Blockscout traccia le transazioni interne di
   Arbitrum e Optimism, o se un explorer espone la commissione L1 dei rollup.

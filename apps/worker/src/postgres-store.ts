@@ -109,12 +109,20 @@ export class PostgresPortfolioStore implements PortfolioStore {
     };
   }
 
+  /** The wallet's chains still read: not dormant, and not switched off for everyone (`chains.enabled`). */
   async activeChains(ref: WalletRef): Promise<ChainId[]> {
     const rows = await withTenant(this.#db, { tenantId: ref.tenantId }, (tx) =>
       tx
         .select({ chainId: schema.walletChains.chainId })
         .from(schema.walletChains)
-        .where(and(eq(schema.walletChains.walletId, ref.walletId), isNull(schema.walletChains.dormantSince))),
+        .innerJoin(schema.chains, eq(schema.chains.id, schema.walletChains.chainId))
+        .where(
+          and(
+            eq(schema.walletChains.walletId, ref.walletId),
+            isNull(schema.walletChains.dormantSince),
+            eq(schema.chains.enabled, true),
+          ),
+        ),
     );
     return rows.map((r) => r.chainId as ChainId);
   }

@@ -1,7 +1,7 @@
 import { evmChainId, nativeAssetId, type AssetId, type ChainId } from '@defigents/core';
 
 /**
- * EVM chains the app knows (ADR 0008). Native coins use their SLIP-44 coin type (CAIP-19),
+ * EVM chains the app reads (ADR 0008). Native coins use their SLIP-44 coin type (CAIP-19),
  * checked against satoshilabs/slips on 2026-11-30. Mantle is left out on purpose: MNT has no
  * SLIP-44 coin type yet, so its native asset has no standard identifier.
  *
@@ -193,7 +193,6 @@ export const EVM_CHAINS: readonly EvmChain[] = [
     wrappedNative: '0x4300000000000000000000000000000000000004',
     l1FeeOracle: OP_GAS_ORACLE,
   }),
-  defineChain(100, { name: 'Gnosis', symbol: 'XDAI', slip44: 700, drpc: 'gnosis' }),
   // Cronos (block 1b-2, ADR 0030): no Alchemy; history from its explorer, CRO is SLIP-44 394.
   defineChain(25, {
     name: 'Cronos',
@@ -204,7 +203,16 @@ export const EVM_CHAINS: readonly EvmChain[] = [
   }),
 ];
 
-const BY_ID = new Map(EVM_CHAINS.map((chain) => [chain.chainId, chain]));
+/**
+ * Chains the platform no longer reads (Gnosis since 2026-12-16: errors in production, a network no
+ * one used). Still known, so third-party data that names them (prices, yields) maps as before; the
+ * worker reads, discovers and swaps only on `EVM_CHAINS`.
+ */
+const RETIRED_EVM_CHAINS: readonly EvmChain[] = [
+  defineChain(100, { name: 'Gnosis', symbol: 'XDAI', slip44: 700, drpc: 'gnosis' }),
+];
+
+const BY_ID = new Map([...EVM_CHAINS, ...RETIRED_EVM_CHAINS].map((chain) => [chain.chainId, chain]));
 const GLOBAL_NATIVE_ALIASES = new Set(['0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee']);
 
 export function findEvmChain(chain: ChainId): EvmChain | undefined {

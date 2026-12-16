@@ -25,7 +25,7 @@ export const VELORA_API = 'https://api.paraswap.io';
 /** Augustus v6.2: the same address on every chain below, and its own spender (checked 2026-12-16). */
 export const VELORA_ROUTER = '0x6a000f20005980200259b80c5102003040001068';
 /** EVM chains of the catalog Velora serves with Augustus v6.2 (Sonic is listed but refused). */
-export const VELORA_CHAINS: ReadonlySet<number> = new Set([1, 10, 56, 100, 130, 137, 999, 8453, 42_161, 43_114]);
+export const VELORA_CHAINS: ReadonlySet<number> = new Set([1, 10, 56, 130, 137, 999, 8453, 42_161, 43_114]);
 /** Its answers with HTTP 400 carry the reason in the body. */
 export const VELORA_ANSWERED_STATUSES = [400] as const;
 /**

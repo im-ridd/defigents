@@ -28,7 +28,6 @@ export const MAX_FEE_BY_CHAIN: ReadonlyMap<bigint, bigint> = new Map([
   [10n, ROLLUP_CEILING], // OP Mainnet
   [25n, 20n * ETH], // Cronos: 20 CRO
   [56n, ETH / 100n], // BNB Smart Chain: 0.01 BNB
-  [100n, ETH / 2n], // Gnosis: 0.5 xDAI
   [130n, ROLLUP_CEILING], // Unichain
   [137n, 10n * ETH], // Polygon: 10 POL
   [146n, 5n * ETH], // Sonic: 5 S

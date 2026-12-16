@@ -14,7 +14,6 @@ const NATIVE_COIN: ReadonlyMap<bigint, number> = new Map([
   [1n, 60],
   [10n, 60],
   [56n, 714],
-  [100n, 700],
   [130n, 60],
   [137n, 966],
   [146n, 10_007],

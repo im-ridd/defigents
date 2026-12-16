@@ -79,7 +79,6 @@ import {
 import {
   AaveHealth,
   AlchemyHistory,
-  blockscoutApi,
   CRONOS_EXPLORER_API,
   etherscanApi,
   ExplorerHistory,
@@ -496,7 +495,6 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     // a refusal is retried after a pause (`isExplorerRateLimit`).
     etherscan: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500, quota: { perDay: 90_000 } },
     // Blockscout PRO's free key: 5 calls a second, 100,000 credits a day at 20 a call (read 2026-12-12).
-    blockscout: { ...DEFAULT_GATE_POLICY, minIntervalMs: 250, quota: { perDay: 4500 } },
     // Crypto.org's explorer (Cronos POS history older than the nodes keep): no published limits.
     'crypto-org-explorer': { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     // The Kaspa community's API: no published limits.
@@ -1009,20 +1007,14 @@ function nameResolvers(ctx: BuildContext): NameResolver[] {
  * EVM chains whose history the free explorer keys read as Alchemy does (tried 2026-12-12): every
  * coin contracts move to the wallet listed by address, and fees with nothing left out. Not the rollups
  * that charge an L1 fee apart (Optimism, Base, Unichain, Scroll): their explorers' lists leave it out.
- * Etherscan serves Base, BNB, Optimism, Avalanche and Gnosis only paid; Blockscout serves Base, Polygon
- * and zkSync only paid, and has not traced every internal transaction on Ethereum, Arbitrum and Optimism.
+ * Etherscan serves Base, BNB, Optimism and Avalanche only paid. Blockscout (`packages/evm` keeps its
+ * dialect) read Gnosis only, which left the catalog on 2026-12-16.
  */
 const ETHERSCAN_CHAINS = [1, 42161, 137, 146] as const;
-const BLOCKSCOUT_CHAINS = [100] as const;
-/**
- * Blockscout traces the internal calls of Gnosis's newest blocks within about an hour (760 to 1,760 blocks
- * behind, 2026-12-12) and refuses a range reaching them: steps stop 2,400 blocks (about 3 hours) below.
- */
-const BLOCKSCOUT_SETTLE_BLOCKS = 2400;
 
-/** Etherscan and Blockscout for the chains above: before Alchemy, which keeps the others (ADR 0017). */
+/** Etherscan for the chains above: before Alchemy, which keeps the others (ADR 0017). */
 function explorerHistories(ctx: BuildContext): HistoryProvider[] {
-  const { etherscan, blockscout } = ctx.config.keys;
+  const { etherscan } = ctx.config.keys;
   const sources = [
     {
       id: 'etherscan-history',
@@ -1032,15 +1024,6 @@ function explorerHistories(ctx: BuildContext): HistoryProvider[] {
       chains: ETHERSCAN_CHAINS,
       dialect: 'etherscan',
       settleBlocks: 0,
-    },
-    {
-      id: 'blockscout-history',
-      service: 'blockscout',
-      key: blockscout,
-      url: blockscoutApi,
-      chains: BLOCKSCOUT_CHAINS,
-      dialect: 'blockscout',
-      settleBlocks: BLOCKSCOUT_SETTLE_BLOCKS,
     },
   ] as const;
   return sources.flatMap(({ id, service, key, url, chains, dialect, settleBlocks }) => {

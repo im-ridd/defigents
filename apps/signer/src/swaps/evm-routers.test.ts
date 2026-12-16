@@ -140,7 +140,7 @@ describe('EVM router calls', () => {
   });
 
   it('refuses a router that is not of the chain, a function of the wrong router and a cut call', () => {
-    // Velora has no Augustus v6.2 on Sonic, KyberSwap none on Gnosis.
+    // Velora has no Augustus v6.2 on Sonic; Gnosis is served by no router (dropped 2026-12-16).
     expect(() => decodeEvmSwap(call(VELORA_ROUTER, veloraSwap(), 0n, 146n))).toThrow(/router of this chain/u);
     expect(() => decodeEvmSwap(call(KYBERSWAP_ROUTER, kyberSwap(), 0n, 100n))).toThrow(/router of this chain/u);
     expect(() => decodeEvmSwap(call(STRANGER, kyberSwap()))).toThrow(/router of this chain/u);

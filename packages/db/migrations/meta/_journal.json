@@ -862,6 +862,13 @@
       "when": 1797426161338,
       "tag": "0122_swap_orders_security",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1797428656402,
+      "tag": "0123_gnosis_off",
+      "breakpoints": true
     }
   ]
 }

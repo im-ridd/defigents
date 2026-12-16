@@ -15,7 +15,7 @@ export const KYBERSWAP_ROUTER = '0x6131b5fae19ea4f9d964eac0408e4408b66337b5';
 /** Velora's Augustus v6.2, its own spender, at the same address on its chains (checked 2026-12-16). */
 export const VELORA_ROUTER = '0x6a000f20005980200259b80c5102003040001068';
 const KYBERSWAP_CHAINS = [1, 10, 56, 130, 137, 146, 999, 8453, 42_161, 43_114, 59_144, 80_094];
-const VELORA_CHAINS = [1, 10, 56, 100, 130, 137, 999, 8453, 42_161, 43_114];
+const VELORA_CHAINS = [1, 10, 56, 130, 137, 999, 8453, 42_161, 43_114];
 /** A swap can call many pools: far above a normal route, the fee ceiling of the chain is the real bound. */
 export const MAX_SWAP_GAS = 6_000_000n;
 
