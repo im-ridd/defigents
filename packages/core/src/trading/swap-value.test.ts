@@ -20,7 +20,12 @@ describe('swap value in USD', () => {
     expect(swapValueUsd(unknown, { ...unknown, usd: undefined })).toBeUndefined();
   });
 
-  it('knows the decimals of EVM coins and SOL only', () => {
-    expect([coinDecimals(ETH), coinDecimals(SOL), coinDecimals(USDC)]).toEqual([18, 9, undefined]);
+  it('knows the decimals of every EVM chain coin and of SOL only', () => {
+    expect([coinDecimals(ETH), coinDecimals('eip155:56/slip44:714'), coinDecimals(SOL), coinDecimals(USDC)]).toEqual([
+      18,
+      18,
+      9,
+      undefined,
+    ]);
   });
 });

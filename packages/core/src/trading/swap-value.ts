@@ -19,10 +19,11 @@ export interface PricedSwapSide {
   readonly usd: DecimalString | undefined;
 }
 
-const EVM_COIN = /^eip155:\d+\/slip44:60$/u;
+/** Every EVM chain's own coin has 18 decimals, whatever its SLIP-44 number (ETH 60, BNB 714, POL 966…). */
+const EVM_COIN = /^eip155:\d+\/slip44:\d+$/u;
 const SOL_COIN = /^solana:[1-9A-HJ-NP-Za-km-z]{32}\/slip44:501$/u;
 
-/** Decimals of a chain's own coin (ETH and the coins of EVM chains: 18; SOL: 9). */
+/** Decimals of a chain's own coin (the coins of EVM chains: 18; SOL: 9). */
 export function coinDecimals(asset: string): number | undefined {
   if (EVM_COIN.test(asset)) return 18;
   if (SOL_COIN.test(asset)) return 9;
