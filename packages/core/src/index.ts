@@ -385,6 +385,7 @@ export {
   type AlertKind,
   type JobFailingAlert,
   type ForeignTradingAlert,
+  type TradingOrderAlert,
   type PauseChangedAlert,
   type PauseChannel,
   type ProviderQuotaAlert,
@@ -451,6 +452,15 @@ export {
   type TradePosition,
 } from './trading/position.ts';
 export { riskRefusals, shiftedByBps, type RiskContext, type RiskLimits, type RiskRefusal } from './trading/risk.ts';
+export {
+  buildTicket,
+  DEFAULT_TICKET_OPTIONS,
+  InvalidOrderError,
+  ticketMandate,
+  type Ticket,
+  type TicketInput,
+  type TicketOptions,
+} from './trading/ticket.ts';
 export {
   minimumBuy,
   needsMandate,

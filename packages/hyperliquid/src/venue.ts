@@ -11,6 +11,7 @@ import {
   type FillKind,
   type FundingPayment,
   type Instrument,
+  type MarketTick,
   type OpenVenueOrder,
   type OrderType,
   type SignedVenueAction,
@@ -388,6 +389,15 @@ export class HyperliquidVenue implements VenueAdapter {
       FUNDING_PAGE,
     );
     return raw.flatMap((p) => (p.time >= since.getTime() ? (fundingOf(p) ?? []) : []));
+  }
+
+  async marks(): Promise<readonly MarketTick[]> {
+    const at = new Date();
+    const contexts = await this.#api.marketContexts();
+    return contexts.flatMap((c): MarketTick[] => {
+      const market = isPerpCoin(c.coin) ? assetOf(c.coin) : undefined;
+      return market ? [{ market, kind: 'mark', price: c.ctx.markPx, at }] : [];
+    });
   }
 
   async account(account: string): Promise<VenueAccountState> {

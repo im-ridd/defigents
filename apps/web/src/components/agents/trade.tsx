@@ -1,0 +1,455 @@
+'use client';
+
+import type { PlaceOrderBody, TradeOrderView, VenueMarketsResponse, VenueMarketView } from '@defigents/api-contract';
+import { useState, type JSX } from 'react';
+import { Sheet } from '@/components/sheet.tsx';
+import { Alert, Badge, Button, cn, Field, ShowMore, Toggle } from '@/components/ui.tsx';
+import { formatAmount, formatTime, formatUsd } from '@/lib/format.ts';
+import { errorMessage } from '@/lib/passkeys.ts';
+import {
+  coinOf,
+  estimateTicket,
+  isLive,
+  orderState,
+  orderTypeLabel,
+  sizeFromCoins,
+  sizeFromValue,
+  ticketProblem,
+  type TicketDraft,
+  type TicketEstimate,
+} from '@/lib/trade.ts';
+import { SELECT } from './parts.tsx';
+
+type SizeUnit = 'usdc' | 'coin';
+
+const SIDES = [
+  { value: 'buy', label: 'Long' },
+  { value: 'sell', label: 'Short' },
+] as const;
+const TYPES = [
+  { value: 'market', label: 'Market' },
+  { value: 'limit', label: 'Limit' },
+] as const;
+const DEFAULT_LEVERAGE = 3;
+
+interface FormState {
+  market: string;
+  side: 'buy' | 'sell';
+  type: 'market' | 'limit';
+  unit: SizeUnit;
+  amount: string;
+  price: string;
+  postOnly: boolean;
+  leverage: number;
+  takeProfit: string;
+  stopLoss: string;
+}
+
+function sizeOf(form: FormState, market: VenueMarketView): string | null {
+  if (form.unit === 'coin') return sizeFromCoins(form.amount, market.lot);
+  const reference = form.type === 'limit' ? form.price : market.mark;
+  return reference ? sizeFromValue(form.amount, reference, market.lot) : null;
+}
+
+function draftOf(form: FormState, size: string | null): TicketDraft {
+  return {
+    side: form.side,
+    type: form.type,
+    size: size ?? '',
+    price: form.price,
+    leverage: form.leverage,
+    takeProfit: form.takeProfit.trim(),
+    stopLoss: form.stopLoss.trim(),
+  };
+}
+
+function bodyOf(form: FormState, draft: TicketDraft): PlaceOrderBody {
+  return {
+    market: form.market,
+    side: form.side,
+    size: draft.size,
+    type: form.type,
+    ...(form.type === 'limit' ? { price: form.price.trim(), postOnly: form.postOnly } : { postOnly: false }),
+    leverage: form.leverage,
+    ...(draft.takeProfit === '' ? {} : { takeProfit: draft.takeProfit }),
+    ...(draft.stopLoss === '' ? {} : { stopLoss: draft.stopLoss }),
+  };
+}
+
+function MarketSelect({
+  markets,
+  value,
+  onChange,
+}: Readonly<{ markets: readonly VenueMarketView[]; value: string; onChange: (market: string) => void }>): JSX.Element {
+  return (
+    <label className="block text-sm">
+      <span className="font-medium text-zinc-200">Market</span>
+      <select
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+        className={SELECT}
+      >
+        {markets.map((m) => (
+          <option key={m.market} value={m.market} disabled={m.mark === null}>
+            {m.symbol}-USD {m.mark === null ? '(no price)' : `· ${formatUsd(m.mark)}`}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function LeverageField({
+  value,
+  max,
+  onChange,
+}: Readonly<{ value: number; max: number; onChange: (leverage: number) => void }>): JSX.Element {
+  return (
+    <label className="block text-sm">
+      <span className="flex justify-between font-medium text-zinc-200">
+        <span>Leverage</span>
+        <span className="text-zinc-100 tabular-nums">{value}x</span>
+      </span>
+      <input
+        type="range"
+        min={1}
+        max={max}
+        step={1}
+        value={value}
+        onChange={(event) => {
+          onChange(Number(event.target.value));
+        }}
+        className="mt-2 block w-full accent-emerald-400"
+      />
+      <span className="mt-1 block text-xs text-zinc-500">Isolated margin, up to {max}x on this market.</span>
+    </label>
+  );
+}
+
+function Summary({
+  estimate,
+  coin,
+  size,
+  maxValue,
+}: Readonly<{ estimate: TicketEstimate | null; coin: string; size: string | null; maxValue: string }>): JSX.Element {
+  const rows: [string, string][] = [
+    ['Size', size === null ? '—' : `${formatAmount(size)} ${coin}`],
+    ['Price at worst', estimate ? formatUsd(String(estimate.price)) : '—'],
+    ['Value', estimate ? formatUsd(String(estimate.value)) : '—'],
+    ['Margin', estimate ? formatUsd(String(estimate.margin)) : '—'],
+  ];
+  return (
+    <div className="rounded-lg bg-zinc-950/60 px-3 py-2 text-sm">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-zinc-400">{label}</dt>
+            <dd className="text-right text-zinc-100 tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-xs text-zinc-500">At most {maxValue} USDC per order for now.</p>
+    </div>
+  );
+}
+
+function ExitFields({
+  form,
+  onChange,
+}: Readonly<{ form: FormState; onChange: (patch: Partial<FormState>) => void }>): JSX.Element {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <Field
+        label="Take profit"
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="Optional"
+        value={form.takeProfit}
+        onChange={(event) => {
+          onChange({ takeProfit: event.target.value });
+        }}
+      />
+      <Field
+        label="Stop loss"
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="Optional"
+        value={form.stopLoss}
+        onChange={(event) => {
+          onChange({ stopLoss: event.target.value });
+        }}
+      />
+    </div>
+  );
+}
+
+function PriceFields({
+  form,
+  onChange,
+}: Readonly<{ form: FormState; onChange: (patch: Partial<FormState>) => void }>): JSX.Element {
+  return (
+    <>
+      <Field
+        label="Limit price (USD)"
+        inputMode="decimal"
+        autoComplete="off"
+        value={form.price}
+        onChange={(event) => {
+          onChange({ price: event.target.value });
+        }}
+      />
+      <label className="flex items-center gap-2 text-sm text-zinc-300">
+        <input
+          type="checkbox"
+          checked={form.postOnly}
+          onChange={(event) => {
+            onChange({ postOnly: event.target.checked });
+          }}
+          className="accent-emerald-400"
+        />
+        Post only: cancel it rather than take liquidity
+      </label>
+    </>
+  );
+}
+
+/**
+ * A new order on Hyperliquid: an entry at the market or at a limit, with a take profit and a stop
+ * held by the venue. The engine sends it a moment after the passkey confirms it.
+ */
+export function TradeSheet({
+  markets,
+  onClose,
+  onPlace,
+}: Readonly<{
+  markets: VenueMarketsResponse;
+  onClose: () => void;
+  onPlace: (body: PlaceOrderBody) => Promise<void>;
+}>): JSX.Element {
+  const first = markets.markets.find((m) => m.mark !== null) ?? markets.markets[0];
+  const [form, setForm] = useState<FormState>({
+    market: first?.market ?? '',
+    side: 'buy',
+    type: 'market',
+    unit: 'usdc',
+    amount: '',
+    price: '',
+    postOnly: false,
+    leverage: Math.min(DEFAULT_LEVERAGE, first?.maxLeverage ?? 1),
+    takeProfit: '',
+    stopLoss: '',
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const patch = (change: Partial<FormState>): void => {
+    setForm((previous) => ({ ...previous, ...change }));
+  };
+  const market = markets.markets.find((m) => m.market === form.market);
+  if (!market) {
+    return (
+      <Sheet open onClose={onClose} title="Trade">
+        <Alert tone="warning">Hyperliquid lists no market right now.</Alert>
+      </Sheet>
+    );
+  }
+  const coin = coinOf(market.market);
+  const size = sizeOf(form, market);
+  const draft = draftOf(form, size);
+  const estimate = market.mark === null ? null : estimateTicket(draft, market.mark, markets.slippageBps);
+  const problem = ticketProblem(draft, market, estimate, markets.maxOrderNotional);
+  const submit = (): void => {
+    setBusy(true);
+    setError(null);
+    onPlace(bodyOf(form, draft))
+      .catch((failure: unknown) => {
+        setError(errorMessage(failure));
+      })
+      .finally(() => {
+        setBusy(false);
+      });
+  };
+  const typed = form.amount.trim() !== '';
+  return (
+    <Sheet open onClose={onClose} title="Trade on Hyperliquid">
+      <div className="space-y-4">
+        <MarketSelect
+          markets={markets.markets}
+          value={form.market}
+          onChange={(next) => {
+            const chosen = markets.markets.find((m) => m.market === next);
+            patch({ market: next, leverage: Math.min(form.leverage, chosen?.maxLeverage ?? 1) });
+          }}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Toggle
+            label="Side"
+            options={SIDES}
+            value={form.side}
+            onChange={(side) => {
+              patch({ side });
+            }}
+          />
+          <Toggle
+            label="Order type"
+            options={TYPES}
+            value={form.type}
+            onChange={(type) => {
+              patch({ type });
+            }}
+          />
+        </div>
+        {form.type === 'limit' ? <PriceFields form={form} onChange={patch} /> : null}
+        <div className="space-y-2">
+          <Field
+            label={form.unit === 'usdc' ? 'Size (USDC)' : `Size (${coin})`}
+            inputMode="decimal"
+            autoComplete="off"
+            value={form.amount}
+            onChange={(event) => {
+              patch({ amount: event.target.value });
+            }}
+          />
+          <Toggle
+            label="Size in"
+            options={[
+              { value: 'usdc', label: 'USDC' },
+              { value: 'coin', label: coin },
+            ]}
+            value={form.unit}
+            onChange={(unit) => {
+              patch({ unit, amount: '' });
+            }}
+            className="w-fit"
+          />
+        </div>
+        <LeverageField
+          value={form.leverage}
+          max={market.maxLeverage}
+          onChange={(leverage) => {
+            patch({ leverage });
+          }}
+        />
+        <ExitFields form={form} onChange={patch} />
+        <Summary estimate={estimate} coin={coin} size={size} maxValue={markets.maxOrderNotional} />
+        {typed && problem ? <Alert tone="warning">{problem}</Alert> : null}
+        {error ? <Alert tone="error">{error}</Alert> : null}
+        <Button
+          className="w-full"
+          variant={form.side === 'buy' ? 'primary' : 'danger'}
+          busy={busy}
+          disabled={problem !== undefined}
+          onClick={submit}
+        >
+          {form.side === 'buy' ? `Long ${coin}` : `Short ${coin}`}
+        </Button>
+        <p className="text-center text-xs text-zinc-500">
+          You confirm with your passkey. A market order may fill up to {markets.slippageBps / 100}% from the mark.
+        </p>
+      </div>
+    </Sheet>
+  );
+}
+
+function OrderRow({
+  order,
+  canCancel,
+  onCancel,
+}: Readonly<{ order: TradeOrderView; canCancel: boolean; onCancel: (id: string) => void }>): JSX.Element {
+  const state = orderState(order);
+  const live = isLive(order);
+  const price = order.triggerPrice ?? order.price;
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+      <span className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className={cn('font-medium', order.side === 'buy' ? 'text-emerald-300' : 'text-red-300')}>
+          {order.side === 'buy' ? 'Buy' : 'Sell'}
+        </span>
+        <span className="text-zinc-100 tabular-nums">
+          {formatAmount(order.size)} {coinOf(order.market)}
+        </span>
+        <span className="text-zinc-400">
+          {orderTypeLabel(order)} {order.type === 'market' ? '' : `at ${formatUsd(price)}`}
+        </span>
+        <Badge tone={state.tone}>{state.label}</Badge>
+      </span>
+      <span className="flex items-center gap-3 text-xs text-zinc-500">
+        {order.reason && !live ? (
+          <span className="max-w-48 truncate" title={order.reason}>
+            {order.reason}
+          </span>
+        ) : null}
+        <span className="tabular-nums">{formatTime(order.createdAt)}</span>
+        {live && canCancel && !order.cancelRequested ? (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              onCancel(order.id);
+            }}
+          >
+            Cancel
+          </Button>
+        ) : null}
+      </span>
+    </li>
+  );
+}
+
+const PAST_SHOWN = 5;
+
+/** The wallet's orders: the live ones with their cancel, then the last ones done. */
+export function OrdersList({
+  orders,
+  canCancel,
+  onCancel,
+}: Readonly<{
+  orders: readonly TradeOrderView[];
+  canCancel: boolean;
+  onCancel: (id: string) => Promise<void>;
+}>): JSX.Element | null {
+  const [allPast, setAllPast] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (orders.length === 0) return null;
+  const live = orders.filter(isLive);
+  const past = orders.filter((o) => !isLive(o));
+  const shownPast = allPast ? past : past.slice(0, PAST_SHOWN);
+  const cancel = (id: string): void => {
+    setError(null);
+    onCancel(id).catch((failure: unknown) => {
+      setError(errorMessage(failure));
+    });
+  };
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-medium text-zinc-300">Orders</h3>
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      {live.length > 0 ? (
+        <ul className="divide-y divide-zinc-800">
+          {live.map((o) => (
+            <OrderRow key={o.id} order={o} canCancel={canCancel} onCancel={cancel} />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-zinc-500">No open orders.</p>
+      )}
+      {past.length > 0 ? (
+        <div>
+          <ul className="divide-y divide-zinc-800 opacity-80">
+            {shownPast.map((o) => (
+              <OrderRow key={o.id} order={o} canCancel={false} onCancel={cancel} />
+            ))}
+          </ul>
+          <ShowMore
+            hidden={past.length - shownPast.length}
+            open={allPast}
+            onToggle={() => {
+              setAllPast((open) => !open);
+            }}
+            what="orders"
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}

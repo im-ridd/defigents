@@ -1,8 +1,10 @@
-import { VenueRefusedError, type VenueAccounts } from '@defigents/core';
+import { VenueRefusedError, type VenueAccounts, type VenueAdapter } from '@defigents/core';
 import {
   readVenueAccountData,
+  readVenueMarketsData,
   submitVenueActionData,
   type ReadVenueAccountResult,
+  type ReadVenueMarketsResult,
   type SubmitVenueActionResult,
 } from '@defigents/jobs';
 
@@ -57,6 +59,31 @@ export async function readVenueAccount(
       name: k.name,
       address: k.address,
       validUntil: k.validUntil?.getTime() ?? null,
+    })),
+  };
+}
+
+/** A venue's markets with their marks, read now (Agents 3-6b): the API prices a manual order with them. */
+export async function readVenueMarkets(
+  venues: readonly Pick<VenueAdapter, 'venue' | 'network' | 'instruments' | 'marks'>[],
+  data: unknown,
+): Promise<ReadVenueMarketsResult> {
+  const request = readVenueMarketsData.parse(data);
+  const venue = venues.find((v) => v.venue === request.venue && v.network === request.network);
+  if (!venue) throw new Error(`no venue adapter for ${request.venue} on ${request.network}`);
+  const [instruments, marks] = await Promise.all([venue.instruments(), venue.marks()]);
+  const byMarket = new Map(marks.map((m) => [m.market, m.price]));
+  return {
+    markets: instruments.map((i) => ({
+      asset: i.market,
+      symbol: i.symbol,
+      venueRef: i.venueRef,
+      kind: i.kind,
+      lot: i.lot,
+      price: i.price,
+      minNotional: i.minNotional,
+      maxLeverage: i.maxLeverage,
+      mark: byMarket.get(i.market) ?? null,
     })),
   };
 }

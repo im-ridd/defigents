@@ -280,6 +280,18 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
 - **Niente testnet per le prove** (decisione dell'utente): test automatici con risposte simulate e prova vera in
   produzione con pochi dollari.
 
+### Note dagli ordini manuali (3-6b, 2026-12-16)
+- **Un mandato monouso per ordine**: l'API lo scrive con gli ordini nella stessa transazione, dopo la passkey. Copre
+  un mercato e un lato, con il prezzo peggiore del biglietto (limite, oppure mark ± 1% per un market) e il valore
+  dell'ordine come massimo; scade dopo 10 minuti. Take profit e stop sono reduce-only e non ne hanno bisogno.
+- **L'API non manda nulla alla piattaforma**: scrive l'ordine (`pending`) e sveglia il motore su Valkey
+  (`engine:orders`); se il messaggio si perde, il motore lo trova da sé al giro successivo.
+- **Chiudere e cancellare non chiedono la passkey** e passano anche in pausa: riducono il rischio. Chiudere è un
+  market reduce-only sulla quantità che la piattaforma dà in quel momento.
+- **Le regole dei mercati le legge il worker** (`read-venue-markets`, con i mark) e l'API le tiene 5 s: il calcolo
+  del biglietto è in `core`, uguale per API e motore.
+- **Un avviso per ogni ordine nuovo** (`agents.trading.order`): chi non l'ha fatto mette in pausa.
+
 ## Alternative scartate
 - **Chiave di sola operatività nel motore** (ADR 0040 com'era): qualche millisecondo in meno per ordine, ma un
   motore compromesso userebbe la chiave senza limiti.

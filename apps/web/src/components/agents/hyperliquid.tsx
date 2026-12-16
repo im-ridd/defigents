@@ -3,31 +3,44 @@
 import type {
   AgentsStatusResponse,
   ManagedWalletView,
+  PlaceOrderBody,
+  TradeOrderView,
   VenueAccountResponse,
+  VenueMarketView,
   VenuePositionView,
 } from '@defigents/api-contract';
-import { useCallback, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Badge, Button, cn, Field } from '@/components/ui.tsx';
 import { toBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
 import { formatAmount, formatDate, formatUsd } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
+import { coinOf, isLive, liquidationDistance } from '@/lib/trade.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { GLASS } from './look.tsx';
+import { OrdersList, TradeSheet } from './trade.tsx';
 
 /** USDC on Hyperliquid and on Arbitrum. */
 const USDC_DECIMALS = 6;
 const FAUCET = 'https://app.hyperliquid-testnet.xyz/drip';
+/** How often live orders are read again while the engine works on them. */
+const ORDERS_POLL_MS = 4000;
 
 type Move = 'deposit' | 'withdraw';
 
 /** Why an action on the account is off, or nothing when it can be used. */
-function blockOf(move: Move | 'trading', wallet: ManagedWalletView, status: AgentsStatusResponse): string | undefined {
+function blockOf(
+  move: Move | 'trading' | 'reduce',
+  wallet: ManagedWalletView,
+  status: AgentsStatusResponse,
+): string | undefined {
   if (!status.canManage) return 'Only owners and admins can do this';
   if (status.signer !== 'ready') return 'The signer is not ready';
-  // A withdrawal only brings the funds back to the wallet: it goes through while paused.
-  if (move !== 'withdraw' && (status.pausedAt !== null || wallet.pausedAt !== null)) return 'Paused: resume it first';
+  // A withdrawal only brings the funds back to the wallet, a close or a cancel only lowers the risk:
+  // they go through while paused.
+  const paused = status.pausedAt !== null || wallet.pausedAt !== null;
+  if (move !== 'withdraw' && move !== 'reduce' && paused) return 'Paused: resume it first';
   return undefined;
 }
 
@@ -46,8 +59,54 @@ function Figure({ label, value }: Readonly<{ label: string; value: string }>): J
   );
 }
 
-function PositionRow({ position }: Readonly<{ position: VenuePositionView }>): JSX.Element {
-  const coin = position.market.split('perp:')[1] ?? position.market;
+/** Close at the market, in two taps: the first one asks, the second one sends. */
+function CloseButton({ onClose }: Readonly<{ onClose: () => Promise<void> }>): JSX.Element {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const close = (): void => {
+    if (!asking) {
+      setAsking(true);
+      return;
+    }
+    setBusy(true);
+    void onClose().finally(() => {
+      setBusy(false);
+      setAsking(false);
+    });
+  };
+  return (
+    <Button variant={asking ? 'danger' : 'ghost'} busy={busy} onClick={close}>
+      {asking ? 'Close at market?' : 'Close'}
+    </Button>
+  );
+}
+
+function LiquidationNote({
+  position,
+  mark,
+}: Readonly<{ position: VenuePositionView; mark: string | null }>): JSX.Element | null {
+  if (position.liquidationPrice === null) return null;
+  const distance = liquidationDistance(position, mark);
+  const near = distance !== null && distance < 10;
+  return (
+    <span className={cn(near && 'text-amber-300')}>
+      Liq. {formatUsd(position.liquidationPrice)}
+      {distance === null ? '' : ` (${distance.toFixed(1)}% away)`}
+    </span>
+  );
+}
+
+function PositionRow({
+  position,
+  mark,
+  onClose,
+}: Readonly<{
+  position: VenuePositionView;
+  mark: string | null;
+  /** Absent when it cannot be closed from here. */
+  onClose: (() => Promise<void>) | undefined;
+}>): JSX.Element {
+  const coin = coinOf(position.market);
   const pnl = Number(position.unrealizedPnl);
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
@@ -65,7 +124,8 @@ function PositionRow({ position }: Readonly<{ position: VenuePositionView }>): J
         <span className={cn(pnl > 0 && 'text-emerald-300', pnl < 0 && 'text-red-300')}>
           {formatUsd(position.unrealizedPnl)}
         </span>
-        {position.liquidationPrice === null ? null : <span>Liq. {formatUsd(position.liquidationPrice)}</span>}
+        <LiquidationNote position={position} mark={mark} />
+        {onClose ? <CloseButton onClose={onClose} /> : null}
       </span>
     </li>
   );
@@ -132,24 +192,127 @@ function MoveSheet({
   );
 }
 
-function AccountBody({
+/** What the account needs before it can trade: USDC on Hyperliquid, brought from Arbitrum. */
+function FundsGuide({
+  account,
+  walletName,
+}: Readonly<{ account: VenueAccountResponse; walletName: string }>): JSX.Element | null {
+  if (account.network !== 'mainnet' || Number(account.equity) > 0) return null;
+  return (
+    <Alert tone="info">
+      To trade, this account needs USDC. Deposit it from {walletName} on Arbitrum: the wallet needs the USDC there and a
+      little ETH on Arbitrum to pay the deposit&apos;s network fee. Trading on Hyperliquid itself costs no gas.
+      {account.trading === 'enabled'
+        ? ''
+        : ' Deposit first: Hyperliquid enables trading only on an account that holds funds.'}
+    </Alert>
+  );
+}
+
+function Positions({
+  account,
+  marks,
+  onClose,
+}: Readonly<{
+  account: VenueAccountResponse;
+  marks: ReadonlyMap<string, string | null>;
+  onClose: ((market: string) => Promise<void>) | undefined;
+}>): JSX.Element {
+  if (account.positions.length === 0) return <p className="text-sm text-zinc-500">No open positions.</p>;
+  return (
+    <ul className="divide-y divide-zinc-800">
+      {account.positions.map((p) => (
+        <PositionRow
+          key={p.market}
+          position={p}
+          mark={marks.get(p.market) ?? null}
+          onClose={onClose ? () => onClose(p.market) : undefined}
+        />
+      ))}
+    </ul>
+  );
+}
+
+interface AccountActions {
+  busy: boolean;
+  onEnable: () => void;
+  onOpen: (move: Move) => void;
+  onTrade: () => void;
+}
+
+function ActionRow({
   account,
   wallet,
   status,
-  busy,
-  onEnable,
-  onOpen,
+  actions,
 }: Readonly<{
   account: VenueAccountResponse;
   wallet: ManagedWalletView;
   status: AgentsStatusResponse;
-  busy: boolean;
-  onEnable: () => void;
-  onOpen: (move: Move) => void;
+  actions: AccountActions;
 }>): JSX.Element {
   const tradingBlock = blockOf('trading', wallet, status);
   const depositBlock = blockOf('deposit', wallet, status);
   const withdrawBlock = blockOf('withdraw', wallet, status);
+  const enabled = account.trading === 'enabled';
+  return (
+    <div className="flex flex-wrap gap-2">
+      {enabled ? (
+        <Button disabled={tradingBlock !== undefined} title={tradingBlock} onClick={actions.onTrade}>
+          Trade
+        </Button>
+      ) : (
+        <Button
+          busy={actions.busy}
+          disabled={tradingBlock !== undefined}
+          title={tradingBlock}
+          onClick={actions.onEnable}
+        >
+          Enable trading
+        </Button>
+      )}
+      {account.deposit ? (
+        <Button
+          variant="secondary"
+          disabled={depositBlock !== undefined}
+          title={depositBlock}
+          onClick={() => {
+            actions.onOpen('deposit');
+          }}
+        >
+          Deposit
+        </Button>
+      ) : null}
+      <Button
+        variant="secondary"
+        disabled={withdrawBlock !== undefined || Number(account.withdrawable) <= 0}
+        title={withdrawBlock}
+        onClick={() => {
+          actions.onOpen('withdraw');
+        }}
+      >
+        Withdraw
+      </Button>
+    </div>
+  );
+}
+
+function AccountBody({
+  account,
+  wallet,
+  status,
+  marks,
+  actions,
+  onClosePosition,
+}: Readonly<{
+  account: VenueAccountResponse;
+  wallet: ManagedWalletView;
+  status: AgentsStatusResponse;
+  marks: ReadonlyMap<string, string | null>;
+  actions: AccountActions;
+  onClosePosition: (market: string) => Promise<void>;
+}>): JSX.Element {
+  const canReduce = blockOf('reduce', wallet, status) === undefined && account.trading === 'enabled';
   return (
     <>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -158,20 +321,13 @@ function AccountBody({
         <Figure label="Margin used" value={formatUsd(account.marginUsed)} />
         <Figure label="Spot USDC" value={formatUsd(account.spotUsdc)} />
       </div>
-      {account.positions.length > 0 ? (
-        <ul className="divide-y divide-zinc-800">
-          {account.positions.map((p) => (
-            <PositionRow key={p.market} position={p} />
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-zinc-500">No open positions.</p>
-      )}
+      <Positions account={account} marks={marks} onClose={canReduce ? onClosePosition : undefined} />
       {account.trading === 'enabled' && account.tradingKeyExpiresAt ? (
         <p className="text-xs text-zinc-500">
-          The trading key is valid until {formatDate(account.tradingKeyExpiresAt)}.
+          The trading key is valid until {formatDate(account.tradingKeyExpiresAt)}. It can place orders, never withdraw.
         </p>
       ) : null}
+      <FundsGuide account={account} walletName={wallet.name} />
       {account.network === 'testnet' ? (
         <Alert tone="info">
           Testnet: fake USDC. Fund this account from the{' '}
@@ -181,43 +337,50 @@ function AccountBody({
           (it asks for an address that used the mainnet) and send it here with &quot;Send&quot; on Hyperliquid.
         </Alert>
       ) : null}
-      <div className="flex flex-wrap gap-2">
-        {account.trading === 'enabled' ? null : (
-          <Button busy={busy} disabled={tradingBlock !== undefined} title={tradingBlock} onClick={onEnable}>
-            Enable trading
-          </Button>
-        )}
-        {account.deposit ? (
-          <Button
-            variant="secondary"
-            disabled={depositBlock !== undefined}
-            title={depositBlock}
-            onClick={() => {
-              onOpen('deposit');
-            }}
-          >
-            Deposit
-          </Button>
-        ) : null}
-        <Button
-          variant="secondary"
-          disabled={withdrawBlock !== undefined || Number(account.withdrawable) <= 0}
-          title={withdrawBlock}
-          onClick={() => {
-            onOpen('withdraw');
-          }}
-        >
-          Withdraw
-        </Button>
-      </div>
+      <ActionRow account={account} wallet={wallet} status={status} actions={actions} />
     </>
   );
 }
 
+function marksOf(markets: readonly VenueMarketView[] | undefined): ReadonlyMap<string, string | null> {
+  return new Map((markets ?? []).map((m) => [m.market, m.mark]));
+}
+
 /**
- * The wallet's account on Hyperliquid (Agents 3-5): what it holds, its positions, and whether the
- * signer's trading key may trade for it. Enabling trading, depositing and withdrawing ask for the
- * passkey; deposits and withdrawals show up among the wallet's sends.
+ * The wallet's orders, read again every few seconds while the engine works on some: when one ends,
+ * the account is read again too (a fill moves the positions).
+ */
+function useOrders(
+  tenantId: string,
+  walletId: string,
+  onSettled: () => Promise<void>,
+): { orders: readonly TradeOrderView[] | undefined; reload: () => Promise<void> } {
+  const load = useCallback(() => api.hyperliquidOrders(tenantId, walletId), [tenantId, walletId]);
+  const data = useApiData(load, cacheKey('hyperliquid-orders', tenantId, walletId));
+  const reload = data.reload;
+  const live = data.data?.orders.filter(isLive).length ?? 0;
+  useEffect(() => {
+    if (live === 0) return undefined;
+    const timer = setInterval(() => {
+      void reload();
+    }, ORDERS_POLL_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [live, reload]);
+  const previous = useRef(live);
+  useEffect(() => {
+    if (live < previous.current) void onSettled();
+    previous.current = live;
+  }, [live, onSettled]);
+  return { orders: data.data?.orders, reload };
+}
+
+/**
+ * The wallet's account on Hyperliquid (Agents 3-5, 3-6b): what it holds, its positions and orders,
+ * and whether the signer's trading key may trade for it. Enabling trading, depositing, withdrawing
+ * and placing an order ask for the passkey; closing a position and cancelling an order do not, as
+ * they only lower the risk. Deposits and withdrawals show up among the wallet's sends.
  */
 export function HyperliquidCard({
   tenantId,
@@ -233,10 +396,13 @@ export function HyperliquidCard({
 }>): JSX.Element {
   const load = useCallback(() => api.hyperliquidAccount(tenantId, wallet.id), [tenantId, wallet.id]);
   const account = useApiData(load, cacheKey('hyperliquid', tenantId, wallet.id));
-  const [open, setOpen] = useState<Move | null>(null);
+  const loadMarkets = useCallback(() => api.hyperliquidMarkets(tenantId, wallet.id), [tenantId, wallet.id]);
+  const markets = useApiData(loadMarkets, cacheKey('hyperliquid-markets', tenantId, wallet.id));
+  const reload = account.reload;
+  const orders = useOrders(tenantId, wallet.id, reload);
+  const [open, setOpen] = useState<Move | 'trade' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const reload = account.reload;
   const enable = (): void => {
     setBusy(true);
     setError(null);
@@ -259,6 +425,28 @@ export function HyperliquidCard({
     onMoved();
     await reload();
   };
+  const place = async (body: PlaceOrderBody): Promise<void> => {
+    await withReauth(() => api.placeHyperliquidOrder(tenantId, wallet.id, body));
+    setOpen(null);
+    await orders.reload();
+  };
+  const closePosition = async (market: string): Promise<void> => {
+    setError(null);
+    try {
+      await api.closeHyperliquidPosition(tenantId, wallet.id, market);
+      await orders.reload();
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+  };
+  const cancel = async (orderId: string): Promise<void> => {
+    await api.cancelHyperliquidOrder(tenantId, wallet.id, orderId);
+    await orders.reload();
+  };
+  const openTrade = (): void => {
+    setOpen('trade');
+    void markets.reload();
+  };
   const data = account.data;
   return (
     <section className={cn(GLASS, 'space-y-4 p-4 sm:p-6')}>
@@ -273,9 +461,23 @@ export function HyperliquidCard({
       {error ? <Alert tone="error">{error}</Alert> : null}
       {data === undefined && account.error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
       {data ? (
-        <AccountBody account={data} wallet={wallet} status={status} busy={busy} onEnable={enable} onOpen={setOpen} />
+        <AccountBody
+          account={data}
+          wallet={wallet}
+          status={status}
+          marks={marksOf(markets.data?.markets)}
+          actions={{ busy, onEnable: enable, onOpen: setOpen, onTrade: openTrade }}
+          onClosePosition={closePosition}
+        />
       ) : null}
-      {data && open ? (
+      {orders.orders ? (
+        <OrdersList
+          orders={orders.orders}
+          canCancel={blockOf('reduce', wallet, status) === undefined}
+          onCancel={cancel}
+        />
+      ) : null}
+      {data && (open === 'deposit' || open === 'withdraw') ? (
         <MoveSheet
           move={open}
           account={data}
@@ -285,6 +487,18 @@ export function HyperliquidCard({
           }}
           onMove={(units) => move(open, units)}
         />
+      ) : null}
+      {open === 'trade' && markets.data ? (
+        <TradeSheet
+          markets={markets.data}
+          onClose={() => {
+            setOpen(null);
+          }}
+          onPlace={place}
+        />
+      ) : null}
+      {open === 'trade' && markets.data === undefined && markets.error !== undefined ? (
+        <Alert tone="error">{errorMessage(markets.error)}</Alert>
       ) : null}
     </section>
   );

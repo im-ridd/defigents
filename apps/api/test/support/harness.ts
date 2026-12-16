@@ -54,6 +54,7 @@ export async function startApp(
     | 'signer'
     | 'transferNetwork'
     | 'venueGateway'
+    | 'engineWaker'
     | 'now'
   > = {},
 ): Promise<TestApp> {

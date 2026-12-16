@@ -59,6 +59,10 @@ describe('parseAlert', () => {
         kind: 'agents.pause.changed',
         data: { paused: true, workspace: 'Home', wallet: null, channel: 'telegram' },
       },
+      'agents.trading.order': {
+        kind: 'agents.trading.order',
+        data: { wallet: 'Trading', venue: 'Hyperliquid', market: 'BTC', side: 'buy', size: '0.001', notional: '101' },
+      },
       'agents.trading.foreign': {
         kind: 'agents.trading.foreign',
         data: { wallet: 'Trading', venue: 'Hyperliquid', orders: 1, trades: 0 },

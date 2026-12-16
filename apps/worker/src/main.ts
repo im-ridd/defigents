@@ -164,6 +164,7 @@ async function main(): Promise<void> {
     createAgentsProcessor({
       providers: services.transfers,
       venueAccounts: services.venueAccounts,
+      venues: services.venues,
       store: new PostgresOperationStore(database.db),
       schedule: async (data, delay) => {
         await agentsQueue.add(AGENTS_JOB.trackTransfer, data, {

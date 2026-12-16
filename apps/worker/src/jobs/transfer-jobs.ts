@@ -6,6 +6,7 @@ import {
   type TransferProvider,
   type TransferStatus,
   type VenueAccounts,
+  type VenueAdapter,
 } from '@defigents/core';
 import {
   AGENTS_JOB,
@@ -17,7 +18,7 @@ import {
   type TrackTransferData,
 } from '@defigents/jobs';
 import type { Job } from 'bullmq';
-import { readVenueAccount, submitVenueAction } from './venue-account-jobs.ts';
+import { readVenueAccount, readVenueMarkets, submitVenueAction } from './venue-account-jobs.ts';
 
 /**
  * Transfers of managed wallets (Agents 2, ADR 0039) on the worker's side: it holds the RPC keys, so
@@ -55,6 +56,8 @@ export interface TransferJobDeps {
 export interface AgentsJobDeps extends TransferJobDeps {
   /** Accounts on venues (Agents 3-5), one adapter per venue and network. */
   readonly venueAccounts: readonly VenueAccounts[];
+  /** Venues' markets (Agents 3-6b), one adapter per venue and network. */
+  readonly venues: readonly VenueAdapter[];
 }
 
 /** Five seconds, doubling, at most two minutes between two looks at a pending transaction. */
@@ -167,6 +170,8 @@ export function createAgentsProcessor(deps: AgentsJobDeps): (job: Job) => Promis
         return submitVenueAction(deps.venueAccounts, job.data);
       case AGENTS_JOB.readVenueAccount:
         return readVenueAccount(deps.venueAccounts, job.data);
+      case AGENTS_JOB.readVenueMarkets:
+        return readVenueMarkets(deps.venues, job.data);
       default:
         throw new Error(`unknown agents job: ${job.name}`);
     }

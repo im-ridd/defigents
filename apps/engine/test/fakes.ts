@@ -7,6 +7,7 @@ import {
   perpAssetId,
   type FundingPayment,
   type Instrument,
+  type MarketTick,
   type OpenVenueOrder,
   type Order,
   type OrderIntent,
@@ -313,6 +314,10 @@ export class FakeVenue implements VenueAdapter {
 
   funding(_account: string, since: Date): Promise<readonly FundingPayment[]> {
     return Promise.resolve(this.fundingList.filter((f) => f.at >= since));
+  }
+
+  marks(): Promise<readonly MarketTick[]> {
+    return Promise.resolve([{ market: BTC, kind: 'mark', price: d('100000'), at: T0 }]);
   }
 
   account(): Promise<VenueAccountState> {

@@ -40,6 +40,17 @@ describe('renderAlert', () => {
     );
   });
 
+  it('tells of a new order, so one nobody placed is noticed', () => {
+    const text = renderAlert({
+      kind: 'agents.trading.order',
+      data: { wallet: 'Perp', venue: 'Hyperliquid', market: 'BTC', side: 'sell', size: '0.001', notional: '99' },
+    });
+    expect(text).toBe(
+      '<b>Sell 0.001 BTC on Hyperliquid</b>\n' +
+        'New order from wallet Perp, worth up to 99 USDC. If you did not place it, pause Agents.',
+    );
+  });
+
   it('tells the operator what to do with the signer', () => {
     const unreachable = renderAlert({ kind: 'operator.signer.locked', data: { state: 'unreachable' } });
     expect(unreachable.split('\n')[0]).toBe('<b>🔌 The signer does not answer</b>');

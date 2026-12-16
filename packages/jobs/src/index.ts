@@ -287,6 +287,8 @@ export const AGENTS_JOB = {
   submitVenueAction: 'submit-venue-action',
   /** Agents 3-5: a managed wallet's account on a venue, read now. */
   readVenueAccount: 'read-venue-account',
+  /** Agents 3-6b: a venue's markets and their marks, to price a manual order. */
+  readVenueMarkets: 'read-venue-markets',
 } as const;
 
 const baseUnits = z.string().regex(/^\d{1,78}$/);
@@ -390,6 +392,35 @@ export const readVenueAccountResult = z.object({
   ),
 });
 export type ReadVenueAccountResult = z.infer<typeof readVenueAccountResult>;
+
+export const readVenueMarketsData = venueTarget;
+export type ReadVenueMarketsData = z.infer<typeof readVenueMarketsData>;
+
+const positiveDecimal = z.string().regex(/^\d+(?:\.\d+)?$/);
+
+/** A market as the venue trades it, with its mark now (null when the venue gives none). */
+export const venueMarketResult = z.object({
+  asset: z.string().min(3).max(200),
+  symbol: z.string().min(1).max(64),
+  venueRef: z.string().min(1).max(64),
+  kind: z.enum(['perp', 'spot']),
+  lot: positiveDecimal,
+  price: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('tick'), tick: positiveDecimal }),
+    z.object({
+      kind: z.literal('significant'),
+      figures: z.number().int().min(1).max(20),
+      maxDecimals: z.number().int().min(0).max(20),
+    }),
+  ]),
+  minNotional: positiveDecimal,
+  maxLeverage: z.number().int().min(1).max(200),
+  mark: positiveDecimal.nullable(),
+});
+export type VenueMarketResult = z.infer<typeof venueMarketResult>;
+
+export const readVenueMarketsResult = z.object({ markets: z.array(venueMarketResult) });
+export type ReadVenueMarketsResult = z.infer<typeof readVenueMarketsResult>;
 
 /**
  * The engine (Agents 3-6, ADR 0042) hears of a wallet's new orders or cancels on this Valkey channel

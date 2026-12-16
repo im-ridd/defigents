@@ -47,6 +47,8 @@ export interface VenueAdapterContract {
   readonly recordedAt: Date;
   /** Answers the reading of the venue's markets. */
   readonly instruments: FetchFn;
+  /** Answers the reading of the markets' marks. */
+  readonly marks: FetchFn;
   /** Orders to build: at least one of each kind the venue says it holds. */
   readonly orders: readonly VenueOrderRequest[];
   /** An order the venue cannot hold natively, when there is such a kind. */
@@ -91,6 +93,18 @@ function describeVenueReads(contract: VenueAdapterContract): void {
       expect(instrument.lot).toSatisfy(isPositive);
       expect(instrument.minNotional).toMatch(DECIMAL);
       expect(Number.isInteger(instrument.maxLeverage) && instrument.maxLeverage >= 1).toBe(true);
+    }
+  });
+
+  it("reads the mark of its markets, each a positive price of one of the venue's markets", async () => {
+    const venue = adapter(contract.marks);
+    const marks = await venue.marks();
+    expect(marks.length).toBeGreaterThan(0);
+    expect(new Set(marks.map((m) => m.market)).size).toBe(marks.length);
+    for (const mark of marks) {
+      expect(parseAssetId(mark.market).chainId).toBe(venue.venue);
+      expect(mark.price).toSatisfy(isPositive);
+      expect(mark.kind).toBe('mark');
     }
   });
 

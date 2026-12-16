@@ -9,6 +9,9 @@ import {
   operatorSignerResponse,
   transferQuoteResponse,
   venueAccountResponse,
+  venueMarketsResponse,
+  placedOrderResponse,
+  tradeOrdersResponse,
   withdrawalAddressesResponse,
   withdrawalAddressView,
   type AddWithdrawalAddressBody,
@@ -27,6 +30,10 @@ import {
   type TransferQuoteResponse,
   type UpdateManagedWalletBody,
   type VenueAccountResponse,
+  type VenueMarketsResponse,
+  type PlacedOrderResponse,
+  type PlaceOrderBody,
+  type TradeOrdersResponse,
   type WithdrawalAddressesResponse,
   type WithdrawalAddressView,
   airdropAlertsResponse,
@@ -468,6 +475,34 @@ export const api = {
       `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/withdrawals`,
       agentOperationView,
       { amount },
+    ),
+  /** The markets to trade on Hyperliquid, with their rules and marks (Agents 3-6b). */
+  hyperliquidMarkets: (tenantId: string, walletId: string): Promise<VenueMarketsResponse> =>
+    request('GET', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/markets`, venueMarketsResponse),
+  hyperliquidOrders: (tenantId: string, walletId: string): Promise<TradeOrdersResponse> =>
+    request('GET', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/orders`, tradeOrdersResponse),
+  /** A new order, with its take profit and stop: needs a fresh passkey check (`withReauth`). */
+  placeHyperliquidOrder: (tenantId: string, walletId: string, body: PlaceOrderBody): Promise<PlacedOrderResponse> =>
+    request(
+      'POST',
+      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/orders`,
+      placedOrderResponse,
+      body,
+    ),
+  /** Closes a whole position at the market: it only reduces risk, no passkey. */
+  closeHyperliquidPosition: (tenantId: string, walletId: string, market: string): Promise<PlacedOrderResponse> =>
+    request(
+      'POST',
+      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/positions/close`,
+      placedOrderResponse,
+      { market },
+    ),
+  cancelHyperliquidOrder: (tenantId: string, walletId: string, orderId: string): Promise<unknown> =>
+    request(
+      'POST',
+      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/orders/${orderId}/cancel`,
+      ok,
+      {},
     ),
   agentOperations: (tenantId: string): Promise<AgentOperationsResponse> =>
     request('GET', `/tenants/${tenantId}/agents/operations`, agentOperationsResponse),

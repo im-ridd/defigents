@@ -24,6 +24,9 @@ import { SignerOperatorService } from './agents/signer-operator.ts';
 import { OperationsRepository } from './agents/operations-repository.ts';
 import { noTransferNetwork, type TransferNetwork } from './agents/transfer-network.ts';
 import { TransferService } from './agents/transfers.ts';
+import { ValkeyEngineWaker } from './agents/engine-waker.ts';
+import { quietWaker, TradingService, type EngineWaker } from './agents/trading.ts';
+import { TradingRepository } from './agents/trading-repository.ts';
 import { noVenueGateway, type VenueGateway } from './agents/venue-gateway.ts';
 import { VenueAccountService } from './agents/venue-accounts.ts';
 import { AccountService } from './account/account-service.ts';
@@ -116,6 +119,8 @@ export interface AppDeps {
   transferNetwork?: TransferNetwork;
   /** Venues for managed wallets' accounts, through the worker (Agents 3-5); absent = unavailable. */
   venueGateway?: VenueGateway;
+  /** Tells the engine of new orders (Agents 3-6b); absent = Valkey when there is one, else nobody (it polls). */
+  engineWaker?: EngineWaker;
   /** Clock override for tests. */
   now?: () => Date;
 }
@@ -371,6 +376,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     network: config.venueNetwork,
     ...clock,
   });
+  const trading = new TradingService({
+    repository: new TradingRepository(deps.db),
+    agents: agentsRepository,
+    access: agentsAccess,
+    signer,
+    gateway: deps.venueGateway ?? noVenueGateway,
+    waker: deps.engineWaker ?? (deps.redis ? new ValkeyEngineWaker(deps.redis) : quietWaker),
+    network: config.venueNetwork,
+    ...clock,
+  });
   const signerOperator = new SignerOperatorService({
     signer,
     operatorWorkspaces: async (userId) => {
@@ -396,9 +411,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });
-  await app.register(agentsRoutes({ agents, addressBook, operator: signerOperator, transfers, venueAccounts }), {
-    prefix: '/api',
-  });
+  await app.register(
+    agentsRoutes({ agents, addressBook, operator: signerOperator, transfers, venueAccounts, trading }),
+    {
+      prefix: '/api',
+    },
+  );
   await app.register(smartMoneyRoutes(smartMoney, positioning, market), { prefix: '/api' });
   await app.register(airdropRoutes({ airdrops, inbox: airdropInbox, alerts: airdropAlerts, radar: airdropRadar }), {
     prefix: '/api',

@@ -5,11 +5,12 @@ import {
   VenueRefusedError,
   type SignedAccountAction,
   type VenueAccountOverview,
+  type Instrument,
   type VenueAccounts,
 } from '@defigents/core';
 import { ProviderError } from '@defigents/providers';
 import { describe, expect, it } from 'vitest';
-import { readVenueAccount, submitVenueAction } from './venue-account-jobs.ts';
+import { readVenueAccount, readVenueMarkets, submitVenueAction } from './venue-account-jobs.ts';
 
 const ACCOUNT = '0x00000000000000000000000000000000000000aa';
 const signed = {
@@ -98,5 +99,54 @@ describe('venue account jobs', () => {
     expect(answer.tradingKeys).toEqual([
       { name: 'defigents', address: `0x${'b'.repeat(40)}`, validUntil: 1_800_000_000_000 },
     ]);
+  });
+});
+
+describe('venue markets job', () => {
+  const btc: Instrument = {
+    venue: HYPERLIQUID,
+    market: perpAssetId(HYPERLIQUID, 'BTC'),
+    symbol: 'BTC',
+    venueRef: '0',
+    kind: 'perp',
+    lot: decimal('0.00001'),
+    price: { kind: 'significant', figures: 5, maxDecimals: 1 },
+    minNotional: decimal('10'),
+    maxLeverage: 40,
+  };
+  const quiet: Instrument = { ...btc, market: perpAssetId(HYPERLIQUID, 'QUIET'), symbol: 'QUIET', venueRef: '7' };
+
+  it('joins the markets of the network asked with their marks; a market without one has none', async () => {
+    const markets = [
+      {
+        venue: HYPERLIQUID,
+        network: 'mainnet' as const,
+        instruments: () => Promise.resolve([btc, quiet]),
+        marks: () =>
+          Promise.resolve([{ market: btc.market, price: decimal('100000'), kind: 'mark' as const, at: new Date(0) }]),
+      },
+      {
+        venue: HYPERLIQUID,
+        network: 'testnet' as const,
+        instruments: () => Promise.reject(new Error('wrong network')),
+        marks: () => Promise.reject(new Error('wrong network')),
+      },
+    ];
+    const read = await readVenueMarkets(markets, { venue: HYPERLIQUID, network: 'mainnet' });
+    expect(read.markets).toEqual([
+      {
+        asset: btc.market,
+        symbol: 'BTC',
+        venueRef: '0',
+        kind: 'perp',
+        lot: '0.00001',
+        price: { kind: 'significant', figures: 5, maxDecimals: 1 },
+        minNotional: '10',
+        maxLeverage: 40,
+        mark: '100000',
+      },
+      expect.objectContaining({ symbol: 'QUIET', venueRef: '7', mark: null }),
+    ]);
+    await expect(readVenueMarkets([], { venue: HYPERLIQUID, network: 'mainnet' })).rejects.toThrow(/no venue adapter/u);
   });
 });

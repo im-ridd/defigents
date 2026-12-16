@@ -56,6 +56,7 @@ import type {
   TraderLeaderboardProvider,
   TransferProvider,
   VenueAccounts,
+  VenueAdapter,
   VaultListProvider,
 } from '@defigents/core';
 import { CEX_NAMESPACE, cexChainId, evmChainId, exchangeOfAddress } from '@defigents/core';
@@ -149,6 +150,7 @@ import {
   HyperliquidLeaderboard,
   HyperliquidVaults,
   HyperliquidMarket,
+  HyperliquidVenue,
   HyperliquidVenueAccounts,
   WeightBudget,
 } from '@defigents/hyperliquid';
@@ -376,6 +378,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly transfers: readonly TransferProvider[];
   /** Accounts of managed wallets on venues (Agents 3-5), one per venue and network. */
   readonly venueAccounts: readonly VenueAccounts[];
+  /** Venues' markets for manual orders (Agents 3-6b); orders themselves go through the engine. */
+  readonly venues: readonly VenueAdapter[];
   /** Transaction history, in order of preference (ADR 0017). */
   readonly history: readonly HistoryProvider[];
   /** Past daily prices, in order of preference (block 4d). */
@@ -761,7 +765,7 @@ const WORKER_HYPERLIQUID_WEIGHT = HYPERLIQUID_WEIGHT_PER_MINUTE - 300;
  */
 function hyperliquidAdapters(ctx: BuildContext): Pick<
   WorkerServices,
-  'perpAccounts' | 'traderLeaderboard' | 'vaults' | 'venueAccounts'
+  'perpAccounts' | 'traderLeaderboard' | 'vaults' | 'venueAccounts' | 'venues'
 > & {
   market: MarketMetricsProvider;
 } {
@@ -777,19 +781,25 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<
     budget: new WeightBudget(HYPERLIQUID_WEIGHT_PER_MINUTE, ctx.clock),
     network: 'testnet',
   });
+  const exchange = (network: 'mainnet' | 'testnet'): HyperliquidExchange =>
+    new HyperliquidExchange({ http: ctx.http(`hyperliquid-exchange-${network}`), network });
   const accounts = (network: 'mainnet' | 'testnet', reads: HyperliquidApi): HyperliquidVenueAccounts =>
     new HyperliquidVenueAccounts({
       id: `hyperliquid-accounts-${network}`,
       network,
       api: reads,
-      exchange: new HyperliquidExchange({ http: ctx.http(`hyperliquid-exchange-${network}`), network }),
+      exchange: exchange(network),
     });
+  // Read only here (markets and marks for manual orders): the engine sends the orders.
+  const venue = (network: 'mainnet' | 'testnet', reads: HyperliquidApi): HyperliquidVenue =>
+    new HyperliquidVenue({ id: `hyperliquid-venue-${network}`, network, api: reads, exchange: exchange(network) });
   return {
     perpAccounts: new HyperliquidAccounts({ id: 'hyperliquid', api, clock: ctx.clock }),
     traderLeaderboard: new HyperliquidLeaderboard({ id: 'hyperliquid-leaderboard', api }),
     vaults: new HyperliquidVaults({ id: 'hyperliquid-vaults', api }),
     market: new HyperliquidMarket({ id: 'hyperliquid-market', api, clock: ctx.clock }),
     venueAccounts: [accounts('mainnet', api), accounts('testnet', testnet)],
+    venues: [venue('mainnet', api), venue('testnet', testnet)],
   };
 }
 

@@ -151,6 +151,8 @@ export interface VenueAdapter extends Provider {
   /** Funding payments at or after `since`, oldest first. */
   funding(account: string, since: Date): Promise<readonly FundingPayment[]>;
   account(account: string): Promise<VenueAccountState>;
+  /** The mark of every listed market, read now: to price a ticket, not for the risk engine (it streams). */
+  marks(): Promise<readonly MarketTick[]>;
 }
 
 export type VenueRefusal = 'unsupported' | 'rejected' | 'insufficient-margin' | 'rate-limited';

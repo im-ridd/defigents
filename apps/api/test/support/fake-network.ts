@@ -6,6 +6,9 @@ import type {
   PrepareTransferResult,
   ReadVenueAccountData,
   ReadVenueAccountResult,
+  ReadVenueMarketsData,
+  ReadVenueMarketsResult,
+  VenueMarketResult,
   SubmitVenueActionData,
   SubmitVenueActionResult,
 } from '@defigents/jobs';
@@ -69,6 +72,38 @@ export class FakeVenueGateway implements VenueGateway {
   /** The account read is down. */
   down = false;
   readonly #agents = new Map<string, { address: string; validUntil: number | null }>();
+  readonly marketReads: ReadVenueMarketsData[] = [];
+  /** The markets the venue lists: BTC as Hyperliquid describes it, and a market without a price. */
+  listed: VenueMarketResult[] = [
+    {
+      asset: 'venue:hyperliquid/perp:BTC',
+      symbol: 'BTC',
+      venueRef: '0',
+      kind: 'perp',
+      lot: '0.00001',
+      price: { kind: 'significant', figures: 5, maxDecimals: 1 },
+      minNotional: '10',
+      maxLeverage: 40,
+      mark: '100000',
+    },
+    {
+      asset: 'venue:hyperliquid/perp:QUIET',
+      symbol: 'QUIET',
+      venueRef: '7',
+      kind: 'perp',
+      lot: '1',
+      price: { kind: 'significant', figures: 5, maxDecimals: 6 },
+      minNotional: '10',
+      maxLeverage: 3,
+      mark: null,
+    },
+  ];
+
+  markets(data: ReadVenueMarketsData): Promise<ReadVenueMarketsResult> {
+    if (this.down) return Promise.reject(new VenueUnavailableError());
+    this.marketReads.push(data);
+    return Promise.resolve({ markets: this.listed });
+  }
 
   account(data: ReadVenueAccountData): Promise<ReadVenueAccountResult> {
     this.reads.push(data);

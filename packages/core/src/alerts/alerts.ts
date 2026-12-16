@@ -52,6 +52,24 @@ export interface ForeignTradingAlert {
   };
 }
 
+/**
+ * An order placed on a managed wallet, with the one-time mandate that lets the signer sign it (ADR
+ * 0042): told to every member, so an order nobody placed is noticed at once.
+ */
+export interface TradingOrderAlert {
+  readonly kind: 'agents.trading.order';
+  readonly data: {
+    readonly wallet: string;
+    readonly venue: string;
+    /** `BTC`. */
+    readonly market: string;
+    readonly side: 'buy' | 'sell';
+    readonly size: string;
+    /** The most the order is worth, in USDC. */
+    readonly notional: string;
+  };
+}
+
 /** Why the signer cannot sign (ADR 0041): every bot is stopped until the operator acts. */
 export type SignerTrouble = 'locked' | 'uninitialized' | 'unreachable';
 
@@ -81,6 +99,7 @@ export type Alert =
   | TransferFinishedAlert
   | PauseChangedAlert
   | ForeignTradingAlert
+  | TradingOrderAlert
   | SignerLockedAlert
   | JobFailingAlert
   | ProviderQuotaAlert;
@@ -90,6 +109,7 @@ export const ALERT_KINDS: readonly AlertKind[] = [
   'agents.transfer.finished',
   'agents.pause.changed',
   'agents.trading.foreign',
+  'agents.trading.order',
   'operator.signer.locked',
   'operator.job.failing',
   'operator.provider.quota',
@@ -145,6 +165,13 @@ function lines(alert: Alert): readonly string[] {
       return [
         `<b>🚨 Wallet ${e(wallet)} was paused: someone else trades with it</b>`,
         `On ${e(venue)}: ${orders} orders and ${trades} trades the app did not place. Check where its keys are.`,
+      ];
+    }
+    case 'agents.trading.order': {
+      const { wallet, venue, market, side, size, notional } = alert.data;
+      return [
+        `<b>${side === 'buy' ? 'Buy' : 'Sell'} ${e(size)} ${e(market)} on ${e(venue)}</b>`,
+        `New order from wallet ${e(wallet)}, worth up to ${e(notional)} USDC. If you did not place it, pause Agents.`,
       ];
     }
     case 'operator.signer.locked':

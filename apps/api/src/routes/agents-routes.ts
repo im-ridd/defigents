@@ -31,9 +31,11 @@ import { z } from 'zod';
 import type { AddressBookService } from '../agents/address-book.ts';
 import type { AgentsService } from '../agents/agents-service.ts';
 import type { SignerOperatorService } from '../agents/signer-operator.ts';
+import type { TradingService } from '../agents/trading.ts';
 import type { TransferService } from '../agents/transfers.ts';
 import type { VenueAccountService } from '../agents/venue-accounts.ts';
 import { requireSession } from '../http/session.ts';
+import { registerTradingRoutes } from './trading-routes.ts';
 
 const ok = z.object({ ok: z.literal(true) });
 /** Passphrase attempts per minute and IP, on top of the signer's own limit. */
@@ -49,10 +51,11 @@ export interface AgentsRouteServices {
   readonly operator: SignerOperatorService;
   readonly transfers: TransferService;
   readonly venueAccounts: VenueAccountService;
+  readonly trading: TradingService;
 }
 
 export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallbackZod {
-  const { agents, addressBook, operator, transfers, venueAccounts } = services;
+  const { agents, addressBook, operator, transfers, venueAccounts, trading } = services;
   return (app, _options, done) => {
     app.addHook('onSend', (_request, reply, payload, next) => {
       reply.header('cache-control', 'no-store');
@@ -231,6 +234,7 @@ export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallba
         return reply.code(201).send(operation);
       },
     );
+    registerTradingRoutes(app, trading, hyperliquid, tags);
     app.get(
       `${base}/operations`,
       { schema: { tags, params: tenantParams, response: { 200: agentOperationsResponse } } },

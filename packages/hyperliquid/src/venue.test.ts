@@ -299,11 +299,15 @@ function signedOf(exchange: RecordedExchange): SignedVenueAction {
 }
 
 const spikeReads = replayFetch(execution.exchanges);
+const market = parsePreciseJson(
+  readFileSync(resolve(import.meta.dirname, '../fixtures/hyperliquid-market.json'), 'utf8'),
+) as { exchanges: RecordedExchange[] };
 
 describeVenueAdapterContract('HyperliquidVenue', {
   create: (fetch, clock) => venue(fetch, clock),
   recordedAt: new Date(execution.recordedAt),
   instruments: replayFetch(fixture.exchanges),
+  marks: replayFetch(market.exchanges),
   orders: [entry, takeProfit, stop],
   unsupported: request(STOP, 'sell', { kind: 'trailing', distanceBps: 100, activationPrice: null }, true),
   submitted: {

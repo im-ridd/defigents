@@ -1,0 +1,304 @@
+import { randomUUID } from 'node:crypto';
+import type {
+  ClosePositionBody,
+  PlacedOrderResponse,
+  PlaceOrderBody,
+  TradeOrdersResponse,
+  VenueMarketsResponse,
+} from '@defigents/api-contract';
+import {
+  buildTicket,
+  compareDecimals,
+  decimal,
+  DEFAULT_TICKET_OPTIONS,
+  HYPERLIQUID,
+  InvalidOrderError,
+  ticketMandate,
+  type AssetId,
+  type DecimalString,
+  type Instrument,
+  type Ticket,
+} from '@defigents/core';
+import type { TenantContext } from '@defigents/db';
+import type { ReadVenueMarketsResult, VenueMarketResult } from '@defigents/jobs';
+import type { SessionContext } from '../auth/session.ts';
+import {
+  NotFoundError,
+  PlatformLimitError,
+  TradingNotEnabledError,
+  WalletPausedError,
+  WalletStateError,
+} from '../errors.ts';
+import type { AgentsAccess } from './agents-access.ts';
+import type { AgentsRepository, ManagedWalletRow } from './agents-repository.ts';
+import type { Signer } from './signer-client.ts';
+import { tradeOrderView, type NewTradeOrder, type TradingRepository } from './trading-repository.ts';
+import type { VenueGateway } from './venue-gateway.ts';
+
+/** Tells the engine a wallet has new orders or cancels; it finds them on its own a few seconds later anyway. */
+export interface EngineWaker {
+  wake(ref: { tenantId: string; walletId: string }): Promise<void>;
+}
+
+export const quietWaker: EngineWaker = { wake: () => Promise.resolve() };
+
+export interface TradingServiceDeps {
+  readonly repository: TradingRepository;
+  readonly agents: Pick<AgentsRepository, 'wallet' | 'activation'>;
+  readonly access: AgentsAccess;
+  readonly signer: Pick<Signer, 'venueTradingAddress'>;
+  readonly gateway: Pick<VenueGateway, 'markets' | 'account'>;
+  readonly waker: EngineWaker;
+  readonly network: 'mainnet' | 'testnet';
+  readonly now?: () => Date;
+}
+
+/** The platform's caps on a manual order (the signer's defaults, ADR 0042); the signer enforces its own. */
+const MAX_ORDER_NOTIONAL = decimal('500');
+const MAX_LEVERAGE = 20;
+/** A one-time mandate lives long enough for the engine to send the order, not longer. */
+const MANDATE_TTL_MS = 10 * 60_000;
+const MARKETS_CACHE_MS = 5000;
+const VENUE_NAME = 'Hyperliquid';
+
+function instrumentOf(market: VenueMarketResult): Instrument {
+  return {
+    venue: HYPERLIQUID,
+    market: market.asset as AssetId,
+    symbol: market.symbol,
+    venueRef: market.venueRef,
+    kind: market.kind,
+    lot: decimal(market.lot),
+    price:
+      market.price.kind === 'tick'
+        ? { kind: 'tick', tick: decimal(market.price.tick) }
+        : { kind: 'significant', figures: market.price.figures, maxDecimals: market.price.maxDecimals },
+    minNotional: decimal(market.minNotional),
+    maxLeverage: market.maxLeverage,
+  };
+}
+
+function abs(value: DecimalString): DecimalString {
+  return value.startsWith('-') ? decimal(value.slice(1)) : value;
+}
+
+/**
+ * Manual orders on Hyperliquid (Agents 3-6b, ADR 0042). An order that opens risk asks for a fresh
+ * passkey and carries a one-time mandate: the signer signs that order and nothing else. Closing and
+ * cancelling reduce risk: no passkey, allowed while paused. The engine sends; this writes.
+ */
+export class TradingService {
+  readonly #deps: TradingServiceDeps;
+  readonly #now: () => Date;
+  #markets: { at: number; result: ReadVenueMarketsResult } | undefined;
+
+  constructor(deps: TradingServiceDeps) {
+    this.#deps = deps;
+    this.#now = deps.now ?? (() => new Date());
+  }
+
+  async markets(session: SessionContext, tenantId: string, walletId: string): Promise<VenueMarketsResponse> {
+    await this.#deps.access.member(session, tenantId);
+    await this.#wallet({ tenantId, userId: session.userId }, walletId);
+    const { markets } = await this.#readMarkets();
+    return {
+      venue: HYPERLIQUID,
+      network: this.#deps.network,
+      markets: markets.map((m) => ({
+        market: m.asset,
+        symbol: m.symbol,
+        lot: m.lot,
+        price: m.price,
+        minNotional: m.minNotional,
+        maxLeverage: Math.min(m.maxLeverage, MAX_LEVERAGE),
+        mark: m.mark,
+      })),
+      maxOrderNotional: MAX_ORDER_NOTIONAL,
+      maxLeverage: MAX_LEVERAGE,
+      slippageBps: DEFAULT_TICKET_OPTIONS.slippageBps,
+    };
+  }
+
+  async orders(session: SessionContext, tenantId: string, walletId: string): Promise<TradeOrdersResponse> {
+    await this.#deps.access.member(session, tenantId);
+    const ctx = { tenantId, userId: session.userId };
+    await this.#wallet(ctx, walletId);
+    return { orders: (await this.#deps.repository.orders(ctx, walletId)).map(tradeOrderView) };
+  }
+
+  async place(
+    session: SessionContext,
+    tenantId: string,
+    walletId: string,
+    body: PlaceOrderBody,
+  ): Promise<PlacedOrderResponse> {
+    const ctx = await this.#deps.access.manager(session, tenantId, true);
+    const wallet = await this.#wallet(ctx, walletId, { unpaused: true });
+    await this.#requireTrading(ctx, walletId);
+    const { instrument, mark } = await this.#market(body.market);
+    const leverage = Math.min(body.leverage, instrument.maxLeverage, MAX_LEVERAGE);
+    const ticket = buildTicket(instrument, mark, {
+      side: body.side,
+      size: decimal(body.size),
+      kind: body.type,
+      limitPrice: body.price === undefined ? undefined : decimal(body.price),
+      postOnly: body.postOnly,
+      takeProfit: body.takeProfit === undefined ? undefined : decimal(body.takeProfit),
+      stopLoss: body.stopLoss === undefined ? undefined : decimal(body.stopLoss),
+      reduceOnly: false,
+    });
+    this.#checkValue(instrument, ticket);
+    const mandate = ticketMandate(randomUUID(), instrument, ticket, leverage, this.#later(MANDATE_TTL_MS));
+    const entryId = randomUUID();
+    const orders: NewTradeOrder[] = [
+      { id: entryId, intent: ticket.entry, parentId: null, leverage },
+      ...ticket.exits.map((intent) => ({ id: randomUUID(), intent, parentId: entryId, leverage: null })),
+    ];
+    const rows = await this.#deps.repository.place(ctx, {
+      walletId,
+      network: this.#deps.network,
+      mandate,
+      orders,
+      audit: {
+        action: 'agents.trading.order',
+        target: walletId,
+        data: {
+          orderId: entryId,
+          mandateId: mandate.id,
+          market: instrument.market,
+          side: ticket.entry.side,
+          size: ticket.entry.size,
+          price: ticket.price,
+          leverage,
+          exits: ticket.exits.length,
+        },
+      },
+      alert: {
+        kind: 'agents.trading.order',
+        data: {
+          wallet: wallet.name,
+          venue: VENUE_NAME,
+          market: instrument.symbol,
+          side: ticket.entry.side,
+          size: ticket.entry.size,
+          notional: ticket.notional,
+        },
+      },
+    });
+    await this.#wake(ctx, walletId);
+    return { orders: rows.map(tradeOrderView) };
+  }
+
+  /** Closes the whole position on a market with a reduce-only market order. */
+  async close(
+    session: SessionContext,
+    tenantId: string,
+    walletId: string,
+    body: ClosePositionBody,
+  ): Promise<PlacedOrderResponse> {
+    const ctx = await this.#deps.access.manager(session, tenantId, false);
+    const wallet = await this.#wallet(ctx, walletId);
+    const account = await this.#deps.gateway.account({
+      venue: HYPERLIQUID,
+      network: this.#deps.network,
+      account: wallet.evmAddress,
+    });
+    const position = account.positions.find((p) => p.asset === body.market);
+    if (!position) throw new NotFoundError('There is no position on this market');
+    const { instrument, mark } = await this.#market(body.market);
+    const ticket = buildTicket(instrument, mark, {
+      side: position.side === 'long' ? 'sell' : 'buy',
+      size: abs(decimal(position.size)),
+      kind: 'market',
+      reduceOnly: true,
+    });
+    const id = randomUUID();
+    const rows = await this.#deps.repository.place(ctx, {
+      walletId,
+      network: this.#deps.network,
+      mandate: null,
+      orders: [{ id, intent: ticket.entry, parentId: null, leverage: null }],
+      audit: {
+        action: 'agents.trading.close',
+        target: walletId,
+        data: { orderId: id, market: instrument.market, side: ticket.entry.side, size: ticket.entry.size },
+      },
+      alert: null,
+    });
+    await this.#wake(ctx, walletId);
+    return { orders: rows.map(tradeOrderView) };
+  }
+
+  async cancel(session: SessionContext, tenantId: string, walletId: string, orderId: string): Promise<void> {
+    const ctx = await this.#deps.access.manager(session, tenantId, false);
+    await this.#wallet(ctx, walletId);
+    const rows = await this.#deps.repository.requestCancel(ctx, walletId, orderId, {
+      action: 'agents.trading.cancel',
+      target: walletId,
+      data: { orderId },
+    });
+    if (rows.length === 0) throw new NotFoundError('There is no open order with this id');
+    await this.#wake(ctx, walletId);
+  }
+
+  async #wake(ctx: TenantContext, walletId: string): Promise<void> {
+    // The engine finds the order on its own within seconds: a lost wake-up only delays it.
+    await this.#deps.waker.wake({ tenantId: ctx.tenantId, walletId }).catch(() => undefined);
+  }
+
+  #later(ms: number): Date {
+    return new Date(this.#now().getTime() + ms);
+  }
+
+  #checkValue(instrument: Instrument, ticket: Ticket): void {
+    if (compareDecimals(ticket.notional, instrument.minNotional) < 0) {
+      throw new InvalidOrderError(`An order must be worth at least ${instrument.minNotional} USDC`);
+    }
+    if (compareDecimals(ticket.notional, MAX_ORDER_NOTIONAL) > 0) {
+      throw new PlatformLimitError(`An order may be worth at most ${MAX_ORDER_NOTIONAL} USDC for now`);
+    }
+  }
+
+  async #readMarkets(): Promise<ReadVenueMarketsResult> {
+    const now = this.#now().getTime();
+    if (this.#markets && now - this.#markets.at < MARKETS_CACHE_MS) return this.#markets.result;
+    const result = await this.#deps.gateway.markets({ venue: HYPERLIQUID, network: this.#deps.network });
+    this.#markets = { at: now, result };
+    return result;
+  }
+
+  async #market(asset: string): Promise<{ instrument: Instrument; mark: DecimalString }> {
+    const found = (await this.#readMarkets()).markets.find((m) => m.asset === asset);
+    if (!found) throw new NotFoundError('This market is not traded on Hyperliquid');
+    if (found.mark === null) throw new InvalidOrderError('This market has no price right now');
+    return { instrument: instrumentOf(found), mark: decimal(found.mark) };
+  }
+
+  /** The signer holds a trading key for the wallet: Enable trading was done. */
+  async #requireTrading(ctx: TenantContext, walletId: string): Promise<void> {
+    const address = await this.#deps.signer.venueTradingAddress({
+      tenantId: ctx.tenantId,
+      walletId,
+      venue: HYPERLIQUID,
+      network: this.#deps.network,
+    });
+    if (address === null) throw new TradingNotEnabledError('Enable trading on Hyperliquid first');
+  }
+
+  async #wallet(
+    ctx: TenantContext,
+    walletId: string,
+    options: { unpaused?: boolean } = {},
+  ): Promise<ManagedWalletRow & { evmAddress: string }> {
+    const row = await this.#deps.agents.wallet(ctx, walletId);
+    if (!row) throw new NotFoundError('Wallet not found');
+    if (row.state !== 'active') throw new WalletStateError('This wallet is not active yet');
+    if (!row.evmAddress) throw new WalletStateError('This wallet has no EVM address');
+    if (options.unpaused) {
+      const activation = await this.#deps.agents.activation(ctx);
+      if (row.pausedAt || activation?.pausedAt)
+        throw new WalletPausedError('This wallet is paused: resume it to trade');
+    }
+    return { ...row, evmAddress: row.evmAddress.toLowerCase() };
+  }
+}

@@ -13,6 +13,7 @@ import {
   assetId,
   type ChainId,
   type Instrument,
+  type MarketTick,
   type MarketStream,
   type SignedVenueAction,
   type SubmitOutcome,
@@ -119,6 +120,16 @@ class TestVenue implements VenueAdapter {
         maxLeverage: Number(field(market, 'maxLeverage')),
       };
     });
+  }
+
+  async marks(): Promise<readonly MarketTick[]> {
+    const marks = list(await this.#info({ type: 'marks' }), 'marks');
+    return marks.map((m) => ({
+      market: perpAssetId(this.venue, text(m, 'coin')),
+      kind: 'mark' as const,
+      price: decimal(text(m, 'px')),
+      at: new Date(0),
+    }));
   }
 
   #action(purpose: UnsignedVenueAction['purpose'], action: Json, now: Date): UnsignedVenueAction {
@@ -296,6 +307,17 @@ describeVenueAdapterContract('in-memory test venue', {
         markets: [
           { symbol: 'BTC', szDecimals: 5, maxLeverage: 40 },
           { symbol: 'ETH', szDecimals: 4, maxLeverage: 25 },
+        ],
+      },
+    ),
+  ]),
+  marks: replayFetch([
+    info(
+      { type: 'marks' },
+      {
+        marks: [
+          { coin: 'BTC', px: '100000.5' },
+          { coin: 'ETH', px: '3500.25' },
         ],
       },
     ),

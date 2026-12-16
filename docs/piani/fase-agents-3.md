@@ -152,21 +152,31 @@
      agganciati tengono il loro cloid; la chiave di sola operatività non preleva né trasferisce; `scheduleCancel`
      non è disponibile (serve 1 milione di volume); lo stesso cloid mandato due volte fa due ordini. Le risposte
      registrate sono le fixture della suite di contratto di `HyperliquidVenue`.
-   - `apps/engine`: configurazione, lease per wallet, flussi in streaming con soglia di freschezza, riconciliazione,
-     gestore degli ordini, tabelle `trade_orders`, `trade_fills`, `trade_positions`, `trade_funding`. Container
-     nel compose sulla rete del signer, con i suoi limiti di CPU e memoria.
-   - API: ordine (con la passkey, crea il mandato monouso), cancellazione, chiusura; l'ordine va al motore tramite il
-     database e un messaggio su Valkey.
-   - Web: "Trade" nella pagina del wallet (mercato, lato, quantità, leva, market o limit, post-only, take profit e
-     stop nativi), ordini aperti, posizioni con distanza dalla liquidazione, scheda Log con gli ordini.
-   - Avvisi: ordine sconosciuto o posizione sconosciuta (pausa del wallet), mandato nuovo.
+   - ✅ **3-6b** fatto il 2026-12-16, non ancora in produzione:
+     - `core`: `buildTicket` (quantità arrotondata al lotto, prezzo limite valido per la piattaforma oppure prezzo
+       peggiore del market a 1% dal mark, take profit e stop come trigger reduce-only con il 5% di margine) e
+       `ticketMandate` (mandato monouso: un mercato, un lato, prezzo peggiore e valore dell'ordine);
+     - porta `VenueAdapter.marks()` e job del worker `read-venue-markets` (strumenti e mark di Hyperliquid);
+     - API: mercati, ordini del wallet, nuovo ordine (passkey; mandato monouso di 10 minuti scritto nella stessa
+       transazione degli ordini, dell'audit e dell'avviso), chiusura di una posizione con un market reduce-only e
+       cancellazione (senza passkey, anche in pausa: riducono il rischio); il motore lo sveglia un messaggio su
+       Valkey (`engine:orders`), e senza lo trova da sé;
+     - avviso `agents.trading.order` a ogni ordine nuovo con il suo mandato ("se non sei stato tu, metti in pausa");
+     - web: "Trade" nella card Hyperliquid (mercato, long o short, quantità in USDC o nella moneta, market o
+       limit, post-only, leva, take profit e stop, riepilogo con prezzo peggiore, valore e margine), ordini aperti
+       con Cancel e ultimi ordini chiusi, posizioni con Close e distanza dalla liquidazione; gli ordini si
+       rileggono ogni 4 s finché ce n'è uno vivo;
+     - guida ai fondi nella card: con il conto vuoto dice di depositare USDC da Arbitrum, con un po' di ETH su
+       Arbitrum per il gas, e che Hyperliquid abilita il trading solo su un conto con fondi.
+   - Cambiato rispetto al piano: gli ordini restano nella card Hyperliquid e non nella scheda Log (il Log mostra
+     invii, depositi e prelievi); l'avviso è per ordine (ogni ordine manuale ha il suo mandato).
    - Test di accettazione (automatici, con risposte simulate): ordine eseguito a metà; motore ucciso durante
      l'invio e riavviato senza ordini doppi; websocket staccato e ripreso con lo stato giusto; riconciliazione che
      trova un ordine aperto fuori dall'app. Fatti nella 3-6a (`apps/engine/test`).
    - **Guidare l'utente sui fondi che servono** (richiesta dell'utente del 2026-12-15): prima di un'azione, dire
      cosa manca e su quale chain. Per Hyperliquid servono USDC su Arbitrum e un po' di ETH su Arbitrum per il gas
      del deposito; lo stesso vale per ogni chain usata (la moneta nativa per le fee, oltre al token da muovere).
-     Da fare nella scheda Trade (3-6b) e da riprendere negli swap (3-8) e nei task degli airdrop (Agents 6).
+     Fatto per Hyperliquid nella 3-6b; da riprendere negli swap (3-8) e nei task degli airdrop (Agents 6).
 7. **3-7 — Ordini gestiti dal motore.**
    - Trailing stop (in % o in valore), stop a pareggio dopo un guadagno, take profit a scalini, uscita a tempo; OCO
      dove la piattaforma non lo fa da sé. Uno stop nativo resta sempre sotto, come rete di sicurezza.
