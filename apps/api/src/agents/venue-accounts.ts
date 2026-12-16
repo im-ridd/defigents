@@ -1,4 +1,9 @@
-import type { AgentOperationView, VenueAccountResponse, VenueTradingState } from '@defigents/api-contract';
+import type {
+  AgentOperationView,
+  VenueAccountResponse,
+  VenueClassTransferBody,
+  VenueTradingState,
+} from '@defigents/api-contract';
 import { amount, formatUnits, HYPERLIQUID, HYPERLIQUID_DEPOSITS, VenueRefusedError } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import type { ReadVenueAccountResult, SubmitVenueActionData } from '@defigents/jobs';
@@ -177,6 +182,35 @@ export class VenueAccountService {
       },
     );
     return operationView(done);
+  }
+
+  /**
+   * Moves USDC between the spot and the perp balances of the account (Agents 3-7c): a plain send to
+   * the account lands on spot, orders use perp. Nothing leaves the account, so no passkey, and it
+   * works while paused. The venue refuses an amount over what the side has free.
+   */
+  async classTransfer(
+    session: SessionContext,
+    tenantId: string,
+    walletId: string,
+    body: VenueClassTransferBody,
+  ): Promise<void> {
+    const ctx = await this.#deps.access.manager(session, tenantId, false);
+    await this.#wallet(ctx, walletId);
+    const route = HYPERLIQUID_DEPOSITS[this.#deps.network];
+    const decimals = formatUnits(amount(BigInt(body.amount), route.decimals));
+    const toPerp = body.direction === 'to-perp';
+    const signed = await this.#deps.signer.signVenueClassTransfer(this.#ref(ctx, walletId), decimals, toPerp);
+    const result = await this.#deps.gateway.submit(this.#submission(signed));
+    if (result === undefined) throw new VenueUnavailableError(UNKNOWN_OUTCOME);
+    if (result.status === 'refused') {
+      throw new VenueRefusedError('rejected', `Hyperliquid refused the transfer: ${result.message}`);
+    }
+    await this.#deps.agents.audit(ctx, {
+      action: 'agents.venue.class-transfer',
+      target: walletId,
+      data: { venue: HYPERLIQUID, network: this.#deps.network, amount: body.amount, direction: body.direction },
+    });
   }
 
   /** An unreachable signer does not hide the account: only whether trading is on stays unknown. */

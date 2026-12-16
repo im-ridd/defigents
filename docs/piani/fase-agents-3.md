@@ -188,7 +188,9 @@
        chiede la passkey;
      - obiettivi di latenza: sotto 1 secondo al 95° percentile dall'invio alla risposta della piattaforma (dal VPS
        circa 0,3 s per azione nello spike), sotto 2 secondi dal trigger all'invio per gli ordini del motore.
-   - ✅ **3-7a** fatto il 2026-12-16, in produzione dallo stesso giorno (prova dell'utente da fare):
+   - ✅ **3-7a** fatto il 2026-12-16, in produzione dallo stesso giorno; provato dall'utente sulla mainnet lo
+     stesso giorno (long BTC, due take profit, stop aggiunto con Protect, break-even all'1%: tutto come previsto,
+     controllato nel database di produzione):
      - `core`: tipi d'ordine `trailing` (distanza in punti base o in USDC, prezzo di partenza facoltativo),
        `breakeven` (dopo un guadagno, stop all'entrata più lo 0,1% per le commissioni) e `time-exit`; logica pura
        `manageExit` (quando piazzare o spostare lo stop, quando chiudere), `dependencyOf` (un ordine che aspetta
@@ -214,7 +216,7 @@
      - con più di un take profit, gli scalini partono dopo l'esecuzione dell'entrata (non si sa se Hyperliquid
        accetta più figli `normalTpsl`); un take profit solo resta agganciato all'entrata come prima;
      - le latenze si vedono nella lista ordini della card, non nel Log.
-   - ✅ **3-7b** fatto il 2026-12-16, non ancora in produzione:
+   - ✅ **3-7b** fatto il 2026-12-16, in produzione lo stesso giorno insieme alla 3-7c:
      - `core`: `emergency.ts` (distanza dalla liquidazione in punti base, `guardStep` che dice se avvisare o
        ridurre, dimensione della riduzione con il minimo della piattaforma, chiusura reduce-only con slippage,
        controllo e confronto delle soglie); avvisi `agents.trading.flatten` e `agents.trading.liquidation`;
@@ -232,6 +234,21 @@
    - Cambiato rispetto al piano: niente.
    - Da provare in produzione: un Flatten con una posizione piccola; la guardia si vede solo con una posizione
      vicina alla liquidazione (leva alta su pochi dollari).
+   - ✅ **3-7c** fatto il 2026-12-16 e in produzione lo stesso giorno, nato dalla prova della 3-7a (deciso con
+     l'utente):
+     - **Spot ↔ Perp**: un invio normale su Hyperliquid arriva sul saldo spot, gli ordini usano solo il perp.
+       Signer: `usdClassTransfer` firmato dalla chiave del wallet (scopo `venue-transfer`, migrazione 0118),
+       senza passkey e anche in pausa, perché i fondi non lasciano il conto; API
+       `POST …/hyperliquid/class-transfers`; web: pulsante "Spot ↔ Perp" e avviso quando c'è USDC fermo sullo
+       spot;
+     - **take profit a scalini subito**: nella prova partivano 3 e 4,5 s dopo l'esecuzione dell'entrata (il sender
+       aspettava il giro dei 5 s e li mandava uno per volta). Ora la riconciliazione che vede l'entrata eseguita
+       chiede subito un giro d'invio, e gli scalini della stessa entrata partono insieme in un'azione sola;
+     - **rifiuti del risk engine in parole** (`riskRefusalText`): "leverage" diventa "the account has not enough
+       margin for this order: make it smaller or add funds". La dimensione massima nel biglietto arriva con il
+       blocco dell'interfaccia.
+   - Da provare in produzione: spostare gli USDC dello spot sul perp; un ordine con due take profit (gli scalini
+     devono comparire subito dopo l'entrata).
 8. **3-8 — Swap manuali.**
    - Adapter Jupiter e dell'aggregatore EVM scelto; scelta della route pura in `core`.
    - Signer: scopi `swap` e `approve` (importo esatto) con il decodificatore di ogni router.
@@ -241,7 +258,15 @@
    - Limit, stop, take profit e trailing sullo spot dei wallet gestiti: li tiene il motore e li esegue con uno swap
      dentro il mandato (prezzo peggiore fissato dall'utente).
    - Avviso a ogni ordine scattato o non riuscito (slippage oltre il limite: non si esegue, si avvisa).
-10. **3-10 — Documenti, deploy e prova.** README, STATO, ADR 0042 accettato con le note di ciò che è cambiato
+10. **3-10 — Interfaccia di trading** (deciso con l'utente il 2026-12-16, dopo gli swap così si disegna una volta
+    sola con perp e spot insieme). Bozze a 390 px da confermare prima del codice.
+    - Sezione Perp separata da Spot/Swap nella pagina del wallet; Flatten e guardia nella sua intestazione.
+    - Posizione come sui perp DEX: dimensione, entrata, prezzo attuale, PnL in $ e %, distanza dalla
+      liquidazione, TP/SL collegati, chi l'ha aperta (utente, bot, guardia).
+    - Biglietto: PnL previsto per ogni take profit e per lo stop, rapporto rischio/rendimento, dimensione massima
+      con il margine disponibile; forse un grafico del prezzo con entrata, TP e SL. Niente libro ordini.
+    - Le statistiche dei bot restano nella scheda Bots di Agents 4.
+11. **3-11 — Documenti, deploy e prova.** README, STATO, ADR 0042 accettato con le note di ciò che è cambiato
     strada facendo; prova dell'utente con pochi dollari: un perp con stop e trailing, uno swap con uno stop.
 
 Un commit per blocco, `pnpm check` verde a ogni blocco; push e deploy quando c'è qualcosa da provare in produzione.

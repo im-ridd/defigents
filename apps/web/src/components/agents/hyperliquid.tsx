@@ -20,6 +20,7 @@ import { toBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
 import { formatAmount, formatDate, formatUsd } from '@/lib/format.ts';
 import { alertPercent } from '@/lib/emergency.ts';
+import { idleSpot, type TransferDirection } from '@/lib/venue-funds.ts';
 import { errorMessage, withReauth, withReauthIfAsked } from '@/lib/passkeys.ts';
 import { coinOf, isLive, liquidationDistance } from '@/lib/trade.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -27,6 +28,7 @@ import { GLASS } from './look.tsx';
 import { ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
 import { ProtectSheet } from './exits.tsx';
 import { OrdersList, TradeSheet } from './trade.tsx';
+import { TransferSheet } from './venue-transfer.tsx';
 
 /** USDC on Hyperliquid and on Arbitrum. */
 const USDC_DECIMALS = 6;
@@ -34,7 +36,7 @@ const FAUCET = 'https://app.hyperliquid-testnet.xyz/drip';
 /** How often live orders are read again while the engine works on them. */
 const ORDERS_POLL_MS = 4000;
 
-type Move = 'deposit' | 'withdraw';
+type Move = 'deposit' | 'withdraw' | 'transfer';
 
 /** Why an action on the account is off, or nothing when it can be used. */
 function blockOf(
@@ -44,10 +46,10 @@ function blockOf(
 ): string | undefined {
   if (!status.canManage) return 'Only owners and admins can do this';
   if (status.signer !== 'ready') return 'The signer is not ready';
-  // A withdrawal only brings the funds back to the wallet, a close or a cancel only lowers the risk:
-  // they go through while paused.
+  // A withdrawal only brings the funds back to the wallet, a move between spot and perp keeps them in
+  // the account, a close or a cancel only lowers the risk: they go through while paused.
   const paused = status.pausedAt !== null || wallet.pausedAt !== null;
-  if (move !== 'withdraw' && move !== 'reduce' && paused) return 'Paused: resume it first';
+  if (move !== 'withdraw' && move !== 'transfer' && move !== 'reduce' && paused) return 'Paused: resume it first';
   return undefined;
 }
 
@@ -203,6 +205,14 @@ function FundsGuide({
   account,
   walletName,
 }: Readonly<{ account: VenueAccountResponse; walletName: string }>): JSX.Element | null {
+  if (idleSpot(account)) {
+    return (
+      <Alert tone="info">
+        {formatUsd(account.spotUsdc)} of USDC is on the spot balance: orders use the perp balance only. Move it with
+        &quot;Spot ↔ Perp&quot;.
+      </Alert>
+    );
+  }
   if (account.network !== 'mainnet' || Number(account.equity) > 0) return null;
   return (
     <Alert tone="info">
@@ -291,6 +301,7 @@ function ActionRow({
   const tradingBlock = blockOf('trading', wallet, status);
   const depositBlock = blockOf('deposit', wallet, status);
   const withdrawBlock = blockOf('withdraw', wallet, status);
+  const transferBlock = blockOf('transfer', wallet, status);
   const enabled = account.trading === 'enabled';
   return (
     <div className="flex flex-wrap gap-2">
@@ -329,6 +340,16 @@ function ActionRow({
         }}
       >
         Withdraw
+      </Button>
+      <Button
+        variant="secondary"
+        disabled={transferBlock !== undefined || (!idleSpot(account) && Number(account.withdrawable) <= 0)}
+        title={transferBlock}
+        onClick={() => {
+          actions.onOpen('transfer');
+        }}
+      >
+        Spot ↔ Perp
       </Button>
     </div>
   );
@@ -433,7 +454,8 @@ function useOrders(
 type Open = Move | 'trade' | 'guard' | null;
 
 interface SheetHandlers {
-  move: (kind: Move, units: string) => Promise<void>;
+  move: (kind: Exclude<Move, 'transfer'>, units: string) => Promise<void>;
+  transfer: (direction: TransferDirection, units: string) => Promise<void>;
   place: (body: PlaceOrderBody) => Promise<void>;
   saveGuard: (body: LiquidationGuardBody) => Promise<void>;
   protect: (body: ProtectPositionBody) => Promise<void>;
@@ -480,6 +502,9 @@ function CardSheets({
       />
     );
   }
+  if (account && open === 'transfer') {
+    return <TransferSheet account={account} onClose={onClose} onTransfer={handlers.transfer} />;
+  }
   if (open === 'guard' && guard) return <GuardSheet guard={guard} onClose={onClose} onSave={handlers.saveGuard} />;
   if (open !== 'trade') return null;
   if (markets.data) return <TradeSheet markets={markets.data} onClose={onClose} onPlace={handlers.place} />;
@@ -487,10 +512,10 @@ function CardSheets({
 }
 
 /**
- * The wallet's account on Hyperliquid (Agents 3-5, 3-6b, 3-7a, 3-7b): what it holds, its positions
+ * The wallet's account on Hyperliquid (Agents 3-5, 3-6b, 3-7a/b/c): what it holds, its positions
  * and orders, its liquidation guard, and whether the signer's trading key may trade for it. Enabling
  * trading, depositing, withdrawing and placing an order ask for the passkey; closing or protecting a
- * position, cancelling an order and Flatten do not, as they only lower the risk. Deposits and
+ * position, cancelling an order, Flatten and moving USDC between spot and perp do not. Deposits and
  * withdrawals show up among the wallet's sends.
  */
 export function HyperliquidCard({
@@ -530,7 +555,12 @@ export function HyperliquidCard({
         setBusy(false);
       });
   };
-  const move = async (kind: Move, units: string): Promise<void> => {
+  const transfer = async (direction: TransferDirection, units: string): Promise<void> => {
+    await api.moveOnHyperliquid(tenantId, wallet.id, { amount: units, direction });
+    setOpen(null);
+    await reload();
+  };
+  const move = async (kind: Exclude<Move, 'transfer'>, units: string): Promise<void> => {
     const call =
       kind === 'deposit'
         ? () => api.depositToHyperliquid(tenantId, wallet.id, units)
@@ -637,7 +667,7 @@ export function HyperliquidCard({
           setOpen(null);
           setProtecting(null);
         }}
-        handlers={{ move, place, saveGuard, protect }}
+        handlers={{ move, transfer, place, saveGuard, protect }}
       />
     </section>
   );

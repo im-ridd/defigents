@@ -22,6 +22,7 @@ import {
   transferQuoteResponse,
   updateManagedWalletBody,
   venueAccountResponse,
+  venueClassTransferBody,
   venueAmountBody,
   withdrawalAddressesResponse,
   withdrawalAddressParams,
@@ -231,6 +232,15 @@ export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallba
           request.body.amount,
         );
         return reply.code(201).send(operation);
+      },
+    );
+    app.post(
+      `${hyperliquid}/class-transfers`,
+      { schema: { tags, params: managedWalletParams, body: venueClassTransferBody, response: { 200: ok } } },
+      async (request) => {
+        const { tenantId, walletId } = request.params;
+        await venueAccounts.classTransfer(requireSession(request), tenantId, walletId, request.body);
+        return { ok: true as const };
       },
     );
     app.post(

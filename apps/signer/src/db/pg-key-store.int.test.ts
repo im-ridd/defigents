@@ -179,6 +179,7 @@ describe('the signer key store on PostgreSQL', () => {
     await vault.unlock('a third platform passphrase');
     const cancel = await vault.venues.cancel({ ...venue, action: { type: 'scheduleCancel' }, expiresAfter: null });
     expect(cancel.signer).toBe(second.agentAddress);
+    await vault.venues.classTransfer({ ...venue, amount: '5', toPerp: true });
     const { rows: purposes } = await owner.query<{ purpose: string; n: number }>(
       `SELECT purpose, count(*)::int AS n FROM venue_signatures WHERE managed_wallet_id = $1 GROUP BY purpose ORDER BY purpose`,
       [ref.walletId],
@@ -187,6 +188,7 @@ describe('the signer key store on PostgreSQL', () => {
       { purpose: 'venue-agent', n: 2 },
       { purpose: 'venue-cancel', n: 1 },
       { purpose: 'venue-order', n: 2 },
+      { purpose: 'venue-transfer', n: 1 },
     ]);
   });
 });

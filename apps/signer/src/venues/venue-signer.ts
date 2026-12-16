@@ -61,6 +61,13 @@ export interface WithdrawRequest extends VenueRequest {
   amount: string;
 }
 
+/** USDC between the spot and the perp balances of the same account. */
+export interface ClassTransferRequest extends VenueRequest {
+  /** USDC, as a decimal string. */
+  amount: string;
+  toPerp: boolean;
+}
+
 export interface DepositRequest extends VenueRequest {
   /** `0x02…` unsigned EIP-1559 transaction on Arbitrum, hex. */
   transaction: string;
@@ -112,6 +119,8 @@ export interface VenueSigner {
   /** The active trading key's address (null: none yet). An address is public: read while locked too. */
   tradingAddress(request: VenueRequest): Promise<{ address: string | null }>;
   withdraw(request: WithdrawRequest): Promise<SignedVenueAction>;
+  /** Moves USDC between spot and perp: the funds stay in the wallet's own account. */
+  classTransfer(request: ClassTransferRequest): Promise<SignedVenueAction>;
   deposit(request: DepositRequest): Promise<SignedDeposit>;
 }
 
@@ -142,6 +151,15 @@ function enforce(verdict: Verdict): asserts verdict is Extract<Verdict, { kind: 
     case 'limit':
       throw new PlatformLimitError(`over a limit of the platform: ${verdict.reasons.join(', ')}`);
   }
+}
+
+/** A positive USDC amount as the venue writes it; refused otherwise. */
+function positiveAmount(text: string): string {
+  const amount = wireDecimal(text);
+  if (amount === undefined || (parseUnits(amount) ?? 0n) === 0n) {
+    throw new ActionRefusedError('the amount is not a positive decimal');
+  }
+  return amount;
 }
 
 function mainKey(keys: SigningKeys): { privateKey: Uint8Array; address: string } {
@@ -205,7 +223,7 @@ export function createVenueSigner(deps: VenueDeps): VenueSigner {
     return orderVerdict(lines, { scope: ref, mandate, signed, caps: settings.caps, paused, now });
   };
 
-  /** Signs a user-signed action (withdrawal, agent approval) with the wallet's own key. */
+  /** Signs a user-signed action (withdrawal, transfer, agent approval) with the wallet's own key. */
   const signUser = async (
     ref: VenueRef,
     build: (nonce: number) => { action: Packable; digest: Uint8Array },
@@ -291,10 +309,7 @@ export function createVenueSigner(deps: VenueDeps): VenueSigner {
     // Allowed while paused: the funds can only come back to the wallet itself.
     async withdraw(request) {
       const ref = venueRefOf(request, settings);
-      const amount = wireDecimal(request.amount);
-      if (amount === undefined || (parseUnits(amount) ?? 0n) === 0n) {
-        throw new ActionRefusedError('the amount is not a positive decimal');
-      }
+      const amount = positiveAmount(request.amount);
       const now = deps.now();
       await pausedState(ref);
       const destination = mainKey(await deps.signingKeys(ref)).address;
@@ -317,6 +332,36 @@ export function createVenueSigner(deps: VenueDeps): VenueSigner {
           }),
         }),
         'venue-withdraw',
+        now,
+      );
+    },
+
+    // Allowed while paused: nothing leaves the account, and margin on the perp side only lowers the risk.
+    async classTransfer(request) {
+      const ref = venueRefOf(request, settings);
+      const amount = positiveAmount(request.amount);
+      const now = deps.now();
+      await pausedState(ref);
+      const { toPerp } = request;
+      return signUser(
+        ref,
+        (nonce) => ({
+          action: {
+            type: 'usdClassTransfer',
+            signatureChainId: hexChainId(constants.signatureChainId),
+            hyperliquidChain: constants.chain,
+            amount,
+            toPerp,
+            nonce,
+          },
+          digest: userSignedDigest('usdClassTransfer', constants.signatureChainId, {
+            hyperliquidChain: constants.chain,
+            amount,
+            toPerp,
+            nonce: BigInt(nonce),
+          }),
+        }),
+        'venue-transfer',
         now,
       );
     },

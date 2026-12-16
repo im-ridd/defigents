@@ -163,7 +163,7 @@ export const venueSignatures = pgTable(
       .where(sql`${t.mandateId} IS NOT NULL`),
     check(
       'venue_signatures_purpose',
-      sql`${t.purpose} IN ('venue-order', 'venue-cancel', 'venue-agent', 'venue-withdraw', 'venue-deposit')`,
+      sql`${t.purpose} IN ('venue-order', 'venue-cancel', 'venue-agent', 'venue-withdraw', 'venue-deposit', 'venue-transfer')`,
     ),
   ],
 );

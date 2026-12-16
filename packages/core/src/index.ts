@@ -454,7 +454,15 @@ export {
   unrealizedAt,
   type TradePosition,
 } from './trading/position.ts';
-export { riskRefusals, shiftedByBps, type RiskContext, type RiskLimits, type RiskRefusal } from './trading/risk.ts';
+export {
+  RISK_REFUSAL_TEXT,
+  riskRefusals,
+  riskRefusalText,
+  shiftedByBps,
+  type RiskContext,
+  type RiskLimits,
+  type RiskRefusal,
+} from './trading/risk.ts';
 export {
   buildTicket,
   checkCloseAt,

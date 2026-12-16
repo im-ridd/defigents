@@ -4,7 +4,7 @@ import { ExitManager } from '../src/exits.ts';
 import { Reconciler } from '../src/reconciler.ts';
 import { WalletRunner } from '../src/runner.ts';
 import { OrderSender } from '../src/sender.ts';
-import { BTC, d, harness, marketBuy, REF, stopSell, T0, type Harness } from './fakes.ts';
+import { BTC, d, fill, harness, marketBuy, REF, stopSell, T0, type Harness } from './fakes.ts';
 
 const later = (ms: number): Date => new Date(T0.getTime() + ms);
 
@@ -158,6 +158,41 @@ describe('OrderSender with orders that wait', () => {
     const lost = h.store.add(stopSell('0.002', '95000', '90000'), { managedBy: other, mandateId: null });
     await sender.sendPending();
     expect(h.store.get(lost).order).toMatchObject({ status: 'cancelled', reason: 'its entry did not fill' });
+  });
+
+  it('sends the take profit steps together right after the reconciliation sees the entry fill', async () => {
+    const h = harness();
+    const entry = h.store.add(marketBuy('0.002', '101000'), {
+      order: { status: 'open', venueOrderId: 'v-entry' },
+      submittedAt: T0,
+    });
+    const step = (size: string, at: string): string =>
+      h.store.add(
+        {
+          ...stopSell(size, at, '99750'),
+          type: { kind: 'trigger', trigger: 'take-profit', triggerPrice: d(at), worstPrice: d('99750') },
+        },
+        { managedBy: entry, mandateId: null },
+      );
+    const first = step('0.001', '105000');
+    const second = step('0.001', '110000');
+    const { sender, reconciler } = parts(h);
+    // Nothing filled yet: the reconciliation asks for no send.
+    held(h, '0');
+    h.venue.state = { ...h.venue.state, positions: [] };
+    expect(await reconciler.run()).toBe(false);
+
+    held(h, '0.002');
+    h.venue.fillList = [fill('f1', h.store.get(entry), '0.002', later(500))];
+    h.at(later(1_000));
+    expect(await reconciler.run()).toBe(true);
+    expect(h.store.status(entry)).toBe('filled');
+
+    const before = h.venue.sent.length;
+    expect(await sender.sendPending()).toBe(true);
+    expect(h.venue.sent).toHaveLength(before + 1);
+    expect(h.venue.sent.at(-1)?.action.orders).toEqual([first, second]);
+    expect([h.store.status(first), h.store.status(second)]).toEqual(['open', 'open']);
   });
 
   it('never sends an order already asked to be cancelled', async () => {

@@ -6,7 +6,8 @@ import { msgpack, uint64, type Packable } from './msgpack.ts';
  * Hyperliquid's two signing schemes (spike 3-2, checked against the vectors of its Python SDK):
  * - L1 actions (orders, cancels, leverage, scheduled cancel) sign a phantom "Agent" whose
  *   `connectionId` is the hash of the msgpack of the action, its nonce and its expiry;
- * - user-signed actions (withdrawal, agent approval) sign the action's own fields with EIP-712.
+ * - user-signed actions (withdrawal, spot/perp transfer, agent approval) sign the action's own fields
+ *   with EIP-712.
  */
 
 export type HyperliquidNetwork = 'mainnet' | 'testnet';
@@ -43,12 +44,16 @@ export function actionHash(action: Packable, nonce: number, expiresAfter: number
   return keccak_256(concat(...parts));
 }
 
-type FieldType = 'string' | 'bytes32' | 'address' | 'uint64' | 'uint256';
+type FieldType = 'string' | 'bytes32' | 'address' | 'uint64' | 'uint256' | 'bool';
 type Field = readonly [name: string, type: FieldType];
-type Message = Readonly<Record<string, string | bigint | Uint8Array>>;
+type FieldValue = string | bigint | boolean | Uint8Array;
+type Message = Readonly<Record<string, FieldValue>>;
 
-function encodeField(type: FieldType, value: string | bigint | Uint8Array): Uint8Array {
+function encodeField(type: FieldType, value: FieldValue): Uint8Array {
   switch (type) {
+    case 'bool':
+      if (typeof value !== 'boolean') throw new RangeError('a bool field takes a boolean');
+      return word(value ? 1n : 0n);
     case 'string':
       return keccak_256(encoder.encode(String(value)));
     case 'bytes32':
@@ -127,6 +132,15 @@ export const USER_SIGNED_FIELDS = {
       ['time', 'uint64'],
     ],
   },
+  usdClassTransfer: {
+    primaryType: 'HyperliquidTransaction:UsdClassTransfer',
+    fields: [
+      ['hyperliquidChain', 'string'],
+      ['amount', 'string'],
+      ['toPerp', 'bool'],
+      ['nonce', 'uint64'],
+    ],
+  },
   approveAgent: {
     primaryType: 'HyperliquidTransaction:ApproveAgent',
     fields: [
@@ -144,7 +158,7 @@ export type UserSignedType = keyof typeof USER_SIGNED_FIELDS;
 export function userSignedDigest(
   type: UserSignedType,
   signatureChainId: bigint,
-  message: Readonly<Record<string, string | bigint>>,
+  message: Readonly<Record<string, string | bigint | boolean>>,
 ): Uint8Array {
   const { primaryType, fields } = USER_SIGNED_FIELDS[type];
   const domain = {

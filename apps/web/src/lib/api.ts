@@ -37,6 +37,7 @@ import {
   type TransferQuoteResponse,
   type UpdateManagedWalletBody,
   type VenueAccountResponse,
+  type VenueClassTransferBody,
   type VenueMarketsResponse,
   type PlacedOrderResponse,
   type PlaceOrderBody,
@@ -484,6 +485,9 @@ export const api = {
       agentOperationView,
       { amount },
     ),
+  /** USDC between spot and perp in the same Hyperliquid account (Agents 3-7c): no passkey. */
+  moveOnHyperliquid: (tenantId: string, walletId: string, body: VenueClassTransferBody): Promise<unknown> =>
+    request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/class-transfers`, ok, body),
   /** The markets to trade on Hyperliquid, with their rules and marks (Agents 3-6b). */
   hyperliquidMarkets: (tenantId: string, walletId: string): Promise<VenueMarketsResponse> =>
     request('GET', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/markets`, venueMarketsResponse),

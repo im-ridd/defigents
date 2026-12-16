@@ -179,6 +179,24 @@ describe('the Hyperliquid account of a managed wallet (Agents 3-5)', () => {
     expect(errorCode(await alice.client.post(`${hyperliquid()}/withdrawals`, { amount: '0' }))).toBe('INVALID_INPUT');
   });
 
+  it('moves USDC between spot and perp without a passkey, also while paused (Agents 3-7c)', async () => {
+    const move = (amount: string, direction: string): ReturnType<typeof alice.client.post> =>
+      alice.client.post(`${hyperliquid()}/class-transfers`, { amount, direction });
+    expectStatus(await move('12500000', 'to-perp'), 200);
+    expect(signer.venueActions.at(-1)).toMatchObject({ kind: 'class-transfer', detail: '12.5 to perp' });
+    expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/pause`, {}), 200);
+    expectStatus(await move('3000000', 'to-spot'), 200);
+    expect(signer.venueActions.at(-1)).toMatchObject({ kind: 'class-transfer', detail: '3 to spot' });
+    expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/resume`, {}), 200);
+    venue.submitAnswer = { status: 'refused', message: 'Insufficient balance' };
+    const refused = await move('999000000', 'to-perp');
+    expect(errorCode(refused)).toBe('VENUE_REFUSED');
+    venue.submitAnswer = 'unknown';
+    expect(errorCode(await move('1000000', 'to-perp'))).toBe('VENUE_UNAVAILABLE');
+    expect(errorCode(await move('1000000', 'sideways'))).toBe('INVALID_INPUT');
+    expect(await auditActions()).toContain('agents.venue.class-transfer');
+  });
+
   it("deposits USDC on Arbitrum to the venue's bridge, from 5 USDC, and follows it", async () => {
     expect(errorCode(await alice.client.post(`${hyperliquid()}/deposits`, { amount: '4999999' }))).toBe(
       'TRANSFER_REFUSED',

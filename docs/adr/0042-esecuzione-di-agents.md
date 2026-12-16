@@ -330,6 +330,16 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
   e la guardia ricava da lì l'ultima riduzione.
 - **Niente modifiche al signer**: chiusure e riduzioni sono reduce-only, firmate senza mandato anche in pausa.
 
+### Note dalla prova della 3-7a (3-7c, 2026-12-16)
+- **Spot e perp**: su Hyperliquid un invio arriva sul saldo spot, gli ordini usano il perp. Lo spostamento
+  (`usdClassTransfer`) lo firma la chiave del wallet nel signer, con uno scopo suo (`venue-transfer`); come il
+  prelievo verso il wallet stesso passa anche in pausa e senza passkey, perché i fondi restano nel conto.
+- **Scalini dei take profit**: aspettano l'esecuzione dell'entrata, quindi la latenza dal "trigger" (l'entrata
+  eseguita) all'invio dipende dalla riconciliazione. Una riconciliazione che cambia un ordine atteso da altri chiede
+  subito un giro d'invio, e gli ordini che aspettavano la stessa entrata partono in una sola azione.
+- **I rifiuti del risk engine** arrivano all'utente in parole (`RISK_REFUSAL_TEXT`); il codice resta negli
+  eventi.
+
 ## Alternative scartate
 - **Chiave di sola operatività nel motore** (ADR 0040 com'era): qualche millisecondo in meno per ordine, ma un
   motore compromesso userebbe la chiave senza limiti.

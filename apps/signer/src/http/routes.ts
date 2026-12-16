@@ -119,6 +119,12 @@ export const ROUTES: readonly Route[] = [
   ),
   route(
     'POST',
+    '/sign/venue-class-transfer',
+    venueRef.extend({ amount: z.string().min(1).max(40), toPerp: z.boolean() }),
+    (vault, body) => vault.venues.classTransfer(body),
+  ),
+  route(
+    'POST',
     '/sign/venue-deposit',
     venueRef.extend({
       transaction: z

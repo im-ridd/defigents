@@ -107,6 +107,8 @@ export interface Signer {
   approveVenueAgent(ref: VenueRef): Promise<SignedVenueAction & { agentAddress: string }>;
   /** A withdrawal of `amount` USDC (a decimal) to the wallet itself. */
   signVenueWithdraw(ref: VenueRef, amount: string): Promise<SignedVenueAction>;
+  /** `amount` USDC (a decimal) between the spot and the perp balances of the same account. */
+  signVenueClassTransfer(ref: VenueRef, amount: string, toPerp: boolean): Promise<SignedVenueAction>;
   /** A USDC transfer on Arbitrum to the venue's bridge, built by the worker. */
   signVenueDeposit(ref: VenueRef, transaction: string): Promise<SignedVenueDeposit>;
 }
@@ -129,6 +131,7 @@ export const noSigner: Signer = {
   venueTradingAddress: () => Promise.reject(notConfigured()),
   approveVenueAgent: () => Promise.reject(notConfigured()),
   signVenueWithdraw: () => Promise.reject(notConfigured()),
+  signVenueClassTransfer: () => Promise.reject(notConfigured()),
   signVenueDeposit: () => Promise.reject(notConfigured()),
 };
 
@@ -336,6 +339,10 @@ export class HttpSigner implements Signer {
 
   signVenueWithdraw(ref: VenueRef, amount: string): Promise<SignedVenueAction> {
     return this.#call('/sign/venue-withdraw', { ...ref, amount }, WALLET_TIMEOUT_MS, signedVenueAction);
+  }
+
+  signVenueClassTransfer(ref: VenueRef, amount: string, toPerp: boolean): Promise<SignedVenueAction> {
+    return this.#call('/sign/venue-class-transfer', { ...ref, amount, toPerp }, WALLET_TIMEOUT_MS, signedVenueAction);
   }
 
   signVenueDeposit(ref: VenueRef, transaction: string): Promise<SignedVenueDeposit> {

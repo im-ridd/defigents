@@ -379,6 +379,34 @@ describe('withdrawals and deposits', () => {
     await expect(vault.venues.withdraw({ ...VENUE, amount: '1e3' })).rejects.toBeInstanceOf(ActionRefusedError);
   });
 
+  it('moves USDC between spot and perp of the same account, also while paused', async () => {
+    store.signing.states.set(`${TENANT_A}:${WALLET_1}`, 'paused');
+    const signed = await vault.venues.classTransfer({ ...VENUE, amount: '12.50', toPerp: true });
+    expect(signed.action).toEqual({
+      type: 'usdClassTransfer',
+      signatureChainId: '0x66eee',
+      hyperliquidChain: 'Testnet',
+      amount: '12.5',
+      toPerp: true,
+      nonce: signed.nonce,
+    });
+    expect(signed.signer).toBe(OWN);
+    const digest = userSignedDigest('usdClassTransfer', HYPERLIQUID_NETWORKS.testnet.signatureChainId, {
+      hyperliquidChain: 'Testnet',
+      amount: '12.5',
+      toPerp: true,
+      nonce: BigInt(signed.nonce),
+    });
+    expect(recover(digest, signed.signature)).toBe(OWN);
+    const back = await vault.venues.classTransfer({ ...VENUE, amount: '3', toPerp: false });
+    expect(back.action).toMatchObject({ amount: '3', toPerp: false });
+    expect(back.nonce).toBeGreaterThan(signed.nonce);
+    await expect(vault.venues.classTransfer({ ...VENUE, amount: '0', toPerp: true })).rejects.toBeInstanceOf(
+      ActionRefusedError,
+    );
+    expect(store.signatures.filter((s) => s.purpose === 'venue-transfer')).toHaveLength(2);
+  });
+
   it('deposits only USDC to the bridge of the network, from 5 USDC, never while paused', async () => {
     const signed = await vault.venues.deposit({ ...VENUE, transaction: deposit(5_000_000n) });
     expect(signed).toMatchObject({ amount: '5000000', hash: expect.stringMatching(/^0x[0-9a-f]{64}$/u) as unknown });

@@ -7,11 +7,13 @@ import {
   multiplyDecimals,
   negateDecimal,
   riskRefusals,
+  riskRefusalText,
   VenueRefusedError,
   type DecimalString,
   type Instrument,
   type Order,
   type OrderEvent,
+  type RiskRefusal,
   type SignedVenueAction,
   type SubmitOutcome,
   type UnsignedVenueAction,
@@ -48,6 +50,19 @@ export function groupsOf(pending: readonly StoredOrder[]): { groups: StoredOrder
   const groups = entries.map((entry) => [entry, ...pending.filter((o) => o.parentId === entry.order.id)]);
   const orphans = pending.filter((o) => o.parentId !== null && !ids.has(o.parentId));
   return { groups, orphans };
+}
+
+/**
+ * Orders whose wait is over, one action per order they waited for: the take profit steps of an
+ * entry leave together, in the order they were made, right after the entry fills.
+ */
+export function readyGroups(ready: readonly StoredOrder[]): StoredOrder[][] {
+  const groups = new Map<string, StoredOrder[]>();
+  for (const o of ready) {
+    const key = `${o.managedBy ?? o.order.id}:${o.mandateId ?? ''}`;
+    groups.set(key, [...(groups.get(key) ?? []), o]);
+  }
+  return [...groups.values()];
 }
 
 function signed(size: DecimalString, side: 'buy' | 'sell'): DecimalString {
@@ -124,7 +139,7 @@ export class OrderSender {
       ...gone,
     ]);
     let sent = false;
-    for (const group of [...groups, ...ready.map((o) => [o])]) sent = (await this.#send(wallet, group)) || sent;
+    for (const group of [...groups, ...readyGroups(ready)]) sent = (await this.#send(wallet, group)) || sent;
     return sent;
   }
 
@@ -211,7 +226,7 @@ export class OrderSender {
     if (refusals.length === 0) return { ok: true, instrument };
     const event: TradeEvent = { kind: 'risk-refused', orderId: entry.order.id, details: { refusals } };
     await this.#deps.store.recordEvents(this.#ref, scopeOf(this.#deps), [event]);
-    return { ok: false, reason: `refused by the risk checks: ${refusals.join(', ')}` };
+    return { ok: false, reason: `Refused: ${riskRefusalText(refusals)}` };
   }
 
   async #refusals(
@@ -219,7 +234,7 @@ export class OrderSender {
     group: readonly StoredOrder[],
     instrument: Instrument,
     now: Date,
-  ): Promise<string[]> {
+  ): Promise<RiskRefusal[]> {
     const { venue, prices, store, limits } = this.#deps;
     const account = await venue.account(wallet.address);
     const market = instrument.market;

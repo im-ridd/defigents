@@ -151,7 +151,15 @@ describe('signer HTTP API', () => {
     await call('/wallets/import', { ...REF, secret: ABANDON });
     store.signing.states.set(`${TENANT_A}:${WALLET_1}`, 'ready');
     const venue = { ...REF, venue: 'venue:hyperliquid', network: 'mainnet' };
-    for (const path of ['/wallets/export', '/venues/agent', '/sign/venue-withdraw', '/sign/transfer', '/status']) {
+    const walletOnly = [
+      '/wallets/export',
+      '/venues/agent',
+      '/sign/venue-withdraw',
+      '/sign/venue-class-transfer',
+      '/sign/transfer',
+      '/status',
+    ];
+    for (const path of walletOnly) {
       const denied = await call(path, path === '/status' ? undefined : { ...venue, amount: '1' }, ENGINE);
       expect([path, denied.status, errorCode(denied.json)]).toEqual([path, 403, 'FORBIDDEN']);
     }

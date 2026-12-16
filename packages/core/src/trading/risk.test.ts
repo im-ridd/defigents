@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { riskRefusals, shiftedByBps, type RiskContext, type RiskLimits } from './risk.ts';
+import { riskRefusals, riskRefusalText, shiftedByBps, type RiskContext, type RiskLimits } from './risk.ts';
 import { BTC_PERP, d, limitBuy } from './trading-fixtures.test-support.ts';
 
 const now = new Date(Date.UTC(2026, 11, 15, 12));
@@ -32,6 +32,15 @@ const context: RiskContext = {
 const order = limitBuy('0.005', '100000');
 
 describe('risk engine', () => {
+  it('says each refusal in words, for the user', () => {
+    expect(riskRefusalText(['leverage'])).toBe(
+      'the account has not enough margin for this order: make it smaller or add funds',
+    );
+    expect(riskRefusalText(['order-rate', 'stale-data'])).toBe(
+      'too many orders in the last minute; the price is out of date, try again in a moment',
+    );
+  });
+
   it('lets a sound order through', () => {
     expect(riskRefusals(order, context, limits)).toEqual([]);
   });

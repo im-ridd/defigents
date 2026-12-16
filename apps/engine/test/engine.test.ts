@@ -70,7 +70,7 @@ describe('OrderSender', () => {
     expect(await sender.sendPending()).toBe(false);
 
     expect(h.signer.calls).toHaveLength(0);
-    expect(h.store.get(entry).order.reason).toContain('order-too-large');
+    expect(h.store.get(entry).order.reason).toContain('largest value allowed for one order');
     expect(h.store.events).toMatchObject([{ kind: 'risk-refused', orderId: entry }]);
   });
 
@@ -81,7 +81,7 @@ describe('OrderSender', () => {
 
     await new OrderSender(h.deps, REF).sendPending();
 
-    expect(h.store.get(entry).order.reason).toContain('stale-data');
+    expect(h.store.get(entry).order.reason).toContain('out of date');
   });
 
   it('lets only reduce-only orders through while the wallet is paused', async () => {

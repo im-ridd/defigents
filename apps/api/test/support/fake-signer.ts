@@ -143,7 +143,11 @@ export class FakeSigner implements Signer {
   /** Trading keys made, per wallet (the last one is active). */
   readonly tradingKeys = new Map<string, string[]>();
   /** Venue actions signed, in order. */
-  readonly venueActions: { kind: 'agent' | 'withdraw' | 'deposit'; ref: VenueRef; detail: string }[] = [];
+  readonly venueActions: {
+    kind: 'agent' | 'withdraw' | 'class-transfer' | 'deposit';
+    ref: VenueRef;
+    detail: string;
+  }[] = [];
   /** Wallets the fake treats as paused, as the real signer reads the pause from the database. */
   readonly paused = new Set<string>();
   #nonce = 1_797_336_000_000;
@@ -178,6 +182,12 @@ export class FakeSigner implements Signer {
     this.#check('signVenueWithdraw', true);
     this.venueActions.push({ kind: 'withdraw', ref, detail: amount });
     return Promise.resolve(this.#signedAction({ type: 'withdraw3', amount }));
+  }
+
+  signVenueClassTransfer(ref: VenueRef, amount: string, toPerp: boolean): Promise<SignedVenueAction> {
+    this.#check('signVenueClassTransfer', true);
+    this.venueActions.push({ kind: 'class-transfer', ref, detail: `${amount} ${toPerp ? 'to perp' : 'to spot'}` });
+    return Promise.resolve(this.#signedAction({ type: 'usdClassTransfer', amount, toPerp }));
   }
 
   /** Reads the fake network's "transaction" back, like the real signer, and pays the bridge only. */

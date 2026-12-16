@@ -113,7 +113,10 @@ export class Reconciler {
     this.#ref = ref;
   }
 
-  /** True when it asked for cancels (exits left without a position): a send round follows. */
+  /**
+   * True when a send round should follow now: it asked for cancels (exits left without a position),
+   * or an order others wait for changed (an entry filled: its take profit steps leave at once).
+   */
   async run(): Promise<boolean> {
     const { store, venue } = this.#deps;
     const scope = scopeOf(this.#deps);
@@ -168,7 +171,8 @@ export class Reconciler {
         venueName: this.#deps.venueName,
       });
     }
-    return this.#endOrphans(live, orphanedExits(armedExits(live), account.positions), now);
+    const released = changed.some((o) => live.some((w) => w.managedBy === o.id && w.order.status === 'pending'));
+    return (await this.#endOrphans(live, orphanedExits(armedExits(live), account.positions), now)) || released;
   }
 
   /**

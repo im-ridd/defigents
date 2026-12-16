@@ -62,6 +62,29 @@ export type RiskRefusal =
   | 'price-band'
   | 'near-liquidation';
 
+/** What each refusal means, for the user: the order's reason and its alert. */
+export const RISK_REFUSAL_TEXT: Readonly<Record<RiskRefusal, string>> = {
+  'invalid-size': 'the size does not fit the lot of this market',
+  'invalid-price': 'the price does not fit the tick of this market',
+  'not-reducing': 'a reduce-only order has to make the position smaller',
+  'no-price': 'there is no price for this market right now',
+  'stale-data': 'the price is out of date, try again in a moment',
+  'below-min-notional': 'the order is below the minimum value of this market',
+  'order-too-large': 'the order is above the largest value allowed for one order',
+  'market-exposure': 'the position would be above the largest value allowed in one market',
+  leverage: 'the account has not enough margin for this order: make it smaller or add funds',
+  'daily-loss': "today's loss limit is reached",
+  'total-loss': 'the total loss limit is reached',
+  'order-rate': 'too many orders in the last minute',
+  'price-band': 'the price is too far from the market',
+  'near-liquidation': 'the order would bring the account too close to liquidation',
+};
+
+/** The refusals in words, in one sentence. */
+export function riskRefusalText(refusals: readonly RiskRefusal[]): string {
+  return refusals.map((r) => RISK_REFUSAL_TEXT[r]).join('; ');
+}
+
 const ZERO = decimal('0');
 const BPS = decimal('10000');
 

@@ -272,3 +272,7 @@ export type VenueAccountResponse = z.infer<typeof venueAccountResponse>;
 /** USDC in base units (6 decimals). */
 export const venueAmountBody = z.object({ amount: z.string().regex(/^[1-9]\d{0,17}$/) });
 export type VenueAmountBody = z.infer<typeof venueAmountBody>;
+
+/** USDC between the spot and the perp balances of the same Hyperliquid account (Agents 3-7c). */
+export const venueClassTransferBody = venueAmountBody.extend({ direction: z.enum(['to-perp', 'to-spot']) });
+export type VenueClassTransferBody = z.infer<typeof venueClassTransferBody>;

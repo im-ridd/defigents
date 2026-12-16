@@ -99,6 +99,15 @@ describe('Hyperliquid signing', () => {
     expect(withdraw.v).toBe(28);
   });
 
+  it('hashes a spot/perp transfer as EIP-712 does (digests from viem)', () => {
+    const fields = { hyperliquidChain: 'Testnet', amount: '1', nonce: 1_687_816_341_423n };
+    const toPerp = userSignedDigest('usdClassTransfer', 0x66eeen, { ...fields, toPerp: true });
+    expect(toHex(toPerp)).toBe('5149dfa9ac9a951c7236ba72dd42984ff953a7c61ac8bd3c15cb5976aa33bf67');
+    const toSpot = userSignedDigest('usdClassTransfer', 0x66eeen, { ...fields, toPerp: false });
+    expect(toHex(toSpot)).toBe('8f66712dd03639196efdd793941e4a8f0c85b2f14f3cd3dd847aba86d9e37341');
+    expect(() => userSignedDigest('usdClassTransfer', 0x66eeen, { ...fields, toPerp: 'true' })).toThrow(RangeError);
+  });
+
   it('gives a signature from which the key address is recovered', () => {
     const digest = userSignedDigest('approveAgent', 0xa4b1n, {
       hyperliquidChain: 'Mainnet',

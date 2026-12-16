@@ -1,0 +1,2 @@
+ALTER TABLE "venue_signatures" DROP CONSTRAINT "venue_signatures_purpose";--> statement-breakpoint
+ALTER TABLE "venue_signatures" ADD CONSTRAINT "venue_signatures_purpose" CHECK ("venue_signatures"."purpose" IN ('venue-order', 'venue-cancel', 'venue-agent', 'venue-withdraw', 'venue-deposit', 'venue-transfer'));

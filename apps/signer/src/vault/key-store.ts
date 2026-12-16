@@ -45,7 +45,8 @@ export interface StoredVenueKey extends StoredKey {
   address: string;
 }
 
-export type VenuePurpose = 'venue-order' | 'venue-cancel' | 'venue-agent' | 'venue-withdraw' | 'venue-deposit';
+export type VenuePurpose =
+  'venue-order' | 'venue-cancel' | 'venue-agent' | 'venue-withdraw' | 'venue-deposit' | 'venue-transfer';
 
 /** One signature on a venue, written before it leaves the signer. */
 export interface SignatureRecord {
