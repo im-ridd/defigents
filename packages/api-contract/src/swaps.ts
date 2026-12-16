@@ -61,6 +61,22 @@ export const placeSwapBody = z
   });
 export type PlaceSwapBody = z.infer<typeof placeSwapBody>;
 
+/** What a wallet is offered to buy on each chain a route serves (its own holdings are offered too). */
+export const swapTokenView = z.object({
+  asset: z.string(),
+  symbol: z.string(),
+  decimals: z.number().int(),
+  logoUrl: z.string().nullable(),
+  /** USD per whole unit, when known. */
+  priceUsd: decimalString.nullable(),
+});
+export type SwapTokenView = z.infer<typeof swapTokenView>;
+
+export const swapTokensResponse = z.object({
+  chains: z.array(z.object({ chain: z.string(), name: z.string(), tokens: z.array(swapTokenView) })),
+});
+export type SwapTokensResponse = z.infer<typeof swapTokensResponse>;
+
 export const swapOrderParams = managedWalletParams.extend({ swapId: uuid });
 
 export const swapOrderStatus = z.enum(['pending', 'approving', 'sent', 'confirmed', 'failed', 'cancelled', 'expired']);

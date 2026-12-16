@@ -275,6 +275,15 @@
      `quote-swap`, `prepare-swap` e `chain-transaction-status`, esecutore degli swap nel motore (accanto al lavoro
      della venue, senza fermarlo), API (preventivo, swap con passkey e mandato monouso, elenco, annullo) e avvisi
      `agents.trading.swap` (piazzato, confermato, fallito, scaduto).
+   - ✅ **3-8c** (2026-12-16, non ancora in produzione): pulsante **Swap** accanto a Send e Receive nella pagina del
+     wallet, foglio a due riquadri (*You pay* / *You receive*, slippage 0,3/0,5/1%, Review con tasso, minimo,
+     route, fee di rete, approve, valore contro il tetto, età del preventivo e Refresh; un preventivo di più di
+     30 secondi si rilegge prima di firmare), "Swap with passkey"; scheda **Swaps** con stato, motivo,
+     transazioni e Cancel finché non è partito. Si compra solo da una lista curata per rete (`SWAP_CHAINS` in
+     `core`, simboli e decimali letti sulla chain) o fra i token già posseduti sulla rete: mai un indirizzo
+     incollato. API `GET /agents/swaps/tokens` (token, prezzi, loghi e nomi delle reti).
+   - Gnosis tolta dalle reti lette (2026-12-16, su richiesta dell'utente: gli unici errori in produzione, rete
+     non usata): resta nel catalogo solo per mappare prezzi e rendimenti, migrazione 0123 la spegne.
 9. **3-9 — Ordini sintetici sugli swap.**
    - Limit, stop, take profit e trailing sullo spot dei wallet gestiti: li tiene il motore e li esegue con uno swap
      dentro il mandato (prezzo peggiore fissato dall'utente).

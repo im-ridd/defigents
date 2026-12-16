@@ -5,6 +5,7 @@ import type {
   SwapOrderResponse,
   SwapOrdersResponse,
   SwapQuoteResponse,
+  SwapTokensResponse,
 } from '@defigents/api-contract';
 import { createTelegramLinkCode, dueAlerts, linkTelegramChat, schema, withTenant, withUser } from '@defigents/db';
 import { queryAsOwner } from '@defigents/db/testing';
@@ -133,6 +134,18 @@ beforeEach(() => {
 });
 
 describe('swaps of managed wallets (Agents 3-8b)', () => {
+  it('offers the tokens of each chain a route serves, the chain coin first', async () => {
+    const response = await alice.client.get(`${agents()}/swaps/tokens`);
+    expectStatus(response, 200);
+    const { chains } = response.body as SwapTokensResponse;
+    const arbitrum = chains.find((c) => c.chain === ARBITRUM);
+    expect(arbitrum?.name).toBe('Arbitrum One');
+    expect(arbitrum?.tokens[0]).toMatchObject({ asset: `${ARBITRUM}/slip44:60`, symbol: 'ETH', decimals: 18 });
+    expect(arbitrum?.tokens.map((t) => t.symbol)).toContain('USDC');
+    expect(chains.map((c) => c.chain)).not.toContain('eip155:100');
+    expect(errorCode(await stranger.get(`/api/tenants/${tenant}/agents/swaps/tokens`))).toBe('NOT_FOUND');
+  });
+
   it('quotes through the worker with the wallet as taker, and values the swap in USD', async () => {
     const response = await alice.client.post(`${swaps()}/quote`, ask);
     expectStatus(response, 200);

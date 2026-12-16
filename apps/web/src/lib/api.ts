@@ -8,6 +8,10 @@ import {
   managedWalletView,
   operatorSignerResponse,
   transferQuoteResponse,
+  swapOrderResponse,
+  swapOrdersResponse,
+  swapQuoteResponse,
+  swapTokensResponse,
   venueAccountResponse,
   venueMarketsResponse,
   placedOrderResponse,
@@ -34,6 +38,12 @@ import {
   type ManagedWalletView,
   type OperatorSignerResponse,
   type TransferBody,
+  type PlaceSwapBody,
+  type SwapOrderView,
+  type SwapOrdersResponse,
+  type SwapQuoteBody,
+  type SwapQuoteResponse,
+  type SwapTokensResponse,
   type TransferQuoteResponse,
   type UpdateManagedWalletBody,
   type VenueAccountResponse,
@@ -552,6 +562,21 @@ export const api = {
       liquidationGuardResponse,
       body,
     ),
+  /** What can be bought on each chain a route serves (Agents 3-8c). */
+  swapTokens: (tenantId: string): Promise<SwapTokensResponse> =>
+    request('GET', `/tenants/${tenantId}/agents/swaps/tokens`, swapTokensResponse),
+  /** The best route now, read by the worker: nothing is signed. */
+  swapQuote: (tenantId: string, walletId: string, body: SwapQuoteBody): Promise<SwapQuoteResponse> =>
+    request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/swaps/quote`, swapQuoteResponse, body),
+  /** A swap of a managed wallet: needs a fresh passkey check (`withReauth`). */
+  placeSwap: async (tenantId: string, walletId: string, body: PlaceSwapBody): Promise<SwapOrderView> =>
+    (await request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/swaps`, swapOrderResponse, body)).swap,
+  swaps: (tenantId: string, walletId: string): Promise<SwapOrdersResponse> =>
+    request('GET', `/tenants/${tenantId}/agents/wallets/${walletId}/swaps`, swapOrdersResponse),
+  /** Stops a swap that has not reached the chain yet (it reduces risk: no passkey). */
+  cancelSwap: async (tenantId: string, walletId: string, swapId: string): Promise<SwapOrderView> =>
+    (await request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/swaps/${swapId}/cancel`, swapOrderResponse))
+      .swap,
   agentOperations: (tenantId: string): Promise<AgentOperationsResponse> =>
     request('GET', `/tenants/${tenantId}/agents/operations`, agentOperationsResponse),
   operatorSigner: (): Promise<OperatorSignerResponse> => request('GET', '/operator/signer', operatorSignerResponse),

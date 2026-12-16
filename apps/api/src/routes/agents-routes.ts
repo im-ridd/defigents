@@ -256,7 +256,7 @@ export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallba
       },
     );
     registerTradingRoutes(app, trading, hyperliquid, tags);
-    registerSwapRoutes(app, swaps, wallet, tags);
+    registerSwapRoutes(app, swaps, { base, wallet }, tags);
     app.get(
       `${base}/operations`,
       { schema: { tags, params: tenantParams, response: { 200: agentOperationsResponse } } },

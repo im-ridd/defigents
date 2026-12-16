@@ -17,7 +17,7 @@ import {
 } from '@defigents/db';
 import { and, count, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 
-const { swapOrders, tradeMandates, latestPrices, assets } = schema;
+const { swapOrders, tradeMandates, latestPrices, assets, chains } = schema;
 
 /**
  * Swaps of managed wallets as the API writes them (Agents 3-8b): the swap with its one-time mandate,
@@ -43,6 +43,7 @@ export interface NewSwap {
 export interface AssetPrice {
   readonly decimals: number | undefined;
   readonly usd: DecimalString | undefined;
+  readonly logoUrl: string | undefined;
 }
 
 const RECENT_SWAPS = 50;
@@ -194,11 +195,20 @@ export class SwapsRepository {
     });
   }
 
+  /** The names of chains, by id (a chain not in the catalog is left out). */
+  async chainNames(chainIds: readonly string[]): Promise<Map<string, string>> {
+    const rows = await this.#db
+      .select({ id: chains.id, name: chains.name })
+      .from(chains)
+      .where(inArray(chains.id, [...chainIds]));
+    return new Map(rows.map((r) => [r.id, r.name]));
+  }
+
   /** The newest price (not older than `since`) and the decimals of each asset. */
   async prices(assetIds: readonly string[], since: Date): Promise<Map<string, AssetPrice>> {
     const ids = [...assetIds];
     const known = await this.#db
-      .select({ id: assets.id, decimals: assets.decimals, spam: assets.spam })
+      .select({ id: assets.id, decimals: assets.decimals, spam: assets.spam, logoUrl: assets.logoUrl })
       .from(assets)
       .where(inArray(assets.id, ids));
     const quoted = await this.#db
@@ -212,6 +222,7 @@ export class SwapsRepository {
       priced.set(id, {
         decimals: asset?.decimals ?? undefined,
         usd: usd === undefined || asset?.spam === true ? undefined : decimal(usd),
+        logoUrl: asset?.logoUrl ?? undefined,
       });
     }
     return priced;

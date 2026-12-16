@@ -382,6 +382,10 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
 - **API**: il minimo accettato dall'utente deve stare dentro lo slippage scelto rispetto al preventivo, e lo swap
   deve valere al massimo 500 USD contati come il signer (il maggiore fra venduto e minimo ricevuto); al massimo
   5 swap in corso per wallet. Senza Valkey il motore lascia gli swap spenti.
+- **Web (3-8c)**: si vende ciò che il wallet ha sulle reti servite e si compra solo da una lista curata per rete
+  (`SWAP_CHAINS`, simboli e decimali verificati sulla chain) o fra i token che il wallet ha già su quella rete:
+  niente indirizzi incollati né ricerca per simbolo, che porterebbero a token falsi. Il preventivo vale 30 secondi:
+  oltre, "Swap with passkey" lo rilegge e chiede di guardarlo di nuovo invece di firmare un prezzo vecchio.
 - **Limite noto**: il motore prende in carico solo i wallet con un indirizzo EVM (i lease vengono da lì); un wallet
   solo Solana non viene servito finché i lease non lo includono.
 

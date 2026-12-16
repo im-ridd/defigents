@@ -28,21 +28,34 @@ import { inCurrency, signed, tone } from '@/lib/pnl.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { HyperliquidCard } from './hyperliquid.tsx';
 import { AgentsLog } from './log.tsx';
-import { ActionButton, AgentAvatar, ChainChip, ChainDot, GLASS, MoreIcon, ReceiveIcon, SendIcon } from './look.tsx';
+import {
+  ActionButton,
+  AgentAvatar,
+  ChainChip,
+  ChainDot,
+  GLASS,
+  MoreIcon,
+  ReceiveIcon,
+  SendIcon,
+  SwapIcon,
+} from './look.tsx';
 import { AddressLine, SignerNotice } from './parts.tsx';
 import { ReceiveSheet } from './receive.tsx';
 import { SendSheet } from './send.tsx';
+import { SwapSheet } from './swap.tsx';
+import { SwapsList } from './swaps-list.tsx';
 import { DayChange } from './values.tsx';
 import { DeleteWallet, EditWallet, ExportWallet } from './wallet-sheets.tsx';
 
-type Tab = 'holdings' | 'activity' | 'sends';
+type Tab = 'holdings' | 'activity' | 'sends' | 'swaps';
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'holdings', label: 'Holdings' },
   { value: 'activity', label: 'Activity' },
   { value: 'sends', label: 'Sends' },
+  { value: 'swaps', label: 'Swaps' },
 ];
 
-type Open = 'none' | 'send' | 'receive' | 'manage' | 'edit' | 'export' | 'delete';
+type Open = 'none' | 'send' | 'swap' | 'receive' | 'manage' | 'edit' | 'export' | 'delete';
 
 const NO_POINTS: HistoryResponse['points'] = [];
 const ACTIVITY_PAGE = 25;
@@ -320,11 +333,15 @@ function ManageSheet({
   );
 }
 
-/** Why Send is off, or nothing when it can be used. */
-function sendBlock(wallet: ManagedWalletView, status: AgentsStatusResponse): string | undefined {
-  if (!status.canManage) return 'Only owners and admins can send';
+/** Why Send or Swap is off, or nothing when it can be used. */
+function actionBlock(
+  wallet: ManagedWalletView,
+  status: AgentsStatusResponse,
+  verb: 'send' | 'swap',
+): string | undefined {
+  if (!status.canManage) return `Only owners and admins can ${verb}`;
   if (status.signer !== 'ready') return 'The signer is not ready';
-  if (status.pausedAt !== null || wallet.pausedAt !== null) return 'Paused: resume it to send';
+  if (status.pausedAt !== null || wallet.pausedAt !== null) return `Paused: resume it to ${verb}`;
   return undefined;
 }
 
@@ -349,7 +366,7 @@ function OpenSheets({
   status: AgentsStatusResponse;
   setOpen: (open: Open) => void;
   onChanged: () => Promise<void>;
-  onSent: () => void;
+  onSent: (tab: Tab) => void;
   onDeleted: () => Promise<void>;
   onTogglePause: () => void;
 }>): JSX.Element | null {
@@ -367,7 +384,20 @@ function OpenSheets({
           onClose={close}
           onSent={() => {
             close();
-            onSent();
+            onSent('sends');
+          }}
+        />
+      );
+    case 'swap':
+      return (
+        <SwapSheet
+          tenantId={tenantId}
+          wallet={wallet}
+          readWallets={readWallets}
+          onClose={close}
+          onPlaced={() => {
+            close();
+            onSent('swaps');
           }}
         />
       );
@@ -444,7 +474,8 @@ export function AgentWallet({
         setError(errorMessage(failure));
       });
   };
-  const blocked = sendBlock(wallet, status);
+  const blocked = actionBlock(wallet, status, 'send');
+  const swapBlocked = actionBlock(wallet, status, 'swap');
   const profit = pnl.data ? profitOf(pnl.data.total, money) : undefined;
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -467,6 +498,15 @@ export function AgentWallet({
           title={blocked}
           onClick={() => {
             setOpen('send');
+          }}
+        />
+        <ActionButton
+          label="Swap"
+          icon={<SwapIcon />}
+          disabled={swapBlocked !== undefined}
+          title={swapBlocked}
+          onClick={() => {
+            setOpen('swap');
           }}
         />
         <ActionButton
@@ -510,6 +550,15 @@ export function AgentWallet({
             onSettled={reloadAll}
           />
         ) : null}
+        {tab === 'swaps' ? (
+          <SwapsList
+            tenantId={tenantId}
+            walletId={wallet.id}
+            portfolio={portfolio.data}
+            canManage={status.canManage}
+            onSettled={reloadAll}
+          />
+        ) : null}
       </div>
       <OpenSheets
         open={open}
@@ -520,9 +569,7 @@ export function AgentWallet({
         status={status}
         setOpen={setOpen}
         onChanged={onChanged}
-        onSent={() => {
-          setTab('sends');
-        }}
+        onSent={setTab}
         onDeleted={async () => {
           await onChanged();
           router.push('/agents?tab=wallets');

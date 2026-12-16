@@ -138,6 +138,17 @@ export function ReceiveIcon(): JSX.Element {
   );
 }
 
+export function SwapIcon(): JSX.Element {
+  return (
+    <svg aria-hidden {...ICON}>
+      <path d="M7 4 3 8l4 4" />
+      <path d="M3 8h14" />
+      <path d="m17 20 4-4-4-4" />
+      <path d="M21 16H7" />
+    </svg>
+  );
+}
+
 export function MoreIcon(): JSX.Element {
   return (
     <svg aria-hidden {...ICON}>

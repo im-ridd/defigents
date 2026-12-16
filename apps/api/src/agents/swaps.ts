@@ -4,8 +4,9 @@ import type {
   SwapOrdersResponse,
   SwapQuoteBody,
   SwapQuoteResponse,
+  SwapTokensResponse,
 } from '@defigents/api-contract';
-import { compareDecimals, decimal, swapValueUsd, type DecimalString } from '@defigents/core';
+import { compareDecimals, decimal, SWAP_CHAINS, swapValueUsd, type DecimalString } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import type { QuoteSwapData, QuoteSwapResult } from '@defigents/jobs';
 import type { SessionContext } from '../auth/session.ts';
@@ -67,6 +68,27 @@ export class SwapService {
   constructor(deps: SwapServiceDeps) {
     this.#deps = deps;
     this.#now = deps.now ?? (() => new Date());
+  }
+
+  /** The chains a route serves and the tokens offered there, with their logos and prices. */
+  async tokens(session: SessionContext, tenantId: string): Promise<SwapTokensResponse> {
+    await this.#deps.access.member(session, tenantId);
+    const ids = SWAP_CHAINS.flatMap((c) => c.tokens.map((t) => t.asset));
+    const known = await this.#deps.repository.prices(ids, this.#priceSince());
+    const names = await this.#deps.repository.chainNames(SWAP_CHAINS.map((c) => c.chain));
+    return {
+      chains: SWAP_CHAINS.map(({ chain, tokens }) => ({
+        chain,
+        name: names.get(chain) ?? chain,
+        tokens: tokens.map((t) => ({
+          asset: t.asset,
+          symbol: t.symbol,
+          decimals: t.decimals,
+          logoUrl: known.get(t.asset)?.logoUrl ?? null,
+          priceUsd: known.get(t.asset)?.usd ?? null,
+        })),
+      })),
+    };
   }
 
   async quote(
@@ -178,8 +200,7 @@ export class SwapService {
 
   /** What the swap is worth in USD: the larger of what it sells and the least it buys. */
   async #value(ask: SwapAsk, minBuy: bigint): Promise<DecimalString | undefined> {
-    const since = new Date(this.#now().getTime() - PRICE_MAX_AGE_MS);
-    const prices = await this.#deps.repository.prices([ask.sell, ask.buy], since);
+    const prices = await this.#deps.repository.prices([ask.sell, ask.buy], this.#priceSince());
     const side = (asset: string, units: bigint) => ({
       asset,
       amount: units,
@@ -187,6 +208,10 @@ export class SwapService {
       usd: prices.get(asset)?.usd,
     });
     return swapValueUsd(side(ask.sell, BigInt(ask.amount)), side(ask.buy, minBuy));
+  }
+
+  #priceSince(): Date {
+    return new Date(this.#now().getTime() - PRICE_MAX_AGE_MS);
   }
 
   async #wake(ctx: TenantContext, walletId: string): Promise<void> {

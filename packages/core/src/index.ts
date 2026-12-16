@@ -588,3 +588,4 @@ export {
   type VenueTradingKey,
 } from './trading/venue.ts';
 export { coinDecimals, swapValueUsd, type PricedSwapSide } from './trading/swap-value.ts';
+export { SOLANA_SWAP_CHAIN, SWAP_CHAINS, swapChain, type SwapChain, type SwapToken } from './trading/swap-tokens.ts';
