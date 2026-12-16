@@ -1,5 +1,5 @@
 import type { ProtectPositionBody, TradeOrderView, VenueMarketView, VenuePositionView } from '@defigents/api-contract';
-import { formatDateTime, formatUsd } from './format.ts';
+import { formatDateTime, formatPrice, formatUsd } from './format.ts';
 
 /**
  * Manual trading on Hyperliquid (Agents 3-6b, 3-7a), the parts the page computes: sizes from a USDC
@@ -281,8 +281,12 @@ export function isManaged(order: TradeOrderView): boolean {
   return order.type === 'trailing' || order.type === 'breakeven' || order.type === 'time-exit';
 }
 
+function priceText(value: string | null): string {
+  return value === null ? '—' : formatPrice(value);
+}
+
 function stopNow(order: TradeOrderView): string {
-  return order.currentStop === null ? '' : ` · stop now ${formatUsd(order.currentStop)}`;
+  return order.currentStop === null ? '' : ` · stop now ${formatPrice(order.currentStop)}`;
 }
 
 /** What follows the type: its price, its distance, its time. */
@@ -291,15 +295,15 @@ export function orderDetail(order: TradeOrderView): string {
     case 'market':
       return '';
     case 'limit':
-      return `at ${formatUsd(order.price)}`;
+      return `at ${priceText(order.price)}`;
     case 'take-profit':
     case 'stop':
-      return `at ${formatUsd(order.triggerPrice)}`;
+      return `at ${priceText(order.triggerPrice)}`;
     case 'trailing': {
       const trail = order.trailing;
       if (trail === null) return '';
       const distance = trail.unit === 'bps' ? `${Number(trail.value) / 100}%` : formatUsd(trail.value);
-      const start = trail.activationPrice === null ? '' : ` from ${formatUsd(trail.activationPrice)}`;
+      const start = trail.activationPrice === null ? '' : ` from ${formatPrice(trail.activationPrice)}`;
       return `${distance} behind${start}${stopNow(order)}`;
     }
     case 'breakeven':

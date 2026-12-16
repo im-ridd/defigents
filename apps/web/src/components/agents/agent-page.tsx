@@ -25,6 +25,7 @@ import { formatAmount, formatDate, formatDateTime, shortAddress } from '@/lib/fo
 import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { inCurrency, signed, tone } from '@/lib/pnl.ts';
+import { useChoicePreference } from '@/lib/preferences.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { HyperliquidCard } from './hyperliquid.tsx';
 import { AgentsLog } from './log.tsx';
@@ -48,6 +49,13 @@ import { DayChange } from './values.tsx';
 import { DeleteWallet, EditWallet, ExportWallet } from './wallet-sheets.tsx';
 
 type Tab = 'holdings' | 'activity' | 'sends' | 'swaps';
+/** The two sides of a managed wallet's page (3-10): what it holds on chain, and its perp account. */
+type Section = 'spot' | 'perp';
+const SECTION_KEYS: readonly Section[] = ['spot', 'perp'];
+const SECTIONS: readonly { value: Section; label: string }[] = [
+  { value: 'spot', label: 'Spot' },
+  { value: 'perp', label: 'Perp' },
+];
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'holdings', label: 'Holdings' },
   { value: 'activity', label: 'Activity' },
@@ -427,10 +435,59 @@ function OpenSheets({
   }
 }
 
+/** The spot side of the page: in tabs what the wallet holds, its transactions, its sends and swaps. */
+function SpotSection({
+  tenantId,
+  wallet,
+  wallets,
+  portfolio,
+  money,
+  tab,
+  canManage,
+  onTab,
+  onSettled,
+}: Readonly<{
+  tenantId: string;
+  wallet: ManagedWalletView;
+  wallets: readonly ManagedWalletView[];
+  portfolio: PortfolioResponse | undefined;
+  money: Money;
+  tab: Tab;
+  canManage: boolean;
+  onTab: (tab: Tab) => void;
+  onSettled: () => Promise<void>;
+}>): JSX.Element {
+  return (
+    <div className={cn(GLASS, 'p-4 sm:p-6')}>
+      <Toggle label="Section" options={TABS} value={tab} onChange={onTab} className="mb-4 w-fit" />
+      {tab === 'holdings' ? <Holdings portfolio={portfolio} money={money} /> : null}
+      {tab === 'activity' ? <Activity tenantId={tenantId} walletId={wallet.id} /> : null}
+      {tab === 'sends' ? (
+        <AgentsLog
+          tenantId={tenantId}
+          wallets={wallets}
+          portfolio={portfolio}
+          walletId={wallet.id}
+          onSettled={onSettled}
+        />
+      ) : null}
+      {tab === 'swaps' ? (
+        <SwapsList
+          tenantId={tenantId}
+          walletId={wallet.id}
+          portfolio={portfolio}
+          canManage={canManage}
+          onSettled={onSettled}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * The page of one managed wallet (Agents): its value, the day's change and its profit, its value
- * over time, its Hyperliquid account, and in tabs what it holds, its transactions on chain and what
- * was sent from here. Send and Receive at hand; pausing, editing, exporting and deleting behind "More".
+ * over time, then two sections (3-10): Spot, with in tabs what it holds, its transactions on chain,
+ * what was sent and swapped from here; Perp, its Hyperliquid account. The section chosen is kept. Send and Receive at hand; pausing, editing, exporting and deleting behind "More".
  */
 export function AgentWallet({
   tenantId,
@@ -450,6 +507,9 @@ export function AgentWallet({
 }>): JSX.Element {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('holdings');
+  const [section, setSection] = useChoicePreference<Section>('agents-wallet-section', SECTION_KEYS, 'spot');
+  // A wallet without an EVM address has no Hyperliquid account: only its spot side.
+  const perp = section === 'perp' && wallet.evmAddress !== null;
   const [open, setOpen] = useState<Open>('none');
   const [error, setError] = useState<string | null>(null);
   const loadPortfolio = useCallback(
@@ -528,6 +588,15 @@ export function AgentWallet({
       </div>
       <ValueCard tenantId={tenantId} walletId={wallet.id} money={money} />
       {wallet.evmAddress ? (
+        <Toggle
+          label="Spot or perp"
+          options={SECTIONS}
+          value={section}
+          onChange={setSection}
+          className="mx-auto w-fit text-sm"
+        />
+      ) : null}
+      {perp ? (
         <HyperliquidCard
           tenantId={tenantId}
           wallet={wallet}
@@ -536,30 +605,19 @@ export function AgentWallet({
             setTab('sends');
           }}
         />
-      ) : null}
-      <div className={cn(GLASS, 'p-4 sm:p-6')}>
-        <Toggle label="Section" options={TABS} value={tab} onChange={setTab} className="mb-4 w-fit" />
-        {tab === 'holdings' ? <Holdings portfolio={portfolio.data} money={money} /> : null}
-        {tab === 'activity' ? <Activity tenantId={tenantId} walletId={wallet.id} /> : null}
-        {tab === 'sends' ? (
-          <AgentsLog
-            tenantId={tenantId}
-            wallets={wallets}
-            portfolio={portfolio.data}
-            walletId={wallet.id}
-            onSettled={reloadAll}
-          />
-        ) : null}
-        {tab === 'swaps' ? (
-          <SwapsList
-            tenantId={tenantId}
-            walletId={wallet.id}
-            portfolio={portfolio.data}
-            canManage={status.canManage}
-            onSettled={reloadAll}
-          />
-        ) : null}
-      </div>
+      ) : (
+        <SpotSection
+          tenantId={tenantId}
+          wallet={wallet}
+          wallets={wallets}
+          portfolio={portfolio.data}
+          money={money}
+          tab={tab}
+          canManage={status.canManage}
+          onTab={setTab}
+          onSettled={reloadAll}
+        />
+      )}
       <OpenSheets
         open={open}
         tenantId={tenantId}

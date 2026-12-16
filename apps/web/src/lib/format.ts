@@ -120,6 +120,12 @@ export function formatPercent(value: string): string {
 }
 
 const amountFormat = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 6 });
+const priceFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 6 });
+
+/** A market price, at most 6 significant digits, no cents added ("$95,000", "$3,412.5", "$0.42135"). */
+export function formatPrice(value: string): string {
+  return priceFormat.format(Number(value));
+}
 
 /** Token quantity, at most 6 significant digits ("0.0012345", "1,234.57"). */
 export function formatAmount(value: string): string {

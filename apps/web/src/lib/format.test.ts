@@ -5,6 +5,7 @@ import {
   formatAgo,
   formatDateTime,
   formatPercent,
+  formatPrice,
   formatMoment,
   formatMoney,
   formatUsdFine,
@@ -59,6 +60,15 @@ describe('format helpers', () => {
     expect(formatMoney('eur', 12500, 'compact')).toBe('€12.5K');
     expect(formatMoney('btc', 0.0123456789)).toBe('₿0.0123457');
     expect(formatMoney('btc', 0.0123456789, 'compact')).toBe('₿0.0123');
+  });
+});
+
+describe('formatPrice', () => {
+  it('writes a market price with at most 6 significant digits and no added cents', () => {
+    expect(formatPrice('95000')).toBe('$95,000');
+    expect(formatPrice('3412.5')).toBe('$3,412.5');
+    expect(formatPrice('0.421357')).toBe('$0.421357');
+    expect(formatPrice('105432.7')).toBe('$105,433');
   });
 });
 

@@ -355,47 +355,43 @@ function OrderRow({
   const origin = originLabel(order);
   const live = isLive(order);
   const timing = latencyText(carrier ?? order);
+  const timingNote = isManaged(order) ? `last stop: ${timing}` : timing;
+  const notes = [
+    formatTime(order.createdAt),
+    origin ?? '',
+    order.reason && !live ? order.reason : '',
+    timing === '' ? '' : timingNote,
+  ].filter((part) => part !== '');
   return (
-    <li className="space-y-0.5 py-2 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex min-w-0 flex-wrap items-center gap-2">
+    <li className="flex items-start justify-between gap-3 py-2 text-sm">
+      <div className="min-w-0 space-y-0.5">
+        <p className="text-zinc-100">
           <span className={cn('font-medium', order.side === 'buy' ? 'text-emerald-300' : 'text-red-300')}>
             {order.side === 'buy' ? 'Buy' : 'Sell'}
-          </span>
-          <span className="text-zinc-100 tabular-nums">
+          </span>{' '}
+          <span className="tabular-nums">
             {formatAmount(order.size)} {coinOf(order.market)}
-          </span>
+          </span>{' '}
           <span className="text-zinc-400">
-            {orderTypeLabel(order)} {orderDetail(order)}
+            · {orderTypeLabel(order)} {orderDetail(order)}
           </span>
-          <Badge tone={state.tone}>{state.label}</Badge>
-          {origin === null ? null : <Badge tone="warn">{origin}</Badge>}
-        </span>
-        <span className="flex items-center gap-3 text-xs text-zinc-500">
-          {order.reason && !live ? (
-            <span className="max-w-48 truncate" title={order.reason}>
-              {order.reason}
-            </span>
-          ) : null}
-          <span className="tabular-nums">{formatTime(order.createdAt)}</span>
-          {live && canCancel && !order.cancelRequested ? (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                onCancel(order.id);
-              }}
-            >
-              Cancel
-            </Button>
-          ) : null}
-        </span>
-      </div>
-      {timing === '' ? null : (
-        <p className="text-xs text-zinc-500 tabular-nums">
-          {isManaged(order) ? 'Last stop: ' : ''}
-          {timing}
         </p>
-      )}
+        <p className="text-xs text-zinc-500 tabular-nums">{notes.join(' · ')}</p>
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <Badge tone={state.tone}>{state.label}</Badge>
+        {live && canCancel && !order.cancelRequested ? (
+          <button
+            type="button"
+            onClick={() => {
+              onCancel(order.id);
+            }}
+            className="text-xs text-zinc-400 hover:text-zinc-100"
+          >
+            Cancel
+          </button>
+        ) : null}
+      </div>
     </li>
   );
 }

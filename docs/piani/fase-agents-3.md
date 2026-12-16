@@ -324,6 +324,14 @@
     - Biglietto: PnL previsto per ogni take profit e per lo stop, rapporto rischio/rendimento, dimensione massima
       con il margine disponibile; forse un grafico del prezzo con entrata, TP e SL. Niente libro ordini.
     - Le statistiche dei bot restano nella scheda Bots di Agents 4.
+    - ✅ **3-10a** (2026-12-16, non ancora in produzione): selettore **Spot | Perp** sotto il grafico del valore (la
+      scelta resta nel browser; senza indirizzo EVM solo Spot); sezione Perp con valore del conto e PnL aperto,
+      libero, margine e spot, guardia, **Trade** e **Flatten** in testa; una card per posizione (dimensione e valore,
+      entrata → prezzo attuale, PnL in $ e % sul margine come il ROE di Hyperliquid, barra della distanza dalla
+      liquidazione, TP/SL/trailing/pareggio/chiusura collegati con il PnL al loro prezzo, "Opened by you"
+      dall'ultima entrata eseguita), Protect e Close; ordini su due righe; prezzi senza centesimi (`formatPrice`).
+    - 3-10b: biglietto con PnL di ogni TP e dello stop, rischio/rendimento, liquidazione stimata e dimensione
+      massima col margine libero. 3-10c: candele di Hyperliquid (adapter, API) e grafico a linee nel biglietto.
 11. **3-11 — Documenti, deploy e prova.** README, STATO, ADR 0042 accettato con le note di ciò che è cambiato
     strada facendo; prova dell'utente con pochi dollari: un perp con stop e trailing, uno swap con uno stop.
 

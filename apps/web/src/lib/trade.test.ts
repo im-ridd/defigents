@@ -213,9 +213,9 @@ describe('positions and orders', () => {
       trailing: { unit: 'bps', value: '150', activationPrice: '102000' },
       currentStop: '100470',
     });
-    expect(orderDetail(trailing)).toBe('1.5% behind from $102,000.00 · stop now $100,470.00');
+    expect(orderDetail(trailing)).toBe('1.5% behind from $102,000 · stop now $100,470');
     expect(orderDetail(order({ type: 'breakeven', price: null, breakevenAfterBps: 100 }))).toBe('after +1%');
-    expect(orderDetail(order({ type: 'stop', triggerPrice: '95000' }))).toBe('at $95,000.00');
+    expect(orderDetail(order({ type: 'stop', triggerPrice: '95000' }))).toBe('at $95,000');
   });
 
   it('folds the stops the engine placed into their exit, with the latest timings', () => {

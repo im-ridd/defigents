@@ -18,15 +18,17 @@ import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Badge, Button, cn, Field } from '@/components/ui.tsx';
 import { toBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
-import { formatAmount, formatDate, formatUsd } from '@/lib/format.ts';
+import { formatDate, formatUsd } from '@/lib/format.ts';
 import { alertPercent } from '@/lib/emergency.ts';
 import { idleSpot, type TransferDirection } from '@/lib/venue-funds.ts';
 import { errorMessage, withReauth, withReauthIfAsked } from '@/lib/passkeys.ts';
-import { coinOf, isLive, liquidationDistance } from '@/lib/trade.ts';
+import { totalPnl } from '@/lib/position.ts';
+import { isLive } from '@/lib/trade.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { GLASS } from './look.tsx';
 import { ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
 import { ProtectSheet } from './exits.tsx';
+import { PositionCard, type PositionActions } from './position-card.tsx';
 import { OrdersList, TradeSheet } from './trade.tsx';
 import { TransferSheet } from './venue-transfer.tsx';
 
@@ -65,77 +67,6 @@ function Figure({ label, value }: Readonly<{ label: string; value: string }>): J
       <p className="text-xs text-zinc-400">{label}</p>
       <p className="mt-0.5 font-medium text-zinc-100 tabular-nums">{value}</p>
     </div>
-  );
-}
-
-function LiquidationNote({
-  position,
-  mark,
-  alertAt,
-}: Readonly<{ position: VenuePositionView; mark: string | null; alertAt: number }>): JSX.Element | null {
-  if (position.liquidationPrice === null) return null;
-  const distance = liquidationDistance(position, mark);
-  const near = distance !== null && distance < alertAt;
-  return (
-    <span className={cn(near && 'text-amber-300')}>
-      Liq. {formatUsd(position.liquidationPrice)}
-      {distance === null ? '' : ` (${distance.toFixed(1)}% away)`}
-    </span>
-  );
-}
-
-/** What can be done to a position from here; absent when nothing (trading off, wallet removed). */
-interface PositionActions {
-  close: (market: string) => Promise<void>;
-  protect: (market: string) => void;
-}
-
-function PositionRow({
-  position,
-  mark,
-  alertAt,
-  actions,
-}: Readonly<{
-  position: VenuePositionView;
-  mark: string | null;
-  /** Distance to liquidation (percent) under which it shows as near: the guard's alert. */
-  alertAt: number;
-  actions: PositionActions | undefined;
-}>): JSX.Element {
-  const coin = coinOf(position.market);
-  const pnl = Number(position.unrealizedPnl);
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-      <span className="flex items-center gap-2">
-        <span className="font-medium text-zinc-100">{coin}</span>
-        <Badge tone={position.side === 'long' ? 'good' : 'bad'}>
-          {position.side === 'long' ? 'Long' : 'Short'}
-          {position.leverage === null ? '' : ` ${position.leverage}x`}
-        </Badge>
-      </span>
-      <span className="flex flex-wrap items-center gap-x-4 text-zinc-400 tabular-nums">
-        <span>
-          {formatAmount(position.size)} · {formatUsd(position.value)}
-        </span>
-        <span className={cn(pnl > 0 && 'text-emerald-300', pnl < 0 && 'text-red-300')}>
-          {formatUsd(position.unrealizedPnl)}
-        </span>
-        <LiquidationNote position={position} mark={mark} alertAt={alertAt} />
-        {actions ? (
-          <span className="flex gap-1">
-            <Button
-              variant="ghost"
-              onClick={() => {
-                actions.protect(position.market);
-              }}
-            >
-              Protect
-            </Button>
-            <ConfirmButton label="Close" confirm="Close at market?" onConfirm={() => actions.close(position.market)} />
-          </span>
-        ) : null}
-      </span>
-    </li>
   );
 }
 
@@ -228,22 +159,25 @@ function FundsGuide({
 function Positions({
   account,
   marks,
+  orders,
   alertAt,
   actions,
 }: Readonly<{
   account: VenueAccountResponse;
   marks: ReadonlyMap<string, string | null>;
+  orders: readonly TradeOrderView[];
   alertAt: number;
   actions: PositionActions | undefined;
 }>): JSX.Element {
   if (account.positions.length === 0) return <p className="text-sm text-zinc-500">No open positions.</p>;
   return (
-    <ul className="divide-y divide-zinc-800">
+    <ul className="space-y-2">
       {account.positions.map((p) => (
-        <PositionRow
+        <PositionCard
           key={p.market}
           position={p}
           mark={marks.get(p.market) ?? null}
+          orders={orders}
           alertAt={alertAt}
           actions={actions}
         />
@@ -264,53 +198,51 @@ interface Emergency {
 }
 
 /** Flatten, offered while something is open and no flatten is under way. */
-function FlattenRow({
+function FlattenButton({
   account,
   emergency,
 }: Readonly<{ account: VenueAccountResponse; emergency: Emergency }>): JSX.Element | null {
   const busy = emergency.flatten?.status === 'open';
   if (busy || (account.positions.length === 0 && emergency.liveOrders === 0)) return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-zinc-950/40 px-3 py-2">
-      <p className="min-w-0 flex-1 text-xs text-zinc-400">
-        Flatten cancels every order and closes every position at the market. The wallet stays as it is.
-      </p>
+    <span title="Cancels every order and closes every position at the market. The wallet stays as it is.">
       <ConfirmButton label="Flatten" confirm="Close everything?" onConfirm={emergency.onFlatten} />
-    </div>
+    </span>
   );
 }
 
 interface AccountActions {
   busy: boolean;
   onEnable: () => void;
-  onOpen: (move: Move) => void;
   onTrade: () => void;
 }
 
-function ActionRow({
+/** Trade (or Enable trading first) and Flatten, at the top of the section. */
+function TradeRow({
   account,
   wallet,
   status,
   actions,
+  emergency,
 }: Readonly<{
   account: VenueAccountResponse;
   wallet: ManagedWalletView;
   status: AgentsStatusResponse;
   actions: AccountActions;
+  emergency: Emergency;
 }>): JSX.Element {
   const tradingBlock = blockOf('trading', wallet, status);
-  const depositBlock = blockOf('deposit', wallet, status);
-  const withdrawBlock = blockOf('withdraw', wallet, status);
-  const transferBlock = blockOf('transfer', wallet, status);
   const enabled = account.trading === 'enabled';
+  const canReduce = blockOf('reduce', wallet, status) === undefined && enabled;
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex items-center justify-between gap-2">
       {enabled ? (
-        <Button disabled={tradingBlock !== undefined} title={tradingBlock} onClick={actions.onTrade}>
+        <Button className="flex-1" disabled={tradingBlock !== undefined} title={tradingBlock} onClick={actions.onTrade}>
           Trade
         </Button>
       ) : (
         <Button
+          className="flex-1"
           busy={actions.busy}
           disabled={tradingBlock !== undefined}
           title={tradingBlock}
@@ -319,13 +251,35 @@ function ActionRow({
           Enable trading
         </Button>
       )}
+      {canReduce ? <FlattenButton account={account} emergency={emergency} /> : null}
+    </div>
+  );
+}
+
+/** Moving USDC: in from the wallet, out to it, and between the spot and perp balances. */
+function MoveRow({
+  account,
+  wallet,
+  status,
+  onOpen,
+}: Readonly<{
+  account: VenueAccountResponse;
+  wallet: ManagedWalletView;
+  status: AgentsStatusResponse;
+  onOpen: (move: Move) => void;
+}>): JSX.Element {
+  const depositBlock = blockOf('deposit', wallet, status);
+  const withdrawBlock = blockOf('withdraw', wallet, status);
+  const transferBlock = blockOf('transfer', wallet, status);
+  return (
+    <div className="flex flex-wrap gap-2">
       {account.deposit ? (
         <Button
           variant="secondary"
           disabled={depositBlock !== undefined}
           title={depositBlock}
           onClick={() => {
-            actions.onOpen('deposit');
+            onOpen('deposit');
           }}
         >
           Deposit
@@ -336,7 +290,7 @@ function ActionRow({
         disabled={withdrawBlock !== undefined || Number(account.withdrawable) <= 0}
         title={withdrawBlock}
         onClick={() => {
-          actions.onOpen('withdraw');
+          onOpen('withdraw');
         }}
       >
         Withdraw
@@ -346,11 +300,47 @@ function ActionRow({
         disabled={transferBlock !== undefined || (!idleSpot(account) && Number(account.withdrawable) <= 0)}
         title={transferBlock}
         onClick={() => {
-          actions.onOpen('transfer');
+          onOpen('transfer');
         }}
       >
         Spot ↔ Perp
       </Button>
+    </div>
+  );
+}
+
+/** The account in figures: its value and open PnL first, then what is free, in use and on spot. */
+function AccountFigures({ account }: Readonly<{ account: VenueAccountResponse }>): JSX.Element {
+  const pnl = totalPnl(account.positions);
+  return (
+    <div className="space-y-3">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <p className="text-xs text-zinc-400">Account value</p>
+          <p className="text-2xl font-semibold text-zinc-50 tabular-nums">{formatUsd(account.equity)}</p>
+        </div>
+        {account.positions.length > 0 ? (
+          <div className="text-right">
+            <p className="text-xs text-zinc-400">Open PnL</p>
+            <p
+              className={cn(
+                'font-semibold tabular-nums',
+                pnl > 0 && 'text-emerald-300',
+                pnl < 0 && 'text-red-300',
+                pnl === 0 && 'text-zinc-200',
+              )}
+            >
+              {pnl > 0 ? '+' : ''}
+              {formatUsd(String(pnl))}
+            </p>
+          </div>
+        ) : null}
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        <Figure label="Free" value={formatUsd(account.withdrawable)} />
+        <Figure label="Margin used" value={formatUsd(account.marginUsed)} />
+        <Figure label="Spot USDC" value={formatUsd(account.spotUsdc)} />
+      </div>
     </div>
   );
 }
@@ -360,6 +350,7 @@ function AccountBody({
   wallet,
   status,
   marks,
+  orders,
   actions,
   positionActions,
   emergency,
@@ -368,6 +359,7 @@ function AccountBody({
   wallet: ManagedWalletView;
   status: AgentsStatusResponse;
   marks: ReadonlyMap<string, string | null>;
+  orders: readonly TradeOrderView[];
   actions: AccountActions;
   positionActions: PositionActions;
   emergency: Emergency;
@@ -376,26 +368,40 @@ function AccountBody({
   return (
     <>
       <FlattenNotice flatten={emergency.flatten} />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Figure label="Account value" value={formatUsd(account.equity)} />
-        <Figure label="Withdrawable" value={formatUsd(account.withdrawable)} />
-        <Figure label="Margin used" value={formatUsd(account.marginUsed)} />
-        <Figure label="Spot USDC" value={formatUsd(account.spotUsdc)} />
-      </div>
-      <Positions
-        account={account}
-        marks={marks}
-        alertAt={alertPercent(emergency.guard)}
-        actions={canReduce ? positionActions : undefined}
-      />
-      {canReduce ? <FlattenRow account={account} emergency={emergency} /> : null}
+      <AccountFigures account={account} />
       {account.trading === 'enabled' ? <GuardLine guard={emergency.guard} onEdit={emergency.onEditGuard} /> : null}
-      {account.trading === 'enabled' && account.tradingKeyExpiresAt ? (
-        <p className="text-xs text-zinc-500">
-          The trading key is valid until {formatDate(account.tradingKeyExpiresAt)}. It can place orders, never withdraw.
-        </p>
-      ) : null}
+      <TradeRow account={account} wallet={wallet} status={status} actions={actions} emergency={emergency} />
       <FundsGuide account={account} walletName={wallet.name} />
+      <div className="space-y-2">
+        <h3 className="text-sm font-medium text-zinc-300">
+          Positions{account.positions.length > 0 ? ` (${String(account.positions.length)})` : ''}
+        </h3>
+        <Positions
+          account={account}
+          marks={marks}
+          orders={orders}
+          alertAt={alertPercent(emergency.guard)}
+          actions={canReduce ? positionActions : undefined}
+        />
+      </div>
+    </>
+  );
+}
+
+/** Under the orders: moving USDC, and what the trading key may do. */
+function AccountFooter({
+  account,
+  wallet,
+  status,
+  onOpen,
+}: Readonly<{
+  account: VenueAccountResponse;
+  wallet: ManagedWalletView;
+  status: AgentsStatusResponse;
+  onOpen: (move: Move) => void;
+}>): JSX.Element {
+  return (
+    <>
       {account.network === 'testnet' ? (
         <Alert tone="info">
           Testnet: fake USDC. Fund this account from the{' '}
@@ -405,7 +411,12 @@ function AccountBody({
           (it asks for an address that used the mainnet) and send it here with &quot;Send&quot; on Hyperliquid.
         </Alert>
       ) : null}
-      <ActionRow account={account} wallet={wallet} status={status} actions={actions} />
+      <MoveRow account={account} wallet={wallet} status={status} onOpen={onOpen} />
+      {account.trading === 'enabled' && account.tradingKeyExpiresAt ? (
+        <p className="text-xs text-zinc-500">
+          The trading key is valid until {formatDate(account.tradingKeyExpiresAt)}. It can place orders, never withdraw.
+        </p>
+      ) : null}
     </>
   );
 }
@@ -634,7 +645,8 @@ export function HyperliquidCard({
           wallet={wallet}
           status={status}
           marks={marksOf(markets.data?.markets)}
-          actions={{ busy, onEnable: enable, onOpen: setOpen, onTrade: openTrade }}
+          orders={orders.orders ?? []}
+          actions={{ busy, onEnable: enable, onTrade: openTrade }}
           positionActions={{ close: closePosition, protect: openProtect }}
           emergency={{
             guard: guard.data,
@@ -656,6 +668,7 @@ export function HyperliquidCard({
           onCancel={cancel}
         />
       ) : null}
+      {data ? <AccountFooter account={data} wallet={wallet} status={status} onOpen={setOpen} /> : null}
       <CardSheets
         open={open}
         account={data}
