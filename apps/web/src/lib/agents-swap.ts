@@ -5,6 +5,7 @@ import type {
   SwapTokenView,
   SwapTriggerKindView,
 } from '@defigents/api-contract';
+import { DEFAULT_SWAP_SLIPPAGE_BPS } from '@defigents/api-contract';
 import { fromBaseUnits, type SendableAsset } from './agents-send.ts';
 
 /** One side of a swap: a coin the wallet holds or one offered to buy on the chain. */
@@ -207,6 +208,21 @@ export function receivedAt(kind: SwapTriggerKindView, amount: string, price: str
 /** The order would fire at once at the price now. */
 export function reachedNow(kind: SwapTriggerKindView, trigger: string, now: string): boolean {
   return kind === 'limit-sell' ? !decimalAbove(trigger, now) : !decimalAbove(now, trigger);
+}
+
+/** The room down to the worst price a stop loss offers: wider, so a fast fall still sells. */
+const STOP_SLIPPAGE_CHOICES: readonly number[] = [100, 300, 500];
+const STOP_SLIPPAGE_BPS = 300;
+
+/** The slippage chips of an order: wider for a stop loss than for a limit. */
+export function orderSlippageChoices(kind: SwapTriggerKindView): readonly number[] {
+  return kind === 'stop-loss' ? STOP_SLIPPAGE_CHOICES : SLIPPAGE_CHOICES;
+}
+
+/** The slippage of an order: the one chosen when its chips offer it, else the kind's default. */
+export function orderSlippage(kind: SwapTriggerKindView, chosen: number | null): number {
+  if (chosen !== null && orderSlippageChoices(kind).includes(chosen)) return chosen;
+  return kind === 'stop-loss' ? STOP_SLIPPAGE_BPS : DEFAULT_SWAP_SLIPPAGE_BPS;
 }
 
 /** The slippage as a percentage ("0.5%"). */

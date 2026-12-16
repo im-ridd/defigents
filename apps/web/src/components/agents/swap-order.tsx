@@ -1,7 +1,6 @@
 'use client';
 
 import type { PlaceSwapOrderBody, SwapOrderView, SwapQuoteBody, SwapTriggerKindView } from '@defigents/api-contract';
-import { DEFAULT_SWAP_SLIPPAGE_BPS } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { Alert } from '@/components/ui.tsx';
 import { fromBaseUnits, type SendableAsset } from '@/lib/agents-send.ts';
@@ -9,12 +8,13 @@ import {
   orderKindFor,
   orderLabel,
   orderSign,
+  orderSlippage,
+  orderSlippageChoices,
   parsePrice,
   pricedPair,
   priceNow,
   reachedNow,
   receivedAt,
-  SLIPPAGE_CHOICES,
   slippageLabel,
   worstPriceOf,
   type SwapAsset,
@@ -42,18 +42,21 @@ export interface OrderSource {
 
 interface OrderDraft {
   typed: string;
-  slippageBps: number;
+  /** The slippage picked; null keeps the default of the order's kind. */
+  slippageBps: number | null;
   days: number;
 }
 
 const DAY_CHOICES: readonly number[] = [1, 7, 30];
-const START: OrderDraft = { typed: '', slippageBps: DEFAULT_SWAP_SLIPPAGE_BPS, days: 7 };
+const START: OrderDraft = { typed: '', slippageBps: null, days: 7 };
 
 type OrderReady = { body: PlaceSwapOrderBody; missing?: never } | { body?: never; missing: string };
 
 export interface OrderState {
   draft: OrderDraft;
   kind: SwapTriggerKindView;
+  /** The slippage that sets the worst price: the one picked, or the kind's default. */
+  slippageBps: number;
   priced: string;
   other: string;
   trigger: string | null;
@@ -98,7 +101,8 @@ export function useSwapOrder(tenantId: string, walletId: string, source: OrderSo
   const [pricedUsd, otherUsd] =
     kind === 'limit-buy' ? [buy?.priceUsd, sell?.priceUsd] : [sell?.priceUsd, buy?.priceUsd];
   const trigger = parsePrice(draft.typed);
-  const worst = trigger === null ? null : worstPriceOf(kind, trigger, draft.slippageBps);
+  const slippageBps = orderSlippage(kind, draft.slippageBps);
+  const worst = trigger === null ? null : worstPriceOf(kind, trigger, slippageBps);
   const ready = orderRequestOf(source, kind, trigger, worst, draft.days);
   const reviewing = sameBody(reviewed, ready.body);
   const change = (next: Partial<OrderDraft>): void => {
@@ -126,6 +130,7 @@ export function useSwapOrder(tenantId: string, walletId: string, source: OrderSo
   return {
     draft,
     kind,
+    slippageBps,
     priced,
     other,
     trigger,
@@ -276,8 +281,8 @@ export function OrderFields({
       <p className="text-xs text-zinc-400">{HINTS[order.kind](order.priced)}</p>
       <Chips
         label="Max slippage"
-        choices={SLIPPAGE_CHOICES}
-        value={order.draft.slippageBps}
+        choices={orderSlippageChoices(order.kind)}
+        value={order.slippageBps}
         format={slippageLabel}
         onChange={(slippageBps) => {
           order.change({ slippageBps });

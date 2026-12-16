@@ -5,6 +5,8 @@ import {
   decimalAbove,
   orderKindFor,
   orderSign,
+  orderSlippage,
+  orderSlippageChoices,
   parsePrice,
   pricedPair,
   priceNow,
@@ -165,5 +167,16 @@ describe('synthetic orders (3-9)', () => {
     expect(reachedNow('limit-sell', '3500', '3400')).toBe(false);
     expect(reachedNow('stop-loss', '3000', '3400')).toBe(false);
     expect(reachedNow('limit-buy', '3500', '3400')).toBe(true);
+  });
+
+  it('offers a stop loss more room to its worst price than a limit', () => {
+    expect(orderSlippageChoices('stop-loss')).toEqual([100, 300, 500]);
+    expect(orderSlippageChoices('limit-sell')).toEqual([30, 50, 100]);
+    expect(orderSlippage('stop-loss', null)).toBe(300);
+    expect(orderSlippage('limit-buy', null)).toBe(50);
+    expect(orderSlippage('stop-loss', 500)).toBe(500);
+    // A limit's 0.3% is not offered to a stop loss: it falls back to the default.
+    expect(orderSlippage('stop-loss', 30)).toBe(300);
+    expect(orderSlippage('limit-sell', 100)).toBe(100);
   });
 });

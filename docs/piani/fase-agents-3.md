@@ -304,13 +304,20 @@
      eseguito".
    - ✅ **3-9b** (2026-12-16, non ancora in produzione): nel foglio Swap la scelta **Now / Limit / Stop loss**; per
      un ordine si scrive il prezzo (con il prezzo attuale e "Use"), si sceglie lo slippage che fissa il prezzo
-     peggiore e quanto aspetta (1, 7 o 30 giorni), Review riassume ordine, soglia, prezzo peggiore, minimo e
+     peggiore (0,3 / 0,5 / 1% per un limit; 1 / 3 / 5% per uno stop loss, 3% di base, così in un calo veloce
+     vende comunque: scelta dell'utente del 2026-12-16) e quanto aspetta (1, 7 o 30 giorni), Review riassume ordine, soglia, prezzo peggiore, minimo e
      attesa prima della passkey; avviso se la soglia è già raggiunta. "Limit" diventa limit buy quando si vende
      una stablecoin per un token, limit sell negli altri casi. La scheda Swaps mostra tipo, condizione, prezzo
      peggiore, scadenza, prezzo di scatto e i tentativi mancati; si rilegge ogni 30 secondi se ci sono solo
      ordini armati.
 10. **3-10 — Interfaccia di trading** (deciso con l'utente il 2026-12-16, dopo gli swap così si disegna una volta
     sola con perp e spot insieme). Bozze a 390 px da confermare prima del codice.
+    - Scelte dell'utente del 2026-12-16 (bozze): **due sezioni Spot | Perp** sotto il grafico del valore (Spot =
+      Holdings, Activity, Sends, Swaps; Perp = conto Hyperliquid con Trade e Flatten in testa, guardia,
+      posizioni, ordini); **card della posizione da perp DEX** (dimensione e valore, entrata → prezzo attuale,
+      PnL in $ e in % sul margine, barra della distanza dalla liquidazione, TP e SL collegati con il loro PnL,
+      chi l'ha aperta); **grafico del prezzo a linee** nel biglietto (1h / 1d, linee di entrata, TP, stop e
+      liquidazione; candele da Hyperliquid con un adapter nuovo).
     - Sezione Perp separata da Spot/Swap nella pagina del wallet; Flatten e guardia nella sua intestazione.
     - Posizione come sui perp DEX: dimensione, entrata, prezzo attuale, PnL in $ e %, distanza dalla
       liquidazione, TP/SL collegati, chi l'ha aperta (utente, bot, guardia).
