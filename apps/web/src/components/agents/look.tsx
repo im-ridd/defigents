@@ -158,3 +158,35 @@ export function MoreIcon(): JSX.Element {
     </svg>
   );
 }
+
+/** A rising line: trading. */
+export function TradeIcon(): JSX.Element {
+  return (
+    <svg aria-hidden {...ICON}>
+      <path d="m3 17 6-6 4 4 8-8" />
+      <path d="M15 7h6v6" />
+    </svg>
+  );
+}
+
+/** Into the account: a tray with an arrow coming down. */
+export function DepositIcon(): JSX.Element {
+  return (
+    <svg aria-hidden {...ICON}>
+      <path d="M12 3v12" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M5 21h14" />
+    </svg>
+  );
+}
+
+/** Out of the account: a tray with an arrow going up. */
+export function WithdrawIcon(): JSX.Element {
+  return (
+    <svg aria-hidden {...ICON}>
+      <path d="M12 15V3" />
+      <path d="m7 8 5-5 5 5" />
+      <path d="M5 21h14" />
+    </svg>
+  );
+}

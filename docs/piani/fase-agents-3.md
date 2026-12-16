@@ -340,6 +340,29 @@
       Hyperliquid (`candleSnapshot`) con la capacità `VenueCandles` in `core`, adapter `HyperliquidCandles` con
       fixture registrate e contract test, job del worker `read-venue-candles`, API
       `GET /venues/hyperliquid/candles?market=&range=` (solo mercati quotati, mezzo minuto di cache condivisa).
+    - **Dopo la prova dell'utente del 2026-12-17** (perp ok; richieste: le schede cambiano altezza e la pagina
+      salta a ogni tab, ordini da mettere in una scheda scorrevole Positions / Orders / History con le posizioni
+      chiuse, selettore Spot | Perp poco visibile, valore del wallet con il perp, stima dello swap subito e
+      pulsante che inverte, verifica dei fondi prima di ogni operazione). Scelte dell'utente: **due conti
+      nell'hero** (riquadri Spot e Perp che scelgono la sezione) e **valore perp nel totale e nel grafico**.
+      - ✅ **3-10d — Pagina del wallet ripensata** (2026-12-17, non ancora in produzione). Hero col totale spot + perp e due riquadri grandi Spot / Perp
+        (valore, reti o posizioni e PnL aperto) che scelgono la sezione; pulsanti della sezione (Spot: Send,
+        Swap, Receive, More; Perp: Trade o Enable trading, Deposit, Withdraw, More con Spot ↔ Perp e la
+        guardia); scheda con tab scorrevoli col dito (Spot: Holdings, Activity, Sends, Swaps; Perp: Positions,
+        Orders, History), tenute montate e con un'altezza minima, così cambiare tab non fa saltare la pagina;
+        il grafico del valore sotto.
+      - **3-10e — Storico delle posizioni chiuse.** In `core` una funzione pura che ricostruisce dai fill le
+        posizioni aperte e chiuse (entrata e uscita medie, dimensione, commissioni, funding del periodo, PnL
+        lordo e netto, ROE, durata, come si è chiusa: TP, stop, trailing, Flatten, guardia, Close, liquidazione);
+        API `GET /venues/hyperliquid/history`; tab History con un riepilogo (PnL realizzato, operazioni, quante
+        in guadagno) e una card per posizione chiusa. Gli ordini passati restano nella tab Orders.
+      - **3-10f — Valore del conto perp nel wallet.** Tabella dei valori del conto (ogni ora, più la lettura dello
+        storico di Hyperliquid alla prima volta), job del worker, totale del portafoglio e grafico che la
+        includono per i wallet di Agents (anche nella panoramica di Agents e in Home), profitto con il PnL perp.
+      - **3-10g — Swap e fondi.** Preventivo chiesto da solo mentre si scrive l'importo (dopo una breve pausa),
+        pulsante ⇅ che inverte le due monete; verifica dei fondi visibile, col pulsante spento e il motivo, in
+        swap e ordini (importo e moneta per il gas della rete), Send (importo e commissione), Trade (margine
+        richiesto contro margine libero), deposito su Hyperliquid (USDC ed ETH su Arbitrum) e prelievo.
 11. **3-11 — Documenti, deploy e prova.** README, STATO, ADR 0042 accettato con le note di ciò che è cambiato
     strada facendo; prova dell'utente con pochi dollari: un perp con stop e trailing, uno swap con uno stop.
 

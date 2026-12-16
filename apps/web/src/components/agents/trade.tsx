@@ -563,10 +563,10 @@ export function OrdersList({
   orders: readonly TradeOrderView[];
   canCancel: boolean;
   onCancel: (id: string) => Promise<void>;
-}>): JSX.Element | null {
+}>): JSX.Element {
   const [allPast, setAllPast] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (orders.length === 0) return null;
+  if (orders.length === 0) return <p className="text-sm text-zinc-500">No orders yet.</p>;
   const { rows, latestCarrier } = groupOrders(orders);
   const live = rows.filter(isLive);
   const past = rows.filter((o) => !isLive(o));
@@ -579,7 +579,6 @@ export function OrdersList({
   };
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-medium text-zinc-300">Orders</h3>
       {error ? <Alert tone="error">{error}</Alert> : null}
       {live.length > 0 ? (
         <ul className="divide-y divide-zinc-800">
@@ -592,6 +591,7 @@ export function OrdersList({
       )}
       {past.length > 0 ? (
         <div>
+          <h3 className="pt-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">Past orders</h3>
           <ul className="divide-y divide-zinc-800 opacity-80">
             {shownPast.map((o) => (
               <OrderRow key={o.id} order={o} carrier={latestCarrier.get(o.id)} canCancel={false} onCancel={cancel} />

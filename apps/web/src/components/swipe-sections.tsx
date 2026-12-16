@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from 'react';
 import { cn } from '@/components/ui.tsx';
+import { useSteadyHeight } from '@/lib/use-steady-height.ts';
 import { useSwipe } from '@/lib/use-swipe.ts';
 import { SectionShown } from './section-shown.ts';
 
@@ -145,19 +146,8 @@ export function SwipeSections<T extends string>({
   children: ReactNode;
 }>): JSX.Element {
   const anchor = useRef<HTMLDivElement>(null);
-  const dragTabs = useRef<((share: number) => void) | null>(null);
-  const index = options.findIndex((o) => o.value === value);
-  const swipe = useSwipe(
-    (step) => {
-      const next = options[index + step];
-      if (!next) return false;
-      onChange(next.value);
-      return true;
-    },
-    (share) => {
-      dragTabs.current?.(share);
-    },
-  );
+  const { dragTabs, swipe } = useTabSwipe(options, value, onChange);
+  const steady = useSteadyHeight();
   useEffect(() => {
     // Tabs stuck under the header: the new section starts from its top, right under them.
     const element = anchor.current;
@@ -172,9 +162,68 @@ export function SwipeSections<T extends string>({
       <div className="overflow-x-clip">
         {/* No slide-in animation on switching (Element.animate here): after a panel was used, Chrome
             sometimes left the animated element unable to take any click until the page was left. */}
-        <div ref={swipe}>{children}</div>
+        <div ref={swipe}>
+          <div ref={steady}>{children}</div>
+        </div>
       </div>
     </>
+  );
+}
+
+/** The swipe between tabs, and the hook the tab row's line follows it by. */
+function useTabSwipe<T extends string>(
+  options: readonly { value: T; label: string }[],
+  value: T,
+  onChange: (value: T) => void,
+): {
+  dragTabs: RefObject<((share: number) => void) | null>;
+  swipe: (element: HTMLElement | null) => (() => void) | undefined;
+} {
+  const dragTabs = useRef<((share: number) => void) | null>(null);
+  const index = options.findIndex((o) => o.value === value);
+  const swipe = useSwipe(
+    (step) => {
+      const next = options[index + step];
+      if (!next) return false;
+      onChange(next.value);
+      return true;
+    },
+    (share) => {
+      dragTabs.current?.(share);
+    },
+  );
+  return { dragTabs, swipe };
+}
+
+/**
+ * Tabs inside a card: the same row and the same swipe as `SwipeSections`, without sticking under
+ * the header. The content keeps the tallest height it had (up to a screen), so a shorter tab does
+ * not make the page jump.
+ */
+export function SwipeTabs<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  children,
+}: Readonly<{
+  label: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  children: ReactNode;
+}>): JSX.Element {
+  const { dragTabs, swipe } = useTabSwipe(options, value, onChange);
+  const steady = useSteadyHeight();
+  return (
+    <div>
+      <SectionTabs label={label} options={options} value={value} onChange={onChange} dragRef={dragTabs} />
+      <div className="overflow-x-clip">
+        <div ref={swipe} className="pt-3">
+          <div ref={steady}>{children}</div>
+        </div>
+      </div>
+    </div>
   );
 }
 

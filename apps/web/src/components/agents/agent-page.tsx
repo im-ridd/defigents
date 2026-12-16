@@ -7,16 +7,18 @@ import type {
   ManagedWalletView,
   MeasuresView,
   PortfolioResponse,
+  VenueAccountResponse,
   WalletSummary,
 } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useState, type JSX } from 'react';
+import { useCallback, useState, type JSX, type ReactNode } from 'react';
 import { ActivityList } from '@/components/activity-list.tsx';
 import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { Sheet } from '@/components/sheet.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
-import { Alert, Badge, Button, cn, Toggle } from '@/components/ui.tsx';
+import { KeptSection, SwipeTabs, useVisited } from '@/components/swipe-sections.tsx';
+import { Alert, Badge, Button, cn } from '@/components/ui.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { goalLabel } from '@/lib/agents.ts';
 import { avatarColors, avatarSeed, heldNetworks } from '@/lib/agents-view.ts';
@@ -26,8 +28,9 @@ import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { inCurrency, signed, tone } from '@/lib/pnl.ts';
 import { useChoicePreference } from '@/lib/preferences.ts';
-import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { HyperliquidCard } from './hyperliquid.tsx';
+import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
+import { perpNote, perpValue, walletTotal } from '@/lib/wallet-value.ts';
+import { PerpSection } from './hyperliquid.tsx';
 import { AgentsLog } from './log.tsx';
 import {
   ActionButton,
@@ -52,10 +55,7 @@ type Tab = 'holdings' | 'activity' | 'sends' | 'swaps';
 /** The two sides of a managed wallet's page (3-10): what it holds on chain, and its perp account. */
 type Section = 'spot' | 'perp';
 const SECTION_KEYS: readonly Section[] = ['spot', 'perp'];
-const SECTIONS: readonly { value: Section; label: string }[] = [
-  { value: 'spot', label: 'Spot' },
-  { value: 'perp', label: 'Perp' },
-];
+const TAB_KEYS: readonly Tab[] = ['holdings', 'activity', 'sends', 'swaps'];
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'holdings', label: 'Holdings' },
   { value: 'activity', label: 'Activity' },
@@ -75,20 +75,119 @@ function profitOf(pnl: Readonly<{ unrealized: MeasuresView; realized: MeasuresVi
   return held === null || sold === null ? null : held + sold;
 }
 
-/** Name, goal, value, the day's change and the profit, over a glow in the wallet's colours. */
+/** One of the wallet's two accounts in the hero: tapping it shows its section. */
+function AccountTile({
+  label,
+  value,
+  note,
+  pnl,
+  selected,
+  money,
+  onPick,
+}: Readonly<{
+  label: string;
+  value: string | null;
+  note: string;
+  pnl: number | null;
+  selected: boolean;
+  money: Money;
+  onPick: () => void;
+}>): JSX.Element {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onPick}
+      className={cn(
+        'min-w-0 rounded-xl border px-3 py-2.5 text-left transition',
+        selected
+          ? 'border-emerald-400/60 bg-emerald-400/10 ring-1 ring-emerald-400/30'
+          : 'border-white/10 bg-white/5 hover:border-white/25',
+      )}
+    >
+      <span className={cn('block text-xs font-medium', selected ? 'text-emerald-200' : 'text-zinc-400')}>{label}</span>
+      <span className="mt-0.5 block truncate text-lg font-semibold text-zinc-50 tabular-nums">
+        {value === null ? '…' : money.format(value)}
+      </span>
+      <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-zinc-400">
+        <span className="truncate">{note}</span>
+        {pnl === null ? null : (
+          <span className={cn('shrink-0 tabular-nums', tone(pnl))}>{signed(pnl, money, 'fine')}</span>
+        )}
+      </span>
+    </button>
+  );
+}
+
+/** The two accounts side by side, Spot and Perp: the one picked is the section shown under them. */
+function AccountTiles({
+  portfolio,
+  perp,
+  section,
+  money,
+  onPick,
+}: Readonly<{
+  portfolio: PortfolioResponse | undefined;
+  perp: ApiData<VenueAccountResponse>;
+  section: Section;
+  money: Money;
+  onPick: (section: Section) => void;
+}>): JSX.Element {
+  const networks = portfolio ? heldNetworks(portfolio).length : 0;
+  const note = perp.data
+    ? perpNote(perp.data)
+    : { text: perp.error === undefined ? 'Reading…' : 'Not read', pnl: null };
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <AccountTile
+        label="Spot"
+        value={portfolio?.totalUsd ?? null}
+        note={networks === 1 ? 'On 1 network' : `On ${String(networks)} networks`}
+        pnl={null}
+        selected={section === 'spot'}
+        money={money}
+        onPick={() => {
+          onPick('spot');
+        }}
+      />
+      <AccountTile
+        label="Perp · Hyperliquid"
+        value={perp.data ? String(perpValue(perp.data)) : null}
+        note={note.text}
+        pnl={note.pnl}
+        selected={section === 'perp'}
+        money={money}
+        onPick={() => {
+          onPick('perp');
+        }}
+      />
+    </div>
+  );
+}
+
+/**
+ * Name, goal, the wallet's whole value (on chain and on the perp account), the day's change and the
+ * profit, over a glow in the wallet's colours; under them its two accounts, which pick the section.
+ */
 function Hero({
   wallet,
   portfolio,
+  total,
   profit,
   money,
+  tiles,
 }: Readonly<{
   wallet: ManagedWalletView;
   portfolio: PortfolioResponse | undefined;
+  /** In dollars: on chain plus the perp account; null while either is read. */
+  total: string | null;
   profit: number | null | undefined;
   money: Money;
+  /** The account tiles, for a wallet with a perp account. */
+  tiles: ReactNode;
 }>): JSX.Element {
   const [from, to] = avatarColors(avatarSeed(wallet));
-  const networks = portfolio ? heldNetworks(portfolio) : [];
+  const networks = portfolio && tiles === null ? heldNetworks(portfolio) : [];
   return (
     <div className={cn(GLASS, 'relative overflow-hidden p-5 sm:p-6')}>
       <div
@@ -120,7 +219,7 @@ function Hero({
             title={`Show in ${CURRENCY_NAMES[money.next]}`}
             className="block text-left text-4xl font-semibold tracking-tight text-zinc-50 tabular-nums hover:text-emerald-200 sm:text-5xl"
           >
-            {portfolio ? money.format(portfolio.totalUsd) : '…'}
+            {total === null ? '…' : money.format(total)}
           </button>
           <div className="mt-2 flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {portfolio ? <DayChange portfolio={portfolio} money={money} /> : null}
@@ -132,6 +231,7 @@ function Hero({
             )}
           </div>
         </div>
+        {tiles}
         {networks.length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
             {networks.map((c) => (
@@ -341,6 +441,14 @@ function ManageSheet({
   );
 }
 
+/** The perp account's value for the total: null without one, undefined while it is read. */
+function perpTotal(account: ApiData<VenueAccountResponse> | null): number | null | undefined {
+  if (account === null) return null;
+  if (account.data) return perpValue(account.data);
+  // Not readable: the total shows the wallet on chain rather than nothing.
+  return account.error === undefined ? undefined : null;
+}
+
 /** Why Send or Swap is off, or nothing when it can be used. */
 function actionBlock(
   wallet: ManagedWalletView,
@@ -435,7 +543,63 @@ function OpenSheets({
   }
 }
 
-/** The spot side of the page: in tabs what the wallet holds, its transactions, its sends and swaps. */
+/** Send, Swap, Receive and More, under the hero while the spot section shows. */
+function SpotActions({
+  wallet,
+  status,
+  onOpen,
+}: Readonly<{
+  wallet: ManagedWalletView;
+  status: AgentsStatusResponse;
+  onOpen: (open: Open) => void;
+}>): JSX.Element {
+  const blocked = actionBlock(wallet, status, 'send');
+  const swapBlocked = actionBlock(wallet, status, 'swap');
+  return (
+    <div className="flex justify-center gap-6">
+      <ActionButton
+        label="Send"
+        icon={<SendIcon />}
+        primary
+        disabled={blocked !== undefined}
+        title={blocked}
+        onClick={() => {
+          onOpen('send');
+        }}
+      />
+      <ActionButton
+        label="Swap"
+        icon={<SwapIcon />}
+        disabled={swapBlocked !== undefined}
+        title={swapBlocked}
+        onClick={() => {
+          onOpen('swap');
+        }}
+      />
+      <ActionButton
+        label="Receive"
+        icon={<ReceiveIcon />}
+        onClick={() => {
+          onOpen('receive');
+        }}
+      />
+      {status.canManage ? (
+        <ActionButton
+          label="More"
+          icon={<MoreIcon />}
+          onClick={() => {
+            onOpen('manage');
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The spot side of the page: in tabs that follow the finger what the wallet holds, its transactions,
+ * its sends and swaps. Each tab stays once opened, and the card keeps its height between tabs.
+ */
 function SpotSection({
   tenantId,
   wallet,
@@ -457,37 +621,56 @@ function SpotSection({
   onTab: (tab: Tab) => void;
   onSettled: () => Promise<void>;
 }>): JSX.Element {
+  const visited = useVisited(tab, TAB_KEYS);
   return (
     <div className={cn(GLASS, 'p-4 sm:p-6')}>
-      <Toggle label="Section" options={TABS} value={tab} onChange={onTab} className="mb-4 w-fit" />
-      {tab === 'holdings' ? <Holdings portfolio={portfolio} money={money} /> : null}
-      {tab === 'activity' ? <Activity tenantId={tenantId} walletId={wallet.id} /> : null}
-      {tab === 'sends' ? (
-        <AgentsLog
-          tenantId={tenantId}
-          wallets={wallets}
-          portfolio={portfolio}
-          walletId={wallet.id}
-          onSettled={onSettled}
-        />
-      ) : null}
-      {tab === 'swaps' ? (
-        <SwapsList
-          tenantId={tenantId}
-          walletId={wallet.id}
-          portfolio={portfolio}
-          canManage={canManage}
-          onSettled={onSettled}
-        />
-      ) : null}
+      <SwipeTabs label="Spot" options={TABS} value={tab} onChange={onTab}>
+        <KeptSection shown={tab === 'holdings'} visited={visited.has('holdings')}>
+          <Holdings portfolio={portfolio} money={money} />
+        </KeptSection>
+        <KeptSection shown={tab === 'activity'} visited={visited.has('activity')}>
+          <Activity tenantId={tenantId} walletId={wallet.id} />
+        </KeptSection>
+        <KeptSection shown={tab === 'sends'} visited={visited.has('sends')}>
+          <AgentsLog
+            tenantId={tenantId}
+            wallets={wallets}
+            portfolio={portfolio}
+            walletId={wallet.id}
+            onSettled={onSettled}
+          />
+        </KeptSection>
+        <KeptSection shown={tab === 'swaps'} visited={visited.has('swaps')}>
+          <SwapsList
+            tenantId={tenantId}
+            walletId={wallet.id}
+            portfolio={portfolio}
+            canManage={canManage}
+            onSettled={onSettled}
+          />
+        </KeptSection>
+      </SwipeTabs>
     </div>
   );
 }
 
+/** The perp account of a wallet with an EVM address, read for the hero and the perp section. */
+function usePerpAccount(tenantId: string, wallet: ManagedWalletView): ApiData<VenueAccountResponse> | null {
+  const hasPerp = wallet.evmAddress !== null;
+  const load = useCallback(
+    () => (hasPerp ? api.hyperliquidAccount(tenantId, wallet.id) : Promise.reject(new Error('No EVM address'))),
+    [tenantId, wallet.id, hasPerp],
+  );
+  const account = useApiData(load, hasPerp ? cacheKey('hyperliquid', tenantId, wallet.id) : undefined);
+  return hasPerp ? account : null;
+}
+
 /**
- * The page of one managed wallet (Agents): its value, the day's change and its profit, its value
- * over time, then two sections (3-10): Spot, with in tabs what it holds, its transactions on chain,
- * what was sent and swapped from here; Perp, its Hyperliquid account. The section chosen is kept. Send and Receive at hand; pausing, editing, exporting and deleting behind "More".
+ * The page of one managed wallet (Agents): its whole value, the day's change and its profit, and
+ * its two accounts (3-10d), Spot and Perp, which pick the section under them. Spot: Send, Swap,
+ * Receive and More (pause, edit, export, delete), then in tabs what it holds, its transactions on
+ * chain, what was sent and swapped from here. Perp: its Hyperliquid account. The section chosen is
+ * kept, both stay mounted once opened; the value over time comes last.
  */
 export function AgentWallet({
   tenantId,
@@ -507,9 +690,11 @@ export function AgentWallet({
 }>): JSX.Element {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('holdings');
-  const [section, setSection] = useChoicePreference<Section>('agents-wallet-section', SECTION_KEYS, 'spot');
+  const [chosen, setSection] = useChoicePreference<Section>('agents-wallet-section', SECTION_KEYS, 'spot');
+  const perpAccount = usePerpAccount(tenantId, wallet);
   // A wallet without an EVM address has no Hyperliquid account: only its spot side.
-  const perp = section === 'perp' && wallet.evmAddress !== null;
+  const section: Section = perpAccount === null ? 'spot' : chosen;
+  const sections = useVisited(section, SECTION_KEYS);
   const [open, setOpen] = useState<Open>('none');
   const [error, setError] = useState<string | null>(null);
   const loadPortfolio = useCallback(
@@ -534,8 +719,6 @@ export function AgentWallet({
         setError(errorMessage(failure));
       });
   };
-  const blocked = actionBlock(wallet, status, 'send');
-  const swapBlocked = actionBlock(wallet, status, 'swap');
   const profit = pnl.data ? profitOf(pnl.data.total, money) : undefined;
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -548,76 +731,54 @@ export function AgentWallet({
       ) : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       {portfolio.error === undefined ? null : <Alert tone="error">{errorMessage(portfolio.error)}</Alert>}
-      <Hero wallet={wallet} portfolio={portfolio.data} profit={profit} money={money} />
-      <div className="flex justify-center gap-6">
-        <ActionButton
-          label="Send"
-          icon={<SendIcon />}
-          primary
-          disabled={blocked !== undefined}
-          title={blocked}
-          onClick={() => {
-            setOpen('send');
-          }}
-        />
-        <ActionButton
-          label="Swap"
-          icon={<SwapIcon />}
-          disabled={swapBlocked !== undefined}
-          title={swapBlocked}
-          onClick={() => {
-            setOpen('swap');
-          }}
-        />
-        <ActionButton
-          label="Receive"
-          icon={<ReceiveIcon />}
-          onClick={() => {
-            setOpen('receive');
-          }}
-        />
-        {status.canManage ? (
-          <ActionButton
-            label="More"
-            icon={<MoreIcon />}
-            onClick={() => {
-              setOpen('manage');
+      <Hero
+        wallet={wallet}
+        portfolio={portfolio.data}
+        total={walletTotal(portfolio.data?.totalUsd, perpTotal(perpAccount))}
+        profit={profit}
+        money={money}
+        tiles={
+          perpAccount === null ? null : (
+            <AccountTiles
+              portfolio={portfolio.data}
+              perp={perpAccount}
+              section={section}
+              money={money}
+              onPick={setSection}
+            />
+          )
+        }
+      />
+      <KeptSection shown={section === 'spot'} visited={sections.has('spot')}>
+        <div className="space-y-5">
+          <SpotActions wallet={wallet} status={status} onOpen={setOpen} />
+          <SpotSection
+            tenantId={tenantId}
+            wallet={wallet}
+            wallets={wallets}
+            portfolio={portfolio.data}
+            money={money}
+            tab={tab}
+            canManage={status.canManage}
+            onTab={setTab}
+            onSettled={reloadAll}
+          />
+        </div>
+      </KeptSection>
+      {perpAccount === null ? null : (
+        <KeptSection shown={section === 'perp'} visited={sections.has('perp')}>
+          <PerpSection
+            tenantId={tenantId}
+            wallet={wallet}
+            status={status}
+            account={perpAccount}
+            onMoved={() => {
+              setTab('sends');
             }}
           />
-        ) : null}
-      </div>
-      <ValueCard tenantId={tenantId} walletId={wallet.id} money={money} />
-      {wallet.evmAddress ? (
-        <Toggle
-          label="Spot or perp"
-          options={SECTIONS}
-          value={section}
-          onChange={setSection}
-          className="mx-auto w-fit text-sm"
-        />
-      ) : null}
-      {perp ? (
-        <HyperliquidCard
-          tenantId={tenantId}
-          wallet={wallet}
-          status={status}
-          onMoved={() => {
-            setTab('sends');
-          }}
-        />
-      ) : (
-        <SpotSection
-          tenantId={tenantId}
-          wallet={wallet}
-          wallets={wallets}
-          portfolio={portfolio.data}
-          money={money}
-          tab={tab}
-          canManage={status.canManage}
-          onTab={setTab}
-          onSettled={reloadAll}
-        />
+        </KeptSection>
       )}
+      <ValueCard tenantId={tenantId} walletId={wallet.id} money={money} />
       <OpenSheets
         open={open}
         tenantId={tenantId}
