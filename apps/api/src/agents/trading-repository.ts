@@ -18,7 +18,8 @@ import {
 } from '@defigents/db';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, not, or, sql } from 'drizzle-orm';
 
-const { tradeMandates, tradeOrders, tradeFlattens, liquidationGuards, managedWallets } = schema;
+const { tradeMandates, tradeOrders, tradeFlattens, tradeFills, tradeFunding, liquidationGuards, managedWallets } =
+  schema;
 
 /**
  * Orders of managed wallets as the API writes them (Agents 3-6b): the intent, once; the engine
@@ -27,6 +28,8 @@ const { tradeMandates, tradeOrders, tradeFlattens, liquidationGuards, managedWal
 
 type OrderRow = typeof tradeOrders.$inferSelect;
 type FlattenRow = typeof tradeFlattens.$inferSelect;
+export type FillRow = typeof tradeFills.$inferSelect;
+export type FundingRow = typeof tradeFunding.$inferSelect;
 
 /** What a flatten request is about: one wallet, or every active one of the workspace (Flatten all). */
 export interface FlattenAsk {
@@ -69,6 +72,8 @@ export interface PlacedOrders {
 
 const LIVE = ['pending', 'submitted', 'open', 'partially_filled', 'unknown'];
 const RECENT_ORDERS = 50;
+/** Fills read to rebuild the closed positions: far more than a wallet trades by hand for now. */
+const HISTORY_FILLS = 20_000;
 /** An order alert per mandate, never repeated. */
 const ORDER_ALERT_COOLDOWN_S = 86_400;
 
@@ -341,6 +346,44 @@ export class TradingRepository {
           ),
         );
     });
+  }
+
+  /**
+   * The wallet's fills on a venue, oldest first, and the funding it paid or received: what the
+   * closed positions are rebuilt from (3-10e).
+   */
+  async history(
+    ctx: TenantContext,
+    walletId: string,
+    venue: string,
+    network: 'mainnet' | 'testnet',
+  ): Promise<{ fills: FillRow[]; funding: FundingRow[] }> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const fills = await tx
+        .select()
+        .from(tradeFills)
+        .where(and(eq(tradeFills.walletId, walletId), eq(tradeFills.venue, venue), eq(tradeFills.network, network)))
+        .orderBy(tradeFills.at, tradeFills.fillId)
+        .limit(HISTORY_FILLS);
+      const funding = await tx
+        .select()
+        .from(tradeFunding)
+        .where(
+          and(eq(tradeFunding.walletId, walletId), eq(tradeFunding.venue, venue), eq(tradeFunding.network, network)),
+        );
+      return { fills, funding };
+    });
+  }
+
+  /** Orders by id, of this wallet: those the history names. */
+  async ordersByIds(ctx: TenantContext, walletId: string, ids: readonly string[]): Promise<OrderRow[]> {
+    if (ids.length === 0) return [];
+    return withTenant(this.#db, ctx, (tx) =>
+      tx
+        .select()
+        .from(tradeOrders)
+        .where(and(eq(tradeOrders.walletId, walletId), inArray(tradeOrders.id, [...ids]))),
+    );
   }
 
   /** The wallet's open flatten, or its latest one if it ended after `since`. */

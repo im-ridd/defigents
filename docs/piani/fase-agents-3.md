@@ -351,7 +351,7 @@
         guardia); scheda con tab scorrevoli col dito (Spot: Holdings, Activity, Sends, Swaps; Perp: Positions,
         Orders, History), tenute montate e con un'altezza minima, così cambiare tab non fa saltare la pagina;
         il grafico del valore sotto.
-      - **3-10e — Storico delle posizioni chiuse.** In `core` una funzione pura che ricostruisce dai fill le
+      - ✅ **3-10e — Storico delle posizioni chiuse** (2026-12-17, non ancora in produzione). In `core` una funzione pura che ricostruisce dai fill le
         posizioni aperte e chiuse (entrata e uscita medie, dimensione, commissioni, funding del periodo, PnL
         lordo e netto, ROE, durata, come si è chiusa: TP, stop, trailing, Flatten, guardia, Close, liquidazione);
         API `GET /venues/hyperliquid/history`; tab History con un riepilogo (PnL realizzato, operazioni, quante

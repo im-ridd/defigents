@@ -446,6 +446,12 @@ export {
   type VenueOrderView,
 } from './trading/order.ts';
 export { clientIdOf, orderIdOf } from './trading/client-id.ts';
+export {
+  closedPositions,
+  type ClosedPosition,
+  type HistoryFill,
+  type HistoryFunding,
+} from './trading/closed-positions.ts';
 export { HYPERLIQUID_DEPOSITS, type VenueDepositRoute } from './trading/hyperliquid.ts';
 export {
   applyFill,

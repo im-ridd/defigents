@@ -28,6 +28,7 @@ import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
 import { ActionButton, DepositIcon, GLASS, MoreIcon, TradeIcon, WithdrawIcon } from './look.tsx';
 import { ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
 import { ProtectSheet } from './exits.tsx';
+import { PerpHistory } from './perp-history.tsx';
 import { PositionCard, type PositionActions } from './position-card.tsx';
 import { OrdersList, TradeSheet, type LoadCandles } from './trade.tsx';
 import { TransferSheet } from './venue-transfer.tsx';
@@ -371,19 +372,22 @@ function liveRows(orders: readonly TradeOrderView[] | undefined): number {
   return orders ? groupOrders(orders).rows.filter(isLive).length : 0;
 }
 
-type PerpTab = 'positions' | 'orders';
-const PERP_TAB_KEYS: readonly PerpTab[] = ['positions', 'orders'];
+type PerpTab = 'positions' | 'orders' | 'history';
+const PERP_TAB_KEYS: readonly PerpTab[] = ['positions', 'orders', 'history'];
 
 function perpTabs(account: VenueAccountResponse | undefined, live: number): { value: PerpTab; label: string }[] {
   const positions = account?.positions.length ?? 0;
   return [
     { value: 'positions', label: positions > 0 ? `Positions (${String(positions)})` : 'Positions' },
     { value: 'orders', label: live > 0 ? `Orders (${String(live)})` : 'Orders' },
+    { value: 'history', label: 'History' },
   ];
 }
 
-/** Positions and orders in tabs that follow the finger; each tab kept once opened. */
+/** Positions, orders and closed positions in tabs that follow the finger; each tab kept once opened. */
 function PerpTabs({
+  tenantId,
+  walletId,
   account,
   marks,
   orders,
@@ -392,6 +396,8 @@ function PerpTabs({
   canCancel,
   onCancel,
 }: Readonly<{
+  tenantId: string;
+  walletId: string;
   account: VenueAccountResponse | undefined;
   marks: ReadonlyMap<string, string | null>;
   orders: readonly TradeOrderView[] | undefined;
@@ -420,6 +426,9 @@ function PerpTabs({
       </KeptSection>
       <KeptSection shown={tab === 'orders'} visited={visited.has('orders')}>
         {orders ? <OrdersList orders={orders} canCancel={canCancel} onCancel={onCancel} /> : loading}
+      </KeptSection>
+      <KeptSection shown={tab === 'history'} visited={visited.has('history')}>
+        <PerpHistory tenantId={tenantId} walletId={walletId} openPositions={account?.positions.length} />
       </KeptSection>
     </SwipeTabs>
   );
@@ -543,6 +552,8 @@ function CardSheets({
 
 /** The card of the perp section: the account's figures, the guard, Flatten, then positions and orders. */
 function PerpCard({
+  tenantId,
+  walletId,
   account,
   walletName,
   error,
@@ -553,6 +564,8 @@ function PerpCard({
   positionActions,
   onCancel,
 }: Readonly<{
+  tenantId: string;
+  walletId: string;
   account: ApiData<VenueAccountResponse>;
   walletName: string;
   error: string | null;
@@ -583,6 +596,8 @@ function PerpCard({
       {trading ? <GuardLine guard={emergency.guard} onEdit={emergency.onEditGuard} /> : null}
       {data ? <FundsGuide account={data} walletName={walletName} /> : null}
       <PerpTabs
+        tenantId={tenantId}
+        walletId={walletId}
         account={data}
         marks={marks}
         orders={orders}
@@ -726,6 +741,8 @@ export function PerpSection({
         actions={{ busy, onEnable: enable, onTrade: openTrade, onOpen: setOpen }}
       />
       <PerpCard
+        tenantId={tenantId}
+        walletId={wallet.id}
         account={account}
         walletName={wallet.name}
         error={error}

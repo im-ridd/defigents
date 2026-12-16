@@ -7,6 +7,7 @@ import type {
   LiquidationGuardResponse,
   ManagedWalletView,
   PlacedOrderResponse,
+  TradeHistoryResponse,
   TradeOrdersResponse,
   TradeOrderView,
   VenueCandlesResponse,
@@ -439,6 +440,87 @@ describe('exits the engine keeps (Agents 3-7a)', () => {
     expect(orders.some((o) => o.id === replaced)).toBe(false);
     expect(orders.find((o) => o.id === current)).toMatchObject({ managedBy, sendMs: 300, triggerMs: 800 });
     expect(orders.find((o) => o.id === managedBy)).toMatchObject({ type: 'trailing', currentStop: '99990' });
+  });
+});
+
+describe('closed positions (Agents 3-10e)', () => {
+  it('rebuilds them from the fills, with the leverage chosen, the funding and how each one ended', async () => {
+    const [entry, trailing] = await placed({
+      market: BTC,
+      side: 'sell',
+      size: '0.001',
+      type: 'market',
+      leverage: 5,
+      trailing: { unit: 'bps', value: 200 },
+    });
+    const stop = crypto.randomUUID();
+    const t0 = new Date('2026-12-16T22:49:20Z');
+    const at = (minutes: number): Date => new Date(t0.getTime() + minutes * 60_000);
+    const base = { tenantId: tenant, walletId: wallet.id, venue: 'venue:hyperliquid', network: 'mainnet', market: BTC };
+    const fill = (
+      fillId: string,
+      orderId: string | null,
+      side: string,
+      price: string,
+      closedPnl: string,
+      minutes: number,
+    ) => ({
+      ...base,
+      fillId,
+      orderId,
+      venueOrderId: `v-${fillId}`,
+      side,
+      size: '0.001',
+      price,
+      fee: '0.04',
+      closedPnl,
+      kind: fillId === 'liq-close' ? 'liquidation' : 'trade',
+      at: at(minutes),
+    });
+    await withTenant(t.database.db, { tenantId: tenant }, async (tx) => {
+      await tx.insert(schema.tradeOrders).values({
+        ...base,
+        id: stop,
+        side: 'buy',
+        size: '0.001',
+        orderType: { kind: 'trigger', trigger: 'stop', triggerPrice: '99000', worstPrice: '104000' },
+        reduceOnly: true,
+        execution: 'native',
+        status: 'filled',
+        managedBy: trailing?.id ?? null,
+      });
+      await tx
+        .insert(schema.tradeFills)
+        .values([
+          fill('open', entry?.id ?? null, 'sell', '100000', '0', 0),
+          fill('close', stop, 'buy', '99000', '1', 90),
+          fill('liq-open', null, 'buy', '98000', '0', 120),
+          fill('liq-close', null, 'sell', '90000', '-8', 180),
+        ]);
+      await tx.insert(schema.tradeFunding).values([
+        { ...base, at: at(60), amount: '-0.01', rate: '0.0001', size: '-0.001' },
+        { ...base, at: at(150), amount: '-0.02', rate: '0.0002', size: '0.001' },
+      ]);
+    });
+    const response = await alice.client.get(`${hyperliquid()}/history`);
+    expectStatus(response, 200);
+    const history = response.body as TradeHistoryResponse;
+    expect(history.positions).toHaveLength(2);
+    expect(history.positions[0]).toMatchObject({ side: 'long', cause: 'liquidation', leverage: null, net: '-8.1' });
+    expect(history.positions[1]).toMatchObject({
+      side: 'short',
+      size: '0.001',
+      entryPrice: '100000',
+      exitPrice: '99000',
+      leverage: 5,
+      pnl: '1',
+      fees: '0.08',
+      funding: '-0.01',
+      net: '0.91',
+      cause: 'trailing',
+    });
+    expect(history.totals).toMatchObject({ count: 2, wins: 1, net: '-7.19' });
+    expectStatus(await stranger.get(`${hyperliquid()}/history`), 404);
   });
 });
 

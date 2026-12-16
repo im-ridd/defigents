@@ -7,6 +7,7 @@ import {
   placedOrderResponse,
   placeOrderBody,
   protectPositionBody,
+  tradeHistoryResponse,
   tradeOrderParams,
   tradeOrdersResponse,
   venueCandlesQuery,
@@ -23,7 +24,7 @@ const ok = z.object({ ok: z.literal(true) });
 
 /**
  * Manual trading on Hyperliquid (Agents 3-6b, 3-7a, 3-7b): the API writes orders, flattens and the
- * guard's thresholds; the engine carries them out.
+ * guard's thresholds; the engine carries them out. The history of closed positions is read (3-10e).
  */
 export function registerTradingRoutes(
   app: FastifyInstance,
@@ -54,6 +55,11 @@ export function registerTradingRoutes(
     `${hyperliquid}/orders`,
     { schema: { tags, params: managedWalletParams, response: { 200: tradeOrdersResponse } } },
     (request) => trading.orders(requireSession(request), request.params.tenantId, request.params.walletId),
+  );
+  typed.get(
+    `${hyperliquid}/history`,
+    { schema: { tags, params: managedWalletParams, response: { 200: tradeHistoryResponse } } },
+    (request) => trading.history(requireSession(request), request.params.tenantId, request.params.walletId),
   );
   typed.post(
     `${hyperliquid}/orders`,

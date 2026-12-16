@@ -16,6 +16,7 @@ import {
   venueCandlesResponse,
   venueMarketsResponse,
   placedOrderResponse,
+  tradeHistoryResponse,
   tradeOrdersResponse,
   flattenAllResponse,
   flattenResponse,
@@ -56,6 +57,7 @@ import {
   type PlacedOrderResponse,
   type PlaceOrderBody,
   type ProtectPositionBody,
+  type TradeHistoryResponse,
   type TradeOrdersResponse,
   type WithdrawalAddressesResponse,
   type WithdrawalAddressView,
@@ -519,6 +521,9 @@ export const api = {
     ),
   hyperliquidOrders: (tenantId: string, walletId: string): Promise<TradeOrdersResponse> =>
     request('GET', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/orders`, tradeOrdersResponse),
+  /** Its closed positions on Hyperliquid, rebuilt from the fills (3-10e). */
+  hyperliquidHistory: (tenantId: string, walletId: string): Promise<TradeHistoryResponse> =>
+    request('GET', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/history`, tradeHistoryResponse),
   /** A new order, with its take profit and stop: needs a fresh passkey check (`withReauth`). */
   placeHyperliquidOrder: (tenantId: string, walletId: string, body: PlaceOrderBody): Promise<PlacedOrderResponse> =>
     request(

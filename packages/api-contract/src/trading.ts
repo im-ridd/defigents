@@ -229,3 +229,58 @@ export const liquidationGuardResponse = liquidationGuardBody.extend({
   defaults: z.boolean(),
 });
 export type LiquidationGuardResponse = z.infer<typeof liquidationGuardResponse>;
+
+/** How a closed position ended: the kind of its last order, or the venue's own close. */
+export const closedPositionCause = z.enum([
+  'take-profit',
+  'stop',
+  'trailing',
+  'breakeven',
+  'time-exit',
+  'limit',
+  'market',
+  'flatten',
+  'guard',
+  'liquidation',
+  'adl',
+  'other',
+]);
+export type ClosedPositionCause = z.infer<typeof closedPositionCause>;
+
+/** A position opened and closed, rebuilt from its fills (Agents 3-10e). Amounts in USDC. */
+export const closedPositionView = z.object({
+  market: z.string(),
+  side: z.enum(['long', 'short']),
+  /** The largest size held, in coins. */
+  size: decimalString,
+  entryPrice: decimalString,
+  exitPrice: decimalString,
+  /** The leverage of the order that opened it, when it was ours. */
+  leverage: z.number().int().nullable(),
+  openedAt: isoDate,
+  closedAt: isoDate,
+  /** Profit booked by the venue, before fees and funding. */
+  pnl: decimalString,
+  fees: decimalString,
+  /** Funding received while open (negative: paid). */
+  funding: decimalString,
+  /** pnl − fees + funding. */
+  net: decimalString,
+  cause: closedPositionCause,
+});
+export type ClosedPositionView = z.infer<typeof closedPositionView>;
+
+export const tradeHistoryResponse = z.object({
+  /** The most recently closed first. */
+  positions: z.array(closedPositionView),
+  /** Over every closed position, not only those listed. */
+  totals: z.object({
+    count: z.number().int(),
+    wins: z.number().int(),
+    pnl: decimalString,
+    fees: decimalString,
+    funding: decimalString,
+    net: decimalString,
+  }),
+});
+export type TradeHistoryResponse = z.infer<typeof tradeHistoryResponse>;

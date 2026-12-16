@@ -8,6 +8,7 @@ import type {
   PlacedOrderResponse,
   PlaceOrderBody,
   ProtectPositionBody,
+  TradeHistoryResponse,
   TradeOrdersResponse,
   VenueMarketsResponse,
   VenueCandlesQuery,
@@ -18,6 +19,7 @@ import {
   buildTicket,
   checkCloseAt,
   checkGuard,
+  closedPositions,
   compareDecimals,
   decimal,
   DEFAULT_TICKET_OPTIONS,
@@ -49,6 +51,7 @@ import {
 import type { AgentsAccess } from './agents-access.ts';
 import type { AgentsRepository, ManagedWalletRow } from './agents-repository.ts';
 import type { Signer } from './signer-client.ts';
+import { historyFills, historyFunding, historyResponse, namedOrders } from './trade-history.ts';
 import { flattenView, tradeOrderView, type NewTradeOrder, type TradingRepository } from './trading-repository.ts';
 import type { VenueGateway } from './venue-gateway.ts';
 
@@ -244,6 +247,22 @@ export class TradingService {
     const orders = await this.#deps.repository.orders(ctx, walletId);
     const flatten = await this.#latestFlatten(ctx, walletId, this.#later(-FLATTEN_SHOWN_MS));
     return { orders: orders.map(tradeOrderView), flatten: flatten ? flattenView(flatten) : null };
+  }
+
+  /** The wallet's closed positions on Hyperliquid, rebuilt from its fills (3-10e). */
+  async history(session: SessionContext, tenantId: string, walletId: string): Promise<TradeHistoryResponse> {
+    await this.#deps.access.member(session, tenantId);
+    const ctx = { tenantId, userId: session.userId };
+    await this.#wallet(ctx, walletId);
+    const { fills, funding } = await this.#deps.repository.history(ctx, walletId, HYPERLIQUID, this.#deps.network);
+    const closed = closedPositions(historyFills(fills), historyFunding(funding));
+    const named = await this.#deps.repository.ordersByIds(ctx, walletId, namedOrders(closed));
+    // The exits the engine keeps (trailing, break-even, closing time) manage the order that closed.
+    const known = new Set(named.map((o) => o.id));
+    const managers = named.flatMap((o) => (o.managedBy === null || known.has(o.managedBy) ? [] : [o.managedBy]));
+    const more = await this.#deps.repository.ordersByIds(ctx, walletId, [...new Set(managers)]);
+    const orders = new Map([...named, ...more].map((o) => [o.id, tradeOrderView(o)]));
+    return historyResponse(closed, orders);
   }
 
   async place(
