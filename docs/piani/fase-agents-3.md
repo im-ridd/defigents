@@ -330,8 +330,10 @@
       entrata → prezzo attuale, PnL in $ e % sul margine come il ROE di Hyperliquid, barra della distanza dalla
       liquidazione, TP/SL/trailing/pareggio/chiusura collegati con il PnL al loro prezzo, "Opened by you"
       dall'ultima entrata eseguita), Protect e Close; ordini su due righe; prezzi senza centesimi (`formatPrice`).
-    - 3-10b: biglietto con PnL di ogni TP e dello stop, rischio/rendimento, liquidazione stimata e dimensione
-      massima col margine libero. 3-10c: candele di Hyperliquid (adapter, API) e grafico a linee nel biglietto.
+    - ✅ **3-10b** (2026-12-16, non ancora in produzione): biglietto con PnL di ogni TP e dello stop dal prezzo
+      d'entrata (limit o mark), rischio/rendimento, liquidazione stimata (margine isolato, mantenimento a metà
+      del margine iniziale alla leva massima del mercato, come Hyperliquid), "Up to" e **Max** col margine
+      libero alla leva scelta (1% tenuto per commissioni e movimento), tetto della piattaforma incluso. 3-10c: candele di Hyperliquid (adapter, API) e grafico a linee nel biglietto.
 11. **3-11 — Documenti, deploy e prova.** README, STATO, ADR 0042 accettato con le note di ciò che è cambiato
     strada facendo; prova dell'utente con pochi dollari: un perp con stop e trailing, uno swap con uno stop.
 

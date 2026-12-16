@@ -518,7 +518,16 @@ function CardSheets({
   }
   if (open === 'guard' && guard) return <GuardSheet guard={guard} onClose={onClose} onSave={handlers.saveGuard} />;
   if (open !== 'trade') return null;
-  if (markets.data) return <TradeSheet markets={markets.data} onClose={onClose} onPlace={handlers.place} />;
+  if (markets.data) {
+    return (
+      <TradeSheet
+        markets={markets.data}
+        free={account?.withdrawable ?? null}
+        onClose={onClose}
+        onPlace={handlers.place}
+      />
+    );
+  }
   return markets.error === undefined ? null : <Alert tone="error">{errorMessage(markets.error)}</Alert>;
 }
 

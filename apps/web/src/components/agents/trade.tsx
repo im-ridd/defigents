@@ -4,7 +4,7 @@ import type { PlaceOrderBody, TradeOrderView, VenueMarketsResponse, VenueMarketV
 import { useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Badge, Button, cn, Field, ShowMore, Toggle } from '@/components/ui.tsx';
-import { formatAmount, formatTime, formatUsd } from '@/lib/format.ts';
+import { formatAmount, formatPrice, formatTime, formatUsd } from '@/lib/format.ts';
 import { originLabel } from '@/lib/emergency.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import {
@@ -26,6 +26,7 @@ import {
   type TicketDraft,
   type TicketEstimate,
 } from '@/lib/trade.ts';
+import { maxTicketValue, ticketOutcome, type TicketOutcome } from '@/lib/ticket-outcome.ts';
 import { ExitFields } from './exits.tsx';
 import { SELECT } from './parts.tsx';
 
@@ -138,17 +139,66 @@ function LeverageField({
   );
 }
 
+function signedUsd(value: number): string {
+  return `${value > 0 ? '+' : ''}${formatUsd(String(value))}`;
+}
+
+function pnlTone(value: number): string {
+  return value >= 0 ? 'text-emerald-300' : 'text-red-300';
+}
+
+/** What each exit would give from the entry, and reward over risk. */
+function Outcomes({ outcome }: Readonly<{ outcome: TicketOutcome }>): JSX.Element | null {
+  const { takeProfits, stop, rewardRisk } = outcome;
+  if (takeProfits.length === 0 && stop === null) return null;
+  const many = takeProfits.length > 1;
+  return (
+    <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t border-zinc-800 pt-2">
+      {takeProfits.map((step, i) => (
+        <div key={`${String(step.price)}-${String(i)}`} className="contents">
+          <dt className="text-zinc-400">
+            TP{many ? ` ${String(i + 1)}` : ''} {formatPrice(String(step.price))}
+            {many ? <span className="text-zinc-500"> · {step.percent}%</span> : null}
+          </dt>
+          <dd className={cn('text-right tabular-nums', pnlTone(step.pnl))}>{signedUsd(step.pnl)}</dd>
+        </div>
+      ))}
+      {stop ? (
+        <div className="contents">
+          <dt className="text-zinc-400">Stop {formatPrice(String(stop.price))}</dt>
+          <dd className={cn('text-right tabular-nums', pnlTone(stop.pnl))}>{signedUsd(stop.pnl)}</dd>
+        </div>
+      ) : null}
+      {rewardRisk === null ? null : (
+        <div className="contents">
+          <dt className="text-zinc-400">Reward / risk</dt>
+          <dd className="text-right text-zinc-100 tabular-nums">1 : {rewardRisk.toFixed(2)}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
 function Summary({
   estimate,
+  outcome,
   coin,
   size,
   maxValue,
-}: Readonly<{ estimate: TicketEstimate | null; coin: string; size: string | null; maxValue: string }>): JSX.Element {
+}: Readonly<{
+  estimate: TicketEstimate | null;
+  outcome: TicketOutcome | null;
+  coin: string;
+  size: string | null;
+  maxValue: string;
+}>): JSX.Element {
+  const liquidation = outcome?.liquidation ?? null;
   const rows: [string, string][] = [
     ['Size', size === null ? '—' : `${formatAmount(size)} ${coin}`],
-    ['Price at worst', estimate ? formatUsd(String(estimate.price)) : '—'],
+    ['Price at worst', estimate ? formatPrice(String(estimate.price)) : '—'],
     ['Value', estimate ? formatUsd(String(estimate.value)) : '—'],
     ['Margin', estimate ? formatUsd(String(estimate.margin)) : '—'],
+    ['Liquidation ≈', liquidation === null ? '—' : formatPrice(String(liquidation))],
   ];
   return (
     <div className="rounded-lg bg-zinc-950/60 px-3 py-2 text-sm">
@@ -160,7 +210,65 @@ function Summary({
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-xs text-zinc-500">At most {maxValue} USDC per order for now.</p>
+      {outcome ? <Outcomes outcome={outcome} /> : null}
+      <p className="mt-2 text-xs text-zinc-500">Before fees and funding. At most {maxValue} USDC per order for now.</p>
+    </div>
+  );
+}
+
+/** The size typed, in USDC or in coins, with Max: what the free margin allows at this leverage. */
+function SizeField({
+  form,
+  coin,
+  maxValue,
+  onChange,
+}: Readonly<{
+  form: FormState;
+  coin: string;
+  /** The largest value the free margin allows; null when unknown or none. */
+  maxValue: string | null;
+  onChange: (patch: Partial<FormState>) => void;
+}>): JSX.Element {
+  return (
+    <div className="space-y-2">
+      <Field
+        label={form.unit === 'usdc' ? 'Size (USDC)' : `Size (${coin})`}
+        inputMode="decimal"
+        autoComplete="off"
+        value={form.amount}
+        onChange={(event) => {
+          onChange({ amount: event.target.value });
+        }}
+        hint={
+          maxValue === null
+            ? 'Free margin unknown.'
+            : `Up to ${maxValue} USDC with the free margin at ${String(form.leverage)}x.`
+        }
+      />
+      <div className="flex items-center justify-between gap-2">
+        <Toggle
+          label="Size in"
+          options={[
+            { value: 'usdc', label: 'USDC' },
+            { value: 'coin', label: coin },
+          ]}
+          value={form.unit}
+          onChange={(unit) => {
+            onChange({ unit, amount: '' });
+          }}
+          className="w-fit"
+        />
+        {maxValue === null ? null : (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              onChange({ unit: 'usdc', amount: maxValue });
+            }}
+          >
+            Max
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
@@ -195,6 +303,11 @@ function PriceFields({
   );
 }
 
+function positiveOrNull(value: string | null): number | null {
+  const number = Number(value);
+  return value !== null && Number.isFinite(number) && number > 0 ? number : null;
+}
+
 /**
  * A new order on Hyperliquid: an entry at the market or at a limit, with its exits (take profits in
  * steps and a stop held by the venue, the exits the engine keeps). The engine sends it a moment
@@ -202,10 +315,13 @@ function PriceFields({
  */
 export function TradeSheet({
   markets,
+  free,
   onClose,
   onPlace,
 }: Readonly<{
   markets: VenueMarketsResponse;
+  /** The account's free margin (withdrawable), in USDC; null while unknown. */
+  free: string | null;
   onClose: () => void;
   onPlace: (body: PlaceOrderBody) => Promise<void>;
 }>): JSX.Element {
@@ -239,6 +355,8 @@ export function TradeSheet({
   const draft = draftOf(form, size);
   const estimate = market.mark === null ? null : estimateTicket(draft, market.mark, markets.slippageBps);
   const problem = ticketProblem(draft, market, estimate, markets.maxOrderNotional);
+  // Where the position starts: the limit, or the mark for a market order.
+  const reference = form.type === 'limit' ? positiveOrNull(form.price) : positiveOrNull(market.mark);
   const submit = (): void => {
     const body = bodyOf(form, draft, market);
     if (body === null) return;
@@ -283,29 +401,12 @@ export function TradeSheet({
           />
         </div>
         {form.type === 'limit' ? <PriceFields form={form} onChange={patch} /> : null}
-        <div className="space-y-2">
-          <Field
-            label={form.unit === 'usdc' ? 'Size (USDC)' : `Size (${coin})`}
-            inputMode="decimal"
-            autoComplete="off"
-            value={form.amount}
-            onChange={(event) => {
-              patch({ amount: event.target.value });
-            }}
-          />
-          <Toggle
-            label="Size in"
-            options={[
-              { value: 'usdc', label: 'USDC' },
-              { value: 'coin', label: coin },
-            ]}
-            value={form.unit}
-            onChange={(unit) => {
-              patch({ unit, amount: '' });
-            }}
-            className="w-fit"
-          />
-        </div>
+        <SizeField
+          form={form}
+          coin={coin}
+          maxValue={free === null ? null : maxTicketValue(free, form.leverage, markets.maxOrderNotional)}
+          onChange={patch}
+        />
         <LeverageField
           value={form.leverage}
           max={market.maxLeverage}
@@ -319,7 +420,13 @@ export function TradeSheet({
             setForm((previous) => ({ ...previous, exits: { ...previous.exits, ...change } }));
           }}
         />
-        <Summary estimate={estimate} coin={coin} size={size} maxValue={markets.maxOrderNotional} />
+        <Summary
+          estimate={estimate}
+          outcome={reference === null ? null : ticketOutcome(draft, reference, market.maxLeverage)}
+          coin={coin}
+          size={size}
+          maxValue={markets.maxOrderNotional}
+        />
         {typed && problem ? <Alert tone="warning">{problem}</Alert> : null}
         {error ? <Alert tone="error">{error}</Alert> : null}
         <Button
