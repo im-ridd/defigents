@@ -188,7 +188,7 @@
        chiede la passkey;
      - obiettivi di latenza: sotto 1 secondo al 95° percentile dall'invio alla risposta della piattaforma (dal VPS
        circa 0,3 s per azione nello spike), sotto 2 secondi dal trigger all'invio per gli ordini del motore.
-   - ✅ **3-7a** fatto il 2026-12-16, non ancora in produzione:
+   - ✅ **3-7a** fatto il 2026-12-16, in produzione dallo stesso giorno (prova dell'utente da fare):
      - `core`: tipi d'ordine `trailing` (distanza in punti base o in USDC, prezzo di partenza facoltativo),
        `breakeven` (dopo un guadagno, stop all'entrata più lo 0,1% per le commissioni) e `time-exit`; logica pura
        `manageExit` (quando piazzare o spostare lo stop, quando chiudere), `dependencyOf` (un ordine che aspetta
