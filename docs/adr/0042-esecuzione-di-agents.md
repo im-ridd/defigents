@@ -389,6 +389,23 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
 - **Limite noto**: il motore prende in carico solo i wallet con un indirizzo EVM (i lease vengono da lì); un wallet
   solo Solana non viene servito finché i lease non lo includono.
 
+### Note dagli ordini sintetici sugli swap (3-9, 2026-12-16)
+- **Un ordine è uno swap che aspetta**: stessa riga di `swap_orders` con `kind` (`limit-buy`, `limit-sell`,
+  `stop-loss`; `market` per gli swap immediati) e stato `armed` prima di `pending`. Il prezzo è "altro token per
+  token prezzato" (il venduto per limit sell e stop loss, il comprato per il limit buy), così vale per qualsiasi
+  coppia. Un vincolo del database impone soglia e prezzo peggiore positivi per gli ordini, nessuno per gli swap.
+- **Il mandato non cambia forma**: monouso, con il minimo da ricevere calcolato al prezzo peggiore (arrotondato a
+  favore dell'utente) e la scadenza dell'ordine (1–30 giorni). Il signer non sa che è un ordine: controlla solo
+  importi interi, come per uno swap qualsiasi. Il margine fra soglia e prezzo peggiore va da 0 a 10%.
+- **Il motore osserva** ogni ordine armato: il mid di Hyperliquid se il token ha un perp (stablecoin a 1 dollaro,
+  mid di meno di 10 secondi, solo mainnet), altrimenti il preventivo dello swap stesso ogni 30 secondi. Raggiunta
+  la soglia passa a `pending` con il prezzo visto e l'avviso, ed esegue nello stesso giro. Se nessuna route dà il
+  prezzo peggiore torna `armed` con l'avviso "non eseguito" e riprova dopo 60 secondi; scade con il suo motivo in
+  parole. Wallet in pausa: l'ordine aspetta senza scattare.
+- **Prezzo di riferimento e prezzo eseguito** sono diversi: il mid HL è solo il segnale, il prezzo vero è quello
+  della route, e il mandato lo tiene dentro il prezzo peggiore. Un perp scollato dallo spot fa scattare prima o
+  dopo, mai a un prezzo peggiore di quello scelto.
+
 ## Alternative scartate
 - **Chiave di sola operatività nel motore** (ADR 0040 com'era): qualche millisecondo in meno per ordine, ma un
   motore compromesso userebbe la chiave senza limiti.

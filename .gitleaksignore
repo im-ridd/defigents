@@ -74,3 +74,7 @@ cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/
 45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/kyberswap.json:generic-api-key:129
 45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/kyberswap.json:generic-api-key:130
 45c34d53747f02d160b493b76d130840aa9e574f:packages/adapters-swaps/fixtures/jupiter.json:generic-api-key:25
+# The public JUP mint on Solana (and its lower-case variant) in the swap trigger test of Agents 3-9, flagged by
+# the 'token' asset namespace (checked 2026-12-16). Not a secret.
+0d904a8b551f3e48b2da62d457c8f26c236b055a:packages/core/src/trading/swap-trigger.test.ts:generic-api-key:91
+0d904a8b551f3e48b2da62d457c8f26c236b055a:packages/core/src/trading/swap-trigger.test.ts:generic-api-key:97

@@ -3,6 +3,14 @@ import { describe, expect, it } from 'vitest';
 import type { SendableAsset } from './agents-send.ts';
 import {
   decimalAbove,
+  orderKindFor,
+  orderSign,
+  parsePrice,
+  pricedPair,
+  priceNow,
+  reachedNow,
+  receivedAt,
+  worstPriceOf,
   defaultBuy,
   quoteIsStale,
   slippageLabel,
@@ -113,5 +121,49 @@ describe('labels', () => {
     expect(swapAssetInfo(USDC, offer, [])).toMatchObject({ symbol: 'USDC', decimals: 6 });
     expect(swapAssetInfo(DEGEN, offer, [held(DEGEN, { symbol: 'DEGEN' })])).toMatchObject({ symbol: 'DEGEN' });
     expect(swapAssetInfo(DEGEN, undefined, [])).toBeUndefined();
+  });
+});
+
+describe('synthetic orders (3-9)', () => {
+  it('reads a typed price', () => {
+    expect(parsePrice(' 3000 ')).toBe('3000');
+    expect(parsePrice('0,035')).toBe('0.035');
+    expect(parsePrice('007.5')).toBe('7.5');
+    expect(parsePrice('0')).toBeNull();
+    expect(parsePrice('3,000.5')).toBeNull();
+    expect(parsePrice(`1.${'1'.repeat(19)}`)).toBeNull();
+    expect(parsePrice('-1')).toBeNull();
+  });
+
+  it('prices the token that is not a dollar, a stop the token sold', () => {
+    expect(orderKindFor('limit', 'ETH', 'USDC')).toBe('limit-sell');
+    expect(orderKindFor('limit', 'USDC', 'ETH')).toBe('limit-buy');
+    expect(orderKindFor('limit', 'ETH', 'cbBTC')).toBe('limit-sell');
+    expect(orderKindFor('stop', 'USDC', 'ETH')).toBe('stop-loss');
+    expect(pricedPair('limit-buy', 'USDC', 'ETH')).toEqual({ priced: 'ETH', other: 'USDC' });
+    expect(pricedPair('stop-loss', 'ETH', 'USDC')).toEqual({ priced: 'ETH', other: 'USDC' });
+    expect(orderSign('limit-sell')).toBe('≥');
+    expect(orderSign('stop-loss')).toBe('≤');
+  });
+
+  it('sets the worst price on the side of the user', () => {
+    expect(worstPriceOf('stop-loss', '3000', 50)).toBe('2985');
+    expect(worstPriceOf('limit-buy', '3000', 50)).toBe('3015');
+    expect(worstPriceOf('limit-sell', '0.035', 30)).toBe('0.034895');
+    // 1/3 of a unit cannot be kept: a sale rounds up, a purchase down.
+    expect(worstPriceOf('stop-loss', '1', 1)).toBe('0.9999');
+    expect(worstPriceOf('limit-sell', '0.000000000000000003', 50)).toBe('0.000000000000000003');
+  });
+
+  it('reads the price now, what an order brings, and whether it is already reached', () => {
+    expect(priceNow('3400', '1')).toBe('3400');
+    expect(priceNow('3400', '97000')).toBe('0.0350515');
+    expect(priceNow(null, '1')).toBeNull();
+    expect(receivedAt('stop-loss', '0.1', '3000')).toBe('300');
+    expect(receivedAt('limit-buy', '1000', '3200')).toBe('0.3125');
+    expect(reachedNow('limit-sell', '3400', '3400')).toBe(true);
+    expect(reachedNow('limit-sell', '3500', '3400')).toBe(false);
+    expect(reachedNow('stop-loss', '3000', '3400')).toBe(false);
+    expect(reachedNow('limit-buy', '3500', '3400')).toBe(true);
   });
 });

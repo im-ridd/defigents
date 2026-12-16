@@ -39,6 +39,7 @@ import {
   type OperatorSignerResponse,
   type TransferBody,
   type PlaceSwapBody,
+  type PlaceSwapOrderBody,
   type SwapOrderView,
   type SwapOrdersResponse,
   type SwapQuoteBody,
@@ -571,6 +572,10 @@ export const api = {
   /** A swap of a managed wallet: needs a fresh passkey check (`withReauth`). */
   placeSwap: async (tenantId: string, walletId: string, body: PlaceSwapBody): Promise<SwapOrderView> =>
     (await request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/swaps`, swapOrderResponse, body)).swap,
+  /** A synthetic order (limit, take profit, stop loss) the engine fires when its price is reached: needs a passkey. */
+  placeSwapOrder: async (tenantId: string, walletId: string, body: PlaceSwapOrderBody): Promise<SwapOrderView> =>
+    (await request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/swaps/orders`, swapOrderResponse, body))
+      .swap,
   swaps: (tenantId: string, walletId: string): Promise<SwapOrdersResponse> =>
     request('GET', `/tenants/${tenantId}/agents/wallets/${walletId}/swaps`, swapOrdersResponse),
   /** Stops a swap that has not reached the chain yet (it reduces risk: no passkey). */

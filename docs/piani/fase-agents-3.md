@@ -288,6 +288,27 @@
    - Limit, stop, take profit e trailing sullo spot dei wallet gestiti: li tiene il motore e li esegue con uno swap
      dentro il mandato (prezzo peggiore fissato dall'utente).
    - Avviso a ogni ordine scattato o non riuscito (slippage oltre il limite: non si esegue, si avvisa).
+   - Scelte dell'utente del 2026-12-16:
+     - **prezzo**: il mid di Hyperliquid per i token con un perp (stream già aperto dal motore, solo mainnet),
+       altrimenti un preventivo dell'aggregatore ogni 30 secondi;
+     - **qualsiasi coppia**, con il prezzo come rapporto (altro token per token prezzato);
+     - **tipi**: limit buy, limit sell (take profit) e stop loss; niente trailing sugli swap;
+     - **oltre il prezzo peggiore resta armato**: non si esegue, si avvisa una volta e si riprova finché non
+       scade.
+   - ✅ **3-9a** (2026-12-16, non ancora in produzione): dominio in `core` (`swap-trigger.ts`: soglia raggiunta,
+     prezzo di uno swap, importo al prezzo, margine fra soglia e prezzo peggiore, riferimento HL dei token
+     curati), ordini in `swap_orders` con stato `armed` e colonne di soglia, prezzo peggiore, scatto e mancato
+     (migrazioni 0124–0125), motore che osserva gli ordini armati e li esegue nello stesso giro, API
+     `POST /swaps/orders` (passkey, mandato con il minimo al prezzo peggiore, scadenza 1–30 giorni, al massimo 20
+     armati per wallet, stessi tetti in dollari) e avvisi "nuovo ordine", "raggiunto", "raggiunto ma non
+     eseguito".
+   - ✅ **3-9b** (2026-12-16, non ancora in produzione): nel foglio Swap la scelta **Now / Limit / Stop loss**; per
+     un ordine si scrive il prezzo (con il prezzo attuale e "Use"), si sceglie lo slippage che fissa il prezzo
+     peggiore e quanto aspetta (1, 7 o 30 giorni), Review riassume ordine, soglia, prezzo peggiore, minimo e
+     attesa prima della passkey; avviso se la soglia è già raggiunta. "Limit" diventa limit buy quando si vende
+     una stablecoin per un token, limit sell negli altri casi. La scheda Swaps mostra tipo, condizione, prezzo
+     peggiore, scadenza, prezzo di scatto e i tentativi mancati; si rilegge ogni 30 secondi se ci sono solo
+     ordini armati.
 10. **3-10 — Interfaccia di trading** (deciso con l'utente il 2026-12-16, dopo gli swap così si disegna una volta
     sola con perp e spot insieme). Bozze a 390 px da confermare prima del codice.
     - Sezione Perp separata da Spot/Swap nella pagina del wallet; Flatten e guardia nella sua intestazione.

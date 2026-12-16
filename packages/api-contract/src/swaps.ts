@@ -65,6 +65,7 @@ export type PlaceSwapBody = z.infer<typeof placeSwapBody>;
 export const swapTriggerKind = z.enum(['limit-buy', 'limit-sell', 'stop-loss']);
 export type SwapTriggerKindView = z.infer<typeof swapTriggerKind>;
 export const swapOrderKind = z.enum(['market', ...swapTriggerKind.options]);
+export type SwapOrderKindView = z.infer<typeof swapOrderKind>;
 
 /** A positive price, at most 18 decimals: the other token per priced token. */
 const price = z
