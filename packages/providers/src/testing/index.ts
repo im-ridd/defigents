@@ -34,6 +34,7 @@ export {
   type VenueAccountsContract,
   type VenueAdapterContract,
 } from './contracts-trading.ts';
+export { describeVenueCandlesContract, type VenueCandlesContract } from './contracts-venue-candles.ts';
 export {
   describePerpAccountReaderContract,
   describeSmartTraderListContract,

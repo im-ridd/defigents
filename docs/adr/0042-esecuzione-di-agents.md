@@ -406,6 +406,17 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
   della route, e il mandato lo tiene dentro il prezzo peggiore. Un perp scollato dallo spot fa scattare prima o
   dopo, mai a un prezzo peggiore di quello scelto.
 
+### Note dall'interfaccia di trading (3-10, 2026-12-16)
+- **Pagina del wallet in due sezioni**, Spot e Perp; la scelta resta nel browser. Le cifre della posizione
+  (PnL sul margine come il ROE di Hyperliquid, PnL di ogni uscita al suo prezzo, chi l'ha aperta) e quelle del
+  biglietto (rischio/rendimento, liquidazione stimata, dimensione massima) sono stime da leggere, calcolate nel
+  browser: non entrano in nessun mandato e l'API ricontrolla l'ordine come prima.
+- **Liquidazione stimata** di una posizione isolata con la formula di Hyperliquid: mantenimento pari a metà del
+  margine iniziale alla leva massima del mercato. Commissioni e funding esclusi, e lo si dice sotto il riepilogo.
+- **Candele del perp** (capacità `VenueCandles`): il prezzo della piattaforma, non lo spot della moneta, perché
+  le linee del biglietto (entrata, uscite, liquidazione) sono prezzi del perp. Si leggono tramite il worker come
+  i mercati, con mezzo minuto di cache nell'API condivisa fra tutti.
+
 ## Alternative scartate
 - **Chiave di sola operatività nel motore** (ADR 0040 com'era): qualche millisecondo in meno per ordine, ma un
   motore compromesso userebbe la chiave senza limiti.

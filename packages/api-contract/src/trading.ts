@@ -45,6 +45,31 @@ export const venueMarketsResponse = z.object({
 });
 export type VenueMarketsResponse = z.infer<typeof venueMarketsResponse>;
 
+/** The chart of the trade ticket (Agents 3-10c): a day in 15-minute candles, a week in hours, a month in 4 hours. */
+export const venueCandlesRange = z.enum(['1d', '1w', '1m']);
+export type VenueCandlesRange = z.infer<typeof venueCandlesRange>;
+
+export const venueCandlesQuery = z.object({ market: z.string().min(3).max(200), range: venueCandlesRange });
+export type VenueCandlesQuery = z.infer<typeof venueCandlesQuery>;
+
+export const venueCandleView = z.object({
+  /** Start of the candle. */
+  ts: isoDate,
+  open: decimalString,
+  high: decimalString,
+  low: decimalString,
+  close: decimalString,
+});
+export type VenueCandleView = z.infer<typeof venueCandleView>;
+
+export const venueCandlesResponse = z.object({
+  market: z.string(),
+  range: venueCandlesRange,
+  /** Oldest first, in USDC. */
+  candles: z.array(venueCandleView),
+});
+export type VenueCandlesResponse = z.infer<typeof venueCandlesResponse>;
+
 /** A take profit for a share of the position, in whole percent; the shares add up to 100. */
 export const takeProfitStep = z.object({ price: positiveDecimal, percent: z.number().int().min(1).max(100) });
 export type TakeProfitStepBody = z.infer<typeof takeProfitStep>;

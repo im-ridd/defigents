@@ -289,6 +289,8 @@ export const AGENTS_JOB = {
   readVenueAccount: 'read-venue-account',
   /** Agents 3-6b: a venue's markets and their marks, to price a manual order. */
   readVenueMarkets: 'read-venue-markets',
+  /** Agents 3-10c: a market's candles, for the chart of the trade ticket. */
+  readVenueCandles: 'read-venue-candles',
   /** Agents 3-8: the best route for a swap now, for the user to accept. */
   quoteSwap: 'quote-swap',
   /** Agents 3-8: the next transaction of a swap (its approval, or the swap), built and simulated. */
@@ -428,6 +430,28 @@ export type VenueMarketResult = z.infer<typeof venueMarketResult>;
 
 export const readVenueMarketsResult = z.object({ markets: z.array(venueMarketResult) });
 export type ReadVenueMarketsResult = z.infer<typeof readVenueMarketsResult>;
+
+/** A market's candles between two times (milliseconds), at one width (Agents 3-10c). */
+export const readVenueCandlesData = venueTarget.extend({
+  market: z.string().min(3).max(200),
+  interval: z.enum(['15m', '1h', '4h']),
+  from: z.number().int().nonnegative(),
+  to: z.number().int().nonnegative(),
+});
+export type ReadVenueCandlesData = z.infer<typeof readVenueCandlesData>;
+
+export const readVenueCandlesResult = z.object({
+  candles: z.array(
+    z.object({
+      start: z.number().int().nonnegative(),
+      open: positiveDecimal,
+      high: positiveDecimal,
+      low: positiveDecimal,
+      close: positiveDecimal,
+    }),
+  ),
+});
+export type ReadVenueCandlesResult = z.infer<typeof readVenueCandlesResult>;
 
 /**
  * The engine (Agents 3-6, ADR 0042) hears of a wallet's new orders or cancels on this Valkey channel

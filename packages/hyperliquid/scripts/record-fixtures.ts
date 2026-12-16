@@ -11,19 +11,21 @@
  * `... record-fixtures engine` records what the engine reads (Agents 3-6a): the perp markets (first
  * ones only), the HLP account's open orders, own fills and funding, and a few frames of the mid
  * price stream.
+ * `... record-fixtures candles` records a day of BTC in 15-minute candles (Agents 3-10c).
  * `... record-fixtures execution <run.json>` records the VenueAdapter contract (Agents 3-6): two answers of
  * `/exchange` from the spike's mainnet run (an order with take profit and stop, an expired action), then
  * the reads of the spike's throwaway account (orders, fills, funding, account, lookups by client id).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { orderIdOf, traderAddress } from '@defigents/core';
+import { HYPERLIQUID, orderIdOf, perpAssetId, traderAddress } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate } from '@defigents/providers';
 import { preciseJson, recordingFetch, type RecordedExchange } from '@defigents/providers/testing';
 import {
   HYPERLIQUID_WEIGHT_PER_MINUTE,
   HyperliquidAccounts,
   HyperliquidApi,
+  HyperliquidCandles,
   HyperliquidExchange,
   HYPERLIQUID_WS_URLS,
   HyperliquidLeaderboard,
@@ -278,6 +280,30 @@ async function recordExecution(runFile: string | undefined): Promise<void> {
   });
 }
 
+/** A day of BTC in 15-minute candles (Agents 3-10c): the request is saved with the answer. */
+async function recordCandles(): Promise<void> {
+  recorder.exchanges.length = 0;
+  const to = new Date(Math.floor(Date.now() / 900_000) * 900_000);
+  const request = {
+    market: perpAssetId(HYPERLIQUID, 'BTC'),
+    interval: '15m' as const,
+    from: new Date(to.getTime() - 86_400_000),
+    to,
+  };
+  const candles = await new HyperliquidCandles({ id: 'hyperliquid-candles', network: 'mainnet', api }).candles(request);
+  console.warn(`candles: ${candles.length}`);
+  save('hyperliquid-candles.json', {
+    recordedAt: new Date().toISOString(),
+    from: request.from.toISOString(),
+    to: request.to.toISOString(),
+    exchanges: [...recorder.exchanges],
+  });
+}
+
+if (process.argv[2] === 'candles') {
+  await recordCandles();
+  process.exit(0);
+}
 if (process.argv[2] === 'execution') {
   await recordExecution(process.argv[3]);
   process.exit(0);

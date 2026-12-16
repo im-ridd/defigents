@@ -605,5 +605,11 @@ export {
   type VenueRefusal,
   type VenueTradingKey,
 } from './trading/venue.ts';
+export {
+  VENUE_CANDLE_INTERVALS,
+  type VenueCandleInterval,
+  type VenueCandleRequest,
+  type VenueCandles,
+} from './trading/venue-candles.ts';
 export { coinDecimals, swapValueUsd, type PricedSwapSide } from './trading/swap-value.ts';
 export { SOLANA_SWAP_CHAIN, SWAP_CHAINS, swapChain, type SwapChain, type SwapToken } from './trading/swap-tokens.ts';

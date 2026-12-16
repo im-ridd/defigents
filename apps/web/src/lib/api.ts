@@ -13,6 +13,7 @@ import {
   swapQuoteResponse,
   swapTokensResponse,
   venueAccountResponse,
+  venueCandlesResponse,
   venueMarketsResponse,
   placedOrderResponse,
   tradeOrdersResponse,
@@ -49,6 +50,8 @@ import {
   type UpdateManagedWalletBody,
   type VenueAccountResponse,
   type VenueClassTransferBody,
+  type VenueCandlesRange,
+  type VenueCandlesResponse,
   type VenueMarketsResponse,
   type PlacedOrderResponse,
   type PlaceOrderBody,
@@ -502,6 +505,18 @@ export const api = {
   /** The markets to trade on Hyperliquid, with their rules and marks (Agents 3-6b). */
   hyperliquidMarkets: (tenantId: string, walletId: string): Promise<VenueMarketsResponse> =>
     request('GET', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/markets`, venueMarketsResponse),
+  /** A market's candles for the trade ticket's chart (3-10c). */
+  hyperliquidCandles: (
+    tenantId: string,
+    walletId: string,
+    market: string,
+    range: VenueCandlesRange,
+  ): Promise<VenueCandlesResponse> =>
+    request(
+      'GET',
+      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/candles?${new URLSearchParams({ market, range }).toString()}`,
+      venueCandlesResponse,
+    ),
   hyperliquidOrders: (tenantId: string, walletId: string): Promise<TradeOrdersResponse> =>
     request('GET', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/orders`, tradeOrdersResponse),
   /** A new order, with its take profit and stop: needs a fresh passkey check (`withReauth`). */

@@ -9,6 +9,7 @@ import type {
   PlacedOrderResponse,
   TradeOrdersResponse,
   TradeOrderView,
+  VenueCandlesResponse,
   VenueMarketsResponse,
 } from '@defigents/api-contract';
 import { createTelegramLinkCode, dueAlerts, linkTelegramChat, schema, withTenant, withUser } from '@defigents/db';
@@ -138,6 +139,32 @@ describe('manual trading on Hyperliquid (Agents 3-6b)', () => {
       expect.objectContaining({ symbol: 'QUIET', maxLeverage: 3, mark: null }),
     ]);
     expect(errorCode(await stranger.get(`${hyperliquid()}/markets`))).toBe('NOT_FOUND');
+  });
+
+  it("reads a listed market's candles for the ticket's chart, shared for half a minute (3-10c)", async () => {
+    const url = `${hyperliquid()}/candles?market=${encodeURIComponent(BTC)}&range=1d`;
+    const before = venue.candleReads.length;
+    const response = await alice.client.get(url);
+    expectStatus(response, 200);
+    const body = response.body as VenueCandlesResponse;
+    expect(body.market).toBe(BTC);
+    expect(body.range).toBe('1d');
+    expect(body.candles).toHaveLength(2);
+    expect(body.candles[0]).toMatchObject({ open: '99000', high: '100500', low: '98800', close: '100000' });
+    const read = venue.candleReads.at(-1);
+    expect(read).toMatchObject({ venue: 'venue:hyperliquid', network: 'mainnet', market: BTC, interval: '15m' });
+    expect((read?.to ?? 0) - (read?.from ?? 0)).toBe(86_400_000);
+    expect((read?.to ?? 1) % 900_000).toBe(0);
+    expectStatus(await alice.client.get(url), 200);
+    expect(venue.candleReads).toHaveLength(before + 1);
+    expectStatus(await alice.client.get(url.replace('range=1d', 'range=1m')), 200);
+    expect(venue.candleReads.at(-1)?.interval).toBe('4h');
+    const unknown = await alice.client.get(
+      `${hyperliquid()}/candles?market=${encodeURIComponent('venue:hyperliquid/perp:NOPE')}&range=1d`,
+    );
+    expect(errorCode(unknown)).toBe('NOT_FOUND');
+    expectStatus(await alice.client.get(url.replace('range=1d', 'range=5y')), 400);
+    expect(errorCode(await stranger.get(url))).toBe('NOT_FOUND');
   });
 
   it('asks to enable trading first, and a fresh passkey check for every order', async () => {

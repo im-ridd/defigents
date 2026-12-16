@@ -7,6 +7,7 @@ import {
   type TransferStatus,
   type VenueAccounts,
   type VenueAdapter,
+  type VenueCandles,
 } from '@defigents/core';
 import {
   AGENTS_JOB,
@@ -19,7 +20,7 @@ import {
 } from '@defigents/jobs';
 import type { Job } from 'bullmq';
 import { chainTransactionStatus, prepareSwap, quoteSwap, type SwapJobDeps } from './swap-jobs.ts';
-import { readVenueAccount, readVenueMarkets, submitVenueAction } from './venue-account-jobs.ts';
+import { readVenueAccount, readVenueCandles, readVenueMarkets, submitVenueAction } from './venue-account-jobs.ts';
 
 /**
  * Transfers of managed wallets (Agents 2, ADR 0039) on the worker's side: it holds the RPC keys, so
@@ -59,6 +60,8 @@ export interface AgentsJobDeps extends TransferJobDeps {
   readonly venueAccounts: readonly VenueAccounts[];
   /** Venues' markets (Agents 3-6b), one adapter per venue and network. */
   readonly venues: readonly VenueAdapter[];
+  /** Venues' candles (Agents 3-10c), one adapter per venue and network. */
+  readonly venueCandles: readonly VenueCandles[];
   /** Swap routes and the chains' calls (Agents 3-8). */
   readonly swaps: Omit<SwapJobDeps, 'transfers'>;
 }
@@ -175,6 +178,8 @@ export function createAgentsProcessor(deps: AgentsJobDeps): (job: Job) => Promis
         return readVenueAccount(deps.venueAccounts, job.data);
       case AGENTS_JOB.readVenueMarkets:
         return readVenueMarkets(deps.venues, job.data);
+      case AGENTS_JOB.readVenueCandles:
+        return readVenueCandles(deps.venueCandles, job.data);
       case AGENTS_JOB.quoteSwap:
         return quoteSwap({ ...deps.swaps, transfers: deps.providers }, job.data);
       case AGENTS_JOB.prepareSwap:

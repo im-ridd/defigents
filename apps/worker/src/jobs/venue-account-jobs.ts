@@ -1,9 +1,17 @@
-import { VenueRefusedError, type VenueAccounts, type VenueAdapter } from '@defigents/core';
+import {
+  VenueRefusedError,
+  type AssetId,
+  type VenueAccounts,
+  type VenueAdapter,
+  type VenueCandles,
+} from '@defigents/core';
 import {
   readVenueAccountData,
+  readVenueCandlesData,
   readVenueMarketsData,
   submitVenueActionData,
   type ReadVenueAccountResult,
+  type ReadVenueCandlesResult,
   type ReadVenueMarketsResult,
   type SubmitVenueActionResult,
 } from '@defigents/jobs';
@@ -84,6 +92,31 @@ export async function readVenueMarkets(
       minNotional: i.minNotional,
       maxLeverage: i.maxLeverage,
       mark: byMarket.get(i.market) ?? null,
+    })),
+  };
+}
+
+/** A market's candles (Agents 3-10c): the chart of the trade ticket. */
+export async function readVenueCandles(
+  sources: readonly VenueCandles[],
+  data: unknown,
+): Promise<ReadVenueCandlesResult> {
+  const request = readVenueCandlesData.parse(data);
+  const source = sources.find((s) => s.venue === request.venue && s.network === request.network);
+  if (!source) throw new Error(`no candles for ${request.venue} on ${request.network}`);
+  const candles = await source.candles({
+    market: request.market as AssetId,
+    interval: request.interval,
+    from: new Date(request.from),
+    to: new Date(request.to),
+  });
+  return {
+    candles: candles.map((c) => ({
+      start: c.start.getTime(),
+      open: c.open,
+      high: c.high,
+      low: c.low,
+      close: c.close,
     })),
   };
 }

@@ -1,7 +1,14 @@
 'use client';
 
-import type { PlaceOrderBody, TradeOrderView, VenueMarketsResponse, VenueMarketView } from '@defigents/api-contract';
-import { useState, type JSX } from 'react';
+import type {
+  PlaceOrderBody,
+  TradeOrderView,
+  VenueCandlesRange,
+  VenueCandlesResponse,
+  VenueMarketsResponse,
+  VenueMarketView,
+} from '@defigents/api-contract';
+import { useCallback, useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Badge, Button, cn, Field, ShowMore, Toggle } from '@/components/ui.tsx';
 import { formatAmount, formatPrice, formatTime, formatUsd } from '@/lib/format.ts';
@@ -26,8 +33,11 @@ import {
   type TicketDraft,
   type TicketEstimate,
 } from '@/lib/trade.ts';
+import type { ChartLevel } from '@/lib/price-chart.ts';
 import { maxTicketValue, ticketOutcome, type TicketOutcome } from '@/lib/ticket-outcome.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { ExitFields } from './exits.tsx';
+import { PriceChart } from './price-chart.tsx';
 import { SELECT } from './parts.tsx';
 
 type SizeUnit = 'usdc' | 'coin';
@@ -303,6 +313,43 @@ function PriceFields({
   );
 }
 
+/** Reads a market's candles for a range: the API's call, bound to the wallet. */
+export type LoadCandles = (market: string, range: VenueCandlesRange) => Promise<VenueCandlesResponse>;
+
+/** The order's lines on the chart: where it starts, its take profits, its stop and its liquidation. */
+function levelsOf(entry: number | null, limit: boolean, outcome: TicketOutcome | null): ChartLevel[] {
+  const levels: ChartLevel[] = [];
+  if (entry !== null) levels.push({ kind: 'entry', label: limit ? 'Limit' : 'Entry', price: entry });
+  if (!outcome) return levels;
+  const many = outcome.takeProfits.length > 1;
+  outcome.takeProfits.forEach((step, i) => {
+    levels.push({ kind: 'take-profit', label: many ? `TP ${String(i + 1)}` : 'TP', price: step.price });
+  });
+  if (outcome.stop) levels.push({ kind: 'stop', label: 'SL', price: outcome.stop.price });
+  if (outcome.liquidation !== null) levels.push({ kind: 'liquidation', label: 'Liq.', price: outcome.liquidation });
+  return levels;
+}
+
+function TicketChart({
+  market,
+  levels,
+  loadCandles,
+}: Readonly<{ market: string; levels: readonly ChartLevel[]; loadCandles: LoadCandles }>): JSX.Element {
+  const [range, setRange] = useState<VenueCandlesRange>('1d');
+  const load = useCallback(() => loadCandles(market, range), [loadCandles, market, range]);
+  const candles = useApiData(load, cacheKey('hyperliquid-candles', market, range));
+  return (
+    <PriceChart
+      candles={candles.data?.candles}
+      levels={levels}
+      range={range}
+      busy={candles.data === undefined && candles.error === undefined}
+      failed={candles.error !== undefined}
+      onRange={setRange}
+    />
+  );
+}
+
 function positiveOrNull(value: string | null): number | null {
   const number = Number(value);
   return value !== null && Number.isFinite(number) && number > 0 ? number : null;
@@ -316,10 +363,12 @@ function positiveOrNull(value: string | null): number | null {
 export function TradeSheet({
   markets,
   free,
+  loadCandles,
   onClose,
   onPlace,
 }: Readonly<{
   markets: VenueMarketsResponse;
+  loadCandles: LoadCandles;
   /** The account's free margin (withdrawable), in USDC; null while unknown. */
   free: string | null;
   onClose: () => void;
@@ -357,6 +406,7 @@ export function TradeSheet({
   const problem = ticketProblem(draft, market, estimate, markets.maxOrderNotional);
   // Where the position starts: the limit, or the mark for a market order.
   const reference = form.type === 'limit' ? positiveOrNull(form.price) : positiveOrNull(market.mark);
+  const outcome = reference === null ? null : ticketOutcome(draft, reference, market.maxLeverage);
   const submit = (): void => {
     const body = bodyOf(form, draft, market);
     if (body === null) return;
@@ -381,6 +431,11 @@ export function TradeSheet({
             const chosen = markets.markets.find((m) => m.market === next);
             patch({ market: next, leverage: Math.min(form.leverage, chosen?.maxLeverage ?? 1) });
           }}
+        />
+        <TicketChart
+          market={form.market}
+          levels={levelsOf(reference, form.type === 'limit', outcome)}
+          loadCandles={loadCandles}
         />
         <div className="flex flex-wrap gap-2">
           <Toggle
@@ -420,13 +475,7 @@ export function TradeSheet({
             setForm((previous) => ({ ...previous, exits: { ...previous.exits, ...change } }));
           }}
         />
-        <Summary
-          estimate={estimate}
-          outcome={reference === null ? null : ticketOutcome(draft, reference, market.maxLeverage)}
-          coin={coin}
-          size={size}
-          maxValue={markets.maxOrderNotional}
-        />
+        <Summary estimate={estimate} outcome={outcome} coin={coin} size={size} maxValue={markets.maxOrderNotional} />
         {typed && problem ? <Alert tone="warning">{problem}</Alert> : null}
         {error ? <Alert tone="error">{error}</Alert> : null}
         <Button

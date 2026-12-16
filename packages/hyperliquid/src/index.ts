@@ -16,3 +16,4 @@ export { HyperliquidMarket, MARKET_COINS, type HyperliquidMarketOptions } from '
 export { HYPERLIQUID_WEIGHT_PER_MINUTE, WeightBudget } from './weight.ts';
 export { HYPERLIQUID_FEATURES, HyperliquidVenue, type HyperliquidVenueOptions } from './venue.ts';
 export { HYPERLIQUID_WS_URLS, HyperliquidMarketStream, type HyperliquidMarketStreamOptions } from './stream.ts';
+export { HyperliquidCandles, type HyperliquidCandlesOptions } from './candles.ts';

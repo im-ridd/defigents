@@ -1,10 +1,13 @@
 import {
   AGENTS_JOB,
   readVenueAccountResult,
+  readVenueCandlesResult,
   readVenueMarketsResult,
   submitVenueActionResult,
   type ReadVenueAccountData,
   type ReadVenueAccountResult,
+  type ReadVenueCandlesData,
+  type ReadVenueCandlesResult,
   type ReadVenueMarketsData,
   type ReadVenueMarketsResult,
   type SubmitVenueActionData,
@@ -25,6 +28,8 @@ export interface VenueGateway {
   submit(data: SubmitVenueActionData): Promise<SubmitVenueActionResult | undefined>;
   /** The venue's markets and their marks (Agents 3-6b); throws `VenueUnavailableError` like `account`. */
   markets(data: ReadVenueMarketsData): Promise<ReadVenueMarketsResult>;
+  /** A market's candles (Agents 3-10c); throws `VenueUnavailableError` like `account`. */
+  candles(data: ReadVenueCandlesData): Promise<ReadVenueCandlesResult>;
 }
 
 export class QueueVenueGateway implements VenueGateway {
@@ -56,6 +61,16 @@ export class QueueVenueGateway implements VenueGateway {
     }
   }
 
+  async candles(data: ReadVenueCandlesData): Promise<ReadVenueCandlesResult> {
+    try {
+      return readVenueCandlesResult.parse(
+        await askWorker(this.#queue, this.#events, AGENTS_JOB.readVenueCandles, data),
+      );
+    } catch (error) {
+      throw new VenueUnavailableError(undefined, { cause: error });
+    }
+  }
+
   async submit(data: SubmitVenueActionData): Promise<SubmitVenueActionResult | undefined> {
     try {
       return submitVenueActionResult.parse(
@@ -72,4 +87,5 @@ export const noVenueGateway: VenueGateway = {
   account: () => Promise.reject(new VenueUnavailableError()),
   submit: () => Promise.resolve(undefined),
   markets: () => Promise.reject(new VenueUnavailableError()),
+  candles: () => Promise.reject(new VenueUnavailableError()),
 };

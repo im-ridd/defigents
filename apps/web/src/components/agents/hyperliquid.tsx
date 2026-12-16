@@ -29,7 +29,7 @@ import { GLASS } from './look.tsx';
 import { ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
 import { ProtectSheet } from './exits.tsx';
 import { PositionCard, type PositionActions } from './position-card.tsx';
-import { OrdersList, TradeSheet } from './trade.tsx';
+import { OrdersList, TradeSheet, type LoadCandles } from './trade.tsx';
 import { TransferSheet } from './venue-transfer.tsx';
 
 /** USDC on Hyperliquid and on Arbitrum. */
@@ -470,6 +470,7 @@ interface SheetHandlers {
   place: (body: PlaceOrderBody) => Promise<void>;
   saveGuard: (body: LiquidationGuardBody) => Promise<void>;
   protect: (body: ProtectPositionBody) => Promise<void>;
+  candles: LoadCandles;
 }
 
 /** The card's sheets: one open at a time. */
@@ -523,6 +524,7 @@ function CardSheets({
       <TradeSheet
         markets={markets.data}
         free={account?.withdrawable ?? null}
+        loadCandles={handlers.candles}
         onClose={onClose}
         onPlace={handlers.place}
       />
@@ -631,6 +633,10 @@ export function HyperliquidCard({
     setOpen(null);
     await guard.reload();
   };
+  const candles = useCallback<LoadCandles>(
+    (market, range) => api.hyperliquidCandles(tenantId, wallet.id, market, range),
+    [tenantId, wallet.id],
+  );
   const openTrade = (): void => {
     setOpen('trade');
     void markets.reload();
@@ -689,7 +695,7 @@ export function HyperliquidCard({
           setOpen(null);
           setProtecting(null);
         }}
-        handlers={{ move, transfer, place, saveGuard, protect }}
+        handlers={{ move, transfer, place, saveGuard, protect, candles }}
       />
     </section>
   );

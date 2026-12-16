@@ -21,6 +21,8 @@ const WEIGHT_LIGHT = 2;
 const WEIGHT_DEFAULT = 20;
 /** Fill lists add 1 weight per 20 items returned. */
 const ITEMS_PER_EXTRA_WEIGHT = 20;
+/** Candle lists add 1 weight per 60 items returned. */
+const CANDLES_PER_EXTRA_WEIGHT = 60;
 
 const DECIMAL_TEXT = /^-?\d+(?:\.\d+)?$/;
 /** Hyperliquid sends numbers as decimal strings; some fields come as JSON numbers. */
@@ -61,6 +63,16 @@ const SpotStateSchema = z.object({
   balances: z.array(z.object({ coin: z.string(), total: Dec, hold: Dec.nullish() })),
 });
 export type RawSpotState = z.infer<typeof SpotStateSchema>;
+
+/** One candle: its start (`t`, milliseconds) and its prices as decimal strings. */
+const CandleSchema = z.object({
+  t: z.number().int().nonnegative(),
+  o: Dec,
+  h: Dec,
+  l: Dec,
+  c: Dec,
+});
+export type RawCandle = z.infer<typeof CandleSchema>;
 
 const FillSchema = z.object({
   coin: z.string(),
@@ -273,6 +285,17 @@ export class HyperliquidApi {
     );
     this.#budget.charge(Math.floor(fills.length / ITEMS_PER_EXTRA_WEIGHT));
     return fills;
+  }
+
+  /** A perp's candles between two times (milliseconds), oldest first: at most the last 5000. */
+  async candles(coin: string, interval: string, startTime: number, endTime: number): Promise<RawCandle[]> {
+    const candles = await this.#call(
+      { type: 'candleSnapshot', req: { coin, interval, startTime, endTime } },
+      WEIGHT_DEFAULT,
+      z.array(CandleSchema),
+    );
+    this.#budget.charge(Math.floor(candles.length / CANDLES_PER_EXTRA_WEIGHT));
+    return candles;
   }
 
   meta(): Promise<RawMeta> {

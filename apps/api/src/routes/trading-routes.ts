@@ -9,6 +9,8 @@ import {
   protectPositionBody,
   tradeOrderParams,
   tradeOrdersResponse,
+  venueCandlesQuery,
+  venueCandlesResponse,
   venueMarketsResponse,
 } from '@defigents/api-contract';
 import type { FastifyInstance } from 'fastify';
@@ -34,6 +36,19 @@ export function registerTradingRoutes(
     `${hyperliquid}/markets`,
     { schema: { tags, params: managedWalletParams, response: { 200: venueMarketsResponse } } },
     (request) => trading.markets(requireSession(request), request.params.tenantId, request.params.walletId),
+  );
+  typed.get(
+    `${hyperliquid}/candles`,
+    {
+      schema: {
+        tags,
+        params: managedWalletParams,
+        querystring: venueCandlesQuery,
+        response: { 200: venueCandlesResponse },
+      },
+    },
+    (request) =>
+      trading.candles(requireSession(request), request.params.tenantId, request.params.walletId, request.query),
   );
   typed.get(
     `${hyperliquid}/orders`,

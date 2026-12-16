@@ -10,6 +10,9 @@ import type {
   ProtectPositionBody,
   TradeOrdersResponse,
   VenueMarketsResponse,
+  VenueCandlesQuery,
+  VenueCandlesRange,
+  VenueCandlesResponse,
 } from '@defigents/api-contract';
 import {
   buildTicket,
@@ -61,7 +64,7 @@ export interface TradingServiceDeps {
   readonly agents: Pick<AgentsRepository, 'wallet' | 'activation' | 'setWorkspacePaused'>;
   readonly access: AgentsAccess;
   readonly signer: Pick<Signer, 'venueTradingAddress'>;
-  readonly gateway: Pick<VenueGateway, 'markets' | 'account'>;
+  readonly gateway: Pick<VenueGateway, 'markets' | 'account' | 'candles'>;
   readonly waker: EngineWaker;
   readonly network: 'mainnet' | 'testnet';
   readonly now?: () => Date;
@@ -73,6 +76,17 @@ const MAX_LEVERAGE = 20;
 /** A one-time mandate lives long enough for the engine to send the order, not longer. */
 const MANDATE_TTL_MS = 10 * 60_000;
 const MARKETS_CACHE_MS = 5000;
+/** A chart is read again at most this often, whoever asks. */
+const CANDLES_CACHE_MS = 30_000;
+const MINUTE_MS = 60_000;
+/** Each range of the ticket's chart: its width of candle and how far back it goes (Agents 3-10c). */
+const CANDLE_RANGES: Readonly<
+  Record<VenueCandlesRange, { interval: '15m' | '1h' | '4h'; stepMs: number; spanMs: number }>
+> = {
+  '1d': { interval: '15m', stepMs: 15 * MINUTE_MS, spanMs: 1440 * MINUTE_MS },
+  '1w': { interval: '1h', stepMs: 60 * MINUTE_MS, spanMs: 7 * 1440 * MINUTE_MS },
+  '1m': { interval: '4h', stepMs: 240 * MINUTE_MS, spanMs: 30 * 1440 * MINUTE_MS },
+};
 const VENUE_NAME = 'Hyperliquid';
 /** An ended flatten stays in the orders' answer this long, so the page can say how it went. */
 const FLATTEN_SHOWN_MS = 3_600_000;
@@ -152,6 +166,7 @@ export class TradingService {
   readonly #deps: TradingServiceDeps;
   readonly #now: () => Date;
   #markets: { at: number; result: ReadVenueMarketsResult } | undefined;
+  readonly #candles = new Map<string, { at: number; response: VenueCandlesResponse }>();
 
   constructor(deps: TradingServiceDeps) {
     this.#deps = deps;
@@ -178,6 +193,48 @@ export class TradingService {
       maxLeverage: MAX_LEVERAGE,
       slippageBps: DEFAULT_TICKET_OPTIONS.slippageBps,
     };
+  }
+
+  /** A listed market's candles for the ticket's chart, shared by everyone for half a minute. */
+  async candles(
+    session: SessionContext,
+    tenantId: string,
+    walletId: string,
+    query: VenueCandlesQuery,
+  ): Promise<VenueCandlesResponse> {
+    await this.#deps.access.member(session, tenantId);
+    await this.#wallet({ tenantId, userId: session.userId }, walletId);
+    const { markets } = await this.#readMarkets();
+    if (!markets.some((m) => m.asset === query.market)) {
+      throw new NotFoundError('This market is not traded on Hyperliquid');
+    }
+    const key = `${query.market} ${query.range}`;
+    const now = this.#now().getTime();
+    const cached = this.#candles.get(key);
+    if (cached && now - cached.at < CANDLES_CACHE_MS) return cached.response;
+    const { interval, stepMs, spanMs } = CANDLE_RANGES[query.range];
+    const to = Math.floor(now / stepMs) * stepMs;
+    const { candles } = await this.#deps.gateway.candles({
+      venue: HYPERLIQUID,
+      network: this.#deps.network,
+      market: query.market,
+      interval,
+      from: to - spanMs,
+      to,
+    });
+    const response: VenueCandlesResponse = {
+      market: query.market,
+      range: query.range,
+      candles: candles.map((c) => ({
+        ts: new Date(c.start).toISOString(),
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close,
+      })),
+    };
+    this.#candles.set(key, { at: now, response });
+    return response;
   }
 
   async orders(session: SessionContext, tenantId: string, walletId: string): Promise<TradeOrdersResponse> {

@@ -59,6 +59,7 @@ import type {
   SwapRouteProvider,
   VenueAccounts,
   VenueAdapter,
+  VenueCandles,
   VaultListProvider,
 } from '@defigents/core';
 import { CEX_NAMESPACE, cexChainId, evmChainId, exchangeOfAddress } from '@defigents/core';
@@ -155,6 +156,7 @@ import {
   HYPERLIQUID_WEIGHT_PER_MINUTE,
   HyperliquidAccounts,
   HyperliquidApi,
+  HyperliquidCandles,
   HyperliquidExchange,
   HyperliquidLeaderboard,
   HyperliquidVaults,
@@ -393,6 +395,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly venueAccounts: readonly VenueAccounts[];
   /** Venues' markets for manual orders (Agents 3-6b); orders themselves go through the engine. */
   readonly venues: readonly VenueAdapter[];
+  /** Venues' candles for the trade ticket's chart (Agents 3-10c). */
+  readonly venueCandles: readonly VenueCandles[];
   /** Transaction history, in order of preference (ADR 0017). */
   readonly history: readonly HistoryProvider[];
   /** Past daily prices, in order of preference (block 4d). */
@@ -803,7 +807,7 @@ const WORKER_HYPERLIQUID_WEIGHT = HYPERLIQUID_WEIGHT_PER_MINUTE - 300;
  */
 function hyperliquidAdapters(ctx: BuildContext): Pick<
   WorkerServices,
-  'perpAccounts' | 'traderLeaderboard' | 'vaults' | 'venueAccounts' | 'venues'
+  'perpAccounts' | 'traderLeaderboard' | 'vaults' | 'venueAccounts' | 'venues' | 'venueCandles'
 > & {
   market: MarketMetricsProvider;
 } {
@@ -838,6 +842,10 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<
     market: new HyperliquidMarket({ id: 'hyperliquid-market', api, clock: ctx.clock }),
     venueAccounts: [accounts('mainnet', api), accounts('testnet', testnet)],
     venues: [venue('mainnet', api), venue('testnet', testnet)],
+    venueCandles: [
+      new HyperliquidCandles({ id: 'hyperliquid-candles-mainnet', network: 'mainnet', api }),
+      new HyperliquidCandles({ id: 'hyperliquid-candles-testnet', network: 'testnet', api: testnet }),
+    ],
   };
 }
 

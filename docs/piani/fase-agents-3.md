@@ -333,7 +333,13 @@
     - ✅ **3-10b** (2026-12-16, non ancora in produzione): biglietto con PnL di ogni TP e dello stop dal prezzo
       d'entrata (limit o mark), rischio/rendimento, liquidazione stimata (margine isolato, mantenimento a metà
       del margine iniziale alla leva massima del mercato, come Hyperliquid), "Up to" e **Max** col margine
-      libero alla leva scelta (1% tenuto per commissioni e movimento), tetto della piattaforma incluso. 3-10c: candele di Hyperliquid (adapter, API) e grafico a linee nel biglietto.
+      libero alla leva scelta (1% tenuto per commissioni e movimento), tetto della piattaforma incluso.
+    - ✅ **3-10c** (2026-12-16, non ancora in produzione): grafico del prezzo nel biglietto (1D in candele da 15
+      minuti, 1W da un'ora, 1M da 4 ore) con le linee di entrata o limit, TP, SL e liquidazione; una linea lontana
+      dai prezzi resta sul bordo con una freccia invece di schiacciare il grafico. Candele del perp lette da
+      Hyperliquid (`candleSnapshot`) con la capacità `VenueCandles` in `core`, adapter `HyperliquidCandles` con
+      fixture registrate e contract test, job del worker `read-venue-candles`, API
+      `GET /venues/hyperliquid/candles?market=&range=` (solo mercati quotati, mezzo minuto di cache condivisa).
 11. **3-11 — Documenti, deploy e prova.** README, STATO, ADR 0042 accettato con le note di ciò che è cambiato
     strada facendo; prova dell'utente con pochi dollari: un perp con stop e trailing, uno swap con uno stop.
 

@@ -165,6 +165,7 @@ async function main(): Promise<void> {
       providers: services.transfers,
       venueAccounts: services.venueAccounts,
       venues: services.venues,
+      venueCandles: services.venueCandles,
       swaps: { routes: services.swapRoutes, calls: services.calls, now: () => new Date() },
       store: new PostgresOperationStore(database.db),
       schedule: async (data, delay) => {

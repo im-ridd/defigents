@@ -7,10 +7,11 @@ import {
   type VenueAccountOverview,
   type Instrument,
   type VenueAccounts,
+  type VenueCandleRequest,
 } from '@defigents/core';
 import { ProviderError } from '@defigents/providers';
 import { describe, expect, it } from 'vitest';
-import { readVenueAccount, readVenueMarkets, submitVenueAction } from './venue-account-jobs.ts';
+import { readVenueAccount, readVenueCandles, readVenueMarkets, submitVenueAction } from './venue-account-jobs.ts';
 
 const ACCOUNT = '0x00000000000000000000000000000000000000aa';
 const signed = {
@@ -148,5 +149,43 @@ describe('venue markets job', () => {
       expect.objectContaining({ symbol: 'QUIET', venueRef: '7', mark: null }),
     ]);
     await expect(readVenueMarkets([], { venue: HYPERLIQUID, network: 'mainnet' })).rejects.toThrow(/no venue adapter/u);
+  });
+});
+
+describe('read-venue-candles (3-10c)', () => {
+  it("reads a market's candles from the adapter of its venue and network, as numbers of milliseconds", async () => {
+    const asked: VenueCandleRequest[] = [];
+    const source = {
+      id: 'candles',
+      venue: HYPERLIQUID,
+      network: 'mainnet' as const,
+      maxCandles: 5000,
+      candles: (request: VenueCandleRequest) => {
+        asked.push(request);
+        return Promise.resolve([
+          {
+            start: new Date(900_000),
+            open: decimal('1'),
+            high: decimal('2'),
+            low: decimal('0.5'),
+            close: decimal('1.5'),
+          },
+        ]);
+      },
+    };
+    const market = perpAssetId(HYPERLIQUID, 'BTC');
+    const read = await readVenueCandles([source], {
+      venue: HYPERLIQUID,
+      network: 'mainnet',
+      market,
+      interval: '15m',
+      from: 0,
+      to: 1_800_000,
+    });
+    expect(read.candles).toEqual([{ start: 900_000, open: '1', high: '2', low: '0.5', close: '1.5' }]);
+    expect(asked).toEqual([{ market, interval: '15m', from: new Date(0), to: new Date(1_800_000) }]);
+    await expect(
+      readVenueCandles([source], { venue: HYPERLIQUID, network: 'testnet', market, interval: '1h', from: 0, to: 1 }),
+    ).rejects.toThrow(/no candles/u);
   });
 });

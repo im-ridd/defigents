@@ -6,6 +6,8 @@ import type {
   PrepareTransferResult,
   ReadVenueAccountData,
   ReadVenueAccountResult,
+  ReadVenueCandlesData,
+  ReadVenueCandlesResult,
   ReadVenueMarketsData,
   ReadVenueMarketsResult,
   VenueMarketResult,
@@ -103,6 +105,20 @@ export class FakeVenueGateway implements VenueGateway {
     if (this.down) return Promise.reject(new VenueUnavailableError());
     this.marketReads.push(data);
     return Promise.resolve({ markets: this.listed });
+  }
+
+  readonly candleReads: ReadVenueCandlesData[] = [];
+
+  candles(data: ReadVenueCandlesData): Promise<ReadVenueCandlesResult> {
+    if (this.down) return Promise.reject(new VenueUnavailableError());
+    this.candleReads.push(data);
+    const step = (data.to - data.from) / 2;
+    return Promise.resolve({
+      candles: [
+        { start: data.from, open: '99000', high: '100500', low: '98800', close: '100000' },
+        { start: data.from + step, open: '100000', high: '101000', low: '99500', close: '100800' },
+      ],
+    });
   }
 
   account(data: ReadVenueAccountData): Promise<ReadVenueAccountResult> {
