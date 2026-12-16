@@ -70,6 +70,42 @@ export interface TradingOrderAlert {
   };
 }
 
+/**
+ * A flatten of a managed wallet ended (Agents 3-7b): every order cancelled and every position closed,
+ * or given up with the reason. A flatten with nothing to close is not told.
+ */
+export interface TradingFlattenAlert {
+  readonly kind: 'agents.trading.flatten';
+  readonly data: {
+    readonly wallet: string;
+    readonly venue: string;
+    readonly outcome: 'done' | 'failed';
+    /** Positions closed. */
+    readonly closed: number;
+    readonly reason: string | null;
+  };
+}
+
+/**
+ * A position of a managed wallet is near its liquidation price (Agents 3-7b): first a warning, then
+ * a reduction by the liquidation guard.
+ */
+export interface LiquidationAlert {
+  readonly kind: 'agents.trading.liquidation';
+  readonly data: {
+    readonly wallet: string;
+    readonly venue: string;
+    /** `BTC`. */
+    readonly market: string;
+    readonly side: 'long' | 'short';
+    /** How far the mark is from the liquidation price, in percent (`4.8`). */
+    readonly distance: string;
+    readonly liquidationPrice: string;
+    /** The size the guard is closing now; null for the warning. */
+    readonly reduced: string | null;
+  };
+}
+
 /** Why the signer cannot sign (ADR 0041): every bot is stopped until the operator acts. */
 export type SignerTrouble = 'locked' | 'uninitialized' | 'unreachable';
 
@@ -100,6 +136,8 @@ export type Alert =
   | PauseChangedAlert
   | ForeignTradingAlert
   | TradingOrderAlert
+  | TradingFlattenAlert
+  | LiquidationAlert
   | SignerLockedAlert
   | JobFailingAlert
   | ProviderQuotaAlert;
@@ -110,6 +148,8 @@ export const ALERT_KINDS: readonly AlertKind[] = [
   'agents.pause.changed',
   'agents.trading.foreign',
   'agents.trading.order',
+  'agents.trading.flatten',
+  'agents.trading.liquidation',
   'operator.signer.locked',
   'operator.job.failing',
   'operator.provider.quota',
@@ -150,6 +190,27 @@ function pauseLines({ paused, workspace, wallet, channel }: PauseChangedAlert['d
   return [headline, `In ${escapeHtml(workspace)}${from}.`];
 }
 
+function flattenLines({ wallet, venue, outcome, closed, reason }: TradingFlattenAlert['data']): readonly string[] {
+  const e = escapeHtml;
+  const positions = closed === 1 ? '1 position' : `${closed} positions`;
+  if (outcome === 'done') {
+    return [`<b>🧯 Wallet ${e(wallet)} is flat</b>`, `On ${e(venue)}: orders cancelled, ${positions} closed.`];
+  }
+  return [
+    `<b>⚠️ Flatten of wallet ${e(wallet)} did not finish</b>`,
+    `On ${e(venue)}: ${e(reason ?? 'positions are still open')}. Check the wallet and close what is left.`,
+  ];
+}
+
+function liquidationLines(data: LiquidationAlert['data']): readonly string[] {
+  const e = escapeHtml;
+  const { wallet, venue, market, side, distance, liquidationPrice, reduced } = data;
+  const position = `${side === 'long' ? 'Long' : 'Short'} ${e(market)} of wallet ${e(wallet)}`;
+  const where = `On ${e(venue)}: ${e(distance)}% from the liquidation price (${e(liquidationPrice)}).`;
+  if (reduced === null) return [`<b>⚠️ ${position} is near liquidation</b>`, where];
+  return [`<b>🛟 ${position}: the guard is closing ${e(reduced)} ${e(market)}</b>`, where];
+}
+
 /** The message's lines; every fact that comes from data is escaped here. */
 function lines(alert: Alert): readonly string[] {
   const e = escapeHtml;
@@ -174,6 +235,10 @@ function lines(alert: Alert): readonly string[] {
         `New order from wallet ${e(wallet)}, worth up to ${e(notional)} USDC. If you did not place it, pause Agents.`,
       ];
     }
+    case 'agents.trading.flatten':
+      return flattenLines(alert.data);
+    case 'agents.trading.liquidation':
+      return liquidationLines(alert.data);
     case 'operator.signer.locked':
       return SIGNER_TROUBLE[alert.data.state];
     case 'operator.job.failing': {

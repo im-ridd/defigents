@@ -386,6 +386,8 @@ export {
   type JobFailingAlert,
   type ForeignTradingAlert,
   type TradingOrderAlert,
+  type TradingFlattenAlert,
+  type LiquidationAlert,
   type PauseChangedAlert,
   type PauseChannel,
   type ProviderQuotaAlert,
@@ -486,6 +488,23 @@ export {
   type ManagedState,
   type ManagedStep,
 } from './trading/managed.ts';
+export {
+  checkGuard,
+  closingIntent,
+  DEFAULT_GUARD_OPTIONS,
+  DEFAULT_LIQUIDATION_GUARD,
+  guardStep,
+  InvalidGuardError,
+  LIQUIDATION_GUARD_BOUNDS,
+  liquidationDistanceBps,
+  loosensGuard,
+  reductionSize,
+  wholePosition,
+  type GuardContext,
+  type GuardOptions,
+  type GuardStep,
+  type LiquidationGuard,
+} from './trading/emergency.ts';
 export {
   minimumBuy,
   needsMandate,

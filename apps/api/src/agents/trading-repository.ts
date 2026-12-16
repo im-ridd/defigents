@@ -1,5 +1,12 @@
-import type { TradeOrderView } from '@defigents/api-contract';
-import { decimal, type OrderIntent, type OrderMandate, type TradingOrderAlert } from '@defigents/core';
+import type { FlattenView, TradeOrderView } from '@defigents/api-contract';
+import {
+  decimal,
+  DEFAULT_LIQUIDATION_GUARD,
+  type LiquidationGuard,
+  type OrderIntent,
+  type OrderMandate,
+  type TradingOrderAlert,
+} from '@defigents/core';
 import {
   raiseAlert,
   recordAudit,
@@ -9,9 +16,9 @@ import {
   type Database,
   type TenantContext,
 } from '@defigents/db';
-import { and, desc, eq, inArray, isNotNull, isNull, not, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, not, or, sql } from 'drizzle-orm';
 
-const { tradeMandates, tradeOrders } = schema;
+const { tradeMandates, tradeOrders, tradeFlattens, liquidationGuards, managedWallets } = schema;
 
 /**
  * Orders of managed wallets as the API writes them (Agents 3-6b): the intent, once; the engine
@@ -19,6 +26,21 @@ const { tradeMandates, tradeOrders } = schema;
  */
 
 type OrderRow = typeof tradeOrders.$inferSelect;
+type FlattenRow = typeof tradeFlattens.$inferSelect;
+
+/** What a flatten request is about: one wallet, or every active one of the workspace (Flatten all). */
+export interface FlattenAsk {
+  readonly walletId: string | null;
+  readonly venue: string;
+  readonly network: 'mainnet' | 'testnet';
+  readonly audit: AuditEvent;
+}
+
+/** The guard as stored, and whether it is still the defaults (no row). */
+export interface StoredGuard {
+  readonly guard: LiquidationGuard;
+  readonly defaults: boolean;
+}
 
 /** One order to write: its id (the venue's client id comes from it) and what it asks. */
 export interface NewTradeOrder {
@@ -120,10 +142,24 @@ export function tradeOrderView(row: OrderRow): TradeOrderView {
     status: row.status as TradeOrderView['status'],
     reason: row.reason,
     cancelRequested: row.cancelRequestedAt !== null,
+    origin: row.origin === 'flatten' || row.origin === 'guard' ? row.origin : 'user',
     sendMs: between(row.submittedAt, row.answeredAt),
     triggerMs: between(row.triggeredAt, row.submittedAt),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function flattenView(row: FlattenRow): FlattenView {
+  return {
+    id: row.id,
+    scope: row.scope === 'all' ? 'all' : 'wallet',
+    status: row.status === 'done' || row.status === 'failed' ? row.status : 'open',
+    positions: row.positions,
+    closes: row.closes,
+    reason: row.reason,
+    requestedAt: row.requestedAt.toISOString(),
+    finishedAt: row.finishedAt?.toISOString() ?? null,
   };
 }
 
@@ -207,7 +243,13 @@ export class TradingRepository {
         .where(
           and(
             eq(tradeOrders.walletId, walletId),
-            not(and(isNotNull(tradeOrders.triggeredAt), eq(tradeOrders.status, 'cancelled')) ?? sql`false`),
+            not(
+              and(
+                isNotNull(tradeOrders.triggeredAt),
+                eq(tradeOrders.status, 'cancelled'),
+                eq(tradeOrders.origin, 'user'),
+              ) ?? sql`false`,
+            ),
           ),
         )
         .orderBy(desc(tradeOrders.createdAt), desc(tradeOrders.id))
@@ -252,6 +294,98 @@ export class TradingRepository {
         .returning();
       if (rows.length > 0) await recordAudit(tx, ctx, audit);
       return rows;
+    });
+  }
+
+  /**
+   * Asks the engine to flatten one wallet, or every active one (Flatten all), with the audit in the
+   * same transaction. A wallet already being flattened keeps its open request. The open requests.
+   */
+  async flatten(ctx: TenantContext, ask: FlattenAsk): Promise<FlattenRow[]> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const wallets = await tx
+        .select({ id: managedWallets.id })
+        .from(managedWallets)
+        .where(
+          and(
+            eq(managedWallets.state, 'active'),
+            isNotNull(managedWallets.evmAddress),
+            ...(ask.walletId === null ? [] : [eq(managedWallets.id, ask.walletId)]),
+          ),
+        );
+      if (wallets.length === 0) return [];
+      const ids = wallets.map((w) => w.id);
+      await tx
+        .insert(tradeFlattens)
+        .values(
+          ids.map((walletId) => ({
+            tenantId: ctx.tenantId,
+            walletId,
+            venue: ask.venue,
+            network: ask.network,
+            scope: ask.walletId === null ? 'all' : 'wallet',
+            requestedBy: ctx.userId ?? null,
+          })),
+        )
+        .onConflictDoNothing();
+      await recordAudit(tx, ctx, ask.audit);
+      return tx
+        .select()
+        .from(tradeFlattens)
+        .where(
+          and(
+            inArray(tradeFlattens.walletId, ids),
+            eq(tradeFlattens.venue, ask.venue),
+            eq(tradeFlattens.network, ask.network),
+            eq(tradeFlattens.status, 'open'),
+          ),
+        );
+    });
+  }
+
+  /** The wallet's open flatten, or its latest one if it ended after `since`. */
+  async latestFlatten(
+    ctx: TenantContext,
+    walletId: string,
+    venue: string,
+    network: string,
+    since: Date,
+  ): Promise<FlattenRow | undefined> {
+    const [row] = await withTenant(this.#db, ctx, (tx) =>
+      tx
+        .select()
+        .from(tradeFlattens)
+        .where(
+          and(
+            eq(tradeFlattens.walletId, walletId),
+            eq(tradeFlattens.venue, venue),
+            eq(tradeFlattens.network, network),
+            or(eq(tradeFlattens.status, 'open'), gte(tradeFlattens.finishedAt, since)),
+          ),
+        )
+        .orderBy(desc(tradeFlattens.requestedAt))
+        .limit(1),
+    );
+    return row;
+  }
+
+  async guard(ctx: TenantContext, walletId: string): Promise<StoredGuard> {
+    const [row] = await withTenant(this.#db, ctx, (tx) =>
+      tx.select().from(liquidationGuards).where(eq(liquidationGuards.walletId, walletId)),
+    );
+    if (!row) return { guard: DEFAULT_LIQUIDATION_GUARD, defaults: true };
+    const { enabled, alertBps, reduceBps, reducePercent } = row;
+    return { guard: { enabled, alertBps, reduceBps, reducePercent }, defaults: false };
+  }
+
+  async saveGuard(ctx: TenantContext, walletId: string, guard: LiquidationGuard, audit: AuditEvent): Promise<void> {
+    await withTenant(this.#db, ctx, async (tx) => {
+      const values = { ...guard, updatedBy: ctx.userId ?? null, updatedAt: new Date() };
+      await tx
+        .insert(liquidationGuards)
+        .values({ tenantId: ctx.tenantId, walletId, ...values })
+        .onConflictDoUpdate({ target: liquidationGuards.walletId, set: values });
+      await recordAudit(tx, ctx, audit);
     });
   }
 }

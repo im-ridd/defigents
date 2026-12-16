@@ -299,3 +299,8 @@ export class VenueUnavailableError extends DomainError {
     super(message, options);
   }
 }
+
+/** A flatten of the wallet is under way (3-7b): nothing new opens until it is flat. */
+export class FlattenInProgressError extends DomainError {
+  readonly code = 'FLATTEN_IN_PROGRESS';
+}

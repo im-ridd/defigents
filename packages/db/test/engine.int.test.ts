@@ -4,7 +4,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant } from '../src/context.ts';
 import { claimEngineLeases, releaseEngineLeases } from '../src/engine.ts';
-import { managedWallets, tradeEvents, tradeFills, tradeOrders, tradePositions } from '../src/schema/index.ts';
+import {
+  liquidationGuards,
+  managedWallets,
+  tradeEvents,
+  tradeFills,
+  tradeFlattens,
+  tradeOrders,
+  tradePositions,
+} from '../src/schema/index.ts';
 import { appDatabase, createWorkspace, expectDbRefusal, ownerClient, type Workspace } from './helpers.ts';
 
 let app: DatabaseHandle;
@@ -186,6 +194,68 @@ describe('orders, fills and positions of the engine (Agents 3-6a)', () => {
     } finally {
       await owner.end();
     }
+  });
+});
+
+describe('emergencies (Agents 3-7b)', () => {
+  const flatten = (ws: Workspace, walletId: string) => ({
+    tenantId: ws.tenantId,
+    walletId,
+    venue: 'venue:hyperliquid',
+    network: 'mainnet',
+    scope: 'wallet',
+  });
+
+  it('keep one open flatten per wallet and venue, whose request never changes', async () => {
+    const wallet = await addManagedWallet(alice);
+    const [first] = await withTenant(app.db, alice, (tx) =>
+      tx.insert(tradeFlattens).values(flatten(alice, wallet)).returning(),
+    );
+    const again = await withTenant(app.db, alice, (tx) =>
+      tx.insert(tradeFlattens).values(flatten(alice, wallet)).onConflictDoNothing().returning(),
+    );
+    expect(again).toEqual([]);
+    await withTenant(app.db, alice, (tx) =>
+      tx
+        .update(tradeFlattens)
+        .set({ status: 'done', closes: 1, positions: 1, finishedAt: new Date() })
+        .where(eq(tradeFlattens.id, first?.id ?? '')),
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) =>
+        tx.update(tradeFlattens).set({ scope: 'all' }).where(eq(tradeFlattens.walletId, wallet)),
+      ),
+      /permission denied/,
+    );
+    // Once the first ended, a new one may start.
+    await withTenant(app.db, alice, (tx) => tx.insert(tradeFlattens).values(flatten(alice, wallet)));
+    const seen = await withTenant(app.db, bob, (tx) =>
+      tx.select().from(tradeFlattens).where(eq(tradeFlattens.walletId, wallet)),
+    );
+    expect(seen).toEqual([]);
+  });
+
+  it('keep the guard thresholds in order, inside the workspace', async () => {
+    const wallet = await addManagedWallet(alice);
+    const guard = { tenantId: alice.tenantId, walletId: wallet };
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) =>
+        tx.insert(liquidationGuards).values({ ...guard, alertBps: 400, reduceBps: 500 }),
+      ),
+      /liquidation_guards_reduce/,
+    );
+    await withTenant(app.db, alice, (tx) => tx.insert(liquidationGuards).values(guard));
+    await withTenant(app.db, alice, (tx) =>
+      tx.update(liquidationGuards).set({ enabled: false }).where(eq(liquidationGuards.walletId, wallet)),
+    );
+    await expectDbRefusal(
+      withTenant(app.db, bob, (tx) => tx.insert(liquidationGuards).values({ ...guard, walletId: randomUUID() })),
+      /row-level security/,
+    );
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.insert(tradeOrders).values(order(alice, wallet, { origin: 'bot' }))),
+      /trade_orders_origin/,
+    );
   });
 });
 

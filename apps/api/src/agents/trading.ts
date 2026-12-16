@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type {
   ClosePositionBody,
+  FlattenAllResponse,
+  FlattenResponse,
+  LiquidationGuardBody,
+  LiquidationGuardResponse,
   PlacedOrderResponse,
   PlaceOrderBody,
   ProtectPositionBody,
@@ -10,12 +14,14 @@ import type {
 import {
   buildTicket,
   checkCloseAt,
+  checkGuard,
   compareDecimals,
   decimal,
   DEFAULT_TICKET_OPTIONS,
   HYPERLIQUID,
   InvalidOrderError,
   isManagedType,
+  loosensGuard,
   protectPosition,
   ticketMandate,
   type AssetId,
@@ -30,6 +36,7 @@ import type { TenantContext } from '@defigents/db';
 import type { ReadVenueMarketsResult, VenueMarketResult } from '@defigents/jobs';
 import type { SessionContext } from '../auth/session.ts';
 import {
+  FlattenInProgressError,
   NotFoundError,
   PlatformLimitError,
   TradingNotEnabledError,
@@ -39,7 +46,7 @@ import {
 import type { AgentsAccess } from './agents-access.ts';
 import type { AgentsRepository, ManagedWalletRow } from './agents-repository.ts';
 import type { Signer } from './signer-client.ts';
-import { tradeOrderView, type NewTradeOrder, type TradingRepository } from './trading-repository.ts';
+import { flattenView, tradeOrderView, type NewTradeOrder, type TradingRepository } from './trading-repository.ts';
 import type { VenueGateway } from './venue-gateway.ts';
 
 /** Tells the engine a wallet has new orders or cancels; it finds them on its own a few seconds later anyway. */
@@ -51,7 +58,7 @@ export const quietWaker: EngineWaker = { wake: () => Promise.resolve() };
 
 export interface TradingServiceDeps {
   readonly repository: TradingRepository;
-  readonly agents: Pick<AgentsRepository, 'wallet' | 'activation'>;
+  readonly agents: Pick<AgentsRepository, 'wallet' | 'activation' | 'setWorkspacePaused'>;
   readonly access: AgentsAccess;
   readonly signer: Pick<Signer, 'venueTradingAddress'>;
   readonly gateway: Pick<VenueGateway, 'markets' | 'account'>;
@@ -67,6 +74,8 @@ const MAX_LEVERAGE = 20;
 const MANDATE_TTL_MS = 10 * 60_000;
 const MARKETS_CACHE_MS = 5000;
 const VENUE_NAME = 'Hyperliquid';
+/** An ended flatten stays in the orders' answer this long, so the page can say how it went. */
+const FLATTEN_SHOWN_MS = 3_600_000;
 
 function instrumentOf(market: VenueMarketResult): Instrument {
   return {
@@ -175,7 +184,9 @@ export class TradingService {
     await this.#deps.access.member(session, tenantId);
     const ctx = { tenantId, userId: session.userId };
     await this.#wallet(ctx, walletId);
-    return { orders: (await this.#deps.repository.orders(ctx, walletId)).map(tradeOrderView) };
+    const orders = await this.#deps.repository.orders(ctx, walletId);
+    const flatten = await this.#latestFlatten(ctx, walletId, this.#later(-FLATTEN_SHOWN_MS));
+    return { orders: orders.map(tradeOrderView), flatten: flatten ? flattenView(flatten) : null };
   }
 
   async place(
@@ -187,6 +198,9 @@ export class TradingService {
     const ctx = await this.#deps.access.manager(session, tenantId, true);
     const wallet = await this.#wallet(ctx, walletId, { unpaused: true });
     await this.#requireTrading(ctx, walletId);
+    if ((await this.#latestFlatten(ctx, walletId, this.#now()))?.status === 'open') {
+      throw new FlattenInProgressError('This wallet is being flattened: wait until it is flat');
+    }
     const { instrument, mark } = await this.#market(body.market);
     const leverage = Math.min(body.leverage, instrument.maxLeverage, MAX_LEVERAGE);
     const ticket = buildTicket(instrument, mark, {
@@ -340,6 +354,79 @@ export class TradingService {
     });
     if (rows.length === 0) throw new NotFoundError('There is no open order with this id');
     await this.#wake(ctx, walletId);
+  }
+
+  /**
+   * Flatten (3-7b): the engine cancels every order of the wallet and closes every position at the
+   * market until the account is flat. It only reduces risk: no passkey, allowed while paused, and the
+   * wallet is not paused by it.
+   */
+  async flatten(session: SessionContext, tenantId: string, walletId: string): Promise<FlattenResponse> {
+    const ctx = await this.#deps.access.manager(session, tenantId, false);
+    await this.#wallet(ctx, walletId);
+    const [open] = await this.#deps.repository.flatten(ctx, {
+      walletId,
+      venue: HYPERLIQUID,
+      network: this.#deps.network,
+      audit: { action: 'agents.trading.flatten', target: walletId, data: { venue: HYPERLIQUID } },
+    });
+    if (!open) throw new NotFoundError('Wallet not found');
+    await this.#wake(ctx, walletId);
+    return { flatten: flattenView(open) };
+  }
+
+  /** Flatten all (3-7b): pauses Agents, then flattens every active wallet. No passkey. */
+  async flattenAll(session: SessionContext, tenantId: string): Promise<FlattenAllResponse> {
+    const ctx = await this.#deps.access.manager(session, tenantId, false);
+    const activation = await this.#deps.agents.activation(ctx);
+    if (!activation?.pausedAt) {
+      await this.#deps.agents.setWorkspacePaused(ctx, this.#now(), [
+        { action: 'agents.paused', data: { reason: 'flatten-all' } },
+      ]);
+    }
+    const open = await this.#deps.repository.flatten(ctx, {
+      walletId: null,
+      venue: HYPERLIQUID,
+      network: this.#deps.network,
+      audit: { action: 'agents.flatten-all', data: { venue: HYPERLIQUID } },
+    });
+    for (const flatten of open) await this.#wake(ctx, flatten.walletId);
+    return { wallets: open.length };
+  }
+
+  async guard(session: SessionContext, tenantId: string, walletId: string): Promise<LiquidationGuardResponse> {
+    await this.#deps.access.member(session, tenantId);
+    const ctx = { tenantId, userId: session.userId };
+    await this.#wallet(ctx, walletId);
+    const stored = await this.#deps.repository.guard(ctx, walletId);
+    return { ...stored.guard, defaults: stored.defaults };
+  }
+
+  /**
+   * The liquidation guard's thresholds (3-7b). A change that protects more needs no passkey; one
+   * that protects less (off, later, smaller) does.
+   */
+  async setGuard(
+    session: SessionContext,
+    tenantId: string,
+    walletId: string,
+    body: LiquidationGuardBody,
+  ): Promise<LiquidationGuardResponse> {
+    const ctx = await this.#deps.access.manager(session, tenantId, false);
+    await this.#wallet(ctx, walletId);
+    checkGuard(body);
+    const before = await this.#deps.repository.guard(ctx, walletId);
+    if (loosensGuard(before.guard, body)) this.#deps.access.reauth(session);
+    await this.#deps.repository.saveGuard(ctx, walletId, body, {
+      action: 'agents.trading.guard-changed',
+      target: walletId,
+      data: { before: before.guard, after: body },
+    });
+    return { ...body, defaults: false };
+  }
+
+  async #latestFlatten(ctx: TenantContext, walletId: string, since: Date) {
+    return this.#deps.repository.latestFlatten(ctx, walletId, HYPERLIQUID, this.#deps.network, since);
   }
 
   async #position(account: string, market: string) {

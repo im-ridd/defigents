@@ -71,3 +71,23 @@ export class WalletRunner {
     }
   }
 }
+
+/**
+ * Runs the parts of one task in order, each on its own: one that fails is logged and does not stop
+ * the others (the liquidation guard keeps working when a managed exit fails). True when any did.
+ */
+export async function eachOf(
+  walletId: string,
+  task: WalletTask,
+  parts: readonly (() => Promise<boolean>)[],
+): Promise<boolean> {
+  let any = false;
+  for (const part of parts) {
+    try {
+      any = (await part()) || any;
+    } catch (error) {
+      log.warn(`${task} failed`, { walletId, error: errorText(error) });
+    }
+  }
+  return any;
+}

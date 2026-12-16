@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { applyOrderEvent, HYPERLIQUID, newOrder } from '@defigents/core';
+import { applyOrderEvent, DEFAULT_LIQUIDATION_GUARD, HYPERLIQUID, newOrder } from '@defigents/core';
 import {
   claimEngineLeases,
   createDatabase,
@@ -197,7 +197,7 @@ describe('PostgresEngineStore', () => {
       'native',
       T0,
     );
-    await store.addOrders(ref, SCOPE, [{ order: carrier, managedBy: managed, triggeredAt: T0 }]);
+    await store.addOrders(ref, SCOPE, [{ order: carrier, managedBy: managed, origin: 'user', triggeredAt: T0 }]);
     const state = { best: d('101000'), stop: d('99990'), placedAt: T0, retries: 1 };
     await store.saveManagedState(ref, managed, state);
 
@@ -228,5 +228,71 @@ describe('PostgresEngineStore', () => {
     expect(await store.positions(ref, SCOPE)).toEqual([
       { market: BTC, size: '-0.002', entryPrice: '100000', liquidationPrice: null, leverage: 5 },
     ]);
+  });
+
+  it('carries a flatten from open to its end, one open at a time', async () => {
+    expect(await store.openFlatten(ref, SCOPE)).toBeUndefined();
+    const [asked] = await withTenant(handle.db, ref, (tx) =>
+      tx
+        .insert(schema.tradeFlattens)
+        .values({
+          tenantId: ref.tenantId,
+          walletId: ref.walletId,
+          venue: SCOPE.venue,
+          network: SCOPE.network,
+          scope: 'wallet',
+        })
+        .returning({ id: schema.tradeFlattens.id }),
+    );
+    const open = await store.openFlatten(ref, SCOPE);
+    expect(open).toMatchObject({ id: asked?.id, closes: 0, positions: 0 });
+    await store.saveFlattenProgress(ref, open?.id ?? '', { closes: 1, positions: 1 });
+    expect(await store.openFlatten(ref, SCOPE)).toMatchObject({ closes: 1, positions: 1 });
+    expect((await store.guardView(ref, SCOPE)).flattening).toBe(true);
+    await store.finishFlatten(ref, open?.id ?? '', {
+      status: 'done',
+      reason: null,
+      closes: 1,
+      positions: 1,
+      venueName: 'Hyperliquid',
+    });
+    expect(await store.openFlatten(ref, SCOPE)).toBeUndefined();
+    const [row] = await withTenant(handle.db, ref, (tx) =>
+      tx
+        .select()
+        .from(schema.tradeFlattens)
+        .where(eq(schema.tradeFlattens.id, asked?.id ?? '')),
+    );
+    expect(row).toMatchObject({ status: 'done', closes: 1, positions: 1 });
+    expect(row?.finishedAt).not.toBeNull();
+  });
+
+  it('gives the guard its thresholds, the positions and its last reductions', async () => {
+    const before = await store.guardView(ref, SCOPE);
+    expect(before).toMatchObject({ guard: DEFAULT_LIQUIDATION_GUARD, flattening: false, reducing: new Set() });
+    expect(before.positions).toHaveLength(1);
+    const reduction = newOrder(randomUUID(), marketBuy('0.0005', '103000', { reduceOnly: true }), 'native', T0);
+    await store.guardReduce(
+      ref,
+      SCOPE,
+      { order: reduction, managedBy: null, origin: 'guard', triggeredAt: T0 },
+      {
+        venue: 'Hyperliquid',
+        market: 'BTC',
+        side: 'short',
+        distance: '4.0',
+        liquidationPrice: '104000',
+        reduced: '0.0005',
+      },
+    );
+    await withTenant(handle.db, ref, (tx) =>
+      tx.insert(schema.liquidationGuards).values({ tenantId: ref.tenantId, walletId: ref.walletId, reducePercent: 50 }),
+    );
+    const after = await store.guardView(ref, SCOPE);
+    expect(after.guard).toEqual({ ...DEFAULT_LIQUIDATION_GUARD, reducePercent: 50 });
+    expect(after.lastReduceAt.get(BTC)).toEqual(T0);
+    expect(after.reducing).toEqual(new Set([BTC]));
+    const [stored] = await store.ordersByIds(ref, [reduction.id]);
+    expect(stored).toMatchObject({ origin: 'guard', managedBy: null, order: { status: 'pending' } });
   });
 });

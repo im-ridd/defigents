@@ -219,6 +219,11 @@ export const tradeOrders = pgTable(
     /** When the venue answered the send (the send latency). */
     answeredAt: timestamp('answered_at', { withTimezone: true }),
     mandateId: uuid('mandate_id').references(() => tradeMandates.id, { onDelete: 'set null' }),
+    /**
+     * Who asked for it (3-7b): `user` (the user's orders and the exits they set, with the stops the
+     * engine keeps for those), `flatten` (closing everything), `guard` (the liquidation guard).
+     */
+    origin: text('origin').notNull().default('user'),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     submittedAt: timestamp('submitted_at', { withTimezone: true }),
@@ -251,6 +256,10 @@ export const tradeOrders = pgTable(
     check('trade_orders_size', sql`${t.size} > 0 AND ${t.filled} >= 0 AND ${t.filled} <= ${t.size}`),
     check('trade_orders_leverage', sql`${t.leverage} IS NULL OR ${t.leverage} BETWEEN 1 AND 100`),
     check('trade_orders_type', sql`jsonb_typeof(${t.orderType}) = 'object'`),
+    check('trade_orders_origin', sql`${t.origin} IN ('user', 'flatten', 'guard')`),
+    index('trade_orders_guard_idx')
+      .on(t.walletId, t.market, t.createdAt)
+      .where(sql`${t.origin} = 'guard'`),
   ],
 );
 
@@ -387,6 +396,81 @@ export const tradeEvents = pgTable(
       'trade_events_kind',
       sql`${t.kind} IN ('foreign-order', 'foreign-fill', 'order-corrected', 'order-conflict', 'risk-refused', 'signer-refused')`,
     ),
+  ],
+);
+
+/**
+ * "Flatten" of a managed wallet on a venue (tenant table, forced RLS; Agents 3-7b): cancel every
+ * order and close every position at the market. The API writes the request (no passkey: it only
+ * reduces risk); the engine carries it out until the account is flat, or gives up and says why.
+ * One open at a time per wallet and venue.
+ */
+export const tradeFlattens = pgTable(
+  'trade_flattens',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id').notNull(),
+    walletId: uuid('managed_wallet_id').notNull(),
+    venue: text('venue').notNull(),
+    network: text('network').notNull(),
+    /** `wallet` (from its page) or `all` (Flatten all, which also pauses Agents). */
+    scope: text('scope').notNull(),
+    /** `open` while the engine works on it, then `done` or `failed`. */
+    status: text('status').notNull().default('open'),
+    /** Closing orders the engine placed. */
+    closes: integer('closes').notNull().default(0),
+    /** Positions it found to close. */
+    positions: integer('positions').notNull().default(0),
+    reason: text('reason'),
+    requestedBy: uuid('requested_by').references(() => users.id, { onDelete: 'set null' }),
+    requestedAt: timestamp('requested_at', { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: 'trade_flattens_wallet_fk',
+      columns: [t.tenantId, t.walletId],
+      foreignColumns: [managedWallets.tenantId, managedWallets.id],
+    }).onDelete('cascade'),
+    index('trade_flattens_wallet_idx').on(t.tenantId, t.walletId, t.requestedAt),
+    uniqueIndex('trade_flattens_open_idx')
+      .on(t.walletId, t.venue, t.network)
+      .where(sql`${t.status} = 'open'`),
+    check('trade_flattens_network', sql`${t.network} IN ('mainnet', 'testnet')`),
+    check('trade_flattens_scope', sql`${t.scope} IN ('wallet', 'all')`),
+    check('trade_flattens_status', sql`${t.status} IN ('open', 'done', 'failed')`),
+    check('trade_flattens_counts', sql`${t.closes} >= 0 AND ${t.positions} >= 0`),
+  ],
+);
+
+/**
+ * The liquidation guard of a managed wallet (tenant table, forced RLS; Agents 3-7b): alert when a
+ * position nears its liquidation price, then reduce it. No row means the defaults (on, alert at 10%,
+ * reduce a quarter at 5%).
+ */
+export const liquidationGuards = pgTable(
+  'liquidation_guards',
+  {
+    tenantId: uuid('tenant_id').notNull(),
+    walletId: uuid('managed_wallet_id').primaryKey(),
+    enabled: boolean('enabled').notNull().default(true),
+    /** Basis points of the mark: 1000 = 10%. */
+    alertBps: integer('alert_bps').notNull().default(1000),
+    reduceBps: integer('reduce_bps').notNull().default(500),
+    reducePercent: integer('reduce_percent').notNull().default(25),
+    updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'liquidation_guards_wallet_fk',
+      columns: [t.tenantId, t.walletId],
+      foreignColumns: [managedWallets.tenantId, managedWallets.id],
+    }).onDelete('cascade'),
+    index('liquidation_guards_tenant_idx').on(t.tenantId),
+    check('liquidation_guards_alert', sql`${t.alertBps} BETWEEN 200 AND 5000`),
+    check('liquidation_guards_reduce', sql`${t.reduceBps} >= 100 AND ${t.reduceBps} < ${t.alertBps}`),
+    check('liquidation_guards_percent', sql`${t.reducePercent} BETWEEN 10 AND 100`),
   ],
 );
 

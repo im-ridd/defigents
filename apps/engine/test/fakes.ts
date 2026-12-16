@@ -1,12 +1,15 @@
 import {
   decimal,
+  DEFAULT_LIQUIDATION_GUARD,
   HYPERLIQUID,
   hyperliquidPriceRule,
   lotOfDecimals,
   newOrder,
   perpAssetId,
   type FundingPayment,
+  type AssetId,
   type Instrument,
+  type LiquidationGuard,
   type ManagedState,
   type MarketTick,
   type OpenVenueOrder,
@@ -39,7 +42,11 @@ import type {
   EngineOrder,
   EngineStore,
   EngineWallet,
+  FlattenEnd,
+  FlattenRequest,
   ForeignActivity,
+  GuardView,
+  LiquidationNotice,
   ReconcileWrite,
   SendTimes,
   StoredOrder,
@@ -125,6 +132,22 @@ export class MemoryStore implements EngineStore {
   readonly funding: FundingPayment[] = [];
   readonly events: TradeEvent[] = [];
   readonly foreign: ForeignActivity[] = [];
+  /** Flattens by id, with how they ended. */
+  readonly flattens = new Map<string, FlattenRequest & { end?: FlattenEnd }>();
+  guard: LiquidationGuard = DEFAULT_LIQUIDATION_GUARD;
+  readonly notices: LiquidationNotice[] = [];
+
+  /** A flatten asked now, as the API writes it. */
+  flatten(requestedAt: Date = T0): string {
+    const id = orderId();
+    this.flattens.set(id, { id, requestedAt, closes: 0, positions: 0 });
+    return id;
+  }
+
+  /** Orders the engine placed for a flatten or the guard. */
+  byOrigin(origin: StoredOrder['origin']): StoredOrder[] {
+    return [...this.orders.values()].filter((o) => o.origin === origin);
+  }
 
   add(
     intent: OrderIntent,
@@ -134,6 +157,7 @@ export class MemoryStore implements EngineStore {
     const { order: changes, ...rest } = extra;
     this.orders.set(id, {
       order: { ...newOrder(id, intent, 'native', T0), ...changes },
+      origin: 'user',
       parentId: null,
       mandateId: 'mandate-1',
       leverage: null,
@@ -231,9 +255,10 @@ export class MemoryStore implements EngineStore {
   }
 
   addOrders(_ref: WalletRef, _scope: VenueScope, list: readonly EngineOrder[]): Promise<void> {
-    for (const { order, managedBy, triggeredAt } of list) {
+    for (const { order, managedBy, origin, triggeredAt } of list) {
       this.orders.set(order.id, {
         order,
+        origin,
         parentId: null,
         mandateId: null,
         leverage: null,
@@ -293,6 +318,50 @@ export class MemoryStore implements EngineStore {
     );
     this.events.push(...fresh);
     return fresh.length;
+  }
+
+  openFlatten(): Promise<FlattenRequest | undefined> {
+    return Promise.resolve([...this.flattens.values()].find((f) => f.end === undefined));
+  }
+
+  saveFlattenProgress(
+    _ref: WalletRef,
+    id: string,
+    progress: Pick<FlattenRequest, 'closes' | 'positions'>,
+  ): Promise<void> {
+    const found = this.flattens.get(id);
+    if (found) this.flattens.set(id, { ...found, ...progress });
+    return Promise.resolve();
+  }
+
+  finishFlatten(_ref: WalletRef, id: string, end: FlattenEnd): Promise<void> {
+    const found = this.flattens.get(id);
+    if (found) this.flattens.set(id, { ...found, closes: end.closes, positions: end.positions, end });
+    return Promise.resolve();
+  }
+
+  guardView(): Promise<GuardView> {
+    const guarded = this.byOrigin('guard');
+    const lastReduceAt = new Map<AssetId, Date>();
+    for (const o of guarded) lastReduceAt.set(o.order.intent.market, this.triggeredAt.get(o.order.id) ?? T0);
+    const live = ['pending', 'submitted', 'open', 'partially_filled', 'unknown'];
+    return Promise.resolve({
+      guard: this.guard,
+      flattening: [...this.flattens.values()].some((f) => f.end === undefined),
+      positions: [...this.held],
+      lastReduceAt,
+      reducing: new Set(guarded.filter((o) => live.includes(o.order.status)).map((o) => o.order.intent.market)),
+    });
+  }
+
+  liquidationNear(_ref: WalletRef, notice: LiquidationNotice): Promise<void> {
+    this.notices.push(notice);
+    return Promise.resolve();
+  }
+
+  async guardReduce(ref: WalletRef, scope: VenueScope, order: EngineOrder, notice: LiquidationNotice): Promise<void> {
+    await this.addOrders(ref, scope, [order]);
+    this.notices.push(notice);
   }
 
   foreignActivity(ref: WalletRef, _scope: VenueScope, activity: ForeignActivity): Promise<void> {

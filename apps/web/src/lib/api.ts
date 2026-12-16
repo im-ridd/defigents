@@ -12,6 +12,9 @@ import {
   venueMarketsResponse,
   placedOrderResponse,
   tradeOrdersResponse,
+  flattenAllResponse,
+  flattenResponse,
+  liquidationGuardResponse,
   withdrawalAddressesResponse,
   withdrawalAddressView,
   type AddWithdrawalAddressBody,
@@ -19,6 +22,10 @@ import {
   type AgentOperationView,
   type AgentsStatusResponse,
   type ChangeSignerPassphraseBody,
+  type FlattenAllResponse,
+  type FlattenResponse,
+  type LiquidationGuardBody,
+  type LiquidationGuardResponse,
   type ConfirmManagedWalletBody,
   type CreatedManagedWalletResponse,
   type CreateManagedWalletBody,
@@ -516,6 +523,30 @@ export const api = {
       `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/orders/${orderId}/cancel`,
       ok,
       {},
+    ),
+  /** Cancels every order of the wallet and closes every position at the market (Agents 3-7b): no passkey. */
+  flattenHyperliquid: (tenantId: string, walletId: string): Promise<FlattenResponse> =>
+    request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/flatten`, flattenResponse, {}),
+  /** Pauses Agents and flattens every wallet: no passkey. */
+  flattenAll: (tenantId: string): Promise<FlattenAllResponse> =>
+    request('POST', `/tenants/${tenantId}/agents/flatten`, flattenAllResponse, {}),
+  hyperliquidGuard: (tenantId: string, walletId: string): Promise<LiquidationGuardResponse> =>
+    request(
+      'GET',
+      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/guard`,
+      liquidationGuardResponse,
+    ),
+  /** Protecting less (off, later, smaller) needs a fresh passkey check; protecting more does not. */
+  setHyperliquidGuard: (
+    tenantId: string,
+    walletId: string,
+    body: LiquidationGuardBody,
+  ): Promise<LiquidationGuardResponse> =>
+    request(
+      'PUT',
+      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/guard`,
+      liquidationGuardResponse,
+      body,
     ),
   agentOperations: (tenantId: string): Promise<AgentOperationsResponse> =>
     request('GET', `/tenants/${tenantId}/agents/operations`, agentOperationsResponse),

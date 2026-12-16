@@ -67,6 +67,22 @@ describe('parseAlert', () => {
         kind: 'agents.trading.foreign',
         data: { wallet: 'Trading', venue: 'Hyperliquid', orders: 1, trades: 0 },
       },
+      'agents.trading.flatten': {
+        kind: 'agents.trading.flatten',
+        data: { wallet: 'Trading', venue: 'Hyperliquid', outcome: 'failed', closed: 1, reason: 'timeout' },
+      },
+      'agents.trading.liquidation': {
+        kind: 'agents.trading.liquidation',
+        data: {
+          wallet: 'Trading',
+          venue: 'Hyperliquid',
+          market: 'BTC',
+          side: 'short',
+          distance: '4.9',
+          liquidationPrice: '105000',
+          reduced: '0.001',
+        },
+      },
       'operator.signer.locked': { kind: 'operator.signer.locked', data: { state: 'unreachable' } },
       'operator.job.failing': {
         kind: 'operator.job.failing',

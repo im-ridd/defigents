@@ -214,7 +214,24 @@
      - con più di un take profit, gli scalini partono dopo l'esecuzione dell'entrata (non si sa se Hyperliquid
        accetta più figli `normalTpsl`); un take profit solo resta agganciato all'entrata come prima;
      - le latenze si vedono nella lista ordini della card, non nel Log.
-   - **3-7b** da fare: "Flatten" per wallet e per tutto Agents; liquidazione (avviso, poi riduzione automatica).
+   - ✅ **3-7b** fatto il 2026-12-16, non ancora in produzione:
+     - `core`: `emergency.ts` (distanza dalla liquidazione in punti base, `guardStep` che dice se avvisare o
+       ridurre, dimensione della riduzione con il minimo della piattaforma, chiusura reduce-only con slippage,
+       controllo e confronto delle soglie); avvisi `agents.trading.flatten` e `agents.trading.liquidation`;
+     - tabelle `trade_flattens` (richieste di Flatten, una aperta per wallet e piattaforma) e `liquidation_guards`
+       (soglie per wallet), colonna `trade_orders.origin`; migrazioni 0116 e 0117;
+     - motore: `Flattener` prima di ogni giro d'invio (cancella tutto, chiude ogni posizione con un market
+       reduce-only al 3%, ripete dopo 10 s quello che resta, si arrende dopo 3 minuti o 12 chiusure e dice
+       perché); `LiquidationGuardian` ogni 2 s accanto alle uscite gestite (un errore delle une non ferma l'altra);
+     - API: `POST …/hyperliquid/flatten` e `POST /agents/flatten` (Flatten all: pausa e poi chiusura) senza
+       passkey; `GET`/`PUT …/hyperliquid/guard` (passkey solo per proteggere meno); ordini nuovi rifiutati durante
+       un Flatten; la lista ordini dice da dove viene un ordine e lo stato dell'ultimo Flatten;
+     - web: Flatten nella card Hyperliquid (due tocchi) con lo stato sopra le posizioni, riga e scheda della
+       guardia, posizioni in giallo sotto la soglia d'avviso del wallet, badge "Flatten" e "Liquidation guard"
+       negli ordini; Flatten all accanto a Pause all nell'Overview.
+   - Cambiato rispetto al piano: niente.
+   - Da provare in produzione: un Flatten con una posizione piccola; la guardia si vede solo con una posizione
+     vicina alla liquidazione (leva alta su pochi dollari).
 8. **3-8 — Swap manuali.**
    - Adapter Jupiter e dell'aggregatore EVM scelto; scelta della route pura in `core`.
    - Signer: scopi `swap` e `approve` (importo esatto) con il decodificatore di ogni router.

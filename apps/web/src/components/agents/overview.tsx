@@ -8,6 +8,7 @@ import { api } from '@/lib/api.ts';
 import { formatDateTime } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
+import { ConfirmButton } from './emergency.tsx';
 import { SignerNotice } from './parts.tsx';
 import { DayChange } from './values.tsx';
 
@@ -19,7 +20,8 @@ const PLATFORM: Readonly<Record<AgentsStatusResponse['signer'], { label: string;
 
 /**
  * "Pause all" (ADR 0041, 0042): no new risk for the workspace's wallets, only cancels and closing
- * orders. Pausing needs no passkey, resuming does.
+ * orders. Pausing needs no passkey, resuming does. "Flatten all" (Agents 3-7b) pauses and also closes
+ * every position at the market, without a passkey.
  */
 function PauseAll({
   tenantId,
@@ -28,6 +30,8 @@ function PauseAll({
 }: Readonly<{ tenantId: string; status: AgentsStatusResponse; onChanged: () => Promise<void> }>): JSX.Element | null {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Wallets that Flatten all is closing. */
+  const [flattened, setFlattened] = useState<number | null>(null);
   const paused = status.pausedAt !== null;
   if (!status.canManage && !paused) return null;
   const toggle = (): void => {
@@ -43,6 +47,15 @@ function PauseAll({
         setBusy(false);
       });
   };
+  const flattenAll = async (): Promise<void> => {
+    setError(null);
+    try {
+      setFlattened((await api.flattenAll(tenantId)).wallets);
+      await onChanged();
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+  };
   return (
     <div className="space-y-2">
       {paused ? (
@@ -53,12 +66,24 @@ function PauseAll({
       ) : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       {status.canManage ? (
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
+          <ConfirmButton
+            label="Flatten all"
+            confirm="Pause and close everything?"
+            onConfirm={flattenAll}
+            title="Pauses Agents, cancels every order and closes every position at the market"
+          />
           <Button variant={paused ? 'primary' : 'secondary'} busy={busy} onClick={toggle}>
             {paused ? 'Resume all' : 'Pause all'}
           </Button>
         </div>
       ) : null}
+      {flattened === null ? null : (
+        <Alert tone="info">
+          Flattening {flattened === 1 ? '1 wallet' : `${String(flattened)} wallets`}: every order is cancelled and every
+          position closed at the market. Each wallet's page shows how it goes.
+        </Alert>
+      )}
     </div>
   );
 }

@@ -1,6 +1,9 @@
 import type {
+  AssetId,
   ChainId,
   FundingPayment,
+  LiquidationAlert,
+  LiquidationGuard,
   ManagedState,
   Order,
   OurOrders,
@@ -34,9 +37,13 @@ export interface EngineWallet extends WalletRef {
   readonly paused: boolean;
 }
 
+/** Who asked for an order: the user (with the exits the engine keeps for them), a flatten, the guard. */
+export type OrderOrigin = 'user' | 'flatten' | 'guard';
+
 /** An order with what the engine needs besides its life (`core`'s `Order`). */
 export interface StoredOrder {
   readonly order: Order;
+  readonly origin: OrderOrigin;
   /** The entry a take profit or stop goes with (same action). */
   readonly parentId: string | null;
   readonly mandateId: string | null;
@@ -51,10 +58,12 @@ export interface StoredOrder {
   readonly engineState: ManagedState | null;
 }
 
-/** A stop or close the engine places for a managed exit. */
+/** An order the engine places: a stop or close for a managed exit, a flatten's or the guard's close. */
 export interface EngineOrder {
   readonly order: Order;
-  readonly managedBy: string;
+  /** The managed exit it works for; null for the closes of a flatten or of the guard. */
+  readonly managedBy: string | null;
+  readonly origin: OrderOrigin;
   /** When the engine saw the condition. */
   readonly triggeredAt: Date;
 }
@@ -99,6 +108,39 @@ export interface ForeignActivity {
   readonly venueName: string;
 }
 
+/** A flatten the engine is carrying out (Agents 3-7b). */
+export interface FlattenRequest {
+  readonly id: string;
+  readonly requestedAt: Date;
+  /** Closing orders placed so far. */
+  readonly closes: number;
+  /** Positions found to close. */
+  readonly positions: number;
+}
+
+export interface FlattenEnd {
+  readonly status: 'done' | 'failed';
+  readonly reason: string | null;
+  readonly closes: number;
+  readonly positions: number;
+  readonly venueName: string;
+}
+
+/** What the liquidation guard reads each round. */
+export interface GuardView {
+  readonly guard: LiquidationGuard;
+  /** A flatten is open: it closes everything anyway. */
+  readonly flattening: boolean;
+  readonly positions: readonly VenuePositionRecord[];
+  /** When the guard last placed a reduction, per market. */
+  readonly lastReduceAt: ReadonlyMap<AssetId, Date>;
+  /** Markets with a reduction still live. */
+  readonly reducing: ReadonlySet<AssetId>;
+}
+
+/** A liquidation alert without the wallet's name: the store adds it. */
+export type LiquidationNotice = Omit<LiquidationAlert['data'], 'wallet'>;
+
 export interface EngineStore {
   /** Undefined when the wallet is gone or cannot trade (pending, no EVM address). */
   wallet(ref: WalletRef): Promise<EngineWallet | undefined>;
@@ -133,4 +175,18 @@ export interface EngineStore {
    * members, in one transaction. Nothing is told twice for the same orders and trades.
    */
   foreignActivity(ref: WalletRef, scope: VenueScope, activity: ForeignActivity): Promise<void>;
+  /** The open flatten of the wallet on this venue, if any. */
+  openFlatten(ref: WalletRef, scope: VenueScope): Promise<FlattenRequest | undefined>;
+  saveFlattenProgress(
+    ref: WalletRef,
+    id: string,
+    progress: Pick<FlattenRequest, 'closes' | 'positions'>,
+  ): Promise<void>;
+  /** Ends a flatten and tells the members how (not when there was nothing to close), in one transaction. */
+  finishFlatten(ref: WalletRef, id: string, end: FlattenEnd): Promise<void>;
+  guardView(ref: WalletRef, scope: VenueScope): Promise<GuardView>;
+  /** Warns the members that a position nears liquidation (at most every half hour per market). */
+  liquidationNear(ref: WalletRef, notice: LiquidationNotice): Promise<void>;
+  /** Writes the guard's reduction and tells the members, in one transaction. */
+  guardReduce(ref: WalletRef, scope: VenueScope, order: EngineOrder, notice: LiquidationNotice): Promise<void>;
 }

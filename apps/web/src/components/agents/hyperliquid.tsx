@@ -2,11 +2,14 @@
 
 import type {
   AgentsStatusResponse,
+  FlattenView,
+  LiquidationGuardBody,
   ManagedWalletView,
   PlaceOrderBody,
   ProtectPositionBody,
   TradeOrderView,
   VenueAccountResponse,
+  VenueMarketsResponse,
   VenueMarketView,
   VenuePositionView,
 } from '@defigents/api-contract';
@@ -16,10 +19,12 @@ import { Alert, Badge, Button, cn, Field } from '@/components/ui.tsx';
 import { toBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
 import { formatAmount, formatDate, formatUsd } from '@/lib/format.ts';
-import { errorMessage, withReauth } from '@/lib/passkeys.ts';
+import { alertPercent } from '@/lib/emergency.ts';
+import { errorMessage, withReauth, withReauthIfAsked } from '@/lib/passkeys.ts';
 import { coinOf, isLive, liquidationDistance } from '@/lib/trade.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { GLASS } from './look.tsx';
+import { ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
 import { ProtectSheet } from './exits.tsx';
 import { OrdersList, TradeSheet } from './trade.tsx';
 
@@ -61,35 +66,14 @@ function Figure({ label, value }: Readonly<{ label: string; value: string }>): J
   );
 }
 
-/** Close at the market, in two taps: the first one asks, the second one sends. */
-function CloseButton({ onClose }: Readonly<{ onClose: () => Promise<void> }>): JSX.Element {
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const close = (): void => {
-    if (!asking) {
-      setAsking(true);
-      return;
-    }
-    setBusy(true);
-    void onClose().finally(() => {
-      setBusy(false);
-      setAsking(false);
-    });
-  };
-  return (
-    <Button variant={asking ? 'danger' : 'ghost'} busy={busy} onClick={close}>
-      {asking ? 'Close at market?' : 'Close'}
-    </Button>
-  );
-}
-
 function LiquidationNote({
   position,
   mark,
-}: Readonly<{ position: VenuePositionView; mark: string | null }>): JSX.Element | null {
+  alertAt,
+}: Readonly<{ position: VenuePositionView; mark: string | null; alertAt: number }>): JSX.Element | null {
   if (position.liquidationPrice === null) return null;
   const distance = liquidationDistance(position, mark);
-  const near = distance !== null && distance < 10;
+  const near = distance !== null && distance < alertAt;
   return (
     <span className={cn(near && 'text-amber-300')}>
       Liq. {formatUsd(position.liquidationPrice)}
@@ -107,10 +91,13 @@ interface PositionActions {
 function PositionRow({
   position,
   mark,
+  alertAt,
   actions,
 }: Readonly<{
   position: VenuePositionView;
   mark: string | null;
+  /** Distance to liquidation (percent) under which it shows as near: the guard's alert. */
+  alertAt: number;
   actions: PositionActions | undefined;
 }>): JSX.Element {
   const coin = coinOf(position.market);
@@ -131,7 +118,7 @@ function PositionRow({
         <span className={cn(pnl > 0 && 'text-emerald-300', pnl < 0 && 'text-red-300')}>
           {formatUsd(position.unrealizedPnl)}
         </span>
-        <LiquidationNote position={position} mark={mark} />
+        <LiquidationNote position={position} mark={mark} alertAt={alertAt} />
         {actions ? (
           <span className="flex gap-1">
             <Button
@@ -142,7 +129,7 @@ function PositionRow({
             >
               Protect
             </Button>
-            <CloseButton onClose={() => actions.close(position.market)} />
+            <ConfirmButton label="Close" confirm="Close at market?" onConfirm={() => actions.close(position.market)} />
           </span>
         ) : null}
       </span>
@@ -231,19 +218,55 @@ function FundsGuide({
 function Positions({
   account,
   marks,
+  alertAt,
   actions,
 }: Readonly<{
   account: VenueAccountResponse;
   marks: ReadonlyMap<string, string | null>;
+  alertAt: number;
   actions: PositionActions | undefined;
 }>): JSX.Element {
   if (account.positions.length === 0) return <p className="text-sm text-zinc-500">No open positions.</p>;
   return (
     <ul className="divide-y divide-zinc-800">
       {account.positions.map((p) => (
-        <PositionRow key={p.market} position={p} mark={marks.get(p.market) ?? null} actions={actions} />
+        <PositionRow
+          key={p.market}
+          position={p}
+          mark={marks.get(p.market) ?? null}
+          alertAt={alertAt}
+          actions={actions}
+        />
       ))}
     </ul>
+  );
+}
+
+/** What the card knows of the emergencies: the guard, the flatten, and what Flatten would end. */
+interface Emergency {
+  guard: LiquidationGuardBody | undefined;
+  flatten: FlattenView | null | undefined;
+  /** Orders still live: Flatten cancels them too. */
+  liveOrders: number;
+  onFlatten: () => Promise<void>;
+  /** Absent for members who cannot change the guard. */
+  onEditGuard: (() => void) | undefined;
+}
+
+/** Flatten, offered while something is open and no flatten is under way. */
+function FlattenRow({
+  account,
+  emergency,
+}: Readonly<{ account: VenueAccountResponse; emergency: Emergency }>): JSX.Element | null {
+  const busy = emergency.flatten?.status === 'open';
+  if (busy || (account.positions.length === 0 && emergency.liveOrders === 0)) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-zinc-950/40 px-3 py-2">
+      <p className="min-w-0 flex-1 text-xs text-zinc-400">
+        Flatten cancels every order and closes every position at the market. The wallet stays as it is.
+      </p>
+      <ConfirmButton label="Flatten" confirm="Close everything?" onConfirm={emergency.onFlatten} />
+    </div>
   );
 }
 
@@ -318,6 +341,7 @@ function AccountBody({
   marks,
   actions,
   positionActions,
+  emergency,
 }: Readonly<{
   account: VenueAccountResponse;
   wallet: ManagedWalletView;
@@ -325,17 +349,26 @@ function AccountBody({
   marks: ReadonlyMap<string, string | null>;
   actions: AccountActions;
   positionActions: PositionActions;
+  emergency: Emergency;
 }>): JSX.Element {
   const canReduce = blockOf('reduce', wallet, status) === undefined && account.trading === 'enabled';
   return (
     <>
+      <FlattenNotice flatten={emergency.flatten} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Figure label="Account value" value={formatUsd(account.equity)} />
         <Figure label="Withdrawable" value={formatUsd(account.withdrawable)} />
         <Figure label="Margin used" value={formatUsd(account.marginUsed)} />
         <Figure label="Spot USDC" value={formatUsd(account.spotUsdc)} />
       </div>
-      <Positions account={account} marks={marks} actions={canReduce ? positionActions : undefined} />
+      <Positions
+        account={account}
+        marks={marks}
+        alertAt={alertPercent(emergency.guard)}
+        actions={canReduce ? positionActions : undefined}
+      />
+      {canReduce ? <FlattenRow account={account} emergency={emergency} /> : null}
+      {account.trading === 'enabled' ? <GuardLine guard={emergency.guard} onEdit={emergency.onEditGuard} /> : null}
       {account.trading === 'enabled' && account.tradingKeyExpiresAt ? (
         <p className="text-xs text-zinc-500">
           The trading key is valid until {formatDate(account.tradingKeyExpiresAt)}. It can place orders, never withdraw.
@@ -368,11 +401,18 @@ function useOrders(
   tenantId: string,
   walletId: string,
   onSettled: () => Promise<void>,
-): { orders: readonly TradeOrderView[] | undefined; reload: () => Promise<void> } {
+): {
+  orders: readonly TradeOrderView[] | undefined;
+  flatten: FlattenView | null | undefined;
+  live: number;
+  reload: () => Promise<void>;
+} {
   const load = useCallback(() => api.hyperliquidOrders(tenantId, walletId), [tenantId, walletId]);
   const data = useApiData(load, cacheKey('hyperliquid-orders', tenantId, walletId));
   const reload = data.reload;
-  const live = data.data?.orders.filter(isLive).length ?? 0;
+  const flatten = data.data?.flatten;
+  // A flatten under way counts as work: its closes come a moment after the cancels.
+  const live = (data.data?.orders.filter(isLive).length ?? 0) + (flatten?.status === 'open' ? 1 : 0);
   useEffect(() => {
     if (live === 0) return undefined;
     const timer = setInterval(() => {
@@ -387,15 +427,71 @@ function useOrders(
     if (live < previous.current) void onSettled();
     previous.current = live;
   }, [live, onSettled]);
-  return { orders: data.data?.orders, reload };
+  return { orders: data.data?.orders, flatten, live, reload };
+}
+
+type Open = Move | 'trade' | 'guard' | null;
+
+interface SheetHandlers {
+  move: (kind: Move, units: string) => Promise<void>;
+  place: (body: PlaceOrderBody) => Promise<void>;
+  saveGuard: (body: LiquidationGuardBody) => Promise<void>;
+  protect: (body: ProtectPositionBody) => Promise<void>;
+}
+
+/** The card's sheets: one open at a time. */
+function CardSheets({
+  open,
+  account,
+  walletName,
+  markets,
+  guard,
+  protectedPosition,
+  onClose,
+  handlers,
+}: Readonly<{
+  open: Open;
+  account: VenueAccountResponse | undefined;
+  walletName: string;
+  markets: { data?: VenueMarketsResponse | undefined; error?: unknown };
+  guard: LiquidationGuardBody | undefined;
+  protectedPosition: VenuePositionView | undefined;
+  onClose: () => void;
+  handlers: SheetHandlers;
+}>): JSX.Element | null {
+  if (protectedPosition) {
+    return (
+      <ProtectSheet
+        position={protectedPosition}
+        market={markets.data?.markets.find((m) => m.market === protectedPosition.market)}
+        onClose={onClose}
+        onProtect={handlers.protect}
+      />
+    );
+  }
+  if (account && (open === 'deposit' || open === 'withdraw')) {
+    return (
+      <MoveSheet
+        move={open}
+        account={account}
+        walletName={walletName}
+        onClose={onClose}
+        onMove={(units) => handlers.move(open, units)}
+      />
+    );
+  }
+  if (open === 'guard' && guard) return <GuardSheet guard={guard} onClose={onClose} onSave={handlers.saveGuard} />;
+  if (open !== 'trade') return null;
+  if (markets.data) return <TradeSheet markets={markets.data} onClose={onClose} onPlace={handlers.place} />;
+  return markets.error === undefined ? null : <Alert tone="error">{errorMessage(markets.error)}</Alert>;
 }
 
 /**
- * The wallet's account on Hyperliquid (Agents 3-5, 3-6b, 3-7a): what it holds, its positions and
- * orders, and whether the signer's trading key may trade for it. Enabling trading, depositing,
- * withdrawing and placing an order ask for the passkey; closing or protecting a position and
- * cancelling an order do not, as they only lower the risk. Deposits and withdrawals show up among
- * the wallet's sends.
+ * The wallet's account on Hyperliquid (Agents 3-5, 3-6b, 3-7a, 3-7b): what it holds, its positions
+ * and orders, its liquidation guard, and whether the signer's trading key may trade for it. Enabling
+ * trading, depositing, withdrawing and placing an order ask for the passkey; closing or protecting a
+ * position, cancelling an order and Flatten do not, as they only lower the risk. Deposits and
+ * withdrawals show up among the wallet's sends.
  */
 export function HyperliquidCard({
   tenantId,
@@ -415,7 +511,9 @@ export function HyperliquidCard({
   const markets = useApiData(loadMarkets, cacheKey('hyperliquid-markets', tenantId, wallet.id));
   const reload = account.reload;
   const orders = useOrders(tenantId, wallet.id, reload);
-  const [open, setOpen] = useState<Move | 'trade' | null>(null);
+  const loadGuard = useCallback(() => api.hyperliquidGuard(tenantId, wallet.id), [tenantId, wallet.id]);
+  const guard = useApiData(loadGuard, cacheKey('hyperliquid-guard', tenantId, wallet.id));
+  const [open, setOpen] = useState<Open>(null);
   /** The market of the position whose exits are being set. */
   const [protecting, setProtecting] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -469,12 +567,25 @@ export function HyperliquidCard({
     await api.cancelHyperliquidOrder(tenantId, wallet.id, orderId);
     await orders.reload();
   };
+  const flatten = async (): Promise<void> => {
+    setError(null);
+    try {
+      await api.flattenHyperliquid(tenantId, wallet.id);
+      await orders.reload();
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+  };
+  const saveGuard = async (body: LiquidationGuardBody): Promise<void> => {
+    await withReauthIfAsked(() => api.setHyperliquidGuard(tenantId, wallet.id, body));
+    setOpen(null);
+    await guard.reload();
+  };
   const openTrade = (): void => {
     setOpen('trade');
     void markets.reload();
   };
   const data = account.data;
-  const protectedPosition = data?.positions.find((p) => p.market === protecting);
   return (
     <section className={cn(GLASS, 'space-y-4 p-4 sm:p-6')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -495,6 +606,17 @@ export function HyperliquidCard({
           marks={marksOf(markets.data?.markets)}
           actions={{ busy, onEnable: enable, onOpen: setOpen, onTrade: openTrade }}
           positionActions={{ close: closePosition, protect: openProtect }}
+          emergency={{
+            guard: guard.data,
+            flatten: orders.flatten,
+            liveOrders: orders.orders?.filter(isLive).length ?? 0,
+            onFlatten: flatten,
+            onEditGuard: status.canManage
+              ? () => {
+                  setOpen('guard');
+                }
+              : undefined,
+          }}
         />
       ) : null}
       {orders.orders ? (
@@ -504,39 +626,19 @@ export function HyperliquidCard({
           onCancel={cancel}
         />
       ) : null}
-      {data && (open === 'deposit' || open === 'withdraw') ? (
-        <MoveSheet
-          move={open}
-          account={data}
-          walletName={wallet.name}
-          onClose={() => {
-            setOpen(null);
-          }}
-          onMove={(units) => move(open, units)}
-        />
-      ) : null}
-      {open === 'trade' && markets.data ? (
-        <TradeSheet
-          markets={markets.data}
-          onClose={() => {
-            setOpen(null);
-          }}
-          onPlace={place}
-        />
-      ) : null}
-      {protectedPosition ? (
-        <ProtectSheet
-          position={protectedPosition}
-          market={markets.data?.markets.find((m) => m.market === protectedPosition.market)}
-          onClose={() => {
-            setProtecting(null);
-          }}
-          onProtect={protect}
-        />
-      ) : null}
-      {open === 'trade' && markets.data === undefined && markets.error !== undefined ? (
-        <Alert tone="error">{errorMessage(markets.error)}</Alert>
-      ) : null}
+      <CardSheets
+        open={open}
+        account={data}
+        walletName={wallet.name}
+        markets={markets}
+        guard={guard.data}
+        protectedPosition={data?.positions.find((p) => p.market === protecting)}
+        onClose={() => {
+          setOpen(null);
+          setProtecting(null);
+        }}
+        handlers={{ move, place, saveGuard, protect }}
+      />
     </section>
   );
 }

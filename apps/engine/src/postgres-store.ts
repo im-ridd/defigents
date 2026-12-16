@@ -1,7 +1,9 @@
 import {
   decimal,
+  DEFAULT_LIQUIDATION_GUARD,
   ORDER_STATUSES,
   type AssetId,
+  type LiquidationGuard,
   type ChainId,
   type ManagedState,
   type Order,
@@ -17,7 +19,12 @@ import type {
   EngineOrder,
   EngineStore,
   EngineWallet,
+  FlattenEnd,
+  FlattenRequest,
   ForeignActivity,
+  GuardView,
+  LiquidationNotice,
+  OrderOrigin,
   ReconcileWrite,
   SendTimes,
   StoredOrder,
@@ -32,18 +39,30 @@ const {
   tradePositions: positions,
   tradeFunding: funding,
   tradeEvents: events,
+  tradeFlattens: flattens,
+  liquidationGuards: guards,
 } = schema;
 
 const LIVE: readonly OrderStatus[] = ['pending', 'submitted', 'open', 'partially_filled', 'unknown'];
 const STATUSES: ReadonlySet<string> = new Set(ORDER_STATUSES);
 /** One alert per wallet an hour at most, however many reconciliations see the same thing. */
 const FOREIGN_ALERT_COOLDOWN_S = 3600;
+/** A position near liquidation is told again at most every half hour... */
+const NEAR_ALERT_COOLDOWN_S = 1800;
+/** ...and each reduction once (they come at most every two minutes). */
+const REDUCE_ALERT_COOLDOWN_S = 60;
+const ORIGINS: ReadonlySet<string> = new Set<OrderOrigin>(['user', 'flatten', 'guard']);
 
 type OrderRow = typeof orders.$inferSelect & { fillIds: string[] | null };
 
 function statusOf(text: string): OrderStatus {
   if (!STATUSES.has(text)) throw new Error(`unknown order status in the database: ${text}`);
   return text as OrderStatus;
+}
+
+function originOf(text: string): OrderOrigin {
+  if (!ORIGINS.has(text)) throw new Error(`unknown order origin in the database: ${text}`);
+  return text as OrderOrigin;
 }
 
 function storedOf(row: OrderRow): StoredOrder {
@@ -69,6 +88,7 @@ function storedOf(row: OrderRow): StoredOrder {
   };
   return {
     order,
+    origin: originOf(row.origin),
     parentId: row.parentId,
     mandateId: row.mandateId,
     leverage: row.leverage,
@@ -141,6 +161,64 @@ async function updateOrders(tx: Transaction, ref: WalletRef, list: readonly Orde
       })
       .where(and(eq(orders.id, order.id), eq(orders.walletId, ref.walletId)));
   }
+}
+
+async function insertEngineOrders(
+  tx: Transaction,
+  ref: WalletRef,
+  scope: VenueScope,
+  list: readonly EngineOrder[],
+): Promise<void> {
+  await tx.insert(orders).values(
+    list.map(({ order, managedBy, origin, triggeredAt }) => ({
+      id: order.id,
+      tenantId: ref.tenantId,
+      walletId: ref.walletId,
+      venue: scope.venue,
+      network: scope.network,
+      market: order.intent.market,
+      side: order.intent.side,
+      size: order.intent.size,
+      orderType: order.intent.type,
+      reduceOnly: order.intent.reduceOnly,
+      execution: order.execution,
+      status: order.status,
+      managedBy,
+      origin,
+      triggeredAt,
+      createdAt: order.updatedAt,
+      updatedAt: order.updatedAt,
+    })),
+  );
+}
+
+async function walletName(tx: Transaction, ref: WalletRef): Promise<string> {
+  const { managedWallets } = schema;
+  const [wallet] = await tx
+    .select({ name: managedWallets.name })
+    .from(managedWallets)
+    .where(eq(managedWallets.id, ref.walletId));
+  return wallet?.name ?? 'Managed wallet';
+}
+
+function guardOf(row: typeof guards.$inferSelect | undefined): LiquidationGuard {
+  if (!row) return DEFAULT_LIQUIDATION_GUARD;
+  return {
+    enabled: row.enabled,
+    alertBps: row.alertBps,
+    reduceBps: row.reduceBps,
+    reducePercent: row.reducePercent,
+  };
+}
+
+function positionOf(r: typeof positions.$inferSelect): VenuePositionRecord {
+  return {
+    market: r.market as AssetId,
+    size: decimal(r.size),
+    entryPrice: r.entryPrice === null ? null : decimal(r.entryPrice),
+    liquidationPrice: r.liquidationPrice === null ? null : decimal(r.liquidationPrice),
+    leverage: r.leverage ?? 1,
+  };
 }
 
 export class PostgresEngineStore implements EngineStore {
@@ -253,28 +331,7 @@ export class PostgresEngineStore implements EngineStore {
 
   async addOrders(ref: WalletRef, scope: VenueScope, list: readonly EngineOrder[]): Promise<void> {
     if (list.length === 0) return;
-    await withTenant(this.#db, ref, (tx) =>
-      tx.insert(orders).values(
-        list.map(({ order, managedBy, triggeredAt }) => ({
-          id: order.id,
-          tenantId: ref.tenantId,
-          walletId: ref.walletId,
-          venue: scope.venue,
-          network: scope.network,
-          market: order.intent.market,
-          side: order.intent.side,
-          size: order.intent.size,
-          orderType: order.intent.type,
-          reduceOnly: order.intent.reduceOnly,
-          execution: order.execution,
-          status: order.status,
-          managedBy,
-          triggeredAt,
-          createdAt: order.updatedAt,
-          updatedAt: order.updatedAt,
-        })),
-      ),
-    );
+    await withTenant(this.#db, ref, (tx) => insertEngineOrders(tx, ref, scope, list));
   }
 
   async saveManagedState(ref: WalletRef, orderId: string, state: ManagedState): Promise<void> {
@@ -328,13 +385,7 @@ export class PostgresEngineStore implements EngineStore {
           ),
         ),
     );
-    return rows.map((r) => ({
-      market: r.market as AssetId,
-      size: decimal(r.size),
-      entryPrice: r.entryPrice === null ? null : decimal(r.entryPrice),
-      liquidationPrice: r.liquidationPrice === null ? null : decimal(r.liquidationPrice),
-      leverage: r.leverage ?? 1,
-    }));
+    return rows.map(positionOf);
   }
 
   async saveReconciliation(ref: WalletRef, scope: VenueScope, write: ReconcileWrite): Promise<void> {
@@ -429,22 +480,162 @@ export class PostgresEngineStore implements EngineStore {
           paused: paused !== undefined,
         },
       });
-      const [wallet] = await tx
-        .select({ name: managedWallets.name })
-        .from(managedWallets)
-        .where(eq(managedWallets.id, ref.walletId));
       await raiseAlert(
         tx,
         {
           kind: 'agents.trading.foreign',
           data: {
-            wallet: wallet?.name ?? 'Managed wallet',
+            wallet: await walletName(tx, ref),
             venue: activity.venueName,
             orders: activity.orders,
             trades: activity.trades,
           },
         },
         { dedupKey: `foreign-trading:${ref.walletId}`, cooldownSeconds: FOREIGN_ALERT_COOLDOWN_S },
+      );
+    });
+  }
+
+  async openFlatten(ref: WalletRef, scope: VenueScope): Promise<FlattenRequest | undefined> {
+    const [row] = await withTenant(this.#db, ref, (tx) =>
+      tx
+        .select({
+          id: flattens.id,
+          requestedAt: flattens.requestedAt,
+          closes: flattens.closes,
+          positions: flattens.positions,
+        })
+        .from(flattens)
+        .where(
+          and(
+            eq(flattens.walletId, ref.walletId),
+            eq(flattens.venue, scope.venue),
+            eq(flattens.network, scope.network),
+            eq(flattens.status, 'open'),
+          ),
+        )
+        .limit(1),
+    );
+    return row;
+  }
+
+  async saveFlattenProgress(
+    ref: WalletRef,
+    id: string,
+    progress: Pick<FlattenRequest, 'closes' | 'positions'>,
+  ): Promise<void> {
+    await withTenant(this.#db, ref, (tx) =>
+      tx
+        .update(flattens)
+        .set({ closes: progress.closes, positions: progress.positions })
+        .where(and(eq(flattens.id, id), eq(flattens.walletId, ref.walletId))),
+    );
+  }
+
+  async finishFlatten(ref: WalletRef, id: string, end: FlattenEnd): Promise<void> {
+    await withTenant(this.#db, ref, async (tx) => {
+      const [ended] = await tx
+        .update(flattens)
+        .set({
+          status: end.status,
+          reason: end.reason,
+          closes: end.closes,
+          positions: end.positions,
+          finishedAt: new Date(),
+        })
+        .where(and(eq(flattens.id, id), eq(flattens.walletId, ref.walletId), eq(flattens.status, 'open')))
+        .returning({ id: flattens.id });
+      // Nothing was open, or nothing to tell: a flatten of an empty account is not news.
+      if (!ended || (end.status === 'done' && end.positions === 0)) return;
+      await raiseAlert(
+        tx,
+        {
+          kind: 'agents.trading.flatten',
+          data: {
+            wallet: await walletName(tx, ref),
+            venue: end.venueName,
+            outcome: end.status,
+            closed: end.status === 'done' ? end.positions : 0,
+            reason: end.reason,
+          },
+        },
+        { dedupKey: `flatten:${id}`, cooldownSeconds: 3600 },
+      );
+    });
+  }
+
+  async guardView(ref: WalletRef, scope: VenueScope): Promise<GuardView> {
+    return withTenant(this.#db, ref, async (tx) => {
+      const [guard] = await tx.select().from(guards).where(eq(guards.walletId, ref.walletId));
+      const [open] = await tx
+        .select({ id: flattens.id })
+        .from(flattens)
+        .where(
+          and(
+            eq(flattens.walletId, ref.walletId),
+            eq(flattens.venue, scope.venue),
+            eq(flattens.network, scope.network),
+            eq(flattens.status, 'open'),
+          ),
+        )
+        .limit(1);
+      const held = await tx
+        .select()
+        .from(positions)
+        .where(
+          and(
+            eq(positions.walletId, ref.walletId),
+            eq(positions.venue, scope.venue),
+            eq(positions.network, scope.network),
+          ),
+        );
+      const reductions = await tx
+        .select({
+          market: orders.market,
+          last: max(orders.createdAt),
+          live: sql<number>`count(*) FILTER (WHERE ${inArray(orders.status, [...LIVE])})`.mapWith(Number),
+        })
+        .from(orders)
+        .where(and(inScope(ref, scope), eq(orders.origin, 'guard')))
+        .groupBy(orders.market);
+      return {
+        guard: guardOf(guard),
+        flattening: open !== undefined,
+        positions: held.map(positionOf),
+        lastReduceAt: new Map(reductions.flatMap((r) => (r.last ? [[r.market as AssetId, r.last] as const] : []))),
+        reducing: new Set(reductions.filter((r) => r.live > 0).map((r) => r.market as AssetId)),
+      };
+    });
+  }
+
+  async liquidationNear(ref: WalletRef, notice: LiquidationNotice): Promise<void> {
+    await withTenant(this.#db, ref, async (tx) => {
+      await raiseAlert(
+        tx,
+        { kind: 'agents.trading.liquidation', data: { ...notice, wallet: await walletName(tx, ref) } },
+        { dedupKey: `liquidation-near:${ref.walletId}:${notice.market}`, cooldownSeconds: NEAR_ALERT_COOLDOWN_S },
+      );
+    });
+  }
+
+  async guardReduce(ref: WalletRef, scope: VenueScope, order: EngineOrder, notice: LiquidationNotice): Promise<void> {
+    await withTenant(this.#db, ref, async (tx) => {
+      await insertEngineOrders(tx, ref, scope, [order]);
+      await recordAudit(tx, ref, {
+        action: 'agents.trading.guard',
+        target: ref.walletId,
+        data: {
+          orderId: order.order.id,
+          market: order.order.intent.market,
+          side: order.order.intent.side,
+          size: order.order.intent.size,
+          distance: notice.distance,
+        },
+      });
+      await raiseAlert(
+        tx,
+        { kind: 'agents.trading.liquidation', data: { ...notice, wallet: await walletName(tx, ref) } },
+        { dedupKey: `liquidation-reduce:${order.order.id}`, cooldownSeconds: REDUCE_ALERT_COOLDOWN_S },
       );
     });
   }

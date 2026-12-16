@@ -68,6 +68,7 @@ function order(over: Partial<TradeOrderView>): TradeOrderView {
     status: 'open',
     reason: null,
     cancelRequested: false,
+    origin: 'user',
     createdAt: '2026-12-16T10:00:00.000Z',
     updatedAt: '2026-12-16T10:00:00.000Z',
     ...over,

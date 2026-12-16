@@ -14,11 +14,13 @@ import { Redis } from 'ioredis';
 import { ConfigError, EngineOffError, loadConfig, type EngineConfig } from './config.ts';
 import type { TraderDeps } from './deps.ts';
 import { ExitManager } from './exits.ts';
+import { Flattener } from './flatten.ts';
+import { LiquidationGuardian } from './guard.ts';
 import { errorText, log } from './log.ts';
 import { InstrumentBook, PriceBoard } from './market.ts';
 import { PostgresEngineStore } from './postgres-store.ts';
 import { Reconciler } from './reconciler.ts';
-import { WalletRunner } from './runner.ts';
+import { eachOf, WalletRunner } from './runner.ts';
 import { OrderSender } from './sender.ts';
 import { HttpEngineSigner } from './signer-client.ts';
 import { Supervisor } from './supervisor.ts';
@@ -116,12 +118,13 @@ async function main(): Promise<void> {
       const sender = new OrderSender(deps, ref);
       const reconciler = new Reconciler(deps, ref);
       const exits = new ExitManager(deps, ref);
+      const flattener = new Flattener(deps, ref);
+      const guard = new LiquidationGuardian(deps, ref);
       const work = {
-        send: async () => {
-          const cancelled = await sender.sendCancels();
-          return (await sender.sendPending()) || cancelled;
-        },
-        manage: () => exits.run(),
+        // A flatten places its closes and asks its cancels first: they leave in the same round.
+        send: () =>
+          eachOf(ref.walletId, 'send', [() => flattener.run(), () => sender.sendCancels(), () => sender.sendPending()]),
+        manage: () => eachOf(ref.walletId, 'manage', [() => guard.run(), () => exits.run()]),
         reconcile: () => reconciler.run(),
       };
       return new WalletRunner(ref, work, leaseValid);

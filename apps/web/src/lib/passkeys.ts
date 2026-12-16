@@ -88,6 +88,20 @@ export async function withReauth<T>(action: () => Promise<T>): Promise<T> {
   return action();
 }
 
+/**
+ * Runs an action that needs the passkey only sometimes (the API decides, e.g. a change that protects
+ * less): it goes without, and asks for the passkey only when the API says so, then retries once.
+ */
+export async function withReauthIfAsked<T>(action: () => Promise<T>): Promise<T> {
+  try {
+    return await action();
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.code !== 'REAUTH_REQUIRED') throw error;
+  }
+  await confirmIdentity();
+  return action();
+}
+
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Unexpected error';
 }

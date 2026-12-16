@@ -1,5 +1,8 @@
 import {
   closePositionBody,
+  flattenResponse,
+  liquidationGuardBody,
+  liquidationGuardResponse,
   managedWalletParams,
   placedOrderResponse,
   placeOrderBody,
@@ -16,7 +19,10 @@ import { requireSession } from '../http/session.ts';
 
 const ok = z.object({ ok: z.literal(true) });
 
-/** Manual trading on Hyperliquid (Agents 3-6b, 3-7a): the API writes orders, the engine sends them. */
+/**
+ * Manual trading on Hyperliquid (Agents 3-6b, 3-7a, 3-7b): the API writes orders, flattens and the
+ * guard's thresholds; the engine carries them out.
+ */
 export function registerTradingRoutes(
   app: FastifyInstance,
   trading: TradingService,
@@ -73,5 +79,31 @@ export function registerTradingRoutes(
       await trading.cancel(requireSession(request), tenantId, walletId, orderId);
       return { ok: true as const };
     },
+  );
+  typed.post(
+    `${hyperliquid}/flatten`,
+    { schema: { tags, params: managedWalletParams, response: { 201: flattenResponse } } },
+    async (request, reply) => {
+      const { tenantId, walletId } = request.params;
+      return reply.code(201).send(await trading.flatten(requireSession(request), tenantId, walletId));
+    },
+  );
+  typed.get(
+    `${hyperliquid}/guard`,
+    { schema: { tags, params: managedWalletParams, response: { 200: liquidationGuardResponse } } },
+    (request) => trading.guard(requireSession(request), request.params.tenantId, request.params.walletId),
+  );
+  typed.put(
+    `${hyperliquid}/guard`,
+    {
+      schema: {
+        tags,
+        params: managedWalletParams,
+        body: liquidationGuardBody,
+        response: { 200: liquidationGuardResponse },
+      },
+    },
+    (request) =>
+      trading.setGuard(requireSession(request), request.params.tenantId, request.params.walletId, request.body),
   );
 }

@@ -308,6 +308,28 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
   agganciare tutti.
 - **Uscite su posizioni già aperte** (`protect`): senza passkey e anche in pausa, come Close.
 
+### Note dalle emergenze (3-7b, 2026-12-16)
+- **Flatten lo fa il motore, non l'API**: l'API scrive una richiesta (`trade_flattens`, una aperta per wallet e
+  piattaforma) e sveglia il motore. A ogni giro d'invio il motore chiede la cancellazione di tutti gli ordini del
+  wallet (uscite gestite comprese), rilegge il conto e manda un market reduce-only per ogni posizione, nello stesso
+  giro. Ripete finché il conto è piatto; dopo 3 minuti o 12 ordini di chiusura si arrende, scrive il motivo (di
+  solito il rifiuto dell'ultima chiusura, per esempio il signer bloccato) e avvisa. Così regge un fill parziale, un
+  riavvio del motore e un'API che risponde subito.
+- **Slippage del 3%** per le chiusure d'emergenza (contro l'1% degli ordini manuali): conta chiudere. Il prezzo vero
+  è quello del libro; il 3% è solo il limite peggiore.
+- **Flatten del wallet non mette in pausa**; **Flatten all** mette in pausa Agents e poi chiude tutti i wallet attivi.
+  Nessuno dei due chiede la passkey. Durante un Flatten il wallet non accetta ordini nuovi (`FLATTEN_IN_PROGRESS`).
+- **Guardia della liquidazione nel motore**, ogni 2 s se il wallet ha posizioni: con il prezzo del websocket e le
+  posizioni dell'ultima riconciliazione guarda la distanza dalla liquidazione; prima di agire rilegge il conto (il
+  prezzo di liquidazione in cross cambia). Avviso sotto il 10% (al più ogni 30 minuti per mercato), riduzione del 25%
+  sotto il 5% (al più ogni 2 minuti, calcolati dall'ultimo ordine della guardia nel database, quindi anche dopo un
+  riavvio). Una riduzione più piccola dell'ordine minimo della piattaforma sale al minimo.
+- **Soglie per wallet** in `liquidation_guards` (nessuna riga = valori predefiniti). Rendere la guardia più
+  prudente non chiede la passkey; spegnerla, avvisare o ridurre più tardi, ridurre meno la chiede.
+- **Chi ha chiesto un ordine** sta in `trade_orders.origin` (`user`, `flatten`, `guard`): la lista ordini lo mostra
+  e la guardia ricava da lì l'ultima riduzione.
+- **Niente modifiche al signer**: chiusure e riduzioni sono reduce-only, firmate senza mandato anche in pausa.
+
 ## Alternative scartate
 - **Chiave di sola operatività nel motore** (ADR 0040 com'era): qualche millisecondo in meno per ordine, ma un
   motore compromesso userebbe la chiave senza limiti.

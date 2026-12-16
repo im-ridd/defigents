@@ -52,6 +52,28 @@ const AlertSchema = z.discriminatedUnion('kind', [
     }),
   }),
   z.object({
+    kind: z.literal('agents.trading.flatten'),
+    data: z.object({
+      wallet: Text,
+      venue: Text,
+      outcome: z.enum(['done', 'failed']),
+      closed: z.number().int().nonnegative(),
+      reason: Text.nullable(),
+    }),
+  }),
+  z.object({
+    kind: z.literal('agents.trading.liquidation'),
+    data: z.object({
+      wallet: Text,
+      venue: Text,
+      market: Text,
+      side: z.enum(['long', 'short']),
+      distance: Text,
+      liquidationPrice: Text,
+      reduced: Text.nullable(),
+    }),
+  }),
+  z.object({
     kind: z.literal('operator.signer.locked'),
     data: z.object({ state: z.enum(['locked', 'uninitialized', 'unreachable']) }),
   }),

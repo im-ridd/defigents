@@ -5,6 +5,7 @@ import { useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Badge, Button, cn, Field, ShowMore, Toggle } from '@/components/ui.tsx';
 import { formatAmount, formatTime, formatUsd } from '@/lib/format.ts';
+import { originLabel } from '@/lib/emergency.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import {
   coinOf,
@@ -351,6 +352,7 @@ function OrderRow({
   onCancel: (id: string) => void;
 }>): JSX.Element {
   const state = orderState(order);
+  const origin = originLabel(order);
   const live = isLive(order);
   const timing = latencyText(carrier ?? order);
   return (
@@ -367,6 +369,7 @@ function OrderRow({
             {orderTypeLabel(order)} {orderDetail(order)}
           </span>
           <Badge tone={state.tone}>{state.label}</Badge>
+          {origin === null ? null : <Badge tone="warn">{origin}</Badge>}
         </span>
         <span className="flex items-center gap-3 text-xs text-zinc-500">
           {order.reason && !live ? (

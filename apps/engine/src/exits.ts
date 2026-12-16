@@ -158,7 +158,7 @@ export class ExitManager {
       case 'place': {
         const carrier = newOrder(randomUUID(), step.intent, 'native', now);
         await store.addOrders(this.#ref, scopeOf(this.#deps), [
-          { order: carrier, managedBy: order.id, triggeredAt: now },
+          { order: carrier, managedBy: order.id, origin: 'user', triggeredAt: now },
         ]);
         await store.saveManagedState(this.#ref, order.id, step.state);
         return true;

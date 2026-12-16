@@ -1,6 +1,10 @@
 import type {
+  AgentsStatusResponse,
   CreatedManagedWalletResponse,
   CreateInviteResponse,
+  FlattenAllResponse,
+  FlattenResponse,
+  LiquidationGuardResponse,
   ManagedWalletView,
   PlacedOrderResponse,
   TradeOrdersResponse,
@@ -408,5 +412,81 @@ describe('exits the engine keeps (Agents 3-7a)', () => {
     expect(orders.some((o) => o.id === replaced)).toBe(false);
     expect(orders.find((o) => o.id === current)).toMatchObject({ managedBy, sendMs: 300, triggerMs: 800 });
     expect(orders.find((o) => o.id === managedBy)).toMatchObject({ type: 'trailing', currentStop: '99990' });
+  });
+});
+
+describe('emergencies (Agents 3-7b)', () => {
+  async function endFlattens(): Promise<void> {
+    await withTenant(t.database.db, { tenantId: tenant }, (tx) =>
+      tx
+        .update(schema.tradeFlattens)
+        .set({ status: 'done', finishedAt: new Date() })
+        .where(eq(schema.tradeFlattens.status, 'open')),
+    );
+  }
+
+  it('flattens one wallet without a passkey check, also while paused, one flatten at a time', async () => {
+    expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/pause`, {}), 200);
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    waker.woken.length = 0;
+    const first = await later.post(`${hyperliquid()}/flatten`, {});
+    expectStatus(first, 201);
+    const { flatten } = first.body as FlattenResponse;
+    expect(flatten).toMatchObject({ scope: 'wallet', status: 'open', closes: 0, positions: 0, finishedAt: null });
+    expect(waker.woken).toEqual([{ tenantId: tenant, walletId: wallet.id }]);
+    const again = (await later.post(`${hyperliquid()}/flatten`, {})).body as FlattenResponse;
+    expect(again.flatten.id).toBe(flatten.id);
+    expect(errorCode(await stranger.post(`${hyperliquid()}/flatten`, {}))).toBe('NOT_FOUND');
+    expect(await auditActions()).toContain('agents.trading.flatten');
+
+    // The page sees it; nothing new opens until it is flat. The wallet's own pause is the user's.
+    const orders = (await alice.client.get(`${hyperliquid()}/orders`)).body as TradeOrdersResponse;
+    expect(orders.flatten).toMatchObject({ id: flatten.id, status: 'open' });
+    expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/resume`, {}), 200);
+    const order = { market: BTC, side: 'buy', size: '0.001', type: 'market', leverage: 2 };
+    expect(errorCode(await place(order))).toBe('FLATTEN_IN_PROGRESS');
+    await endFlattens();
+    const ended = (await alice.client.get(`${hyperliquid()}/orders`)).body as TradeOrdersResponse;
+    expect(ended.flatten).toMatchObject({ id: flatten.id, status: 'done' });
+    expectStatus(await place(order), 201);
+  });
+
+  it('flattens everything with Flatten all, which also pauses Agents', async () => {
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    const response = await later.post(`${agents()}/flatten`, {});
+    expectStatus(response, 200);
+    expect(response.body as FlattenAllResponse).toEqual({ wallets: 1 });
+    const status = (await alice.client.get(agents())).body as AgentsStatusResponse;
+    expect(status.pausedAt).not.toBeNull();
+    const open = await withTenant(t.database.db, { tenantId: tenant }, (tx) =>
+      tx.select().from(schema.tradeFlattens).where(eq(schema.tradeFlattens.status, 'open')),
+    );
+    expect(open.map((f) => [f.walletId, f.scope])).toEqual([[wallet.id, 'all']]);
+    expect(await auditActions()).toEqual(expect.arrayContaining(['agents.paused', 'agents.flatten-all']));
+    expect(errorCode(await stranger.post(`${agents()}/flatten`, {}))).toBe('NOT_FOUND');
+    await endFlattens();
+    expectStatus(await alice.client.post(`${agents()}/resume`, {}), 200);
+  });
+
+  it('keeps the liquidation guard on by default, and asks a passkey only to protect less', async () => {
+    const guard = `${hyperliquid()}/guard`;
+    expect((await alice.client.get(guard)).body as LiquidationGuardResponse).toEqual({
+      enabled: true,
+      alertBps: 1000,
+      reduceBps: 500,
+      reducePercent: 25,
+      defaults: true,
+    });
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    const tighter = { enabled: true, alertBps: 1500, reduceBps: 700, reducePercent: 50 };
+    const saved = await later.put(guard, tighter);
+    expectStatus(saved, 200);
+    expect(saved.body).toEqual({ ...tighter, defaults: false });
+    expect(errorCode(await later.put(guard, { ...tighter, enabled: false }))).toBe('REAUTH_REQUIRED');
+    expect(errorCode(await later.put(guard, { ...tighter, reduceBps: 1500 }))).toBe('INVALID_GUARD');
+    expectStatus(await alice.client.put(guard, { ...tighter, enabled: false }), 200);
+    expect(((await alice.client.get(guard)).body as LiquidationGuardResponse).enabled).toBe(false);
+    expect(errorCode(await stranger.get(guard))).toBe('NOT_FOUND');
+    expect(await auditActions()).toContain('agents.trading.guard-changed');
   });
 });

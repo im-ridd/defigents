@@ -9,6 +9,7 @@ import {
   createdManagedWalletResponse,
   createManagedWalletBody,
   exportedManagedWalletResponse,
+  flattenAllResponse,
   importManagedWalletBody,
   managedWalletParams,
   managedWalletsResponse,
@@ -149,6 +150,13 @@ export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallba
           agents.setWalletPaused(requireSession(request), request.params.tenantId, request.params.walletId, paused),
       );
     }
+
+    // Flatten all (Agents 3-7b): pauses Agents and closes everything. No passkey: it lowers the risk.
+    app.post(
+      `${base}/flatten`,
+      { schema: { tags, params: tenantParams, response: { 200: flattenAllResponse } } },
+      (request) => trading.flattenAll(requireSession(request), request.params.tenantId),
+    );
 
     // The address book of withdrawals (Agents 2).
     app.get(

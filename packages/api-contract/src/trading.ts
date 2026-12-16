@@ -144,6 +144,8 @@ export const tradeOrderView = z.object({
   status: tradeOrderStatus,
   reason: z.string().nullable(),
   cancelRequested: z.boolean(),
+  /** Who asked for it: the user, a flatten, or the liquidation guard (3-7b). */
+  origin: z.enum(['user', 'flatten', 'guard']),
   /** From the send to the venue's answer, in milliseconds. */
   sendMs: z.number().int().nullable(),
   /** For a stop or close the engine placed: from seeing the condition to the send. */
@@ -153,8 +155,52 @@ export const tradeOrderView = z.object({
 });
 export type TradeOrderView = z.infer<typeof tradeOrderView>;
 
-export const tradeOrdersResponse = z.object({ orders: z.array(tradeOrderView) });
+/** A flatten of the wallet (3-7b): every order cancelled, every position closed at the market. */
+export const flattenView = z.object({
+  id: uuid,
+  /** `wallet` from its page, `all` from Flatten all. */
+  scope: z.enum(['wallet', 'all']),
+  status: z.enum(['open', 'done', 'failed']),
+  /** Positions found to close, and closing orders placed. */
+  positions: z.number().int(),
+  closes: z.number().int(),
+  reason: z.string().nullable(),
+  requestedAt: isoDate,
+  finishedAt: isoDate.nullable(),
+});
+export type FlattenView = z.infer<typeof flattenView>;
+
+export const tradeOrdersResponse = z.object({
+  orders: z.array(tradeOrderView),
+  /** The flatten under way, or the last one if it ended within the hour. */
+  flatten: flattenView.nullable(),
+});
 export type TradeOrdersResponse = z.infer<typeof tradeOrdersResponse>;
 
 export const placedOrderResponse = z.object({ orders: z.array(tradeOrderView) });
 export type PlacedOrderResponse = z.infer<typeof placedOrderResponse>;
+
+export const flattenResponse = z.object({ flatten: flattenView });
+export type FlattenResponse = z.infer<typeof flattenResponse>;
+
+/** Flatten all (3-7b): Agents is paused and every wallet flattened. */
+export const flattenAllResponse = z.object({ wallets: z.number().int() });
+export type FlattenAllResponse = z.infer<typeof flattenAllResponse>;
+
+/**
+ * The liquidation guard of a managed wallet (3-7b): an alert when a position comes this close to its
+ * liquidation price, then reductions. Distances in basis points of the mark (1000 = 10%).
+ */
+export const liquidationGuardBody = z.object({
+  enabled: z.boolean(),
+  alertBps: z.number().int().min(200).max(5000),
+  reduceBps: z.number().int().min(100).max(4999),
+  reducePercent: z.number().int().min(10).max(100),
+});
+export type LiquidationGuardBody = z.infer<typeof liquidationGuardBody>;
+
+export const liquidationGuardResponse = liquidationGuardBody.extend({
+  /** True while no one changed the defaults. */
+  defaults: z.boolean(),
+});
+export type LiquidationGuardResponse = z.infer<typeof liquidationGuardResponse>;

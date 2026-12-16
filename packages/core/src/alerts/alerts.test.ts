@@ -51,6 +51,37 @@ describe('renderAlert', () => {
     );
   });
 
+  it('tells how a flatten ended', () => {
+    const done = renderAlert({
+      kind: 'agents.trading.flatten',
+      data: { wallet: 'Perp', venue: 'Hyperliquid', outcome: 'done', closed: 2, reason: null },
+    });
+    expect(done).toBe('<b>🧯 Wallet Perp is flat</b>\nOn Hyperliquid: orders cancelled, 2 positions closed.');
+    const failed = renderAlert({
+      kind: 'agents.trading.flatten',
+      data: { wallet: 'Perp', venue: 'Hyperliquid', outcome: 'failed', closed: 0, reason: 'the signer is <locked>' },
+    });
+    expect(failed).toContain('On Hyperliquid: the signer is &lt;locked&gt;. Check the wallet');
+  });
+
+  it('warns of a liquidation near, then of the guard reducing', () => {
+    const data = {
+      wallet: 'Perp',
+      venue: 'Hyperliquid',
+      market: 'BTC',
+      side: 'long',
+      distance: '8',
+      liquidationPrice: '92000',
+      reduced: null,
+    } as const;
+    expect(renderAlert({ kind: 'agents.trading.liquidation', data })).toBe(
+      '<b>⚠️ Long BTC of wallet Perp is near liquidation</b>\n' +
+        'On Hyperliquid: 8% from the liquidation price (92000).',
+    );
+    const reduced = renderAlert({ kind: 'agents.trading.liquidation', data: { ...data, reduced: '0.0025' } });
+    expect(reduced.split('\n')[0]).toBe('<b>🛟 Long BTC of wallet Perp: the guard is closing 0.0025 BTC</b>');
+  });
+
   it('tells the operator what to do with the signer', () => {
     const unreachable = renderAlert({ kind: 'operator.signer.locked', data: { state: 'unreachable' } });
     expect(unreachable.split('\n')[0]).toBe('<b>🔌 The signer does not answer</b>');
