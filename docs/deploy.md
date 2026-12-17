@@ -95,10 +95,16 @@ chiave pubblica (`age1...`).
 
 ### Sul VPS (una volta)
 ```bash
-apt-get install -y age
+# age dalla release ufficiale: le chiavi post-quantum (age1pq1..., le crea age-keygen dalla 1.4) richiedono
+# age 1.3 o successivo, mentre il pacchetto di Ubuntu 22.04 è la 1.0
+d=$(mktemp -d) && cd "$d" && \
+  curl -fsSL -o age.tar.gz https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz && \
+  tar -xzf age.tar.gz && install -m 755 age/age age/age-keygen /usr/local/bin/ && cd / && rm -rf "$d"
 echo 'age1...LA-TUA-CHIAVE-PUBBLICA' > /opt/defigents/backup-recipient.txt
 bash /opt/defigents/app/deploy/backup/backup.sh     # primo backup, subito
 ```
+La chiave pubblica si ricava dal file della chiave senza mostrare la privata: `age-keygen -y
+%USERPROFILE%\defigents-backup.key`. Fatto il 2026-12-17 (age 1.4.0 in `/usr/local/bin`, chiave post-quantum).
 Dal deploy successivo il cron (`/etc/cron.d/defigents-backup`) lo installa il deploy stesso, se trova `age` e il
 file della chiave; altrimenti il deploy stampa un avviso. Per averlo subito senza aspettare un deploy:
 ```bash

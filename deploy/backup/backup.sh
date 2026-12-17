@@ -10,6 +10,9 @@
 # read-only); the PC can also pull them with pull-backups.ps1. The deploy installs the cron line
 # once /opt/defigents/backup-recipient.txt exists (deploy/lib.sh).
 set -euo pipefail
+# cron runs with PATH=/usr/bin:/bin; age may be the release binary in /usr/local/bin (post-quantum keys
+# need age 1.3 or later, newer than the distribution package).
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 umask 077
 
 DIR=/var/backups/defigents
