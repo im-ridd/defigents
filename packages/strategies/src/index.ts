@@ -61,3 +61,23 @@ export {
 } from './backtest/run.ts';
 export { simulate, type BacktestTrade, type BarRecord, type SimulationResult } from './backtest/simulator.ts';
 export { catalogStrategy, STRATEGY_CATALOG } from './catalog/index.ts';
+export type { FillAt, IntentOutcome } from './backtest/execution.ts';
+export type { BotTrade, LedgerState } from './backtest/ledger.ts';
+export type { SimPosition } from './backtest/position.ts';
+export {
+  newPaperState,
+  PaperBook,
+  pointCandle,
+  type FundingAccrual,
+  type PaperSetup,
+  type PaperState,
+} from './paper/paper-book.ts';
+export {
+  newPaperBot,
+  PaperBot,
+  type BarInput,
+  type BarOutcome,
+  type ExecuteOutcome,
+  type PaperBotSetup,
+  type PaperBotState,
+} from './paper/paper-bot.ts';

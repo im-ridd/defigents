@@ -27,8 +27,9 @@ import type { BacktestCandle, Phase } from './history.ts';
  * candle protects from the next one on.
  */
 
+/** What closed a position; `end` closes a backtest, `stopped` a paper bot that was stopped. */
 export type ExitReason =
-  'stop' | 'take-profit' | 'trailing' | 'breakeven' | 'time' | 'exit' | 'reverse' | 'liquidation' | 'end';
+  'stop' | 'take-profit' | 'trailing' | 'breakeven' | 'time' | 'exit' | 'reverse' | 'liquidation' | 'end' | 'stopped';
 
 interface TakeProfitLeg {
   readonly price: DecimalString;
