@@ -100,6 +100,15 @@ export {
 } from './smart-money.ts';
 export { tenantBalanceSnapshots } from './views.ts';
 export {
+  marketCandleBounds,
+  marketCandleHistory,
+  oldestMarketMetric,
+  recordMarketCandles,
+  type CandleSeries,
+  type MarketCandleRecord,
+  type MarketCandleRow,
+} from './market-history.ts';
+export {
   marketFiguresBetween,
   marketSumsBetween,
   positioningBetween,

@@ -72,6 +72,11 @@ tocco e la passkey (un mandato nuovo, stessi parametri, prezzo di riferimento ag
   all'indietro con `fundingHistory`.
 - Nel motore le candele arrivano dal websocket di Hyperliquid; dopo una riconnessione le mancanti si leggono via REST
   prima di decidere.
+- **Nota 4-4 (2026-12-17):** nel motore niente websocket: alla chiusura di ogni candela (più 1,5 s) si leggono via
+  REST le candele chiuse dall'ultima vista, che copre anche i buchi dopo un riavvio. Il funding di Binance (ogni 8
+  ore) entra anch'esso nella serie, spalmato sulle sue ore, per i costi del backtest negli anni prima di
+  Hyperliquid. Le candele giornaliere di Hyperliquid prima del 2023 coincidono con quelle di Binance: la
+  piattaforma le ha importate, e la fonte che il backtest dichiara per quegli anni va letta così.
 
 ### Backtest
 - Lo stesso passo della strategia, con un esecutore simulato: commissioni della fascia reale, slippage che cresce

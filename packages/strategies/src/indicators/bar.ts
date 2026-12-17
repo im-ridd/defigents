@@ -1,3 +1,4 @@
+import type { MarketCandle } from '@defigents/core';
 import { z } from 'zod';
 
 /**
@@ -14,6 +15,21 @@ export interface Bar {
   readonly close: number;
   /** Traded quantity, in the market's base unit. */
   readonly volume: number;
+}
+
+/**
+ * A stored or streamed candle as the indicators read it (Agents 4-4): exact decimals become doubles
+ * here, and only here.
+ */
+export function barOf(candle: MarketCandle): Bar {
+  return {
+    time: candle.start.getTime(),
+    open: Number(candle.open),
+    high: Number(candle.high),
+    low: Number(candle.low),
+    close: Number(candle.close),
+    volume: Number(candle.volume),
+  };
 }
 
 const price = z.number().positive();

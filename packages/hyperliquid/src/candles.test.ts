@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { HYPERLIQUID, PACIFICA, perpAssetId } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
 import {
+  describeMarketCandlesContract,
   describeVenueCandlesContract,
   ManualClock,
   parsePreciseJson,
@@ -43,6 +44,14 @@ describeVenueCandlesContract('HyperliquidCandles', {
   foreign: { ...request, market: perpAssetId(PACIFICA, 'BTC') },
 });
 
+describeMarketCandlesContract('HyperliquidCandles', {
+  create: (fetch, clock) => candles(fetch, clock),
+  fixtures: fixture.exchanges,
+  recordedAt: new Date(fixture.recordedAt),
+  request,
+  foreign: { ...request, market: perpAssetId(PACIFICA, 'BTC') },
+});
+
 describe('HyperliquidCandles', () => {
   it('reads a day of 15-minute candles, as exact decimals', async () => {
     const day = await candles(replayFetch(fixture.exchanges)).candles(request);
@@ -50,5 +59,10 @@ describe('HyperliquidCandles', () => {
     expect(day[0]?.start.toISOString()).toBe(fixture.from);
     expect(day.at(-1)?.start.toISOString()).toBe(fixture.to);
     expect(day[0]?.open).toMatch(/^\d+(?:\.\d+)?$/);
+  });
+
+  it('gives the volume of each candle, in coins', async () => {
+    const day = await candles(replayFetch(fixture.exchanges)).marketCandles(request);
+    expect(day[0]).toMatchObject({ open: '45295', close: '45216', volume: '194.55159' });
   });
 });

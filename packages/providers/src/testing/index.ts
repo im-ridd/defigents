@@ -36,6 +36,12 @@ export {
 } from './contracts-trading.ts';
 export { describeVenueCandlesContract, type VenueCandlesContract } from './contracts-venue-candles.ts';
 export {
+  describeFundingHistoryContract,
+  describeMarketCandlesContract,
+  type FundingHistoryContract,
+  type MarketCandlesContract,
+} from './contracts-market-history.ts';
+export {
   describePerpAccountReaderContract,
   describeSmartTraderListContract,
   describeTraderLeaderboardContract,

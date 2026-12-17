@@ -87,6 +87,7 @@ const GLOBAL_HYPERTABLES = new Set([
   'tracked_events',
   'positioning_history',
   'market_metrics',
+  'market_candles',
 ]);
 /** Every SECURITY DEFINER function and the narrow role that must own it. */
 const DEFINER_OWNERS: Record<string, string> = {
@@ -127,6 +128,7 @@ const DEFINER_OWNERS: Record<string, string> = {
   record_evm_error: 'defigents_tracker',
   record_evm_moves: 'defigents_tracker',
   record_job_run: 'defigents_scheduler',
+  record_market_candles: 'defigents_refdata',
   record_market_metrics: 'defigents_refdata',
   record_market_signals: 'defigents_refdata',
   record_perp_moves: 'defigents_tracker',

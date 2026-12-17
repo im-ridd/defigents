@@ -239,6 +239,32 @@ export const marketMetrics = pgTable(
 );
 
 /**
+ * The history of the strategies' markets (Agents 4-4, ADR 0044): closed candles with their volume,
+ * per market, interval and source. `market` is the Hyperliquid perp (CAIP); `source` says whose
+ * candles they are: the venue's own, or the same coin's perp on Binance for the years before.
+ * GLOBAL hypertable, written only by `app.record_market_candles`.
+ */
+export const marketCandles = pgTable(
+  'market_candles',
+  {
+    market: text('market').notNull(),
+    /** `15m`, `1h`, `4h` or `1d`. */
+    interval: text('interval').notNull(),
+    /** `hyperliquid` or `binance`. */
+    source: text('source').notNull(),
+    startAt: timestamp('start_at', { withTimezone: true }).notNull(),
+    open: numeric('open').notNull(),
+    high: numeric('high').notNull(),
+    low: numeric('low').notNull(),
+    close: numeric('close').notNull(),
+    /** Quantity traded, in the market's base coin. */
+    volume: numeric('volume').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.market, t.interval, t.source, t.startAt] })],
+);
+
+/**
  * Market signals (SM-2d): each rule that fired, once per coin and day, with the coin's price at the
  * first hour it fired; how it went afterwards is read from the price series. GLOBAL table, written
  * only by `app.record_market_signals`.

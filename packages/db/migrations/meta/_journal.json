@@ -897,6 +897,20 @@
       "when": 1797465299008,
       "tag": "0127_venue_account_values_security",
       "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1797519063181,
+      "tag": "0128_market_candles",
+      "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1797519069189,
+      "tag": "0129_market_candles_security",
+      "breakpoints": true
     }
   ]
 }

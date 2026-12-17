@@ -34,7 +34,9 @@ import type {
   DecimalString,
   HistoryProvider,
   IncentiveProvider,
+  FundingHistoryProvider,
   LiquidationStream,
+  MarketCandleProvider,
   MarketMetricsProvider,
   NameResolver,
   NativeBalanceReader,
@@ -157,6 +159,7 @@ import {
   HyperliquidAccounts,
   HyperliquidApi,
   HyperliquidCandles,
+  HyperliquidFundingHistory,
   HyperliquidExchange,
   HyperliquidLeaderboard,
   HyperliquidVaults,
@@ -167,9 +170,11 @@ import {
 } from '@defigents/hyperliquid';
 import {
   AsterFunding,
+  BinanceFundingHistory,
   BinanceFutures,
   BinanceLiquidations,
   BinanceOpenInterest,
+  BinancePerpCandles,
   BitgetMarket,
   BybitAccountRatio,
   BybitLiquidations,
@@ -397,6 +402,14 @@ export interface WorkerServices extends PortfolioServices {
   readonly venues: readonly VenueAdapter[];
   /** Venues' candles for the trade ticket's chart (Agents 3-10c). */
   readonly venueCandles: readonly VenueCandles[];
+  /**
+   * The history of the strategies' markets (Agents 4-4): Hyperliquid's own candles and funding, and
+   * the same coin's perp on Binance for the years before.
+   */
+  readonly marketHistory: {
+    readonly candles: readonly MarketCandleProvider[];
+    readonly funding: readonly FundingHistoryProvider[];
+  };
   /** Transaction history, in order of preference (ADR 0017). */
   readonly history: readonly HistoryProvider[];
   /** Past daily prices, in order of preference (block 4d). */
@@ -810,6 +823,7 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<
   'perpAccounts' | 'traderLeaderboard' | 'vaults' | 'venueAccounts' | 'venues' | 'venueCandles'
 > & {
   market: MarketMetricsProvider;
+  history: WorkerServices['marketHistory'];
 } {
   const api = new HyperliquidApi({
     info: ctx.http('hyperliquid'),
@@ -846,6 +860,10 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<
       new HyperliquidCandles({ id: 'hyperliquid-candles-mainnet', network: 'mainnet', api }),
       new HyperliquidCandles({ id: 'hyperliquid-candles-testnet', network: 'testnet', api: testnet }),
     ],
+    history: {
+      candles: [new HyperliquidCandles({ id: 'hyperliquid-history', network: 'mainnet', api })],
+      funding: [new HyperliquidFundingHistory({ id: 'hyperliquid-funding', api })],
+    },
   };
 }
 
@@ -1304,7 +1322,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     prices.filter((p) => p.id !== 'coingecko'),
     clock,
   );
-  const { market: hyperliquidMarket, ...hyperliquid } = hyperliquidAdapters(ctx);
+  const { market: hyperliquidMarket, history: hyperliquidHistory, ...hyperliquid } = hyperliquidAdapters(ctx);
   const transfers = transferProviders(ctx);
   const llamaYields = new DefiLlamaYields({
     http: ctx.http('defillama-yields', { timeoutMs: 60_000 }),
@@ -1318,6 +1336,11 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       hourly: marketSources(ctx),
       candles: binance,
       liquidations: liquidationStreams(ctx),
+    },
+    // The venue's own history first; Binance's perps for the years before it (ADR 0044).
+    marketHistory: {
+      candles: [...hyperliquidHistory.candles, new BinancePerpCandles({ http: ctx.http('binance-futures') })],
+      funding: [...hyperliquidHistory.funding, new BinanceFundingHistory({ http: ctx.http('binance-futures') })],
     },
     smartTraderLists: smartTraderLists(ctx),
     airdrops: airdropServices(ctx),

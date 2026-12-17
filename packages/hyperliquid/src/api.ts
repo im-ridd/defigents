@@ -64,15 +64,20 @@ const SpotStateSchema = z.object({
 });
 export type RawSpotState = z.infer<typeof SpotStateSchema>;
 
-/** One candle: its start (`t`, milliseconds) and its prices as decimal strings. */
+/** One candle: its start (`t`, milliseconds), its prices and its volume (`v`, in coins) as decimal strings. */
 const CandleSchema = z.object({
   t: z.number().int().nonnegative(),
   o: Dec,
   h: Dec,
   l: Dec,
   c: Dec,
+  v: Dec,
 });
 export type RawCandle = z.infer<typeof CandleSchema>;
+
+/** One hourly funding of a perp, as settled (`time`, milliseconds, a little after the hour). */
+const MarketFundingSchema = z.object({ coin: z.string(), fundingRate: Dec, time: z.number().int().nonnegative() });
+export type RawMarketFunding = z.infer<typeof MarketFundingSchema>;
 
 const FillSchema = z.object({
   coin: z.string(),
@@ -296,6 +301,17 @@ export class HyperliquidApi {
     );
     this.#budget.charge(Math.floor(candles.length / CANDLES_PER_EXTRA_WEIGHT));
     return candles;
+  }
+
+  /** A perp's settled hourly fundings between two times (milliseconds), oldest first: at most 500. */
+  async fundingHistory(coin: string, startTime: number, endTime: number): Promise<RawMarketFunding[]> {
+    const rates = await this.#call(
+      { type: 'fundingHistory', coin, startTime, endTime },
+      WEIGHT_DEFAULT,
+      z.array(MarketFundingSchema),
+    );
+    this.#budget.charge(Math.floor(rates.length / ITEMS_PER_EXTRA_WEIGHT));
+    return rates;
   }
 
   meta(): Promise<RawMeta> {

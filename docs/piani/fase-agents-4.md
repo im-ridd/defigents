@@ -119,18 +119,39 @@
      tetti nessuna posizione nuova.
    - **Passo** `step(stato, evento) → { stato, intenti }`, puro e sincrono (ADR 0042): lo stesso codice per
      backtest, paper e live. Prezzi e quantità degli intenti escono come decimali esatti, arrotondati a tick e lotto.
-4. **4-4 — Candele per mercato e funding storico.**
-   - `market_candles`: ipertabella globale (piattaforma, mercato, intervallo, ora, OHLCV), scritta da una funzione
-     `SECURITY DEFINER` di un ruolo dedicato (ADR 0008). Job del worker: recupero iniziale e aggiornamento continuo.
-   - Profondità: Hyperliquid tiene le ultime 5000 candele per intervallo (1h ≈ 7 mesi, 4h ≈ 2,3 anni); per
-     backtest più lunghi le candele del perp di Binance (API pubblica, già usata per il funding), marcate con la
-     fonte (vedi "Decisioni prese").
-   - Funding storico di Hyperliquid (`fundingHistory`) recuperato in `market_metrics`, che ha già il funding orario
-     dal SM-2c.
-   - Regime di mercato (ADR 0034) calcolato sulle stesse candele giornaliere, per il backtest per fase e per il
-     blocco di condizione sul regime.
-   - Nel motore: flusso delle candele dal websocket di Hyperliquid per i mercati dei bot attivi; dopo ogni
-     riconnessione, le candele mancanti via REST prima di decidere.
+4. **4-4 — Candele per mercato e funding storico.** ✅ Fatto il 2026-12-17, con queste convenzioni:
+   - **capacità nuove in `core`** (`trading/market-candles.ts`): `MarketCandleProvider` (candele con il volume,
+     intervalli 15m, 1h, 4h, 1d, fonte `hyperliquid` o `binance`) e `FundingHistoryProvider` (funding all'ora), con
+     le suite di contratto in `@defigents/providers/testing`. Adapter: `HyperliquidCandles` (la stessa classe del
+     grafico del ticket, ora con il volume), `HyperliquidFundingHistory`, e in `adapters-market`
+     `BinancePerpCandles` e `BinanceFundingHistory` (il perp in USDT della stessa moneta: `BTC` → `BTCUSDT`,
+     `kPEPE` → `1000PEPEUSDT`);
+   - **`market_candles`**: ipertabella globale (mercato CAIP del perp di Hyperliquid, intervallo, fonte, inizio,
+     OHLCV), chunk di 90 giorni, scritta solo da `app.record_market_candles` di `defigents_refdata`, che tiene
+     solo candele chiuse, allineate al loro intervallo e con i prezzi coerenti. La lettura per il backtest prende
+     per ogni candela quella di Hyperliquid e, dove manca, quella di Binance, e dice la fonte di ognuna;
+   - **job del worker** (coda della storia): `refresh-market-candles` ogni 15 minuti e `refresh-funding-history`
+     ogni ora, per BTC ed ETH (`STRATEGY_MARKETS`; i mercati dei bot si aggiungono nella 4-6). Ogni serie va
+     avanti fino all'ultima candela chiusa e poi indietro fino all'inizio della fonte, poche pagine a giro, così il
+     primo riempimento si spalma su qualche ora; una serie che non ha niente di più vecchio non si richiede fino al
+     riavvio. Profondità: 15m un anno, 1h tre anni, 4h e 1d tutta la storia (Binance dal 2019);
+   - **funding**: ogni ora si rilegge l'ultima settimana (le ore lette dal vivo come previsione prendono il tasso
+     pagato) e si va indietro fino alla prima ora pagata. Hyperliquid paga all'ora e il tasso sta all'ora in cui è
+     maturato (quella prima del pagamento, come la lettura dal vivo); Binance paga ogni 8 ore e ogni pagamento si
+     spalma sulle sue 8 ore, all'ora come nella serie dell'ADR 0034;
+   - **regime per la storia**: `regimeSeries` in `core` applica la regola di `marketRegime` a ogni giorno con
+     somme correnti (stessi numeri, verificato giorno per giorno nei test) e `regimeAt` dà il regime noto a un
+     certo momento, cioè quello della chiusura del giorno prima: niente sguardi in avanti;
+   - **nel motore** `CandleFeed` (`apps/engine/src/candle-feed.ts`): alla chiusura di ogni candela dei mercati
+     seguiti (più 1,5 s) legge via REST le candele chiuse dall'ultima vista, quindi anche quelle perse dopo un
+     riavvio o un'interruzione, a pagine; se la piattaforma non l'ha ancora chiusa riprova dopo 5 s. **Cambio
+     rispetto al piano:** niente websocket delle candele: un timer sulla chiusura è altrettanto pronto e la risposta
+     REST è comunque la verità, quindi non serve un secondo flusso da tenere vivo. Si collega ai bot nella 4-6;
+   - `barOf` in `strategies` converte una candela (decimali esatti) nella barra degli indicatori.
+   - **Misurato sul database di sviluppo** (2026-12-17): le candele giornaliere di Hyperliquid partono dal
+     2020-08-19, ma fino al 2022 sono identiche a quelle di Binance (scarto 0): la piattaforma le ha prese da lì;
+     dal 2023 lo scarto mediano tra le chiusure delle due fonti è di 1–5 punti base (massimo ~50 su ETH nel 2023).
+     Il primo giro completo ha letto ~64.000 candele in 68 secondi.
 5. **4-5 — Backtest con i costi.**
    - Lo stesso passo della strategia su candele storiche, con un esecutore simulato:
      - commissioni della fascia reale di Hyperliquid (taker e maker);

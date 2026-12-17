@@ -31,3 +31,17 @@ export function scopeNamer(scope?: MarketScope): (base: string) => string | unde
   const byBase = new Map(scope.coins.map((coin) => [coinBase(coin).toUpperCase(), coin]));
   return (base) => byBase.get(venueBase(base));
 }
+
+/** A Hyperliquid coin Binance may list: letters and digits, with the thousands `k` or not. */
+const BINANCE_COIN = /^k?[A-Z0-9]{2,15}$/;
+
+/**
+ * The symbol of the USDT perpetual on Binance futures for a Hyperliquid coin, in the same unit:
+ * `BTC` → `BTCUSDT`, `kPEPE` → `1000PEPEUSDT`. Undefined for a name Binance cannot have (HIP-3
+ * markets, odd characters); whether Binance lists it is the source's to find out.
+ */
+export function binancePerpSymbol(coin: string): string | undefined {
+  if (!BINANCE_COIN.test(coin)) return undefined;
+  const base = coinBase(coin);
+  return base === coin ? `${coin}USDT` : `1000${base}USDT`;
+}

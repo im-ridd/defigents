@@ -16,8 +16,11 @@ import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock } from '@defi
 import { parsePreciseJson, preciseJson, recordingFetch, type RecordedExchange } from '@defigents/providers/testing';
 import {
   AsterFunding,
+  BINANCE_HISTORY_SAMPLE,
   BINANCE_LIQUIDATIONS_URL,
+  BinanceFundingHistory,
   BinanceFutures,
+  BinancePerpCandles,
   BinanceOpenInterest,
   BitgetMarket,
   BybitAccountRatio,
@@ -150,6 +153,20 @@ const only = process.argv
   .split(',');
 const wanted = (file: string): boolean => only === undefined || only.includes(file);
 
+/** The Binance history of the strategies (Agents 4-4): a fixed window of BTC, 4-hour candles and funding. */
+async function recordBinanceHistory(): Promise<void> {
+  const recorder = recordingFetch([]);
+  const http = new HttpClient(new ProviderGate('binance-history', { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 }), {
+    fetch: recorder.fetch,
+    timeoutMs: 60_000,
+  });
+  const candles = await new BinancePerpCandles({ http }).marketCandles(BINANCE_HISTORY_SAMPLE.candles);
+  const rates = await new BinanceFundingHistory({ http }).fundingHistory(BINANCE_HISTORY_SAMPLE.funding);
+  console.warn(`binance-history: ${String(candles.length)} candles, ${String(rates.length)} funding hours`);
+  save('binance-history', recorder.exchanges);
+}
+
+if (wanted('binance-history')) await recordBinanceHistory();
 if (wanted('binance-futures')) await record('binance-futures', (http) => new BinanceFutures({ http }));
 if (wanted('bybit-account-ratio')) await record('bybit-account-ratio', (http) => new BybitAccountRatio({ http }));
 if (wanted('fear-greed')) await record('fear-greed', (http) => new FearGreedIndex({ http }));

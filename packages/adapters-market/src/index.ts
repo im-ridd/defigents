@@ -6,6 +6,12 @@ export {
   BinanceOpenInterest,
   type BinanceFuturesOptions,
 } from './binance-futures.ts';
+export {
+  BINANCE_HISTORY_SAMPLE,
+  BinanceFundingHistory,
+  BinancePerpCandles,
+  type BinanceHistoryOptions,
+} from './binance-history.ts';
 export { BITGET_MIX_URL, BitgetMarket, type BitgetOptions } from './bitget.ts';
 export {
   BYBIT_ACCOUNT_RATIO_URL,

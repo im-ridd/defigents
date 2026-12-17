@@ -12,6 +12,7 @@
  * ones only), the HLP account's open orders, own fills and funding, and a few frames of the mid
  * price stream.
  * `... record-fixtures candles` records a day of BTC in 15-minute candles (Agents 3-10c).
+ * `... record-fixtures funding` records three days of BTC's settled hourly funding (Agents 4-4).
  * `... record-fixtures execution <run.json>` records the VenueAdapter contract (Agents 3-6): two answers of
  * `/exchange` from the spike's mainnet run (an order with take profit and stop, an expired action), then
  * the reads of the spike's throwaway account (orders, fills, funding, account, lookups by client id).
@@ -27,6 +28,7 @@ import {
   HyperliquidApi,
   HyperliquidCandles,
   HyperliquidExchange,
+  HyperliquidFundingHistory,
   HYPERLIQUID_WS_URLS,
   HyperliquidLeaderboard,
   HyperliquidMarket,
@@ -300,6 +302,26 @@ async function recordCandles(): Promise<void> {
   });
 }
 
+/** Three days of BTC's settled funding (Agents 4-4): the request is saved with the answer. */
+async function recordFunding(): Promise<void> {
+  recorder.exchanges.length = 0;
+  const hour = 3_600_000;
+  const to = new Date(Math.floor(Date.now() / hour) * hour - 2 * hour);
+  const request = { market: perpAssetId(HYPERLIQUID, 'BTC'), from: new Date(to.getTime() - 71 * hour), to };
+  const rates = await new HyperliquidFundingHistory({ id: 'hyperliquid-funding', api }).fundingHistory(request);
+  console.warn(`funding: ${rates.length} hours`);
+  save('hyperliquid-funding.json', {
+    recordedAt: new Date().toISOString(),
+    from: request.from.toISOString(),
+    to: request.to.toISOString(),
+    exchanges: [...recorder.exchanges],
+  });
+}
+
+if (process.argv[2] === 'funding') {
+  await recordFunding();
+  process.exit(0);
+}
 if (process.argv[2] === 'candles') {
   await recordCandles();
   process.exit(0);

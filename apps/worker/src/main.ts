@@ -3,6 +3,10 @@ import {
   alertDelivered,
   createDatabase,
   dueAlerts,
+  marketCandleBounds,
+  oldestMarketMetric,
+  recordMarketCandles,
+  recordMarketMetrics,
   poolsDueForLinks,
   raiseOperatorAlert,
   replaceIncentiveCampaigns,
@@ -36,6 +40,12 @@ import { createHistoryProcessor, planHistoryFor } from './jobs/history-jobs.ts';
 import { backfillPrices } from './jobs/price-backfill.ts';
 import { refreshCandles } from './jobs/candles.ts';
 import { refreshPoolLinks } from './jobs/pool-links.ts';
+import {
+  refreshFundingHistory,
+  refreshMarketCandles,
+  STRATEGY_MARKETS,
+  type MarketHistoryStore,
+} from './jobs/market-history.ts';
 import { refreshCampaigns, refreshProtocols, refreshYields } from './jobs/yields.ts';
 import { PostgresCandleStore } from './candle-store.ts';
 import { PostgresPriceHistoryStore } from './price-history-store.ts';
@@ -77,6 +87,10 @@ const CANDLES_INTERVAL_MS = 15 * 60_000;
 const LIVE_CANDLES_INTERVAL_MS = 60_000;
 /** Where the reading of the Telegram bot's queue stopped (ADR 0043). */
 const TELEGRAM_POSITION_KEY = 'telegram:position';
+/** How often the strategies' market candles are read (Agents 4-4): the shortest interval is 15 minutes. */
+const MARKET_CANDLES_INTERVAL_MS = 15 * 60_000;
+/** How often their past funding is read (Agents 4-4): paid every hour. */
+const FUNDING_HISTORY_INTERVAL_MS = 3_600_000;
 /** How often the facts about DeFi protocols are read again (block 3e-2): they change slowly. */
 const PROTOCOLS_INTERVAL_MS = 24 * 3_600_000;
 
@@ -92,6 +106,20 @@ function venueValuesOf(
   return {
     record: ({ tenantId, managedWalletId, address }) =>
       recordVenueValue({ tenantId, managedWalletId, venue: account.venue, network }, address, deps),
+  };
+}
+
+/** The strategies' market history in the database (Agents 4-4): candles and the `funding` series. */
+function marketHistoryStore(db: Parameters<typeof recordMarketCandles>[0]): MarketHistoryStore {
+  return {
+    candleBounds: (series) => marketCandleBounds(db, series),
+    saveCandles: (series, candles) => recordMarketCandles(db, series, candles),
+    oldestFunding: (venue, coin) => oldestMarketMetric(db, { venue, metric: 'funding', subject: coin }),
+    saveFunding: (venue, coin, rates) =>
+      recordMarketMetrics(
+        db,
+        rates.map((r) => ({ venue, metric: 'funding', subject: coin, value: r.rate, at: r.at })),
+      ),
   };
 }
 
@@ -243,6 +271,16 @@ async function main(): Promise<void> {
     { name: HISTORY_JOB.refreshLiveCandles, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
   await historyQueue.upsertJobScheduler(
+    HISTORY_JOB.refreshMarketCandles,
+    { every: MARKET_CANDLES_INTERVAL_MS },
+    { name: HISTORY_JOB.refreshMarketCandles, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
+  await historyQueue.upsertJobScheduler(
+    HISTORY_JOB.refreshFundingHistory,
+    { every: FUNDING_HISTORY_INTERVAL_MS },
+    { name: HISTORY_JOB.refreshFundingHistory, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
+  await historyQueue.upsertJobScheduler(
     HISTORY_JOB.refreshCampaigns,
     { every: YIELDS_INTERVAL_MS },
     { name: HISTORY_JOB.refreshCampaigns, opts: { removeOnComplete: true, removeOnFail: 50 } },
@@ -256,6 +294,14 @@ async function main(): Promise<void> {
   // Older daily candles too (every coin's full history); the every-minute refresh only the newest.
   const candles = { store: candleStore, providers: services.candles, older: new Set<AssetId>() };
   const liveCandles = { store: candleStore, providers: services.liveCandles, live: true };
+  // The strategies' markets (Agents 4-4): what is already read back to the start stays known until a restart.
+  const marketHistory = {
+    markets: STRATEGY_MARKETS,
+    ...services.marketHistory,
+    store: marketHistoryStore(database.db),
+    clock: systemClock,
+    exhausted: new Set<string>(),
+  };
   const backfill = {
     store: new PostgresPriceHistoryStore(database.db),
     providers: services.priceHistory,
@@ -274,6 +320,8 @@ async function main(): Promise<void> {
         }),
       [HISTORY_JOB.refreshCandles]: () => refreshCandles(candles),
       [HISTORY_JOB.refreshLiveCandles]: () => refreshCandles(liveCandles),
+      [HISTORY_JOB.refreshMarketCandles]: () => refreshMarketCandles(marketHistory),
+      [HISTORY_JOB.refreshFundingHistory]: () => refreshFundingHistory(marketHistory),
       [HISTORY_JOB.refreshCampaigns]: () =>
         refreshCampaigns({
           providers: services.campaigns,

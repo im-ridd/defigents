@@ -244,7 +244,7 @@ export {
   type MarketMetricsProvider,
   type MarketScope,
 } from './market/model.ts';
-export { coinBase, scopeNamer, venueBase } from './market/symbols.ts';
+export { binancePerpSymbol, coinBase, scopeNamer, venueBase } from './market/symbols.ts';
 export {
   LIQUIDATION_MAX_AGE_MS,
   LIQUIDATION_METRICS,
@@ -256,7 +256,17 @@ export {
   type LiquidationStream,
 } from './market/liquidations.ts';
 export { normalCdf, optionDelta, optionsGauges, type OptionQuote, type OptionsGauges } from './market/options.ts';
-export { marketRegime, REGIME_DAYS, regimeValue, type MarketRegime, type RegimeReading } from './market/regime.ts';
+export {
+  marketRegime,
+  regimeAt,
+  REGIME_DAYS,
+  regimeSeries,
+  regimeValue,
+  type DailyClose,
+  type MarketRegime,
+  type RegimePoint,
+  type RegimeReading,
+} from './market/regime.ts';
 export {
   marketSignals,
   SIGNAL_HORIZONS,
@@ -619,5 +629,19 @@ export {
   type VenueCandleRequest,
   type VenueCandles,
 } from './trading/venue-candles.ts';
+export {
+  CANDLE_SOURCES,
+  closedCandles,
+  MARKET_CANDLE_INTERVALS,
+  MARKET_CANDLE_MS,
+  type CandleSource,
+  type FundingHistoryProvider,
+  type FundingHistoryRequest,
+  type FundingRate,
+  type MarketCandle,
+  type MarketCandleInterval,
+  type MarketCandleProvider,
+  type MarketCandleRequest,
+} from './trading/market-candles.ts';
 export { coinDecimals, swapValueUsd, type PricedSwapSide } from './trading/swap-value.ts';
 export { SOLANA_SWAP_CHAIN, SWAP_CHAINS, swapChain, type SwapChain, type SwapToken } from './trading/swap-tokens.ts';

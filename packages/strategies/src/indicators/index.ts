@@ -1,4 +1,4 @@
-export { barSchema, PRICE_SOURCES, priceSourceSchema, sourceValue, type Bar, type PriceSource } from './bar.ts';
+export { barOf, barSchema, PRICE_SOURCES, priceSourceSchema, sourceValue, type Bar, type PriceSource } from './bar.ts';
 export {
   bindIndicator,
   indicatorSeries,

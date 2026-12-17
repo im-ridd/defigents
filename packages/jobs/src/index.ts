@@ -131,6 +131,10 @@ export const HISTORY_JOB = {
   refreshCampaigns: 'refresh-campaigns',
   /** Deposit pages of the yield pools, a batch per run (ADR 0036). */
   refreshPoolLinks: 'refresh-pool-links',
+  /** The strategies' market candles, a few pages a run, forward and back (Agents 4-4). */
+  refreshMarketCandles: 'refresh-market-candles',
+  /** The strategies' markets' past funding, a few pages a run (Agents 4-4). */
+  refreshFundingHistory: 'refresh-funding-history',
 } as const;
 
 export const historyRefSchema = z.object({
