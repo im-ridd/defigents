@@ -14,3 +14,18 @@ export class InvalidIndicatorParamsError extends DomainError {
 export class DuplicateIndicatorError extends DomainError {
   readonly code = 'DUPLICATE_INDICATOR';
 }
+
+/** A strategy definition is malformed, or refers to indicators, outputs or timeframes it does not have. */
+export class InvalidStrategyError extends DomainError {
+  readonly code = 'INVALID_STRATEGY';
+}
+
+/** The parameters a user chose for a bot are outside what the strategy exposes. */
+export class InvalidBotParamsError extends DomainError {
+  readonly code = 'INVALID_BOT_PARAMS';
+}
+
+/** An event the step cannot take: a bar out of order or off the timeframe's grid. */
+export class StrategyEventError extends DomainError {
+  readonly code = 'STRATEGY_EVENT';
+}

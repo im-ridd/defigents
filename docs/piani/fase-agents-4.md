@@ -71,7 +71,40 @@
    - **Test contro TA-Lib**: valori di riferimento calcolati una volta con TA-Lib (Python in Docker, script fuori
      dal workspace) su serie di candele salvate, con tolleranza dichiarata e le convenzioni fissate (primo valore di
      EMA e RSI). TA-Lib non entra in CI né nelle dipendenze.
-3. **4-3 — Definizione, condizioni, dimensione, passo della strategia.**
+3. **4-3 — Definizione, condizioni, dimensione, passo della strategia.** ✅ Fatto il 2026-12-17
+   (`packages/strategies/src/{definition,conditions,strategy}`), con queste convenzioni:
+   - la definizione è un oggetto validato da Zod (`strategyDefinitionSchema`), con `id` e `version`; le percentuali
+     sono punti base interi come nel resto del trading. `compileStrategy` la controlla contro il registro degli
+     indicatori (nomi, uscite, serie) e calcola il **riscaldamento** in candele del timeframe principale (filtro
+     compreso: per la EMA 50 giornaliera su 4h, 305 candele + 1 per l'incrocio);
+   - **candele del filtro costruite da quelle principali** (es. 1d da sei 4h, allineate alla mezzanotte UTC): il
+     giorno si chiude con la sua ultima candela da 4h, quindi niente sguardi in avanti; il primo giorno parziale si
+     scarta;
+   - **condizioni:** `above` / `below` (soglie = confronto con un numero), `crosses-above` / `crosses-below`
+     (toccare conta come il lato di prima), `for` N candele, `and` / `or` / `not`, `regime` del mercato o di BTC
+     (falso finché non è noto). Si valutano tutte a ogni candela, senza scorciatoie, perché i contatori dei `for`
+     restino giusti; finché un valore letto è in riscaldamento non si decide nulla;
+   - **parametri esposti:** mercato tra quelli della strategia, budget tra un minimo e un massimo, rischio
+     basso/medio/alto (ognuno con un fattore sulla dimensione e la sua leva, mai sopra quella della strategia),
+     lati long / short / entrambi tra quelli che hanno un ingresso;
+   - **dimensione:** fissa, quota del budget, rischio fisso allo stop, scalata sull'ATR; base = il minore tra budget
+     e capitale del bot (dopo le perdite si apre più piccolo), tetto = base × leva al prezzo peggiore accettato
+     (quello che il mandato del bot permetterà per ordine); sotto il minimo del mercato non apre;
+   - **uscite** costruite con lo stesso `buildTicket` degli ordini manuali: stop obbligatorio (percentuale o multipli
+     di ATR), take profit fino a 4 scalini (in R, percentuale o ATR; le quote sommano 100), trailing in percentuale o
+     in ATR (con attivazione), pareggio dopo un guadagno (tra 0,11% e 50%), uscita dopo N candele (al più 30
+     giorni). Il trailing in ATR si ricalcola a ogni candela e diventa l'intento `trail` con la distanza nuova in
+     prezzo; lo stop si sposta solo in favore, come nella 3-7a;
+   - **passo:** `bindStrategy(compilata, { params, instrument, bot }).step(stato, evento)`. Eventi: `bar` (candela
+     chiusa, regime, conti del bot: posizione, capitale, risultato del giorno e totale, dati dall'esecutore) e
+     `position-closed` (per le perdite di fila). Intenti: `open` (ticket completo + leva), `close` (reduce-only a
+     mercato, motivo `exit` o `reverse`), `trail`. Un segnale opposto con una posizione aperta la chiude e apre
+     l'altro lato nello stesso passo; un ingresso fermato dice perché (`blocked`, in parole). Lo stato è JSON puro:
+     i test verificano che passarlo da JSON a ogni candela dia le stesse decisioni;
+   - **protezioni nel passo:** perdita del giorno e totale (quota del budget), pausa di N candele dopo M perdite di
+     fila, ordini al minuto; le chiusure non si fermano mai.
+   - **Limite noto:** le quote dei take profit sommano 100 come nel ticket manuale, quindi niente "metà al take
+     profit e il resto al trailing"; si allarga `buildTicket` quando una strategia lo chiede.
    - **Definizione** validata con Zod e versionata: mercato e timeframe (più uno superiore per i filtri),
      indicatori con i loro parametri, condizioni d'ingresso e d'uscita, dimensione, uscite, protezioni, **parametri
      esposti** con i limiti (es. budget, mercato tra quelli ammessi, rischio basso/medio/alto, solo long o long e
