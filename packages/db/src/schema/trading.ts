@@ -16,6 +16,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { managedWallets } from './agents.ts';
+import { bots } from './bots.ts';
 import { users } from './tenancy.ts';
 
 /**
@@ -36,6 +37,9 @@ import { users } from './tenancy.ts';
  * Kind `swap` (Agents 3-8): `venue` is the CAIP-2 of the chain, `sell_asset` / `buy_asset` CAIP-19,
  * and the mandate allows selling up to `max_sell` for at least `min_buy` in proportion (base units).
  * `reduce_only` marks an exit the user set (a stop): it may still swap while the wallet is paused.
+ *
+ * A live bot's mandate (Agents 4-7) is an `orders` mandate with `bot_id` set: written when the bot
+ * starts or is renewed, revoked when it stops or is renewed.
  */
 export const tradeMandates = pgTable(
   'trade_mandates',
@@ -66,6 +70,8 @@ export const tradeMandates = pgTable(
     crossMargin: boolean('cross_margin').notNull().default(false),
     /** Stops and take profits on a position: its orders may only reduce it. */
     reduceOnly: boolean('reduce_only').notNull().default(false),
+    /** The live bot this mandate is for (Agents 4-7); null for a manual order's. */
+    botId: uuid('bot_id').references(() => bots.id, { onDelete: 'set null' }),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -78,6 +84,9 @@ export const tradeMandates = pgTable(
       foreignColumns: [managedWallets.tenantId, managedWallets.id],
     }).onDelete('cascade'),
     index('trade_mandates_wallet_idx').on(t.tenantId, t.walletId, t.createdAt),
+    index('trade_mandates_bot_idx')
+      .on(t.botId, t.createdAt)
+      .where(sql`${t.botId} IS NOT NULL`),
     check('trade_mandates_kind', sql`${t.kind} IN ('orders', 'swap')`),
     check('trade_mandates_network', sql`${t.network} IN ('mainnet', 'testnet')`),
     check(
@@ -244,9 +253,12 @@ export const tradeOrders = pgTable(
     mandateId: uuid('mandate_id').references(() => tradeMandates.id, { onDelete: 'set null' }),
     /**
      * Who asked for it (3-7b): `user` (the user's orders and the exits they set, with the stops the
-     * engine keeps for those), `flatten` (closing everything), `guard` (the liquidation guard).
+     * engine keeps for those), `flatten` (closing everything), `guard` (the liquidation guard), `bot`
+     * (a live bot's entries, exits and closes, with the stops the engine keeps for them; 4-7).
      */
     origin: text('origin').notNull().default('user'),
+    /** The live bot that placed it (origin `bot`). */
+    botId: uuid('bot_id').references(() => bots.id, { onDelete: 'set null' }),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     submittedAt: timestamp('submitted_at', { withTimezone: true }),
@@ -279,7 +291,12 @@ export const tradeOrders = pgTable(
     check('trade_orders_size', sql`${t.size} > 0 AND ${t.filled} >= 0 AND ${t.filled} <= ${t.size}`),
     check('trade_orders_leverage', sql`${t.leverage} IS NULL OR ${t.leverage} BETWEEN 1 AND 100`),
     check('trade_orders_type', sql`jsonb_typeof(${t.orderType}) = 'object'`),
-    check('trade_orders_origin', sql`${t.origin} IN ('user', 'flatten', 'guard')`),
+    check('trade_orders_origin', sql`${t.origin} IN ('user', 'flatten', 'guard', 'bot')`),
+    // A bot's order may outlive its bot's row (set null), never point at one without being its.
+    check('trade_orders_bot', sql`${t.botId} IS NULL OR ${t.origin} = 'bot'`),
+    index('trade_orders_bot_idx')
+      .on(t.botId, t.createdAt)
+      .where(sql`${t.botId} IS NOT NULL`),
     index('trade_orders_guard_idx')
       .on(t.walletId, t.market, t.createdAt)
       .where(sql`${t.origin} = 'guard'`),

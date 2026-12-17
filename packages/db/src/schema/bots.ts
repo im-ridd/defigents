@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   foreignKey,
   index,
@@ -47,6 +48,12 @@ export const bots = pgTable(
     status: text('status').notNull().default('running'),
     /** Why it was paused or stopped, in words. */
     reason: text('reason'),
+    /**
+     * A live bot stopped with the kill switch's "close the position" (Agents 4-7): the engine cancels
+     * its orders and closes its position at the market. Otherwise its entries are cancelled and the
+     * position stays with its exits.
+     */
+    closeOnStop: boolean('close_on_stop').notNull().default(false),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -167,7 +174,7 @@ export const botEvents = pgTable(
     index('bot_events_bot_idx').on(t.tenantId, t.botId, t.at),
     check(
       'bot_events_kind',
-      sql`${t.kind} IN ('started', 'stopped', 'opened', 'closed', 'blocked', 'refused', 'unfilled', 'missed', 'error')`,
+      sql`${t.kind} IN ('started', 'stopped', 'paused', 'resumed', 'renewed', 'placed', 'opened', 'closed', 'blocked', 'refused', 'unfilled', 'missed', 'error')`,
     ),
   ],
 );

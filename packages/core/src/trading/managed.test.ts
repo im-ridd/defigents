@@ -77,6 +77,21 @@ describe('trailing stop', () => {
     expect(step).toMatchObject({ kind: 'place', state: { best: '97900', stop: '98400' }, intent: { side: 'buy' } });
   });
 
+  it('follows the distance set in its memory over its own, still only in favour (Agents 4-7)', () => {
+    const placed: ManagedState = { best: d('100000'), stop: d('99000'), placedAt: T0, retries: 0 };
+    const carrier = { id: 'stop-1', triggerPrice: d('99000') };
+    const tighter = { ...placed, distance: { unit: 'price', value: d('500') } } as const;
+    const moved = manageExit(trailing, tighter, context('100000', { now: later(31_000), carrier }));
+    expect(moved).toMatchObject({
+      kind: 'place',
+      replaces: 'stop-1',
+      state: { stop: '99500', distance: tighter.distance },
+    });
+    // A wider distance would lower the stop: it stays.
+    const wider = { ...placed, distance: { unit: 'price', value: d('2000') } } as const;
+    expect(manageExit(trailing, wider, context('100000', { now: later(31_000), carrier })).kind).toBe('wait');
+  });
+
   it('does nothing on a stale price or without a position on its side', () => {
     const stale = context('100000', { mark: { price: d('100000'), at: later(-20_000) } });
     expect(manageExit(trailing, NEW_MANAGED_STATE, stale).kind).toBe('wait');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closedPositions, type HistoryFill } from './closed-positions.ts';
+import { closedPositions, marketTrips, type HistoryFill } from './closed-positions.ts';
 import { BTC, d, ETH, fill } from './trading-fixtures.test-support.ts';
 import type { FillKind } from './venue.ts';
 
@@ -100,5 +100,36 @@ describe('closed positions from fills', () => {
       closingKind: 'liquidation',
       closingOrderId: undefined,
     });
+  });
+});
+
+describe('trips of one market (Agents 4-7)', () => {
+  it('gives the closed trips oldest first and the position still open, with its funding', () => {
+    const entry = historyFill('buy', '1', '100', '0.1', '0', { orderId: 'a' });
+    const exit = historyFill('sell', '1', '110', '0.1', '10');
+    const reopen = historyFill('sell', '2', '108', '0.2', '0', { orderId: 'b' });
+    const partial = historyFill('buy', '0.5', '100', '0.05', '4');
+    const funding = [
+      { market: BTC, at: new Date(reopen.at.getTime() - 1), amount: d('-7') },
+      { market: BTC, at: new Date(partial.at.getTime() + 1), amount: d('0.3') },
+    ];
+    const { closed, open } = marketTrips([partial, reopen, exit, entry], funding);
+    expect(closed).toHaveLength(1);
+    expect(closed[0]).toMatchObject({ side: 'long', net: '9.8' });
+    expect(open).toMatchObject({
+      side: 'short',
+      size: '1.5',
+      entryPrice: '108',
+      pnl: '4',
+      fees: '0.25',
+      funding: '0.3',
+      openingOrderId: 'b',
+    });
+  });
+
+  it('is flat when the last trip closed, and refuses the fills of two markets', () => {
+    const fills = [historyFill('buy', '1', '100', '0'), historyFill('sell', '1', '101', '0', '1')];
+    expect(marketTrips(fills, []).open).toBeNull();
+    expect(() => marketTrips([...fills, historyFill('buy', '1', '5', '0', '0', { market: ETH })], [])).toThrow();
   });
 });

@@ -253,8 +253,15 @@ describe('emergencies (Agents 3-7b)', () => {
       /row-level security/,
     );
     await expectDbRefusal(
-      withTenant(app.db, alice, (tx) => tx.insert(tradeOrders).values(order(alice, wallet, { origin: 'bot' }))),
+      withTenant(app.db, alice, (tx) => tx.insert(tradeOrders).values(order(alice, wallet, { origin: 'robot' }))),
       /trade_orders_origin/,
+    );
+    // Only a bot's order names a bot (Agents 4-7).
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) =>
+        tx.insert(tradeOrders).values(order(alice, wallet, { origin: 'user', botId: randomUUID() })),
+      ),
+      /trade_orders_bot/,
     );
   });
 });

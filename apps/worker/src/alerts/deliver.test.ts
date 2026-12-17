@@ -83,6 +83,16 @@ describe('parseAlert', () => {
           reduced: '0.001',
         },
       },
+      'agents.bot': {
+        kind: 'agents.bot',
+        data: {
+          stage: 'paused',
+          wallet: 'Bot',
+          strategy: 'Trend following v1',
+          market: 'BTC',
+          reason: 'The wallet was flattened.',
+        },
+      },
       'agents.trading.swap': {
         kind: 'agents.trading.swap',
         data: {

@@ -107,6 +107,28 @@ export interface LiquidationAlert {
 }
 
 /**
+ * What happened to a live bot (Agents 4-7): started, stopped (with the kill switch or not), paused
+ * (by the user, a flatten, a position it does not know), resumed, an error it cannot get past, a
+ * loss limit reached, its mandate to renew (price band left, total used, expiry near).
+ */
+export type BotStage =
+  'started' | 'stopped' | 'paused' | 'resumed' | 'error' | 'loss-limit' | 'mandate' | 'unknown-position';
+
+export interface BotAlert {
+  readonly kind: 'agents.bot';
+  readonly data: {
+    readonly stage: BotStage;
+    readonly wallet: string;
+    /** `Trend following v1`. */
+    readonly strategy: string;
+    /** `BTC`. */
+    readonly market: string;
+    /** In words; null when the stage says it all. */
+    readonly reason: string | null;
+  };
+}
+
+/**
  * Where a swap stands: written (`placed`), its price reached (`triggered`), reached without a route at
  * the worst price (`missed`: it stays armed), or its end.
  */
@@ -189,6 +211,7 @@ export type Alert =
   | TradingOrderAlert
   | TradingFlattenAlert
   | LiquidationAlert
+  | BotAlert
   | TradingSwapAlert
   | SignerLockedAlert
   | JobFailingAlert
@@ -203,6 +226,7 @@ export const ALERT_KINDS: readonly AlertKind[] = [
   'agents.trading.order',
   'agents.trading.flatten',
   'agents.trading.liquidation',
+  'agents.bot',
   'agents.trading.swap',
   'operator.signer.locked',
   'operator.job.failing',
@@ -274,6 +298,23 @@ function liquidationLines(data: LiquidationAlert['data']): readonly string[] {
   const where = `On ${e(venue)}: ${e(distance)}% from the liquidation price (${e(liquidationPrice)}).`;
   if (reduced === null) return [`<b>⚠️ ${position} is near liquidation</b>`, where];
   return [`<b>🛟 ${position}: the guard is closing ${e(reduced)} ${e(market)}</b>`, where];
+}
+
+const BOT_HEADLINES: Readonly<Record<BotStage, string>> = {
+  started: '🤖 Bot started',
+  stopped: '⏹ Bot stopped',
+  paused: '⏸ Bot paused',
+  resumed: '▶️ Bot resumed',
+  error: '⚠️ Bot in trouble',
+  'loss-limit': '🛑 Bot loss limit reached',
+  mandate: '🔏 Bot mandate to renew',
+  'unknown-position': '🚨 Bot paused: a position it did not open',
+};
+
+function botLines({ stage, wallet, strategy, market, reason }: BotAlert['data']): readonly string[] {
+  const e = escapeHtml;
+  const what = `${e(strategy)} on ${e(market)}, wallet ${e(wallet)}.`;
+  return [`<b>${BOT_HEADLINES[stage]}</b>`, reason === null ? what : `${what} ${e(reason)}`];
 }
 
 const SWAP_HEADLINES: Readonly<Record<SwapStage, string>> = {
@@ -356,6 +397,8 @@ function lines(alert: Alert): readonly string[] {
       return flattenLines(alert.data);
     case 'agents.trading.liquidation':
       return liquidationLines(alert.data);
+    case 'agents.bot':
+      return botLines(alert.data);
     case 'agents.trading.swap':
       return swapLines(alert.data);
     case 'operator.signer.locked':

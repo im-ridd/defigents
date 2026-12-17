@@ -394,6 +394,8 @@ export {
   type Alert,
   type AlertCategory,
   type AlertKind,
+  type BotAlert,
+  type BotStage,
   type JobFailingAlert,
   type ForeignTradingAlert,
   type TradingOrderAlert,
@@ -459,9 +461,11 @@ export {
 export { clientIdOf, orderIdOf } from './trading/client-id.ts';
 export {
   closedPositions,
+  marketTrips,
   type ClosedPosition,
   type HistoryFill,
   type HistoryFunding,
+  type OpenTrip,
 } from './trading/closed-positions.ts';
 export { HYPERLIQUID_DEPOSITS, type VenueDepositRoute } from './trading/hyperliquid.ts';
 export {

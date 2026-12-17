@@ -27,9 +27,24 @@ import type { BacktestCandle, Phase } from './history.ts';
  * candle protects from the next one on.
  */
 
-/** What closed a position; `end` closes a backtest, `stopped` a paper bot that was stopped. */
+/**
+ * What closed a position; `end` closes a backtest, `stopped` a bot that was stopped. Only a live bot
+ * (Agents 4-7) closes by hand (`manual`), in a flatten or by the liquidation guard.
+ */
 export type ExitReason =
-  'stop' | 'take-profit' | 'trailing' | 'breakeven' | 'time' | 'exit' | 'reverse' | 'liquidation' | 'end' | 'stopped';
+  | 'stop'
+  | 'take-profit'
+  | 'trailing'
+  | 'breakeven'
+  | 'time'
+  | 'exit'
+  | 'reverse'
+  | 'liquidation'
+  | 'end'
+  | 'stopped'
+  | 'manual'
+  | 'flatten'
+  | 'guard';
 
 interface TakeProfitLeg {
   readonly price: DecimalString;

@@ -82,6 +82,15 @@ describe('renderAlert', () => {
     expect(reduced.split('\n')[0]).toBe('<b>🛟 Long BTC of wallet Perp: the guard is closing 0.0025 BTC</b>');
   });
 
+  it('tells what happened to a live bot, with the reason when there is one', () => {
+    const data = { stage: 'mandate', wallet: 'Bot', strategy: 'Trend following v1', market: 'BTC' } as const;
+    expect(renderAlert({ kind: 'agents.bot', data: { ...data, reason: 'It expires in 6 days.' } })).toBe(
+      '<b>🔏 Bot mandate to renew</b>\nTrend following v1 on BTC, wallet Bot. It expires in 6 days.',
+    );
+    const started = renderAlert({ kind: 'agents.bot', data: { ...data, stage: 'started', reason: null } });
+    expect(started).toBe('<b>🤖 Bot started</b>\nTrend following v1 on BTC, wallet Bot.');
+  });
+
   it('tells a swap when it is placed and when it ends', () => {
     const data = {
       stage: 'placed',

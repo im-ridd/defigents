@@ -156,8 +156,49 @@ function shrink(trip: Trip, fill: HistoryFill): { size: DecimalString; fee: Deci
   return flips ? { size: rest, fee: subtractDecimals(fill.fee, fee) } : null;
 }
 
-/** The trips of one market's fills, oldest first; a trip still open at the end is left out. */
-function tripsOf(fills: readonly HistoryFill[], funding: readonly HistoryFunding[]): ClosedPosition[] {
+/**
+ * The position still open at the end of a market's fills (Agents 4-7: a live bot's books): its
+ * average entry, what its partial closes booked, its fees and the funding since it opened.
+ */
+export interface OpenTrip {
+  readonly market: AssetId;
+  readonly side: 'long' | 'short';
+  /** Size held now, in base units. */
+  readonly size: DecimalString;
+  readonly entryPrice: DecimalString;
+  readonly openedAt: Date;
+  readonly pnl: DecimalString;
+  readonly fees: DecimalString;
+  /** Received while open (negative when paid). */
+  readonly funding: DecimalString;
+  readonly openingOrderId: string | undefined;
+}
+
+function openOf(trip: Trip, funding: readonly HistoryFunding[]): OpenTrip {
+  const paid = sumDecimals(
+    funding.filter((f) => f.market === trip.market && f.at > trip.openedAt).map((f) => f.amount),
+  );
+  return {
+    market: trip.market,
+    side: trip.long ? 'long' : 'short',
+    size: trip.open,
+    entryPrice: averageOf(trip.openedValue, trip.openedSize),
+    openedAt: trip.openedAt,
+    pnl: trip.pnl,
+    fees: trip.fees,
+    funding: paid,
+    openingOrderId: trip.openingOrderId,
+  };
+}
+
+interface Trips {
+  /** Oldest first. */
+  readonly closed: ClosedPosition[];
+  readonly open: Trip | null;
+}
+
+/** The trips of one market's fills, oldest first, and the one still open at the end. */
+function tripsOf(fills: readonly HistoryFill[], funding: readonly HistoryFunding[]): Trips {
   const closed: ClosedPosition[] = [];
   let trip: Trip | null = null;
   for (const fill of fills) {
@@ -173,7 +214,23 @@ function tripsOf(fills: readonly HistoryFill[], funding: readonly HistoryFunding
       }
     }
   }
-  return closed;
+  return { closed, open: trip };
+}
+
+const byTime = (a: HistoryFill, b: HistoryFill): number => a.at.getTime() - b.at.getTime() || a.id.localeCompare(b.id);
+
+/**
+ * The trips of the fills of one market (Agents 4-7): those closed, oldest first, and the position
+ * still open at the end, if any.
+ */
+export function marketTrips(
+  fills: readonly HistoryFill[],
+  funding: readonly HistoryFunding[],
+): { readonly closed: readonly ClosedPosition[]; readonly open: OpenTrip | null } {
+  const markets = new Set(fills.map((f) => f.market));
+  if (markets.size > 1) throw new Error('marketTrips takes the fills of one market');
+  const { closed, open } = tripsOf([...fills].sort(byTime), funding);
+  return { closed, open: open === null ? null : openOf(open, funding) };
 }
 
 /** Every closed position of these fills, the most recently closed first. */
@@ -184,11 +241,6 @@ export function closedPositions(fills: readonly HistoryFill[], funding: readonly
     list.push(fill);
     byMarket.set(fill.market, list);
   }
-  const closed = [...byMarket.values()].flatMap((list) =>
-    tripsOf(
-      [...list].sort((a, b) => a.at.getTime() - b.at.getTime() || a.id.localeCompare(b.id)),
-      funding,
-    ),
-  );
+  const closed = [...byMarket.values()].flatMap((list) => tripsOf([...list].sort(byTime), funding).closed);
   return closed.sort((a, b) => b.closedAt.getTime() - a.closedAt.getTime());
 }

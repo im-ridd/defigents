@@ -81,3 +81,29 @@ export {
   type PaperBotSetup,
   type PaperBotState,
 } from './paper/paper-bot.ts';
+export {
+  bookEquity,
+  bookSize,
+  liveBook,
+  LiveBot,
+  newLiveBot,
+  tradeOf,
+  type LiveBook,
+  type LiveBotSetup,
+  type LiveBotState,
+  type LiveFacts,
+  type TradeLabels,
+} from './live/live-bot.ts';
+export {
+  BOT_MANDATE,
+  botMandate,
+  entrySides,
+  MANDATE_NOTICE_TEXT,
+  mandateNotice,
+  mandateNotional,
+  mandateRefusal,
+  orderBound,
+  type BotMandateInput,
+  type MandateNotice,
+  type MandateUse,
+} from './live/mandate.ts';

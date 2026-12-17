@@ -23,6 +23,11 @@ export interface ManagedState {
   readonly placedAt: Date | null;
   /** Carriers placed again after one went away without closing the position. */
   readonly retries: number;
+  /**
+   * A trailing distance set after the order was written (Agents 4-7: a bot's trailing in multiples of
+   * the ATR, again at each candle): it replaces the order's own. What the order asks never changes.
+   */
+  readonly distance?: TrailDistance | undefined;
 }
 
 export const NEW_MANAGED_STATE: ManagedState = { best: null, stop: null, placedAt: null, retries: 0 };
@@ -214,7 +219,7 @@ function trailingStep(
   if (state.best === null && activation !== null && !reached(mark, activation, long)) return wait(state);
   const best = state.best === null || reached(mark, state.best, long) ? mark : state.best;
   const next = best === state.best ? state : { ...state, best };
-  const stop = trailStop(ctx.instrument, best, type.distance, exit.side);
+  const stop = trailStop(ctx.instrument, best, state.distance ?? type.distance, exit.side);
   if (stop === null) return wait(next);
   return placeStop(exit, next, stop, ctx, options, true);
 }
