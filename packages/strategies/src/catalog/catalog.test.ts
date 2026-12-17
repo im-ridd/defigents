@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest';
+import { parseBotParams } from '../definition/params.ts';
+import { InvalidStrategyError } from '../errors.ts';
+import { compileStrategy } from '../strategy/compile.ts';
+import { catalogStrategy, STRATEGY_CATALOG } from './index.ts';
+
+describe('the strategy catalog', () => {
+  it('holds definitions that compile, each id and version once', () => {
+    const keys = STRATEGY_CATALOG.map((s) => `${s.id}@${s.version}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const definition of STRATEGY_CATALOG) expect(() => compileStrategy(definition)).not.toThrow();
+  });
+
+  it('finds a strategy by id, the latest version unless one is asked', () => {
+    const trend = catalogStrategy('trend-following');
+    expect(trend.definition).toMatchObject({ id: 'trend-following', version: 1, timeframe: '4h' });
+    // The daily EMA 50 on 4-hour candles: 50 days of six candles, plus the partial first day.
+    expect(trend.warmupBars).toBeGreaterThanOrEqual(300);
+    expect(parseBotParams(trend.definition, { market: 'ETH', budget: '100' })).toMatchObject({ risk: 'medium' });
+    expect(() => catalogStrategy('trend-following', 9)).toThrow(InvalidStrategyError);
+    expect(() => catalogStrategy('nope')).toThrow(InvalidStrategyError);
+  });
+});

@@ -9,7 +9,8 @@
     "start": "node src/main.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "backtest": "node --env-file=../../.env src/cli/backtest.ts"
   },
   "dependencies": {
     "@defigents/adapters-airdrops": "workspace:*",
@@ -32,6 +33,7 @@
     "@defigents/providers": "workspace:*",
     "@defigents/secrets": "workspace:*",
     "@defigents/solana": "workspace:*",
+    "@defigents/strategies": "workspace:*",
     "@defigents/ton": "workspace:*",
     "@defigents/tron": "workspace:*",
     "bullmq": "6.7.8",

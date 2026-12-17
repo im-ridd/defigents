@@ -10,6 +10,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uuid,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
@@ -262,6 +263,40 @@ export const marketCandles = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.market, t.interval, t.source, t.startAt] })],
+);
+
+/**
+ * Backtests of the strategies (Agents 4-5, ADR 0044): one row per run, written when it starts and
+ * again when it ends, with the whole report (calibration and verification, figures per phase,
+ * curves, trades). GLOBAL table: the app role only reads it, the worker writes it through
+ * `app.record_strategy_run`, owned by `defigents_strategist`.
+ */
+export const strategyRuns = pgTable(
+  'strategy_runs',
+  {
+    id: uuid('id').primaryKey(),
+    /** The strategy's id and version in the catalog. */
+    strategy: text('strategy').notNull(),
+    version: integer('version').notNull(),
+    /** The Hyperliquid perp (CAIP) and the strategy's timeframe. */
+    market: text('market').notNull(),
+    timeframe: text('timeframe').notNull(),
+    /** The bot's parameters and the cost model the run used. */
+    params: jsonb('params').notNull(),
+    costs: jsonb('costs').notNull(),
+    periodFrom: timestamp('period_from', { withTimezone: true }).notNull(),
+    verifyFrom: timestamp('verify_from', { withTimezone: true }).notNull(),
+    periodTo: timestamp('period_to', { withTimezone: true }).notNull(),
+    /** `running`, `done` or `failed`. */
+    status: text('status').notNull(),
+    /** Who started it: the operator page, or the command line. */
+    origin: text('origin').notNull(),
+    error: text('error'),
+    report: jsonb('report'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (t) => [index('strategy_runs_created_idx').on(t.createdAt)],
 );
 
 /**

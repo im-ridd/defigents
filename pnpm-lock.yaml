@@ -338,6 +338,9 @@ importers:
       '@defigents/solana':
         specifier: workspace:*
         version: link:../../packages/solana
+      '@defigents/strategies':
+        specifier: workspace:*
+        version: link:../../packages/strategies
       '@defigents/ton':
         specifier: workspace:*
         version: link:../../packages/ton

@@ -7,6 +7,7 @@ export {
   jobStatus,
   latestPrices,
   marketCandles,
+  strategyRuns,
   marketMetrics,
   marketSignals,
   poolLinks,

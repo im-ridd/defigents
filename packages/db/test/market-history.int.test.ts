@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
 import {
+  fundingHistory,
   marketCandleBounds,
   marketCandleHistory,
   oldestMarketMetric,
@@ -127,5 +128,24 @@ describe('market candles (Agents 4-4)', () => {
       { ...series, value: '0.00001', at: new Date(hour - 2 * HOUR) },
     ]);
     expect(await oldestMarketMetric(handle.db, series)).toEqual(new Date(hour - 5 * HOUR));
+  });
+
+  it("reads a coin's funding hour by hour, the venue's own rate first and Binance's before it", async () => {
+    const coin = `T${randomUUID().slice(0, 8).toUpperCase()}`;
+    const hour = Math.floor(Date.now() / HOUR) * HOUR;
+    const at = (back: number) => new Date(hour - back * HOUR);
+    await recordMarketMetrics(handle.db, [
+      { venue: 'binance', metric: 'funding', subject: coin, value: '0.00002', at: at(4) },
+      { venue: 'binance', metric: 'funding', subject: coin, value: '0.00002', at: at(3) },
+      { venue: 'hyperliquid', metric: 'funding', subject: coin, value: '0.0000125', at: at(3) },
+      { venue: 'hyperliquid', metric: 'funding', subject: coin, value: '0.00001', at: at(2) },
+      // Another venue's series is not the market's.
+      { venue: 'okx', metric: 'funding', subject: coin, value: '0.5', at: at(1) },
+    ]);
+    expect(await fundingHistory(handle.db, coin, at(5), at(1))).toEqual([
+      { at: at(4), rate: '0.00002', venue: 'binance' },
+      { at: at(3), rate: '0.0000125', venue: 'hyperliquid' },
+      { at: at(2), rate: '0.00001', venue: 'hyperliquid' },
+    ]);
   });
 });

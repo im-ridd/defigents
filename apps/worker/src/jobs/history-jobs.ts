@@ -153,13 +153,13 @@ export async function planHistoryFor(
 export function createHistoryProcessor(
   queue: Queue,
   deps: HistoryDependencies,
-  chores: Readonly<Record<string, () => Promise<number>>>,
+  chores: Readonly<Record<string, (job: Job) => Promise<number>>>,
 ): (job: Job) => Promise<unknown> {
   return async (job) => {
-    // Periodic jobs that are not a history step (past prices, yields): their result is a count.
+    // Jobs that are not a history step (past prices, yields, a backtest): their result is a count.
     const chore = chores[job.name];
     if (chore) {
-      const count = await chore();
+      const count = await chore(job);
       log.info('periodic job done', { job: job.name, count });
       return count;
     }

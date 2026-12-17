@@ -911,6 +911,20 @@
       "when": 1797519069189,
       "tag": "0129_market_candles_security",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1797524422639,
+      "tag": "0130_strategy_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1797524430231,
+      "tag": "0131_strategy_runs_security",
+      "breakpoints": true
     }
   ]
 }

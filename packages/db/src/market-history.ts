@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte, max, min, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lte, max, min, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
 import { marketCandles, marketMetrics } from './schema/global.ts';
 
@@ -114,4 +114,34 @@ export async function oldestMarketMetric(
     .from(m)
     .where(and(eq(m.venue, series.venue), eq(m.metric, series.metric), eq(m.subject, series.subject)));
   return row?.first ?? null;
+}
+
+/** An hour of funding, and whose rate it is. */
+export interface FundingRow {
+  readonly at: Date;
+  readonly rate: string;
+  readonly venue: string;
+}
+
+const FUNDING_RANK = sql`case ${marketMetrics.venue} when 'hyperliquid' then 0 else 1 end`;
+
+/**
+ * The hourly funding of a coin between two hours (both included), oldest first, one per hour: the
+ * venue's own where it has it, Binance's (spread over its hours) before. For backtests.
+ */
+export function fundingHistory(db: Executor, coin: string, from: Date, to: Date): Promise<FundingRow[]> {
+  const m = marketMetrics;
+  return db
+    .selectDistinctOn([m.ts], { at: m.ts, rate: m.value, venue: m.venue })
+    .from(m)
+    .where(
+      and(
+        eq(m.metric, 'funding'),
+        eq(m.subject, coin),
+        inArray(m.venue, ['hyperliquid', 'binance']),
+        gte(m.ts, from),
+        lte(m.ts, to),
+      ),
+    )
+    .orderBy(asc(m.ts), FUNDING_RANK);
 }

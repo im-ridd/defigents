@@ -135,7 +135,34 @@ export const HISTORY_JOB = {
   refreshMarketCandles: 'refresh-market-candles',
   /** The strategies' markets' past funding, a few pages a run (Agents 4-4). */
   refreshFundingHistory: 'refresh-funding-history',
+  /** A backtest of a strategy of the catalog, asked from the operator page (Agents 4-5). */
+  runBacktest: 'run-backtest',
 } as const;
+
+const isoTime = z.iso.datetime({ offset: true });
+
+/**
+ * A backtest to run (Agents 4-5, ADR 0044): a strategy of the catalog (its latest version unless
+ * one is given), the bot's parameters, the period and, optionally, where its verification starts
+ * (the last 30% otherwise). The worker records the run under `runId` in `strategy_runs`.
+ */
+export const backtestRequestSchema = z.object({
+  runId: z.uuid(),
+  strategy: z.string().regex(/^[a-z][a-z0-9-]{1,47}$/),
+  version: z.number().int().min(1).optional(),
+  market: z.string().regex(/^[A-Za-z0-9:]{1,32}$/),
+  budget: z.string().regex(/^\d+(\.\d+)?$/),
+  risk: z.enum(['low', 'medium', 'high']).optional(),
+  sides: z.enum(['long', 'short', 'both']).optional(),
+  from: isoTime,
+  verifyFrom: isoTime.optional(),
+  to: isoTime,
+});
+export type BacktestRequest = z.infer<typeof backtestRequestSchema>;
+
+export function backtestJobId(runId: string): string {
+  return `backtest-${runId}`;
+}
 
 export const historyRefSchema = z.object({
   tenantId: z.uuid(),

@@ -1,4 +1,4 @@
-import type { AssetId, ChainId, VenueAccounts, VenueNetwork } from '@defigents/core';
+import { HYPERLIQUID, type AssetId, type ChainId, type VenueAccounts, type VenueNetwork } from '@defigents/core';
 import {
   alertDelivered,
   createDatabase,
@@ -27,6 +27,7 @@ import type { WalletRef } from './store.ts';
 import {
   AGENTS_JOB,
   AGENTS_QUEUE,
+  backtestRequestSchema,
   HISTORY_JOB,
   HISTORY_QUEUE,
   JOB,
@@ -48,6 +49,8 @@ import {
 } from './jobs/market-history.ts';
 import { refreshCampaigns, refreshProtocols, refreshYields } from './jobs/yields.ts';
 import { PostgresCandleStore } from './candle-store.ts';
+import { PostgresBacktestStore } from './backtest-store.ts';
+import { runStrategyBacktest } from './jobs/backtest.ts';
 import { PostgresPriceHistoryStore } from './price-history-store.ts';
 import { createLookupProcessor } from './jobs/lookup-jobs.ts';
 import { createAgentsProcessor } from './jobs/transfer-jobs.ts';
@@ -302,6 +305,12 @@ async function main(): Promise<void> {
     clock: systemClock,
     exhausted: new Set<string>(),
   };
+  // Backtests asked from the operator page (Agents 4-5): the market's rules from the venue's mainnet.
+  const hyperliquidMainnet = services.venues.find((v) => v.venue === HYPERLIQUID && v.network === 'mainnet');
+  const backtests = {
+    store: new PostgresBacktestStore(database.db),
+    instruments: () => hyperliquidMainnet?.instruments() ?? Promise.resolve([]),
+  };
   const backfill = {
     store: new PostgresPriceHistoryStore(database.db),
     providers: services.priceHistory,
@@ -322,6 +331,10 @@ async function main(): Promise<void> {
       [HISTORY_JOB.refreshLiveCandles]: () => refreshCandles(liveCandles),
       [HISTORY_JOB.refreshMarketCandles]: () => refreshMarketCandles(marketHistory),
       [HISTORY_JOB.refreshFundingHistory]: () => refreshFundingHistory(marketHistory),
+      [HISTORY_JOB.runBacktest]: async (job) => {
+        const outcome = await runStrategyBacktest(backtestRequestSchema.parse(job.data), 'operator', backtests);
+        return outcome.status === 'done' ? 1 : 0;
+      },
       [HISTORY_JOB.refreshCampaigns]: () =>
         refreshCampaigns({
           providers: services.campaigns,
