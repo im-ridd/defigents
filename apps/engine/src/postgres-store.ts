@@ -51,7 +51,7 @@ const FOREIGN_ALERT_COOLDOWN_S = 3600;
 const NEAR_ALERT_COOLDOWN_S = 1800;
 /** ...and each reduction once (they come at most every two minutes). */
 const REDUCE_ALERT_COOLDOWN_S = 60;
-const ORIGINS: ReadonlySet<string> = new Set<OrderOrigin>(['user', 'flatten', 'guard']);
+const ORIGINS: ReadonlySet<string> = new Set<OrderOrigin>(['user', 'flatten', 'guard', 'bot']);
 
 type OrderRow = typeof orders.$inferSelect & { fillIds: string[] | null };
 
@@ -75,7 +75,7 @@ function storedOf(row: OrderRow): StoredOrder {
       size: decimal(row.size),
       type: orderTypeSchema.parse(row.orderType),
       reduceOnly: row.reduceOnly,
-      bot: null,
+      bot: row.botId,
     },
     execution: row.execution === 'synthetic' ? 'synthetic' : 'native',
     status: statusOf(row.status),
@@ -97,6 +97,7 @@ function storedOf(row: OrderRow): StoredOrder {
     submittedAt: row.submittedAt,
     managedBy: row.managedBy,
     engineState: managedStateOf(row.engineState),
+    botId: row.botId,
   };
 }
 
@@ -170,7 +171,7 @@ async function insertEngineOrders(
   list: readonly EngineOrder[],
 ): Promise<void> {
   await tx.insert(orders).values(
-    list.map(({ order, managedBy, origin, triggeredAt }) => ({
+    list.map(({ order, managedBy, origin, triggeredAt, parentId, leverage, mandateId, botId }) => ({
       id: order.id,
       tenantId: ref.tenantId,
       walletId: ref.walletId,
@@ -186,6 +187,10 @@ async function insertEngineOrders(
       managedBy,
       origin,
       triggeredAt,
+      parentId: parentId ?? null,
+      leverage: leverage ?? null,
+      mandateId: mandateId ?? null,
+      botId: botId ?? null,
       createdAt: order.updatedAt,
       updatedAt: order.updatedAt,
     })),

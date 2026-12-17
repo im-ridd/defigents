@@ -166,6 +166,7 @@ export class MemoryStore implements EngineStore {
       submittedAt: null,
       managedBy: null,
       engineState: null,
+      botId: null,
       ...rest,
     });
     return id;
@@ -255,18 +256,19 @@ export class MemoryStore implements EngineStore {
   }
 
   addOrders(_ref: WalletRef, _scope: VenueScope, list: readonly EngineOrder[]): Promise<void> {
-    for (const { order, managedBy, origin, triggeredAt } of list) {
+    for (const { order, managedBy, origin, triggeredAt, parentId, leverage, mandateId, botId } of list) {
       this.orders.set(order.id, {
         order,
         origin,
-        parentId: null,
-        mandateId: null,
-        leverage: null,
+        parentId: parentId ?? null,
+        mandateId: mandateId ?? null,
+        leverage: leverage ?? null,
         crossMargin: false,
         cancelRequested: false,
         submittedAt: null,
         managedBy,
         engineState: null,
+        botId: botId ?? null,
       });
       this.triggeredAt.set(order.id, triggeredAt);
     }

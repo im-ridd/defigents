@@ -39,8 +39,8 @@ export interface EngineWallet extends WalletRef {
   readonly paused: boolean;
 }
 
-/** Who asked for an order: the user (with the exits the engine keeps for them), a flatten, the guard. */
-export type OrderOrigin = 'user' | 'flatten' | 'guard';
+/** Who asked for an order: the user (with the exits the engine keeps for them), a flatten, the guard, a live bot. */
+export type OrderOrigin = 'user' | 'flatten' | 'guard' | 'bot';
 
 /** An order with what the engine needs besides its life (`core`'s `Order`). */
 export interface StoredOrder {
@@ -58,16 +58,28 @@ export interface StoredOrder {
   readonly managedBy: string | null;
   /** A managed exit's memory; null until it has some. */
   readonly engineState: ManagedState | null;
+  /** The live bot that placed it (origin `bot`). */
+  readonly botId: string | null;
 }
 
-/** An order the engine places: a stop or close for a managed exit, a flatten's or the guard's close. */
+/**
+ * An order the engine places: a stop or close for a managed exit, a flatten's or the guard's close,
+ * a live bot's entry with its exits, or its close.
+ */
 export interface EngineOrder {
   readonly order: Order;
-  /** The managed exit it works for; null for the closes of a flatten or of the guard. */
+  /** The order it waits for or works for: a managed exit's, or a bot's entry; null otherwise. */
   readonly managedBy: string | null;
   readonly origin: OrderOrigin;
   /** When the engine saw the condition. */
   readonly triggeredAt: Date;
+  /** A bot's exit sent with its entry, in the same action. */
+  readonly parentId?: string | null;
+  /** Set on the market before an entry. */
+  readonly leverage?: number | null;
+  /** The bot's mandate, for its entry and what goes with it. */
+  readonly mandateId?: string | null;
+  readonly botId?: string | null;
 }
 
 /** When an order left and when the venue answered (the send latency). */

@@ -10,11 +10,11 @@ import {
   type AssetId,
   type DecimalString,
 } from '@defigents/core';
-import type { BacktestCandle, BotTrade, FillAt, IntentOutcome, StrategyIntent } from '@defigents/strategies';
+import type { BacktestCandle, FillAt, IntentOutcome, StrategyIntent } from '@defigents/strategies';
 import type { Mark } from '../market.ts';
-import type { BotEvent, BotEventKind } from './bot-store.ts';
+import { event, FRESH_MS, freshMark as freshOf, recordTrade, sideWord } from './bot-events.ts';
 import type { BotMarketData } from './market-data.ts';
-import type { RunningBot } from './running-bot.ts';
+import type { PaperRunning as RunningBot } from './running-bot.ts';
 
 /**
  * What a paper bot does each round of the engine (Agents 4-6): the candles that closed (the
@@ -24,10 +24,6 @@ import type { RunningBot } from './running-bot.ts';
 
 const HOUR = 3_600_000;
 const ZERO = decimal('0');
-/** A bar's orders go out only this soon after its close: later the price that decided is gone. */
-export const FRESH_MS = 10 * 60_000;
-/** A price older than this is not followed: the exits wait for a fresh one. */
-const MARK_AGE_MS = 15_000;
 
 export interface PaperContext {
   readonly data: BotMarketData;
@@ -35,29 +31,8 @@ export interface PaperContext {
   readonly now: number;
 }
 
-function event(bot: RunningBot, kind: BotEventKind, message: string, details: Record<string, unknown>, at: number) {
-  const record: BotEvent = { kind, message, details, at: new Date(at) };
-  bot.unsaved.events.push(record);
-  bot.unsaved.urgent = true;
-}
-
-const sideWord = (side: 'long' | 'short'): string => (side === 'long' ? 'Long' : 'Short');
-
-function recordTrade(bot: RunningBot, trade: BotTrade): void {
-  bot.unsaved.trades.push(trade);
-  bot.unsaved.changed = true;
-  event(
-    bot,
-    'closed',
-    `${sideWord(trade.side)} ${trade.size} ${bot.params.market} closed at ${trade.exitPrice} (${trade.reason}), net ${trade.net}`,
-    { side: trade.side, size: trade.size, exitPrice: trade.exitPrice, reason: trade.reason, net: trade.net },
-    trade.closedAt,
-  );
-}
-
 function freshMark(bot: RunningBot, context: PaperContext): Mark | null {
-  const mark = context.mark(bot.market);
-  return mark !== null && context.now - mark.at.getTime() <= MARK_AGE_MS ? mark : null;
+  return freshOf(bot, context.mark, context.now);
 }
 
 function phaseNow(bot: RunningBot, context: PaperContext): FillAt['phase'] {

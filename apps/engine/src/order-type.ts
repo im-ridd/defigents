@@ -11,6 +11,11 @@ const price = z
   .regex(/^\d+(?:\.\d+)?$/)
   .transform((text) => decimal(text));
 
+const trailDistanceSchema = z.discriminatedUnion('unit', [
+  z.strictObject({ unit: z.literal('bps'), value: z.number().int().min(1).max(5000) }),
+  z.strictObject({ unit: z.literal('price'), value: price }),
+]);
+
 export const orderTypeSchema: z.ZodType<OrderType> = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('limit'), price, timeInForce: z.enum(['gtc', 'ioc', 'post-only']) }),
   z.strictObject({ kind: z.literal('market'), worstPrice: price }),
@@ -20,14 +25,7 @@ export const orderTypeSchema: z.ZodType<OrderType> = z.discriminatedUnion('kind'
     triggerPrice: price,
     worstPrice: price,
   }),
-  z.strictObject({
-    kind: z.literal('trailing'),
-    distance: z.discriminatedUnion('unit', [
-      z.strictObject({ unit: z.literal('bps'), value: z.number().int().min(1).max(5000) }),
-      z.strictObject({ unit: z.literal('price'), value: price }),
-    ]),
-    activationPrice: price.nullable(),
-  }),
+  z.strictObject({ kind: z.literal('trailing'), distance: trailDistanceSchema, activationPrice: price.nullable() }),
   z.strictObject({
     kind: z.literal('breakeven'),
     afterGainBps: z.number().int().min(1).max(5000),
@@ -53,6 +51,8 @@ const managedStateSchema = z.strictObject({
     .transform((text) => new Date(text))
     .nullable(),
   retries: z.number().int().min(0),
+  /** A bot's trailing distance, set at each candle (Agents 4-7). */
+  distance: trailDistanceSchema.optional(),
 });
 
 export function managedStateOf(value: unknown): ManagedState | null {

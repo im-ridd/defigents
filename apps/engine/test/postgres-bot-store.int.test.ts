@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { decimal } from '@defigents/core';
+import { decimal, HYPERLIQUID, newOrder } from '@defigents/core';
 import { createDatabase, schema, withTenant, type DatabaseHandle } from '@defigents/db';
 import type { BotTrade } from '@defigents/strategies';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PostgresBotStore } from '../src/bots/postgres-bot-store.ts';
-import type { WalletRef } from '../src/store.ts';
-import { BTC } from './fakes.ts';
+import { PostgresEngineStore } from '../src/postgres-store.ts';
+import type { VenueScope, WalletRef } from '../src/store.ts';
+import { BTC, marketBuy, stopSell } from './fakes.ts';
+
+const SCOPE: VenueScope = { venue: HYPERLIQUID, network: 'mainnet' };
 
 let handle: DatabaseHandle;
 let store: PostgresBotStore;
@@ -14,7 +17,7 @@ let ref: WalletRef;
 
 const PARAMS = { market: 'BTC', budget: '1000', risk: 'medium', sides: 'both' };
 
-async function insertBot(status: 'running' | 'stopped' = 'running'): Promise<string> {
+async function insertBot(status: 'running' | 'stopped' = 'running', mode: 'paper' | 'live' = 'paper'): Promise<string> {
   const id = randomUUID();
   await withTenant(handle.db, ref, (tx) =>
     tx.insert(schema.bots).values({
@@ -25,7 +28,7 @@ async function insertBot(status: 'running' | 'stopped' = 'running'): Promise<str
       version: 1,
       market: BTC,
       params: PARAMS,
-      mode: 'paper',
+      mode,
       status,
       stoppedAt: status === 'stopped' ? new Date() : null,
     }),
@@ -106,8 +109,8 @@ describe('PostgresBotStore', () => {
     expect(read.events.map((e) => e.kind)).toEqual(['closed']);
     expect(read.equity.map((e) => Number(e.equity))).toEqual([1010]);
 
-    await store.stop(ref, id, 'The bot cannot run: gone');
-    await store.stop(ref, id, 'twice');
+    await store.stop(ref, id, 'The bot cannot run: gone', null);
+    await store.stop(ref, id, 'twice', null);
     expect(await store.bots(ref)).toEqual([]);
     const stopped = await withTenant(handle.db, ref, (tx) =>
       tx.select().from(schema.bots).where(eq(schema.bots.id, id)),
@@ -136,5 +139,84 @@ describe('PostgresBotStore', () => {
       equity: null,
     });
     expect(await store.bots(ref)).toEqual([]);
+  });
+
+  it("reads a live bot's fills, the orders they came from and its mandate's use; stops it and revokes the mandate", async () => {
+    const id = await insertBot('running', 'live');
+    const mandateId = randomUUID();
+    const startedAt = new Date(Date.now() - 60_000);
+    await withTenant(handle.db, ref, (tx) =>
+      tx.insert(schema.tradeMandates).values({
+        id: mandateId,
+        tenantId: ref.tenantId,
+        walletId: ref.walletId,
+        venue: SCOPE.venue,
+        network: SCOPE.network,
+        markets: [{ asset: BTC, venueRef: '0', maxBuyPrice: '150000', minSellPrice: '50000' }],
+        sides: ['buy', 'sell'],
+        maxOrderNotional: '3000',
+        maxTotalNotional: '90000',
+        maxLeverage: 3,
+        botId: id,
+        expiresAt: new Date(Date.now() + 30 * 86_400_000),
+      }),
+    );
+    const engine = new PostgresEngineStore(handle.db);
+    const at = new Date();
+    const entry = newOrder(randomUUID(), { ...marketBuy('0.02', '101000'), bot: id }, 'native', at);
+    const stop = newOrder(randomUUID(), { ...stopSell('0.02', '95000', '94000'), bot: id }, 'native', at);
+    const base = { managedBy: null, origin: 'bot', botId: id, triggeredAt: at } as const;
+    await engine.addOrders(ref, SCOPE, [
+      { ...base, order: entry, mandateId, leverage: 3 },
+      { ...base, order: stop, parentId: entry.id, mandateId },
+    ]);
+    await engine.saveOrders(ref, [entry, stop], { submittedAt: at });
+    const fill = {
+      id: `fill-${entry.id}`,
+      market: BTC,
+      side: 'buy' as const,
+      size: decimal('0.02'),
+      price: decimal('100000'),
+      fee: decimal('0.9'),
+      at,
+      orderId: entry.id,
+      venueOrderId: '777',
+      kind: 'trade' as const,
+      closedPnl: decimal('0'),
+    };
+    await engine.saveReconciliation(ref, SCOPE, {
+      orders: [],
+      fills: [{ fill, orderId: entry.id }],
+      positions: [],
+      funding: [],
+      events: [],
+    });
+
+    const data = await store.liveData(ref, SCOPE, { botId: id, market: BTC, since: startedAt });
+    expect(data.fills.map((f) => f.id)).toEqual([fill.id]);
+    expect(data.orders.get(entry.id)).toEqual({ origin: 'bot', type: 'market', trigger: null, manager: null });
+    expect(data.mandate?.mandate).toMatchObject({ id: mandateId, sides: ['buy', 'sell'], maxLeverage: 3 });
+    // Only the entry counts: 0.02 at its worst price.
+    expect(Number(data.mandate?.used)).toBe(2020);
+    // Fills from before the bot started are not its.
+    const later = await store.liveData(ref, SCOPE, { botId: id, market: BTC, since: new Date(Date.now() + 60_000) });
+    expect(later.fills).toEqual([]);
+
+    const notice = { stage: 'paused' as const, strategy: 'Trend following', market: 'BTC', reason: 'flatten' };
+    await store.pause(ref, id, 'The wallet is being flattened', notice);
+    expect((await store.bots(ref)).find((b) => b.id === id)).toMatchObject({ status: 'paused', mode: 'live' });
+
+    await store.stop(ref, id, 'Stopped by the user', { ...notice, stage: 'stopped' });
+    // A stopped live bot is still read until the engine finished stopping it.
+    expect((await store.bots(ref)).map((b) => b.id)).toEqual([id]);
+    expect((await store.liveData(ref, SCOPE, { botId: id, market: BTC, since: startedAt })).mandate).toBeNull();
+    await store.save(ref, id, { state: { finished: true }, trades: [], events: [], equity: null });
+    expect(await store.bots(ref)).toEqual([]);
+
+    // The alerts go to the workspace's members: this one has none, so the calls only have to succeed.
+    const events = await withTenant(handle.db, ref, (tx) =>
+      tx.select().from(schema.botEvents).where(eq(schema.botEvents.botId, id)),
+    );
+    expect(events.map((e) => e.kind).sort((x, y) => x.localeCompare(y))).toEqual(['paused', 'stopped']);
   });
 });

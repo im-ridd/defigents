@@ -185,6 +185,14 @@ async function main(): Promise<void> {
     mark: (market) => prices.mark(market),
     costs: costModelSchema.parse(HYPERLIQUID_BASE_COSTS),
     engine: { priceBandBps: config.manualLimits.priceBandBps, maxDataAgeMs: config.manualLimits.maxDataAgeMs },
+    // A live bot's orders meet the same caps as the user's (the signer's): the bot refuses first, saying why.
+    platform: {
+      maxOrderNotional: config.manualLimits.maxOrderNotional,
+      maxMarketExposure: config.manualLimits.maxMarketExposure,
+      maxLeverage: config.manualLimits.maxLeverage,
+    },
+    orders: store,
+    scope: { venue: venue.venue, network: venue.network },
     now: Date.now,
   };
   const swapBase = { store: new PostgresSwapStore(database.db), wallets: store, signer, now: () => new Date() };

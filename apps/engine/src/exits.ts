@@ -157,8 +157,9 @@ export class ExitManager {
         return superseded;
       case 'place': {
         const carrier = newOrder(randomUUID(), step.intent, 'native', now);
+        // A bot's exit places its stops as the bot's.
         await store.addOrders(this.#ref, scopeOf(this.#deps), [
-          { order: carrier, managedBy: order.id, origin: 'user', triggeredAt: now },
+          { order: carrier, managedBy: order.id, origin: exit.origin, botId: exit.botId, triggeredAt: now },
         ]);
         await store.saveManagedState(this.#ref, order.id, step.state);
         return true;
