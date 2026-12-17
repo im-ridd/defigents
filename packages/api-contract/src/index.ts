@@ -14,6 +14,7 @@ export * from './exchanges.ts';
 export * from './analytics.ts';
 export * from './operator.ts';
 export * from './backtests.ts';
+export * from './bots.ts';
 export * from './smart-money.ts';
 export * from './market.ts';
 export * from './airdrops.ts';

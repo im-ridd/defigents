@@ -1,0 +1,35 @@
+import {
+  botDetailResponse,
+  botParams,
+  botsResponse,
+  botView,
+  startBotBody,
+  tenantParams,
+} from '@defigents/api-contract';
+import type { FastifyInstance } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import type { BotService } from '../agents/bots.ts';
+import { requireSession } from '../http/session.ts';
+
+/** Bots of a workspace (Agents 4-6): started and stopped by the API, run by the engine. */
+export function registerBotRoutes(app: FastifyInstance, bots: BotService, base: string, tags: string[]): void {
+  const typed = app.withTypeProvider<ZodTypeProvider>();
+  typed.get(`${base}/bots`, { schema: { tags, params: tenantParams, response: { 200: botsResponse } } }, (request) =>
+    bots.overview(requireSession(request), request.params.tenantId),
+  );
+  typed.post(
+    `${base}/bots`,
+    { schema: { tags, params: tenantParams, body: startBotBody, response: { 200: botView } } },
+    (request) => bots.start(requireSession(request), request.params.tenantId, request.body),
+  );
+  typed.get(
+    `${base}/bots/:botId`,
+    { schema: { tags, params: botParams, response: { 200: botDetailResponse } } },
+    (request) => bots.detail(requireSession(request), request.params.tenantId, request.params.botId),
+  );
+  typed.post(
+    `${base}/bots/:botId/stop`,
+    { schema: { tags, params: botParams, response: { 200: botView } } },
+    (request) => bots.stop(requireSession(request), request.params.tenantId, request.params.botId),
+  );
+}

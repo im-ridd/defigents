@@ -117,6 +117,13 @@ import {
   operatorBacktestsResponse,
   backtestLaunchResponse,
   backtestRunResponse,
+  botDetailResponse,
+  botsResponse,
+  botView,
+  type BotDetailResponse,
+  type BotsResponse,
+  type BotView,
+  type StartBotBody,
   type BacktestLaunchBody,
   type BacktestRunResponse,
   type OperatorBacktestsResponse,
@@ -584,6 +591,15 @@ export const api = {
   /** Pauses Agents and flattens every wallet: no passkey. */
   flattenAll: (tenantId: string): Promise<FlattenAllResponse> =>
     request('POST', `/tenants/${tenantId}/agents/flatten`, flattenAllResponse, {}),
+  /** The workspace's bots, the strategies it may start and its managed wallets (Agents 4-6). */
+  bots: (tenantId: string): Promise<BotsResponse> => request('GET', `/tenants/${tenantId}/agents/bots`, botsResponse),
+  /** Starts a bot in paper: no passkey, it moves no funds. */
+  startBot: (tenantId: string, body: StartBotBody): Promise<BotView> =>
+    request('POST', `/tenants/${tenantId}/agents/bots`, botView, body),
+  bot: (tenantId: string, botId: string): Promise<BotDetailResponse> =>
+    request('GET', `/tenants/${tenantId}/agents/bots/${botId}`, botDetailResponse),
+  stopBot: (tenantId: string, botId: string): Promise<BotView> =>
+    request('POST', `/tenants/${tenantId}/agents/bots/${botId}/stop`, botView, {}),
   hyperliquidGuard: (tenantId: string, walletId: string): Promise<LiquidationGuardResponse> =>
     request(
       'GET',

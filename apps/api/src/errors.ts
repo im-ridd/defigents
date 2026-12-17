@@ -325,3 +325,11 @@ export class SwapNotCancellableError extends DomainError {
     super(message);
   }
 }
+
+/** The managed wallet already runs a bot (ADR 0040: one bot per wallet at a time). */
+export class BotExistsError extends DomainError {
+  readonly code = 'BOT_EXISTS';
+  constructor(message = 'This wallet already runs a bot: stop it first') {
+    super(message);
+  }
+}

@@ -41,7 +41,7 @@ const percent = (value: number | null): string => (value === null ? '—' : perc
 const ratio = (value: number | null): string => (value === null ? '—' : ratioFormat.format(value));
 const isoDay = (time: number): string => new Date(time).toISOString().slice(0, 10);
 
-function Select({
+export function Select({
   label,
   value,
   options,
@@ -72,7 +72,7 @@ function Select({
   );
 }
 
-const strategyKey = (s: BacktestStrategy): string => `${s.id}@${String(s.version)}`;
+export const strategyKey = (s: BacktestStrategy): string => `${s.id}@${String(s.version)}`;
 
 interface Draft {
   readonly strategy: string;

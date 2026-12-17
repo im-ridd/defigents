@@ -24,6 +24,8 @@ import { SignerOperatorService } from './agents/signer-operator.ts';
 import { OperationsRepository } from './agents/operations-repository.ts';
 import { noTransferNetwork, type TransferNetwork } from './agents/transfer-network.ts';
 import { TransferService } from './agents/transfers.ts';
+import { BotService } from './agents/bots.ts';
+import { BotsRepository } from './agents/bots-repository.ts';
 import { ValkeyEngineWaker } from './agents/engine-waker.ts';
 import { noSwapQuoter, type SwapQuoter } from './agents/swap-quoter.ts';
 import { SwapService } from './agents/swaps.ts';
@@ -424,6 +426,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     policy: config.session,
     ...clock,
   });
+  const bots = new BotService({
+    repository: new BotsRepository(deps.db),
+    access: agentsAccess,
+    waker: engineWaker,
+    operatorWorkspaces,
+  });
   const backtests = new BacktestService({
     runs: {
       recent: (limit) => recentStrategyRuns(deps.db, limit),
@@ -454,7 +462,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });
   await app.register(
-    agentsRoutes({ agents, addressBook, operator: signerOperator, transfers, venueAccounts, trading, swaps }),
+    agentsRoutes({ agents, addressBook, operator: signerOperator, transfers, venueAccounts, trading, swaps, bots }),
     {
       prefix: '/api',
     },

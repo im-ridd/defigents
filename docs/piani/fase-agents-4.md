@@ -202,7 +202,53 @@
      verifica.
    - Si lancia da riga di comando per lo sviluppo e dalla pagina operatore (job del worker); i risultati vanno in
      `strategy_runs` (tabella globale, scritta dal ruolo dedicato).
-6. **4-6 — Bot nel motore, in paper.**
+6. **4-6 — Bot nel motore, in paper.** ✅ Fatto il 2026-12-17 (4-6a libri, 4-6b tabelle e motore, 4-6c API e
+   pagina Admin), con queste convenzioni:
+   - **stessi libri del backtest:** cassa, posizione, commissioni, funding e operazioni chiuse stanno in `BotLedger`
+     (`packages/strategies`), usato sia dal simulatore sia dal paper; i report del backtest sono rimasti identici
+     byte per byte (BTC ed ETH, rischio basso e alto). La contabilità è "a prezzo d'ingresso": un bot ha un solo
+     ingresso per posizione, quindi coincide con il costo medio;
+   - **esecutore paper** (`PaperBook`, `PaperBot`): l'ingresso deciso alla chiusura si riempie al prezzo dal vivo
+     (mid del flusso di Hyperliquid) con lo slippage del modello del backtest calcolato sulla candela appena chiusa;
+     stop, take profit, trailing, pareggio, uscita a tempo e liquidazione seguono il prezzo dal vivo a ogni secondo
+     (stessa logica del backtest su una candela di un solo punto). Una candela che il motore non ha seguito (era
+     fermo) si controlla sul suo massimo e minimo come nel backtest;
+   - **funding:** alla fine di ogni ora si matura sulla posizione tenuta in quel momento (come paga Hyperliquid) e
+     si paga appena la piattaforma pubblica il tasso (`fundingHistory`, letto al più una volta al minuto per
+     mercato); un'ora senza tasso dopo un giorno si conta e si lascia;
+   - **risk engine:** ogni ingresso passa da `riskRefusals` con i limiti del bot (un ordine e la posizione al più
+     budget × leva, le perdite della strategia, la fascia di prezzo e l'età del dato del motore); un rifiuto è un
+     evento del bot con il motivo in parole. Le chiusure non si fermano mai: senza prezzo dal vivo usano la chiusura
+     della candela;
+   - **tabelle** (migrazioni 0132-0133, RLS forzata): `bots` (strategia e versione, mercato, parametri, `mode`
+     paper/live e `status` running/paused/stopped con il motivo: due colonne invece dei quattro stati dell'ADR, così
+     un bot in pausa ricorda se era paper o live), `bot_state` (memoria del passo e libri, JSON), `bot_trades`,
+     `bot_equity` (un punto all'ora) e `bot_events` (avviato, aperto, chiuso, fermato dalla strategia, rifiutato,
+     non riempito, deciso troppo tardi, errore, fermato). Un indice unico tiene **un bot attivo per wallet**, anche
+     in paper (il bot potrà passare al live sullo stesso wallet);
+   - **nel motore** (`apps/engine/src/bots`): `BotMarketData`, condiviso da tutti i bot, tiene per ogni mercato e
+     timeframe le candele del riscaldamento (dal database della 4-4, poi quelle della piattaforma via `CandleFeed`,
+     letto ogni secondo ma solo quando una candela è dovuta) e le giornaliere per il regime; `WalletBots` gira nel
+     compito `manage` di ogni wallet (ogni secondo): rilegge i bot ogni 15 s (subito dopo un'azione dell'API),
+     esegue le candele chiuse, segue il prezzo, paga il funding, scrive il punto dell'ora e salva subito dopo ogni
+     candela, riempimento o evento (al più ogni 30 s mentre una posizione si muove);
+   - **riavvio:** il bot riparte dallo stato salvato, ripassa le candele perse (controllando le uscite su massimo e
+     minimo) e **non piazza un ingresso deciso più di 10 minuti prima** (evento "missed"); le uscite decise in
+     ritardo si eseguono comunque. Le candele prima dell'avvio del bot servono solo al riscaldamento;
+   - **fermare un bot** (API, senza passkey): stato `stopped`; il motore chiude la posizione paper al prezzo dal
+     vivo (motivo `stopped`). Un bot che non può più girare (strategia o mercato spariti, parametri non validi) lo
+     ferma il motore con il motivo;
+   - **API** `/tenants/:id/agents/bots` (elenco con strategie e wallet liberi, avvio in paper, dettaglio con curva,
+     operazioni ed eventi, stop). Finché le strategie sono bozze (la pubblicazione è la 4-8) **si avviano solo nei
+     workspace dell'operatore**; gli altri vedono il catalogo vuoto. Nella pagina **Admin → Strategies → Paper
+     bots** l'operatore avvia, segue e ferma i bot; la scheda Bots degli utenti resta la 4-9;
+   - un bot paper **non blocca** gli ordini manuali del wallet (non tocca il conto): il blocco vale per i bot live
+     (4-7). La pausa di Agents non ferma ancora i bot paper: arriva con la 4-7;
+   - i mercati di `STRATEGY_MARKETS` del worker ora vengono dal catalogo (BTC sempre, per il regime);
+   - **limiti noti:** dopo un fermo del motore più lungo di ~40 giorni (oltre le candele tenute in memoria) gli
+     indicatori ripartono con un buco; le ore di funding perse mentre il motore era fermo si maturano sulla
+     posizione e sul prezzo del momento della ripresa (al più 24 ore).
+   Il piano di partenza:
    - Tabelle del tenant con RLS forzata: `bots` (wallet, strategia e versione fissa, parametri, budget, stato
      `paper` / `live` / `paused` / `stopped`, motivo) e `bot_state` (stato salvato del passo, dopo ogni passo che
      produce intenti e a intervalli). Un vincolo impedisce due bot attivi sullo stesso wallet.
