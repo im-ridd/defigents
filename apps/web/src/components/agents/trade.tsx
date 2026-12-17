@@ -195,20 +195,28 @@ function Summary({
   outcome,
   coin,
   size,
+  market,
+  slippageBps,
   maxValue,
 }: Readonly<{
   estimate: TicketEstimate | null;
   outcome: TicketOutcome | null;
   coin: string;
   size: string | null;
+  /** A market order: expected at the mark, accepted up to the slippage from it. */
+  market: boolean;
+  slippageBps: number;
   maxValue: string;
 }>): JSX.Element {
   const liquidation = outcome?.liquidation ?? null;
+  const price = (value: number | undefined): string => (value === undefined ? '—' : formatPrice(String(value)));
+  const usd = (value: number | undefined): string => (value === undefined ? '—' : formatUsd(String(value)));
   const rows: [string, string][] = [
     ['Size', size === null ? '—' : `${formatAmount(size)} ${coin}`],
-    ['Price at worst', estimate ? formatPrice(String(estimate.price)) : '—'],
-    ['Value', estimate ? formatUsd(String(estimate.value)) : '—'],
-    ['Margin', estimate ? formatUsd(String(estimate.margin)) : '—'],
+    [market ? 'Expected price ≈' : 'Limit price', price(estimate?.expected)],
+    ...(market ? [[`Worst accepted (${String(slippageBps / 100)}%)`, price(estimate?.price)] as [string, string]] : []),
+    ['Value ≈', usd(estimate?.expectedValue)],
+    ['Margin ≈', usd(estimate?.expectedMargin)],
     ['Liquidation ≈', liquidation === null ? '—' : formatPrice(String(liquidation))],
   ];
   return (
@@ -504,7 +512,15 @@ export function TradeSheet({
             setForm((previous) => ({ ...previous, exits: { ...previous.exits, ...change } }));
           }}
         />
-        <Summary estimate={estimate} outcome={outcome} coin={coin} size={size} maxValue={markets.maxOrderNotional} />
+        <Summary
+          estimate={estimate}
+          outcome={outcome}
+          coin={coin}
+          size={size}
+          market={form.type === 'market'}
+          slippageBps={markets.slippageBps}
+          maxValue={markets.maxOrderNotional}
+        />
         {typed && problem ? <Alert tone="warning">{problem}</Alert> : null}
         {error ? <Alert tone="error">{error}</Alert> : null}
         <Button
@@ -517,7 +533,8 @@ export function TradeSheet({
           {form.side === 'buy' ? `Long ${coin}` : `Short ${coin}`}
         </Button>
         <p className="text-center text-xs text-zinc-500">
-          You confirm with your passkey. A market order may fill up to {markets.slippageBps / 100}% from the mark.
+          You confirm with your passkey. A market order fills at the book&apos;s best prices, near the mark; it is
+          cancelled rather than filled more than {markets.slippageBps / 100}% away.
         </p>
       </div>
     </Sheet>

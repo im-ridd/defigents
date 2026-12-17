@@ -103,6 +103,11 @@ describe('the ticket before it is sent', () => {
     expect(estimate?.price).toBeCloseTo(101_000);
     expect(estimate?.value).toBeCloseTo(101);
     expect(estimate?.margin).toBeCloseTo(20.2);
+    // Expected at the mark: the 1% is only the worst it accepts.
+    expect(estimate?.expected).toBe(100_000);
+    expect(estimate?.expectedValue).toBeCloseTo(100);
+    expect(estimate?.expectedMargin).toBeCloseTo(20);
+    expect(estimateTicket({ ...draft, type: 'limit', price: '95000' }, '100000', 100)?.expected).toBe(95_000);
     expect(estimateTicket({ ...draft, side: 'sell' }, '100000', 100)?.price).toBeCloseTo(99_000);
     expect(estimateTicket({ ...draft, type: 'limit', price: '95000' }, '100000', 100)?.price).toBe(95_000);
     expect(estimateTicket({ ...draft, size: '' }, '100000', 100)).toBeNull();

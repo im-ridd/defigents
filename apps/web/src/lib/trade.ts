@@ -118,15 +118,32 @@ export interface TicketEstimate {
   /** What the order is worth at that price, in USDC, and the margin it takes at its leverage. */
   value: number;
   margin: number;
+  /**
+   * Where it is expected to fill (3-10i): the mark for a market order, which fills at the book's
+   * best prices; the limit for a limit order. With the value and the margin at that price.
+   */
+  expected: number;
+  expectedValue: number;
+  expectedMargin: number;
 }
 
 export function estimateTicket(draft: TicketDraft, mark: string, slippageBps: number): TicketEstimate | null {
   const size = Number(draft.size);
   const slip = (draft.side === 'buy' ? 1 : -1) * (slippageBps / 10_000);
-  const price = draft.type === 'limit' ? Number(draft.price) : Number(mark) * (1 + slip);
+  const expected = draft.type === 'limit' ? Number(draft.price) : Number(mark);
+  const price = draft.type === 'limit' ? expected : expected * (1 + slip);
   if (!positive(size) || !positive(price)) return null;
+  const leverage = Math.max(draft.leverage, 1);
   const value = size * price;
-  return { price, value, margin: value / Math.max(draft.leverage, 1) };
+  const expectedValue = size * expected;
+  return {
+    price,
+    value,
+    margin: value / leverage,
+    expected,
+    expectedValue,
+    expectedMargin: expectedValue / leverage,
+  };
 }
 
 function positive(value: number): boolean {
