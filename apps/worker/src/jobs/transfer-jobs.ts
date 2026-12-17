@@ -11,6 +11,7 @@ import {
 } from '@defigents/core';
 import {
   AGENTS_JOB,
+  balancesChangedData,
   broadcastTransferData,
   prepareTransferData,
   trackTransferData,
@@ -186,6 +187,8 @@ export function createAgentsProcessor(deps: AgentsJobDeps): (job: Job) => Promis
         return prepareSwap({ ...deps.swaps, transfers: deps.providers }, job.data);
       case AGENTS_JOB.chainTransactionStatus:
         return chainTransactionStatus({ ...deps.swaps, transfers: deps.providers }, job.data);
+      case AGENTS_JOB.balancesChanged:
+        return deps.refresh(balancesChangedData.parse(job.data).tenantId);
       default:
         throw new Error(`unknown agents job: ${job.name}`);
     }

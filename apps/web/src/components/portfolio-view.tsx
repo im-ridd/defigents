@@ -689,15 +689,13 @@ export type PortfolioViewProps = Readonly<{
   totalLabel: string;
   /** Card at the top of the side column (e.g. the selected wallet); the wallets breakdown when absent. */
   aside?: ReactNode;
-  /** Shown above it (the Agents tile of the home). */
-  above?: ReactNode;
 }>;
 
 /**
  * Dashboard of the workspace or of one wallet. Wide screens: summary and assets on the left (2/3),
  * wallets and networks on the right (1/3). Phones: one column, in reading order.
  */
-export function PortfolioView({ tenantId, walletId, totalLabel, aside, above }: PortfolioViewProps): JSX.Element {
+export function PortfolioView({ tenantId, walletId, totalLabel, aside }: PortfolioViewProps): JSX.Element {
   const [range, setRange] = useRangePreference('portfolio');
   const [includeHidden, setIncludeHidden] = usePageState('assets-hidden', false);
   const loadPortfolio = useCallback(
@@ -748,7 +746,6 @@ export function PortfolioView({ tenantId, walletId, totalLabel, aside, above }: 
           </div>
         </div>
         <div className="order-3 flex min-w-0 flex-col gap-6 lg:order-none lg:sticky lg:top-20 lg:self-start">
-          {above}
           {side}
           {data ? <NetworksCard portfolio={data} money={money} /> : null}
         </div>

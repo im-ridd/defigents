@@ -8,12 +8,15 @@ import {
 } from '@defigents/core';
 import { ProviderError } from '@defigents/providers';
 import { describe, expect, it } from 'vitest';
-import type { TrackTransferData } from '@defigents/jobs';
+import { AGENTS_JOB, type TrackTransferData } from '@defigents/jobs';
+import type { Job } from 'bullmq';
 import {
   broadcastTransfer,
+  createAgentsProcessor,
   prepareTransfer,
   trackDelay,
   trackTransfer,
+  type AgentsJobDeps,
   type OperationStore,
   type SentOperation,
 } from './transfer-jobs.ts';
@@ -162,5 +165,24 @@ describe('trackTransfer', () => {
     const { deps, finished, scheduled } = setup('confirmed', false);
     expect(await trackTransfer(deps, data())).toBeUndefined();
     expect([...finished, ...scheduled]).toEqual([]);
+  });
+});
+
+describe('the agents queue', () => {
+  it('reads the wallets of a workspace again when a swap moved its balances (3-10i)', async () => {
+    const refreshed: string[] = [];
+    const deps = {
+      refresh: (tenantId: string) => {
+        refreshed.push(tenantId);
+        return Promise.resolve();
+      },
+    } as unknown as AgentsJobDeps;
+    const process = createAgentsProcessor(deps);
+    await process({ name: AGENTS_JOB.balancesChanged, data: { tenantId: TENANT } } as unknown as Job);
+    expect(refreshed).toEqual([TENANT]);
+    await expect(
+      process({ name: AGENTS_JOB.balancesChanged, data: { tenantId: 'x' } } as unknown as Job),
+    ).rejects.toThrow();
+    expect(refreshed).toHaveLength(1);
   });
 });

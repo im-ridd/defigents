@@ -3,7 +3,6 @@
 import type { WalletSummary } from '@defigents/api-contract';
 import Link from 'next/link';
 import { Suspense, useCallback, useState, type JSX } from 'react';
-import { AgentsTile } from '@/components/agents/values.tsx';
 import { AlertsBanner } from '@/components/airdrops/alerts.tsx';
 import { PortfolioView } from '@/components/portfolio-view.tsx';
 import { Alert, Badge, Button, Card } from '@/components/ui.tsx';
@@ -117,11 +116,7 @@ function Home(): JSX.Element {
   return (
     <div className="space-y-4">
       <AirdropAlerts tenantId={tenantId} />
-      <PortfolioView
-        tenantId={tenantId}
-        totalLabel="Total net worth"
-        above={list.some((w) => w.managedWalletId !== null) ? <AgentsTile tenantId={tenantId} /> : undefined}
-      />
+      <PortfolioView tenantId={tenantId} totalLabel="Total net worth" />
     </div>
   );
 }

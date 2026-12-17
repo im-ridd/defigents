@@ -13,7 +13,7 @@ import type {
 } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useState, type JSX, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 import { ActivityList } from '@/components/activity-list.tsx';
 import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { Sheet } from '@/components/sheet.tsx';
@@ -30,6 +30,7 @@ import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { inCurrency, signed, tone } from '@/lib/pnl.ts';
 import { useChoicePreference } from '@/lib/preferences.ts';
 import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
+import { useReloadSoon } from '@/lib/use-poll.ts';
 import { perpNote, perpProfitUsd, perpValue, walletTotal } from '@/lib/wallet-value.ts';
 import { PerpSection } from './hyperliquid.tsx';
 import { AgentsLog } from './log.tsx';
@@ -68,6 +69,11 @@ type Open = 'none' | 'send' | 'swap' | 'receive' | 'manage' | 'edit' | 'export' 
 
 const NO_POINTS: HistoryResponse['points'] = [];
 const ACTIVITY_PAGE = 25;
+/**
+ * After a send, a swap or a receive the worker reads the wallet again: its balances land a few
+ * seconds later, so the page reloads now and twice more.
+ */
+const AFTER_CHANGE_MS = [15_000, 45_000] as const;
 
 /** The profit of the wallet: what is held over its cost, plus what was sold; nothing until it is known. */
 function profitOf(pnl: Readonly<{ unrealized: MeasuresView; realized: MeasuresView }>, money: Money): number | null {
@@ -508,6 +514,7 @@ function OpenSheets({
   onSent,
   onDeleted,
   onTogglePause,
+  onReceived,
 }: Readonly<{
   open: Open;
   tenantId: string;
@@ -520,6 +527,8 @@ function OpenSheets({
   onSent: (tab: Tab) => void;
   onDeleted: () => Promise<void>;
   onTogglePause: () => void;
+  /** The Receive sheet closed: something may be on its way in. */
+  onReceived: () => void;
 }>): JSX.Element | null {
   const close = (): void => {
     setOpen('none');
@@ -553,7 +562,15 @@ function OpenSheets({
         />
       );
     case 'receive':
-      return <ReceiveSheet wallet={wallet} onClose={close} />;
+      return (
+        <ReceiveSheet
+          wallet={wallet}
+          onClose={() => {
+            close();
+            onReceived();
+          }}
+        />
+      );
     case 'manage':
       return (
         <ManageSheet
@@ -702,6 +719,27 @@ function usePerpHistory(tenantId: string, wallet: ManagedWalletView): ApiData<Tr
   return hasPerp ? history : null;
 }
 
+/** The open positions, as one key: it changes when one opens, closes or changes size. */
+function positionsKey(account: ApiData<VenueAccountResponse> | null): string | undefined {
+  return account?.data?.positions.map((p) => `${p.market}:${p.size}`).join('|');
+}
+
+/** Reads the closed positions again when the open ones change: one may have just closed. */
+function useHistoryAfterCloses(
+  account: ApiData<VenueAccountResponse> | null,
+  history: ApiData<TradeHistoryResponse> | null,
+): void {
+  const key = positionsKey(account);
+  const seen = useRef(key);
+  const reload = history?.reload;
+  useEffect(() => {
+    const before = seen.current;
+    if (key === undefined || key === before) return;
+    seen.current = key;
+    if (before !== undefined) reload?.().catch(() => undefined);
+  }, [key, reload]);
+}
+
 /**
  * The page of one managed wallet (Agents): its whole value, the day's change and its profit, and
  * its two accounts (3-10d), Spot and Perp, which pick the section under them, and the wallet's menu
@@ -747,6 +785,16 @@ export function AgentWallet({
   const reloadAll = useCallback(async () => {
     await Promise.all([onChanged(), reloadPortfolio()]);
   }, [onChanged, reloadPortfolio]);
+  const reloadSoon = useReloadSoon(reloadAll, AFTER_CHANGE_MS);
+  // A send or a swap finished: the worker reads the wallet again, its balances land in a moment.
+  const settled = useCallback(() => {
+    reloadSoon();
+    return Promise.resolve();
+  }, [reloadSoon]);
+  const received = (): void => {
+    api.refresh(tenantId, {}).catch(() => undefined);
+    reloadSoon();
+  };
   const togglePause = (): void => {
     const paused = wallet.pausedAt !== null;
     setError(null);
@@ -757,6 +805,7 @@ export function AgentWallet({
         setError(errorMessage(failure));
       });
   };
+  useHistoryAfterCloses(perpAccount, perpHistory);
   const perpProfit = perpAccount === null || perpHistory === null ? null : perpProfitUsd(perpHistory, perpAccount);
   const profit = walletProfit(pnl.data ? profitOf(pnl.data.total, money) : undefined, perpProfit, money);
   return (
@@ -807,7 +856,7 @@ export function AgentWallet({
             tab={tab}
             canManage={status.canManage}
             onTab={setTab}
-            onSettled={reloadAll}
+            onSettled={settled}
           />
         </div>
       </KeptSection>
@@ -818,6 +867,7 @@ export function AgentWallet({
             wallet={wallet}
             status={status}
             account={perpAccount}
+            live={section === 'perp'}
             holdings={portfolio.data?.assets}
             onMoved={() => {
               setTab('sends');
@@ -841,6 +891,7 @@ export function AgentWallet({
           router.push('/agents?tab=wallets');
         }}
         onTogglePause={togglePause}
+        onReceived={received}
       />
     </div>
   );

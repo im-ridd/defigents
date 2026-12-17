@@ -148,7 +148,47 @@ function AssetPicker({
   );
 }
 
-/** Where to send: the other managed wallets with their avatar, the addresses of the book. */
+/** One destination: a managed wallet with its avatar, or an address of the book. */
+function DestinationOption({
+  destination,
+  chosen,
+  onPick,
+}: Readonly<{ destination: Destination; chosen: boolean; onPick: () => void }>): JSX.Element {
+  return (
+    <button
+      type="button"
+      aria-pressed={chosen}
+      onClick={onPick}
+      className={cn(
+        'flex w-full min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition',
+        chosen ? 'border-emerald-400/60 bg-emerald-400/10' : 'border-white/10 bg-white/5 hover:border-white/20',
+      )}
+    >
+      {destination.kind === 'wallet' ? (
+        <AgentAvatar seed={destination.address} name={destination.label} />
+      ) : (
+        <span
+          aria-hidden
+          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-zinc-800 text-zinc-300"
+        >
+          ⌂
+        </span>
+      )}
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-medium text-zinc-100">{destination.label}</span>
+        <span className="block truncate font-mono text-xs text-zinc-400">
+          {destination.kind === 'wallet' ? 'Managed wallet · ' : ''}
+          {shortAddress(destination.address)}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Where to send: the other managed wallets and the addresses of the book, in a list that opens on
+ * demand; once one is picked, only it shows, with a way to change it.
+ */
 function DestinationList({
   destinations,
   value,
@@ -158,45 +198,61 @@ function DestinationList({
   value: string;
   onChange: (address: string) => void;
 }>): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const chosen = destinations.find((d) => d.address === value);
+  const count = String(destinations.length);
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium text-zinc-200">To</legend>
-      <div className="grid gap-1.5 sm:grid-cols-2">
-        {destinations.map((d) => (
+      <legend className="flex w-full items-center justify-between text-sm font-medium text-zinc-200">
+        To
+        {chosen || open ? (
           <button
-            key={d.address}
             type="button"
-            aria-pressed={value === d.address}
+            className="text-xs font-normal text-emerald-400 hover:text-emerald-300"
             onClick={() => {
-              onChange(d.address);
+              setOpen(!open);
             }}
-            className={cn(
-              'flex min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition',
-              value === d.address
-                ? 'border-emerald-400/60 bg-emerald-400/10'
-                : 'border-white/10 bg-white/5 hover:border-white/20',
-            )}
           >
-            {d.kind === 'wallet' ? (
-              <AgentAvatar seed={d.address} name={d.label} />
-            ) : (
-              <span
-                aria-hidden
-                className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-zinc-800 text-zinc-300"
-              >
-                ⌂
-              </span>
-            )}
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-medium text-zinc-100">{d.label}</span>
-              <span className="block truncate font-mono text-xs text-zinc-400">
-                {d.kind === 'wallet' ? 'Managed wallet · ' : ''}
-                {shortAddress(d.address)}
-              </span>
-            </span>
+            {open ? 'Close' : `Change (${count})`}
           </button>
-        ))}
-      </div>
+        ) : null}
+      </legend>
+      {open ? (
+        <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+          {destinations.map((d) => (
+            <DestinationOption
+              key={d.address}
+              destination={d}
+              chosen={d.address === value}
+              onPick={() => {
+                onChange(d.address);
+                setOpen(false);
+              }}
+            />
+          ))}
+        </div>
+      ) : null}
+      {!open && chosen ? (
+        <DestinationOption
+          destination={chosen}
+          chosen
+          onPick={() => {
+            setOpen(true);
+          }}
+        />
+      ) : null}
+      {!open && !chosen ? (
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(true);
+          }}
+          className="flex w-full items-center justify-between rounded-xl border border-dashed border-white/15 bg-white/5 px-3 py-3 text-left text-sm text-zinc-300 transition hover:border-white/30"
+        >
+          Choose where to send
+          <span className="text-xs text-zinc-500">{count === '1' ? '1 destination' : `${count} destinations`} ▾</span>
+        </button>
+      ) : null}
       <p className="text-xs text-zinc-500">
         Your other managed wallets and the ready addresses of the book in Security.
       </p>

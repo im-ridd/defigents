@@ -26,6 +26,7 @@ import { depositProblem, idleSpot, withdrawProblem, type TransferDirection } fro
 import { errorMessage, withReauth, withReauthIfAsked } from '@/lib/passkeys.ts';
 import { groupOrders, isLive } from '@/lib/trade.ts';
 import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
+import { usePoll } from '@/lib/use-poll.ts';
 import { ActionButton, DepositIcon, GLASS, TradeIcon, TransferIcon, WithdrawIcon } from './look.tsx';
 import { ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
 import { ProtectSheet } from './exits.tsx';
@@ -39,6 +40,13 @@ const USDC_DECIMALS = 6;
 const FAUCET = 'https://app.hyperliquid-testnet.xyz/drip';
 /** How often live orders are read again while the engine works on them. */
 const ORDERS_POLL_MS = 4000;
+/**
+ * While the perp section shows: how often the account (positions, PnL, margin) and the marks are
+ * read again. The API keeps the marks 5 s, so the venue is asked at most that often for them.
+ */
+const LIVE_POLL_MS = 5000;
+/** And the orders, also when none is live: a take profit or a stop may have filled meanwhile. */
+const ORDERS_LIVE_POLL_MS = 15_000;
 
 type Move = 'deposit' | 'withdraw' | 'transfer';
 
@@ -591,17 +599,20 @@ function PerpCard({
 
 /**
  * The perp section of a managed wallet's page (Agents 3-5 to 3-7, laid out again in 3-10d): its
- * round buttons (Trade, Deposit, Withdraw, Spot ↔ Perp; 3-10h), then a card with the account's figures, the guard,
- * Flatten, and its positions and orders in tabs. Enabling trading, depositing, withdrawing and
- * placing an order ask for the passkey; closing or protecting a position, cancelling an order,
- * Flatten and moving USDC between spot and perp do not. Deposits and withdrawals show up among the
- * wallet's sends. The account itself is read by the page, which shows its value in the hero.
+ * round buttons (Trade, Deposit, Withdraw, Spot ↔ Perp; 3-10h), then a card with the account's
+ * figures, the guard, Flatten, and its positions and orders in tabs. While it shows, the account and
+ * the marks are read again every 5 seconds, so prices, PnL and the positions follow the market
+ * (3-10i). Enabling trading, depositing, withdrawing and placing an order ask for the passkey;
+ * closing or protecting a position, cancelling an order, Flatten and moving USDC between spot and
+ * perp do not. Deposits and withdrawals show up among the wallet's sends. The account itself is read
+ * by the page, which shows its value in the hero.
  */
 export function PerpSection({
   tenantId,
   wallet,
   status,
   account,
+  live,
   holdings,
   onMoved,
 }: Readonly<{
@@ -609,6 +620,8 @@ export function PerpSection({
   wallet: ManagedWalletView;
   status: AgentsStatusResponse;
   account: ApiData<VenueAccountResponse>;
+  /** The section shows: its account, marks and orders are read again every few seconds. */
+  live: boolean;
   /** What the wallet holds on chain (its portfolio): a deposit is checked against it. */
   holdings: PortfolioResponse['assets'] | undefined;
   /** A deposit or a withdrawal was recorded. */
@@ -618,6 +631,9 @@ export function PerpSection({
   const markets = useApiData(loadMarkets, cacheKey('hyperliquid-markets', tenantId, wallet.id));
   const reload = account.reload;
   const orders = useOrders(tenantId, wallet.id, reload);
+  usePoll(reload, LIVE_POLL_MS, live);
+  usePoll(markets.reload, LIVE_POLL_MS, live);
+  usePoll(orders.reload, ORDERS_LIVE_POLL_MS, live);
   const loadGuard = useCallback(() => api.hyperliquidGuard(tenantId, wallet.id), [tenantId, wallet.id]);
   const guard = useApiData(loadGuard, cacheKey('hyperliquid-guard', tenantId, wallet.id));
   const [open, setOpen] = useState<Open>(null);

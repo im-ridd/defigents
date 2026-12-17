@@ -381,6 +381,14 @@
         nel suggerimento del badge "Trading on"). Il preventivo chiesto mentre si scrive riempie solo "You
         receive"; tasso, minimo garantito, percorso, commissione e valore compaiono dopo Review, che riusa il
         preventivo se ha meno di 30 secondi.
+      - ✅ **3-10i — Dati in tempo reale** (2026-12-17). Home senza il riquadro di Agents. Sezione Perp: conto
+        (posizioni, PnL, margine) e prezzi riletti ogni 5 s mentre è visibile e la pagina è in primo piano
+        (l'API tiene i prezzi 5 s), ordini ogni 15 s; nel ticket il prezzo "live" e l'ultima candela del grafico
+        che chiude al prezzo corrente; la History si rilegge quando le posizioni aperte cambiano. Spot: a fine
+        swap (confermato o fallito on-chain) l'engine chiede al worker di rileggere i wallet del workspace
+        (job `balances-changed`, come già facevano gli invii); la pagina ricarica subito e dopo 15 e 45 s;
+        chiudere Receive chiede un aggiornamento. Send: la lista delle destinazioni è chiusa e si apre al
+        clic.
 11. **3-11 — Documenti, deploy e prova.** README, STATO, ADR 0042 accettato con le note di ciò che è cambiato
     strada facendo; prova dell'utente con pochi dollari: un perp con stop e trailing, uno swap con uno stop.
 

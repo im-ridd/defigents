@@ -6,6 +6,7 @@ import {
   quoteSwapResult,
   type BroadcastTransferData,
   type BroadcastTransferResult,
+  type BalancesChangedData,
   type ChainTransactionStatusData,
   type ChainTransactionStatusResult,
   type PrepareSwapData,
@@ -29,6 +30,8 @@ export interface SwapNetwork {
   broadcast(data: BroadcastTransferData): Promise<BroadcastTransferResult | undefined>;
   /** `undefined` when the worker does not answer: asked again next round. */
   status(data: ChainTransactionStatusData): Promise<ChainTransactionStatusResult | undefined>;
+  /** A swap moved the workspace's balances: the worker reads its wallets again (nothing waits for it). */
+  balancesChanged(data: BalancesChangedData): Promise<void>;
 }
 
 export class SwapNetworkUnavailableError extends Error {
@@ -88,5 +91,13 @@ export class QueueSwapNetwork implements SwapNetwork {
     } catch {
       return undefined;
     }
+  }
+
+  async balancesChanged(data: BalancesChangedData): Promise<void> {
+    await this.#queue.add(AGENTS_JOB.balancesChanged, data, {
+      attempts: 1,
+      removeOnComplete: true,
+      removeOnFail: true,
+    });
   }
 }

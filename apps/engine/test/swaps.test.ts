@@ -2,6 +2,7 @@ import { decimal, type AssetId, type ChainId, type DecimalString } from '@defige
 import type {
   BroadcastTransferData,
   BroadcastTransferResult,
+  BalancesChangedData,
   ChainTransactionStatusData,
   ChainTransactionStatusResult,
   PrepareSwapData,
@@ -128,6 +129,7 @@ class FakeNetwork implements SwapNetwork {
   readonly broadcasts: BroadcastTransferData[] = [];
   readonly looks: ChainTransactionStatusData[] = [];
   readonly quotes: QuoteSwapData[] = [];
+  readonly changed: string[] = [];
   quoteAnswer: QuoteSwapResult | undefined = undefined;
 
   quote(data: QuoteSwapData): Promise<QuoteSwapResult | undefined> {
@@ -149,6 +151,11 @@ class FakeNetwork implements SwapNetwork {
   status(data: ChainTransactionStatusData): Promise<ChainTransactionStatusResult | undefined> {
     this.looks.push(data);
     return Promise.resolve({ status: this.chainStatus });
+  }
+
+  balancesChanged(data: BalancesChangedData): Promise<void> {
+    this.changed.push(data.tenantId);
+    return this.down ? Promise.reject(new Error('valkey down')) : Promise.resolve();
   }
 }
 
@@ -264,6 +271,18 @@ describe('swaps of a managed wallet (Agents 3-8b)', () => {
     network.chainStatus = 'failed';
     await executor.run();
     expect(store.ended.get('swap-3')?.status).toBe('failed');
+    // Each end that moved the balances asks the worker to read the wallets again.
+    expect(network.changed).toHaveLength(3);
+    expect(new Set(network.changed).size).toBe(1);
+  });
+
+  it('confirms the swap even when the balances refresh cannot be asked', async () => {
+    store.add(swap({ status: 'sent', txHash: '0xa', sentAt: T0 }));
+    network.chainStatus = 'confirmed';
+    network.down = true;
+    await executor.run();
+    expect(store.ended.get('swap-1')).toEqual({ status: 'confirmed', reason: null });
+    expect(network.changed).toHaveLength(1);
   });
 
   it('runs one swap at a time per chain; the others may still be cancelled or expire', async () => {

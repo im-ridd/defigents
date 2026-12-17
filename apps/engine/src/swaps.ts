@@ -318,10 +318,22 @@ export class SwapExecutor {
     const status = await this.#look(swap, swap.txHash, swap.sentAt);
     if (status === 'confirmed') {
       await this.#deps.store.finish(this.#ref, swap.id, { status: 'confirmed', reason: null });
+      await this.#balancesChanged();
     } else if (status === 'failed') {
       await this.#fail(swap, 'it failed on-chain; its network fee was spent');
+      await this.#balancesChanged();
     } else if (status === 'dropped') {
       await this.#fail(swap, 'the network never included it; nothing was spent');
+    }
+  }
+
+  /** The wallet's balances moved: the worker reads them again, so the page shows them in a moment. */
+  async #balancesChanged(): Promise<void> {
+    try {
+      await this.#deps.network.balancesChanged({ tenantId: this.#ref.tenantId });
+    } catch (error) {
+      // Not worth failing the round: the next scheduled snapshot reads them anyway.
+      log.warn('balances refresh not asked', { walletId: this.#ref.walletId, error: errorText(error) });
     }
   }
 

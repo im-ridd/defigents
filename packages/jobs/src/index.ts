@@ -297,6 +297,8 @@ export const AGENTS_JOB = {
   prepareSwap: 'prepare-swap',
   /** Agents 3-8: where a sent transaction stands. */
   chainTransactionStatus: 'chain-transaction-status',
+  /** Agents 3-10i: a swap of the workspace changed its balances: its wallets are read again now. */
+  balancesChanged: 'balances-changed',
 } as const;
 
 const baseUnits = z.string().regex(/^\d{1,78}$/);
@@ -541,3 +543,6 @@ export const chainTransactionStatusResult = z.object({
   status: z.enum(['pending', 'confirmed', 'failed', 'dropped']),
 });
 export type ChainTransactionStatusResult = z.infer<typeof chainTransactionStatusResult>;
+
+export const balancesChangedData = z.object({ tenantId: z.uuid() });
+export type BalancesChangedData = z.infer<typeof balancesChangedData>;

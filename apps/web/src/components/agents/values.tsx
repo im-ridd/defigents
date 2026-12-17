@@ -1,13 +1,11 @@
 'use client';
 
 import type { PortfolioResponse } from '@defigents/api-contract';
-import Link from 'next/link';
 import { useCallback, type JSX } from 'react';
 import { cn } from '@/components/ui.tsx';
 import { dayChangeUsd } from '@/lib/agents.ts';
 import { api } from '@/lib/api.ts';
 import type { Money } from '@/lib/money.tsx';
-import { useMoney } from '@/lib/money.tsx';
 import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
 import { withVenues } from '@/lib/wallet-value.ts';
 
@@ -39,32 +37,5 @@ export function DayChange({
       {Math.abs(pct).toLocaleString('en-US', { maximumFractionDigits: 2 })}%)
       <span className="ml-1 text-zinc-500">24h</span>
     </span>
-  );
-}
-
-/**
- * The Agents tile of the home (Agents 1b): the value of the managed wallets and its change of the
- * day, outside the total of the portfolio. A click opens Agents.
- */
-export function AgentsTile({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
-  const { data } = useAgentsPortfolio(tenantId);
-  const money = useMoney(data);
-  return (
-    <Link
-      href="/agents"
-      className="block rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 transition hover:border-zinc-700 sm:p-5"
-    >
-      <span className="flex items-center justify-between gap-3">
-        <span className="text-sm text-zinc-400">Agents</span>
-        <span className="text-xs text-zinc-500">Not in the total</span>
-      </span>
-      <span className="mt-1 block text-2xl font-semibold tracking-tight text-zinc-50 tabular-nums">
-        {data ? money.format(withVenues(data)) : '…'}
-      </span>
-      <span className="mt-1 flex min-h-5 items-center justify-between gap-3">
-        <span className="text-sm">{data ? <DayChange portfolio={data} money={money} /> : null}</span>
-        <span className="text-sm text-emerald-400">Open →</span>
-      </span>
-    </Link>
   );
 }

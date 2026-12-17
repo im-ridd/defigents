@@ -34,7 +34,7 @@ import {
   type TicketDraft,
   type TicketEstimate,
 } from '@/lib/trade.ts';
-import type { ChartLevel } from '@/lib/price-chart.ts';
+import { withLiveClose, type ChartLevel } from '@/lib/price-chart.ts';
 import { maxTicketValue, ticketOutcome, type TicketOutcome } from '@/lib/ticket-outcome.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { ExitFields } from './exits.tsx';
@@ -333,21 +333,43 @@ function levelsOf(entry: number | null, limit: boolean, outcome: TicketOutcome |
 
 function TicketChart({
   market,
+  mark,
   levels,
   loadCandles,
-}: Readonly<{ market: string; levels: readonly ChartLevel[]; loadCandles: LoadCandles }>): JSX.Element {
+}: Readonly<{
+  market: string;
+  /** The live mark: the chart's last candle closes at it. */
+  mark: string | null;
+  levels: readonly ChartLevel[];
+  loadCandles: LoadCandles;
+}>): JSX.Element {
   const [range, setRange] = useState<VenueCandlesRange>('1d');
   const load = useCallback(() => loadCandles(market, range), [loadCandles, market, range]);
   const candles = useApiData(load, cacheKey('hyperliquid-candles', market, range));
+  // The candles come with the market asked: the mark of another market must not close them.
+  const shown = candles.data?.market === market ? withLiveClose(candles.data.candles, mark) : candles.data?.candles;
   return (
     <PriceChart
-      candles={candles.data?.candles}
+      candles={shown}
       levels={levels}
       range={range}
       busy={candles.data === undefined && candles.error === undefined}
       failed={candles.error !== undefined}
       onRange={setRange}
     />
+  );
+}
+
+/** The market's mark, read again every few seconds while the ticket is open (3-10i). */
+function LivePrice({ mark }: Readonly<{ mark: string | null }>): JSX.Element {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="flex items-center gap-1.5 text-xs text-zinc-400">
+        <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
+        Mark price, live
+      </span>
+      <span className="text-xl font-semibold text-zinc-50 tabular-nums">{mark === null ? '—' : formatPrice(mark)}</span>
+    </div>
   );
 }
 
@@ -437,8 +459,10 @@ export function TradeSheet({
             patch({ market: next, leverage: Math.min(form.leverage, chosen?.maxLeverage ?? 1) });
           }}
         />
+        <LivePrice mark={market.mark} />
         <TicketChart
           market={form.market}
+          mark={market.mark}
           levels={levelsOf(reference, form.type === 'limit', outcome)}
           loadCandles={loadCandles}
         />

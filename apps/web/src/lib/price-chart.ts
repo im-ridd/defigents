@@ -48,3 +48,19 @@ export function chartScale(prices: readonly number[], levels: readonly ChartLeve
     });
   return { min, max, levels: placed };
 }
+
+/**
+ * The candles with the last one closing at the live mark (3-10i): the chart is read every 30 s, the
+ * mark every 5, so its end follows the price meanwhile. The last candle's high and low widen to it.
+ */
+export function withLiveClose<T extends { high: string; low: string; close: string }>(
+  candles: readonly T[],
+  mark: string | null,
+): readonly T[] {
+  const last = candles.at(-1);
+  const price = Number(mark);
+  if (last === undefined || mark === null || !finite(price)) return candles;
+  const high = price > Number(last.high) ? mark : last.high;
+  const low = price < Number(last.low) ? mark : last.low;
+  return [...candles.slice(0, -1), { ...last, high, low, close: mark }];
+}
