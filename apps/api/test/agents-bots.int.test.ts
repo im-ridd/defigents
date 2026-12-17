@@ -6,13 +6,16 @@ import type {
   CreateInviteResponse,
   ManagedWalletView,
 } from '@defigents/api-contract';
-import { schema, withTenant } from '@defigents/db';
+import { createTelegramLinkCode, dueAlerts, linkTelegramChat, schema, withTenant, withUser } from '@defigents/db';
+import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { EngineWaker } from '../src/agents/trading.ts';
+import { FakeVenueGateway } from './support/fake-network.ts';
 import { FakeSigner } from './support/fake-signer.ts';
 import {
   acceptInvite,
   errorCode,
+  loginWithPasskey,
   setupAccount,
   startApp,
   type Account,
@@ -31,6 +34,7 @@ class RecordingWaker implements EngineWaker {
 }
 
 const signer = new FakeSigner();
+const venue = new FakeVenueGateway();
 const waker = new RecordingWaker();
 let t: TestApp;
 let alice: Account;
@@ -124,24 +128,28 @@ async function engineWrites(botId: string): Promise<void> {
 }
 
 beforeAll(async () => {
-  t = await startApp({}, { signer, engineWaker: waker });
+  t = await startApp({}, { signer, venueGateway: venue, engineWaker: waker });
   alice = await setupAccount(t.app, 'Alice bots');
   tenant = alice.me.tenants[0]?.id ?? '';
   const invite = (await alice.client.post('/api/invites', {})).body as CreateInviteResponse;
   bob = (await acceptInvite(t.app, invite.url, 'Bob bots')).client;
   bobTenant = (await bob.me()).tenants.find((w) => w.id !== tenant)?.id ?? '';
   await signer.initialize('correct horse battery staple, twice');
+  expectStatus(await alice.client.post(`/api/tenants/${tenant}/agents/activate`, { noticeVersion: 1 }), 200);
+  wallet = await newWallet('Bots');
+});
+
+async function newWallet(name: string): Promise<ManagedWalletView> {
   const agents = `/api/tenants/${tenant}/agents`;
-  expectStatus(await alice.client.post(`${agents}/activate`, { noticeVersion: 1 }), 200);
-  const created = (await alice.client.post(`${agents}/wallets`, { name: 'Bots', goal: 'trading' }))
+  const created = (await alice.client.post(`${agents}/wallets`, { name, goal: 'trading' }))
     .body as CreatedManagedWalletResponse;
   const words = created.phrase.split(' ');
   const confirmed = await alice.client.post(`${agents}/wallets/${created.wallet.id}/confirm`, {
     answers: created.confirmPositions.map((position) => ({ position, word: words[position - 1] ?? '' })),
   });
   expectStatus(confirmed, 200);
-  wallet = confirmed.body as ManagedWalletView;
-});
+  return confirmed.body as ManagedWalletView;
+}
 
 afterAll(async () => {
   await t.close();
@@ -233,5 +241,197 @@ describe('bots in paper (Agents 4-6)', () => {
     expect(own.bots).toEqual([]);
     const [bot] = ((await alice.client.get(bots())).body as BotsResponse).bots;
     expect(errorCode(await bob.post(`${bots()}/${bot?.id ?? ''}/stop`, {}))).toBe('NOT_FOUND');
+  });
+});
+
+describe('live bots (Agents 4-7)', () => {
+  let live: ManagedWalletView;
+  const BTC = 'venue:hyperliquid/perp:BTC';
+  const hyperliquid = (): string => `/api/tenants/${tenant}/agents/wallets/${live.id}/venues/hyperliquid`;
+  const startLive = (body: Record<string, unknown> = {}, client: TestClient = alice.client) =>
+    client.post(bots(), { ...START, walletId: live.id, mode: 'live', ...body });
+
+  async function botMandates(botId: string) {
+    return withTenant(t.database.db, { tenantId: tenant }, (tx) =>
+      tx.select().from(schema.tradeMandates).where(eq(schema.tradeMandates.botId, botId)),
+    );
+  }
+
+  const chatId = '5550047';
+
+  /** The bot alerts waiting for Alice's Telegram chat. */
+  async function botAlerts(): Promise<string[]> {
+    const due = await dueAlerts(t.database.db, 100);
+    return due
+      .filter((a) => a.chatId === chatId && a.kind === 'agents.bot')
+      .map((a) => (a.data as { stage: string }).stage);
+  }
+
+  async function liveBot(): Promise<BotView> {
+    const found = ((await alice.client.get(bots())).body as BotsResponse).bots.find(
+      (b) => b.walletId === live.id && b.status !== 'stopped',
+    );
+    if (!found) throw new Error('no live bot');
+    return found;
+  }
+
+  beforeAll(async () => {
+    const aliceId = alice.me.user.id;
+    await withUser(t.database.db, aliceId, (tx) =>
+      createTelegramLinkCode(tx, aliceId, 'alice-bots-link-code', new Date(Date.now() + 60_000)),
+    );
+    expect(await linkTelegramChat(t.database.db, 'alice-bots-link-code', chatId, undefined)).toBe(aliceId);
+    live = await newWallet('Live');
+    venue.positions = [];
+    venue.equity = '800';
+    venue.spotQuote = '400';
+  });
+
+  it('starts only with a fresh passkey, trading enabled, flat on the market and the budget held', async () => {
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await startLive({}, later))).toBe('REAUTH_REQUIRED');
+    expect(errorCode(await startLive())).toBe('TRADING_NOT_ENABLED');
+    expectStatus(await alice.client.post(`${hyperliquid()}/trading`, {}), 200);
+    venue.positions = [
+      {
+        asset: BTC,
+        side: 'long',
+        size: '0.002',
+        entryPrice: '95000',
+        value: '190',
+        unrealizedPnl: '0',
+        leverage: '3',
+        liquidationPrice: null,
+      },
+    ];
+    const held = await startLive();
+    expect(errorCode(held)).toBe('BOT_STATE');
+    expect((held.body as { error: { message: string } }).error.message).toContain('holds a position on BTC');
+    venue.positions = [];
+    const poor = await startLive({ budget: '1500' });
+    expect(errorCode(poor)).toBe('BOT_STATE');
+    expect((poor.body as { error: { message: string } }).error.message).toContain('1200 USDC');
+  });
+
+  it('starts live with its mandate around the price now, its log line and an alert', async () => {
+    const response = await startLive();
+    expectStatus(response, 200);
+    const bot = response.body as BotView;
+    expect(bot).toMatchObject({ mode: 'live', status: 'running', closeOnStop: false, position: null });
+    expect(bot.mandate).toMatchObject({
+      maxBuyPrice: '150000',
+      minSellPrice: '50000',
+      maxOrderNotional: '3000',
+      maxTotalNotional: '90000',
+      leverage: 3,
+    });
+    const days = (Date.parse(bot.mandate?.expiresAt ?? '') - Date.now()) / 86_400_000;
+    expect(Math.round(days)).toBe(30);
+    const [mandate, ...others] = await botMandates(bot.id);
+    expect(others).toEqual([]);
+    expect(mandate).toMatchObject({ walletId: live.id, sides: ['buy', 'sell'], maxLeverage: 3, revokedAt: null });
+    const detail = (await alice.client.get(`${bots()}/${bot.id}`)).body as BotDetailResponse;
+    expect(detail.events[0]?.message).toContain('Started live: Trend following v1 on BTC');
+    expect(await botAlerts()).toEqual(['started']);
+    expect(waker.woken).toContainEqual({ tenantId: tenant, walletId: live.id });
+  });
+
+  it('refuses manual orders on its wallet; a close of its market pauses it', async () => {
+    const order = { market: BTC, side: 'buy', size: '0.001', type: 'market', leverage: 3 };
+    const refused = await alice.client.post(`${hyperliquid()}/orders`, order);
+    expect(errorCode(refused)).toBe('BOT_ACTIVE');
+    venue.positions = [
+      {
+        asset: BTC,
+        side: 'long',
+        size: '0.002',
+        entryPrice: '95000',
+        value: '190',
+        unrealizedPnl: '0',
+        leverage: '3',
+        liquidationPrice: null,
+      },
+    ];
+    expectStatus(await alice.client.post(`${hyperliquid()}/positions/close`, { market: BTC }), 201);
+    venue.positions = [];
+    const bot = await liveBot();
+    expect(bot.status).toBe('paused');
+    expect(bot.reason).toContain('closed or protected by hand');
+    // Paused, it still owns the wallet.
+    expect(errorCode(await alice.client.post(`${hyperliquid()}/orders`, order))).toBe('BOT_ACTIVE');
+  });
+
+  it('resumes with the passkey and a new mandate, the old one revoked', async () => {
+    const bot = await liveBot();
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.post(`${bots()}/${bot.id}/resume`, {}))).toBe('REAUTH_REQUIRED');
+    venue.listed = venue.listed.map((m) => (m.symbol === 'BTC' ? { ...m, mark: '110000' } : m));
+    const resumed = await alice.client.post(`${bots()}/${bot.id}/resume`, {});
+    expectStatus(resumed, 200);
+    expect(resumed.body).toMatchObject({ status: 'running', reason: null, mandate: { maxBuyPrice: '165000' } });
+    const mandates = await botMandates(bot.id);
+    expect(mandates).toHaveLength(2);
+    expect(mandates.filter((m) => m.revokedAt === null)).toHaveLength(1);
+    expect(await botAlerts()).toEqual(expect.arrayContaining(['started', 'resumed']));
+  });
+
+  it('pauses without a passkey, renews its mandate with one, and a flatten pauses it', async () => {
+    const bot = await liveBot();
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expectStatus(await later.post(`${bots()}/${bot.id}/pause`, {}), 200);
+    expect(errorCode(await later.post(`${bots()}/${bot.id}/renew`, {}))).toBe('REAUTH_REQUIRED');
+    expectStatus(await alice.client.post(`${bots()}/${bot.id}/renew`, {}), 200);
+    expect(await botMandates(bot.id)).toHaveLength(3);
+    expectStatus(await alice.client.post(`${bots()}/${bot.id}/resume`, {}), 200);
+
+    expectStatus(await later.post(`${hyperliquid()}/flatten`, {}), 201);
+    const flattened = await liveBot();
+    expect(flattened.status).toBe('paused');
+    expect(flattened.reason).toContain('flattened');
+    // The engine ends the flatten.
+    await withTenant(t.database.db, { tenantId: tenant }, (tx) =>
+      tx
+        .update(schema.tradeFlattens)
+        .set({ status: 'done', finishedAt: new Date() })
+        .where(eq(schema.tradeFlattens.walletId, live.id)),
+    );
+  });
+
+  it("stops with the kill switch's choice, revoking its mandate; a paper bot has no mandate to renew", async () => {
+    const bot = await liveBot();
+    const stopped = await alice.client.post(`${bots()}/${bot.id}/stop`, { closePosition: true });
+    expectStatus(stopped, 200);
+    expect(stopped.body).toMatchObject({
+      status: 'stopped',
+      closeOnStop: true,
+      mandate: null,
+      reason: 'Stopped by the user: its position is closed at the market',
+    });
+    const open = await withTenant(t.database.db, { tenantId: tenant }, (tx) =>
+      tx
+        .select()
+        .from(schema.tradeMandates)
+        .where(and(eq(schema.tradeMandates.botId, bot.id), isNull(schema.tradeMandates.revokedAt))),
+    );
+    expect(open).toEqual([]);
+    expect(errorCode(await alice.client.post(`${bots()}/${bot.id}/resume`, {}))).toBe('BOT_STATE');
+    expect(await auditActions()).toEqual(
+      expect.arrayContaining(['agents.bot-paused', 'agents.bot-resumed', 'agents.bot-renewed', 'agents.bot-stopped']),
+    );
+    const paper = ((await alice.client.get(bots())).body as BotsResponse).bots.find(
+      (b) => b.mode === 'paper' && b.status === 'running',
+    );
+    expect(errorCode(await alice.client.post(`${bots()}/${paper?.id ?? ''}/renew`, {}))).toBe('BOT_STATE');
+    // With the bot stopped, the wallet takes manual orders again.
+    expectStatus(
+      await alice.client.post(`${hyperliquid()}/orders`, {
+        market: BTC,
+        side: 'buy',
+        size: '0.001',
+        type: 'market',
+        leverage: 3,
+      }),
+      201,
+    );
   });
 });

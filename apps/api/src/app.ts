@@ -430,7 +430,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     repository: new BotsRepository(deps.db),
     access: agentsAccess,
     waker: engineWaker,
+    venue: trading,
     operatorWorkspaces,
+    ...clock,
   });
   const backtests = new BacktestService({
     runs: {

@@ -1,20 +1,26 @@
+import type { BotAlert, OrderMandate } from '@defigents/core';
 import {
   databaseError,
+  raiseAlert,
   recordAudit,
   schema,
   withTenant,
+  type AuditEvent,
   type Database,
   type TenantContext,
   type Transaction,
 } from '@defigents/db';
-import { and, asc, count, desc, eq, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { BotExistsError } from '../errors.ts';
+import { NOT_STOPPED } from './live-bot-rules.ts';
+import { insertMandate } from './trading-repository.ts';
 
-const { bots, botState, botTrades, botEquity, botEvents, managedWallets } = schema;
+const { bots, botState, botTrades, botEquity, botEvents, managedWallets, tradeMandates, tradePositions } = schema;
 
 /**
- * Bots as the API reads and writes them (Agents 4-6): the user starts one (paper in this block) and
- * stops it; the engine runs it and fills its state, trades, curve and events.
+ * Bots as the API reads and writes them (Agents 4-6, 4-7): the user starts one, pauses, resumes and
+ * stops it, renews a live bot's mandate; the engine runs it and fills its state, trades, curve and
+ * events. A live bot's mandate is written and revoked with it, in the same transaction.
  */
 
 const UNIQUE_VIOLATION = '23505';
@@ -22,7 +28,17 @@ const UNIQUE_VIOLATION = '23505';
 export type BotTradeRow = typeof botTrades.$inferSelect;
 const RECENT_BOTS = 50;
 
-export interface BotRow {
+export type MandateRow = typeof tradeMandates.$inferSelect;
+
+/** The venue's position on a live bot's market, as the engine last read it. */
+export interface VenuePositionRow {
+  readonly size: string;
+  readonly entryPrice: string | null;
+  readonly leverage: number | null;
+  readonly updatedAt: Date;
+}
+
+interface BotBaseRow {
   readonly id: string;
   readonly walletId: string;
   readonly walletName: string;
@@ -38,6 +54,14 @@ export interface BotRow {
   readonly state: unknown;
   readonly equity: string | null;
   readonly trades: number;
+  readonly closeOnStop: boolean;
+}
+
+export interface BotRow extends BotBaseRow {
+  /** A live bot's mandate in force (its newest not revoked). */
+  readonly mandate: MandateRow | null;
+  /** A live bot's position on the venue. */
+  readonly venuePosition: VenuePositionRow | null;
 }
 
 export interface BotWalletRow {
@@ -52,15 +76,45 @@ export interface NewBot {
   readonly version: number;
   readonly market: string;
   readonly params: unknown;
-  readonly mode: 'paper';
+  readonly mode: 'paper' | 'live';
   /** The first line of its log, in words. */
   readonly started: string;
+  /** A live bot's mandate, written with it. */
+  readonly mandate: BotMandateWrite | null;
+  readonly alert: BotAlert | null;
+}
+
+export interface BotMandateWrite {
+  readonly mandate: OrderMandate;
+  readonly network: string;
+}
+
+/** A change of a bot by the user: the line of its log, the audit, the alert. */
+export interface BotChange {
+  readonly message: string;
+  readonly audit: AuditEvent;
+  readonly alert: BotAlert | null;
 }
 
 const lastEquity = sql<string | null>`(
   select ${botEquity.equity} from ${botEquity}
   where ${botEquity.botId} = ${bots.id} order by ${botEquity.at} desc limit 1)`;
 const tradeCount = sql<number>`(select count(*)::int from ${botTrades} where ${botTrades.botId} = ${bots.id})`;
+/** User actions are each told once; the engine's own alerts have their keys. */
+const USER_ALERT_COOLDOWN_S = 60;
+
+async function tell(tx: Transaction, botId: string, alert: BotAlert | null): Promise<void> {
+  if (alert === null) return;
+  const dedupKey = `bot-${alert.data.stage}:${botId}:${String(Date.now())}`;
+  await raiseAlert(tx, alert, { dedupKey, cooldownSeconds: USER_ALERT_COOLDOWN_S });
+}
+
+async function revokeMandates(tx: Transaction, botId: string, now: Date): Promise<void> {
+  await tx
+    .update(tradeMandates)
+    .set({ revokedAt: now })
+    .where(and(eq(tradeMandates.botId, botId), isNull(tradeMandates.revokedAt)));
+}
 
 function selectBots(tx: Transaction) {
   return tx
@@ -80,10 +134,48 @@ function selectBots(tx: Transaction) {
       state: botState.state,
       equity: lastEquity,
       trades: tradeCount,
+      closeOnStop: bots.closeOnStop,
     })
     .from(bots)
     .innerJoin(managedWallets, eq(managedWallets.id, bots.walletId))
     .leftJoin(botState, eq(botState.botId, bots.id));
+}
+
+/** A live bot's mandate in force and its position on the venue, read for the bots shown. */
+async function withLiveFacts(tx: Transaction, rows: readonly BotBaseRow[]): Promise<BotRow[]> {
+  const live = rows.filter((r) => r.mode === 'live');
+  if (live.length === 0) return rows.map((r) => ({ ...r, mandate: null, venuePosition: null }));
+  const mandates = await tx
+    .select()
+    .from(tradeMandates)
+    .where(
+      and(
+        inArray(
+          tradeMandates.botId,
+          live.map((r) => r.id),
+        ),
+        isNull(tradeMandates.revokedAt),
+      ),
+    )
+    .orderBy(desc(tradeMandates.createdAt));
+  const positions = await tx
+    .select()
+    .from(tradePositions)
+    .where(
+      inArray(
+        tradePositions.walletId,
+        live.map((r) => r.walletId),
+      ),
+    );
+  return rows.map((r) => {
+    if (r.mode !== 'live') return { ...r, mandate: null, venuePosition: null };
+    const held = positions.find((p) => p.walletId === r.walletId && p.market === r.market);
+    return {
+      ...r,
+      mandate: mandates.find((m) => m.botId === r.id) ?? null,
+      venuePosition: held ?? null,
+    };
+  });
 }
 
 export class BotsRepository {
@@ -95,15 +187,20 @@ export class BotsRepository {
 
   /** The workspace's newest bots, the running ones first. */
   list(ctx: TenantContext): Promise<BotRow[]> {
-    return withTenant(this.#db, ctx, (tx) =>
-      selectBots(tx)
-        .orderBy(sql`${bots.status} = 'stopped'`, desc(bots.createdAt))
-        .limit(RECENT_BOTS),
+    return withTenant(this.#db, ctx, async (tx) =>
+      withLiveFacts(
+        tx,
+        await selectBots(tx)
+          .orderBy(sql`${bots.status} = 'stopped'`, desc(bots.createdAt))
+          .limit(RECENT_BOTS),
+      ),
     );
   }
 
   async one(ctx: TenantContext, botId: string): Promise<BotRow | undefined> {
-    const [row] = await withTenant(this.#db, ctx, (tx) => selectBots(tx).where(eq(bots.id, botId)));
+    const [row] = await withTenant(this.#db, ctx, async (tx) =>
+      withLiveFacts(tx, await selectBots(tx).where(eq(bots.id, botId))),
+    );
     return row;
   }
 
@@ -121,7 +218,10 @@ export class BotsRepository {
     });
   }
 
-  /** Writes the bot with the first line of its log; a wallet that already runs one refuses. */
+  /**
+   * Writes the bot with the first line of its log, a live one with its mandate and its alert; a
+   * wallet that already runs one refuses.
+   */
   async create(ctx: TenantContext, bot: NewBot): Promise<string> {
     try {
       return await withTenant(this.#db, ctx, async (tx) => {
@@ -139,14 +239,24 @@ export class BotsRepository {
           })
           .returning({ id: bots.id });
         if (row === undefined) throw new Error('bot not inserted');
+        if (bot.mandate !== null) {
+          await insertMandate(tx, ctx, { walletId: bot.walletId, ...bot.mandate, botId: row.id });
+        }
         await tx
           .insert(botEvents)
           .values({ tenantId: ctx.tenantId, botId: row.id, kind: 'started', message: bot.started });
         await recordAudit(tx, ctx, {
           action: 'agents.bot-started',
           target: row.id,
-          data: { walletId: bot.walletId, strategy: bot.strategy, version: bot.version, mode: bot.mode },
+          data: {
+            walletId: bot.walletId,
+            strategy: bot.strategy,
+            version: bot.version,
+            mode: bot.mode,
+            mandateId: bot.mandate?.mandate.id ?? null,
+          },
         });
+        await tell(tx, row.id, bot.alert);
         return row.id;
       });
     } catch (error) {
@@ -155,20 +265,94 @@ export class BotsRepository {
     }
   }
 
-  /** Stops a bot that is not stopped yet; false when there was nothing to stop. */
-  stop(ctx: TenantContext, botId: string, reason: string): Promise<boolean> {
+  /**
+   * Stops a bot that is not stopped yet, with the kill switch's choice for its position, and revokes
+   * its mandate; false when there was nothing to stop.
+   */
+  stop(ctx: TenantContext, botId: string, closeOnStop: boolean, change: BotChange): Promise<boolean> {
     return withTenant(this.#db, ctx, async (tx) => {
       const now = new Date();
       const stopped = await tx
         .update(bots)
-        .set({ status: 'stopped', reason, stoppedAt: now, updatedAt: now })
-        .where(and(eq(bots.id, botId), ne(bots.status, 'stopped')))
+        .set({ status: 'stopped', reason: change.message, closeOnStop, stoppedAt: now, updatedAt: now })
+        .where(and(eq(bots.id, botId), NOT_STOPPED))
         .returning({ id: bots.id });
       if (stopped.length === 0) return false;
-      await tx.insert(botEvents).values({ tenantId: ctx.tenantId, botId, kind: 'stopped', message: reason, at: now });
-      await recordAudit(tx, ctx, { action: 'agents.bot-stopped', target: botId, data: {} });
+      await revokeMandates(tx, botId, now);
+      await this.#changed(tx, ctx, botId, 'stopped', change, now);
       return true;
     });
+  }
+
+  /** Pauses a running bot; false when it was not running. */
+  pause(ctx: TenantContext, botId: string, change: BotChange): Promise<boolean> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const now = new Date();
+      const paused = await tx
+        .update(bots)
+        .set({ status: 'paused', reason: change.message, updatedAt: now })
+        .where(and(eq(bots.id, botId), eq(bots.status, 'running')))
+        .returning({ id: bots.id });
+      if (paused.length === 0) return false;
+      await this.#changed(tx, ctx, botId, 'paused', change, now);
+      return true;
+    });
+  }
+
+  /** Resumes a paused bot, a live one with its new mandate; false when it was not paused. */
+  resume(ctx: TenantContext, botId: string, mandate: BotMandateWrite | null, change: BotChange): Promise<boolean> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const now = new Date();
+      const resumed = await tx
+        .update(bots)
+        .set({ status: 'running', reason: null, updatedAt: now })
+        .where(and(eq(bots.id, botId), eq(bots.status, 'paused')))
+        .returning({ id: bots.id, walletId: bots.walletId });
+      const [row] = resumed;
+      if (row === undefined) return false;
+      if (mandate !== null) await this.#renew(tx, ctx, { botId, walletId: row.walletId, ...mandate }, now);
+      await this.#changed(tx, ctx, botId, 'resumed', change, now);
+      return true;
+    });
+  }
+
+  /** A new mandate for a live bot that is not stopped, the old one revoked; false when it is stopped. */
+  renew(ctx: TenantContext, botId: string, mandate: BotMandateWrite, change: BotChange): Promise<boolean> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const [row] = await tx
+        .select({ walletId: bots.walletId })
+        .from(bots)
+        .where(and(eq(bots.id, botId), eq(bots.mode, 'live'), NOT_STOPPED))
+        .for('update');
+      if (row === undefined) return false;
+      const now = new Date();
+      await this.#renew(tx, ctx, { botId, walletId: row.walletId, ...mandate }, now);
+      await this.#changed(tx, ctx, botId, 'renewed', change, now);
+      return true;
+    });
+  }
+
+  async #renew(
+    tx: Transaction,
+    ctx: TenantContext,
+    write: BotMandateWrite & { botId: string; walletId: string },
+    now: Date,
+  ): Promise<void> {
+    await revokeMandates(tx, write.botId, now);
+    await insertMandate(tx, ctx, write);
+  }
+
+  async #changed(
+    tx: Transaction,
+    ctx: TenantContext,
+    botId: string,
+    kind: 'stopped' | 'paused' | 'resumed' | 'renewed',
+    change: BotChange,
+    now: Date,
+  ): Promise<void> {
+    await tx.insert(botEvents).values({ tenantId: ctx.tenantId, botId, kind, message: change.message, at: now });
+    await recordAudit(tx, ctx, change.audit);
+    await tell(tx, botId, change.alert);
   }
 
   curve(ctx: TenantContext, botId: string): Promise<{ at: Date; equity: string }[]> {

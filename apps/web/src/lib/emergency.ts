@@ -84,5 +84,6 @@ export function flattenNotice(flatten: FlattenView): { tone: 'warning' | 'info' 
 export function originLabel(order: TradeOrderView): string | null {
   if (order.origin === 'flatten') return 'Flatten';
   if (order.origin === 'guard') return 'Liquidation guard';
+  if (order.origin === 'bot') return 'Bot';
   return null;
 }

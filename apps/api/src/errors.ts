@@ -333,3 +333,16 @@ export class BotExistsError extends DomainError {
     super(message);
   }
 }
+
+/** A live bot trades on the wallet: no manual orders that open risk (Agents 4-7, choice 4). */
+export class BotActiveError extends DomainError {
+  readonly code = 'BOT_ACTIVE';
+  constructor(message = 'A live bot trades on this wallet: stop it to place orders by hand') {
+    super(message);
+  }
+}
+
+/** The bot cannot do this in its state (resume a stopped bot, renew a paper bot's mandate...). */
+export class BotStateError extends DomainError {
+  readonly code = 'BOT_STATE';
+}

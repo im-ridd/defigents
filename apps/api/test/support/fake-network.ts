@@ -121,27 +121,33 @@ export class FakeVenueGateway implements VenueGateway {
     });
   }
 
+  /** The account's equity and its spot USDC. */
+  equity = '250.5';
+  spotQuote = '0';
+  /** The account's positions: a long on BTC. */
+  positions: ReadVenueAccountResult['positions'] = [
+    {
+      asset: 'venue:hyperliquid/perp:BTC',
+      side: 'long',
+      size: '0.002',
+      entryPrice: '95000',
+      value: '190',
+      unrealizedPnl: '-1.5',
+      leverage: '3',
+      liquidationPrice: '70000',
+    },
+  ];
+
   account(data: ReadVenueAccountData): Promise<ReadVenueAccountResult> {
     this.reads.push(data);
     if (this.down) return Promise.reject(new VenueUnavailableError());
     const agent = this.#agents.get(data.account);
     return Promise.resolve({
-      equity: '250.5',
+      equity: this.equity,
       withdrawable: '200',
       marginUsed: '50.5',
-      spotQuote: '0',
-      positions: [
-        {
-          asset: 'venue:hyperliquid/perp:BTC',
-          side: 'long',
-          size: '0.002',
-          entryPrice: '95000',
-          value: '190',
-          unrealizedPnl: '-1.5',
-          leverage: '3',
-          liquidationPrice: '70000',
-        },
-      ],
+      spotQuote: this.spotQuote,
+      positions: this.positions,
       tradingKeys: agent ? [{ name: 'defigents', ...agent }] : [],
     });
   }

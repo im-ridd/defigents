@@ -15,8 +15,10 @@ import {
   type AuditEvent,
   type Database,
   type TenantContext,
+  type Transaction,
 } from '@defigents/db';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, not, or, sql } from 'drizzle-orm';
+import { pauseLiveBots, refuseLiveBot } from './live-bot-rules.ts';
 
 const { tradeMandates, tradeOrders, tradeFlattens, tradeFills, tradeFunding, liquidationGuards, managedWallets } =
   schema;
@@ -60,17 +62,25 @@ export interface NewTradeOrder {
   readonly inMandate: boolean;
 }
 
+/**
+ * What manual orders do to the wallet's live bot (Agents 4-7, choice 4): an order that opens risk
+ * is refused while one trades on the wallet; a close or exits on its market pause it.
+ */
+export type LiveBotRule = { readonly kind: 'refuse' } | { readonly kind: 'pause'; readonly market: string };
+
 export interface PlacedOrders {
   readonly walletId: string;
   readonly network: 'mainnet' | 'testnet';
   /** Null for orders that only reduce: they need none. */
   readonly mandate: OrderMandate | null;
   readonly orders: readonly NewTradeOrder[];
+  readonly bots: LiveBotRule;
   readonly audit: AuditEvent;
   readonly alert: TradingOrderAlert | null;
 }
 
 const LIVE = ['pending', 'submitted', 'open', 'partially_filled', 'unknown'];
+const ORIGINS: ReadonlySet<string> = new Set<TradeOrderView['origin']>(['user', 'flatten', 'guard', 'bot']);
 const RECENT_ORDERS = 50;
 /** Fills read to rebuild the closed positions: far more than a wallet trades by hand for now. */
 const HISTORY_FILLS = 20_000;
@@ -147,7 +157,7 @@ export function tradeOrderView(row: OrderRow): TradeOrderView {
     status: row.status as TradeOrderView['status'],
     reason: row.reason,
     cancelRequested: row.cancelRequestedAt !== null,
-    origin: row.origin === 'flatten' || row.origin === 'guard' ? row.origin : 'user',
+    origin: ORIGINS.has(row.origin) ? (row.origin as TradeOrderView['origin']) : 'user',
     sendMs: between(row.submittedAt, row.answeredAt),
     triggerMs: between(row.triggeredAt, row.submittedAt),
     createdAt: row.createdAt.toISOString(),
@@ -168,6 +178,36 @@ export function flattenView(row: FlattenRow): FlattenView {
   };
 }
 
+const PAUSED_BY_HAND = 'Its position was closed or protected by hand: resume it when you are done';
+const CANCELLED_BY_HAND = 'An order of the bot was cancelled by hand: resume it when you are done';
+const PAUSED_BY_FLATTEN = 'The wallet was flattened: resume the bot when you are done';
+
+/** A mandate as the signer reads it; a live bot's names the bot (Agents 4-7). */
+export async function insertMandate(
+  tx: Transaction,
+  ctx: TenantContext,
+  write: { walletId: string; network: string; mandate: OrderMandate; botId: string | null },
+): Promise<void> {
+  const { mandate } = write;
+  await tx.insert(tradeMandates).values({
+    id: mandate.id,
+    tenantId: ctx.tenantId,
+    walletId: write.walletId,
+    venue: mandate.venue,
+    network: write.network,
+    markets: mandate.markets,
+    sides: [...mandate.sides],
+    maxOrderNotional: mandate.maxOrderNotional,
+    maxTotalNotional: mandate.maxTotalNotional,
+    maxLeverage: mandate.maxLeverage,
+    crossMargin: mandate.crossMargin,
+    reduceOnly: mandate.reduceOnly,
+    botId: write.botId,
+    expiresAt: mandate.expiresAt,
+    createdBy: ctx.userId ?? null,
+  });
+}
+
 export class TradingRepository {
   readonly #db: Database;
 
@@ -175,28 +215,16 @@ export class TradingRepository {
     this.#db = db;
   }
 
-  /** The mandate, the orders, the audit and the alert in one transaction: all or nothing. */
+  /**
+   * The mandate, the orders, the audit and the alert in one transaction: all or nothing. The live
+   * bot's rule is applied inside it.
+   */
   async place(ctx: TenantContext, placed: PlacedOrders): Promise<OrderRow[]> {
     const { walletId, network, mandate } = placed;
     return withTenant(this.#db, ctx, async (tx) => {
-      if (mandate) {
-        await tx.insert(tradeMandates).values({
-          id: mandate.id,
-          tenantId: ctx.tenantId,
-          walletId,
-          venue: mandate.venue,
-          network,
-          markets: mandate.markets,
-          sides: [...mandate.sides],
-          maxOrderNotional: mandate.maxOrderNotional,
-          maxTotalNotional: mandate.maxTotalNotional,
-          maxLeverage: mandate.maxLeverage,
-          crossMargin: mandate.crossMargin,
-          reduceOnly: mandate.reduceOnly,
-          expiresAt: mandate.expiresAt,
-          createdBy: ctx.userId ?? null,
-        });
-      }
+      if (placed.bots.kind === 'refuse') await refuseLiveBot(tx, walletId);
+      else await pauseLiveBots(tx, ctx, { walletIds: [walletId], market: placed.bots.market }, PAUSED_BY_HAND);
+      if (mandate) await insertMandate(tx, ctx, { walletId, network, mandate, botId: null });
       const rows: OrderRow[] = [];
       // Entries first: the exits point at them.
       for (const order of placed.orders) {
@@ -252,7 +280,7 @@ export class TradingRepository {
               and(
                 isNotNull(tradeOrders.triggeredAt),
                 eq(tradeOrders.status, 'cancelled'),
-                eq(tradeOrders.origin, 'user'),
+                inArray(tradeOrders.origin, ['user', 'bot']),
               ) ?? sql`false`,
             ),
           ),
@@ -298,6 +326,8 @@ export class TradingRepository {
         )
         .returning();
       if (rows.length > 0) await recordAudit(tx, ctx, audit);
+      const botIds = [...new Set(rows.flatMap((r) => (r.botId === null ? [] : [r.botId])))];
+      if (botIds.length > 0) await pauseLiveBots(tx, ctx, { walletIds: [walletId], botIds }, CANCELLED_BY_HAND);
       return rows;
     });
   }
@@ -334,6 +364,8 @@ export class TradingRepository {
         )
         .onConflictDoNothing();
       await recordAudit(tx, ctx, ask.audit);
+      // The engine pauses them too, but a flatten may end before it looks: here at once (Agents 4-7).
+      await pauseLiveBots(tx, ctx, { walletIds: ids }, PAUSED_BY_FLATTEN);
       return tx
         .select()
         .from(tradeFlattens)

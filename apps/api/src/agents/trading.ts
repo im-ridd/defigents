@@ -16,6 +16,7 @@ import type {
   VenueCandlesResponse,
 } from '@defigents/api-contract';
 import {
+  addDecimals,
   buildTicket,
   checkCloseAt,
   checkGuard,
@@ -54,6 +55,18 @@ import type { Signer } from './signer-client.ts';
 import { historyFills, historyFunding, historyResponse, namedOrders } from './trade-history.ts';
 import { flattenView, tradeOrderView, type NewTradeOrder, type TradingRepository } from './trading-repository.ts';
 import type { VenueGateway } from './venue-gateway.ts';
+
+/** A market as a live bot starts on it (Agents 4-7). */
+export interface BotMarket {
+  readonly walletName: string;
+  readonly network: 'mainnet' | 'testnet';
+  readonly instrument: Instrument;
+  readonly mark: DecimalString;
+  /** What the wallet holds on the venue, in USDC: its perp account and its spot USDC. */
+  readonly funds: DecimalString;
+  /** The wallet holds a position on the market. */
+  readonly held: boolean;
+}
 
 /** Tells the engine a wallet has new orders or cancels; it finds them on its own a few seconds later anyway. */
 export interface EngineWaker {
@@ -308,6 +321,7 @@ export class TradingService {
       network: this.#deps.network,
       mandate,
       orders,
+      bots: { kind: 'refuse' },
       audit: {
         action: 'agents.trading.order',
         target: walletId,
@@ -371,6 +385,7 @@ export class TradingService {
           inMandate: false,
         },
       ],
+      bots: { kind: 'pause', market: instrument.market },
       audit: {
         action: 'agents.trading.close',
         target: walletId,
@@ -409,6 +424,7 @@ export class TradingService {
       network: this.#deps.network,
       mandate: null,
       orders,
+      bots: { kind: 'pause', market: instrument.market },
       audit: {
         action: 'agents.trading.protect',
         target: walletId,
@@ -501,6 +517,34 @@ export class TradingService {
     return { ...body, defaults: false };
   }
 
+  /**
+   * What a live bot needs to start, resume or renew its mandate on a wallet (Agents 4-7): the
+   * wallet active and not paused, trading enabled, no flatten under way; the market with its price
+   * now, the funds on the venue and whether the wallet holds a position on it.
+   */
+  async botMarket(ctx: TenantContext, walletId: string, market: string): Promise<BotMarket> {
+    const wallet = await this.#wallet(ctx, walletId, { unpaused: true });
+    await this.#requireTrading(ctx, walletId);
+    if ((await this.#latestFlatten(ctx, walletId, this.#now()))?.status === 'open') {
+      throw new FlattenInProgressError('This wallet is being flattened: wait until it is flat');
+    }
+    // The mandate's band is centred on this price: read now, not from the cache.
+    const { instrument, mark } = await this.#market(market, true);
+    const account = await this.#deps.gateway.account({
+      venue: HYPERLIQUID,
+      network: this.#deps.network,
+      account: wallet.evmAddress,
+    });
+    return {
+      walletName: wallet.name,
+      network: this.#deps.network,
+      instrument,
+      mark,
+      funds: addDecimals(decimal(account.equity), decimal(account.spotQuote)),
+      held: account.positions.some((p) => p.asset === market),
+    };
+  }
+
   async #latestFlatten(ctx: TenantContext, walletId: string, since: Date) {
     return this.#deps.repository.latestFlatten(ctx, walletId, HYPERLIQUID, this.#deps.network, since);
   }
@@ -530,16 +574,16 @@ export class TradingService {
     }
   }
 
-  async #readMarkets(): Promise<ReadVenueMarketsResult> {
+  async #readMarkets(fresh = false): Promise<ReadVenueMarketsResult> {
     const now = this.#now().getTime();
-    if (this.#markets && now - this.#markets.at < MARKETS_CACHE_MS) return this.#markets.result;
+    if (!fresh && this.#markets && now - this.#markets.at < MARKETS_CACHE_MS) return this.#markets.result;
     const result = await this.#deps.gateway.markets({ venue: HYPERLIQUID, network: this.#deps.network });
     this.#markets = { at: now, result };
     return result;
   }
 
-  async #market(asset: string): Promise<{ instrument: Instrument; mark: DecimalString }> {
-    const found = (await this.#readMarkets()).markets.find((m) => m.asset === asset);
+  async #market(asset: string, fresh = false): Promise<{ instrument: Instrument; mark: DecimalString }> {
+    const found = (await this.#readMarkets(fresh)).markets.find((m) => m.asset === asset);
     if (!found) throw new NotFoundError('This market is not traded on Hyperliquid');
     if (found.mark === null) throw new InvalidOrderError('This market has no price right now');
     return { instrument: instrumentOf(found), mark: decimal(found.mark) };

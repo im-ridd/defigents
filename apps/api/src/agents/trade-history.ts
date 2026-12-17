@@ -62,7 +62,8 @@ export function causeOf(
   if (closed.closingKind !== 'trade') return closed.closingKind;
   const order = closed.closingOrderId === undefined ? undefined : orders.get(closed.closingOrderId);
   if (!order) return 'other';
-  if (order.origin !== 'user') return order.origin;
+  // A live bot's orders close like the user's: by their type (Agents 4-7).
+  if (order.origin === 'flatten' || order.origin === 'guard') return order.origin;
   const manager = order.managedBy === null ? undefined : orders.get(order.managedBy);
   const managed = manager ? causeOfType(manager.type) : 'other';
   return MANAGED_CAUSES.has(managed) ? managed : causeOfType(order.type);

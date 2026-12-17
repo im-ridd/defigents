@@ -243,7 +243,7 @@
      workspace dell'operatore**; gli altri vedono il catalogo vuoto. Nella pagina **Admin → Strategies → Paper
      bots** l'operatore avvia, segue e ferma i bot; la scheda Bots degli utenti resta la 4-9;
    - un bot paper **non blocca** gli ordini manuali del wallet (non tocca il conto): il blocco vale per i bot live
-     (4-7). La pausa di Agents non ferma ancora i bot paper: arriva con la 4-7;
+     (4-7). La pausa di Agents ferma anche i bot paper dalla 4-7;
    - i mercati di `STRATEGY_MARKETS` del worker ora vengono dal catalogo (BTC sempre, per il regime);
    - **limiti noti:** dopo un fermo del motore più lungo di ~40 giorni (oltre le candele tenute in memoria) gli
      indicatori ripartono con un buco; le ore di funding perse mentre il motore era fermo si maturano sulla
@@ -257,7 +257,51 @@
    - Dopo un riavvio: stato salvato, candele mancanti, poi operatività (ADR 0042).
    - **Contabilità per bot:** realizzato (costo medio) + non realizzato al mark − commissioni ± funding; un punto
      del capitale ogni ora per la curva.
-7. **4-7 — Bot live.**
+7. **4-7 — Bot live.** ✅ Fatto il 2026-12-17 (4-7a libri, mandato, avvisi e tabelle, 4-7b motore, 4-7c API e
+   pagina Admin), con queste convenzioni:
+   - **libri dai fill della piattaforma:** il wallet è del solo bot sul suo mercato, quindi i libri si ricostruiscono
+     a ogni lettura (ogni 5 s, e subito alla chiusura di una candela) da tutti i fill del wallet su quel mercato
+     dall'avvio del bot, più il funding (`marketTrips` di core: giri chiusi e giro aperto). Capitale = budget + netto
+     dei giri chiusi + giro aperto al mark (commissioni e funding compresi). Le operazioni chiuse prendono il motivo
+     dall'ordine che le ha chiuse: chiusura del bot (uscita, inversione, stop), stop e take profit nativi, uscite del
+     motore (trailing, pareggio, tempo), Flatten, guardia, liquidazione; un ordine non del bot è `manual`;
+   - **ordini:** l'ingresso va al gestore degli ordini di Agents 3 con `origin = 'bot'`, `bot_id` e il mandato del
+     bot, insieme al suo stop nativo; le uscite gestite (trailing) aspettano l'ingresso come quelle dell'utente. Il
+     trailing che la strategia sposta a ogni candela si scrive nella memoria dell'uscita (`engine_state.distance`):
+     l'ordine resta com'era scritto. Una chiusura è un ordine a mercato reduce-only al mark con 100 bps di slippage,
+     rimandato ogni 10 s finché la posizione non è chiusa (al più 4 volte, poi errore con avviso). In
+     un'**inversione** l'ingresso opposto aspetta che la posizione sia chiusa (al più 10 minuti, poi "missed");
+   - **limiti:** il risk engine usa i limiti del bot ridotti a quelli della piattaforma (500 USDC a ordine, 2000 di
+     esposizione, leva 20): il bot rifiuta prima del signer. I limiti di perdita fermano solo le aperture, con
+     l'avviso una volta al giorno;
+   - **mandato** (scelta 5, `trade_mandates.bot_id`): un mandato `orders` come quelli manuali, quindi **nessun
+     cambiamento al signer**. Fascia ±50% dal prezzo letto al momento (senza cache), lati dalla strategia, leva
+     della strategia, un ordine = budget × leva, totale = 30 volte, 30 giorni. Il motore conta il "consumato" come
+     somma degli ingressi inviati (prezzo limite × quantità, come il signer). Il bot **smette di aprire** solo
+     quando il mandato non copre l'ingresso (scaduto, fuori fascia, totale esaurito); a 7 giorni dalla scadenza, o
+     con meno di un ingresso rimasto nel totale, arriva solo l'**avviso di rinnovo** (una volta all'ora al più);
+   - **avvio live** (passkey): wallet attivo e non in pausa, trading abilitato, nessun Flatten in corso, **nessuna
+     posizione sul mercato** e fondi sulla piattaforma (perp + USDC spot) almeno pari al budget; bot, mandato,
+     evento, audit e avviso nella stessa transazione;
+   - **pausa** (senza passkey), **ripresa** (passkey: un mandato nuovo attorno al prezzo di adesso, il vecchio
+     revocato), **rinnovo del mandato** (passkey). **Kill switch** (`POST …/stop` con `closePosition`): stato
+     `stopped`, mandato revocato, e il motore annulla gli ingressi del bot e, se chiesto, tutti i suoi ordini e
+     chiude la posizione a mercato; senza chiusura la posizione resta con le sue uscite. Il motore lo chiude del
+     tutto (`finished`) quando ha finito, o dopo 3 minuti con un avviso d'errore;
+   - **ordini manuali:** con un bot live attivo (anche in pausa) il wallet rifiuta gli ordini che aprono rischio
+     (`BOT_ACTIVE`); Close e Protect sul mercato del bot, l'annullamento di un suo ordine e Flatten lo mettono in
+     pausa nella stessa transazione, e non riparte da solo. La pausa di Agents o del wallet mette in pausa i bot
+     (anche paper) senza avviso proprio; un Flatten anche dal motore, con l'avviso;
+   - **riconciliazione:** se la posizione della piattaforma sul mercato differisce da quella dei fill del bot per
+     più di 2 minuti, il bot va in pausa con l'avviso (`unknown-position`);
+   - **avvisi** (`agents.bot`, solo per i bot live): avviato, fermato, in pausa, ripreso, errore, limite di perdita,
+     mandato da rinnovare, posizione sconosciuta. La "strategia ritirata" arriva con la 4-8;
+   - **pagina Admin → Strategies → Bots:** modalità paper o live all'avvio, pausa, ripresa, rinnovo e stop con la
+     scelta sulla posizione; il mandato in vigore sotto il bot;
+   - **limiti noti:** il "consumato" del mandato è una stima del motore dagli ordini inviati: può scostarsi di poco
+     da quello del signer, che resta l'unico a decidere; un bot con più di un ingresso nello stesso giro non esiste
+     ancora (le strategie ne hanno uno), e i libri lo darebbero come un solo giro.
+   Il piano di partenza:
    - Avvio live con la passkey: scrive bot e mandato (scelta 5) nella stessa transazione; il motore usa il gestore
      degli ordini di Agents 3, con `trade_orders.origin = 'bot'` e l'id del bot su ordini e fill.
    - Il risk engine aggiunge i limiti del bot (perdita del giorno e totale, esposizione, budget) a quelli di oggi.

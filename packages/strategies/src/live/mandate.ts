@@ -12,6 +12,7 @@ import {
   type OrderSide,
 } from '@defigents/core';
 import type { BotParams } from '../definition/params.ts';
+import type { StrategyDefinition } from '../definition/schema.ts';
 
 /**
  * A live bot's mandate (ADR 0044, Agents 4 choice 5): an `orders` mandate like the manual ones,
@@ -44,6 +45,11 @@ export interface BotMandateInput {
   /** The leverage the bot trades at (its risk level's, within the market's). */
   readonly leverage: number;
   readonly now: Date;
+}
+
+/** The leverage a bot trades at: its risk level's, within the market's. */
+export function botLeverage(definition: StrategyDefinition, params: BotParams, instrument: Instrument): number {
+  return Math.min(definition.params.risk.levels[params.risk].leverage, instrument.maxLeverage);
 }
 
 /** The sides the bot's entries take: buy for long, sell for short. */

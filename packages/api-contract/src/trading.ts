@@ -169,8 +169,8 @@ export const tradeOrderView = z.object({
   status: tradeOrderStatus,
   reason: z.string().nullable(),
   cancelRequested: z.boolean(),
-  /** Who asked for it: the user, a flatten, or the liquidation guard (3-7b). */
-  origin: z.enum(['user', 'flatten', 'guard']),
+  /** Who asked for it: the user, a flatten, the liquidation guard (3-7b) or a live bot (4-7). */
+  origin: z.enum(['user', 'flatten', 'guard', 'bot']),
   /** From the send to the venue's answer, in milliseconds. */
   sendMs: z.number().int().nullable(),
   /** For a stop or close the engine placed: from seeing the condition to the send. */

@@ -591,15 +591,24 @@ export const api = {
   /** Pauses Agents and flattens every wallet: no passkey. */
   flattenAll: (tenantId: string): Promise<FlattenAllResponse> =>
     request('POST', `/tenants/${tenantId}/agents/flatten`, flattenAllResponse, {}),
-  /** The workspace's bots, the strategies it may start and its managed wallets (Agents 4-6). */
+  /** The workspace's bots, the strategies it may start and its managed wallets (Agents 4-6, 4-7). */
   bots: (tenantId: string): Promise<BotsResponse> => request('GET', `/tenants/${tenantId}/agents/bots`, botsResponse),
-  /** Starts a bot in paper: no passkey, it moves no funds. */
+  /** Starts a bot: in paper no passkey, it moves no funds; live with the passkey (its mandate, Agents 4-7). */
   startBot: (tenantId: string, body: StartBotBody): Promise<BotView> =>
     request('POST', `/tenants/${tenantId}/agents/bots`, botView, body),
   bot: (tenantId: string, botId: string): Promise<BotDetailResponse> =>
     request('GET', `/tenants/${tenantId}/agents/bots/${botId}`, botDetailResponse),
-  stopBot: (tenantId: string, botId: string): Promise<BotView> =>
-    request('POST', `/tenants/${tenantId}/agents/bots/${botId}/stop`, botView, {}),
+  /** The kill switch: a live bot's position closes at the market, or stays with its exits. */
+  stopBot: (tenantId: string, botId: string, closePosition = false): Promise<BotView> =>
+    request('POST', `/tenants/${tenantId}/agents/bots/${botId}/stop`, botView, { closePosition }),
+  pauseBot: (tenantId: string, botId: string): Promise<BotView> =>
+    request('POST', `/tenants/${tenantId}/agents/bots/${botId}/pause`, botView, {}),
+  /** A live bot resumes with the passkey and a new mandate. */
+  resumeBot: (tenantId: string, botId: string): Promise<BotView> =>
+    request('POST', `/tenants/${tenantId}/agents/bots/${botId}/resume`, botView, {}),
+  /** A new mandate for a live bot, with the passkey. */
+  renewBot: (tenantId: string, botId: string): Promise<BotView> =>
+    request('POST', `/tenants/${tenantId}/agents/bots/${botId}/renew`, botView, {}),
   hyperliquidGuard: (tenantId: string, walletId: string): Promise<LiquidationGuardResponse> =>
     request(
       'GET',

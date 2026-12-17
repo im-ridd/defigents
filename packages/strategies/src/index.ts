@@ -96,6 +96,7 @@ export {
 } from './live/live-bot.ts';
 export {
   BOT_MANDATE,
+  botLeverage,
   botMandate,
   entrySides,
   MANDATE_NOTICE_TEXT,

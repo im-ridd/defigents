@@ -1,12 +1,19 @@
 'use client';
 
-import type { BacktestStrategy, BotStatus, BotTradeView, BotView, BotsResponse } from '@defigents/api-contract';
+import type {
+  BacktestStrategy,
+  BotMode,
+  BotStatus,
+  BotTradeView,
+  BotView,
+  BotsResponse,
+} from '@defigents/api-contract';
 import { useCallback, useEffect, useState, type JSX, type SubmitEvent } from 'react';
 import { Alert, Badge, Button, Card, Field, Stat } from '@/components/ui.tsx';
 import { ValueChart } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAgo, formatDateTime, formatPrice, formatUsd } from '@/lib/format.ts';
-import { errorMessage } from '@/lib/passkeys.ts';
+import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { Select, strategyKey } from './backtests.tsx';
@@ -27,10 +34,12 @@ interface Draft {
   readonly budget: string;
   readonly risk: string;
   readonly sides: string;
+  readonly mode: BotMode;
 }
 
-function draftFor(strategy: BacktestStrategy, walletId: string): Draft {
+function draftFor(strategy: BacktestStrategy, walletId: string, mode: BotMode = 'paper'): Draft {
   return {
+    mode,
     walletId,
     strategy: strategyKey(strategy),
     market: strategy.markets[0] ?? '',
@@ -53,7 +62,7 @@ function StartForm({
   if (draft === null) {
     return (
       <p className="text-sm text-zinc-500">
-        The draft strategies run only in your own workspace: switch to it to start a paper bot.
+        The draft strategies run only in your own workspace: switch to it to start a bot.
       </p>
     );
   }
@@ -72,8 +81,8 @@ function StartForm({
     event.preventDefault();
     setBusy(true);
     setFailure(null);
-    api
-      .startBot(tenantId, {
+    const start = () =>
+      api.startBot(tenantId, {
         walletId,
         strategy: strategy.id,
         version: strategy.version,
@@ -81,8 +90,9 @@ function StartForm({
         budget: draft.budget,
         risk: draft.risk as BacktestStrategy['risk'],
         sides: draft.sides as BacktestStrategy['defaultSides'],
-        mode: 'paper',
-      })
+        mode: draft.mode,
+      });
+    (draft.mode === 'live' ? withReauth(start) : start())
       .then(onStarted)
       .catch((reason: unknown) => {
         setFailure(errorMessage(reason));
@@ -95,6 +105,17 @@ function StartForm({
     <form onSubmit={submit} className="space-y-3">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Select
+          label="Mode"
+          value={draft.mode}
+          options={[
+            { value: 'paper', label: 'Paper' },
+            { value: 'live', label: 'Live' },
+          ]}
+          onChange={(value) => {
+            setDraft({ ...draft, mode: value === 'live' ? 'live' : 'paper' });
+          }}
+        />
+        <Select
           label="Wallet"
           value={walletId}
           options={free.map((w) => ({ value: w.id, label: w.name }))}
@@ -106,7 +127,7 @@ function StartForm({
           options={data.strategies.map((s) => ({ value: strategyKey(s), label: `${s.name} v${String(s.version)}` }))}
           onChange={(value) => {
             const next = data.strategies.find((s) => strategyKey(s) === value);
-            if (next) setDraft(draftFor(next, walletId));
+            if (next) setDraft(draftFor(next, walletId, draft.mode));
           }}
         />
         <Select
@@ -131,15 +152,22 @@ function StartForm({
           label="Budget (USDC)"
           inputMode="decimal"
           value={draft.budget}
-          hint={`${strategy.budget.min}–${strategy.budget.max}, simulated`}
+          hint={`${strategy.budget.min}–${strategy.budget.max}, ${draft.mode === 'live' ? 'from the wallet' : 'simulated'}`}
           onChange={(event) => {
             set('budget')(event.target.value);
           }}
         />
       </div>
+      {draft.mode === 'live' ? (
+        <Alert tone="warning">
+          A live bot trades this wallet on Hyperliquid with real funds. Its mandate, confirmed with your passkey, lets
+          it open orders on this market within ±50% of the price now, for 30 days; its exits always go. While it runs,
+          the wallet takes no manual orders; Close, Protect and Flatten pause it.
+        </Alert>
+      ) : null}
       {failure ? <Alert tone="error">{failure}</Alert> : null}
       <Button type="submit" busy={busy}>
-        Start in paper
+        {draft.mode === 'live' ? 'Start live' : 'Start in paper'}
       </Button>
     </form>
   );
@@ -151,6 +179,19 @@ function positionLine(bot: BotView): string {
   const side = position.side === 'long' ? 'Long' : 'Short';
   const stop = position.stop === null ? '' : ` · stop ${formatPrice(position.stop)}`;
   return `${side} ${position.size} ${bot.params.market} at ${formatPrice(position.entryPrice)}, ${String(position.leverage)}x${stop}`;
+}
+
+function mandateLine(bot: BotView): string | null {
+  const { mandate } = bot;
+  if (mandate === null) return bot.mode === 'live' && bot.status !== 'stopped' ? 'No mandate in force: renew it' : null;
+  const band = [
+    mandate.maxBuyPrice === null ? null : `buys up to ${formatPrice(mandate.maxBuyPrice)}`,
+    mandate.minSellPrice === null ? null : `sells down to ${formatPrice(mandate.minSellPrice)}`,
+  ].filter((part) => part !== null);
+  return (
+    `Mandate until ${formatDateTime(mandate.expiresAt)}: ${band.join(', ')}, ` +
+    `${formatUsd(mandate.maxOrderNotional)} an order, ${formatUsd(mandate.maxTotalNotional)} in all`
+  );
 }
 
 function TradeTable({ trades }: Readonly<{ trades: readonly BotTradeView[] }>): JSX.Element {
@@ -217,6 +258,83 @@ function BotDetail({ tenantId, botId }: Readonly<{ tenantId: string; botId: stri
   );
 }
 
+/** Asks how a live bot stops: its position closed at the market, or left with its exits. */
+function stopChoice(bot: BotView): { closePosition: boolean } | null {
+  if (bot.mode === 'paper') {
+    return globalThis.confirm('Stop this bot for good? A paper position closes at the market price.')
+      ? { closePosition: true }
+      : null;
+  }
+  if (!globalThis.confirm('Stop this live bot for good? Its mandate is revoked.')) return null;
+  return {
+    closePosition: globalThis.confirm(
+      'Close its position at the market now? OK closes it; Cancel leaves it open with its exits.',
+    ),
+  };
+}
+
+function BotActions({
+  tenantId,
+  bot,
+  busy,
+  act,
+}: Readonly<{ tenantId: string; bot: BotView; busy: boolean; act: (action: () => Promise<unknown>) => void }>) {
+  if (bot.status === 'stopped') return null;
+  const live = bot.mode === 'live';
+  const small = 'px-3 py-1.5 text-xs';
+  const resume = () => api.resumeBot(tenantId, bot.id);
+  return (
+    <>
+      {bot.status === 'running' ? (
+        <Button
+          variant="secondary"
+          className={small}
+          busy={busy}
+          onClick={() => {
+            act(() => api.pauseBot(tenantId, bot.id));
+          }}
+        >
+          Pause
+        </Button>
+      ) : (
+        <Button
+          variant="secondary"
+          className={small}
+          busy={busy}
+          onClick={() => {
+            act(live ? () => withReauth(resume) : resume);
+          }}
+        >
+          Resume
+        </Button>
+      )}
+      {live ? (
+        <Button
+          variant="secondary"
+          className={small}
+          busy={busy}
+          onClick={() => {
+            act(() => withReauth(() => api.renewBot(tenantId, bot.id)));
+          }}
+        >
+          Renew mandate
+        </Button>
+      ) : null}
+      <Button
+        variant="danger"
+        className={small}
+        busy={busy}
+        onClick={() => {
+          const choice = stopChoice(bot);
+          if (choice !== null) act(() => api.stopBot(tenantId, bot.id, choice.closePosition));
+        }}
+      >
+        Stop
+      </Button>
+    </>
+  );
+}
+
 function BotRow({
   tenantId,
   bot,
@@ -227,12 +345,11 @@ function BotRow({
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const status = STATUS[bot.status];
-  const stop = (): void => {
-    if (!globalThis.confirm('Stop this bot for good? A paper position closes at the market price.')) return;
+  const mandate = mandateLine(bot);
+  const act = (action: () => Promise<unknown>): void => {
     setBusy(true);
     setFailure(null);
-    api
-      .stopBot(tenantId, bot.id)
+    action()
       .then(onChanged)
       .catch((reason: unknown) => {
         setFailure(errorMessage(reason));
@@ -255,14 +372,11 @@ function BotRow({
             {bot.reason ? ` · ${bot.reason}` : ''}
           </p>
           <p className="text-xs text-zinc-300">{positionLine(bot)}</p>
+          {mandate === null ? null : <p className="text-xs text-zinc-500">{mandate}</p>}
           {failure ? <Alert tone="error">{failure}</Alert> : null}
         </div>
-        <div className="flex gap-2">
-          {bot.status === 'stopped' ? null : (
-            <Button variant="danger" className="px-3 py-1.5 text-xs" busy={busy} onClick={stop}>
-              Stop
-            </Button>
-          )}
+        <div className="flex flex-wrap gap-2">
+          <BotActions tenantId={tenantId} bot={bot} busy={busy} act={act} />
           <Button variant="secondary" className="px-3 py-1.5 text-xs" onClick={onToggle}>
             {open ? 'Hide' : 'Details'}
           </Button>
@@ -279,11 +393,12 @@ function BotRow({
 }
 
 /**
- * Bots in paper on the platform's own wallets (Agents 4-6, ADR 0044): the engine runs the strategy
- * on the real candles and fills its orders in simulated books at the live price, with the backtest's
- * costs. The users' Bots tab comes in 4-9.
+ * Bots on the platform's own wallets (Agents 4-6, 4-7, ADR 0044): in paper the engine runs the
+ * strategy on the real candles and fills its orders in simulated books at the live price, with the
+ * backtest's costs; live it trades the wallet on Hyperliquid within its mandate. The users' Bots tab
+ * comes in 4-9.
  */
-export function PaperBotsPanel(): JSX.Element | null {
+export function BotsPanel(): JSX.Element | null {
   const { tenant } = useSession();
   const tenantId = tenant?.id;
   const fetcher = useCallback(() => (tenantId ? api.bots(tenantId) : Promise.resolve(undefined)), [tenantId]);
@@ -305,8 +420,8 @@ export function PaperBotsPanel(): JSX.Element | null {
   };
   return (
     <Card
-      title="Paper bots"
-      description="A strategy of the catalog on a managed wallet of this workspace, with simulated money: it decides on the real candles, its orders fill at the live price with the backtest's fees and slippage, its exits follow the live price, and it pays the funding Hyperliquid published. Nothing reaches the venue."
+      title="Bots"
+      description="A strategy of the catalog on a managed wallet of this workspace. In paper, with simulated money: it decides on the real candles, its orders fill at the live price with the backtest's fees and slippage, and nothing reaches the venue. Live, it trades the wallet on Hyperliquid through the engine, within its mandate and the platform's caps."
     >
       <StartForm tenantId={tenantId} data={data} onStarted={changed} />
       {data.bots.length > 0 ? (

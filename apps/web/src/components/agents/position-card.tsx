@@ -18,6 +18,7 @@ const ORIGIN: Readonly<Record<TradeOrderView['origin'], string>> = {
   user: 'Opened by you',
   flatten: 'Opened by Flatten',
   guard: 'Opened by the guard',
+  bot: 'Opened by a bot',
 };
 
 const EXIT_LABEL: Readonly<Record<LinkedExit['kind'], string>> = {

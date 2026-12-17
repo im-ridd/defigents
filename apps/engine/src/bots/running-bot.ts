@@ -11,6 +11,7 @@ import {
 } from '@defigents/core';
 import {
   bindStrategy,
+  botLeverage,
   catalogStrategy,
   LiveBot,
   newLiveBot,
@@ -225,7 +226,7 @@ export async function runningBot(row: StoredBot, context: LoadContext): Promise<
     throw new BotMarketGoneError(`${params.market} is not a perp of the venue any more`);
   }
   const strategy = bindStrategy(compiled, { params, instrument, bot: row.id });
-  const leverage = Math.min(compiled.definition.params.risk.levels[params.risk].leverage, instrument.maxLeverage);
+  const leverage = botLeverage(compiled.definition, params, instrument);
   const fresh = row.state === null;
   const base: Omit<BotBase, 'limits'> = {
     id: row.id,
