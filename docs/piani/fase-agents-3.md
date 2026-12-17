@@ -345,18 +345,18 @@
       chiuse, selettore Spot | Perp poco visibile, valore del wallet con il perp, stima dello swap subito e
       pulsante che inverte, verifica dei fondi prima di ogni operazione). Scelte dell'utente: **due conti
       nell'hero** (riquadri Spot e Perp che scelgono la sezione) e **valore perp nel totale e nel grafico**.
-      - ✅ **3-10d — Pagina del wallet ripensata** (2026-12-17, non ancora in produzione). Hero col totale spot + perp e due riquadri grandi Spot / Perp
+      - ✅ **3-10d — Pagina del wallet ripensata** (2026-12-17). Hero col totale spot + perp e due riquadri grandi Spot / Perp
         (valore, reti o posizioni e PnL aperto) che scelgono la sezione; pulsanti della sezione (Spot: Send,
         Swap, Receive, More; Perp: Trade o Enable trading, Deposit, Withdraw, More con Spot ↔ Perp e la
         guardia); scheda con tab scorrevoli col dito (Spot: Holdings, Activity, Sends, Swaps; Perp: Positions,
         Orders, History), tenute montate e con un'altezza minima, così cambiare tab non fa saltare la pagina;
         il grafico del valore sotto.
-      - ✅ **3-10e — Storico delle posizioni chiuse** (2026-12-17, non ancora in produzione). In `core` una funzione pura che ricostruisce dai fill le
+      - ✅ **3-10e — Storico delle posizioni chiuse** (2026-12-17). In `core` una funzione pura che ricostruisce dai fill le
         posizioni aperte e chiuse (entrata e uscita medie, dimensione, commissioni, funding del periodo, PnL
         lordo e netto, ROE, durata, come si è chiusa: TP, stop, trailing, Flatten, guardia, Close, liquidazione);
         API `GET /venues/hyperliquid/history`; tab History con un riepilogo (PnL realizzato, operazioni, quante
         in guadagno) e una card per posizione chiusa. Gli ordini passati restano nella tab Orders.
-      - ✅ **3-10f — Valore del conto perp nel wallet** (2026-12-17, non ancora in produzione). Tabella
+      - ✅ **3-10f — Valore del conto perp nel wallet** (2026-12-17). Tabella
         `venue_account_values` (del tenant, RLS forzata): a ogni snapshot di un wallet di Agents con indirizzo
         EVM il worker legge il conto (margine con PnL aperto + USDC spot) e lo salva sotto l'ora corrente; alla
         prima lettura di un conto con fondi aggiunge lo storico del mese da `portfolio` di Hyperliquid. Un conto
@@ -366,7 +366,7 @@
         conti, ognuno col suo ultimo valore a fine intervallo. Web: totale e valore per wallet nella
         panoramica di Agents e nel riquadro di Home con il conto perp; profitto dell'hero = on chain + netto
         delle posizioni chiuse + PnL aperto.
-      - ✅ **3-10g — Swap e fondi** (2026-12-17, non ancora in produzione). Preventivo chiesto da solo 0,6 s
+      - ✅ **3-10g — Swap e fondi** (2026-12-17). Preventivo chiesto da solo 0,6 s
         dopo l'ultima modifica dell'importo (una risposta per una richiesta già cambiata si scarta; un errore
         aspetta la modifica successiva); pulsante ⇅ che inverte le due monete, attivo solo se il wallet ha la
         moneta comprata su quella rete. Verifica dei fondi dall'ultima scansione, con un avviso e il pulsante
@@ -374,6 +374,13 @@
         moneta della commissione; "Max" resta ammesso), Trade (margine richiesto alla leva scelta contro il
         margine libero, senza contare la parte che chiude una posizione opposta), deposito su Hyperliquid (USDC
         ed ETH su Arbitrum) e prelievo (non oltre il prelevabile). API e catena restano i controlli finali.
+      - ✅ **3-10h — Menu del wallet e anteprima dello swap** (2026-12-17). Il menu del wallet (pausa,
+        modifica, esportazione, eliminazione) è un pulsante ⋯ in alto a destra nell'hero, valido per spot e
+        perp. Pulsanti di Spot: Send, Receive, Swap; di Perp: Trade, Deposit, Withdraw, Spot ↔ Perp (la
+        guardia di liquidazione si modifica dalla sua riga nella scheda; la scadenza della chiave di trading è
+        nel suggerimento del badge "Trading on"). Il preventivo chiesto mentre si scrive riempie solo "You
+        receive"; tasso, minimo garantito, percorso, commissione e valore compaiono dopo Review, che riusa il
+        preventivo se ha meno di 30 secondi.
 11. **3-11 — Documenti, deploy e prova.** README, STATO, ADR 0042 accettato con le note di ciò che è cambiato
     strada facendo; prova dell'utente con pochi dollari: un perp con stop e trailing, uno swap con uno stop.
 

@@ -93,7 +93,7 @@ export function ActionButton({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className="group flex w-16 flex-col items-center gap-1.5 text-xs text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
+      className="group flex min-w-16 flex-col items-center gap-1.5 text-xs whitespace-nowrap text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
     >
       <span
         className={cn(
@@ -187,6 +187,20 @@ export function WithdrawIcon(): JSX.Element {
       <path d="M12 15V3" />
       <path d="m7 8 5-5 5 5" />
       <path d="M5 21h14" />
+    </svg>
+  );
+}
+
+/** Between two balances: arrows going both ways between two bars. */
+export function TransferIcon(): JSX.Element {
+  return (
+    <svg aria-hidden {...ICON}>
+      <path d="M3 5v14" />
+      <path d="M21 5v14" />
+      <path d="M7 9h10" />
+      <path d="m14 6 3 3-3 3" />
+      <path d="M17 15H7" />
+      <path d="m10 12-3 3 3 3" />
     </svg>
   );
 }

@@ -26,7 +26,7 @@ import { depositProblem, idleSpot, withdrawProblem, type TransferDirection } fro
 import { errorMessage, withReauth, withReauthIfAsked } from '@/lib/passkeys.ts';
 import { groupOrders, isLive } from '@/lib/trade.ts';
 import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
-import { ActionButton, DepositIcon, GLASS, MoreIcon, TradeIcon, WithdrawIcon } from './look.tsx';
+import { ActionButton, DepositIcon, GLASS, TradeIcon, TransferIcon, WithdrawIcon } from './look.tsx';
 import { ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
 import { ProtectSheet } from './exits.tsx';
 import { PerpHistory } from './perp-history.tsx';
@@ -58,7 +58,20 @@ function blockOf(
 }
 
 function TradingBadge({ account }: Readonly<{ account: VenueAccountResponse }>): JSX.Element {
-  if (account.trading === 'enabled') return <Badge tone="good">Trading on</Badge>;
+  if (account.trading === 'enabled') {
+    const until = account.tradingKeyExpiresAt;
+    return (
+      <span
+        title={
+          until
+            ? `The trading key is valid until ${formatDate(until)}. It can place orders, never withdraw.`
+            : 'The trading key can place orders, never withdraw.'
+        }
+      >
+        <Badge tone="good">Trading on</Badge>
+      </span>
+    );
+  }
   if (account.trading === 'unknown') return <Badge>Trading unknown</Badge>;
   return <Badge>Trading off</Badge>;
 }
@@ -158,11 +171,22 @@ function FundsGuide({
     return (
       <Alert tone="info">
         {formatUsd(account.spotUsdc)} of USDC is on the spot balance: orders use the perp balance only. Move it with
-        &quot;Spot ↔ Perp&quot; under More.
+        &quot;Spot ↔ Perp&quot;.
       </Alert>
     );
   }
-  if (account.network !== 'mainnet' || Number(account.equity) > 0) return null;
+  if (Number(account.equity) > 0) return null;
+  if (account.network === 'testnet') {
+    return (
+      <Alert tone="info">
+        Testnet: fake USDC. Fund this account from the{' '}
+        <a href={FAUCET} target="_blank" rel="noreferrer" className="underline">
+          faucet
+        </a>{' '}
+        (it asks for an address that used the mainnet).
+      </Alert>
+    );
+  }
   return (
     <Alert tone="info">
       To trade, this account needs USDC. Deposit it from {walletName} on Arbitrum: the wallet needs the USDC there and a
@@ -237,8 +261,10 @@ interface AccountActions {
 }
 
 /**
- * The perp section's round buttons, under the hero: Trade (or Enable trading first), Deposit and
- * Withdraw, and More with moving USDC between spot and perp and the liquidation guard.
+ * The perp section's round buttons, under the hero: Trade (or Enable trading first), Deposit,
+ * Withdraw, and Spot ↔ Perp to move USDC between the account's two balances. The liquidation guard
+ * is set from its line in the card; pausing, editing, exporting and deleting are the wallet's own,
+ * under the hero's menu.
  */
 function PerpActions({
   account,
@@ -254,9 +280,11 @@ function PerpActions({
   const tradingBlock = account ? blockOf('trading', wallet, status) : 'Reading the account…';
   const depositBlock = account?.deposit ? blockOf('deposit', wallet, status) : 'Deposits are not open here';
   const withdrawBlock = account ? blockOf('withdraw', wallet, status) : 'Reading the account…';
+  const transferBlock = account ? blockOf('transfer', wallet, status) : 'Reading the account…';
+  const nothingToMove = account !== undefined && !idleSpot(account) && Number(account.withdrawable) <= 0;
   const enabled = account?.trading === 'enabled';
   return (
-    <div className="flex justify-center gap-6">
+    <div className="flex justify-center gap-4 sm:gap-6">
       {enabled || account === undefined ? (
         <ActionButton
           label="Trade"
@@ -295,81 +323,15 @@ function PerpActions({
         }}
       />
       <ActionButton
-        label="More"
-        icon={<MoreIcon />}
-        disabled={account === undefined}
+        label="Spot ↔ Perp"
+        icon={<TransferIcon />}
+        disabled={transferBlock !== undefined || nothingToMove}
+        title={transferBlock ?? (nothingToMove ? 'Nothing to move' : 'Move USDC between the spot and perp balances')}
         onClick={() => {
-          actions.onOpen('more');
+          actions.onOpen('transfer');
         }}
       />
     </div>
-  );
-}
-
-/** More, for the perp account: moving USDC between its two sides, the guard, and the trading key. */
-function PerpMoreSheet({
-  account,
-  wallet,
-  status,
-  onOpen,
-  onClose,
-}: Readonly<{
-  account: VenueAccountResponse;
-  wallet: ManagedWalletView;
-  status: AgentsStatusResponse;
-  onOpen: (open: Exclude<Open, null>) => void;
-  onClose: () => void;
-}>): JSX.Element {
-  const transferBlock = blockOf('transfer', wallet, status);
-  const nothingToMove = !idleSpot(account) && Number(account.withdrawable) <= 0;
-  const row =
-    'flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left text-sm transition hover:border-white/20 disabled:cursor-not-allowed disabled:opacity-40';
-  return (
-    <Sheet open onClose={onClose} title="Hyperliquid">
-      <div className="space-y-2">
-        <button
-          type="button"
-          className={row}
-          disabled={transferBlock !== undefined || nothingToMove}
-          title={transferBlock}
-          onClick={() => {
-            onOpen('transfer');
-          }}
-        >
-          <span className="text-zinc-100">Spot ↔ Perp</span>
-          <span className="text-right text-xs text-zinc-500">Move USDC between the two balances</span>
-        </button>
-        {status.canManage && account.trading === 'enabled' ? (
-          <button
-            type="button"
-            className={row}
-            onClick={() => {
-              onOpen('guard');
-            }}
-          >
-            <span className="text-zinc-100">Liquidation guard</span>
-            <span className="text-right text-xs text-zinc-500">When to warn and when to reduce</span>
-          </button>
-        ) : null}
-        <div className="space-y-2 pt-2 text-xs text-zinc-500">
-          {account.trading === 'enabled' && account.tradingKeyExpiresAt ? (
-            <p>
-              The trading key is valid until {formatDate(account.tradingKeyExpiresAt)}. It can place orders, never
-              withdraw.
-            </p>
-          ) : null}
-          {account.network === 'testnet' ? (
-            <p>
-              Testnet: fake USDC. Fund this account from the{' '}
-              <a href={FAUCET} target="_blank" rel="noreferrer" className="underline">
-                faucet
-              </a>{' '}
-              (it asks for an address that used the mainnet).
-            </p>
-          ) : null}
-        </div>
-      </div>
-    </Sheet>
   );
 }
 
@@ -492,7 +454,7 @@ function useOrders(
   return { orders: data.data?.orders, flatten, live, reload };
 }
 
-type Open = Move | 'trade' | 'guard' | 'more' | null;
+type Open = Move | 'trade' | 'guard' | null;
 
 interface SheetHandlers {
   move: (kind: Exclude<Move, 'transfer'>, units: string) => Promise<void>;
@@ -514,7 +476,6 @@ function CardSheets({
   protectedPosition,
   onClose,
   handlers,
-  more,
 }: Readonly<{
   open: Open;
   account: VenueAccountResponse | undefined;
@@ -525,8 +486,6 @@ function CardSheets({
   protectedPosition: VenuePositionView | undefined;
   onClose: () => void;
   handlers: SheetHandlers;
-  /** The More sheet, drawn by the card that knows the wallet. */
-  more: (account: VenueAccountResponse) => JSX.Element;
 }>): JSX.Element | null {
   if (protectedPosition) {
     return (
@@ -553,7 +512,6 @@ function CardSheets({
   if (account && open === 'transfer') {
     return <TransferSheet account={account} onClose={onClose} onTransfer={handlers.transfer} />;
   }
-  if (account && open === 'more') return more(account);
   if (open === 'guard' && guard) return <GuardSheet guard={guard} onClose={onClose} onSave={handlers.saveGuard} />;
   if (open !== 'trade') return null;
   if (markets.data) {
@@ -633,7 +591,7 @@ function PerpCard({
 
 /**
  * The perp section of a managed wallet's page (Agents 3-5 to 3-7, laid out again in 3-10d): its
- * round buttons (Trade, Deposit, Withdraw, More), then a card with the account's figures, the guard,
+ * round buttons (Trade, Deposit, Withdraw, Spot ↔ Perp; 3-10h), then a card with the account's figures, the guard,
  * Flatten, and its positions and orders in tabs. Enabling trading, depositing, withdrawing and
  * placing an order ask for the passkey; closing or protecting a position, cancelling an order,
  * Flatten and moving USDC between spot and perp do not. Deposits and withdrawals show up among the
@@ -790,17 +748,6 @@ export function PerpSection({
           setProtecting(null);
         }}
         handlers={{ move, transfer, place, saveGuard, protect, candles }}
-        more={(known) => (
-          <PerpMoreSheet
-            account={known}
-            wallet={wallet}
-            status={status}
-            onOpen={setOpen}
-            onClose={() => {
-              setOpen(null);
-            }}
-          />
-        )}
       />
     </div>
   );

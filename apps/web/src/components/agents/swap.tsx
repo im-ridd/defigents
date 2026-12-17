@@ -44,11 +44,15 @@ interface Draft {
   slippageBps: number;
 }
 
-/** A quote with the request it answers and when it was read. */
+/**
+ * A quote with the request it answers and when it was read. One asked while typing only fills in
+ * what is received; Review shows the rest (rate, the least it gives, route, fee) and opens the swap.
+ */
 interface Quote {
   body: SwapQuoteBody;
   response: SwapQuoteResponse;
   fetchedAt: number;
+  reviewed: boolean;
 }
 
 /** The request, or why there is none yet; `short` when the wallet lacks the funds (3-10g). */
@@ -173,8 +177,16 @@ interface SwapState {
   pickSell: (asset: string) => void;
   /** Sells what is bought and buys what is sold; null when the wallet holds none of what it buys. */
   invert: (() => void) | null;
+  /** Shows the quote in full, reading it again when it is too old. */
   review: () => void;
+  /** Reads the quote again and shows it in full. */
+  refresh: () => void;
   place: () => void;
+}
+
+/** Whether the quote is now too old to be placed. */
+function tooOld(quote: Quote): boolean {
+  return quoteIsStale(quote.fetchedAt, Date.now());
 }
 
 /** How long the amount must stay unchanged before the quote is asked by itself (3-10g). */
@@ -249,14 +261,14 @@ function useSwap(
     latest.current = bodyKey;
   }, [bodyKey]);
   const quoteFor = useCallback(
-    (request: SwapQuoteBody): void => {
+    (request: SwapQuoteBody, reviewed: boolean): void => {
       const key = JSON.stringify(request);
       setBusy(true);
       setError(null);
       api
         .swapQuote(tenantId, walletId, request)
         .then((response) => {
-          if (latest.current === key) setQuote({ body: request, response, fetchedAt: Date.now() });
+          if (latest.current === key) setQuote({ body: request, response, fetchedAt: Date.now(), reviewed });
         })
         .catch((failure: unknown) => {
           if (latest.current === key) setError(errorMessage(failure));
@@ -267,15 +279,24 @@ function useSwap(
     },
     [tenantId, walletId],
   );
+  const refresh = (): void => {
+    if (body) quoteFor(body, true);
+  };
   const review = (): void => {
-    if (body) quoteFor(body);
+    if (!quote) {
+      refresh();
+      return;
+    }
+    // The quote asked while typing is shown in full as it is, unless too old to be placed.
+    if (tooOld(quote)) refresh();
+    else setQuote({ ...quote, reviewed: true });
   };
   // The quote is asked by itself once the amount stops changing; a failure waits for the next change.
   const waiting = mode === 'now' && bodyKey !== '' && quote === null && error === null;
   useEffect(() => {
     if (!waiting) return undefined;
     const timer = setTimeout(() => {
-      quoteFor(JSON.parse(bodyKey) as SwapQuoteBody);
+      quoteFor(JSON.parse(bodyKey) as SwapQuoteBody, false);
     }, QUOTE_PAUSE_MS);
     return () => {
       clearTimeout(timer);
@@ -290,8 +311,8 @@ function useSwap(
   const place = (): void => {
     if (!quote) return;
     // An old price is never accepted as it is: the quote is read again first.
-    if (quoteIsStale(quote.fetchedAt, Date.now())) {
-      review();
+    if (tooOld(quote)) {
+      refresh();
       setNotice('The quote was more than 30 seconds old: here is a fresh one. Check it and swap again.');
       return;
     }
@@ -317,6 +338,7 @@ function useSwap(
     pickSell,
     invert,
     review,
+    refresh,
     place,
   };
 }
@@ -336,7 +358,7 @@ const MODES: readonly { value: SwapMode; label: string }[] = [
   { value: 'stop', label: 'Stop loss' },
 ];
 
-/** The part of a swap done now: what the quote gives, the slippage and the quote read back. */
+/** The part of a swap done now: what the quote gives, the slippage and, once reviewed, the quote read back. */
 function NowFields({
   form,
   money,
@@ -363,8 +385,8 @@ function NowFields({
           form.change({ slippageBps });
         }}
       />
-      {quote && sell && buy ? (
-        <QuoteDetails quote={quote} sell={sell} buy={buy} money={money} onRefresh={form.review} />
+      {quote?.reviewed && sell && buy ? (
+        <QuoteDetails quote={quote} sell={sell} buy={buy} money={money} onRefresh={form.refresh} />
       ) : null}
       {form.notice ? <Alert tone="info">{form.notice}</Alert> : null}
       {blocked ? <Alert tone="warning">{blocked}</Alert> : null}
@@ -384,7 +406,7 @@ function submitOf(form: SwapState, order: OrderState): { label: string; busy: bo
   }
   const blocked = overLimit(form.quote);
   return {
-    label: form.quote ? 'Swap with passkey' : 'Review',
+    label: form.quote?.reviewed ? 'Swap with passkey' : 'Review',
     busy: form.busy,
     missing: form.ready.missing ?? (blocked === undefined ? undefined : 'Over the limit'),
   };
@@ -467,7 +489,7 @@ function SwapForm({ form, order, money }: Readonly<{ form: SwapState; order: Ord
       onSubmit={(event) => {
         event.preventDefault();
         if (form.mode !== 'now') order.submit();
-        else if (quote) form.place();
+        else if (quote?.reviewed) form.place();
         else form.review();
       }}
     >

@@ -180,9 +180,25 @@ function AccountTiles({
   );
 }
 
+/** ⋯ at the hero's top right: the wallet's own actions, for spot and perp alike. */
+function MenuButton({ onOpen }: Readonly<{ onOpen: () => void }>): JSX.Element {
+  return (
+    <button
+      type="button"
+      aria-label="Wallet actions"
+      title="Pause, edit, export, delete"
+      onClick={onOpen}
+      className="grid size-9 shrink-0 place-items-center rounded-full border border-white/10 bg-white/5 text-zinc-200 transition hover:bg-white/15"
+    >
+      <MoreIcon />
+    </button>
+  );
+}
+
 /**
  * Name, goal, the wallet's whole value (on chain and on the perp account), the day's change and the
  * profit, over a glow in the wallet's colours; under them its two accounts, which pick the section.
+ * The wallet's menu (pause, edit, export, delete) sits at its top right (3-10h).
  */
 function Hero({
   wallet,
@@ -191,6 +207,7 @@ function Hero({
   profit,
   money,
   tiles,
+  onMenu,
 }: Readonly<{
   wallet: ManagedWalletView;
   portfolio: PortfolioResponse | undefined;
@@ -200,6 +217,8 @@ function Hero({
   money: Money;
   /** The account tiles, for a wallet with a perp account. */
   tiles: ReactNode;
+  /** Opens the wallet's menu; absent for members who cannot manage it. */
+  onMenu: (() => void) | undefined;
 }>): JSX.Element {
   const [from, to] = avatarColors(avatarSeed(wallet));
   const networks = portfolio && tiles === null ? heldNetworks(portfolio) : [];
@@ -218,7 +237,7 @@ function Hero({
       <div className="relative space-y-4">
         <div className="flex items-center gap-3">
           <AgentAvatar seed={avatarSeed(wallet)} name={wallet.name} size="lg" />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-50">{wallet.name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <Badge>{goalLabel(wallet.goal)}</Badge>
@@ -226,6 +245,7 @@ function Hero({
               {wallet.pausedAt ? <Badge tone="warn">Paused</Badge> : <Badge tone="good">Running</Badge>}
             </div>
           </div>
+          {onMenu ? <MenuButton onOpen={onMenu} /> : null}
         </div>
         <div>
           <button
@@ -386,7 +406,7 @@ function Activity({ tenantId, walletId }: Readonly<{ tenantId: string; walletId:
   );
 }
 
-/** Pause, edit, export, delete: kept behind "More", away from Send and Receive. */
+/** Pause, edit, export, delete: the wallet's own actions, behind the hero's menu, away from the buttons. */
 function ManageSheet({
   wallet,
   status,
@@ -558,7 +578,7 @@ function OpenSheets({
   }
 }
 
-/** Send, Swap, Receive and More, under the hero while the spot section shows. */
+/** Send, Receive and Swap, under the hero while the spot section shows. */
 function SpotActions({
   wallet,
   status,
@@ -583,6 +603,13 @@ function SpotActions({
         }}
       />
       <ActionButton
+        label="Receive"
+        icon={<ReceiveIcon />}
+        onClick={() => {
+          onOpen('receive');
+        }}
+      />
+      <ActionButton
         label="Swap"
         icon={<SwapIcon />}
         disabled={swapBlocked !== undefined}
@@ -591,22 +618,6 @@ function SpotActions({
           onOpen('swap');
         }}
       />
-      <ActionButton
-        label="Receive"
-        icon={<ReceiveIcon />}
-        onClick={() => {
-          onOpen('receive');
-        }}
-      />
-      {status.canManage ? (
-        <ActionButton
-          label="More"
-          icon={<MoreIcon />}
-          onClick={() => {
-            onOpen('manage');
-          }}
-        />
-      ) : null}
     </div>
   );
 }
@@ -693,8 +704,8 @@ function usePerpHistory(tenantId: string, wallet: ManagedWalletView): ApiData<Tr
 
 /**
  * The page of one managed wallet (Agents): its whole value, the day's change and its profit, and
- * its two accounts (3-10d), Spot and Perp, which pick the section under them. Spot: Send, Swap,
- * Receive and More (pause, edit, export, delete), then in tabs what it holds, its transactions on
+ * its two accounts (3-10d), Spot and Perp, which pick the section under them, and the wallet's menu
+ * (pause, edit, export, delete). Spot: Send, Receive and Swap, then in tabs what it holds, its transactions on
  * chain, what was sent and swapped from here. Perp: its Hyperliquid account. The section chosen is
  * kept, both stay mounted once opened; the value over time comes last.
  */
@@ -775,6 +786,13 @@ export function AgentWallet({
               onPick={setSection}
             />
           )
+        }
+        onMenu={
+          status.canManage
+            ? () => {
+                setOpen('manage');
+              }
+            : undefined
         }
       />
       <KeptSection shown={section === 'spot'} visited={sections.has('spot')}>
