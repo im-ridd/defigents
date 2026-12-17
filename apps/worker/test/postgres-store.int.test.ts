@@ -56,6 +56,7 @@ describe('PostgresPortfolioStore', () => {
       wallet: { namespace: 'eip155', address: ADDRESS },
       chainsCheckedAt: undefined,
       managed: false,
+      managedWalletId: undefined,
       everHeld: false,
     });
     expect(await store.loadWallet({ tenantId: randomUUID(), walletId: ref.walletId })).toBeUndefined();

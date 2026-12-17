@@ -9,6 +9,7 @@ import { api } from '@/lib/api.ts';
 import type { Money } from '@/lib/money.tsx';
 import { useMoney } from '@/lib/money.tsx';
 import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
+import { withVenues } from '@/lib/wallet-value.ts';
 
 /** The portfolio of the wallets of Agents only (Agents 1b): kept apart from the total of the home. */
 export function useAgentsPortfolio(tenantId: string | undefined): ApiData<PortfolioResponse | undefined> {
@@ -20,12 +21,15 @@ export function useAgentsPortfolio(tenantId: string | undefined): ApiData<Portfo
   return useApiData(load, cacheKey('portfolio', tenantId, 'agents', false));
 }
 
-/** The change of the last 24 hours from price moves, up in green and down in red; nothing without one. */
+/**
+ * The change of the last 24 hours from price moves, up in green and down in red; nothing without
+ * one. Its share is of the whole value, venue accounts included (3-10f).
+ */
 export function DayChange({
   portfolio,
   money,
 }: Readonly<{ portfolio: PortfolioResponse; money: Money }>): JSX.Element | null {
-  const change = money.dayChange(portfolio.totalUsd, dayChangeUsd(portfolio.coins));
+  const change = money.dayChange(withVenues(portfolio), dayChangeUsd(portfolio.coins));
   if (change === null) return null;
   const pct = Math.round(change.pct * 100) / 100;
   const up = pct >= 0;
@@ -55,7 +59,7 @@ export function AgentsTile({ tenantId }: Readonly<{ tenantId: string }>): JSX.El
         <span className="text-xs text-zinc-500">Not in the total</span>
       </span>
       <span className="mt-1 block text-2xl font-semibold tracking-tight text-zinc-50 tabular-nums">
-        {data ? money.format(data.totalUsd) : '…'}
+        {data ? money.format(withVenues(data)) : '…'}
       </span>
       <span className="mt-1 flex min-h-5 items-center justify-between gap-3">
         <span className="text-sm">{data ? <DayChange portfolio={data} money={money} /> : null}</span>

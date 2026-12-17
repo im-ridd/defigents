@@ -1,4 +1,4 @@
-import type { AssetId, ChainId } from '@defigents/core';
+import type { AssetId, ChainId, VenueAccounts, VenueNetwork } from '@defigents/core';
 import {
   alertDelivered,
   createDatabase,
@@ -18,6 +18,7 @@ import { errorText, log } from './log.ts';
 import { PostgresPortfolioStore } from './postgres-store.ts';
 import { PostgresExchangeStore } from './exchange-store.ts';
 import { checkExchangeAccount, readExchangeWallet } from './jobs/exchange-jobs.ts';
+import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
 import type { WalletRef } from './store.ts';
 import {
   AGENTS_JOB,
@@ -49,6 +50,8 @@ import { postgresAirdropStore, postgresFactsStore, startAirdrops } from './airdr
 import { PostgresRewardStore } from './reward-store.ts';
 import { PostgresPointsStore } from './points-store.ts';
 import { PostgresVenueStore } from './venue-store.ts';
+import { PostgresVenueValueStore } from './venue-value-store.ts';
+import { recordVenueValue } from './jobs/venue-values.ts';
 import { buildServices, KNOWN_TOKENS_PER_CHAIN } from './services.ts';
 import { ValkeyQuotaStore } from './valkey-quota-store.ts';
 import { ValkeyRecallStore } from './valkey-recall-store.ts';
@@ -77,6 +80,21 @@ const TELEGRAM_POSITION_KEY = 'telegram:position';
 /** How often the facts about DeFi protocols are read again (block 3e-2): they change slowly. */
 const PROTOCOLS_INTERVAL_MS = 24 * 3_600_000;
 
+/** The managed wallets' venue account on the network in use (Agents 3-10f), valued at each snapshot. */
+function venueValuesOf(
+  accounts: readonly VenueAccounts[],
+  network: VenueNetwork,
+  store: PostgresVenueValueStore,
+): NonNullable<PortfolioServices['venueValues']> {
+  const account = accounts.find((a) => a.network === network);
+  if (!account) throw new Error(`no venue account adapter on ${network}`);
+  const deps = { accounts: account, store, clock: systemClock };
+  return {
+    record: ({ tenantId, managedWalletId, address }) =>
+      recordVenueValue({ tenantId, managedWalletId, venue: account.venue, network }, address, deps),
+  };
+}
+
 async function main(): Promise<void> {
   const config = loadConfig(process.env);
   const database = createDatabase({
@@ -102,6 +120,7 @@ async function main(): Promise<void> {
   const portfolioServices = {
     ...services,
     exchanges: { read: (ref: WalletRef) => readExchangeWallet(ref, exchangeDeps) },
+    venueValues: venueValuesOf(services.venueAccounts, config.venueNetwork, new PostgresVenueValueStore(database.db)),
   };
   const deps = {
     store,

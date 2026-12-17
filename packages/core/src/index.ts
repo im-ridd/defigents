@@ -596,6 +596,7 @@ export {
   type UnsignedVenueAction,
   type VenueAccountOverview,
   type VenueAccounts,
+  type VenueValuePoint,
   type VenueAccountState,
   type VenueAdapter,
   type VenueCancelRequest,

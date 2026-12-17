@@ -180,7 +180,9 @@ function byValueDesc<T extends { valueUsd: string | null }>(a: T, b: T): number 
  * Totals per chain and wallet, assets sorted by value. Spam never counts; spam and unpriced
  * tokens are also left out of the list unless asked.
  */
-export function valuePortfolio(input: ValuationInput): Omit<PortfolioResponse, 'asOf' | 'rates' | 'ratesDayAgo'> {
+export function valuePortfolio(
+  input: ValuationInput,
+): Omit<PortfolioResponse, 'asOf' | 'rates' | 'ratesDayAgo' | 'venues'> {
   const assets: AssetHolding[] = [];
   const byChain = new Map<string, DecimalString[]>();
   const byWallet = new Map<string, DecimalString[]>();

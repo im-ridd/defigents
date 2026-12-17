@@ -56,6 +56,7 @@ const CONFIG: WorkerConfig = {
   exchangeSealPrivateKey: undefined,
   telegramBotToken: undefined,
   appUrl: undefined,
+  venueNetwork: 'mainnet',
 };
 
 /** Alchemy (Portfolio and RPC) is down; Zerion answers from its recorded fixtures. */

@@ -1,7 +1,7 @@
 import type { VenuePositionView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import { steadyMinHeight } from './use-steady-height.ts';
-import { perpNote, perpValue, walletTotal } from './wallet-value.ts';
+import { perpNote, perpProfitUsd, perpValue, walletTotal, withVenues } from './wallet-value.ts';
 
 const position: VenuePositionView = {
   market: 'venue:hyperliquid/perp:BTC',
@@ -39,5 +39,30 @@ describe('wallet value', () => {
 describe('steady height', () => {
   it('keeps the tallest height seen, between a floor and a screen', () => {
     expect(steadyMinHeight(512.3)).toBe('max(20rem, min(513px, calc(100svh - 7rem)))');
+  });
+
+  it('adds the venue accounts to the value of the wallets of Agents (3-10f)', () => {
+    const at = '2026-12-16T22:00:00.000Z';
+    expect(withVenues({ totalUsd: '100.1', venues: [] })).toBe('100.1');
+    expect(
+      withVenues({
+        totalUsd: '100.1',
+        venues: [
+          { managedWalletId: 'a', venue: 'venue:hyperliquid', valueUsd: '20.2', at },
+          { managedWalletId: 'b', venue: 'venue:hyperliquid', valueUsd: '0.7', at },
+        ],
+      }),
+    ).toBe('121');
+  });
+
+  it('makes the perp profit of the closed positions and the open ones, once both are read', () => {
+    const history = {
+      data: { totals: { count: 1, wins: 1, pnl: '0.42', fees: '0.09', funding: '0', net: '0.33' } },
+      error: undefined,
+    };
+    const account = { data: { positions: [position] }, error: undefined };
+    expect(perpProfitUsd(history, account)).toBeCloseTo(0.75, 10);
+    expect(perpProfitUsd({ data: undefined, error: undefined }, account)).toBeUndefined();
+    expect(perpProfitUsd({ data: undefined, error: new Error('down') }, account)).toBeNull();
   });
 });

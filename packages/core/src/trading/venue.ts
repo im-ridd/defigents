@@ -215,11 +215,22 @@ export interface VenueAccountOverview {
   readonly tradingKeys: readonly VenueTradingKey[];
 }
 
+/** What an account was worth at one moment, in the quote currency: margin, open profit and spot. */
+export interface VenueValuePoint {
+  readonly at: Date;
+  readonly value: DecimalString;
+}
+
 /** The account side of a venue (Agents 3-5): reading it, and sending what the signer signed for it. */
 export interface VenueAccounts extends Provider {
   readonly venue: ChainId;
   readonly network: VenueNetwork;
   overview(account: string): Promise<VenueAccountOverview>;
+  /**
+   * The account's whole value over about the last month as the venue keeps it, oldest first (Agents
+   * 3-10f): the wallet's chart gets the time before its own hourly readings from here.
+   */
+  valueHistory(account: string): Promise<readonly VenueValuePoint[]>;
   /**
    * Sends a signed account action. A refusal is a `VenueRefusedError` (`rejected`, with the venue's
    * reason); an outage or a timeout is any other error, and then the outcome is unknown.

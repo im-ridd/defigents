@@ -8,9 +8,10 @@ import {
   type VenueAccountOverview,
   type VenueAccounts,
   type VenueNetwork,
+  type VenueValuePoint,
 } from '@defigents/core';
 import { positionsOf } from './adapters.ts';
-import type { HyperliquidApi, RawSpotState } from './api.ts';
+import type { HyperliquidApi, RawPortfolio, RawSpotState } from './api.ts';
 import type { HyperliquidExchange } from './exchange.ts';
 
 export interface HyperliquidVenueAccountsOptions {
@@ -26,6 +27,25 @@ const ZERO = decimal('0');
 
 function spotUsdc(state: RawSpotState): DecimalString {
   return state.balances.find((b) => b.coin === 'USDC')?.total ?? ZERO;
+}
+
+/** The venue's windows of the whole account (perp and spot), the finest first. */
+const VALUE_WINDOWS = ['day', 'week', 'month'] as const;
+
+/**
+ * The account's value over the month from the venue's three windows: each one only before the
+ * finer one starts, so the latest day keeps its finest points. Oldest first.
+ */
+export function valuePoints(raw: RawPortfolio): VenueValuePoint[] {
+  const points: VenueValuePoint[] = [];
+  let before = Number.POSITIVE_INFINITY;
+  for (const window of VALUE_WINDOWS) {
+    const history = raw.find(([name]) => name === window)?.[1].accountValueHistory ?? [];
+    const kept = history.filter(([time]) => time < before);
+    points.push(...kept.map(([time, value]) => ({ at: new Date(time), value })));
+    before = Math.min(before, ...history.map(([time]) => time));
+  }
+  return points.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
 /**
@@ -75,6 +95,10 @@ export class HyperliquidVenueAccounts implements VenueAccounts {
         validUntil: a.validUntil === undefined || a.validUntil === null ? null : new Date(a.validUntil),
       })),
     };
+  }
+
+  async valueHistory(account: string): Promise<readonly VenueValuePoint[]> {
+    return valuePoints(await this.#api.portfolio(account.toLowerCase()));
   }
 
   async submitAccountAction(signed: SignedAccountAction): Promise<void> {

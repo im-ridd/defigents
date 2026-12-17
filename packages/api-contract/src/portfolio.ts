@@ -170,6 +170,11 @@ export const portfolioResponse = z.object({
   coins: z.array(coinHolding),
   /** Native coins held but not priced yet: listed, not counted in the total. */
   unpriced: z.number().int().nonnegative(),
+  /**
+   * The venue accounts of the managed wallets in view (Agents 3-10f), at their latest hourly reading:
+   * margin, open profit and spot quote. Not in `totalUsd`, which counts the wallets' own holdings.
+   */
+  venues: z.array(z.object({ managedWalletId: uuid, venue: z.string(), valueUsd: decimalString, at: isoDate })),
   /** Assets left out of the list by default (listed with `includeHidden`), never counted in the total. */
   hidden: z.object({
     spam: z.number().int().nonnegative(),
@@ -188,7 +193,10 @@ export type HistoryQuery = z.input<typeof historyQuery>;
 
 export const historyResponse = z.object({
   range: historyRange,
-  /** Each point with the rates of its moment (carried forward; null before the first one known). */
+  /**
+   * Each point with the rates of its moment (carried forward; null before the first one known). For
+   * a managed wallet or the wallets of Agents, `totalUsd` includes their venue accounts (Agents 3-10f).
+   */
   points: z.array(z.object({ ts: isoDate, totalUsd: decimalString, rates: exchangeRates })),
   /** Values before the wallets were added are rebuilt from their transaction history (block 4d). */
   rebuilt: z.object({

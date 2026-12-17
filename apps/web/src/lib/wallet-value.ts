@@ -1,4 +1,5 @@
-import type { VenueAccountResponse } from '@defigents/api-contract';
+import type { PortfolioResponse, TradeHistoryResponse, VenueAccountResponse } from '@defigents/api-contract';
+import { sumDecimals } from './agents.ts';
 import { totalPnl } from './position.ts';
 
 /**
@@ -31,4 +32,27 @@ export function perpNote(account: Pick<VenueAccountResponse, 'equity' | 'spotUsd
   if (perpValue(account) <= 0) return { text: 'Not funded yet', pnl: null };
   if (account.trading !== 'enabled') return { text: 'Trading off', pnl: null };
   return { text: 'No positions', pnl: null };
+}
+
+/**
+ * The perp account's profit in dollars (3-10f): what the closed positions made after fees and
+ * funding, plus the PnL of those still open. Undefined while either is read; null without them.
+ */
+export function perpProfitUsd(
+  history: ApiDataLike<Pick<TradeHistoryResponse, 'totals'>>,
+  account: ApiDataLike<Pick<VenueAccountResponse, 'positions'>>,
+): number | null | undefined {
+  if (history.data && account.data) return Number(history.data.totals.net) + totalPnl(account.data.positions);
+  return history.error === undefined && account.error === undefined ? undefined : null;
+}
+
+/** What `perpProfitUsd` needs of a loaded answer. */
+interface ApiDataLike<T> {
+  readonly data: T | undefined;
+  readonly error: unknown;
+}
+
+/** The whole value of the wallets in view with their venue accounts (3-10f), in dollars. */
+export function withVenues(portfolio: Pick<PortfolioResponse, 'totalUsd' | 'venues'>): string {
+  return sumDecimals([portfolio.totalUsd, ...portfolio.venues.map((v) => v.valueUsd)]);
 }

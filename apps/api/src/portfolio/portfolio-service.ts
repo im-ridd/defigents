@@ -29,6 +29,8 @@ import { POWER_UNITS } from './power-units.ts';
 import { toCandles, withReadings } from './price-candles.ts';
 import { rateSeries, ratesOf } from './rates.ts';
 import { isSpam, valueHistory, valuePortfolio } from './valuation.ts';
+import type { VenueValuesRepository } from './venue-values-repository.ts';
+import { addVenueValues } from './venue-values.ts';
 import type { WalletLookups } from './wallet-lookups.ts';
 import type { WalletRepository, WalletRow } from './wallet-repository.ts';
 import { requireWallet, type WalletScope } from './wallet-scope.ts';
@@ -106,6 +108,8 @@ export interface PortfolioServiceDeps {
   /** Name resolution and Steem/Hive account checks, answered by the worker (ADR 0016). */
   lookups: WalletLookups;
   policy: SessionPolicy;
+  /** The managed wallets' venue accounts (Agents 3-10f); without it, none. */
+  venues?: Pick<VenueValuesRepository, 'latest' | 'between'>;
   now?: () => Date;
 }
 
@@ -271,12 +275,13 @@ export class PortfolioService {
     });
     const withReferences = [...new Set([...assetIds, ...REFERENCE_ASSETS])];
     const dayAgo = new Date(this.#now().getTime() - DAY_MS);
-    const [prices, readingsDayAgo, candlesDayAgo, meta, chainNames] = await Promise.all([
+    const [prices, readingsDayAgo, candlesDayAgo, meta, chainNames, venues] = await Promise.all([
       repo.latestPrices([...new Set([...withReferences, ...natives])]),
       repo.pricesAt(withReferences, dayAgo, DAY_AGO_TOLERANCE_MS),
       repo.candleOpensAt(withReferences, new Date(Math.floor(dayAgo.getTime() / HOUR) * HOUR)),
       repo.assetMeta(assetIds),
       repo.chainNames(),
+      this.#deps.venues?.latest(ctx, options.scope) ?? [],
     ]);
     // The price a day ago from the exchange's or the feed's hourly candles, like the 24h change of
     // the markets; our own readings only for assets without them.
@@ -296,6 +301,12 @@ export class PortfolioService {
       asOf: asOf?.toISOString() ?? null,
       rates: ratesOf(prices),
       ratesDayAgo: ratesOf(pricesDayAgo),
+      venues: venues.map((v) => ({
+        managedWalletId: v.managedWalletId,
+        venue: v.venue,
+        valueUsd: v.value,
+        at: v.at.toISOString(),
+      })),
     };
   }
 
@@ -306,9 +317,10 @@ export class PortfolioService {
     const to = this.#now();
     const spec = range === 'all' ? allRange(await this.#deps.portfolio.firstActivity(ctx, scope), to) : RANGES[range];
     const { buckets, window, index, at } = chartWindow(spec, to);
-    const [{ states }, past] = await Promise.all([
+    const [{ states }, past, venues] = await Promise.all([
       this.#deps.portfolio.history(ctx, window, scope),
       this.#deps.portfolio.past(ctx, window, scope),
+      this.#deps.venues?.between(ctx, scope, window.from, to) ?? [],
     ]);
     const assetIds = [
       ...new Set([
@@ -337,7 +349,7 @@ export class PortfolioService {
       flows: keep(past.flows),
     };
     const rebuilt = pastValue({ past: kept, index, decimals, spam, latestPrices });
-    const points = valueHistory({
+    const held = valueHistory({
       buckets,
       states: [
         ...rebuilt.states,
@@ -349,6 +361,12 @@ export class PortfolioService {
       prices: bucketed.filter((p) => valued.has(p.assetId)),
       spam,
     });
+    // A managed wallet's venue accounts count in its chart (Agents 3-10f).
+    const points = addVenueValues(
+      held,
+      buckets.map((_, i) => Date.parse(at(i))),
+      venues,
+    );
     const rates = rateSeries(
       bucketed.filter((p) => REFERENCE_SET.has(p.assetId)),
       points.map((p) => p.index),

@@ -51,7 +51,14 @@ class MemoryStore implements PortfolioStore {
   toPrice: AssetId[] = [];
 
   constructor(checkedAt: Date | undefined) {
-    this.record = { ref: REF, wallet: WALLET, chainsCheckedAt: checkedAt, managed: false, everHeld: false };
+    this.record = {
+      ref: REF,
+      wallet: WALLET,
+      chainsCheckedAt: checkedAt,
+      managed: false,
+      managedWalletId: undefined,
+      everHeld: false,
+    };
   }
 
   get active(): { chainId: ChainId; source: string }[] {
@@ -257,9 +264,47 @@ describe('snapshotWallet', () => {
     expect(store.active.length).toBeGreaterThan(0);
     clock.advance(3_600_000);
     expect((await snapshotWallet(REF, deps)).discovered).toBe(false);
-    store.record = { ref: REF, wallet: WALLET, chainsCheckedAt: new Date(clock.now()), managed: true, everHeld: true };
+    store.record = {
+      ref: REF,
+      wallet: WALLET,
+      chainsCheckedAt: new Date(clock.now()),
+      managed: true,
+      managedWalletId: 'mw-1',
+      everHeld: true,
+    };
     clock.advance(60_000);
     expect((await snapshotWallet(REF, deps)).discovered).toBe(true);
+  });
+
+  it('values the venue account of a wallet of Agents at each snapshot, and a failure there fails nothing', async () => {
+    const clock = new ManualClock();
+    const store = new MemoryStore(undefined);
+    const { services } = fakeServices(clock);
+    const asked: string[] = [];
+    let fail = false;
+    const venueValues = {
+      record: (wallet: { tenantId: string; managedWalletId: string; address: string }) => {
+        asked.push(`${wallet.managedWalletId} ${wallet.address}`);
+        return fail ? Promise.reject(new Error('venue down')) : Promise.resolve('recorded');
+      },
+    };
+    const deps = { store, services: { ...services, venueValues }, clock, discoveryIntervalMs: DAY };
+    await snapshotWallet(REF, deps);
+    expect(asked).toEqual([]);
+    store.record = {
+      ref: REF,
+      wallet: WALLET,
+      chainsCheckedAt: undefined,
+      managed: true,
+      managedWalletId: 'mw-1',
+      everHeld: true,
+    };
+    await snapshotWallet(REF, deps);
+    expect(asked).toEqual([`mw-1 ${WALLET.address}`]);
+    fail = true;
+    const before = store.snapshots.length;
+    expect((await snapshotWallet(REF, deps)).status).toBe('done');
+    expect(store.snapshots).toHaveLength(before + 1);
   });
 
   it('a chain reached only by scam airdrops is not active; an emptied one turns dormant until funds return', async () => {

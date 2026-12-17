@@ -68,6 +68,7 @@ export {
   tradeMandates,
   tradeOrders,
   tradePositions,
+  venueAccountValues,
   venueKeys,
   venueNonces,
   venueSignatures,

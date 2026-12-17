@@ -251,6 +251,14 @@ export function describeVenueAccountsContract(name: string, contract: VenueAccou
       for (const key of overview.tradingKeys) expect(key.address).toBe(key.address.toLowerCase());
     });
 
+    it("reads the account's value over time, oldest first, with exact amounts", async () => {
+      const points = await accounts(contract.account.fetch).valueHistory(contract.account.address);
+      expect(points.length).toBeGreaterThan(0);
+      for (const point of points) expect(point.value).toMatch(DECIMAL);
+      const times = points.map((p) => p.at.getTime());
+      expect(times).toEqual([...times].sort((a, b) => a - b));
+    });
+
     it('sends an accepted action and says when the venue refuses one', async () => {
       await expect(accounts(contract.accepted.fetch).submitAccountAction(contract.accepted.signed)).resolves.toBe(
         undefined,

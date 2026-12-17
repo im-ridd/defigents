@@ -26,6 +26,13 @@ describe('worker config', () => {
     expect(config.keys.zerion).toBe('k');
   });
 
+  it('reads the venues on mainnet unless testnet is asked, never in production (Agents 3-10f)', () => {
+    expect(loadConfig(BASE).venueNetwork).toBe('mainnet');
+    expect(loadConfig({ ...BASE, SIGNER_VENUE_NETWORK: '' }).venueNetwork).toBe('mainnet');
+    expect(loadConfig({ ...BASE, SIGNER_VENUE_NETWORK: 'testnet' }).venueNetwork).toBe('testnet');
+    expect(() => loadConfig({ ...BASE, SIGNER_VENUE_NETWORK: 'testnet', NODE_ENV: 'production' })).toThrow(ConfigError);
+  });
+
   it('accepts own Steem/Hive nodes and refuses invalid URLs', () => {
     expect(loadConfig({ ...BASE, STEEM_NODE_URL: 'https://steem.example.test', HIVE_NODE_URL: '' }).nodes).toEqual({
       steem: 'https://steem.example.test',

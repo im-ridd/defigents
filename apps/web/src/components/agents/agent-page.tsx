@@ -7,6 +7,7 @@ import type {
   ManagedWalletView,
   MeasuresView,
   PortfolioResponse,
+  TradeHistoryResponse,
   VenueAccountResponse,
   WalletSummary,
 } from '@defigents/api-contract';
@@ -29,7 +30,7 @@ import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { inCurrency, signed, tone } from '@/lib/pnl.ts';
 import { useChoicePreference } from '@/lib/preferences.ts';
 import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
-import { perpNote, perpValue, walletTotal } from '@/lib/wallet-value.ts';
+import { perpNote, perpProfitUsd, perpValue, walletTotal } from '@/lib/wallet-value.ts';
 import { PerpSection } from './hyperliquid.tsx';
 import { AgentsLog } from './log.tsx';
 import {
@@ -73,6 +74,20 @@ function profitOf(pnl: Readonly<{ unrealized: MeasuresView; realized: MeasuresVi
   const held = inCurrency(pnl.unrealized, money);
   const sold = inCurrency(pnl.realized, money);
   return held === null || sold === null ? null : held + sold;
+}
+
+/**
+ * The wallet's profit: on chain, plus the perp account's once read (3-10f); a perp account that
+ * cannot be read leaves the profit on chain.
+ */
+function walletProfit(
+  spot: number | null | undefined,
+  perpUsd: number | null | undefined,
+  money: Money,
+): number | null | undefined {
+  if (spot === undefined || perpUsd === undefined) return undefined;
+  if (spot === null || perpUsd === null) return spot;
+  return spot + money.convert(String(perpUsd));
 }
 
 /** One of the wallet's two accounts in the hero: tapping it shows its section. */
@@ -665,6 +680,17 @@ function usePerpAccount(tenantId: string, wallet: ManagedWalletView): ApiData<Ve
   return hasPerp ? account : null;
 }
 
+/** The closed positions of the perp account, shared with its History tab (null without one). */
+function usePerpHistory(tenantId: string, wallet: ManagedWalletView): ApiData<TradeHistoryResponse> | null {
+  const hasPerp = wallet.evmAddress !== null;
+  const load = useCallback(
+    () => (hasPerp ? api.hyperliquidHistory(tenantId, wallet.id) : Promise.reject(new Error('No EVM address'))),
+    [tenantId, wallet.id, hasPerp],
+  );
+  const history = useApiData(load, hasPerp ? cacheKey('hyperliquid-history', tenantId, wallet.id) : undefined);
+  return hasPerp ? history : null;
+}
+
 /**
  * The page of one managed wallet (Agents): its whole value, the day's change and its profit, and
  * its two accounts (3-10d), Spot and Perp, which pick the section under them. Spot: Send, Swap,
@@ -692,6 +718,7 @@ export function AgentWallet({
   const [tab, setTab] = useState<Tab>('holdings');
   const [chosen, setSection] = useChoicePreference<Section>('agents-wallet-section', SECTION_KEYS, 'spot');
   const perpAccount = usePerpAccount(tenantId, wallet);
+  const perpHistory = usePerpHistory(tenantId, wallet);
   // A wallet without an EVM address has no Hyperliquid account: only its spot side.
   const section: Section = perpAccount === null ? 'spot' : chosen;
   const sections = useVisited(section, SECTION_KEYS);
@@ -719,7 +746,8 @@ export function AgentWallet({
         setError(errorMessage(failure));
       });
   };
-  const profit = pnl.data ? profitOf(pnl.data.total, money) : undefined;
+  const perpProfit = perpAccount === null || perpHistory === null ? null : perpProfitUsd(perpHistory, perpAccount);
+  const profit = walletProfit(pnl.data ? profitOf(pnl.data.total, money) : undefined, perpProfit, money);
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <Link href="/agents?tab=wallets" className="inline-flex text-sm text-zinc-400 hover:text-zinc-100">

@@ -137,6 +137,7 @@ describe('snapshot of a wallet', () => {
             wallet: { namespace: 'eip155', address: '0x0000000000000000000000000000000000000001' },
             chainsCheckedAt: new Date(Date.UTC(2026, 11, 5, 11)),
             managed: false,
+            managedWalletId: undefined,
             everHeld: true,
           }),
         activeChains: () => Promise.resolve(['eip155:1']),

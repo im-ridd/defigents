@@ -883,6 +883,20 @@
       "when": 1797451462574,
       "tag": "0125_swap_triggers_security",
       "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1797465288679,
+      "tag": "0126_venue_account_values",
+      "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1797465299008,
+      "tag": "0127_venue_account_values_security",
+      "breakpoints": true
     }
   ]
 }

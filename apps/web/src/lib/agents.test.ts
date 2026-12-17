@@ -118,15 +118,19 @@ describe('values of the wallets of Agents (1b)', () => {
       { walletId: 'b', label: 'w', valueUsd: '4.5' },
       { walletId: 'c', label: 'w', valueUsd: '1000' },
     ];
-    const values = managedValues(byWallet, wallets);
+    // The perp account counts in its wallet (3-10f).
+    const venues: PortfolioResponse['venues'] = [
+      { managedWalletId: 'm1', venue: 'venue:hyperliquid', valueUsd: '20.25', at: '2026-12-16T22:00:00.000Z' },
+    ];
+    const values = managedValues({ byWallet, venues }, wallets);
     expect(values).toEqual(
       new Map([
-        ['m1', '15'],
+        ['m1', '35.25'],
         ['m2', '0'],
       ]),
     );
     expect(goalCounts([trading, airdrops], values).map((g) => [g.goal, g.valueUsd])).toEqual([
-      ['trading', '15'],
+      ['trading', '35.25'],
       ['airdrops', '0'],
     ]);
   });

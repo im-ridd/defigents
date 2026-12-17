@@ -60,6 +60,9 @@ const envSchema = z.object({
   TELEGRAM_BOT_TOKEN: optionalKey,
   /** The app's public origin, for the link under each alert; without it the alerts carry no link. */
   WEB_ORIGIN: optionalKey.pipe(z.url().optional()),
+  /** The venues' network of the managed wallets, as for the signer and the API (ADR 0042). */
+  SIGNER_VENUE_NETWORK: z.enum(['mainnet', 'testnet', '']).optional(),
+  NODE_ENV: z.string().optional(),
 });
 
 export interface ProviderKeys {
@@ -103,6 +106,8 @@ export interface WorkerConfig {
   telegramBotToken: string | undefined;
   /** The app's origin, without a trailing slash. */
   appUrl: string | undefined;
+  /** Where the managed wallets' venue accounts live: their values are read there (Agents 3-10f). */
+  venueNetwork: 'mainnet' | 'testnet';
 }
 
 export class ConfigError extends Error {}
@@ -115,6 +120,12 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
     throw new ConfigError(`configurazione del worker non valida (vedi .env.example): ${problems.join('; ')}`);
   }
   const e = parsed.data;
+  const venueNetwork = e.SIGNER_VENUE_NETWORK === 'testnet' ? 'testnet' : 'mainnet';
+  if (venueNetwork === 'testnet' && e.NODE_ENV === 'production') {
+    throw new ConfigError(
+      'invalid worker configuration (see .env.example): SIGNER_VENUE_NETWORK=testnet is for development',
+    );
+  }
   return {
     databaseUrl: e.APP_DATABASE_URL,
     valkeyUrl: e.VALKEY_URL,
@@ -144,5 +155,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
     exchangeSealPrivateKey: e.EXCHANGE_SEAL_PRIVATE_KEY,
     telegramBotToken: e.TELEGRAM_BOT_TOKEN,
     appUrl: e.WEB_ORIGIN === undefined ? undefined : new URL(e.WEB_ORIGIN).origin,
+    venueNetwork,
   };
 }

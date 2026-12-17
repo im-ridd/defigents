@@ -35,6 +35,8 @@ export interface PortfolioServices {
   coins?: CoinDescriber;
   /** Exchange accounts (Fase 8a): read with the account's own key, not through the routers. */
   exchanges?: { read(ref: WalletRef): Promise<{ report: RoutedBalanceReport; positions: Position[] }> };
+  /** The venue account of a managed wallet (Agents 3-10f): its value counts in the wallet's. */
+  venueValues?: { record(wallet: { tenantId: string; managedWalletId: string; address: string }): Promise<unknown> };
 }
 
 export interface JobDependencies {
@@ -131,6 +133,24 @@ async function snapshotPositions(
   }
 }
 
+/**
+ * The value of a managed EVM wallet's venue account (Agents 3-10f). A failure is logged: it never
+ * fails the balance snapshot.
+ */
+async function snapshotVenueValue(record: WalletRecord, deps: JobDependencies): Promise<void> {
+  const venueValues = deps.services.venueValues;
+  if (!venueValues || record.managedWalletId === undefined || record.wallet.namespace !== 'eip155') return;
+  try {
+    await venueValues.record({
+      tenantId: record.ref.tenantId,
+      managedWalletId: record.managedWalletId,
+      address: record.wallet.address,
+    });
+  } catch (error) {
+    log.warn('venue account value not read', { walletId: record.ref.walletId, error: errorText(error) });
+  }
+}
+
 /** An exchange account's wallet (Fase 8a): its holdings as one snapshot, its Earn as positions. */
 async function snapshotExchange(record: WalletRecord, deps: JobDependencies): Promise<SnapshotSummary> {
   const exchanges = deps.services.exchanges;
@@ -216,6 +236,7 @@ export async function snapshotWallet(
     sources: report.sources,
   });
   await snapshotPositions(record, report.covered, deps);
+  await snapshotVenueValue(record, deps);
   return {
     status: 'done',
     discovered,

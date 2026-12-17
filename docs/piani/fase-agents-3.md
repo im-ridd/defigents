@@ -356,9 +356,16 @@
         lordo e netto, ROE, durata, come si è chiusa: TP, stop, trailing, Flatten, guardia, Close, liquidazione);
         API `GET /venues/hyperliquid/history`; tab History con un riepilogo (PnL realizzato, operazioni, quante
         in guadagno) e una card per posizione chiusa. Gli ordini passati restano nella tab Orders.
-      - **3-10f — Valore del conto perp nel wallet.** Tabella dei valori del conto (ogni ora, più la lettura dello
-        storico di Hyperliquid alla prima volta), job del worker, totale del portafoglio e grafico che la
-        includono per i wallet di Agents (anche nella panoramica di Agents e in Home), profitto con il PnL perp.
+      - ✅ **3-10f — Valore del conto perp nel wallet** (2026-12-17, non ancora in produzione). Tabella
+        `venue_account_values` (del tenant, RLS forzata): a ogni snapshot di un wallet di Agents con indirizzo
+        EVM il worker legge il conto (margine con PnL aperto + USDC spot) e lo salva sotto l'ora corrente; alla
+        prima lettura di un conto con fondi aggiunge lo storico del mese da `portfolio` di Hyperliquid. Un conto
+        mai finanziato non scrive nulla. Il worker legge la rete da `SIGNER_VENUE_NETWORK` come signer e API.
+        L'API dà `venues` (ultimo valore di ogni conto) nel portafoglio di un wallet di Agents e del gruppo
+        `agents`, senza toccare `totalUsd` (le sole monete on chain); il grafico di quegli ambiti somma i
+        conti, ognuno col suo ultimo valore a fine intervallo. Web: totale e valore per wallet nella
+        panoramica di Agents e nel riquadro di Home con il conto perp; profitto dell'hero = on chain + netto
+        delle posizioni chiuse + PnL aperto.
       - **3-10g — Swap e fondi.** Preventivo chiesto da solo mentre si scrive l'importo (dopo una breve pausa),
         pulsante ⇅ che inverte le due monete; verifica dei fondi visibile, col pulsante spento e il motivo, in
         swap e ordini (importo e moneta per il gas della rete), Send (importo e commissione), Trade (margine

@@ -19,6 +19,8 @@ export interface WalletRecord {
   readonly chainsCheckedAt: Date | undefined;
   /** Read for a managed wallet of Agents (ADR 0039): its funds move between networks. */
   readonly managed: boolean;
+  /** The managed wallet behind it, for a wallet of Agents. */
+  readonly managedWalletId: string | undefined;
   /** Some discovery found holdings on a chain once (active or dormant now): not a brand new wallet. */
   readonly everHeld: boolean;
 }

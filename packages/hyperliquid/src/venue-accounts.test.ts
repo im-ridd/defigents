@@ -15,9 +15,18 @@ import { HLP_STRATEGY, UNSIGNED_WITHDRAWAL } from './test-addresses.ts';
 import { HyperliquidVenueAccounts } from './venue-accounts.ts';
 import { HYPERLIQUID_WEIGHT_PER_MINUTE, WeightBudget } from './weight.ts';
 
-const fixture = parsePreciseJson(
-  readFileSync(resolve(import.meta.dirname, '../fixtures/hyperliquid-venue.json'), 'utf8'),
-) as { exchanges: RecordedExchange[] };
+function exchangesOf(file: string): RecordedExchange[] {
+  const fixture = parsePreciseJson(readFileSync(resolve(import.meta.dirname, '../fixtures', file), 'utf8')) as {
+    exchanges: RecordedExchange[];
+  };
+  return fixture.exchanges;
+}
+
+/** The account side recorded for 3-5, and the same account's portfolio recorded for the traders' curves. */
+const PORTFOLIO = exchangesOf('hyperliquid-account.json').filter(
+  (e) => (e.request.body as { type?: string } | undefined)?.type === 'portfolio',
+);
+const fixture = { exchanges: [...exchangesOf('hyperliquid-venue.json'), ...PORTFOLIO] };
 
 const EXCHANGE = 'https://api.hyperliquid-testnet.xyz/exchange';
 const ACCEPTED = { ...UNSIGNED_WITHDRAWAL, nonce: UNSIGNED_WITHDRAWAL.nonce + 1 };
@@ -73,6 +82,19 @@ describe('HyperliquidVenueAccounts', () => {
     expect(overview.spotQuote).toBe('0');
     expect(overview.positions).toHaveLength(10);
     expect(overview.tradingKeys).toEqual([]);
+  });
+
+  it("reads the account's value over the month, the finest window where windows overlap", async () => {
+    const points = await accounts(recorded, new ManualClock()).valueHistory(HLP_STRATEGY);
+    const raw = PORTFOLIO[0]?.response.body as [string, { accountValueHistory: [number, string][] }][];
+    const windows = new Map(raw.map(([name, entry]) => [name, entry.accountValueHistory]));
+    const dayStart = windows.get('day')?.[0]?.[0] ?? 0;
+    const weekStart = windows.get('week')?.[0]?.[0] ?? 0;
+    expect(points[0]?.at.getTime()).toBe(windows.get('month')?.[0]?.[0]);
+    expect(points.at(-1)?.value).toBe(windows.get('day')?.at(-1)?.[1]);
+    expect(points.filter((p) => p.at.getTime() >= dayStart)).toHaveLength(windows.get('day')?.length ?? -1);
+    const weekly = windows.get('week')?.filter(([time]) => time < dayStart).length ?? -1;
+    expect(points.filter((p) => p.at.getTime() >= weekStart && p.at.getTime() < dayStart)).toHaveLength(weekly);
   });
 
   it('keeps the venue expiry of an API wallet and lowercases its address', async () => {

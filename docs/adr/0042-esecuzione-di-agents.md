@@ -250,7 +250,8 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
   trading è attivo solo se Hyperliquid elenca proprio quell'indirizzo fra gli API wallet del conto, non scaduto.
   Nessuna tabella nuova: una chiave rinnovata ma non approvata (invio fallito) si vede subito come "non attivo".
 - **La rete la decide una sola variabile**, `SIGNER_VENUE_NETWORK`, letta da signer e API; il worker serve
-  entrambe le reti e usa quella scritta nel job.
+  entrambe le reti e usa quella scritta nel job. Dal 3-10f la legge anche il worker, solo per il valore orario
+  dei conti dei wallet di Agents (`venue_account_values`), che non ha un job dell'API a dirgli la rete.
 - **Deposito = invio di USDC su Arbitrum al bridge** con il flusso degli invii di Agents 2 (costruisce e simula il
   worker, firma il signer sulla rotta `venue-deposit`, che accetta solo USDC verso il bridge da 5 USDC). Solo
   mainnet: sulla testnet si usa il faucet.

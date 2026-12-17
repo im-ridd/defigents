@@ -105,6 +105,7 @@ export class PostgresPortfolioStore implements PortfolioStore {
       wallet: walletAddress(row.namespace, row.address),
       chainsCheckedAt: row.chainsCheckedAt ?? undefined,
       managed: row.managedWalletId !== null,
+      managedWalletId: row.managedWalletId ?? undefined,
       everHeld: row.everHeld,
     };
   }

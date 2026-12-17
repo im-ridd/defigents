@@ -84,7 +84,7 @@ function Agents(): JSX.Element {
       </Page>
     );
   }
-  const values = portfolio.data && read.data ? managedValues(portfolio.data.byWallet, read.data.wallets) : undefined;
+  const values = portfolio.data && read.data ? managedValues(portfolio.data, read.data.wallets) : undefined;
   const readWallets = readWalletsOf(read.data?.wallets ?? []);
   return (
     <Page title={TITLE} width="wide" description={DESCRIPTION}>

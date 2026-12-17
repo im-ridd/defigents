@@ -93,6 +93,7 @@ function deps(provider: HistoryProvider, balanceReaders: NativeBalanceReader[] =
           wallet: walletAddress('eip155', ADDRESS),
           chainsCheckedAt: undefined,
           managed: false,
+          managedWalletId: undefined,
           everHeld: true,
         }),
       saveAssets: (assets) => {

@@ -2,6 +2,7 @@ import type {
   AgentsStatusResponse,
   CreatedManagedWalletResponse,
   CreateInviteResponse,
+  HistoryResponse,
   ManagedWalletsResponse,
   ManagedWalletView,
   OperatorSignerResponse,
@@ -519,6 +520,48 @@ describe('the portfolio apart from the wallets of Agents (1b-2)', () => {
     expect(errorCode(await alice.client.patch(wallet, { label: 'Renamed here' }))).toBe('WALLET_STATE');
     expect(errorCode(await alice.client.delete(wallet))).toBe('WALLET_STATE');
     expect(errorCode(await alice.client.get(`/api/tenants/${tenant}/portfolio?group=other`))).toBe('INVALID_INPUT');
+  });
+
+  it('lists the venue accounts of the wallets of Agents apart, and counts them in their chart (Agents 3-10f)', async () => {
+    const active = await confirmedWallet('Perp');
+    const owner = inject('ownerUrl');
+    const hour = Math.floor(Date.now() / 3_600_000) * 3_600_000;
+    const reading = async (network: string, at: number, value: string): Promise<void> => {
+      await queryAsOwner(
+        owner,
+        `INSERT INTO venue_account_values (tenant_id, managed_wallet_id, venue, network, at, value)
+         VALUES ($1, $2, 'venue:hyperliquid', $3, $4, $5)`,
+        [tenant, active.id, network, new Date(at).toISOString(), value],
+      );
+    };
+    // Before the chart's day, inside it, and now; the testnet one is not this API's network.
+    await reading('mainnet', hour - 30 * 3_600_000, '40');
+    await reading('mainnet', hour - 5 * 3_600_000, '55.5');
+    await reading('mainnet', hour, '61.25');
+    await reading('testnet', hour, '1000');
+
+    const own = await portfolio(`?managedWalletId=${active.id}`);
+    expect(own.venues).toEqual([
+      {
+        managedWalletId: active.id,
+        venue: 'venue:hyperliquid',
+        valueUsd: '61.25',
+        at: new Date(hour).toISOString(),
+      },
+    ]);
+    expect(own.totalUsd).toBe('0');
+    expect((await portfolio('?group=agents')).venues.map((v) => v.managedWalletId)).toContain(active.id);
+    expect((await portfolio('')).venues).toEqual([]);
+
+    const history = await alice.client.get(
+      `/api/tenants/${tenant}/portfolio/history?managedWalletId=${active.id}&range=1d`,
+    );
+    expectOk(history);
+    const points = (history.body as HistoryResponse).points;
+    const valueAt = (ms: number): string | undefined => points.findLast((p) => Date.parse(p.ts) <= ms)?.totalUsd;
+    expect(points.at(-1)?.totalUsd).toBe('61.25');
+    expect(valueAt(hour - 5 * 3_600_000)).toBe('55.5');
+    expect(valueAt(hour - 6 * 3_600_000)).toBe('40');
   });
 });
 

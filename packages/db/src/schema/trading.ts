@@ -392,6 +392,34 @@ export const tradeFunding = pgTable(
 );
 
 /**
+ * What a managed wallet's account on a venue was worth (Agents 3-10f): margin with open profit plus
+ * the quote currency on its spot side, in the quote currency. One row an hour from the worker's
+ * snapshot, the venue's own history at the first reading: the wallet's value over time includes it.
+ */
+export const venueAccountValues = pgTable(
+  'venue_account_values',
+  {
+    tenantId: uuid('tenant_id').notNull(),
+    walletId: uuid('managed_wallet_id').notNull(),
+    venue: text('venue').notNull(),
+    network: text('network').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    value: numeric('value', { precision: 38, scale: 18 }).notNull(),
+  },
+  (t) => [
+    primaryKey({ name: 'venue_account_values_pkey', columns: [t.walletId, t.venue, t.network, t.at] }),
+    foreignKey({
+      name: 'venue_account_values_wallet_fk',
+      columns: [t.tenantId, t.walletId],
+      foreignColumns: [managedWallets.tenantId, managedWallets.id],
+    }).onDelete('cascade'),
+    index('venue_account_values_tenant_idx').on(t.tenantId, t.walletId, t.at),
+    check('venue_account_values_network', sql`${t.network} IN ('mainnet', 'testnet')`),
+    check('venue_account_values_value', sql`${t.value} >= 0`),
+  ],
+);
+
+/**
  * What the engine noticed and did not just apply (ADR 0042: every difference stays recorded): an
  * order or a fill that is not ours, an order the venue saw differently, a risk refusal.
  */

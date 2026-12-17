@@ -8,6 +8,7 @@ import { api } from '@/lib/api.ts';
 import { formatDateTime } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
+import { withVenues } from '@/lib/wallet-value.ts';
 import { ConfirmButton } from './emergency.tsx';
 import { SignerNotice } from './parts.tsx';
 import { DayChange } from './values.tsx';
@@ -124,7 +125,7 @@ export function AgentsOverview({
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         <Stat
           label="Value"
-          value={portfolio ? money.format(portfolio.totalUsd) : '…'}
+          value={portfolio ? money.format(withVenues(portfolio)) : '…'}
           hint={portfolio ? <DayChange portfolio={portfolio} money={money} /> : null}
         />
         <Stat label="Wallets" value={String(active)} hint={pending > 0 ? `${String(pending)} waiting` : 'Active'} />

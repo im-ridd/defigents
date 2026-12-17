@@ -74,16 +74,23 @@ export function readWalletsOf(wallets: readonly WalletSummary[]): Map<string, Wa
   return Map.groupBy(linked, (w) => w.managedWalletId ?? '');
 }
 
-/** The value of each managed wallet: its read wallets' values in the portfolio of Agents. */
+/**
+ * The value of each managed wallet: its read wallets' values in the portfolio of Agents, and its
+ * venue accounts (3-10f).
+ */
 export function managedValues(
-  byWallet: PortfolioResponse['byWallet'],
+  portfolio: Pick<PortfolioResponse, 'byWallet' | 'venues'>,
   wallets: readonly WalletSummary[],
 ): Map<string, string> {
-  const value = new Map(byWallet.map((w) => [w.walletId, w.valueUsd]));
+  const value = new Map(portfolio.byWallet.map((w) => [w.walletId, w.valueUsd]));
+  const venues = Map.groupBy(portfolio.venues, (v) => v.managedWalletId);
   return new Map(
     [...readWalletsOf(wallets)].map(([managedId, read]) => [
       managedId,
-      sumDecimals(read.map((w) => value.get(w.id) ?? '0')),
+      sumDecimals([
+        ...read.map((w) => value.get(w.id) ?? '0'),
+        ...(venues.get(managedId) ?? []).map((v) => v.valueUsd),
+      ]),
     ]),
   );
 }

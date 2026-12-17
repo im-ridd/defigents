@@ -46,6 +46,7 @@ function venue(network: 'mainnet' | 'testnet', submit: (signed: SignedAccountAct
     venue: HYPERLIQUID,
     network,
     overview: () => Promise.resolve(overview),
+    valueHistory: () => Promise.resolve([]),
     submitAccountAction: submit,
   };
 }

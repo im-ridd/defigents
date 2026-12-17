@@ -43,6 +43,7 @@ import type { FlowStore } from './auth/flows.ts';
 import { AuthRepository } from './auth/repository.ts';
 import { WebAuthn } from './auth/webauthn.ts';
 import type { ApiConfig } from './config.ts';
+import { VenueValuesRepository } from './portfolio/venue-values-repository.ts';
 import { registerErrorHandling } from './http/errors.ts';
 import { registerOriginGuard, registerSessionResolution } from './http/session.ts';
 import { ActivityRepository } from './portfolio/activity-repository.ts';
@@ -227,6 +228,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     trigger: deps.snapshotTrigger ?? noSnapshotTrigger,
     lookups: deps.walletLookups ?? noWalletLookups,
     policy: config.session,
+    venues: new VenueValuesRepository(deps.db, config.venueNetwork),
     ...clock,
   });
 
