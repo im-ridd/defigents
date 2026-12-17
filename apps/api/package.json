@@ -22,6 +22,7 @@
     "@defigents/kaspa": "workspace:*",
     "@defigents/secrets": "workspace:*",
     "@defigents/solana": "workspace:*",
+    "@defigents/strategies": "workspace:*",
     "@defigents/tron": "workspace:*",
     "@fastify/cookie": "11.1.5",
     "@fastify/helmet": "13.2.0",

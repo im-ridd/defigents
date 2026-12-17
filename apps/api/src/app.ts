@@ -3,7 +3,7 @@ import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
-import type { Database } from '@defigents/db';
+import { recentStrategyRuns, strategyRun, type Database } from '@defigents/db';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
   jsonSchemaTransform,
@@ -58,6 +58,7 @@ import { PnlRepository, priceIn } from './portfolio/pnl-repository.ts';
 import { analyticsRoutes } from './routes/analytics-routes.ts';
 import type { BackgroundReads } from './operator/background.ts';
 import { BackupService, DiskBackupFolder } from './operator/backup-service.ts';
+import { BacktestService, type BacktestLauncher } from './operator/backtest-service.ts';
 import { OperatorRepository } from './operator/operator-repository.ts';
 import { operatorRoutes } from './routes/operator-routes.ts';
 import { YieldSuggestionsService } from './portfolio/yield-suggestions-service.ts';
@@ -108,6 +109,8 @@ export interface AppDeps {
   walletLookups?: WalletLookups;
   /** Queues, schedules and the worker's report for the admin page (ADR 0031); absent without Valkey. */
   background?: BackgroundReads;
+  /** Hands backtests to the worker (Agents 4-5); absent without Valkey. */
+  backtestLauncher?: BacktestLauncher;
   /** Asks the worker to read a newly followed address now (ADR 0032); absent = next round. */
   followKickoff?: () => Promise<void>;
   /** Asks the worker to read the pending airdrop posts now (A2); absent = next round. */
@@ -421,6 +424,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     policy: config.session,
     ...clock,
   });
+  const backtests = new BacktestService({
+    runs: {
+      recent: (limit) => recentStrategyRuns(deps.db, limit),
+      one: (id) => strategyRun(deps.db, id),
+    },
+    launcher: deps.backtestLauncher,
+    isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
+    ...clock,
+  });
   registerSessionResolution(app, auth);
 
   await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
@@ -429,7 +441,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(portfolioRoutes(portfolio, activity), { prefix: '/api' });
   await app.register(analyticsRoutes(analytics), { prefix: '/api' });
   await app.register(
-    operatorRoutes(new OperatorRepository(deps.db), deps.background, process.env.APP_VERSION ?? 'dev', backups),
+    operatorRoutes(
+      new OperatorRepository(deps.db),
+      deps.background,
+      process.env.APP_VERSION ?? 'dev',
+      backups,
+      backtests,
+    ),
     { prefix: '/api' },
   );
   await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });

@@ -1,7 +1,12 @@
 import {
+  backtestLaunchBody,
+  backtestLaunchResponse,
+  backtestRunParams,
+  backtestRunResponse,
   backupDownloadBody,
   backupDownloadResponse,
   backupFileParams,
+  operatorBacktestsResponse,
   operatorBackupsResponse,
   operatorScansResponse,
   operatorSystemResponse,
@@ -10,6 +15,7 @@ import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { NotFoundError } from '../errors.ts';
 import { requireSession } from '../http/session.ts';
 import type { BackgroundReads } from '../operator/background.ts';
+import type { BacktestService } from '../operator/backtest-service.ts';
 import type { BackupService } from '../operator/backup-service.ts';
 import type { OperatorRepository } from '../operator/operator-repository.ts';
 import { operatorScans } from '../operator/operator-scans.ts';
@@ -21,6 +27,7 @@ export function operatorRoutes(
   background: BackgroundReads | undefined,
   apiVersion: string,
   backups: BackupService,
+  backtests: BacktestService,
 ): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get(
@@ -75,6 +82,22 @@ export function operatorRoutes(
           .header('content-disposition', `attachment; filename="${name}"`)
           .send(file.stream);
       },
+    );
+    // Backtests of the catalog's strategies (Agents 4-5): run by the worker, read back here.
+    app.get(
+      '/operator/backtests',
+      { schema: { tags: ['operator'], response: { 200: operatorBacktestsResponse } } },
+      (request) => backtests.overview(requireSession(request)),
+    );
+    app.post(
+      '/operator/backtests',
+      { schema: { tags: ['operator'], body: backtestLaunchBody, response: { 200: backtestLaunchResponse } } },
+      (request) => backtests.launch(requireSession(request), request.body),
+    );
+    app.get(
+      '/operator/backtests/:id',
+      { schema: { tags: ['operator'], params: backtestRunParams, response: { 200: backtestRunResponse } } },
+      (request) => backtests.run(requireSession(request), request.params.id),
     );
     done();
   };

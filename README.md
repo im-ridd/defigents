@@ -66,6 +66,7 @@ senza `TELEGRAM_BOT_USERNAME` la pagina Security non mostra il collegamento. Per
 | `pnpm infra:up` · `pnpm infra:down` | avvia o ferma l'infrastruttura locale |
 | `pnpm db:generate` | genera una migrazione SQL dopo una modifica allo schema Drizzle |
 | `pnpm db:migrate` · `pnpm db:setup-app-role` | applica le migrazioni · abilita il ruolo applicativo |
+| `pnpm --filter @defigents/worker backtest -- --strategy trend-following --market BTC` | backtest di una strategia del catalogo sulla storia salvata (`--budget`, `--risk`, `--sides`, `--from`, `--to`, `--verify-from`, `--json`; `--save` lo registra in `strategy_runs`) |
 
 ## Struttura
 ```
@@ -100,8 +101,8 @@ packages/
   graphene/      Steem e Hive: saldi (con lo Steem/Hive Power) e controllo di concordanza tra nodi
   jobs/          contratto delle code tra API, worker e motore (nomi e dati dei job)
   providers/     registro e router dei fornitori: fallback, rate limit, quote, circuit breaker, contract test
-  strategies/    strategie di Agents (ADR 0044), pure come core: indicatori incrementali verificati con TA-Lib (poi
-                 condizioni, definizioni, passo della strategia, backtest)
+  strategies/    strategie di Agents (ADR 0044), pure come core: indicatori incrementali verificati con TA-Lib,
+                 condizioni, definizioni, passo della strategia, backtest con i costi, catalogo
   solana/        Solana: identificativi, letture via RPC (SOL e token SPL, importi esatti oltre 2^53)
   ton/           TON: TON e jetton via TonAPI (saldi e storico), indirizzi normalizzati in un'unica forma
   tron/          Tron: TRX (anche in stake) e token TRC-20 via TronGrid, storico ricostruito dalla chain (Tronscan per le chiamate interne)

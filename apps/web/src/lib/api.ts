@@ -114,6 +114,12 @@ import {
   operatorScansResponse,
   operatorSystemResponse,
   operatorBackupsResponse,
+  operatorBacktestsResponse,
+  backtestLaunchResponse,
+  backtestRunResponse,
+  type BacktestLaunchBody,
+  type BacktestRunResponse,
+  type OperatorBacktestsResponse,
   backupDownloadResponse,
   type OperatorBackupsResponse,
   type OperatorSystemResponse,
@@ -345,6 +351,12 @@ export const api = {
   operatorScans: (): Promise<OperatorScansResponse> => request('GET', '/operator/scans', operatorScansResponse),
   operatorSystem: (): Promise<OperatorSystemResponse> => request('GET', '/operator/system', operatorSystemResponse),
   operatorBackups: (): Promise<OperatorBackupsResponse> => request('GET', '/operator/backups', operatorBackupsResponse),
+  operatorBacktests: (): Promise<OperatorBacktestsResponse> =>
+    request('GET', '/operator/backtests', operatorBacktestsResponse),
+  launchBacktest: (body: BacktestLaunchBody): Promise<string> =>
+    request('POST', '/operator/backtests', backtestLaunchResponse, body).then((r) => r.runId),
+  backtestRun: (id: string): Promise<BacktestRunResponse> =>
+    request('GET', `/operator/backtests/${id}`, backtestRunResponse),
   /** Where to download a backup file from: needs a fresh passkey check (`withReauth`). */
   backupDownloadUrl: (name: string): Promise<string> =>
     request('POST', '/operator/backups/download', backupDownloadResponse, { name }).then((r) => r.url),

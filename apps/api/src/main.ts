@@ -29,6 +29,7 @@ import { MemoryFlowStore, type FlowStore } from './auth/flows.ts';
 import { ValkeyFlowStore } from './auth/valkey-flow-store.ts';
 import { loadConfig } from './config.ts';
 import { QueueBackground } from './operator/background.ts';
+import { QueueBacktestLauncher } from './operator/backtest-service.ts';
 import { QueueSnapshotTrigger } from './portfolio/snapshot-trigger.ts';
 import { QueueWalletLookups } from './portfolio/wallet-lookups.ts';
 import { kickoffFollowed } from './smart-money/follow-kickoff.ts';
@@ -56,6 +57,8 @@ function openQueues(redis: Redis) {
     [queue, historyQueue, lookupQueue, ...smartMoneyQueues.values(), airdropQueue],
     () => redis.get(WORKER_STATUS_KEY),
   );
+  // Backtests asked from the operator page run on the worker's history queue (Agents 4-5).
+  const backtestLauncher = new QueueBacktestLauncher(historyQueue);
   const followKickoff = (): Promise<void> => kickoffFollowed(smartMoneyQueues);
   const airdropReadKickoff = async (): Promise<void> => {
     await airdropQueue.add(
@@ -110,6 +113,7 @@ function openQueues(redis: Redis) {
     lookupQueue,
     lookupEvents,
     background,
+    backtestLauncher,
     followKickoff,
     airdropReadKickoff,
     airdropFactsKickoff,
@@ -147,6 +151,7 @@ async function main(): Promise<void> {
     ...(queues
       ? {
           background: queues.background,
+          backtestLauncher: queues.backtestLauncher,
           followKickoff: queues.followKickoff,
           airdropReadKickoff: queues.airdropReadKickoff,
           airdropFactsKickoff: queues.airdropFactsKickoff,

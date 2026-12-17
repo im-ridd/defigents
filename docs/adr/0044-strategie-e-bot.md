@@ -86,6 +86,12 @@ tocco e la passkey (un mandato nuovo, stessi parametri, prezzo di riferimento ag
   massimo drawdown, Sharpe e Sortino, operazioni vincenti, profit factor, esposizione, commissioni e funding pagati.
 - I risultati vanno in `strategy_runs` (globale, scritta dal ruolo dedicato). Il backtest si lancia da riga di
   comando e dalla pagina operatore (job del worker).
+- **Nota 4-5 (2026-12-17):** costi della fascia base di Hyperliquid, slippage = mezzo spread + impatto
+  proporzionale all'ampiezza della candela e alla radice della quota di volume; un ordine oltre il prezzo peggiore
+  del ticket non si riempie. Trailing e breakeven valgono dalla candela dopo quella che li muove; la liquidazione
+  isolata perde il margine. Taratura e verifica girano separate, ognuna con tutto il budget (verifica di default:
+  l'ultimo 30%). Le metriche sono rapporti in `number` (statistiche, non importi). Il catalogo sta per ora nel
+  codice (`STRATEGY_CATALOG`); `strategy_runs` è scritta dal ruolo `defigents_strategist`.
 
 ### Catalogo e versioni
 - `strategy_versions` (globale): stato (`draft`, `backtest`, `paper`, `live`, `published`, `retired`), parametri

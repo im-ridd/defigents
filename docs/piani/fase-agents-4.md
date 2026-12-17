@@ -152,7 +152,42 @@
      2020-08-19, ma fino al 2022 sono identiche a quelle di Binance (scarto 0): la piattaforma le ha prese da lì;
      dal 2023 lo scarto mediano tra le chiusure delle due fonti è di 1–5 punti base (massimo ~50 su ETH nel 2023).
      Il primo giro completo ha letto ~64.000 candele in 68 secondi.
-5. **4-5 — Backtest con i costi.**
+5. **4-5 — Backtest con i costi.** ✅ Fatto il 2026-12-17 (4-5a simulatore, 4-5b catalogo e job, 4-5c pagina
+   operatore), con queste convenzioni:
+   - **costi** (`HYPERLIQUID_BASE_COSTS`, fascia base): taker 0,045%, maker 0,015%; slippage in punti base =
+     mezzo spread (2) + impatto × ampiezza della candela in punti base × √(quantità / volume, al massimo 1), più 3
+     punti per gli stop (escono a mercato). Ogni esecuzione paga la commissione taker (anche i take profit, che su
+     Hyperliquid scattano a mercato); quella maker resta nel modello per gli ordini limite;
+   - **esecuzione**: ogni intento deciso alla chiusura esegue all'apertura della candela dopo; se il prezzo di
+     esecuzione supera il prezzo peggiore del ticket l'ordine non si riempie e si conta (`unfilled`). Nella candela:
+     prima l'uscita a tempo (all'apertura), poi gli intenti, poi il funding, poi stop, liquidazione e take profit
+     (stop prima del take profit; una candela che apre oltre lo stop esce all'apertura). Trailing e breakeven si
+     aggiornano con il massimo/minimo della candela e valgono **dalla candela dopo**;
+   - **funding**: per ogni ora coperta dalla candela, dimensione × apertura × tasso (il long paga se il tasso è
+     positivo); le ore senza tasso si contano e il report le dice;
+   - **liquidazione** isolata con la formula di Hyperliquid (mantenimento = 1 / (2 × leva massima)): si perde il
+     margine, senza commissione. A fine periodo la posizione aperta si chiude all'ultima chiusura (`end`);
+   - **metriche** (`metricsOf`): Sharpe e Sortino sui rendimenti giornalieri × √365, profit factor nullo senza
+     perdite. I rapporti sono numeri (arrotondati a 6 decimali): sono statistiche, non importi; gli importi restano
+     stringhe decimali. **Per fase**: rendimenti delle candele cucite per fase del regime (della moneta del mercato,
+     noto alla chiusura del giorno prima), operazioni per fase d'ingresso; "unknown" sono i primi 200 giorni senza
+     regime;
+   - **taratura e verifica**: di default la verifica è l'ultimo 30% del periodo (inizio arrotondato al giorno);
+     ogni parte gira da sola con tutto il budget e con le candele di riscaldamento prima del suo inizio, così la
+     verifica non eredita le posizioni della taratura;
+   - **catalogo** (`STRATEGY_CATALOG` in `strategies`): `trend-following` v1 in bozza (4h, filtro giornaliero, EMA
+     20/50, stop 2,5 ATR, trailing 3 ATR, rischio 1% del budget, leva 3, BTC ed ETH, budget 50–5000 USDC, rischio
+     low/medium/high). Le definizioni stanno nel repository; `strategy_versions` con la pubblicazione arriva più avanti;
+   - **`strategy_runs`**: tabella globale scritta solo da `app.record_strategy_run` del ruolo `defigents_strategist`
+     (`NOLOGIN`): una riga `running` all'avvio, poi `done` con il report o `failed` con l'errore, una volta sola;
+   - **job** `run-backtest` sulla coda della storia (un tentativo) e riga di comando `pnpm --filter
+     @defigents/worker backtest` (stampa il riepilogo, `--json` per il report, `--save` per registrarlo). Nella
+     pagina Admin la sezione **Strategies → Backtests** lancia un backtest, elenca gli ultimi 30 (si aggiorna ogni 5
+     s mentre uno gira) e ne mostra il dettaglio: figure, curva del capitale giornaliera, tabella per fase e note
+     sui dati (fonti delle candele, buchi, ore senza funding, ordini non riempiti, ingressi bloccati);
+   - **misurato sul database di sviluppo** (BTC, 2020-01-01 → 2026-12-01, rischio medio): taratura +13,7%
+     (drawdown 8,8%, Sharpe 0,49, 87 operazioni), verifica +12,3% (drawdown 6,9%, Sharpe 1,04, 38 operazioni), in
+     1,4 s. Sono numeri di una bozza da tarare, non un risultato da mostrare.
    - Lo stesso passo della strategia su candele storiche, con un esecutore simulato:
      - commissioni della fascia reale di Hyperliquid (taker e maker);
      - slippage in punti base, che cresce con la quantità rispetto al volume della candela;

@@ -58,6 +58,9 @@ importers:
       '@defigents/solana':
         specifier: workspace:*
         version: link:../../packages/solana
+      '@defigents/strategies':
+        specifier: workspace:*
+        version: link:../../packages/strategies
       '@defigents/tron':
         specifier: workspace:*
         version: link:../../packages/tron

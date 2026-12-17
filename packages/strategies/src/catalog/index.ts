@@ -17,7 +17,8 @@ export function catalogStrategy(id: string, version?: number): CompiledStrategy 
     undefined,
   );
   if (latest === undefined) {
-    throw new InvalidStrategyError(`No strategy ${id}${version === undefined ? '' : ` version ${version}`}`);
+    const which = version === undefined ? id : `${id} version ${String(version)}`;
+    throw new InvalidStrategyError(`No strategy ${which}`);
   }
   return compileStrategy(latest);
 }
