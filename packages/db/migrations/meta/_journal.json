@@ -925,6 +925,20 @@
       "when": 1797524430231,
       "tag": "0131_strategy_runs_security",
       "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1797530122230,
+      "tag": "0132_bots",
+      "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1797530129608,
+      "tag": "0133_bots_security",
+      "breakpoints": true
     }
   ]
 }

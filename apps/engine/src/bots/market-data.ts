@@ -1,0 +1,213 @@
+import {
+  HYPERLIQUID,
+  MARKET_CANDLE_MS,
+  perpAssetId,
+  regimeSeries,
+  type AssetId,
+  type DecimalString,
+  type FundingHistoryProvider,
+  type MarketCandleInterval,
+  type MarketCandleProvider,
+  type RegimePoint,
+} from '@defigents/core';
+import type { BacktestCandle } from '@defigents/strategies';
+import { CandleFeed, type FeedSeries } from '../candle-feed.ts';
+
+/**
+ * The market data of the bots (Agents 4-6), shared by every bot of the engine: the closed candles
+ * of each market and timeframe a bot follows (the stored history for the warm-up, then the venue's
+ * candles as they close, through the candle feed), the daily candles for the regime, and the
+ * funding rates the venue paid.
+ */
+
+const HOUR = 3_600_000;
+/** Daily candles from the start of every history: the regime needs 200 days and more. */
+const HISTORY_START = Date.UTC(2017, 0, 1);
+/** Candles read before the warm-up, for the gaps a history may have. */
+const MARGIN_BARS = 50;
+/** A series keeps at most this many candles beyond what its bots need. */
+const KEEP_EXTRA = 200;
+/** Funding is asked again at most this often for one market. */
+const FUNDING_EVERY_MS = 60_000;
+/** Hours of funding read at most at once. */
+const FUNDING_HOURS = 48;
+
+export interface CandleHistory {
+  /** Stored candles of a market between two starts (both included), oldest first. */
+  candles(market: AssetId, interval: MarketCandleInterval, from: Date, to: Date): Promise<BacktestCandle[]>;
+}
+
+export interface MarketDataOptions {
+  readonly history: CandleHistory;
+  /** The venue's candles: what closed since the stored history. */
+  readonly venue: MarketCandleProvider;
+  readonly funding: FundingHistoryProvider;
+  readonly now: () => number;
+  readonly onError?: (what: string, error: unknown) => void;
+}
+
+interface Series {
+  candles: BacktestCandle[];
+  keep: number;
+}
+
+interface FundingCache {
+  readonly rates: Map<number, DecimalString>;
+  readAt: number;
+}
+
+const keyOf = (market: AssetId, interval: MarketCandleInterval): string => `${market}|${interval}`;
+
+export class BotMarketData {
+  readonly #options: MarketDataOptions;
+  readonly #feed: CandleFeed;
+  readonly #series = new Map<string, Series>();
+  readonly #loading = new Map<string, Promise<void>>();
+  readonly #regimes = new Map<AssetId, RegimePoint[]>();
+  readonly #funding = new Map<AssetId, FundingCache>();
+  #polling: Promise<FeedSeries[]> | undefined;
+
+  constructor(options: MarketDataOptions) {
+    this.#options = options;
+    this.#feed = new CandleFeed({
+      source: options.venue,
+      now: options.now,
+      onError: (series, error) => options.onError?.(`candles ${series.market} ${series.interval}`, error),
+    });
+  }
+
+  /**
+   * Makes sure a series is followed with at least `bars` closed candles before now (the warm-up of
+   * a bot); with it the daily candles of the market and of BTC, for the regime.
+   */
+  async follow(market: AssetId, interval: MarketCandleInterval, bars: number): Promise<void> {
+    const btc = perpAssetId(HYPERLIQUID, 'BTC');
+    const days = Math.ceil((this.#options.now() - HISTORY_START) / MARKET_CANDLE_MS['1d']);
+    await this.#ensure(market, '1d', days);
+    if (market !== btc) await this.#ensure(btc, '1d', days);
+    await this.#ensure(market, interval, bars + MARGIN_BARS);
+  }
+
+  async #ensure(market: AssetId, interval: MarketCandleInterval, bars: number): Promise<void> {
+    const key = keyOf(market, interval);
+    const found = this.#series.get(key);
+    if (found !== undefined && found.keep >= bars) return;
+    const loading = this.#loading.get(key);
+    if (loading !== undefined) {
+      await loading;
+      return this.#ensure(market, interval, bars);
+    }
+    const load = this.#load(market, interval, bars).finally(() => this.#loading.delete(key));
+    this.#loading.set(key, load);
+    await load;
+  }
+
+  /** The stored history, then the venue's candles since; from then on the feed brings each close. */
+  async #load(market: AssetId, interval: MarketCandleInterval, bars: number): Promise<void> {
+    const step = MARKET_CANDLE_MS[interval];
+    const lastClosed = Math.floor(this.#options.now() / step) * step - step;
+    const from = lastClosed - (bars - 1) * step;
+    const stored = await this.#options.history.candles(market, interval, new Date(from), new Date(lastClosed));
+    const series: Series = { candles: stored, keep: bars };
+    this.#series.set(keyOf(market, interval), series);
+    const newest = stored.at(-1)?.start.getTime() ?? from - step;
+    this.#feed.watch({ market, interval }, new Date(newest));
+    await this.poll();
+  }
+
+  /** Reads the candles that closed; returns the series that have new ones. One read at a time. */
+  async poll(): Promise<FeedSeries[]> {
+    while (this.#polling !== undefined) await this.#polling;
+    const polling = this.#poll().finally(() => {
+      this.#polling = undefined;
+    });
+    this.#polling = polling;
+    return polling;
+  }
+
+  async #poll(): Promise<FeedSeries[]> {
+    const read = await this.#feed.poll();
+    for (const batch of read) {
+      const series = this.#series.get(keyOf(batch.market, batch.interval));
+      if (series === undefined) continue;
+      const last = series.candles.at(-1)?.start.getTime() ?? Number.NEGATIVE_INFINITY;
+      const fresh = batch.candles
+        .filter((c) => c.start.getTime() > last)
+        .map((c): BacktestCandle => ({ ...c, source: 'hyperliquid' }));
+      series.candles.push(...fresh);
+      const extra = series.candles.length - (series.keep + KEEP_EXTRA);
+      if (extra > 0) series.candles.splice(0, extra);
+      if (batch.interval === '1d') this.#regimes.delete(batch.market);
+    }
+    return read.map(({ market, interval }) => ({ market, interval }));
+  }
+
+  /** When the feed reads next (ms), or null. */
+  nextDue(): number | null {
+    return this.#feed.nextDue();
+  }
+
+  /** The closed candles of a series after `after` (a candle start; null for all), oldest first. */
+  candlesAfter(market: AssetId, interval: MarketCandleInterval, after: number | null): readonly BacktestCandle[] {
+    const candles = this.#series.get(keyOf(market, interval))?.candles ?? [];
+    if (after === null) return candles;
+    const index = candles.findIndex((c) => c.start.getTime() > after);
+    return index === -1 ? [] : candles.slice(index);
+  }
+
+  /** The kept candle of a series that starts at `start`, or null. */
+  candleAt(market: AssetId, interval: MarketCandleInterval, start: number): BacktestCandle | null {
+    const candles = this.#series.get(keyOf(market, interval))?.candles ?? [];
+    return candles.find((c) => c.start.getTime() === start) ?? null;
+  }
+
+  /** The regimes known from the daily closes of the market and of BTC. */
+  regimes(market: AssetId): { readonly market: readonly RegimePoint[]; readonly btc: readonly RegimePoint[] } {
+    const btc = perpAssetId(HYPERLIQUID, 'BTC');
+    return { market: this.#regimeOf(market), btc: this.#regimeOf(btc) };
+  }
+
+  #regimeOf(market: AssetId): RegimePoint[] {
+    const cached = this.#regimes.get(market);
+    if (cached !== undefined) return cached;
+    const days = (this.#series.get(keyOf(market, '1d'))?.candles ?? []).map((c) => ({
+      start: c.start,
+      close: c.close,
+    }));
+    const points = regimeSeries(days);
+    this.#regimes.set(market, points);
+    return points;
+  }
+
+  /**
+   * The funding rates the venue paid for the market from `from` (an hour start), by hour. Read from
+   * the venue at most once a minute per market; an hour not paid yet is simply missing.
+   */
+  async fundingRates(market: AssetId, from: number): Promise<ReadonlyMap<number, DecimalString>> {
+    const cache = this.#funding.get(market) ?? { rates: new Map<number, DecimalString>(), readAt: 0 };
+    this.#funding.set(market, cache);
+    const now = this.#options.now();
+    const lastEnded = Math.floor(now / HOUR) * HOUR - HOUR;
+    const known = cache.rates.has(lastEnded) && hasAll(cache.rates, from, lastEnded);
+    if (known || now - cache.readAt < FUNDING_EVERY_MS) return cache.rates;
+    cache.readAt = now;
+    const start = Math.max(from, lastEnded - (FUNDING_HOURS - 1) * HOUR);
+    try {
+      const rates = await this.#options.funding.fundingHistory({
+        market,
+        from: new Date(start),
+        to: new Date(lastEnded),
+      });
+      for (const rate of rates) cache.rates.set(rate.at.getTime(), rate.rate);
+    } catch (error) {
+      this.#options.onError?.(`funding ${market}`, error);
+    }
+    for (const hour of cache.rates.keys()) if (hour < now - 3 * FUNDING_HOURS * HOUR) cache.rates.delete(hour);
+    return cache.rates;
+  }
+}
+
+function hasAll(rates: ReadonlyMap<number, DecimalString>, from: number, to: number): boolean {
+  for (let hour = from; hour <= to; hour += HOUR) if (!rates.has(hour)) return false;
+  return true;
+}

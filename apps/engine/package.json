@@ -17,6 +17,7 @@
     "@defigents/hyperliquid": "workspace:*",
     "@defigents/jobs": "workspace:*",
     "@defigents/providers": "workspace:*",
+    "@defigents/strategies": "workspace:*",
     "bullmq": "6.7.8",
     "drizzle-orm": "0.45.4",
     "ioredis": "6.0.0",

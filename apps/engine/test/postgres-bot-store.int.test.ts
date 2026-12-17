@@ -1,0 +1,140 @@
+import { randomUUID } from 'node:crypto';
+import { decimal } from '@defigents/core';
+import { createDatabase, schema, withTenant, type DatabaseHandle } from '@defigents/db';
+import type { BotTrade } from '@defigents/strategies';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { PostgresBotStore } from '../src/bots/postgres-bot-store.ts';
+import type { WalletRef } from '../src/store.ts';
+import { BTC } from './fakes.ts';
+
+let handle: DatabaseHandle;
+let store: PostgresBotStore;
+let ref: WalletRef;
+
+const PARAMS = { market: 'BTC', budget: '1000', risk: 'medium', sides: 'both' };
+
+async function insertBot(status: 'running' | 'stopped' = 'running'): Promise<string> {
+  const id = randomUUID();
+  await withTenant(handle.db, ref, (tx) =>
+    tx.insert(schema.bots).values({
+      id,
+      tenantId: ref.tenantId,
+      walletId: ref.walletId,
+      strategy: 'trend-following',
+      version: 1,
+      market: BTC,
+      params: PARAMS,
+      mode: 'paper',
+      status,
+      stoppedAt: status === 'stopped' ? new Date() : null,
+    }),
+  );
+  return id;
+}
+
+const TRADE: BotTrade = {
+  side: 'long',
+  openedAt: Date.UTC(2026, 11, 17, 8),
+  closedAt: Date.UTC(2026, 11, 17, 12),
+  size: decimal('0.01'),
+  entryPrice: decimal('100000'),
+  exitPrice: decimal('101000'),
+  gross: decimal('10'),
+  fees: decimal('0.9'),
+  funding: decimal('0.1'),
+  net: decimal('9'),
+  reason: 'take-profit',
+  phase: 'bull',
+};
+
+beforeAll(async () => {
+  handle = createDatabase({ connectionString: inject('appUrl') });
+  store = new PostgresBotStore(handle.db);
+  const tenantId = randomUUID();
+  const walletId = await withTenant(handle.db, { tenantId }, async (tx) => {
+    await tx.insert(schema.tenants).values({ id: tenantId, name: 'bot test' });
+    const [row] = await tx
+      .insert(schema.managedWallets)
+      .values({
+        tenantId,
+        name: 'Bots',
+        goal: 'trading',
+        origin: 'created',
+        state: 'active',
+        evmAddress: '0x00000000000000000000000000000000000e0b07',
+        confirmedAt: new Date(),
+      })
+      .returning({ id: schema.managedWallets.id });
+    if (!row) throw new Error('wallet not inserted');
+    return row.id;
+  });
+  ref = { tenantId, walletId };
+});
+
+afterAll(async () => {
+  await handle.close();
+});
+
+describe('PostgresBotStore', () => {
+  it('reads a new bot without state, saves its memory, trades, events and equity, and stops it', async () => {
+    const id = await insertBot();
+    const [bot] = await store.bots(ref);
+    expect(bot).toMatchObject({ id, strategy: 'trend-following', version: 1, mode: 'paper', status: 'running' });
+    expect(bot?.state).toBeNull();
+
+    const hour = new Date(Date.UTC(2026, 11, 17, 12));
+    const state = { strategy: { lastBar: 1 }, book: { ledger: { position: null } }, closed: [] };
+    await store.save(ref, id, {
+      state,
+      trades: [TRADE],
+      events: [{ kind: 'closed', message: 'Long closed', details: { net: decimal('9') }, at: hour }],
+      equity: { at: hour, equity: decimal('1009') },
+    });
+    // The same hour again replaces its point.
+    await store.save(ref, id, { state, trades: [], events: [], equity: { at: hour, equity: decimal('1010') } });
+    expect((await store.bots(ref))[0]?.state).toEqual(state);
+
+    const read = await withTenant(handle.db, ref, async (tx) => ({
+      trades: await tx.select().from(schema.botTrades).where(eq(schema.botTrades.botId, id)),
+      events: await tx.select().from(schema.botEvents).where(eq(schema.botEvents.botId, id)),
+      equity: await tx.select().from(schema.botEquity).where(eq(schema.botEquity.botId, id)),
+    }));
+    expect(read.trades).toHaveLength(1);
+    expect(read.trades[0]).toMatchObject({ side: 'long', reason: 'take-profit', phase: 'bull' });
+    expect(Number(read.trades[0]?.net)).toBe(9);
+    expect(read.events.map((e) => e.kind)).toEqual(['closed']);
+    expect(read.equity.map((e) => Number(e.equity))).toEqual([1010]);
+
+    await store.stop(ref, id, 'The bot cannot run: gone');
+    await store.stop(ref, id, 'twice');
+    expect(await store.bots(ref)).toEqual([]);
+    const stopped = await withTenant(handle.db, ref, (tx) =>
+      tx.select().from(schema.bots).where(eq(schema.bots.id, id)),
+    );
+    expect(stopped[0]).toMatchObject({ status: 'stopped', reason: 'The bot cannot run: gone' });
+    expect(stopped[0]?.stoppedAt).not.toBeNull();
+  });
+
+  it('keeps one active bot per wallet, and reads a stopped one while its paper position is open', async () => {
+    const id = await insertBot();
+    await expect(insertBot()).rejects.toThrow();
+    await store.save(ref, id, {
+      state: { book: { ledger: { position: { side: 'long' } } } },
+      trades: [],
+      events: [],
+      equity: null,
+    });
+    await withTenant(handle.db, ref, (tx) =>
+      tx.update(schema.bots).set({ status: 'stopped', stoppedAt: new Date() }).where(eq(schema.bots.id, id)),
+    );
+    expect((await store.bots(ref)).map((b) => b.id)).toEqual([id]);
+    await store.save(ref, id, {
+      state: { book: { ledger: { position: null } } },
+      trades: [],
+      events: [],
+      equity: null,
+    });
+    expect(await store.bots(ref)).toEqual([]);
+  });
+});

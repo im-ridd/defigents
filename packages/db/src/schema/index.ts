@@ -75,3 +75,4 @@ export {
   venueNonces,
   venueSignatures,
 } from './trading.ts';
+export { botEquity, botEvents, bots, botState, botTrades } from './bots.ts';

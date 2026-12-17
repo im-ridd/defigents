@@ -13,6 +13,7 @@ import {
   type MarketCandleProvider,
 } from '@defigents/core';
 import type { Clock } from '@defigents/providers';
+import { STRATEGY_CATALOG } from '@defigents/strategies';
 import { errorText, log } from '../log.ts';
 
 /**
@@ -23,8 +24,15 @@ import { errorText, log } from '../log.ts';
  * others; the job still fails at the end, so the admin page shows it.
  */
 
-/** The markets the strategies trade (ADR 0044: BTC and ETH first); the bots' markets join them in 4-6. */
-export const STRATEGY_MARKETS: readonly AssetId[] = [perpAssetId(HYPERLIQUID, 'BTC'), perpAssetId(HYPERLIQUID, 'ETH')];
+/**
+ * The markets the strategies of the catalog trade (ADR 0044: BTC and ETH first): a bot can only run
+ * on one of them, so its history is always kept. BTC always, for the regime.
+ */
+export const STRATEGY_MARKETS: readonly AssetId[] = [
+  ...new Set(
+    ['BTC', ...STRATEGY_CATALOG.flatMap((s) => s.params.markets)].map((coin) => perpAssetId(HYPERLIQUID, coin)),
+  ),
+];
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;

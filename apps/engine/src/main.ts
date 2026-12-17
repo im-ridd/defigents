@@ -1,18 +1,25 @@
 import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
-import { claimEngineLeases, createDatabase, releaseEngineLeases } from '@defigents/db';
+import { claimEngineLeases, createDatabase, releaseEngineLeases, type Database } from '@defigents/db';
 import type { AssetId } from '@defigents/core';
 import {
   HyperliquidApi,
+  HyperliquidCandles,
   HyperliquidExchange,
+  HyperliquidFundingHistory,
   HyperliquidMarketStream,
   HyperliquidVenue,
   WeightBudget,
 } from '@defigents/hyperliquid';
 import { AGENTS_QUEUE, ENGINE_ORDERS_CHANNEL, engineWakeSchema } from '@defigents/jobs';
 import { DEFAULT_GATE_POLICY, GateRegistry, HttpClient, systemClock } from '@defigents/providers';
+import { costModelSchema, HYPERLIQUID_BASE_COSTS } from '@defigents/strategies';
 import { Queue, QueueEvents } from 'bullmq';
 import { Redis } from 'ioredis';
+import { BotMarketData } from './bots/market-data.ts';
+import { PostgresBotStore } from './bots/postgres-bot-store.ts';
+import { PostgresCandleHistory } from './bots/postgres-candle-history.ts';
+import { WalletBots, type BotDeps } from './bots/wallet-bots.ts';
 import { ConfigError, EngineOffError, loadConfig, type EngineConfig } from './config.ts';
 import type { TraderDeps } from './deps.ts';
 import { ExitManager } from './exits.ts';
@@ -37,7 +44,7 @@ import { SwapExecutor, type SwapDeps } from './swaps.ts';
  * by mistake finds every wallet taken and waits.
  */
 
-function venueOf(config: EngineConfig): HyperliquidVenue {
+function venueOf(config: EngineConfig): { readonly venue: HyperliquidVenue; readonly api: HyperliquidApi } {
   const gates = new GateRegistry({
     // The weight budget paces the reads; a few quick retries for a hiccup.
     hyperliquid: { ...DEFAULT_GATE_POLICY, minIntervalMs: 50 },
@@ -58,7 +65,41 @@ function venueOf(config: EngineConfig): HyperliquidVenue {
     network,
   });
   const exchange = new HyperliquidExchange({ http: http('hyperliquid-exchange', 15_000), network });
-  return new HyperliquidVenue({ id: `hyperliquid-venue-${network}`, network, api, exchange });
+  return { venue: new HyperliquidVenue({ id: `hyperliquid-venue-${network}`, network, api, exchange }), api };
+}
+
+/** The bots' market data: the stored history, then the venue's candles and funding (Agents 4-6). */
+function botDataOf(config: EngineConfig, api: HyperliquidApi, database: Database): BotMarketData {
+  const network = config.network;
+  return new BotMarketData({
+    history: new PostgresCandleHistory(database),
+    venue: new HyperliquidCandles({ id: `hyperliquid-candles-${network}`, network, api }),
+    funding: new HyperliquidFundingHistory({ id: `hyperliquid-funding-${network}`, api }),
+    now: Date.now,
+    onError: (what, error) => {
+      log.warn('bot market data', { what, error: errorText(error) });
+    },
+  });
+}
+
+/** Reads the candles that close, every second: a read happens only when a followed candle is due. */
+function pollEverySecond(data: BotMarketData): () => void {
+  let busy = false;
+  const timer = setInterval(() => {
+    if (busy) return;
+    busy = true;
+    data
+      .poll()
+      .catch((error: unknown) => {
+        log.warn('bot candles', { error: errorText(error) });
+      })
+      .finally(() => {
+        busy = false;
+      });
+  }, 1000);
+  return () => {
+    clearInterval(timer);
+  };
 }
 
 function wakeListener(url: string, wake: (walletId: string) => void): Redis {
@@ -114,7 +155,7 @@ async function main(): Promise<void> {
     maxConnections: 3,
     applicationName: 'defigents-engine',
   });
-  const venue = venueOf(config);
+  const { venue, api } = venueOf(config);
   const instruments = new InstrumentBook(venue);
   await instruments.refresh();
   const holder = `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
@@ -136,6 +177,16 @@ async function main(): Promise<void> {
     limits: config.manualLimits,
     now: () => new Date(),
   };
+  const botData = botDataOf(config, api, database.db);
+  const botDeps: BotDeps = {
+    store: new PostgresBotStore(database.db),
+    data: botData,
+    instrumentOf: (market) => instruments.get(market),
+    mark: (market) => prices.mark(market),
+    costs: costModelSchema.parse(HYPERLIQUID_BASE_COSTS),
+    engine: { priceBandBps: config.manualLimits.priceBandBps, maxDataAgeMs: config.manualLimits.maxDataAgeMs },
+    now: Date.now,
+  };
   const swapBase = { store: new PostgresSwapStore(database.db), wallets: store, signer, now: () => new Date() };
   // Swap orders follow the perps' mids only where they are mainnet prices; elsewhere they ask quotes.
   const mark = config.network === 'mainnet' ? (market: AssetId) => prices.mark(market) : undefined;
@@ -155,6 +206,7 @@ async function main(): Promise<void> {
       const exits = new ExitManager(deps, ref);
       const flattener = new Flattener(deps, ref);
       const guard = new LiquidationGuardian(deps, ref);
+      const bots = new WalletBots(botDeps, ref);
       const swapper = swaps ? new SwapExecutor(swaps.deps, ref, leaseValid) : undefined;
       if (swapper) swapExecutors.set(ref.walletId, swapper);
       const work = {
@@ -162,13 +214,14 @@ async function main(): Promise<void> {
         // Swaps run beside it and are not waited for: a route takes seconds.
         send: () => {
           swapper?.kick();
+          bots.reloadSoon();
           return eachOf(ref.walletId, 'send', [
             () => flattener.run(),
             () => sender.sendCancels(),
             () => sender.sendPending(),
           ]);
         },
-        manage: () => eachOf(ref.walletId, 'manage', [() => guard.run(), () => exits.run()]),
+        manage: () => eachOf(ref.walletId, 'manage', [() => guard.run(), () => exits.run(), () => bots.run()]),
         reconcile: () => reconciler.run(),
       };
       return new WalletRunner(ref, work, leaseValid);
@@ -191,11 +244,13 @@ async function main(): Promise<void> {
           running.wake(id);
         });
   await running.start();
+  const stopCandles = pollEverySecond(botData);
   log.info('engine started', { network: config.network, holder, wallets: running.wallets().length });
 
   const shutdown = async (signal: string): Promise<void> => {
     log.info('engine stopping', { signal });
     stopStream();
+    stopCandles();
     await running.stop();
     await Promise.all([...swapExecutors.values()].map((e) => e.idle()));
     await swaps?.close();

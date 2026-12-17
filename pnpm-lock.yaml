@@ -134,6 +134,9 @@ importers:
       '@defigents/providers':
         specifier: workspace:*
         version: link:../../packages/providers
+      '@defigents/strategies':
+        specifier: workspace:*
+        version: link:../../packages/strategies
       bullmq:
         specifier: 6.7.8
         version: 6.7.8(ioredis@6.0.0)(pg@8.23.1)
