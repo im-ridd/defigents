@@ -29,3 +29,8 @@ export class InvalidBotParamsError extends DomainError {
 export class StrategyEventError extends DomainError {
   readonly code = 'STRATEGY_EVENT';
 }
+
+/** A backtest cannot run as asked: a period out of order, or no candles in it. */
+export class InvalidBacktestError extends DomainError {
+  readonly code = 'INVALID_BACKTEST';
+}

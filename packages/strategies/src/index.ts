@@ -39,3 +39,24 @@ export {
   type StrategyIntent,
 } from './strategy/events.ts';
 export { bindStrategy, type BotSetup, type BotStrategy, type StrategyState } from './strategy/step.ts';
+export { costModelSchema, HYPERLIQUID_BASE_COSTS, slippageBps, type CostModel } from './backtest/costs.ts';
+export { PHASES, type BacktestCandle, type BacktestHistory, type Phase } from './backtest/history.ts';
+export {
+  sharpeRatio,
+  sortinoRatio,
+  type CurvePoint,
+  type Metrics,
+  type PhaseMetrics,
+  type TradeStats,
+} from './backtest/metrics.ts';
+export { liquidationPrice, type ExitReason } from './backtest/position.ts';
+export {
+  runBacktest,
+  splitPeriod,
+  type BacktestPeriod,
+  type BacktestReport,
+  type BacktestRequest,
+  type DataReport,
+  type SegmentReport,
+} from './backtest/run.ts';
+export { simulate, type BacktestTrade, type BarRecord, type SimulationResult } from './backtest/simulator.ts';
