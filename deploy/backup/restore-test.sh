@@ -32,8 +32,9 @@ docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 trap 'docker rm -f "$CONTAINER" >/dev/null 2>&1 || true' EXIT
 docker run -d --name "$CONTAINER" -e POSTGRES_USER=defigents_owner -e POSTGRES_PASSWORD=restore-test \
   -e POSTGRES_DB=postgres "$IMAGE" >/dev/null
+# The image first runs a temporary server for its set-up, then restarts: wait for the real one.
+until docker logs "$CONTAINER" 2>&1 | grep -q 'PostgreSQL init process complete'; do sleep 1; done
 until docker exec "$CONTAINER" pg_isready -U defigents_owner -d postgres >/dev/null 2>&1; do sleep 1; done
-sleep 2
 
 echo "== Ruoli"
 # The owner role already exists in the new cluster: that one error is expected.

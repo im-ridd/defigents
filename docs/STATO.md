@@ -295,8 +295,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 
 ### Infrastruttura (decisioni dell'utente)
 - **Backup del database** (Agents 4-1, 2026-12-17): ogni notte sul VPS, cifrati con la chiave age dell'operatore,
-  14 giorni; si scaricano dalla pagina Admin con la passkey; avviso Telegram se mancano da più di 26 ore. **Da
-  attivare una volta sul VPS** (chiave age, [deploy](deploy.md) sezione 3). Un guasto del VPS (RAID0) porta via i
+  14 giorni; si scaricano dalla pagina Admin con la passkey; avviso Telegram se mancano da più di 26 ore. Attivi
+  dal 2026-12-17 (age 1.4 sul VPS, chiave post-quantum; primo ripristino provato, [deploy](deploy.md) sezione 3). Un guasto del VPS (RAID0) porta via i
   backup non scaricati.
 - Manutenzione del VPS a carico dell'utente. Per il signer della Fase 6 riproporre un VPS separato.
 

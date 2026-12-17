@@ -43,7 +43,8 @@
    approva) chiedono avvisi con un'azione: rimandati.
 
 ## Blocchi
-1. **4-1 — ADR 0044 e backup del database.** ✅ Scritto il 2026-12-17, da attivare sul VPS (chiave age).
+1. **4-1 — ADR 0044 e backup del database.** ✅ Fatto il 2026-12-17 e attivo sul VPS: primo backup (118 MB cifrati, 16 s) ripristinato
+   sul PC con `restore-test.sh`, conteggi uguali alla produzione.
    - [ADR 0044](../adr/0044-strategie-e-bot.md) (strategie, bot, mandato del bot, backtest, dati storici, fasi di
      mercato) con le scelte confermate qui.
    - Backup del database, **prima della 4-7**: ordini e risultati dei bot stanno solo nel database, e il VPS ha i
