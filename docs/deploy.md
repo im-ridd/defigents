@@ -76,44 +76,60 @@ senza di lei, dopo un riavvio, i wallet gestiti non si riaprono più. Il signer 
 riavvio (anche del VPS) o a un blocco dalla stessa pagina; cinque passphrase sbagliate in 15 minuti sospendono lo
 sblocco. Stato e log: `c ps signer` e `c logs --tail 50 signer` (mai frasi, chiavi o passphrase nei log).
 
-## 3. Backup sul PC
+## 3. Backup del database
 
-### Chiavi, sul PC (una volta)
+Ogni notte alle 03:15 il VPS salva ruoli e database, cifrati con `age` verso la **tua** chiave pubblica: il server
+li crea ma non può rileggerli. Restano 14 giorni in `/var/backups/defigents`. Li scarichi dalla pagina **Admin**
+(riquadro "Database backups", con la passkey), anche sul telefono: sono già cifrati, quindi puoi tenerli ovunque.
+Se il backup della notte non c'è, arriva un avviso Telegram all'operatore. ([ADR 0013](adr/0013-deploy-vps-e-backup.md))
+
+### Chiave, sul PC (una volta)
 ```bash
 winget install FiloSottile.age                      # poi apri un nuovo terminale
 age-keygen -o ~/defigents-backup.key                # stampa "Public key: age1..."
-ssh-keygen -t ed25519 -f ~/.ssh/defigents_backup -N "" -C defigents-backup
-cat ~/.ssh/defigents_backup.pub                     # da incollare sul VPS
 ```
-**Salva anche `~/defigents-backup.key` nel password manager**: senza, i backup sono illeggibili.
+**Salva `~/defigents-backup.key` nel password manager**: senza, i backup sono illeggibili. Sul server va solo la
+chiave pubblica (`age1...`).
 
 ### Sul VPS (una volta)
 ```bash
 apt-get install -y age
 echo 'age1...LA-TUA-CHIAVE-PUBBLICA' > /opt/defigents/backup-recipient.txt
+bash /opt/defigents/app/deploy/backup/backup.sh     # primo backup, subito
+```
+Dal deploy successivo il cron (`/etc/cron.d/defigents-backup`) lo installa il deploy stesso, se trova `age` e il
+file della chiave; altrimenti il deploy stampa un avviso. Per averlo subito senza aspettare un deploy:
+```bash
+echo '15 3 * * * root bash /opt/defigents/app/deploy/backup/backup.sh >> /var/log/defigents-backup.log 2>&1' \
+  > /etc/cron.d/defigents-backup
+```
 
+### Prova di ripristino (PC)
+Scarica dalla pagina Admin i due file della stessa notte (Database e Roles), poi:
+```bash
+bash deploy/backup/restore-test.sh ~/Downloads/defigents-<data>-roles.sql.age \
+  ~/Downloads/defigents-<data>-db.dump.age ~/defigents-backup.key
+```
+`restore-test.sh` richiede Docker Desktop acceso e alla fine stampa i conteggi delle righe ripristinate.
+
+### Facoltativo: copia automatica sul PC
+Se un giorno vuoi la copia quotidiana senza scaricarla a mano: un account `defibackup` sul VPS con sola lettura
+SFTP e un'attività pianificata sul PC.
+```bash
+# PC
+ssh-keygen -t ed25519 -f ~/.ssh/defigents_backup -N "" -C defigents-backup
+cat ~/.ssh/defigents_backup.pub                     # da incollare sul VPS
+# VPS
 useradd --system --create-home --shell /bin/sh defibackup
 install -d -m 700 -o defibackup -g defibackup /home/defibackup/.ssh
 echo 'restrict,command="/usr/lib/openssh/sftp-server -R" ssh-ed25519 AAAA...LA-CHIAVE-DEL-PC defigents-backup' \
   > /home/defibackup/.ssh/authorized_keys
 chown defibackup:defibackup /home/defibackup/.ssh/authorized_keys && chmod 600 /home/defibackup/.ssh/authorized_keys
-
-bash /opt/defigents/app/deploy/backup/backup.sh     # primo backup, subito
-echo '15 3 * * * root bash /opt/defigents/app/deploy/backup/backup.sh >> /var/log/defigents-backup.log 2>&1' \
-  > /etc/cron.d/defigents-backup
-```
-
-### Prima copia e prova di ripristino (PC)
-```bash
-sftp -i ~/.ssh/defigents_backup defibackup@<IP-VPS>   # accetta la chiave del server con "yes", poi "bye"
+# PC: prima volta a mano (accetta la chiave del server), poi la copia
+sftp -i ~/.ssh/defigents_backup defibackup@<IP-VPS>
 powershell -ExecutionPolicy Bypass -File deploy/backup/pull-backups.ps1 -Server defibackup@<IP-VPS>
-ls ~/DeFiGents-backups
-bash deploy/backup/restore-test.sh ~/DeFiGents-backups/defigents-<data>-roles.sql.age \
-  ~/DeFiGents-backups/defigents-<data>-db.dump.age ~/defigents-backup.key
 ```
-`restore-test.sh` richiede Docker Desktop acceso e alla fine stampa i conteggi delle righe ripristinate.
-
-### Copia automatica ogni giorno (PowerShell sul PC)
+Copia ogni giorno (PowerShell sul PC):
 ```powershell
 $script = "$env:USERPROFILE\Desktop\DeFiGents\deploy\backup\pull-backups.ps1"
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$script`" -Server defibackup@<IP-VPS>"

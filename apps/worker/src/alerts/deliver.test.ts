@@ -106,6 +106,10 @@ describe('parseAlert', () => {
         kind: 'operator.provider.quota',
         data: { provider: 'zerion', period: 'month', used: 10, limit: 10 },
       },
+      'operator.backup.stale': {
+        kind: 'operator.backup.stale',
+        data: { lastAt: '2026-12-16T03:15:00.000Z', hours: 30 },
+      },
     };
     for (const kind of ALERT_KINDS) expect(parseAlert(samples[kind])).toEqual(samples[kind]);
   });

@@ -39,6 +39,8 @@ const envSchema = z.object({
   SIGNER_VENUE_NETWORK: z.enum(['mainnet', 'testnet', '']).optional(),
   /** The platform's Telegram bot (ADR 0043), without the @; only the worker holds its token. */
   TELEGRAM_BOT_USERNAME: z.union([z.string().regex(/^\w{5,32}$/), z.literal('')]).optional(),
+  /** The folder of the nightly database backups, mounted read-only (ADR 0013); unset in development. */
+  BACKUP_DIR: z.string().optional(),
 });
 
 export interface SessionPolicy {
@@ -71,6 +73,8 @@ export interface ApiConfig {
   telegramBot: string | undefined;
   /** The venues' network of managed wallets (Agents 3): mainnet unless set, testnet never in production. */
   venueNetwork: 'mainnet' | 'testnet';
+  /** The backups' folder; undefined: the operator page shows backups as off. */
+  backupDir: string | undefined;
 }
 
 export class ConfigError extends Error {}
@@ -113,5 +117,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): ApiConfig {
     signer: signerUrl !== undefined && signerToken !== undefined ? { url: signerUrl, token: signerToken } : undefined,
     telegramBot: e.TELEGRAM_BOT_USERNAME === '' ? undefined : e.TELEGRAM_BOT_USERNAME,
     venueNetwork,
+    backupDir: e.BACKUP_DIR === '' ? undefined : e.BACKUP_DIR,
   };
 }

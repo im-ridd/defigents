@@ -113,6 +113,9 @@ import {
   feesResponse,
   operatorScansResponse,
   operatorSystemResponse,
+  operatorBackupsResponse,
+  backupDownloadResponse,
+  type OperatorBackupsResponse,
   type OperatorSystemResponse,
   type OperatorScansResponse,
   pnlResponse,
@@ -341,6 +344,10 @@ export const api = {
     request('GET', `/tenants/${tenantId}/analytics/composition?${queryString(toStrings(query))}`, compositionResponse),
   operatorScans: (): Promise<OperatorScansResponse> => request('GET', '/operator/scans', operatorScansResponse),
   operatorSystem: (): Promise<OperatorSystemResponse> => request('GET', '/operator/system', operatorSystemResponse),
+  operatorBackups: (): Promise<OperatorBackupsResponse> => request('GET', '/operator/backups', operatorBackupsResponse),
+  /** Where to download a backup file from: needs a fresh passkey check (`withReauth`). */
+  backupDownloadUrl: (name: string): Promise<string> =>
+    request('POST', '/operator/backups/download', backupDownloadResponse, { name }).then((r) => r.url),
   fees: (tenantId: string, query: AnalyticsQuery): Promise<FeesResponse> =>
     request('GET', `/tenants/${tenantId}/analytics/fees?${queryString(toStrings(query))}`, feesResponse),
   positions: (tenantId: string, query: PositionsQuery): Promise<PositionsResponse> =>

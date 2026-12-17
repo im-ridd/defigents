@@ -103,3 +103,47 @@ export const operatorSystemResponse = z.object({
   database: z.object({ sizeBytes: z.number().int().nonnegative() }),
 });
 export type OperatorSystemResponse = z.infer<typeof operatorSystemResponse>;
+
+/**
+ * A backup file's name as the nightly script writes it (ADR 0013): a UTC stamp and the part. Only
+ * names of this shape are listed or served, so a name can never reach outside the backup folder.
+ */
+export const BACKUP_FILE_NAME = /^defigents-(\d{8}T\d{6}Z)-(db\.dump|roles\.sql)\.age$/;
+
+/**
+ * The database backups on the server (Agents 4-1): `off` where the API has no backup folder
+ * (development), `missing` when it holds none, `stale` when the newest complete one is too old.
+ */
+export const backupStatus = z.enum(['off', 'ok', 'stale', 'missing']);
+export type BackupStatus = z.infer<typeof backupStatus>;
+
+export const operatorBackupsResponse = z.object({
+  status: backupStatus,
+  /** A backup older than this is late (the script runs every night). */
+  staleAfterHours: z.number().int().positive(),
+  /** One entry per run, newest first; `complete` when both parts are there. */
+  backups: z.array(
+    z.object({
+      takenAt: isoDate,
+      complete: z.boolean(),
+      files: z.array(
+        z.object({
+          name: z.string().regex(BACKUP_FILE_NAME),
+          /** `db`: the database; `roles`: its roles, restored first. */
+          part: z.enum(['db', 'roles']),
+          bytes: z.number().int().nonnegative(),
+        }),
+      ),
+    }),
+  ),
+});
+export type OperatorBackupsResponse = z.infer<typeof operatorBackupsResponse>;
+export type OperatorBackup = OperatorBackupsResponse['backups'][number];
+
+export const backupDownloadBody = z.object({ name: z.string().max(80).regex(BACKUP_FILE_NAME) });
+export type BackupDownloadBody = z.infer<typeof backupDownloadBody>;
+export const backupFileParams = backupDownloadBody;
+
+/** Where the browser downloads the file, right after the passkey check. */
+export const backupDownloadResponse = z.object({ url: z.string() });
+export type BackupDownloadResponse = z.infer<typeof backupDownloadResponse>;

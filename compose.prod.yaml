@@ -109,9 +109,14 @@ services:
       SIGNER_API_TOKEN: ${SIGNER_API_TOKEN:?missing in /opt/defigents/.env}
       # Telegram alerts (ADR 0043): the API only builds the link, with the bot's name.
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      # The nightly database backups (ADR 0013): the operator downloads them from the admin page.
+      BACKUP_DIR: /backups
     networks: [defigents, signer]
     ports:
       - '127.0.0.1:3311:3001'
+    volumes:
+      # Read-only: the files are encrypted to the operator's age key, the API only hands them out.
+      - /var/backups/defigents:/backups:ro
     healthcheck:
       test:
         - CMD

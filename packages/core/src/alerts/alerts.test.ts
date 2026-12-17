@@ -156,6 +156,13 @@ describe('renderAlert', () => {
     });
     expect(text).toBe('<b>⛽ zerion used its daily budget</b>\n250 of 250 calls.');
   });
+
+  it('says how old the last backup is, or that there is none', () => {
+    const late = renderAlert({ kind: 'operator.backup.stale', data: { lastAt: '2026-12-16T03:15:00Z', hours: 30 } });
+    expect(late).toContain('The last database backup is 30 hours old');
+    const none = renderAlert({ kind: 'operator.backup.stale', data: { lastAt: null, hours: null } });
+    expect(none).toContain('No database backup on the server');
+  });
 });
 
 describe('alertCategory', () => {

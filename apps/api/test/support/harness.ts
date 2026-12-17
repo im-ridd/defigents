@@ -30,6 +30,7 @@ export function testConfig(overrides: Partial<ApiConfig> = {}): ApiConfig {
     signer: undefined,
     telegramBot: undefined,
     venueNetwork: 'mainnet',
+    backupDir: undefined,
     ...overrides,
   };
 }

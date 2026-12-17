@@ -114,6 +114,13 @@ const AlertSchema = z.discriminatedUnion('kind', [
       limit: z.number().int().nonnegative(),
     }),
   }),
+  z.object({
+    kind: z.literal('operator.backup.stale'),
+    data: z.object({
+      lastAt: z.iso.datetime({ offset: true }).nullable(),
+      hours: z.number().int().nonnegative().nullable(),
+    }),
+  }),
 ]);
 
 /** The alert a queued row describes; undefined when the row does not match any kind. */

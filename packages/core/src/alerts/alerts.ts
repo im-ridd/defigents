@@ -171,6 +171,17 @@ export interface ProviderQuotaAlert {
   };
 }
 
+/** The nightly database backup is late or was never made (ADR 0013, Agents 4-1). */
+export interface BackupStaleAlert {
+  readonly kind: 'operator.backup.stale';
+  readonly data: {
+    /** When the newest complete backup was taken; null when the server has none. */
+    readonly lastAt: string | null;
+    /** Whole hours since then; null with no backup. */
+    readonly hours: number | null;
+  };
+}
+
 export type Alert =
   | TransferFinishedAlert
   | PauseChangedAlert
@@ -181,7 +192,8 @@ export type Alert =
   | TradingSwapAlert
   | SignerLockedAlert
   | JobFailingAlert
-  | ProviderQuotaAlert;
+  | ProviderQuotaAlert
+  | BackupStaleAlert;
 export type AlertKind = Alert['kind'];
 
 export const ALERT_KINDS: readonly AlertKind[] = [
@@ -195,6 +207,7 @@ export const ALERT_KINDS: readonly AlertKind[] = [
   'operator.signer.locked',
   'operator.job.failing',
   'operator.provider.quota',
+  'operator.backup.stale',
 ];
 
 /** The category of a kind: its first segment. */
@@ -224,6 +237,16 @@ const SIGNER_TROUBLE: Readonly<Record<SignerTrouble, readonly string[]>> = {
   uninitialized: ['<b>🔐 The signer has no platform passphrase yet</b>', 'Choose it on the admin page.'],
   unreachable: ['<b>🔌 The signer does not answer</b>', 'Managed wallets cannot sign: check the signer service.'],
 };
+
+function backupLines({ hours }: BackupStaleAlert['data']): readonly string[] {
+  if (hours === null) {
+    return ['<b>🗄️ No database backup on the server</b>', 'Set up the nightly backup (docs/deploy.md, section 3).'];
+  }
+  return [
+    `<b>🗄️ The last database backup is ${hours} hours old</b>`,
+    'The nightly backup did not run: check /var/log/defigents-backup.log on the VPS.',
+  ];
+}
 
 function pauseLines({ paused, workspace, wallet, channel }: PauseChangedAlert['data']): readonly string[] {
   const what = wallet === null ? 'Agents' : `Wallet ${escapeHtml(wallet)}`;
@@ -345,6 +368,8 @@ function lines(alert: Alert): readonly string[] {
       const { provider, period, used, limit } = alert.data;
       return [`<b>⛽ ${e(provider)} used its ${PERIODS[period]} budget</b>`, `${used} of ${limit} calls.`];
     }
+    case 'operator.backup.stale':
+      return backupLines(alert.data);
   }
 }
 

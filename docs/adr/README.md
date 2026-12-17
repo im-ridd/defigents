@@ -17,7 +17,7 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0010](0010-bitcoin-tron.md) | Bitcoin e Tron (e perché TON aspetta) | Accettato |
 | [0011](0011-ton.md) | TON: identificativi e fornitore | Accettato |
 | [0012](0012-viste-portafoglio.md) | Viste del portafoglio: valori, storico e interfaccia | Accettato |
-| [0013](0013-deploy-vps-e-backup.md) | Deploy sul VPS condiviso e backup | Accettato |
+| [0013](0013-deploy-vps-e-backup.md) | Deploy sul VPS condiviso e backup (dal 2026-12-17 attivi, scaricabili dalla pagina operatore) | Accettato |
 | [0014](0014-inviti.md) | Inviti dal sito | Accettato |
 | [0015](0015-aggiungere-un-dispositivo.md) | Aggiungere un dispositivo con un QR | Accettato |
 | [0016](0016-nomi-e-account.md) | Nomi (ENS, SNS, TON DNS) e account Steem/Hive nell'aggiunta dei wallet | Accettato |
@@ -48,5 +48,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0041](0041-sblocco-del-signer-della-piattaforma.md) | Signer sbloccato dall'operatore con una passphrase della piattaforma, al posto delle passphrase degli utenti | Accettato |
 | [0042](0042-esecuzione-di-agents.md) | Esecuzione di Agents: libro degli ordini e swap sotto un solo gestore, chiavi di sola operatività nel signer, mandati di firma, pausa che lascia ridurre il rischio, motore con lease e riconciliazione | Accettato |
 | [0043](0043-avvisi-telegram.md) | Avvisi su Telegram: un bot della piattaforma, chat legata all'utente con un codice monouso, long polling dal worker, coda nel database con anti-doppione, comandi che leggono o mettono in pausa e mai sbloccano | Accettato |
+| [0044](0044-strategie-e-bot.md) | Strategie e bot: pacchetto `strategies`, bot a candela chiusa su un wallet e un mercato, mandato del bot dentro i mandati di oggi (±50%, 30 giorni), candele di Hyperliquid e Binance, backtest con periodo di verifica e per fase di mercato | Proposto |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

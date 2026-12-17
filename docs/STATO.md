@@ -294,8 +294,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   la passkey (da rivedere prima di aprire Agents ad altri utenti, ADR 0042).
 
 ### Infrastruttura (decisioni dell'utente)
-- Backup del database rimandati (wallet in sola lettura, poco spazio sul PC). **Da ridecidere prima dei bot live di
-  Agents 4**: ordini e risultati dei bot stanno solo nel database.
+- **Backup del database** (Agents 4-1, 2026-12-17): ogni notte sul VPS, cifrati con la chiave age dell'operatore,
+  14 giorni; si scaricano dalla pagina Admin con la passkey; avviso Telegram se mancano da più di 26 ore. **Da
+  attivare una volta sul VPS** (chiave age, [deploy](deploy.md) sezione 3). Un guasto del VPS (RAID0) porta via i
+  backup non scaricati.
 - Manutenzione del VPS a carico dell'utente. Per il signer della Fase 6 riproporre un VPS separato.
 
 ### Fatto finora (in breve)
@@ -313,9 +315,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    curate dall'operatore, motore a sé. Rilasci **1a** (wallet senza invii) e **1b** (saldi) fatti il 2026-12-11;
    **invii e prelievi** ([piano Agents 2](piani/fase-agents-2.md)) il 2026-12-12; **esecuzione**
    ([piano Agents 3](piani/fase-agents-3.md), [ADR 0042](adr/0042-esecuzione-di-agents.md) accettato) il
-   2026-12-17. Prossimo: **Agents 4**, strategie (indicatori, condizioni, candele per mercato, backtest con i
-   costi, paper nel motore, prima strategia curata, scheda Bots), con un piano da confermare e i backup del
-   database decisi prima dei bot live. Poi Agents 5 (funding, con Pacifica come seconda piattaforma perp) e 6
+   2026-12-17. In corso: **Agents 4** ([piano](piani/fase-agents-4.md), [ADR 0044](adr/0044-strategie-e-bot.md)),
+   strategie (indicatori, condizioni, candele per mercato, backtest con i costi, paper nel motore, prima strategia
+   curata di trend following, scheda Bots); 4-1 (ADR 0044 e backup del database) fatta il 2026-12-17. Poi Agents 5 (funding, con Pacifica come seconda piattaforma perp) e 6
    (task degli airdrop).
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).

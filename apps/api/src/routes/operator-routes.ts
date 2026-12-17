@@ -1,8 +1,16 @@
-import { operatorScansResponse, operatorSystemResponse } from '@defigents/api-contract';
+import {
+  backupDownloadBody,
+  backupDownloadResponse,
+  backupFileParams,
+  operatorBackupsResponse,
+  operatorScansResponse,
+  operatorSystemResponse,
+} from '@defigents/api-contract';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { NotFoundError } from '../errors.ts';
 import { requireSession } from '../http/session.ts';
 import type { BackgroundReads } from '../operator/background.ts';
+import type { BackupService } from '../operator/backup-service.ts';
 import type { OperatorRepository } from '../operator/operator-repository.ts';
 import { operatorScans } from '../operator/operator-scans.ts';
 import { operatorSystem } from '../operator/operator-system.ts';
@@ -12,6 +20,7 @@ export function operatorRoutes(
   repository: OperatorRepository,
   background: BackgroundReads | undefined,
   apiVersion: string,
+  backups: BackupService,
 ): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get(
@@ -41,6 +50,30 @@ export function operatorRoutes(
           worker,
           databaseBytes: read.databaseBytes,
         });
+      },
+    );
+    // The database backups (ADR 0013, Agents 4-1): encrypted files, handed out after a passkey check.
+    app.get(
+      '/operator/backups',
+      { schema: { tags: ['operator'], response: { 200: operatorBackupsResponse } } },
+      (request) => backups.overview(requireSession(request)),
+    );
+    app.post(
+      '/operator/backups/download',
+      { schema: { tags: ['operator'], body: backupDownloadBody, response: { 200: backupDownloadResponse } } },
+      (request) => backups.authorize(requireSession(request), request.body.name),
+    );
+    app.get(
+      '/operator/backups/files/:name',
+      { schema: { tags: ['operator'], params: backupFileParams } },
+      async (request, reply) => {
+        const { name } = request.params;
+        const file = await backups.open(requireSession(request), name);
+        return reply
+          .type('application/octet-stream')
+          .header('content-length', String(file.bytes))
+          .header('content-disposition', `attachment; filename="${name}"`)
+          .send(file.stream);
       },
     );
     done();

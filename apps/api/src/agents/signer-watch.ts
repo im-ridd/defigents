@@ -1,4 +1,5 @@
 import type { Alert, SignerTrouble } from '@defigents/core';
+import { startPeriodic } from '../periodic.ts';
 import type { SignerState } from './signer-client.ts';
 
 /** How often the API asks the signer for its state (ADR 0043). */
@@ -56,18 +57,5 @@ export class SignerWatch {
 
 /** Checks now and then every minute; returns the function that stops it. */
 export function startSignerWatch(watch: SignerWatch, intervalMs = SIGNER_WATCH_MS): () => void {
-  let running = false;
-  const tick = (): void => {
-    if (running) return;
-    running = true;
-    void watch.check().finally(() => {
-      running = false;
-    });
-  };
-  tick();
-  const timer = setInterval(tick, intervalMs);
-  timer.unref();
-  return () => {
-    clearInterval(timer);
-  };
+  return startPeriodic(watch, intervalMs);
 }

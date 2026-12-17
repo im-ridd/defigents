@@ -1,6 +1,7 @@
 # 0013 — Deploy sul VPS condiviso e backup
 
-- **Stato:** Accettato
+- **Stato:** Accettato. Aggiornato il 2026-12-17 (Agents 4-1): backup attivati, scaricabili dalla pagina operatore;
+  la copia automatica sul PC diventa facoltativa.
 - **Data:** 2026-11-30 (lo stesso giorno: build e deploy spostati su GitHub Actions)
 - **Base:** [piano della Fase 1, blocco 1d](../piani/fase-1.md) · [ADR 0004](0004-multi-tenancy-rls.md) · [ADR 0006](0006-autenticazione-passkey.md) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md)
 
@@ -56,6 +57,23 @@ DeFiGents va online su un dominio dell'utente, sullo stesso VPS di altri servizi
   - Il PC si collega con un account dedicato, `defibackup`, solo a chiave.
   - Quell'account ha soltanto SFTP in sola lettura (`restrict` e `sftp-server -R`) e legge solo la cartella dei backup.
 - **Ripristino provato** con `restore-test.sh`: un container TimescaleDB usa e getta, poi `timescaledb_pre_restore` / `post_restore` e il conteggio delle righe. Sui dati di sviluppo, i conteggi di tutte le tabelle principali coincidono con l'originale.
+
+### Aggiornamento del 2026-12-17 (Agents 4-1)
+I backup, rimandati finché i wallet erano in sola lettura, si attivano prima dei bot live: ordini e risultati dei bot
+stanno solo nel database. Scelte dell'utente:
+- **Restano sul VPS** (14 giorni), cifrati come sopra.
+- **Si scaricano dalla pagina operatore** (riquadro "Database backups"), anche dal telefono, dopo la passkey:
+  l'API monta la cartella in sola lettura e serve solo i file col nome dello script. Essendo cifrati verso la
+  chiave age dell'operatore, una copia può stare ovunque; per questo i file sono leggibili da tutti sul VPS (`644`),
+  così il container dell'API li legge senza un gruppo dedicato.
+- **La copia automatica sul PC** (`defibackup`, `pull-backups.ps1`) resta possibile ma è facoltativa.
+- **Il cron lo installa il deploy** quando trova `age` e `/opt/defigents/backup-recipient.txt`; altrimenti il deploy
+  stampa un avviso.
+- **Avviso Telegram all'operatore** (`operator.backup.stale`) se l'ultimo backup completo ha più di 26 ore o non ce
+  n'è nessuno, al più una volta al giorno: un cron che si ferma non fa rumore da solo.
+
+Rischio che resta: con i dischi in RAID0 un guasto del VPS porta via anche i backup che non sono stati scaricati.
+Scaricarne uno ogni tanto è la difesa; un'archiviazione esterna automatica si riprende con altri utenti.
 
 ## Alternative scartate
 - **Caddy:** nginx occupa già 80/443 e gestisce gli altri sottodomini.

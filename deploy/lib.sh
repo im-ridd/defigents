@@ -40,6 +40,25 @@ ensure_generated_secret() {
   fi
 }
 
+# The nightly database backup (ADR 0013): the folder the API mounts, and the cron line once the
+# operator's age public key is on the server. Never overwrites a line that is already right.
+BACKUP_DIR=/var/backups/defigents
+BACKUP_RECIPIENT=/opt/defigents/backup-recipient.txt
+BACKUP_CRON=/etc/cron.d/defigents-backup
+ensure_backup_schedule() {
+  install -d -m 755 "$BACKUP_DIR"
+  if [[ ! -s $BACKUP_RECIPIENT ]] || ! command -v age >/dev/null; then
+    echo "::warning::Database backups are not set up: age and $BACKUP_RECIPIENT are needed (docs/deploy.md, section 3)"
+    return
+  fi
+  local line="15 3 * * * root bash $APP_DIR/deploy/backup/backup.sh >> /var/log/defigents-backup.log 2>&1"
+  if [[ ! -f $BACKUP_CRON || $(cat "$BACKUP_CRON") != "$line" ]]; then
+    printf '%s\n' "$line" >"$BACKUP_CRON"
+    chmod 644 "$BACKUP_CRON"
+    echo "== Nightly database backup scheduled at 03:15"
+  fi
+}
+
 # Expects the images defigents/node-app:latest, defigents/web:latest and defigents/signer:latest.
 migrate_and_start() {
   # The signer's database role and the token the API presents to it (ADR 0039).
@@ -47,6 +66,8 @@ migrate_and_start() {
   ensure_generated_secret SIGNER_API_TOKEN 32
   # The engine's own token at the signer (ADR 0042), different from the API's.
   ensure_generated_secret SIGNER_ENGINE_TOKEN 32
+
+  ensure_backup_schedule
 
   echo "== Database and Valkey"
   compose up -d --wait postgres valkey

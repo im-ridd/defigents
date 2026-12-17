@@ -1,0 +1,178 @@
+# Agents 4 — strategie e bot — piano breve
+
+- **Stato:** confermato dall'utente il 2026-12-17 (tutte le proposte); in corso. ADR:
+  [0044](../adr/0044-strategie-e-bot.md).
+- **Base:** [ADR 0040](../adr/0040-sezione-agents-e-motore-delle-strategie.md) (strategie curate, blocchi del
+  motore, numeri degli indicatori, ciclo di vita), [ADR 0042](../adr/0042-esecuzione-di-agents.md) (motore, risk
+  engine, contabilità per bot, backtest e paper, avvisi), [ADR 0013](../adr/0013-deploy-vps-e-backup.md) (backup),
+  [ADR 0034](../adr/0034-contesto-di-mercato.md) (funding orario in `market_metrics`).
+- **Obiettivo:** l'operatore scrive una strategia come **definizione** fatta di blocchi, la prova in **backtest** con
+  i costi veri, la fa girare in **paper** e poi **live** sui suoi wallet con pochi fondi, e la **pubblica**. L'utente
+  la sceglie dalla scheda **Bots**, imposta pochi parametri e un budget, la avvia (paper o live con la passkey) e ne
+  segue risultati, ordini e stato, con pausa, stop e kill switch.
+- **Fuori da questa fase:** funding spot contro perp e perp contro perp (Agents 5, con Pacifica), task degli
+  airdrop (Agents 6), grid, ingressi scalati (ordini di sicurezza), TWAP, copia di Smart Money (dopo SM-3).
+- **Scelte dell'utente del 2026-12-17:** ok a tutte le proposte qui sotto e in "Decisioni prese"; backup **sul VPS**
+  con un pulsante per scaricarli (anche sul telefono); le strategie andranno ampliate per le **fasi di mercato**
+  (oggi un ribasso forte, probabilmente vicino a un minimo; poi laterale e rialzo), ognuna con le strategie più
+  adatte.
+
+## Scelte (confermate)
+1. **Prima piattaforma: i perp di Hyperliquid.** Lì ci sono già ordini nativi, uscite gestite, riconciliazione,
+   guardia della liquidazione e candele (3-10c). Gli swap restano per Agents 5 e oltre (o per una DCA spot, dopo
+   questa fase).
+2. **Un pacchetto nuovo, `packages/strategies`**, puro come `core` (da cui dipende soltanto): indicatori,
+   condizioni, definizioni, il passo della strategia, il simulatore del backtest e le strategie curate. Lo
+   importano motore, worker e API; il signer no.
+3. **Il bot decide alla chiusura della candela** (15m, 1h, 4h, 1d); le uscite le seguono le uscite gestite della
+   3-7a a ogni prezzo, con lo stop nativo sempre presente. Niente ingressi al tick in questa fase.
+4. **Un bot = un wallet e un mercato.** Un wallet serve un bot alla volta (ADR 0040); con un bot attivo il wallet
+   rifiuta ordini manuali nuovi. Close, Protect e Flatten restano e **mettono in pausa il bot**, che non riapre da
+   solo.
+5. **Mandato del bot senza toccare il signer.** È un mandato `orders` come quelli di oggi, creato all'avvio con la
+   passkey:
+   - il mercato del bot, con prezzo massimo d'acquisto e minimo di vendita a ±50% dal prezzo all'avvio;
+   - lati ammessi dalla strategia, leva massima della strategia, margine isolato;
+   - massimo per ordine = budget × leva; totale = budget × leva × 30 (il giro di un mese di trading);
+   - scadenza 30 giorni.
+
+   Quando il prezzo esce dalla fascia, il totale finisce o mancano 7 giorni alla scadenza, il bot **smette di
+   aprire** (le uscite sono reduce-only e passano sempre), arriva un avviso e l'utente rinnova con un tocco e la
+   passkey. Nessun riavvio del signer, quindi nessuno sblocco dell'operatore per questa fase.
+6. **Autonomia:** solo `autonomo` dentro budget e mandato. `manuale` e `semi-auto` (il bot propone, l'utente
+   approva) chiedono avvisi con un'azione: rimandati.
+
+## Blocchi
+1. **4-1 — ADR 0044 e backup del database.** ✅ Scritto il 2026-12-17, da attivare sul VPS (chiave age).
+   - [ADR 0044](../adr/0044-strategie-e-bot.md) (strategie, bot, mandato del bot, backtest, dati storici, fasi di
+     mercato) con le scelte confermate qui.
+   - Backup del database, **prima della 4-7**: ordini e risultati dei bot stanno solo nel database, e il VPS ha i
+     dischi in RAID0. Fatto (aggiornamento dell'[ADR 0013](../adr/0013-deploy-vps-e-backup.md)):
+     - lo script notturno di sempre (ruoli e database cifrati con `age` verso la chiave dell'operatore, 14 giorni sul
+       VPS); il cron lo installa il deploy quando trova `age` e la chiave pubblica;
+     - riquadro "Database backups" nella pagina Admin: stato, notti disponibili, download di Database e Roles con
+       la passkey (l'API monta la cartella in sola lettura e serve solo i nomi dello script);
+     - avviso Telegram all'operatore se l'ultimo backup completo ha più di 26 ore o non c'è (`operator.backup.stale`,
+       al più una volta al giorno);
+     - la copia automatica sul PC resta, facoltativa ([deploy](../deploy.md), sezione 3).
+2. **4-2 — Indicatori** (`packages/strategies/src/indicators`).
+   - Registro estendibile; calcolo **incrementale** (stato + candela → stato e valore), in `number` a doppia
+     precisione (eccezione dell'ADR 0040, solo qui).
+   - SMA, EMA, WMA, RSI, MACD, Bollinger, ATR, Donchian, Supertrend, VWAP, variazione percentuale, media del volume.
+   - **Test contro TA-Lib**: valori di riferimento calcolati una volta con TA-Lib (Python in Docker, script fuori
+     dal workspace) su serie di candele salvate, con tolleranza dichiarata e le convenzioni fissate (primo valore di
+     EMA e RSI). TA-Lib non entra in CI né nelle dipendenze.
+3. **4-3 — Definizione, condizioni, dimensione, passo della strategia.**
+   - **Definizione** validata con Zod e versionata: mercato e timeframe (più uno superiore per i filtri),
+     indicatori con i loro parametri, condizioni d'ingresso e d'uscita, dimensione, uscite, protezioni, **parametri
+     esposti** con i limiti (es. budget, mercato tra quelli ammessi, rischio basso/medio/alto, solo long o long e
+     short).
+   - **Condizioni:** confronti, incroci, soglie, "per N candele", albero `and` / `or` / `not`, e il **regime di
+     mercato** come blocco (es. niente long in ribasso).
+   - **Dimensione:** importo fisso, percentuale del budget, **rischio fisso** (perdita allo stop come percentuale
+     del budget), scalata sull'ATR; leva massima.
+   - **Uscite** tradotte nelle uscite gestite della 3-7a: take profit a scalini, stop, trailing (percentuale o
+     multipli di ATR, convertiti in prezzo a ogni candela), stop a pareggio, uscita a tempo.
+   - **Protezioni:** perdita massima del giorno e totale, pausa dopo N perdite di fila, ordini al minuto; oltre i
+     tetti nessuna posizione nuova.
+   - **Passo** `step(stato, evento) → { stato, intenti }`, puro e sincrono (ADR 0042): lo stesso codice per
+     backtest, paper e live. Prezzi e quantità degli intenti escono come decimali esatti, arrotondati a tick e lotto.
+4. **4-4 — Candele per mercato e funding storico.**
+   - `market_candles`: ipertabella globale (piattaforma, mercato, intervallo, ora, OHLCV), scritta da una funzione
+     `SECURITY DEFINER` di un ruolo dedicato (ADR 0008). Job del worker: recupero iniziale e aggiornamento continuo.
+   - Profondità: Hyperliquid tiene le ultime 5000 candele per intervallo (1h ≈ 7 mesi, 4h ≈ 2,3 anni); per
+     backtest più lunghi le candele del perp di Binance (API pubblica, già usata per il funding), marcate con la
+     fonte (vedi "Decisioni prese").
+   - Funding storico di Hyperliquid (`fundingHistory`) recuperato in `market_metrics`, che ha già il funding orario
+     dal SM-2c.
+   - Regime di mercato (ADR 0034) calcolato sulle stesse candele giornaliere, per il backtest per fase e per il
+     blocco di condizione sul regime.
+   - Nel motore: flusso delle candele dal websocket di Hyperliquid per i mercati dei bot attivi; dopo ogni
+     riconnessione, le candele mancanti via REST prima di decidere.
+5. **4-5 — Backtest con i costi.**
+   - Lo stesso passo della strategia su candele storiche, con un esecutore simulato:
+     - commissioni della fascia reale di Hyperliquid (taker e maker);
+     - slippage in punti base, che cresce con la quantità rispetto al volume della candela;
+     - funding a ogni ora dallo storico;
+     - **ritardo di un evento**: l'ingresso deciso alla chiusura esegue all'apertura della candela dopo, mai al
+       prezzo che ha deciso;
+     - stop e take profit toccati nella stessa candela: si assume il caso peggiore (lo stop).
+   - Metriche: rendimento, massimo drawdown, Sharpe e Sortino, percentuale di operazioni vincenti, profit factor,
+     numero di operazioni, esposizione, commissioni e funding pagati, curva del capitale; le stesse **per fase di
+     mercato** (ribasso, laterale, rialzo).
+   - **Contro l'overfitting:** periodo di taratura e periodo di verifica separati; il catalogo mostra quello di
+     verifica.
+   - Si lancia da riga di comando per lo sviluppo e dalla pagina operatore (job del worker); i risultati vanno in
+     `strategy_runs` (tabella globale, scritta dal ruolo dedicato).
+6. **4-6 — Bot nel motore, in paper.**
+   - Tabelle del tenant con RLS forzata: `bots` (wallet, strategia e versione fissa, parametri, budget, stato
+     `paper` / `live` / `paused` / `stopped`, motivo) e `bot_state` (stato salvato del passo, dopo ogni passo che
+     produce intenti e a intervalli). Un vincolo impedisce due bot attivi sullo stesso wallet.
+   - Il motore carica i bot dei wallet che ha in lease, li sveglia a ogni candela chiusa, passa gli intenti al risk
+     engine e poi all'**esecutore paper** (fill simulati sui prezzi veri, con gli stessi costi del backtest).
+   - Dopo un riavvio: stato salvato, candele mancanti, poi operatività (ADR 0042).
+   - **Contabilità per bot:** realizzato (costo medio) + non realizzato al mark − commissioni ± funding; un punto
+     del capitale ogni ora per la curva.
+7. **4-7 — Bot live.**
+   - Avvio live con la passkey: scrive bot e mandato (scelta 5) nella stessa transazione; il motore usa il gestore
+     degli ordini di Agents 3, con `trade_orders.origin = 'bot'` e l'id del bot su ordini e fill.
+   - Il risk engine aggiunge i limiti del bot (perdita del giorno e totale, esposizione, budget) a quelli di oggi.
+   - **Kill switch per bot:** ferma il bot e, a scelta dell'utente, chiude la posizione o la lascia con le sue
+     uscite. Pausa e ripresa (la ripresa chiede la passkey, ADR 0039). "Pause all" e Flatten di Agents fermano anche
+     i bot.
+   - **Avvisi:** bot avviato e fermato, errore, limite di perdita raggiunto, kill switch, mandato da rinnovare
+     (fascia di prezzo, totale, scadenza), strategia ritirata.
+   - Riconciliazione: una posizione sul mercato del bot che il bot non conosce lo mette in pausa con l'avviso.
+8. **4-8 — Catalogo e ciclo di vita.**
+   - `strategy_versions` (globale): strategia, versione, stato (`draft`, `backtest`, `paper`, `live`, `published`,
+     `retired`), parametri esposti, sintesi dei risultati di backtest, paper e live dell'operatore.
+   - Le definizioni stanno nel repository; la pagina operatore pubblica e ritira le versioni e mostra i risultati.
+   - Una versione ritirata non si avvia più; i bot attivi ricevono l'avviso e restano sulla loro versione finché
+     l'utente non li ferma o passa alla nuova (mai in automatico).
+9. **4-9 — Scheda Bots** (schizzi a 390 px prima del codice).
+   - Catalogo delle strategie pubblicate: cosa fanno in parole, mercato, rischio, risultati (backtest di verifica,
+     paper, live dell'operatore) con la curva del capitale.
+   - Avvio: wallet (solo quelli liberi), parametri esposti, budget, paper o live, avviso sui rischi, passkey per il
+     live.
+   - I miei bot: stato, risultato del giorno e totale, curva, posizione e ordini del bot, eventi (anche i rifiuti
+     del risk engine in parole), pausa, stop, kill switch, rinnovo del mandato.
+   - Overview di Agents: bot attivi e risultato del giorno.
+10. **4-10 — Prima strategia curata lungo tutto il ciclo.**
+    - `draft` con i test → backtest con i costi → `paper` sui wallet dell'operatore (almeno 7 giorni) → `live`
+      sull'operatore con pochi fondi (almeno 7 giorni) → `published`.
+    - Le regole esatte escono dal backtest; la strategia scelta è in "Decisioni prese".
+11. **4-11 — Documenti, deploy e prova.** README, STATO, ADR 0044 accettato con le note strada facendo, CLAUDE.md
+    (pacchetto nuovo). Prova dell'utente: un bot in paper e uno live con pochi dollari, kill switch compreso.
+
+Un commit per blocco, `pnpm check` verde a ogni blocco; push e deploy quando c'è qualcosa da provare in produzione.
+Le tabelle nuove seguono le regole di CLAUDE.md (RLS forzata per `bots`, `bot_state` e la curva; ruolo dedicato e
+`GLOBAL_TABLES` / `GLOBAL_HYPERTABLES` per `market_candles`, `strategy_runs`, `strategy_versions`).
+
+## Decisioni prese (2026-12-17)
+- **Backup del database:** sul VPS, scaricabili dalla pagina Admin (blocco 4-1). Rischio che resta: un guasto del
+  VPS (RAID0) porta via i backup non scaricati.
+- **Prima strategia curata: trend following** su BTC o ETH (scelto dall'utente del bot), candele 4h con il filtro
+  del trend sul giornaliero, long e short, stop iniziale e trailing in multipli di ATR, rischio fisso per
+  operazione. Le altre (mean reversion, breakout, DCA spot, strategie per il ribasso e per i minimi) vengono dopo,
+  per fase di mercato.
+- **Profondità del backtest:** Hyperliquid più le candele del perp di Binance per gli anni prima.
+- **Paper non obbligatorio** per gli utenti.
+- **Mandato del bot:** fascia ±50%, totale = 30 giri del budget, scadenza 30 giorni, avviso di rinnovo a 7 giorni.
+
+## Dopo Agents 4
+- **Strategie per fase di mercato:** il catalogo cresce con strategie pensate per il ribasso, i minimi, il laterale
+  e il rialzo, ognuna con i risultati del backtest per fase.
+
+## Cosa non si potrà verificare
+- Che una strategia guadagni in futuro: backtest e paper dicono come si sarebbe comportata, non come andrà. Il
+  catalogo lo scrive accanto ai risultati.
+- Il live per settimane prima della pubblicazione richiede tempo reale: la 4-10 dura almeno due settimane di
+  calendario.
+- Il comportamento sulla mainnet in condizioni estreme (come in Agents 3): stop nativo sempre presente e limiti di
+  perdita prudenti.
+- Le candele di Binance e quelle di Hyperliquid differiscono di poco (base tra le due piattaforme): il backtest lo
+  dichiara, e il periodo che le due coprono insieme si confronta.
+
+## Ancora aperto da Agents 3
+- Prova dal vivo di un limit o di uno stop loss su uno swap fino all'esecuzione, del prelievo da Hyperliquid e
+  degli swap su Solana.

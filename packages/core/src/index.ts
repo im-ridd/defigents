@@ -392,6 +392,7 @@ export {
   type PauseChangedAlert,
   type PauseChannel,
   type ProviderQuotaAlert,
+  type BackupStaleAlert,
   type SignerLockedAlert,
   type SignerTrouble,
   type SwapOrderFacts,

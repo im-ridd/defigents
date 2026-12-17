@@ -57,6 +57,7 @@ import { FeeRepository } from './portfolio/fee-repository.ts';
 import { PnlRepository, priceIn } from './portfolio/pnl-repository.ts';
 import { analyticsRoutes } from './routes/analytics-routes.ts';
 import type { BackgroundReads } from './operator/background.ts';
+import { BackupService, DiskBackupFolder } from './operator/backup-service.ts';
 import { OperatorRepository } from './operator/operator-repository.ts';
 import { operatorRoutes } from './routes/operator-routes.ts';
 import { YieldSuggestionsService } from './portfolio/yield-suggestions-service.ts';
@@ -402,14 +403,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     waker: engineWaker,
     ...clock,
   });
+  const operatorWorkspaces = async (userId: string): Promise<string[] | undefined> => {
+    const profile = await accountRepository.profile(userId);
+    if (!profile?.operator) return undefined;
+    return profile.tenants.filter((t) => t.role === 'owner').map((t) => t.id);
+  };
   const signerOperator = new SignerOperatorService({
     signer,
-    operatorWorkspaces: async (userId) => {
-      const profile = await accountRepository.profile(userId);
-      if (!profile?.operator) return undefined;
-      return profile.tenants.filter((t) => t.role === 'owner').map((t) => t.id);
-    },
+    operatorWorkspaces,
     audit: (userId, tenantIds, event) => agentsRepository.auditPlatform(userId, tenantIds, event),
+    policy: config.session,
+    ...clock,
+  });
+  const backups = new BackupService({
+    folder: config.backupDir === undefined ? undefined : new DiskBackupFolder(config.backupDir),
+    isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
     policy: config.session,
     ...clock,
   });
@@ -421,7 +429,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(portfolioRoutes(portfolio, activity), { prefix: '/api' });
   await app.register(analyticsRoutes(analytics), { prefix: '/api' });
   await app.register(
-    operatorRoutes(new OperatorRepository(deps.db), deps.background, process.env.APP_VERSION ?? 'dev'),
+    operatorRoutes(new OperatorRepository(deps.db), deps.background, process.env.APP_VERSION ?? 'dev', backups),
     { prefix: '/api' },
   );
   await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });

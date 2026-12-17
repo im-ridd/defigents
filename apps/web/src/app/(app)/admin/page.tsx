@@ -8,6 +8,7 @@ import { familyLabel, formatAgo, formatDateTime } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { useApiData } from '@/lib/use-api-data.ts';
+import { BackupsPanel } from './backups.tsx';
 import { SignerPanel } from './signer.tsx';
 import { SystemStatus } from './system.tsx';
 
@@ -148,7 +149,7 @@ export default function AdminPage(): JSX.Element {
     <Page
       width="wide"
       title="Admin"
-      description="The signer of managed wallets, the background work, the external services and the scans of every workspace. Refreshes every 30 seconds."
+      description="The signer of managed wallets, the background work, the external services, the database backups and the scans of every workspace. Refreshes every 30 seconds."
     >
       <section className="space-y-6">
         <SectionTitle title="Agents" />
@@ -157,6 +158,7 @@ export default function AdminPage(): JSX.Element {
       <section className="space-y-6 pt-2">
         <SectionTitle title="System" />
         <SystemStatus />
+        <BackupsPanel />
       </section>
       <section className="space-y-6 pt-2">
         <SectionTitle title="Scans" />

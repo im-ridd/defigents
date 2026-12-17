@@ -19,6 +19,8 @@ import { Queue, QueueEvents } from 'bullmq';
 import { Redis } from 'ioredis';
 import { HttpSigner } from './agents/signer-client.ts';
 import { SignerWatch, startSignerWatch } from './agents/signer-watch.ts';
+import { BACKUP_WATCH_MS, BackupWatch, DiskBackupFolder } from './operator/backup-service.ts';
+import { startPeriodic } from './periodic.ts';
 import { QueueTransferNetwork } from './agents/transfer-network.ts';
 import { QueueSwapQuoter } from './agents/swap-quoter.ts';
 import { QueueVenueGateway } from './agents/venue-gateway.ts';
@@ -177,11 +179,25 @@ async function main(): Promise<void> {
         }),
       )
     : undefined;
+  // A nightly backup that did not run is told to the operator on Telegram (ADR 0013, Agents 4-1).
+  const stopBackupWatch = config.backupDir
+    ? startPeriodic(
+        new BackupWatch({
+          folder: new DiskBackupFolder(config.backupDir),
+          raise: (alert, once) => raiseOperatorAlert(database.db, alert, once),
+          warn: (error) => {
+            app.log.warn({ err: error }, 'backup check failed');
+          },
+        }),
+        BACKUP_WATCH_MS,
+      )
+    : undefined;
   if (!redis) app.log.warn('VALKEY_URL not set: WebAuthn sessions and rate limits kept in memory (development only)');
 
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info({ signal }, 'shutting down');
     stopSignerWatch?.();
+    stopBackupWatch?.();
     await app.close();
     await queues?.close();
     await database.close();
