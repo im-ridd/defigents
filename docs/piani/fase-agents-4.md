@@ -56,7 +56,15 @@
      - avviso Telegram all'operatore se l'ultimo backup completo ha più di 26 ore o non c'è (`operator.backup.stale`,
        al più una volta al giorno);
      - la copia automatica sul PC resta, facoltativa ([deploy](../deploy.md), sezione 3).
-2. **4-2 — Indicatori** (`packages/strategies/src/indicators`).
+2. **4-2 — Indicatori** (`packages/strategies/src/indicators`). ✅ Fatto il 2026-12-17: dodici indicatori nel
+   registro, confrontati con TA-Lib 0.8.4 su 1000 candele di BTC (4h) e di ETH (1h) di Hyperliquid; scarto massimo
+   misurato 1,5e-11 relativo (MACD), tolleranza dei test 1e-9; lo stato di ogni indicatore si salva in JSON e si
+   riprende identico. Convenzioni fissate: EMA e MACD come TA-Lib (seme = media semplice; la EMA veloce del MACD
+   parte dalla candela in cui parte la lenta), RSI e ATR di Wilder con il seme come TA-Lib, RSI = 50 su una serie
+   ferma (TA-Lib dà 0), Bollinger con la deviazione standard della popolazione calcolata sulla finestra, Donchian che
+   include la candela corrente, Supertrend come `ta.supertrend` di TradingView (direzione 1 = rialzo), VWAP di
+   sessione UTC (giorno o settimana da lunedì) sul prezzo tipico, media del volume come `volume-sma`. Strumento:
+   [`tools/talib-reference`](../../tools/talib-reference/README.md).
    - Registro estendibile; calcolo **incrementale** (stato + candela → stato e valore), in `number` a doppia
      precisione (eccezione dell'ADR 0040, solo qui).
    - SMA, EMA, WMA, RSI, MACD, Bollinger, ATR, Donchian, Supertrend, VWAP, variazione percentuale, media del volume.

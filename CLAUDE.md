@@ -18,7 +18,8 @@ Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQub
 - `pnpm setup-link` — link monouso di primo accesso (usa la connessione owner).
 
 ## Struttura
-- `apps/` — servizi (web, api, worker, signer). `packages/` — librerie condivise. `packages/core` non dipende da I/O, rete o UI.
+- `apps/` — servizi (web, api, worker, signer). `packages/` — librerie condivise. `packages/core` e `packages/strategies` (indicatori e strategie di Agents, ADR 0044) non dipendono da I/O, rete o UI: ESLint vieta gli import `node:` fuori dai test.
+- `tools/` — strumenti fuori dal workspace e dalla CI (es. `tools/talib-reference`, valori di riferimento degli indicatori calcolati con TA-Lib in Docker).
 - `spikes/` — prototipi usa e getta, **fuori dal workspace** e fuori dalle regole di qualità. Non importare mai codice da lì: si riscrive pulito.
 - Un pacchetto per famiglia di chain e per gruppo di adapter, così ogni servizio importa solo ciò che usa (il signer deve restare minimo): `providers` (registro, router, contract test), `evm` (catalogo + RPC), `solana`, `graphene` (Steem/Hive), `bitcoin` (anche Dogecoin), `tron`, `ton`, `cosmos` (Cosmos Hub, THORChain), `kaspa`, `secrets` (sealed box delle chiavi exchange), `exchanges` (adapter in sola lettura degli exchange), `adapters-portfolio`, `adapters-prices`, `adapters-market` (contesto di mercato pubblico), `adapters-alerts` (canali degli avvisi: bot Telegram), `adapters-swaps` (route degli swap: Jupiter, KyberSwap, Velora). Le scelte concrete dei fornitori stanno solo in `apps/worker/src/services.ts`.
 

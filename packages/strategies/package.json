@@ -1,0 +1,26 @@
+{
+  "name": "@defigents/strategies",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Strategies of Agents (ADR 0044): indicators, conditions, definitions, the strategy step and the backtest simulator. Pure like core: no I/O, no network, no UI.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@defigents/core": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@defigents/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}

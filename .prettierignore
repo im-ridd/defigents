@@ -10,3 +10,5 @@ pnpm-lock.yaml
 **/fixtures/*.html
 # Report of the secret scan, written by the CI job.
 results.sarif
+# Candles and reference values written by tools/talib-reference, kept as generated.
+packages/strategies/fixtures/

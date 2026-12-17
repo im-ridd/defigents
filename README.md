@@ -100,12 +100,15 @@ packages/
   graphene/      Steem e Hive: saldi (con lo Steem/Hive Power) e controllo di concordanza tra nodi
   jobs/          contratto delle code tra API, worker e motore (nomi e dati dei job)
   providers/     registro e router dei fornitori: fallback, rate limit, quote, circuit breaker, contract test
+  strategies/    strategie di Agents (ADR 0044), pure come core: indicatori incrementali verificati con TA-Lib (poi
+                 condizioni, definizioni, passo della strategia, backtest)
   solana/        Solana: identificativi, letture via RPC (SOL e token SPL, importi esatti oltre 2^53)
   ton/           TON: TON e jetton via TonAPI (saldi e storico), indirizzi normalizzati in un'unica forma
   tron/          Tron: TRX (anche in stake) e token TRC-20 via TronGrid, storico ricostruito dalla chain (Tronscan per le chiamate interne)
 deploy/          produzione: script di deploy (anche quello chiamato da GitHub Actions), nginx, backup cifrati ([procedura](docs/deploy.md))
 docs/            brief, ADR, ricerca, procedura di deploy
 spikes/          prototipi usa e getta, fuori dal workspace
+tools/           strumenti fuori dal workspace e dalla CI (es. valori di riferimento TA-Lib degli indicatori, in Docker)
 compose.dev.yaml infrastruttura locale
 compose.prod.yaml + Dockerfile  produzione sul VPS (ADR 0013)
 ```
