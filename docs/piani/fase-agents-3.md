@@ -1,6 +1,6 @@
 # Agents 3 — esecuzione sulle piattaforme — piano breve
 
-- **Stato:** proposto il 2026-12-15, da confermare.
+- **Stato:** fatto il 2026-12-17 (proposto il 2026-12-15).
 - **Base:** [ADR 0042](../adr/0042-esecuzione-di-agents.md) (piattaforme, mandati, ordini, motore),
   [ADR 0039](../adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md) (signer e policy),
   [ADR 0040](../adr/0040-sezione-agents-e-motore-delle-strategie.md) (Agents, rilascio 3),
@@ -389,8 +389,9 @@
         (job `balances-changed`, come già facevano gli invii); la pagina ricarica subito e dopo 15 e 45 s;
         chiudere Receive chiede un aggiornamento. Send: la lista delle destinazioni è chiusa e si apre al
         clic.
-11. **3-11 — Documenti, deploy e prova.** README, STATO, ADR 0042 accettato con le note di ciò che è cambiato
-    strada facendo; prova dell'utente con pochi dollari: un perp con stop e trailing, uno swap con uno stop.
+11. ✅ **3-11 — Documenti, deploy e prova** (2026-12-17). README, STATO, ADR 0042 accettato con le note di ciò
+    che è cambiato strada facendo. Prova dell'utente con pochi dollari: il perp con stop e trailing è fatto (2026-12-16),
+    con le rifiniture 3-10d–i (2026-12-17); lo swap con uno stop loss resta da provare fino all'esecuzione.
 
 Un commit per blocco, `pnpm check` verde a ogni blocco; push e deploy quando c'è qualcosa da provare in produzione.
 

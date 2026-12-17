@@ -1,6 +1,6 @@
 # 0042 — Esecuzione di Agents: piattaforme, mandati di firma, ordini e motore
 
-- **Stato:** Proposto (2026-12-15)
+- **Stato:** Accettato (2026-12-17, a fine Agents 3; proposto il 2026-12-15)
 - **Data:** 2026-12-15
 - **Base:** [ADR 0002](0002-capacita-e-registro-fornitori.md) (capacità) · [ADR 0003](0003-identificativi-e-importi.md)
   (importi) · [ADR 0039](0039-wallet-gestiti-e-custodia-delle-chiavi.md) (custodia, signer, policy) ·
@@ -418,6 +418,45 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
   le linee del biglietto (entrata, uscite, liquidazione) sono prezzi del perp. Si leggono tramite il worker come
   i mercati, con mezzo minuto di cache nell'API condivisa fra tutti.
 
+### Note dalle rifiniture dopo le prove (3-10d–3-10i, 2026-12-17)
+- **Il valore del wallet comprende il conto perp**, anche nel grafico. Il worker legge ogni ora il conto
+  Hyperliquid dei wallet di Agents con un indirizzo EVM (margine con il PnL aperto + USDC spot) e lo scrive in
+  `venue_account_values` (tabella del tenant, RLS forzata); alla prima lettura di un conto con fondi recupera il
+  mese prima dalla piattaforma. `totalUsd` del portafoglio resta solo on chain; l'API dà a parte `venues`, e il
+  grafico di un wallet di Agents (e del gruppo `agents`) somma i conti. Un conto mai finanziato non scrive nulla.
+- **Posizioni chiuse ricostruite dai fill** (`GET /venues/hyperliquid/history`): entrata e uscita medie,
+  commissioni, funding del periodo, PnL lordo e netto, ROE, durata e causa (TP, stop, trailing, Flatten, guardia,
+  Close, liquidazione). Nessuna tabella nuova: la verità resta la piattaforma.
+- **I controlli dei fondi nel browser sono un aiuto, non un'autorità.** Swap, ordini sugli swap, Send, Trade,
+  deposito e prelievo dicono prima del clic se mancano importo, moneta del gas o margine (dall'ultima lettura);
+  API, signer e catena restano i controlli veri.
+- **Preventivo dello swap mentre si scrive** (0,6 s dopo l'ultima modifica): riempie solo "You receive"; tasso,
+  minimo garantito, percorso e commissione si vedono dopo Review, che riusa il preventivo se ha meno di 30 s.
+- **Dati della sezione Perp riletti ogni 5 s** mentre è visibile e la pagina è in primo piano: conto e prezzi
+  (l'API tiene i prezzi 5 s, quindi la piattaforma è chiesta al più così), ordini ogni 15 s. Nel biglietto il
+  prezzo "live" e l'ultima candela che chiude al prezzo corrente.
+- **Saldi dopo uno swap:** quando uno swap finisce sulla catena (confermato, o fallito con il gas speso) il
+  motore chiede al worker di rileggere i wallet del workspace con il job `balances-changed`, come già facevano gli
+  invii. Un receive non ha un evento: chiudere la scheda Receive chiede un aggiornamento, poi resta la freccia ↻.
+- **Prezzo atteso e prezzo peggiore** di un market: l'ordine si riempie ai prezzi migliori del libro, vicino al
+  mark; mark ± 1% è solo il limite oltre il quale la piattaforma lo annulla. Il biglietto mostra entrambi;
+  margine e valore al prezzo atteso, mentre il controllo dei fondi usa ancora il peggiore.
+- **Pagina del wallet:** il menu del wallet (pausa, modifica, esportazione, eliminazione) sta nell'hero; Spot ha
+  Send, Receive e Swap, Perp ha Trade, Deposit, Withdraw e Spot ↔ Perp. La home non mostra più il riquadro di
+  Agents.
+
+### Chiusura di Agents 3 (3-11, 2026-12-17)
+- **Provato dall'utente in produzione, sulla mainnet, con pochi dollari:** ordini perp market e limit con take
+  profit e stop nativi, trailing e stop a pareggio del motore, Flatten, deposito da Arbitrum, uno swap immediato
+  su EVM, l'interfaccia delle rifiniture (3-10d–i).
+- **Non provato dal vivo** (nessuna traccia nei dati di produzione al 2026-12-17): un limit o uno stop loss su uno
+  swap (3-9) fino all'esecuzione, il prelievo da Hyperliquid, la guardia della liquidazione che riduce davvero, gli
+  swap su Solana. I test automatici li coprono con risposte simulate.
+- **Rimandato con un motivo:** la seconda piattaforma perp (Pacifica, scelta nello spike) arriva con il perp
+  contro perp di Agents 5, che è il primo a servirla; il dead man's switch non c'è (Hyperliquid lo apre solo oltre
+  un milione di volume); i mandati restano scritti dall'API dopo la passkey, non firmati con la passkey (vedi
+  "Quando rivederla").
+
 ## Alternative scartate
 - **Chiave di sola operatività nel motore** (ADR 0040 com'era): qualche millisecondo in meno per ordine, ma un
   motore compromesso userebbe la chiave senza limiti.
@@ -460,3 +499,5 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
 - Prima di aprire Agents fuori dalla cerchia dell'operatore: mandati firmati con la passkey, signer su una macchina
   dedicata.
 - Quando servono più bot sullo stesso wallet (sotto-conti) o più di un motore (lease già pronti).
+- Se 5 secondi di ritardo nella sezione Perp non bastano (bot con ingressi veloci da seguire a occhio): un flusso
+  in streaming fino al browser, dal websocket che il motore tiene già aperto.

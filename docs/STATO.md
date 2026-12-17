@@ -1,4 +1,4 @@
-# Stato del progetto (2026-12-12)
+# Stato del progetto (2026-12-17)
 
 Riepilogo di cosa c'è e di cosa resta, per riprendere il lavoro (anche in una nuova sessione). Le decisioni
 motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani/), le convenzioni in
@@ -9,7 +9,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   [procedura](deploy.md)). Ogni push su `main` passa la CI e viene messo online da GitHub Actions in circa 9 minuti.
   Se il deploy non parte da solo dopo una CI verde (è successo una volta), si avvia a mano da Actions → Deploy.
 - Servizi: web (Next.js), API (Fastify), worker (BullMQ), signer (chiavi dei wallet gestiti, rete interna senza
-  porte), Postgres + TimescaleDB, Valkey.
+  porte), engine (motore degli ordini di Agents), Postgres + TimescaleDB, Valkey.
 
 ## Cosa c'è
 
@@ -42,13 +42,14 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   attive ogni giorno, posizioni ogni 6 ore, prezzi passati ogni 6 ore, rendimenti ogni ora, protocolli ogni giorno,
   candele dei grafici delle coin ogni 15 minuti, candela aperta di Binance ogni minuto.
 
-### Agents (rilasci 1a, 1b e 2, piani [1a](piani/fase-agents-1a.md), [1b](piani/fase-agents-1b.md) e [2](piani/fase-agents-2.md))
+### Agents (rilasci 1a, 1b, 2 e 3, piani [1a](piani/fase-agents-1a.md), [1b](piani/fase-agents-1b.md), [2](piani/fase-agents-2.md) e [3](piani/fase-agents-3.md))
 - Wallet gestiti dalla piattaforma ([ADR 0039](adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md),
   [0040](adr/0040-sezione-agents-e-motore-delle-strategie.md), [0041](adr/0041-sblocco-del-signer-della-piattaforma.md)):
   un workspace attiva Agents dopo l'avviso sui rischi, poi crea un wallet (EVM + Solana da una frase di 24 parole,
   mostrata una volta, con copia e download facoltativi, confermata riscrivendo due parole) o ne importa uno (frase o
   chiave singola). Esportazione con passkey, sfocata finché non si tocca. Nome e obiettivo (trading, airdrop,
-  arbitraggio, funding, altro) modificabili; un wallet si elimina con passkey e nome riscritto. **Nessun bot ancora.**
+  arbitraggio, funding, altro) modificabili; un wallet si elimina con passkey e nome riscritto. **Nessun bot ancora**
+  (arrivano con Agents 4).
 - Le chiavi stanno cifrate in `managed_keys`, che solo il ruolo del signer legge; il signer tiene in memoria solo la
   chiave della piattaforma, da quando l'operatore lo sblocca dalla pagina Admin (passkey + passphrase) finché lo
   blocca o il signer riparte. Bloccato, gli utenti vedono "Paused by the platform".
@@ -58,8 +59,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   `managed_wallet_id`: il worker lo legge come gli altri (saldi, storico, posizioni). Le letture dell'API prendono
   `group=portfolio|agents` oltre a `walletId`: la home e le altre viste contano solo i wallet che non sono di Agents.
   In Agents: valore totale con la variazione di 24 ore, valore per obiettivo e per wallet, link al portafoglio di
-  ogni rete; nella home un riquadro Agents fuori dal totale; nel selettore e in "Manage wallets" un gruppo a parte,
-  in sola lettura (si rinominano ed eliminano da Agents).
+  ogni rete; nel selettore e in "Manage wallets" un gruppo a parte, in sola lettura (si rinominano ed eliminano da
+  Agents). Il riquadro Agents della home è stato tolto il 2026-12-17.
 - Un indirizzo già seguito in sola lettura, importato in Agents, passa al wallet gestito con lo storico e il suo nome;
   eliminato il wallet gestito, i suoi indirizzi tornano wallet in sola lettura della home, con lo storico.
 - **Invii e prelievi (2):** rubrica degli indirizzi di prelievo (attivi dopo 24 ore), pausa del wallet e di tutto
@@ -67,6 +68,28 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   il worker costruisce e simula, il signer firma, il worker trasmette e segue la conferma; scheda "Log" con le
   operazioni. Una pagina per ogni wallet gestito (valore, coin, "Send", "Receive" con il codice QR, operazioni).
   Provato dall'utente con un invio vero il 2026-12-12.
+- **Esecuzione (3, [ADR 0042](adr/0042-esecuzione-di-agents.md), fatto il 2026-12-17):**
+  - **Pagina del wallet** con il valore intero (on chain + conto perp, anche nel grafico), due riquadri Spot e
+    Perp che scelgono la sezione e il menu ⋯ del wallet (pausa, modifica, esportazione, eliminazione). Spot: Send,
+    Receive, Swap e le schede Holdings, Activity, Sends, Swaps. Perp: Trade, Deposit, Withdraw, Spot ↔ Perp e le
+    schede Positions, Orders, History. Le schede scorrono col dito e tengono l'altezza.
+  - **Hyperliquid** (sulla mainnet): abilitazione del trading con una chiave di sola operatività che sta nel
+    signer, deposito da Arbitrum e prelievo verso il wallet, ordini market e limit con leva, take profit (anche a
+    scalini) e stop nativi; uscite gestite dal motore (trailing, stop a pareggio, chiusura a un'ora), Protect su
+    una posizione aperta, Close, Cancel, Flatten del wallet e "Flatten all", guardia della liquidazione (avviso al
+    10%, riduzione del 25% al 5%). Posizioni, PnL e prezzi si aggiornano ogni 5 s mentre la sezione è aperta;
+    History ricostruisce le posizioni chiuse dai fill.
+  - **Swap** su EVM (KyberSwap, Velora) e Solana (Jupiter): preventivo mentre si scrive, dettagli dopo Review,
+    passkey; limit buy, limit sell e stop loss su qualsiasi coppia, eseguiti dal motore entro il prezzo peggiore.
+  - **Firme:** ogni ordine che apre rischio sta dentro un mandato monouso scritto dopo la passkey; il signer
+    controlla mandato, tetti (500 USDC per ordine, 2.000 per wallet nelle 24 ore, 20 ordini al minuto) e
+    destinatari; chiudere, cancellare e ridurre passano sempre, anche in pausa.
+  - **Motore** (`apps/engine`): un lease per wallet, riconciliazione con Hyperliquid, pausa e avviso se qualcun
+    altro opera sul conto, riavvii senza ordini doppi.
+  - **Avvisi su Telegram** ([ADR 0043](adr/0043-avvisi-telegram.md)): collegamento dalla pagina Security, invii,
+    ordini, pause, signer bloccato, job che falliscono, quote dei fornitori; comandi `/status` e `/pause`.
+  - Provati dall'utente in produzione con pochi dollari: perp con stop, take profit, trailing e Flatten, deposito,
+    uno swap immediato su EVM. Da provare: limit e stop loss su uno swap, prelievo da Hyperliquid, swap su Solana.
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,
@@ -264,15 +287,21 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   exchange con le sue chiavi reali.
 - **Interfaccia:** le pagine sono controllate con screenshot sul database locale; con i dati di produzione le vede
   solo l'utente.
+- **Agents:** il motore serve solo i wallet con un indirizzo EVM (un wallet solo Solana non ha swap né ordini);
+  un receive si vede dopo l'aggiornamento chiesto alla chiusura di Receive o con la freccia ↻; la sezione Perp
+  segue il mercato ogni 5 s, non in streaming; nessun dead man's switch su Hyperliquid (lo apre oltre un milione di
+  volume): a motore fermo protegge lo stop nativo; i mandati li scrive l'API dopo la passkey, non sono firmati con
+  la passkey (da rivedere prima di aprire Agents ad altri utenti, ADR 0042).
 
 ### Infrastruttura (decisioni dell'utente)
-- Backup del database rimandati (wallet in sola lettura, poco spazio sul PC).
+- Backup del database rimandati (wallet in sola lettura, poco spazio sul PC). **Da ridecidere prima dei bot live di
+  Agents 4**: ordini e risultati dei bot stanno solo nel database.
 - Manutenzione del VPS a carico dell'utente. Per il signer della Fase 6 riproporre un VPS separato.
 
 ### Fatto finora (in breve)
 Fasi 0, 1 e 1b (reti, staking nativo, saldi manuali), 3 (Earn), 4 (storico e valore passato), 4b (Analytics: 4b-1
 composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange in sola lettura), pagina operatore,
-Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (wallet gestiti senza invii) e 1b (loro saldi), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino), A8 (schede curate, radar, skill per le analisi, prime schede), A9 (farming in cima, referral, account sul progetto, storico delle interazioni) e A10 (punti letti da Imperial). I dettagli stanno nei piani e negli ADR.
+Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (wallet gestiti senza invii), 1b (loro saldi), 2 (invii e prelievi) e 3 (esecuzione su Hyperliquid e swap), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino), A8 (schede curate, radar, skill per le analisi, prime schede), A9 (farming in cima, referral, account sul progetto, storico delle interazioni) e A10 (punti letti da Imperial). I dettagli stanno nei piani e negli ADR.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
 1. **SM-3** dopo il 19/12 (vedi Scadenze).
@@ -281,25 +310,26 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    alert).
 3. **Agents** ([ADR 0039](adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md),
    [ADR 0040](adr/0040-sezione-agents-e-motore-delle-strategie.md)): wallet gestiti per tutti gli utenti, strategie
-   curate dall'operatore, motore a sé. Rilasci **1a** (wallet senza invii) e **1b** (saldi, totale nell'Overview,
-   riquadro nella home fuori dal totale) fatti il 2026-12-11; **invii e prelievi** ([piano Agents 2](piani/fase-agents-2.md)) fatti
-   il 2026-12-12. Prossimo: **Agents 3**, esecuzione sulle piattaforme
-   ([ADR 0042](adr/0042-esecuzione-di-agents.md), proposto; [piano Agents 3](piani/fase-agents-3.md), da
-   confermare): avvisi Telegram, ordini su Hyperliquid con take profit, stop e trailing, swap su EVM e Solana con
-   limit e stop, mandati di firma, motore a sé. Poi Agents 4 (strategie), 5 (funding), 6 (task degli airdrop).
+   curate dall'operatore, motore a sé. Rilasci **1a** (wallet senza invii) e **1b** (saldi) fatti il 2026-12-11;
+   **invii e prelievi** ([piano Agents 2](piani/fase-agents-2.md)) il 2026-12-12; **esecuzione**
+   ([piano Agents 3](piani/fase-agents-3.md), [ADR 0042](adr/0042-esecuzione-di-agents.md) accettato) il
+   2026-12-17. Prossimo: **Agents 4**, strategie (indicatori, condizioni, candele per mercato, backtest con i
+   costi, paper nel motore, prima strategia curata, scheda Bots), con un piano da confermare e i backup del
+   database decisi prima dei bot live. Poi Agents 5 (funding, con Pacifica come seconda piattaforma perp) e 6
+   (task degli airdrop).
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;
    i limiti mensili dei fornitori si affrontano quando li si raggiunge):
    - **avvisi Telegram**: il blocco 3-1 di Agents 3 ([ADR 0043](adr/0043-avvisi-telegram.md)) ha messo il bot, il
-     collegamento dalla pagina Security, la coda e i primi avvisi (invii finiti, pause, signer bloccato, job che
-     falliscono, quote dei fornitori). Da aggiungere con lo stesso meccanismo: bot e tetti; prezzi;
+     collegamento dalla pagina Security, la coda e i primi avvisi (invii finiti, ordini, pause, signer bloccato, job
+     che falliscono, quote dei fornitori). Da aggiungere con lo stesso meccanismo: bot e tetti; prezzi;
      scadenze e claim degli airdrop; health factor; segnali Smart Money;
    - **staging con le testnet** sullo stesso VPS (ha risorse in abbondanza: 8 core, 62 GB di RAM, oltre 500 GB
      liberi al 2026-12-11), con piano da confermare;
    - **monitoraggio e raccolta degli errori**, con avviso all'operatore.
-5. **Conti sui perp DEX** come capacità per piattaforma: prima per i wallet di Agents, poi anche per i wallet della
-   home dove la piattaforma li espone per indirizzo (Hyperliquid, Pacifica…).
+5. **Conti sui perp DEX** per i wallet della home dove la piattaforma li espone per indirizzo (Hyperliquid,
+   Pacifica…): per i wallet di Agents c'è già il conto Hyperliquid (Agents 3).
 6. **Earn completo** per Agents: costo del debito dei prestiti, posizioni DeFi su Solana e altre piattaforme, perché
    l'agente deve poter depositare, mettere in staking e ritirare.
 7. Analisi "belle da avere": rendimento contro BTC/ETH (voluto), soldi fermi, rischio (volatilità, drawdown,
