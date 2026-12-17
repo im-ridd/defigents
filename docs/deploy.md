@@ -84,9 +84,11 @@ li crea ma non può rileggerli. Restano 14 giorni in `/var/backups/defigents`. L
 Se il backup della notte non c'è, arriva un avviso Telegram all'operatore. ([ADR 0013](adr/0013-deploy-vps-e-backup.md))
 
 ### Chiave, sul PC (una volta)
-```bash
-winget install FiloSottile.age                      # poi apri un nuovo terminale
-age-keygen -o ~/defigents-backup.key                # stampa "Public key: age1..."
+```bat
+winget install FiloSottile.age
+rem poi apri un nuovo terminale (Prompt dei comandi; in Git Bash il percorso è ~/defigents-backup.key)
+age-keygen -o %USERPROFILE%\defigents-backup.key
+rem stampa "Public key: age1..."
 ```
 **Salva `~/defigents-backup.key` nel password manager**: senza, i backup sono illeggibili. Sul server va solo la
 chiave pubblica (`age1...`).
