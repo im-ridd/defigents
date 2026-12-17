@@ -14,6 +14,7 @@ import {
   orderState,
   sizeFromCoins,
   sizeFromValue,
+  marginNeeded,
   ticketProblem,
   type ExitDraft,
   type TicketDraft,
@@ -119,6 +120,21 @@ describe('the ticket before it is sent', () => {
       check(withExits({ takeProfits: [tp('90000')], stopLoss: '105000' }, { ...draft, side: 'sell' })),
     ).toBeUndefined();
     expect(check({ ...draft, type: 'limit' })).toBe('Enter a size and a price');
+  });
+
+  it('asks for the margin the order takes, none for what closes a position held the other way (3-10g)', () => {
+    const estimate = estimateTicket(draft, '100000', 100);
+    if (estimate === null) throw new Error('no estimate');
+    const short = { side: 'short' as const, size: '0.0006' };
+    expect(marginNeeded(draft, estimate, undefined)).toBeCloseTo(20.2);
+    expect(marginNeeded(draft, estimate, short)).toBeCloseTo(8.08);
+    expect(marginNeeded(draft, estimate, { side: 'short', size: '0.01' })).toBe(0);
+    expect(marginNeeded(draft, estimate, { side: 'long', size: '0.01' })).toBeCloseTo(20.2);
+    const funded = (free: string, position?: typeof short) =>
+      ticketProblem(draft, BTC, estimate, '500', { free, position });
+    expect(funded('25')).toBeUndefined();
+    expect(funded('10')).toMatch(/^Needs about \$20\.20 of margin and \$10\.00 is free/u);
+    expect(funded('10', short)).toBeUndefined();
   });
 });
 

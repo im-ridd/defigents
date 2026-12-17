@@ -9,13 +9,14 @@ import type {
   WalletSummary,
 } from '@defigents/api-contract';
 import { DEFAULT_SWAP_SLIPPAGE_BPS } from '@defigents/api-contract';
-import { useCallback, useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, cn, Toggle } from '@/components/ui.tsx';
 import { fromBaseUnits, sendableAssets, toBaseUnits, type SendableAsset } from '@/lib/agents-send.ts';
 import {
   decimalAbove,
   defaultBuy,
+  invertedPair,
   providerName,
   quoteIsStale,
   SLIPPAGE_CHOICES,
@@ -27,6 +28,7 @@ import {
 } from '@/lib/agents-swap.ts';
 import { api } from '@/lib/api.ts';
 import { formatAmount } from '@/lib/format.ts';
+import { fundsProblem, spendOf } from '@/lib/funds.ts';
 import { useMoney, type Money } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -49,16 +51,17 @@ interface Quote {
   fetchedAt: number;
 }
 
-type Ready = { body: SwapQuoteBody; missing?: never } | { body?: never; missing: string };
+/** The request, or why there is none yet; `short` when the wallet lacks the funds (3-10g). */
+type Ready =
+  { body: SwapQuoteBody; missing?: never; short?: never } | { body?: never; missing: string; short?: boolean };
 
-function requestOf(draft: Draft, sell: SendableAsset | undefined): Ready {
+function requestOf(draft: Draft, sell: SendableAsset | undefined, holdings: readonly SendableAsset[]): Ready {
   if (!sell) return { missing: 'Choose what to sell' };
   if (draft.buy === '') return { missing: 'Choose what to buy' };
   const amount = toBaseUnits(draft.typed, sell.decimals);
   if (amount === null) return { missing: `Type an amount, with at most ${String(sell.decimals)} decimals` };
-  if (BigInt(amount) > BigInt(toBaseUnits(sell.amount, sell.decimals) ?? '0')) {
-    return { missing: 'More than the wallet holds' };
-  }
+  const short = fundsProblem(spendOf(sell, BigInt(amount), holdings));
+  if (short !== null) return { missing: short, short: true };
   return {
     body: { chain: sell.chain, sell: sell.asset, buy: draft.buy, amount, slippageBps: draft.slippageBps },
   };
@@ -168,9 +171,14 @@ interface SwapState {
   done: (swap: SwapOrderView) => void;
   change: (next: Partial<Draft>) => void;
   pickSell: (asset: string) => void;
+  /** Sells what is bought and buys what is sold; null when the wallet holds none of what it buys. */
+  invert: (() => void) | null;
   review: () => void;
   place: () => void;
 }
+
+/** How long the amount must stay unchanged before the quote is asked by itself (3-10g). */
+const QUOTE_PAUSE_MS = 600;
 
 /** The form's state and its two calls: the quote, then the swap placed with a passkey. */
 function useSwap(
@@ -203,7 +211,7 @@ function useSwap(
   const sell = sells.find((s) => s.asset === draft.sell);
   const buyList = listFor(draft.sell);
   const buy = buyList.find((b) => b.asset === draft.buy);
-  const ready = requestOf(draft, sell);
+  const ready = requestOf(draft, sell, holdings);
   const change = useCallback((next: Partial<Draft>) => {
     setDraft((now) => ({ ...now, ...next }));
     setQuote(null);
@@ -234,15 +242,51 @@ function useSwap(
       });
   };
   const { body } = ready;
+  // The request now: a quote that comes back for an older one is dropped.
+  const bodyKey = body ? JSON.stringify(body) : '';
+  const latest = useRef(bodyKey);
+  useEffect(() => {
+    latest.current = bodyKey;
+  }, [bodyKey]);
+  const quoteFor = useCallback(
+    (request: SwapQuoteBody): void => {
+      const key = JSON.stringify(request);
+      setBusy(true);
+      setError(null);
+      api
+        .swapQuote(tenantId, walletId, request)
+        .then((response) => {
+          if (latest.current === key) setQuote({ body: request, response, fetchedAt: Date.now() });
+        })
+        .catch((failure: unknown) => {
+          if (latest.current === key) setError(errorMessage(failure));
+        })
+        .finally(() => {
+          setBusy(false);
+        });
+    },
+    [tenantId, walletId],
+  );
   const review = (): void => {
-    if (!body) return;
-    run(
-      () => api.swapQuote(tenantId, walletId, body),
-      (response) => {
-        setQuote({ body, response, fetchedAt: Date.now() });
-      },
-    );
+    if (body) quoteFor(body);
   };
+  // The quote is asked by itself once the amount stops changing; a failure waits for the next change.
+  const waiting = mode === 'now' && bodyKey !== '' && quote === null && error === null;
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = setTimeout(() => {
+      quoteFor(JSON.parse(bodyKey) as SwapQuoteBody);
+    }, QUOTE_PAUSE_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [waiting, bodyKey, quoteFor]);
+  const turned = sell && buy ? invertedPair(sell, buy, holdings, offer) : null;
+  const invert = turned
+    ? (): void => {
+        change({ ...turned, typed: '' });
+      }
+    : null;
   const place = (): void => {
     if (!quote) return;
     // An old price is never accepted as it is: the quote is read again first.
@@ -271,6 +315,7 @@ function useSwap(
     done: setPlaced,
     change,
     pickSell,
+    invert,
     review,
     place,
   };
@@ -345,6 +390,30 @@ function submitOf(form: SwapState, order: OrderState): { label: string; busy: bo
   };
 }
 
+/** ⇅ between the two boxes: swaps the other way round, off when the wallet holds none of what it buys. */
+function FlipButton({ onFlip }: Readonly<{ onFlip: (() => void) | null }>): JSX.Element {
+  return (
+    <div className="relative z-10 -my-5 flex justify-center">
+      <button
+        type="button"
+        aria-label="Swap the two coins"
+        title={onFlip ? 'Swap the two coins' : 'The wallet holds none of the coin bought here'}
+        disabled={onFlip === null}
+        onClick={onFlip ?? undefined}
+        className="grid size-9 place-items-center rounded-xl border-4 border-zinc-950 bg-zinc-800 text-zinc-100 transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:text-zinc-600 disabled:hover:bg-zinc-800"
+      >
+        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+          <path
+            d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
 function SwapForm({ form, order, money }: Readonly<{ form: SwapState; order: OrderState; money: Money }>): JSX.Element {
   const { draft, sell, quote } = form;
   const [picking, setPicking] = useState<'none' | 'sell' | 'buy'>('none');
@@ -414,13 +483,15 @@ function SwapForm({ form, order, money }: Readonly<{ form: SwapState; order: Ord
           setPicking('sell');
         }}
       />
+      <FlipButton onFlip={form.invert} />
       {form.mode === 'now' ? (
         <NowFields form={form} money={money} onPickBuy={pickBuy} />
       ) : (
         <OrderFields order={order} sell={sell} buy={form.buy} money={money} onPickBuy={pickBuy} />
       )}
+      {form.ready.short === true ? <Alert tone="warning">{form.ready.missing}</Alert> : null}
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-zinc-500">{submit.missing ?? ''}</span>
+        <span className="text-xs text-zinc-500">{form.ready.short === true ? '' : (submit.missing ?? '')}</span>
         <Button type="submit" busy={submit.busy} disabled={submit.missing !== undefined}>
           {submit.label}
         </Button>

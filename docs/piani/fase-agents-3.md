@@ -366,10 +366,14 @@
         conti, ognuno col suo ultimo valore a fine intervallo. Web: totale e valore per wallet nella
         panoramica di Agents e nel riquadro di Home con il conto perp; profitto dell'hero = on chain + netto
         delle posizioni chiuse + PnL aperto.
-      - **3-10g — Swap e fondi.** Preventivo chiesto da solo mentre si scrive l'importo (dopo una breve pausa),
-        pulsante ⇅ che inverte le due monete; verifica dei fondi visibile, col pulsante spento e il motivo, in
-        swap e ordini (importo e moneta per il gas della rete), Send (importo e commissione), Trade (margine
-        richiesto contro margine libero), deposito su Hyperliquid (USDC ed ETH su Arbitrum) e prelievo.
+      - ✅ **3-10g — Swap e fondi** (2026-12-17, non ancora in produzione). Preventivo chiesto da solo 0,6 s
+        dopo l'ultima modifica dell'importo (una risposta per una richiesta già cambiata si scarta; un errore
+        aspetta la modifica successiva); pulsante ⇅ che inverte le due monete, attivo solo se il wallet ha la
+        moneta comprata su quella rete. Verifica dei fondi dall'ultima scansione, con un avviso e il pulsante
+        spento: swap e ordini (importo e moneta del gas della rete; tutta la moneta del gas no), Send (importo e
+        moneta della commissione; "Max" resta ammesso), Trade (margine richiesto alla leva scelta contro il
+        margine libero, senza contare la parte che chiude una posizione opposta), deposito su Hyperliquid (USDC
+        ed ETH su Arbitrum) e prelievo (non oltre il prelevabile). API e catena restano i controlli finali.
 11. **3-11 — Documenti, deploy e prova.** README, STATO, ADR 0042 accettato con le note di ciò che è cambiato
     strada facendo; prova dell'utente con pochi dollari: un perp con stop e trailing, uno swap con uno stop.
 

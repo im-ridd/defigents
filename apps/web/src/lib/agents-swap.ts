@@ -87,6 +87,22 @@ export function swapBuyAssets(
   return list.filter((a) => !sameAsset(a.asset, sell.asset));
 }
 
+/**
+ * The same pair the other way round (3-10g): `buy` sold for `sell`. Null when the wallet holds none
+ * of `buy` on that network (nothing to sell) or the route does not serve it.
+ */
+export function invertedPair(
+  sell: SendableAsset,
+  buy: Pick<SwapAsset, 'asset'>,
+  holdings: readonly SendableAsset[],
+  offer: SwapTokensResponse,
+): { sell: string; buy: string } | null {
+  const next = swapSellAssets(holdings, offer).find((h) => sameAsset(h.asset, buy.asset));
+  if (!next) return null;
+  const back = swapBuyAssets(next, holdings, offer).find((b) => sameAsset(b.asset, sell.asset));
+  return back ? { sell: next.asset, buy: back.asset } : null;
+}
+
 /** Significant digits of a rate: enough to compare two quotes, never a wall of digits. */
 const RATE_DIGITS = 6;
 

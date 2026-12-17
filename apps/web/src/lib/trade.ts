@@ -133,16 +133,43 @@ function positive(value: number): boolean {
   return Number.isFinite(value) && value > 0;
 }
 
-/** What stops the order before it is sent, or nothing: the API checks again, exactly. */
+/** What the account has for the order's margin (3-10g): its free margin and its position on the market. */
+export interface TicketFunds {
+  /** In USDC. */
+  free: string;
+  position: Pick<VenuePositionView, 'side' | 'size'> | undefined;
+}
+
+/**
+ * The margin the order takes at its leverage, in USDC: none for the part that closes a position
+ * held the other way, which frees margin instead.
+ */
+export function marginNeeded(
+  draft: Pick<TicketDraft, 'side' | 'size' | 'leverage'>,
+  estimate: Pick<TicketEstimate, 'price'>,
+  position: TicketFunds['position'],
+): number {
+  const size = Number(draft.size);
+  const against = position !== undefined && (position.side === 'long') !== (draft.side === 'buy');
+  const closing = against ? Math.min(Number(position.size), size) : 0;
+  return ((size - closing) * estimate.price) / Math.max(draft.leverage, 1);
+}
+
+/** What stops the order before it is sent, or nothing: the API and the venue check again, exactly. */
 export function ticketProblem(
   draft: TicketDraft,
   market: VenueMarketView,
   estimate: TicketEstimate | null,
   maxValue: string,
+  funds?: TicketFunds,
 ): string | undefined {
   if (estimate === null) return draft.type === 'limit' ? 'Enter a size and a price' : 'Enter a size';
   if (estimate.value < Number(market.minNotional)) return `An order must be worth at least ${market.minNotional} USDC`;
   if (estimate.value > Number(maxValue)) return `An order may be worth at most ${maxValue} USDC for now`;
+  const margin = funds === undefined ? 0 : marginNeeded(draft, estimate, funds.position);
+  if (funds !== undefined && margin > Number(funds.free)) {
+    return `Needs about ${formatUsd(String(margin))} of margin and ${formatUsd(funds.free)} is free: lower the size or raise the leverage`;
+  }
   const reference = draft.type === 'limit' ? Number(draft.price) : Number(market.mark);
   const exits = exitsOf(draft.exits, draft.side === 'buy', reference, new Date());
   return 'problem' in exits ? exits.problem : undefined;

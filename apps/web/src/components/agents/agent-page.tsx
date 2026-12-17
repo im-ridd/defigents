@@ -800,6 +800,7 @@ export function AgentWallet({
             wallet={wallet}
             status={status}
             account={perpAccount}
+            holdings={portfolio.data?.assets}
             onMoved={() => {
               setTab('sends');
             }}

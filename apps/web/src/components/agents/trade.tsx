@@ -7,6 +7,7 @@ import type {
   VenueCandlesResponse,
   VenueMarketsResponse,
   VenueMarketView,
+  VenuePositionView,
 } from '@defigents/api-contract';
 import { useCallback, useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
@@ -363,6 +364,7 @@ function positiveOrNull(value: string | null): number | null {
 export function TradeSheet({
   markets,
   free,
+  positions,
   loadCandles,
   onClose,
   onPlace,
@@ -371,6 +373,8 @@ export function TradeSheet({
   loadCandles: LoadCandles;
   /** The account's free margin (withdrawable), in USDC; null while unknown. */
   free: string | null;
+  /** The open positions: an order against one needs no margin for the part it closes. */
+  positions: readonly VenuePositionView[];
   onClose: () => void;
   onPlace: (body: PlaceOrderBody) => Promise<void>;
 }>): JSX.Element {
@@ -403,7 +407,8 @@ export function TradeSheet({
   const size = sizeOf(form, market);
   const draft = draftOf(form, size);
   const estimate = market.mark === null ? null : estimateTicket(draft, market.mark, markets.slippageBps);
-  const problem = ticketProblem(draft, market, estimate, markets.maxOrderNotional);
+  const funds = free === null ? undefined : { free, position: positions.find((p) => p.market === market.market) };
+  const problem = ticketProblem(draft, market, estimate, markets.maxOrderNotional, funds);
   // Where the position starts: the limit, or the mark for a market order.
   const reference = form.type === 'limit' ? positiveOrNull(form.price) : positiveOrNull(market.mark);
   const outcome = reference === null ? null : ticketOutcome(draft, reference, market.maxLeverage);

@@ -14,6 +14,7 @@ import {
   receivedAt,
   worstPriceOf,
   defaultBuy,
+  invertedPair,
   quoteIsStale,
   slippageLabel,
   swapAssetInfo,
@@ -86,6 +87,13 @@ describe('swapBuyAssets', () => {
     const holdings = [held(ETH), held(DEGEN)];
     expect(defaultBuy(held(ETH), swapBuyAssets(held(ETH), holdings, offer))?.asset).toBe(USDC);
     expect(defaultBuy(held(DEGEN), swapBuyAssets(held(DEGEN), holdings, offer))?.asset).toBe(ETH);
+  });
+
+  it('turns the pair round only when the wallet holds what it bought (3-10g)', () => {
+    const eth = held(ETH, { symbol: 'ETH' });
+    const usdc = held(USDC.toUpperCase().replace('EIP155', 'eip155'), { symbol: 'USDC', amount: '12.5' });
+    expect(invertedPair(eth, { asset: USDC }, [eth, usdc], offer)).toEqual({ sell: usdc.asset, buy: ETH });
+    expect(invertedPair(eth, { asset: USDC }, [eth], offer)).toBeNull();
   });
 
   it('offers nothing on a chain without routes', () => {

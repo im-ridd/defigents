@@ -6,6 +6,7 @@ import type {
   LiquidationGuardBody,
   ManagedWalletView,
   PlaceOrderBody,
+  PortfolioResponse,
   ProtectPositionBody,
   TradeOrderView,
   VenueAccountResponse,
@@ -21,7 +22,7 @@ import { toBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
 import { formatDate, formatUsd } from '@/lib/format.ts';
 import { alertPercent } from '@/lib/emergency.ts';
-import { idleSpot, type TransferDirection } from '@/lib/venue-funds.ts';
+import { depositProblem, idleSpot, withdrawProblem, type TransferDirection } from '@/lib/venue-funds.ts';
 import { errorMessage, withReauth, withReauthIfAsked } from '@/lib/passkeys.ts';
 import { groupOrders, isLive } from '@/lib/trade.ts';
 import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
@@ -71,17 +72,31 @@ function Figure({ label, value }: Readonly<{ label: string; value: string }>): J
   );
 }
 
+/** Why the wallet or the account cannot pay this move (3-10g), or null. */
+function moveProblem(
+  move: Move,
+  units: bigint,
+  account: VenueAccountResponse,
+  holdings: PortfolioResponse['assets'] | undefined,
+): string | null {
+  if (move === 'withdraw') return withdrawProblem(units, account);
+  return account.deposit ? depositProblem(units, account.deposit, holdings) : null;
+}
+
 /** One amount of USDC to move, with the venue's rules written next to it. */
 function MoveSheet({
   move,
   account,
   walletName,
+  holdings,
   onClose,
   onMove,
 }: Readonly<{
   move: Move;
   account: VenueAccountResponse;
   walletName: string;
+  /** What the wallet holds on chain: a deposit needs its USDC and ETH on Arbitrum. */
+  holdings: PortfolioResponse['assets'] | undefined;
   onClose: () => void;
   onMove: (units: string) => Promise<void>;
 }>): JSX.Element {
@@ -91,6 +106,7 @@ function MoveSheet({
   const units = toBaseUnits(typed, USDC_DECIMALS);
   const minimum = move === 'deposit' && account.deposit ? BigInt(account.deposit.minimum) : 1n;
   const tooSmall = units !== null && BigInt(units) < minimum;
+  const short = units === null ? null : moveProblem(move, BigInt(units), account, holdings);
   const submit = (): void => {
     if (units === null) return;
     setBusy(true);
@@ -122,8 +138,9 @@ function MoveSheet({
           }
         />
         {tooSmall ? <Alert tone="warning">Hyperliquid loses deposits under 5 USDC.</Alert> : null}
+        {short === null ? null : <Alert tone="warning">{short}</Alert>}
         {error ? <Alert tone="error">{error}</Alert> : null}
-        <Button className="w-full" busy={busy} disabled={units === null || tooSmall} onClick={submit}>
+        <Button className="w-full" busy={busy} disabled={units === null || tooSmall || short !== null} onClick={submit}>
           {deposit ? 'Deposit' : 'Withdraw'}
         </Button>
         <p className="text-center text-xs text-zinc-500">You confirm with your passkey.</p>
@@ -491,6 +508,7 @@ function CardSheets({
   open,
   account,
   walletName,
+  holdings,
   markets,
   guard,
   protectedPosition,
@@ -500,6 +518,7 @@ function CardSheets({
 }: Readonly<{
   open: Open;
   account: VenueAccountResponse | undefined;
+  holdings: PortfolioResponse['assets'] | undefined;
   walletName: string;
   markets: { data?: VenueMarketsResponse | undefined; error?: unknown };
   guard: LiquidationGuardBody | undefined;
@@ -525,6 +544,7 @@ function CardSheets({
         move={open}
         account={account}
         walletName={walletName}
+        holdings={holdings}
         onClose={onClose}
         onMove={(units) => handlers.move(open, units)}
       />
@@ -541,6 +561,7 @@ function CardSheets({
       <TradeSheet
         markets={markets.data}
         free={account?.withdrawable ?? null}
+        positions={account?.positions ?? []}
         loadCandles={handlers.candles}
         onClose={onClose}
         onPlace={handlers.place}
@@ -623,12 +644,15 @@ export function PerpSection({
   wallet,
   status,
   account,
+  holdings,
   onMoved,
 }: Readonly<{
   tenantId: string;
   wallet: ManagedWalletView;
   status: AgentsStatusResponse;
   account: ApiData<VenueAccountResponse>;
+  /** What the wallet holds on chain (its portfolio): a deposit is checked against it. */
+  holdings: PortfolioResponse['assets'] | undefined;
   /** A deposit or a withdrawal was recorded. */
   onMoved: () => void;
 }>): JSX.Element {
@@ -757,6 +781,7 @@ export function PerpSection({
         open={open}
         account={data}
         walletName={wallet.name}
+        holdings={holdings}
         markets={markets}
         guard={guard.data}
         protectedPosition={data?.positions.find((p) => p.market === protecting)}

@@ -24,6 +24,7 @@ import {
 import { multiplyDecimals } from '@/lib/agents-view.ts';
 import { api } from '@/lib/api.ts';
 import { formatAmount, shortAddress } from '@/lib/format.ts';
+import { fundsProblem, spendOf } from '@/lib/funds.ts';
 import { useMoney, type Money } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -39,13 +40,17 @@ interface Draft {
 }
 
 /** The request of a draft, or why it cannot be sent yet. */
-type Ready = { body: TransferBody; missing?: never } | { body?: never; missing: string };
+type Ready =
+  { body: TransferBody; missing?: never; short?: never } | { body?: never; missing: string; short?: boolean };
 
-function requestOf(draft: Draft, asset: SendableAsset | undefined): Ready {
+function requestOf(draft: Draft, asset: SendableAsset | undefined, assets: readonly SendableAsset[]): Ready {
   if (!asset) return { missing: 'Choose a coin' };
-  if (draft.destination === '') return { missing: 'Choose where to send' };
   const amount = draft.max ? 'max' : toBaseUnits(draft.typed, asset.decimals);
   if (amount === null) return { missing: `Type an amount, with at most ${String(asset.decimals)} decimals` };
+  // The amount and the fee coin, from the last scan (3-10g): the quote reads the chain again.
+  const short = fundsProblem(spendOf(asset, amount === 'max' ? 'max' : BigInt(amount), assets));
+  if (short !== null) return { missing: short, short: true };
+  if (draft.destination === '') return { missing: 'Choose where to send' };
   return { body: { chain: asset.chain, asset: asset.asset, amount, destination: draft.destination } };
 }
 
@@ -331,7 +336,7 @@ function useSend(tenantId: string, walletId: string, assets: readonly SendableAs
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<AgentOperationView | null>(null);
   const asset = assets.find((a) => a.asset === draft.asset);
-  const ready = requestOf(draft, asset);
+  const ready = requestOf(draft, asset, assets);
   const change = useCallback((next: Partial<Draft>) => {
     setDraft((now) => ({ ...now, ...next }));
     setQuote(null);
@@ -507,9 +512,10 @@ function SendForm({
       {quote && asset ? (
         <Review quote={quote} asset={asset} destination={destinations.find((d) => d.address === quote.destination)} />
       ) : null}
+      {form.ready.short === true ? <Alert tone="warning">{form.ready.missing}</Alert> : null}
       {form.error ? <Alert tone="error">{form.error}</Alert> : null}
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-zinc-500">{form.ready.missing ?? ''}</span>
+        <span className="text-xs text-zinc-500">{form.ready.short === true ? '' : (form.ready.missing ?? '')}</span>
         <Button type="submit" busy={form.busy} disabled={form.ready.body === undefined}>
           {quote ? 'Send with passkey' : 'Review'}
         </Button>

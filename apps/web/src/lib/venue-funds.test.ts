@@ -1,6 +1,6 @@
 import type { VenueAccountResponse } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { idleSpot, transferLimit, truncateDecimals } from './venue-funds.ts';
+import { depositProblem, idleSpot, transferLimit, truncateDecimals, withdrawProblem } from './venue-funds.ts';
 
 const account = (spotUsdc: string, withdrawable: string): VenueAccountResponse => ({
   venue: 'venue:hyperliquid',
@@ -30,5 +30,27 @@ describe('venue funds', () => {
     expect(transferLimit(a, 'to-spot')).toBe('4.5');
     expect(idleSpot(a)).toBe(true);
     expect(idleSpot(account('0.001', '1'))).toBe(false);
+  });
+
+  it('checks a deposit against the USDC and the ETH on Arbitrum, and a withdrawal against the free margin (3-10g)', () => {
+    const chain = 'eip155:42161';
+    const usdc = `${chain}/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831`;
+    const deposit = {
+      chain,
+      asset: usdc,
+      bridge: '0x2df1c51e09aecf9cacb7bc98cb1742757f163df7',
+      minimum: '5000000',
+      decimals: 6,
+    };
+    const holdings = [
+      { assetId: usdc.toUpperCase().replace('EIP155', 'eip155'), chainId: chain, amount: '20' },
+      { assetId: `${chain}/slip44:60`, chainId: chain, amount: '0.001' },
+    ];
+    expect(depositProblem(20_000_000n, deposit, holdings)).toBeNull();
+    expect(depositProblem(20_000_001n, deposit, holdings)).toBe('More than the wallet holds: 20 USDC on Arbitrum');
+    expect(depositProblem(5_000_000n, deposit, holdings.slice(0, 1))).toBe('No ETH on Arbitrum to pay the network fee');
+    expect(depositProblem(5_000_000n, deposit, undefined)).toBeNull();
+    expect(withdrawProblem(4_500_000n, account('0', '4.5000009'))).toBeNull();
+    expect(withdrawProblem(4_500_001n, account('0', '4.5'))).toBe('More than is free to withdraw: $4.50');
   });
 });

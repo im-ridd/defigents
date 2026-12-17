@@ -1,4 +1,7 @@
-import type { VenueAccountResponse, VenueClassTransferBody } from '@defigents/api-contract';
+import type { PortfolioResponse, VenueAccountResponse, VenueClassTransferBody } from '@defigents/api-contract';
+import { feeCoin } from './agents-send.ts';
+import { formatUsd } from './format.ts';
+import { feeCoinHeld, fundsProblem, unitsOf } from './funds.ts';
 
 /** Which way USDC moves inside a Hyperliquid account (Agents 3-7c). */
 export type TransferDirection = VenueClassTransferBody['direction'];
@@ -22,4 +25,39 @@ export function transferLimit(account: VenueAccountResponse, direction: Transfer
 /** USDC waiting on spot: orders use perp only, so the card offers to move it. */
 export function idleSpot(account: VenueAccountResponse): boolean {
   return Number(account.spotUsdc) >= 0.01;
+}
+
+/** What the wallet holds, as the portfolio of a managed wallet lists it. */
+type Holdings = readonly Pick<PortfolioResponse['assets'][number], 'assetId' | 'chainId' | 'amount'>[];
+
+const USDC_DECIMALS = 6;
+
+/**
+ * Why a deposit cannot leave the wallet (3-10g): the USDC on Arbitrum and the ETH for the fee, from
+ * the last scan; null when it can, or while the holdings are unknown.
+ */
+export function depositProblem(
+  units: bigint,
+  deposit: NonNullable<VenueAccountResponse['deposit']>,
+  holdings: Holdings | undefined,
+): string | null {
+  if (holdings === undefined) return null;
+  const coins = holdings.map((h) => ({ chain: h.chainId, asset: h.assetId, amount: h.amount }));
+  const usdc = holdings.find((h) => h.assetId.toLowerCase() === deposit.asset.toLowerCase());
+  return fundsProblem({
+    units,
+    asset: deposit.asset,
+    symbol: 'USDC',
+    decimals: deposit.decimals,
+    held: usdc?.amount ?? '0',
+    chainName: 'Arbitrum',
+    fee: { symbol: feeCoin(deposit.chain).symbol, held: feeCoinHeld(deposit.chain, coins) },
+  });
+}
+
+/** Why a withdrawal asks for too much: only the free margin leaves the account. */
+export function withdrawProblem(units: bigint, account: Pick<VenueAccountResponse, 'withdrawable'>): string | null {
+  return units > unitsOf(account.withdrawable, USDC_DECIMALS)
+    ? `More than is free to withdraw: ${formatUsd(account.withdrawable)}`
+    : null;
 }
