@@ -1,6 +1,7 @@
 import { tenantBalanceSnapshots, withTenant, type Database, type TenantContext } from '@defigents/db';
 import { decimal, type DecimalString } from '@defigents/core';
 import { sql } from 'drizzle-orm';
+import { pgArray } from './pg-array.ts';
 import { inScope, type WalletScope } from './wallet-scope.ts';
 
 /** One movement of a transaction (or a transaction with only its fee), oldest first. */
@@ -81,13 +82,29 @@ export class PnlRepository {
   }
 
   /**
-   * Every stored price of the assets, oldest first: global data, read in one pass (a search per
-   * movement through the hypertable's chunks is far slower than the whole series of a hundred coins).
+   * The stored prices the moments asked need, oldest first: for each asset, the last price up to each
+   * of its moments, and the latest one. Global data, read in one pass (a search per movement through
+   * the hypertable's chunks is far slower), but the database keeps only the last price between two
+   * moments: prices are stored every 15 minutes, and the whole series (760,000 rows on 2026-12-22)
+   * filled the API's memory.
    */
-  async priceSeries(assetIds: readonly string[]): Promise<Map<string, PriceSeries>> {
-    if (assetIds.length === 0) return new Map();
+  async priceSeries(needs: PriceNeeds): Promise<Map<string, PriceSeries>> {
+    const asked = needs.entries();
+    if (asked.length === 0) return new Map();
+    // A price at exactly a moment belongs to it: hence the microsecond (moments are in milliseconds).
     const { rows } = await this.#db.execute<{ asset_id: string; ts: Date | string; usd: string }>(sql`
-      SELECT asset_id, ts, usd::text AS usd FROM prices WHERE asset_id IN ${[...assetIds]} ORDER BY asset_id, ts`);
+      WITH needs AS (
+        SELECT asset_id, array_agg(at ORDER BY at) AS moments
+          FROM unnest(
+            ${pgArray(asked.map(([assetId]) => assetId))}::text[],
+            ${pgArray(asked.map(([, at]) => new Date(at).toISOString()))}::timestamptz[]
+          ) AS n(asset_id, at)
+         GROUP BY asset_id
+      )
+      SELECT p.asset_id, max(p.ts) AS ts, last(p.usd, p.ts)::text AS usd
+        FROM prices p JOIN needs n ON n.asset_id = p.asset_id
+       GROUP BY p.asset_id, width_bucket(date_trunc('milliseconds', p.ts) - interval '1 microsecond', n.moments)
+       ORDER BY 1, 2`);
     const out = new Map<string, PriceSeries>();
     for (const r of rows) {
       let series = out.get(r.asset_id);
@@ -99,6 +116,25 @@ export class PnlRepository {
       series.usd.push(decimal(r.usd));
     }
     return out;
+  }
+}
+
+/** The moments whose price is needed, per asset; the same moment counts once. */
+export class PriceNeeds {
+  readonly #moments = new Map<string, Set<number>>();
+
+  add(assetId: string, at: Date): this {
+    const known = this.#moments.get(assetId);
+    if (known) known.add(at.getTime());
+    else this.#moments.set(assetId, new Set([at.getTime()]));
+    return this;
+  }
+
+  /** Every (asset, moment in milliseconds) asked. */
+  entries(): [assetId: string, at: number][] {
+    return [...this.#moments].flatMap(([assetId, moments]) =>
+      [...moments].map((at): [string, number] => [assetId, at]),
+    );
   }
 }
 

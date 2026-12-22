@@ -10,6 +10,7 @@ import type {
 } from '@defigents/api-contract';
 import type { RefreshRequest, WalletJobData } from '@defigents/jobs';
 import { queryAsOwner } from '@defigents/db/testing';
+import { PnlRepository, priceIn, PriceNeeds } from '../src/portfolio/pnl-repository.ts';
 import type { WalletLookups } from '../src/portfolio/wallet-lookups.ts';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import {
@@ -340,6 +341,31 @@ describe('portfolio', () => {
     const bob = await setupAccount(t.app, 'Bob analytics');
     expect(errorCode(await bob.client.get(`${base()}/analytics/composition`))).toBe('NOT_FOUND');
     expect(errorCode(await bob.client.get(`${base()}/analytics/pnl`))).toBe('NOT_FOUND');
+  });
+
+  it('reads for each moment the last price up to it, without the whole stored series', async () => {
+    const asset = 'eip155:1/erc20:0x00000000000000000000000000000000000000aa';
+    const at = (minute: number): Date => new Date(Date.UTC(2026, 0, 1, 0, minute));
+    await queryAsOwner(
+      inject('ownerUrl'),
+      `INSERT INTO prices (asset_id, ts, usd, source)
+       SELECT $1, $2::timestamptz + make_interval(mins => n), n, 'test' FROM generate_series(0, 99) AS n`,
+      [asset, at(0).toISOString()],
+    );
+    const needs = new PriceNeeds()
+      .add(asset, at(10))
+      .add(asset, new Date(at(20).getTime() + 1))
+      .add(asset, at(-5));
+    const series = (await new PnlRepository(t.database.db).priceSeries(needs)).get(asset);
+    // One price per moment that has one before it, and the latest.
+    expect(series?.usd).toEqual(['10', '20', '99']);
+    const price = (when: Date) => priceIn(series, when.getTime(), 60_000);
+    expect([price(at(10)), price(new Date(at(20).getTime() + 1)), price(at(-5)), price(at(99))]).toEqual([
+      '10',
+      '20',
+      undefined,
+      '99',
+    ]);
   });
 
   it('gives the profit and loss of the coins: without history, the cost is the price of the first day seen', async () => {

@@ -56,7 +56,7 @@ import { PositionsRepository } from './portfolio/positions-repository.ts';
 import { PositionsService } from './portfolio/positions-service.ts';
 import { AnalyticsService } from './portfolio/analytics-service.ts';
 import { FeeRepository } from './portfolio/fee-repository.ts';
-import { PnlRepository, priceIn } from './portfolio/pnl-repository.ts';
+import { PnlRepository, priceIn, PriceNeeds } from './portfolio/pnl-repository.ts';
 import { analyticsRoutes } from './routes/analytics-routes.ts';
 import type { BackgroundReads } from './operator/background.ts';
 import { BackupService, DiskBackupFolder } from './operator/backup-service.ts';
@@ -288,7 +288,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       spam: async (ids) =>
         new Set([...(await portfolioRepository.assetMeta(ids))].filter(([, m]) => m.spam === true).map(([id]) => id)),
       latestPrices: (ids) => portfolioRepository.latestPrices(ids),
-      priceSeries: (ids) => pnlRepository.priceSeries(ids),
+      priceSeries: (needs) => pnlRepository.priceSeries(needs),
     },
     fees: (ctx, scope) => feeRepository.fees(ctx, scope),
   });
@@ -324,10 +324,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     refreshFacts: deps.airdropFactsKickoff,
     refreshVenues: deps.airdropVenuesKickoff,
     refreshPoints: deps.airdropPointsKickoff,
-    feePrices: async (ids) => {
+    feePrices: async (fees) => {
+      const needs = new PriceNeeds();
+      for (const fee of fees) needs.add(fee.feeAssetId, fee.ts);
       const [decimals, series] = await Promise.all([
-        portfolioRepository.assetDecimals(ids),
-        pnlRepository.priceSeries(ids),
+        portfolioRepository.assetDecimals([...new Set(fees.map((fee) => fee.feeAssetId))]),
+        pnlRepository.priceSeries(needs),
       ]);
       return { decimals, priceAt: (assetId, at) => priceIn(series.get(assetId), at.getTime(), FEE_PRICE_AGE_MS) };
     },

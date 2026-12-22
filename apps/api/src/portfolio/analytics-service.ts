@@ -12,7 +12,7 @@ import { composition } from './composition.ts';
 import type { FeeRow } from './fee-repository.ts';
 import { networkFees } from './fees.ts';
 import { profitAndLoss } from './pnl.ts';
-import { priceIn, type LedgerRow, type PriceSeries } from './pnl-repository.ts';
+import { priceIn, PriceNeeds, type LedgerRow, type PriceSeries } from './pnl-repository.ts';
 import type { Holding } from './valuation.ts';
 import { requireWallet, scopeKey, type WalletScope } from './wallet-scope.ts';
 
@@ -24,7 +24,8 @@ export interface PnlReads {
   decimals: (assetIds: readonly string[]) => Promise<Map<string, number>>;
   spam: (assetIds: readonly string[]) => Promise<Set<string>>;
   latestPrices: (assetIds: readonly string[]) => Promise<ReadonlyMap<string, DecimalString>>;
-  priceSeries: (assetIds: readonly string[]) => Promise<Map<string, PriceSeries>>;
+  /** The prices the moments asked need (never the whole stored series). */
+  priceSeries: (needs: PriceNeeds) => Promise<Map<string, PriceSeries>>;
 }
 
 const DAY_MS = 86_400_000;
@@ -47,6 +48,27 @@ interface KeptPnl {
   done?: PnlResponse;
   /** A newer one is being worked out. */
   refreshing?: boolean;
+}
+
+/**
+ * The prices the profit and loss looks up: each tracked coin when it moved and when it was first
+ * seen, the euro and bitcoin rates at all those moments, and everything now.
+ */
+function pnlNeeds(
+  rows: readonly LedgerRow[],
+  tracked: ReadonlySet<string>,
+  firstSeen: ReadonlyMap<string, Date>,
+  now: Date,
+): PriceNeeds {
+  const needs = new PriceNeeds();
+  const need = (assetId: string, at: Date): void => {
+    needs.add(assetId, at);
+    for (const reference of Object.values(REFERENCES)) needs.add(reference, at);
+  };
+  for (const row of rows) if (row.assetId !== null && tracked.has(row.assetId)) need(row.assetId, row.ts);
+  for (const [assetId, at] of firstSeen) if (tracked.has(assetId)) need(assetId, at);
+  for (const assetId of tracked) need(assetId, now);
+  return needs;
 }
 
 export interface AnalyticsServiceDeps {
@@ -139,7 +161,9 @@ export class AnalyticsService {
     const ctx: TenantContext = { tenantId, userId: session.userId };
     const rows = await this.#deps.fees(ctx, scope);
     const assets = [...new Set(rows.map((r) => r.feeAssetId))];
-    const [decimals, series] = await Promise.all([this.#deps.pnl.decimals(assets), this.#deps.pnl.priceSeries(assets)]);
+    const needs = new PriceNeeds();
+    for (const row of rows) needs.add(row.feeAssetId, row.ts);
+    const [decimals, series] = await Promise.all([this.#deps.pnl.decimals(assets), this.#deps.pnl.priceSeries(needs)]);
     return networkFees({
       rows,
       decimals,
@@ -179,7 +203,7 @@ export class AnalyticsService {
       reads.firstSeen(ctx, scope, [...held.keys()]),
     ]);
     const tracked = new Set(ids.filter((id) => latest.has(id) && !spam.has(id)));
-    const series = await reads.priceSeries([...tracked, ...Object.values(REFERENCES)]);
+    const series = await reads.priceSeries(pnlNeeds(rows, tracked, firstSeen, new Date()));
     const priceAt = (assetId: string, at: Date): DecimalString | undefined =>
       priceIn(series.get(assetId), at.getTime(), PRICE_AGE_MS);
     return profitAndLoss({

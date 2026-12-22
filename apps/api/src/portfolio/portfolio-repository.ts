@@ -3,6 +3,7 @@ import { schema, withTenant, type Database, type TenantContext, type Transaction
 import { inArray, sql, type SQL } from 'drizzle-orm';
 import { displayLogoUrl } from './logo-url.ts';
 import type { AssetMeta, ChainState, Holding } from './valuation.ts';
+import { pgArray } from './pg-array.ts';
 import { inScope, type WalletScope } from './wallet-scope.ts';
 
 const { assets, chains, wallets } = schema;
@@ -57,15 +58,6 @@ export interface BucketRow {
 const RUN_WALLET = sql`r.wallet_id`;
 function onlyScope(keyword: SQL, scope: WalletScope): SQL {
   return sql`${keyword} ${inScope(RUN_WALLET, scope)}`;
-}
-
-/**
- * Postgres array literal sent as ONE parameter (Drizzle expands JS arrays into `($1, $2…)` lists,
- * which `unnest` cannot take). Values are uuids and ISO timestamps, quoted and escaped anyway.
- */
-function pgArray(values: readonly string[]): string {
-  const quoted = values.map((v) => '"' + v.replaceAll('\\', '\\\\').replaceAll('"', '\\"') + '"');
-  return '{' + quoted.join(',') + '}';
 }
 
 /**

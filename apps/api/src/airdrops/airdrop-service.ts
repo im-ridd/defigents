@@ -52,8 +52,9 @@ export interface AirdropDeps {
   readonly refreshVenues?: (() => Promise<void>) | undefined;
   /** Asks the worker to read the points of the programs read by address now (A10); absent = next round. */
   readonly refreshPoints?: (() => Promise<void>) | undefined;
-  /** Decimals and day prices of the fee assets (A4); absent = the fees count as unpriced. */
-  readonly feePrices?: ((assetIds: readonly string[]) => Promise<FeePrices>) | undefined;
+  /** Decimals and day prices of the fees (A4), each at its moment; absent = the fees count as unpriced. */
+  readonly feePrices?:
+    ((fees: readonly { readonly feeAssetId: string; readonly ts: Date }[]) => Promise<FeePrices>) | undefined;
 }
 
 const NO_PRICES: FeePrices = { decimals: new Map(), priceAt: () => undefined };
@@ -236,8 +237,7 @@ export class AirdropService {
       throw new NotFoundError('Airdrop not found');
     }
     const { project, tasks, tracking, activity } = read;
-    const feeAssets = [...new Set(activity.map((row) => row.feeAssetId))];
-    const prices = feeAssets.length > 0 && this.#deps.feePrices ? await this.#deps.feePrices(feeAssets) : NO_PRICES;
+    const prices = activity.length > 0 && this.#deps.feePrices ? await this.#deps.feePrices(activity) : NO_PRICES;
     const doneAt = (id: string): Date | undefined => {
       const at = tracking?.tasksDone[id];
       return at === undefined ? undefined : new Date(at);

@@ -30,6 +30,13 @@
 - **Dove si vede:** pagina Analytics (totale, barre per coin, tabella), card Analytics della home, pagina della
   coin, colonna "P&L" della lista delle coin.
 
+## Aggiornamento del 2026-12-22: prezzi letti solo dove servono
+Il calcolo leggeva tutti i prezzi salvati delle coin (uno ogni 15 minuti: circa 700.000 righe, più 22.000 al giorno) e
+riempiva la memoria dell'API: 24 riavvii in quattro giorni, visti dall'utente come "Unexpected response from the
+server". Ora chiede i **momenti** che gli servono (`PriceNeeds`) e il database rende solo l'ultimo prezzo prima di
+ognuno: circa 13.000 righe, con gli stessi prezzi (confronto su 65.716 ricerche del database di sviluppo, nessuna
+differenza). La memoria usata cresce con i movimenti dei wallet, non più col passare del tempo.
+
 ## Alternative scartate
 - **FIFO:** più vicino a certi calcoli fiscali, meno leggibile; non è un calcolo fiscale.
 - **Costo zero per ricompense e airdrop:** il loro guadagno è già in Earn; il PnL misura il prezzo dopo.
