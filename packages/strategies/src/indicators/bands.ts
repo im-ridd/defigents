@@ -37,7 +37,11 @@ export const bollinger: IndicatorDefinition<z.infer<typeof bollingerParams>, Bol
   },
 };
 
-const donchianParams = z.strictObject({ period: periodSchema.default(20) });
+const donchianParams = z.strictObject({
+  period: periodSchema.default(20),
+  /** The channel of the bars before this one: a close can be outside it (a breakout). */
+  excludeCurrent: z.boolean().default(false),
+});
 
 interface DonchianState {
   readonly highs: readonly number[];
@@ -45,21 +49,23 @@ interface DonchianState {
 }
 
 /**
- * Donchian channel: highest high and lowest low of the last `period` bars, this one included (a
- * breakout compares the close with the channel of the bar before).
+ * Donchian channel: highest high and lowest low of the last `period` bars, this one included unless
+ * `excludeCurrent` (a breakout compares the close with the channel of the bars before).
  */
 export const donchian: IndicatorDefinition<z.infer<typeof donchianParams>, DonchianState, Band> = {
   type: 'donchian',
   params: donchianParams,
   outputs: ['upper', 'middle', 'lower'],
-  warmup: (p) => p.period,
+  warmup: (p) => p.period + (p.excludeCurrent ? 1 : 0),
   init: () => ({ highs: [], lows: [] }),
   update: (p, s, bar) => {
     const highs = pushWindow(s.highs, bar.high, p.period);
     const lows = pushWindow(s.lows, bar.low, p.period);
-    if (highs.length < p.period) return { state: { highs, lows }, value: null };
-    const upper = Math.max(...highs);
-    const lower = Math.min(...lows);
-    return { state: { highs, lows }, value: { upper, middle: (upper + lower) / 2, lower } };
+    const state = { highs, lows };
+    const channel = p.excludeCurrent ? s : state;
+    if (channel.highs.length < p.period) return { state, value: null };
+    const upper = Math.max(...channel.highs);
+    const lower = Math.min(...channel.lows);
+    return { state, value: { upper, middle: (upper + lower) / 2, lower } };
   },
 };

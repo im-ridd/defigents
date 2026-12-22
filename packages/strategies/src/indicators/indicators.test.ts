@@ -119,4 +119,15 @@ describe('conventions the reference does not reach', () => {
     const values = indicatorSeries(registry.create({ type: 'donchian', params: { period: 2 } }), closes([5, 9, 7]));
     expect(values).toEqual([null, { upper: 10, middle: 7, lower: 4 }, { upper: 10, middle: 8, lower: 6 }]);
   });
+
+  it('Donchian can leave the current bar out, so a close may break the channel', () => {
+    const before = registry.create({ type: 'donchian', params: { period: 2, excludeCurrent: true } });
+    expect(before.warmup).toBe(3);
+    expect(indicatorSeries(before, closes([5, 9, 7, 20]))).toEqual([
+      null,
+      null,
+      { upper: 10, middle: 7, lower: 4 },
+      { upper: 10, middle: 8, lower: 6 },
+    ]);
+  });
 });

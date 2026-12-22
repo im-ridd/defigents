@@ -336,6 +336,12 @@ Un commit per blocco, `pnpm check` verde a ogni blocco; push e deploy quando c'�
 Le tabelle nuove seguono le regole di CLAUDE.md (RLS forzata per `bots`, `bot_state` e la curva; ruolo dedicato e
 `GLOBAL_TABLES` / `GLOBAL_HYPERTABLES` per `market_candles`, `strategy_runs`, `strategy_versions`).
 
+## Strategia più frequente (2026-12-22, bozza)
+Il paper bot di trend following non ha operato per giorni: fa circa 1,5 operazioni al mese per mercato. L'utente vuole
+un bot più attivo. Scritta la bozza `breakout` v1 (candele da 1h, filtro a 4h, circa 7 operazioni al mese per mercato):
+bene nel 2020–2023, male nella verifica del 2026. Metodo e numeri:
+[ricerca 06](../research/06-strategia-breakout-1h.md). Si decide con l'utente se provarla in paper.
+
 ## Decisioni prese (2026-12-17)
 - **Backup del database:** sul VPS, scaricabili dalla pagina Admin (blocco 4-1). Rischio che resta: un guasto del
   VPS (RAID0) porta via i backup non scaricati.

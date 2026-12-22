@@ -160,7 +160,7 @@ describe('bots in paper (Agents 4-6)', () => {
     const response = await alice.client.get(bots());
     expectStatus(response, 200);
     const body = response.body as BotsResponse;
-    expect(body.strategies.map((s) => `${s.id} v${String(s.version)}`)).toEqual(['trend-following v1']);
+    expect(body.strategies.map((s) => `${s.id} v${String(s.version)}`)).toEqual(['trend-following v1', 'breakout v1']);
     expect(body.wallets).toEqual([{ id: wallet.id, name: 'Bots', free: true }]);
     expect(body.bots).toEqual([]);
   });

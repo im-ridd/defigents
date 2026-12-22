@@ -11,6 +11,12 @@ describe('the strategy catalog', () => {
     for (const definition of STRATEGY_CATALOG) expect(() => compileStrategy(definition)).not.toThrow();
   });
 
+  it('has a faster strategy on hourly candles, ready after 75 candles of 4 hours', () => {
+    const breakout = catalogStrategy('breakout');
+    expect(breakout.definition).toMatchObject({ version: 1, timeframe: '1h', filterTimeframe: '4h' });
+    expect(breakout.warmupBars).toBe(303);
+  });
+
   it('finds a strategy by id, the latest version unless one is asked', () => {
     const trend = catalogStrategy('trend-following');
     expect(trend.definition).toMatchObject({ id: 'trend-following', version: 1, timeframe: '4h' });
