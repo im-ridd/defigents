@@ -9,6 +9,7 @@ import type {
 import { createTelegramLinkCode, dueAlerts, linkTelegramChat, schema, withTenant, withUser } from '@defigents/db';
 import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { MAX_PAPER_BOTS } from '../src/agents/bots-repository.ts';
 import type { EngineWaker } from '../src/agents/trading.ts';
 import { FakeVenueGateway } from './support/fake-network.ts';
 import { FakeSigner } from './support/fake-signer.ts';
@@ -161,11 +162,11 @@ describe('bots in paper (Agents 4-6)', () => {
     expectStatus(response, 200);
     const body = response.body as BotsResponse;
     expect(body.strategies.map((s) => `${s.id} v${String(s.version)}`)).toEqual(['trend-following v1', 'breakout v1']);
-    expect(body.wallets).toEqual([{ id: wallet.id, name: 'Bots', free: true }]);
+    expect(body.wallets).toEqual([{ id: wallet.id, name: 'Bots', free: { paper: true, live: true } }]);
     expect(body.bots).toEqual([]);
   });
 
-  it('starts a paper bot, wakes the engine, and keeps one bot per wallet', async () => {
+  it('starts paper bots side by side on a wallet and wakes the engine', async () => {
     const response = await start();
     expectStatus(response, 200);
     const bot = response.body as BotView;
@@ -186,12 +187,34 @@ describe('bots in paper (Agents 4-6)', () => {
     expect(waker.woken).toContainEqual({ tenantId: tenant, walletId: wallet.id });
     expect(await auditActions()).toContain('agents.bot-started');
 
-    const again = await start();
-    expectStatus(again, 409);
-    expect(errorCode(again)).toBe('BOT_EXISTS');
+    const second = await start({ strategy: 'breakout', market: 'ETH' });
+    expectStatus(second, 200);
+    const other = second.body as BotView;
     const overview = (await alice.client.get(bots())).body as BotsResponse;
-    expect(overview.wallets[0]?.free).toBe(false);
-    expect(overview.bots.map((b) => b.id)).toEqual([bot.id]);
+    // Paper bots move no funds: the wallet still has room for more of them, and for a live one.
+    expect(overview.wallets[0]?.free).toEqual({ paper: true, live: true });
+    expect(overview.bots.map((b) => b.id)).toEqual([other.id, bot.id]);
+    expectStatus(await alice.client.post(`${bots()}/${other.id}/stop`, {}), 200);
+  });
+
+  it('refuses paper bots past the cap of a wallet, and a paper-only draft with real money', async () => {
+    const crowded = await newWallet('Crowded');
+    const started: string[] = [];
+    for (let i = 0; i < MAX_PAPER_BOTS; i += 1) {
+      const response = await start({ walletId: crowded.id });
+      expectStatus(response, 200);
+      started.push((response.body as BotView).id);
+    }
+    const past = await start({ walletId: crowded.id });
+    expectStatus(past, 409);
+    expect(errorCode(past)).toBe('BOT_EXISTS');
+    const overview = (await alice.client.get(bots())).body as BotsResponse;
+    expect(overview.wallets.find((w) => w.id === crowded.id)?.free).toEqual({ paper: false, live: true });
+    for (const id of started) expectStatus(await alice.client.post(`${bots()}/${id}/stop`, {}), 200);
+
+    const breakout = overview.strategies.find((s) => s.id === 'breakout');
+    expect(breakout?.paperOnly).toBe(true);
+    expect(errorCode(await start({ strategy: 'breakout', mode: 'live' }))).toBe('FORBIDDEN');
   });
 
   it('shows what the engine wrote: position, curve, result, trades and log', async () => {

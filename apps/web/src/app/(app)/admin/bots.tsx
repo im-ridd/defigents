@@ -27,6 +27,14 @@ const STATUS: Readonly<Record<BotStatus, { label: string; tone: 'good' | 'warn' 
   stopped: { label: 'Stopped', tone: 'neutral' },
 };
 
+const MODES = { paper: { value: 'paper', label: 'Paper' }, live: { value: 'live', label: 'Live' } } as const;
+
+/** Why no wallet can take another bot of a mode. */
+const NO_ROOM: Readonly<Record<BotMode, string>> = {
+  paper: 'No managed wallet has room for another paper bot: stop one, or add a wallet in Agents.',
+  live: 'Every managed wallet runs a live bot: stop one, or add a wallet in Agents.',
+};
+
 interface Draft {
   readonly walletId: string;
   readonly strategy: string;
@@ -54,9 +62,8 @@ function StartForm({
   data,
   onStarted,
 }: Readonly<{ tenantId: string; data: BotsResponse; onStarted: () => void }>): JSX.Element {
-  const free = data.wallets.filter((w) => w.free);
   const [first] = data.strategies;
-  const [draft, setDraft] = useState<Draft | null>(first ? draftFor(first, free[0]?.id ?? '') : null);
+  const [draft, setDraft] = useState<Draft | null>(first ? draftFor(first, '') : null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   if (draft === null) {
@@ -68,11 +75,8 @@ function StartForm({
   }
   const strategy = data.strategies.find((s) => strategyKey(s) === draft.strategy) ?? first;
   if (strategy === undefined) return <p className="text-sm text-zinc-500">The catalog has no strategy yet.</p>;
-  if (free.length === 0) {
-    return (
-      <p className="text-sm text-zinc-500">Every managed wallet runs a bot: stop one, or add a wallet in Agents.</p>
-    );
-  }
+  const mode = strategy.paperOnly ? 'paper' : draft.mode;
+  const free = data.wallets.filter((w) => w.free[mode]);
   const walletId = free.some((w) => w.id === draft.walletId) ? draft.walletId : (free[0]?.id ?? '');
   const set = (field: keyof Draft) => (value: string) => {
     setDraft({ ...draft, [field]: value });
@@ -90,9 +94,9 @@ function StartForm({
         budget: draft.budget,
         risk: draft.risk as BacktestStrategy['risk'],
         sides: draft.sides as BacktestStrategy['defaultSides'],
-        mode: draft.mode,
+        mode,
       });
-    (draft.mode === 'live' ? withReauth(start) : start())
+    (mode === 'live' ? withReauth(start) : start())
       .then(onStarted)
       .catch((reason: unknown) => {
         setFailure(errorMessage(reason));
@@ -106,11 +110,8 @@ function StartForm({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Select
           label="Mode"
-          value={draft.mode}
-          options={[
-            { value: 'paper', label: 'Paper' },
-            { value: 'live', label: 'Live' },
-          ]}
+          value={mode}
+          options={strategy.paperOnly ? [MODES.paper] : [MODES.paper, MODES.live]}
           onChange={(value) => {
             setDraft({ ...draft, mode: value === 'live' ? 'live' : 'paper' });
           }}
@@ -127,7 +128,7 @@ function StartForm({
           options={data.strategies.map((s) => ({ value: strategyKey(s), label: `${s.name} v${String(s.version)}` }))}
           onChange={(value) => {
             const next = data.strategies.find((s) => strategyKey(s) === value);
-            if (next) setDraft(draftFor(next, walletId, draft.mode));
+            if (next) setDraft(draftFor(next, walletId, mode));
           }}
         />
         <Select
@@ -152,13 +153,19 @@ function StartForm({
           label="Budget (USDC)"
           inputMode="decimal"
           value={draft.budget}
-          hint={`${strategy.budget.min}–${strategy.budget.max}, ${draft.mode === 'live' ? 'from the wallet' : 'simulated'}`}
+          hint={`${strategy.budget.min}–${strategy.budget.max}, ${mode === 'live' ? 'from the wallet' : 'simulated'}`}
           onChange={(event) => {
             set('budget')(event.target.value);
           }}
         />
       </div>
-      {draft.mode === 'live' ? (
+      {strategy.paperOnly ? (
+        <p className="text-xs text-zinc-500">
+          This draft runs only in paper: its results do not justify real money yet.
+        </p>
+      ) : null}
+      {free.length === 0 ? <Alert tone="warning">{NO_ROOM[mode]}</Alert> : null}
+      {mode === 'live' ? (
         <Alert tone="warning">
           A live bot trades this wallet on Hyperliquid with real funds. Its mandate, confirmed with your passkey, lets
           it open orders on this market within ±50% of the price now, for 30 days; its exits always go. While it runs,
@@ -166,8 +173,8 @@ function StartForm({
         </Alert>
       ) : null}
       {failure ? <Alert tone="error">{failure}</Alert> : null}
-      <Button type="submit" busy={busy}>
-        {draft.mode === 'live' ? 'Start live' : 'Start in paper'}
+      <Button type="submit" busy={busy} disabled={free.length === 0}>
+        {mode === 'live' ? 'Start live' : 'Start in paper'}
       </Button>
     </form>
   );

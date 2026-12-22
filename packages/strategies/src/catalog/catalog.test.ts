@@ -15,6 +15,12 @@ describe('the strategy catalog', () => {
     const breakout = catalogStrategy('breakout');
     expect(breakout.definition).toMatchObject({ version: 1, timeframe: '1h', filterTimeframe: '4h' });
     expect(breakout.warmupBars).toBe(303);
+    expect(breakout.definition.params.markets).toEqual(['BTC', 'ETH', 'SOL']);
+  });
+
+  it('says which strategies may not trade real money yet', () => {
+    expect(catalogStrategy('breakout').definition.paperOnly).toBe(true);
+    expect(catalogStrategy('trend-following').definition.paperOnly).toBe(false);
   });
 
   it('finds a strategy by id, the latest version unless one is asked', () => {

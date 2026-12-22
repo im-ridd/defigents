@@ -26,7 +26,8 @@
    importano motore, worker e API; il signer no.
 3. **Il bot decide alla chiusura della candela** (15m, 1h, 4h, 1d); le uscite le seguono le uscite gestite della
    3-7a a ogni prezzo, con lo stop nativo sempre presente. Niente ingressi al tick in questa fase.
-4. **Un bot = un wallet e un mercato.** Un wallet serve un bot alla volta (ADR 0040); con un bot attivo il wallet
+4. **Un bot = un wallet e un mercato.** Un wallet serve un bot live alla volta (ADR 0040; dal 2026-12-22 più bot in
+   paper insieme); con un bot attivo il wallet
    rifiuta ordini manuali nuovi. Close, Protect e Flatten restano e **mettono in pausa il bot**, che non riapre da
    solo.
 5. **Mandato del bot senza toccare il signer.** È un mandato `orders` come quelli di oggi, creato all'avvio con la
@@ -340,7 +341,13 @@ Le tabelle nuove seguono le regole di CLAUDE.md (RLS forzata per `bots`, `bot_st
 Il paper bot di trend following non ha operato per giorni: fa circa 1,5 operazioni al mese per mercato. L'utente vuole
 un bot più attivo. Scritta la bozza `breakout` v1 (candele da 1h, filtro a 4h, circa 7 operazioni al mese per mercato):
 bene nel 2020–2023, male nella verifica del 2026. Metodo e numeri:
-[ricerca 06](../research/06-strategia-breakout-1h.md). Si decide con l'utente se provarla in paper.
+[ricerca 06](../research/06-strategia-breakout-1h.md). L'utente ha scelto di provarla **solo in paper**.
+
+Chiesta poi una strategia ancora più veloce: provate undici idee su candele da 15 minuti e 1 ora, **nessuna regge i
+costi** ([ricerca 07](../research/07-strategie-veloci.md)), quindi non se ne pubblica nessuna. Per avere più operazioni:
+- `breakout` v1 anche su SOL, a parametri invariati (circa 22 operazioni al mese sui tre mercati);
+- **più bot in paper insieme** sullo stesso wallet (fino a 20); un solo bot live per wallet, come prima;
+- `paperOnly` nella definizione: Breakout non può partire con soldi veri.
 
 ## Decisioni prese (2026-12-17)
 - **Backup del database:** sul VPS, scaricabili dalla pagina Admin (blocco 4-1). Rischio che resta: un guasto del

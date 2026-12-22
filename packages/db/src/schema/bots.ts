@@ -28,8 +28,9 @@ const amount = (name: string) => numeric(name, { precision: 38, scale: 18 });
 
 /**
  * A bot: the strategy and its fixed version, the user's parameters (market, budget, risk, sides,
- * as `parseBotParams` checked them), paper or live, and its state. A managed wallet serves one bot
- * at a time (ADR 0040): only a stopped bot leaves it free.
+ * as `parseBotParams` checked them), paper or live, and its state. A managed wallet serves one live
+ * bot at a time (ADR 0040): only a stopped one leaves it free. Paper bots move no funds: several may
+ * run on a wallet side by side, up to the API's cap.
  */
 export const bots = pgTable(
   'bots',
@@ -67,9 +68,9 @@ export const bots = pgTable(
     }).onDelete('cascade'),
     unique('bots_tenant_id_key').on(t.tenantId, t.id),
     index('bots_tenant_idx').on(t.tenantId, t.walletId, t.createdAt),
-    uniqueIndex('bots_wallet_active_idx')
+    uniqueIndex('bots_wallet_live_idx')
       .on(t.walletId)
-      .where(sql`${t.status} <> 'stopped'`),
+      .where(sql`${t.mode} = 'live' AND ${t.status} <> 'stopped'`),
     check('bots_mode', sql`${t.mode} IN ('paper', 'live')`),
     check('bots_status', sql`${t.status} IN ('running', 'paused', 'stopped')`),
     check('bots_stopped_at', sql`(${t.status} = 'stopped') = (${t.stoppedAt} IS NOT NULL)`),

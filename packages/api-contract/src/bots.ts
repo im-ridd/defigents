@@ -76,8 +76,8 @@ export type BotView = z.infer<typeof botView>;
 export const botWalletChoice = z.object({
   id: uuid,
   name: z.string(),
-  /** False while another bot runs on it. */
-  free: z.boolean(),
+  /** Room for one more bot: one live at a time, several in paper. */
+  free: z.object({ paper: z.boolean(), live: z.boolean() }),
 });
 
 export const botsResponse = z.object({

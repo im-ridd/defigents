@@ -119,9 +119,15 @@ describe('PostgresBotStore', () => {
     expect(stopped[0]?.stoppedAt).not.toBeNull();
   });
 
-  it('keeps one active bot per wallet, and reads a stopped one while its paper position is open', async () => {
+  it('keeps one live bot per wallet and paper ones beside it, and reads a stopped one while its paper position is open', async () => {
     const id = await insertBot();
-    await expect(insertBot()).rejects.toThrow();
+    const others = [await insertBot(), await insertBot('running', 'live')];
+    await expect(insertBot('running', 'live')).rejects.toThrow();
+    expect(new Set((await store.bots(ref)).map((b) => b.id))).toEqual(new Set([id, ...others]));
+    for (const other of others) {
+      await store.stop(ref, other, 'done', null);
+      await store.save(ref, other, { state: { finished: true }, trades: [], events: [], equity: null });
+    }
     await store.save(ref, id, {
       state: { book: { ledger: { position: { side: 'long' } } } },
       trades: [],

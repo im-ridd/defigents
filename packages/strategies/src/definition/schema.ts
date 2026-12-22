@@ -142,6 +142,8 @@ export const strategyDefinitionSchema = z
     summary: z.string().min(1).max(500),
     /** The market phases it is meant for (ADR 0044). */
     phases: z.array(z.enum(['bear', 'range', 'bull'])).min(1),
+    /** Its results do not justify real money yet: bots run it only in paper. */
+    paperOnly: z.boolean().default(false),
     venue: z.literal('hyperliquid'),
     timeframe: timeframeSchema,
     /** The higher timeframe of the `filter` series. */

@@ -7,21 +7,13 @@ import {
   type BacktestLaunchResponse,
   type BacktestRunResponse,
   type BacktestRunSummary,
-  type BacktestStrategy,
   type OperatorBacktestsResponse,
 } from '@defigents/api-contract';
 import type { StrategyRunRow, StrategyRunSummaryRow } from '@defigents/db';
 import { backtestJobId, HISTORY_JOB, type BacktestRequest } from '@defigents/jobs';
-import {
-  catalogStrategy,
-  compileStrategy,
-  defaultSides,
-  InvalidBacktestError,
-  parseBotParams,
-  sideChoices,
-  STRATEGY_CATALOG,
-} from '@defigents/strategies';
+import { catalogStrategy, InvalidBacktestError, parseBotParams } from '@defigents/strategies';
 import type { SessionContext } from '../auth/session.ts';
+import { catalogView } from '../agents/strategy-view.ts';
 import { NotFoundError } from '../errors.ts';
 
 /**
@@ -75,24 +67,6 @@ export interface BacktestServiceDeps {
   readonly isOperator: (userId: string) => Promise<boolean>;
   readonly now?: () => Date;
   readonly newId?: () => string;
-}
-
-function strategies(): BacktestStrategy[] {
-  return STRATEGY_CATALOG.map((input) => {
-    const { definition } = compileStrategy(input);
-    return {
-      id: definition.id,
-      version: definition.version,
-      name: definition.name,
-      summary: definition.summary,
-      timeframe: definition.timeframe,
-      markets: definition.params.markets,
-      budget: definition.params.budget,
-      risk: definition.params.risk.default,
-      sides: [...sideChoices(definition)],
-      defaultSides: defaultSides(definition),
-    };
-  });
 }
 
 function summaryOf(row: StrategyRunRow, figures?: { calibration: unknown; verification: unknown }): BacktestRunSummary {
@@ -154,7 +128,7 @@ export class BacktestService {
     const rows = await this.#deps.runs.recent(RECENT_RUNS);
     return {
       available: this.#deps.launcher !== undefined,
-      strategies: strategies(),
+      strategies: catalogView(),
       runs: rows.map((row) => summaryOf(row, row)),
     };
   }

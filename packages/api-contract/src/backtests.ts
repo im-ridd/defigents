@@ -115,6 +115,8 @@ export const backtestStrategy = z.object({
   risk: riskLevel,
   sides: z.array(sideChoice),
   defaultSides: sideChoice,
+  /** Its results do not justify real money yet: it runs only in paper. */
+  paperOnly: z.boolean(),
 });
 export type BacktestStrategy = z.infer<typeof backtestStrategy>;
 

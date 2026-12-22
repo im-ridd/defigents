@@ -57,8 +57,8 @@ Due fatti pesano sulla scelta:
   - **Wallet:** chiavi, obiettivo e **policy** (reti, contratti, tetti in dollari, indirizzi di prelievo). È il
     confine di sicurezza.
   - **Bot:** una strategia in esecuzione, con i suoi parametri, il suo budget e uno stato (`paper`, `live`,
-    `paused`, `stopped`). Usa uno o più wallet; un wallet serve **al massimo un bot alla volta**, così risultati e
-    nonce non si mescolano.
+    `paused`, `stopped`). Usa uno o più wallet; un wallet serve **al massimo un bot live alla volta**, così risultati e
+    nonce non si mescolano (i bot in paper non muovono fondi e possono stare insieme, ADR 0044).
   - **Operazione:** il percorso di ogni azione (intento, policy, simulazione, transazione, conferma) con le latenze.
 - **Schede** (su mobile un selettore in alto, come nelle altre sezioni):
   - **Overview:** stato del signer con sblocco e blocco, kill switch globale, valore dei wallet gestiti, bot attivi,

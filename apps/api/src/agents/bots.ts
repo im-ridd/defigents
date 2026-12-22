@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
   botParamsView,
-  type BacktestStrategy,
   type BotDetailResponse,
   type BotMandateView,
   type BotPositionView,
@@ -25,11 +24,7 @@ import {
   botLeverage,
   botMandate,
   catalogStrategy,
-  compileStrategy,
-  defaultSides,
   parseBotParams,
-  sideChoices,
-  STRATEGY_CATALOG,
   type BotParams,
   type StrategyDefinition,
 } from '@defigents/strategies';
@@ -37,7 +32,15 @@ import { z } from 'zod';
 import type { SessionContext } from '../auth/session.ts';
 import { BotStateError, ForbiddenError, NotFoundError } from '../errors.ts';
 import type { AgentsAccess } from './agents-access.ts';
-import type { BotChange, BotMandateWrite, BotRow, BotsRepository, MandateRow } from './bots-repository.ts';
+import {
+  MAX_PAPER_BOTS,
+  type BotChange,
+  type BotMandateWrite,
+  type BotRow,
+  type BotsRepository,
+  type MandateRow,
+} from './bots-repository.ts';
+import { catalogView } from './strategy-view.ts';
 import type { BotMarket, EngineWaker } from './trading.ts';
 
 /**
@@ -153,21 +156,6 @@ function strategyName(id: string, version: number): string {
   }
 }
 
-function strategyView(definition: StrategyDefinition): BacktestStrategy {
-  return {
-    id: definition.id,
-    version: definition.version,
-    name: definition.name,
-    summary: definition.summary,
-    timeframe: definition.timeframe,
-    markets: definition.params.markets,
-    budget: definition.params.budget,
-    risk: definition.params.risk.default,
-    sides: [...sideChoices(definition)],
-    defaultSides: defaultSides(definition),
-  };
-}
-
 export function botView(row: BotRow): BotView {
   const params = botParamsView.parse(row.params);
   const live = row.mode === 'live';
@@ -239,14 +227,18 @@ export class BotService {
       this.#platform(session, tenantId),
     ]);
     return {
-      strategies: platform ? STRATEGY_CATALOG.map((input) => strategyView(compileStrategy(input).definition)) : [],
-      wallets: wallets.map((w) => ({ id: w.id, name: w.name, free: !w.busy })),
+      strategies: platform ? catalogView() : [],
+      wallets: wallets.map((w) => ({
+        id: w.id,
+        name: w.name,
+        free: { paper: w.paper < MAX_PAPER_BOTS, live: w.live === 0 },
+      })),
       bots: rows.map(botView),
     };
   }
 
   /**
-   * Starts a bot on a free managed wallet. In paper no passkey: it moves no funds. Live: the
+   * Starts a bot on a managed wallet that has room for it. In paper no passkey: it moves no funds. Live: the
    * passkey, the wallet ready to trade, flat on the market and holding the budget; the bot and its
    * mandate are written together.
    */
@@ -257,6 +249,9 @@ export class BotService {
       throw new ForbiddenError("This strategy is not published yet: it runs only on the platform's own wallets");
     }
     const { definition } = catalogStrategy(body.strategy, body.version);
+    if (live && definition.paperOnly) {
+      throw new ForbiddenError(`${definition.name} runs only in paper: its results do not justify real money yet`);
+    }
     const params = parseBotParams(definition, {
       market: body.market,
       budget: body.budget,

@@ -1,0 +1,2 @@
+DROP INDEX "bots_wallet_active_idx";--> statement-breakpoint
+CREATE UNIQUE INDEX "bots_wallet_live_idx" ON "bots" USING btree ("managed_wallet_id") WHERE "bots"."mode" = 'live' AND "bots"."status" <> 'stopped';

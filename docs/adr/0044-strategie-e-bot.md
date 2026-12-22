@@ -40,12 +40,16 @@ rialziste), perché ogni fase ha strategie più adatte.
 - **Decide alla chiusura della candela** (15m, 1h, 4h, 1d, più un intervallo superiore per i filtri). Le uscite le
   seguono le uscite gestite di Agents 3 a ogni prezzo, con lo stop nativo sempre sulla piattaforma. Niente ingressi
   al tick in Agents 4.
-- **Un bot = un wallet e un mercato.** Un wallet serve un bot alla volta (ADR 0040), con un vincolo nel database.
+- **Un bot = un wallet e un mercato.** Un wallet serve un bot **live** alla volta (ADR 0040), con un vincolo nel database.
+  I bot in **paper** hanno i loro conti simulati e non toccano il wallet: se ne provano più d'uno insieme, fino a 20
+  per wallet, anche accanto a uno live (aggiornato il 2026-12-22, per confrontare strategie e mercati).
   Con un bot attivo il wallet rifiuta ordini manuali nuovi; Close, Protect e Flatten restano (riducono il rischio) e
   **mettono in pausa il bot**, che non riapre da solo.
 - **Stati:** `paper`, `live`, `paused`, `stopped`, con il motivo. Un bot usa una versione fissa della strategia.
 - **Autonomia:** solo `autonomo`, dentro budget e mandato. `manuale` e `semi-auto` (il bot propone, l'utente
   approva) aspettano avvisi con un'azione.
+- **Strategie solo in paper:** una definizione con `paperOnly` non può partire live; l'API lo rifiuta. Serve per le
+  bozze i cui risultati non giustificano soldi veri (la prima è `breakout` v1).
 - **Paper non obbligatorio per gli utenti:** la strategia ha già fatto paper e live sui wallet dell'operatore.
   L'utente può partire in paper e passare al live quando vuole, con la passkey.
 

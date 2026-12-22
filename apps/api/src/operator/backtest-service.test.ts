@@ -95,6 +95,7 @@ describe('backtests on the operator page', () => {
       risk: 'medium',
       sides: ['long', 'short', 'both'],
       defaultSides: 'both',
+      paperOnly: false,
     });
     expect(overview.runs).toEqual([
       expect.objectContaining({

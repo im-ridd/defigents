@@ -10,7 +10,7 @@ import {
   type TenantContext,
   type Transaction,
 } from '@defigents/db';
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { BotExistsError } from '../errors.ts';
 import { NOT_STOPPED } from './live-bot-rules.ts';
 import { insertMandate } from './trading-repository.ts';
@@ -27,6 +27,8 @@ const UNIQUE_VIOLATION = '23505';
 
 export type BotTradeRow = typeof botTrades.$inferSelect;
 const RECENT_BOTS = 50;
+/** Paper bots a wallet runs at once: enough to compare strategies and markets, few enough for the engine. */
+export const MAX_PAPER_BOTS = 20;
 
 export type MandateRow = typeof tradeMandates.$inferSelect;
 
@@ -67,7 +69,9 @@ export interface BotRow extends BotBaseRow {
 export interface BotWalletRow {
   readonly id: string;
   readonly name: string;
-  readonly busy: boolean;
+  /** Bots not stopped yet, by mode. */
+  readonly paper: number;
+  readonly live: number;
 }
 
 export interface NewBot {
@@ -107,6 +111,21 @@ async function tell(tx: Transaction, botId: string, alert: BotAlert | null): Pro
   if (alert === null) return;
   const dedupKey = `bot-${alert.data.stage}:${botId}:${String(Date.now())}`;
   await raiseAlert(tx, alert, { dedupKey, cooldownSeconds: USER_ALERT_COOLDOWN_S });
+}
+
+function activeBots(mode: 'paper' | 'live') {
+  return sql<number>`(count(${bots.id}) filter (where ${bots.mode} = ${mode}))::int`;
+}
+
+/** Two starts at the same instant may pass the cap by one: it only bounds the engine's work. */
+async function refusePaperPastCap(tx: Transaction, walletId: string): Promise<void> {
+  const [row] = await tx
+    .select({ running: count() })
+    .from(bots)
+    .where(and(eq(bots.walletId, walletId), eq(bots.mode, 'paper'), NOT_STOPPED));
+  if ((row?.running ?? 0) >= MAX_PAPER_BOTS) {
+    throw new BotExistsError(`This wallet already runs ${String(MAX_PAPER_BOTS)} paper bots: stop one first`);
+  }
 }
 
 async function revokeMandates(tx: Transaction, botId: string, now: Date): Promise<void> {
@@ -204,27 +223,32 @@ export class BotsRepository {
     return row;
   }
 
-  /** The managed wallets that can trade, and whether a bot runs on each. */
+  /** The managed wallets that can trade, and how many bots run on each. */
   wallets(ctx: TenantContext): Promise<BotWalletRow[]> {
     return withTenant(this.#db, ctx, async (tx) => {
-      const rows = await tx
-        .select({ id: managedWallets.id, name: managedWallets.name, bots: count(bots.id) })
+      return tx
+        .select({
+          id: managedWallets.id,
+          name: managedWallets.name,
+          paper: activeBots('paper'),
+          live: activeBots('live'),
+        })
         .from(managedWallets)
-        .leftJoin(bots, and(eq(bots.walletId, managedWallets.id), ne(bots.status, 'stopped')))
+        .leftJoin(bots, and(eq(bots.walletId, managedWallets.id), NOT_STOPPED))
         .where(and(eq(managedWallets.state, 'active'), isNotNull(managedWallets.evmAddress)))
         .groupBy(managedWallets.id, managedWallets.name)
         .orderBy(asc(managedWallets.name));
-      return rows.map((r) => ({ id: r.id, name: r.name, busy: r.bots > 0 }));
     });
   }
 
   /**
    * Writes the bot with the first line of its log, a live one with its mandate and its alert; a
-   * wallet that already runs one refuses.
+   * wallet that already runs a live one refuses another, and paper ones past the cap.
    */
   async create(ctx: TenantContext, bot: NewBot): Promise<string> {
     try {
       return await withTenant(this.#db, ctx, async (tx) => {
+        if (bot.mode === 'paper') await refusePaperPastCap(tx, bot.walletId);
         const [row] = await tx
           .insert(bots)
           .values({
