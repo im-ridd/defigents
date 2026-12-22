@@ -314,6 +314,14 @@ describe('manual trading on Hyperliquid (Agents 3-6b)', () => {
     expect((response.body as PlacedOrderResponse).orders).toEqual([
       expect.objectContaining({ side: 'sell', size: '0.002', type: 'market', price: '99000', reduceOnly: true }),
     ]);
+    const half = await later.post(`${hyperliquid()}/positions/close`, { market: BTC, percent: 50 });
+    expectStatus(half, 201);
+    expect((half.body as PlacedOrderResponse).orders).toEqual([
+      expect.objectContaining({ side: 'sell', size: '0.001', type: 'market', reduceOnly: true }),
+    ]);
+    const close = (percent: number) => later.post(`${hyperliquid()}/positions/close`, { market: BTC, percent });
+    expect(errorCode(await close(1))).toBe('INVALID_ORDER');
+    expect(errorCode(await close(101))).toBe('INVALID_INPUT');
     expect(await mandates()).toHaveLength(before);
     expect(
       errorCode(await later.post(`${hyperliquid()}/positions/close`, { market: 'venue:hyperliquid/perp:ETH' })),

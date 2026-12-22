@@ -21,6 +21,7 @@ import {
   checkCloseAt,
   checkGuard,
   closedPositions,
+  closeTicket,
   compareDecimals,
   decimal,
   DEFAULT_TICKET_OPTIONS,
@@ -352,7 +353,7 @@ export class TradingService {
     return { orders: rows.map(tradeOrderView) };
   }
 
-  /** Closes the whole position on a market with a reduce-only market order. */
+  /** Closes the position on a market, whole or a share of it, with a reduce-only market order. */
   async close(
     session: SessionContext,
     tenantId: string,
@@ -363,12 +364,8 @@ export class TradingService {
     const wallet = await this.#wallet(ctx, walletId);
     const position = await this.#position(wallet.evmAddress, body.market);
     const { instrument, mark } = await this.#market(body.market);
-    const ticket = buildTicket(instrument, mark, {
-      side: position.side === 'long' ? 'sell' : 'buy',
-      size: abs(decimal(position.size)),
-      kind: 'market',
-      reduceOnly: true,
-    });
+    const open = { side: position.side, size: abs(decimal(position.size)) };
+    const ticket = closeTicket(instrument, mark, open, body.percent);
     const id = randomUUID();
     const rows = await this.#deps.repository.place(ctx, {
       walletId,
@@ -389,7 +386,13 @@ export class TradingService {
       audit: {
         action: 'agents.trading.close',
         target: walletId,
-        data: { orderId: id, market: instrument.market, side: ticket.entry.side, size: ticket.entry.size },
+        data: {
+          orderId: id,
+          market: instrument.market,
+          side: ticket.entry.side,
+          size: ticket.entry.size,
+          percent: body.percent,
+        },
       },
       alert: null,
     });

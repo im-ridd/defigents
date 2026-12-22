@@ -1,4 +1,4 @@
-# Stato del progetto (2026-12-17)
+# Stato del progetto (2026-12-22)
 
 Riepilogo di cosa c'è e di cosa resta, per riprendere il lavoro (anche in una nuova sessione). Le decisioni
 motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani/), le convenzioni in
@@ -76,7 +76,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   - **Hyperliquid** (sulla mainnet): abilitazione del trading con una chiave di sola operatività che sta nel
     signer, deposito da Arbitrum e prelievo verso il wallet, ordini market e limit con leva, take profit (anche a
     scalini) e stop nativi; uscite gestite dal motore (trailing, stop a pareggio, chiusura a un'ora), Protect su
-    una posizione aperta, Close, Cancel, Flatten del wallet e "Flatten all", guardia della liquidazione (avviso al
+    una posizione aperta, Close di tutta la posizione o di una parte (in percentuale), rapporto rendimento/rischio
+    della posizione dalle sue uscite, Cancel, Flatten del wallet e "Flatten all", guardia della liquidazione (avviso al
     10%, riduzione del 25% al 5%). Posizioni, PnL e prezzi si aggiornano ogni 5 s mentre la sezione è aperta;
     History ricostruisce le posizioni chiuse dai fill.
   - **Swap** su EVM (KyberSwap, Velora) e Solana (Jupiter): preventivo mentre si scrive, dettagli dopo Review,

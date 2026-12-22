@@ -491,6 +491,7 @@ export {
 export {
   buildTicket,
   checkCloseAt,
+  closeTicket,
   DEFAULT_TICKET_OPTIONS,
   InvalidOrderError,
   protectPosition,

@@ -119,7 +119,11 @@ export const placeOrderBody = z
   });
 export type PlaceOrderBody = z.infer<typeof placeOrderBody>;
 
-export const closePositionBody = z.object({ market });
+export const closePositionBody = z.object({
+  market,
+  /** The share of the position to close, whole percent; all of it by default. */
+  percent: z.number().int().min(1).max(100).default(100),
+});
 export type ClosePositionBody = z.infer<typeof closePositionBody>;
 
 /** Exits added to a position already open. */

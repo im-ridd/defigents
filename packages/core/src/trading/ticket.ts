@@ -293,6 +293,38 @@ export interface OpenPosition {
   readonly size: DecimalString;
 }
 
+/**
+ * Closes a position at the market, whole or a share of it (whole percent). A part, and what stays
+ * open, must each be worth an order on the venue: a rest below that could not be reduced again.
+ */
+export function closeTicket(
+  instrument: Instrument,
+  mark: DecimalString,
+  position: OpenPosition,
+  percent = 100,
+  options: TicketOptions = DEFAULT_TICKET_OPTIONS,
+): Ticket {
+  if (!Number.isInteger(percent) || percent < 1 || percent > 100) {
+    throw new InvalidOrderError('Choose a share of the position between 1% and 100%');
+  }
+  const share = multiplyDecimals(multiplyDecimals(position.size, decimal(String(percent))), decimal('0.01'));
+  const size = percent === 100 ? position.size : roundSize(instrument, share);
+  if (percent < 100) {
+    const tooSmall = (part: DecimalString): boolean =>
+      compareDecimals(notionalOf(part, mark), instrument.minNotional) < 0;
+    if (tooSmall(size)) {
+      throw new InvalidOrderError(`The part to close must be worth at least ${instrument.minNotional} USDC`);
+    }
+    if (tooSmall(subtractDecimals(position.size, size))) {
+      throw new InvalidOrderError(
+        `What is left would be worth less than ${instrument.minNotional} USDC: close the whole position instead`,
+      );
+    }
+  }
+  const side: OrderSide = position.side === 'long' ? 'sell' : 'buy';
+  return buildTicket(instrument, mark, { side, size, kind: 'market', reduceOnly: true }, options);
+}
+
 /** Exits for a position already open: each goes on its own, at once or when the engine says. */
 export function protectPosition(
   instrument: Instrument,

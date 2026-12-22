@@ -673,10 +673,10 @@ export function PerpSection({
     setOpen(null);
     await orders.reload();
   };
-  const closePosition = async (market: string): Promise<void> => {
+  const closePosition = async (market: string, percent: number): Promise<void> => {
     setError(null);
     try {
-      await api.closeHyperliquidPosition(tenantId, wallet.id, market);
+      await api.closeHyperliquidPosition(tenantId, wallet.id, { market, percent });
       await orders.reload();
     } catch (failure) {
       setError(errorMessage(failure));

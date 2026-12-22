@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTicket, checkCloseAt, InvalidOrderError, protectPosition, ticketMandate } from './ticket.ts';
+import { buildTicket, checkCloseAt, closeTicket, InvalidOrderError, protectPosition, ticketMandate } from './ticket.ts';
 import { BTC, BTC_PERP, d } from './trading-fixtures.test-support.ts';
 
 const MARK = d('100000');
@@ -150,6 +150,36 @@ describe('protectPosition', () => {
     const long = { side: 'long' as const, size: d('0.002') };
     expect(() => protectPosition(BTC_PERP, MARK, long, {})).toThrow(/at least one exit/);
     expect(() => protectPosition(BTC_PERP, MARK, long, { stopLoss: d('101000') })).toThrow(/below the price/);
+  });
+});
+
+describe('closeTicket', () => {
+  const mark = d('100000');
+  const long = { side: 'long', size: d('0.002') } as const;
+
+  it('closes the whole position by default, or a share rounded down to the lot', () => {
+    expect(closeTicket(BTC_PERP, mark, long).entry).toMatchObject({
+      side: 'sell',
+      size: '0.002',
+      reduceOnly: true,
+      type: { kind: 'market', worstPrice: '99000' },
+    });
+    expect(closeTicket(BTC_PERP, mark, long, 50).entry.size).toBe('0.001');
+    // 33% is 0.00066; the lot is 0.00001.
+    expect(closeTicket(BTC_PERP, mark, { side: 'short', size: d('0.00201') }, 33).entry).toMatchObject({
+      side: 'buy',
+      size: '0.00066',
+    });
+  });
+
+  it('refuses a part or a rest too small to trade, and a share out of range', () => {
+    expect(() => closeTicket(BTC_PERP, mark, long, 4)).toThrow('The part to close must be worth at least 10 USDC');
+    expect(() => closeTicket(BTC_PERP, mark, long, 96)).toThrow('close the whole position instead');
+    // A position worth less than an order still closes whole.
+    expect(closeTicket(BTC_PERP, mark, { side: 'long', size: d('0.00005') }).entry.size).toBe('0.00005');
+    for (const percent of [0, 101, 12.5]) {
+      expect(() => closeTicket(BTC_PERP, mark, long, percent)).toThrow(InvalidOrderError);
+    }
   });
 });
 
