@@ -1,4 +1,4 @@
-import { tenantBalanceSnapshots, withTenant, type Database, type TenantContext } from '@defigents/db';
+import { withTenant, type Database, type TenantContext } from '@defigents/db';
 import { decimal, type DecimalString } from '@defigents/core';
 import { sql } from 'drizzle-orm';
 import { pgArray } from './pg-array.ts';
@@ -68,15 +68,22 @@ export class PnlRepository {
     });
   }
 
-  /** When each asset first showed in a snapshot of the wallets in view: the cost of coins without history. */
+  /**
+   * When each asset first showed in a snapshot of the wallets in view: the cost of coins without
+   * history. One index search per wallet and asset, not a read of every snapshot.
+   */
   firstSeen(ctx: TenantContext, scope: WalletScope, assetIds: readonly string[]): Promise<Map<string, Date>> {
     if (assetIds.length === 0) return Promise.resolve(new Map<string, Date>());
     return withTenant(this.#db, ctx, async (tx) => {
       const { rows } = await tx.execute<{ asset_id: string; first: Date | string }>(sql`
-        SELECT asset_id, min(ts) AS first FROM ${tenantBalanceSnapshots}
-         WHERE asset_id IN ${[...assetIds]} AND raw > 0
-           AND ${inScope(sql`wallet_id`, scope)}
-         GROUP BY asset_id`);
+        WITH scope AS MATERIALIZED (SELECT v.id FROM wallets v WHERE ${inScope(sql`v.id`, scope)})
+        SELECT a.asset_id, min(f.ts) AS first
+          FROM unnest(${pgArray(assetIds)}::text[]) AS a(asset_id) CROSS JOIN scope v CROSS JOIN LATERAL (
+            SELECT b.ts FROM tenant_balance_snapshots b
+             WHERE b.wallet_id = v.id AND b.asset_id = a.asset_id AND b.raw > 0
+             ORDER BY b.ts LIMIT 1
+          ) f
+         GROUP BY a.asset_id`);
       return new Map(rows.map((r) => [r.asset_id, new Date(r.first)]));
     });
   }

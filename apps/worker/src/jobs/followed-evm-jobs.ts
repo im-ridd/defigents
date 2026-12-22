@@ -75,6 +75,14 @@ export async function discoverFollowedChains(deps: FollowedEvmDependencies): Pro
   );
 }
 
+/**
+ * The chains of an address that can be read: a chain the history no longer covers stays among the
+ * stored ones until the daily check.
+ */
+function readableChains(deps: FollowedEvmDependencies, state: FollowedEvmState): ChainId[] {
+  return (state.chains ?? []).filter((chain) => deps.services.chains.includes(chain));
+}
+
 function isNative(asset: AssetId): boolean {
   return parseAssetId(asset).assetNamespace === 'slip44';
 }
@@ -165,7 +173,7 @@ export async function readFollowedEvm(deps: FollowedEvmDependencies): Promise<nu
   let firstFailure: Error | undefined;
   const now = deps.clock.now();
   for (const state of await deps.store.followed()) {
-    const due = (state.chains ?? []).filter((chain) => isStepDue(state.sync.get(chain), now));
+    const due = readableChains(deps, state).filter((chain) => isStepDue(state.sync.get(chain), now));
     const result = await readChains(deps, state, due);
     written += result.written;
     firstFailure ??= result.failure;
@@ -228,11 +236,11 @@ export function movedChains(
  * were read.
  */
 export async function readFollowedBalances(deps: FollowedEvmDependencies): Promise<number> {
-  const withChains = (await deps.store.followed()).filter((s) => (s.chains ?? []).length > 0);
+  const withChains = (await deps.store.followed()).filter((s) => readableChains(deps, s).length > 0);
   return eachAddress(
     withChains,
     async (state) => {
-      const chains = state.chains ?? [];
+      const chains = readableChains(deps, state);
       const before = await deps.store.balances(state.address);
       const records = await balanceRecords(deps, state.address, chains);
       await deps.store.saveBalances(state.address, records);

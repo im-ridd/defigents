@@ -290,6 +290,16 @@ describe('followed EVM moves', () => {
     expect(requests.map((r) => r.chain)).toEqual([BASE]);
   });
 
+  it('leaves out a chain the history does not cover, still among those stored', async () => {
+    const store = new MemoryStore();
+    const sonic = evmChainId(146);
+    store.states = [state(A, [sonic, BASE])];
+    const { services, requests } = fakeServices({ steps: { [sonic]: new Error('not enabled') } });
+    await readFollowedEvm(deps(store, services));
+    expect(requests.map((r) => r.chain)).toEqual([BASE]);
+    expect(store.errors).toEqual([]);
+  });
+
   it('does not read an address before its chains are known', async () => {
     const store = new MemoryStore();
     store.states = [state(A, null)];

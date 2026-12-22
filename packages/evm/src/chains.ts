@@ -16,6 +16,8 @@ export interface EvmChain {
   readonly nativeAsset: AssetId;
   readonly multicall3: `0x${string}`;
   readonly alchemy?: string | undefined;
+  /** Alchemy's Transfers API works there; on Sonic it has the RPC only ("EAPIs not enabled", 2026-12-22). */
+  readonly alchemyTransfers: boolean;
   readonly drpc?: string | undefined;
   /** Contract addresses some providers use for the native coin (lowercase). */
   readonly nativeAliases: readonly string[];
@@ -48,6 +50,7 @@ interface ChainSpec {
   symbol: string;
   slip44: number;
   alchemy?: string;
+  alchemyTransfers?: false;
   drpc?: string;
   multicall3?: `0x${string}`;
   nativeAliases?: string[];
@@ -67,6 +70,7 @@ function defineChain(evmId: number, spec: ChainSpec): EvmChain {
     nativeAsset: nativeAssetId(chainId, spec.slip44),
     multicall3: spec.multicall3 ?? MULTICALL3,
     alchemy: spec.alchemy,
+    alchemyTransfers: spec.alchemy !== undefined && (spec.alchemyTransfers ?? true),
     drpc: spec.drpc,
     nativeAliases: spec.nativeAliases ?? [],
     wrappedNative: spec.wrappedNative,
@@ -161,7 +165,14 @@ export const EVM_CHAINS: readonly EvmChain[] = [
     },
     transfers: false,
   }),
-  defineChain(146, { name: 'Sonic', symbol: 'S', slip44: 10007, alchemy: 'sonic-mainnet', drpc: 'sonic' }),
+  defineChain(146, {
+    name: 'Sonic',
+    symbol: 'S',
+    slip44: 10007,
+    alchemy: 'sonic-mainnet',
+    alchemyTransfers: false,
+    drpc: 'sonic',
+  }),
   defineChain(80094, {
     name: 'Berachain',
     symbol: 'BERA',

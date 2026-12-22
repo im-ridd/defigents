@@ -243,6 +243,28 @@ describe('followed wallets (ADR 0032)', () => {
     });
   });
 
+  it('tells a failure on a chain still read, not one left from a chain no longer read', async () => {
+    const address = randomAddress();
+    const view = await follow(address, 'Failing');
+    await seedTracked(address);
+    const fail = (chain: string, error: string) =>
+      owner.db
+        .insert(schema.trackedSync)
+        .values({ address, chainId: chain, lastError: error })
+        .onConflictDoUpdate({
+          target: [schema.trackedSync.address, schema.trackedSync.chainId],
+          set: { lastError: error },
+        });
+    const shown = async (): Promise<string | null | undefined> => {
+      const list = (await alice.client.get(`${base()}/followed`)).body as FollowedListResponse;
+      return list.wallets.find((w) => w.id === view.id)?.error;
+    };
+    await fail('eip155:146', 'not enabled');
+    expect(await shown()).toBeNull();
+    await fail(BASE, 'rpc down');
+    expect(await shown()).toBe('rpc down');
+  });
+
   it('keeps a workspace within 30 followed wallets', async () => {
     const bob = await setupAccount(t.app, 'Bob smart money');
     const bobBase = `/api/tenants/${bob.me.tenants[0]?.id ?? ''}/smart-money/followed`;

@@ -609,6 +609,7 @@ function AssetsCard({
   walletId,
   includeHidden,
   onToggle,
+  chartReady,
 }: Readonly<{
   tenantId: string;
   data: PortfolioResponse | undefined;
@@ -616,14 +617,16 @@ function AssetsCard({
   walletId: string | undefined;
   includeHidden: boolean;
   onToggle: (on: boolean) => void;
+  chartReady: boolean;
 }>) {
   const [hideSmall, setHideSmall] = useFlagPreference('hide-small-balances', true);
   const [all, setAll] = usePageState('assets-all', false);
   const [figure, setFigure] = useChoicePreference<ListFigure>('coin-list-figure', ['24h', 'pnl'], '24h');
   const [search, setSearch] = useState('');
   const searching = search.trim() !== '';
-  // The profit and loss is read only when shown (it goes through the whole history).
-  const pnl = usePnl(figure === 'pnl' ? tenantId : undefined, walletId).data;
+  // The profit and loss is read only when shown (it goes through the whole history), and after the
+  // total and the chart: together they would wait for it in the database.
+  const pnl = usePnl(figure === 'pnl' && data && chartReady ? tenantId : undefined, walletId).data;
   const pnlByCoin = new Map((pnl?.coins ?? []).map((c) => [c.key, c]));
   const chainNames = new Map((data?.byChain ?? []).map((c) => [c.chainId, c.name]));
   const { shown, listed, small } = coinsToList(data?.coins ?? [], { hideSmall, search, all });
@@ -739,6 +742,7 @@ export function PortfolioView({ tenantId, walletId, totalLabel, aside }: Portfol
               walletId={walletId}
               includeHidden={includeHidden}
               onToggle={setIncludeHidden}
+              chartReady={history.data !== undefined}
             />
           </div>
           <div className="order-4 min-w-0 lg:order-none">

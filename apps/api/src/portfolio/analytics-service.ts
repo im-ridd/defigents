@@ -196,13 +196,14 @@ export class AnalyticsService {
         ...held.keys(),
       ]),
     ];
-    const [decimals, spam, latest, firstSeen] = await Promise.all([
-      reads.decimals(ids),
-      reads.spam(ids),
-      reads.latestPrices(ids),
-      reads.firstSeen(ctx, scope, [...held.keys()]),
-    ]);
+    const [decimals, spam, latest] = await Promise.all([reads.decimals(ids), reads.spam(ids), reads.latestPrices(ids)]);
     const tracked = new Set(ids.filter((id) => latest.has(id) && !spam.has(id)));
+    // Only the coins with a result: a busy wallet holds a thousand worthless tokens besides.
+    const firstSeen = await reads.firstSeen(
+      ctx,
+      scope,
+      [...held.keys()].filter((id) => tracked.has(id)),
+    );
     const series = await reads.priceSeries(pnlNeeds(rows, tracked, firstSeen, new Date()));
     const priceAt = (assetId: string, at: Date): DecimalString | undefined =>
       priceIn(series.get(assetId), at.getTime(), PRICE_AGE_MS);

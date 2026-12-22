@@ -232,12 +232,19 @@ export class SmartMoneyRepository {
     return new Map(rows.map((r) => [r.address, r.value ?? '0']));
   }
 
-  /** The last failure of an EVM history step, per address (any chain). */
+  /** The last failure of an EVM history step, per address, on the chains still read. */
   async syncErrors(addresses: readonly string[]): Promise<Map<string, string>> {
     if (addresses.length === 0) return new Map();
     const rows = await this.#db
       .select({ address: trackedSync.address, error: trackedSync.lastError })
       .from(trackedSync)
+      .innerJoin(
+        trackedAddresses,
+        and(
+          eq(trackedAddresses.address, trackedSync.address),
+          sql`${trackedSync.chainId} = ANY(${trackedAddresses.evmChains})`,
+        ),
+      )
       .where(and(inArray(trackedSync.address, [...addresses]), isNotNull(trackedSync.lastError)))
       .orderBy(desc(trackedSync.updatedAt));
     const errors = new Map<string, string>();

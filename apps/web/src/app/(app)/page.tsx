@@ -88,11 +88,12 @@ function Home(): JSX.Element {
   const wallets = useApiData(loadWallets, cacheKey('wallets', tenantId));
 
   if (wallets.error !== undefined) return <Alert tone="error">{errorMessage(wallets.error)}</Alert>;
-  if (!tenantId || !wallets.data) return <p className="text-sm text-zinc-500">Loading…</p>;
-  const list = wallets.data.wallets;
-  if (list.length === 0) return <EmptyState />;
-  const wallet = list.find((w) => w.id === selected);
-  if (selected !== undefined && !wallet) {
+  if (!tenantId) return <p className="text-sm text-zinc-500">Loading…</p>;
+  // The portfolio is asked for right away, next to the wallets: waiting for them made it later.
+  const list = wallets.data?.wallets;
+  if (list?.length === 0) return <EmptyState />;
+  const wallet = list?.find((w) => w.id === selected);
+  if (selected !== undefined && list && !wallet) {
     return (
       <Alert tone="error">
         This wallet is not in your workspace any more.{' '}
@@ -102,14 +103,14 @@ function Home(): JSX.Element {
       </Alert>
     );
   }
-  if (wallet) {
+  if (selected !== undefined) {
     return (
       <PortfolioView
-        key={wallet.id}
+        key={selected}
         tenantId={tenantId}
-        walletId={wallet.id}
-        totalLabel={`${wallet.label} · value`}
-        aside={<WalletCard wallet={wallet} />}
+        walletId={selected}
+        totalLabel={wallet ? `${wallet.label} · value` : 'Value'}
+        aside={wallet ? <WalletCard wallet={wallet} /> : null}
       />
     );
   }

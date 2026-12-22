@@ -212,6 +212,8 @@ describe('AlchemyHistory (recorded on Ethereum)', () => {
   it('knows the chains it can read', () => {
     expect(history.supportsChain(ETHEREUM.chainId)).toBe(true);
     expect(history.supportsChain(evmChainId(100))).toBe(false);
+    // Sonic answers Alchemy's RPC calls, not its Transfers API.
+    expect(history.supportsChain(evmChainId(146))).toBe(false);
   });
 });
 

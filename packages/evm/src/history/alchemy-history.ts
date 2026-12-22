@@ -85,7 +85,7 @@ interface Discovered {
 export interface AlchemyHistoryOptions {
   readonly id: string;
   readonly http: HttpClient;
-  /** Alchemy endpoint of a chain; chains without one are not supported. */
+  /** Alchemy endpoint of a chain; chains without one, or without the Transfers API, are not supported. */
   readonly url: RpcUrlResolver;
   readonly clock?: Clock | undefined;
   /** Transfers per side and query; smaller in fixtures. */
@@ -130,7 +130,7 @@ export class AlchemyHistory implements HistoryProvider {
 
   supportsChain(chain: ChainId): boolean {
     const evm = findEvmChain(chain);
-    return evm !== undefined && this.#options.url(evm) !== undefined;
+    return evm?.alchemyTransfers === true && this.#options.url(evm) !== undefined;
   }
 
   async syncStep(request: HistoryRequest): Promise<HistoryStep> {

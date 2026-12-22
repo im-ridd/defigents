@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { forgetInFlight, shareInFlight } from './in-flight.ts';
 
 export interface ApiData<T> {
   data: T | undefined;
@@ -17,6 +18,7 @@ const cache = new Map<string, unknown>();
 
 export function clearApiCache(): void {
   cache.clear();
+  forgetInFlight();
 }
 
 /** Every mounted `useApiData`, so the refresh button can reload what the page shows. */
@@ -61,7 +63,8 @@ function listen(key: string, listener: (data: unknown) => void): () => void {
 /**
  * Loads data when the component mounts or `fetcher` changes. `fetcher` must be stable
  * (module-level function or `useCallback`), otherwise it would refetch on every render.
- * With a `key` (same parameters as the fetcher), the last answer shows at once and is refreshed.
+ * With a `key` (same parameters as the fetcher), the last answer shows at once and is refreshed,
+ * and components mounted together ask once.
  */
 export function useApiData<T>(fetcher: () => Promise<T>, key?: string): ApiData<T> {
   // Only this hook writes under a key, always with the fetcher's own result type.
@@ -73,7 +76,7 @@ export function useApiData<T>(fetcher: () => Promise<T>, key?: string): ApiData<
     let active = true;
     const hit = peek(key) as T | undefined;
     if (hit !== undefined) setState({ data: hit });
-    fetcher().then(
+    shareInFlight(key, fetcher).then(
       (data) => {
         remember(key, data);
         if (active) setState({ data });

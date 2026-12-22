@@ -64,19 +64,30 @@ function onlyScope(keyword: SQL, scope: WalletScope): SQL {
  * For each (wallet, chain): the latest snapshot run that COVERED that chain (ADR 0008), and the
  * balances recorded at that instant for assets of that chain. A chain whose last run failed keeps
  * the previous values. LEFT JOIN: a covered chain without balances still counts (it holds nothing).
+ *
+ * The balances are looked up run by run (LATERAL, and OFFSET 0 so that it stays one): joined
+ * directly, the planner read every snapshot of the workspace, half a second for 23 wallets
+ * (583,000 rows on 2026-12-22) and more every hour.
  */
 function latestState(scope: WalletScope): SQL {
   return sql`
-  WITH latest AS (
-    SELECT DISTINCT ON (r.wallet_id, c.chain) r.wallet_id, c.chain, r.ts
+  WITH latest AS MATERIALIZED (
+    SELECT r.wallet_id, c.chain, max(r.ts) AS ts
     FROM balance_snapshot_runs r CROSS JOIN LATERAL unnest(r.covered) AS c(chain)
     ${onlyScope(sql`WHERE`, scope)}
-    ORDER BY r.wallet_id, c.chain, r.ts DESC
+    GROUP BY 1, 2
+  ), held AS MATERIALIZED (
+    SELECT u.wallet_id, u.ts, s.asset_id, s.raw, s.decimals
+    FROM (SELECT DISTINCT wallet_id, ts FROM latest) u CROSS JOIN LATERAL (
+      SELECT b.asset_id, b.raw, b.decimals FROM tenant_balance_snapshots b
+       WHERE b.wallet_id = u.wallet_id AND b.ts = u.ts OFFSET 0
+    ) s
   )
   SELECT l.wallet_id, l.chain, b.asset_id, b.raw::text AS raw, b.decimals::int AS decimals, l.ts
   FROM latest l
-  LEFT JOIN tenant_balance_snapshots b
-    ON b.wallet_id = l.wallet_id AND b.ts = l.ts AND starts_with(b.asset_id, l.chain || '/')`;
+  LEFT JOIN held b
+    ON b.wallet_id = l.wallet_id AND b.ts = l.ts AND starts_with(b.asset_id, l.chain || '/')
+  ORDER BY 1, 2, 3`;
 }
 
 export interface CurrentHoldings {
@@ -126,17 +137,27 @@ interface FlowRow extends Record<string, unknown> {
   complete: boolean;
 }
 
-/** Balances of each picked (wallet, run) for the assets of its chain. */
+/**
+ * Balances of each picked (wallet, run) for the assets of its chain that have a price: the others
+ * (most of a busy wallet's) add nothing to a past value. One lookup per run, as in latestState.
+ */
 async function balancesAt(
   tx: Transaction,
   picks: readonly StateRow[],
 ): Promise<(pick: StateRow) => ChainState['balances']> {
   const { rows } = await tx.execute<HoldingRow>(sql`
-    SELECT b.wallet_id, b.asset_id, b.raw::text AS raw, b.decimals::int AS decimals, b.ts, '' AS chain
-    FROM tenant_balance_snapshots b
-    WHERE (b.wallet_id, b.ts) IN (
-      SELECT * FROM unnest(${pgArray(picks.map((p) => p.wallet_id))}::uuid[], ${pgArray(picks.map((p) => toDate(p.ts).toISOString()))}::timestamptz[])
-    )`);
+    WITH runs AS MATERIALIZED (
+      SELECT DISTINCT wallet_id, ts FROM unnest(
+        ${pgArray(picks.map((p) => p.wallet_id))}::uuid[],
+        ${pgArray(picks.map((p) => toDate(p.ts).toISOString()))}::timestamptz[]
+      ) AS p(wallet_id, ts)
+    )
+    SELECT r.wallet_id, s.asset_id, s.raw::text AS raw, s.decimals::int AS decimals, r.ts, '' AS chain
+    FROM runs r CROSS JOIN LATERAL (
+      SELECT b.asset_id, b.raw, b.decimals FROM tenant_balance_snapshots b
+       WHERE b.wallet_id = r.wallet_id AND b.ts = r.ts OFFSET 0
+    ) s
+    WHERE EXISTS (SELECT 1 FROM latest_prices l WHERE l.asset_id = s.asset_id)`);
   const at = Map.groupBy(rows, (b) => `${b.wallet_id}|${toDate(b.ts).toISOString()}`);
   return (p) =>
     (at.get(`${p.wallet_id}|${toDate(p.ts).toISOString()}`) ?? [])
@@ -429,7 +450,8 @@ export class PortfolioRepository {
 
   /**
    * Last price of each asset in each bucket, plus the last one before the window (bucket null),
-   * looked for in the CARRY_IN before it (daily prices are backfilled, so one is always there).
+   * looked for in the CARRY_IN before it (daily prices are backfilled, so one is always there):
+   * a search of its own per asset, not to read 30 days of prices for the last of them.
    */
   async priceHistory(
     assetIds: readonly string[],
@@ -439,11 +461,17 @@ export class PortfolioRepository {
     // TimescaleDB's last(): a hash aggregate, several times faster than DISTINCT ON over the rows.
     const { rows } = await this.#db.execute<PriceRow>(sql`
       SELECT asset_id, last(usd, ts)::text AS usd,
-             CASE WHEN ts < ${window.from} THEN NULL
-                  ELSE date_bin(${window.step}::interval, ts, ${window.origin}::timestamptz) END AS bucket
-      FROM prices WHERE asset_id IN ${[...assetIds]} AND ts <= ${window.to}
-        AND ts >= ${window.from}::timestamptz - ${CARRY_IN}::interval
-      GROUP BY 1, 3`);
+             date_bin(${window.step}::interval, ts, ${window.origin}::timestamptz) AS bucket
+      FROM prices WHERE asset_id IN ${[...assetIds]} AND ts <= ${window.to} AND ts >= ${window.from}
+      GROUP BY 1, 3
+      UNION ALL
+      SELECT a.asset_id, c.usd::text AS usd, NULL AS bucket
+      FROM unnest(${pgArray([...assetIds])}::text[]) AS a(asset_id) CROSS JOIN LATERAL (
+        SELECT p.usd FROM prices p
+         WHERE p.asset_id = a.asset_id AND p.ts < ${window.from}
+           AND p.ts >= ${window.from}::timestamptz - ${CARRY_IN}::interval
+         ORDER BY p.ts DESC LIMIT 1
+      ) c`);
     return rows.map((r) => ({
       assetId: r.asset_id,
       bucketStart: r.bucket === null ? null : toDate(r.bucket),
