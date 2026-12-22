@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { backtestStrategy, marketPhase } from './backtests.ts';
 import { isoDate, uuid } from './common.ts';
 import { decimalString, tenantParams } from './portfolio.ts';
+import { venueCandleView } from './trading.ts';
 
 /**
  * Bots (Agents 4-6, 4-7, ADR 0044): a strategy of the catalog running on one managed wallet and one
@@ -29,6 +30,8 @@ export const botPositionView = z.object({
   entryPrice: decimalString,
   leverage: z.number().int().positive(),
   stop: decimalString.nullable(),
+  /** What it would make at the price now, before the costs of closing; null without a price. */
+  unrealized: decimalString.nullable(),
   openedAt: isoDate,
 });
 export type BotPositionView = z.infer<typeof botPositionView>;
@@ -48,6 +51,25 @@ export const botMandateView = z.object({
 });
 export type BotMandateView = z.infer<typeof botMandateView>;
 
+/** An entry the bot waits for: the candle must close past `price`, with the other conditions `clear`. */
+export const botPlannedEntry = z.object({
+  /** Null when no single price decides it (two averages crossing). */
+  price: decimalString.nullable(),
+  /** Whether the strategy's other conditions hold now; null when unknown. */
+  clear: z.boolean().nullable(),
+});
+export type BotPlannedEntry = z.infer<typeof botPlannedEntry>;
+
+/** Where the bot would act at the close of the candle now forming, computed at the price now. */
+export const botPlanView = z.object({
+  long: botPlannedEntry.nullable(),
+  short: botPlannedEntry.nullable(),
+  /** The close past which it leaves an open position of each side. */
+  exitLong: decimalString.nullable(),
+  exitShort: decimalString.nullable(),
+});
+export type BotPlanView = z.infer<typeof botPlanView>;
+
 export const botView = z.object({
   id: uuid,
   walletId: uuid,
@@ -65,6 +87,12 @@ export const botView = z.object({
   equity: decimalString.nullable(),
   result: decimalString.nullable(),
   position: botPositionView.nullable(),
+  /** The candles it decides on (`1h`). */
+  timeframe: z.string(),
+  /** The market's price now; null when the venue did not answer. */
+  price: decimalString.nullable(),
+  /** Null while it warms up, once stopped, or without a price. */
+  plan: botPlanView.nullable(),
   trades: z.number().int().nonnegative(),
   /** A stopped live bot: whether its position was closed with it (the kill switch's choice). */
   closeOnStop: z.boolean(),
@@ -142,3 +170,7 @@ export const botDetailResponse = z.object({
   events: z.array(botEventView),
 });
 export type BotDetailResponse = z.infer<typeof botDetailResponse>;
+
+/** The latest candles of the bot's market, of the timeframe it decides on, oldest first. */
+export const botChartResponse = z.object({ timeframe: z.string(), candles: z.array(venueCandleView) });
+export type BotChartResponse = z.infer<typeof botChartResponse>;

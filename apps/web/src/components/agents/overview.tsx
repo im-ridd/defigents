@@ -1,6 +1,7 @@
 'use client';
 
 import type { AgentsStatusResponse, ManagedWalletView, PortfolioResponse } from '@defigents/api-contract';
+import { useRouter } from 'next/navigation';
 import { useState, type JSX } from 'react';
 import { Alert, Badge, Button, Card, Stat } from '@/components/ui.tsx';
 import { goalCounts } from '@/lib/agents.ts';
@@ -8,6 +9,7 @@ import { api } from '@/lib/api.ts';
 import { formatDateTime } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
+import { useSession } from '@/lib/session.tsx';
 import { withVenues } from '@/lib/wallet-value.ts';
 import { ConfirmButton } from './emergency.tsx';
 import { SignerNotice } from './parts.tsx';
@@ -114,6 +116,8 @@ export function AgentsOverview({
   onWallets: () => void;
   onChanged: () => Promise<void>;
 }>): JSX.Element {
+  const { me } = useSession();
+  const router = useRouter();
   const active = wallets.filter((w) => w.state === 'active').length;
   const pending = wallets.length - active;
   const byGoal = goalCounts(wallets, values);
@@ -129,7 +133,18 @@ export function AgentsOverview({
           hint={portfolio ? <DayChange portfolio={portfolio} money={money} /> : null}
         />
         <Stat label="Wallets" value={String(active)} hint={pending > 0 ? `${String(pending)} waiting` : 'Active'} />
-        <Stat label="Bots" value="0" hint="Coming soon" />
+        {me.operator ? (
+          <Stat
+            label="Bots"
+            value="Bot lab"
+            hint="Strategies under test"
+            onClick={() => {
+              router.push('/agents/bots');
+            }}
+          />
+        ) : (
+          <Stat label="Bots" value="0" hint="Coming soon" />
+        )}
         <Stat label="Platform" value={<Badge tone={platform.tone}>{platform.label}</Badge>} hint="Signer of the keys" />
       </div>
       <Card title="Wallets by goal" description="A goal decides what a wallet's bots will be allowed to do.">

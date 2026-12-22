@@ -1,0 +1,87 @@
+'use client';
+
+import type { JSX } from 'react';
+import { EDGE, PAD } from '@/components/chart-frame.tsx';
+import { formatPrice } from '@/lib/format.ts';
+import type { LevelKind, PlacedLevel } from '@/lib/price-chart.ts';
+
+/** The lines of an order or of a bot over a price chart, each with its name and price on the left. */
+
+const COLORS: Readonly<Record<LevelKind, string>> = {
+  entry: '#e4e4e7',
+  'entry-long': '#34d399',
+  'entry-short': '#fb7185',
+  'take-profit': '#34d399',
+  stop: '#f87171',
+  exit: '#fbbf24',
+  liquidation: '#fbbf24',
+};
+/** Labels closer than this are moved apart, so two lines' prices never overlap. */
+const LABEL_GAP = 13;
+
+/** The labels' heights, top to bottom, each at least LABEL_GAP below the one above. */
+function spread(ys: readonly number[]): number[] {
+  const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
+  let last = Number.NEGATIVE_INFINITY;
+  const out = [...ys];
+  for (const { y, i } of order) {
+    const placed = Math.max(y, last + LABEL_GAP);
+    out[i] = placed;
+    last = placed;
+  }
+  return out;
+}
+
+function LevelLine({
+  level,
+  y,
+  labelY,
+  width,
+}: Readonly<{ level: PlacedLevel; y: number; labelY: number; width: number }>): JSX.Element {
+  const color = COLORS[level.kind];
+  const arrow = { inside: '', above: ' ↑', below: ' ↓' }[level.at];
+  return (
+    <g>
+      {level.at === 'inside' ? (
+        <line x1={0} x2={width} y1={y} y2={y} stroke={color} strokeWidth={1} strokeDasharray="4 4" opacity={0.8} />
+      ) : null}
+      <text x={EDGE} y={labelY - 3} className="text-[10px] tabular-nums" fill={color}>
+        {level.label} {formatPrice(String(level.price))}
+        {arrow}
+      </text>
+    </g>
+  );
+}
+
+/** `y` places a price on the chart; a level beyond the scale is written at the edge it is past. */
+export function ChartLevels({
+  levels,
+  y,
+  width,
+  height,
+}: Readonly<{
+  levels: readonly PlacedLevel[];
+  y: (price: number) => number;
+  width: number;
+  height: number;
+}>): JSX.Element {
+  const ys = levels.map((l) => {
+    if (l.at === 'above') return PAD.top + 10;
+    if (l.at === 'below') return height - PAD.bottom;
+    return y(l.price);
+  });
+  const labelYs = spread(ys);
+  return (
+    <>
+      {levels.map((level, i) => (
+        <LevelLine
+          key={`${level.kind}-${String(i)}`}
+          level={level}
+          y={ys[i] ?? 0}
+          labelY={labelYs[i] ?? 0}
+          width={width}
+        />
+      ))}
+    </>
+  );
+}

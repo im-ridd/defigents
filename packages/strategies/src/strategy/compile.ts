@@ -57,7 +57,8 @@ export function indicatorKey(name: string, output: string): string {
   return `${name}.${output}`;
 }
 
-function barKey(series: Series, source: PriceSource): string {
+/** The snapshot key of a value of the last closed candle. */
+export function barKey(series: Series, source: PriceSource): string {
   return `bar:${series}.${source}`;
 }
 

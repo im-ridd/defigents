@@ -1,10 +1,10 @@
 /**
- * The trade ticket's chart (Agents 3-10c): the price over the range, with the lines of the order
- * drawn over it. A line far from the prices would squash them: it stays pinned to the edge it is
+ * The charts of the trade ticket (Agents 3-10c) and of a bot: the price, with the lines of the order
+ * or of the strategy drawn over it. A line far from the prices would squash them: it stays pinned to the edge it is
  * beyond, with an arrow, instead of stretching the scale.
  */
 
-export type LevelKind = 'entry' | 'take-profit' | 'stop' | 'liquidation';
+export type LevelKind = 'entry' | 'entry-long' | 'entry-short' | 'take-profit' | 'stop' | 'exit' | 'liquidation';
 
 export interface ChartLevel {
   kind: LevelKind;

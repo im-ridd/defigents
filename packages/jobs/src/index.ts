@@ -467,7 +467,7 @@ export type ReadVenueMarketsResult = z.infer<typeof readVenueMarketsResult>;
 /** A market's candles between two times (milliseconds), at one width (Agents 3-10c). */
 export const readVenueCandlesData = venueTarget.extend({
   market: z.string().min(3).max(200),
-  interval: z.enum(['15m', '1h', '4h']),
+  interval: z.enum(['15m', '1h', '4h', '1d']),
   from: z.number().int().nonnegative(),
   to: z.number().int().nonnegative(),
 });

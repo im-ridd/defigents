@@ -18,6 +18,13 @@ describe('the strategy catalog', () => {
     expect(breakout.definition.params.markets).toEqual(['BTC', 'ETH', 'SOL']);
   });
 
+  it('has one that enters at the market’s own supports and resistances', () => {
+    const levels = catalogStrategy('support-resistance');
+    expect(levels.definition).toMatchObject({ version: 1, timeframe: '1h', paperOnly: true });
+    // Twelve turning points of 41 candles each, and one candle more.
+    expect(levels.warmupBars).toBe(493);
+  });
+
   it('says which strategies may not trade real money yet', () => {
     expect(catalogStrategy('breakout').definition.paperOnly).toBe(true);
     expect(catalogStrategy('trend-following').definition.paperOnly).toBe(false);

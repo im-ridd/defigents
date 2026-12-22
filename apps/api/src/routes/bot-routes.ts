@@ -1,4 +1,5 @@
 import {
+  botChartResponse,
   botDetailResponse,
   botParams,
   botsResponse,
@@ -27,6 +28,11 @@ export function registerBotRoutes(app: FastifyInstance, bots: BotService, base: 
     `${base}/bots/:botId`,
     { schema: { tags, params: botParams, response: { 200: botDetailResponse } } },
     (request) => bots.detail(requireSession(request), request.params.tenantId, request.params.botId),
+  );
+  typed.get(
+    `${base}/bots/:botId/chart`,
+    { schema: { tags, params: botParams, response: { 200: botChartResponse } } },
+    (request) => bots.chart(requireSession(request), request.params.tenantId, request.params.botId),
   );
   typed.post(
     `${base}/bots/:botId/stop`,

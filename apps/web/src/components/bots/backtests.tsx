@@ -10,13 +10,13 @@ import type {
   MarketPhase,
 } from '@defigents/api-contract';
 import { useCallback, useEffect, useState, type JSX, type SubmitEvent } from 'react';
-import { SELECT } from '@/components/agents/parts.tsx';
 import { Alert, Badge, Button, Card, Field, Stat } from '@/components/ui.tsx';
 import { ValueChart } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAgo, formatDate, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { Select, strategyKey } from './select.tsx';
 
 /** While a run is going, the list reads again this often. */
 const RUNNING_POLL_MS = 5_000;
@@ -40,39 +40,6 @@ const ratioFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
 const percent = (value: number | null): string => (value === null ? '—' : percentFormat.format(value));
 const ratio = (value: number | null): string => (value === null ? '—' : ratioFormat.format(value));
 const isoDay = (time: number): string => new Date(time).toISOString().slice(0, 10);
-
-export function Select({
-  label,
-  value,
-  options,
-  onChange,
-}: Readonly<{
-  label: string;
-  value: string;
-  options: readonly { value: string; label: string }[];
-  onChange: (value: string) => void;
-}>): JSX.Element {
-  return (
-    <label className="block text-sm">
-      <span className="font-medium text-zinc-200">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-        className={SELECT}
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-export const strategyKey = (s: BacktestStrategy): string => `${s.id}@${String(s.version)}`;
 
 interface Draft {
   readonly strategy: string;

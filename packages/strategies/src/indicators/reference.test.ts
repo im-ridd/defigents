@@ -66,6 +66,8 @@ function label(c: ReferenceCase): string {
 }
 
 const registry = defaultIndicators();
+/** Ours, with no counterpart in TA-Lib: checked by hand in their own tests. */
+const OWN = new Set(['swing-levels']);
 
 for (const series of SERIES) {
   const bars = loadBars(series);
@@ -75,7 +77,7 @@ for (const series of SERIES) {
     it('has the whole series and a case for every registered indicator', () => {
       expect(bars).toHaveLength(1000);
       const covered = new Set(reference.cases.map((c) => c.type));
-      expect(registry.types().filter((t) => !covered.has(t))).toEqual([]);
+      expect(registry.types().filter((t) => !covered.has(t) && !OWN.has(t))).toEqual([]);
     });
 
     it.each(reference.cases.map((c) => [label(c), c] as const))('%s', (_, c) => {

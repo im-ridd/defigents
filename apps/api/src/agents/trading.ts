@@ -12,6 +12,7 @@ import type {
   TradeOrdersResponse,
   VenueMarketsResponse,
   VenueCandlesQuery,
+  VenueCandleView,
   VenueCandlesRange,
   VenueCandlesResponse,
 } from '@defigents/api-contract';
@@ -28,6 +29,7 @@ import {
   HYPERLIQUID,
   InvalidOrderError,
   isManagedType,
+  MARKET_CANDLE_MS,
   loosensGuard,
   protectPosition,
   ticketMandate,
@@ -35,6 +37,7 @@ import {
   type DecimalString,
   type ExitInput,
   type Instrument,
+  type MarketCandleInterval,
   type OrderIntent,
   type Ticket,
   type TicketExit,
@@ -95,15 +98,15 @@ const MANDATE_TTL_MS = 10 * 60_000;
 const MARKETS_CACHE_MS = 5000;
 /** A chart is read again at most this often, whoever asks. */
 const CANDLES_CACHE_MS = 30_000;
-const MINUTE_MS = 60_000;
+const DAY_MS = 86_400_000;
 /** Each range of the ticket's chart: its width of candle and how far back it goes (Agents 3-10c). */
-const CANDLE_RANGES: Readonly<
-  Record<VenueCandlesRange, { interval: '15m' | '1h' | '4h'; stepMs: number; spanMs: number }>
-> = {
-  '1d': { interval: '15m', stepMs: 15 * MINUTE_MS, spanMs: 1440 * MINUTE_MS },
-  '1w': { interval: '1h', stepMs: 60 * MINUTE_MS, spanMs: 7 * 1440 * MINUTE_MS },
-  '1m': { interval: '4h', stepMs: 240 * MINUTE_MS, spanMs: 30 * 1440 * MINUTE_MS },
+const CANDLE_RANGES: Readonly<Record<VenueCandlesRange, { interval: MarketCandleInterval; spanMs: number }>> = {
+  '1d': { interval: '15m', spanMs: DAY_MS },
+  '1w': { interval: '1h', spanMs: 7 * DAY_MS },
+  '1m': { interval: '4h', spanMs: 30 * DAY_MS },
 };
+/** Candles on a bot's chart: five days of hours, enough to see the levels it waits at. */
+const BOT_CHART_CANDLES = 120;
 const VENUE_NAME = 'Hyperliquid';
 /** An ended flatten stays in the orders' answer this long, so the page can say how it went. */
 const FLATTEN_SHOWN_MS = 3_600_000;
@@ -183,7 +186,7 @@ export class TradingService {
   readonly #deps: TradingServiceDeps;
   readonly #now: () => Date;
   #markets: { at: number; result: ReadVenueMarketsResult } | undefined;
-  readonly #candles = new Map<string, { at: number; response: VenueCandlesResponse }>();
+  readonly #candles = new Map<string, { at: number; candles: VenueCandleView[] }>();
 
   constructor(deps: TradingServiceDeps) {
     this.#deps = deps;
@@ -225,33 +228,49 @@ export class TradingService {
     if (!markets.some((m) => m.asset === query.market)) {
       throw new NotFoundError('This market is not traded on Hyperliquid');
     }
-    const key = `${query.market} ${query.range}`;
+    const { interval, spanMs } = CANDLE_RANGES[query.range];
+    return {
+      market: query.market,
+      range: query.range,
+      candles: await this.#readCandles(query.market, interval, spanMs),
+    };
+  }
+
+  /** The price now of every market the venue lists: the bots' pages follow them. */
+  async prices(): Promise<ReadonlyMap<string, DecimalString>> {
+    const { markets } = await this.#readMarkets();
+    return new Map(markets.flatMap((m) => (m.mark === null ? [] : [[m.asset, decimal(m.mark)] as const])));
+  }
+
+  /** The latest candles a bot decides on, for its chart. */
+  chart(market: string, timeframe: MarketCandleInterval): Promise<VenueCandleView[]> {
+    return this.#readCandles(market, timeframe, BOT_CHART_CANDLES * MARKET_CANDLE_MS[timeframe]);
+  }
+
+  async #readCandles(market: string, interval: MarketCandleInterval, spanMs: number): Promise<VenueCandleView[]> {
+    const key = `${market} ${interval} ${String(spanMs)}`;
     const now = this.#now().getTime();
     const cached = this.#candles.get(key);
-    if (cached && now - cached.at < CANDLES_CACHE_MS) return cached.response;
-    const { interval, stepMs, spanMs } = CANDLE_RANGES[query.range];
+    if (cached && now - cached.at < CANDLES_CACHE_MS) return cached.candles;
+    const stepMs = MARKET_CANDLE_MS[interval];
     const to = Math.floor(now / stepMs) * stepMs;
-    const { candles } = await this.#deps.gateway.candles({
+    const read = await this.#deps.gateway.candles({
       venue: HYPERLIQUID,
       network: this.#deps.network,
-      market: query.market,
+      market,
       interval,
       from: to - spanMs,
       to,
     });
-    const response: VenueCandlesResponse = {
-      market: query.market,
-      range: query.range,
-      candles: candles.map((c) => ({
-        ts: new Date(c.start).toISOString(),
-        open: c.open,
-        high: c.high,
-        low: c.low,
-        close: c.close,
-      })),
-    };
-    this.#candles.set(key, { at: now, response });
-    return response;
+    const candles = read.candles.map((c) => ({
+      ts: new Date(c.start).toISOString(),
+      open: c.open,
+      high: c.high,
+      low: c.low,
+      close: c.close,
+    }));
+    this.#candles.set(key, { at: now, candles });
+    return candles;
   }
 
   async orders(session: SessionContext, tenantId: string, walletId: string): Promise<TradeOrdersResponse> {

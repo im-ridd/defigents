@@ -1,23 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import {
-  botParamsView,
+  type BotChartResponse,
   type BotDetailResponse,
-  type BotMandateView,
-  type BotPositionView,
   type BotsResponse,
   type BotView,
   type StartBotBody,
   type StopBotBody,
+  type VenueCandleView,
 } from '@defigents/api-contract';
 import {
   compareDecimals,
   decimal,
   HYPERLIQUID,
-  negateDecimal,
   perpAssetId,
-  subtractDecimals,
   type BotAlert,
   type BotStage,
+  type DecimalString,
 } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import {
@@ -27,18 +25,19 @@ import {
   parseBotParams,
   type BotParams,
   type StrategyDefinition,
+  type Timeframe,
 } from '@defigents/strategies';
 import { z } from 'zod';
 import type { SessionContext } from '../auth/session.ts';
 import { BotStateError, ForbiddenError, NotFoundError } from '../errors.ts';
 import type { AgentsAccess } from './agents-access.ts';
+import { botView } from './bot-view.ts';
 import {
   MAX_PAPER_BOTS,
   type BotChange,
   type BotMandateWrite,
   type BotRow,
   type BotsRepository,
-  type MandateRow,
 } from './bots-repository.ts';
 import { catalogView } from './strategy-view.ts';
 import type { BotMarket, EngineWaker } from './trading.ts';
@@ -57,6 +56,10 @@ const EVENTS_SHOWN = 100;
 /** The venue as a live bot needs it: the wallet ready to trade and the market now (Agents 4-7). */
 export interface BotVenue {
   botMarket(ctx: TenantContext, walletId: string, market: string): Promise<BotMarket>;
+  /** The price now of every market it lists. */
+  prices(): Promise<ReadonlyMap<string, DecimalString>>;
+  /** A market's latest candles, for a bot's chart. */
+  chart(market: string, timeframe: Timeframe): Promise<VenueCandleView[]>;
 }
 
 export interface BotServiceDeps {
@@ -76,110 +79,6 @@ export interface BotServiceDeps {
 interface LiveMandate {
   readonly write: BotMandateWrite;
   readonly walletName: string;
-}
-
-/** The position in the paper books the engine saved (its own JSON, read for what is shown). */
-const savedPosition = z.object({
-  book: z.object({
-    ledger: z.object({
-      position: z
-        .object({
-          side: z.enum(['long', 'short']),
-          size: z.string(),
-          entryPrice: z.string(),
-          leverage: z.number().int().positive(),
-          stop: z.string().nullable(),
-          openedAt: z.number(),
-        })
-        .nullable(),
-    }),
-  }),
-});
-
-/** The moment a live bot saw its position open, from the memory the engine saved. */
-const savedOpenSeen = z.object({ openSeen: z.number().nullable() });
-
-function paperPosition(state: unknown): BotPositionView | null {
-  const parsed = savedPosition.safeParse(state);
-  const position = parsed.success ? parsed.data.book.ledger.position : null;
-  if (position === null) return null;
-  return {
-    side: position.side,
-    size: decimal(position.size),
-    entryPrice: decimal(position.entryPrice),
-    leverage: position.leverage,
-    stop: position.stop === null ? null : decimal(position.stop),
-    openedAt: new Date(position.openedAt).toISOString(),
-  };
-}
-
-/** A live bot's position: the venue's, on its market. */
-function livePosition(row: BotRow): BotPositionView | null {
-  const held = row.venuePosition;
-  const entryPrice = held?.entryPrice ?? null;
-  if (held === null || entryPrice === null) return null;
-  const size = decimal(held.size);
-  const long = compareDecimals(size, decimal('0')) > 0;
-  const seen = savedOpenSeen.safeParse(row.state);
-  const openedAt = seen.success && seen.data.openSeen !== null ? new Date(seen.data.openSeen) : held.updatedAt;
-  return {
-    side: long ? 'long' : 'short',
-    size: long ? size : negateDecimal(size),
-    entryPrice: decimal(entryPrice),
-    leverage: held.leverage ?? row.mandate?.maxLeverage ?? 1,
-    stop: null,
-    openedAt: openedAt.toISOString(),
-  };
-}
-
-function mandateView(row: MandateRow | null): BotMandateView | null {
-  if (row === null) return null;
-  const [market] = z
-    .array(z.object({ maxBuyPrice: z.string().nullable(), minSellPrice: z.string().nullable() }))
-    .parse(row.markets);
-  const optional = (text: string | null | undefined) => (text === null || text === undefined ? null : decimal(text));
-  return {
-    expiresAt: row.expiresAt.toISOString(),
-    maxBuyPrice: optional(market?.maxBuyPrice),
-    minSellPrice: optional(market?.minSellPrice),
-    maxOrderNotional: decimal(row.maxOrderNotional ?? '0'),
-    maxTotalNotional: decimal(row.maxTotalNotional ?? '0'),
-    leverage: row.maxLeverage ?? 1,
-  };
-}
-
-function strategyName(id: string, version: number): string {
-  try {
-    return catalogStrategy(id, version).definition.name;
-  } catch {
-    return id;
-  }
-}
-
-export function botView(row: BotRow): BotView {
-  const params = botParamsView.parse(row.params);
-  const live = row.mode === 'live';
-  const equity = row.equity === null ? null : decimal(row.equity);
-  return {
-    id: row.id,
-    walletId: row.walletId,
-    walletName: row.walletName,
-    strategy: row.strategy,
-    version: row.version,
-    strategyName: strategyName(row.strategy, row.version),
-    params,
-    mode: live ? 'live' : 'paper',
-    status: z.enum(['running', 'paused', 'stopped']).parse(row.status),
-    reason: row.reason,
-    createdAt: row.createdAt.toISOString(),
-    stoppedAt: row.stoppedAt?.toISOString() ?? null,
-    equity,
-    result: equity === null ? null : subtractDecimals(equity, decimal(params.budget)),
-    position: live ? livePosition(row) : paperPosition(row.state),
-    trades: row.trades,
-    closeOnStop: row.closeOnStop,
-    mandate: mandateView(row.mandate),
-  };
 }
 
 function startedText(definition: StrategyDefinition, params: BotParams, live: LiveMandate | null): string {
@@ -221,8 +120,9 @@ export class BotService {
   async overview(session: SessionContext, tenantId: string): Promise<BotsResponse> {
     await this.#deps.access.member(session, tenantId);
     const ctx: TenantContext = { tenantId, userId: session.userId };
-    const [rows, wallets, platform] = await Promise.all([
+    const [rows, prices, wallets, platform] = await Promise.all([
       this.#deps.repository.list(ctx),
+      this.#prices(),
       this.#deps.repository.wallets(ctx),
       this.#platform(session, tenantId),
     ]);
@@ -233,7 +133,7 @@ export class BotService {
         name: w.name,
         free: { paper: w.paper < MAX_PAPER_BOTS, live: w.live === 0 },
       })),
-      bots: rows.map(botView),
+      bots: rows.map((row) => botView(row, prices.get(row.market) ?? null)),
     };
   }
 
@@ -293,14 +193,15 @@ export class BotService {
   async detail(session: SessionContext, tenantId: string, botId: string): Promise<BotDetailResponse> {
     await this.#deps.access.member(session, tenantId);
     const ctx: TenantContext = { tenantId, userId: session.userId };
-    const bot = await this.#view(ctx, botId);
-    const [curve, trades, events] = await Promise.all([
+    const [row, prices, curve, trades, events] = await Promise.all([
+      this.#row(ctx, botId),
+      this.#prices(),
       this.#deps.repository.curve(ctx, botId),
       this.#deps.repository.trades(ctx, botId, TRADES_SHOWN),
       this.#deps.repository.events(ctx, botId, EVENTS_SHOWN),
     ]);
     return {
-      bot,
+      bot: botView(row, prices.get(row.market) ?? null),
       curve: curve.map((p) => ({ at: p.at.toISOString(), equity: decimal(p.equity) })),
       trades: trades.map((t) => ({
         side: t.side === 'short' ? 'short' : 'long',
@@ -318,6 +219,14 @@ export class BotService {
       })),
       events: events.map((e) => ({ kind: e.kind, message: e.message, at: e.at.toISOString() })),
     };
+  }
+
+  /** The candles the bot decides on, for its chart. */
+  async chart(session: SessionContext, tenantId: string, botId: string): Promise<BotChartResponse> {
+    await this.#deps.access.member(session, tenantId);
+    const row = await this.#row({ tenantId, userId: session.userId }, botId);
+    const { timeframe } = catalogStrategy(row.strategy, row.version).definition;
+    return { timeframe, candles: await this.#deps.venue.chart(row.market, timeframe) };
   }
 
   /**
@@ -445,9 +354,18 @@ export class BotService {
   }
 
   async #view(ctx: TenantContext, botId: string): Promise<BotView> {
+    return botView(await this.#row(ctx, botId));
+  }
+
+  async #row(ctx: TenantContext, botId: string): Promise<BotRow> {
     const row = await this.#deps.repository.one(ctx, botId);
     if (row === undefined) throw new NotFoundError('Bot not found');
-    return botView(row);
+    return row;
+  }
+
+  /** The bots are shown without prices when the venue does not answer. */
+  #prices(): Promise<ReadonlyMap<string, DecimalString>> {
+    return this.#deps.venue.prices().catch(() => new Map<string, DecimalString>());
   }
 
   async #platform(session: SessionContext, tenantId: string): Promise<boolean> {

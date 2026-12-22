@@ -7,6 +7,8 @@ import type {
   ManagedWalletView,
 } from '@defigents/api-contract';
 import { createTelegramLinkCode, dueAlerts, linkTelegramChat, schema, withTenant, withUser } from '@defigents/db';
+import { decimal, HYPERLIQUID, hyperliquidPriceRule, lotOfDecimals, perpAssetId } from '@defigents/core';
+import { bindStrategy, catalogStrategy, parseBotParams, strategyPlan, type StrategyState } from '@defigents/strategies';
 import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MAX_PAPER_BOTS } from '../src/agents/bots-repository.ts';
@@ -128,6 +130,42 @@ async function engineWrites(botId: string): Promise<void> {
   });
 }
 
+/** The memory of a bot after a month of hourly candles going up and down around 100000. */
+function followedStrategy(): StrategyState {
+  const compiled = catalogStrategy('support-resistance', 1);
+  const bot = bindStrategy(compiled, {
+    params: parseBotParams(compiled.definition, { market: 'BTC', budget: '1000' }),
+    instrument: {
+      venue: HYPERLIQUID,
+      market: perpAssetId(HYPERLIQUID, 'BTC'),
+      symbol: 'BTC',
+      venueRef: '0',
+      kind: 'perp',
+      lot: lotOfDecimals(5),
+      price: hyperliquidPriceRule('perp', 5),
+      minNotional: decimal('10'),
+      maxLeverage: 40,
+    },
+    bot: null,
+  });
+  const from = Date.UTC(2026, 10, 1);
+  const zero = decimal('0');
+  const flat = {
+    equity: decimal('1000'),
+    available: decimal('1000'),
+    position: zero,
+    resultToday: zero,
+    resultTotal: zero,
+  };
+  let state = bot.init();
+  for (let i = 0; i < 720; i += 1) {
+    const close = 100_000 + 2000 * Math.sin(i / 15);
+    const bar = { time: from + i * 3_600_000, open: close, high: close + 50, low: close - 50, close, volume: 1 };
+    state = bot.step(state, { kind: 'bar', bar, regimes: { market: null, btc: null }, account: flat }).state;
+  }
+  return state;
+}
+
 beforeAll(async () => {
   t = await startApp({}, { signer, venueGateway: venue, engineWaker: waker });
   alice = await setupAccount(t.app, 'Alice bots');
@@ -161,7 +199,11 @@ describe('bots in paper (Agents 4-6)', () => {
     const response = await alice.client.get(bots());
     expectStatus(response, 200);
     const body = response.body as BotsResponse;
-    expect(body.strategies.map((s) => `${s.id} v${String(s.version)}`)).toEqual(['trend-following v1', 'breakout v1']);
+    expect(body.strategies.map((s) => `${s.id} v${String(s.version)}`)).toEqual([
+      'trend-following v1',
+      'breakout v1',
+      'support-resistance v1',
+    ]);
     expect(body.wallets).toEqual([{ id: wallet.id, name: 'Bots', free: { paper: true, live: true } }]);
     expect(body.bots).toEqual([]);
   });
@@ -228,7 +270,11 @@ describe('bots in paper (Agents 4-6)', () => {
       equity: '1012.5',
       result: '12.5',
       trades: 1,
-      position: { side: 'long', size: '0.01', entryPrice: '100000', leverage: 3, stop: '97000' },
+      position: { side: 'long', size: '0.01', entryPrice: '100000', leverage: 3, stop: '97000', unrealized: '0' },
+      timeframe: '4h',
+      price: '100000',
+      // The memory written above is not one the strategy can read: the bot shows without a plan.
+      plan: null,
     });
     expect(detail.curve.map((p) => p.equity)).toEqual(['1000', '1012.5']);
     expect(detail.trades).toEqual([
@@ -250,6 +296,33 @@ describe('bots in paper (Agents 4-6)', () => {
     expect(detail.events.filter((e) => e.kind === 'stopped')).toHaveLength(1);
     expect(await auditActions()).toContain('agents.bot-stopped');
     expectStatus(await start({ risk: 'low', sides: 'long' }), 200);
+  });
+
+  it('shows the prices the bot waits for and its candles, and goes without them when the venue is down', async () => {
+    const { id } = (await start({ strategy: 'support-resistance', sides: 'long' })).body as BotView;
+    const strategy = followedStrategy();
+    await withTenant(t.database.db, { tenantId: tenant }, (tx) =>
+      tx.insert(schema.botState).values({ botId: id, tenantId: tenant, state: { strategy, closed: [] } }),
+    );
+    const expected = strategyPlan(catalogStrategy('support-resistance', 1), strategy, 100_000);
+    const view = async (): Promise<BotView> =>
+      ((await alice.client.get(`${bots()}/${id}`)).body as BotDetailResponse).bot;
+    const { plan, price, timeframe } = await view();
+    expect({ price, timeframe }).toEqual({ price: '100000', timeframe: '1h' });
+    expect(Number(plan?.long?.price)).toBeCloseTo(expected?.long?.price ?? 0, 6);
+    expect(Number(plan?.long?.price)).toBeGreaterThan(100_000);
+    // It was started long only: it waits for no short.
+    expect(plan?.short).toBeNull();
+
+    const chart = await alice.client.get(`${bots()}/${id}/chart`);
+    expectStatus(chart, 200);
+    expect(chart.body).toMatchObject({ timeframe: '1h', candles: [{ close: '100000' }, { close: '100800' }] });
+    const asked = venue.candleReads.at(-1);
+    expect(asked).toMatchObject({ market: 'venue:hyperliquid/perp:BTC', interval: '1h' });
+    expect((asked?.to ?? 0) - (asked?.from ?? 0)).toBe(120 * 3_600_000);
+    expect(errorCode(await bob.get(`${bots()}/${id}/chart`))).toBe('NOT_FOUND');
+    expectStatus(await alice.client.post(`${bots()}/${id}/stop`, {}), 200);
+    expect((await view()).plan).toBeNull();
   });
 
   it('refuses parameters the strategy does not expose', async () => {

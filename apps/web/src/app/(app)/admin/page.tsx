@@ -2,15 +2,13 @@
 
 import type { OperatorWallet, ScanChainState } from '@defigents/api-contract';
 import { useEffect, type JSX } from 'react';
+import { OperatorOnly } from '@/components/operator-only.tsx';
 import { Alert, Badge, Card, Page, SectionTitle, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { familyLabel, formatAgo, formatDateTime } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
-import { useSession } from '@/lib/session.tsx';
 import { useApiData } from '@/lib/use-api-data.ts';
-import { BacktestsPanel } from './backtests.tsx';
 import { BackupsPanel } from './backups.tsx';
-import { BotsPanel } from './bots.tsx';
 import { SignerPanel } from './signer.tsx';
 import { SystemStatus } from './system.tsx';
 
@@ -139,28 +137,23 @@ function Scans(): JSX.Element {
  * account only. Names, networks, times and errors; never addresses.
  */
 export default function AdminPage(): JSX.Element {
-  const { me } = useSession();
-  if (!me.operator) {
-    return (
-      <Page title="Not found">
-        <Alert tone="error">This page does not exist.</Alert>
-      </Page>
-    );
-  }
+  return (
+    <OperatorOnly>
+      <Admin />
+    </OperatorOnly>
+  );
+}
+
+function Admin(): JSX.Element {
   return (
     <Page
       width="wide"
       title="Admin"
-      description="The signer of managed wallets, the strategies' backtests and paper bots, the background work, the external services, the database backups and the scans of every workspace. Refreshes every 30 seconds."
+      description="The signer of managed wallets, the background work, the external services, the database backups and the scans of every workspace. Refreshes every 30 seconds."
     >
       <section className="space-y-6">
         <SectionTitle title="Agents" />
         <SignerPanel />
-      </section>
-      <section className="space-y-6 pt-2">
-        <SectionTitle title="Strategies" />
-        <BacktestsPanel />
-        <BotsPanel />
       </section>
       <section className="space-y-6 pt-2">
         <SectionTitle title="System" />

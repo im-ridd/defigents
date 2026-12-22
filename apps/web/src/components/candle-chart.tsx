@@ -12,14 +12,18 @@ import {
   MEASURING,
   momentFormatter,
   PAD,
+  SURFACE,
   usePointer,
   useWidth,
   valueScale,
   xTickIndexes,
 } from '@/components/chart-frame.tsx';
+import { ChartLevels } from '@/components/chart-levels.tsx';
 import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { cn } from '@/components/ui.tsx';
+import type { ChartMark } from '@/lib/bots.ts';
 import { formatDay } from '@/lib/format.ts';
+import { chartScale, type ChartLevel } from '@/lib/price-chart.ts';
 import { inDollars, type ChartFormat } from './value-chart.tsx';
 
 /**
@@ -73,6 +77,21 @@ function ScreenReaderTable({ candles, format }: Readonly<{ candles: Candle[]; fo
   );
 }
 
+const MARK_COLOR: Readonly<Record<ChartMark['kind'], string>> = { long: UP, short: DOWN, close: '#e4e4e7' };
+
+/** Where a bot opened (an arrow in the direction it traded) or closed (a ring), at the price it got. */
+function TradeMark({ kind, x, y }: Readonly<{ kind: ChartMark['kind']; x: number; y: number }>): JSX.Element {
+  const paint = { fill: MARK_COLOR[kind], stroke: SURFACE, strokeWidth: 1.5 };
+  if (kind === 'close') {
+    return <circle cx={x} cy={y} r={4} fill={SURFACE} stroke={MARK_COLOR.close} strokeWidth={2} />;
+  }
+  const tip = kind === 'long' ? -6 : 6;
+  return <path d={`M${String(x)},${String(y + tip)} l6,${String(-2 * tip)} h-12 z`} {...paint} />;
+}
+
+const NO_LEVELS: readonly ChartLevel[] = [];
+const NO_MARKS: readonly ChartMark[] = [];
+
 export interface CandleChartProps {
   readonly candles: Candle[];
   readonly busy: boolean;
@@ -80,9 +99,19 @@ export interface CandleChartProps {
   readonly onActive?: ((index: number | null) => void) | undefined;
   /** How a price is written; dollars when not given. */
   readonly format?: ChartFormat | undefined;
+  /** Lines over the candles (a bot's entries and exits), and the trades it made. */
+  readonly levels?: readonly ChartLevel[] | undefined;
+  readonly marks?: readonly ChartMark[] | undefined;
 }
 
-export function CandleChart({ candles, busy, onActive, format = inDollars }: CandleChartProps): JSX.Element {
+export function CandleChart({
+  candles,
+  busy,
+  onActive,
+  format = inDollars,
+  levels = NO_LEVELS,
+  marks = NO_MARKS,
+}: CandleChartProps): JSX.Element {
   const [ref, width] = useWidth();
   const pointer = usePointer(candles.length, onActive, true);
   if (candles.length === 0) {
@@ -94,7 +123,9 @@ export function CandleChart({ candles, busy, onActive, format = inDollars }: Can
   // Display only: the exact prices stay in the tooltip and the table.
   const highs = candles.map((c) => Number(c.high));
   const lows = candles.map((c) => Number(c.low));
-  const scale = valueScale(Math.min(...lows), Math.max(...highs), height);
+  // Lines near the prices widen the scale, the far ones are written at the edge.
+  const placed = chartScale([...lows, ...highs], levels);
+  const scale = valueScale(placed?.min ?? Math.min(...lows), placed?.max ?? Math.max(...highs), height);
   const labels = levelLabels(scale.levels, format);
   const band = width / candles.length;
   const body = Math.max(1, Math.min(BODY_MAX, band * BODY_SHARE));
@@ -178,6 +209,15 @@ export function CandleChart({ candles, busy, onActive, format = inDollars }: Can
               </g>
             );
           })}
+          {placed ? <ChartLevels levels={placed.levels} y={scale.y} width={width} height={height} /> : null}
+          {marks.map((mark) => (
+            <TradeMark
+              key={`${mark.kind}-${String(mark.index)}-${String(mark.price)}`}
+              kind={mark.kind}
+              x={center(mark.index)}
+              y={scale.y(mark.price)}
+            />
+          ))}
           {xTickIndexes(candles.length, narrow, (i) => axisDate(candles[i]?.ts ?? '')).map((index) => (
             <text
               key={index}

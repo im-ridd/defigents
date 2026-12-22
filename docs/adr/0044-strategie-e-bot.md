@@ -49,7 +49,7 @@ rialziste), perché ogni fase ha strategie più adatte.
 - **Autonomia:** solo `autonomo`, dentro budget e mandato. `manuale` e `semi-auto` (il bot propone, l'utente
   approva) aspettano avvisi con un'azione.
 - **Strategie solo in paper:** una definizione con `paperOnly` non può partire live; l'API lo rifiuta. Serve per le
-  bozze i cui risultati non giustificano soldi veri (la prima è `breakout` v1).
+  bozze i cui risultati non giustificano soldi veri (`breakout` v1 e `support-resistance` v1).
 - **Paper non obbligatorio per gli utenti:** la strategia ha già fatto paper e live sui wallet dell'operatore.
   L'utente può partire in paper e passare al live quando vuole, con la passkey.
 

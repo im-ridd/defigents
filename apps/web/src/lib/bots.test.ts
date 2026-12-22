@@ -1,0 +1,120 @@
+import type { BotView } from '@defigents/api-contract';
+import { describe, expect, it } from 'vitest';
+import { awayPercent, botLevels, botTotals, byStrategy, exitPrice, tradeMarks, waitingEntries } from './bots.ts';
+
+const BOT: BotView = {
+  id: '00000000-0000-4000-8000-000000000001',
+  walletId: '00000000-0000-4000-8000-000000000002',
+  walletName: 'Bots',
+  strategy: 'breakout',
+  version: 1,
+  strategyName: 'Breakout',
+  params: { market: 'BTC', budget: '1000', risk: 'medium', sides: 'both' },
+  mode: 'paper',
+  status: 'running',
+  reason: null,
+  createdAt: '2026-12-20T10:00:00.000Z',
+  stoppedAt: null,
+  equity: '1012.5',
+  result: '12.5',
+  position: null,
+  timeframe: '1h',
+  price: '100000',
+  plan: {
+    long: { price: '102000', clear: true },
+    short: { price: '98000', clear: false },
+    exitLong: '97000',
+    exitShort: '103000',
+  },
+  trades: 2,
+  closeOnStop: false,
+  mandate: null,
+};
+const LONG: BotView = {
+  ...BOT,
+  position: {
+    side: 'long',
+    size: '0.01',
+    entryPrice: '99000',
+    leverage: 3,
+    stop: '96500',
+    unrealized: '10',
+    openedAt: '2026-12-20T11:30:00.000Z',
+  },
+};
+
+describe('the bots of the lab', () => {
+  it('adds up results, positions and trades, a bot without a result counting nothing', () => {
+    expect(botTotals([BOT, LONG, { ...BOT, result: null, trades: 0 }])).toEqual({
+      bots: 3,
+      holding: 1,
+      trades: 4,
+      result: 25,
+    });
+  });
+
+  it('groups them by strategy, each by market', () => {
+    const eth = { ...BOT, params: { ...BOT.params, market: 'ETH' } };
+    const other = { ...BOT, strategy: 'support-resistance', strategyName: 'Support & resistance' };
+    expect(byStrategy([other, eth, BOT]).map((g) => [g.name, g.bots.map((b) => b.params.market)])).toEqual([
+      ['Breakout', ['BTC', 'ETH']],
+      ['Support & resistance', ['BTC']],
+    ]);
+  });
+});
+
+describe('what a bot waits for', () => {
+  it('says how far each entry is and whether the trend agrees', () => {
+    expect(waitingEntries(BOT)).toEqual([
+      { side: 'long', price: '102000', away: expect.closeTo(2) as number, note: 'The trend agrees' },
+      { side: 'short', price: '98000', away: expect.closeTo(-2) as number, note: 'The trend is against it' },
+    ]);
+    expect(awayPercent('102000', null)).toBeNull();
+  });
+
+  it('says when the price is already past the entry, and when no single price decides', () => {
+    const [past] = waitingEntries({ ...BOT, price: '102500' });
+    expect(past?.note).toBe('Reached: it opens if the candle closes there');
+    const crossing = { long: { price: null, clear: null }, short: null, exitLong: null, exitShort: null };
+    expect(waitingEntries({ ...BOT, plan: crossing })).toEqual([
+      { side: 'long', price: null, away: null, note: 'Checked at each close' },
+    ]);
+  });
+
+  it('waits for nothing in a position, paused, or without a plan', () => {
+    expect(waitingEntries(LONG)).toEqual([]);
+    expect(waitingEntries({ ...BOT, status: 'paused' })).toEqual([]);
+    expect(waitingEntries({ ...BOT, plan: null })).toEqual([]);
+  });
+});
+
+describe('the lines and marks of a bot’s chart', () => {
+  it('draws the entries while flat, the position and its exits while it holds one', () => {
+    expect(botLevels(BOT).map((l) => [l.kind, l.price])).toEqual([
+      ['entry-long', 102_000],
+      ['entry-short', 98_000],
+    ]);
+    expect(botLevels(LONG).map((l) => [l.kind, l.price])).toEqual([
+      ['entry', 99_000],
+      ['stop', 96_500],
+      ['exit', 97_000],
+    ]);
+    expect(exitPrice(BOT)).toBeNull();
+  });
+
+  it('puts each trade on the candle it happened in, and leaves out the ones before the chart', () => {
+    const candles = [{ ts: '2026-12-20T10:00:00.000Z' }, { ts: '2026-12-20T11:00:00.000Z' }];
+    const trade = {
+      side: 'short' as const,
+      openedAt: '2026-12-20T08:00:00.000Z',
+      closedAt: '2026-12-20T10:59:00.000Z',
+      entryPrice: '101000',
+      exitPrice: '100500',
+    };
+    expect(tradeMarks(candles, [trade], LONG.position)).toEqual([
+      { index: 0, price: 100_500, kind: 'close' },
+      { index: 1, price: 99_000, kind: 'long' },
+    ]);
+    expect(tradeMarks([], [trade], null)).toEqual([]);
+  });
+});

@@ -35,6 +35,7 @@ describe('the registry', () => {
       'rsi',
       'sma',
       'supertrend',
+      'swing-levels',
       'volume-sma',
       'vwap',
       'wma',

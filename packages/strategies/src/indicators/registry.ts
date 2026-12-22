@@ -4,6 +4,7 @@ import { bollinger, donchian } from './bands.ts';
 import { bindIndicator, type Indicator, type IndicatorDefinition } from './indicator.ts';
 import { ema, sma, volumeSma, wma } from './moving-averages.ts';
 import { macd, roc, rsi } from './oscillators.ts';
+import { swingLevels } from './swing-levels.ts';
 import { atr, supertrend } from './volatility.ts';
 import { vwap } from './vwap.ts';
 
@@ -78,5 +79,6 @@ export function defaultIndicators(): IndicatorRegistry {
     .register(supertrend)
     .register(vwap)
     .register(roc)
-    .register(volumeSma);
+    .register(volumeSma)
+    .register(swingLevels);
 }

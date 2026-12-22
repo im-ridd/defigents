@@ -1,0 +1,111 @@
+'use client';
+
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useState, type JSX } from 'react';
+import { Sheet } from '@/components/sheet.tsx';
+import { KeptSection, SwipeSections, useVisited } from '@/components/swipe-sections.tsx';
+import { Alert, Page } from '@/components/ui.tsx';
+import { api } from '@/lib/api.ts';
+import { errorMessage } from '@/lib/passkeys.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { usePoll } from '@/lib/use-poll.ts';
+import { BacktestsPanel } from './backtests.tsx';
+import { BotList } from './bot-list.tsx';
+import { StartForm } from './start-form.tsx';
+import { Strategies } from './strategies.tsx';
+
+const POLL_MS = 30_000;
+
+type Tab = 'bots' | 'strategies' | 'backtests';
+
+const TABS: readonly { value: Tab; label: string }[] = [
+  { value: 'bots', label: 'Bots' },
+  { value: 'strategies', label: 'Strategies' },
+  { value: 'backtests', label: 'Backtests' },
+];
+
+/**
+ * The Bot lab: the platform's own bots under test (ADR 0044), the strategies they run and the
+ * backtests behind them. In paper the engine follows the real candles and fills the orders in
+ * simulated books at the live price, with the backtest's costs; live it trades the wallet on
+ * Hyperliquid within its mandate. The users' bots come in 4-9.
+ */
+export function BotLab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
+  const fetcher = useCallback(() => api.bots(tenantId), [tenantId]);
+  const { data, error, reload } = useApiData(fetcher, cacheKey('bots', tenantId));
+  usePoll(reload, POLL_MS, true);
+  // The tab lives in the address (`/agents/bots?tab=backtests`), as in the other sections.
+  const params = useSearchParams();
+  const [tab, setChosen] = useState<Tab>(TABS.find((t) => t.value === params.get('tab'))?.value ?? 'bots');
+  const setTab = useCallback((next: Tab) => {
+    setChosen(next);
+    const query = new URLSearchParams(window.location.search);
+    query.set('tab', next);
+    window.history.replaceState(null, '', `?${query.toString()}`);
+  }, []);
+  const visited = useVisited(tab);
+  /** The form is open, on a strategy when one was picked. */
+  const [starting, setStarting] = useState<{ strategy?: string } | null>(null);
+  const close = useCallback(() => {
+    setStarting(null);
+  }, []);
+  const changed = (): void => {
+    reload().catch(() => undefined);
+  };
+  return (
+    <Page
+      title="Bot lab"
+      width="wide"
+      description="Strategies under test. Paper bots follow the real market with simulated money."
+    >
+      {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
+      <SwipeSections label="Section" options={TABS} value={tab} onChange={setTab}>
+        <KeptSection shown={tab === 'bots'} visited={visited.has('bots')}>
+          {data ? (
+            <BotList
+              data={data}
+              onNew={() => {
+                setStarting({});
+              }}
+            />
+          ) : (
+            <Loading failed={error !== undefined} />
+          )}
+        </KeptSection>
+        <KeptSection shown={tab === 'strategies'} visited={visited.has('strategies')}>
+          {data ? (
+            <Strategies
+              data={data}
+              onStart={(strategy) => {
+                setStarting({ strategy });
+              }}
+            />
+          ) : (
+            <Loading failed={error !== undefined} />
+          )}
+        </KeptSection>
+        <KeptSection shown={tab === 'backtests'} visited={visited.has('backtests')}>
+          <BacktestsPanel />
+        </KeptSection>
+      </SwipeSections>
+      <Sheet open={starting !== null && data !== undefined} onClose={close} title="New bot">
+        {data ? (
+          <StartForm
+            tenantId={tenantId}
+            data={data}
+            strategyId={starting?.strategy}
+            onChanged={changed}
+            onStarted={() => {
+              close();
+              setTab('bots');
+            }}
+          />
+        ) : null}
+      </Sheet>
+    </Page>
+  );
+}
+
+function Loading({ failed }: Readonly<{ failed: boolean }>): JSX.Element | null {
+  return failed ? null : <p className="text-sm text-zinc-500">Loading…</p>;
+}

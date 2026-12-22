@@ -1,0 +1,61 @@
+import type { BotView } from '@defigents/api-contract';
+import Link from 'next/link';
+import type { JSX } from 'react';
+import { exitPrice } from '@/lib/bots.ts';
+import { formatPrice } from '@/lib/format.ts';
+import { BotBadges, Result, resultPercent, WaitingFor } from './parts.tsx';
+
+function Holding({ bot }: Readonly<{ bot: BotView }>): JSX.Element | null {
+  const { position } = bot;
+  if (position === null) return null;
+  const exit = exitPrice(bot);
+  return (
+    <div className="rounded-lg bg-zinc-950/60 p-2.5">
+      <p className="flex items-baseline justify-between gap-2 text-sm">
+        <span className="min-w-0 font-semibold text-zinc-100 tabular-nums">
+          <span className={position.side === 'long' ? 'text-emerald-300' : 'text-rose-300'}>
+            {position.side === 'long' ? 'Long' : 'Short'}
+          </span>{' '}
+          from {formatPrice(position.entryPrice)}
+        </span>
+        <Result value={position.unrealized} className="font-semibold" />
+      </p>
+      <p className="mt-0.5 text-xs text-zinc-500 tabular-nums">
+        {position.size} {bot.params.market} · {position.leverage}x
+        {position.stop === null ? '' : ` · stop ${formatPrice(position.stop)}`}
+        {exit === null ? '' : ` · exit at ${formatPrice(exit)}`}
+      </p>
+    </div>
+  );
+}
+
+/** One bot of the lab: its result, and its position or the prices it waits for. Opens its page. */
+export function BotCard({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
+  return (
+    <Link
+      href={`/agents/bots/bot?id=${bot.id}`}
+      className="flex min-w-0 flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 transition hover:border-zinc-700 hover:bg-zinc-900"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-2 font-semibold text-zinc-100">
+            {bot.params.market} <BotBadges bot={bot} />
+          </p>
+          <p className="mt-0.5 text-xs text-zinc-500 tabular-nums">
+            {bot.price === null ? '' : `${formatPrice(bot.price)} now · `}
+            {bot.timeframe} candles
+          </p>
+        </div>
+        <p className="shrink-0 text-right">
+          <Result value={bot.result} className="block text-lg font-semibold" />
+          <span className="text-xs text-zinc-500 tabular-nums">{resultPercent(bot)}</span>
+        </p>
+      </div>
+      {bot.position === null ? <WaitingFor bot={bot} /> : <Holding bot={bot} />}
+      <p className="mt-auto text-xs text-zinc-500">
+        {bot.trades === 1 ? '1 trade' : `${String(bot.trades)} trades`} · {bot.walletName} · {bot.params.budget} USDC ·{' '}
+        {bot.params.risk} risk{bot.params.sides === 'both' ? '' : ` · ${bot.params.sides} only`}
+      </p>
+    </Link>
+  );
+}

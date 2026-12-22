@@ -22,13 +22,16 @@ const ACCOUNT_LINKS = [
 ] as const;
 
 const INVITE_LINK = { href: '/invites', label: 'Invite people' } as const;
-/** The operator page (ADR 0031): only for the platform's own account. */
-const ADMIN_LINK = { href: '/admin', label: 'Admin' } as const;
+/** The operator's pages (ADR 0031): only for the platform's own account. */
+const OPERATOR_LINKS = [
+  { href: '/agents/bots', label: 'Bot lab' },
+  { href: '/admin', label: 'Admin' },
+] as const;
 
 function AccountMenu(): JSX.Element {
   const { me, tenant } = useSession();
   const router = useRouter();
-  const links = [...ACCOUNT_LINKS, ...(me.canInvite ? [INVITE_LINK] : []), ...(me.operator ? [ADMIN_LINK] : [])];
+  const links = [...ACCOUNT_LINKS, ...(me.canInvite ? [INVITE_LINK] : []), ...(me.operator ? OPERATOR_LINKS : [])];
 
   const logout = (): void => {
     clearApiCache();

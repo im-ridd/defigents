@@ -349,6 +349,15 @@ costi** ([ricerca 07](../research/07-strategie-veloci.md)), quindi non se ne pub
 - **più bot in paper insieme** sullo stesso wallet (fino a 20); un solo bot live per wallet, come prima;
 - `paperOnly` nella definizione: Breakout non può partire con soldi veri.
 
+Chiesti poi ingressi calcolati su supporti e resistenze e una sezione a parte per provare i bot:
+- strategia `support-resistance` v1, **solo in paper**: rottura del punto di svolta più vicino, nel verso del trend a 4h
+  ([ricerca 08](../research/08-supporti-e-resistenze.md)); nuovo indicatore `swing-levels`;
+- **Bot lab** (`/agents/bots`, solo per l'operatore; dal menu dell'account o dalla Overview di Agents): schede Bots,
+  Strategies e Backtests, tolte dalla pagina Admin. "New bot" può avviare in paper un bot su ogni mercato della strategia;
+- pagina di ogni bot (`/agents/bots/bot?id=…`): candele con i prezzi a cui entrerebbe, o la posizione con stop e uscita, e
+  le operazioni fatte. I prezzi li calcola l'API (`strategyPlan`) dalla memoria della strategia e dal prezzo di adesso:
+  servono solo a chi guarda, il bot decide sempre alla chiusura della candela.
+
 ## Decisioni prese (2026-12-17)
 - **Backup del database:** sul VPS, scaricabili dalla pagina Admin (blocco 4-1). Rischio che resta: un guasto del
   VPS (RAID0) porta via i backup non scaricati.

@@ -118,9 +118,11 @@ import {
   operatorBacktestsResponse,
   backtestLaunchResponse,
   backtestRunResponse,
+  botChartResponse,
   botDetailResponse,
   botsResponse,
   botView,
+  type BotChartResponse,
   type BotDetailResponse,
   type BotsResponse,
   type BotView,
@@ -603,6 +605,8 @@ export const api = {
     request('POST', `/tenants/${tenantId}/agents/bots`, botView, body),
   bot: (tenantId: string, botId: string): Promise<BotDetailResponse> =>
     request('GET', `/tenants/${tenantId}/agents/bots/${botId}`, botDetailResponse),
+  botChart: (tenantId: string, botId: string): Promise<BotChartResponse> =>
+    request('GET', `/tenants/${tenantId}/agents/bots/${botId}/chart`, botChartResponse),
   /** The kill switch: a live bot's position closes at the market, or stays with its exits. */
   stopBot: (tenantId: string, botId: string, closePosition = false): Promise<BotView> =>
     request('POST', `/tenants/${tenantId}/agents/bots/${botId}/stop`, botView, { closePosition }),

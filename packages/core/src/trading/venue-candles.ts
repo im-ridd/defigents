@@ -8,8 +8,11 @@ import type { VenueNetwork } from './venue.ts';
  * spot price of the coin.
  */
 
-/** The widths a ticket's chart uses: a day in quarters of an hour, a week in hours, a month in 4 hours. */
-export const VENUE_CANDLE_INTERVALS = ['15m', '1h', '4h'] as const;
+/**
+ * The widths the charts use: a ticket's (a day in quarters of an hour, a week in hours, a month in 4 hours)
+ * and a bot's, which is its strategy's.
+ */
+export const VENUE_CANDLE_INTERVALS = ['15m', '1h', '4h', '1d'] as const;
 export type VenueCandleInterval = (typeof VENUE_CANDLE_INTERVALS)[number];
 
 export interface VenueCandleRequest {
