@@ -1,6 +1,8 @@
 import {
   AlchemyPortfolioBalances,
   HeliusDasBalances,
+  JupiterLendPositions,
+  KaminoPositions,
   ZerionBalances,
   ZerionPositions,
 } from '@defigents/adapters-portfolio';
@@ -28,7 +30,6 @@ import type {
   CandleProvider,
   ChatChannel,
   ChainActivityProvider,
-  ChainFailure,
   ChainId,
   CuratedFeedProvider,
   DecimalString,
@@ -42,9 +43,7 @@ import type {
   NameResolver,
   NativeBalanceReader,
   PoolLinkProvider,
-  Position,
   PositionProvider,
-  PositionReport,
   PriceHistoryProvider,
   PriceProvider,
   WalletAddress,
@@ -280,6 +279,7 @@ import type { FollowedEvmServices } from './jobs/followed-evm-jobs.ts';
 import type { LookupServices } from './jobs/lookup-jobs.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
 import { log } from './log.ts';
+import { positionRouter } from './position-router.ts';
 
 /**
  * Registry order per capability (ADR 0005). Each chain gets the first adapters in this order that
@@ -579,6 +579,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     // without a key; Jupiter half a call a second without a key, one with the portal's free key.
     kyberswap: { ...DEFAULT_GATE_POLICY, minIntervalMs: 400 },
     velora: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100 },
+    // Kamino's public API (ADR 0046): no key and no stated limit, one call per wallet and snapshot.
+    kamino: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     jupiter: { ...DEFAULT_GATE_POLICY, minIntervalMs: config.keys.jupiter ? 1100 : 2100 },
     // Gemini's free tier: about 10 requests a minute; the day's budget stays well under its daily cap.
     gemini: { ...DEFAULT_GATE_POLICY, minIntervalMs: 6500, quota: { perDay: 500 } },
@@ -663,7 +665,12 @@ function solanaAdapters(ctx: BuildContext): FamilyAdapters {
   return {
     balances,
     activity: rpc.map((r) => new SolanaRpcActivity(options(r))),
-    positions: stakes ? [new SolanaPositions({ id: 'solana-stake', stakes })] : [],
+    positions: [
+      ...(stakes ? [new SolanaPositions({ id: 'solana-stake', stakes })] : []),
+      // DeFi on Solana (ADR 0046): Zerion does not read it, the protocols' own APIs do.
+      new KaminoPositions({ http: ctx.http('kamino'), clock: ctx.clock }),
+      new JupiterLendPositions({ http: ctx.http('jupiter'), apiKey: ctx.config.keys.jupiter, clock: ctx.clock }),
+    ],
     // The staking rate from the chain's figures, on the public RPC (an hourly read of every validator).
     yields: [
       new SolanaStakingYields({
@@ -1153,38 +1160,6 @@ function historyAdapters(ctx: BuildContext): HistoryProvider[] {
         }),
   );
   return adapters;
-}
-
-/**
- * Positions per chain: the first provider that supports a chain reads it (Fase 3). Chains of the
- * same provider go in one request (Zerion answers every chain at once).
- */
-function positionRouter(providers: readonly PositionProvider[]): {
-  getPositions(wallet: WalletAddress, chains: readonly ChainId[]): Promise<PositionReport>;
-} {
-  return {
-    async getPositions(wallet, chains) {
-      const out: { positions: Position[]; covered: ChainId[]; failed: ChainFailure[] } = {
-        positions: [],
-        covered: [],
-        failed: [],
-      };
-      const byProvider = Map.groupBy(
-        chains.flatMap((chain) => {
-          const provider = providers.find((p) => p.supportsChain(chain));
-          return provider ? [{ provider, chain }] : [];
-        }),
-        (entry) => entry.provider,
-      );
-      for (const [provider, entries] of byProvider) {
-        const report = await provider.getPositions({ wallet, chains: entries.map((e) => e.chain) });
-        out.positions.push(...report.positions);
-        out.covered.push(...report.covered);
-        out.failed.push(...report.failed);
-      }
-      return out;
-    },
-  };
 }
 
 /** EVM DeFi positions (block 3c): found by Zerion, Aave v3 health read on chain through Alchemy. */

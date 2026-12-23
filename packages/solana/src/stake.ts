@@ -126,6 +126,7 @@ export interface SolanaPositionsOptions {
  */
 export class SolanaPositions implements PositionProvider {
   readonly id: string;
+  readonly protocols = ['solana-staking'] as const;
   readonly #stakes: SolanaStakes;
 
   constructor(options: SolanaPositionsOptions) {

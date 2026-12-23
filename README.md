@@ -84,7 +84,7 @@ packages/
   adapters-airdrops/   fonti degli airdrop: canale Telegram curato, modello di linguaggio, fatti pubblici dei progetti
   adapters-alerts/     canali degli avvisi: bot Telegram
   adapters-market/     contesto di mercato pubblico: Binance Futures, Bybit, Deribit, Fear & Greed, stablecoin, Polymarket
-  adapters-portfolio/  saldi da Alchemy Portfolio, Helius DAS e Zerion
+  adapters-portfolio/  saldi da Alchemy Portfolio, Helius DAS e Zerion; posizioni DeFi da Zerion (EVM), Kamino e Jupiter Lend (Solana)
   adapters-prices/     prezzi e metadati da DefiLlama, Jupiter (Solana) e CoinGecko
   adapters-smart-money/ liste smart money dei fornitori a pagamento (Nansen)
   adapters-swaps/      route degli swap di Agents: Jupiter (Solana), KyberSwap e Velora (EVM), transazioni non firmate

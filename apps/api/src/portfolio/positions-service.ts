@@ -77,26 +77,34 @@ function assetsOf(rows: readonly PositionRow[], payouts: readonly RewardRow[]): 
 }
 
 /**
- * A position with the APY of each earning line, its own yearly return and its value. `own`: the
- * rate its counterparties pay by the source (TON pools), for staked lines no pool has a rate for.
+ * A position with the APY of each earning line, its own yearly return and its value. A rate given
+ * by the source of the position (`given`) comes before the one of the protocol's biggest pool.
+ * `own`: the rate its counterparties pay by the source (TON pools), for staked lines no pool has a
+ * rate for.
  */
 function withYield(
   position: Omit<PositionView, 'valueUsd' | 'apy'>,
   pools: readonly PoolYield[],
   own: DecimalString | null,
+  given: Pick<PositionRow['data'], 'lines' | 'apr'>,
 ): PositionView {
   const base: PositionView = { ...position, valueUsd: positionValue(position.lines), apy: null };
-  const yields = lineYields(base, pools).map((y, i) => y ?? (base.lines[i]?.role === 'staked' ? own : null));
+  const yields = lineYields(base, pools).map((y, i) => {
+    const source = given.lines[i]?.apr;
+    if (source !== undefined) return decimal(source);
+    return y ?? (base.lines[i]?.role === 'staked' ? own : null);
+  });
   const lines = base.lines.map((l, i) => ({ ...l, apy: yields[i] ?? null }));
-  return { ...base, lines, apy: positionApy({ ...base, lines }, yields) };
+  const apy = given.apr === undefined ? positionApy({ ...base, lines }, yields) : decimal(given.apr);
+  return { ...base, lines, apy };
 }
 
 /** The value-weighted rate the source gave for the position's counterparties (TON pools); null without. */
 function sourceRate(
-  row: PositionRow | undefined,
+  row: PositionRow,
   entries: readonly { valueUsd: DecimalString | null; apr: DecimalString | null }[],
 ): DecimalString | null {
-  const given = (row?.data.entries ?? []).map((e) => e.apr !== undefined);
+  const given = row.data.entries.map((e) => e.apr !== undefined);
   return weightedApy(
     entries.flatMap((e, i) =>
       given[i] === true && e.apr !== null && e.valueUsd !== null ? [{ valueUsd: decimal(e.valueUsd), apy: e.apr }] : [],
@@ -154,7 +162,7 @@ export class PositionsService {
     const earned = delegationIncome(payouts, prices, now);
     const aprOf = (r: PositionRow, name: string, valueUsd: DecimalString | null): DecimalString | null =>
       delegationApr(earned.get(incomeKey(r.walletId, r.chainId, name)), valueUsd);
-    const shown = rows.map((r) => ({
+    const view = (r: PositionRow) => ({
       walletId: r.walletId,
       walletLabel: labels.get(r.walletId) ?? '',
       chainId: r.chainId,
@@ -171,8 +179,11 @@ export class PositionsService {
       next: r.data.next ? { ...show(r.data.next), at: new Date(r.data.next.at).toISOString() } : null,
       health: r.data.health ? healthView(r.data.health) : null,
       updatedAt: r.updatedAt.toISOString(),
-    }));
-    const positions: PositionView[] = shown.map((p, i) => withYield(p, pools, sourceRate(rows[i], p.entries)));
+    });
+    const positions: PositionView[] = rows.map((row) => {
+      const position = view(row);
+      return withYield(position, pools, sourceRate(row, position.entries), row.data);
+    });
     return { positions, summary: summarize(positions) };
   }
 }

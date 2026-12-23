@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { amount, assetId, decimal, evmChainId, nativeAssetId, type AssetId } from '@defigents/core';
+import { amount, assetId, decimal, evmChainId, nativeAssetId, type AssetId, type Position } from '@defigents/core';
 import { createDatabase, schema, tenantBalanceSnapshots, withTenant, type DatabaseHandle } from '@defigents/db';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import { PostgresPortfolioStore } from '../src/postgres-store.ts';
+import { eq } from 'drizzle-orm';
+import { positionData, PostgresPortfolioStore } from '../src/postgres-store.ts';
 import { ALL_CHAINS } from '../src/services.ts';
 import type { WalletRef } from '../src/store.ts';
 
@@ -160,6 +161,37 @@ describe('PostgresPortfolioStore', () => {
       ]),
     );
     expect(await store.latestHoldings({ tenantId: randomUUID(), walletId: own.walletId })).toEqual(new Map());
+  });
+
+  it('replaces the positions of a chain read, but not those of the protocols that could not be read', async () => {
+    const own = await createTenantWithWallet();
+    const position = (protocol: string, raw: bigint): Position => ({
+      chainId: ARBITRUM,
+      key: protocol,
+      kind: 'lending',
+      protocol,
+      label: protocol,
+      lines: [{ role: 'supplied', assetId: USDC, amount: amount(raw, 6), apr: decimal('4.13') }],
+      entries: [],
+      apr: decimal('-1.5'),
+    });
+    const stored = async () => {
+      const rows = await withTenant(handle.db, { tenantId: own.tenantId }, (tx) =>
+        tx.select().from(schema.positions).where(eq(schema.positions.walletId, own.walletId)),
+      );
+      return rows
+        .map((r) => [r.protocol, (r.data as { lines: { raw: string }[] }).lines[0]?.raw])
+        .toSorted(([a = ''], [b = '']) => a.localeCompare(b));
+    };
+    await store.savePositions(own, [ARBITRUM], [position('a', 1n), position('b', 1n)], 'test');
+    await store.savePositions(own, [ARBITRUM], [position('a', 2n)], 'test', ['b']);
+    expect(await stored()).toEqual([
+      ['a', '2'],
+      ['b', '1'],
+    ]);
+    await store.savePositions(own, [ARBITRUM], [position('a', 3n)], 'test');
+    expect(await stored()).toEqual([['a', '3']]);
+    expect(positionData(position('a', 1n))).toMatchObject({ apr: '-1.5', lines: [{ apr: '4.13' }] });
   });
 
   it('keeps asset metadata global and prices only what is not spam', async () => {

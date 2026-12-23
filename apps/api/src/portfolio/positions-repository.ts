@@ -5,9 +5,11 @@ import { z } from 'zod';
 
 const Raw = z.object({ raw: z.string().regex(/^-?\d+$/), decimals: z.number().int() });
 const Units = Raw.extend({ assetId: z.string() });
+const Rate = z.string().regex(/^-?\d+(\.\d+)?$/);
 /** What the worker stores in `positions.data` (apps/worker postgres-store). */
 export const PositionDataSchema = z.object({
-  lines: z.array(Units.extend({ role: positionRole })),
+  /** `apr`: what the line earns or the loan costs, when the source gives it (Kamino, Jupiter Lend). */
+  lines: z.array(Units.extend({ role: positionRole, apr: Rate.optional() })),
   /** `apr`: the rate the counterparty pays, when the source gives it (TON pools). */
   entries: z.array(
     Units.extend({
@@ -19,6 +21,8 @@ export const PositionDataSchema = z.object({
     }),
   ),
   next: Units.extend({ at: z.string() }).nullable(),
+  /** The return of the whole position by its source, after its loans. */
+  apr: Rate.optional(),
   health: z.object({ factor: Raw.nullable(), collateralUsd: Raw, debtUsd: Raw }).nullish(),
 });
 export type PositionData = z.infer<typeof PositionDataSchema>;

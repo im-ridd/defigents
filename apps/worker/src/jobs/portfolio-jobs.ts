@@ -127,7 +127,12 @@ async function snapshotPositions(
   if (!deps.services.positions || chains.length === 0) return;
   try {
     const report = await deps.services.positions.getPositions(record.wallet, chains);
-    await deps.store.savePositions(record.ref, report.covered, report.positions, 'positions');
+    for (const { chainId, reason } of report.failed) {
+      log.warn('positions of a chain not read', { walletId: record.ref.walletId, chainId, reason });
+    }
+    // Before the positions: their tokens get a symbol and, from the price job, a price.
+    if (report.assets && report.assets.length > 0) await deps.store.saveAssets(describeAssets(report.assets));
+    await deps.store.savePositions(record.ref, report.covered, report.positions, 'positions', report.unread);
   } catch (error) {
     log.warn('positions not read', { walletId: record.ref.walletId, error: errorText(error) });
   }

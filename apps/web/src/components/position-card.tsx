@@ -31,7 +31,8 @@ interface Wording {
   readonly note: string | null;
 }
 
-const LOAN_NOTE = 'What the deposits earn minus what the loan costs, on what is yours after the debt.';
+const LOAN_NOTE =
+  'What the deposits earn minus what the loan costs, on what is yours after the debt. The yield a token carries by itself (staked SOL or ETH, JLP) may not be counted.';
 
 const DEFAULT_WORDING: Wording = {
   staked: 'Staked',

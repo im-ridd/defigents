@@ -47,7 +47,7 @@ export const positionView = z.object({
   entries: z.array(shownAmount.extend({ name: z.string(), apr: decimalString.nullable() })),
   /** The next scheduled change, e.g. the next power down payment. */
   next: shownAmount.extend({ at: isoDate }).nullable(),
-  /** Loans (Aave v3): health factor (null without debt; below 1 means liquidation), collateral and debt in USD. */
+  /** Loans (Aave v3, Kamino, Jupiter Lend): health factor (null without debt; below 1 means liquidation), collateral and debt in USD. */
   health: z
     .object({ factor: decimalString.nullable(), collateralUsd: decimalString, debtUsd: decimalString })
     .nullable(),

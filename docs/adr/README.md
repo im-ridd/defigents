@@ -50,5 +50,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0043](0043-avvisi-telegram.md) | Avvisi su Telegram: un bot della piattaforma, chat legata all'utente con un codice monouso, long polling dal worker, coda nel database con anti-doppione, comandi che leggono o mettono in pausa e mai sbloccano | Accettato |
 | [0044](0044-strategie-e-bot.md) | Strategie e bot: pacchetto `strategies`, bot a candela chiusa su un wallet e un mercato, mandato del bot dentro i mandati di oggi (±50%, 30 giorni), candele di Hyperliquid e Binance, backtest con periodo di verifica e per fase di mercato | Accettato |
 | [0045](0045-funding-fra-piattaforme.md) | Funding fra piattaforme: due gambe opposte su cinque DEX di perpetual, prima in paper dal worker su prezzi e book veri, per reddito o per punti airdrop | Accettato |
+| [0046](0046-posizioni-defi-su-solana.md) | Posizioni DeFi su Solana dalle API pubbliche dei protocolli (Kamino, Jupiter Lend), con i tassi e la salute del loro mercato; più lettori per la stessa rete, un guasto lascia stare solo i suoi protocolli | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

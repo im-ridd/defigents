@@ -466,6 +466,38 @@ describe('positions', () => {
     expect(position?.lines[0]?.apy).toBe('5');
   });
 
+  it('takes the rates the source gives before those of the pools: a loan on Kamino', async () => {
+    const owner = inject('ownerUrl');
+    const solana = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
+    const sol = `${solana}/slip44:501`;
+    await queryAsOwner(owner, `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, now(), '100', 'test')`, [
+      sol,
+    ]);
+    const data = {
+      lines: [
+        { role: 'supplied', assetId: sol, raw: '2000000000', decimals: 9, apr: '3.66' },
+        { role: 'borrowed', assetId: sol, raw: '1000000000', decimals: 9, apr: '4.88' },
+      ],
+      entries: [],
+      next: null,
+    };
+    const insert = (key: string, value: object) =>
+      queryAsOwner(
+        owner,
+        `INSERT INTO positions (tenant_id, wallet_id, chain_id, key, kind, protocol, label, data, source)
+         VALUES ($1, $2, $3, $4, 'lending', 'kamino-lend', 'Kamino Lend', $5, 'test')`,
+        [tenant, wallet.id, solana, key, JSON.stringify(value)],
+      );
+    await insert('given', { ...data, apr: '-0.5' });
+    await insert('computed', data);
+    const { positions } = (await alice.client.get(`${base()}/positions`)).body as PositionsResponse;
+    const [computed, given] = ['computed', 'given'].map((key) => positions.find((p) => p.key === key));
+    expect(given?.lines.map((l) => l.apy)).toEqual(['3.66', '4.88']);
+    expect(given).toMatchObject({ valueUsd: '100', apy: '-0.5' });
+    // (200 × 3.66 − 100 × 4.88) / 100.
+    expect(computed).toMatchObject({ valueUsd: '100', apy: '2.44' });
+  });
+
   it('suggests where the coins held could earn, to members only', async () => {
     const response = await alice.client.get(`${base()}/earn/suggestions?walletId=${wallet.id}`);
     expect(response.status, JSON.stringify(response.body)).toBe(200);

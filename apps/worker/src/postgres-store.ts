@@ -19,7 +19,7 @@ import {
   withTenant,
   type Database,
 } from '@defigents/db';
-import { and, eq, gte, inArray, isNotNull, isNull, like, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, isNull, like, notInArray, sql } from 'drizzle-orm';
 import type { ChainHoldings, Discovery, PortfolioStore, Snapshot, WalletRecord, WalletRef } from './store.ts';
 
 const ROWS_PER_INSERT = 500;
@@ -55,13 +55,14 @@ export function mergeAssetInfo(assets: readonly AssetInfo[]): AssetInfo[] {
 /** Figures of a position as stored: exact base units as strings (JSON has no bigint). */
 export function positionData(p: Position): Record<string, unknown> {
   const units = (a: { raw: bigint; decimals: number }) => ({ raw: a.raw.toString(), decimals: a.decimals });
+  const rate = (r: { apr?: DecimalString | undefined }) => (r.apr === undefined ? {} : { apr: r.apr });
   return {
-    lines: p.lines.map((l) => ({ role: l.role, assetId: l.assetId, ...units(l.amount) })),
+    lines: p.lines.map((l) => ({ role: l.role, assetId: l.assetId, ...units(l.amount), ...rate(l) })),
     entries: p.entries.map((e) => ({
       name: e.name,
       assetId: e.assetId,
       ...units(e.amount),
-      ...(e.apr === undefined ? {} : { apr: e.apr }),
+      ...rate(e),
     })),
     next: p.next ? { at: p.next.at.toISOString(), assetId: p.next.assetId, ...units(p.next.amount) } : null,
     health: p.health
@@ -71,6 +72,7 @@ export function positionData(p: Position): Record<string, unknown> {
           debtUsd: units(p.health.debtUsd),
         }
       : null,
+    ...rate(p),
   };
 }
 
@@ -295,6 +297,7 @@ export class PostgresPortfolioStore implements PortfolioStore {
     read: readonly ChainId[],
     positions: readonly Position[],
     source: string,
+    unread: readonly string[] = [],
   ): Promise<void> {
     if (read.length === 0) return;
     const rows = positions.map((p) => ({
@@ -312,7 +315,13 @@ export class PostgresPortfolioStore implements PortfolioStore {
     await withTenant(this.#db, { tenantId: ref.tenantId }, async (tx) => {
       await tx
         .delete(schema.positions)
-        .where(and(eq(schema.positions.walletId, ref.walletId), inArray(schema.positions.chainId, [...read])));
+        .where(
+          and(
+            eq(schema.positions.walletId, ref.walletId),
+            inArray(schema.positions.chainId, [...read]),
+            unread.length > 0 ? notInArray(schema.positions.protocol, [...unread]) : undefined,
+          ),
+        );
       if (rows.length > 0) await tx.insert(schema.positions).values(rows);
     });
   }

@@ -82,5 +82,7 @@ export interface PortfolioStore {
     read: readonly ChainId[],
     positions: readonly Position[],
     source: string,
+    /** Protocols that could not be read: their stored positions stay. */
+    unread?: readonly string[],
   ): Promise<void>;
 }

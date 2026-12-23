@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts",
-    "record-fixtures:positions": "node --env-file=../../.env scripts/record-positions.ts"
+    "record-fixtures:positions": "node --env-file=../../.env scripts/record-positions.ts",
+    "record-fixtures:solana-defi": "node scripts/record-solana-defi.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",

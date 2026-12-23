@@ -41,6 +41,11 @@ export interface BalanceProvider extends ChainScopedProvider {
 
 /** Positions of a wallet on some chains (Fase 3): staking, delegations, lending, liquidity. */
 export interface PositionProvider extends ChainScopedProvider {
+  /**
+   * The protocols it reads, for a chain read by several providers: when it fails, only the stored
+   * positions of these are left as they were.
+   */
+  readonly protocols?: readonly string[] | undefined;
   getPositions(request: BalanceRequest): Promise<PositionReport>;
 }
 

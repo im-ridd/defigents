@@ -1,0 +1,160 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.kamino.finance/portfolio/vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "timestamp": "2026-12-23T21:24:37.386Z",
+        "sections": {
+          "lending": {
+            "indexed": false,
+            "positionsRefreshedOn": null,
+            "pricesRefreshedOn": null,
+            "errors": [],
+            "appliedSlot": 485147505
+          },
+          "multiply": {
+            "indexed": false,
+            "positionsRefreshedOn": null,
+            "pricesRefreshedOn": null,
+            "errors": [],
+            "appliedSlot": 485147505
+          },
+          "leverage": {
+            "indexed": false,
+            "positionsRefreshedOn": null,
+            "pricesRefreshedOn": null,
+            "errors": [],
+            "appliedSlot": 485147505
+          },
+          "liquidity": {
+            "indexed": true,
+            "positionsRefreshedOn": "2026-10-11T07:11:00.599Z",
+            "pricesRefreshedOn": "2026-12-23T21:24:33.772Z",
+            "errors": [],
+            "appliedSlot": 485147504
+          },
+          "earn": {
+            "indexed": true,
+            "positionsRefreshedOn": "2026-12-23T19:46:06.534Z",
+            "pricesRefreshedOn": "2026-12-23T21:24:33.772Z",
+            "errors": [],
+            "appliedSlot": 485147504
+          },
+          "privateCredit": {
+            "indexed": false,
+            "positionsRefreshedOn": null,
+            "pricesRefreshedOn": null,
+            "errors": [],
+            "appliedSlot": 485147504
+          },
+          "staking": {
+            "indexed": false,
+            "positionsRefreshedOn": null,
+            "pricesRefreshedOn": null,
+            "errors": [],
+            "appliedSlot": 485147505
+          },
+          "withdrawTickets": {
+            "indexed": true,
+            "positionsRefreshedOn": null,
+            "pricesRefreshedOn": null,
+            "errors": [],
+            "appliedSlot": 485147505
+          }
+        },
+        "lending": [],
+        "multiply": [],
+        "leverage": [],
+        "liquidity": [
+          {
+            "strategy": "2C5FyRDjmyXtjVexAMKBXt5gua6RuZCiZcaPWhMg3p49",
+            "shareMint": "Cj2zE59VPgSav3bFkR7QoH3T2dEkh8i5rSKuHuDMa6Vx",
+            "shares": "0.008415",
+            "netValue": "0.00096862888648437297254",
+            "tokenA": {
+              "mint": "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS",
+              "symbol": "KMNO",
+              "amount": "0.056216106610126051542",
+              "value": "0.00096862881414044642479",
+              "price": "0.01723045"
+            },
+            "tokenB": {
+              "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "symbol": "USDC",
+              "amount": "0.000000000072356597635127362198",
+              "value": "0.000000000072343926547749498694",
+              "price": "0.99982488"
+            }
+          }
+        ],
+        "earn": [
+          {
+            "vault": "HJFEPRRRLBfJBfSJaC69r3nMYskViL9Yy1QLLAqjvnW",
+            "tokenMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "symbol": "USDC",
+            "name": "Plume x Re7 USDC",
+            "netValue": "1133.5760940941876874",
+            "shares": "1121.037904",
+            "amount": "1133.7746407092686945"
+          }
+        ],
+        "privateCredit": [],
+        "staking": [],
+        "withdrawTickets": []
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.kamino.finance/kvaults/vaults/HJFEPRRRLBfJBfSJaC69r3nMYskViL9Yy1QLLAqjvnW/metrics"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "apy7d": "0.08019980973554447825",
+        "apy14d": "0.08090130930104721845",
+        "apy24h": "0.07627222643697926569",
+        "apy30d": "0.08121947516939398131",
+        "apy90d": "0.08437017146391929498",
+        "apy180d": "0.069995155209868498571576",
+        "apy365d": "0.069995155209868498571576",
+        "tokenPrice": "0.9998387",
+        "solPrice": "58.876239572058227",
+        "tokensAvailable": "3641.050858",
+        "tokensAvailableUsd": "3640.4635564966046",
+        "tokensInvested": "13372781.235404708822",
+        "tokensInvestedUsd": "13370624.205791438042",
+        "sharePrice": "1.0111979807568181134",
+        "tokensPerShare": "1.0113611133043941122",
+        "apy": "0.04200785707212851",
+        "apyTheoretical": "0.04200785707212851",
+        "apyActual": "0.041996197243403977",
+        "apyFarmRewards": "0.03339357234630865",
+        "apyIncentives": "0",
+        "apyReservesIncentives": "0",
+        "numberOfHolders": 392,
+        "sharesIssued": "13222558.229913",
+        "cumulativeInterestEarned": "107727.04197270882233",
+        "cumulativeInterestEarnedUsd": "107707.73079776109227",
+        "cumulativeInterestEarnedSol": "1465.8000402383397632",
+        "interestEarnedPerSecond": "0.019373293761279594812",
+        "interestEarnedPerSecondUsd": "0.019370168848995900413",
+        "interestEarnedPerSecondSol": "0.00032899806424098949489",
+        "cumulativePerformanceFees": "10772.704197270882177",
+        "cumulativePerformanceFeesUsd": "10770.773079776109171",
+        "cumulativePerformanceFeesSol": "146.58000402383397557",
+        "cumulativeManagementFees": "0",
+        "cumulativeManagementFeesUsd": "0",
+        "cumulativeManagementFeesSol": "0",
+        "queuedTokenAmount": "0",
+        "queuedUsd": "0",
+        "queuedSol": "0"
+      }
+    }
+  }
+]

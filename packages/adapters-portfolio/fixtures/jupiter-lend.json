@@ -1,0 +1,686 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.jup.ag/lend/v1/earn/positions?users=vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg"
+    },
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "token": {
+            "totalRate": "582",
+            "asset": {
+              "address": "USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA",
+              "uiSymbol": "USDS",
+              "name": "USDS",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/39926/large/usds.webp?1726666683",
+              "price": "0.999487373713"
+            }
+          },
+          "underlyingAssets": "0"
+        },
+        {
+          "token": {
+            "totalRate": "503",
+            "asset": {
+              "address": "JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD",
+              "uiSymbol": "JupUSD",
+              "name": "Jupiter USD",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/70636/large/icon.png?1767003505",
+              "price": "0.999181496123"
+            }
+          },
+          "underlyingAssets": "0"
+        },
+        {
+          "token": {
+            "totalRate": "631",
+            "asset": {
+              "address": "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
+              "uiSymbol": "USDG",
+              "name": "Global Dollar",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/51281/large/GDN_USDG_Token_200x200.png?1730484111",
+              "price": "0.999766138134"
+            }
+          },
+          "underlyingAssets": "0"
+        },
+        {
+          "token": {
+            "totalRate": "413",
+            "asset": {
+              "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "uiSymbol": "USDC",
+              "name": "USD Coin",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602",
+              "price": "0.999588770836"
+            }
+          },
+          "underlyingAssets": "438064331571"
+        },
+        {
+          "token": {
+            "totalRate": "355",
+            "asset": {
+              "address": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+              "uiSymbol": "EURC",
+              "name": "EURC",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/26045/large/EURC.png?1769615705",
+              "price": "1.067224830297"
+            }
+          },
+          "underlyingAssets": "0"
+        },
+        {
+          "token": {
+            "totalRate": "354",
+            "asset": {
+              "address": "So11111111111111111111111111111111111111112",
+              "uiSymbol": "SOL",
+              "name": "Wrapped SOL",
+              "decimals": 9,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+              "price": "58.624099839764"
+            }
+          },
+          "underlyingAssets": "0"
+        },
+        {
+          "token": {
+            "totalRate": "323",
+            "asset": {
+              "address": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+              "uiSymbol": "USDT",
+              "name": "USDT",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/325/large/Tether.png?1696501661",
+              "price": "0.998608110061"
+            }
+          },
+          "underlyingAssets": "0"
+        },
+        {
+          "token": {
+            "totalRate": "934",
+            "asset": {
+              "address": "72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu",
+              "uiSymbol": "USDGO",
+              "name": "USDGO",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/102172077/large/USDGO_Primary_Icon.png?1789694084",
+              "price": "0.999889472404"
+            }
+          },
+          "underlyingAssets": "268265867165"
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.jup.ag/lend/v1/borrow/positions?users=vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg&market=main"
+    },
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "id": 11613,
+          "vaultId": 1,
+          "supply": "8886956853",
+          "borrow": "408461503",
+          "vault": {
+            "supplyRate": "354",
+            "borrowRate": "491",
+            "liquidationThreshold": "850",
+            "supplyToken": {
+              "address": "So11111111111111111111111111111111111111112",
+              "uiSymbol": "SOL",
+              "name": "Wrapped SOL",
+              "decimals": 9,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+              "price": "58.624099839764"
+            },
+            "borrowToken": {
+              "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "uiSymbol": "USDC",
+              "name": "USD Coin",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602",
+              "price": "0.999588770836"
+            }
+          }
+        },
+        {
+          "id": 11461,
+          "vaultId": 1,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "354",
+            "borrowRate": "491",
+            "liquidationThreshold": "850",
+            "supplyToken": {
+              "address": "So11111111111111111111111111111111111111112",
+              "uiSymbol": "SOL",
+              "name": "Wrapped SOL",
+              "decimals": 9,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+              "price": "58.624099839764"
+            },
+            "borrowToken": {
+              "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "uiSymbol": "USDC",
+              "name": "USD Coin",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602",
+              "price": "0.999588770836"
+            }
+          }
+        },
+        {
+          "id": 9672,
+          "vaultId": 8,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "491",
+            "liquidationThreshold": "900",
+            "supplyToken": {
+              "address": "27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4",
+              "uiSymbol": "JLP",
+              "name": "Jupiter Perps LP",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/33094/large/jlp.png?1700631386",
+              "price": "3.270346010003"
+            },
+            "borrowToken": {
+              "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "uiSymbol": "USDC",
+              "name": "USD Coin",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602",
+              "price": "0.999588770836"
+            }
+          }
+        },
+        {
+          "id": 6592,
+          "vaultId": 4,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "486",
+            "liquidationThreshold": "950",
+            "supplyToken": {
+              "address": "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
+              "uiSymbol": "JupSOL",
+              "name": "Jupiter Staked SOL",
+              "decimals": 9,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/37482/large/jupsol.png?1714473916",
+              "price": "72.064441883689"
+            },
+            "borrowToken": {
+              "address": "So11111111111111111111111111111111111111112",
+              "uiSymbol": "SOL",
+              "name": "Wrapped SOL",
+              "decimals": 9,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+              "price": "58.624099839764"
+            }
+          }
+        },
+        {
+          "id": 2398,
+          "vaultId": 3,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "354",
+            "borrowRate": "455",
+            "liquidationThreshold": "850",
+            "supplyToken": {
+              "address": "So11111111111111111111111111111111111111112",
+              "uiSymbol": "SOL",
+              "name": "Wrapped SOL",
+              "decimals": 9,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+              "price": "58.624099839764"
+            },
+            "borrowToken": {
+              "address": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+              "uiSymbol": "EURC",
+              "name": "EURC",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/26045/large/EURC.png?1769615705",
+              "price": "1.067224830297"
+            }
+          }
+        },
+        {
+          "id": 2050,
+          "vaultId": 42,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "486",
+            "liquidationThreshold": "950",
+            "supplyToken": {
+              "address": "5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm",
+              "uiSymbol": "INF",
+              "name": "Infinity",
+              "decimals": 9,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/18468/large/infSOL.png?1710325032",
+              "price": "86.20015629594"
+            },
+            "borrowToken": {
+              "address": "So11111111111111111111111111111111111111112",
+              "uiSymbol": "SOL",
+              "name": "Wrapped SOL",
+              "decimals": 9,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+              "price": "58.624099839764"
+            }
+          }
+        },
+        {
+          "id": 1215,
+          "vaultId": 11,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "491",
+            "liquidationThreshold": "900",
+            "supplyToken": {
+              "address": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+              "uiSymbol": "cbBTC",
+              "name": "Coinbase Wrapped BTC",
+              "decimals": 8,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/40143/large/cbbtc.webp?1726136727",
+              "price": "46823.05390128972"
+            },
+            "borrowToken": {
+              "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "uiSymbol": "USDC",
+              "name": "USD Coin",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602",
+              "price": "0.999588770836"
+            }
+          }
+        },
+        {
+          "id": 1214,
+          "vaultId": 11,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "491",
+            "liquidationThreshold": "900",
+            "supplyToken": {
+              "address": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+              "uiSymbol": "cbBTC",
+              "name": "Coinbase Wrapped BTC",
+              "decimals": 8,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/40143/large/cbbtc.webp?1726136727",
+              "price": "46823.05390128972"
+            },
+            "borrowToken": {
+              "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "uiSymbol": "USDC",
+              "name": "USD Coin",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602",
+              "price": "0.999588770836"
+            }
+          }
+        },
+        {
+          "id": 535,
+          "vaultId": 28,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "354",
+            "borrowRate": "4",
+            "liquidationThreshold": "850",
+            "supplyToken": {
+              "address": "So11111111111111111111111111111111111111112",
+              "uiSymbol": "SOL",
+              "name": "Wrapped SOL",
+              "decimals": 9,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+              "price": "58.624099839764"
+            },
+            "borrowToken": {
+              "address": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+              "uiSymbol": "cbBTC",
+              "name": "Coinbase Wrapped BTC",
+              "decimals": 8,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/40143/large/cbbtc.webp?1726136727",
+              "price": "46823.05390128972"
+            }
+          }
+        },
+        {
+          "id": 446,
+          "vaultId": 41,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "491",
+            "liquidationThreshold": "800",
+            "supplyToken": {
+              "address": "LBTCgU4b3wsFKsPwBn1rRZDx5DoFutM6RPiEt1TPDsY",
+              "uiSymbol": "LBTC",
+              "name": "Lombard Staked BTC",
+              "decimals": 8,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/39969/large/lbtc-token-circle-200.png?1786635984",
+              "price": "46897.25988697817"
+            },
+            "borrowToken": {
+              "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "uiSymbol": "USDC",
+              "name": "USD Coin",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602",
+              "price": "0.999588770836"
+            }
+          }
+        },
+        {
+          "id": 379,
+          "vaultId": 46,
+          "supply": "73709999",
+          "borrow": "3459872057",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "486",
+            "liquidationThreshold": "900",
+            "supplyToken": {
+              "address": "27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4",
+              "uiSymbol": "JLP",
+              "name": "Jupiter Perps LP",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/33094/large/jlp.png?1700631386",
+              "price": "3.270346010003"
+            },
+            "borrowToken": {
+              "address": "So11111111111111111111111111111111111111112",
+              "uiSymbol": "SOL",
+              "name": "Wrapped SOL",
+              "decimals": 9,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+              "price": "58.624099839764"
+            }
+          }
+        },
+        {
+          "id": 237,
+          "vaultId": 101,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "491",
+            "liquidationThreshold": "900",
+            "supplyToken": {
+              "address": "sUSDai6Y3GxysDEtA9BVcEFTaog6UZpYUVxJiMhAKYE",
+              "uiSymbol": "sUSDai",
+              "name": "Staked USDai",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/55861/large/sUSDai_Token_Full_Glyph.png?1755229072",
+              "price": "1.1341871561561383"
+            },
+            "borrowToken": {
+              "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "uiSymbol": "USDC",
+              "name": "USD Coin",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602",
+              "price": "0.999588770836"
+            }
+          }
+        },
+        {
+          "id": 188,
+          "vaultId": 71,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "4",
+            "liquidationThreshold": "900",
+            "supplyToken": {
+              "address": "LBTCgU4b3wsFKsPwBn1rRZDx5DoFutM6RPiEt1TPDsY",
+              "uiSymbol": "LBTC",
+              "name": "Lombard Staked BTC",
+              "decimals": 8,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/39969/large/lbtc-token-circle-200.png?1786635984",
+              "price": "46897.25988697817"
+            },
+            "borrowToken": {
+              "address": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+              "uiSymbol": "cbBTC",
+              "name": "Coinbase Wrapped BTC",
+              "decimals": 8,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/40143/large/cbbtc.webp?1726136727",
+              "price": "46823.05390128972"
+            }
+          }
+        },
+        {
+          "id": 183,
+          "vaultId": 71,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "4",
+            "liquidationThreshold": "900",
+            "supplyToken": {
+              "address": "LBTCgU4b3wsFKsPwBn1rRZDx5DoFutM6RPiEt1TPDsY",
+              "uiSymbol": "LBTC",
+              "name": "Lombard Staked BTC",
+              "decimals": 8,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/39969/large/lbtc-token-circle-200.png?1786635984",
+              "price": "46897.25988697817"
+            },
+            "borrowToken": {
+              "address": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+              "uiSymbol": "cbBTC",
+              "name": "Coinbase Wrapped BTC",
+              "decimals": 8,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/40143/large/cbbtc.webp?1726136727",
+              "price": "46823.05390128972"
+            }
+          }
+        },
+        {
+          "id": 120,
+          "vaultId": 106,
+          "supply": "75556899",
+          "borrow": "198057307",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "289",
+            "liquidationThreshold": "900",
+            "supplyToken": {
+              "address": "27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4",
+              "uiSymbol": "JLP",
+              "name": "Jupiter Perps LP",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/33094/large/jlp.png?1700631386",
+              "price": "3.270346010003"
+            },
+            "borrowToken": {
+              "address": "72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu",
+              "uiSymbol": "USDGO",
+              "name": "USDGO",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/102172077/large/USDGO_Primary_Icon.png?1789694084",
+              "price": "0.999889472404"
+            }
+          }
+        },
+        {
+          "id": 86,
+          "vaultId": 104,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "354",
+            "borrowRate": "289",
+            "liquidationThreshold": "850",
+            "supplyToken": {
+              "address": "So11111111111111111111111111111111111111112",
+              "uiSymbol": "SOL",
+              "name": "Wrapped SOL",
+              "decimals": 9,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+              "price": "58.624099839764"
+            },
+            "borrowToken": {
+              "address": "72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu",
+              "uiSymbol": "USDGO",
+              "name": "USDGO",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/102172077/large/USDGO_Primary_Icon.png?1789694084",
+              "price": "0.999889472404"
+            }
+          }
+        },
+        {
+          "id": 69,
+          "vaultId": 111,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "289",
+            "liquidationThreshold": "800",
+            "supplyToken": {
+              "address": "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
+              "uiSymbol": "JupSOL",
+              "name": "Jupiter Staked SOL",
+              "decimals": 9,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/37482/large/jupsol.png?1714473916",
+              "price": "72.064441883689"
+            },
+            "borrowToken": {
+              "address": "72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu",
+              "uiSymbol": "USDGO",
+              "name": "USDGO",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/102172077/large/USDGO_Primary_Icon.png?1789694084",
+              "price": "0.999889472404"
+            }
+          }
+        },
+        {
+          "id": 37,
+          "vaultId": 112,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "639",
+            "liquidationThreshold": "900",
+            "supplyToken": {
+              "address": "sUSDai6Y3GxysDEtA9BVcEFTaog6UZpYUVxJiMhAKYE",
+              "uiSymbol": "sUSDai",
+              "name": "Staked USDai",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/55861/large/sUSDai_Token_Full_Glyph.png?1755229072",
+              "price": "1.1341871561561383"
+            },
+            "borrowToken": {
+              "address": "72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu",
+              "uiSymbol": "USDGO",
+              "name": "USDGO",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/102172077/large/USDGO_Primary_Icon.png?1789694084",
+              "price": "0.999889472404"
+            }
+          }
+        },
+        {
+          "id": 20,
+          "vaultId": 102,
+          "supply": "316521636",
+          "borrow": "299125611",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "594",
+            "liquidationThreshold": "900",
+            "supplyToken": {
+              "address": "sUSDai6Y3GxysDEtA9BVcEFTaog6UZpYUVxJiMhAKYE",
+              "uiSymbol": "sUSDai",
+              "name": "Staked USDai",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/55861/large/sUSDai_Token_Full_Glyph.png?1755229072",
+              "price": "1.1341871561561383"
+            },
+            "borrowToken": {
+              "address": "JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD",
+              "uiSymbol": "JupUSD",
+              "name": "Jupiter USD",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/70636/large/icon.png?1767003505",
+              "price": "0.999181496123"
+            }
+          }
+        },
+        {
+          "id": 17,
+          "vaultId": 110,
+          "supply": "0",
+          "borrow": "0",
+          "vault": {
+            "supplyRate": "0",
+            "borrowRate": "289",
+            "liquidationThreshold": "820",
+            "supplyToken": {
+              "address": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+              "uiSymbol": "WBTC",
+              "name": "Wrapped BTC (Wormhole)",
+              "decimals": 8,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/23004/large/WBTC_wh_small.png?1696522299",
+              "price": "47013.84195685148"
+            },
+            "borrowToken": {
+              "address": "72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu",
+              "uiSymbol": "USDGO",
+              "name": "USDGO",
+              "decimals": 6,
+              "logoUrl": "https://coin-images.coingecko.com/coins/images/102172077/large/USDGO_Primary_Icon.png?1789694084",
+              "price": "0.999889472404"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.jup.ag/lend/v1/borrow/positions?users=vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg&market=ethena"
+    },
+    "response": {
+      "status": 200,
+      "body": []
+    }
+  }
+]
