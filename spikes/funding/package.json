@@ -1,0 +1,8 @@
+{
+  "name": "@defigents/spike-funding",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway spike (Agents 5): what funding differences between perp exchanges would have paid, after costs.",
+  "engines": { "node": ">=24" },
+  "scripts": { "fetch": "node src/fetch.ts", "simulate": "node src/simulate.ts" }
+}

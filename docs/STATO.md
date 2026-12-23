@@ -330,8 +330,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    ([piano Agents 3](piani/fase-agents-3.md), [ADR 0042](adr/0042-esecuzione-di-agents.md) accettato) il
    2026-12-17; **strategie e bot** ([piano Agents 4](piani/fase-agents-4.md),
    [ADR 0044](adr/0044-strategie-e-bot.md) accettato), sviluppo finito il 2026-12-23: le prove delle strategie vanno
-   avanti per conto loro (4-10a) e la pubblicazione è rimandata senza data (4-10b). Poi Agents 5 (funding, con Pacifica
-   come seconda piattaforma perp) e 6 (task degli airdrop).
+   avanti per conto loro (4-10a) e la pubblicazione è rimandata senza data (4-10b). Poi Agents 5 (funding fra piattaforme,
+   scelta dall'utente il 2026-12-23: studio fatto, [ricerca 09](research/09-funding-fra-piattaforme.md), piano da
+   confermare) e 6 (task degli airdrop).
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;
