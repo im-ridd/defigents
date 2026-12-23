@@ -1,13 +1,16 @@
-import type { BotView } from '@defigents/api-contract';
+import type { BotsResponse, BotView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import {
+  activeBots,
   awayPercent,
+  botCount,
   botHref,
   botLevels,
   eventLook,
   exitPrice,
   mandateDue,
   modeTotals,
+  onTrial,
   tradeMarks,
   waitingEntries,
 } from './bots.ts';
@@ -57,6 +60,25 @@ const LONG: BotView = {
 };
 
 describe('the bots of a workspace', () => {
+  it('lists and counts the ones not stopped, real funds first', () => {
+    const live: BotView = { ...BOT, id: 'live', mode: 'live' };
+    const other: BotView = { ...BOT, id: 'other', walletId: 'another' };
+    const bots = [BOT, { ...BOT, id: 'old', status: 'stopped' as const }, other, live];
+    expect(activeBots(bots).map((b) => b.id)).toEqual(['live', BOT.id, 'other']);
+    expect(activeBots(bots, BOT.walletId).map((b) => b.id)).toEqual(['live', BOT.id]);
+    expect(botCount(bots)).toBe('1 live bot · 2 paper bots');
+    expect(botCount([])).toBe('');
+  });
+
+  it('calls a trial only what is simulated on a strategy not published', () => {
+    const strategies = (stage: string) =>
+      [{ id: BOT.strategy, version: BOT.version, stage }] as unknown as BotsResponse['strategies'];
+    expect(onTrial(BOT, strategies('paper'))).toBe(true);
+    expect(onTrial(BOT, [])).toBe(true);
+    expect(onTrial(BOT, strategies('published'))).toBe(false);
+    expect(onTrial({ ...BOT, mode: 'live' }, strategies('live'))).toBe(false);
+  });
+
   it('keeps real and simulated money apart, the stopped bots in the total', () => {
     const live = { ...BOT, mode: 'live' as const, today: '-1', result: '4' };
     const stopped = { ...live, status: 'stopped' as const, today: '0', result: '-6' };

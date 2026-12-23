@@ -135,11 +135,11 @@ function AddressRow({
 }
 
 /**
- * The Security tab of Agents: the address book of withdrawals (ADR 0039). A managed wallet sends
+ * The address book of withdrawals (ADR 0039), under the managed wallets. A managed wallet sends
  * funds only to the other managed wallets and to these addresses, each usable 24 hours after it was
  * added; the read-only wallets of the workspace come in on their own.
  */
-export function AgentsSecurity({
+export function WithdrawalAddresses({
   tenantId,
   status,
 }: Readonly<{ tenantId: string; status: AgentsStatusResponse }>): JSX.Element {
@@ -160,6 +160,7 @@ export function AgentsSecurity({
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
   const actions = status.canManage ? (
     <Button
+      variant="secondary"
       onClick={() => {
         setAdding(true);
       }}

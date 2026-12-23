@@ -2,6 +2,7 @@
 
 import type {
   AgentsStatusResponse,
+  BotView,
   ManagedWalletView,
   PortfolioResponse,
   WalletSummary,
@@ -13,6 +14,7 @@ import { Alert, Badge, Button, cn, SectionTitle } from '@/components/ui.tsx';
 import { CREATED_PHRASE_WORDS, goalLabel, pickPositions } from '@/lib/agents.ts';
 import { agentHref, avatarColors, avatarSeed, walletGlance } from '@/lib/agents-view.ts';
 import { api } from '@/lib/api.ts';
+import { activeBots, botCount } from '@/lib/bots.ts';
 import type { Money } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { ConfirmWords, CreateWallet } from './create-wallet.tsx';
@@ -55,7 +57,11 @@ function CardChange({
 }
 
 /** An active wallet as a card: a click opens its page (value, profit, holdings, activity, sends). */
-function WalletCard({ wallet, balances }: Readonly<{ wallet: ManagedWalletView; balances: Balances }>): JSX.Element {
+function WalletCard({
+  wallet,
+  balances,
+  bots,
+}: Readonly<{ wallet: ManagedWalletView; balances: Balances; bots: string }>): JSX.Element {
   const value = balances.values?.get(wallet.id);
   const ids = new Set((balances.readWallets.get(wallet.id) ?? []).map((w) => w.id));
   const glance = balances.portfolio ? walletGlance(balances.portfolio, ids) : undefined;
@@ -81,6 +87,7 @@ function WalletCard({ wallet, balances }: Readonly<{ wallet: ManagedWalletView; 
             <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
               <Badge>{goalLabel(wallet.goal)}</Badge>
               {wallet.pausedAt ? <Badge tone="warn">Paused</Badge> : null}
+              {bots === '' ? null : <span className="text-xs text-zinc-400">{bots}</span>}
             </span>
           </span>
           <span aria-hidden className="text-zinc-500 transition group-hover:translate-x-0.5 group-hover:text-zinc-200">
@@ -166,12 +173,15 @@ export function ManagedWallets({
   readWallets,
   portfolio,
   money,
+  bots,
   onChanged,
 }: Readonly<
   {
     tenantId: string;
     status: AgentsStatusResponse;
     wallets: readonly ManagedWalletView[];
+    /** Every bot of the workspace: a card counts those that use its wallet. */
+    bots: readonly BotView[];
     onChanged: () => Promise<void>;
   } & Balances
 >): JSX.Element {
@@ -241,7 +251,7 @@ export function ManagedWallets({
                   onDiscard={discard}
                 />
               ) : (
-                <WalletCard key={w.id} wallet={w} balances={balances} />
+                <WalletCard key={w.id} wallet={w} balances={balances} bots={botCount(activeBots(bots, w.id))} />
               ),
             )}
           </ul>

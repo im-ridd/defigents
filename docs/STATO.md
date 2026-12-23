@@ -58,15 +58,15 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Saldi (1b):** un wallet gestito attivo ha un wallet di lettura per rete (EVM, Solana) in `wallets`, collegato con
   `managed_wallet_id`: il worker lo legge come gli altri (saldi, storico, posizioni). Le letture dell'API prendono
   `group=portfolio|agents` oltre a `walletId`: la home e le altre viste contano solo i wallet che non sono di Agents.
-  In Agents: valore totale con la variazione di 24 ore, valore per obiettivo e per wallet, link al portafoglio di
+  In Agents: valore totale con la variazione di 24 ore, valore per wallet, link al portafoglio di
   ogni rete; nel selettore e in "Manage wallets" un gruppo a parte, in sola lettura (si rinominano ed eliminano da
   Agents). Il riquadro Agents della home è stato tolto il 2026-12-17.
 - Un indirizzo già seguito in sola lettura, importato in Agents, passa al wallet gestito con lo storico e il suo nome;
   eliminato il wallet gestito, i suoi indirizzi tornano wallet in sola lettura della home, con lo storico.
 - **Invii e prelievi (2):** rubrica degli indirizzi di prelievo (attivi dopo 24 ore), pausa del wallet e di tutto
   Agents, "Send" di coin native e token (EVM e Solana) verso un indirizzo della rubrica, confermato con la passkey:
-  il worker costruisce e simula, il signer firma, il worker trasmette e segue la conferma; scheda "Log" con le
-  operazioni. Una pagina per ogni wallet gestito (valore, coin, "Send", "Receive" con il codice QR, operazioni).
+  il worker costruisce e simula, il signer firma, il worker trasmette e segue la conferma; le ultime
+  operazioni sono nella Overview. Una pagina per ogni wallet gestito (valore, coin, "Send", "Receive" con il codice QR, operazioni).
   Provato dall'utente con un invio vero il 2026-12-12.
 - **Esecuzione (3, [ADR 0042](adr/0042-esecuzione-di-agents.md), fatto il 2026-12-17):**
   - **Pagina del wallet** con il valore intero (on chain + conto perp, anche nel grafico), due riquadri Spot e
@@ -94,7 +94,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Strategie e bot (4, [ADR 0044](adr/0044-strategie-e-bot.md), sviluppo finito il 2026-12-23):**
   - **Fatto:** strategie a blocchi nel pacchetto `strategies` (indicatori, condizioni, passo puro), backtest con i costi
     sulle candele di Hyperliquid e Binance, bot in paper e live nel motore, mandato del bot (±50% dal prezzo, 30 giorni) con
-    rinnovo, pausa, ripresa e stop che chiude o lascia la posizione, avvisi. **Lab** (`/agents/lab`, solo operatore) con
+    rinnovo, pausa, ripresa e stop che chiude o lascia la posizione, avvisi. **Lab** (quarta scheda di Agents, solo operatore) con
     una pagina per ogni prova: a che punto è, bot, backtest; **scheda Bots** di Agents con catalogo, avvio e pagina di ogni bot.
   - **In prova, solo per l'operatore:** Trend following (4h, BTC ed ETH), Breakout e Support & resistance (1h, BTC, ETH e
     SOL, solo in paper). Bot in paper accesi al 2026-12-23: uno per strategia, su BTC. Come seguirle:
@@ -108,6 +108,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   airdrop: il worker fa un passo l'ora sui prezzi e book veri; una pagina per prova nel **Lab**, solo operatore. Niente
   fondi, chiavi o signer. 5-2 sviluppata il 2026-12-23: ogni mezz'ora le stesse coppie si provano anche con ordini limite
   simulati, e gli scambi veri dicono quanti si eseguirebbero (pagina **Funding with limit orders** del Lab).
+
+- **Riordino dell'app** ([piano](piani/riordino-app.md), confermato il 2026-12-23): i soldi veri stanno in Overview, Wallets e
+  Bots, le prove nel Lab. Fatti i passi 1 (Lab) e 2 (schede di Agents: gli indirizzi di prelievo stanno in Wallets, i bot
+  si vedono anche sulla pagina del loro wallet); restano il menu dell'account e i ritocchi al resto.
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,

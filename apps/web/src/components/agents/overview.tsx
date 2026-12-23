@@ -1,25 +1,24 @@
 'use client';
 
-import type { AgentsStatusResponse, BotsResponse, ManagedWalletView, PortfolioResponse } from '@defigents/api-contract';
+import type { AgentsStatusResponse, BotView, ManagedWalletView, PortfolioResponse } from '@defigents/api-contract';
+import Link from 'next/link';
 import { useState, type JSX } from 'react';
-import { Alert, Badge, Button, Card, Stat } from '@/components/ui.tsx';
+import { BotCard } from '@/components/bots/bot-card.tsx';
 import { Result } from '@/components/bots/parts.tsx';
-import { goalCounts } from '@/lib/agents.ts';
+import { Alert, Badge, Button, Card, SectionTitle, Stat } from '@/components/ui.tsx';
+import { goalLabel } from '@/lib/agents.ts';
+import { agentHref, avatarSeed } from '@/lib/agents-view.ts';
 import { api } from '@/lib/api.ts';
-import { modeTotals } from '@/lib/bots.ts';
+import { activeBots, botCount, modeTotals } from '@/lib/bots.ts';
 import { formatDateTime } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { withVenues } from '@/lib/wallet-value.ts';
 import { ConfirmButton } from './emergency.tsx';
+import { AgentsLog } from './log.tsx';
+import { AgentAvatar } from './look.tsx';
 import { SignerNotice } from './parts.tsx';
 import { DayChange } from './values.tsx';
-
-const PLATFORM: Readonly<Record<AgentsStatusResponse['signer'], { label: string; tone: 'good' | 'warn' | 'bad' }>> = {
-  ready: { label: 'Running', tone: 'good' },
-  paused: { label: 'Paused by the platform', tone: 'warn' },
-  unavailable: { label: 'Not reachable', tone: 'bad' },
-};
 
 /**
  * "Pause all" (ADR 0041, 0042): no new risk for the workspace's wallets, only cancels and closing
@@ -92,23 +91,109 @@ function PauseAll({
 }
 
 /** The day of the bots that trade real funds; the paper ones are only counted. Opens the Bots tab. */
-function BotsTile({ data, onBots }: Readonly<{ data: BotsResponse | undefined; onBots: () => void }>): JSX.Element {
-  const live = modeTotals(data?.bots ?? [], 'live');
-  const paper = modeTotals(data?.bots ?? [], 'paper');
-  const none = live.active + paper.active === 0;
+function BotsTile({ bots, onBots }: Readonly<{ bots: readonly BotView[]; onBots: () => void }>): JSX.Element {
+  const live = modeTotals(bots, 'live');
   return (
     <Stat
       label="Live bots, today"
       value={live.bots === 0 ? '—' : <Result value={String(live.today)} />}
-      hint={none ? 'No active bot' : `${String(live.active)} live · ${String(paper.active)} paper`}
+      hint={botCount(bots) || 'No live bot'}
       onClick={onBots}
     />
   );
 }
 
+function WalletRow({
+  wallet,
+  value,
+  bots,
+}: Readonly<{ wallet: ManagedWalletView; value: string; bots: string }>): JSX.Element {
+  return (
+    <li>
+      <Link href={agentHref(wallet.id)} className="flex items-center gap-3 py-3 hover:opacity-80">
+        <AgentAvatar seed={avatarSeed(wallet)} name={wallet.name} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <span className="truncate font-medium text-zinc-100">{wallet.name}</span>
+            {wallet.pausedAt ? <Badge tone="warn">Paused</Badge> : null}
+          </span>
+          <span className="block text-xs text-zinc-500">
+            {[goalLabel(wallet.goal), bots].filter(Boolean).join(' · ')}
+          </span>
+        </span>
+        <span className="shrink-0 font-semibold text-zinc-100 tabular-nums">{value}</span>
+      </Link>
+    </li>
+  );
+}
+
+function Wallets({
+  wallets,
+  values,
+  bots,
+  money,
+  canManage,
+  onWallets,
+}: Readonly<{
+  wallets: readonly ManagedWalletView[];
+  values: ReadonlyMap<string, string> | undefined;
+  /** Every bot of the workspace, the operator's trials included. */
+  bots: readonly BotView[];
+  money: Money;
+  canManage: boolean;
+  onWallets: () => void;
+}>): JSX.Element {
+  const active = wallets.filter((w) => w.state === 'active');
+  const pending = wallets.length - active.length;
+  const valueOf = (id: string): string => (values === undefined ? '…' : money.format(values.get(id) ?? '0'));
+  return (
+    <Card
+      title="Wallets"
+      description={pending === 0 ? undefined : `${String(pending)} waiting for its words to be confirmed.`}
+      actions={
+        <Button variant="secondary" className="px-3 py-1.5 text-xs" onClick={onWallets}>
+          {canManage ? 'Manage' : 'See all'}
+        </Button>
+      }
+    >
+      {active.length === 0 ? (
+        <p className="text-sm text-zinc-400">
+          {canManage ? 'No active wallet yet: create one or import one.' : 'No active wallet yet.'}
+        </p>
+      ) : (
+        <ul className="divide-y divide-zinc-800">
+          {active.map((wallet) => (
+            <WalletRow
+              key={wallet.id}
+              wallet={wallet}
+              value={valueOf(wallet.id)}
+              bots={botCount(activeBots(bots, wallet.id))}
+            />
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function LiveBots({ bots }: Readonly<{ bots: readonly BotView[] }>): JSX.Element | null {
+  const live = activeBots(bots).filter((b) => b.mode === 'live');
+  if (live.length === 0) return null;
+  return (
+    <section>
+      <SectionTitle title="Live bots" count={live.length} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        {live.map((bot) => (
+          <BotCard key={bot.id} bot={bot} lab={false} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /**
- * The Overview tab of Agents: the value of the managed wallets (outside the total of the home), the
- * platform's state and the wallets per goal with their value.
+ * The Overview tab of Agents, where the real money is: the value of the managed wallets (outside
+ * the total of the home), each wallet, the live bots and the latest movements, with "Pause all".
  */
 export function AgentsOverview({
   tenantId,
@@ -118,6 +203,7 @@ export function AgentsOverview({
   values,
   money,
   bots,
+  allBots,
   onBots,
   onWallets,
   onChanged,
@@ -130,53 +216,35 @@ export function AgentsOverview({
   /** USD per managed wallet; undefined while it loads. */
   values: ReadonlyMap<string, string> | undefined;
   money: Money;
-  /** Undefined while they load. */
-  bots: BotsResponse | undefined;
+  /** Those of the Bots tab, without the operator's trials. */
+  bots: readonly BotView[];
+  allBots: readonly BotView[];
   onBots: () => void;
   onWallets: () => void;
   onChanged: () => Promise<void>;
 }>): JSX.Element {
-  const active = wallets.filter((w) => w.state === 'active').length;
-  const pending = wallets.length - active;
-  const byGoal = goalCounts(wallets, values);
-  const platform = PLATFORM[status.signer];
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <SignerNotice signer={status.signer} />
       <PauseAll tenantId={tenantId} status={status} onChanged={onChanged} />
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <Stat
           label="Value"
           value={portfolio ? money.format(withVenues(portfolio)) : '…'}
           hint={portfolio ? <DayChange portfolio={portfolio} money={money} /> : null}
         />
-        <Stat label="Wallets" value={String(active)} hint={pending > 0 ? `${String(pending)} waiting` : 'Active'} />
-        <BotsTile data={bots} onBots={onBots} />
-        <Stat label="Platform" value={<Badge tone={platform.tone}>{platform.label}</Badge>} hint="Signer of the keys" />
+        <BotsTile bots={bots} onBots={onBots} />
       </div>
-      <Card title="Wallets by goal" description="A goal decides what a wallet's bots will be allowed to do.">
-        {byGoal.length === 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-zinc-400">No active wallet yet.</p>
-            <Button variant="secondary" onClick={onWallets}>
-              {status.canManage ? 'Create or import one' : 'See wallets'}
-            </Button>
-          </div>
-        ) : (
-          <ul className="divide-y divide-zinc-800">
-            {byGoal.map((g) => (
-              <li key={g.goal} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <span className="min-w-0 flex-1 text-zinc-200">
-                  {g.label} <span className="text-zinc-500">· {g.count}</span>
-                </span>
-                <span className="tabular-nums text-zinc-300">
-                  {g.valueUsd === null ? '…' : money.format(g.valueUsd)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <Wallets
+        wallets={wallets}
+        values={values}
+        bots={allBots}
+        money={money}
+        canManage={status.canManage}
+        onWallets={onWallets}
+      />
+      <LiveBots bots={bots} />
+      <AgentsLog tenantId={tenantId} wallets={wallets} portfolio={portfolio} onSettled={onChanged} />
     </div>
   );
 }

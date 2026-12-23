@@ -6,14 +6,17 @@ import type {
   PortfolioResponse,
   WithdrawalAddressView,
 } from '@defigents/api-contract';
-import { useCallback, useEffect, useRef, type JSX } from 'react';
-import { Alert, Badge, Card, SectionTitle } from '@/components/ui.tsx';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import { Alert, Badge, Card, SectionTitle, ShowMore } from '@/components/ui.tsx';
 import { destinationLabel, feeCoin, fromBaseUnits, operationStatus } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
 import { explorerTxUrl } from '@/lib/explorers.ts';
 import { formatDateTime, shortAddress } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+
+/** Shown before asking for the others. */
+const LATEST = 5;
 
 /** While an operation can still change, the log reads again this often. */
 const POLL_MS = 5000;
@@ -26,7 +29,7 @@ const VENUE_USDC = { symbol: 'USDC', decimals: 6 };
 
 function amountText(operation: AgentOperationView, assets: AssetInfo): string {
   const info = assets.get(operation.asset) ?? (operation.kind === 'transfer' ? undefined : VENUE_USDC);
-  const symbol = info?.symbol ?? operation.asset.split('/')[1] ?? operation.asset;
+  const symbol = info?.symbol ?? shortAddress(operation.asset.split(/[/:]/).at(-1) ?? operation.asset);
   if (operation.amount === null) return symbol;
   if (info?.decimals === null || info?.decimals === undefined) return `${operation.amount} base units of ${symbol}`;
   return `${fromBaseUnits(operation.amount, info.decimals)} ${symbol}`;
@@ -91,9 +94,36 @@ function OperationRow({
   );
 }
 
+/** The operations, newest first: the latest ones, the others on request. */
+function OperationList({
+  operations,
+  ...row
+}: Readonly<
+  { operations: readonly AgentOperationView[] } & Omit<Parameters<typeof OperationRow>[0], 'operation'>
+>): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const shown = open ? operations : operations.slice(0, LATEST);
+  return (
+    <>
+      <ul className="divide-y divide-zinc-800">
+        {shown.map((o) => (
+          <OperationRow key={o.id} operation={o} {...row} />
+        ))}
+      </ul>
+      <ShowMore
+        hidden={operations.length - shown.length}
+        open={open}
+        onToggle={() => {
+          setOpen(!open);
+        }}
+      />
+    </>
+  );
+}
+
 /**
- * The Log tab of Agents: every send of the workspace (or of one wallet, on its page), newest first,
- * with its outcome and its transaction. Reads again while one is on its way.
+ * What the managed wallets sent (or one of them, on its page), newest first, with its outcome and
+ * its transaction. Reads again while one is on its way.
  */
 export function AgentsLog({
   tenantId,
@@ -139,29 +169,24 @@ export function AgentsLog({
   return (
     <Frame>
       <SectionTitle
-        title={walletId === undefined ? 'Log' : 'Sends'}
+        title={walletId === undefined ? 'Latest movements' : 'Sends'}
         count={operations?.length}
         hint={
           walletId === undefined
-            ? 'Everything the managed wallets sent, with its transaction.'
+            ? 'What the managed wallets sent, with its transaction.'
             : 'What this wallet sent from here, with its transaction.'
         }
       />
       {operations === undefined ? <p className="py-6 text-center text-sm text-zinc-500">Loading…</p> : null}
       {operations?.length === 0 ? <p className="py-6 text-center text-sm text-zinc-500">Nothing sent yet.</p> : null}
       {operations && operations.length > 0 ? (
-        <ul className="divide-y divide-zinc-800">
-          {operations.map((o) => (
-            <OperationRow
-              key={o.id}
-              operation={o}
-              wallets={wallets}
-              book={book.data?.addresses ?? []}
-              assets={assets}
-              chainNames={chainNames}
-            />
-          ))}
-        </ul>
+        <OperationList
+          operations={operations}
+          wallets={wallets}
+          book={book.data?.addresses ?? []}
+          assets={assets}
+          chainNames={chainNames}
+        />
       ) : null}
     </Frame>
   );

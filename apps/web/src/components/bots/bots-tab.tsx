@@ -1,7 +1,6 @@
 'use client';
 
 import type { BotMode, BotsResponse, BotView, CatalogStrategy } from '@defigents/api-contract';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useState, type JSX } from 'react';
 import { Alert, Button, Card, SectionTitle, Stat, Toggle } from '@/components/ui.tsx';
@@ -13,7 +12,6 @@ import { startChoice, strategyKey, type StartChoice } from '@/lib/strategies.ts'
 import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
 import { BotCard } from './bot-card.tsx';
 import { CatalogCard } from './catalog-card.tsx';
-import { WIDE } from './choices.tsx';
 import { Result, signedUsd } from './parts.tsx';
 import { StartSheet } from './start-form.tsx';
 
@@ -113,35 +111,20 @@ function NothingPublished({ onWallets }: Readonly<{ onWallets: () => void }>): J
   );
 }
 
-type Preview = 'operator' | 'users';
-
-/** Told only to the operator, whose workspaces also list the strategies still on trial. */
-function PreviewNotice({
-  value,
-  onChange,
-}: Readonly<{ value: Preview; onChange: (value: Preview) => void }>): JSX.Element {
+/** Told only to the operator: where the strategies and bots that do not show here are. */
+function TrialsNote({ onLab }: Readonly<{ onLab: () => void }>): JSX.Element {
   return (
     <Alert tone="info">
-      <p>
-        Only you see this. Strategies not published yet show here so you can try them as users will.{' '}
-        <Link href="/agents/lab" className="font-medium underline">
-          Open the Lab
-        </Link>
-      </p>
-      <Toggle
-        label="Catalog shown"
-        options={[
-          { value: 'operator' as const, label: 'Preview' },
-          { value: 'users' as const, label: 'As users see it' },
-        ]}
-        value={value}
-        onChange={onChange}
-        className={`mt-3 ${WIDE}`}
-      />
+      Only you see this note. Strategies and bots on trial are in the{' '}
+      <button type="button" onClick={onLab} className="font-medium underline">
+        Lab
+      </button>
+      ; the rest of this page is what users see.
     </Alert>
   );
 }
 
+/** The strategies published, or what they go through before they are. */
 function Catalog({
   strategies,
   canManage,
@@ -153,53 +136,50 @@ function Catalog({
   onStart: (choice: StartChoice) => void;
   onWallets: () => void;
 }>): JSX.Element {
-  const { me } = useSession();
-  const [preview, setPreview] = useState<Preview>('operator');
   const published = strategies.filter((s) => s.stage === 'published');
-  const trying = me.operator && published.length < strategies.length;
-  const listed = trying && preview === 'operator' ? strategies : published;
+  if (published.length === 0) return <NothingPublished onWallets={onWallets} />;
   return (
-    <div className="space-y-4">
-      {trying ? <PreviewNotice value={preview} onChange={setPreview} /> : null}
-      {listed.length === 0 ? (
-        <NothingPublished onWallets={onWallets} />
-      ) : (
-        <section>
-          <SectionTitle title="Strategies" />
-          <div className="grid gap-3 sm:grid-cols-2">
-            {listed.map((strategy) => {
-              const key = strategyKey(strategy);
-              const start = (): void => {
-                onStart({ strategy: key });
-              };
-              return <CatalogCard key={key} strategy={strategy} onStart={canManage ? start : null} />;
-            })}
-          </div>
-        </section>
-      )}
-    </div>
+    <section>
+      <SectionTitle title="Strategies" />
+      <div className="grid gap-3 sm:grid-cols-2">
+        {published.map((strategy) => {
+          const key = strategyKey(strategy);
+          const start = (): void => {
+            onStart({ strategy: key });
+          };
+          return <CatalogCard key={key} strategy={strategy} onStart={canManage ? start : null} />;
+        })}
+      </div>
+    </section>
   );
 }
 
 /**
  * The Bots tab of Agents (4-9): the workspace's bots with their day, and the catalog of strategies
- * to start one from. A bot that moves to a newer version comes here with the form asked for in the
+ * to start one from. The operator's trials are not here but in the Lab. A bot that moves to a newer version comes here with the form asked for in the
  * address (`switchHref`).
  */
 export function BotsTab({
   tenantId,
   canManage,
   bots,
+  shown,
   onWallets,
+  onLab,
 }: Readonly<{
   tenantId: string;
   canManage: boolean;
   /** Read by the page: the Overview shows them too. */
   bots: ApiData<BotsResponse | undefined>;
+  /** Those of this tab: all of them, for the operator without the trials. */
+  shown: readonly BotView[];
   onWallets: () => void;
+  /** Opens the Lab, a tab only the operator has. */
+  onLab: () => void;
 }>): JSX.Element {
   const load = useCallback(() => api.strategies(tenantId), [tenantId]);
   const catalog = useApiData(load, cacheKey('strategies', tenantId));
+  const { me } = useSession();
   const params = useSearchParams();
   const [starting, setStarting] = useState<StartChoice | null>(() => (canManage ? startChoice(params) : null));
   const close = useCallback(() => {
@@ -211,7 +191,8 @@ export function BotsTab({
   return (
     <div className="space-y-6">
       {failure === undefined ? null : <Alert tone="error">{errorMessage(failure)}</Alert>}
-      {bots.data === undefined ? null : <YourBots bots={bots.data.bots} />}
+      {me.operator ? <TrialsNote onLab={onLab} /> : null}
+      <YourBots bots={shown} />
       {catalog.data === undefined ? null : (
         <Catalog
           strategies={catalog.data.strategies}

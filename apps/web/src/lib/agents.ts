@@ -1,4 +1,4 @@
-import type { ManagedWalletView, PortfolioResponse, WalletGoal, WalletSummary } from '@defigents/api-contract';
+import type { PortfolioResponse, WalletGoal, WalletSummary } from '@defigents/api-contract';
 
 /** What a managed wallet is for (ADR 0040): it decides what its bots may do once they exist. */
 export const GOALS: readonly { value: WalletGoal; label: string; hint: string }[] = [
@@ -27,25 +27,6 @@ export function pickPositions(words: number, random: () => number = Math.random)
   let second = 1 + Math.floor(random() * (words - 1));
   if (second >= first) second += 1;
   return [first, second].sort((a, b) => a - b);
-}
-
-/**
- * Active wallets per goal, in the order of `GOALS`, without the empty ones; with `values` (USD per
- * managed wallet, see `managedValues`) their value too, null while unknown.
- */
-export function goalCounts(
-  wallets: readonly ManagedWalletView[],
-  values?: ReadonlyMap<string, string>,
-): { goal: WalletGoal; label: string; count: number; valueUsd: string | null }[] {
-  return GOALS.map((g) => {
-    const inGoal = wallets.filter((w) => w.state === 'active' && w.goal === g.value);
-    return {
-      goal: g.value,
-      label: g.label,
-      count: inGoal.length,
-      valueUsd: values ? sumDecimals(inGoal.map((w) => values.get(w.id) ?? '0')) : null,
-    };
-  }).filter((g) => g.count > 0);
 }
 
 /** A decimal string as an integer of `scale` decimals. */

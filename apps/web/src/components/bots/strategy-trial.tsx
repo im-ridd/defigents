@@ -8,10 +8,12 @@ import type {
   StrategyRunResult,
   StrategyStage,
 } from '@defigents/api-contract';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useState, type JSX } from 'react';
 import { Alert, Button, Card, cn, Fold } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
+import { strategyHref } from '@/lib/catalog.ts';
 import { formatAgo, formatDate } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { signedPercent, tone } from '@/lib/pnl.ts';
@@ -260,6 +262,11 @@ function Detail({
           <Runs label="All your live bots" run={results.live} />
         </div>
         {next === null ? null : <NextStep next={next} />}
+        {strategy.stage === 'retired' ? null : (
+          <Link href={strategyHref(strategy)} className="inline-flex text-sm text-emerald-400 hover:underline">
+            See its page as users would
+          </Link>
+        )}
         <StrategyActions strategy={strategy} onChanged={onChanged} />
       </Fold>
     </>

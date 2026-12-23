@@ -1,9 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useState, type JSX, type ReactNode } from 'react';
+import { useCallback, useContext, useState, type JSX, type ReactNode } from 'react';
+import { SectionShown } from '@/components/section-shown.ts';
 import { Sheet } from '@/components/sheet.tsx';
-import { Alert, Button, Fold, Page, SectionTitle } from '@/components/ui.tsx';
+import { Alert, Button, Fold, SectionTitle } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { fundingTrialHref, fundingTrialOf, ordersTrial, strategyTrial, type Trial } from '@/lib/trials.ts';
@@ -36,7 +37,7 @@ const running = (trials: readonly Trial[] | null): readonly Trial[] | null =>
   trials?.filter((t) => !t.finished) ?? null;
 
 /**
- * The Lab: everything the platform's own account is trying out before any real money (ADR 0044,
+ * The Lab tab of Agents: everything the platform's own account is trying out before any real money (ADR 0044,
  * 0045), in one list told in one way. Each trial opens its page, with its bots and its figures.
  */
 export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
@@ -55,7 +56,7 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
     () => Promise.all([reloadBots(), reloadStrategies(), reloadFunding(), reloadOrders()]),
     [reloadBots, reloadStrategies, reloadFunding, reloadOrders],
   );
-  usePoll(reload, POLL_MS, true);
+  usePoll(reload, POLL_MS, useContext(SectionShown));
   const failure = [bots, strategies, funding, orders].find((d) => d.error !== undefined)?.error;
   const botList = bots.data?.bots;
   const strategyTrials =
@@ -71,11 +72,10 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
         ];
   const finished = [...(strategyTrials ?? []), ...(fundingTrials ?? [])].filter((t) => t.finished);
   return (
-    <Page
-      title="Lab"
-      width="wide"
-      description="What we are trying out before using real money, and how far each trial is from an answer. Only you see it."
-    >
+    <div className="space-y-6">
+      <p className="text-sm text-zinc-400">
+        What we are trying out before using real money, and how far each trial is from an answer. Only you see it.
+      </p>
       {failure === undefined ? null : <Alert tone="error">{errorMessage(failure)}</Alert>}
       <Group
         title="Strategies"
@@ -120,6 +120,6 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
           />
         )}
       </Sheet>
-    </Page>
+    </div>
   );
 }

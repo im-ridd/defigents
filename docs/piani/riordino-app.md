@@ -1,6 +1,6 @@
 # Riordino dell'app — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-23. Passo 1 sviluppato lo stesso giorno.
+- **Stato:** confermato dall'utente il 2026-12-23. Passi 1 e 2 sviluppati lo stesso giorno.
 - **Perché:** molte funzioni sono arrivate insieme (Agents, bot, wallet gestiti, prove di funding) e l'app mescola ciò che
   usa fondi veri con ciò che è ancora in prova.
 - **Regola:** i soldi veri stanno in **Overview, Wallets e Bots**; tutto ciò che è in prova sta nel **Lab**.
@@ -13,10 +13,14 @@
      quanto manca per decidere.
    - Ogni pagina risponde a quattro domande: cosa stiamo verificando, com'è andata finora, cosa manca, cosa si decide dopo.
      Bot fermi, backtest, stato della strategia e dettagli tecnici restano sotto, chiusi.
-   - Pagine: `/agents/lab`, `/agents/lab/strategy?id=…&v=…`, `/agents/lab/funding?id=…`, `/agents/lab/orders`.
-2. **Agents.** Da cinque schede a tre: **Overview** (valore, wallet, bot live, ultimi movimenti, pausa), **Wallets** (wallet
+   - Pagine: `/agents?tab=lab` (l'elenco), `/agents/lab/strategy?id=…&v=…`, `/agents/lab/funding?id=…`, `/agents/lab/orders`.
+2. **Agents.** ✅ Sviluppato il 2026-12-23. Da cinque schede a tre: **Overview** (valore, wallet, bot live, ultimi movimenti, pausa), **Wallets** (wallet
    con i bot che li usano e indirizzi di prelievo), **Bots** (bot e strategie pubblicate). **Lab** è la quarta, solo per
    l'operatore. La pagina di un wallet mostra i suoi bot.
+   - Le vecchie schede Log e Security portano a Overview e Wallets; `/agents/lab` porta alla scheda Lab, che esce dal menu
+     dell'account.
+   - I bot in prova dell'operatore (in paper, su strategie non pubblicate) si vedono nel Lab e sul loro wallet, non in Bots.
+     L'anteprima del catalogo di prima si apre dalla pagina di ogni strategia nel Lab ("See its page as users would").
 3. **Menu dell'account.** Il registro delle attività entra in Security; gli avvisi Telegram hanno una voce propria; i wallet
    in sola lettura si distinguono da quelli gestiti.
 4. **Resto dell'app.** Solo ritocchi, per esempio meno schede in Earn; prima si mostrano le schermate all'utente.

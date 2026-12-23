@@ -33,6 +33,7 @@ import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
 import { useReloadSoon } from '@/lib/use-poll.ts';
 import { perpNote, perpProfitUsd, perpValue, walletTotal } from '@/lib/wallet-value.ts';
 import { PerpSection } from './hyperliquid.tsx';
+import { WalletBots } from '@/components/bots/wallet-bots.tsx';
 import { AgentsLog } from './log.tsx';
 import {
   ActionButton,
@@ -745,7 +746,7 @@ function useHistoryAfterCloses(
  * its two accounts (3-10d), Spot and Perp, which pick the section under them, and the wallet's menu
  * (pause, edit, export, delete). Spot: Send, Receive and Swap, then in tabs what it holds, its transactions on
  * chain, what was sent and swapped from here. Perp: its Hyperliquid account. The section chosen is
- * kept, both stay mounted once opened; the value over time comes last.
+ * kept, both stay mounted once opened; then the bots that use the wallet, and its value over time.
  */
 export function AgentWallet({
   tenantId,
@@ -875,6 +876,7 @@ export function AgentWallet({
           />
         </KeptSection>
       )}
+      <WalletBots tenantId={tenantId} walletId={wallet.id} />
       <ValueCard tenantId={tenantId} walletId={wallet.id} money={money} />
       <OpenSheets
         open={open}

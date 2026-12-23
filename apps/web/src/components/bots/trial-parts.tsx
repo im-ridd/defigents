@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
 import { Alert, Badge, Card, cn } from '@/components/ui.tsx';
 import { signedPercent, tone } from '@/lib/pnl.ts';
-import { progressShare, progressText, type Goal, type Trial } from '@/lib/trials.ts';
+import { LAB_HREF, progressShare, progressText, type Goal, type Trial } from '@/lib/trials.ts';
 
 function ProgressBar({ share }: Readonly<{ share: number }>): JSX.Element {
   return (
@@ -115,7 +115,7 @@ export function TrialPage({
 }>): JSX.Element {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <Link href="/agents/lab" className="inline-flex text-sm text-zinc-400 hover:text-zinc-100">
+      <Link href={LAB_HREF} className="inline-flex text-sm text-zinc-400 hover:text-zinc-100">
         ← Lab
       </Link>
       {failure === null ? null : <Alert tone="error">{failure}</Alert>}

@@ -1,10 +1,9 @@
-import type { ManagedWalletView, PortfolioResponse, WalletSummary } from '@defigents/api-contract';
+import type { PortfolioResponse, WalletSummary } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import {
   backupFileName,
   backupText,
   dayChangeUsd,
-  goalCounts,
   goalLabel,
   minutesLeft,
   passphraseProblem,
@@ -15,22 +14,6 @@ import {
   readWalletsOf,
   sumDecimals,
 } from './agents.ts';
-
-function wallet(goal: ManagedWalletView['goal'], state: ManagedWalletView['state']): ManagedWalletView {
-  return {
-    id: crypto.randomUUID(),
-    name: 'w',
-    goal,
-    origin: 'created',
-    state,
-    evmAddress: null,
-    solanaAddress: null,
-    createdAt: '2026-12-11T10:00:00.000Z',
-    confirmedAt: null,
-    lastExportedAt: null,
-    pausedAt: null,
-  };
-}
 
 describe('agents helpers', () => {
   it('splits a phrase into its words, whatever the spacing', () => {
@@ -51,9 +34,7 @@ describe('agents helpers', () => {
     }
   });
 
-  it('counts the active wallets per goal only', () => {
-    const counts = goalCounts([wallet('trading', 'active'), wallet('trading', 'active'), wallet('funding', 'pending')]);
-    expect(counts).toEqual([{ goal: 'trading', label: 'Trading', count: 2, valueUsd: null }]);
+  it('names a goal', () => {
     expect(goalLabel('airdrops')).toBe('Airdrops');
   });
 
@@ -108,9 +89,7 @@ describe('values of the wallets of Agents (1b)', () => {
     expect(sumDecimals(['99999999999999999999.99', '0.01'])).toBe('100000000000000000000');
   });
 
-  it('values each managed wallet and each goal from its read wallets', () => {
-    const trading = { ...wallet('trading', 'active'), id: 'm1' };
-    const airdrops = { ...wallet('airdrops', 'active'), id: 'm2' };
+  it('values each managed wallet from its read wallets', () => {
     const wallets = [readWallet('a', 'm1'), readWallet('b', 'm1'), readWallet('c', null), readWallet('d', 'm2')];
     expect([...readWalletsOf(wallets).keys()]).toEqual(['m1', 'm2']);
     const byWallet: PortfolioResponse['byWallet'] = [
@@ -129,10 +108,6 @@ describe('values of the wallets of Agents (1b)', () => {
         ['m2', '0'],
       ]),
     );
-    expect(goalCounts([trading, airdrops], values).map((g) => [g.goal, g.valueUsd])).toEqual([
-      ['trading', '35.25'],
-      ['airdrops', '0'],
-    ]);
   });
 
   it('sums the 24h change of the coins that have one', () => {

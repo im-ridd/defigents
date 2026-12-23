@@ -208,6 +208,9 @@ export function strategyTrial(strategy: OperatorStrategy, bots: readonly BotView
   };
 }
 
+/** The list of the trials: a tab of Agents, for the operator only. */
+export const LAB_HREF = '/agents?tab=lab';
+
 export const fundingTrialHref = (id: string): string => `/agents/lab/funding?id=${id}`;
 
 const FUNDING_NAME = { income: 'Funding for income', points: 'Funding for points' } as const;

@@ -10,6 +10,7 @@ import { api } from '@/lib/api.ts';
 import { exitPrice } from '@/lib/bots.ts';
 import { formatAgo, formatAmount, formatDateTime, formatPrice, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
+import { LAB_HREF } from '@/lib/trials.ts';
 import { strategyTrialHref } from '@/lib/strategies.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
@@ -167,7 +168,7 @@ function tradesNote({ trades }: BotDetailResponse): string | undefined {
 
 /** Back to the trial of the bot's strategy, or to the Lab while the bot loads. */
 const labHref = (bot: BotView | undefined): string =>
-  bot === undefined ? '/agents/lab' : strategyTrialHref({ id: bot.strategy, version: bot.version });
+  bot === undefined ? LAB_HREF : strategyTrialHref({ id: bot.strategy, version: bot.version });
 
 /** One bot: its chart with the prices it waits for, its result, its trades and what it did. */
 export function BotPage({

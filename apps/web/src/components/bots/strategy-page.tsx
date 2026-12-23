@@ -22,7 +22,7 @@ import { formatDate } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { signedPercent, tone } from '@/lib/pnl.ts';
 import { percent, ratio } from '@/lib/ratios.ts';
-import { strategyKey } from '@/lib/strategies.ts';
+import { strategyKey, strategyTrialHref } from '@/lib/strategies.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { CatalogBadges } from './catalog-card.tsx';
 import { WIDE } from './choices.tsx';
@@ -105,6 +105,12 @@ function HowItTrades({ strategy }: Readonly<{ strategy: CatalogStrategy }>): JSX
   );
 }
 
+/** The Bots tab, or the trial in the Lab the operator came from while it is not published. */
+function backOf(strategy: CatalogStrategy | undefined): { href: string; label: string } {
+  if (strategy === undefined || strategy.stage === 'published') return { href: '/agents?tab=bots', label: 'Bots' };
+  return { href: strategyTrialHref(strategy), label: 'Lab' };
+}
+
 function versionLine({ version, publishedAt }: CatalogStrategy): string {
   return publishedAt === null
     ? `Version ${String(version)}`
@@ -158,7 +164,7 @@ function Detail({ tenantId, strategy }: Readonly<{ tenantId: string; strategy: C
           bots.reload().catch(() => undefined);
         }}
         onStarted={() => {
-          router.push('/agents?tab=bots');
+          router.push(backOf(strategy).href);
         }}
       />
     </>
@@ -173,10 +179,11 @@ export function StrategyPage({
   const load = useCallback(() => api.strategies(tenantId), [tenantId]);
   const { data, error } = useApiData(load, cacheKey('strategies', tenantId));
   const strategy = data?.strategies.find((s) => strategyKey(s) === key);
+  const back = backOf(strategy);
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <Link href="/agents?tab=bots" className="inline-flex text-sm text-zinc-400 hover:text-zinc-100">
-        ← Bots
+      <Link href={back.href} className="inline-flex text-sm text-zinc-400 hover:text-zinc-100">
+        ← {back.label}
       </Link>
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
       {strategy === undefined ? null : <Detail tenantId={tenantId} strategy={strategy} />}

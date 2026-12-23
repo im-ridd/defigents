@@ -1,4 +1,11 @@
-import type { BotMode, BotPlannedEntry, BotPositionView, BotTradeView, BotView } from '@defigents/api-contract';
+import type {
+  BotMode,
+  BotPlannedEntry,
+  BotPositionView,
+  BotsResponse,
+  BotTradeView,
+  BotView,
+} from '@defigents/api-contract';
 import type { ChartLevel } from './price-chart.ts';
 
 /** What the pages show of the bots: totals, the prices they wait for, the lines and marks of their chart. */
@@ -22,6 +29,31 @@ export function modeTotals(bots: readonly BotView[], mode: BotMode): ModeTotals 
     today: own.reduce((sum, b) => sum + Number(b.today ?? 0), 0),
     total: own.reduce((sum, b) => sum + Number(b.result ?? 0), 0),
   };
+}
+
+/** Those not stopped, of one wallet when given; the ones with real funds first. */
+export function activeBots(bots: readonly BotView[], walletId?: string): BotView[] {
+  const active = bots.filter((b) => b.status !== 'stopped' && (walletId === undefined || b.walletId === walletId));
+  return [...active.filter((b) => b.mode === 'live'), ...active.filter((b) => b.mode === 'paper')];
+}
+
+/** "1 live bot · 3 paper bots": those not stopped; empty without any. */
+export function botCount(bots: readonly BotView[]): string {
+  return (['live', 'paper'] as const)
+    .flatMap((mode) => {
+      const { active } = modeTotals(bots, mode);
+      return active === 0 ? [] : [`${String(active)} ${mode} ${active === 1 ? 'bot' : 'bots'}`];
+    })
+    .join(' · ');
+}
+
+/**
+ * Whether one of the operator's bots is a trial: simulated money on a strategy nobody else may use.
+ * Trials show in the Lab only; anyone else's bots never are, whatever became of their strategy.
+ */
+export function onTrial(bot: BotView, strategies: BotsResponse['strategies']): boolean {
+  const strategy = strategies.find((s) => s.id === bot.strategy && s.version === bot.version);
+  return bot.mode === 'paper' && strategy?.stage !== 'published';
 }
 
 /** Before the end the user is told to renew the mandate this long, as the engine's alerts do. */
