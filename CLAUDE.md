@@ -1,7 +1,7 @@
 # CLAUDE.md — convenzioni del progetto DeFiGents
 
 Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQube, verifica). Riferimenti:
-[brief](docs/PROJECT_BRIEF.md) · [ADR](docs/adr/README.md) · [ricerca fornitori](docs/research/01-provider-dati-ed-esecuzione.md) · **piano della fase in corso: [docs/piani/fase-1.md](docs/piani/fase-1.md)**.
+[brief](docs/PROJECT_BRIEF.md) · [ADR](docs/adr/README.md) · [ricerca fornitori](docs/research/01-provider-dati-ed-esecuzione.md) · **stato, fase in corso e prossimi passi: [docs/STATO.md](docs/STATO.md)**.
 
 ## Lingua
 - Codice, nomi, commenti e messaggi di commit: **inglese**.
@@ -18,10 +18,10 @@ Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQub
 - `pnpm setup-link` — link monouso di primo accesso (usa la connessione owner).
 
 ## Struttura
-- `apps/` — servizi (web, api, worker, signer). `packages/` — librerie condivise. `packages/core` e `packages/strategies` (indicatori e strategie di Agents, ADR 0044) non dipendono da I/O, rete o UI: ESLint vieta gli import `node:` fuori dai test.
+- `apps/` — servizi (web, api, worker, signer, engine: il motore di ordini e bot di Agents). `packages/` — librerie condivise. `packages/core` e `packages/strategies` (indicatori e strategie di Agents, ADR 0044) non dipendono da I/O, rete o UI: ESLint vieta gli import `node:` fuori dai test.
 - `tools/` — strumenti fuori dal workspace e dalla CI (es. `tools/talib-reference`, valori di riferimento degli indicatori calcolati con TA-Lib in Docker).
 - `spikes/` — prototipi usa e getta, **fuori dal workspace** e fuori dalle regole di qualità. Non importare mai codice da lì: si riscrive pulito.
-- Un pacchetto per famiglia di chain e per gruppo di adapter, così ogni servizio importa solo ciò che usa (il signer deve restare minimo): `providers` (registro, router, contract test), `evm` (catalogo + RPC), `solana`, `graphene` (Steem/Hive), `bitcoin` (anche Dogecoin), `tron`, `ton`, `cosmos` (Cosmos Hub, THORChain), `kaspa`, `secrets` (sealed box delle chiavi exchange), `exchanges` (adapter in sola lettura degli exchange), `adapters-portfolio`, `adapters-prices`, `adapters-market` (contesto di mercato pubblico), `adapters-alerts` (canali degli avvisi: bot Telegram), `adapters-swaps` (route degli swap: Jupiter, KyberSwap, Velora). Le scelte concrete dei fornitori stanno solo in `apps/worker/src/services.ts`.
+- Un pacchetto per famiglia di chain e per gruppo di adapter, così ogni servizio importa solo ciò che usa (il signer deve restare minimo): `providers` (registro, router, contract test), `evm` (catalogo + RPC), `solana`, `graphene` (Steem/Hive), `bitcoin` (anche Dogecoin), `tron`, `ton`, `cosmos` (Cosmos Hub, THORChain), `kaspa`, `secrets` (sealed box delle chiavi exchange), `exchanges` (adapter in sola lettura degli exchange), `adapters-portfolio`, `adapters-prices`, `adapters-market` (contesto di mercato pubblico), `adapters-alerts` (canali degli avvisi: bot Telegram), `adapters-swaps` (route degli swap: Jupiter, KyberSwap, Velora), `hyperliquid` (conti, mercati, candele e ordini dei perp). Le scelte concrete dei fornitori stanno solo in `apps/worker/src/services.ts`.
 
 ## Regole di architettura
 - **Capacità, non fornitori** (ADR 0002): il codice chiede una capacità a un registro; ogni fornitore è un adapter con contract test. Mai chiamare un'API esterna fuori dal suo adapter.
@@ -57,6 +57,8 @@ Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQub
 - Ogni scelta architetturale importante → ADR in `docs/adr/` (template: contesto, decisione, alternative, conseguenze, quando rivederla).
 - Se una richiesta o una scelta del brief sembra sbagliata o rischiosa, dirlo e proporre un'alternativa.
 - Test per ogni adapter con fixture registrate, mai chiamate live in CI: ogni adapter passa la suite di `@defigents/providers/testing` per la sua capacità. Le fixture si registrano con `pnpm --filter <pacchetto> record-fixtures`, solo su indirizzi pubblici noti; dopo la registrazione verificare che nessuna chiave sia finita nei file.
+- Strategie di Agents (ADR 0044): da `paper` in poi la definizione di una versione è congelata; ogni modifica è una versione
+  nuova che riparte da `draft`. Avvii live, passaggi di stato, stop e pubblicazione li fa solo l'utente dall'app.
 - Schede degli airdrop (analisi di un candidato del radar, scrittura e caricamento come bozza): seguire la skill
   `.claude/skills/airdrop-card`.
 - A fine fase: `pnpm check` verde, README aggiornato, riepilogo di cosa è fatto, cosa resta e cosa non si è potuto verificare.

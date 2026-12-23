@@ -79,6 +79,9 @@ function botDataOf(config: EngineConfig, api: HyperliquidApi, database: Database
     onError: (what, error) => {
       log.warn('bot market data', { what, error: errorText(error) });
     },
+    onMissing: ({ market, interval, count, first }) => {
+      log.warn('bot candles missing', { market, interval, count, first: first.toISOString() });
+    },
   });
 }
 

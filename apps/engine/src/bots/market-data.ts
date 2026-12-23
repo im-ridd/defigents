@@ -37,6 +37,12 @@ export interface CandleHistory {
   candles(market: AssetId, interval: MarketCandleInterval, from: Date, to: Date): Promise<BacktestCandle[]>;
 }
 
+/** Candles that should be in a series and are not: how many, and the start of the first. */
+export interface MissingCandles extends FeedSeries {
+  readonly count: number;
+  readonly first: Date;
+}
+
 export interface MarketDataOptions {
   readonly history: CandleHistory;
   /** The venue's candles: what closed since the stored history. */
@@ -44,6 +50,8 @@ export interface MarketDataOptions {
   readonly funding: FundingHistoryProvider;
   readonly now: () => number;
   readonly onError?: (what: string, error: unknown) => void;
+  /** A series has a hole: its indicators go on without those candles. */
+  readonly onMissing?: (missing: MissingCandles) => void;
 }
 
 interface Series {
@@ -102,15 +110,21 @@ export class BotMarketData {
     await load;
   }
 
-  /** The stored history, then the venue's candles since; from then on the feed brings each close. */
+  /**
+   * The stored history, then the venue's candles since; from then on the feed brings each close. A
+   * series read again for a longer warm-up keeps the candles it had: the feed never brings them
+   * twice, and the stored history may still be behind them.
+   */
   async #load(market: AssetId, interval: MarketCandleInterval, bars: number): Promise<void> {
     const step = MARKET_CANDLE_MS[interval];
     const lastClosed = Math.floor(this.#options.now() / step) * step - step;
     const from = lastClosed - (bars - 1) * step;
     const stored = await this.#options.history.candles(market, interval, new Date(from), new Date(lastClosed));
-    const series: Series = { candles: stored, keep: bars };
-    this.#series.set(keyOf(market, interval), series);
-    const newest = stored.at(-1)?.start.getTime() ?? from - step;
+    // Read only now: a poll may have added a candle while the history was being read.
+    const candles = merged(stored, this.#series.get(keyOf(market, interval))?.candles ?? []);
+    this.#series.set(keyOf(market, interval), { candles, keep: bars });
+    this.#tellMissing({ market, interval }, candles);
+    const newest = candles.at(-1)?.start.getTime() ?? from - step;
     this.#feed.watch({ market, interval }, new Date(newest));
     await this.poll();
   }
@@ -130,16 +144,23 @@ export class BotMarketData {
     for (const batch of read) {
       const series = this.#series.get(keyOf(batch.market, batch.interval));
       if (series === undefined) continue;
-      const last = series.candles.at(-1)?.start.getTime() ?? Number.NEGATIVE_INFINITY;
+      const newest = series.candles.at(-1);
+      const last = newest?.start.getTime() ?? Number.NEGATIVE_INFINITY;
       const fresh = batch.candles
         .filter((c) => c.start.getTime() > last)
         .map((c): BacktestCandle => ({ ...c, source: 'hyperliquid' }));
+      this.#tellMissing(batch, newest === undefined ? fresh : [newest, ...fresh]);
       series.candles.push(...fresh);
       const extra = series.candles.length - (series.keep + KEEP_EXTRA);
       if (extra > 0) series.candles.splice(0, extra);
       if (batch.interval === '1d') this.#regimes.delete(batch.market);
     }
     return read.map(({ market, interval }) => ({ market, interval }));
+  }
+
+  #tellMissing({ market, interval }: FeedSeries, candles: readonly BacktestCandle[]): void {
+    const missing = missingIn(candles, MARKET_CANDLE_MS[interval]);
+    if (missing !== null) this.#options.onMissing?.({ market, interval, ...missing });
   }
 
   /** When the feed reads next (ms), or null. */
@@ -205,6 +226,28 @@ export class BotMarketData {
     for (const hour of cache.rates.keys()) if (hour < now - 3 * FUNDING_HOURS * HOUR) cache.rates.delete(hour);
     return cache.rates;
   }
+}
+
+/** The candles of both, one per start, oldest first; the stored one where both have it. */
+function merged(stored: readonly BacktestCandle[], kept: readonly BacktestCandle[]): BacktestCandle[] {
+  const byStart = new Map([...kept, ...stored].map((c) => [c.start.getTime(), c]));
+  return [...byStart.values()].sort((a, b) => a.start.getTime() - b.start.getTime());
+}
+
+/** The holes between candles in order: how many are missing and where the first is; null for none. */
+function missingIn(candles: readonly BacktestCandle[], step: number): { count: number; first: Date } | null {
+  let count = 0;
+  let first: Date | null = null;
+  let last: number | null = null;
+  for (const { start } of candles) {
+    const at = start.getTime();
+    if (last !== null && at > last + step) {
+      count += (at - last) / step - 1;
+      first ??= new Date(last + step);
+    }
+    last = at;
+  }
+  return first === null ? null : { count, first };
 }
 
 function hasAll(rates: ReadonlyMap<number, DecimalString>, from: number, to: number): boolean {

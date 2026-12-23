@@ -11,6 +11,7 @@ import {
 } from '@defigents/db';
 import { and, asc, eq, lt, sql } from 'drizzle-orm';
 import { WalletExistsError } from '../errors.ts';
+import { refuseWalletWithBots } from './live-bot-rules.ts';
 import type { SignerAddresses } from './signer-client.ts';
 
 const { agentsActivations, managedWallets, tenants, wallets } = schema;
@@ -227,10 +228,12 @@ export class AgentsRepository {
 
   /**
    * Deletes the wallet and, through the foreign key, its key. Its read wallets go back to read-only
-   * with their history (`wallet.released`): funds left there stay in sight. False when already gone.
+   * with their history (`wallet.released`): funds left there stay in sight. False when already gone;
+   * a `BotActiveError` while bots run on it.
    */
   async remove(ctx: TenantContext, walletId: string, events: readonly AuditEvent[]): Promise<boolean> {
     return withTenant(this.#db, ctx, async (tx) => {
+      await refuseWalletWithBots(tx, walletId);
       const released = await tx
         .update(wallets)
         .set({ kind: 'read-only', managedWalletId: null })

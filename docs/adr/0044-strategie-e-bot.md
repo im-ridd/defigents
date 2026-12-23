@@ -1,7 +1,8 @@
 # 0044 — Strategie e bot: definizioni a blocchi, mandato del bot, backtest e dati storici
 
-- **Stato:** Proposto (2026-12-17, con il piano di Agents 4 confermato dall'utente). Si accetta a fine fase con le
-  note di ciò che cambia strada facendo.
+- **Stato:** Accettato (2026-12-23, a sviluppo finito, con le note di ciò che è cambiato strada facendo; proposto il
+  2026-12-17 con il piano di Agents 4). Le strategie sono ancora in prova: nessuna è pubblicata, e un bot live non è
+  mai partito.
 - **Data:** 2026-12-17
 - **Base:** [ADR 0040](0040-sezione-agents-e-motore-delle-strategie.md) (strategie curate, blocchi, numeri degli
   indicatori, ciclo di vita) · [ADR 0042](0042-esecuzione-di-agents.md) (motore, mandati, risk engine, contabilità
@@ -62,9 +63,11 @@ dell'operatore in questa fase. Lo crea l'avvio live con la passkey, nella stessa
 - massimo per ordine = budget × leva; totale = budget × leva × **30**;
 - scadenza a **30 giorni**.
 
-Quando il prezzo esce dalla fascia, il totale si esaurisce o mancano **7 giorni** alla scadenza, il bot smette di
-aprire: le uscite sono reduce-only e passano senza mandato, anche in pausa. Arriva un avviso; l'utente rinnova con un
-tocco e la passkey (un mandato nuovo, stessi parametri, prezzo di riferimento aggiornato).
+Il bot smette di aprire quando il mandato non copre più l'ingresso: prezzo fuori dalla fascia, totale esaurito,
+mandato scaduto. Le uscite sono reduce-only e passano senza mandato, anche in pausa. L'utente rinnova con un tocco e la
+passkey (un mandato nuovo, stessi parametri, prezzo di riferimento aggiornato).
+- **Nota 4-7 (2026-12-17):** a **7 giorni** dalla scadenza, o con meno di un ingresso rimasto nel totale, arriva solo
+  l'avviso di rinnovo: il bot continua ad aprire finché il mandato lo copre (la proposta iniziale lo fermava già lì).
 
 ### Dati storici
 - **`market_candles`**: ipertabella globale (piattaforma, mercato, intervallo, ora, OHLCV, fonte), scritta da una
@@ -81,6 +84,10 @@ tocco e la passkey (un mandato nuovo, stessi parametri, prezzo di riferimento ag
   ore) entra anch'esso nella serie, spalmato sulle sue ore, per i costi del backtest negli anni prima di
   Hyperliquid. Le candele giornaliere di Hyperliquid prima del 2023 coincidono con quelle di Binance: la
   piattaforma le ha importate, e la fonte che il backtest dichiara per quegli anni va letta così.
+- **Nota 4-11 (2026-12-23):** i bot sullo stesso mercato e timeframe condividono una sola serie di candele. Quando un
+  bot con un riscaldamento più lungo la fa rileggere dal database, le candele già lette dalla piattaforma restano: il
+  database può essere indietro di una, e il motore non la richiede due volte. Una candela che manca comunque finisce
+  nel log del motore (`bot candles missing`).
 
 ### Backtest
 - Lo stesso passo della strategia, con un esecutore simulato: commissioni della fascia reale, slippage che cresce
@@ -113,7 +120,11 @@ tocco e la passkey (un mandato nuovo, stessi parametri, prezzo di riferimento ag
   giornaliere di backtest, paper e live (al massimo 120 punti) stanno in `strategy_versions.results`. Quelle di paper e
   live vengono dai bot dell'operatore e per questo escono solo come quote del budget: l'API non manda importi, budget né
   wallet. Accanto a ogni risultato c'è l'avviso che il passato non garantisce il futuro. Il tetto della piattaforma per
-  ordine resta un rifiuto del motore: il modulo di avvio avvisa prima, non cambia la dimensione.
+  ordine resta un rifiuto del motore: il modulo di avvio avvisa prima, non cambia la dimensione. Sortino, profit factor,
+  esposizione, commissioni e funding stanno per ora solo nel dettaglio dei backtest del Bot lab.
+- **Nota 4-11 (2026-12-23):** un wallet non si elimina finché ha bot attivi o in pausa, anche in paper, o un bot live che
+  il motore sta ancora chiudendo: i bot sparirebbero con lui, e una posizione resterebbe senza le uscite del motore. La
+  pubblicazione è pronta nel Bot lab, ma l'operatore ha scelto di non pubblicare per ora nessuna strategia.
 
 ### Fasi di mercato (direzione dell'utente, 2026-12-17)
 - Ogni strategia **dichiara le fasi per cui è pensata** (ribasso, laterale, rialzo; più avanti anche "minimo" e

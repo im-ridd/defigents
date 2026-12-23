@@ -1,4 +1,4 @@
-# Stato del progetto (2026-12-22)
+# Stato del progetto (2026-12-23)
 
 Riepilogo di cosa c'è e di cosa resta, per riprendere il lavoro (anche in una nuova sessione). Le decisioni
 motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani/), le convenzioni in
@@ -42,14 +42,14 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   attive ogni giorno, posizioni ogni 6 ore, prezzi passati ogni 6 ore, rendimenti ogni ora, protocolli ogni giorno,
   candele dei grafici delle coin ogni 15 minuti, candela aperta di Binance ogni minuto.
 
-### Agents (rilasci 1a, 1b, 2 e 3, piani [1a](piani/fase-agents-1a.md), [1b](piani/fase-agents-1b.md), [2](piani/fase-agents-2.md) e [3](piani/fase-agents-3.md))
+### Agents (rilasci 1a, 1b, 2, 3 e 4, piani [1a](piani/fase-agents-1a.md), [1b](piani/fase-agents-1b.md), [2](piani/fase-agents-2.md), [3](piani/fase-agents-3.md) e [4](piani/fase-agents-4.md))
 - Wallet gestiti dalla piattaforma ([ADR 0039](adr/0039-wallet-gestiti-e-custodia-delle-chiavi.md),
   [0040](adr/0040-sezione-agents-e-motore-delle-strategie.md), [0041](adr/0041-sblocco-del-signer-della-piattaforma.md)):
   un workspace attiva Agents dopo l'avviso sui rischi, poi crea un wallet (EVM + Solana da una frase di 24 parole,
   mostrata una volta, con copia e download facoltativi, confermata riscrivendo due parole) o ne importa uno (frase o
   chiave singola). Esportazione con passkey, sfocata finché non si tocca. Nome e obiettivo (trading, airdrop,
-  arbitraggio, funding, altro) modificabili; un wallet si elimina con passkey e nome riscritto. **Nessun bot ancora**
-  (arrivano con Agents 4).
+  arbitraggio, funding, altro) modificabili; un wallet si elimina con passkey e nome riscritto, e solo quando
+  i suoi bot sono fermi.
 - Le chiavi stanno cifrate in `managed_keys`, che solo il ruolo del signer legge; il signer tiene in memoria solo la
   chiave della piattaforma, da quando l'operatore lo sblocca dalla pagina Admin (passkey + passphrase) finché lo
   blocca o il signer riparte. Bloccato, gli utenti vedono "Paused by the platform".
@@ -91,6 +91,18 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
     ordini, pause, signer bloccato, job che falliscono, quote dei fornitori; comandi `/status` e `/pause`.
   - Provati dall'utente in produzione con pochi dollari: perp con stop, take profit, trailing e Flatten, deposito,
     uno swap immediato su EVM. Da provare: limit e stop loss su uno swap, prelievo da Hyperliquid, swap su Solana.
+- **Strategie e bot (4, [ADR 0044](adr/0044-strategie-e-bot.md), sviluppo finito il 2026-12-23):**
+  - **Fatto:** strategie a blocchi nel pacchetto `strategies` (indicatori, condizioni, passo puro), backtest con i costi
+    sulle candele di Hyperliquid e Binance, bot in paper e live nel motore, mandato del bot (±50% dal prezzo, 30 giorni) con
+    rinnovo, pausa, ripresa e stop che chiude o lascia la posizione, avvisi. **Bot lab** (`/agents/lab`, solo operatore) con
+    bot, versioni e backtest; **scheda Bots** di Agents con catalogo, avvio e pagina di ogni bot.
+  - **In prova, solo per l'operatore:** Trend following (4h, BTC ed ETH), Breakout e Support & resistance (1h, BTC, ETH e
+    SOL, solo in paper), con otto bot in paper dal 2026-12-23. Come seguirle:
+    [piano, "Le prove"](piani/fase-agents-4.md). Nessun bot live è mai partito: la prova con pochi fondi la decide
+    l'utente (possibile dal 2026-12-30).
+  - **Rimandato, senza data:** pubblicare una strategia. Il pulsante c'è (Bot lab, con la passkey, dopo 7 giorni live e
+    un'operazione chiusa), ma nessuna strategia è pubblicata: nella scheda Bots gli utenti vedono solo la spiegazione delle
+    prove in corso.
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,
@@ -304,7 +316,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ### Fatto finora (in breve)
 Fasi 0, 1 e 1b (reti, staking nativo, saldi manuali), 3 (Earn), 4 (storico e valore passato), 4b (Analytics: 4b-1
 composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange in sola lettura), pagina operatore,
-Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (wallet gestiti senza invii), 1b (loro saldi), 2 (invii e prelievi) e 3 (esecuzione su Hyperliquid e swap), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino), A8 (schede curate, radar, skill per le analisi, prime schede), A9 (farming in cima, referral, account sul progetto, storico delle interazioni) e A10 (punti letti da Imperial). I dettagli stanno nei piani e negli ADR.
+Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (wallet gestiti senza invii), 1b (loro saldi), 2 (invii e prelievi), 3 (esecuzione su Hyperliquid e swap) e 4 (strategie e bot, in prova e non pubblicate), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino), A8 (schede curate, radar, skill per le analisi, prime schede), A9 (farming in cima, referral, account sul progetto, storico delle interazioni) e A10 (punti letti da Imperial). I dettagli stanno nei piani e negli ADR.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
 1. **SM-3** dopo il 19/12 (vedi Scadenze).
@@ -316,15 +328,10 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    curate dall'operatore, motore a sé. Rilasci **1a** (wallet senza invii) e **1b** (saldi) fatti il 2026-12-11;
    **invii e prelievi** ([piano Agents 2](piani/fase-agents-2.md)) il 2026-12-12; **esecuzione**
    ([piano Agents 3](piani/fase-agents-3.md), [ADR 0042](adr/0042-esecuzione-di-agents.md) accettato) il
-   2026-12-17. In corso: **Agents 4** ([piano](piani/fase-agents-4.md), [ADR 0044](adr/0044-strategie-e-bot.md)),
-   strategie (indicatori, condizioni, candele per mercato, backtest con i costi, paper nel motore, prima strategia
-   curata di trend following, scheda Bots); 4-1 (ADR 0044 e backup del database) e 4-2 (indicatori nel pacchetto `strategies`, verificati con TA-Lib) fatte il 2026-12-17. Bot in paper e live (4-6, 4-7)
-   in produzione; dal 2026-12-22 si provano nel **Bot lab** (`/agents/lab`, solo operatore), con più bot in paper
-   insieme e due bozze solo in paper: Breakout e Support & resistance. Dal 2026-12-23 (4-8) ogni versione ha uno stato, da
-   `draft` a `published` o `retired`, che l'operatore cambia dal Bot lab. Con la 4-9 (2026-12-23) gli utenti hanno la **scheda Bots** di Agents:
-   catalogo con i risultati, avvio, pagina di ogni bot; finché niente è pubblicato spiega le prove in corso. Restano 4-10 (prima
-   strategia pubblicata) e 4-11 (documenti e prova). Poi Agents 5 (funding, con Pacifica come seconda piattaforma perp) e 6
-   (task degli airdrop).
+   2026-12-17; **strategie e bot** ([piano Agents 4](piani/fase-agents-4.md),
+   [ADR 0044](adr/0044-strategie-e-bot.md) accettato), sviluppo finito il 2026-12-23: le prove delle strategie vanno
+   avanti per conto loro (4-10a) e la pubblicazione è rimandata senza data (4-10b). Poi Agents 5 (funding, con Pacifica
+   come seconda piattaforma perp) e 6 (task degli airdrop).
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;

@@ -713,6 +713,50 @@ describe('live bots (Agents 4-7)', () => {
   });
 });
 
+describe('deleting a wallet with bots', () => {
+  const walletPath = (id: string): string => `/api/tenants/${tenant}/agents/wallets/${id}`;
+
+  it('is refused while a bot runs or is paused, and goes through once it is stopped', async () => {
+    const own = await newWallet('Paper trials');
+    const { id } = (await start({ walletId: own.id })).body as BotView;
+    const refused = await alice.client.delete(walletPath(own.id));
+    expectStatus(refused, 409);
+    expect(refused.body).toEqual({
+      error: { code: 'BOT_ACTIVE', message: 'Bots are active on this wallet: stop its bots first' },
+    });
+    expectStatus(await alice.client.post(`${bots()}/${id}/pause`, {}), 200);
+    expect(errorCode(await alice.client.delete(walletPath(own.id)))).toBe('BOT_ACTIVE');
+    expectStatus(await alice.client.get(`${bots()}/${id}`), 200);
+
+    expectStatus(await alice.client.post(`${bots()}/${id}/stop`, {}), 200);
+    expect((await alice.client.delete(walletPath(own.id))).status).toBeLessThan(300);
+  });
+
+  it('waits for the engine to finish stopping a live bot', async () => {
+    const id = await oldBot('live', 1, false);
+    const own = await withTenant(t.database.db, { tenantId: tenant }, async (tx) => {
+      const [row] = await tx
+        .update(schema.bots)
+        .set({ status: 'stopped', stoppedAt: new Date() })
+        .where(eq(schema.bots.id, id))
+        .returning({ walletId: schema.bots.walletId });
+      await tx.insert(schema.botState).values({ botId: id, tenantId: tenant, state: { finished: false } });
+      return row?.walletId ?? '';
+    });
+    const refused = await alice.client.delete(walletPath(own));
+    expect(refused.body).toMatchObject({
+      error: { code: 'BOT_ACTIVE', message: expect.stringContaining('still closing') as string },
+    });
+    await withTenant(t.database.db, { tenantId: tenant }, (tx) =>
+      tx
+        .update(schema.botState)
+        .set({ state: { finished: true } })
+        .where(eq(schema.botState.botId, id)),
+    );
+    expect((await alice.client.delete(walletPath(own))).status).toBeLessThan(300);
+  });
+});
+
 describe('a strategy published and retired (Agents 4-8)', () => {
   it('publishes with the passkey after 7 days live and a closed trade, for every workspace', async () => {
     expect((await trend()).next?.missing).toEqual([

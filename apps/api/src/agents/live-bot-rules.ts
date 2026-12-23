@@ -1,8 +1,8 @@
 import { schema, type TenantContext, type Transaction } from '@defigents/db';
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import { BotActiveError } from '../errors.ts';
 
-const { bots, botEvents } = schema;
+const { bots, botEvents, botState, managedWallets } = schema;
 
 /**
  * What the user's own trading does to the wallet's live bot (Agents 4-7, choice 4), inside the
@@ -27,6 +27,33 @@ export async function refuseLiveBot(tx: Transaction, walletId: string): Promise<
     .where(and(eq(bots.walletId, walletId), eq(bots.mode, 'live'), NOT_STOPPED))
     .limit(1);
   if (live !== undefined) throw new BotActiveError();
+}
+
+/** A live bot just stopped whose orders or position the engine is still closing (it takes minutes). */
+const STILL_STOPPING = sql`(${bots.status} = 'stopped' AND ${bots.mode} = 'live'
+  AND ${bots.stoppedAt} > now() - interval '1 day'
+  AND coalesce(${botState.state} ->> 'finished', 'false') <> 'true')`;
+
+/**
+ * Refuses to delete a wallet while a bot runs on it, in paper or live, paused included: the bot
+ * would go with it, and a live one would leave its position without the engine's exits. The wallet's
+ * row is locked first, so no bot starts on it meanwhile.
+ */
+export async function refuseWalletWithBots(tx: Transaction, walletId: string): Promise<void> {
+  await tx.select({ id: managedWallets.id }).from(managedWallets).where(eq(managedWallets.id, walletId)).for('update');
+  const [bot] = await tx
+    .select({ status: bots.status })
+    .from(bots)
+    .leftJoin(botState, eq(botState.botId, bots.id))
+    .where(and(eq(bots.walletId, walletId), or(NOT_STOPPED, STILL_STOPPING)))
+    .orderBy(sql`${bots.status} = 'stopped'`)
+    .limit(1);
+  if (bot === undefined) return;
+  throw new BotActiveError(
+    bot.status === 'stopped'
+      ? 'A bot on this wallet is still closing its orders: try again in a few minutes'
+      : 'Bots are active on this wallet: stop its bots first',
+  );
 }
 
 /**

@@ -1,6 +1,7 @@
 # Agents 4 — strategie e bot — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-17 (tutte le proposte); in corso. ADR:
+- **Stato:** sviluppo finito il 2026-12-23 (confermato dall'utente il 2026-12-17). Le strategie restano **in prova**,
+  solo per l'operatore; pubblicarne una è rimandato senza data, per scelta dell'utente. ADR:
   [0044](../adr/0044-strategie-e-bot.md).
 - **Base:** [ADR 0040](../adr/0040-sezione-agents-e-motore-delle-strategie.md) (strategie curate, blocchi del
   motore, numeri degli indicatori, ciclo di vita), [ADR 0042](../adr/0042-esecuzione-di-agents.md) (motore, risk
@@ -373,16 +374,57 @@
    - I miei bot: stato, risultato del giorno e totale, curva, posizione e ordini del bot, eventi (anche i rifiuti
      del risk engine in parole), pausa, stop, kill switch, rinnovo del mandato.
    - Overview di Agents: bot attivi e risultato del giorno.
-10. **4-10 — Prima strategia curata lungo tutto il ciclo.**
-    - `draft` con i test → backtest con i costi → `paper` sui wallet dell'operatore (almeno 7 giorni) → `live`
-      sull'operatore con pochi fondi (almeno 7 giorni) → `published`.
-    - Le regole esatte escono dal backtest; la strategia scelta è in "Decisioni prese".
-11. **4-11 — Documenti, deploy e prova.** README, STATO, ADR 0044 accettato con le note strada facendo, CLAUDE.md
-    (pacchetto nuovo). Prova dell'utente: un bot in paper e uno live con pochi dollari, kill switch compreso.
+10. **4-10 — Prima strategia curata lungo tutto il ciclo.** Divisa in due il 2026-12-23, per scelta dell'utente:
+    - **4-10a — Prove (in corso).** `draft` con i test → backtest con i costi → `paper` sui wallet dell'operatore
+      (almeno 7 giorni) → `live` sull'operatore con pochi fondi (almeno 7 giorni). Trend following, Breakout e Support &
+      resistance sono in `paper` (le ultime due sono `paperOnly` e si fermano lì). Come seguirle: "Le prove" qui sotto.
+    - **4-10b — Pubblicazione (rimandata senza data).** La funzione è pronta e coperta dai test (4-8 e 4-9): "Publish"
+      nel Bot lab con la passkey, dopo 7 giorni live e un'operazione chiusa; catalogo e avvio per tutti i workspace;
+      "Retire" per toglierla (definitivo). Nessuna strategia si pubblica finché non lo decide l'utente; fino ad allora la scheda
+      Bots spiega le prove in corso. Prima di farlo si rivedono le condizioni degli ADR 0040 e 0042 per aprire Agents
+      fuori dalla cerchia dell'operatore (parere legale, mandati firmati con la passkey, signer su una macchina a parte).
+11. **4-11 — Documenti, deploy e prova.** ✅ Documenti e correzioni fatti il 2026-12-23: README, STATO, ADR 0044
+    accettato, CLAUDE.md. Due difetti corretti:
+    - **candela persa al riavvio:** ripartendo subito dopo la chiusura di un'ora, un bot con un riscaldamento più lungo
+      faceva rileggere la serie dal database, ancora indietro, e la candela appena letta spariva per tutti (successo in
+      produzione il 2026-12-23: i sei bot a 1h hanno saltato quella delle 10:00 UTC). Ora le candele già lette restano, e
+      una che manca finisce nel log del motore;
+    - **wallet eliminabile con bot attivi:** ora si rifiuta (`BOT_ACTIVE`) finché i bot non sono fermi.
+    La prova dell'utente in **paper** è in corso; quella **live** con pochi dollari, kill switch compreso, **non è fatta**:
+    la decide l'utente ("Le prove").
 
 Un commit per blocco, `pnpm check` verde a ogni blocco; push e deploy quando c'è qualcosa da provare in produzione.
 Le tabelle nuove seguono le regole di CLAUDE.md (RLS forzata per `bots`, `bot_state` e la curva; ruolo dedicato e
 `GLOBAL_TABLES` / `GLOBAL_HYPERTABLES` per `market_candles`, `strategy_runs`, `strategy_versions`).
+
+## Le prove (dal 2026-12-23)
+**In paper.** Otto bot dal 2026-12-23 alle 00:48 UTC, 1.000 USDC e rischio high: Trend following su BTC ed ETH, Breakout
+e Support & resistance su BTC, ETH e SOL.
+- **Ogni settimana:** risultato, operazioni chiuse ed eventi `missed`, rifiutati o d'errore di ogni bot; nel log del
+  motore, `bot candles missing`. Gli avvisi Telegram valgono solo per i bot live.
+- **Confronto con il backtest** sullo stesso periodo e con lo stesso rischio: dalla riga di comando del worker
+  (`backtest -- --strategy … --market … --risk high --from … --to …`), **senza** `--save`. Un backtest breve lanciato
+  dal Bot lab si salva sempre e, al successivo "Update results", prenderebbe nel catalogo il posto di quello lungo. Il
+  backtest chiude la posizione alla fine del periodo e il paper no: qualche differenza è normale; un numero o un verso
+  diverso delle operazioni va capito.
+- **Quando giudicare:** Breakout fa circa 7 operazioni al mese per mercato, quindi almeno un mese; Trend following circa
+  1,5, quindi diversi mesi.
+
+**Con soldi veri (da decidere).** Possibile dal 2026-12-30 alle 00:48 UTC, se un bot di Trend following resta acceso fino
+ad allora. Fino a quel momento avvio con la passkey, ordini e stop del bot sulla piattaforma, rinnovo del mandato e kill
+switch sono verificati solo dai test automatici.
+1. Bot lab: Trend following a `live` (resta solo per l'operatore).
+2. Un bot live con 160 USDC e rischio medium: con la volatilità del 2026-12-23 apre circa 27 USDC e perde circa 1,6 USDC
+   allo stop, più i costi. Sotto i 100 USDC l'ingresso può restare sotto il minimo della piattaforma (10 USDC).
+3. Subito, senza posizione: pausa, ripresa, "Renew mandate", stop.
+4. Riavviato, alla prima posizione: stop che la lascia aperta con le sue uscite; alla successiva, stop che la chiude.
+   Possono volerci settimane.
+
+## Lavori rimandati (nessuno blocca la fase)
+- Catalogo: Sortino, profit factor, esposizione, commissioni e funding (oggi solo nel dettaglio dei backtest).
+- Pagina del bot: "prezzo fuori dalla fascia" e "totale quasi esaurito" del mandato (oggi solo Telegram e log).
+- Il tempo in pausa conta nei 7 giorni di prova.
+- Fuori dal piano, da decidere: filtro del Log per bot; avviso se si preleva da Hyperliquid con un bot live attivo.
 
 ## Strategia più frequente (2026-12-22, bozza)
 Il paper bot di trend following non ha operato per giorni: fa circa 1,5 operazioni al mese per mercato. L'utente vuole
@@ -423,8 +465,8 @@ Chiesti poi ingressi calcolati su supporti e resistenze e una sezione a parte pe
 ## Cosa non si potrà verificare
 - Che una strategia guadagni in futuro: backtest e paper dicono come si sarebbe comportata, non come andrà. Il
   catalogo lo scrive accanto ai risultati.
-- Il live per settimane prima della pubblicazione richiede tempo reale: la 4-10 dura almeno due settimane di
-  calendario.
+- Il live per settimane prima della pubblicazione richiede tempo reale: le prove (4-10a) durano almeno due settimane
+  di calendario.
 - Il comportamento sulla mainnet in condizioni estreme (come in Agents 3): stop nativo sempre presente e limiti di
   perdita prudenti.
 - Le candele di Binance e quelle di Hyperliquid differiscono di poco (base tra le due piattaforme): il backtest lo
