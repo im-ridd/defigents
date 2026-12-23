@@ -10,6 +10,7 @@ import { api } from '@/lib/api.ts';
 import { exitPrice } from '@/lib/bots.ts';
 import { formatAgo, formatAmount, formatDateTime, formatPrice, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
+import { strategyTrialHref } from '@/lib/strategies.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { BotActions, MandateNotice } from './bot-actions.tsx';
@@ -164,6 +165,10 @@ function tradesNote({ trades }: BotDetailResponse): string | undefined {
   return `${signedUsd(net)} after fees and funding.`;
 }
 
+/** Back to the trial of the bot's strategy, or to the Lab while the bot loads. */
+const labHref = (bot: BotView | undefined): string =>
+  bot === undefined ? '/agents/lab' : strategyTrialHref({ id: bot.strategy, version: bot.version });
+
 /** One bot: its chart with the prices it waits for, its result, its trades and what it did. */
 export function BotPage({
   tenantId,
@@ -172,7 +177,7 @@ export function BotPage({
 }: Readonly<{
   tenantId: string;
   botId: string;
-  /** Opened from the Bot lab: the way back leads there. */
+  /** Opened from the Lab: the way back leads to its strategy there. */
   lab: boolean;
 }>): JSX.Element {
   const loadStatus = useCallback(() => api.agents(tenantId), [tenantId]);
@@ -186,10 +191,10 @@ export function BotPage({
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <Link
-        href={lab ? '/agents/lab' : '/agents?tab=bots'}
+        href={lab ? labHref(data?.bot) : '/agents?tab=bots'}
         className="inline-flex text-sm text-zinc-400 hover:text-zinc-100"
       >
-        {lab ? '← Bot lab' : '← Bots'}
+        {lab ? `← ${data?.bot.strategyName ?? 'Lab'}` : '← Bots'}
       </Link>
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
       {data ? (

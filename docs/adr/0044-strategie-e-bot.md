@@ -121,10 +121,10 @@ passkey (un mandato nuovo, stessi parametri, prezzo di riferimento aggiornato).
   live vengono dai bot dell'operatore e per questo escono solo come quote del budget: l'API non manda importi, budget né
   wallet. Accanto a ogni risultato c'è l'avviso che il passato non garantisce il futuro. Il tetto della piattaforma per
   ordine resta un rifiuto del motore: il modulo di avvio avvisa prima, non cambia la dimensione. Sortino, profit factor,
-  esposizione, commissioni e funding stanno per ora solo nel dettaglio dei backtest del Bot lab.
+  esposizione, commissioni e funding stanno per ora solo nel dettaglio dei backtest del Lab.
 - **Nota 4-11 (2026-12-23):** un wallet non si elimina finché ha bot attivi o in pausa, anche in paper, o un bot live che
   il motore sta ancora chiudendo: i bot sparirebbero con lui, e una posizione resterebbe senza le uscite del motore. La
-  pubblicazione è pronta nel Bot lab, ma l'operatore ha scelto di non pubblicare per ora nessuna strategia.
+  pubblicazione è pronta nel Lab, ma l'operatore ha scelto di non pubblicare per ora nessuna strategia.
 
 ### Fasi di mercato (direzione dell'utente, 2026-12-17)
 - Ogni strategia **dichiara le fasi per cui è pensata** (ribasso, laterale, rialzo; più avanti anche "minimo" e

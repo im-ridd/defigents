@@ -15,7 +15,7 @@ import { withCurves, type BotDay } from './strategy-curves.ts';
 import { evidenceOf, strategyResultsOf, type RunFigures } from './strategy-results.ts';
 
 /**
- * The life of the strategies' versions in the Bot lab (Agents 4-8, ADR 0044): the operator moves a
+ * The life of the strategies' versions in the Lab (Agents 4-8, ADR 0044): the operator moves a
  * version one stage at a time when what the stage asks is there, and retires it for good.
  * Publishing opens it to every workspace, so it asks for the passkey; retiring lowers the risk and
  * does not. Anyone else finds nothing here.

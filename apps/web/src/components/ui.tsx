@@ -244,6 +244,28 @@ export function SectionTitle({
   );
 }
 
+/** A card folded to its title until it is opened: the details most visits do not need. */
+export function Fold({
+  title,
+  hint,
+  children,
+}: Readonly<{ title: string; hint?: ReactNode; children: ReactNode }>): JSX.Element {
+  return (
+    <details className="group rounded-2xl border border-zinc-800 bg-zinc-900/60">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="block text-base font-semibold text-zinc-100">{title}</span>
+          {hint ? <span className="mt-0.5 block text-sm text-zinc-400">{hint}</span> : null}
+        </span>
+        <span aria-hidden className="shrink-0 text-zinc-500 transition group-open:rotate-90">
+          ›
+        </span>
+      </summary>
+      <div className="space-y-4 px-4 pb-4 sm:px-6 sm:pb-6">{children}</div>
+    </details>
+  );
+}
+
 /** "Show all 12" / "Show fewer" under a list cut to its first items. */
 export function ShowMore({
   hidden,

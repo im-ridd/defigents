@@ -4,8 +4,6 @@ import {
   awayPercent,
   botHref,
   botLevels,
-  botTotals,
-  byStrategy,
   eventLook,
   exitPrice,
   mandateDue,
@@ -57,25 +55,6 @@ const LONG: BotView = {
     openedAt: '2026-12-20T11:30:00.000Z',
   },
 };
-
-describe('the bots of the lab', () => {
-  it('adds up positions and trades', () => {
-    expect(botTotals([BOT, LONG, { ...BOT, result: null, trades: 0 }])).toEqual({
-      bots: 3,
-      holding: 1,
-      trades: 4,
-    });
-  });
-
-  it('groups them by strategy, each by market', () => {
-    const eth = { ...BOT, params: { ...BOT.params, market: 'ETH' } };
-    const other = { ...BOT, strategy: 'support-resistance', strategyName: 'Support & resistance' };
-    expect(byStrategy([other, eth, BOT]).map((g) => [g.name, g.bots.map((b) => b.params.market)])).toEqual([
-      ['Breakout', ['BTC', 'ETH']],
-      ['Support & resistance', ['BTC']],
-    ]);
-  });
-});
 
 describe('the bots of a workspace', () => {
   it('keeps real and simulated money apart, the stopped bots in the total', () => {

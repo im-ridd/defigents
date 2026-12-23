@@ -1,13 +1,16 @@
 'use client';
 
 import type {
+  BotsResponse,
+  BotView,
   OperatorStrategy,
   StrategyBacktestResult,
   StrategyRunResult,
   StrategyStage,
 } from '@defigents/api-contract';
-import type { JSX } from 'react';
-import { Alert, Badge, Button, Card, cn } from '@/components/ui.tsx';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useState, type JSX } from 'react';
+import { Alert, Button, Card, cn, Fold } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAgo, formatDate } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
@@ -19,17 +22,24 @@ import {
   STAGE_LABEL,
   STAGE_NOTE,
   stageTrack,
+  startChoice,
   stepLabel,
   stepQuestion,
   strategyKey,
+  type StartChoice,
   type TrackStep,
 } from '@/lib/strategies.ts';
+import { botsOf, strategyTrial } from '@/lib/trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
+import { StrategyRuns } from './backtests.tsx';
+import { BotCard } from './bot-card.tsx';
 import { Result } from './parts.tsx';
+import { StartSheet } from './start-form.tsx';
+import { TrialPage } from './trial-parts.tsx';
 import { useAction } from './use-action.ts';
 
-const POLL_MS = 60_000;
+const POLL_MS = 30_000;
 
 const TRACK_BAR: Readonly<Record<TrackStep['state'], string>> = {
   done: 'bg-emerald-500/50',
@@ -78,7 +88,7 @@ function BacktestRow({ run }: Readonly<{ run: StrategyBacktestResult }>): JSX.El
 function Backtests({ runs }: Readonly<{ runs: readonly StrategyBacktestResult[] }>): JSX.Element {
   return (
     <div className="min-w-0 rounded-xl bg-zinc-950/60 p-3">
-      <p className="text-xs font-medium tracking-wide text-zinc-400 uppercase">Backtest, verification</p>
+      <p className="text-xs font-medium tracking-wide text-zinc-400 uppercase">Newest on each market</p>
       {runs.length === 0 ? (
         <p className="mt-2 text-sm text-zinc-500">No backtest completed yet.</p>
       ) : (
@@ -130,9 +140,8 @@ const SMALL = 'px-3 py-1.5 text-xs';
 
 function StrategyActions({
   strategy,
-  onStart,
   onChanged,
-}: Readonly<{ strategy: OperatorStrategy; onStart: (() => void) | null; onChanged: () => void }>): JSX.Element {
+}: Readonly<{ strategy: OperatorStrategy; onChanged: () => void }>): JSX.Element {
   const { busy, failure, act } = useAction(onChanged);
   const { id, version, next, stage } = strategy;
   const name = `${strategy.name} v${String(version)}`;
@@ -147,11 +156,6 @@ function StrategyActions({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        {onStart === null ? null : (
-          <Button className={SMALL} onClick={onStart}>
-            Start a bot
-          </Button>
-        )}
         {next?.missing.length === 0 ? (
           <Button
             variant="secondary"
@@ -190,83 +194,143 @@ function StrategyActions({
   );
 }
 
-function StageBadges({ strategy }: Readonly<{ strategy: OperatorStrategy }>): JSX.Element {
-  const { stage } = strategy;
+function BotCards({ bots }: Readonly<{ bots: readonly BotView[] }>): JSX.Element {
   return (
-    <span className="flex flex-wrap gap-1.5">
-      <Badge tone={stage === 'live' || stage === 'published' ? 'good' : 'neutral'}>{STAGE_LABEL[stage]}</Badge>
-      {strategy.paperOnly ? <Badge tone="warn">Paper only</Badge> : null}
-      {strategy.changed ? <Badge tone="bad">Definition changed</Badge> : null}
-    </span>
+    <div className="grid gap-3 sm:grid-cols-2">
+      {bots.map((bot) => (
+        <BotCard key={bot.id} bot={bot} lab />
+      ))}
+    </div>
   );
 }
 
-function StrategyCard({
+/** The bots that run the version, a new one, and the ones stopped before them. */
+function Bots({ bots, onStart }: Readonly<{ bots: readonly BotView[]; onStart: (() => void) | null }>): JSX.Element {
+  const stopped = bots.filter((b) => b.status === 'stopped');
+  const active = bots.filter((b) => b.status !== 'stopped');
+  return (
+    <>
+      <Card
+        title={`Running bots (${String(active.length)})`}
+        actions={
+          onStart === null ? null : (
+            <Button className={SMALL} onClick={onStart}>
+              Start a bot
+            </Button>
+          )
+        }
+      >
+        {active.length === 0 ? <p className="text-sm text-zinc-500">None now.</p> : <BotCards bots={active} />}
+      </Card>
+      {stopped.length === 0 ? null : (
+        <Fold title={`Stopped bots (${String(stopped.length)})`} hint="They do not count in the result above.">
+          <BotCards bots={stopped} />
+        </Fold>
+      )}
+    </>
+  );
+}
+
+function Detail({
   strategy,
-  onStart,
-  onChanged,
-}: Readonly<{ strategy: OperatorStrategy; onStart: (() => void) | null; onChanged: () => void }>): JSX.Element {
-  const { results, next } = strategy;
-  return (
-    <Card
-      title={`${strategy.name} v${String(strategy.version)}`}
-      description={strategy.summary}
-      actions={<StageBadges strategy={strategy} />}
-    >
-      <div className="space-y-4">
-        <StageTrack strategy={strategy} />
-        <p className="text-xs text-zinc-500">
-          {STAGE_NOTE[strategy.stage]} It decides on {strategy.timeframe} candles, on {strategy.markets.join(', ')}.
-        </p>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          <Backtests runs={results.backtests} />
-          <Runs label="Your paper bots" run={results.paper} />
-          <Runs label="Your live bots" run={results.live} />
-        </div>
-        {next === null ? null : <NextStep next={next} />}
-        <StrategyActions strategy={strategy} onStart={onStart} onChanged={onChanged} />
-      </div>
-    </Card>
-  );
-}
-
-/**
- * The strategies' versions (Agents 4-8): the stage of each, what it did in the backtests and on the
- * operator's bots, and the way on: to the next stage, or out of the catalog.
- */
-export function Strategies({
-  startable,
+  bots,
   onStart,
   onChanged,
 }: Readonly<{
-  /** The versions this workspace may start a bot with (`strategyKey`). */
-  startable: ReadonlySet<string>;
-  onStart: (strategy: string) => void;
-  /** A stage changed: what may be started changed with it. */
+  strategy: OperatorStrategy;
+  bots: readonly BotView[];
+  onStart: (() => void) | null;
   onChanged: () => void;
 }>): JSX.Element {
-  const { data, error, reload } = useApiData(api.operatorStrategies, cacheKey('operator-strategies'));
+  const { results, next, id, version } = strategy;
+  return (
+    <>
+      {strategy.changed ? (
+        <Alert tone="error">Its definition changed since it was put on trial: these results are of another one.</Alert>
+      ) : null}
+      <Bots bots={bots} onStart={onStart} />
+      <Fold title="Backtests" hint="How it did on past prices, and a new run.">
+        <Backtests runs={results.backtests} />
+        <StrategyRuns id={id} version={version} />
+      </Fold>
+      <Fold title="Stage and results saved" hint={`${STAGE_LABEL[strategy.stage]}. ${STAGE_NOTE[strategy.stage]}`}>
+        <StageTrack strategy={strategy} />
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Runs label="All your paper bots" run={results.paper} />
+          <Runs label="All your live bots" run={results.live} />
+        </div>
+        {next === null ? null : <NextStep next={next} />}
+        <StrategyActions strategy={strategy} onChanged={onChanged} />
+      </Fold>
+    </>
+  );
+}
+
+/** Whether this workspace may start a bot with the version. */
+const startable = (data: BotsResponse | undefined, key: string): boolean =>
+  data?.strategies.some((s) => strategyKey(s) === key) ?? false;
+
+/**
+ * A strategy's version on trial (Agents 4-8): where it is and what is missing, the bots that run it,
+ * then its backtests and its stage, folded.
+ */
+export function StrategyTrialPage({
+  tenantId,
+  strategy: key,
+}: Readonly<{ tenantId: string; /** `strategyKey` of the version. */ strategy: string }>): JSX.Element {
+  const strategies = useApiData(api.operatorStrategies, cacheKey('operator-strategies'));
+  const loadBots = useCallback(() => api.bots(tenantId), [tenantId]);
+  const bots = useApiData(loadBots, cacheKey('bots', tenantId));
+  const reloadStrategies = strategies.reload;
+  const reloadBots = bots.reload;
+  const reload = useCallback(async () => {
+    await Promise.all([reloadStrategies(), reloadBots()]);
+  }, [reloadStrategies, reloadBots]);
   usePoll(reload, POLL_MS, true);
+  // A bot that moves to this version comes here with the form asked for in the address (`switchHref`).
+  const params = useSearchParams();
+  const [starting, setStarting] = useState<StartChoice | null>(() => startChoice(params));
+  const close = useCallback(() => {
+    setStarting(null);
+  }, []);
   const changed = (): void => {
     reload().catch(() => undefined);
-    onChanged();
   };
-  if (data === undefined) {
-    if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-    return <p className="text-sm text-zinc-500">Loading…</p>;
-  }
+  const strategy = strategies.data?.strategies.find((s) => strategyKey(s) === key);
+  const error = strategies.error ?? bots.error;
+  const missing = strategies.data !== undefined && strategy === undefined ? 'This strategy does not exist.' : null;
+  const own = strategy === undefined ? [] : botsOf(strategy, bots.data?.bots ?? []);
+  const ready = strategy !== undefined && bots.data !== undefined;
   return (
-    <div className="space-y-4">
-      {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
-      {data.strategies.map((strategy) => {
-        const key = strategyKey(strategy);
-        const start = (): void => {
-          onStart(key);
-        };
-        return (
-          <StrategyCard key={key} strategy={strategy} onStart={startable.has(key) ? start : null} onChanged={changed} />
-        );
-      })}
-    </div>
+    <TrialPage
+      trial={ready ? strategyTrial(strategy, own) : undefined}
+      about={strategy === undefined ? null : `${strategy.summary} It decides on ${strategy.timeframe} candles.`}
+      failure={error === undefined ? missing : errorMessage(error)}
+    >
+      {ready ? (
+        <Detail
+          strategy={strategy}
+          bots={own}
+          onStart={
+            startable(bots.data, key)
+              ? () => {
+                  setStarting({ strategy: key });
+                }
+              : null
+          }
+          onChanged={changed}
+        />
+      ) : null}
+      <StartSheet
+        open={starting !== null}
+        onClose={close}
+        tenantId={tenantId}
+        data={bots.data}
+        choice={starting ?? undefined}
+        lab
+        onChanged={changed}
+        onStarted={close}
+      />
+    </TrialPage>
   );
 }

@@ -1,18 +1,12 @@
 'use client';
 
-import { Suspense, type JSX } from 'react';
-import { BotLab } from '@/components/bots/lab.tsx';
+import type { JSX } from 'react';
+import { Lab } from '@/components/bots/lab.tsx';
 import { OperatorOnly } from '@/components/operator-only.tsx';
 import { useSession } from '@/lib/session.tsx';
 
-/** The Bot lab (`/agents/lab`), where the platform's own account tries the strategies (ADR 0044). */
-export default function BotLabPage(): JSX.Element {
+/** The Lab (`/agents/lab`), where the platform's own account tries things out (ADR 0044, 0045). */
+export default function LabPage(): JSX.Element {
   const { tenant } = useSession();
-  return (
-    <OperatorOnly>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
-        {tenant ? <BotLab key={tenant.id} tenantId={tenant.id} /> : null}
-      </Suspense>
-    </OperatorOnly>
-  );
+  return <OperatorOnly>{tenant ? <Lab key={tenant.id} tenantId={tenant.id} /> : null}</OperatorOnly>;
 }

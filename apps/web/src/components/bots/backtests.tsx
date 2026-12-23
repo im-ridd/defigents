@@ -10,14 +10,13 @@ import type {
   MarketPhase,
 } from '@defigents/api-contract';
 import { useCallback, useEffect, useState, type JSX, type SubmitEvent } from 'react';
-import { Alert, Badge, Button, Card, Field, Stat } from '@/components/ui.tsx';
+import { Alert, Badge, Button, Field, Stat } from '@/components/ui.tsx';
 import { ValueChart } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAgo, formatDate, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { percent, ratio } from '@/lib/ratios.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { strategyKey } from '@/lib/strategies.ts';
 import { Select } from './select.tsx';
 
 /** While a run is going, the list reads again this often. */
@@ -39,7 +38,6 @@ const PHASE_LABEL: Readonly<Record<MarketPhase, string>> = {
 const isoDay = (time: number): string => new Date(time).toISOString().slice(0, 10);
 
 interface Draft {
-  readonly strategy: string;
   readonly market: string;
   readonly budget: string;
   readonly risk: string;
@@ -51,7 +49,6 @@ interface Draft {
 
 function draftFor(strategy: BacktestStrategy): Draft {
   return {
-    strategy: strategyKey(strategy),
     market: strategy.markets[0] ?? '',
     budget: '1000',
     risk: strategy.risk,
@@ -63,17 +60,13 @@ function draftFor(strategy: BacktestStrategy): Draft {
 }
 
 function LaunchForm({
-  strategies,
+  strategy,
   available,
   onLaunched,
-}: Readonly<{ strategies: readonly BacktestStrategy[]; available: boolean; onLaunched: () => void }>): JSX.Element {
-  const [first] = strategies;
-  const [draft, setDraft] = useState<Draft | null>(first ? draftFor(first) : null);
+}: Readonly<{ strategy: BacktestStrategy; available: boolean; onLaunched: () => void }>): JSX.Element {
+  const [draft, setDraft] = useState<Draft>(() => draftFor(strategy));
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  if (draft === null) return <p className="text-sm text-zinc-500">The catalog has no strategy yet.</p>;
-  const strategy = strategies.find((s) => strategyKey(s) === draft.strategy) ?? first;
-  if (strategy === undefined) return <p className="text-sm text-zinc-500">The catalog has no strategy yet.</p>;
   const set = (field: keyof Draft) => (value: string) => {
     setDraft({ ...draft, [field]: value });
   };
@@ -103,17 +96,7 @@ function LaunchForm({
   };
   return (
     <form onSubmit={submit} className="space-y-3">
-      <p className="text-sm text-zinc-400">{strategy.summary}</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Select
-          label="Strategy"
-          value={draft.strategy}
-          options={strategies.map((s) => ({ value: strategyKey(s), label: `${s.name} v${String(s.version)}` }))}
-          onChange={(value) => {
-            const next = strategies.find((s) => strategyKey(s) === value);
-            if (next) setDraft({ ...draftFor(next), from: draft.from, to: draft.to });
-          }}
-        />
         <Select
           label="Market"
           value={draft.market}
@@ -192,8 +175,7 @@ function RunRow({
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0 text-sm">
           <p className="font-medium text-zinc-100">
-            {run.strategy} v{run.version} · {run.market} · {run.timeframe}{' '}
-            <Badge tone={status.tone}>{status.label}</Badge>
+            {run.market} · {run.timeframe} <Badge tone={status.tone}>{status.label}</Badge>
           </p>
           <p className="text-xs text-zinc-500">
             {formatDate(run.periodFrom)} → {formatDate(run.periodTo)} · verification from {formatDate(run.verifyFrom)} ·
@@ -318,12 +300,12 @@ function RunDetail({ id }: Readonly<{ id: string }>): JSX.Element {
 }
 
 /**
- * Backtests of the catalog's strategies (Agents 4-5, ADR 0044): run by the worker on the stored
- * history with the real costs, the verification apart from the calibration. The catalog will show
- * the verification only.
+ * The backtests of a strategy's version (Agents 4-5, ADR 0044): run by the worker on the stored
+ * history with the real costs, the verification apart from the calibration. The catalog shows the
+ * verification only.
  */
-export function BacktestsPanel(): JSX.Element {
-  const { data, error, reload } = useApiData(api.operatorBacktests);
+export function StrategyRuns({ id, version }: Readonly<{ id: string; version: number }>): JSX.Element {
+  const { data, error, reload } = useApiData(api.operatorBacktests, cacheKey('operator-backtests'));
   const [open, setOpen] = useState<string | null>(null);
   const running = data?.runs.some((r) => r.status === 'running') ?? false;
   useEffect(() => {
@@ -337,21 +319,26 @@ export function BacktestsPanel(): JSX.Element {
   }, [running, reload]);
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
   if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  const strategy = data.strategies.find((s) => s.id === id && s.version === version);
+  const runs = data.runs.filter((r) => r.strategy === id && r.version === version);
   return (
-    <Card
-      title="Backtests"
-      description="A strategy of the catalog on the stored history, with Hyperliquid's fees, slippage and funding. Entries fill at the next candle's open; a candle that reaches both the stop and the take profit counts the stop. The verification runs apart from the calibration: it is what the catalog will show."
-    >
-      <LaunchForm
-        strategies={data.strategies}
-        available={data.available}
-        onLaunched={() => {
-          reload().catch(() => undefined);
-        }}
-      />
-      {data.runs.length > 0 ? (
-        <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
-          {data.runs.map((run) => (
+    <div className="space-y-4">
+      {strategy === undefined ? null : (
+        <LaunchForm
+          strategy={strategy}
+          available={data.available}
+          onLaunched={() => {
+            reload().catch(() => undefined);
+          }}
+        />
+      )}
+      <p className="text-xs text-zinc-500">
+        On the stored history, with Hyperliquid’s fees, slippage and funding. Entries fill at the next candle’s open; a
+        candle that reaches both the stop and the take profit counts the stop.
+      </p>
+      {runs.length > 0 ? (
+        <ul className="divide-y divide-zinc-800 border-t border-zinc-800">
+          {runs.map((run) => (
             <RunRow
               key={run.id}
               run={run}
@@ -363,6 +350,6 @@ export function BacktestsPanel(): JSX.Element {
           ))}
         </ul>
       ) : null}
-    </Card>
+    </div>
   );
 }

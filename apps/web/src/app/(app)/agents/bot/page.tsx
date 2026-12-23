@@ -15,7 +15,7 @@ function LinkedBot(): JSX.Element | null {
   return <BotPage key={id} tenantId={tenant.id} botId={id} lab={params.get('from') === 'lab'} />;
 }
 
-/** One bot of the workspace (`/agents/bot?id=…`), from the Bots tab or the Bot lab (`&from=lab`). */
+/** One bot of the workspace (`/agents/bot?id=…`), from the Bots tab or the Lab (`&from=lab`). */
 export default function BotRoute(): JSX.Element {
   return (
     <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>

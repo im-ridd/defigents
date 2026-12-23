@@ -8,7 +8,7 @@ import type {
 } from '@defigents/api-contract';
 import { percentFormat, percentOf } from './pnl.ts';
 
-/** What the Bot lab says of a strategy's version: its stage, what comes next, how its bots did. */
+/** What the Lab says of a strategy's version: its stage, what comes next, how its bots did. */
 
 export const STAGE_LABEL: Readonly<Record<StrategyStage, string>> = {
   draft: 'Draft',
@@ -98,7 +98,11 @@ export interface StartChoice {
   readonly sides?: string | undefined;
 }
 
-/** The Bots tab, or the Bot lab, with the form open on another version of a bot's strategy, set up as the bot was. */
+/** The page of a strategy's version in the Lab. */
+export const strategyTrialHref = ({ id, version }: Pick<BacktestStrategy, 'id' | 'version'>): string =>
+  `/agents/lab/strategy?id=${encodeURIComponent(id)}&v=${String(version)}`;
+
+/** The Bots tab, or the strategy's page in the Lab, with the form open on another version of a bot's strategy, set up as the bot was. */
 export function switchHref(bot: BotView, version: number, lab: boolean): string {
   const { market, budget, risk, sides } = bot.params;
   const strategy = `${bot.strategy}@${String(version)}`;
@@ -111,7 +115,8 @@ export function switchHref(bot: BotView, version: number, lab: boolean): string 
     risk,
     sides,
   });
-  return lab ? `/agents/lab?${query.toString()}` : `/agents?tab=bots&${query.toString()}`;
+  if (lab) return `${strategyTrialHref({ id: bot.strategy, version })}&${query.toString()}`;
+  return `/agents?tab=bots&${query.toString()}`;
 }
 
 /** Reads back `switchHref`; null when the address does not ask for a new bot. */

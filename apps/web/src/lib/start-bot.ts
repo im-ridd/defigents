@@ -5,7 +5,7 @@ import { strategyKey, type StartChoice } from './strategies.ts';
 
 /** The form that starts a bot (Agents 4-6, 4-7, 4-9): its draft, and what it says before the start. */
 
-/** The market choice that starts one paper bot on each of the strategy's markets (Bot lab). */
+/** The market choice that starts one paper bot on each of the strategy's markets (Lab). */
 export const ALL_MARKETS = 'all';
 
 export type RiskChoice = BotStrategy['risk'];

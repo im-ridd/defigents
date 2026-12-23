@@ -3,21 +3,6 @@ import type { ChartLevel } from './price-chart.ts';
 
 /** What the pages show of the bots: totals, the prices they wait for, the lines and marks of their chart. */
 
-export interface BotTotals {
-  readonly bots: number;
-  readonly holding: number;
-  /** Closed positions. */
-  readonly trades: number;
-}
-
-export function botTotals(bots: readonly BotView[]): BotTotals {
-  return {
-    bots: bots.length,
-    holding: bots.filter((b) => b.position !== null).length,
-    trades: bots.reduce((sum, b) => sum + b.trades, 0),
-  };
-}
-
 export interface ModeTotals {
   /** Those not stopped. */
   readonly active: number;
@@ -78,27 +63,9 @@ export function eventLook(kind: string): EventLook {
   return EVENTS[kind] ?? { label: kind, tone: 'neutral' };
 }
 
-/** A bot's page; `lab` when it is opened from the Bot lab, where its way back leads. */
+/** A bot's page; `lab` when it is opened from the Lab, where its way back leads. */
 export function botHref(id: string, lab: boolean): string {
   return `/agents/bot?id=${id}${lab ? '&from=lab' : ''}`;
-}
-
-export interface StrategyBots {
-  readonly key: string;
-  readonly name: string;
-  readonly bots: readonly BotView[];
-}
-
-/** The bots of each strategy together, by market, so the same strategy's markets sit side by side. */
-export function byStrategy(bots: readonly BotView[]): StrategyBots[] {
-  const groups = Map.groupBy(bots, (b) => `${b.strategy}@${String(b.version)}`);
-  return [...groups]
-    .map(([key, group]) => ({
-      key,
-      name: group[0]?.strategyName ?? key,
-      bots: group.toSorted((a, b) => a.params.market.localeCompare(b.params.market, 'en')),
-    }))
-    .toSorted((a, b) => a.name.localeCompare(b.name, 'en'));
 }
 
 /** How far `price` is from the price now, in percent (+ above it); null without a price now. */

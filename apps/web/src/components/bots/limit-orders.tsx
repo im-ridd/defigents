@@ -2,15 +2,17 @@
 
 import type { OperatorFundingOrdersResponse } from '@defigents/api-contract';
 import type { JSX } from 'react';
-import { Alert, Card, cn, Stat } from '@/components/ui.tsx';
+import { Card, cn, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { formatUsd } from '@/lib/format.ts';
+import { formatAmount, formatUsd } from '@/lib/format.ts';
 import { venueName } from '@/lib/market.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { signedPercent } from '@/lib/pnl.ts';
 import { percent } from '@/lib/ratios.ts';
-import { useApiData } from '@/lib/use-api-data.ts';
+import { ordersTrial } from '@/lib/trials.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
+import { TrialPage } from './trial-parts.tsx';
 
 /** A new round of orders is simulated every half hour. */
 const POLL_MS = 300_000;
@@ -71,22 +73,24 @@ function Measured({
 }
 
 /** Would limit orders fill on the trials' pairs, and what would they save (Agents 5-2, ADR 0045)? */
-export function LimitOrders(): JSX.Element {
-  const { data, error, reload } = useApiData(api.fundingOrders);
+export function LimitOrdersPage(): JSX.Element {
+  const { data, error, reload } = useApiData(api.fundingOrders, cacheKey('funding-orders'));
   usePoll(reload, POLL_MS, true);
-  if (error !== undefined && !data) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
-  const { summary, unknown, notional, waitMinutes, hedgeMinutes, days } = data;
+  const how =
+    data === undefined
+      ? undefined
+      : `The funding trials trade at the market. Every half hour their pairs are also tried with limit orders of ${formatAmount(data.notional)} USDC a side at the best price, for up to ${String(data.waitMinutes)} minutes; once one side fills, the other has ${String(data.hedgeMinutes)} more. The exchanges’ real trades tell what fills.`;
   return (
-    <Card
-      title="Limit orders"
-      description={`The trials trade at the market. Every half hour the same pairs are also tried with limit orders of ${formatUsd(notional)} a side at the best price, for up to ${String(waitMinutes)} minutes; once one side fills, the other has ${String(hedgeMinutes)} more. The venues’ real trades tell what fills. Last ${String(days)} days.`}
+    <TrialPage
+      trial={data === undefined ? undefined : ordersTrial(data)}
+      about={how}
+      failure={error === undefined ? null : errorMessage(error)}
     >
-      {summary === null ? (
-        <p className="text-sm text-zinc-500">The first pairs are being tried: results come within an hour.</p>
-      ) : (
-        <Measured summary={summary} notional={notional} unknown={unknown} />
-      )}
-    </Card>
+      {data?.summary ? (
+        <Card title={`Last ${String(data.days)} days`}>
+          <Measured summary={data.summary} notional={data.notional} unknown={data.unknown} />
+        </Card>
+      ) : null}
+    </TrialPage>
   );
 }

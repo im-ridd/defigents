@@ -54,7 +54,7 @@ function Footer({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
 
 /**
  * One bot: its day, and its position or the prices it waits for. Opens its page, whose way back
- * leads to the Bot lab when the card is there (`lab`).
+ * leads to the Lab when the card is there (`lab`).
  */
 export function BotCard({ bot, lab }: Readonly<{ bot: BotView; lab: boolean }>): JSX.Element {
   return (

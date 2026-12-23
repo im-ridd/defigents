@@ -125,7 +125,7 @@ function PreviewNotice({
       <p>
         Only you see this. Strategies not published yet show here so you can try them as users will.{' '}
         <Link href="/agents/lab" className="font-medium underline">
-          Open the Bot lab
+          Open the Lab
         </Link>
       </p>
       <Toggle

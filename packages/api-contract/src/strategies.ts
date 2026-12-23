@@ -5,7 +5,7 @@ import { isoDate } from './common.ts';
 import { decimalString } from './portfolio.ts';
 
 /**
- * The strategies' versions in the Bot lab (Agents 4-8, ADR 0044): the stage of each, how it did on
+ * The strategies' versions in the Lab (Agents 4-8, ADR 0044): the stage of each, how it did on
  * the operator's side (backtests, paper, live), and what the next stage asks. Only for the
  * platform's own account.
  */

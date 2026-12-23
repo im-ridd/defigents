@@ -1,7 +1,7 @@
 import type { FundingObjective, FundingTrialSummary } from '@defigents/api-contract';
 import type { EventLook } from './bots.ts';
 
-/** The simulated funding bots of the Bot lab (Agents 5-1, ADR 0045). */
+/** The simulated funding bots of the Lab (Agents 5-1, ADR 0045). */
 
 const DAY = 86_400_000;
 /** Before this many days a yearly figure would only be noise. */

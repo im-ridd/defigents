@@ -94,20 +94,20 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Strategie e bot (4, [ADR 0044](adr/0044-strategie-e-bot.md), sviluppo finito il 2026-12-23):**
   - **Fatto:** strategie a blocchi nel pacchetto `strategies` (indicatori, condizioni, passo puro), backtest con i costi
     sulle candele di Hyperliquid e Binance, bot in paper e live nel motore, mandato del bot (±50% dal prezzo, 30 giorni) con
-    rinnovo, pausa, ripresa e stop che chiude o lascia la posizione, avvisi. **Bot lab** (`/agents/lab`, solo operatore) con
-    bot, versioni e backtest; **scheda Bots** di Agents con catalogo, avvio e pagina di ogni bot.
+    rinnovo, pausa, ripresa e stop che chiude o lascia la posizione, avvisi. **Lab** (`/agents/lab`, solo operatore) con
+    una pagina per ogni prova: a che punto è, bot, backtest; **scheda Bots** di Agents con catalogo, avvio e pagina di ogni bot.
   - **In prova, solo per l'operatore:** Trend following (4h, BTC ed ETH), Breakout e Support & resistance (1h, BTC, ETH e
     SOL, solo in paper). Bot in paper accesi al 2026-12-23: uno per strategia, su BTC. Come seguirle:
     [piano, "Le prove"](piani/fase-agents-4.md). Nessun bot live è mai partito: la prova con pochi fondi la decide
     l'utente (possibile dal 2026-12-30).
-  - **Rimandato, senza data:** pubblicare una strategia. Il pulsante c'è (Bot lab, con la passkey, dopo 7 giorni live e
+  - **Rimandato, senza data:** pubblicare una strategia. Il pulsante c'è (Lab, con la passkey, dopo 7 giorni live e
     un'operazione chiusa), ma nessuna strategia è pubblicata: nella scheda Bots gli utenti vedono solo la spiegazione delle
     prove in corso.
 - **Funding fra piattaforme (5, [piano](piani/fase-agents-5.md), [ADR 0045](adr/0045-funding-fra-piattaforme.md)):** 5-1
   in produzione dal 2026-12-23, due prove avviate. Prova in paper su Hyperliquid, Pacifica, Extended, Lighter e Aster, per reddito o per punti
-  airdrop: il worker fa un passo l'ora sui prezzi e book veri; scheda **Funding** del Bot lab, solo operatore. Niente
+  airdrop: il worker fa un passo l'ora sui prezzi e book veri; una pagina per prova nel **Lab**, solo operatore. Niente
   fondi, chiavi o signer. 5-2 sviluppata il 2026-12-23: ogni mezz'ora le stesse coppie si provano anche con ordini limite
-  simulati, e gli scambi veri dicono quanti si eseguirebbero (riquadro **Limit orders**).
+  simulati, e gli scambi veri dicono quanti si eseguirebbero (pagina **Funding with limit orders** del Lab).
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,

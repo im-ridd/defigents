@@ -3,133 +3,30 @@
 import type {
   FundingAccountView,
   FundingCandidateView,
-  FundingObjective,
   FundingPositionView,
   FundingTrialResponse,
-  FundingTrialStatus,
   FundingTrialSummary,
-  OperatorFundingTrialsResponse,
 } from '@defigents/api-contract';
-import { useCallback, useState, type JSX, type ReactNode, type SubmitEvent } from 'react';
+import { useCallback, useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
-import { Alert, Badge, Button, Card, cn, Field, Stat } from '@/components/ui.tsx';
+import { Alert, Badge, Button, Card, cn, Fold, Stat } from '@/components/ui.tsx';
 import { ValueChart } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
-import { formatAgo, formatAmount, formatDate, formatPrice, formatUsd } from '@/lib/format.ts';
-import { fundingEventLook, OBJECTIVES, pointsCost, SUGGESTED_VENUES, trialDays, yearlyResult } from '@/lib/funding.ts';
+import { formatAgo, formatPrice, formatUsd } from '@/lib/format.ts';
+import { fundingEventLook, pointsCost, yearlyResult } from '@/lib/funding.ts';
 import { venueName } from '@/lib/market.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { signedPercent } from '@/lib/pnl.ts';
 import { percent } from '@/lib/ratios.ts';
+import { fundingTrialOf } from '@/lib/trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { BotLog } from './bot-log.tsx';
-import { Choices } from './choices.tsx';
 import { Result, signedUsd } from './parts.tsx';
-import { LimitOrders } from './limit-orders.tsx';
+import { TrialPage } from './trial-parts.tsx';
 import { useAction } from './use-action.ts';
 
 const POLL_MS = 20_000;
-
-const STATUS: Readonly<Record<FundingTrialStatus, { label: string; tone: 'good' | 'warn' | 'neutral' }>> = {
-  running: { label: 'Running', tone: 'good' },
-  stopping: { label: 'Stopping', tone: 'warn' },
-  stopped: { label: 'Stopped', tone: 'neutral' },
-};
-
-function VenueChoice({
-  venues,
-  chosen,
-  onChange,
-}: Readonly<{
-  venues: OperatorFundingTrialsResponse['venues'];
-  chosen: readonly string[];
-  onChange: (venues: string[]) => void;
-}>): JSX.Element {
-  return (
-    <fieldset className="space-y-1.5 text-sm">
-      <legend className="font-medium text-zinc-200">Venues</legend>
-      <div className="grid grid-cols-2 gap-2">
-        {venues.map(({ id, points }) => {
-          const checked = chosen.includes(id);
-          return (
-            <label
-              key={id}
-              className={cn(
-                'flex cursor-pointer items-center gap-2.5 rounded-xl border bg-zinc-900/60 p-3',
-                checked ? 'border-emerald-400' : 'border-zinc-700',
-              )}
-            >
-              <input
-                type="checkbox"
-                checked={checked}
-                className="size-4 shrink-0 accent-emerald-500"
-                onChange={() => {
-                  onChange(checked ? chosen.filter((v) => v !== id) : [...chosen, id]);
-                }}
-              />
-              <span className="min-w-0">
-                <span className="block font-medium text-zinc-100">{venueName(id)}</span>
-                <span className="block text-xs text-zinc-500">{points ? 'Gives points' : 'No points'}</span>
-              </span>
-            </label>
-          );
-        })}
-      </div>
-      <p className="text-xs text-zinc-500">
-        The capital is split in equal parts: money on a venue is margin only there.
-      </p>
-    </fieldset>
-  );
-}
-
-function StartTrial({
-  data,
-  onStarted,
-}: Readonly<{ data: OperatorFundingTrialsResponse; onStarted: (id: string) => void }>): JSX.Element {
-  const [objective, setObjective] = useState<FundingObjective>('income');
-  const [capital, setCapital] = useState('1000');
-  const [venues, setVenues] = useState<readonly string[]>(SUGGESTED_VENUES.income);
-  const { busy, failure, act } = useAction();
-  const submit = (event: SubmitEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    act(async () => {
-      const trial = await api.startFundingTrial({ objective, capital: capital.trim(), venues: [...venues] });
-      onStarted(trial.id);
-    });
-  };
-  const { min, max } = data.capital;
-  return (
-    <form onSubmit={submit} className="space-y-4">
-      <Choices
-        label="Objective"
-        options={(['income', 'points'] as const).map((value) => ({ value, label: OBJECTIVES[value].label }))}
-        value={objective}
-        note={OBJECTIVES[objective].note}
-        onChange={(next) => {
-          setObjective(next);
-          setVenues(SUGGESTED_VENUES[next]);
-        }}
-      />
-      <Field
-        label="Capital (USDC)"
-        inputMode="decimal"
-        autoComplete="off"
-        value={capital}
-        hint={`From ${formatAmount(String(min))} to ${formatAmount(String(max))}, simulated.`}
-        onChange={(event) => {
-          setCapital(event.target.value);
-        }}
-      />
-      <VenueChoice venues={data.venues} chosen={venues} onChange={setVenues} />
-      {data.available ? null : <Alert tone="warning">The worker is not reachable: trials cannot run here.</Alert>}
-      {failure === null ? null : <Alert tone="error">{failure}</Alert>}
-      <Button type="submit" className="w-full" busy={busy} disabled={!data.available || venues.length < 2}>
-        Start in paper
-      </Button>
-    </form>
-  );
-}
 
 /** What the points cost, for whoever farms them. */
 function pointsText(trial: FundingTrialSummary): string {
@@ -153,15 +50,6 @@ function Figures({ trial }: Readonly<{ trial: FundingTrialSummary }>): JSX.Eleme
       <Stat label="Costs" value={formatUsd(String(costs))} hint="fees and transfers" />
       <Stat label="Points volume" value={formatUsd(trial.pointsVolume, true)} hint={pointsText(trial)} />
     </div>
-  );
-}
-
-function Section({ title, children }: Readonly<{ title: string; children: ReactNode }>): JSX.Element {
-  return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-semibold text-zinc-100">{title}</h3>
-      {children}
-    </section>
   );
 }
 
@@ -291,14 +179,22 @@ function StopTrial({ trial, onStopped }: Readonly<{ trial: FundingTrialSummary; 
   );
 }
 
-function Detail({ trial }: Readonly<{ trial: FundingTrialResponse }>): JSX.Element {
+function Detail({ trial, onChanged }: Readonly<{ trial: FundingTrialResponse; onChanged: () => void }>): JSX.Element {
   const points = trial.curve.map((p) => ({ ts: p.at, value: p.equity }));
   return (
     <>
-      {points.length > 1 ? <ValueChart points={points} busy={false} /> : null}
-      <Section title={`Open pairs (${String(trial.positions.length)})`}>
+      <Figures trial={trial} />
+      {points.length > 1 ? (
+        <Card title="Capital" description={`${formatUsd(trial.equity)} now, hour by hour.`}>
+          <ValueChart points={points} busy={false} />
+        </Card>
+      ) : null}
+      <Card
+        title={`Open pairs (${String(trial.positions.length)})`}
+        description="Reviewed once a day, after midnight UTC."
+      >
         {trial.positions.length === 0 ? (
-          <p className="text-sm text-zinc-500">None now. The pairs are reviewed once a day, after midnight UTC.</p>
+          <p className="text-sm text-zinc-500">None now.</p>
         ) : (
           <ul className="grid gap-2 sm:grid-cols-2">
             {trial.positions.map((p) => (
@@ -306,133 +202,47 @@ function Detail({ trial }: Readonly<{ trial: FundingTrialResponse }>): JSX.Eleme
             ))}
           </ul>
         )}
-      </Section>
-      <Section title="By venue">
+      </Card>
+      <Fold title="By exchange" hint="Where the money is, its margin and what it traded.">
         <VenueTable accounts={trial.accounts} />
-      </Section>
-      <Section title="Best pairs at the last review, a year after fees">
+      </Fold>
+      <Fold
+        title="Best pairs at the last review"
+        hint="A year of funding after costs, before looking at the order books."
+      >
         <Candidates list={trial.candidates} />
-      </Section>
-      <Section title="Log">
+      </Fold>
+      <Fold title="What it did">
         <BotLog events={trial.events} look={fundingEventLook} />
-      </Section>
+      </Fold>
+      {trial.status === 'running' ? <StopTrial trial={trial} onStopped={onChanged} /> : null}
     </>
   );
 }
 
-function LoadedDetail({ id }: Readonly<{ id: string }>): JSX.Element {
+/**
+ * A paper trial of the funding between venues (Agents 5-1, ADR 0045): two opposite legs on two
+ * venues, on their real prices and books with simulated money, for income or to make airdrop points
+ * at the least cost.
+ */
+export function FundingTrialPage({ id }: Readonly<{ id: string }>): JSX.Element {
   const fetcher = useCallback(() => api.fundingTrial(id), [id]);
   const { data, error, reload } = useApiData(fetcher, cacheKey('funding-trial', id));
-  usePoll(reload, POLL_MS, true);
-  if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  return data ? <Detail trial={data} /> : <p className="text-sm text-zinc-500">Loading…</p>;
-}
-
-function sinceText(trial: FundingTrialSummary): string {
-  if (trial.steppedAt === null) return 'The first step is on its way: it takes a few minutes';
-  const days = Math.floor(trialDays(trial));
-  const ran = days === 1 ? '1 day' : `${String(days)} days`;
-  return trial.status === 'stopped'
-    ? `${formatDate(trial.createdAt)} → ${formatDate(trial.stoppedAt ?? trial.steppedAt)}`
-    : `Since ${formatDate(trial.createdAt)} (${ran}) · last step ${formatAgo(trial.steppedAt)}`;
-}
-
-function TrialCard({
-  trial,
-  open,
-  onToggle,
-  onChanged,
-}: Readonly<{
-  trial: FundingTrialSummary;
-  open: boolean;
-  onToggle: () => void;
-  onChanged: () => void;
-}>): JSX.Element {
-  const status = STATUS[trial.status];
+  usePoll(reload, POLL_MS, data?.status !== 'stopped');
   return (
-    <li className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-1.5 font-semibold text-zinc-100">
-            {OBJECTIVES[trial.objective].label} · {formatAmount(trial.capital)} USDC <Badge>Paper</Badge>
-            <Badge tone={status.tone}>{status.label}</Badge>
-          </p>
-          <p className="mt-0.5 text-xs text-zinc-500">{trial.venues.map(venueName).join(', ')}</p>
-          <p className="text-xs text-zinc-500 tabular-nums">
-            {sinceText(trial)} · {trial.open} open, {trial.closed} closed
-          </p>
-        </div>
-        <Button variant="secondary" className="shrink-0 px-3 py-1.5 text-xs" onClick={onToggle}>
-          {open ? 'Hide' : 'Details'}
-        </Button>
-      </div>
-      <Figures trial={trial} />
-      {open ? <LoadedDetail id={trial.id} /> : null}
-      {open && trial.status === 'running' ? <StopTrial trial={trial} onStopped={onChanged} /> : null}
-    </li>
-  );
-}
-
-/**
- * Funding between venues (Agents 5-1, ADR 0045): two opposite legs on two venues, on their real
- * prices and books with simulated money, for income or to make airdrop points at the least cost.
- */
-export function FundingPanel(): JSX.Element {
-  const { data, error, reload } = useApiData(api.fundingTrials);
-  usePoll(reload, POLL_MS, true);
-  const [starting, setStarting] = useState(false);
-  /** The trial shown whole; until one is picked, the newest. */
-  const [picked, setPicked] = useState<string | null | undefined>(undefined);
-  const changed = (): void => {
-    reload().catch(() => undefined);
-  };
-  if (error !== undefined && !data) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
-  const shown = picked === undefined ? data.trials[0]?.id : picked;
-  return (
-    <div className="space-y-4">
-      <Card
-        title="Funding between venues"
-        description="Short a coin where longs pay the most and long the same amount where they pay the least: the price cancels out and the difference in funding stays. Simulated money, on the venues’ real prices and order books."
-      >
-        <Button
-          onClick={() => {
-            setStarting(true);
-          }}
-        >
-          New trial
-        </Button>
-      </Card>
-      <ul className="space-y-4">
-        {data.trials.map((trial) => (
-          <TrialCard
-            key={trial.id}
-            trial={trial}
-            open={shown === trial.id}
-            onToggle={() => {
-              setPicked(shown === trial.id ? null : trial.id);
-            }}
-            onChanged={changed}
-          />
-        ))}
-      </ul>
-      {data.trials.length === 0 ? null : <LimitOrders />}
-      <Sheet
-        open={starting}
-        title="New funding trial"
-        onClose={() => {
-          setStarting(false);
-        }}
-      >
-        <StartTrial
-          data={data}
-          onStarted={(id) => {
-            setStarting(false);
-            setPicked(id);
-            changed();
+    <TrialPage
+      trial={data === undefined ? undefined : fundingTrialOf(data)}
+      about="Short a coin where longs pay the most and long the same amount where they pay the least: the price cancels out and the difference in funding stays."
+      failure={error === undefined ? null : errorMessage(error)}
+    >
+      {data === undefined ? null : (
+        <Detail
+          trial={data}
+          onChanged={() => {
+            reload().catch(() => undefined);
           }}
         />
-      </Sheet>
-    </div>
+      )}
+    </TrialPage>
   );
 }

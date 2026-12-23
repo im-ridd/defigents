@@ -62,7 +62,11 @@ describe('moving a bot to a newer version', () => {
 
   it('opens the form with the new version and the bot’s own settings', () => {
     const [tab, lab] = [false, true].map((inLab) => new URL(switchHref(bot, 2, inLab), 'http://localhost'));
-    expect([tab?.pathname, tab?.searchParams.get('tab'), lab?.pathname]).toEqual(['/agents', 'bots', '/agents/lab']);
+    expect([tab?.pathname, tab?.searchParams.get('tab'), lab?.pathname]).toEqual([
+      '/agents',
+      'bots',
+      '/agents/lab/strategy',
+    ]);
     expect(startChoice(tab?.searchParams ?? new URLSearchParams())).toEqual({
       strategy: 'trend-following@2',
       mode: 'live',

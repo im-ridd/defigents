@@ -125,7 +125,7 @@ interface FormProps {
   readonly data: BotsResponse;
   /** The strategy to start, and how to set it up. */
   readonly choice?: StartChoice | undefined;
-  /** In the Bot lab: any strategy, and in paper every market at once. */
+  /** In the Lab: any strategy, and in paper every market at once. */
   readonly lab: boolean;
   readonly onChanged: () => void;
   readonly onStarted: () => void;

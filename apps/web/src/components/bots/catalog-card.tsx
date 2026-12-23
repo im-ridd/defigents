@@ -26,7 +26,7 @@ function BacktestLine({ strategy }: Readonly<{ strategy: CatalogStrategy }>): JS
       <p className="text-sm text-zinc-500">
         {strategy.stage === 'published'
           ? 'Its results are not available yet.'
-          : 'Results not saved for the catalog yet: use “Update results” in the Bot lab.'}
+          : 'Results not saved for the catalog yet: use “Update results” on its page in the Lab.'}
       </p>
     );
   }
