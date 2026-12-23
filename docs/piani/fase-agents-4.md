@@ -390,6 +390,8 @@
       produzione il 2026-12-23: i sei bot a 1h hanno saltato quella delle 10:00 UTC). Ora le candele già lette restano, e
       una che manca finisce nel log del motore;
     - **wallet eliminabile con bot attivi:** ora si rifiuta (`BOT_ACTIVE`) finché i bot non sono fermi.
+    Le schermate della 4-9 con i dati di produzione non sono state riviste (scelta dell'utente del 2026-12-23): i dati
+    sono stati controllati in sola lettura.
     La prova dell'utente in **paper** è in corso; quella **live** con pochi dollari, kill switch compreso, **non è fatta**:
     la decide l'utente ("Le prove").
 
@@ -399,7 +401,9 @@ Le tabelle nuove seguono le regole di CLAUDE.md (RLS forzata per `bots`, `bot_st
 
 ## Le prove (dal 2026-12-23)
 **In paper.** Otto bot dal 2026-12-23 alle 00:48 UTC, 1.000 USDC e rischio high: Trend following su BTC ed ETH, Breakout
-e Support & resistance su BTC, ETH e SOL.
+e Support & resistance su BTC, ETH e SOL. Dalle 13:45 UTC dello stesso giorno ne restano accesi tre, tutti su BTC: Trend
+following (mai fermato), Breakout e Support & resistance (riavviati con la correzione della candela persa); gli altri
+li ha fermati l'utente.
 - **Ogni settimana:** risultato, operazioni chiuse ed eventi `missed`, rifiutati o d'errore di ogni bot; nel log del
   motore, `bot candles missing`. Gli avvisi Telegram valgono solo per i bot live.
 - **Confronto con il backtest** sullo stesso periodo e con lo stesso rischio: dalla riga di comando del worker

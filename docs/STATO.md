@@ -97,7 +97,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
     rinnovo, pausa, ripresa e stop che chiude o lascia la posizione, avvisi. **Bot lab** (`/agents/lab`, solo operatore) con
     bot, versioni e backtest; **scheda Bots** di Agents con catalogo, avvio e pagina di ogni bot.
   - **In prova, solo per l'operatore:** Trend following (4h, BTC ed ETH), Breakout e Support & resistance (1h, BTC, ETH e
-    SOL, solo in paper), con otto bot in paper dal 2026-12-23. Come seguirle:
+    SOL, solo in paper). Bot in paper accesi al 2026-12-23: uno per strategia, su BTC. Come seguirle:
     [piano, "Le prove"](piani/fase-agents-4.md). Nessun bot live è mai partito: la prova con pochi fondi la decide
     l'utente (possibile dal 2026-12-30).
   - **Rimandato, senza data:** pubblicare una strategia. Il pulsante c'è (Bot lab, con la passkey, dopo 7 giorni live e
@@ -272,10 +272,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ## Cosa resta da fare
 
 ### Scadenze
-- **Dal 2026-12-19 — SM-3:** rilanciare il test in avanti dei gruppi di trader congelati il 2026-12-05
-  (`npm run smart-money-forward` in `spikes/providers`; secondo giro verso il 2027-01-02), poi rivedere la classifica
-  e fare il copy simulato; prima lettura dei risultati dei segnali di mercato
-  ([piano](piani/fase-smart-money-2.md)).
+- **SM-3 — test in avanti:** prima misura fatta il 2026-12-23: i trader scelti per risultati recenti e la lista di
+  Nansen hanno fatto peggio di trader presi a caso ([ricerca 03](research/03-smart-money.md)). Secondo giro verso il
+  2027-01-02 (`npm run smart-money-forward` in `spikes/providers`). Restano la classifica da rivedere, il copy
+  simulato e la prima lettura dei risultati dei segnali di mercato ([piano](piani/fase-smart-money-2.md)).
 - Togliere l'override di `ws` quando viem dipende da ws 8.23 o più recente; togliere gli override di vite e
   @types/node quando le versioni nuove hanno 7 giorni.
 
@@ -319,7 +319,7 @@ composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange i
 Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (wallet gestiti senza invii), 1b (loro saldi), 2 (invii e prelievi), 3 (esecuzione su Hyperliquid e swap) e 4 (strategie e bot, in prova e non pubblicate), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino), A8 (schede curate, radar, skill per le analisi, prime schede), A9 (farming in cima, referral, account sul progetto, storico delle interazioni) e A10 (punti letti da Imperial). I dettagli stanno nei piani e negli ADR.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
-1. **SM-3** dopo il 19/12 (vedi Scadenze).
+1. **SM-3** (vedi Scadenze): piano da confermare.
 2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A10 fatti (schede curate, radar, skill `airdrop-card`, quattro schede pubblicate; A9: farming in cima, referral, account sul progetto, storico; A10: punti letti da Imperial). Restano l'interruttore della pubblicazione automatica
    (ormai superato dal radar, da togliere dal piano), la firma dei claim dall'app (ADR 0007) e gli avvisi fuori dall'app (fase degli
    alert).

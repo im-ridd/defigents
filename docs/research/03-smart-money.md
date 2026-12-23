@@ -186,6 +186,20 @@ trader casuali, i 27 migliori per ROI a 30 giorni, i 20 in profitto in ciascuna 
 di Nansen). Rilanciando `npm run smart-money-forward` fra 2 e 4 settimane si misura ogni gruppo da oggi, senza
 crediti (solo `portfolio` di Hyperliquid).
 
+**Prima misura, 2026-12-23 (17,8 giorni dopo; BTC risalito da circa 44 a circa 47 mila dollari dopo il calo):**
+
+| Gruppo congelato il 2026-12-05 | Trader | Rendimento mediano | In profitto |
+|---|---:|---:|---:|
+| Casuali attivi | 166 | +3,9% | 95/166 |
+| Migliori per ROI a 30 giorni | 27 | −23,5% | 7/27 |
+| In profitto in ciascuna delle ultime tre quindicine | 20 | −16,8% | 6/20 |
+| Nansen "Smart HL Perps Traders" | 163 | −12,7% | 62/163 |
+
+I tre modi di scegliere i trader hanno fatto tutti peggio del caso, anche la lista di Nansen, che sui periodi passati
+sembrava la migliore. È coerente con lo spike: chi ha vinto nel calo era esposto al calo, e ha perso quando il mercato
+è girato (spiegazione probabile, non verificata sulle posizioni). Limiti: una sola finestra, gruppi piccoli, il gruppo
+"casuali" contiene anche i trader dei due gruppi scelti fra loro. Seconda misura verso il 2027-01-02.
+
 ### Cosa ne segue
 1. **Per gli EVM Nansen gratuito non basta** e i dati smart money su Ethereum, Base e Arbitrum sono sottili anche
    lì. Per gli EVM la strada è **seguire wallet scelti a mano** (fondi e trader noti, da Arkham o dalla community)
