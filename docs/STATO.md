@@ -319,7 +319,7 @@ composizione, 4b-2/4b-3 profitti e perdite, commissioni di rete), 8a (exchange i
 Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (wallet gestiti senza invii), 1b (loro saldi), 2 (invii e prelievi), 3 (esecuzione su Hyperliquid e swap) e 4 (strategie e bot, in prova e non pubblicate), Airdrops A0, A1 (catalogo e schede), A2 (inbox dal canale), A3 (fatti del progetto), A4 (attività dai wallet), A5 (trading su Pacifica, costo per punto), A6 (avvisi e ricompense Merkl), A7 (riordino), A8 (schede curate, radar, skill per le analisi, prime schede), A9 (farming in cima, referral, account sul progetto, storico delle interazioni) e A10 (punti letti da Imperial). I dettagli stanno nei piani e negli ADR.
 
 ### Prossime fasi (roadmap del [brief](PROJECT_BRIEF.md))
-1. **SM-3** (vedi Scadenze): piano da confermare.
+1. **SM-3** (vedi Scadenze): messo da parte dall'utente il 2026-12-23.
 2. **Airdrops ([Fase 2](piani/fase-2.md))**: A0–A10 fatti (schede curate, radar, skill `airdrop-card`, quattro schede pubblicate; A9: farming in cima, referral, account sul progetto, storico; A10: punti letti da Imperial). Restano l'interruttore della pubblicazione automatica
    (ormai superato dal radar, da togliere dal piano), la firma dei claim dall'app (ADR 0007) e gli avvisi fuori dall'app (fase degli
    alert).
