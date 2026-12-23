@@ -198,6 +198,18 @@ export class FakeBotStore implements BotStore {
     return Promise.resolve();
   }
 
+  /** The database refuses to write the retirement. */
+  down = false;
+  readonly retirements: { id: string; message: string; alert: BotNotice | null }[] = [];
+
+  retired(_ref: WalletRef, botId: string, message: string, alert: BotNotice | null): Promise<void> {
+    if (this.down) return Promise.reject(new Error('database gone'));
+    this.retirements.push({ id: botId, message, alert });
+    const row = this.rows.get(botId);
+    if (row) this.rows.set(botId, { ...row, retiredUntold: false });
+    return Promise.resolve();
+  }
+
   alert(_ref: WalletRef, ask: BotAlertAsk): Promise<void> {
     this.alerts.push(ask);
     return Promise.resolve();
@@ -249,6 +261,7 @@ export function world(
       closeOnStop: false,
       state: null,
       createdAt: new Date(options.createdAt ?? ENTRY_CLOSE - BAR),
+      retiredUntold: false,
     });
   }
   const marks = new Map<AssetId, Mark>();

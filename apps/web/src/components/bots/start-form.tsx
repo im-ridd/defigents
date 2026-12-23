@@ -1,10 +1,11 @@
 'use client';
 
-import type { BacktestStrategy, BotMode, BotsResponse } from '@defigents/api-contract';
+import type { BacktestStrategy, BotMode, BotsResponse, BotStrategy } from '@defigents/api-contract';
 import { useState, type JSX, type SubmitEvent } from 'react';
 import { Alert, Button, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
+import type { StartChoice } from '@/lib/strategies.ts';
 import { Select, strategyKey } from './select.tsx';
 
 /** Why no wallet can take another bot of a mode. */
@@ -39,7 +40,7 @@ interface Draft {
   readonly mode: BotMode;
 }
 
-function draftFor(strategy: BacktestStrategy, walletId: string, mode: BotMode = 'paper'): Draft {
+function draftFor(strategy: BotStrategy, walletId: string, mode: BotMode = 'paper'): Draft {
   return {
     mode,
     walletId,
@@ -51,6 +52,31 @@ function draftFor(strategy: BacktestStrategy, walletId: string, mode: BotMode = 
   };
 }
 
+/** The first draft of the form: the strategy asked for, set up as asked where it allows it. */
+function firstDraft(strategies: readonly BotStrategy[], choice: StartChoice | undefined): Draft | null {
+  const asked = strategies.find((s) => strategyKey(s) === choice?.strategy);
+  const strategy = asked ?? strategies[0];
+  if (strategy === undefined) return null;
+  const draft = draftFor(strategy, choice?.walletId ?? '', choice?.mode);
+  if (asked === undefined || choice === undefined) return draft;
+  const sides = strategy.sides.find((s) => s === choice.sides);
+  return {
+    ...draft,
+    market: choice.market ?? draft.market,
+    budget: choice.budget ?? draft.budget,
+    risk: choice.risk ?? draft.risk,
+    sides: sides ?? draft.sides,
+  };
+}
+
+/** Why the strategy does not run live yet; null when it may. */
+function paperNote({ modes, paperOnly }: BotStrategy): string | null {
+  if (modes.includes('live')) return null;
+  return paperOnly
+    ? 'This draft runs only in paper: its results do not justify real money yet.'
+    : 'This strategy is still in paper: move it to live, in Strategies, to trade real funds with it.';
+}
+
 /**
  * Starts a bot on a managed wallet: in paper on one market or on all of the strategy's at once, one
  * bot each; live with the passkey, on one.
@@ -58,31 +84,31 @@ function draftFor(strategy: BacktestStrategy, walletId: string, mode: BotMode = 
 export function StartForm({
   tenantId,
   data,
-  strategyId,
+  choice,
   onChanged,
   onStarted,
 }: Readonly<{
   tenantId: string;
   data: BotsResponse;
-  /** The strategy picked before opening the form (`strategyKey`). */
-  strategyId?: string | undefined;
+  /** What was picked before opening the form. */
+  choice?: StartChoice | undefined;
   onChanged: () => void;
   onStarted: () => void;
 }>): JSX.Element {
-  const first = data.strategies.find((s) => strategyKey(s) === strategyId) ?? data.strategies[0];
-  const [draft, setDraft] = useState<Draft | null>(first ? draftFor(first, '') : null);
+  const [draft, setDraft] = useState<Draft | null>(() => firstDraft(data.strategies, choice));
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   if (draft === null) {
     return (
       <p className="text-sm text-zinc-500">
-        The draft strategies run only in your own workspace: switch to it to start a bot.
+        Strategies not published yet run only in your own workspace: switch to it to start a bot.
       </p>
     );
   }
-  const strategy = data.strategies.find((s) => strategyKey(s) === draft.strategy) ?? first;
+  const strategy = data.strategies.find((s) => strategyKey(s) === draft.strategy) ?? data.strategies[0];
   if (strategy === undefined) return <p className="text-sm text-zinc-500">The catalog has no strategy yet.</p>;
-  const mode = strategy.paperOnly ? 'paper' : draft.mode;
+  const mode = strategy.modes.includes(draft.mode) ? draft.mode : 'paper';
+  const note = paperNote(strategy);
   const free = data.wallets.filter((w) => w.free[mode]);
   const walletId = free.some((w) => w.id === draft.walletId) ? draft.walletId : (free[0]?.id ?? '');
   const markets = marketsOf(strategy, mode);
@@ -127,7 +153,7 @@ export function StartForm({
         <Select
           label="Mode"
           value={mode}
-          options={strategy.paperOnly ? [MODES.paper] : [MODES.paper, MODES.live]}
+          options={strategy.modes.map((m) => MODES[m])}
           onChange={(value) => {
             setDraft({ ...draft, mode: value === 'live' ? 'live' : 'paper' });
           }}
@@ -170,11 +196,7 @@ export function StartForm({
           }}
         />
       </div>
-      {strategy.paperOnly ? (
-        <p className="text-xs text-zinc-500">
-          This draft runs only in paper: its results do not justify real money yet.
-        </p>
-      ) : null}
+      {note === null ? null : <p className="text-xs text-zinc-500">{note}</p>}
       {free.length === 0 ? <Alert tone="warning">{NO_ROOM[mode]}</Alert> : null}
       {mode === 'live' ? (
         <Alert tone="warning">

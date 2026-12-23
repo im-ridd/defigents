@@ -24,6 +24,7 @@ import {
 } from '@defigents/strategies';
 import { z } from 'zod';
 import type { BotRow, MandateRow } from './bots-repository.ts';
+import type { VersionStanding } from './strategy-catalog.ts';
 
 /** Bots as the pages show them (Agents 4-6, 4-7): built from their rows and the memory the engine saved. */
 
@@ -151,7 +152,7 @@ function planView(
 }
 
 /** A bot as the page shows it; `price` is its market's now, null when it is not known. */
-export function botView(row: BotRow, price: DecimalString | null = null): BotView {
+export function botView(row: BotRow, price: DecimalString | null, standing: VersionStanding): BotView {
   const params = botParamsView.parse(row.params);
   const live = row.mode === 'live';
   const strategy = strategyOf(row);
@@ -163,6 +164,7 @@ export function botView(row: BotRow, price: DecimalString | null = null): BotVie
     strategy: row.strategy,
     version: row.version,
     strategyName: strategy?.definition.name ?? row.strategy,
+    ...standing,
     params,
     mode: live ? 'live' : 'paper',
     status: z.enum(['running', 'paused', 'stopped']).parse(row.status),

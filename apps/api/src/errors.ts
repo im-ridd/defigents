@@ -346,3 +346,8 @@ export class BotActiveError extends DomainError {
 export class BotStateError extends DomainError {
   readonly code = 'BOT_STATE';
 }
+
+/** A strategy's version cannot take this step: something is missing, or it moved meanwhile (Agents 4-8). */
+export class StrategyStageError extends DomainError {
+  readonly code = 'STRATEGY_STAGE';
+}

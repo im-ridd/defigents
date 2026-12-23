@@ -121,6 +121,16 @@ export {
   type StrategyRunSummaryRow,
 } from './strategy-runs.ts';
 export {
+  latestStrategyRuns,
+  registerStrategyVersion,
+  saveStrategyResults,
+  setStrategyStage,
+  strategyVersionRows,
+  type LatestRunRow,
+  type StrategyStageChange,
+  type StrategyVersionRow,
+} from './strategy-versions.ts';
+export {
   marketFiguresBetween,
   marketSumsBetween,
   positioningBetween,

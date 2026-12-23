@@ -300,6 +300,34 @@ export const strategyRuns = pgTable(
 );
 
 /**
+ * The versions of the strategies and where each stands (Agents 4-8, ADR 0044). The definitions live
+ * in the repository: here is a copy, kept up to date until the version goes to paper and frozen from
+ * then on, so a later change of the file shows. GLOBAL table, written only by the functions of
+ * `defigents_strategist`; only the platform's own account changes a stage.
+ */
+export const strategyVersions = pgTable(
+  'strategy_versions',
+  {
+    strategy: text('strategy').notNull(),
+    version: integer('version').notNull(),
+    /** `draft`, `backtest`, `paper`, `live`, `published` or `retired`. */
+    stage: text('stage').notNull().default('draft'),
+    stageSince: timestamp('stage_since', { withTimezone: true }).notNull().defaultNow(),
+    /** The definition with the parameters it exposes; null until the API first registers it. */
+    definition: jsonb('definition'),
+    /** When the definition last changed (backtests before it are of another one); null = never. */
+    definitionAt: timestamp('definition_at', { withTimezone: true }),
+    /** Backtests, paper and live results of the operator, as last saved for the catalog. */
+    results: jsonb('results'),
+    resultsAt: timestamp('results_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    retiredAt: timestamp('retired_at', { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.strategy, t.version] })],
+);
+
+/**
  * Market signals (SM-2d): each rule that fired, once per coin and day, with the coin's price at the
  * first hour it fired; how it went afterwards is read from the price series. GLOBAL table, written
  * only by `app.record_market_signals`.

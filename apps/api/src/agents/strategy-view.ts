@@ -1,14 +1,9 @@
-import type { BacktestStrategy } from '@defigents/api-contract';
-import {
-  compileStrategy,
-  defaultSides,
-  sideChoices,
-  STRATEGY_CATALOG,
-  type StrategyDefinition,
-} from '@defigents/strategies';
+import type { BacktestStrategy, BotStrategy } from '@defigents/api-contract';
+import { defaultSides, sideChoices, startModes, type StrategyDefinition } from '@defigents/strategies';
+import { startContext, type CatalogEntry } from './strategy-catalog.ts';
 
 /** What a strategy of the catalog lets the user choose, for the backtests and the bots. */
-function strategyView(definition: StrategyDefinition): BacktestStrategy {
+export function strategyView(definition: StrategyDefinition): BacktestStrategy {
   return {
     id: definition.id,
     version: definition.version,
@@ -24,6 +19,10 @@ function strategyView(definition: StrategyDefinition): BacktestStrategy {
   };
 }
 
-export function catalogView(): BacktestStrategy[] {
-  return STRATEGY_CATALOG.map((input) => strategyView(compileStrategy(input).definition));
+/** The versions a workspace may start a bot with, and in which modes. */
+export function startableStrategies(entries: readonly CatalogEntry[], operator: boolean): BotStrategy[] {
+  return entries.flatMap((entry) => {
+    const modes = startModes(startContext(entry, operator));
+    return modes.length === 0 ? [] : [{ ...strategyView(entry.definition), stage: entry.stage, modes }];
+  });
 }

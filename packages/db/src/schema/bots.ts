@@ -153,7 +153,7 @@ export const botEquity = pgTable(
 /**
  * What a bot did and why (ADR 0042: every refusal stays recorded): started, a position opened or
  * closed, an entry held back by the strategy or refused by the risk engine, an order that did not
- * fill, a candle decided too late to act on, an error. Only added.
+ * fill, a candle decided too late to act on, an error, its strategy's version retired. Only added.
  */
 export const botEvents = pgTable(
   'bot_events',
@@ -175,7 +175,7 @@ export const botEvents = pgTable(
     index('bot_events_bot_idx').on(t.tenantId, t.botId, t.at),
     check(
       'bot_events_kind',
-      sql`${t.kind} IN ('started', 'stopped', 'paused', 'resumed', 'renewed', 'placed', 'opened', 'closed', 'blocked', 'refused', 'unfilled', 'missed', 'error')`,
+      sql`${t.kind} IN ('started', 'stopped', 'paused', 'resumed', 'renewed', 'placed', 'opened', 'closed', 'blocked', 'refused', 'unfilled', 'missed', 'error', 'retired')`,
     ),
   ],
 );

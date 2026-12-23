@@ -5,6 +5,8 @@ import type {
   CreatedManagedWalletResponse,
   CreateInviteResponse,
   ManagedWalletView,
+  OperatorStrategiesResponse,
+  OperatorStrategy,
 } from '@defigents/api-contract';
 import { createTelegramLinkCode, dueAlerts, linkTelegramChat, schema, withTenant, withUser } from '@defigents/db';
 import { decimal, HYPERLIQUID, hyperliquidPriceRule, lotOfDecimals, perpAssetId } from '@defigents/core';
@@ -128,6 +130,59 @@ async function engineWrites(botId: string): Promise<void> {
       at: new Date(Date.now() + 1000),
     });
   });
+}
+
+/** A bot of `days` ago, as the operator would have left it running. */
+async function oldBot(mode: 'paper' | 'live', days: number, trade: boolean): Promise<string> {
+  const old = await newWallet(`Old ${mode}`);
+  const since = new Date(Date.now() - days * 86_400_000);
+  return withTenant(t.database.db, { tenantId: tenant }, async (tx) => {
+    const [bot] = await tx
+      .insert(schema.bots)
+      .values({
+        tenantId: tenant,
+        walletId: old.id,
+        strategy: 'trend-following',
+        version: 1,
+        market: perpAssetId(HYPERLIQUID, 'BTC'),
+        params: { market: 'BTC', budget: '500', risk: 'medium', sides: 'both' },
+        mode,
+        createdAt: since,
+      })
+      .returning({ id: schema.bots.id });
+    if (!bot) throw new Error('bot not inserted');
+    await tx.insert(schema.botEquity).values({ tenantId: tenant, botId: bot.id, at: since, equity: '507.25' });
+    if (trade) {
+      await tx.insert(schema.botTrades).values({
+        tenantId: tenant,
+        botId: bot.id,
+        side: 'long',
+        openedAt: since,
+        closedAt: new Date(),
+        size: '0.01',
+        entryPrice: '100000',
+        exitPrice: '101000',
+        gross: '10',
+        fees: '2',
+        funding: '0.75',
+        net: '7.25',
+        reason: 'exit',
+        phase: 'bull',
+      });
+    }
+    return bot.id;
+  });
+}
+
+const STRATEGIES = '/api/operator/strategies';
+const TREND = `${STRATEGIES}/trend-following/1`;
+
+async function trend(): Promise<OperatorStrategy> {
+  const response = await alice.client.get(STRATEGIES);
+  expectStatus(response, 200);
+  const found = (response.body as OperatorStrategiesResponse).strategies.find((s) => s.id === 'trend-following');
+  if (!found) throw new Error('no trend following');
+  return found;
 }
 
 /** The memory of a bot after a month of hourly candles going up and down around 100000. */
@@ -255,7 +310,7 @@ describe('bots in paper (Agents 4-6)', () => {
     for (const id of started) expectStatus(await alice.client.post(`${bots()}/${id}/stop`, {}), 200);
 
     const breakout = overview.strategies.find((s) => s.id === 'breakout');
-    expect(breakout?.paperOnly).toBe(true);
+    expect(breakout).toMatchObject({ paperOnly: true, stage: 'paper', modes: ['paper'] });
     expect(errorCode(await start({ strategy: 'breakout', mode: 'live' }))).toBe('FORBIDDEN');
   });
 
@@ -337,6 +392,53 @@ describe('bots in paper (Agents 4-6)', () => {
     expect(own.bots).toEqual([]);
     const [bot] = ((await alice.client.get(bots())).body as BotsResponse).bots;
     expect(errorCode(await bob.post(`${bots()}/${bot?.id ?? ''}/stop`, {}))).toBe('NOT_FOUND');
+  });
+});
+
+describe('a strategy from paper to live (Agents 4-8)', () => {
+  it('shows the operator each version with its stage and results, and nobody else', async () => {
+    const response = await alice.client.get(STRATEGIES);
+    expectStatus(response, 200);
+    const { strategies } = response.body as OperatorStrategiesResponse;
+    expect(strategies.map((s) => [s.id, s.stage, s.modes, s.changed])).toEqual([
+      ['trend-following', 'paper', ['paper'], false],
+      ['breakout', 'paper', ['paper'], false],
+      ['support-resistance', 'paper', ['paper'], false],
+    ]);
+    // Twenty paper bots and one more were stopped above; one closed a trade.
+    expect(strategies[0]?.results.paper).toMatchObject({ trades: 1, wins: 1 });
+    expect(strategies[0]?.results.paper.bots).toBeGreaterThan(MAX_PAPER_BOTS);
+    expect(strategies[0]?.results.live).toMatchObject({ bots: 0, budget: '0', result: '0' });
+    expect(strategies[1]?.next).toMatchObject({ to: 'live', missing: [expect.stringContaining('paper only')] });
+
+    for (const refused of [
+      await bob.get(STRATEGIES),
+      await bob.post(`${TREND}/advance`, { to: 'live' }),
+      await bob.post(`${TREND}/retire`, {}),
+      await bob.post(`${TREND}/results`, {}),
+    ]) {
+      expect(errorCode(refused)).toBe('NOT_FOUND');
+    }
+  });
+
+  it('goes live only after a paper bot ran for 7 days, and only one stage on', async () => {
+    const early = await alice.client.post(`${TREND}/advance`, { to: 'live' });
+    expectStatus(early, 409);
+    expect(errorCode(early)).toBe('STRATEGY_STAGE');
+    expect(errorCode(await start({ mode: 'live' }))).toBe('FORBIDDEN');
+
+    await oldBot('paper', 8, false);
+    expect((await trend()).next).toEqual({ to: 'live', missing: [], warnings: [] });
+    expect(errorCode(await alice.client.post(`${TREND}/advance`, { to: 'published' }))).toBe('STRATEGY_STAGE');
+    const moved = await alice.client.post(`${TREND}/advance`, { to: 'live' });
+    expectStatus(moved, 200);
+    expect(moved.body).toMatchObject({
+      stage: 'live',
+      modes: ['paper', 'live'],
+      savedAt: expect.any(String) as string,
+    });
+    expect(await auditActions()).toContain('agents.strategy-stage');
+    expect(errorCode(await alice.client.post(`${STRATEGIES}/nope/1/advance`, { to: 'live' }))).toBe('NOT_FOUND');
   });
 });
 
@@ -529,5 +631,46 @@ describe('live bots (Agents 4-7)', () => {
       }),
       201,
     );
+  });
+});
+
+describe('a strategy published and retired (Agents 4-8)', () => {
+  it('publishes with the passkey after 7 days live and a closed trade, for every workspace', async () => {
+    expect((await trend()).next?.missing).toEqual([
+      expect.stringContaining('live bots must run for 7 days') as string,
+      'A live bot must close at least one trade',
+    ]);
+    await oldBot('live', 9, true);
+    const { next, results } = await trend();
+    expect(next).toMatchObject({ to: 'published', missing: [] });
+    expect(results.live).toMatchObject({ bots: 2, active: 1, trades: 1, wins: 1, result: '7.25' });
+
+    expect(((await bob.get(bots(bobTenant))).body as BotsResponse).strategies).toEqual([]);
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.post(`${TREND}/advance`, { to: 'published' }))).toBe('REAUTH_REQUIRED');
+    expectStatus(await alice.client.post(`${TREND}/advance`, { to: 'published' }), 200);
+    const offered = ((await bob.get(bots(bobTenant))).body as BotsResponse).strategies;
+    expect(offered.map((s) => [s.id, s.stage, s.modes])).toEqual([['trend-following', 'published', ['paper', 'live']]]);
+  });
+
+  it('retires it without a passkey: no new bot, those that run go on and can be paused and resumed', async () => {
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    const saved = await later.post(`${TREND}/results`, {});
+    expectStatus(saved, 200);
+    const retired = await later.post(`${TREND}/retire`, {});
+    expectStatus(retired, 200);
+    expect(retired.body).toMatchObject({ stage: 'retired', modes: [], next: null });
+    expectStatus(await later.post(`${TREND}/retire`, {}), 200);
+    expect(errorCode(await alice.client.post(`${TREND}/advance`, { to: 'published' }))).toBe('STRATEGY_STAGE');
+
+    expect(errorCode(await start())).toBe('FORBIDDEN');
+    const overview = (await alice.client.get(bots())).body as BotsResponse;
+    expect(overview.strategies.map((s) => s.id)).toEqual(['breakout', 'support-resistance']);
+    const going = overview.bots.find((b) => b.strategy === 'trend-following' && b.mode === 'paper' && b.retired);
+    if (!going) throw new Error('no bot on the retired version');
+    expect(going).toMatchObject({ status: 'running', newerVersion: null });
+    expectStatus(await later.post(`${bots()}/${going.id}/pause`, {}), 200);
+    const resumed = await later.post(`${bots()}/${going.id}/resume`, {});
+    expect(resumed.body).toMatchObject({ status: 'running', retired: true });
   });
 });

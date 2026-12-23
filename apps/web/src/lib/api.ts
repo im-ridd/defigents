@@ -118,6 +118,11 @@ import {
   operatorBacktestsResponse,
   backtestLaunchResponse,
   backtestRunResponse,
+  operatorStrategiesResponse,
+  operatorStrategy,
+  type OperatorStrategiesResponse,
+  type OperatorStrategy,
+  type StrategyStage,
   botChartResponse,
   botDetailResponse,
   botsResponse,
@@ -367,6 +372,15 @@ export const api = {
     request('POST', '/operator/backtests', backtestLaunchResponse, body).then((r) => r.runId),
   backtestRun: (id: string): Promise<BacktestRunResponse> =>
     request('GET', `/operator/backtests/${id}`, backtestRunResponse),
+  operatorStrategies: (): Promise<OperatorStrategiesResponse> =>
+    request('GET', '/operator/strategies', operatorStrategiesResponse),
+  /** Moves a version to its next stage; publishing needs a fresh passkey check (`withReauth`). */
+  advanceStrategy: (id: string, version: number, to: StrategyStage): Promise<OperatorStrategy> =>
+    request('POST', `/operator/strategies/${id}/${String(version)}/advance`, operatorStrategy, { to }),
+  retireStrategy: (id: string, version: number): Promise<OperatorStrategy> =>
+    request('POST', `/operator/strategies/${id}/${String(version)}/retire`, operatorStrategy, {}),
+  saveStrategyResults: (id: string, version: number): Promise<OperatorStrategy> =>
+    request('POST', `/operator/strategies/${id}/${String(version)}/results`, operatorStrategy, {}),
   /** Where to download a backup file from: needs a fresh passkey check (`withReauth`). */
   backupDownloadUrl: (name: string): Promise<string> =>
     request('POST', '/operator/backups/download', backupDownloadResponse, { name }).then((r) => r.url),

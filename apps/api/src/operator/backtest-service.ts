@@ -13,7 +13,8 @@ import type { StrategyRunRow, StrategyRunSummaryRow } from '@defigents/db';
 import { backtestJobId, HISTORY_JOB, type BacktestRequest } from '@defigents/jobs';
 import { catalogStrategy, InvalidBacktestError, parseBotParams } from '@defigents/strategies';
 import type { SessionContext } from '../auth/session.ts';
-import { catalogView } from '../agents/strategy-view.ts';
+import { findEntry, type StrategyCatalog } from '../agents/strategy-catalog.ts';
+import { strategyView } from '../agents/strategy-view.ts';
 import { NotFoundError } from '../errors.ts';
 
 /**
@@ -62,6 +63,8 @@ export interface BacktestRuns {
 
 export interface BacktestServiceDeps {
   readonly runs: BacktestRuns;
+  /** The strategies' versions: a retired one is not backtested any more (Agents 4-8). */
+  readonly catalog: Pick<StrategyCatalog, 'entries'>;
   /** Undefined where the API has no queue to the worker (development without Valkey). */
   readonly launcher: BacktestLauncher | undefined;
   readonly isOperator: (userId: string) => Promise<boolean>;
@@ -125,10 +128,10 @@ export class BacktestService {
 
   async overview(session: SessionContext): Promise<OperatorBacktestsResponse> {
     await this.#operator(session);
-    const rows = await this.#deps.runs.recent(RECENT_RUNS);
+    const [rows, entries] = await Promise.all([this.#deps.runs.recent(RECENT_RUNS), this.#deps.catalog.entries()]);
     return {
       available: this.#deps.launcher !== undefined,
-      strategies: catalogView(),
+      strategies: entries.filter((e) => e.stage !== 'retired').map((e) => strategyView(e.definition)),
       runs: rows.map((row) => summaryOf(row, row)),
     };
   }
@@ -139,6 +142,8 @@ export class BacktestService {
     const { launcher } = this.#deps;
     if (launcher === undefined) throw new InvalidBacktestError('Backtests need the worker, which is not reachable');
     const compiled = catalogStrategy(body.strategy, body.version);
+    const entry = findEntry(await this.#deps.catalog.entries(), compiled.definition.id, compiled.definition.version);
+    if (entry?.stage === 'retired') throw new InvalidBacktestError('This version of the strategy was retired');
     const params = parseBotParams(compiled.definition, {
       market: body.market,
       budget: body.budget,

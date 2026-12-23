@@ -112,7 +112,7 @@ export interface LiquidationAlert {
  * loss limit reached, its mandate to renew (price band left, total used, expiry near).
  */
 export type BotStage =
-  'started' | 'stopped' | 'paused' | 'resumed' | 'error' | 'loss-limit' | 'mandate' | 'unknown-position';
+  'started' | 'stopped' | 'paused' | 'resumed' | 'error' | 'loss-limit' | 'mandate' | 'unknown-position' | 'retired';
 
 export interface BotAlert {
   readonly kind: 'agents.bot';
@@ -309,6 +309,7 @@ const BOT_HEADLINES: Readonly<Record<BotStage, string>> = {
   'loss-limit': '🛑 Bot loss limit reached',
   mandate: '🔏 Bot mandate to renew',
   'unknown-position': '🚨 Bot paused: a position it did not open',
+  retired: '🗄 Bot on a retired strategy',
 };
 
 function botLines({ stage, wallet, strategy, market, reason }: BotAlert['data']): readonly string[] {

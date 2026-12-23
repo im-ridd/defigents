@@ -3,6 +3,8 @@ import type { BacktestRequest } from '@defigents/jobs';
 import { InvalidBacktestError, InvalidBotParamsError, InvalidStrategyError } from '@defigents/strategies';
 import { describe, expect, it } from 'vitest';
 import type { SessionContext } from '../auth/session.ts';
+import { StrategyCatalog } from '../agents/strategy-catalog.ts';
+import { versionRow } from '../agents/strategy-fixtures.test-support.ts';
 import { NotFoundError } from '../errors.ts';
 import { BacktestService, QueueBacktestLauncher, type BacktestRuns } from './backtest-service.ts';
 
@@ -54,7 +56,22 @@ const ROW: StrategyRunRow = {
   finishedAt: new Date('2026-12-17T14:00:02Z'),
 };
 
-function service(options: { launched?: BacktestRequest[]; runs?: Partial<BacktestRuns>; noWorker?: boolean } = {}) {
+/** The catalog of the repository, with one version at another stage. */
+function catalogWith(stages: Record<string, string>): StrategyCatalog {
+  return new StrategyCatalog({
+    rows: () => Promise.resolve(Object.entries(stages).map(([strategy, stage]) => versionRow({ strategy, stage }))),
+    register: () => Promise.resolve(false),
+  });
+}
+
+function service(
+  options: {
+    launched?: BacktestRequest[];
+    runs?: Partial<BacktestRuns>;
+    noWorker?: boolean;
+    stages?: Record<string, string>;
+  } = {},
+) {
   const launched = options.launched ?? [];
   return new BacktestService({
     runs: {
@@ -62,6 +79,7 @@ function service(options: { launched?: BacktestRequest[]; runs?: Partial<Backtes
       one: () => Promise.resolve(undefined),
       ...options.runs,
     },
+    catalog: catalogWith(options.stages ?? {}),
     launcher: options.noWorker
       ? undefined
       : {
@@ -139,6 +157,13 @@ describe('backtests on the operator page', () => {
     await expect(launch({ from: '2026-11-30' })).rejects.toThrow('at least two days');
     await expect(launch({ verifyFrom: '2021-01-01' })).rejects.toThrow('inside the period');
     await expect(service({ noWorker: true }).launch(session(OPERATOR), BODY)).rejects.toThrow(InvalidBacktestError);
+  });
+
+  it('leaves retired versions out, and refuses to backtest them', async () => {
+    const retired = service({ stages: { 'trend-following': 'retired' } });
+    const { strategies } = await retired.overview(session(OPERATOR));
+    expect(strategies.map((s) => s.id)).toEqual(['breakout', 'support-resistance']);
+    await expect(retired.launch(session(OPERATOR), BODY)).rejects.toThrow('was retired');
   });
 
   it('reads one run, or says it is not there', async () => {

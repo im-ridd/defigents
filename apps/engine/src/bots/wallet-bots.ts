@@ -33,6 +33,8 @@ const SAVE_EVERY_MS = 30_000;
 const RETRY_MS = 60_000;
 const ERROR_EVENT_EVERY_MS = 3_600_000;
 const ERROR_ALERT_COOLDOWN_S = 6 * 3600;
+const RETIRED_TEXT =
+  'This version of the strategy was retired: no new bot can start with it. This one goes on until you stop it';
 
 export interface BotDeps {
   readonly store: BotStore;
@@ -105,7 +107,31 @@ export class WalletBots {
       if (now < (this.#notBefore.get(row.id) ?? 0)) continue;
       await this.#load(row, now);
     }
+    for (const row of rows) if (row.retiredUntold) await this.#tellRetired(row);
     if ([...this.#bots.values()].some((b) => b.status === 'running')) await this.#pauses(now);
+  }
+
+  /** The bot's strategy was retired: told once, in its log and, live, to the members (Agents 4-8). */
+  async #tellRetired(row: StoredBot): Promise<void> {
+    const bot = this.#bots.get(row.id);
+    // Not running here: stopped just now, or not loaded yet (told once it is).
+    if (bot === undefined) return;
+    const notice = {
+      stage: 'retired' as const,
+      strategy: strategyName(bot),
+      market: symbolOf(row),
+      reason: RETIRED_TEXT,
+    };
+    try {
+      await this.#deps.store.retired(this.#ref, row.id, RETIRED_TEXT, row.mode === 'live' ? notice : null);
+    } catch (error) {
+      // Still untold: the next read tells it. The wallet's bots go on meanwhile.
+      log.warn('bot retirement not told', {
+        walletId: this.#ref.walletId,
+        botId: row.id,
+        error: errorText(error),
+      });
+    }
   }
 
   /** Agents (or the wallet) paused: its bots pause. A flatten: its live bot pauses. */

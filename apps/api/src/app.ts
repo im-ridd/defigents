@@ -3,7 +3,16 @@ import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
-import { recentStrategyRuns, strategyRun, type Database } from '@defigents/db';
+import {
+  latestStrategyRuns,
+  recentStrategyRuns,
+  registerStrategyVersion,
+  saveStrategyResults,
+  setStrategyStage,
+  strategyRun,
+  strategyVersionRows,
+  type Database,
+} from '@defigents/db';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
   jsonSchemaTransform,
@@ -25,6 +34,7 @@ import { OperationsRepository } from './agents/operations-repository.ts';
 import { noTransferNetwork, type TransferNetwork } from './agents/transfer-network.ts';
 import { TransferService } from './agents/transfers.ts';
 import { BotService } from './agents/bots.ts';
+import { StrategyCatalog } from './agents/strategy-catalog.ts';
 import { BotsRepository } from './agents/bots-repository.ts';
 import { ValkeyEngineWaker } from './agents/engine-waker.ts';
 import { noSwapQuoter, type SwapQuoter } from './agents/swap-quoter.ts';
@@ -61,6 +71,8 @@ import { analyticsRoutes } from './routes/analytics-routes.ts';
 import type { BackgroundReads } from './operator/background.ts';
 import { BackupService, DiskBackupFolder } from './operator/backup-service.ts';
 import { BacktestService, type BacktestLauncher } from './operator/backtest-service.ts';
+import { StrategyResultsRepository } from './operator/strategy-results.ts';
+import { StrategyService } from './operator/strategy-service.ts';
 import { OperatorRepository } from './operator/operator-repository.ts';
 import { operatorRoutes } from './routes/operator-routes.ts';
 import { YieldSuggestionsService } from './portfolio/yield-suggestions-service.ts';
@@ -428,11 +440,35 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     policy: config.session,
     ...clock,
   });
+  const strategyCatalog = new StrategyCatalog({
+    rows: () => strategyVersionRows(deps.db),
+    register: (strategy, version, definition) => registerStrategyVersion(deps.db, strategy, version, definition),
+  });
+  // When the database does not answer yet, a new version reads as a draft and its first step registers it.
+  app.addHook('onReady', () =>
+    strategyCatalog.register().catch((error: unknown) => {
+      app.log.warn({ err: error }, 'strategies not registered');
+    }),
+  );
+  const strategyResults = new StrategyResultsRepository(deps.db);
+  const strategies = new StrategyService({
+    catalog: strategyCatalog,
+    figures: (ctx) => strategyResults.figures(ctx),
+    backtests: () => latestStrategyRuns(deps.db),
+    setStage: (userId, change) => setStrategyStage(deps.db, userId, change),
+    saveResults: (userId, strategy, version, results) =>
+      saveStrategyResults(deps.db, userId, strategy, version, results),
+    operatorWorkspaces,
+    audit: (userId, tenantIds, event) => agentsRepository.auditPlatform(userId, tenantIds, event),
+    policy: config.session,
+    ...clock,
+  });
   const bots = new BotService({
     repository: new BotsRepository(deps.db),
     access: agentsAccess,
     waker: engineWaker,
     venue: trading,
+    catalog: strategyCatalog,
     operatorWorkspaces,
     ...clock,
   });
@@ -441,6 +477,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       recent: (limit) => recentStrategyRuns(deps.db, limit),
       one: (id) => strategyRun(deps.db, id),
     },
+    catalog: strategyCatalog,
     launcher: deps.backtestLauncher,
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
     ...clock,
@@ -459,6 +496,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       process.env.APP_VERSION ?? 'dev',
       backups,
       backtests,
+      strategies,
     ),
     { prefix: '/api' },
   );

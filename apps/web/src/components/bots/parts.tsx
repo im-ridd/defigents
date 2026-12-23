@@ -11,12 +11,13 @@ const STATUS: Readonly<Record<BotStatus, { label: string; tone: 'good' | 'warn' 
   stopped: { label: 'Stopped', tone: 'neutral' },
 };
 
-/** The bot's status, and "Live" when it trades real funds. */
+/** The bot's status, "Live" when it trades real funds, and whether its strategy's version was retired. */
 export function BotBadges({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
   const status = STATUS[bot.status];
   return (
     <>
-      <Badge tone={status.tone}>{status.label}</Badge> {bot.mode === 'live' ? <Badge tone="bad">Live</Badge> : null}
+      <Badge tone={status.tone}>{status.label}</Badge> {bot.mode === 'live' ? <Badge tone="bad">Live</Badge> : null}{' '}
+      {bot.retired && bot.status !== 'stopped' ? <Badge tone="warn">Retired version</Badge> : null}
     </>
   );
 }

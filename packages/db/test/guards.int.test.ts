@@ -35,6 +35,7 @@ const GLOBAL_TABLES = new Set([
   'airdrop_candidates',
   'engine_leases',
   'strategy_runs',
+  'strategy_versions',
 ]);
 /**
  * Tables of the signer's own role only (ADR 0039, 0041): the app role has no privilege at all, the
@@ -138,6 +139,7 @@ const DEFINER_OWNERS: Record<string, string> = {
   record_strategy_run: 'defigents_strategist',
   record_tracker_error: 'defigents_tracker',
   recovery_code_redeem: 'defigents_auth',
+  register_strategy_version: 'defigents_strategist',
   replace_candidate_positions: 'defigents_tracker',
   replace_incentive_campaigns: 'defigents_refdata',
   replace_protocols: 'defigents_refdata',
@@ -148,9 +150,11 @@ const DEFINER_OWNERS: Record<string, string> = {
   save_perp_account: 'defigents_tracker',
   save_perp_curves: 'defigents_tracker',
   save_pool_links: 'defigents_refdata',
+  save_strategy_results: 'defigents_strategist',
   save_tracked_balances: 'defigents_tracker',
   save_tracked_chains: 'defigents_tracker',
   session_resolve: 'defigents_auth',
+  set_strategy_stage: 'defigents_strategist',
   telegram_chat_user: 'defigents_notifier',
   telegram_link: 'defigents_notifier',
   telegram_unlink: 'defigents_notifier',

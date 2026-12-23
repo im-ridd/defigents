@@ -8,6 +8,7 @@ export {
   latestPrices,
   marketCandles,
   strategyRuns,
+  strategyVersions,
   marketMetrics,
   marketSignals,
   poolLinks,

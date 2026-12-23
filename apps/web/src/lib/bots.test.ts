@@ -9,6 +9,8 @@ const BOT: BotView = {
   strategy: 'breakout',
   version: 1,
   strategyName: 'Breakout',
+  retired: false,
+  newerVersion: null,
   params: { market: 'BTC', budget: '1000', risk: 'medium', sides: 'both' },
   mode: 'paper',
   status: 'running',

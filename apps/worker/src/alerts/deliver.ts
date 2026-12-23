@@ -100,7 +100,17 @@ const AlertSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('agents.bot'),
     data: z.object({
-      stage: z.enum(['started', 'stopped', 'paused', 'resumed', 'error', 'loss-limit', 'mandate', 'unknown-position']),
+      stage: z.enum([
+        'started',
+        'stopped',
+        'paused',
+        'resumed',
+        'error',
+        'loss-limit',
+        'mandate',
+        'unknown-position',
+        'retired',
+      ]),
       wallet: Text,
       strategy: Text,
       market: Text,

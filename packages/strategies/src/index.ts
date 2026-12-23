@@ -62,6 +62,20 @@ export {
 } from './backtest/run.ts';
 export { simulate, type BacktestTrade, type BarRecord, type SimulationResult } from './backtest/simulator.ts';
 export { catalogStrategy, STRATEGY_CATALOG } from './catalog/index.ts';
+export {
+  MIN_RUN_DAYS,
+  nextStep,
+  sameDefinition,
+  startModes,
+  startRefusal,
+  STRATEGY_STAGES,
+  type RunEvidence,
+  type RunMode,
+  type StageEvidence,
+  type StageStep,
+  type StartContext,
+  type StrategyStage,
+} from './lifecycle/stage.ts';
 export type { FillAt, IntentOutcome } from './backtest/execution.ts';
 export type { BotTrade, LedgerState } from './backtest/ledger.ts';
 export type { SimPosition } from './backtest/position.ts';

@@ -1,4 +1,5 @@
 import {
+  advanceStrategyBody,
   backtestLaunchBody,
   backtestLaunchResponse,
   backtestRunParams,
@@ -9,7 +10,10 @@ import {
   operatorBacktestsResponse,
   operatorBackupsResponse,
   operatorScansResponse,
+  operatorStrategiesResponse,
+  operatorStrategy,
   operatorSystemResponse,
+  strategyVersionParams,
 } from '@defigents/api-contract';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { NotFoundError } from '../errors.ts';
@@ -20,6 +24,7 @@ import type { BackupService } from '../operator/backup-service.ts';
 import type { OperatorRepository } from '../operator/operator-repository.ts';
 import { operatorScans } from '../operator/operator-scans.ts';
 import { operatorSystem } from '../operator/operator-system.ts';
+import type { StrategyService } from '../operator/strategy-service.ts';
 
 /** The operator page (ADR 0031): for the platform's own account; any other account finds nothing. */
 export function operatorRoutes(
@@ -28,6 +33,7 @@ export function operatorRoutes(
   apiVersion: string,
   backups: BackupService,
   backtests: BacktestService,
+  strategies: StrategyService,
 ): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get(
@@ -98,6 +104,34 @@ export function operatorRoutes(
       '/operator/backtests/:id',
       { schema: { tags: ['operator'], params: backtestRunParams, response: { 200: backtestRunResponse } } },
       (request) => backtests.run(requireSession(request), request.params.id),
+    );
+    // The strategies' versions and their stages (Agents 4-8).
+    app.get(
+      '/operator/strategies',
+      { schema: { tags: ['operator'], response: { 200: operatorStrategiesResponse } } },
+      (request) => strategies.overview(requireSession(request)),
+    );
+    app.post(
+      '/operator/strategies/:strategy/:version/advance',
+      {
+        schema: {
+          tags: ['operator'],
+          params: strategyVersionParams,
+          body: advanceStrategyBody,
+          response: { 200: operatorStrategy },
+        },
+      },
+      (request) => strategies.advance(requireSession(request), request.params, request.body.to),
+    );
+    app.post(
+      '/operator/strategies/:strategy/:version/retire',
+      { schema: { tags: ['operator'], params: strategyVersionParams, response: { 200: operatorStrategy } } },
+      (request) => strategies.retire(requireSession(request), request.params),
+    );
+    app.post(
+      '/operator/strategies/:strategy/:version/results',
+      { schema: { tags: ['operator'], params: strategyVersionParams, response: { 200: operatorStrategy } } },
+      (request) => strategies.saveResults(requireSession(request), request.params),
     );
     done();
   };

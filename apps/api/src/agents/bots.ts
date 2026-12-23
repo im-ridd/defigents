@@ -23,6 +23,7 @@ import {
   botMandate,
   catalogStrategy,
   parseBotParams,
+  startRefusal,
   type BotParams,
   type StrategyDefinition,
   type Timeframe,
@@ -39,15 +40,23 @@ import {
   type BotRow,
   type BotsRepository,
 } from './bots-repository.ts';
-import { catalogView } from './strategy-view.ts';
+import {
+  findEntry,
+  startContext,
+  versionStanding,
+  type CatalogEntry,
+  type StrategyCatalog,
+} from './strategy-catalog.ts';
+import { startableStrategies } from './strategy-view.ts';
 import type { BotMarket, EngineWaker } from './trading.ts';
 
 /**
  * Bots (Agents 4-6, 4-7, ADR 0044): start one on a managed wallet, follow it, pause, resume and
  * stop it. The engine runs it. A live bot starts with its mandate (choice 5), written with the
  * passkey; resuming it or renewing the mandate asks for the passkey again (ADR 0039), pausing and
- * stopping do not: they reduce risk. The strategies are drafts: they run only in the platform's own
- * workspaces (ADR 0040: on the operator's wallets before anyone else's).
+ * stopping do not: they reduce risk. A strategy's stage says who may start it and how (Agents 4-8):
+ * only in the platform's own workspaces until it is published, nowhere once retired. A bot already
+ * started goes on whatever becomes of its version, its pauses and its mandate's renewals included.
  */
 
 const TRADES_SHOWN = 100;
@@ -70,6 +79,8 @@ export interface BotServiceDeps {
   readonly access: Pick<AgentsAccess, 'member' | 'manager' | 'reauth'>;
   readonly waker: EngineWaker;
   readonly venue: BotVenue;
+  /** The strategies' versions and where each stands. */
+  readonly catalog: Pick<StrategyCatalog, 'entries'>;
   /** The workspaces of the platform's operator (undefined for anyone else). */
   readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
   readonly now?: () => Date;
@@ -110,6 +121,16 @@ function botAlert(bot: BotView, stage: BotStage, reason: string | null, wallet =
   };
 }
 
+/** A bot as the pages show it, with what became of its strategy's version. */
+function shown(row: BotRow, price: DecimalString | null, entries: readonly CatalogEntry[], operator: boolean): BotView {
+  const mode = row.mode === 'live' ? 'live' : 'paper';
+  return botView(
+    row,
+    price,
+    versionStanding(entries, { strategy: row.strategy, version: row.version, mode }, operator),
+  );
+}
+
 export class BotService {
   readonly #deps: BotServiceDeps;
 
@@ -120,20 +141,21 @@ export class BotService {
   async overview(session: SessionContext, tenantId: string): Promise<BotsResponse> {
     await this.#deps.access.member(session, tenantId);
     const ctx: TenantContext = { tenantId, userId: session.userId };
-    const [rows, prices, wallets, platform] = await Promise.all([
+    const [rows, prices, wallets, platform, entries] = await Promise.all([
       this.#deps.repository.list(ctx),
       this.#prices(),
       this.#deps.repository.wallets(ctx),
       this.#platform(session, tenantId),
+      this.#deps.catalog.entries(),
     ]);
     return {
-      strategies: platform ? catalogView() : [],
+      strategies: startableStrategies(entries, platform),
       wallets: wallets.map((w) => ({
         id: w.id,
         name: w.name,
         free: { paper: w.paper < MAX_PAPER_BOTS, live: w.live === 0 },
       })),
-      bots: rows.map((row) => botView(row, prices.get(row.market) ?? null)),
+      bots: rows.map((row) => shown(row, prices.get(row.market) ?? null, entries, platform)),
     };
   }
 
@@ -145,13 +167,8 @@ export class BotService {
   async start(session: SessionContext, tenantId: string, body: StartBotBody): Promise<BotView> {
     const live = body.mode === 'live';
     const ctx = await this.#deps.access.manager(session, tenantId, live);
-    if (!(await this.#platform(session, tenantId))) {
-      throw new ForbiddenError("This strategy is not published yet: it runs only on the platform's own wallets");
-    }
     const { definition } = catalogStrategy(body.strategy, body.version);
-    if (live && definition.paperOnly) {
-      throw new ForbiddenError(`${definition.name} runs only in paper: its results do not justify real money yet`);
-    }
+    await this.#mayStart(definition, body.mode, await this.#platform(session, tenantId));
     const params = parseBotParams(definition, {
       market: body.market,
       budget: body.budget,
@@ -193,15 +210,17 @@ export class BotService {
   async detail(session: SessionContext, tenantId: string, botId: string): Promise<BotDetailResponse> {
     await this.#deps.access.member(session, tenantId);
     const ctx: TenantContext = { tenantId, userId: session.userId };
-    const [row, prices, curve, trades, events] = await Promise.all([
+    const [row, prices, curve, trades, events, entries, platform] = await Promise.all([
       this.#row(ctx, botId),
       this.#prices(),
       this.#deps.repository.curve(ctx, botId),
       this.#deps.repository.trades(ctx, botId, TRADES_SHOWN),
       this.#deps.repository.events(ctx, botId, EVENTS_SHOWN),
+      this.#deps.catalog.entries(),
+      this.#platform(session, tenantId),
     ]);
     return {
-      bot: botView(row, prices.get(row.market) ?? null),
+      bot: shown(row, prices.get(row.market) ?? null, entries, platform),
       curve: curve.map((p) => ({ at: p.at.toISOString(), equity: decimal(p.equity) })),
       trades: trades.map((t) => ({
         side: t.side === 'short' ? 'short' : 'long',
@@ -354,7 +373,20 @@ export class BotService {
   }
 
   async #view(ctx: TenantContext, botId: string): Promise<BotView> {
-    return botView(await this.#row(ctx, botId));
+    const [row, entries, platform] = await Promise.all([
+      this.#row(ctx, botId),
+      this.#deps.catalog.entries(),
+      ctx.userId === undefined ? false : this.#platform({ userId: ctx.userId }, ctx.tenantId),
+    ]);
+    return shown(row, null, entries, platform);
+  }
+
+  /** Refuses a new bot the version's stage does not allow in this workspace and mode. */
+  async #mayStart({ id, version }: StrategyDefinition, mode: StartBotBody['mode'], platform: boolean): Promise<void> {
+    const entry = findEntry(await this.#deps.catalog.entries(), id, version);
+    if (entry === undefined) throw new NotFoundError('Strategy not found');
+    const refusal = startRefusal(startContext(entry, platform), mode);
+    if (refusal !== null) throw new ForbiddenError(refusal);
   }
 
   async #row(ctx: TenantContext, botId: string): Promise<BotRow> {
@@ -368,7 +400,7 @@ export class BotService {
     return this.#deps.venue.prices().catch(() => new Map<string, DecimalString>());
   }
 
-  async #platform(session: SessionContext, tenantId: string): Promise<boolean> {
+  async #platform(session: Pick<SessionContext, 'userId'>, tenantId: string): Promise<boolean> {
     const workspaces = await this.#deps.operatorWorkspaces(session.userId);
     return workspaces?.includes(tenantId) ?? false;
   }

@@ -296,7 +296,7 @@
    - **riconciliazione:** se la posizione della piattaforma sul mercato differisce da quella dei fill del bot per
      più di 2 minuti, il bot va in pausa con l'avviso (`unknown-position`);
    - **avvisi** (`agents.bot`, solo per i bot live): avviato, fermato, in pausa, ripreso, errore, limite di perdita,
-     mandato da rinnovare, posizione sconosciuta. La "strategia ritirata" arriva con la 4-8;
+     mandato da rinnovare, posizione sconosciuta (dalla 4-8 anche la strategia ritirata);
    - **pagina Admin → Strategies → Bots:** modalità paper o live all'avvio, pausa, ripresa, rinnovo e stop con la
      scelta sulla posizione; il mandato in vigore sotto il bot;
    - **limiti noti:** il "consumato" del mandato è una stima del motore dagli ordini inviati: può scostarsi di poco
@@ -312,7 +312,34 @@
    - **Avvisi:** bot avviato e fermato, errore, limite di perdita raggiunto, kill switch, mandato da rinnovare
      (fascia di prezzo, totale, scadenza), strategia ritirata.
    - Riconciliazione: una posizione sul mercato del bot che il bot non conosce lo mette in pausa con l'avviso.
-8. **4-8 — Catalogo e ciclo di vita.**
+8. **4-8 — Catalogo e ciclo di vita.** ✅ Fatto il 2026-12-23, con queste convenzioni:
+   - **si avanza di uno stato alla volta**, con un clic dell'operatore, e non si torna indietro: una correzione è una
+     versione nuova. Le regole sono pure, in `packages/strategies/src/lifecycle`:
+
+     | Passaggio | Cosa serve |
+     | --- | --- |
+     | `draft` → `backtest` | niente |
+     | `backtest` → `paper` | un backtest completato su ogni mercato della strategia |
+     | `paper` → `live` | un bot in paper dell'operatore da 7 giorni; non `paperOnly` (nessuna operazione chiusa: solo un avviso) |
+     | `live` → `published` | un bot live da 7 giorni, almeno un'operazione live chiusa, passkey |
+     | qualunque → `retired` | niente, neanche la passkey (riduce il rischio); definitivo |
+
+   - **cosa si può avviare:** in `draft` e `backtest` solo backtest; in `paper` bot in paper e in `live` anche live, solo
+     nei workspace dell'operatore; in `published` paper e live per tutti; in `retired` niente, backtest compresi;
+   - **`paperOnly`** si ferma a `paper`: mai live, mai pubblicata, solo nei workspace dell'operatore. Per andare oltre
+     serve una versione nuova senza il flag;
+   - **definizione congelata da `paper` in poi:** la tabella ne tiene una copia. Se il file nel repository cambia, avvii e
+     passaggi di quella versione si bloccano con l'avviso "Definition changed";
+   - la tabella è globale (scritta solo da funzioni del ruolo `defigents_strategist`); all'avvio l'API vi registra le
+     versioni del repository, quelle nuove come `draft`. Le tre di oggi partono da `paper`;
+   - **risultati** su tutti i bot dell'operatore, fermi compresi; si salvano nel catalogo a ogni passaggio e con "Update
+     results" (la 4-9 leggerà quelli salvati);
+   - **ritiro:** i bot attivi vanno avanti, e pausa, ripresa e rinnovo del mandato restano possibili. Il motore scrive
+     una volta l'evento `retired` in ogni bot; su Telegram solo per i bot live;
+   - **Bot lab:** la scheda Strategies mostra stato, risultati, cosa manca al passaggio successivo e i pulsanti per
+     avanzare e ritirare. La pagina del bot avvisa della versione ritirata o di una più nuova; "Switch to version N" ferma
+     il bot e apre "New bot" già compilato (il live chiede la passkey e la posizione chiusa). Mai in automatico.
+   Il piano di partenza:
    - `strategy_versions` (globale): strategia, versione, stato (`draft`, `backtest`, `paper`, `live`, `published`,
      `retired`), parametri esposti, sintesi dei risultati di backtest, paper e live dell'operatore.
    - Le definizioni stanno nel repository; la pagina operatore pubblica e ritira le versioni e mostra i risultati.

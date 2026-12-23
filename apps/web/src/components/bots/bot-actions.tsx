@@ -7,7 +7,7 @@ import { api } from '@/lib/api.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 
 /** Asks how a live bot stops: its position closed at the market, or left with its exits. */
-function stopChoice(bot: BotView): { closePosition: boolean } | null {
+export function stopChoice(bot: BotView): { closePosition: boolean } | null {
   if (bot.mode === 'paper') {
     return globalThis.confirm('Stop this bot for good? A paper position closes at the market price.')
       ? { closePosition: true }

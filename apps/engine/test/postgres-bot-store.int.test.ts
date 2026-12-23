@@ -225,4 +225,34 @@ describe('PostgresBotStore', () => {
     );
     expect(events.map((e) => e.kind).sort((x, y) => x.localeCompare(y))).toEqual(['paused', 'stopped']);
   });
+
+  it('says once that the version of a bot was retired, even while it is paused', async () => {
+    const owner = createDatabase({ connectionString: inject('ownerUrl') });
+    await owner.db
+      .insert(schema.strategyVersions)
+      .values({ strategy: 'retired-one', version: 1, stage: 'retired', retiredAt: new Date() });
+    await owner.close();
+    const id = await insertBot();
+    const other = await insertBot();
+    await withTenant(handle.db, ref, (tx) =>
+      tx.insert(schema.bots).values({
+        tenantId: ref.tenantId,
+        walletId: ref.walletId,
+        strategy: 'retired-one',
+        version: 1,
+        market: BTC,
+        params: PARAMS,
+        mode: 'paper',
+        status: 'paused',
+      }),
+    );
+    const untold = async () => (await store.bots(ref)).filter((b) => b.retiredUntold);
+    const [bot, ...rest] = await untold();
+    expect(rest).toEqual([]);
+    expect(bot).toMatchObject({ strategy: 'retired-one', status: 'paused' });
+    const notice = { stage: 'retired' as const, strategy: 'Retired v1', market: 'BTC', reason: 'retired' };
+    await store.retired(ref, bot?.id ?? '', 'This version of the strategy was retired', notice);
+    expect(await untold()).toEqual([]);
+    for (const each of [id, other, bot?.id ?? '']) await store.stop(ref, each, 'done', null);
+  });
 });

@@ -8,9 +8,11 @@ import { Alert, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { startChoice, type StartChoice } from '@/lib/strategies.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { BacktestsPanel } from './backtests.tsx';
 import { BotList } from './bot-list.tsx';
+import { strategyKey } from './select.tsx';
 import { StartForm } from './start-form.tsx';
 import { Strategies } from './strategies.tsx';
 
@@ -23,6 +25,11 @@ const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'strategies', label: 'Strategies' },
   { value: 'backtests', label: 'Backtests' },
 ];
+
+/** Writes the tab in the address, and drops what asked for the form of a new bot. */
+function showTab(tab: Tab): void {
+  window.history.replaceState(null, '', `?tab=${tab}`);
+}
 
 /**
  * The Bot lab: the platform's own bots under test (ADR 0044), the strategies they run and the
@@ -39,16 +46,18 @@ export function BotLab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Elemen
   const [tab, setChosen] = useState<Tab>(TABS.find((t) => t.value === params.get('tab'))?.value ?? 'bots');
   const setTab = useCallback((next: Tab) => {
     setChosen(next);
-    const query = new URLSearchParams(window.location.search);
-    query.set('tab', next);
-    window.history.replaceState(null, '', `?${query.toString()}`);
+    showTab(next);
   }, []);
   const visited = useVisited(tab);
-  /** The form is open, on a strategy when one was picked. */
-  const [starting, setStarting] = useState<{ strategy?: string } | null>(null);
+  /** The form is open, on a strategy when one was picked (or asked for by a bot that moves to a newer version). */
+  const [starting, setStarting] = useState<{ choice?: StartChoice } | null>(() => {
+    const choice = startChoice(params);
+    return choice === null ? null : { choice };
+  });
   const close = useCallback(() => {
     setStarting(null);
-  }, []);
+    showTab(tab);
+  }, [tab]);
   const changed = (): void => {
     reload().catch(() => undefined);
   };
@@ -73,16 +82,13 @@ export function BotLab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Elemen
           )}
         </KeptSection>
         <KeptSection shown={tab === 'strategies'} visited={visited.has('strategies')}>
-          {data ? (
-            <Strategies
-              data={data}
-              onStart={(strategy) => {
-                setStarting({ strategy });
-              }}
-            />
-          ) : (
-            <Loading failed={error !== undefined} />
-          )}
+          <Strategies
+            startable={new Set(data?.strategies.map(strategyKey))}
+            onStart={(strategy) => {
+              setStarting({ choice: { strategy } });
+            }}
+            onChanged={changed}
+          />
         </KeptSection>
         <KeptSection shown={tab === 'backtests'} visited={visited.has('backtests')}>
           <BacktestsPanel />
@@ -93,7 +99,7 @@ export function BotLab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Elemen
           <StartForm
             tenantId={tenantId}
             data={data}
-            strategyId={starting?.strategy}
+            choice={starting?.choice}
             onChanged={changed}
             onStarted={() => {
               close();

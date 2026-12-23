@@ -27,6 +27,8 @@ export interface StoredBot {
   /** Its memory, null before the engine first saved it. */
   readonly state: unknown;
   readonly createdAt: Date;
+  /** Its strategy's version was retired and the bot was not told yet (Agents 4-8). */
+  readonly retiredUntold: boolean;
 }
 
 export type BotEventKind =
@@ -102,6 +104,11 @@ export interface BotStore {
   stop(ref: WalletRef, botId: string, reason: string, alert: BotNotice | null): Promise<void>;
   /** Pauses a running bot, with the reason as an event, and tells the members when asked. */
   pause(ref: WalletRef, botId: string, reason: string, alert: BotNotice | null): Promise<void>;
+  /**
+   * Tells once that the bot's strategy was retired: a line of its log, and the members for a live
+   * bot. The bot goes on as it is.
+   */
+  retired(ref: WalletRef, botId: string, message: string, alert: BotNotice | null): Promise<void>;
   /** Tells the members, at most once per key and cooldown. */
   alert(ref: WalletRef, ask: BotAlertAsk): Promise<void>;
   liveData(ref: WalletRef, scope: VenueScope, request: LiveDataRequest): Promise<LiveData>;

@@ -15,6 +15,7 @@ import { BotActions } from './bot-actions.tsx';
 import { BotChart } from './bot-chart.tsx';
 import { BotBadges, Result, resultPercent, signedUsd, WaitingFor } from './parts.tsx';
 import { TradeTable } from './trade-table.tsx';
+import { VersionNotice } from './version-notice.tsx';
 
 const POLL_MS = 15_000;
 
@@ -86,6 +87,7 @@ function Detail({
   return (
     <>
       <Header bot={bot} />
+      <VersionNotice tenantId={tenantId} bot={bot} />
       <BotActions tenantId={tenantId} bot={bot} onChanged={onChanged} />
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <Stat label="Result" value={<Result value={bot.result} />} hint={resultPercent(bot)} />

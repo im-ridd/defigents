@@ -89,6 +89,8 @@ describe('renderAlert', () => {
     );
     const started = renderAlert({ kind: 'agents.bot', data: { ...data, stage: 'started', reason: null } });
     expect(started).toBe('<b>🤖 Bot started</b>\nTrend following v1 on BTC, wallet Bot.');
+    const retired = renderAlert({ kind: 'agents.bot', data: { ...data, stage: 'retired', reason: 'It goes on.' } });
+    expect(retired).toContain('<b>🗄 Bot on a retired strategy</b>');
   });
 
   it('tells a swap when it is placed and when it ends', () => {

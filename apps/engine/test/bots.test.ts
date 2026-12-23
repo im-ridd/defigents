@@ -117,6 +117,38 @@ describe('paper bots in the engine (Agents 4-6)', () => {
     await expect(w.store.bots(REF)).resolves.toEqual([]);
   });
 
+  it('tells once that its strategy was retired, and goes on trading', async () => {
+    const w = world();
+    await roundAt(w, ENTRY_CLOSE - BAR + SETTLE, String(closeAt(ENTRY - 1)));
+    const row = w.store.rows.get(BOT_ID);
+    if (!row) throw new Error('no bot');
+    w.store.rows.set(BOT_ID, { ...row, retiredUntold: true });
+    w.bots.reloadSoon();
+    await roundAt(w, ENTRY_CLOSE + SETTLE, ENTRY_PRICE);
+    w.bots.reloadSoon();
+    await roundAt(w, ENTRY_CLOSE + SETTLE + 5000, ENTRY_PRICE);
+    expect(w.store.retirements).toEqual([
+      { id: BOT_ID, message: expect.stringContaining('was retired') as string, alert: null },
+    ]);
+    expect(kinds(w.store)).toEqual(['opened']);
+    expect(w.store.rows.get(BOT_ID)?.status).toBe('running');
+  });
+
+  it('goes on with its round when the retirement cannot be written, and tells it at the next read', async () => {
+    const w = world();
+    const row = w.store.rows.get(BOT_ID);
+    if (!row) throw new Error('no bot');
+    w.store.rows.set(BOT_ID, { ...row, retiredUntold: true });
+    w.store.down = true;
+    await roundAt(w, ENTRY_CLOSE - BAR + SETTLE, String(closeAt(ENTRY - 1)));
+    expect(w.store.retirements).toEqual([]);
+    expect(w.store.writes.length).toBeGreaterThan(0);
+    w.store.down = false;
+    w.bots.reloadSoon();
+    await roundAt(w, ENTRY_CLOSE - BAR + SETTLE + 20_000, String(closeAt(ENTRY - 1)));
+    expect(w.store.retirements).toHaveLength(1);
+  });
+
   it('stops a bot whose parameters are no longer valid, with the reason', async () => {
     const w = world({ params: { ...PARAMS, market: 'DOGE' } });
     await roundAt(w, ENTRY_CLOSE + SETTLE, ENTRY_PRICE);

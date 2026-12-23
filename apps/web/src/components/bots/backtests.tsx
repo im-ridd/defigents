@@ -15,6 +15,7 @@ import { ValueChart } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAgo, formatDate, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
+import { percent, ratio } from '@/lib/ratios.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { Select, strategyKey } from './select.tsx';
 
@@ -34,11 +35,6 @@ const PHASE_LABEL: Readonly<Record<MarketPhase, string>> = {
   unknown: 'Unknown (before 200 days)',
 };
 
-const percentFormat = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2 });
-const ratioFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
-
-const percent = (value: number | null): string => (value === null ? '—' : percentFormat.format(value));
-const ratio = (value: number | null): string => (value === null ? '—' : ratioFormat.format(value));
 const isoDay = (time: number): string => new Date(time).toISOString().slice(0, 10);
 
 interface Draft {

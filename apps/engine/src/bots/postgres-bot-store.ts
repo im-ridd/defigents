@@ -27,8 +27,18 @@ import type {
   StoredBot,
 } from './bot-store.ts';
 
-const { bots, botState, botTrades, botEquity, botEvents, tradeFills, tradeFunding, tradeOrders, tradeMandates } =
-  schema;
+const {
+  bots,
+  botState,
+  botTrades,
+  botEquity,
+  botEvents,
+  strategyVersions,
+  tradeFills,
+  tradeFunding,
+  tradeOrders,
+  tradeMandates,
+} = schema;
 
 const MODES: ReadonlySet<string> = new Set<BotMode>(['paper', 'live']);
 const STATUSES: ReadonlySet<string> = new Set<BotStatus>(['running', 'paused', 'stopped']);
@@ -50,6 +60,13 @@ const STOPPING_LIVE = sql`(${bots.status} = 'stopped'
   AND ${bots.mode} = 'live'
   AND ${bots.stoppedAt} > now() - interval '1 day'
   AND coalesce(${botState.state} ->> 'finished', 'false') <> 'true')`;
+
+/** A bot not stopped whose strategy's version was retired, without the line that says so in its log. */
+const RETIRED_UNTOLD = sql<boolean>`(${bots.status} <> 'stopped'
+  AND EXISTS (SELECT 1 FROM ${strategyVersions}
+               WHERE ${strategyVersions.strategy} = ${bots.strategy} AND ${strategyVersions.version} = ${bots.version}
+                 AND ${strategyVersions.stage} = 'retired')
+  AND NOT EXISTS (SELECT 1 FROM ${botEvents} WHERE ${botEvents.botId} = ${bots.id} AND ${botEvents.kind} = 'retired'))`;
 
 const ORIGINS: ReadonlySet<string> = new Set<OrderOrigin>(['user', 'flatten', 'guard', 'bot']);
 
@@ -139,6 +156,7 @@ export class PostgresBotStore implements BotStore {
           closeOnStop: bots.closeOnStop,
           state: botState.state,
           createdAt: bots.createdAt,
+          retiredUntold: RETIRED_UNTOLD,
         })
         .from(bots)
         .leftJoin(botState, eq(botState.botId, bots.id))
@@ -227,6 +245,13 @@ export class PostgresBotStore implements BotStore {
         .returning({ id: bots.id });
       if (paused.length === 0) return;
       await tx.insert(botEvents).values({ tenantId: ref.tenantId, botId, kind: 'paused', message: reason, at: now });
+      if (alert !== null) await tell(tx, ref, { notice: alert, once: onceOf(botId, alert) });
+    });
+  }
+
+  async retired(ref: WalletRef, botId: string, message: string, alert: BotNotice | null): Promise<void> {
+    await withTenant(this.#db, ref, async (tx) => {
+      await tx.insert(botEvents).values({ tenantId: ref.tenantId, botId, kind: 'retired', message });
       if (alert !== null) await tell(tx, ref, { notice: alert, once: onceOf(botId, alert) });
     });
   }

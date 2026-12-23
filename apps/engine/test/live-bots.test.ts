@@ -65,6 +65,23 @@ function fill(orderId: string, side: OrderSide, size: string, price: string, at:
   };
 }
 
+describe('a live bot on a retired strategy (Agents 4-8)', () => {
+  it('tells its members too, and stays as it is', async () => {
+    const w = liveWorld();
+    const row = w.store.rows.get(BOT_ID);
+    if (row) w.store.rows.set(BOT_ID, { ...row, retiredUntold: true });
+    await roundAt(w, BEFORE_ENTRY, ENTRY_PRICE);
+    expect(w.store.retirements).toHaveLength(1);
+    expect(w.store.retirements[0]?.alert).toMatchObject({
+      stage: 'retired',
+      strategy: 'Trend following v1',
+      market: 'BTC',
+    });
+    expect(w.store.rows.get(BOT_ID)?.status).toBe('running');
+    expect(w.store.pauses).toEqual([]);
+  });
+});
+
 /** The venue's position, as the reconciliation stored it. */
 function hold(w: World, size: string): void {
   w.orders.held =

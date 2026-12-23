@@ -103,6 +103,12 @@ tocco e la passkey (un mandato nuovo, stessi parametri, prezzo di riferimento ag
   ritira.
 - Una versione ritirata non si avvia più; i bot attivi ricevono l'avviso e restano sulla loro versione finché l'utente
   non li ferma o passa alla nuova.
+- **Nota 4-8 (2026-12-23):** gli stati vanno solo avanti, uno alla volta, per scelta dell'operatore: `paper` chiede un
+  backtest su ogni mercato, `live` 7 giorni di paper, `published` 7 giorni live con almeno un'operazione chiusa e la
+  passkey; il ritiro è possibile da ogni stato, senza passkey e definitivo. Una strategia `paperOnly` si ferma a `paper`.
+  Da `paper` in poi la tabella tiene la definizione provata: se quella nel repository cambia, la versione non si avvia e
+  non avanza, così i risultati mostrati sono sempre della strategia che gira. Lo stato vale all'avvio di un bot: il signer
+  non lo conosce, e un bot già avviato resta nel suo mandato.
 
 ### Fasi di mercato (direzione dell'utente, 2026-12-17)
 - Ogni strategia **dichiara le fasi per cui è pensata** (ribasso, laterale, rialzo; più avanti anche "minimo" e

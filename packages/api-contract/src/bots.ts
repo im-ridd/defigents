@@ -6,9 +6,13 @@ import { venueCandleView } from './trading.ts';
 
 /**
  * Bots (Agents 4-6, 4-7, ADR 0044): a strategy of the catalog running on one managed wallet and one
- * market, in paper or live. Only for the platform's own workspaces while the strategies are drafts
- * (their publication comes in 4-8). Amounts are exact decimals in USDC.
+ * market, in paper or live. A strategy not published yet runs only in the platform's own workspaces
+ * (Agents 4-8). Amounts are exact decimals in USDC.
  */
+
+/** Where a strategy's version stands: each stage opens the next, a retired one starts no bot. */
+export const strategyStage = z.enum(['draft', 'backtest', 'paper', 'live', 'published', 'retired']);
+export type StrategyStage = z.infer<typeof strategyStage>;
 
 export const botMode = z.enum(['paper', 'live']);
 export type BotMode = z.infer<typeof botMode>;
@@ -77,6 +81,10 @@ export const botView = z.object({
   strategy: z.string(),
   version: z.number().int(),
   strategyName: z.string(),
+  /** Its version was retired: the bot goes on until the user stops it or moves to a newer one. */
+  retired: z.boolean(),
+  /** The newest later version this workspace may start in the bot's mode, if any. */
+  newerVersion: z.number().int().positive().nullable(),
   params: botParamsView,
   mode: botMode,
   status: botStatus,
@@ -108,9 +116,13 @@ export const botWalletChoice = z.object({
   free: z.object({ paper: z.boolean(), live: z.boolean() }),
 });
 
+/** A strategy's version this workspace may start a bot with. */
+export const botStrategy = backtestStrategy.extend({ stage: strategyStage, modes: z.array(botMode).min(1) });
+export type BotStrategy = z.infer<typeof botStrategy>;
+
 export const botsResponse = z.object({
-  /** Strategies this workspace may start (drafts: only the platform's own workspaces). */
-  strategies: z.array(backtestStrategy),
+  /** Strategies this workspace may start (not published yet: only the platform's own workspaces). */
+  strategies: z.array(botStrategy),
   wallets: z.array(botWalletChoice),
   bots: z.array(botView),
 });
