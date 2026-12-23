@@ -376,6 +376,24 @@ export const fundingTrialEvents = pgTable(
 );
 
 /**
+ * Limit orders simulated on both legs of a pair (Agents 5-2, ADR 0045): as they were posted on the
+ * real books and, once the venues' trades are read, what would have become of them. GLOBAL table,
+ * written only through the functions of `defigents_strategist`.
+ */
+export const fundingLimitProbes = pgTable(
+  'funding_limit_probes',
+  {
+    id: uuid('id').primaryKey(),
+    postedAt: timestamp('posted_at', { withTimezone: true }).notNull(),
+    posted: jsonb('posted').notNull(),
+    settledAt: timestamp('settled_at', { withTimezone: true }),
+    /** Null while it waits, and when the trades could not be read any more. */
+    outcome: jsonb('outcome'),
+  },
+  (t) => [index('funding_limit_probes_idx').on(t.postedAt)],
+);
+
+/**
  * Market signals (SM-2d): each rule that fired, once per coin and day, with the coin's price at the
  * first hour it fired; how it went afterwards is read from the price series. GLOBAL table, written
  * only by `app.record_market_signals`.

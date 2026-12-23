@@ -5,13 +5,17 @@ import { ManualClock, replayFetch, type RecordedExchange } from './fixtures.ts';
 
 /** Capability contract suite of the public prices of a perp venue (ADR 0045). */
 
+/** Minutes of trades in the fixtures. */
+const TAPE_MINUTES = 60;
 const DECIMAL = /^-?\d+(?:\.\d+)?$/;
 
 export interface PerpQuoteContract {
   readonly create: AdapterFactory<PerpQuoteProvider>;
-  /** The quotes, then the book of `coin`. */
+  /** The quotes, then the book and an hour of trades of `coin`. */
   readonly fixtures: readonly RecordedExchange[];
   readonly coin: string;
+  /** The first of the 60 minutes recorded of its trades. */
+  readonly tapeFrom: number;
 }
 
 /** Each side from its best price outwards, with something offered at every price. */
@@ -55,6 +59,22 @@ export function describePerpQuoteContract(name: string, contract: PerpQuoteContr
       const [bid, ask, mark] = [bids[0]?.price, asks[0]?.price, quote?.mark].map(Number) as [number, number, number];
       expect(ask).toBeGreaterThan(bid);
       expect(Math.abs((bid + ask) / 2 / mark - 1)).toBeLessThan(0.02);
+    });
+
+    it('gives the minutes it traded in, in order, and since when they are all there', async () => {
+      const source = provider();
+      const { from, minutes } = await source.tape(contract.coin, contract.tapeFrom, TAPE_MINUTES);
+      expect(from).toBeGreaterThanOrEqual(contract.tapeFrom);
+      expect(minutes.length).toBeGreaterThan(0);
+      const starts = minutes.map((m) => m.start);
+      expect(starts).toEqual([...new Set(starts)].sort((a, b) => a - b));
+      for (const { start, low, high, close } of minutes) {
+        expect(start % 60_000).toBe(0);
+        expect(start).toBeGreaterThanOrEqual(from);
+        expect(start).toBeLessThan(contract.tapeFrom + TAPE_MINUTES * 60_000);
+        expect(Number(low)).toBeLessThanOrEqual(Number(close));
+        expect(Number(high)).toBeGreaterThanOrEqual(Number(close));
+      }
     });
 
     it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))('fails cleanly on %s', async (_label, s) => {

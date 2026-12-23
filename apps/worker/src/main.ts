@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { HYPERLIQUID, type AssetId, type ChainId, type VenueAccounts, type VenueNetwork } from '@defigents/core';
 import {
   alertDelivered,
@@ -52,7 +53,8 @@ import { PostgresCandleStore } from './candle-store.ts';
 import { PostgresBacktestStore } from './backtest-store.ts';
 import { runStrategyBacktest } from './jobs/backtest.ts';
 import { FundingTrialRunner } from './jobs/funding-trials.ts';
-import { PostgresFundingTrialStore } from './funding-trial-store.ts';
+import { LimitProbeRunner } from './jobs/limit-probes.ts';
+import { PostgresFundingTrialStore, PostgresLimitProbeStore } from './funding-trial-store.ts';
 import { PostgresPriceHistoryStore } from './price-history-store.ts';
 import { createLookupProcessor } from './jobs/lookup-jobs.ts';
 import { createAgentsProcessor } from './jobs/transfer-jobs.ts';
@@ -98,6 +100,8 @@ const MARKET_CANDLES_INTERVAL_MS = 15 * 60_000;
 const FUNDING_HISTORY_INTERVAL_MS = 3_600_000;
 /** How often the simulated funding bots take a step (Agents 5-1): the venues pay every hour. */
 const FUNDING_TRIALS_INTERVAL_MS = 3_600_000;
+/** How often limit orders are simulated on their pairs (Agents 5-2): a little more than the orders wait. */
+const LIMIT_PROBES_INTERVAL_MS = 30 * 60_000;
 /** How often the facts about DeFi protocols are read again (block 3e-2): they change slowly. */
 const PROTOCOLS_INTERVAL_MS = 24 * 3_600_000;
 
@@ -293,6 +297,11 @@ async function main(): Promise<void> {
     { name: HISTORY_JOB.stepFundingTrials, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
   await historyQueue.upsertJobScheduler(
+    HISTORY_JOB.probeLimitOrders,
+    { every: LIMIT_PROBES_INTERVAL_MS },
+    { name: HISTORY_JOB.probeLimitOrders, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
+  await historyQueue.upsertJobScheduler(
     HISTORY_JOB.refreshCampaigns,
     { every: YIELDS_INTERVAL_MS },
     { name: HISTORY_JOB.refreshCampaigns, opts: { removeOnComplete: true, removeOnFail: 50 } },
@@ -320,10 +329,18 @@ async function main(): Promise<void> {
     store: new PostgresBacktestStore(database.db),
     instruments: () => hyperliquidMainnet?.instruments() ?? Promise.resolve([]),
   };
+  const fundingTrialStore = new PostgresFundingTrialStore(database.db);
   const fundingTrials = new FundingTrialRunner({
     venues: services.perpQuotes,
-    store: new PostgresFundingTrialStore(database.db),
+    store: fundingTrialStore,
     clock: systemClock,
+  });
+  const limitProbes = new LimitProbeRunner({
+    venues: services.perpQuotes,
+    trials: fundingTrialStore,
+    store: new PostgresLimitProbeStore(database.db),
+    clock: systemClock,
+    newId: randomUUID,
   });
   const backfill = {
     store: new PostgresPriceHistoryStore(database.db),
@@ -350,6 +367,7 @@ async function main(): Promise<void> {
         return outcome.status === 'done' ? 1 : 0;
       },
       [HISTORY_JOB.stepFundingTrials]: () => fundingTrials.step(),
+      [HISTORY_JOB.probeLimitOrders]: () => limitProbes.step(),
       [HISTORY_JOB.refreshCampaigns]: () =>
         refreshCampaigns({
           providers: services.campaigns,

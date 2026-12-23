@@ -1,8 +1,15 @@
-import { inPerpScope, type MarketScope, type PerpBook, type PerpQuote, type PerpQuoteProvider } from '@defigents/core';
+import {
+  inPerpScope,
+  type MarketScope,
+  type PerpBook,
+  type PerpQuote,
+  type PerpQuoteProvider,
+  type PerpTape,
+} from '@defigents/core';
 import type { HttpClient } from '@defigents/providers';
 import { z } from 'zod';
 import { ASTER_API_URL, ASTER_DEFAULT_HOURS } from './aster.ts';
-import { DecimalText, perHour, readJson, rowsOf } from './shared.ts';
+import { DecimalText, MINUTE_MS, perHour, readJson, rowsOf, tapeOf } from './shared.ts';
 
 const BOOK_LEVELS = 100;
 
@@ -15,6 +22,10 @@ const Exchange = z.object({ symbols: z.array(z.unknown()) });
 const Listed = z.object({ symbol: z.string(), status: z.string() });
 const Level = z.tuple([DecimalText, DecimalText]).transform(([price, size]) => ({ price, size }));
 const Book = z.object({ bids: z.array(Level), asks: z.array(Level) });
+/** Start, open, high, low, close, volume, and what is not read. */
+const Candle = z
+  .tuple([z.number().int(), DecimalText, DecimalText, DecimalText, DecimalText, DecimalText], z.unknown())
+  .transform(([start, , high, low, close, volume]) => ({ start, high, low, close, volume }));
 const USDT_PERP = /^([A-Z0-9]+)USDT$/;
 
 /** Aster's perpetuals (ADR 0045), a DEX with Binance's API: public prices and books. */
@@ -47,6 +58,12 @@ export class AsterPerps implements PerpQuoteProvider {
   book(coin: string): Promise<PerpBook> {
     const url = `${ASTER_API_URL}/depth?symbol=${encodeURIComponent(coin)}USDT&limit=${String(BOOK_LEVELS)}`;
     return readJson(this.#http, url, Book, 'order book');
+  }
+
+  async tape(coin: string, from: number, minutes: number): Promise<PerpTape> {
+    const span = `startTime=${String(from)}&endTime=${String(from + minutes * MINUTE_MS)}&limit=${String(minutes)}`;
+    const url = `${ASTER_API_URL}/klines?symbol=${encodeURIComponent(coin)}USDT&interval=1m&${span}`;
+    return tapeOf(await readJson(this.#http, url, z.array(Candle), 'candles'), from, minutes);
   }
 
   async #rows<T>(path: string, schema: z.ZodType<T>): Promise<T[]> {

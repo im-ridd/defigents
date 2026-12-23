@@ -139,6 +139,8 @@ export const HISTORY_JOB = {
   runBacktest: 'run-backtest',
   /** A step of the simulated funding bots: every hour, and at once after a start or a stop (Agents 5-1). */
   stepFundingTrials: 'step-funding-trials',
+  /** Limit orders simulated on the pairs of the funding bots (Agents 5-2). */
+  probeLimitOrders: 'probe-limit-orders',
 } as const;
 
 /** The step asked after a trial's start or stop: one each, so none is dropped behind a running one. */

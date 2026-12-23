@@ -1,7 +1,14 @@
-import { inPerpScope, type MarketScope, type PerpBook, type PerpQuote, type PerpQuoteProvider } from '@defigents/core';
+import {
+  inPerpScope,
+  type MarketScope,
+  type PerpBook,
+  type PerpQuote,
+  type PerpQuoteProvider,
+  type PerpTape,
+} from '@defigents/core';
 import type { HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { DecimalText, readJson, rowsOf } from './shared.ts';
+import { DecimalText, MINUTE_MS, readJson, rowsOf, tapeOf } from './shared.ts';
 
 export const PACIFICA_API_URL = 'https://api.pacifica.fi/api/v1';
 
@@ -10,6 +17,11 @@ const List = z.object({ success: z.literal(true), data: z.array(z.unknown()) });
 const Market = z.object({ symbol: z.string(), next_funding: DecimalText, mark: DecimalText, volume_24h: DecimalText });
 const Level = z.object({ p: DecimalText, a: DecimalText }).transform((l) => ({ price: l.p, size: l.a }));
 const Book = z.object({ success: z.literal(true), data: z.object({ l: z.tuple([z.array(Level), z.array(Level)]) }) });
+
+const Candle = z
+  .object({ t: z.number().int(), l: DecimalText, h: DecimalText, c: DecimalText, v: DecimalText })
+  .transform((k) => ({ start: k.t, low: k.l, high: k.h, close: k.c, volume: k.v }));
+const Candles = z.object({ success: z.literal(true), data: z.array(Candle) });
 
 /** Pacifica's perpetuals (ADR 0045), a DEX on Solana: public prices and books, funding paid every hour. */
 export class PacificaPerps implements PerpQuoteProvider {
@@ -39,5 +51,11 @@ export class PacificaPerps implements PerpQuoteProvider {
     const { data } = await readJson(this.#http, url, Book, 'order book');
     const [bids, asks] = data.l;
     return { bids, asks };
+  }
+
+  async tape(coin: string, from: number, minutes: number): Promise<PerpTape> {
+    const span = `start_time=${String(from)}&end_time=${String(from + minutes * MINUTE_MS)}`;
+    const url = `${PACIFICA_API_URL}/kline?symbol=${encodeURIComponent(coin)}&interval=1m&${span}`;
+    return tapeOf((await readJson(this.#http, url, Candles, 'candles')).data, from, minutes);
   }
 }

@@ -1,6 +1,12 @@
-import { and, asc, desc, eq, gt, inArray, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
-import { fundingTrialEquity, fundingTrialEvents, fundingTrials, marketMetrics } from './schema/global.ts';
+import {
+  fundingLimitProbes,
+  fundingTrialEquity,
+  fundingTrialEvents,
+  fundingTrials,
+  marketMetrics,
+} from './schema/global.ts';
 
 /**
  * The simulated funding bots (Agents 5, ADR 0045) and the funding they are judged on. Global tables:
@@ -157,4 +163,42 @@ export async function hourlyFunding(
     .select({ venue: m.venue, coin: m.subject, hour: m.ts, rate: m.value })
     .from(m)
     .where(and(fundingOf(venues, since, until), inArray(m.subject, [...coins])));
+}
+
+/** Keeps a simulated pair of limit orders, waiting. */
+export function postLimitProbe(db: Executor, id: string, at: Date, posted: unknown): Promise<boolean> {
+  return written(
+    db,
+    sql`app.post_limit_probe(${id}::uuid, ${at.toISOString()}::timestamptz, ${JSON.stringify(posted)}::jsonb)`,
+  );
+}
+
+/** What became of it, once; null when that cannot be known any more. */
+export function settleLimitProbe(db: Executor, id: string, outcome: unknown): Promise<boolean> {
+  const payload = outcome === null ? null : JSON.stringify(outcome);
+  return written(db, sql`app.settle_limit_probe(${id}::uuid, ${payload}::jsonb)`);
+}
+
+export interface WaitingLimitProbe {
+  readonly id: string;
+  readonly postedAt: Date;
+  readonly posted: unknown;
+}
+
+export function waitingLimitProbes(db: Executor): Promise<WaitingLimitProbe[]> {
+  const p = fundingLimitProbes;
+  return db
+    .select({ id: p.id, postedAt: p.postedAt, posted: p.posted })
+    .from(p)
+    .where(isNull(p.settledAt))
+    .orderBy(asc(p.postedAt));
+}
+
+/** The probes posted after `since` that are over; without an outcome when it could not be known. */
+export function settledLimitProbes(db: Executor, since: Date): Promise<{ posted: unknown; outcome: unknown }[]> {
+  const p = fundingLimitProbes;
+  return db
+    .select({ posted: p.posted, outcome: p.outcome })
+    .from(p)
+    .where(and(gt(p.postedAt, since), isNotNull(p.settledAt)));
 }

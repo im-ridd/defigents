@@ -32,12 +32,30 @@ export interface PerpBook {
   readonly asks: readonly PerpBookLevel[];
 }
 
+/** The prices a market traded at in a minute; a minute without trades has none. */
+export interface PerpMinute {
+  /** Epoch milliseconds. */
+  readonly start: number;
+  readonly low: DecimalString;
+  readonly high: DecimalString;
+  readonly close: DecimalString;
+}
+
+/** What a market traded at lately, the oldest minute first. */
+export interface PerpTape {
+  /** Since when every trade is in: later than asked where the venue keeps only its last trades. */
+  readonly from: number;
+  readonly minutes: readonly PerpMinute[];
+}
+
 export interface PerpQuoteProvider extends Provider {
   readonly venue: string;
   /** The markets open for trading; one that is closed, delisted or frozen is left out. */
   quotes(scope?: MarketScope): Promise<readonly PerpQuote[]>;
   /** The order book of a coin that `quotes` gives. */
   book(coin: string): Promise<PerpBook>;
+  /** The minutes a coin traded in, for `minutes` minutes from `from` (the start of one). */
+  tape(coin: string, from: number, minutes: number): Promise<PerpTape>;
 }
 
 /** A coin quoted in single units, as every venue here names it: capital letters and digits. */

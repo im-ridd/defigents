@@ -11,6 +11,7 @@ import {
   fundingTrialLog,
   recentFundingTrials,
   recentStrategyRuns,
+  settledLimitProbes,
   startFundingTrial,
   stopFundingTrial,
   registerStrategyVersion,
@@ -502,9 +503,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       log: (id, limit) => fundingTrialLog(deps.db, id, limit),
       start: (id, trialConfig) => startFundingTrial(deps.db, id, trialConfig),
       stop: (id) => stopFundingTrial(deps.db, id),
+      orders: (since) => settledLimitProbes(deps.db, since),
     },
     stepper: deps.fundingStepper,
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
+    ...clock,
   });
   registerSessionResolution(app, auth);
 

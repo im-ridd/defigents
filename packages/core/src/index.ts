@@ -250,7 +250,9 @@ export {
   type PerpBook,
   type PerpBookLevel,
   type PerpQuote,
+  type PerpMinute,
   type PerpQuoteProvider,
+  type PerpTape,
 } from './market/perp-venue.ts';
 export {
   LIQUIDATION_MAX_AGE_MS,

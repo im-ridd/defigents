@@ -3,6 +3,7 @@ export { authEvents, bootstrapTokens, deviceLinks, passkeys, recoveryCodes, sess
 export {
   assets,
   chains,
+  fundingLimitProbes,
   fundingTrialEquity,
   fundingTrialEvents,
   fundingTrials,

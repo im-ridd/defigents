@@ -8,9 +8,13 @@ import {
   hourlyFunding,
   meanFunding,
   openFundingTrials,
+  postLimitProbe,
   saveFundingStep,
+  settledLimitProbes,
+  settleLimitProbe,
   startFundingTrial,
   stopFundingTrial,
+  waitingLimitProbes,
   type FundingTrialStep,
 } from '../src/funding-trials.ts';
 import { recordMarketMetrics } from '../src/index.ts';
@@ -84,6 +88,27 @@ describe('funding trials (Agents 5)', () => {
     expect(await openFundingTrials(db)).toHaveLength(10);
     for (const id of ids) await saveFundingStep(db, id, step({ stopped: true }));
     expect(await openFundingTrials(db)).toEqual([]);
+  });
+
+  it('keeps the simulated limit orders until what became of them is known', async () => {
+    const { db } = handle;
+    const [known, lost] = [randomUUID(), randomUUID()];
+    expect(await postLimitProbe(db, known, at('16:00:00'), { coin: 'SOL' })).toBe(true);
+    expect(await postLimitProbe(db, lost, at('16:00:10'), { coin: 'XMR' })).toBe(true);
+    expect((await waitingLimitProbes(db)).map((p) => [p.id, p.posted])).toEqual([
+      [known, { coin: 'SOL' }],
+      [lost, { coin: 'XMR' }],
+    ]);
+    expect(await settleLimitProbe(db, known, { filled: 2 })).toBe(true);
+    expect(await settleLimitProbe(db, lost, null)).toBe(true);
+    // Once only.
+    expect(await settleLimitProbe(db, known, { filled: 0 })).toBe(false);
+    expect(await waitingLimitProbes(db)).toEqual([]);
+    const settled = await settledLimitProbes(db, at('15:00:00'));
+    expect(settled).toHaveLength(2);
+    expect(settled).toContainEqual({ posted: { coin: 'SOL' }, outcome: { filled: 2 } });
+    expect(settled).toContainEqual({ posted: { coin: 'XMR' }, outcome: null });
+    expect(await settledLimitProbes(db, at('16:30:00'))).toEqual([]);
   });
 
   it('refuses a malformed step, and any direct write by the application role', async () => {

@@ -104,9 +104,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
     un'operazione chiusa), ma nessuna strategia è pubblicata: nella scheda Bots gli utenti vedono solo la spiegazione delle
     prove in corso.
 - **Funding fra piattaforme (5, [piano](piani/fase-agents-5.md), [ADR 0045](adr/0045-funding-fra-piattaforme.md)):** 5-1
-  sviluppata il 2026-12-23. Prova in paper su Hyperliquid, Pacifica, Extended, Lighter e Aster, per reddito o per punti
+  in produzione dal 2026-12-23, due prove avviate. Prova in paper su Hyperliquid, Pacifica, Extended, Lighter e Aster, per reddito o per punti
   airdrop: il worker fa un passo l'ora sui prezzi e book veri; scheda **Funding** del Bot lab, solo operatore. Niente
-  fondi, chiavi o signer.
+  fondi, chiavi o signer. 5-2 sviluppata il 2026-12-23: ogni mezz'ora le stesse coppie si provano anche con ordini limite
+  simulati, e gli scambi veri dicono quanti si eseguirebbero (riquadro **Limit orders**).
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,
@@ -335,8 +336,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    2026-12-17; **strategie e bot** ([piano Agents 4](piani/fase-agents-4.md),
    [ADR 0044](adr/0044-strategie-e-bot.md) accettato), sviluppo finito il 2026-12-23: le prove delle strategie vanno
    avanti per conto loro (4-10a) e la pubblicazione è rimandata senza data (4-10b). **In corso: Agents 5**, funding fra
-   piattaforme ([piano](piani/fase-agents-5.md), confermato il 2026-12-23): 5-1 (bot in paper) sviluppata, poi 5-2 (ordini
-   limite simulati) e la verifica dopo circa quattro settimane di prova. Dopo, Agents 6 (task degli airdrop).
+   piattaforme ([piano](piani/fase-agents-5.md), confermato il 2026-12-23): 5-1 (bot in paper) in produzione, 5-2 (ordini
+   limite simulati) sviluppata; ora la verifica dopo circa quattro settimane di prova. Dopo, Agents 6 (task degli airdrop).
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;

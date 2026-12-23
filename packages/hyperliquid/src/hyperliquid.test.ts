@@ -63,6 +63,7 @@ describePerpQuoteContract('HyperliquidPerps', {
   create: (fetch, clock) => new HyperliquidPerps({ api: api(fetch, clock) }),
   fixtures: read('hyperliquid-perps.json') as RecordedExchange[],
   coin: 'SOL',
+  tapeFrom: 1_798_042_320_000,
 });
 
 function rawFill(time: number, coin = 'BTC'): Record<string, unknown> {

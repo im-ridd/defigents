@@ -5,6 +5,8 @@ import {
   type DecimalString,
   type MarketMetric,
   type MarketMetricKind,
+  type PerpMinute,
+  type PerpTape,
 } from '@defigents/core';
 import { ProviderError, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
@@ -45,6 +47,21 @@ export function figure(
   atMs: number,
 ): MarketMetric {
   return { venue, metric, subject, value, at: new Date(atMs) };
+}
+
+export const MINUTE_MS = 60_000;
+
+/** The minutes of a venue's one-minute candles that had trades, within the ones asked for. */
+export function tapeOf(
+  candles: readonly (PerpMinute & { readonly volume: DecimalString })[],
+  from: number,
+  minutes: number,
+): PerpTape {
+  const kept = candles
+    .filter((c) => c.start >= from && c.start < from + minutes * MINUTE_MS && Number(c.volume) > 0)
+    .sort((a, b) => a.start - b.start)
+    .map(({ start, low, high, close }) => ({ start, low, high, close }));
+  return { from, minutes: kept };
 }
 
 const RATE_PLACES = 12;

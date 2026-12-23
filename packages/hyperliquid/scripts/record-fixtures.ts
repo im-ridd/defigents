@@ -96,7 +96,9 @@ async function recordPerps(): Promise<void> {
   const perps = new HyperliquidPerps({ api });
   const quotes = await perps.quotes();
   await perps.book('SOL');
-  console.warn(`perps: ${quotes.length} quotes`);
+  const from = Math.floor(Date.now() / 60_000) * 60_000 - 3_600_000;
+  await perps.tape('SOL', from, 60);
+  console.warn(`perps: ${quotes.length} quotes, trades from ${from}`);
   save('hyperliquid-perps.json', trimMarket(recorder.exchanges));
 }
 

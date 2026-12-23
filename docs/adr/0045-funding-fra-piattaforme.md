@@ -41,9 +41,33 @@ coprire i costi, non per forza rendere.
 - **I soldi stanno dove stanno:** capitale diviso in parti uguali, e quello di una piattaforma fa da margine solo lì. Sotto
   il 25% di margine arriva altro capitale (1 USDC a spostamento), sotto il 15% si chiude.
 - **Eseguito sui book veri** letti in quel momento, con le commissioni taker di base: si paga ciò che si pagherebbe.
+  Aster ha un secondo gruppo di coin (fra le nostre, MEME) con commissione taker allo 0,1% invece dello 0,04%.
+- **Solo book veri:** i mercati di Extended a richiesta di prezzo (RFQ) sono esclusi, perché il loro book non è una coda
+  di ordini in cui si può entrare.
 - **Niente volume finto né più wallet per lo stesso airdrop** (ADR 0040): i punti vengono da posizioni tenute per davvero.
 
+## Ordini limite simulati (5-2)
+Lo studio dice che con ordini limite si passerebbe da circa il 10% al 13–16% annuo, ma solo se si eseguono. Si misura senza
+toccare le prove, che restano a mercato:
+- **Ogni 30 minuti** il worker prende a turno fino a 6 coppie fra quelle aperte e quelle migliori delle prove in corso e
+  annota due ordini da 1.000 dollari al miglior prezzo dei book veri, più il costo di entrare subito a mercato.
+- **Al giro dopo** legge gli scambi delle due piattaforme (`tape`, nuovo metodo di `PerpQuoteProvider`). Un ordine conta come
+  eseguito **solo se si è scambiato oltre il suo prezzo**: allo stesso prezzo c'era già qualcuno in coda prima.
+- **Regola:** 25 minuti di attesa; dopo la prima gamba, l'altra ha 5 minuti e poi si prende a mercato al prezzo di quel
+  momento. Se non si esegue nessuna delle due, si entra a mercato.
+- **Da dove vengono gli scambi:** candele di un minuto con volume per Hyperliquid, Pacifica, Lighter e Aster (confrontate con
+  gli scambi veri di Pacifica, Lighter e Aster); per Extended gli ultimi 50 scambi, perché le sue candele si muovono anche
+  senza scambi.
+- **Tabella globale** `funding_limit_probes`, scritta solo da due funzioni di `defigents_strategist`. L'API ne fa il riassunto
+  degli ultimi 30 giorni, solo per l'operatore.
+
+Limiti: 50 scambi su Extended non coprono mezz'ora sulle coin più trattate, e quelle coppie restano fuori (la scheda dice
+quante); la quantità scambiata oltre il prezzo non si confronta con quella dell'ordine; per l'uscita si assume lo stesso
+costo dell'entrata.
+
 ## Alternative scartate
+- **Una terza prova con ordini limite:** poche coppie al mese; i tentativi ogni mezz'ora danno centinaia di casi.
+- **Contare gli ordini toccati al prezzo esatto:** gonfierebbe il risultato, la coda davanti non si vede.
 - **Usare il motore dei bot:** è fatto per un wallet, un mercato e candele; qui servono due piattaforme e nessun ordine.
   Lo si estenderà quando gli ordini saranno veri.
 - **Partire con fondi veri su due piattaforme:** serve un motore a due gambe e il risultato atteso è ancora incerto.

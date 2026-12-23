@@ -1,4 +1,8 @@
-import { fundingTrialResponse, operatorFundingTrialsResponse } from '@defigents/api-contract';
+import {
+  fundingTrialResponse,
+  operatorFundingOrdersResponse,
+  operatorFundingTrialsResponse,
+} from '@defigents/api-contract';
 import { decimal } from '@defigents/core';
 import type { FundingTrialRow } from '@defigents/db';
 import {
@@ -51,8 +55,16 @@ function steppedRow(): FundingTrialRow {
   return rowOf({ state: JSON.parse(JSON.stringify(state)) as unknown, steppedAt: NOW });
 }
 
-function service(options: { row?: FundingTrialRow | undefined; full?: boolean; noWorker?: boolean } = {}) {
+function service(
+  options: {
+    row?: FundingTrialRow | undefined;
+    full?: boolean;
+    noWorker?: boolean;
+    orders?: { posted: unknown; outcome: unknown }[];
+  } = {},
+) {
   const calls: string[] = [];
+  const { orders = [] } = options;
   let row = options.row;
   const trials: FundingTrials = {
     recent: () => Promise.resolve(row === undefined ? [] : [row]),
@@ -70,6 +82,10 @@ function service(options: { row?: FundingTrialRow | undefined; full?: boolean; n
       if (row !== undefined && running) row = { ...row, status: 'stopping' };
       return Promise.resolve(running);
     },
+    orders: (since) => {
+      calls.push(`orders since ${since.toISOString()}`);
+      return Promise.resolve(orders);
+    },
   };
   const stepper = {
     step: (id: string, after: string) => {
@@ -84,6 +100,7 @@ function service(options: { row?: FundingTrialRow | undefined; full?: boolean; n
       stepper: options.noWorker === true ? undefined : stepper,
       isOperator: (userId) => Promise.resolve(userId === OPERATOR),
       newId: () => ID,
+      now: () => NOW,
     }),
   };
 }
@@ -130,6 +147,23 @@ describe('the funding trials of the operator', () => {
     expect(overview.venues).toContainEqual({ id: 'pacifica', points: true });
   });
 
+  it('puts the simulated limit orders of the last month together', async () => {
+    const posted = { short: { venue: 'pacifica' }, long: { venue: 'aster' } };
+    const outcome = { shortMinute: 3, longMinute: null, filled: 1, marketCost: 0.002, limitCost: 0.001 };
+    const { trials, calls } = service({
+      orders: [
+        { posted, outcome },
+        { posted, outcome: null },
+      ],
+    });
+    const view = await trials.orders(session(OPERATOR));
+    expect(operatorFundingOrdersResponse.parse(view)).toEqual(view);
+    expect(view.unknown).toBe(1);
+    expect(view.summary).toMatchObject({ probes: 1, both: 0, one: 1, none: 0, marketCost: 0.002, limitCost: 0.001 });
+    expect(calls).toEqual([`orders since ${new Date(NOW.getTime() - 30 * 86_400_000).toISOString()}`]);
+    expect((await service().trials.orders(session(OPERATOR))).summary).toBeNull();
+  });
+
   it('stops one once', async () => {
     const { trials, calls } = service({ row: rowOf() });
     expect((await trials.stop(session(OPERATOR), ID)).status).toBe('stopping');
@@ -144,6 +178,7 @@ describe('the funding trials of the operator', () => {
     await expect(trials.start(other, BODY)).rejects.toThrow(NotFoundError);
     await expect(trials.stop(other, ID)).rejects.toThrow(NotFoundError);
     await expect(trials.trial(other, ID)).rejects.toThrow(NotFoundError);
+    await expect(trials.orders(other)).rejects.toThrow(NotFoundError);
     await expect(service().trials.trial(session(OPERATOR), ID)).rejects.toThrow('Trial not found');
   });
 

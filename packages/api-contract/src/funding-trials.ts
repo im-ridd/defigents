@@ -114,6 +114,36 @@ export const operatorFundingTrialsResponse = z.object({
 });
 export type OperatorFundingTrialsResponse = z.infer<typeof operatorFundingTrialsResponse>;
 
+/**
+ * Limit orders simulated on the trials' pairs (Agents 5-2): both legs wait at the best price of the real
+ * books and the venues' trades tell which would have filled. Costs are fractions of a leg's value.
+ */
+export const operatorFundingOrdersResponse = z.object({
+  /** The probes of the last days, and how each one was made. */
+  days: count,
+  notional: decimalString,
+  waitMinutes: count,
+  hedgeMinutes: count,
+  /** Probes left out, because a venue no longer gave the trades since they were posted. */
+  unknown: count,
+  /** Null until a probe is over. */
+  summary: z
+    .object({
+      probes: count,
+      /** Probes with both legs, one or none paid as limit orders. */
+      both: count,
+      one: count,
+      none: count,
+      marketCost: z.number(),
+      limitCost: z.number(),
+      /** What limit orders would add to a trial's yearly return (0.02 = 2%). */
+      yearlyGain: z.number(),
+      venues: z.array(z.object({ venue, orders: count, filled: count, medianMinutes: z.number().nullable() })),
+    })
+    .nullable(),
+});
+export type OperatorFundingOrdersResponse = z.infer<typeof operatorFundingOrdersResponse>;
+
 export const fundingTrialParams = z.object({ id: uuid });
 
 export const startFundingTrialBody = z.object({

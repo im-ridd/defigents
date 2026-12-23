@@ -39,6 +39,7 @@ const GLOBAL_TABLES = new Set([
   'funding_trials',
   'funding_trial_equity',
   'funding_trial_events',
+  'funding_limit_probes',
 ]);
 /**
  * Tables of the signer's own role only (ADR 0039, 0041): the app role has no privilege at all, the
@@ -127,6 +128,7 @@ const DEFINER_OWNERS: Record<string, string> = {
   invite_revoke: 'defigents_auth',
   invites_list: 'defigents_auth',
   operator_scans: 'defigents_operator',
+  post_limit_probe: 'defigents_strategist',
   raise_alert: 'defigents_notifier',
   raise_operator_alert: 'defigents_notifier',
   record_candidate_error: 'defigents_tracker',
@@ -159,6 +161,7 @@ const DEFINER_OWNERS: Record<string, string> = {
   save_tracked_chains: 'defigents_tracker',
   session_resolve: 'defigents_auth',
   set_strategy_stage: 'defigents_strategist',
+  settle_limit_probe: 'defigents_strategist',
   start_funding_trial: 'defigents_strategist',
   stop_funding_trial: 'defigents_strategist',
   telegram_chat_user: 'defigents_notifier',

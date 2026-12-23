@@ -3,6 +3,7 @@ import {
   FUNDING_RULES,
   FUNDING_THRESHOLDS,
   FUNDING_VENUE_TERMS,
+  takerFeeOf,
   type FundingObjective,
   type FundingVenue,
 } from './config.ts';
@@ -61,8 +62,8 @@ export function yearlyCost(cost: number): number {
 }
 
 /** The fees of both legs, in and out, as a fraction of the position. */
-function roundTripFees({ short, long }: FundingPair): number {
-  return 2 * (Number(FUNDING_VENUE_TERMS[short].takerFee) + Number(FUNDING_VENUE_TERMS[long].takerFee));
+function roundTripFees({ coin, short, long }: FundingPair): number {
+  return 2 * (Number(takerFeeOf(short, coin)) + Number(takerFeeOf(long, coin)));
 }
 
 /** How far apart two prices are, as a fraction of the lower one. */

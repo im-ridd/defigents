@@ -3,11 +3,22 @@ import {
   hourlyFunding,
   meanFunding,
   openFundingTrials,
+  postLimitProbe,
   saveFundingStep,
+  settleLimitProbe,
+  waitingLimitProbes,
   type Database,
   type FundingTrialStep,
 } from '@defigents/db';
-import { FUNDING_VENUES, type FundingAverage, type FundingTrialState, type FundingVenue } from '@defigents/strategies';
+import {
+  FUNDING_VENUES,
+  type FundingAverage,
+  type FundingTrialState,
+  type FundingVenue,
+  type LimitOutcome,
+  type PostedPair,
+} from '@defigents/strategies';
+import type { LimitProbeStore, WaitingProbe } from './jobs/limit-probes.ts';
 import type { FundingTrialStore, OpenFundingTrial, PaidFunding } from './jobs/funding-trials.ts';
 
 function venueOf(value: string): FundingVenue {
@@ -57,5 +68,27 @@ export class PostgresFundingTrialStore implements FundingTrialStore {
 
   save(id: string, step: FundingTrialStep): Promise<boolean> {
     return saveFundingStep(this.#db, id, step);
+  }
+}
+
+/** LimitProbeStore on Postgres: `funding_limit_probes`. */
+export class PostgresLimitProbeStore implements LimitProbeStore {
+  readonly #db: Database;
+
+  constructor(db: Database) {
+    this.#db = db;
+  }
+
+  async waiting(): Promise<WaitingProbe[]> {
+    // Written only by this worker, through `post`.
+    return (await waitingLimitProbes(this.#db)).map((p) => ({ id: p.id, posted: p.posted as PostedPair }));
+  }
+
+  post(id: string, posted: PostedPair): Promise<boolean> {
+    return postLimitProbe(this.#db, id, new Date(posted.postedAt), posted);
+  }
+
+  settle(id: string, outcome: LimitOutcome | null): Promise<boolean> {
+    return settleLimitProbe(this.#db, id, outcome);
   }
 }

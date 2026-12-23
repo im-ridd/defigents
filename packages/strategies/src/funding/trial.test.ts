@@ -1,7 +1,7 @@
 import { decimal, type PerpBook, type PerpQuote } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import type { PairBooks } from './book.ts';
-import { parseFundingTrialConfig, type FundingObjective, type FundingVenue } from './config.ts';
+import { parseFundingTrialConfig, takerFeeOf, type FundingObjective, type FundingVenue } from './config.ts';
 import { fundingCandidates, knownAverages, quoteKey, type FundingAverage, type FundingCandidate } from './pairs.ts';
 import { FundingTrial, newFundingTrial, type FundingTrialState } from './trial.ts';
 
@@ -65,6 +65,14 @@ describe('what the operator chooses', () => {
     ['points where there are none', { objective: 'points', capital: '1000', venues: ['hyperliquid', 'lighter'] }],
   ])('refuses %s', (_name, input) => {
     expect(() => parseFundingTrialConfig(input)).toThrow(expect.objectContaining({ code: 'INVALID_FUNDING_TRIAL' }));
+  });
+});
+
+describe('what the venues charge', () => {
+  it('has the coins Aster charges more for', () => {
+    expect(takerFeeOf('aster', 'SOL')).toBe('0.0004');
+    expect(takerFeeOf('aster', 'MEME')).toBe('0.001');
+    expect(takerFeeOf('lighter', 'MEME')).toBe('0');
   });
 });
 

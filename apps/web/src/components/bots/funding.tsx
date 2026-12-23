@@ -26,6 +26,7 @@ import { usePoll } from '@/lib/use-poll.ts';
 import { BotLog } from './bot-log.tsx';
 import { Choices } from './choices.tsx';
 import { Result, signedUsd } from './parts.tsx';
+import { LimitOrders } from './limit-orders.tsx';
 import { useAction } from './use-action.ts';
 
 const POLL_MS = 20_000;
@@ -415,6 +416,7 @@ export function FundingPanel(): JSX.Element {
           />
         ))}
       </ul>
+      {data.trials.length === 0 ? null : <LimitOrders />}
       <Sheet
         open={starting}
         title="New funding trial"

@@ -4,6 +4,7 @@ import type {
   FundingPositionView,
   FundingTrialResponse,
   FundingTrialSummary,
+  OperatorFundingOrdersResponse,
   OperatorFundingTrialsResponse,
   StartFundingTrialBody,
 } from '@defigents/api-contract';
@@ -17,6 +18,8 @@ import {
   FUNDING_VENUES,
   FundingTrial,
   InvalidFundingTrialError,
+  LIMIT_RULES,
+  limitSummary,
   newFundingTrial,
   parseFundingTrialConfig,
   priceGap,
@@ -25,6 +28,7 @@ import {
   type FundingPosition,
   type FundingTrialConfig,
   type FundingTrialState,
+  type LimitProbe,
 } from '@defigents/strategies';
 import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
@@ -38,6 +42,9 @@ import type { JobQueue } from './backtest-service.ts';
 
 const RECENT_TRIALS = 20;
 const RECENT_EVENTS = 60;
+/** Days of simulated limit orders put together. */
+const ORDER_DAYS = 30;
+const DAY_MS = 86_400_000;
 
 /** Has the worker step the trials now. */
 export interface FundingStepper {
@@ -69,6 +76,8 @@ export interface FundingTrials {
   start(id: string, config: FundingTrialConfig): Promise<boolean>;
   /** False when it was not running. */
   stop(id: string): Promise<boolean>;
+  /** The simulated limit orders posted since then that are over; a null outcome could not be known. */
+  orders(since: Date): Promise<{ posted: unknown; outcome: unknown }[]>;
 }
 
 export interface FundingTrialServiceDeps {
@@ -77,6 +86,7 @@ export interface FundingTrialServiceDeps {
   readonly stepper: FundingStepper | undefined;
   readonly isOperator: (userId: string) => Promise<boolean>;
   readonly newId?: () => string;
+  readonly now?: () => Date;
 }
 
 /** A trial read back: the state is the worker's own, saved as it was. */
@@ -162,6 +172,22 @@ export class FundingTrialService {
       venues: FUNDING_VENUES.map((id) => ({ id, points: FUNDING_VENUE_TERMS[id].points })),
       capital: FUNDING_CAPITAL,
       trials: rows.map(summaryOf),
+    };
+  }
+
+  /** Limit orders against market orders on the trials' pairs (Agents 5-2). */
+  async orders(session: SessionContext): Promise<OperatorFundingOrdersResponse> {
+    await this.#operator(session);
+    const now = this.#deps.now?.() ?? new Date();
+    const rows = await this.#deps.trials.orders(new Date(now.getTime() - ORDER_DAYS * DAY_MS));
+    // Written only by the worker, in this shape.
+    const known = rows.filter((r) => r.outcome !== null) as unknown as LimitProbe[];
+    const summary = limitSummary(known);
+    return {
+      days: ORDER_DAYS,
+      ...LIMIT_RULES,
+      unknown: rows.length - known.length,
+      summary: summary === null ? null : { ...summary, venues: [...summary.venues] },
     };
   }
 

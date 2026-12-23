@@ -15,17 +15,35 @@ export interface FundingVenueTerms {
   readonly name: string;
   /** Base taker fee, as a fraction of the order's value (official fee pages, 2026-12-23). */
   readonly takerFee: DecimalString;
+  /** The same of an order that waits in the book. */
+  readonly makerFee: DecimalString;
+  /** Coins with a taker fee of their own. */
+  readonly dearer?: { readonly coins: ReadonlySet<string>; readonly takerFee: DecimalString };
   /** A points programme was running at the last review (research 05, December 2026). */
   readonly points: boolean;
 }
 
-export const FUNDING_VENUE_TERMS: Readonly<Record<FundingVenue, FundingVenueTerms>> = {
-  hyperliquid: { name: 'Hyperliquid', takerFee: decimal('0.00045'), points: false },
-  pacifica: { name: 'Pacifica', takerFee: decimal('0.0004'), points: true },
-  extended: { name: 'Extended', takerFee: decimal('0.00035'), points: true },
-  lighter: { name: 'Lighter', takerFee: decimal('0'), points: false },
-  aster: { name: 'Aster', takerFee: decimal('0.0004'), points: true },
+/** Aster's "Group B" (its fee page, 2026-12-23). */
+const ASTER_GROUP_B = {
+  coins: new Set(
+    'AEON ASTEROID AVL BAY BASECAT CARDS CATE DELTA FONE MEME MARSCOIN NES O OKB PREDICT PUNDIAI RTX'.split(' '),
+  ),
+  takerFee: decimal('0.001'),
 };
+
+export const FUNDING_VENUE_TERMS: Readonly<Record<FundingVenue, FundingVenueTerms>> = {
+  hyperliquid: { name: 'Hyperliquid', takerFee: decimal('0.00045'), makerFee: decimal('0.00015'), points: false },
+  pacifica: { name: 'Pacifica', takerFee: decimal('0.0004'), makerFee: decimal('0.00015'), points: true },
+  extended: { name: 'Extended', takerFee: decimal('0.00035'), makerFee: decimal('0'), points: true },
+  lighter: { name: 'Lighter', takerFee: decimal('0'), makerFee: decimal('0'), points: false },
+  aster: { name: 'Aster', takerFee: decimal('0.0004'), makerFee: decimal('0'), dearer: ASTER_GROUP_B, points: true },
+};
+
+/** What taking `coin` from a venue's book costs. */
+export function takerFeeOf(venue: FundingVenue, coin: string): DecimalString {
+  const { takerFee, dearer } = FUNDING_VENUE_TERMS[venue];
+  return dearer?.coins.has(coin) === true ? dearer.takerFee : takerFee;
+}
 
 /** `income`: only what pays well after costs. `points`: a venue with points in every pair, at about no cost. */
 export const FUNDING_OBJECTIVES = ['income', 'points'] as const;

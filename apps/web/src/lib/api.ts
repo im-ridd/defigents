@@ -120,6 +120,7 @@ import {
   backtestRunResponse,
   fundingTrialResponse,
   fundingTrialSummary,
+  operatorFundingOrdersResponse,
   operatorFundingTrialsResponse,
   operatorStrategiesResponse,
   strategyCatalogResponse,
@@ -141,6 +142,7 @@ import {
   type BacktestRunResponse,
   type FundingTrialResponse,
   type FundingTrialSummary,
+  type OperatorFundingOrdersResponse,
   type OperatorFundingTrialsResponse,
   type StartFundingTrialBody,
   type OperatorBacktestsResponse,
@@ -384,6 +386,8 @@ export const api = {
   /** The simulated funding bots (Agents 5-1): no real money, so no passkey. */
   fundingTrials: (): Promise<OperatorFundingTrialsResponse> =>
     request('GET', '/operator/funding-trials', operatorFundingTrialsResponse),
+  fundingOrders: (): Promise<OperatorFundingOrdersResponse> =>
+    request('GET', '/operator/funding-orders', operatorFundingOrdersResponse),
   fundingTrial: (id: string): Promise<FundingTrialResponse> =>
     request('GET', `/operator/funding-trials/${id}`, fundingTrialResponse),
   startFundingTrial: (body: StartFundingTrialBody): Promise<FundingTrialSummary> =>

@@ -216,21 +216,29 @@ if (wanted('dydx-market')) await record('dydx-market', (http) => new DydxMarket(
 if (wanted('lighter-funding')) {
   await record('lighter-funding', (http) => new LighterFunding({ http, clock }), keepRows('symbol'));
 }
-/** The markets kept of a perp venue: the majors, one counted by the thousand, and one Extended delisted. */
+/** The markets kept of a perp venue: the majors, one counted by the thousand, one Extended delisted, one it only quotes on request. */
 const keptPerp = (row: Record<string, unknown>): boolean => {
   const name = row.symbol ?? row.name;
-  return keptSymbol(name) || (typeof name === 'string' && name.startsWith('INIT'));
+  return keptSymbol(name) || (typeof name === 'string' && /^(?:INIT|WLFI)/.test(name));
 };
 /** The fields read of a market, and the ones that say what kind it is. */
 const PERP_FIELDS = new Set(
   (
-    'symbol name type status marketStats next_funding funding mark volume_24h market_id market_type is_frozen ' +
+    'symbol name type status isRfq marketStats next_funding funding mark volume_24h market_id market_type is_frozen ' +
     'mark_price daily_quote_token_volume exchange rate markPrice lastFundingRate time fundingIntervalHours quoteVolume'
   ).split(' '),
 );
 const PERP_STATS = new Set(['markPrice', 'fundingRate', 'dailyVolume']);
 const pickFields = (row: Record<string, unknown>, fields: ReadonlySet<string>): Record<string, unknown> =>
   Object.fromEntries(Object.entries(row).filter(([key]) => fields.has(key)));
+
+/** Candles or trades of one market: kept as they are. */
+function isTape(body: unknown): boolean {
+  const { data, c } = body as { data?: unknown; c?: unknown };
+  const rows = [body, data, c].find((candidate) => Array.isArray(candidate));
+  const first = (rows as unknown[] | undefined)?.[0];
+  return Array.isArray(first) || (typeof first === 'object' && first !== null && ('T' in first || 't' in first));
+}
 
 function trimPerps(body: unknown): unknown {
   const market = (row: Record<string, unknown>): Record<string, unknown> => {
@@ -239,6 +247,7 @@ function trimPerps(body: unknown): unknown {
     return stats === undefined ? kept : { ...kept, marketStats: pickFields(stats, PERP_STATS) };
   };
   const cut = (rows: unknown): unknown => (rows as Record<string, unknown>[]).filter(keptPerp).map(market);
+  if (isTape(body)) return body;
   if (Array.isArray(body)) return cut(body);
   const answer = body as Record<string, unknown>;
   for (const key of ['data', 'order_book_details', 'funding_rates', 'symbols']) {
@@ -272,7 +281,9 @@ async function recordPerps(file: string, create: (http: HttpClient) => PerpQuote
   const perps = create(http);
   const quotes = await perps.quotes();
   await perps.book('SOL');
-  console.warn(`${file}: ${String(quotes.length)} quotes`);
+  const from = Math.floor(Date.now() / 60_000) * 60_000 - 3_600_000;
+  await perps.tape('SOL', from, 60);
+  console.warn(`${file}: ${String(quotes.length)} quotes, trades from ${String(from)}`);
   save(
     file,
     recorder.exchanges.map((e) => ({ ...e, response: { ...e.response, body: trimPerps(e.response.body) } })),

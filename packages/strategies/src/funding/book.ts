@@ -12,7 +12,7 @@ import {
   type PerpBook,
   type PerpBookLevel,
 } from '@defigents/core';
-import { FUNDING_RULES, FUNDING_VENUE_TERMS, type FundingTrialConfig, type FundingVenue } from './config.ts';
+import { FUNDING_RULES, takerFeeOf, type FundingTrialConfig, type FundingVenue } from './config.ts';
 import type { FundingPair } from './pairs.ts';
 
 /**
@@ -195,7 +195,7 @@ export class FundingBook {
       venue,
       entry,
       mark: entry,
-      fees: this.#trade(venue, multiplyDecimals(size, entry)),
+      fees: this.#trade(venue, pair.coin, multiplyDecimals(size, entry)),
       funding: ZERO,
     });
     this.#state.positions.push({
@@ -213,7 +213,7 @@ export class FundingBook {
   close(position: FundingPosition, fill: PairPrices): FundingResult {
     const settle = (leg: FundingLeg, price: DecimalString): DecimalString => {
       const result = money(priceResult(position, leg, price));
-      leg.fees = addDecimals(leg.fees, this.#trade(leg.venue, multiplyDecimals(position.size, price)));
+      leg.fees = addDecimals(leg.fees, this.#trade(leg.venue, position.coin, multiplyDecimals(position.size, price)));
       const account = this.#account(leg.venue);
       account.cash = addDecimals(account.cash, result);
       return result;
@@ -257,9 +257,9 @@ export class FundingBook {
   }
 
   /** Pays the fee of an order of `notional` on a venue and counts its volume; returns the fee. */
-  #trade(venue: FundingVenue, notional: DecimalString): DecimalString {
+  #trade(venue: FundingVenue, coin: string, notional: DecimalString): DecimalString {
     const account = this.#account(venue);
-    const fee = money(multiplyDecimals(notional, FUNDING_VENUE_TERMS[venue].takerFee));
+    const fee = money(multiplyDecimals(notional, takerFeeOf(venue, coin)));
     account.volume = addDecimals(account.volume, money(notional));
     account.fees = addDecimals(account.fees, fee);
     account.cash = subtractDecimals(account.cash, fee);

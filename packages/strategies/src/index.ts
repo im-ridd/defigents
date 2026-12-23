@@ -154,6 +154,17 @@ export {
   type PairBooks,
 } from './funding/book.ts';
 export {
+  LIMIT_RULES,
+  limitSummary,
+  postPair,
+  settlePair,
+  tapeStart,
+  type LimitOutcome,
+  type LimitProbe,
+  type LimitSummary,
+  type PostedPair,
+} from './funding/limit.ts';
+export {
   FundingTrial,
   newFundingTrial,
   type FundingClosing,

@@ -11,6 +11,7 @@ import {
   fundingTrialResponse,
   fundingTrialSummary,
   operatorBacktestsResponse,
+  operatorFundingOrdersResponse,
   operatorFundingTrialsResponse,
   startFundingTrialBody,
   operatorBackupsResponse,
@@ -132,6 +133,11 @@ export function operatorRoutes(
       '/operator/funding-trials/:id/stop',
       { schema: { tags: ['operator'], params: fundingTrialParams, response: { 200: fundingTrialSummary } } },
       (request) => fundingTrials.stop(requireSession(request), request.params.id),
+    );
+    app.get(
+      '/operator/funding-orders',
+      { schema: { tags: ['operator'], response: { 200: operatorFundingOrdersResponse } } },
+      (request) => fundingTrials.orders(requireSession(request)),
     );
     // The strategies' versions and their stages (Agents 4-8).
     app.get(

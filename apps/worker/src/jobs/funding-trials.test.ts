@@ -50,6 +50,10 @@ class Venue implements PerpQuoteProvider {
     if (this.down) throw new Error(`${this.venue} is down`);
     return bookAt(this.mark);
   }
+
+  tape(): Promise<never> {
+    return Promise.reject(new Error('a trial reads no trades'));
+  }
 }
 
 class MemoryStore implements FundingTrialStore {
