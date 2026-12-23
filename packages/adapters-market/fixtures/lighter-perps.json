@@ -1,0 +1,439 @@
+{
+  "recordedAt": "2026-12-23T15:43:32.420Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mainnet.zklighter.elliot.ai/api/v1/orderBookDetails"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "order_book_details": [
+            {
+              "symbol": "1000PEPE",
+              "market_id": 4,
+              "market_type": "perp",
+              "status": "active",
+              "is_frozen": false,
+              "mark_price": "0.003834",
+              "daily_quote_token_volume": 252216.951618
+            },
+            {
+              "symbol": "SOL",
+              "market_id": 2,
+              "market_type": "perp",
+              "status": "active",
+              "is_frozen": false,
+              "mark_price": "58.160",
+              "daily_quote_token_volume": 37888388.450082
+            },
+            {
+              "symbol": "HYPE",
+              "market_id": 24,
+              "market_type": "perp",
+              "status": "active",
+              "is_frozen": false,
+              "mark_price": "65.9009",
+              "daily_quote_token_volume": 79281798.588249
+            },
+            {
+              "symbol": "DOGE",
+              "market_id": 3,
+              "market_type": "perp",
+              "status": "active",
+              "is_frozen": false,
+              "mark_price": "0.048371",
+              "daily_quote_token_volume": 1488453.953796
+            },
+            {
+              "symbol": "XRP",
+              "market_id": 7,
+              "market_type": "perp",
+              "status": "active",
+              "is_frozen": false,
+              "mark_price": "0.756865",
+              "daily_quote_token_volume": 7010481.466598
+            },
+            {
+              "symbol": "ETH",
+              "market_id": 0,
+              "market_type": "perp",
+              "status": "active",
+              "is_frozen": false,
+              "mark_price": "1488.84",
+              "daily_quote_token_volume": 330604996.024011
+            },
+            {
+              "symbol": "BTC",
+              "market_id": 1,
+              "market_type": "perp",
+              "status": "active",
+              "is_frozen": false,
+              "mark_price": "46337.8",
+              "daily_quote_token_volume": 1621908281.777329
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mainnet.zklighter.elliot.ai/api/v1/funding-rates"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "funding_rates": [
+            {
+              "market_id": 2,
+              "exchange": "binance",
+              "symbol": "SOL",
+              "rate": 0.00005889
+            },
+            {
+              "market_id": 1,
+              "exchange": "binance",
+              "symbol": "BTC",
+              "rate": 0.0001
+            },
+            {
+              "market_id": 24,
+              "exchange": "binance",
+              "symbol": "HYPE",
+              "rate": 0.00003648
+            },
+            {
+              "market_id": 0,
+              "exchange": "binance",
+              "symbol": "ETH",
+              "rate": 0.00004766
+            },
+            {
+              "market_id": 3,
+              "exchange": "binance",
+              "symbol": "DOGE",
+              "rate": 0.0001
+            },
+            {
+              "market_id": 4,
+              "exchange": "binance",
+              "symbol": "1000PEPE",
+              "rate": -0.00033559
+            },
+            {
+              "market_id": 7,
+              "exchange": "binance",
+              "symbol": "XRP",
+              "rate": 0.0001
+            },
+            {
+              "market_id": 4,
+              "exchange": "bybit",
+              "symbol": "1000PEPE",
+              "rate": -0.00002122
+            },
+            {
+              "market_id": 2,
+              "exchange": "bybit",
+              "symbol": "SOL",
+              "rate": 0.00002869
+            },
+            {
+              "market_id": 3,
+              "exchange": "bybit",
+              "symbol": "DOGE",
+              "rate": -0.00000849
+            },
+            {
+              "market_id": 24,
+              "exchange": "bybit",
+              "symbol": "HYPE",
+              "rate": 0.00001464
+            },
+            {
+              "market_id": 7,
+              "exchange": "bybit",
+              "symbol": "XRP",
+              "rate": -0.00001595
+            },
+            {
+              "market_id": 0,
+              "exchange": "bybit",
+              "symbol": "ETH",
+              "rate": 0.00006429
+            },
+            {
+              "market_id": 1,
+              "exchange": "bybit",
+              "symbol": "BTC",
+              "rate": 0.00009653
+            },
+            {
+              "market_id": 1,
+              "exchange": "hyperliquid",
+              "symbol": "BTC",
+              "rate": 0.0001
+            },
+            {
+              "market_id": 0,
+              "exchange": "hyperliquid",
+              "symbol": "ETH",
+              "rate": 0.0000422992
+            },
+            {
+              "market_id": 2,
+              "exchange": "hyperliquid",
+              "symbol": "SOL",
+              "rate": -0.000036272
+            },
+            {
+              "market_id": 3,
+              "exchange": "hyperliquid",
+              "symbol": "DOGE",
+              "rate": 0.0000965112
+            },
+            {
+              "market_id": 4,
+              "exchange": "hyperliquid",
+              "symbol": "1000PEPE",
+              "rate": -0.0002643096
+            },
+            {
+              "market_id": 7,
+              "exchange": "hyperliquid",
+              "symbol": "XRP",
+              "rate": -0.0000013816
+            },
+            {
+              "market_id": 24,
+              "exchange": "hyperliquid",
+              "symbol": "HYPE",
+              "rate": 0.0001
+            },
+            {
+              "market_id": 24,
+              "exchange": "lighter",
+              "symbol": "HYPE",
+              "rate": 0.00009599999999999999
+            },
+            {
+              "market_id": 1,
+              "exchange": "lighter",
+              "symbol": "BTC",
+              "rate": 0.00009599999999999999
+            },
+            {
+              "market_id": 2,
+              "exchange": "lighter",
+              "symbol": "SOL",
+              "rate": 0.000064
+            },
+            {
+              "market_id": 7,
+              "exchange": "lighter",
+              "symbol": "XRP",
+              "rate": 0
+            },
+            {
+              "market_id": 4,
+              "exchange": "lighter",
+              "symbol": "1000PEPE",
+              "rate": 0.00009599999999999999
+            },
+            {
+              "market_id": 0,
+              "exchange": "lighter",
+              "symbol": "ETH",
+              "rate": 0.00009599999999999999
+            },
+            {
+              "market_id": 3,
+              "exchange": "lighter",
+              "symbol": "DOGE",
+              "rate": 0.00009599999999999999
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mainnet.zklighter.elliot.ai/api/v1/orderBookOrders?market_id=2&limit=100"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "bids": [
+            {
+              "remaining_base_amount": "4.461",
+              "price": "58.160"
+            },
+            {
+              "remaining_base_amount": "21.381",
+              "price": "58.160"
+            },
+            {
+              "remaining_base_amount": "3.051",
+              "price": "58.159"
+            },
+            {
+              "remaining_base_amount": "96.711",
+              "price": "58.158"
+            },
+            {
+              "remaining_base_amount": "106.989",
+              "price": "58.158"
+            },
+            {
+              "remaining_base_amount": "6.252",
+              "price": "58.157"
+            },
+            {
+              "remaining_base_amount": "6.252",
+              "price": "58.157"
+            },
+            {
+              "remaining_base_amount": "36.184",
+              "price": "58.157"
+            },
+            {
+              "remaining_base_amount": "19.900",
+              "price": "58.157"
+            },
+            {
+              "remaining_base_amount": "33.758",
+              "price": "58.157"
+            },
+            {
+              "remaining_base_amount": "16.539",
+              "price": "58.156"
+            },
+            {
+              "remaining_base_amount": "36.629",
+              "price": "58.155"
+            },
+            {
+              "remaining_base_amount": "1.720",
+              "price": "58.155"
+            },
+            {
+              "remaining_base_amount": "8.597",
+              "price": "58.155"
+            },
+            {
+              "remaining_base_amount": "328.310",
+              "price": "58.155"
+            },
+            {
+              "remaining_base_amount": "193.451",
+              "price": "58.154"
+            },
+            {
+              "remaining_base_amount": "6.252",
+              "price": "58.154"
+            },
+            {
+              "remaining_base_amount": "12.896",
+              "price": "58.154"
+            },
+            {
+              "remaining_base_amount": "33.758",
+              "price": "58.153"
+            },
+            {
+              "remaining_base_amount": "11.777",
+              "price": "58.152"
+            }
+          ],
+          "asks": [
+            {
+              "remaining_base_amount": "171.935",
+              "price": "58.164"
+            },
+            {
+              "remaining_base_amount": "3.125",
+              "price": "58.165"
+            },
+            {
+              "remaining_base_amount": "8.596",
+              "price": "58.165"
+            },
+            {
+              "remaining_base_amount": "12.893",
+              "price": "58.167"
+            },
+            {
+              "remaining_base_amount": "16.539",
+              "price": "58.168"
+            },
+            {
+              "remaining_base_amount": "17.191",
+              "price": "58.169"
+            },
+            {
+              "remaining_base_amount": "145.178",
+              "price": "58.169"
+            },
+            {
+              "remaining_base_amount": "33.758",
+              "price": "58.170"
+            },
+            {
+              "remaining_base_amount": "12.500",
+              "price": "58.170"
+            },
+            {
+              "remaining_base_amount": "4.297",
+              "price": "58.170"
+            },
+            {
+              "remaining_base_amount": "21.488",
+              "price": "58.171"
+            },
+            {
+              "remaining_base_amount": "265.870",
+              "price": "58.172"
+            },
+            {
+              "remaining_base_amount": "4.297",
+              "price": "58.173"
+            },
+            {
+              "remaining_base_amount": "193.388",
+              "price": "58.173"
+            },
+            {
+              "remaining_base_amount": "4.299",
+              "price": "58.173"
+            },
+            {
+              "remaining_base_amount": "26.032",
+              "price": "58.173"
+            },
+            {
+              "remaining_base_amount": "20.000",
+              "price": "58.174"
+            },
+            {
+              "remaining_base_amount": "17.207",
+              "price": "58.174"
+            },
+            {
+              "remaining_base_amount": "103.324",
+              "price": "58.174"
+            },
+            {
+              "remaining_base_amount": "25.784",
+              "price": "58.174"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

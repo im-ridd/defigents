@@ -12,6 +12,7 @@ export {
 } from './api.ts';
 export { HyperliquidExchange, type ExchangeAnswer, type SignedExchangeAction } from './exchange.ts';
 export { HyperliquidVenueAccounts, type HyperliquidVenueAccountsOptions } from './venue-accounts.ts';
+export { HyperliquidPerps } from './perp-quotes.ts';
 export { HyperliquidMarket, MARKET_COINS, type HyperliquidMarketOptions } from './market.ts';
 export { HYPERLIQUID_WEIGHT_PER_MINUTE, WeightBudget } from './weight.ts';
 export { HYPERLIQUID_FEATURES, HyperliquidVenue, type HyperliquidVenueOptions } from './venue.ts';

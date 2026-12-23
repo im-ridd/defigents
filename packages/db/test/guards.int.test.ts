@@ -36,6 +36,9 @@ const GLOBAL_TABLES = new Set([
   'engine_leases',
   'strategy_runs',
   'strategy_versions',
+  'funding_trials',
+  'funding_trial_equity',
+  'funding_trial_events',
 ]);
 /**
  * Tables of the signer's own role only (ADR 0039, 0041): the app role has no privilege at all, the
@@ -147,6 +150,7 @@ const DEFINER_OWNERS: Record<string, string> = {
   replace_trader_candidates: 'defigents_tracker',
   replace_yield_pools: 'defigents_refdata',
   save_candidate_analysis: 'defigents_tracker',
+  save_funding_step: 'defigents_strategist',
   save_perp_account: 'defigents_tracker',
   save_perp_curves: 'defigents_tracker',
   save_pool_links: 'defigents_refdata',
@@ -155,6 +159,8 @@ const DEFINER_OWNERS: Record<string, string> = {
   save_tracked_chains: 'defigents_tracker',
   session_resolve: 'defigents_auth',
   set_strategy_stage: 'defigents_strategist',
+  start_funding_trial: 'defigents_strategist',
+  stop_funding_trial: 'defigents_strategist',
   telegram_chat_user: 'defigents_notifier',
   telegram_link: 'defigents_notifier',
   telegram_unlink: 'defigents_notifier',

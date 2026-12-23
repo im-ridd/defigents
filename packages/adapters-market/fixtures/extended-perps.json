@@ -1,0 +1,278 @@
+{
+  "recordedAt": "2026-12-23T15:43:32.420Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.starknet.extended.exchange/api/v1/info/markets"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "OK",
+          "data": [
+            {
+              "name": "XRP-USD",
+              "type": "PERPETUAL",
+              "status": "ACTIVE",
+              "marketStats": {
+                "dailyVolume": "1339633.913000",
+                "markPrice": "0.756111258",
+                "fundingRate": "0.000013"
+              }
+            },
+            {
+              "name": "INIT-USD",
+              "type": "PERPETUAL",
+              "status": "DELISTED",
+              "marketStats": {
+                "dailyVolume": "0",
+                "markPrice": "0.058105285875",
+                "fundingRate": "0.000013"
+              }
+            },
+            {
+              "name": "BTC-USD",
+              "type": "PERPETUAL",
+              "status": "ACTIVE",
+              "marketStats": {
+                "dailyVolume": "67583895.567220",
+                "markPrice": "46277.594538000004",
+                "fundingRate": "0.000013"
+              }
+            },
+            {
+              "name": "HYPE-USD",
+              "type": "PERPETUAL",
+              "status": "ACTIVE",
+              "marketStats": {
+                "dailyVolume": "14861309.655820",
+                "markPrice": "65.806298879999",
+                "fundingRate": "0.000013"
+              }
+            },
+            {
+              "name": "SOL-USD",
+              "type": "PERPETUAL",
+              "status": "ACTIVE",
+              "marketStats": {
+                "dailyVolume": "3082961.029080",
+                "markPrice": "58.092875399999",
+                "fundingRate": "0.000013"
+              }
+            },
+            {
+              "name": "ETH-USD",
+              "type": "PERPETUAL",
+              "status": "ACTIVE",
+              "marketStats": {
+                "dailyVolume": "9211363.704400",
+                "markPrice": "1486.903949999999",
+                "fundingRate": "0.000013"
+              }
+            },
+            {
+              "name": "1000PEPE-USD",
+              "type": "PERPETUAL",
+              "status": "ACTIVE",
+              "marketStats": {
+                "dailyVolume": "1545.387000",
+                "markPrice": "0.003831443111",
+                "fundingRate": "-0.000042"
+              }
+            },
+            {
+              "name": "DOGE-USD",
+              "type": "PERPETUAL",
+              "status": "ACTIVE",
+              "marketStats": {
+                "dailyVolume": "127735.312940",
+                "markPrice": "0.0483100212",
+                "fundingRate": "0.000013"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.starknet.extended.exchange/api/v1/info/markets/SOL-USD/orderbook"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "OK",
+          "data": {
+            "market": "SOL-USD",
+            "bid": [
+              {
+                "qty": "430.66",
+                "price": "58.048"
+              },
+              {
+                "qty": "511.24",
+                "price": "58.046"
+              },
+              {
+                "qty": "434.29",
+                "price": "58.045"
+              },
+              {
+                "qty": "3.60",
+                "price": "58.044"
+              },
+              {
+                "qty": "511.24",
+                "price": "58.043"
+              },
+              {
+                "qty": "438.52",
+                "price": "58.042"
+              },
+              {
+                "qty": "68.25",
+                "price": "58.041"
+              },
+              {
+                "qty": "69.54",
+                "price": "58.04"
+              },
+              {
+                "qty": "575.89",
+                "price": "58.039"
+              },
+              {
+                "qty": "495.34",
+                "price": "58.038"
+              },
+              {
+                "qty": "507.74",
+                "price": "58.036"
+              },
+              {
+                "qty": "430.56",
+                "price": "58.035"
+              },
+              {
+                "qty": "0.62",
+                "price": "58.034"
+              },
+              {
+                "qty": "576.84",
+                "price": "58.033"
+              },
+              {
+                "qty": "938.30",
+                "price": "58.03"
+              },
+              {
+                "qty": "4316.43",
+                "price": "58.029"
+              },
+              {
+                "qty": "89.46",
+                "price": "58.027"
+              },
+              {
+                "qty": "0.52",
+                "price": "58.026"
+              },
+              {
+                "qty": "430.56",
+                "price": "58.024"
+              },
+              {
+                "qty": "149.0",
+                "price": "58.022"
+              }
+            ],
+            "ask": [
+              {
+                "qty": "2.97",
+                "price": "58.049"
+              },
+              {
+                "qty": "507.64",
+                "price": "58.052"
+              },
+              {
+                "qty": "430.66",
+                "price": "58.053"
+              },
+              {
+                "qty": "512.53",
+                "price": "58.056"
+              },
+              {
+                "qty": "434.25",
+                "price": "58.057"
+              },
+              {
+                "qty": "28.69",
+                "price": "58.058"
+              },
+              {
+                "qty": "76.31",
+                "price": "58.059"
+              },
+              {
+                "qty": "7.20",
+                "price": "58.060"
+              },
+              {
+                "qty": "1003.26",
+                "price": "58.061"
+              },
+              {
+                "qty": "64.65",
+                "price": "58.062"
+              },
+              {
+                "qty": "213.75",
+                "price": "58.063"
+              },
+              {
+                "qty": "76.78",
+                "price": "58.064"
+              },
+              {
+                "qty": "0.62",
+                "price": "58.066"
+              },
+              {
+                "qty": "507.74",
+                "price": "58.067"
+              },
+              {
+                "qty": "430.65",
+                "price": "58.068"
+              },
+              {
+                "qty": "507.74",
+                "price": "58.07"
+              },
+              {
+                "qty": "4305.63",
+                "price": "58.071"
+              },
+              {
+                "qty": "478.07",
+                "price": "58.072"
+              },
+              {
+                "qty": "507.64",
+                "price": "58.073"
+              },
+              {
+                "qty": "0.52",
+                "price": "58.074"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

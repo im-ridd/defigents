@@ -1,0 +1,134 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { DatabaseHandle } from '../src/client.ts';
+import {
+  fundingTrial,
+  fundingTrialCurves,
+  fundingTrialLog,
+  hourlyFunding,
+  meanFunding,
+  openFundingTrials,
+  saveFundingStep,
+  startFundingTrial,
+  stopFundingTrial,
+  type FundingTrialStep,
+} from '../src/funding-trials.ts';
+import { recordMarketMetrics } from '../src/index.ts';
+import { fundingTrials } from '../src/schema/index.ts';
+import { appDatabase, expectDbRefusal } from './helpers.ts';
+
+const INSUFFICIENT_PRIVILEGE = '42501';
+const CHECK_VIOLATION = '23514';
+const CONFIG = { objective: 'income', capital: '1000', venues: ['hyperliquid', 'pacifica'] };
+const at = (time: string): Date => new Date(`2026-12-23T${time}Z`);
+
+const step = (change: Partial<FundingTrialStep> = {}): FundingTrialStep => ({
+  at: at('16:05:00'),
+  state: { positions: [] },
+  equity: '1000',
+  stopped: false,
+  events: [],
+  ...change,
+});
+
+let handle: DatabaseHandle;
+
+beforeAll(() => {
+  handle = appDatabase();
+});
+
+afterAll(async () => {
+  await handle.close();
+});
+
+describe('funding trials (Agents 5)', () => {
+  it('follows a trial from its start to its stop', async () => {
+    const { db } = handle;
+    const id = randomUUID();
+    expect(await startFundingTrial(db, id, CONFIG)).toBe(true);
+    expect(await fundingTrial(db, id)).toMatchObject({ config: CONFIG, status: 'running', state: null });
+
+    expect(await saveFundingStep(db, id, step())).toBe(true);
+    const opened = { kind: 'opened', message: 'Opened SOL', details: { coin: 'SOL' } };
+    expect(await saveFundingStep(db, id, step({ at: at('16:40:00'), equity: '1001.5', events: [opened] }))).toBe(true);
+    await saveFundingStep(db, id, step({ at: at('17:05:00'), equity: '1002' }));
+    // One point an hour, the last of the hour.
+    const curve = await fundingTrialCurves(db, [id]);
+    expect(curve.map((p) => [p.at.toISOString().slice(11, 13), p.equity])).toEqual([
+      ['16', '1001.5'],
+      ['17', '1002'],
+    ]);
+
+    expect(await stopFundingTrial(db, id)).toBe(true);
+    expect(await stopFundingTrial(db, id)).toBe(false);
+    expect((await openFundingTrials(db)).find((t) => t.id === id)?.status).toBe('stopping');
+    const stopped = { kind: 'stopped', message: 'Stopped', details: {} };
+    expect(await saveFundingStep(db, id, step({ at: at('17:10:00'), stopped: true, events: [stopped] }))).toBe(true);
+    expect(await fundingTrial(db, id)).toMatchObject({ status: 'stopped', stoppedAt: at('17:10:00') });
+    expect((await openFundingTrials(db)).some((t) => t.id === id)).toBe(false);
+    // What ended stays as it ended.
+    expect(await saveFundingStep(db, id, step({ equity: '5' }))).toBe(false);
+    expect(new Set((await fundingTrialLog(db, id, 10)).map((e) => e.kind))).toEqual(
+      new Set(['started', 'opened', 'stopped']),
+    );
+  });
+
+  it('keeps ten open at most', async () => {
+    const { db } = handle;
+    const ids: string[] = [];
+    for (;;) {
+      const id = randomUUID();
+      if (!(await startFundingTrial(db, id, CONFIG))) break;
+      ids.push(id);
+    }
+    expect(await openFundingTrials(db)).toHaveLength(10);
+    for (const id of ids) await saveFundingStep(db, id, step({ stopped: true }));
+    expect(await openFundingTrials(db)).toEqual([]);
+  });
+
+  it('refuses a malformed step, and any direct write by the application role', async () => {
+    const { db } = handle;
+    const id = randomUUID();
+    await startFundingTrial(db, id, CONFIG);
+    const odd = { kind: 'odd', message: 'x', details: {} };
+    await expectDbRefusal(
+      saveFundingStep(db, id, step({ events: [odd] })),
+      /violates check constraint/,
+      CHECK_VIOLATION,
+    );
+    await expectDbRefusal(
+      db.insert(fundingTrials).values({ id: randomUUID(), config: CONFIG }),
+      /permission denied/,
+      INSUFFICIENT_PRIVILEGE,
+    );
+    await saveFundingStep(db, id, step({ stopped: true }));
+  });
+
+  it('reads the funding by venue and coin, as a mean and hour by hour', async () => {
+    const { db } = handle;
+    const rate = (venue: string, subject: string, hour: string, value: string) => ({
+      venue,
+      metric: 'funding',
+      subject,
+      value,
+      at: at(`${hour}:00:00`),
+    });
+    await recordMarketMetrics(db, [
+      rate('extended', 'TRIAL', '10', '0.0001'),
+      rate('extended', 'TRIAL', '11', '0.0002'),
+      rate('extended', 'TRIAL', '12', '0.0006'),
+      rate('aster', 'TRIAL', '12', '-0.0001'),
+    ]);
+    const mean = await meanFunding(db, ['extended', 'lighter'], at('10:00:00'), at('12:00:00'));
+    const [own] = mean.filter((r) => r.coin === 'TRIAL');
+    expect(own).toMatchObject({ venue: 'extended', hours: 2 });
+    expect(Number(own?.rate)).toBeCloseTo(0.0004);
+    const hours = await hourlyFunding(db, ['aster', 'extended'], ['TRIAL'], at('11:00:00'), at('12:00:00'));
+    expect(new Map(hours.map((h) => [h.venue, h.rate]))).toEqual(
+      new Map([
+        ['aster', '-0.0001'],
+        ['extended', '0.0006'],
+      ]),
+    );
+  });
+});

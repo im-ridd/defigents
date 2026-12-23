@@ -13,8 +13,9 @@
    DEX non ha migliorato il netto. Con ordini limite sempre eseguiti (ipotesi ottimistica) si arriva al 13–16%.
 3. **Il risultato è fragile:** 90 giorni, 30 coin, e senza una sola coin (WLFI) il netto delle combinazioni migliori scende
    da circa 10% a 5–6%.
-4. **Servono protezioni sui dati:** su Extended il mercato INIT ha lo stesso prezzo da tre mesi e un funding normale. Una
-   strategia ingenua ci avrebbe lasciato una gamba scoperta mentre la coin faceva anche ±50% in un giorno.
+4. **Servono protezioni sui dati:** su Extended il mercato INIT ha lo stesso prezzo da tre mesi e un funding normale: è
+   stato tolto (`DELISTED`), ma i suoi dati si leggono ancora. Una strategia ingenua ci
+   avrebbe lasciato una gamba scoperta mentre la coin faceva anche ±50% in un giorno.
 
 ## Metodo
 - **Dati:** funding orario dal 2026-09-24 al 2026-12-23 delle 30 coin più scambiate su Hyperliquid, letto da Hyperliquid,

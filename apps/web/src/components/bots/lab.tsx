@@ -11,17 +11,19 @@ import { startChoice, strategyKey, type StartChoice } from '@/lib/strategies.ts'
 import { usePoll } from '@/lib/use-poll.ts';
 import { BacktestsPanel } from './backtests.tsx';
 import { BotList } from './bot-list.tsx';
+import { FundingPanel } from './funding.tsx';
 import { StartSheet } from './start-form.tsx';
 import { Strategies } from './strategies.tsx';
 
 const POLL_MS = 30_000;
 
-type Tab = 'bots' | 'strategies' | 'backtests';
+type Tab = 'bots' | 'strategies' | 'backtests' | 'funding';
 
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'bots', label: 'Bots' },
   { value: 'strategies', label: 'Strategies' },
   { value: 'backtests', label: 'Backtests' },
+  { value: 'funding', label: 'Funding' },
 ];
 
 /** Writes the tab in the address, and drops what asked for the form of a new bot. */
@@ -90,6 +92,9 @@ export function BotLab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Elemen
         </KeptSection>
         <KeptSection shown={tab === 'backtests'} visited={visited.has('backtests')}>
           <BacktestsPanel />
+        </KeptSection>
+        <KeptSection shown={tab === 'funding'} visited={visited.has('funding')}>
+          <FundingPanel />
         </KeptSection>
       </SwipeSections>
       <StartSheet

@@ -5,6 +5,7 @@ import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn
 import {
   describeMarketMetricsContract,
   describePerpAccountReaderContract,
+  describePerpQuoteContract,
   describeTraderLeaderboardContract,
   describeVaultListContract,
   jsonResponse,
@@ -16,6 +17,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { HyperliquidAccounts, HyperliquidLeaderboard, HyperliquidVaults } from './adapters.ts';
 import { HyperliquidMarket, MARKET_COINS } from './market.ts';
+import { HyperliquidPerps } from './perp-quotes.ts';
 import { FILLS_PER_PAGE, HyperliquidApi, MAX_FILLS } from './api.ts';
 import { HLP_STRATEGY } from './test-addresses.ts';
 import { HYPERLIQUID_WEIGHT_PER_MINUTE, WeightBudget } from './weight.ts';
@@ -55,6 +57,12 @@ describeTraderLeaderboardContract('HyperliquidLeaderboard', {
 describeVaultListContract('HyperliquidVaults', {
   create: (fetch, clock) => new HyperliquidVaults({ id: 'hyperliquid-vaults', api: api(fetch, clock) }),
   fixtures: read('hyperliquid-vaults.json') as RecordedExchange[],
+});
+
+describePerpQuoteContract('HyperliquidPerps', {
+  create: (fetch, clock) => new HyperliquidPerps({ api: api(fetch, clock) }),
+  fixtures: read('hyperliquid-perps.json') as RecordedExchange[],
+  coin: 'SOL',
 });
 
 function rawFill(time: number, coin = 'BTC'): Record<string, unknown> {

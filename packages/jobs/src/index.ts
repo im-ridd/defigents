@@ -137,7 +137,14 @@ export const HISTORY_JOB = {
   refreshFundingHistory: 'refresh-funding-history',
   /** A backtest of a strategy of the catalog, asked from the operator page (Agents 4-5). */
   runBacktest: 'run-backtest',
+  /** A step of the simulated funding bots: every hour, and at once after a start or a stop (Agents 5-1). */
+  stepFundingTrials: 'step-funding-trials',
 } as const;
+
+/** The step asked after a trial's start or stop: one each, so none is dropped behind a running one. */
+export function fundingStepJobId(trialId: string, after: 'start' | 'stop'): string {
+  return `funding-trial-${after}-${trialId}`;
+}
 
 const isoTime = z.iso.datetime({ offset: true });
 

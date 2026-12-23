@@ -145,6 +145,11 @@ export interface RawCoinCtx {
   readonly ctx: RawAssetCtx;
 }
 
+/** The first 20 prices of each side of a book (l2Book), the best first. */
+const BookLevelSchema = z.object({ px: Dec, sz: Dec }).transform((l) => ({ price: l.px, size: l.sz }));
+const BookSchema = z.object({ levels: z.tuple([z.array(BookLevelSchema), z.array(BookLevelSchema)]) });
+export type RawBook = z.infer<typeof BookSchema>['levels'];
+
 /** Funding predicted on each venue for a coin (predictedFundings). */
 const VenueFundingSchema = z.object({ fundingRate: Dec, fundingIntervalHours: z.number().positive().nullish() });
 const PredictedFundingsSchema = z.array(
@@ -359,6 +364,11 @@ export class HyperliquidApi {
       const ctx = AssetCtxSchema.safeParse(ctxs[i]);
       return asset.isDelisted === true || !ctx.success ? [] : [{ coin: asset.name, ctx: ctx.data }];
     });
+  }
+
+  /** A perp's order book: bids, then asks. */
+  async book(coin: string): Promise<RawBook> {
+    return (await this.#call({ type: 'l2Book', coin }, WEIGHT_LIGHT, BookSchema)).levels;
   }
 
   /** Funding predicted on Hyperliquid, Binance and Bybit for each coin. */

@@ -44,7 +44,19 @@ import type { AssetMeta } from './positioning-views.ts';
 
 const REGIME_COINS = ['BTC', 'ETH'] as const;
 /** The venues whose funding is read (SM-2h), per hour in the figures. */
-const FUNDING_VENUES = ['hyperliquid', 'binance', 'bybit', 'okx', 'bitget', 'gate', 'aster', 'dydx', 'lighter'];
+const FUNDING_VENUES = [
+  'hyperliquid',
+  'binance',
+  'bybit',
+  'okx',
+  'bitget',
+  'gate',
+  'aster',
+  'dydx',
+  'lighter',
+  'pacifica',
+  'extended',
+];
 /** The venues whose open interest is read, in USD. */
 const OPEN_INTEREST_VENUES = ['binance', 'bybit', 'okx', 'hyperliquid', 'bitget', 'gate', 'dydx'];
 const SHARE_PLACES = 4;

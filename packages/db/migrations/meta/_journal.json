@@ -974,6 +974,20 @@
       "when": 1797987902643,
       "tag": "0138_strategy_versions_security",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1798040698300,
+      "tag": "0139_funding_trials",
+      "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1798040704281,
+      "tag": "0140_funding_trials_security",
+      "breakpoints": true
     }
   ]
 }

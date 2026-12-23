@@ -5,10 +5,12 @@ import { DecimalNumber, figure, perHour, readJson, rowsOf } from './shared.ts';
 
 export const LIGHTER_FUNDING_URL = 'https://mainnet.zklighter.elliot.ai/api/v1/funding-rates';
 /** Lighter states every rate for 8 hours, its own (paid hourly) and the other venues' it lists. */
-const RATE_HOURS = 8;
+export const LIGHTER_RATE_HOURS = 8;
 
 const Answer = z.object({ funding_rates: z.array(z.unknown()) });
 const Rate = z.object({ exchange: z.string(), symbol: z.string(), rate: DecimalNumber });
+/** The shape of the funding answer, for whoever reads the rates with the quotes. */
+export const LighterRates = { answer: Answer, row: Rate };
 
 export interface LighterOptions {
   readonly http: HttpClient;
@@ -35,7 +37,7 @@ export class LighterFunding implements MarketMetricsProvider {
     const at = this.#clock.now();
     return rowsOf(answer.funding_rates, Rate, this.#http.service, 'funding rates').flatMap((r) => {
       const coin = r.exchange === 'lighter' ? name(r.symbol) : undefined;
-      const hourly = perHour(r.rate, RATE_HOURS);
+      const hourly = perHour(r.rate, LIGHTER_RATE_HOURS);
       return coin === undefined || hourly === undefined ? [] : [figure('lighter', 'funding', coin, hourly, at)];
     });
   }

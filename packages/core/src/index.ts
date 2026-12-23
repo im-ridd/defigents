@@ -246,6 +246,13 @@ export {
 } from './market/model.ts';
 export { binancePerpSymbol, coinBase, scopeNamer, venueBase } from './market/symbols.ts';
 export {
+  inPerpScope,
+  type PerpBook,
+  type PerpBookLevel,
+  type PerpQuote,
+  type PerpQuoteProvider,
+} from './market/perp-venue.ts';
+export {
   LIQUIDATION_MAX_AGE_MS,
   LIQUIDATION_METRICS,
   LIQUIDATION_VENUES,

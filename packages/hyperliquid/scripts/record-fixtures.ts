@@ -11,6 +11,7 @@
  * `... record-fixtures engine` records what the engine reads (Agents 3-6a): the perp markets (first
  * ones only), the HLP account's open orders, own fills and funding, and a few frames of the mid
  * price stream.
+ * `... record-fixtures perps` records the public quotes (first 60 coins) and the book of SOL (ADR 0045).
  * `... record-fixtures candles` records a day of BTC in 15-minute candles (Agents 3-10c).
  * `... record-fixtures funding` records three days of BTC's settled hourly funding (Agents 4-4).
  * `... record-fixtures execution <run.json>` records the VenueAdapter contract (Agents 3-6): two answers of
@@ -28,6 +29,7 @@ import {
   HyperliquidApi,
   HyperliquidCandles,
   HyperliquidExchange,
+  HyperliquidPerps,
   HyperliquidFundingHistory,
   HYPERLIQUID_WS_URLS,
   HyperliquidLeaderboard,
@@ -87,6 +89,15 @@ async function recordMarket(): Promise<void> {
     recordedAt: new Date().toISOString(),
     exchanges: trimMarket(recorder.exchanges),
   });
+}
+
+async function recordPerps(): Promise<void> {
+  recorder.exchanges.length = 0;
+  const perps = new HyperliquidPerps({ api });
+  const quotes = await perps.quotes();
+  await perps.book('SOL');
+  console.warn(`perps: ${quotes.length} quotes`);
+  save('hyperliquid-perps.json', trimMarket(recorder.exchanges));
 }
 
 interface RawVault {
@@ -340,6 +351,10 @@ if (process.argv[2] === 'venue') {
 }
 if (process.argv[2] === 'market') {
   await recordMarket();
+  process.exit(0);
+}
+if (process.argv[2] === 'perps') {
+  await recordPerps();
   process.exit(0);
 }
 if (process.argv[2] === 'vaults') {

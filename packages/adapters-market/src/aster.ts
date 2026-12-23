@@ -5,7 +5,7 @@ import { DecimalText, EpochMs, figure, perHour, readJson, rowsOf } from './share
 
 export const ASTER_API_URL = 'https://fapi.asterdex.com/fapi/v1';
 /** The usual interval; the contracts paid more often are listed in `fundingInfo`. */
-const DEFAULT_HOURS = 8;
+export const ASTER_DEFAULT_HOURS = 8;
 
 const List = z.array(z.unknown());
 const Premium = z.object({ symbol: z.string(), lastFundingRate: DecimalText, time: EpochMs });
@@ -34,7 +34,7 @@ export class AsterFunding implements MarketMetricsProvider {
     return premiums.flatMap((p) => {
       const base = USDT_PERP.exec(p.symbol)?.[1];
       const coin = base === undefined ? undefined : name(base);
-      const hourly = perHour(p.lastFundingRate, intervals.get(p.symbol) ?? DEFAULT_HOURS);
+      const hourly = perHour(p.lastFundingRate, intervals.get(p.symbol) ?? ASTER_DEFAULT_HOURS);
       return coin === undefined || hourly === undefined ? [] : [figure('aster', 'funding', coin, hourly, p.time)];
     });
   }

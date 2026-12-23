@@ -6,7 +6,13 @@ import swagger from '@fastify/swagger';
 import {
   latestRunCurves,
   latestStrategyRuns,
+  fundingTrial,
+  fundingTrialCurves,
+  fundingTrialLog,
+  recentFundingTrials,
   recentStrategyRuns,
+  startFundingTrial,
+  stopFundingTrial,
   registerStrategyVersion,
   saveStrategyResults,
   setStrategyStage,
@@ -72,6 +78,7 @@ import { analyticsRoutes } from './routes/analytics-routes.ts';
 import type { BackgroundReads } from './operator/background.ts';
 import { BackupService, DiskBackupFolder } from './operator/backup-service.ts';
 import { BacktestService, type BacktestLauncher } from './operator/backtest-service.ts';
+import { FundingTrialService, type FundingStepper } from './operator/funding-trial-service.ts';
 import { StrategyResultsRepository } from './operator/strategy-results.ts';
 import { StrategyService } from './operator/strategy-service.ts';
 import { OperatorRepository } from './operator/operator-repository.ts';
@@ -126,6 +133,8 @@ export interface AppDeps {
   background?: BackgroundReads;
   /** Hands backtests to the worker (Agents 4-5); absent without Valkey. */
   backtestLauncher?: BacktestLauncher;
+  /** Has the worker step the simulated funding bots now (Agents 5-1); absent without Valkey. */
+  fundingStepper?: FundingStepper;
   /** Asks the worker to read a newly followed address now (ADR 0032); absent = next round. */
   followKickoff?: () => Promise<void>;
   /** Asks the worker to read the pending airdrop posts now (A2); absent = next round. */
@@ -485,6 +494,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
     ...clock,
   });
+  const fundingTrials = new FundingTrialService({
+    trials: {
+      recent: (limit) => recentFundingTrials(deps.db, limit),
+      one: (id) => fundingTrial(deps.db, id),
+      curve: (id) => fundingTrialCurves(deps.db, [id]),
+      log: (id, limit) => fundingTrialLog(deps.db, id, limit),
+      start: (id, trialConfig) => startFundingTrial(deps.db, id, trialConfig),
+      stop: (id) => stopFundingTrial(deps.db, id),
+    },
+    stepper: deps.fundingStepper,
+    isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
+  });
   registerSessionResolution(app, auth);
 
   await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
@@ -500,6 +521,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       backups,
       backtests,
       strategies,
+      fundingTrials,
     ),
     { prefix: '/api' },
   );

@@ -7,7 +7,12 @@ import {
   backupDownloadBody,
   backupDownloadResponse,
   backupFileParams,
+  fundingTrialParams,
+  fundingTrialResponse,
+  fundingTrialSummary,
   operatorBacktestsResponse,
+  operatorFundingTrialsResponse,
+  startFundingTrialBody,
   operatorBackupsResponse,
   operatorScansResponse,
   operatorStrategiesResponse,
@@ -20,6 +25,7 @@ import { NotFoundError } from '../errors.ts';
 import { requireSession } from '../http/session.ts';
 import type { BackgroundReads } from '../operator/background.ts';
 import type { BacktestService } from '../operator/backtest-service.ts';
+import type { FundingTrialService } from '../operator/funding-trial-service.ts';
 import type { BackupService } from '../operator/backup-service.ts';
 import type { OperatorRepository } from '../operator/operator-repository.ts';
 import { operatorScans } from '../operator/operator-scans.ts';
@@ -34,6 +40,7 @@ export function operatorRoutes(
   backups: BackupService,
   backtests: BacktestService,
   strategies: StrategyService,
+  fundingTrials: FundingTrialService,
 ): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get(
@@ -104,6 +111,27 @@ export function operatorRoutes(
       '/operator/backtests/:id',
       { schema: { tags: ['operator'], params: backtestRunParams, response: { 200: backtestRunResponse } } },
       (request) => backtests.run(requireSession(request), request.params.id),
+    );
+    // The simulated funding bots (Agents 5-1): stepped by the worker, started and stopped here.
+    app.get(
+      '/operator/funding-trials',
+      { schema: { tags: ['operator'], response: { 200: operatorFundingTrialsResponse } } },
+      (request) => fundingTrials.overview(requireSession(request)),
+    );
+    app.post(
+      '/operator/funding-trials',
+      { schema: { tags: ['operator'], body: startFundingTrialBody, response: { 200: fundingTrialSummary } } },
+      (request) => fundingTrials.start(requireSession(request), request.body),
+    );
+    app.get(
+      '/operator/funding-trials/:id',
+      { schema: { tags: ['operator'], params: fundingTrialParams, response: { 200: fundingTrialResponse } } },
+      (request) => fundingTrials.trial(requireSession(request), request.params.id),
+    );
+    app.post(
+      '/operator/funding-trials/:id/stop',
+      { schema: { tags: ['operator'], params: fundingTrialParams, response: { 200: fundingTrialSummary } } },
+      (request) => fundingTrials.stop(requireSession(request), request.params.id),
     );
     // The strategies' versions and their stages (Agents 4-8).
     app.get(

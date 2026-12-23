@@ -123,3 +123,42 @@ export {
   type MandateNotice,
   type MandateUse,
 } from './live/mandate.ts';
+export {
+  FUNDING_CAPITAL,
+  FUNDING_OBJECTIVES,
+  FUNDING_RULES,
+  FUNDING_THRESHOLDS,
+  FUNDING_VENUES,
+  FUNDING_VENUE_TERMS,
+  fundingTrialConfigSchema,
+  parseFundingTrialConfig,
+  type FundingObjective,
+  type FundingTrialConfig,
+  type FundingVenue,
+} from './funding/config.ts';
+export {
+  knownAverages,
+  priceGap,
+  quoteKey,
+  type FundingAverage,
+  type FundingCandidate,
+  type FundingPair,
+} from './funding/pairs.ts';
+export {
+  FundingBook,
+  legsOf,
+  type FundingAccount,
+  type FundingBookState,
+  type FundingLeg,
+  type FundingPosition,
+  type PairBooks,
+} from './funding/book.ts';
+export {
+  FundingTrial,
+  newFundingTrial,
+  type FundingClosing,
+  type FundingEvent,
+  type FundingEventKind,
+  type FundingTrialState,
+  type Quotes,
+} from './funding/trial.ts';

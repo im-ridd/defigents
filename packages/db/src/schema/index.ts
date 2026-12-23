@@ -3,6 +3,9 @@ export { authEvents, bootstrapTokens, deviceLinks, passkeys, recoveryCodes, sess
 export {
   assets,
   chains,
+  fundingTrialEquity,
+  fundingTrialEvents,
+  fundingTrials,
   incentiveCampaigns,
   jobStatus,
   latestPrices,

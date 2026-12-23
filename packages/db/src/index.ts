@@ -159,3 +159,22 @@ export {
 } from './alerts.ts';
 export { claimEngineLeases, releaseEngineLeases, type LeasedWallet } from './engine.ts';
 export { raiseSwapAlert } from './swaps.ts';
+export {
+  fundingTrial,
+  fundingTrialCurves,
+  fundingTrialLog,
+  hourlyFunding,
+  meanFunding,
+  openFundingTrials,
+  recentFundingTrials,
+  saveFundingStep,
+  startFundingTrial,
+  stopFundingTrial,
+  type FundingEquityRow,
+  type FundingEventRow,
+  type FundingHourRow,
+  type FundingMeanRow,
+  type FundingTrialRow,
+  type FundingTrialStatus,
+  type FundingTrialStep,
+} from './funding-trials.ts';

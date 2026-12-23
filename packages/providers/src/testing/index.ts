@@ -16,6 +16,7 @@ export { describeRewardClaimsContract, type RewardClaimsContract } from './contr
 export { describeHistoryLowerBoundContract, type HistoryLowerBoundContract } from './contracts-history.ts';
 export { describePoolLinkProviderContract, type PoolLinkContract } from './contracts-links.ts';
 export { describeMarketMetricsContract, type MarketMetricsContract } from './contracts-market.ts';
+export { describePerpQuoteContract, type PerpQuoteContract } from './contracts-perp-quotes.ts';
 export {
   describeChainCallContract,
   describeTransferProviderContract,

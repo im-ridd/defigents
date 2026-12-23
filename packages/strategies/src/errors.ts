@@ -34,3 +34,8 @@ export class StrategyEventError extends DomainError {
 export class InvalidBacktestError extends DomainError {
   readonly code = 'INVALID_BACKTEST';
 }
+
+/** A funding trial cannot start as asked (ADR 0045). */
+export class InvalidFundingTrialError extends DomainError {
+  readonly code = 'INVALID_FUNDING_TRIAL';
+}

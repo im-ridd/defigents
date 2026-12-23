@@ -38,6 +38,7 @@ import type {
   LiquidationStream,
   MarketCandleProvider,
   MarketMetricsProvider,
+  PerpQuoteProvider,
   NameResolver,
   NativeBalanceReader,
   PoolLinkProvider,
@@ -164,12 +165,14 @@ import {
   HyperliquidLeaderboard,
   HyperliquidVaults,
   HyperliquidMarket,
+  HyperliquidPerps,
   HyperliquidVenue,
   HyperliquidVenueAccounts,
   WeightBudget,
 } from '@defigents/hyperliquid';
 import {
   AsterFunding,
+  AsterPerps,
   BinanceFundingHistory,
   BinanceFutures,
   BinanceLiquidations,
@@ -188,7 +191,11 @@ import {
   CoinGeckoDominance,
   FearGreedIndex,
   GateMarket,
+  ExtendedPerps,
   LighterFunding,
+  LighterPerps,
+  PacificaPerps,
+  PerpFunding,
   OkxLiquidations,
   OkxMarket,
   PolymarketFed,
@@ -410,6 +417,8 @@ export interface WorkerServices extends PortfolioServices {
     readonly candles: readonly MarketCandleProvider[];
     readonly funding: readonly FundingHistoryProvider[];
   };
+  /** The perp venues of the simulated funding bots (Agents 5-1, ADR 0045): public prices and books. */
+  readonly perpQuotes: readonly PerpQuoteProvider[];
   /** Transaction history, in order of preference (ADR 0017). */
   readonly history: readonly HistoryProvider[];
   /** Past daily prices, in order of preference (block 4d). */
@@ -555,6 +564,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     aster: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     dydx: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     lighter: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    // Extended: 1000 calls a minute per IP.
+    extended: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // The Coinbase premium: four public calls an hour (Coinbase's tickers and Binance's spot prices).
     'coinbase-public': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     merkl: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
@@ -824,6 +835,7 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<
 > & {
   market: MarketMetricsProvider;
   history: WorkerServices['marketHistory'];
+  perps: PerpQuoteProvider;
 } {
   const api = new HyperliquidApi({
     info: ctx.http('hyperliquid'),
@@ -864,6 +876,7 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<
       candles: [new HyperliquidCandles({ id: 'hyperliquid-history', network: 'mainnet', api })],
       funding: [new HyperliquidFundingHistory({ id: 'hyperliquid-funding', api })],
     },
+    perps: new HyperliquidPerps({ api }),
   };
 }
 
@@ -871,7 +884,7 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<
  * Public market context without a key (ADR 0034), read every hour; the venue-wide lists (SM-2h) kept
  * to the coins Hyperliquid describes.
  */
-function marketSources(ctx: BuildContext): MarketMetricsProvider[] {
+function marketSources(ctx: BuildContext, perps: PerpVenues): MarketMetricsProvider[] {
   return [
     new BinanceFutures({ http: ctx.http('binance-futures') }),
     new BybitAccountRatio({ http: ctx.http('bybit') }),
@@ -889,9 +902,28 @@ function marketSources(ctx: BuildContext): MarketMetricsProvider[] {
     new AsterFunding({ http: ctx.http('aster', { timeoutMs: 30_000 }) }),
     new DydxMarket({ http: ctx.http('dydx', { timeoutMs: 30_000 }), clock: ctx.clock }),
     new LighterFunding({ http: ctx.http('lighter'), clock: ctx.clock }),
+    new PerpFunding(perps.pacifica, ctx.clock),
+    new PerpFunding(perps.extended, ctx.clock),
     new CoinbasePremium({ http: ctx.http('coinbase-public') }),
     new DeribitOptionsBook({ http: ctx.http('deribit', { timeoutMs: 60_000 }) }),
   ];
+}
+
+interface PerpVenues {
+  readonly pacifica: PerpQuoteProvider;
+  readonly extended: PerpQuoteProvider;
+  readonly lighter: PerpQuoteProvider;
+  readonly aster: PerpQuoteProvider;
+}
+
+/** The perp venues other than Hyperliquid read without a key (Agents 5-1, ADR 0045). */
+function perpVenues(ctx: BuildContext): PerpVenues {
+  return {
+    pacifica: new PacificaPerps({ http: ctx.http('pacifica') }),
+    extended: new ExtendedPerps({ http: ctx.http('extended') }),
+    lighter: new LighterPerps({ http: ctx.http('lighter', { timeoutMs: 30_000 }) }),
+    aster: new AsterPerps({ http: ctx.http('aster', { timeoutMs: 30_000 }) }),
+  };
 }
 
 /** The liquidation streams (SM-2h, ADR 0035): connections and closures in the log. */
@@ -1322,7 +1354,13 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     prices.filter((p) => p.id !== 'coingecko'),
     clock,
   );
-  const { market: hyperliquidMarket, history: hyperliquidHistory, ...hyperliquid } = hyperliquidAdapters(ctx);
+  const {
+    market: hyperliquidMarket,
+    history: hyperliquidHistory,
+    perps: hyperliquidPerps,
+    ...hyperliquid
+  } = hyperliquidAdapters(ctx);
+  const perps = perpVenues(ctx);
   const transfers = transferProviders(ctx);
   const llamaYields = new DefiLlamaYields({
     http: ctx.http('defillama-yields', { timeoutMs: 60_000 }),
@@ -1333,7 +1371,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     ...hyperliquid,
     market: {
       fast: [hyperliquidMarket],
-      hourly: marketSources(ctx),
+      hourly: marketSources(ctx, perps),
       candles: binance,
       liquidations: liquidationStreams(ctx),
     },
@@ -1342,6 +1380,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       candles: [...hyperliquidHistory.candles, new BinancePerpCandles({ http: ctx.http('binance-futures') })],
       funding: [...hyperliquidHistory.funding, new BinanceFundingHistory({ http: ctx.http('binance-futures') })],
     },
+    perpQuotes: [hyperliquidPerps, perps.pacifica, perps.extended, perps.lighter, perps.aster],
     smartTraderLists: smartTraderLists(ctx),
     airdrops: airdropServices(ctx),
     followedEvm: followedEvmServices(ctx),

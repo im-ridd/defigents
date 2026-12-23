@@ -328,6 +328,54 @@ export const strategyVersions = pgTable(
 );
 
 /**
+ * Funding trials (Agents 5, ADR 0045): pairs of opposite positions on two venues, simulated by the
+ * worker for the platform's own account. GLOBAL tables without funds nor wallets, written only by the
+ * functions of `defigents_strategist`.
+ */
+export const fundingTrials = pgTable('funding_trials', {
+  id: uuid('id').primaryKey(),
+  /** Objective, capital and venues, as `parseFundingTrialConfig` checked them. */
+  config: jsonb('config').notNull(),
+  /** `running`, `stopping` (the worker closes its positions) or `stopped`. */
+  status: text('status').notNull().default('running'),
+  /** The simulated accounts and positions; null until the first step. */
+  state: jsonb('state'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  /** When the worker last stepped it. */
+  steppedAt: timestamp('stepped_at', { withTimezone: true }),
+  stoppedAt: timestamp('stopped_at', { withTimezone: true }),
+});
+
+/** A trial's money hour by hour, its positions at the venues' prices. */
+export const fundingTrialEquity = pgTable(
+  'funding_trial_equity',
+  {
+    trialId: uuid('trial_id')
+      .notNull()
+      .references(() => fundingTrials.id, { onDelete: 'cascade' }),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    equity: numeric('equity').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.trialId, t.at] })],
+);
+
+/** What a trial did and why. Only added. */
+export const fundingTrialEvents = pgTable(
+  'funding_trial_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    trialId: uuid('trial_id')
+      .notNull()
+      .references(() => fundingTrials.id, { onDelete: 'cascade' }),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    kind: text('kind').notNull(),
+    message: text('message').notNull(),
+    details: jsonb('details').notNull().default({}),
+  },
+  (t) => [index('funding_trial_events_idx').on(t.trialId, t.at)],
+);
+
+/**
  * Market signals (SM-2d): each rule that fired, once per coin and day, with the coin's price at the
  * first hour it fired; how it went afterwards is read from the price series. GLOBAL table, written
  * only by `app.record_market_signals`.

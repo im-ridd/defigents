@@ -11,11 +11,12 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { MarketMetricsProvider } from '@defigents/core';
+import type { MarketMetricsProvider, PerpQuoteProvider } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock } from '@defigents/providers';
 import { parsePreciseJson, preciseJson, recordingFetch, type RecordedExchange } from '@defigents/providers/testing';
 import {
   AsterFunding,
+  AsterPerps,
   BINANCE_HISTORY_SAMPLE,
   BINANCE_LIQUIDATIONS_URL,
   BinanceFundingHistory,
@@ -33,13 +34,16 @@ import {
   DeribitOptionsBook,
   DeribitVolatility,
   DydxMarket,
+  ExtendedPerps,
   FearGreedIndex,
   GATE_CONTRACTS_URL,
   GateMarket,
   LighterFunding,
+  LighterPerps,
   OKX_API_URL,
   OKX_PUBLIC_URL,
   OkxMarket,
+  PacificaPerps,
   POLYMARKET_FED_URL,
   PolymarketFed,
 } from '../src/index.ts';
@@ -212,6 +216,76 @@ if (wanted('dydx-market')) await record('dydx-market', (http) => new DydxMarket(
 if (wanted('lighter-funding')) {
   await record('lighter-funding', (http) => new LighterFunding({ http, clock }), keepRows('symbol'));
 }
+/** The markets kept of a perp venue: the majors, one counted by the thousand, and one Extended delisted. */
+const keptPerp = (row: Record<string, unknown>): boolean => {
+  const name = row.symbol ?? row.name;
+  return keptSymbol(name) || (typeof name === 'string' && name.startsWith('INIT'));
+};
+/** The fields read of a market, and the ones that say what kind it is. */
+const PERP_FIELDS = new Set(
+  (
+    'symbol name type status marketStats next_funding funding mark volume_24h market_id market_type is_frozen ' +
+    'mark_price daily_quote_token_volume exchange rate markPrice lastFundingRate time fundingIntervalHours quoteVolume'
+  ).split(' '),
+);
+const PERP_STATS = new Set(['markPrice', 'fundingRate', 'dailyVolume']);
+const pickFields = (row: Record<string, unknown>, fields: ReadonlySet<string>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(row).filter(([key]) => fields.has(key)));
+
+function trimPerps(body: unknown): unknown {
+  const market = (row: Record<string, unknown>): Record<string, unknown> => {
+    const kept = pickFields(row, PERP_FIELDS);
+    const stats = row.marketStats as Record<string, unknown> | undefined;
+    return stats === undefined ? kept : { ...kept, marketStats: pickFields(stats, PERP_STATS) };
+  };
+  const cut = (rows: unknown): unknown => (rows as Record<string, unknown>[]).filter(keptPerp).map(market);
+  if (Array.isArray(body)) return cut(body);
+  const answer = body as Record<string, unknown>;
+  for (const key of ['data', 'order_book_details', 'funding_rates', 'symbols']) {
+    if (Array.isArray(answer[key])) {
+      return { ...pickFields(answer, new Set(['success', 'status', 'code'])), [key]: cut(answer[key]) };
+    }
+  }
+  return trimBook(answer);
+}
+
+/** A book cut to its first 20 prices, without the owners of the orders. */
+function trimBook(answer: Record<string, unknown>): unknown {
+  const order = (row: unknown): unknown =>
+    Array.isArray(row)
+      ? row
+      : pickFields(row as Record<string, unknown>, new Set(['price', 'remaining_base_amount', 'qty', 'p', 'a']));
+  const side = (rows: unknown): unknown => (rows as unknown[]).slice(0, 20).map(order);
+  const data = answer.data as Record<string, unknown> | undefined;
+  if (data === undefined) return { bids: side(answer.bids), asks: side(answer.asks) };
+  if (Array.isArray(data.l)) return { ...answer, data: { ...data, l: data.l.map(side) } };
+  return { ...answer, data: { ...data, bid: side(data.bid), ask: side(data.ask) } };
+}
+
+/** A perp venue's public quotes and the book of SOL (ADR 0045). */
+async function recordPerps(file: string, create: (http: HttpClient) => PerpQuoteProvider): Promise<void> {
+  const recorder = recordingFetch([]);
+  const http = new HttpClient(new ProviderGate(file, { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 }), {
+    fetch: recorder.fetch,
+    timeoutMs: 60_000,
+  });
+  const perps = create(http);
+  const quotes = await perps.quotes();
+  await perps.book('SOL');
+  console.warn(`${file}: ${String(quotes.length)} quotes`);
+  save(
+    file,
+    recorder.exchanges.map((e) => ({ ...e, response: { ...e.response, body: trimPerps(e.response.body) } })),
+  );
+}
+
+const PERP_VENUES: Readonly<Record<string, (http: HttpClient) => PerpQuoteProvider>> = {
+  'pacifica-perps': (http) => new PacificaPerps({ http }),
+  'extended-perps': (http) => new ExtendedPerps({ http }),
+  'lighter-perps': (http) => new LighterPerps({ http }),
+  'aster-perps': (http) => new AsterPerps({ http }),
+};
+for (const [file, create] of Object.entries(PERP_VENUES)) if (wanted(file)) await recordPerps(file, create);
 if (wanted('coinbase-premium')) await record('coinbase-premium', (http) => new CoinbasePremium({ http }));
 if (wanted('deribit-options')) {
   await record('deribit-options', (http) => new DeribitOptionsBook({ http }), trimOptions);

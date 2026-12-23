@@ -118,6 +118,9 @@ import {
   operatorBacktestsResponse,
   backtestLaunchResponse,
   backtestRunResponse,
+  fundingTrialResponse,
+  fundingTrialSummary,
+  operatorFundingTrialsResponse,
   operatorStrategiesResponse,
   strategyCatalogResponse,
   operatorStrategy,
@@ -136,6 +139,10 @@ import {
   type StartBotBody,
   type BacktestLaunchBody,
   type BacktestRunResponse,
+  type FundingTrialResponse,
+  type FundingTrialSummary,
+  type OperatorFundingTrialsResponse,
+  type StartFundingTrialBody,
   type OperatorBacktestsResponse,
   backupDownloadResponse,
   type OperatorBackupsResponse,
@@ -374,6 +381,15 @@ export const api = {
     request('POST', '/operator/backtests', backtestLaunchResponse, body).then((r) => r.runId),
   backtestRun: (id: string): Promise<BacktestRunResponse> =>
     request('GET', `/operator/backtests/${id}`, backtestRunResponse),
+  /** The simulated funding bots (Agents 5-1): no real money, so no passkey. */
+  fundingTrials: (): Promise<OperatorFundingTrialsResponse> =>
+    request('GET', '/operator/funding-trials', operatorFundingTrialsResponse),
+  fundingTrial: (id: string): Promise<FundingTrialResponse> =>
+    request('GET', `/operator/funding-trials/${id}`, fundingTrialResponse),
+  startFundingTrial: (body: StartFundingTrialBody): Promise<FundingTrialSummary> =>
+    request('POST', '/operator/funding-trials', fundingTrialSummary, body),
+  stopFundingTrial: (id: string): Promise<FundingTrialSummary> =>
+    request('POST', `/operator/funding-trials/${id}/stop`, fundingTrialSummary, {}),
   operatorStrategies: (): Promise<OperatorStrategiesResponse> =>
     request('GET', '/operator/strategies', operatorStrategiesResponse),
   /** Moves a version to its next stage; publishing needs a fresh passkey check (`withReauth`). */
