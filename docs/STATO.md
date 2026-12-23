@@ -109,9 +109,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   fondi, chiavi o signer. 5-2 sviluppata il 2026-12-23: ogni mezz'ora le stesse coppie si provano anche con ordini limite
   simulati, e gli scambi veri dicono quanti si eseguirebbero (pagina **Funding with limit orders** del Lab).
 
-- **Riordino dell'app** ([piano](piani/riordino-app.md), confermato il 2026-12-23): i soldi veri stanno in Overview, Wallets e
-  Bots, le prove nel Lab. Fatti i passi 1 (Lab), 2 (schede di Agents: gli indirizzi di prelievo stanno in Wallets, i bot
-  si vedono anche sulla pagina del loro wallet) e 3 (menu dell'account: registro in Security, Telegram a parte); restano i ritocchi al resto.
+- **Riordino dell'app** ([piano](piani/riordino-app.md), confermato e finito il 2026-12-23): i soldi veri stanno in Overview,
+  Wallets e Bots, le prove nel Lab. Gli indirizzi di prelievo stanno in Wallets e i bot si vedono anche sulla pagina del loro
+  wallet; nel menu dell'account il registro è dentro Security e Telegram ha una pagina sua; Earn ha tre schede.
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,
@@ -129,7 +129,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   pagina della coin: prezzo a linea o a candele (la scelta resta salvata sul dispositivo; candele vere di Binance per le coin principali, dell'exchange stesso per le coin tenute su un exchange, DefiLlama per gli
   altri token, aggiornate ogni 15 minuti, e ogni minuto la candela aperta di Binance: prezzo "Live";
   [ADR 0021](adr/0021-grafici-di-prezzo.md)), dove la si tiene (le tre posizioni più grandi, le altre su
-  richiesta), un piccolo suggerimento di Earn che porta alla scheda giusta, ultime transazioni.
+  richiesta), un piccolo suggerimento di Earn che porta alle idee, ultime transazioni.
 - Su telefono: barra di navigazione in basso; ordine grafico, asset, wallet e reti, attività.
 - Icona dell'app (scheda del browser, schermata home, app installata) dal logo dell'utente del 2026-12-03
   (`apps/web/brand/logo-source.jpg`); un logo o ritaglio nuovo va in una cartella nuova (`public/icons/v4`), così le app
@@ -156,9 +156,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ### Earn
 - Le schede restano attaccate sotto l'intestazione mentre la pagina scorre; su telefono si passa da una scheda
   all'altra scorrendo col dito a destra e a sinistra.
-- Schede per meccanismo: Overview, Staking, Deleghe, Prestiti, Liquidità e farming, con i gruppi per ecosistema
-  ([ADR 0018](adr/0018-earn-e-posizioni.md)).
-- Scheda **Explore**: i pool migliori per le coin che si hanno (un pulsante per ciascuna) o per qualsiasi coin
+- Tre schede dal [riordino](piani/riordino-app.md) del 2026-12-23: **Overview**, **Positions** (tutto ciò che è al lavoro, con
+  un filtro per meccanismo: staking, deleghe, prestiti, liquidità e farming; gruppi per ecosistema,
+  [ADR 0018](adr/0018-earn-e-posizioni.md)) e **Ideas**. I vecchi indirizzi delle schede continuano a funzionare.
+- **Find a pool** (la vecchia scheda Explore, in Ideas sotto le idee): i pool migliori per le coin che si hanno (un pulsante per ciascuna) o per qualsiasi coin
   cercata per simbolo (BTC, CAKE…), filtrabili per rete, meccanismo, rischio accettato e dimensione del pool,
   ordinati per tasso o per dimensione; dei pool di liquidità si leggono entrambi i token da depositare;
   i farm con perdita impermanente solo con l'interruttore ([ADR 0020](adr/0020-ricerca-dei-rendimenti.md)). Sotto,
@@ -169,7 +170,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - Posizioni: Steem/Hive Power (APR base della chain), posizioni DeFi su EVM da Zerion con APR da DefiLlama Yields e
   health factor di Aave letto sulla chain; in Overview il valore totale in Earn e l'APR medio
   ([ADR 0019](adr/0019-rendimenti-dei-pool.md)).
-- Suggerimenti di rendimento dentro ogni scheda, solo come informazione, per coin e a tre distanze: reti dove la
+- Suggerimenti di rendimento nella scheda Ideas, solo come informazione, per coin e a tre distanze: reti dove la
   coin c'è già, altre reti (bridge), stablecoin simili (swap); bridge e swap solo se rendono più di quanto c'è
   vicino; ogni protocollo con il suo livello (blue chip, consolidato, emergente con gli avvisi), da fidare o
   nascondere ([ADR 0020](adr/0020-ricerca-dei-rendimenti.md)). Contano sul tasso stabile (il minore fra oggi e la

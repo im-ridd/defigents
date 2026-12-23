@@ -12,20 +12,25 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { DailyBars, toBars } from '@/components/daily-bars.tsx';
-import { MechanismPanel } from '@/components/earn/earn-parts.tsx';
+import { Positions } from '@/components/earn/earn-parts.tsx';
 import { Explore } from '@/components/earn/explore.tsx';
 import { IdeaCard, ideaKey } from '@/components/earn/idea-card.tsx';
+import { YieldSuggestions } from '@/components/earn/yield-suggestions.tsx';
 import { RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { SwipeSections } from '@/components/swipe-sections.tsx';
-import { Alert, Card, Page, SectionTitle, Stat } from '@/components/ui.tsx';
+import { Alert, Button, Card, Page, SectionTitle, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import {
   bestRateIdea,
-  delegationsOf,
   distinctPools,
+  EARN_TABS,
+  earnPlace,
+  earnQuery,
   MECHANISM_TABS,
-  positionsOf,
-  type MechanismTab,
+  mechanismTab,
+  workingCount,
+  type EarnPlace,
+  type PositionFilter,
 } from '@/lib/earn-view.ts';
 import { formatDate, formatPercent } from '@/lib/format.ts';
 import { useMoney, type Money } from '@/lib/money.tsx';
@@ -33,18 +38,6 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useSelectedWallet } from '@/lib/wallet-scope.ts';
-
-type Tab = 'overview' | EarnMechanism | 'explore';
-
-const earned = (data: EarnResponse, mechanism: EarnMechanism): string | undefined =>
-  data.byMechanism.find((m) => m.mechanism === mechanism)?.valueUsd;
-
-const TABS: readonly { value: Tab; label: string }[] = [
-  { value: 'overview', label: 'Overview' },
-  ...MECHANISM_TABS.map((t) => ({ value: t.mechanism, label: t.label })),
-  // The best pools for a kind of coin, held or not (block 3e-4).
-  { value: 'explore', label: 'Explore' },
-];
 
 /** "4.1% APR on average", or why there is no rate. */
 function averageLine(summary: PositionsResponse['summary'] | undefined, money: Money): string {
@@ -57,20 +50,15 @@ function averageLine(summary: PositionsResponse['summary'] | undefined, money: M
 
 const plural = (count: number, noun: string): string => `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
 
-const tabOf = (mechanism: EarnMechanism): MechanismTab | undefined =>
-  MECHANISM_TABS.find((t) => t.mechanism === mechanism);
-
-/** Each mechanism: what it brought in, how many positions and ideas it has; a click opens its tab. */
+/** Each mechanism: what it brought in and how many positions it has; a click shows them. */
 function ByMechanism({
   data,
   positions,
-  ideas,
   onOpen,
 }: Readonly<{
   data: EarnResponse | undefined;
   positions: readonly PositionView[];
-  ideas: readonly YieldSuggestion[];
-  onOpen: (tab: Tab) => void;
+  onOpen: (mechanism: EarnMechanism) => void;
 }>): JSX.Element {
   const money = useMoney();
   return (
@@ -78,11 +66,6 @@ function ByMechanism({
       <ul className="text-sm">
         {MECHANISM_TABS.map((t) => {
           const value = data?.byMechanism.find((m) => m.mechanism === t.mechanism)?.valueUsd;
-          const working =
-            t.mechanism === 'delegation'
-              ? delegationsOf(positions, []).length
-              : positionsOf(t.mechanism, positions).length;
-          const count = ideas.filter((i) => i.mechanism === t.mechanism).length;
           return (
             <li key={t.mechanism} className="border-t border-zinc-800 first:border-t-0">
               <button
@@ -97,7 +80,7 @@ function ByMechanism({
                   <span>
                     <span className="block font-medium text-zinc-200 group-hover:text-zinc-50">{t.label}</span>
                     <span className="block text-xs text-zinc-500">
-                      {plural(working, 'position')} · {plural(count, 'idea')}
+                      {plural(workingCount(t.mechanism, positions), 'position')}
                     </span>
                   </span>
                 </span>
@@ -117,19 +100,27 @@ function ByMechanism({
 }
 
 /** The three ideas that would bring the most in a year, whatever their mechanism. */
-function TopIdeas({ ideas }: Readonly<{ ideas: readonly YieldSuggestion[] }>): JSX.Element | null {
+function TopIdeas({
+  ideas,
+  onAll,
+}: Readonly<{ ideas: readonly YieldSuggestion[]; onAll: () => void }>): JSX.Element | null {
   if (ideas.length === 0) return null;
   return (
     <section>
       <SectionTitle
         title="Top ideas"
-        hint="The ones that would bring the most in a year. Every idea is in its mechanism's tab."
+        hint="The ones that would bring the most in a year."
+        actions={
+          <Button variant="secondary" className="px-3 py-1.5 text-xs" onClick={onAll}>
+            All ideas
+          </Button>
+        }
       />
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {distinctPools(ideas)
           .slice(0, 3)
           .map((s) => (
-            <IdeaCard key={ideaKey(s)} suggestion={s} mechanism={tabOf(s.mechanism)} />
+            <IdeaCard key={ideaKey(s)} suggestion={s} mechanism={mechanismTab(s.mechanism)} />
           ))}
       </div>
     </section>
@@ -142,11 +133,14 @@ function Overview({
   positions,
   ideas,
   onOpen,
+  onIdeas,
 }: Readonly<{
   data: EarnResponse | undefined;
   positions: PositionsResponse | undefined;
   ideas: readonly YieldSuggestion[];
-  onOpen: (tab: Tab) => void;
+  /** Shows the positions of a mechanism. */
+  onOpen: (mechanism: EarnMechanism) => void;
+  onIdeas: () => void;
 }>) {
   const money = useMoney();
   const summary = positions?.summary;
@@ -172,47 +166,42 @@ function Overview({
               ? `${top.tokenSymbol ?? top.symbol ?? ''} on ${top.protocolName} · about ${money.format(top.yearlyUsd)} a year`
               : 'None for your coins now'
           }
-          onClick={
-            top
-              ? () => {
-                  onOpen(top.mechanism);
-                }
-              : undefined
-          }
+          onClick={top ? onIdeas : undefined}
         />
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card title="Earned per day" className="lg:col-span-2">
           {data ? <DailyBars points={toBars(data.days, data.from, new Date())} /> : <ChartSkeleton short />}
         </Card>
-        <ByMechanism data={data} positions={positions?.positions ?? []} ideas={ideas} onOpen={onOpen} />
+        <ByMechanism data={data} positions={positions?.positions ?? []} onOpen={onOpen} />
       </div>
-      <TopIdeas ideas={ideas} />
+      <TopIdeas ideas={ideas} onAll={onIdeas} />
     </div>
   );
 }
+
+const placeKey = ({ tab, filter }: EarnPlace): string => `${tab}|${filter}`;
 
 function Earn(): JSX.Element {
   const { tenant } = useSession();
   const walletId = useSelectedWallet();
   const [range, setRange] = useRangePreference('earn');
-  // The tab lives in the address (`/earn?tab=lending`): a link opens it, and coming back to the
-  // page finds the tab that was open. It changes at once (a swipe must not wait for a navigation):
-  // the address follows with `history.replaceState`, which Next keeps in step with the params.
+  // The tab and its filter live in the address (`/earn?tab=positions&type=lending`): a link opens
+  // them, and coming back to the page finds them. They change at once (a swipe must not wait for a
+  // navigation): the address follows with `history.replaceState`, which Next keeps in step with the params.
   const params = useSearchParams();
-  const linked: Tab = TABS.find((t) => t.value === params.get('tab'))?.value ?? 'overview';
-  const [tab, setShownTab] = useState<Tab>(linked);
-  const [seen, setSeen] = useState<Tab>(linked);
-  if (linked !== seen) {
-    // A link to another tab while the page is open (the coin page's hint).
-    setSeen(linked);
-    setShownTab(linked);
+  const linked = earnPlace(params);
+  const linkedKey = placeKey(linked);
+  const [place, setShownPlace] = useState<EarnPlace>(linked);
+  const [seen, setSeen] = useState(linkedKey);
+  if (linkedKey !== seen) {
+    // A link to another place while the page is open (the coin page's hint).
+    setSeen(linkedKey);
+    setShownPlace(linked);
   }
-  const setTab = useCallback((next: Tab) => {
-    setShownTab(next);
-    const query = new URLSearchParams(window.location.search);
-    query.set('tab', next);
-    window.history.replaceState(null, '', `?${query.toString()}`);
+  const go = useCallback((next: EarnPlace) => {
+    setShownPlace(next);
+    window.history.replaceState(null, '', `?${earnQuery(window.location.search, next)}`);
   }, []);
   const load = useCallback(
     () => (tenant ? api.earn(tenant.id, { walletId, range }) : Promise.resolve(undefined)),
@@ -250,7 +239,10 @@ function Earn(): JSX.Element {
   const canEdit = tenant?.role === 'owner' || tenant?.role === 'admin';
   const failure = earn.error ?? positions.error;
   if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;
-  const panel = MECHANISM_TABS.find((t) => t.mechanism === tab);
+  const { tab, filter } = place;
+  const setFilter = (next: PositionFilter): void => {
+    go({ tab: 'positions', filter: next });
+  };
   return (
     <Page
       title="Earn"
@@ -258,29 +250,40 @@ function Earn(): JSX.Element {
       description="What your wallets earn, by how they earn it. Income is valued at the price of the day it came in."
       actions={<RangePicker value={range} onChange={setRange} />}
     >
-      <SwipeSections label="Section" options={TABS} value={tab} onChange={setTab}>
+      <SwipeSections
+        label="Section"
+        options={EARN_TABS}
+        value={tab}
+        onChange={(next) => {
+          go({ tab: next, filter });
+        }}
+      >
         {tab === 'overview' ? (
           <Overview
             data={earn.data}
             positions={positions.data}
             ideas={suggestions.data?.suggestions ?? []}
-            onOpen={setTab}
-          />
-        ) : null}
-        {panel ? (
-          <MechanismPanel
-            tab={panel}
-            earnedUsd={earn.data ? (earned(earn.data, panel.mechanism) ?? '0') : undefined}
-            sources={earn.data?.sources ?? []}
-            positions={positions.data?.positions ?? []}
-            ideas={{
-              suggestions: suggestions.data?.suggestions ?? [],
-              preferences: preferences.data?.preferences ?? [],
-              onChoose: canEdit ? choose : undefined,
+            onOpen={setFilter}
+            onIdeas={() => {
+              go({ tab: 'ideas', filter });
             }}
           />
         ) : null}
-        {tab === 'explore' && tenant ? <Explore tenantId={tenant.id} onChoose={canEdit ? choose : undefined} /> : null}
+        {tab === 'positions' ? (
+          <Positions filter={filter} onFilter={setFilter} earn={earn.data} positions={positions.data?.positions} />
+        ) : null}
+        {tab === 'ideas' ? (
+          <div className="space-y-8">
+            {suggestions.data === undefined ? null : (
+              <YieldSuggestions
+                suggestions={suggestions.data.suggestions}
+                preferences={preferences.data?.preferences ?? []}
+                onChoose={canEdit ? choose : undefined}
+              />
+            )}
+            {tenant ? <Explore tenantId={tenant.id} onChoose={canEdit ? choose : undefined} /> : null}
+          </div>
+        ) : null}
       </SwipeSections>
     </Page>
   );

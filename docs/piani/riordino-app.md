@@ -1,6 +1,6 @@
 # Riordino dell'app — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-23. Passi 1, 2 e 3 sviluppati lo stesso giorno.
+- **Stato:** confermato dall'utente il 2026-12-23. Tutti e quattro i passi sviluppati lo stesso giorno.
 - **Perché:** molte funzioni sono arrivate insieme (Agents, bot, wallet gestiti, prove di funding) e l'app mescola ciò che
   usa fondi veri con ciò che è ancora in prova.
 - **Regola:** i soldi veri stanno in **Overview, Wallets e Bots**; tutto ciò che è in prova sta nel **Lab**.
@@ -27,7 +27,11 @@
    - Gli avvisi Telegram hanno una pagina propria, `/alerts`.
    - "Manage wallets" si chiama **Wallets and exchanges**: in alto ciò che l'app segue in sola lettura, in un riquadro a
      parte i wallet gestiti da Agents. La stessa distinzione c'è nel selettore in alto.
-4. **Resto dell'app.** Solo ritocchi, per esempio meno schede in Earn; prima si mostrano le schermate all'utente.
+4. **Earn.** ✅ Sviluppato il 2026-12-23, dopo il sì dell'utente allo schema. Da sei schede a tre.
+   - **Overview** come prima; un tipo di guadagno apre Positions già filtrata.
+   - **Positions** (`/earn?tab=positions&type=lending`): posizioni, deleghe e incassi di tutti i tipi, con un filtro. Sostituisce
+     le quattro schede per meccanismo scelte il 2026-12-02.
+   - **Ideas:** le idee per le coin tenute (le prime tre coin, le altre a richiesta) e sotto la ricerca dei pool, prima in Explore.
 
 ## Quando una prova si può giudicare
 Le soglie stanno in `apps/web/src/lib/trials.ts`; servono a chi legge e non fermano né avviano niente.

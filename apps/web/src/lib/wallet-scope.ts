@@ -77,7 +77,7 @@ export function useNavWallet(): string | undefined {
   return navWallet(pathname, fromUrl, remembered);
 }
 
-/** A tab of the Earn page (`staking`, `lending`…), in the wallet's view when one is picked. */
+/** A tab of the Earn page (`positions`, `ideas`), in the wallet's view when one is picked. */
 export function earnHref(tab: string, walletId: string | undefined): string {
   const params = new URLSearchParams({ tab });
   if (walletId !== undefined) params.set(WALLET_PARAM, walletId);

@@ -2,7 +2,7 @@ import type { ProtocolPreference, SuggestionDistance, YieldSuggestion } from '@d
 import { useState, type JSX } from 'react';
 import { IdeaCard, ideaKey, type ChooseProtocol } from '@/components/earn/idea-card.tsx';
 import { Alert, Card, ShowMore, Toggle } from '@/components/ui.tsx';
-import { bestApy, firstOf, ideasByCoin, type IdeaGroup } from '@/lib/earn-view.ts';
+import { bestApy, firstOf, ideasByCoin, mechanismTab, type IdeaGroup } from '@/lib/earn-view.ts';
 import { formatPercent } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 
@@ -19,6 +19,9 @@ const FILTERS: readonly { value: Filter; label: string }[] = [
 
 /** Ideas shown per coin before "Show more": the three paying the most, one row on a wide screen. */
 const PER_COIN = 3;
+
+/** Coins shown before "Show more": those that would bring the most in a year. */
+const COINS = 3;
 
 /** The ideas for one coin held, the first few and the rest on request. */
 function CoinIdeas({
@@ -38,7 +41,7 @@ function CoinIdeas({
       </header>
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((s) => (
-          <IdeaCard key={ideaKey(s)} suggestion={s} onChoose={onChoose} />
+          <IdeaCard key={ideaKey(s)} suggestion={s} mechanism={mechanismTab(s.mechanism)} onChoose={onChoose} />
         ))}
       </div>
       <ShowMore
@@ -117,17 +120,18 @@ function useGuardedChoose(onChoose: ChooseProtocol | undefined): [ChooseProtocol
 }
 
 /**
- * Where the coins held could earn through one mechanism (ADR 0020), one group per coin: on their
+ * Where the coins held could earn (ADR 0020), one group per coin: on their
  * networks, on other networks, or as a similar stablecoin, each protocol with its risk tier,
  * warnings and links. Information, not advice.
  */
-export function YieldSuggestions({ suggestions, preferences, onChoose }: YieldIdeas): JSX.Element | null {
+export function YieldSuggestions({ suggestions, preferences, onChoose }: YieldIdeas): JSX.Element {
   const [filter, setFilter] = useState<Filter>('all');
   const [choose, error] = useGuardedChoose(onChoose);
-  if (suggestions.length === 0 && preferences.length === 0) return null;
+  const [all, setAll] = useState(false);
   const present = new Set(suggestions.map((s) => s.distance));
   const options = FILTERS.filter((f) => f.value === 'all' || present.has(f.value));
-  const shown = filter === 'all' ? suggestions : suggestions.filter((s) => s.distance === filter);
+  const matching = filter === 'all' ? suggestions : suggestions.filter((s) => s.distance === filter);
+  const { shown, hidden } = firstOf(ideasByCoin(matching), COINS, all);
   return (
     <Card
       title="Ideas for your coins"
@@ -139,12 +143,20 @@ export function YieldSuggestions({ suggestions, preferences, onChoose }: YieldId
       }
     >
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
-      {shown.length === 0 ? <p className="text-sm text-zinc-500">Nothing of this kind.</p> : null}
+      {shown.length === 0 ? <p className="text-sm text-zinc-500">None for your coins now.</p> : null}
       <div className="space-y-6">
-        {ideasByCoin(shown).map((group) => (
+        {shown.map((group) => (
           <CoinIdeas key={`${filter}|${group.coinKey}`} group={group} onChoose={choose} />
         ))}
       </div>
+      <ShowMore
+        hidden={hidden}
+        open={all}
+        onToggle={() => {
+          setAll(!all);
+        }}
+        what={hidden === 1 ? 'coin' : 'coins'}
+      />
       <Choices preferences={preferences} onChoose={choose} />
     </Card>
   );

@@ -283,7 +283,7 @@ function EarnHint({
   if (!best) return null;
   return (
     <Link
-      href={earnHref(best.mechanism, walletId)}
+      href={earnHref('ideas', walletId)}
       className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm transition hover:bg-emerald-500/10"
     >
       <span className="min-w-0">

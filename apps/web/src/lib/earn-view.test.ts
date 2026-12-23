@@ -6,11 +6,14 @@ import {
   byEcosystem,
   delegationsOf,
   distinctPools,
+  earnPlace,
+  earnQuery,
   ecosystemOf,
   firstOf,
   ideasByCoin,
   isSmall,
   positionsOf,
+  workingCount,
 } from './earn-view.ts';
 
 const STEEM = 'steem:00000000000000000000000000000000';
@@ -35,6 +38,29 @@ const position = (over: Partial<PositionView>): PositionView => ({
   ...over,
 });
 
+describe('the address of Earn', () => {
+  const at = (query: string) => earnPlace(new URLSearchParams(query));
+
+  it('reads the tab and what Positions shows', () => {
+    expect(at('')).toEqual({ tab: 'overview', filter: 'all' });
+    expect(at('tab=positions&type=lending')).toEqual({ tab: 'positions', filter: 'lending' });
+    expect(at('tab=nope&type=nope')).toEqual({ tab: 'overview', filter: 'all' });
+  });
+
+  it('keeps the links to the former tabs working', () => {
+    expect(at('tab=staking')).toEqual({ tab: 'positions', filter: 'staking' });
+    expect(at('tab=liquidity&wallet=w')).toEqual({ tab: 'positions', filter: 'liquidity' });
+    expect(at('tab=explore')).toEqual({ tab: 'ideas', filter: 'all' });
+  });
+
+  it('writes what it reads, leaving the wallet picked', () => {
+    const query = earnQuery('?wallet=w&tab=lending', { tab: 'positions', filter: 'delegation' });
+    expect(query).toBe('wallet=w&tab=positions&type=delegation');
+    expect(at(query)).toEqual({ tab: 'positions', filter: 'delegation' });
+    expect(earnQuery(query, { tab: 'ideas', filter: 'all' })).toBe('wallet=w&tab=ideas');
+  });
+});
+
 describe('earn view', () => {
   it('groups by ecosystem in a fixed order, Steem and Hive together', () => {
     expect(ecosystemOf('hive:beeab0de000000000000000000000000')).toBe('Steem & Hive');
@@ -46,7 +72,7 @@ describe('earn view', () => {
     ]);
   });
 
-  it('puts positions in the tab of their mechanism and hides crumbs', () => {
+  it('puts positions under their mechanism and hides crumbs', () => {
     const pool = position({
       kind: 'liquidity',
       chainId: 'eip155:137',
@@ -54,6 +80,7 @@ describe('earn view', () => {
     });
     expect(positionsOf('liquidity', [pool, position({})])).toEqual([pool]);
     expect(positionsOf('delegation', [pool, position({})])).toEqual([]);
+    expect(workingCount('staking', [pool, position({})])).toBe(1);
     expect(isSmall(pool)).toBe(true);
     expect(isSmall(position({}))).toBe(false);
   });
@@ -66,6 +93,7 @@ describe('earn view', () => {
       ],
       entries: [{ name: 'cur8', assetId: SP, symbol: 'SP', amount: '90', valueUsd: '4.5', apr: '9.2' }],
     });
+    expect(workingCount('delegation', [power, position({})])).toBe(1);
     const paid: EarnSource = {
       mechanism: 'delegation',
       chainId: STEEM,

@@ -1,19 +1,20 @@
-import type { EarnSource, PositionView, YieldSuggestion } from '@defigents/api-contract';
+import type { EarnResponse, EarnSource, PositionView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { YieldSuggestions, type YieldIdeas } from '@/components/earn/yield-suggestions.tsx';
 import { PositionCard } from '@/components/position-card.tsx';
-import { Card, SectionTitle, ShowMore, Stat } from '@/components/ui.tsx';
+import { Card, SectionTitle, ShowMore, Stat, Toggle } from '@/components/ui.tsx';
 import {
-  bestApy,
   byEcosystem,
   delegationsOf,
   firstOf,
   isSmall,
+  MECHANISM_TABS,
   positionsOf,
   SMALL_POSITION_USD,
   sourcesOf,
+  workingCount,
   type Delegation,
   type MechanismTab,
+  type PositionFilter,
 } from '@/lib/earn-view.ts';
 import { formatAmount, formatPercent, formatUsd } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
@@ -108,7 +109,7 @@ function SmallToggle({
   );
 }
 
-/** Rows shown before "Show more" in the lists of a tab. */
+/** Rows shown before "Show more" in the lists. */
 const LIST_ROWS = 6;
 
 /** A list in a card, cut to its first rows. */
@@ -132,14 +133,17 @@ function CutList<T>({
   );
 }
 
-function OwnPositions({ positions }: Readonly<{ positions: readonly PositionView[] }>): JSX.Element | null {
+function OwnPositions({
+  title,
+  positions,
+}: Readonly<{ title: string; positions: readonly PositionView[] }>): JSX.Element | null {
   const [showSmall, setShowSmall] = useState(false);
   if (positions.length === 0) return null;
   const small = positions.filter(isSmall);
   const shown = showSmall ? positions : positions.filter((p) => !isSmall(p));
   return (
     <section>
-      <SectionTitle title="Your positions" count={positions.length} />
+      <SectionTitle title={title} count={positions.length} />
       <PositionGroups positions={shown} delegations={false} />
       <SmallToggle
         count={small.length}
@@ -152,87 +156,94 @@ function OwnPositions({ positions }: Readonly<{ positions: readonly PositionView
   );
 }
 
-/** The tab's figures: earned in the period, what is at work, the ideas. */
-function TabFigures({
+/** What one mechanism has at work: the accounts delegated to, or its positions per ecosystem. */
+function Working({
   tab,
-  earnedUsd,
-  working,
-  ideas,
+  positions,
+  sources,
 }: Readonly<{
   tab: MechanismTab;
-  earnedUsd: string | undefined;
-  working: number;
-  ideas: readonly YieldSuggestion[];
-}>): JSX.Element {
-  const noun = tab.mechanism === 'delegation' ? 'Delegations' : 'Positions';
-  const money = useMoney();
+  positions: readonly PositionView[];
+  sources: readonly EarnSource[];
+}>): JSX.Element | null {
+  if (tab.mechanism !== 'delegation') {
+    return <OwnPositions title={tab.label} positions={positionsOf(tab.mechanism, positions)} />;
+  }
+  const delegations = delegationsOf(positions, sources);
+  if (delegations.length === 0) return null;
   return (
-    <div className="grid grid-cols-3 gap-2 sm:gap-3">
-      <Stat
-        label="Earned"
-        accent={tab.accent}
-        value={earnedUsd === undefined ? '…' : money.format(earnedUsd)}
-        hint="In the period"
-      />
-      <Stat label={noun} value={working} hint={working === 0 ? 'None yet' : 'In your wallets'} />
-      <Stat
-        label="Ideas"
-        value={ideas.length}
-        hint={ideas.length > 0 ? `Up to ${formatPercent(bestApy(ideas))} APR` : 'None now'}
-        onClick={
-          ideas.length > 0
-            ? () => {
-                document.getElementById('ideas')?.scrollIntoView({ behavior: 'smooth' });
-              }
-            : undefined
-        }
-      />
-    </div>
+    <section>
+      <SectionTitle title={tab.label} count={delegations.length} />
+      <CutList items={delegations} render={(d) => <DelegationRow key={d.key} delegation={d} />} />
+    </section>
   );
 }
 
-export interface PanelProps {
-  readonly tab: MechanismTab;
-  /** Earned through this mechanism in the period; undefined while loading. */
-  readonly earnedUsd: string | undefined;
-  readonly sources: readonly EarnSource[];
-  readonly positions: readonly PositionView[];
-  /** Ideas of every mechanism, with the workspace's choices on protocols. */
-  readonly ideas: YieldIdeas;
+const FILTERS: readonly { value: PositionFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  ...MECHANISM_TABS.map((t) => ({ value: t.mechanism, label: t.label })),
+];
+
+/** What came in during the period, through one mechanism or all of them; undefined while loading. */
+function earnedUsd(earn: EarnResponse | undefined, filter: PositionFilter): string | undefined {
+  if (earn === undefined || filter === 'all') return earn?.totalUsd;
+  return earn.byMechanism.find((m) => m.mechanism === filter)?.valueUsd ?? '0';
 }
 
 /**
- * One tab: its figures, then what is delegated, the positions per ecosystem, the income of the
- * period and the ideas for the coins held, each in its own section.
+ * The Positions tab: everything at work, or only one mechanism, with what it brought in during the
+ * period. One section per mechanism, then the income of the period.
  */
-export function MechanismPanel({ tab, earnedUsd, sources, positions, ideas: all }: PanelProps): JSX.Element {
-  const { mechanism } = tab;
-  const income = sourcesOf(mechanism, sources);
-  const own = positionsOf(mechanism, positions);
-  const delegations = mechanism === 'delegation' ? delegationsOf(positions, sources) : [];
-  const ideas = all.suggestions.filter((s) => s.mechanism === mechanism);
-  const empty = income.length === 0 && own.length === 0 && delegations.length === 0 && ideas.length === 0;
+export function Positions({
+  filter,
+  onFilter,
+  earn,
+  positions,
+}: Readonly<{
+  filter: PositionFilter;
+  onFilter: (filter: PositionFilter) => void;
+  /** Both undefined while they load. */
+  earn: EarnResponse | undefined;
+  positions: readonly PositionView[] | undefined;
+}>): JSX.Element {
+  const money = useMoney();
+  const tabs = MECHANISM_TABS.filter((t) => filter === 'all' || t.mechanism === filter);
+  const sources = earn?.sources ?? [];
+  const income = filter === 'all' ? sources : sourcesOf(filter, sources);
+  const working = tabs.reduce((sum, t) => sum + workingCount(t.mechanism, positions ?? []), 0);
+  const earned = earnedUsd(earn, filter);
+  const loaded = earn !== undefined && positions !== undefined;
   return (
     <div className="space-y-8">
-      <p className="text-sm text-zinc-400">{tab.blurb}</p>
-      <TabFigures tab={tab} earnedUsd={earnedUsd} working={own.length + delegations.length} ideas={ideas} />
-      {empty ? <p className="text-sm text-zinc-500">Nothing here for these wallets yet.</p> : null}
-      {delegations.length > 0 ? (
-        <section>
-          <SectionTitle title="Delegated to" count={delegations.length} />
-          <CutList items={delegations} render={(d) => <DelegationRow key={d.key} delegation={d} />} />
-        </section>
+      <div className="space-y-3">
+        <Toggle
+          label="Type"
+          options={FILTERS}
+          value={filter}
+          onChange={onFilter}
+          className="max-w-full overflow-x-auto sm:w-fit"
+        />
+        {filter === 'all' ? null : <p className="text-sm text-zinc-400">{tabs[0]?.blurb}</p>}
+        <div className="grid grid-cols-2 gap-2 sm:gap-3">
+          <Stat label="Earned" value={earned === undefined ? '…' : money.format(earned)} hint="In the period" />
+          <Stat
+            label="At work"
+            value={positions === undefined ? '…' : working}
+            hint={filter === 'all' ? 'Positions and delegations' : 'In your wallets'}
+          />
+        </div>
+      </div>
+      {loaded && working === 0 && income.length === 0 ? (
+        <p className="text-sm text-zinc-500">Nothing here for these wallets yet.</p>
       ) : null}
-      <OwnPositions positions={own} />
+      {tabs.map((tab) => (
+        <Working key={tab.mechanism} tab={tab} positions={positions ?? []} sources={sources} />
+      ))}
       {income.length > 0 ? (
         <section>
           <SectionTitle title="Income in the period" count={income.length} />
-          <CutList items={income} render={(s) => <SourceRow key={incomeKey(s)} source={s} />} />
-        </section>
-      ) : null}
-      {ideas.length > 0 || all.preferences.length > 0 ? (
-        <section id="ideas" className="scroll-mt-24">
-          <YieldSuggestions suggestions={ideas} preferences={all.preferences} onChoose={all.onChoose} />
+          {/* Another filter starts from the first rows again. */}
+          <CutList key={filter} items={income} render={(s) => <SourceRow key={incomeKey(s)} source={s} />} />
         </section>
       ) : null}
     </div>

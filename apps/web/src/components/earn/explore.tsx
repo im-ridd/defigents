@@ -307,7 +307,7 @@ function changedFilters(filters: Filters): number {
 }
 
 /**
- * The Explore tab (blocks 3e-4 and 3g): the best pools for a kind of coin or any token, held or
+ * The search of the Ideas tab (blocks 3e-4 and 3g): the best pools for a kind of coin or any token, held or
  * not, by network, mechanism, risk accepted and pool size; farms with impermanent loss only when
  * asked. The workspace's trusted and hidden protocols apply.
  */
@@ -315,7 +315,7 @@ export function Explore({
   tenantId,
   onChoose,
 }: Readonly<{ tenantId: string; onChoose: ChooseProtocol | undefined }>): JSX.Element {
-  // Kept for this tab: coming back to Explore finds the same filters.
+  // Kept for this browser tab: coming back finds the same filters.
   const [chosen, setFilters] = usePageState<Filters>('explore-filters', START);
   // The chips are the coins held (the same request as the home page); the rest is searched.
   const loadCoins = useCallback(() => api.portfolio(tenantId, { includeHidden: 'false' }), [tenantId]);
@@ -350,11 +350,11 @@ export function Explore({
       }
     : undefined;
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-zinc-400">
-        The best pools for the coins you hold, or for any token you search, ranked by the lower of today&apos;s rate and
-        the 30-day average (or by size). Information, not advice.
-      </p>
+    <section className="space-y-4">
+      <SectionTitle
+        title="Find a pool"
+        hint="The best pools for a kind of coin, or for any token you search, held or not. Information, not advice."
+      />
       <ExploreFilters
         filters={filters}
         kinds={kinds}
@@ -374,7 +374,7 @@ export function Explore({
         ))}
       </div>
       <Campaigns campaigns={explore.data?.campaigns ?? []} />
-    </div>
+    </section>
   );
 }
 

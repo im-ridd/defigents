@@ -1,14 +1,14 @@
 import type { EarnMechanism, EarnSource, PositionView, YieldSuggestion } from '@defigents/api-contract';
 
 /**
- * How the Earn page splits what earns (Fase 3, block 3d, the user's choice of 2026-12-02): one
- * tab per mechanism, and inside each tab one group per ecosystem.
+ * How the Earn page splits what earns: by mechanism (Fase 3, block 3d), which are filters of one
+ * Positions tab since the reorder of 2026-12-23, and inside each one group per ecosystem.
  */
 export interface MechanismTab {
   readonly mechanism: EarnMechanism;
   readonly label: string;
   readonly blurb: string;
-  /** Colour of the mechanism's dot, the same on every tile and tab. */
+  /** Colour of the mechanism's dot, the same wherever it shows. */
   readonly accent: string;
 }
 
@@ -39,7 +39,53 @@ export const MECHANISM_TABS: readonly MechanismTab[] = [
   },
 ];
 
-/** Positions kinds shown in each tab (delegations come from the entries of staking positions). */
+export const mechanismTab = (mechanism: EarnMechanism): MechanismTab | undefined =>
+  MECHANISM_TABS.find((t) => t.mechanism === mechanism);
+
+export type EarnTab = 'overview' | 'positions' | 'ideas';
+export type PositionFilter = 'all' | EarnMechanism;
+
+export const EARN_TABS: readonly { value: EarnTab; label: string }[] = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'positions', label: 'Positions' },
+  { value: 'ideas', label: 'Ideas' },
+];
+
+/** Where in Earn an address leads. */
+export interface EarnPlace {
+  readonly tab: EarnTab;
+  /** What the Positions tab shows. */
+  readonly filter: PositionFilter;
+}
+
+const mechanismIn = (value: string | null): EarnMechanism | undefined =>
+  MECHANISM_TABS.find((t) => t.mechanism === value)?.mechanism;
+
+/**
+ * Reads `/earn?tab=positions&type=lending`. The addresses of before the reorder keep working: each
+ * mechanism was a tab (`?tab=lending`), Explore too.
+ */
+export function earnPlace(query: Pick<URLSearchParams, 'get'>): EarnPlace {
+  const tab = query.get('tab');
+  const former = mechanismIn(tab);
+  if (former !== undefined) return { tab: 'positions', filter: former };
+  if (tab === 'explore') return { tab: 'ideas', filter: 'all' };
+  return {
+    tab: EARN_TABS.find((t) => t.value === tab)?.value ?? 'overview',
+    filter: mechanismIn(query.get('type')) ?? 'all',
+  };
+}
+
+/** Writes a place in the query of the address, whose other parameters stay. */
+export function earnQuery(search: string, { tab, filter }: EarnPlace): string {
+  const query = new URLSearchParams(search);
+  query.set('tab', tab);
+  if (filter === 'all') query.delete('type');
+  else query.set('type', filter);
+  return query.toString();
+}
+
+/** Positions kinds shown under each mechanism (delegations come from the entries of staking positions). */
 const KINDS: Readonly<Record<EarnMechanism, readonly string[]>> = {
   staking: ['staking'],
   delegation: [],
@@ -123,6 +169,11 @@ export function delegationsOf(positions: readonly PositionView[], sources: reado
       })),
     )
     .toSorted((a, b) => Number(b.valueUsd ?? '0') - Number(a.valueUsd ?? '0'));
+}
+
+/** How many positions, or accounts delegated to, a mechanism has at work. */
+export function workingCount(mechanism: EarnMechanism, positions: readonly PositionView[]): number {
+  return mechanism === 'delegation' ? delegationsOf(positions, []).length : positionsOf(mechanism, positions).length;
 }
 
 /** The ideas for one coin held. */
