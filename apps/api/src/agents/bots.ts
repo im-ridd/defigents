@@ -6,6 +6,7 @@ import {
   type BotView,
   type StartBotBody,
   type StopBotBody,
+  type StrategyCatalogResponse,
   type VenueCandleView,
 } from '@defigents/api-contract';
 import {
@@ -47,8 +48,10 @@ import {
   type CatalogEntry,
   type StrategyCatalog,
 } from './strategy-catalog.ts';
+import { strategyCatalogView } from './strategy-results-view.ts';
 import { startableStrategies } from './strategy-view.ts';
-import type { BotMarket, EngineWaker } from './trading.ts';
+import { tradeOrderView } from './trading-repository.ts';
+import { MAX_ORDER_NOTIONAL, type BotMarket, type EngineWaker } from './trading.ts';
 
 /**
  * Bots (Agents 4-6, 4-7, ADR 0044): start one on a managed wallet, follow it, pause, resume and
@@ -61,6 +64,7 @@ import type { BotMarket, EngineWaker } from './trading.ts';
 
 const TRADES_SHOWN = 100;
 const EVENTS_SHOWN = 100;
+const ORDERS_SHOWN = 50;
 
 /** The venue as a live bot needs it: the wallet ready to trade and the market now (Agents 4-7). */
 export interface BotVenue {
@@ -74,7 +78,18 @@ export interface BotVenue {
 export interface BotServiceDeps {
   readonly repository: Pick<
     BotsRepository,
-    'list' | 'one' | 'wallets' | 'create' | 'stop' | 'pause' | 'resume' | 'renew' | 'curve' | 'trades' | 'events'
+    | 'list'
+    | 'one'
+    | 'wallets'
+    | 'create'
+    | 'stop'
+    | 'pause'
+    | 'resume'
+    | 'renew'
+    | 'curve'
+    | 'trades'
+    | 'events'
+    | 'orders'
   >;
   readonly access: Pick<AgentsAccess, 'member' | 'manager' | 'reauth'>;
   readonly waker: EngineWaker;
@@ -156,7 +171,15 @@ export class BotService {
         free: { paper: w.paper < MAX_PAPER_BOTS, live: w.live === 0 },
       })),
       bots: rows.map((row) => shown(row, prices.get(row.market) ?? null, entries, platform)),
+      maxOrderNotional: MAX_ORDER_NOTIONAL,
     };
+  }
+
+  /** The strategies the workspace may start, with the results the operator saved (Agents 4-9). */
+  async strategies(session: SessionContext, tenantId: string): Promise<StrategyCatalogResponse> {
+    await this.#deps.access.member(session, tenantId);
+    const [entries, platform] = await Promise.all([this.#deps.catalog.entries(), this.#platform(session, tenantId)]);
+    return { strategies: strategyCatalogView(entries, platform) };
   }
 
   /**
@@ -210,12 +233,13 @@ export class BotService {
   async detail(session: SessionContext, tenantId: string, botId: string): Promise<BotDetailResponse> {
     await this.#deps.access.member(session, tenantId);
     const ctx: TenantContext = { tenantId, userId: session.userId };
-    const [row, prices, curve, trades, events, entries, platform] = await Promise.all([
+    const [row, prices, curve, trades, events, orders, entries, platform] = await Promise.all([
       this.#row(ctx, botId),
       this.#prices(),
       this.#deps.repository.curve(ctx, botId),
       this.#deps.repository.trades(ctx, botId, TRADES_SHOWN),
       this.#deps.repository.events(ctx, botId, EVENTS_SHOWN),
+      this.#deps.repository.orders(ctx, botId, ORDERS_SHOWN),
       this.#deps.catalog.entries(),
       this.#platform(session, tenantId),
     ]);
@@ -237,6 +261,7 @@ export class BotService {
         phase: z.enum(['bull', 'range', 'bear', 'unknown']).catch('unknown').parse(t.phase),
       })),
       events: events.map((e) => ({ kind: e.kind, message: e.message, at: e.at.toISOString() })),
+      orders: orders.map(tradeOrderView),
     };
   }
 

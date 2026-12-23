@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { backtestStrategy, marketPhase } from './backtests.ts';
 import { isoDate, uuid } from './common.ts';
 import { decimalString, tenantParams } from './portfolio.ts';
-import { venueCandleView } from './trading.ts';
+import { tradeOrderView, venueCandleView } from './trading.ts';
 
 /**
  * Bots (Agents 4-6, 4-7, ADR 0044): a strategy of the catalog running on one managed wallet and one
@@ -94,6 +94,8 @@ export const botView = z.object({
   /** The last point of the curve, and the result since the start (null before the first point). */
   equity: decimalString.nullable(),
   result: decimalString.nullable(),
+  /** What it made or lost since midnight UTC, the day of its loss limit; null before the first point. */
+  today: decimalString.nullable(),
   position: botPositionView.nullable(),
   /** The candles it decides on (`1h`). */
   timeframe: z.string(),
@@ -116,8 +118,29 @@ export const botWalletChoice = z.object({
   free: z.object({ paper: z.boolean(), live: z.boolean() }),
 });
 
+/** What each risk level of a strategy puts at stake; shares of the budget are ratios (0.01 = 1%). */
+export const strategyRiskLevel = z.object({
+  /** Lost when a trade hits its first stop; null when the strategy does not size by risk. */
+  perTrade: z.number().nullable(),
+  leverage: z.number().int().positive(),
+});
+
+/** The losses past which a bot opens nothing more, as shares of its budget, and its risk levels. */
+export const strategyLimits = z.object({
+  dailyLoss: z.number(),
+  totalLoss: z.number(),
+  risk: z.object({ low: strategyRiskLevel, medium: strategyRiskLevel, high: strategyRiskLevel }),
+});
+export type StrategyLimits = z.infer<typeof strategyLimits>;
+
 /** A strategy's version this workspace may start a bot with. */
-export const botStrategy = backtestStrategy.extend({ stage: strategyStage, modes: z.array(botMode).min(1) });
+export const botStrategy = backtestStrategy.extend({
+  stage: strategyStage,
+  modes: z.array(botMode).min(1),
+  /** The market phases it is meant for. */
+  phases: z.array(z.enum(['bear', 'range', 'bull'])),
+  limits: strategyLimits,
+});
 export type BotStrategy = z.infer<typeof botStrategy>;
 
 export const botsResponse = z.object({
@@ -125,6 +148,8 @@ export const botsResponse = z.object({
   strategies: z.array(botStrategy),
   wallets: z.array(botWalletChoice),
   bots: z.array(botView),
+  /** The platform's cap on one order with real funds, in USDC: a live bot refuses an entry above it. */
+  maxOrderNotional: decimalString,
 });
 export type BotsResponse = z.infer<typeof botsResponse>;
 
@@ -180,6 +205,8 @@ export const botDetailResponse = z.object({
   /** Newest first. */
   trades: z.array(botTradeView),
   events: z.array(botEventView),
+  /** What a live bot sent to the venue, newest first; empty for a paper bot. */
+  orders: z.array(tradeOrderView),
 });
 export type BotDetailResponse = z.infer<typeof botDetailResponse>;
 

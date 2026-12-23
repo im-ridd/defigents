@@ -91,7 +91,7 @@ export interface TradingServiceDeps {
 }
 
 /** The platform's caps on a manual order (the signer's defaults, ADR 0042); the signer enforces its own. */
-const MAX_ORDER_NOTIONAL = decimal('500');
+export const MAX_ORDER_NOTIONAL = decimal('500');
 const MAX_LEVERAGE = 20;
 /** A one-time mandate lives long enough for the engine to send the order, not longer. */
 const MANDATE_TTL_MS = 10 * 60_000;

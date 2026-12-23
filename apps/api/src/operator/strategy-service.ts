@@ -1,11 +1,17 @@
-import type { OperatorStrategiesResponse, OperatorStrategy, StrategyStage } from '@defigents/api-contract';
-import type { AuditEvent, LatestRunRow, StrategyStageChange, TenantContext } from '@defigents/db';
+import type {
+  OperatorStrategiesResponse,
+  OperatorStrategy,
+  SavedStrategyResults,
+  StrategyStage,
+} from '@defigents/api-contract';
+import type { AuditEvent, LatestRunRow, RunCurveRow, StrategyStageChange, TenantContext } from '@defigents/db';
 import { nextStep, startModes } from '@defigents/strategies';
 import { startContext, type CatalogEntry, type StrategyCatalog } from '../agents/strategy-catalog.ts';
 import { strategyView } from '../agents/strategy-view.ts';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import type { SessionPolicy } from '../config.ts';
 import { NotFoundError, StrategyStageError } from '../errors.ts';
+import { withCurves, type BotDay } from './strategy-curves.ts';
 import { evidenceOf, strategyResultsOf, type RunFigures } from './strategy-results.ts';
 
 /**
@@ -19,6 +25,9 @@ export interface StrategyServiceDeps {
   readonly catalog: Pick<StrategyCatalog, 'entries' | 'register'>;
   readonly figures: (ctx: TenantContext) => Promise<RunFigures[]>;
   readonly backtests: () => Promise<LatestRunRow[]>;
+  /** What the curves of a version's results are made of: its bots day by day, its newest backtests. */
+  readonly botDays: (ctx: TenantContext, strategy: string, version: number) => Promise<BotDay[]>;
+  readonly backtestCurves: (strategy: string, version: number) => Promise<RunCurveRow[]>;
   /** Writes a new stage; false when the version is no longer at the stage the caller saw. */
   readonly setStage: (userId: string, change: StrategyStageChange) => Promise<boolean>;
   readonly saveResults: (userId: string, strategy: string, version: number, results: unknown) => Promise<boolean>;
@@ -90,17 +99,21 @@ export class StrategyService {
   async saveResults(session: SessionContext, ref: VersionRef): Promise<OperatorStrategy> {
     const workspaces = await this.#operator(session);
     await this.#deps.catalog.register();
-    const { id, version, results } = await this.#version(session, workspaces, ref);
-    if (!(await this.#deps.saveResults(session.userId, id, version, results))) throw new NotFoundError(UNKNOWN);
+    const found = await this.#version(session, workspaces, ref);
+    const results = await this.#toSave(session, workspaces, found);
+    if (!(await this.#deps.saveResults(session.userId, found.id, found.version, results)))
+      throw new NotFoundError(UNKNOWN);
     return this.#version(session, workspaces, ref);
   }
 
   async #move(
     session: SessionContext,
     workspaces: readonly string[],
-    { id, version, stage, results }: OperatorStrategy,
+    moved: OperatorStrategy,
     to: StrategyStage,
   ): Promise<OperatorStrategy> {
+    const { id, version, stage } = moved;
+    const results = await this.#toSave(session, workspaces, moved);
     const change = { strategy: id, version, from: stage, to, results };
     if (!(await this.#deps.setStage(session.userId, change))) throw new StrategyStageError(MOVED);
     await this.#deps.audit(session.userId, workspaces, {
@@ -109,6 +122,19 @@ export class StrategyService {
       data: { from: stage, to },
     });
     return this.#version(session, workspaces, { strategy: id, version });
+  }
+
+  /** The results with their curves, as the catalog keeps them (Agents 4-9). */
+  async #toSave(
+    session: SessionContext,
+    workspaces: readonly string[],
+    { id, version, results }: OperatorStrategy,
+  ): Promise<SavedStrategyResults> {
+    const [curves, ...days] = await Promise.all([
+      this.#deps.backtestCurves(id, version),
+      ...workspaces.map((tenantId) => this.#deps.botDays({ tenantId, userId: session.userId }, id, version)),
+    ]);
+    return withCurves(results, curves, days.flat());
   }
 
   async #version(session: SessionContext, workspaces: readonly string[], ref: VersionRef): Promise<OperatorStrategy> {

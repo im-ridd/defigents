@@ -5,6 +5,7 @@ import type { RunMode, StageEvidence } from '@defigents/strategies';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { CatalogEntry } from '../agents/strategy-catalog.ts';
+import type { BotDay } from './strategy-curves.ts';
 
 /**
  * How a strategy's version did on the operator's side (Agents 4-8): the newest backtest of each
@@ -40,6 +41,14 @@ const figuresRow = z.object({
   result: z.string(),
 });
 
+const botDayRow = z.object({
+  bot: z.string(),
+  mode: z.enum(['paper', 'live']),
+  budget: z.string(),
+  day: z.iso.date(),
+  equity: z.string(),
+});
+
 export class StrategyResultsRepository {
   readonly #db: Database;
 
@@ -64,6 +73,19 @@ export class StrategyResultsRepository {
                                 FROM ${botTrades} c WHERE c.bot_id = b.id) t
          GROUP BY b.strategy, b.version, b.mode`);
       return z.array(figuresRow).parse(rows);
+    });
+  }
+
+  /** The last equity of each day (UTC) of the workspace's bots with a version, for its curves. */
+  days(ctx: TenantContext, strategy: string, version: number): Promise<BotDay[]> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const { rows } = await tx.execute(sql`
+        SELECT DISTINCT ON (b.id, day) b.id AS bot, b.mode, b.params ->> 'budget' AS budget,
+               to_char(e.at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, e.equity::text AS equity
+          FROM ${bots} b JOIN ${botEquity} e ON e.bot_id = b.id
+         WHERE b.strategy = ${strategy} AND b.version = ${version}
+         ORDER BY b.id, day, e.at DESC`);
+      return z.array(botDayRow).parse(rows);
     });
   }
 }
@@ -99,7 +121,7 @@ function backtestsOf({ definition, row }: CatalogEntry, runs: readonly LatestRun
       const params = runParams.safeParse(run.params);
       const metrics = backtestMetrics.safeParse(run.verification);
       if (!params.success || !metrics.success) return [];
-      const { totalReturn, maxDrawdown, sharpe, trades } = metrics.data;
+      const { totalReturn, maxDrawdown, sharpe, winRate, trades } = metrics.data;
       return [
         {
           ...params.data,
@@ -109,6 +131,7 @@ function backtestsOf({ definition, row }: CatalogEntry, runs: readonly LatestRun
           totalReturn,
           maxDrawdown,
           sharpe,
+          winRate,
           trades,
         },
       ];

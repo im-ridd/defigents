@@ -1,4 +1,4 @@
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
 import { withUser } from './context.ts';
 import { strategyRuns, strategyVersions } from './schema/global.ts';
@@ -74,6 +74,28 @@ export interface LatestRunRow {
   readonly createdAt: Date;
   /** The verification's figures, without curves and trades. */
   readonly verification: unknown;
+}
+
+export interface RunCurveRow {
+  readonly params: unknown;
+  readonly createdAt: Date;
+  /** The verification's equity at the end of each day (`{ time, equity }`), and what it started with. */
+  readonly curve: unknown;
+  readonly startEquity: string | null;
+}
+
+/** The curves of the newest completed backtest of a version on each market. */
+export function latestRunCurves(db: Executor, strategy: string, version: number): Promise<RunCurveRow[]> {
+  return db
+    .selectDistinctOn([strategyRuns.market], {
+      params: strategyRuns.params,
+      createdAt: strategyRuns.createdAt,
+      curve: sql<unknown>`${strategyRuns.report} #> '{verification,curve}'`,
+      startEquity: sql<string | null>`${strategyRuns.report} #>> '{verification,metrics,startEquity}'`,
+    })
+    .from(strategyRuns)
+    .where(and(eq(strategyRuns.status, 'done'), eq(strategyRuns.strategy, strategy), eq(strategyRuns.version, version)))
+    .orderBy(strategyRuns.market, desc(strategyRuns.createdAt));
 }
 
 /** The newest completed backtest of each version on each market. */

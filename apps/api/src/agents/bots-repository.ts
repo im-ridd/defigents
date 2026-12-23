@@ -13,9 +13,10 @@ import {
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { BotExistsError } from '../errors.ts';
 import { NOT_STOPPED } from './live-bot-rules.ts';
-import { insertMandate } from './trading-repository.ts';
+import { insertMandate, type OrderRow } from './trading-repository.ts';
 
-const { bots, botState, botTrades, botEquity, botEvents, managedWallets, tradeMandates, tradePositions } = schema;
+const { bots, botState, botTrades, botEquity, botEvents, managedWallets, tradeMandates, tradeOrders, tradePositions } =
+  schema;
 
 /**
  * Bots as the API reads and writes them (Agents 4-6, 4-7): the user starts one, pauses, resumes and
@@ -55,6 +56,8 @@ interface BotBaseRow {
   readonly stoppedAt: Date | null;
   readonly state: unknown;
   readonly equity: string | null;
+  /** Its equity when the day (UTC) began; null when it had no point yet. */
+  readonly dayStart: string | null;
   readonly trades: number;
   readonly closeOnStop: boolean;
 }
@@ -64,6 +67,8 @@ export interface BotRow extends BotBaseRow {
   readonly mandate: MandateRow | null;
   /** A live bot's position on the venue. */
   readonly venuePosition: VenuePositionRow | null;
+  /** The orders of a live bot open on the venue that close its position. */
+  readonly exits: readonly OrderRow[];
 }
 
 export interface BotWalletRow {
@@ -103,6 +108,10 @@ export interface BotChange {
 const lastEquity = sql<string | null>`(
   select ${botEquity.equity} from ${botEquity}
   where ${botEquity.botId} = ${bots.id} order by ${botEquity.at} desc limit 1)`;
+const dayStartEquity = sql<string | null>`(
+  select ${botEquity.equity} from ${botEquity}
+  where ${botEquity.botId} = ${bots.id} and ${botEquity.at} <= date_trunc('day', now(), 'UTC')
+  order by ${botEquity.at} desc limit 1)`;
 const tradeCount = sql<number>`(select count(*)::int from ${botTrades} where ${botTrades.botId} = ${bots.id})`;
 /** User actions are each told once; the engine's own alerts have their keys. */
 const USER_ALERT_COOLDOWN_S = 60;
@@ -152,6 +161,7 @@ function selectBots(tx: Transaction) {
       stoppedAt: bots.stoppedAt,
       state: botState.state,
       equity: lastEquity,
+      dayStart: dayStartEquity,
       trades: tradeCount,
       closeOnStop: bots.closeOnStop,
     })
@@ -160,10 +170,12 @@ function selectBots(tx: Transaction) {
     .leftJoin(botState, eq(botState.botId, bots.id));
 }
 
-/** A live bot's mandate in force and its position on the venue, read for the bots shown. */
+const NO_LIVE_FACTS = { mandate: null, venuePosition: null, exits: [] } as const;
+
+/** A live bot's mandate in force, its position on the venue and what closes it, read for the bots shown. */
 async function withLiveFacts(tx: Transaction, rows: readonly BotBaseRow[]): Promise<BotRow[]> {
   const live = rows.filter((r) => r.mode === 'live');
-  if (live.length === 0) return rows.map((r) => ({ ...r, mandate: null, venuePosition: null }));
+  if (live.length === 0) return rows.map((r) => ({ ...r, ...NO_LIVE_FACTS }));
   const mandates = await tx
     .select()
     .from(tradeMandates)
@@ -186,13 +198,28 @@ async function withLiveFacts(tx: Transaction, rows: readonly BotBaseRow[]): Prom
         live.map((r) => r.walletId),
       ),
     );
+  const exits = await tx
+    .select()
+    .from(tradeOrders)
+    .where(
+      and(
+        inArray(
+          tradeOrders.walletId,
+          live.map((r) => r.walletId),
+        ),
+        inArray(tradeOrders.status, ['open', 'partially_filled']),
+        eq(tradeOrders.reduceOnly, true),
+        isNotNull(tradeOrders.botId),
+      ),
+    );
   return rows.map((r) => {
-    if (r.mode !== 'live') return { ...r, mandate: null, venuePosition: null };
+    if (r.mode !== 'live') return { ...r, ...NO_LIVE_FACTS };
     const held = positions.find((p) => p.walletId === r.walletId && p.market === r.market);
     return {
       ...r,
       mandate: mandates.find((m) => m.botId === r.id) ?? null,
       venuePosition: held ?? null,
+      exits: exits.filter((o) => o.botId === r.id),
     };
   });
 }
@@ -392,6 +419,24 @@ export class BotsRepository {
   trades(ctx: TenantContext, botId: string, limit: number): Promise<BotTradeRow[]> {
     return withTenant(this.#db, ctx, (tx) =>
       tx.select().from(botTrades).where(eq(botTrades.botId, botId)).orderBy(desc(botTrades.closedAt)).limit(limit),
+    );
+  }
+
+  /** The orders a live bot sent, the newest first. */
+  orders(ctx: TenantContext, botId: string, limit: number): Promise<OrderRow[]> {
+    return withTenant(this.#db, ctx, (tx) =>
+      tx
+        .select()
+        .from(tradeOrders)
+        .where(
+          and(
+            // Its wallet narrows the read to an index: orders have none on the bot alone.
+            inArray(tradeOrders.walletId, tx.select({ id: bots.walletId }).from(bots).where(eq(bots.id, botId))),
+            eq(tradeOrders.botId, botId),
+          ),
+        )
+        .orderBy(desc(tradeOrders.createdAt))
+        .limit(limit),
     );
   }
 

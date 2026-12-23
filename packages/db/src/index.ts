@@ -121,12 +121,14 @@ export {
   type StrategyRunSummaryRow,
 } from './strategy-runs.ts';
 export {
+  latestRunCurves,
   latestStrategyRuns,
   registerStrategyVersion,
   saveStrategyResults,
   setStrategyStage,
   strategyVersionRows,
   type LatestRunRow,
+  type RunCurveRow,
   type StrategyStageChange,
   type StrategyVersionRow,
 } from './strategy-versions.ts';

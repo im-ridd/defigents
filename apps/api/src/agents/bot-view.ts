@@ -24,6 +24,7 @@ import {
 } from '@defigents/strategies';
 import { z } from 'zod';
 import type { BotRow, MandateRow } from './bots-repository.ts';
+import { tradeOrderView } from './trading-repository.ts';
 import type { VersionStanding } from './strategy-catalog.ts';
 
 /** Bots as the pages show them (Agents 4-6, 4-7): built from their rows and the memory the engine saved. */
@@ -65,6 +66,17 @@ function paperPosition(state: unknown): OpenPosition | null {
   };
 }
 
+/** The stop a live position meets first: the highest under a long, the lowest over a short. */
+function nearestStop({ exits }: BotRow, long: boolean): DecimalString | null {
+  return exits.reduce<DecimalString | null>((nearest, row) => {
+    const { type, triggerPrice } = tradeOrderView(row);
+    if (type !== 'stop' || triggerPrice === null) return nearest;
+    const price = decimal(triggerPrice);
+    if (nearest === null) return price;
+    return compareDecimals(price, nearest) > 0 === long ? price : nearest;
+  }, null);
+}
+
 /** A live bot's position: the venue's, on its market. */
 function livePosition(row: BotRow): OpenPosition | null {
   const held = row.venuePosition;
@@ -79,7 +91,7 @@ function livePosition(row: BotRow): OpenPosition | null {
     size: long ? size : negateDecimal(size),
     entryPrice: decimal(entryPrice),
     leverage: held.leverage ?? row.mandate?.maxLeverage ?? 1,
-    stop: null,
+    stop: nearestStop(row, long),
     openedAt: openedAt.toISOString(),
   };
 }
@@ -151,6 +163,11 @@ function planView(
   }
 }
 
+/** What it made since midnight UTC; a bot started today counts from its budget. */
+function todayResult(row: BotRow, equity: DecimalString | null, budget: string): DecimalString | null {
+  return equity === null ? null : subtractDecimals(equity, decimal(row.dayStart ?? budget));
+}
+
 /** A bot as the page shows it; `price` is its market's now, null when it is not known. */
 export function botView(row: BotRow, price: DecimalString | null, standing: VersionStanding): BotView {
   const params = botParamsView.parse(row.params);
@@ -173,6 +190,7 @@ export function botView(row: BotRow, price: DecimalString | null, standing: Vers
     stoppedAt: row.stoppedAt?.toISOString() ?? null,
     equity,
     result: equity === null ? null : subtractDecimals(equity, decimal(params.budget)),
+    today: todayResult(row, equity, params.budget),
     position: withResult(live ? livePosition(row) : paperPosition(row.state), price),
     timeframe: strategy?.definition.timeframe ?? '',
     price,

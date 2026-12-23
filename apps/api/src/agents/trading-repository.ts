@@ -28,7 +28,7 @@ const { tradeMandates, tradeOrders, tradeFlattens, tradeFills, tradeFunding, liq
  * carries it out. A user's cancel is a request the engine acts on.
  */
 
-type OrderRow = typeof tradeOrders.$inferSelect;
+export type OrderRow = typeof tradeOrders.$inferSelect;
 type FlattenRow = typeof tradeFlattens.$inferSelect;
 export type FillRow = typeof tradeFills.$inferSelect;
 export type FundingRow = typeof tradeFunding.$inferSelect;

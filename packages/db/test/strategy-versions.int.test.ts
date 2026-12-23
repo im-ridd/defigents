@@ -5,6 +5,7 @@ import type { DatabaseHandle } from '../src/client.ts';
 import { strategyVersions } from '../src/schema/index.ts';
 import { finishStrategyRun, startStrategyRun } from '../src/strategy-runs.ts';
 import {
+  latestRunCurves,
   latestStrategyRuns,
   registerStrategyVersion,
   saveStrategyResults,
@@ -155,7 +156,15 @@ describe('strategy versions (Agents 4-8)', () => {
         id,
         totalReturn === null
           ? { status: 'failed', error: 'no candles' }
-          : { status: 'done', report: { verification: { metrics: { totalReturn } } } },
+          : {
+              status: 'done',
+              report: {
+                verification: {
+                  metrics: { totalReturn, startEquity: '1000' },
+                  curve: [{ time: 1, equity: String(1000 * (1 + totalReturn)) }],
+                },
+              },
+            },
       );
     };
     await run('BTC', 0.1);
@@ -164,8 +173,16 @@ describe('strategy versions (Agents 4-8)', () => {
     await run('BTC', null);
     const latest = (await latestStrategyRuns(handle.db)).filter((r) => r.strategy === strategy);
     expect(latest.map((r) => [r.params, r.verification])).toEqual([
-      [{ market: 'BTC' }, { totalReturn: 0.2 }],
-      [{ market: 'ETH' }, { totalReturn: 0.3 }],
+      [{ market: 'BTC' }, { totalReturn: 0.2, startEquity: '1000' }],
+      [{ market: 'ETH' }, { totalReturn: 0.3, startEquity: '1000' }],
     ]);
+    const curves = await latestRunCurves(handle.db, strategy, 1);
+    expect(curves.map((r) => [r.params, r.curve, r.startEquity])).toEqual([
+      [{ market: 'BTC' }, [{ time: 1, equity: '1200' }], '1000'],
+      [{ market: 'ETH' }, [{ time: 1, equity: '1300' }], '1000'],
+    ]);
+    // The same runs as the figures: the curves go next to them.
+    expect(curves.map((r) => r.createdAt)).toEqual(latest.map((r) => r.createdAt));
+    expect(await latestRunCurves(handle.db, strategy, 2)).toEqual([]);
   });
 });

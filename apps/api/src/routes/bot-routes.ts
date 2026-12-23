@@ -6,6 +6,7 @@ import {
   botView,
   startBotBody,
   stopBotBody,
+  strategyCatalogResponse,
   tenantParams,
 } from '@defigents/api-contract';
 import type { FastifyInstance } from 'fastify';
@@ -18,6 +19,11 @@ export function registerBotRoutes(app: FastifyInstance, bots: BotService, base: 
   const typed = app.withTypeProvider<ZodTypeProvider>();
   typed.get(`${base}/bots`, { schema: { tags, params: tenantParams, response: { 200: botsResponse } } }, (request) =>
     bots.overview(requireSession(request), request.params.tenantId),
+  );
+  typed.get(
+    `${base}/strategies`,
+    { schema: { tags, params: tenantParams, response: { 200: strategyCatalogResponse } } },
+    (request) => bots.strategies(requireSession(request), request.params.tenantId),
   );
   typed.post(
     `${base}/bots`,

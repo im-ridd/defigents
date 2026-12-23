@@ -19,6 +19,7 @@ const BOT: BotView = {
   stoppedAt: null,
   equity: '1012.5',
   result: '12.5',
+  today: '2.5',
   position: null,
   timeframe: '1h',
   price: '100000',

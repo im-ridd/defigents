@@ -4,6 +4,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import {
+  latestRunCurves,
   latestStrategyRuns,
   recentStrategyRuns,
   registerStrategyVersion,
@@ -455,6 +456,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     catalog: strategyCatalog,
     figures: (ctx) => strategyResults.figures(ctx),
     backtests: () => latestStrategyRuns(deps.db),
+    botDays: (ctx, strategy, version) => strategyResults.days(ctx, strategy, version),
+    backtestCurves: (strategy, version) => latestRunCurves(deps.db, strategy, version),
     setStage: (userId, change) => setStrategyStage(deps.db, userId, change),
     saveResults: (userId, strategy, version, results) =>
       saveStrategyResults(deps.db, userId, strategy, version, results),

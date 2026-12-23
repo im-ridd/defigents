@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type {
   BotDetailResponse,
   BotsResponse,
@@ -7,6 +8,7 @@ import type {
   ManagedWalletView,
   OperatorStrategiesResponse,
   OperatorStrategy,
+  StrategyCatalogResponse,
 } from '@defigents/api-contract';
 import { createTelegramLinkCode, dueAlerts, linkTelegramChat, schema, withTenant, withUser } from '@defigents/db';
 import { decimal, HYPERLIQUID, hyperliquidPriceRule, lotOfDecimals, perpAssetId } from '@defigents/core';
@@ -174,6 +176,13 @@ async function oldBot(mode: 'paper' | 'live', days: number, trade: boolean): Pro
   });
 }
 
+/** The strategies a workspace sees in its Bots tab. */
+async function catalogOf(client: TestClient, workspace: string): Promise<StrategyCatalogResponse['strategies']> {
+  const response = await client.get(`/api/tenants/${workspace}/agents/strategies`);
+  expectStatus(response, 200);
+  return (response.body as StrategyCatalogResponse).strategies;
+}
+
 const STRATEGIES = '/api/operator/strategies';
 const TREND = `${STRATEGIES}/trend-following/1`;
 
@@ -339,6 +348,23 @@ describe('bots in paper (Agents 4-6)', () => {
     expect(detail.events[1]?.message).toContain('Started in paper: Trend following v1 on BTC');
   });
 
+  it('tells the result of the day (UTC) apart from the whole', async () => {
+    const { id } = (await start()).body as BotView;
+    const today = Math.floor(Date.now() / 86_400_000) * 86_400_000;
+    const point = (at: Date, equity: string) => ({ tenantId: tenant, botId: id, at, equity });
+    const view = async (): Promise<BotView> =>
+      ((await alice.client.get(`${bots()}/${id}`)).body as BotDetailResponse).bot;
+    const write = (...points: ReturnType<typeof point>[]) =>
+      withTenant(t.database.db, { tenantId: tenant }, (tx) => tx.insert(schema.botEquity).values(points));
+    expect(await view()).toMatchObject({ result: null, today: null });
+    await write(point(new Date(), '990'));
+    // Started today: the day counts from its budget.
+    expect(await view()).toMatchObject({ result: '-10', today: '-10' });
+    await write(point(new Date(today - 3_600_000), '1020'), point(new Date(today), '1025'));
+    expect(await view()).toMatchObject({ result: '-10', today: '-35' });
+    expectStatus(await alice.client.post(`${bots()}/${id}/stop`, {}), 200);
+  });
+
   it('stops the bot (once), which frees the wallet for the next one', async () => {
     const [bot] = ((await alice.client.get(bots())).body as BotsResponse).bots;
     if (!bot) throw new Error('no bot');
@@ -389,6 +415,7 @@ describe('bots in paper (Agents 4-6)', () => {
     expect(errorCode(await bob.get(bots()))).toBe('NOT_FOUND');
     const own = (await bob.get(bots(bobTenant))).body as BotsResponse;
     expect(own.strategies).toEqual([]);
+    expect(await catalogOf(bob, bobTenant)).toEqual([]);
     expect(own.bots).toEqual([]);
     const [bot] = ((await alice.client.get(bots())).body as BotsResponse).bots;
     expect(errorCode(await bob.post(`${bots()}/${bot?.id ?? ''}/stop`, {}))).toBe('NOT_FOUND');
@@ -534,6 +561,58 @@ describe('live bots (Agents 4-7)', () => {
     expect(waker.woken).toContainEqual({ tenantId: tenant, walletId: live.id });
   });
 
+  it('shows its orders and the nearest stop of its position', async () => {
+    const bot = await liveBot();
+    const order = (over: Partial<typeof schema.tradeOrders.$inferInsert>) => ({
+      id: randomUUID(),
+      tenantId: tenant,
+      walletId: live.id,
+      venue: 'hyperliquid',
+      network: 'mainnet',
+      market: BTC,
+      side: 'sell',
+      size: '0.002',
+      orderType: { kind: 'trigger', trigger: 'stop', triggerPrice: '97000', worstPrice: '92000' },
+      reduceOnly: true,
+      execution: 'native',
+      status: 'open',
+      origin: 'bot',
+      botId: bot.id,
+      ...over,
+    });
+    const stopAt = (triggerPrice: string) => ({ kind: 'trigger', trigger: 'stop', triggerPrice, worstPrice: '1' });
+    await withTenant(t.database.db, { tenantId: tenant }, async (tx) => {
+      await tx.insert(schema.tradePositions).values({
+        tenantId: tenant,
+        walletId: live.id,
+        venue: 'hyperliquid',
+        network: 'mainnet',
+        market: BTC,
+        size: '0.002',
+        entryPrice: '99000',
+        leverage: 3,
+      });
+      await tx.insert(schema.tradeOrders).values([
+        order({ createdAt: new Date(Date.now() - 2000) }),
+        order({ orderType: stopAt('98000'), createdAt: new Date(Date.now() - 1000) }),
+        order({ orderType: stopAt('98500'), status: 'cancelled' }),
+        // The user's own, not the bot's.
+        order({ orderType: stopAt('98900'), origin: 'user', botId: null }),
+      ]);
+    });
+    const detail = (await alice.client.get(`${bots()}/${bot.id}`)).body as BotDetailResponse;
+    expect(detail.bot.position).toMatchObject({ side: 'long', entryPrice: '99000', stop: '98000' });
+    expect(detail.orders.map((o) => [o.triggerPrice, o.status, o.origin])).toEqual([
+      ['98500', 'cancelled', 'bot'],
+      ['98000', 'open', 'bot'],
+      ['97000', 'open', 'bot'],
+    ]);
+    await withTenant(t.database.db, { tenantId: tenant }, async (tx) => {
+      await tx.delete(schema.tradePositions).where(eq(schema.tradePositions.walletId, live.id));
+      await tx.update(schema.tradeOrders).set({ status: 'cancelled' }).where(eq(schema.tradeOrders.walletId, live.id));
+    });
+  });
+
   it('refuses manual orders on its wallet; a close of its market pauses it', async () => {
     const order = { market: BTC, side: 'buy', size: '0.001', type: 'market', leverage: 3 };
     const refused = await alice.client.post(`${hyperliquid()}/orders`, order);
@@ -651,6 +730,24 @@ describe('a strategy published and retired (Agents 4-8)', () => {
     expectStatus(await alice.client.post(`${TREND}/advance`, { to: 'published' }), 200);
     const offered = ((await bob.get(bots(bobTenant))).body as BotsResponse).strategies;
     expect(offered.map((s) => [s.id, s.stage, s.modes])).toEqual([['trend-following', 'published', ['paper', 'live']]]);
+  });
+
+  it('shows every workspace its results as shares, never the operator’s amounts', async () => {
+    const catalog = await catalogOf(bob, bobTenant);
+    expect(catalog.map((s) => s.id)).toEqual(['trend-following']);
+    const { live, paper } = catalog[0]?.results ?? {};
+    expect(live).toMatchObject({ days: 9, trades: 1, wins: 1 });
+    expect(live?.curve.at(0)?.value).toBe(0);
+    expect(live?.curve.at(-1)?.value).toBe(live?.totalReturn);
+    expect(paper?.curve.length).toBeGreaterThan(1);
+    expect(JSON.stringify(catalog[0]?.results)).not.toMatch(/budget|equity|"result"|"bots"|wallet/);
+    expect(errorCode(await bob.get(`/api/tenants/${tenant}/agents/strategies`))).toBe('NOT_FOUND');
+    // The platform's own workspace also sees those on trial.
+    expect((await catalogOf(alice.client, tenant)).map((s) => [s.id, s.stage])).toEqual([
+      ['trend-following', 'published'],
+      ['breakout', 'paper'],
+      ['support-resistance', 'paper'],
+    ]);
   });
 
   it('retires it without a passkey: no new bot, those that run go on and can be paused and resumed', async () => {
