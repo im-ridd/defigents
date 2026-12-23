@@ -6,7 +6,7 @@ import type {
   StrategyRunResult,
   StrategyStage,
 } from '@defigents/api-contract';
-import { useState, type JSX } from 'react';
+import type { JSX } from 'react';
 import { Alert, Badge, Button, Card, cn } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAgo, formatDate } from '@/lib/format.ts';
@@ -21,12 +21,13 @@ import {
   stageTrack,
   stepLabel,
   stepQuestion,
+  strategyKey,
   type TrackStep,
 } from '@/lib/strategies.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { Result } from './parts.tsx';
-import { strategyKey } from './select.tsx';
+import { useAction } from './use-action.ts';
 
 const POLL_MS = 60_000;
 
@@ -132,22 +133,9 @@ function StrategyActions({
   onStart,
   onChanged,
 }: Readonly<{ strategy: OperatorStrategy; onStart: (() => void) | null; onChanged: () => void }>): JSX.Element {
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const { busy, failure, act } = useAction(onChanged);
   const { id, version, next, stage } = strategy;
   const name = `${strategy.name} v${String(version)}`;
-  const act = (action: () => Promise<unknown>): void => {
-    setBusy(true);
-    setFailure(null);
-    action()
-      .then(onChanged)
-      .catch((reason: unknown) => {
-        setFailure(errorMessage(reason));
-      })
-      .finally(() => {
-        setBusy(false);
-      });
-  };
   const advance = (to: StrategyStage, warnings: readonly string[]): void => {
     if (!globalThis.confirm(stepQuestion(name, to, warnings))) return;
     const step = () => api.advanceStrategy(id, version, to);

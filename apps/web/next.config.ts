@@ -29,6 +29,13 @@ const config: NextConfig = {
   rewrites() {
     return Promise.resolve([{ source: '/api/:path*', destination: `${apiOrigin}/api/:path*` }]);
   },
+  /** The addresses the Bot lab and its bots had before Agents 4-9; the query goes along. */
+  redirects() {
+    return Promise.resolve([
+      { source: '/agents/bots', destination: '/agents/lab', permanent: false },
+      { source: '/agents/bots/bot', destination: '/agents/bot', permanent: false },
+    ]);
+  },
   headers() {
     return Promise.resolve([{ source: '/:path*', headers: securityHeaders }]);
   },

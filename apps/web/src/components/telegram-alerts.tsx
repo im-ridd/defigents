@@ -14,7 +14,7 @@ type Act = (key: string, action: () => Promise<unknown>) => void;
 const LINK_POLL_MS = 3000;
 
 const CATEGORIES: readonly { value: AlertCategoryName; label: string; hint: string; operatorOnly: boolean }[] = [
-  { value: 'agents', label: 'Agents', hint: 'Sends from managed wallets, later orders and bots.', operatorOnly: false },
+  { value: 'agents', label: 'Agents', hint: 'Sends, orders and live bots of managed wallets.', operatorOnly: false },
   {
     value: 'operator',
     label: 'Platform',

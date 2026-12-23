@@ -1,6 +1,18 @@
 import type { BotView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { awayPercent, botLevels, botTotals, byStrategy, exitPrice, tradeMarks, waitingEntries } from './bots.ts';
+import {
+  awayPercent,
+  botHref,
+  botLevels,
+  botTotals,
+  byStrategy,
+  eventLook,
+  exitPrice,
+  mandateDue,
+  modeTotals,
+  tradeMarks,
+  waitingEntries,
+} from './bots.ts';
 
 const BOT: BotView = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -47,12 +59,11 @@ const LONG: BotView = {
 };
 
 describe('the bots of the lab', () => {
-  it('adds up results, positions and trades, a bot without a result counting nothing', () => {
+  it('adds up positions and trades', () => {
     expect(botTotals([BOT, LONG, { ...BOT, result: null, trades: 0 }])).toEqual({
       bots: 3,
       holding: 1,
       trades: 4,
-      result: 25,
     });
   });
 
@@ -62,6 +73,51 @@ describe('the bots of the lab', () => {
     expect(byStrategy([other, eth, BOT]).map((g) => [g.name, g.bots.map((b) => b.params.market)])).toEqual([
       ['Breakout', ['BTC', 'ETH']],
       ['Support & resistance', ['BTC']],
+    ]);
+  });
+});
+
+describe('the bots of a workspace', () => {
+  it('keeps real and simulated money apart, the stopped bots in the total', () => {
+    const live = { ...BOT, mode: 'live' as const, today: '-1', result: '4' };
+    const stopped = { ...live, status: 'stopped' as const, today: '0', result: '-6' };
+    expect(modeTotals([BOT, live, stopped], 'live')).toEqual({ active: 1, bots: 2, today: -1, total: -2 });
+    expect(modeTotals([BOT, live, { ...BOT, today: null, result: null }], 'paper')).toEqual({
+      active: 2,
+      bots: 2,
+      today: 2.5,
+      total: 12.5,
+    });
+  });
+
+  it('asks to renew a live mandate from a week before its end', () => {
+    const now = Date.parse('2026-12-23T12:00:00.000Z');
+    const until = (expiresAt: string): BotView => ({
+      ...BOT,
+      mode: 'live',
+      mandate: {
+        expiresAt,
+        maxBuyPrice: '150000',
+        minSellPrice: null,
+        maxOrderNotional: '450',
+        maxTotalNotional: '13500',
+        leverage: 3,
+      },
+    });
+    expect(mandateDue(until('2027-01-20T12:00:00.000Z'), now)).toBeNull();
+    expect(mandateDue(until('2026-12-30T12:00:00.000Z'), now)).toBe('ending');
+    expect(mandateDue(until('2026-12-23T11:00:00.000Z'), now)).toBe('missing');
+    expect(mandateDue({ ...BOT, mode: 'live' }, now)).toBe('missing');
+    expect(mandateDue({ ...BOT, mode: 'live', status: 'stopped' }, now)).toBeNull();
+    expect(mandateDue(BOT, now)).toBeNull();
+  });
+
+  it('names what happened, and links back to where the page was opened', () => {
+    expect(eventLook('refused')).toEqual({ label: 'Entry refused', tone: 'warn' });
+    expect(eventLook('something-new')).toEqual({ label: 'something-new', tone: 'neutral' });
+    expect([botHref('b-1', false), botHref('b-1', true)]).toEqual([
+      '/agents/bot?id=b-1',
+      '/agents/bot?id=b-1&from=lab',
     ]);
   });
 });

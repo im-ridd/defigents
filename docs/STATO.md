@@ -319,9 +319,11 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    2026-12-17. In corso: **Agents 4** ([piano](piani/fase-agents-4.md), [ADR 0044](adr/0044-strategie-e-bot.md)),
    strategie (indicatori, condizioni, candele per mercato, backtest con i costi, paper nel motore, prima strategia
    curata di trend following, scheda Bots); 4-1 (ADR 0044 e backup del database) e 4-2 (indicatori nel pacchetto `strategies`, verificati con TA-Lib) fatte il 2026-12-17. Bot in paper e live (4-6, 4-7)
-   in produzione; dal 2026-12-22 si provano nel **Bot lab** (`/agents/bots`, solo operatore), con più bot in paper
+   in produzione; dal 2026-12-22 si provano nel **Bot lab** (`/agents/lab`, solo operatore), con più bot in paper
    insieme e due bozze solo in paper: Breakout e Support & resistance. Dal 2026-12-23 (4-8) ogni versione ha uno stato, da
-   `draft` a `published` o `retired`, che l'operatore cambia dal Bot lab. Poi Agents 5 (funding, con Pacifica come seconda piattaforma perp) e 6
+   `draft` a `published` o `retired`, che l'operatore cambia dal Bot lab. Con la 4-9 (2026-12-23) gli utenti hanno la **scheda Bots** di Agents:
+   catalogo con i risultati, avvio, pagina di ogni bot; finché niente è pubblicato spiega le prove in corso. Restano 4-10 (prima
+   strategia pubblicata) e 4-11 (documenti e prova). Poi Agents 5 (funding, con Pacifica come seconda piattaforma perp) e 6
    (task degli airdrop).
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).

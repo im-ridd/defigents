@@ -1,6 +1,5 @@
 'use client';
 
-import type { BacktestStrategy } from '@defigents/api-contract';
 import type { JSX } from 'react';
 import { SELECT } from '@/components/agents/parts.tsx';
 
@@ -34,6 +33,3 @@ export function Select({
     </label>
   );
 }
-
-/** A strategy and its version, as a choice in a form. */
-export const strategyKey = (s: Pick<BacktestStrategy, 'id' | 'version'>): string => `${s.id}@${String(s.version)}`;

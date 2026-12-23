@@ -17,7 +17,8 @@ import { formatAgo, formatDate, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { percent, ratio } from '@/lib/ratios.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { Select, strategyKey } from './select.tsx';
+import { strategyKey } from '@/lib/strategies.ts';
+import { Select } from './select.tsx';
 
 /** While a run is going, the list reads again this often. */
 const RUNNING_POLL_MS = 5_000;

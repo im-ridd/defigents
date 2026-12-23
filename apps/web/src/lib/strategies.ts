@@ -1,4 +1,11 @@
-import type { BotMode, BotView, OperatorStrategy, StrategyRunResult, StrategyStage } from '@defigents/api-contract';
+import type {
+  BacktestStrategy,
+  BotMode,
+  BotView,
+  OperatorStrategy,
+  StrategyRunResult,
+  StrategyStage,
+} from '@defigents/api-contract';
 import { percentFormat, percentOf } from './pnl.ts';
 
 /** What the Bot lab says of a strategy's version: its stage, what comes next, how its bots did. */
@@ -11,6 +18,9 @@ export const STAGE_LABEL: Readonly<Record<StrategyStage, string>> = {
   published: 'Published',
   retired: 'Retired',
 };
+
+/** A strategy and its version, as a choice in a form. */
+export const strategyKey = (s: Pick<BacktestStrategy, 'id' | 'version'>): string => `${s.id}@${String(s.version)}`;
 
 /** What each stage lets start, in a few words. */
 export const STAGE_NOTE: Readonly<Record<StrategyStage, string>> = {
@@ -88,8 +98,8 @@ export interface StartChoice {
   readonly sides?: string | undefined;
 }
 
-/** The Bot lab with the form open on another version of a bot's strategy, set up as the bot was. */
-export function switchHref(bot: BotView, version: number): string {
+/** The Bots tab, or the Bot lab, with the form open on another version of a bot's strategy, set up as the bot was. */
+export function switchHref(bot: BotView, version: number, lab: boolean): string {
   const { market, budget, risk, sides } = bot.params;
   const strategy = `${bot.strategy}@${String(version)}`;
   const query = new URLSearchParams({
@@ -101,7 +111,7 @@ export function switchHref(bot: BotView, version: number): string {
     risk,
     sides,
   });
-  return `/agents/bots?${query.toString()}`;
+  return lab ? `/agents/lab?${query.toString()}` : `/agents?tab=bots&${query.toString()}`;
 }
 
 /** Reads back `switchHref`; null when the address does not ask for a new bot. */

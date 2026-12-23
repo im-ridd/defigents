@@ -24,7 +24,7 @@ const ACCOUNT_LINKS = [
 const INVITE_LINK = { href: '/invites', label: 'Invite people' } as const;
 /** The operator's pages (ADR 0031): only for the platform's own account. */
 const OPERATOR_LINKS = [
-  { href: '/agents/bots', label: 'Bot lab' },
+  { href: '/agents/lab', label: 'Bot lab' },
   { href: '/admin', label: 'Admin' },
 ] as const;
 

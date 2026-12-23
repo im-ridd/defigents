@@ -1,15 +1,15 @@
 'use client';
 
-import type { AgentsStatusResponse, ManagedWalletView, PortfolioResponse } from '@defigents/api-contract';
-import { useRouter } from 'next/navigation';
+import type { AgentsStatusResponse, BotsResponse, ManagedWalletView, PortfolioResponse } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { Alert, Badge, Button, Card, Stat } from '@/components/ui.tsx';
+import { Result } from '@/components/bots/parts.tsx';
 import { goalCounts } from '@/lib/agents.ts';
 import { api } from '@/lib/api.ts';
+import { modeTotals } from '@/lib/bots.ts';
 import { formatDateTime } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
-import { useSession } from '@/lib/session.tsx';
 import { withVenues } from '@/lib/wallet-value.ts';
 import { ConfirmButton } from './emergency.tsx';
 import { SignerNotice } from './parts.tsx';
@@ -91,6 +91,21 @@ function PauseAll({
   );
 }
 
+/** The day of the bots that trade real funds; the paper ones are only counted. Opens the Bots tab. */
+function BotsTile({ data, onBots }: Readonly<{ data: BotsResponse | undefined; onBots: () => void }>): JSX.Element {
+  const live = modeTotals(data?.bots ?? [], 'live');
+  const paper = modeTotals(data?.bots ?? [], 'paper');
+  const none = live.active + paper.active === 0;
+  return (
+    <Stat
+      label="Live bots, today"
+      value={live.bots === 0 ? '—' : <Result value={String(live.today)} />}
+      hint={none ? 'No active bot' : `${String(live.active)} live · ${String(paper.active)} paper`}
+      onClick={onBots}
+    />
+  );
+}
+
 /**
  * The Overview tab of Agents: the value of the managed wallets (outside the total of the home), the
  * platform's state and the wallets per goal with their value.
@@ -102,6 +117,8 @@ export function AgentsOverview({
   portfolio,
   values,
   money,
+  bots,
+  onBots,
   onWallets,
   onChanged,
 }: Readonly<{
@@ -113,11 +130,12 @@ export function AgentsOverview({
   /** USD per managed wallet; undefined while it loads. */
   values: ReadonlyMap<string, string> | undefined;
   money: Money;
+  /** Undefined while they load. */
+  bots: BotsResponse | undefined;
+  onBots: () => void;
   onWallets: () => void;
   onChanged: () => Promise<void>;
 }>): JSX.Element {
-  const { me } = useSession();
-  const router = useRouter();
   const active = wallets.filter((w) => w.state === 'active').length;
   const pending = wallets.length - active;
   const byGoal = goalCounts(wallets, values);
@@ -133,18 +151,7 @@ export function AgentsOverview({
           hint={portfolio ? <DayChange portfolio={portfolio} money={money} /> : null}
         />
         <Stat label="Wallets" value={String(active)} hint={pending > 0 ? `${String(pending)} waiting` : 'Active'} />
-        {me.operator ? (
-          <Stat
-            label="Bots"
-            value="Bot lab"
-            hint="Strategies under test"
-            onClick={() => {
-              router.push('/agents/bots');
-            }}
-          />
-        ) : (
-          <Stat label="Bots" value="0" hint="Coming soon" />
-        )}
+        <BotsTile data={bots} onBots={onBots} />
         <Stat label="Platform" value={<Badge tone={platform.tone}>{platform.label}</Badge>} hint="Signer of the keys" />
       </div>
       <Card title="Wallets by goal" description="A goal decides what a wallet's bots will be allowed to do.">

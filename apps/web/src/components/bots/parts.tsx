@@ -11,12 +11,13 @@ const STATUS: Readonly<Record<BotStatus, { label: string; tone: 'good' | 'warn' 
   stopped: { label: 'Stopped', tone: 'neutral' },
 };
 
-/** The bot's status, "Live" when it trades real funds, and whether its strategy's version was retired. */
+/** Real funds or simulated ones, the bot's status, and whether its strategy's version was retired. */
 export function BotBadges({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
   const status = STATUS[bot.status];
   return (
     <>
-      <Badge tone={status.tone}>{status.label}</Badge> {bot.mode === 'live' ? <Badge tone="bad">Live</Badge> : null}{' '}
+      {bot.mode === 'live' ? <Badge tone="bad">Live</Badge> : <Badge>Paper</Badge>}{' '}
+      <Badge tone={status.tone}>{status.label}</Badge>{' '}
       {bot.retired && bot.status !== 'stopped' ? <Badge tone="warn">Retired version</Badge> : null}
     </>
   );
@@ -35,10 +36,13 @@ export function Result({ value, className }: Readonly<{ value: string | null; cl
   return <span className={cn('tabular-nums', tone(Number(value)), className)}>{signedUsd(Number(value))}</span>;
 }
 
-/** The result as a share of the bot's budget. */
-export function resultPercent(bot: BotView): string {
-  return bot.result === null ? '' : signedPercent(percentOf(Number(bot.result), Number(bot.params.budget)));
+/** A result as a share of the bot's budget. */
+export function sharePercent(bot: BotView, value: string | null): string {
+  return value === null ? '' : signedPercent(percentOf(Number(value), Number(bot.params.budget)));
 }
+
+/** The result since the start as a share of the bot's budget. */
+export const resultPercent = (bot: BotView): string => sharePercent(bot, bot.result);
 
 const SIDES = {
   long: { label: 'Buys above', color: 'text-emerald-300' },

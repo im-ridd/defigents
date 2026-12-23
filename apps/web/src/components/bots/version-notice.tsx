@@ -5,9 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useState, type JSX } from 'react';
 import { Alert, Button } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { errorMessage } from '@/lib/passkeys.ts';
 import { switchHref } from '@/lib/strategies.ts';
-import { stopChoice } from './bot-actions.tsx';
+import { StopSheet } from './stop-sheet.tsx';
 
 function noticeText({ retired, version, mode }: BotView, newer: number | null): string {
   const standing = retired
@@ -19,43 +18,43 @@ function noticeText({ retired, version, mode }: BotView, newer: number | null): 
 }
 
 /** A bot whose strategy's version was retired, or has a newer one: never moved on its own (ADR 0044). */
-export function VersionNotice({ tenantId, bot }: Readonly<{ tenantId: string; bot: BotView }>): JSX.Element | null {
+export function VersionNotice({
+  tenantId,
+  bot,
+  lab,
+  canManage,
+}: Readonly<{ tenantId: string; bot: BotView; lab: boolean; canManage: boolean }>): JSX.Element | null {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [switching, setSwitching] = useState(false);
   const { newerVersion } = bot;
   if (bot.status === 'stopped' || (!bot.retired && newerVersion === null)) return null;
-  const change = (version: number): void => {
-    const choice = stopChoice(bot);
-    if (choice === null) return;
-    setBusy(true);
-    setFailure(null);
-    api
-      .stopBot(tenantId, bot.id, choice.closePosition)
-      .then(() => {
-        router.push(switchHref(bot, version));
-      })
-      .catch((reason: unknown) => {
-        setFailure(errorMessage(reason));
-        setBusy(false);
-      });
-  };
   return (
     <Alert tone={bot.retired ? 'warning' : 'info'}>
       <p>{noticeText(bot, newerVersion)}</p>
-      {newerVersion === null ? null : (
+      {newerVersion === null || !canManage ? null : (
         <Button
           variant="secondary"
           className="mt-3 px-3 py-1.5 text-xs"
-          busy={busy}
           onClick={() => {
-            change(newerVersion);
+            setSwitching(true);
           }}
         >
           Switch to version {newerVersion}
         </Button>
       )}
-      {failure ? <p className="mt-2 text-red-200">{failure}</p> : null}
+      {switching && newerVersion !== null ? (
+        <StopSheet
+          bot={bot}
+          next={newerVersion}
+          onClose={() => {
+            setSwitching(false);
+          }}
+          onStop={async (closePosition) => {
+            await api.stopBot(tenantId, bot.id, closePosition);
+            router.push(switchHref(bot, newerVersion, lab));
+          }}
+        />
+      ) : null}
     </Alert>
   );
 }

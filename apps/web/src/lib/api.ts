@@ -119,8 +119,10 @@ import {
   backtestLaunchResponse,
   backtestRunResponse,
   operatorStrategiesResponse,
+  strategyCatalogResponse,
   operatorStrategy,
   type OperatorStrategiesResponse,
+  type StrategyCatalogResponse,
   type OperatorStrategy,
   type StrategyStage,
   botChartResponse,
@@ -614,6 +616,9 @@ export const api = {
     request('POST', `/tenants/${tenantId}/agents/flatten`, flattenAllResponse, {}),
   /** The workspace's bots, the strategies it may start and its managed wallets (Agents 4-6, 4-7). */
   bots: (tenantId: string): Promise<BotsResponse> => request('GET', `/tenants/${tenantId}/agents/bots`, botsResponse),
+  /** The catalog: the strategies the workspace may start, with their results (Agents 4-9). */
+  strategies: (tenantId: string): Promise<StrategyCatalogResponse> =>
+    request('GET', `/tenants/${tenantId}/agents/strategies`, strategyCatalogResponse),
   /** Starts a bot: in paper no passkey, it moves no funds; live with the passkey (its mandate, Agents 4-7). */
   startBot: (tenantId: string, body: StartBotBody): Promise<BotView> =>
     request('POST', `/tenants/${tenantId}/agents/bots`, botView, body),

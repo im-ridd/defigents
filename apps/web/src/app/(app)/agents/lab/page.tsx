@@ -5,7 +5,7 @@ import { BotLab } from '@/components/bots/lab.tsx';
 import { OperatorOnly } from '@/components/operator-only.tsx';
 import { useSession } from '@/lib/session.tsx';
 
-/** The Bot lab, for the platform's own account while the strategies are drafts (ADR 0044). */
+/** The Bot lab (`/agents/lab`), where the platform's own account tries the strategies (ADR 0044). */
 export default function BotLabPage(): JSX.Element {
   const { tenant } = useSession();
   return (

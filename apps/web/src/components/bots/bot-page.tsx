@@ -3,25 +3,27 @@
 import type { BotDetailResponse, BotView } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, type JSX } from 'react';
+import { OrdersList } from '@/components/agents/trade.tsx';
 import { Alert, Card, Stat } from '@/components/ui.tsx';
 import { ValueChart } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { exitPrice } from '@/lib/bots.ts';
-import { formatAgo, formatDateTime, formatPrice, formatUsd } from '@/lib/format.ts';
+import { formatAgo, formatAmount, formatDateTime, formatPrice, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
-import { BotActions } from './bot-actions.tsx';
+import { BotActions, MandateNotice } from './bot-actions.tsx';
 import { BotChart } from './bot-chart.tsx';
-import { BotBadges, Result, resultPercent, signedUsd, WaitingFor } from './parts.tsx';
-import { TradeTable } from './trade-table.tsx';
+import { BotLog } from './bot-log.tsx';
+import { BotBadges, Result, resultPercent, sharePercent, signedUsd, WaitingFor } from './parts.tsx';
+import { TradeList } from './trade-list.tsx';
 import { VersionNotice } from './version-notice.tsx';
 
 const POLL_MS = 15_000;
 
 function mandateLine(bot: BotView): string | null {
   const { mandate } = bot;
-  if (mandate === null) return bot.mode === 'live' && bot.status !== 'stopped' ? 'No mandate in force: renew it' : null;
+  if (mandate === null) return null;
   const band = [
     mandate.maxBuyPrice === null ? null : `buys up to ${formatPrice(mandate.maxBuyPrice)}`,
     mandate.minSellPrice === null ? null : `sells down to ${formatPrice(mandate.minSellPrice)}`,
@@ -49,7 +51,11 @@ function PositionTiles({ bot }: Readonly<{ bot: BotView }>): JSX.Element | null 
         value={position.stop === null ? '—' : formatPrice(position.stop)}
         hint="Closes at once when touched"
       />
-      <Stat label="Exit" value={exit === null ? '—' : formatPrice(exit)} hint="Closes if the candle ends past it" />
+      <Stat
+        label="Exit"
+        value={exit === null ? 'On a signal' : formatPrice(exit)}
+        hint={exit === null ? 'Checked at each close' : 'Closes if the candle ends past it'}
+      />
     </div>
   );
 }
@@ -63,7 +69,7 @@ function Header({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
           {bot.strategyName} · {params.market} <BotBadges bot={bot} />
         </h1>
         <p className="mt-1 text-sm text-zinc-400">
-          {bot.walletName} · budget {params.budget} USDC · {params.risk} risk ·{' '}
+          {bot.walletName} · budget {formatAmount(params.budget)} USDC · {params.risk} risk ·{' '}
           {params.sides === 'both' ? 'long and short' : `${params.sides} only`} · started {formatAgo(bot.createdAt)}
         </p>
         {/* A flat bot says it below, where it would wait for its entries. */}
@@ -75,11 +81,22 @@ function Header({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
   );
 }
 
+/** Nothing to cancel from here: the wallet's page does it. */
+const noCancel = (): Promise<void> => Promise.resolve();
+
 function Detail({
   tenantId,
   data,
+  lab,
+  canManage,
   onChanged,
-}: Readonly<{ tenantId: string; data: BotDetailResponse; onChanged: () => void }>): JSX.Element {
+}: Readonly<{
+  tenantId: string;
+  data: BotDetailResponse;
+  lab: boolean;
+  canManage: boolean;
+  onChanged: () => void;
+}>): JSX.Element {
   const { bot } = data;
   const mandate = mandateLine(bot);
   const wins = data.trades.filter((t) => Number(t.net) > 0).length;
@@ -87,17 +104,18 @@ function Detail({
   return (
     <>
       <Header bot={bot} />
-      <VersionNotice tenantId={tenantId} bot={bot} />
-      <BotActions tenantId={tenantId} bot={bot} onChanged={onChanged} />
+      <MandateNotice tenantId={tenantId} bot={bot} canManage={canManage} onChanged={onChanged} />
+      <VersionNotice tenantId={tenantId} bot={bot} lab={lab} canManage={canManage} />
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <Stat label="Result" value={<Result value={bot.result} />} hint={resultPercent(bot)} />
-        <Stat label="Equity" value={bot.equity === null ? '—' : formatUsd(bot.equity)} hint="USDC, open result in" />
+        <Stat label="Today" value={<Result value={bot.today} />} hint={sharePercent(bot, bot.today)} />
+        <Stat label="Total" value={<Result value={bot.result} />} hint={resultPercent(bot)} />
         <Stat
           label="Trades"
           value={String(bot.trades)}
           hint={data.trades.length > 0 ? `${String(wins)} won` : 'Closed'}
         />
       </div>
+      {canManage ? <BotActions tenantId={tenantId} bot={bot} onChanged={onChanged} /> : null}
       <Card
         title={bot.position === null ? 'What it waits for' : 'Its position'}
         description={`${marketNow(bot)}. It decides when each ${bot.timeframe} candle closes.`}
@@ -108,28 +126,31 @@ function Detail({
           {mandate === null ? null : <p className="text-xs text-zinc-500">{mandate}</p>}
         </div>
       </Card>
-      <Card title="Equity" description="Its budget with what it made or lost, hour by hour.">
+      <Card title="Capital" description={capitalNote(bot)}>
         {points.length > 1 ? (
           <ValueChart points={points} busy={false} />
         ) : (
           <p className="text-sm text-zinc-500">The curve starts with the first hours.</p>
         )}
       </Card>
+      {bot.mode === 'live' ? (
+        <Card title="Orders" description="What it sent to Hyperliquid.">
+          <OrdersList orders={data.orders} canCancel={false} onCancel={noCancel} />
+        </Card>
+      ) : null}
       <Card title="Trades" description={tradesNote(data)}>
-        <TradeTable trades={data.trades} />
+        <TradeList trades={data.trades} market={bot.params.market} />
       </Card>
-      <Card title="Log">
-        <ul className="space-y-2 text-sm">
-          {data.events.map((e) => (
-            <li key={`${e.at}-${e.kind}-${e.message}`} className="text-zinc-300">
-              <span className="block text-xs text-zinc-500">{formatDateTime(e.at)}</span>
-              <span className="break-words">{e.message}</span>
-            </li>
-          ))}
-        </ul>
+      <Card title="What it did">
+        <BotLog events={data.events} />
       </Card>
     </>
   );
+}
+
+function capitalNote({ equity }: BotView): string {
+  const now = equity === null ? 'Its' : `${formatUsd(equity)} now: its`;
+  return `${now} budget with what it made or lost, hour by hour.`;
 }
 
 function marketNow(bot: BotView): string {
@@ -144,7 +165,18 @@ function tradesNote({ trades }: BotDetailResponse): string | undefined {
 }
 
 /** One bot: its chart with the prices it waits for, its result, its trades and what it did. */
-export function BotPage({ tenantId, botId }: Readonly<{ tenantId: string; botId: string }>): JSX.Element {
+export function BotPage({
+  tenantId,
+  botId,
+  lab,
+}: Readonly<{
+  tenantId: string;
+  botId: string;
+  /** Opened from the Bot lab: the way back leads there. */
+  lab: boolean;
+}>): JSX.Element {
+  const loadStatus = useCallback(() => api.agents(tenantId), [tenantId]);
+  const status = useApiData(loadStatus, cacheKey('agents', tenantId));
   const fetcher = useCallback(() => api.bot(tenantId, botId), [tenantId, botId]);
   const { data, error, reload } = useApiData(fetcher, cacheKey('bot', tenantId, botId));
   usePoll(reload, POLL_MS, data?.bot.status !== 'stopped');
@@ -153,11 +185,22 @@ export function BotPage({ tenantId, botId }: Readonly<{ tenantId: string; botId:
   };
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <Link href="/agents/bots" className="inline-flex text-sm text-zinc-400 hover:text-zinc-100">
-        ← Bot lab
+      <Link
+        href={lab ? '/agents/lab' : '/agents?tab=bots'}
+        className="inline-flex text-sm text-zinc-400 hover:text-zinc-100"
+      >
+        {lab ? '← Bot lab' : '← Bots'}
       </Link>
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
-      {data ? <Detail tenantId={tenantId} data={data} onChanged={changed} /> : null}
+      {data ? (
+        <Detail
+          tenantId={tenantId}
+          data={data}
+          lab={lab}
+          canManage={status.data?.canManage ?? false}
+          onChanged={changed}
+        />
+      ) : null}
       {data === undefined && error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
     </div>
   );

@@ -345,7 +345,27 @@
    - Le definizioni stanno nel repository; la pagina operatore pubblica e ritira le versioni e mostra i risultati.
    - Una versione ritirata non si avvia più; i bot attivi ricevono l'avviso e restano sulla loro versione finché
      l'utente non li ferma o passa alla nuova (mai in automatico).
-9. **4-9 — Scheda Bots** (schizzi a 390 px prima del codice).
+9. **4-9 — Scheda Bots** (schizzi a 390 px prima del codice). ✅ Fatta il 2026-12-23. Convenzioni:
+   - **dove:** quinta scheda di Agents (`/agents?tab=bots`), pagina di una strategia (`/agents/strategy?id=…&v=…`) e
+     pagina di un bot (`/agents/bot?id=…`), aperte a tutti i membri; chi guarda soltanto non vede i pulsanti. Il Bot lab
+     passa a `/agents/lab` (dai vecchi indirizzi c'è il rinvio) e usa gli stessi componenti; dalla sua lista la pagina
+     del bot ha `&from=lab`, così "indietro" torna lì;
+   - **catalogo** (`GET /tenants/:id/agents/strategies`): le versioni pubblicate, solo l'ultima di ogni strategia;
+     nei workspace dell'operatore anche quelle in prova, con "Not published" e l'interruttore "Preview / As users see
+     it". Se non c'è niente di pubblicato la scheda spiega le prove in corso;
+   - **risultati:** quelli salvati con "Update results" o a un cambio di stato, che ora salva anche le curve (nello
+     stesso jsonb, senza migrazioni). Agli utenti arrivano solo percentuali, giorni e numero di operazioni, mai importi,
+     budget o wallet dell'operatore. Le versioni salvate prima della 4-9 non hanno curve: "Update results" una volta;
+   - **risultato di oggi:** dalla mezzanotte UTC, come il limite di perdita giornaliero, sulla curva oraria (può essere
+     indietro di un'ora). Live e paper non si sommano mai, neanche nel Bot lab; la Overview mostra il giorno dei soli
+     bot live;
+   - **avvio:** il live propone un budget i cui ordini stanno nel tetto della piattaforma (500 USDC a ordine: 160 a 3x)
+     e avvisa quando budget × leva lo supera, perché il motore rifiuta quell'ingresso, non lo riduce. Avvisa anche se il
+     budget supera i fondi del wallet su Hyperliquid;
+   - **stop:** un pannello al posto delle due conferme del browser, dove "Annulla" alla seconda fermava comunque il bot
+     lasciando la posizione aperta. Si sceglie se chiudere o lasciare la posizione; "Keep it running" non fa niente;
+   - la pagina di un bot live mostra anche i suoi ordini e lo stop più vicino della posizione.
+   Il piano di partenza:
    - Catalogo delle strategie pubblicate: cosa fanno in parole, mercato, rischio, risultati (backtest di verifica,
      paper, live dell'operatore) con la curva del capitale.
    - Avvio: wallet (solo quelli liberi), parametri esposti, budget, paper o live, avviso sui rischi, passkey per il
@@ -379,9 +399,9 @@ costi** ([ricerca 07](../research/07-strategie-veloci.md)), quindi non se ne pub
 Chiesti poi ingressi calcolati su supporti e resistenze e una sezione a parte per provare i bot:
 - strategia `support-resistance` v1, **solo in paper**: rottura del punto di svolta più vicino, nel verso del trend a 4h
   ([ricerca 08](../research/08-supporti-e-resistenze.md)); nuovo indicatore `swing-levels`;
-- **Bot lab** (`/agents/bots`, solo per l'operatore; dal menu dell'account o dalla Overview di Agents): schede Bots,
+- **Bot lab** (`/agents/bots`, dalla 4-9 `/agents/lab`; solo per l'operatore; dal menu dell'account o dalla Overview di Agents): schede Bots,
   Strategies e Backtests, tolte dalla pagina Admin. "New bot" può avviare in paper un bot su ogni mercato della strategia;
-- pagina di ogni bot (`/agents/bots/bot?id=…`): candele con i prezzi a cui entrerebbe, o la posizione con stop e uscita, e
+- pagina di ogni bot (`/agents/bots/bot?id=…`, dalla 4-9 `/agents/bot?id=…`): candele con i prezzi a cui entrerebbe, o la posizione con stop e uscita, e
   le operazioni fatte. I prezzi li calcola l'API (`strategyPlan`) dalla memoria della strategia e dal prezzo di adesso:
   servono solo a chi guarda, il bot decide sempre alla chiusura della candela.
 

@@ -1,8 +1,8 @@
 import type { BotView } from '@defigents/api-contract';
 import Link from 'next/link';
 import type { JSX } from 'react';
-import { exitPrice } from '@/lib/bots.ts';
-import { formatPrice } from '@/lib/format.ts';
+import { botHref, exitPrice } from '@/lib/bots.ts';
+import { formatAmount, formatDay, formatPrice } from '@/lib/format.ts';
 import { BotBadges, Result, resultPercent, WaitingFor } from './parts.tsx';
 
 function Holding({ bot }: Readonly<{ bot: BotView }>): JSX.Element | null {
@@ -29,17 +29,43 @@ function Holding({ bot }: Readonly<{ bot: BotView }>): JSX.Element | null {
   );
 }
 
-/** One bot of the lab: its result, and its position or the prices it waits for. Opens its page. */
-export function BotCard({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
+/** Since when, how much in all, in how many trades, and how it is set up. */
+function Footer({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
+  const { params, trades } = bot;
+  const facts = [
+    trades === 1 ? '1 trade' : `${String(trades)} trades`,
+    bot.walletName,
+    `${formatAmount(params.budget)} USDC${bot.mode === 'paper' ? ' simulated' : ''}`,
+    `${params.risk} risk`,
+    ...(params.sides === 'both' ? [] : [`${params.sides} only`]),
+  ];
+  return (
+    <p className="mt-auto text-xs text-zinc-500 tabular-nums">
+      Since {formatDay(bot.createdAt)}{' '}
+      {bot.result === null ? null : (
+        <>
+          <Result value={bot.result} /> ({resultPercent(bot)}){' '}
+        </>
+      )}
+      · {facts.join(' · ')}
+    </p>
+  );
+}
+
+/**
+ * One bot: its day, and its position or the prices it waits for. Opens its page, whose way back
+ * leads to the Bot lab when the card is there (`lab`).
+ */
+export function BotCard({ bot, lab }: Readonly<{ bot: BotView; lab: boolean }>): JSX.Element {
   return (
     <Link
-      href={`/agents/bots/bot?id=${bot.id}`}
+      href={botHref(bot.id, lab)}
       className="flex min-w-0 flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 transition hover:border-zinc-700 hover:bg-zinc-900"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 font-semibold text-zinc-100">
-            {bot.params.market} <BotBadges bot={bot} />
+          <p className="font-semibold text-zinc-100">
+            {bot.strategyName} · {bot.params.market}
           </p>
           <p className="mt-0.5 text-xs text-zinc-500 tabular-nums">
             {bot.price === null ? '' : `${formatPrice(bot.price)} now · `}
@@ -47,15 +73,15 @@ export function BotCard({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
           </p>
         </div>
         <p className="shrink-0 text-right">
-          <Result value={bot.result} className="block text-lg font-semibold" />
-          <span className="text-xs text-zinc-500 tabular-nums">{resultPercent(bot)}</span>
+          <Result value={bot.today} className="block text-lg font-semibold" />
+          <span className="text-xs text-zinc-500">today</span>
         </p>
       </div>
+      <div className="flex flex-wrap gap-1.5">
+        <BotBadges bot={bot} />
+      </div>
       {bot.position === null ? <WaitingFor bot={bot} /> : <Holding bot={bot} />}
-      <p className="mt-auto text-xs text-zinc-500">
-        {bot.trades === 1 ? '1 trade' : `${String(bot.trades)} trades`} · {bot.walletName} · {bot.params.budget} USDC ·{' '}
-        {bot.params.risk} risk{bot.params.sides === 'both' ? '' : ` · ${bot.params.sides} only`}
-      </p>
+      <Footer bot={bot} />
     </Link>
   );
 }

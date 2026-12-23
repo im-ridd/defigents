@@ -3,7 +3,7 @@
 import type { BotsResponse, BotView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { Button, Card, SectionTitle, Stat, Toggle } from '@/components/ui.tsx';
-import { botTotals, byStrategy } from '@/lib/bots.ts';
+import { botTotals, byStrategy, modeTotals } from '@/lib/bots.ts';
 import { BotCard } from './bot-card.tsx';
 import { Result, signedUsd } from './parts.tsx';
 
@@ -11,13 +11,24 @@ type Shown = 'active' | 'stopped';
 
 const tradesText = (trades: number): string => (trades === 1 ? '1 trade' : `${String(trades)} trades`);
 
+/** What the bots made, real and simulated money apart. */
+function resultText(bots: readonly BotView[]): string {
+  const modes = (['live', 'paper'] as const).filter((mode) => bots.some((b) => b.mode === mode));
+  return modes.map((mode) => `${signedUsd(modeTotals(bots, mode).total)} ${mode}`).join(' · ');
+}
+
 function Totals({ bots }: Readonly<{ bots: readonly BotView[] }>): JSX.Element {
-  const paper = botTotals(bots.filter((b) => b.mode === 'paper'));
   const all = botTotals(bots);
   return (
     <div className="grid grid-cols-3 gap-2 sm:gap-3">
       <Stat label="Bots" value={String(all.bots)} hint={`${String(all.holding)} in a position`} />
-      <Stat label="Paper result" value={<Result value={String(paper.result)} />} hint="Simulated USDC" />
+      <Stat
+        label="Paper result"
+        value={<Result value={String(modeTotals(bots, 'paper').total)} />}
+        hint={
+          bots.some((b) => b.mode === 'live') ? `Live ${signedUsd(modeTotals(bots, 'live').total)}` : 'Simulated USDC'
+        }
+      />
       <Stat label="Trades" value={String(all.trades)} hint="Closed" />
     </div>
   );
@@ -50,17 +61,16 @@ export function BotList({ data, onNew }: Readonly<{ data: BotsResponse; onNew: (
         </Card>
       ) : null}
       {byStrategy(bots).map((group) => {
-        const totals = botTotals(group.bots);
         return (
           <section key={group.key}>
             <SectionTitle
               title={group.name}
               count={group.bots.length}
-              hint={`${signedUsd(totals.result)} · ${tradesText(totals.trades)}`}
+              hint={`${resultText(group.bots)} · ${tradesText(botTotals(group.bots).trades)}`}
             />
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {group.bots.map((bot) => (
-                <BotCard key={bot.id} bot={bot} />
+                <BotCard key={bot.id} bot={bot} lab />
               ))}
             </div>
           </section>

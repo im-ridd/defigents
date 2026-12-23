@@ -109,6 +109,11 @@ tocco e la passkey (un mandato nuovo, stessi parametri, prezzo di riferimento ag
   Da `paper` in poi la tabella tiene la definizione provata: se quella nel repository cambia, la versione non si avvia e
   non avanza, così i risultati mostrati sono sempre della strategia che gira. Lo stato vale all'avvio di un bot: il signer
   non lo conosce, e un bot già avviato resta nel suo mandato.
+- **Nota 4-9 (2026-12-23):** gli utenti vedono i risultati **salvati** dall'operatore, non quelli del momento: le curve
+  giornaliere di backtest, paper e live (al massimo 120 punti) stanno in `strategy_versions.results`. Quelle di paper e
+  live vengono dai bot dell'operatore e per questo escono solo come quote del budget: l'API non manda importi, budget né
+  wallet. Accanto a ogni risultato c'è l'avviso che il passato non garantisce il futuro. Il tetto della piattaforma per
+  ordine resta un rifiuto del motore: il modulo di avvio avvisa prima, non cambia la dimensione.
 
 ### Fasi di mercato (direzione dell'utente, 2026-12-17)
 - Ogni strategia **dichiara le fasi per cui è pensata** (ribasso, laterale, rialzo; più avanti anche "minimo" e

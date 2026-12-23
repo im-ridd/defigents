@@ -12,7 +12,7 @@ import type {
 import { useCallback, useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Badge, Button, cn, Field, ShowMore, Toggle } from '@/components/ui.tsx';
-import { formatAmount, formatPrice, formatTime, formatUsd } from '@/lib/format.ts';
+import { formatAmount, formatPrice, formatDay, formatUsd } from '@/lib/format.ts';
 import { originLabel } from '@/lib/emergency.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import {
@@ -559,7 +559,7 @@ function OrderRow({
   const timing = latencyText(carrier ?? order);
   const timingNote = isManaged(order) ? `last stop: ${timing}` : timing;
   const notes = [
-    formatTime(order.createdAt),
+    formatDay(order.createdAt, true),
     origin ?? '',
     order.reason && !live ? order.reason : '',
     timing === '' ? '' : timingNote,

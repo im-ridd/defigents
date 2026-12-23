@@ -2,18 +2,16 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useState, type JSX } from 'react';
-import { Sheet } from '@/components/sheet.tsx';
 import { KeptSection, SwipeSections, useVisited } from '@/components/swipe-sections.tsx';
 import { Alert, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { startChoice, type StartChoice } from '@/lib/strategies.ts';
+import { startChoice, strategyKey, type StartChoice } from '@/lib/strategies.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { BacktestsPanel } from './backtests.tsx';
 import { BotList } from './bot-list.tsx';
-import { strategyKey } from './select.tsx';
-import { StartForm } from './start-form.tsx';
+import { StartSheet } from './start-form.tsx';
 import { Strategies } from './strategies.tsx';
 
 const POLL_MS = 30_000;
@@ -35,13 +33,13 @@ function showTab(tab: Tab): void {
  * The Bot lab: the platform's own bots under test (ADR 0044), the strategies they run and the
  * backtests behind them. In paper the engine follows the real candles and fills the orders in
  * simulated books at the live price, with the backtest's costs; live it trades the wallet on
- * Hyperliquid within its mandate. The users' bots come in 4-9.
+ * Hyperliquid within its mandate. Users start theirs from the Bots tab of Agents (4-9).
  */
 export function BotLab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
   const fetcher = useCallback(() => api.bots(tenantId), [tenantId]);
   const { data, error, reload } = useApiData(fetcher, cacheKey('bots', tenantId));
   usePoll(reload, POLL_MS, true);
-  // The tab lives in the address (`/agents/bots?tab=backtests`), as in the other sections.
+  // The tab lives in the address (`/agents/lab?tab=backtests`), as in the other sections.
   const params = useSearchParams();
   const [tab, setChosen] = useState<Tab>(TABS.find((t) => t.value === params.get('tab'))?.value ?? 'bots');
   const setTab = useCallback((next: Tab) => {
@@ -94,20 +92,19 @@ export function BotLab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Elemen
           <BacktestsPanel />
         </KeptSection>
       </SwipeSections>
-      <Sheet open={starting !== null && data !== undefined} onClose={close} title="New bot">
-        {data ? (
-          <StartForm
-            tenantId={tenantId}
-            data={data}
-            choice={starting?.choice}
-            onChanged={changed}
-            onStarted={() => {
-              close();
-              setTab('bots');
-            }}
-          />
-        ) : null}
-      </Sheet>
+      <StartSheet
+        open={starting !== null}
+        onClose={close}
+        tenantId={tenantId}
+        data={data}
+        choice={starting?.choice}
+        lab
+        onChanged={changed}
+        onStarted={() => {
+          close();
+          setTab('bots');
+        }}
+      />
     </Page>
   );
 }

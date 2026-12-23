@@ -1,15 +1,13 @@
-import type { BotPlannedEntry, BotPositionView, BotTradeView, BotView } from '@defigents/api-contract';
+import type { BotMode, BotPlannedEntry, BotPositionView, BotTradeView, BotView } from '@defigents/api-contract';
 import type { ChartLevel } from './price-chart.ts';
 
-/** What the Bot lab shows of its bots: totals, the prices they wait for, the lines and marks of their chart. */
+/** What the pages show of the bots: totals, the prices they wait for, the lines and marks of their chart. */
 
 export interface BotTotals {
   readonly bots: number;
   readonly holding: number;
   /** Closed positions. */
   readonly trades: number;
-  /** In USDC; display only. */
-  readonly result: number;
 }
 
 export function botTotals(bots: readonly BotView[]): BotTotals {
@@ -17,8 +15,72 @@ export function botTotals(bots: readonly BotView[]): BotTotals {
     bots: bots.length,
     holding: bots.filter((b) => b.position !== null).length,
     trades: bots.reduce((sum, b) => sum + b.trades, 0),
-    result: bots.reduce((sum, b) => sum + Number(b.result ?? 0), 0),
   };
+}
+
+export interface ModeTotals {
+  /** Those not stopped. */
+  readonly active: number;
+  /** All of them, the stopped ones included. */
+  readonly bots: number;
+  /** In USDC, since midnight UTC and since each bot started; display only. */
+  readonly today: number;
+  readonly total: number;
+}
+
+/** The bots of one mode together: real and simulated money are never added up. */
+export function modeTotals(bots: readonly BotView[], mode: BotMode): ModeTotals {
+  const own = bots.filter((b) => b.mode === mode);
+  return {
+    active: own.filter((b) => b.status !== 'stopped').length,
+    bots: own.length,
+    today: own.reduce((sum, b) => sum + Number(b.today ?? 0), 0),
+    total: own.reduce((sum, b) => sum + Number(b.result ?? 0), 0),
+  };
+}
+
+/** Before the end the user is told to renew the mandate this long, as the engine's alerts do. */
+const RENEW_MS = 7 * 86_400_000;
+
+/** Whether a live bot's mandate asks for a renewal: it is gone, or it ends within a week. */
+export function mandateDue(bot: BotView, now: number = Date.now()): 'missing' | 'ending' | null {
+  if (bot.mode !== 'live' || bot.status === 'stopped') return null;
+  if (bot.mandate === null) return 'missing';
+  const left = Date.parse(bot.mandate.expiresAt) - now;
+  if (left <= 0) return 'missing';
+  return left <= RENEW_MS ? 'ending' : null;
+}
+
+export interface EventLook {
+  readonly label: string;
+  readonly tone: 'good' | 'warn' | 'bad' | 'neutral';
+}
+
+const EVENTS: Readonly<Record<string, EventLook>> = {
+  started: { label: 'Started', tone: 'good' },
+  stopped: { label: 'Stopped', tone: 'neutral' },
+  paused: { label: 'Paused', tone: 'warn' },
+  resumed: { label: 'Resumed', tone: 'good' },
+  renewed: { label: 'Mandate renewed', tone: 'good' },
+  placed: { label: 'Order sent', tone: 'neutral' },
+  opened: { label: 'Opened', tone: 'good' },
+  closed: { label: 'Closed', tone: 'neutral' },
+  blocked: { label: 'Entry held back', tone: 'warn' },
+  refused: { label: 'Entry refused', tone: 'warn' },
+  unfilled: { label: 'Order not filled', tone: 'warn' },
+  missed: { label: 'Candle missed', tone: 'warn' },
+  error: { label: 'Problem', tone: 'bad' },
+  retired: { label: 'Version retired', tone: 'warn' },
+};
+
+/** What a line of a bot's log is about. */
+export function eventLook(kind: string): EventLook {
+  return EVENTS[kind] ?? { label: kind, tone: 'neutral' };
+}
+
+/** A bot's page; `lab` when it is opened from the Bot lab, where its way back leads. */
+export function botHref(id: string, lab: boolean): string {
+  return `/agents/bot?id=${id}${lab ? '&from=lab' : ''}`;
 }
 
 export interface StrategyBots {

@@ -4,77 +4,50 @@ import type { BotView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { Alert, Button } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { errorMessage, withReauth } from '@/lib/passkeys.ts';
+import { mandateDue } from '@/lib/bots.ts';
+import { formatDate } from '@/lib/format.ts';
+import { withReauth } from '@/lib/passkeys.ts';
+import { StopSheet } from './stop-sheet.tsx';
+import { useAction } from './use-action.ts';
 
-/** Asks how a live bot stops: its position closed at the market, or left with its exits. */
-export function stopChoice(bot: BotView): { closePosition: boolean } | null {
-  if (bot.mode === 'paper') {
-    return globalThis.confirm('Stop this bot for good? A paper position closes at the market price.')
-      ? { closePosition: true }
-      : null;
-  }
-  if (!globalThis.confirm('Stop this live bot for good? Its mandate is revoked.')) return null;
-  return {
-    closePosition: globalThis.confirm(
-      'Close its position at the market now? OK closes it; Cancel leaves it open with its exits.',
-    ),
-  };
-}
+type Props = Readonly<{ tenantId: string; bot: BotView; onChanged: () => void }>;
 
 /** Pause, resume, renew the mandate, stop: what the bot's page can do with it. */
-export function BotActions({
-  tenantId,
-  bot,
-  onChanged,
-}: Readonly<{ tenantId: string; bot: BotView; onChanged: () => void }>): JSX.Element | null {
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-  const act = (action: () => Promise<unknown>): void => {
-    setBusy(true);
-    setFailure(null);
-    action()
-      .then(onChanged)
-      .catch((reason: unknown) => {
-        setFailure(errorMessage(reason));
-      })
-      .finally(() => {
-        setBusy(false);
-      });
-  };
+export function BotActions({ tenantId, bot, onChanged }: Props): JSX.Element | null {
+  const { busy, failure, act } = useAction(onChanged);
+  const [stopping, setStopping] = useState(false);
   if (bot.status === 'stopped') return null;
   const live = bot.mode === 'live';
-  const small = 'px-3 py-1.5 text-xs';
-  const resume = () => api.resumeBot(tenantId, bot.id);
+  const toggle = (): void => {
+    const resume = () => api.resumeBot(tenantId, bot.id);
+    if (bot.status === 'running') act(() => api.pauseBot(tenantId, bot.id));
+    else act(live ? () => withReauth(resume) : resume);
+  };
+  const stop = async (closePosition: boolean): Promise<void> => {
+    await api.stopBot(tenantId, bot.id, closePosition);
+    setStopping(false);
+    onChanged();
+  };
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        {bot.status === 'running' ? (
+      <div className="grid grid-cols-2 gap-2 sm:flex">
+        <Button variant="secondary" busy={busy} onClick={toggle}>
+          {bot.status === 'running' ? 'Pause' : 'Resume'}
+        </Button>
+        <Button
+          variant="danger"
+          disabled={busy}
+          onClick={() => {
+            setStopping(true);
+          }}
+        >
+          Stop
+        </Button>
+        {/* Near its end the notice above asks for it. */}
+        {live && mandateDue(bot) === null ? (
           <Button
-            variant="secondary"
-            className={small}
-            busy={busy}
-            onClick={() => {
-              act(() => api.pauseBot(tenantId, bot.id));
-            }}
-          >
-            Pause
-          </Button>
-        ) : (
-          <Button
-            variant="secondary"
-            className={small}
-            busy={busy}
-            onClick={() => {
-              act(live ? () => withReauth(resume) : resume);
-            }}
-          >
-            Resume
-          </Button>
-        )}
-        {live ? (
-          <Button
-            variant="secondary"
-            className={small}
+            variant="ghost"
+            className="col-span-2"
             busy={busy}
             onClick={() => {
               act(() => withReauth(() => api.renewBot(tenantId, bot.id)));
@@ -83,19 +56,51 @@ export function BotActions({
             Renew mandate
           </Button>
         ) : null}
+      </div>
+      {failure === null ? null : <Alert tone="error">{failure}</Alert>}
+      {stopping ? (
+        <StopSheet
+          bot={bot}
+          onClose={() => {
+            setStopping(false);
+          }}
+          onStop={stop}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** A live bot's mandate that ended, or ends within a week: without one it opens nothing. */
+export function MandateNotice({
+  tenantId,
+  bot,
+  canManage,
+  onChanged,
+}: Props & Readonly<{ canManage: boolean }>): JSX.Element | null {
+  const { busy, failure, act } = useAction(onChanged);
+  const due = mandateDue(bot);
+  if (due === null) return null;
+  const text =
+    due === 'missing' || bot.mandate === null
+      ? 'It has no mandate in force: it opens no position until you renew it.'
+      : `The mandate ends ${formatDate(bot.mandate.expiresAt)}. Renew it, or the bot stops opening positions.`;
+  return (
+    <Alert tone="warning">
+      <p>{text}</p>
+      {canManage ? (
         <Button
-          variant="danger"
-          className={small}
+          variant="secondary"
+          className="mt-3 w-full sm:w-auto"
           busy={busy}
           onClick={() => {
-            const choice = stopChoice(bot);
-            if (choice !== null) act(() => api.stopBot(tenantId, bot.id, choice.closePosition));
+            act(() => withReauth(() => api.renewBot(tenantId, bot.id)));
           }}
         >
-          Stop
+          Renew with passkey
         </Button>
-      </div>
-      {failure ? <Alert tone="error">{failure}</Alert> : null}
-    </div>
+      ) : null}
+      {failure === null ? null : <p className="mt-2 text-red-200">{failure}</p>}
+    </Alert>
   );
 }

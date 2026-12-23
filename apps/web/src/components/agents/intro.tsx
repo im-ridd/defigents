@@ -13,7 +13,7 @@ const FEATURES = [
   },
   {
     title: 'Bots that act for you',
-    text: 'Coming next: curated strategies run on these wallets, within the limits you set.',
+    text: 'Curated strategies run on these wallets, within the limits you set.',
   },
   {
     title: 'Always yours to take back',
