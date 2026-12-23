@@ -26,7 +26,7 @@ export interface NewTransfer {
 }
 
 /**
- * The operations of managed wallets (Agents 2, the Log tab), through `withTenant`. A transfer holds
+ * The operations of managed wallets (Agents 2, "Latest movements"), through `withTenant`. A transfer holds
  * its wallet while `preparing`; its hash is stored before it is broadcast, so an interrupted request
  * can still be followed. The database lets this role change states only, never what was asked.
  */

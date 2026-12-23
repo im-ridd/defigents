@@ -2,13 +2,12 @@
 
 import type { AlertCategoryName, TelegramLinkResponse, TelegramResponse } from '@defigents/api-contract';
 import { useEffect, useState, type JSX } from 'react';
-import { Badge, Button, Card } from '@/components/ui.tsx';
+import { Alert, Badge, Button, Card } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDateTime } from '@/lib/format.ts';
-import { withReauth } from '@/lib/passkeys.ts';
+import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { useApiData } from '@/lib/use-api-data.ts';
-
-type Act = (key: string, action: () => Promise<unknown>) => void;
+import type { Act } from '@/lib/use-keyed-action.ts';
 
 /** While a link waits for Start in Telegram, the page asks this often whether the chat is linked. */
 const LINK_POLL_MS = 3000;
@@ -125,13 +124,15 @@ export function TelegramAlertsCard({
   operator,
   busy,
   act,
-}: Readonly<{ operator: boolean; busy: string | null; act: Act }>): JSX.Element | null {
-  const { data, reload } = useApiData(api.telegram);
+}: Readonly<{ operator: boolean; busy: string | null; act: Act }>): JSX.Element {
+  const { data, error, reload } = useApiData(api.telegram);
   const [pending, setPending] = useState<TelegramLinkResponse | null>(null);
   const linked = data?.link !== null && data?.link !== undefined;
   useLinkPolling(pending, linked, reload);
 
-  if (!data?.available) return null;
+  if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
+  if (data === undefined) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!data.available) return <Alert tone="info">Telegram alerts are not enabled on this server yet.</Alert>;
 
   const connect = (): void => {
     act('telegram:link', async () => {
@@ -161,7 +162,7 @@ export function TelegramAlertsCard({
 
   return (
     <Card
-      title="Telegram alerts"
+      title="Your chat"
       description={PRIVACY_NOTE}
       actions={
         data.link === null && pending === null ? (

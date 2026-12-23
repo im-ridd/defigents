@@ -253,9 +253,7 @@ function DestinationList({
           <span className="text-xs text-zinc-500">{count === '1' ? '1 destination' : `${count} destinations`} ▾</span>
         </button>
       ) : null}
-      <p className="text-xs text-zinc-500">
-        Your other managed wallets and the ready addresses of the book in Security.
-      </p>
+      <p className="text-xs text-zinc-500">Your other managed wallets and the withdrawal addresses that are ready.</p>
     </fieldset>
   );
 }
@@ -553,8 +551,8 @@ function SendForm({
       />
       {book && destinations.length === 0 ? (
         <Alert tone="info">
-          No destination yet on this network: add an address in Security (ready 24 hours later) or create another
-          managed wallet.
+          No destination yet on this network: add a withdrawal address in Wallets (ready 24 hours later) or create
+          another managed wallet.
         </Alert>
       ) : (
         <DestinationList

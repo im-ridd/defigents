@@ -6,7 +6,7 @@ import { requireSession } from '../http/session.ts';
 
 const ok = z.object({ ok: z.literal(true) });
 
-/** The user's Telegram chat for alerts (ADR 0043), on the Security page. */
+/** The user's Telegram chat for alerts (ADR 0043), on the Telegram alerts page. */
 export function telegramRoutes(telegram: TelegramService): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get('/security/telegram', { schema: { tags: ['security'], response: { 200: telegramResponse } } }, (request) =>

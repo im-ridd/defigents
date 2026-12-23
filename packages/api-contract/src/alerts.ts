@@ -7,7 +7,7 @@ export type AlertCategoryName = z.infer<typeof alertCategory>;
 
 /** The user's Telegram chat, if linked, and whether the platform has a bot at all. */
 export const telegramResponse = z.object({
-  /** False when the platform has no bot: the page hides the card. */
+  /** False when the platform has no bot: the page says so. */
   available: z.boolean(),
   link: z
     .object({

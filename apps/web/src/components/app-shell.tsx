@@ -16,9 +16,9 @@ import { WalletSwitcher } from './wallet-switcher.tsx';
 
 /** Account and settings pages: secondary, so they live in the account menu. */
 const ACCOUNT_LINKS = [
-  { href: '/wallets', label: 'Manage wallets' },
+  { href: '/wallets', label: 'Wallets and exchanges' },
+  { href: '/alerts', label: 'Telegram alerts' },
   { href: '/security', label: 'Security' },
-  { href: '/audit', label: 'Activity log' },
 ] as const;
 
 const INVITE_LINK = { href: '/invites', label: 'Invite people' } as const;

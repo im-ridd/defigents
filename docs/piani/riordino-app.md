@@ -1,6 +1,6 @@
 # Riordino dell'app — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-23. Passi 1 e 2 sviluppati lo stesso giorno.
+- **Stato:** confermato dall'utente il 2026-12-23. Passi 1, 2 e 3 sviluppati lo stesso giorno.
 - **Perché:** molte funzioni sono arrivate insieme (Agents, bot, wallet gestiti, prove di funding) e l'app mescola ciò che
   usa fondi veri con ciò che è ancora in prova.
 - **Regola:** i soldi veri stanno in **Overview, Wallets e Bots**; tutto ciò che è in prova sta nel **Lab**.
@@ -21,8 +21,12 @@
      dell'account.
    - I bot in prova dell'operatore (in paper, su strategie non pubblicate) si vedono nel Lab e sul loro wallet, non in Bots.
      L'anteprima del catalogo di prima si apre dalla pagina di ogni strategia nel Lab ("See its page as users would").
-3. **Menu dell'account.** Il registro delle attività entra in Security; gli avvisi Telegram hanno una voce propria; i wallet
-   in sola lettura si distinguono da quelli gestiti.
+3. **Menu dell'account.** ✅ Sviluppato il 2026-12-23.
+   - Il registro delle attività sta in fondo a **Security**, chiuso: si legge (e la sua catena si verifica) solo quando si
+     apre. `/audit` porta a Security.
+   - Gli avvisi Telegram hanno una pagina propria, `/alerts`.
+   - "Manage wallets" si chiama **Wallets and exchanges**: in alto ciò che l'app segue in sola lettura, in un riquadro a
+     parte i wallet gestiti da Agents. La stessa distinzione c'è nel selettore in alto.
 4. **Resto dell'app.** Solo ritocchi, per esempio meno schede in Earn; prima si mostrano le schermate all'utente.
 
 ## Quando una prova si può giudicare

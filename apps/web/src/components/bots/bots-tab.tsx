@@ -209,6 +209,10 @@ export function BotsTab({
         data={bots.data}
         choice={starting ?? undefined}
         lab={false}
+        onWallets={() => {
+          setStarting(null);
+          onWallets();
+        }}
         onChanged={() => {
           bots.reload().catch(() => undefined);
         }}

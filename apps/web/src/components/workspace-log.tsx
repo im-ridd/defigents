@@ -2,7 +2,7 @@
 
 import type { AuditEntry, AuditResponse } from '@defigents/api-contract';
 import { useCallback, useState, type JSX } from 'react';
-import { Alert, Badge, Button, Card, Page } from '@/components/ui.tsx';
+import { Alert, Badge, Button } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { eventLabel, formatDateTime } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -47,7 +47,8 @@ function AuditTable({ entries }: Readonly<{ entries: AuditEntry[] }>): JSX.Eleme
   );
 }
 
-export default function AuditPage(): JSX.Element {
+/** The permanent log of the workspace (audit log), read when its fold in Security is opened. */
+export function WorkspaceLog(): JSX.Element {
   const { tenant } = useSession();
   const tenantId = tenant?.id;
   const fetchFirstPage = useCallback(() => (tenantId ? api.audit(tenantId) : Promise.resolve(undefined)), [tenantId]);
@@ -80,21 +81,16 @@ export default function AuditPage(): JSX.Element {
 
   const shownError = error === undefined ? olderError : errorMessage(error);
   return (
-    <Page
-      title="Activity log"
-      width="wide"
-      description="Every important action in the workspace is recorded permanently. Each entry contains the hash of the previous one: any change or deletion would be flagged here."
-      actions={data ? <ChainBadge chain={data.chain} /> : null}
-    >
+    <div className="space-y-4">
+      {data ? <ChainBadge chain={data.chain} /> : null}
       {shownError ? <Alert tone="error">{shownError}</Alert> : null}
-      <Card>
-        <AuditTable entries={entries} />
-        {more ? (
-          <Button variant="secondary" className="mt-4" busy={loading} onClick={loadOlder}>
-            Load older entries
-          </Button>
-        ) : null}
-      </Card>
-    </Page>
+      {data === undefined && shownError === null ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+      {entries.length > 0 ? <AuditTable entries={entries} /> : null}
+      {more ? (
+        <Button variant="secondary" busy={loading} onClick={loadOlder}>
+          Load older entries
+        </Button>
+      ) : null}
+    </div>
   );
 }

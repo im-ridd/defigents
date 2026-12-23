@@ -67,6 +67,10 @@ function Row({
   );
 }
 
+function GroupLabel({ children }: Readonly<{ children: string }>): JSX.Element {
+  return <p className="px-3 pt-3 pb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase">{children}</p>;
+}
+
 function walletDetail(wallet: WalletSummary): string {
   // Entries by hand and exchange accounts have no address worth showing.
   if (wallet.family === 'manual' || wallet.family === 'cex') return familyLabel(wallet.family, wallet.address);
@@ -152,12 +156,11 @@ export function WalletSwitcher(): JSX.Element | null {
           />
           <div className="my-1 border-t border-zinc-800" />
           <div className="sm:max-h-80 sm:overflow-y-auto">
+            {ofAgents.length > 0 ? <GroupLabel>Followed · read-only</GroupLabel> : null}
             {own.map((wallet) => row(wallet, close))}
             {ofAgents.length > 0 ? (
               <>
-                <p className="px-3 pt-3 pb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase">
-                  Agents · not in the total
-                </p>
+                <GroupLabel>Managed in Agents · not in the total</GroupLabel>
                 {ofAgents.map((wallet) => row(wallet, close))}
               </>
             ) : null}

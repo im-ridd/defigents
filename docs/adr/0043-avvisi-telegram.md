@@ -18,7 +18,7 @@ Il brief sceglie Telegram, con una regola: da Telegram si legge e si riduce il r
 - **Un bot della piattaforma.** Lo crea l'operatore con BotFather. Il token sta solo nel `.env` del VPS e lo usa
   solo il worker; l'API conosce solo il nome del bot, per costruire il link.
 - **Collegamento di una chat a un utente** (non a un workspace: un utente può averne più d'uno):
-  - nella pagina Security l'utente chiede un codice monouso, valido 10 minuti;
+  - nella pagina Telegram alerts (fino al 2026-12-23 in Security) l'utente chiede un codice monouso, valido 10 minuti;
   - l'app apre `t.me/<bot>?start=<codice>`; il bot riceve `/start <codice>` e lega la chat all'utente;
   - nel database c'è solo l'hash del codice; un codice usato o scaduto non serve più;
   - solo chat private; una chat è legata a un solo utente, un utente a una sola chat;

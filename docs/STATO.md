@@ -33,7 +33,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   rifiuta la chiave che può prelevare e avvisa se può fare trading. Le coin degli exchange prendono nome e logo da
   CoinGecko e si uniscono alle stesse coin dei wallet.
 - **Saldi inseriti a mano** (Monero; [ADR 0022](adr/0022-saldi-manuali.md)): quantità e giorno di acquisto in
-  "Manage wallets"; formano il wallet "Manual entries" e il valore nel tempo li conta da quel giorno.
+  "Wallets and exchanges"; formano il wallet "Manual entries" e il valore nel tempo li conta da quel giorno.
 - **Aggiornamento manuale** (freccia nell'intestazione, 2026-12-03): chiede subito al worker saldi, prezzi e nuove
   transazioni del workspace (o del wallet scelto), poi la pagina ricarica i dati dopo 15 e 45 secondi. Al massimo
   una richiesta al minuto per workspace. Restano ai loro tempi le letture pesanti o a quota: rendimenti dei pool,
@@ -59,7 +59,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   `managed_wallet_id`: il worker lo legge come gli altri (saldi, storico, posizioni). Le letture dell'API prendono
   `group=portfolio|agents` oltre a `walletId`: la home e le altre viste contano solo i wallet che non sono di Agents.
   In Agents: valore totale con la variazione di 24 ore, valore per wallet, link al portafoglio di
-  ogni rete; nel selettore e in "Manage wallets" un gruppo a parte, in sola lettura (si rinominano ed eliminano da
+  ogni rete; nel selettore e in "Wallets and exchanges" un gruppo a parte, in sola lettura (si rinominano ed eliminano da
   Agents). Il riquadro Agents della home è stato tolto il 2026-12-17.
 - Un indirizzo già seguito in sola lettura, importato in Agents, passa al wallet gestito con lo storico e il suo nome;
   eliminato il wallet gestito, i suoi indirizzi tornano wallet in sola lettura della home, con lo storico.
@@ -87,7 +87,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
     destinatari; chiudere, cancellare e ridurre passano sempre, anche in pausa.
   - **Motore** (`apps/engine`): un lease per wallet, riconciliazione con Hyperliquid, pausa e avviso se qualcun
     altro opera sul conto, riavvii senza ordini doppi.
-  - **Avvisi su Telegram** ([ADR 0043](adr/0043-avvisi-telegram.md)): collegamento dalla pagina Security, invii,
+  - **Avvisi su Telegram** ([ADR 0043](adr/0043-avvisi-telegram.md)): collegamento dalla pagina Telegram alerts, invii,
     ordini, pause, signer bloccato, job che falliscono, quote dei fornitori; comandi `/status` e `/pause`.
   - Provati dall'utente in produzione con pochi dollari: perp con stop, take profit, trailing e Flatten, deposito,
     uno swap immediato su EVM. Da provare: limit e stop loss su uno swap, prelievo da Hyperliquid, swap su Solana.
@@ -110,8 +110,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   simulati, e gli scambi veri dicono quanti si eseguirebbero (pagina **Funding with limit orders** del Lab).
 
 - **Riordino dell'app** ([piano](piani/riordino-app.md), confermato il 2026-12-23): i soldi veri stanno in Overview, Wallets e
-  Bots, le prove nel Lab. Fatti i passi 1 (Lab) e 2 (schede di Agents: gli indirizzi di prelievo stanno in Wallets, i bot
-  si vedono anche sulla pagina del loro wallet); restano il menu dell'account e i ritocchi al resto.
+  Bots, le prove nel Lab. Fatti i passi 1 (Lab), 2 (schede di Agents: gli indirizzi di prelievo stanno in Wallets, i bot
+  si vedono anche sulla pagina del loro wallet) e 3 (menu dell'account: registro in Security, Telegram a parte); restano i ritocchi al resto.
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,

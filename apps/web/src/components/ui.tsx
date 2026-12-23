@@ -1,4 +1,6 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, JSX, ReactNode } from 'react';
+'use client';
+
+import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type JSX, type ReactNode } from 'react';
 
 /** Small set of UI primitives (shadcn/ui style, no extra dependencies). */
 
@@ -244,14 +246,20 @@ export function SectionTitle({
   );
 }
 
-/** A card folded to its title until it is opened: the details most visits do not need. */
+/** A card folded to its title: the details most visits do not need, mounted (and read) once it is opened. */
 export function Fold({
   title,
   hint,
   children,
 }: Readonly<{ title: string; hint?: ReactNode; children: ReactNode }>): JSX.Element {
+  const [opened, setOpened] = useState(false);
   return (
-    <details className="group rounded-2xl border border-zinc-800 bg-zinc-900/60">
+    <details
+      className="group rounded-2xl border border-zinc-800 bg-zinc-900/60"
+      onToggle={(event) => {
+        if (event.currentTarget.open) setOpened(true);
+      }}
+    >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:px-6 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
           <span className="block text-base font-semibold text-zinc-100">{title}</span>
@@ -261,7 +269,7 @@ export function Fold({
           ›
         </span>
       </summary>
-      <div className="space-y-4 px-4 pb-4 sm:px-6 sm:pb-6">{children}</div>
+      {opened ? <div className="space-y-4 px-4 pb-4 sm:px-6 sm:pb-6">{children}</div> : null}
     </details>
   );
 }

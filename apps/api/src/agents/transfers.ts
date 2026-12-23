@@ -120,7 +120,7 @@ function ready(result: PrepareTransferResult): Extract<PrepareTransferResult, { 
 /**
  * Transfers of managed wallets (Agents 2, ADR 0039). The API checks and orchestrates; the worker
  * builds, simulates and broadcasts; the signer checks again and signs. Sending asks for a fresh
- * passkey; a quote does not. Every transfer is recorded for the Log tab, refused ones too.
+ * passkey; a quote does not. Every transfer is recorded for "Latest movements", refused ones too.
  */
 export class TransferService {
   readonly #deps: TransferServiceDeps;

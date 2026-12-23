@@ -4,15 +4,17 @@ import type { DeviceLinkResponse, SecurityResponse } from '@defigents/api-contra
 import { useState, type JSX, type SubmitEvent } from 'react';
 import { QrCode } from '@/components/qr-code.tsx';
 import { RecoveryCodesPanel } from '@/components/recovery-codes.tsx';
-import { TelegramAlertsCard } from '@/components/telegram-alerts.tsx';
-import { Alert, Badge, Button, Card, Field, Page } from '@/components/ui.tsx';
+import { Alert, Badge, Button, Card, Field, Fold, Page, ShowMore } from '@/components/ui.tsx';
+import { WorkspaceLog } from '@/components/workspace-log.tsx';
 import { api } from '@/lib/api.ts';
 import { describeDevice, eventLabel, formatDateTime, sessionMethodLabel } from '@/lib/format.ts';
 import { createPasskey, errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { useApiData } from '@/lib/use-api-data.ts';
+import { useKeyedAction, type Act } from '@/lib/use-keyed-action.ts';
 
-type Act = (key: string, action: () => Promise<unknown>) => void;
+/** Of the account's latest events, those shown before asking for the others. */
+const LATEST = 5;
 
 function PasskeysCard({
   data,
@@ -234,10 +236,12 @@ function SessionsCard({
 }
 
 function ActivityCard({ events }: Readonly<{ events: SecurityResponse['events'] }>): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const shown = open ? events : events.slice(0, LATEST);
   return (
-    <Card title="Recent activity">
+    <Card title="Recent activity" description="Sign-ins and changes to how you sign in.">
       <ul className="space-y-2 text-sm">
-        {events.map((event, index) => (
+        {shown.map((event, index) => (
           <li key={`${event.createdAt}-${String(index)}`} className="flex flex-wrap justify-between gap-2">
             <span className="text-zinc-200">{eventLabel(event.type)}</span>
             <span className="text-zinc-500">
@@ -246,6 +250,13 @@ function ActivityCard({ events }: Readonly<{ events: SecurityResponse['events'] 
           </li>
         ))}
       </ul>
+      <ShowMore
+        hidden={events.length - shown.length}
+        open={open}
+        onToggle={() => {
+          setOpen(!open);
+        }}
+      />
     </Card>
   );
 }
@@ -253,22 +264,7 @@ function ActivityCard({ events }: Readonly<{ events: SecurityResponse['events'] 
 export default function SecurityPage(): JSX.Element {
   const { me, refresh: refreshSession } = useSession();
   const { data, error: loadError, reload } = useApiData(api.security);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-
-  /** Runs an action with a busy marker; shows errors at the top and reloads the page data afterwards. */
-  const act: Act = (key, action) => {
-    setBusy(key);
-    setError(null);
-    action()
-      .catch((failure: unknown) => {
-        setError(errorMessage(failure));
-      })
-      .finally(() => {
-        setBusy(null);
-        void Promise.all([reload(), refreshSession()]);
-      });
-  };
+  const { busy, error, act } = useKeyedAction(() => Promise.all([reload(), refreshSession()]));
 
   if (!data) {
     return loadError === undefined ? (
@@ -279,10 +275,7 @@ export default function SecurityPage(): JSX.Element {
   }
 
   return (
-    <Page
-      title="Security"
-      description="How you sign in: devices, passkeys, recovery codes and sessions. Alerts on Telegram."
-    >
+    <Page title="Security" description="How you sign in, and what happened in your account.">
       {me.session.method === 'recovery' ? (
         <Alert tone="warning">You signed in with a recovery code: add a new passkey now.</Alert>
       ) : null}
@@ -291,8 +284,13 @@ export default function SecurityPage(): JSX.Element {
       <PasskeysCard data={data} busy={busy} act={act} />
       <RecoveryCard remaining={data.recoveryCodesRemaining} busy={busy} act={act} />
       <SessionsCard data={data} busy={busy} act={act} />
-      <TelegramAlertsCard operator={me.operator} busy={busy} act={act} />
       <ActivityCard events={data.events} />
+      <Fold
+        title="Workspace log"
+        hint="Every important action, recorded for good: each entry seals the one before, so any change would show."
+      >
+        <WorkspaceLog />
+      </Fold>
     </Page>
   );
 }

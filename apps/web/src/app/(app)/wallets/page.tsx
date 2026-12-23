@@ -298,13 +298,7 @@ function WalletRow({
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <span className="text-sm tabular-nums text-zinc-300">{valueUsd === undefined ? '' : format(valueUsd)}</span>
-          {/* A wallet of Agents follows its managed wallet: renamed or deleted there. */}
-          {wallet.managedWalletId === null ? null : (
-            <Link href="/agents?tab=wallets" className="text-xs text-emerald-400 hover:underline">
-              In Agents
-            </Link>
-          )}
-          {canEdit && wallet.managedWalletId === null ? (
+          {canEdit ? (
             <button
               type="button"
               className="text-xs text-zinc-500 hover:text-zinc-200"
@@ -441,6 +435,49 @@ const sumUsd = (values: readonly (string | undefined)[]): string | null => {
   return known.length === 0 ? null : String(known.reduce((t, v) => t + Number(v), 0));
 };
 
+/** The wallets the platform holds the keys of: only listed here, everything about them is in Agents. */
+function ManagedCard({
+  tenantId,
+  wallets,
+  values,
+  format,
+  onChanged,
+}: Readonly<{
+  tenantId: string;
+  wallets: readonly WalletSummary[];
+  values: ReadonlyMap<string, string>;
+  format: (usd: string) => string;
+  onChanged: () => Promise<void>;
+}>): JSX.Element {
+  const total = sumUsd(wallets.map((w) => values.get(w.id)));
+  const sum = total === null ? '' : `: ${format(total)}`;
+  return (
+    <Card
+      title="Managed wallets"
+      description={`The platform holds their keys and can move their funds. Not in the total above${sum}.`}
+      actions={
+        <Link href="/agents?tab=wallets" className="text-sm text-emerald-400 hover:underline">
+          Open Agents
+        </Link>
+      }
+    >
+      <ul className="divide-y divide-zinc-800/60">
+        {wallets.map((wallet) => (
+          <WalletRow
+            key={wallet.id}
+            wallet={wallet}
+            valueUsd={values.get(wallet.id)}
+            format={format}
+            tenantId={tenantId}
+            canEdit={false}
+            onChanged={onChanged}
+          />
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 export default function WalletsPage(): JSX.Element {
   const { tenant } = useSession();
   const tenantId = tenant?.id;
@@ -499,8 +536,8 @@ export default function WalletsPage(): JSX.Element {
 
   return (
     <Page
-      title="Manage wallets"
-      description="One EVM address covers every EVM network: the app finds the ones where it is active. Addresses stay private to your workspace. To see one wallet on its own, pick it from the selector at the top right."
+      title="Wallets and exchanges"
+      description="Read-only: the app sees what they hold and cannot move it. One EVM address covers every EVM network: the app finds the ones where it is active. Addresses stay private to your workspace. To see one wallet on its own, pick it from the selector at the top right."
     >
       {error ? <Alert tone="error">{errorMessage(error)}</Alert> : null}
       {tenantId && canEdit ? (
@@ -513,7 +550,7 @@ export default function WalletsPage(): JSX.Element {
         />
       ) : null}
       <Card
-        title="Your wallets"
+        title="Followed wallets"
         description={`${plural(all.length, 'wallet')} · total ${money.format(portfolio.data?.totalUsd ?? null)}`}
       >
         {many ? (
@@ -554,27 +591,6 @@ export default function WalletsPage(): JSX.Element {
               </ul>
             </Group>
           ))}
-          {tenantId && ofAgents.length > 0 ? (
-            <Group
-              title="Agents · not in the total"
-              count={ofAgents.length}
-              total={formatTotal(sumUsd(ofAgents.map((w) => values.get(w.id))))}
-            >
-              <ul className="divide-y divide-zinc-800/60">
-                {ofAgents.map((wallet) => (
-                  <WalletRow
-                    key={wallet.id}
-                    wallet={wallet}
-                    valueUsd={values.get(wallet.id)}
-                    format={money.format}
-                    tenantId={tenantId}
-                    canEdit={false}
-                    onChanged={reload}
-                  />
-                ))}
-              </ul>
-            </Group>
-          ) : null}
           {tenantId && accounts.length > 0 ? (
             <Group
               title="Exchanges"
@@ -604,6 +620,9 @@ export default function WalletsPage(): JSX.Element {
           ) : null}
         </div>
       </Card>
+      {tenantId && ofAgents.length > 0 ? (
+        <ManagedCard tenantId={tenantId} wallets={ofAgents} values={values} format={money.format} onChanged={reload} />
+      ) : null}
     </Page>
   );
 }

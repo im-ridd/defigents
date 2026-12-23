@@ -88,6 +88,7 @@ function WalletChoice({
   value,
   mode,
   budget,
+  onWallets,
   onChange,
 }: Readonly<{
   tenantId: string;
@@ -95,13 +96,14 @@ function WalletChoice({
   value: string;
   mode: BotMode;
   budget: string;
+  onWallets: (() => void) | undefined;
   onChange: (walletId: string) => void;
 }>): JSX.Element {
   if (wallets.length === 0) {
     return (
       <Alert tone="warning">
         {NO_ROOM[mode]}{' '}
-        <Link href="/agents?tab=wallets" className="font-medium underline">
+        <Link href="/agents?tab=wallets" onClick={() => onWallets?.()} className="font-medium underline">
           Go to wallets
         </Link>
       </Alert>
@@ -127,6 +129,8 @@ interface FormProps {
   readonly choice?: StartChoice | undefined;
   /** In the Lab: any strategy, and in paper every market at once. */
   readonly lab: boolean;
+  /** Opens the wallets where the form is already in Agents, whose address alone does not change the tab. */
+  readonly onWallets?: () => void;
   readonly onChanged: () => void;
   readonly onStarted: () => void;
 }
@@ -156,7 +160,7 @@ async function startBots(tenantId: string, strategy: BotStrategy, draft: StartDr
  * Starts a bot on a managed wallet: in paper with simulated money, live with the passkey, after what
  * it puts at stake. What the strategy does not allow is not offered.
  */
-function StartForm({ tenantId, data, choice, lab, onChanged, onStarted }: FormProps): JSX.Element {
+function StartForm({ tenantId, data, choice, lab, onWallets, onChanged, onStarted }: FormProps): JSX.Element {
   const { strategies, wallets, maxOrderNotional: maxOrder } = data;
   const [draft, setDraft] = useState<StartDraft | null>(() => {
     const first = strategyOf(strategies, choice?.strategy);
@@ -226,6 +230,7 @@ function StartForm({ tenantId, data, choice, lab, onChanged, onStarted }: FormPr
         value={walletId}
         mode={mode}
         budget={draft.budget}
+        onWallets={onWallets}
         onChange={(value) => {
           set({ walletId: value });
         }}
