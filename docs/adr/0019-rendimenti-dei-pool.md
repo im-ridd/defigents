@@ -18,8 +18,15 @@ medio, e più avanti i suggerimenti ("hai ETH: Lido 2,9%"). Zerion dà le posizi
   fornitore con `app.replace_yield_pools` (SECURITY DEFINER di `defigents_refdata`).
 - **APR delle posizioni:** una riga depositata o in staking prende l'APY del pool più grande dello stesso
   protocollo, sulla stessa rete, con lo stesso token; una posizione di liquidità quello del pool con tutti i suoi
-  token. L'APR della posizione è la media pesata sul valore. Il costo dei prestiti non è noto: sulle posizioni con
-  debito si vede l'APY del deposito.
+  token. L'APR della posizione è la media pesata sul valore.
+- **Costo dei prestiti (2026-12-23).** Una seconda chiamata gratuita allo stesso fornitore (`lendBorrow`, 826 KB)
+  dà il tasso di prestito degli stessi pool: si salva al netto dei premi pagati a chi prende in prestito
+  (`apy_borrow`). Una riga `borrowed` prende quello del pool più grande che presta quel token; il rendimento della
+  posizione diventa netto: interessi dei depositi meno costo dei prestiti, diviso depositi meno debiti (può essere
+  negativo). Se manca il tasso di un deposito o di un prestito, il rendimento non si mostra: senza il costo
+  sembrerebbe migliore del vero. Se la seconda chiamata fallisce restano i rendimenti, senza costi.
+  Limite: nei mercati a coppie (Morpho, Fluid, Sky, Jupiter Lend) il tasso è quello dell'altra coin della coppia,
+  quindi si lascia ignoto invece di attribuirlo al token sbagliato.
 - **Steem/Hive Power: APR base della chain (2026-12-02, richiesta dell'utente).** La posizione mostra solo quanto
   rende il Power da solo, senza curation né deleghe: la quota dell'inflazione che ogni blocco versa al fondo di
   vesting (`vesting_reward_percent`) diviso il fondo. L'inflazione (9,78% meno 0,01% ogni 250.000 blocchi, minimo
@@ -52,4 +59,4 @@ medio, e più avanti i suggerimenti ("hai ETH: Lido 2,9%"). Zerion dà le posizi
 - La stessa tabella servirà ai suggerimenti di rendimento.
 
 ## Quando rivederla
-- Se DefiLlama limita o cambia l'API dei rendimenti, o se servono i tassi dei prestiti (endpoint `lendBorrow`).
+- Se DefiLlama limita o cambia l'API dei rendimenti, o se servono i costi dei prestiti nei mercati a coppie.

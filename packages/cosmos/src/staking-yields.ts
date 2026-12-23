@@ -77,6 +77,7 @@ export class CosmosStakingYields implements YieldPoolProvider {
       apy: apr,
       apyBase: apr,
       apyReward: null,
+      apyBorrow: null,
       stablecoin: false,
       ilRisk: false,
       poolMeta: null,

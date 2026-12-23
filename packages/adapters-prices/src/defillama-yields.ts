@@ -1,7 +1,9 @@
 import {
   assetId,
   compareDecimals,
+  decimal,
   decimalFromNumber,
+  subtractDecimals,
   type AssetId,
   type ChainId,
   type DecimalString,
@@ -16,6 +18,8 @@ import { z } from 'zod';
 import { llamaKey, readLlamaCoins, type LlamaCoin } from './defillama.ts';
 
 export const DEFILLAMA_YIELDS_URL = 'https://yields.llama.fi/pools';
+/** Loans of the same pools: what borrowing costs. */
+export const DEFILLAMA_LOANS_URL = 'https://yields.llama.fi/lendBorrow';
 /** Page of one pool on DefiLlama's site. */
 const POOL_PAGE_URL = 'https://defillama.com/yields/pool/';
 
@@ -59,6 +63,15 @@ const PoolSchema = z.object({
 });
 type RawPool = z.infer<typeof PoolSchema>;
 const ResponseSchema = z.object({ data: z.array(z.unknown()) });
+
+const LoanSchema = z.object({
+  pool: z.string().min(1),
+  apyBaseBorrow: z.number().nullish(),
+  apyRewardBorrow: z.number().nullish(),
+  /** Symbol of the coin lent, when it is not told by the pool's own token. */
+  mintedCoin: z.string().nullish(),
+});
+type RawLoan = z.infer<typeof LoanSchema>;
 
 interface Chain {
   readonly chainId: ChainId;
@@ -113,13 +126,30 @@ function tokensOf(addresses: readonly string[] | null | undefined, chain: Chain,
   });
 }
 
+/**
+ * A market of one collateral and one loan coin, by its note (`JupSOL/USDC`, `USDe/PYUSD (Sentora
+ * Market)`): its cost is of the second coin. `SOL/BTC Market` is a market of many tokens instead.
+ */
+function lendsAnotherCoin(raw: RawPool, loan: RawLoan): boolean {
+  const minted = loan.mintedCoin?.toUpperCase();
+  if (minted !== undefined) return minted !== raw.symbol.toUpperCase();
+  return /^[^\s/]+\/[^\s/]+(?: \(.*\))?$/.test(raw.poolMeta?.trim() ?? '');
+}
+
+/** Yearly cost of a loan in the pool's own token, net of what borrowers are paid; null when unknown. */
+function borrowCost(raw: RawPool, loan: RawLoan | undefined): DecimalString | null {
+  const base = percent(loan?.apyBaseBorrow);
+  if (loan === undefined || base === null || lendsAnotherCoin(raw, loan)) return null;
+  return subtractDecimals(base, percent(loan.apyRewardBorrow) ?? decimal('0'));
+}
+
 /** A pool with its reward tokens, until their symbols are known. */
 interface ReadPool {
   readonly pool: YieldPool;
   readonly rewards: readonly AssetId[];
 }
 
-function toPool(raw: RawPool, chain: Chain): ReadPool {
+function toPool(raw: RawPool, chain: Chain, loan: RawLoan | undefined): ReadPool {
   const pool: YieldPool = {
     poolId: raw.pool,
     chainId: chain.chainId,
@@ -132,6 +162,7 @@ function toPool(raw: RawPool, chain: Chain): ReadPool {
     apy: percent(raw.apy),
     apyBase: percent(raw.apyBase),
     apyReward: percent(raw.apyReward),
+    apyBorrow: borrowCost(raw, loan),
     stablecoin: raw.stablecoin === true,
     ilRisk: raw.ilRisk === 'yes',
     // An empty note is no note.
@@ -178,7 +209,7 @@ export interface DefiLlamaYieldsOptions {
  * not match the schema are skipped one by one. The tokens deposited then get their symbol and
  * price from DefiLlama Coins (about 20 calls), so the suggestions know which coin each one is, and
  * the reward tokens their symbol. Each pool keeps its 30-day average rate and DefiLlama's outlier
- * flag (block 3e-3).
+ * flag (block 3e-3). One more call tells what loans cost.
  */
 export class DefiLlamaYields implements YieldPoolProvider {
   readonly id = 'defillama-yields';
@@ -192,13 +223,14 @@ export class DefiLlamaYields implements YieldPoolProvider {
     const http = this.#options.http;
     const parsed = ResponseSchema.safeParse(await http.json({ url: DEFILLAMA_YIELDS_URL }));
     if (!parsed.success) throw new ProviderError(http.service, 'invalid-response', 'yield pools');
+    const loans = await this.#loans();
     const pools: ReadPool[] = [];
     for (const item of parsed.data.data) {
       const raw = PoolSchema.safeParse(item);
       if (!raw.success) continue;
       const chain = chainOf(raw.data.chain);
       if (!chain || compareDecimals(decimalFromNumber(raw.data.tvlUsd), minTvlUsd) < 0) continue;
-      pools.push(toPool(raw.data, chain));
+      pools.push(toPool(raw.data, chain, loans.get(raw.data.pool)));
     }
     const keys = new Map<string, string>();
     for (const asset of pools.flatMap((p) => [...p.pool.underlying, ...p.rewards])) {
@@ -210,5 +242,20 @@ export class DefiLlamaYields implements YieldPoolProvider {
       [...keys.values()].toSorted((a, b) => Number(a > b) - Number(a < b)),
     );
     return pools.map((pool) => withCoins(pool, coins));
+  }
+
+  /** Loans by pool. Without an answer the yields are still worth having: the costs stay unknown until the next reading. */
+  async #loans(): Promise<ReadonlyMap<string, RawLoan>> {
+    const http = this.#options.http;
+    let answer: unknown;
+    try {
+      answer = await http.json({ url: DEFILLAMA_LOANS_URL });
+    } catch (error) {
+      if (error instanceof ProviderError) return new Map();
+      throw error;
+    }
+    const list = z.array(z.unknown()).safeParse(answer);
+    const loans = (list.data ?? []).flatMap((item) => LoanSchema.safeParse(item).data ?? []);
+    return new Map(loans.map((loan) => [loan.pool, loan]));
   }
 }

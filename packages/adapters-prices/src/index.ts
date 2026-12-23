@@ -10,7 +10,12 @@ export {
   type DefiLlamaOptions,
 } from './defillama.ts';
 export { JUPITER_TOKENS_URL, JupiterPrices, type JupiterOptions } from './jupiter.ts';
-export { DEFILLAMA_YIELDS_URL, DefiLlamaYields, type DefiLlamaYieldsOptions } from './defillama-yields.ts';
+export {
+  DEFILLAMA_LOANS_URL,
+  DEFILLAMA_YIELDS_URL,
+  DefiLlamaYields,
+  type DefiLlamaYieldsOptions,
+} from './defillama-yields.ts';
 export { DEFILLAMA_POOL_DETAILS_URL, DefiLlamaPoolLinks } from './defillama-pool-links.ts';
 export { DEFILLAMA_HACKS_URL, DEFILLAMA_PROTOCOLS_URL, DefiLlamaProtocols } from './defillama-protocols.ts';
 export { BINANCE_KLINES_URL, BinanceCandles, type BinanceCandlesOptions } from './binance-candles.ts';

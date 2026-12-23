@@ -80,6 +80,8 @@ export interface YieldPoolRecord {
   apy: string | null;
   apyBase: string | null;
   apyReward: string | null;
+  /** Yearly cost of borrowing the pool's token, net of rewards to borrowers. */
+  apyBorrow: string | null;
   stablecoin: boolean;
   ilRisk: boolean;
   poolMeta: string | null;
@@ -108,6 +110,7 @@ export async function replaceYieldPools(
     apy: p.apy,
     apy_base: p.apyBase,
     apy_reward: p.apyReward,
+    apy_borrow: p.apyBorrow,
     stablecoin: p.stablecoin,
     il_risk: p.ilRisk,
     pool_meta: p.poolMeta,

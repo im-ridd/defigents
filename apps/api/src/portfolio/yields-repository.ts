@@ -6,6 +6,7 @@ import type { PoolYield } from './position-yield.ts';
 import type { CampaignOffer, YieldOffer } from './yield-offers.ts';
 
 interface OfferRow extends Row {
+  apy: string;
   pool_id: string;
   symbol: string;
   underlying_symbols: (string | null)[];
@@ -28,7 +29,11 @@ interface Row extends Record<string, unknown> {
   project: string;
   underlying: string[];
   tvl_usd: string;
-  apy: string;
+}
+
+interface RateRow extends Row {
+  apy: string | null;
+  apy_borrow: string | null;
 }
 
 /** Yields of DeFi pools (global reference data, block 3d). */
@@ -39,18 +44,20 @@ export class YieldsRepository {
     this.#db = db;
   }
 
-  /** Pools with a known APY on the given chains. */
+  /** Pools on the given chains whose deposits or loans have a known rate. */
   async pools(chainIds: readonly string[]): Promise<PoolYield[]> {
     if (chainIds.length === 0) return [];
-    const { rows } = await this.#db.execute<Row>(sql`
-      SELECT chain_id, project, underlying, tvl_usd::text AS tvl_usd, apy::text AS apy
-      FROM yield_pools WHERE apy IS NOT NULL AND chain_id IN ${[...new Set(chainIds)]}`);
+    const { rows } = await this.#db.execute<RateRow>(sql`
+      SELECT chain_id, project, underlying, tvl_usd::text AS tvl_usd, apy::text AS apy, apy_borrow::text AS apy_borrow
+      FROM yield_pools
+      WHERE (apy IS NOT NULL OR apy_borrow IS NOT NULL) AND chain_id IN ${[...new Set(chainIds)]}`);
     return rows.map((r) => ({
       chainId: r.chain_id,
       project: r.project,
       underlying: r.underlying,
       tvlUsd: decimal(r.tvl_usd),
-      apy: decimal(r.apy),
+      apy: r.apy === null ? null : decimal(r.apy),
+      apyBorrow: r.apy_borrow === null ? null : decimal(r.apy_borrow),
     }));
   }
 

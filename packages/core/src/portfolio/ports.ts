@@ -217,6 +217,12 @@ export interface YieldPool {
   readonly apy: DecimalString | null;
   readonly apyBase: DecimalString | null;
   readonly apyReward: DecimalString | null;
+  /**
+   * What borrowing the pool's own token costs per year, in percent, minus what the protocol pays
+   * borrowers in rewards (so it can be negative). Null when unknown, or when the pool cannot lend
+   * its token: collateral only, or a market whose loans are in another coin.
+   */
+  readonly apyBorrow: DecimalString | null;
   readonly stablecoin: boolean;
   /** Impermanent loss is possible (liquidity of two volatile assets). */
   readonly ilRisk: boolean;

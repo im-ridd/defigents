@@ -1002,6 +1002,20 @@
       "when": 1798046323429,
       "tag": "0142_funding_limit_probes_security",
       "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1798058114944,
+      "tag": "0143_yield_pool_borrow_cost",
+      "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1798058119381,
+      "tag": "0144_yield_pool_borrow_cost_function",
+      "breakpoints": true
     }
   ]
 }

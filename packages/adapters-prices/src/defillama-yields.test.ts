@@ -10,7 +10,7 @@ import {
   type RecordedExchange,
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
-import { DefiLlamaYields } from './defillama-yields.ts';
+import { DEFILLAMA_LOANS_URL, DefiLlamaYields } from './defillama-yields.ts';
 import { DEFILLAMA_BASE_URL } from './defillama.ts';
 
 const fixtures = JSON.parse(
@@ -54,6 +54,68 @@ describe('DefiLlamaYields', () => {
     expect(weth?.underlyingSymbols).toEqual(['WETH']);
     const lido = pools.find((p) => p.project === 'lido' && p.symbol === 'STETH');
     expect(lido?.underlyingSymbols).toEqual(['ETH']);
+  });
+
+  it('tells what borrowing the token of the pool costs, only when the loan is of that token', async () => {
+    const pools = await create(replayFetch(fixtures)).getPools(decimal('1000000'));
+    const usdc = pools.find((p) => p.project === 'aave-v3' && p.chainId === evmChainId(8453) && p.symbol === 'USDC');
+    expect(Number(usdc?.apyBorrow)).toBeGreaterThan(Number(usdc?.apyBase));
+    // Morpho lends USDC against cbBTC: the cost is not of cbBTC.
+    const morpho = pools.find((p) => p.project === 'morpho-blue' && p.symbol === 'CBBTC');
+    expect(morpho).toBeDefined();
+    expect(morpho?.apyBorrow).toBeNull();
+    expect(pools.find((p) => p.project === 'lido' && p.symbol === 'STETH')?.apyBorrow).toBeNull();
+  });
+
+  it('takes the rewards of borrowers off the cost, and knows markets of one pair of coins', async () => {
+    const pool = (id: string, poolMeta: string | null) => ({
+      pool: id,
+      chain: 'Solana',
+      project: 'test',
+      symbol: 'SOL',
+      tvlUsd: 50_000_000,
+      apy: 2,
+      poolMeta,
+    });
+    const loan = (id: string, mintedCoin: string | null = null) => ({
+      pool: id,
+      apyBaseBorrow: 2.5,
+      apyRewardBorrow: 1.9,
+      mintedCoin,
+    });
+    const fetch: FetchFn = (url) => {
+      if (url.startsWith(DEFILLAMA_BASE_URL)) return Promise.resolve(jsonResponse(200, { coins: {} }));
+      const body =
+        url === DEFILLAMA_LOANS_URL
+          ? [loan('many'), loan('pair'), loan('named pair'), loan('own', 'sol'), loan('other', 'USDC'), { pool: 1 }]
+          : {
+              data: [
+                pool('many', 'SOL/BTC Market'),
+                pool('pair', 'SOL/USDC'),
+                pool('named pair', 'SOL/USDC (Main Market)'),
+                pool('own', null),
+                pool('other', null),
+              ],
+            };
+      return Promise.resolve(jsonResponse(200, body));
+    };
+    const pools = await create(fetch).getPools(decimal('1000000'));
+    expect(pools.map((p) => [p.poolId, p.apyBorrow])).toEqual([
+      ['many', '0.6'],
+      ['pair', null],
+      ['named pair', null],
+      ['own', '0.6'],
+      ['other', null],
+    ]);
+  });
+
+  it('keeps the yields when the loans do not answer', async () => {
+    const replay = replayFetch(fixtures);
+    const fetch: FetchFn = (url, init) =>
+      url === DEFILLAMA_LOANS_URL ? Promise.resolve(jsonResponse(404, {})) : replay(url, init);
+    const pools = await create(fetch).getPools(decimal('1000000'));
+    expect(pools.length).toBeGreaterThan(0);
+    expect(pools.every((p) => p.apyBorrow === null)).toBe(true);
   });
 
   it("keeps the provider's note on the pool", async () => {

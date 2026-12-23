@@ -268,7 +268,7 @@ export interface YieldPoolContract {
 function expectValidPool(pool: YieldPool, contract: YieldPoolContract): void {
   expect(compareDecimals(pool.tvlUsd, contract.minTvlUsd)).toBeGreaterThanOrEqual(0);
   expect(pool.chainId).not.toBe(contract.unsupportedChain);
-  for (const value of [pool.apy, pool.apyBase, pool.apyReward, pool.apyMean30d]) {
+  for (const value of [pool.apy, pool.apyBase, pool.apyReward, pool.apyBorrow, pool.apyMean30d]) {
     if (value !== null) expect(value).toMatch(/^-?\d+(?:\.\d+)?$/);
   }
   for (const asset of pool.underlying) expect(parseAssetId(asset).chainId).toBe(pool.chainId);

@@ -292,8 +292,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ### Limiti noti e lavori piccoli
 - **Candele:** le coin senza mercato su Binance hanno dai fornitori solo prezzi, non candele vere: le candele vecchie
   di quelle coin non hanno massimi e minimi.
-- **APR dei prestiti:** sulle posizioni con debito si vede l'APY del deposito, non il costo del debito (servirebbe
-  l'endpoint `lendBorrow` di DefiLlama). I protocolli piccoli senza pool corrispondente restano senza APR.
+- **Costo dei prestiti:** dal 2026-12-23 le posizioni con debito mostrano il costo del prestito e il rendimento netto
+  ([ADR 0019](adr/0019-rendimenti-dei-pool.md)). Resta ignoto nei mercati a coppie (Morpho, Fluid, Sky, Jupiter Lend)
+  e nei protocolli piccoli senza pool corrispondente, che restano senza APR.
 - **Earn:** "Earned" non conta gli interessi dei prestiti che crescono dentro i token di Aave (Aave mostra $0.00
   guadagnati).
 - **APR base di Steem/Hive:** calcolato con la formula dell'inflazione, scarto di qualche centesimo di punto rispetto
@@ -356,7 +357,7 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    - **monitoraggio e raccolta degli errori**, con avviso all'operatore.
 5. **Conti sui perp DEX** per i wallet della home dove la piattaforma li espone per indirizzo (Hyperliquid,
    Pacifica…): per i wallet di Agents c'è già il conto Hyperliquid (Agents 3).
-6. **Earn completo** per Agents: costo del debito dei prestiti, posizioni DeFi su Solana e altre piattaforme, perché
+6. **Earn completo** per Agents: costo dei prestiti (fatto), posizioni DeFi su Solana e altre piattaforme, perché
    l'agente deve poter depositare, mettere in staking e ritirare.
 7. Analisi "belle da avere": rendimento contro BTC/ETH (voluto), soldi fermi, rischio (volatilità, drawdown,
    correlazioni). Guida per i nuovi utenti.

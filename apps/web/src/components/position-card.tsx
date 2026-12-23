@@ -31,6 +31,8 @@ interface Wording {
   readonly note: string | null;
 }
 
+const LOAN_NOTE = 'What the deposits earn minus what the loan costs, on what is yours after the debt.';
+
 const DEFAULT_WORDING: Wording = {
   staked: 'Staked',
   next: 'Next change',
@@ -83,6 +85,41 @@ const WORDING: Readonly<Record<string, Wording>> = {
   },
 };
 
+/** A line's rate: what it earns, or on a loan what it costs. */
+function LineRate({ role, apy }: Readonly<{ role: PositionRoleView; apy: string }>): JSX.Element {
+  return role === 'borrowed' ? (
+    <span className="ml-2 text-xs text-amber-300">costs {formatPercent(apy)}</span>
+  ) : (
+    <span className="ml-2 text-xs text-emerald-300">{formatPercent(apy)}</span>
+  );
+}
+
+/** The yearly return of the position; with a loan, what is left after its cost. */
+function YearlyReturn({
+  position,
+  wording,
+}: Readonly<{ position: PositionView; wording: Wording }>): JSX.Element | null {
+  const loan = position.lines.some((l) => l.role === 'borrowed');
+  if (position.apy === null) {
+    return loan ? (
+      <p className="text-xs text-zinc-500">
+        No yearly return: the rate of a deposit or the cost of a loan here is not known.
+      </p>
+    ) : null;
+  }
+  const note = loan ? LOAN_NOTE : wording.note;
+  const tone = Number(position.apy) < 0 ? 'text-red-300' : 'text-emerald-300';
+  return (
+    <>
+      <div className="flex items-baseline justify-between gap-4">
+        <dt className="text-zinc-400">{loan ? 'Yearly return after the loan' : wording.yieldLabel}</dt>
+        <dd className={`text-right font-medium tabular-nums ${tone}`}>{formatPercent(position.apy)} APR</dd>
+      </div>
+      {note === null ? null : <p className="text-xs text-zinc-500">{note}</p>}
+    </>
+  );
+}
+
 const shown = (a: { amount: string; symbol: string | null }): string =>
   `${formatAmount(a.amount)} ${a.symbol ?? ''}`.trim();
 
@@ -114,9 +151,7 @@ export function PositionCard({
               {line.valueUsd === null ? null : (
                 <span className="ml-2 text-xs text-zinc-500">{money.format(line.valueUsd)}</span>
               )}
-              {line.apy === null ? null : (
-                <span className="ml-2 text-xs text-emerald-300">{formatPercent(line.apy)}</span>
-              )}
+              {line.apy === null ? null : <LineRate role={line.role} apy={line.apy} />}
             </dd>
           </div>
         ))}
@@ -133,15 +168,7 @@ export function PositionCard({
                 </div>,
               ],
         )}
-        {position.apy === null ? null : (
-          <div className="flex items-baseline justify-between gap-4">
-            <dt className="text-zinc-400">{wording.yieldLabel}</dt>
-            <dd className="text-right font-medium tabular-nums text-emerald-300">{formatPercent(position.apy)} APR</dd>
-          </div>
-        )}
-        {position.apy !== null && wording.note !== null ? (
-          <p className="text-xs text-zinc-500">{wording.note}</p>
-        ) : null}
+        <YearlyReturn position={position} wording={wording} />
         {position.health ? (
           <div className="flex items-baseline justify-between gap-4">
             <dt className="text-zinc-400">Health factor</dt>

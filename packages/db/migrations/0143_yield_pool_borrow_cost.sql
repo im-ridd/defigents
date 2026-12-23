@@ -1,0 +1,1 @@
+ALTER TABLE "yield_pools" ADD COLUMN "apy_borrow" numeric;

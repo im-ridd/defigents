@@ -123,6 +123,8 @@ export const yieldPools = pgTable('yield_pools', {
   apy: numeric('apy'),
   apyBase: numeric('apy_base'),
   apyReward: numeric('apy_reward'),
+  /** Yearly cost of borrowing the pool's token, net of rewards to borrowers; null when unknown. */
+  apyBorrow: numeric('apy_borrow'),
   stablecoin: boolean('stablecoin').notNull(),
   ilRisk: boolean('il_risk').notNull(),
   /** The provider's note on the pool (`Expert Mode`…), ADR 0020. */

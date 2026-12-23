@@ -21,6 +21,7 @@ const pool = (project: string, underlying: string[], apy: string, tvl = '1000000
   underlying,
   tvlUsd: decimal(tvl),
   apy: decimal(apy),
+  apyBorrow: null,
 });
 
 const position = (over: Partial<PositionView>): PositionView => ({
@@ -62,7 +63,37 @@ describe('position yields', () => {
     const yields = lineYields(lending, pools);
     expect(yields).toEqual(['4.5', null]);
     expect(positionValue(lending.lines)).toBe('600');
-    expect(positionApy(lending, yields)).toBe('4.5');
+  });
+
+  describe('with a loan', () => {
+    const loans = (project: string, asset: string, apyBorrow: string | null, tvl = '10000000'): PoolYield => ({
+      ...pool(project, [asset], '1', tvl),
+      apyBorrow: apyBorrow === null ? null : decimal(apyBorrow),
+    });
+    const aave = position({ lines: [line('supplied', USDC, '1000'), line('borrowed', WETH, '400')] });
+    const deposits = pool('aave-v3', [USDC], '4.5');
+
+    it('takes the cost of the loan off what the deposit earns, over what is really owned', () => {
+      const yields = lineYields(aave, [deposits, loans('aave-v3', WETH, '2.5'), loans('aave-v3', WETH, '9', '100')]);
+      expect(yields).toEqual(['4.5', '2.5']);
+      // 45 earned minus 10 paid, on the 600 that are left after the debt.
+      expect(positionApy(aave, yields)).toBe('5.83');
+    });
+
+    it('can lose: the loan costs more than the deposit earns', () => {
+      expect(positionApy(aave, [decimal('0.1'), decimal('10')])).toBe('-6.5');
+    });
+
+    it('does not give a return without the cost of the loan, or without a rate on a deposit', () => {
+      expect(lineYields(aave, [deposits, loans('aave-v3', WETH, null)])).toEqual(['4.5', null]);
+      expect(positionApy(aave, [decimal('4.5'), null])).toBeNull();
+      expect(positionApy(aave, [null, decimal('2.5')])).toBeNull();
+    });
+
+    it('gives no return when the loan is not covered', () => {
+      const alone = position({ lines: [line('borrowed', WETH, '400')] });
+      expect(positionApy(alone, [decimal('2.5')])).toBeNull();
+    });
   });
 
   it('gives a liquidity position the pool holding all its tokens', () => {

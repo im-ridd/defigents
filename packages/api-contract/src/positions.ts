@@ -34,7 +34,10 @@ export const positionView = z.object({
   kind: z.string(),
   protocol: z.string(),
   label: z.string(),
-  /** `apy`: yearly yield in percent of the pool the line earns in (DefiLlama), when known. */
+  /**
+   * `apy`: yearly yield in percent of the pool the line earns in (DefiLlama), when known; on a
+   * `borrowed` line, what the loan costs per year (negative when borrowers are paid more than that).
+   */
   lines: z.array(shownAmount.extend({ role: positionRole, apy: decimalString.nullable() })),
   /** Counterparties, e.g. the accounts the power is delegated to, largest first. */
   /**

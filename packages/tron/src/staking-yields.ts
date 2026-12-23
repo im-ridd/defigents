@@ -115,6 +115,7 @@ export class TronStakingYields implements YieldPoolProvider {
         apy: apr,
         apyBase: apr,
         apyReward: null,
+        apyBorrow: null,
         stablecoin: false,
         ilRisk: false,
         poolMeta: null,

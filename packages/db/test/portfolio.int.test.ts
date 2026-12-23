@@ -203,6 +203,7 @@ describe('reference data (assets, prices)', () => {
       apy,
       apyBase: apy,
       apyReward: null,
+      apyBorrow: '5.3',
       stablecoin: true,
       ilRisk: false,
       poolMeta: null,
@@ -218,8 +219,8 @@ describe('reference data (assets, prices)', () => {
     expect(rows.map((r) => [r.poolId, r.apy, r.underlying, r.underlyingSymbols, r.underlyingPrices, r.tvlUsd])).toEqual(
       [['a', '4.5', [USDC], ['USDC'], ['0.9998'], '15000000.5']],
     );
-    expect(rows.map((r) => [r.apyMean30d, r.apyDays, r.outlier, r.rewardSymbols, r.url])).toEqual([
-      ['4.1', 812, false, ['ARB'], 'https://defillama.com/yields/pool/a'],
+    expect(rows.map((r) => [r.apyBorrow, r.apyMean30d, r.apyDays, r.outlier, r.rewardSymbols, r.url])).toEqual([
+      ['5.3', '4.1', 812, false, ['ARB'], 'https://defillama.com/yields/pool/a'],
     ]);
     await expectDbRefusal(handle.db.execute(sql`delete from yield_pools`), /permission denied/, INSUFFICIENT_PRIVILEGE);
   });
@@ -237,6 +238,7 @@ describe('reference data (assets, prices)', () => {
       apy: '4',
       apyBase: '4',
       apyReward: null,
+      apyBorrow: null,
       stablecoin: true,
       ilRisk: false,
       poolMeta: null,

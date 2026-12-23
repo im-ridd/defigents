@@ -14,6 +14,7 @@ const pool: YieldPool = {
   apy: decimal('4'),
   apyBase: decimal('4'),
   apyReward: null,
+  apyBorrow: null,
   stablecoin: true,
   ilRisk: false,
   poolMeta: null,
