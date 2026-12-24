@@ -2,7 +2,7 @@
 
 - **Stato:** confermato dall'utente il 2026-12-24, con Pacifica e Arch insieme nel blocco 6-1. **6-1 e 6-1b in produzione dallo
   stesso giorno.** L'utente ha fermato i due piani della 6-1 e avviato quello automatico (Pacifica e Arch, 2.000 dollari ogni 7
-  giorni su ognuna fino al 2027-01-31, al massimo 30 USDC, tutti e tre i DEX opposti). **6-2 sviluppata il 2026-12-24.**
+  giorni su ognuna fino al 2027-01-31, al massimo 30 USDC, tutti e tre i DEX opposti). **6-2 in produzione dal 2026-12-24.**
 - **Base:** [ADR 0047](../adr/0047-piano-punti.md) (le regole del piano), [Agents 5](fase-agents-5.md) e
   [ADR 0045](../adr/0045-funding-fra-piattaforme.md) (prove di funding), [ADR 0038](../adr/0038-schede-curate-e-radar-degli-airdrop.md)
   (schede), [ADR 0040](../adr/0040-sezione-agents-e-motore-delle-strategie.md) (niente volume finto).
@@ -99,7 +99,7 @@ chiudere, con 5x di circa il 9%.
    - Il modulo di avvio ha le caselle dei DEX, tutte già scelte, e dice quanto denaro serve. La pagina mostra il volume su ogni
      campagna, il denaro usato, cosa ha confrontato e cosa ha scelto.
    - Nessuna migrazione. Le prove di funding non cambiano, e i due piani della 6-1 li ha fermati l'utente.
-3. **6-2 — Le schede degli airdrop.** ✅ Sviluppata il 2026-12-24, da mettere in produzione.
+3. **6-2 — Le schede degli airdrop.** ✅ In produzione dal 2026-12-24.
    - Un task di trading può dire volume, ogni quanti giorni, fino a quando, e se lo chiede la campagna o è un obiettivo nostro
      (una migrazione; aggiornati anche il modulo della scheda e la skill `airdrop-card`).
    - Se la campagna si può automatizzare c'è **Create plan**, che apre l'avvio già compilato. Poi la scheda mostra volume e costo
@@ -108,8 +108,8 @@ chiudere, con 5x di circa il 9%.
    - **Create plan** apre il modulo di avvio direttamente nella scheda, solo per l'operatore. Se un piano fa già volume per quella
      campagna, al suo posto ci sono volume, costo e il link al piano.
    - Scheda di **Arch**: bozza senza referral, la pubblica l'utente. Quella di **Imperial** è giusto che risulti in corso: la settimana
-     di punti è aperta (il "nessuna settimana attiva" letto prima era la pagina non ancora caricata). Le correzioni sono proposte
-     all'utente, perché è già pubblicata e un caricamento sarebbe subito visibile a tutti.
+     di punti è aperta (il "nessuna settimana attiva" letto prima era la pagina non ancora caricata). Corretta il 2026-12-24
+     con l'ok dell'utente (priorità media, bot ammessi, volume nei task), insieme al volume nei task di Pacifica e TxFlow.
    - **Dove il bot è vietato** non si aggira: proposta nella [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md), da confermare.
 
 ### Dopo la verifica
@@ -146,8 +146,7 @@ chiudere, con 5x di circa il 9%.
 7. Arch insieme a Pacifica.
 
 **Da fare:**
-1. **Pubblicare la scheda di Arch** e decidere le correzioni di quella di Imperial (l'utente). Il link referral di Arch si aggiunge
-   quando c'è.
+1. **Pubblicare la scheda di Arch** (l'utente). Il link referral si aggiunge quando c'è.
 2. **Decidere cosa fare dove il bot è vietato** ([proposta](../research/11-regole-sui-bot-dei-perp-dex.md)): chiedere il permesso a
    Bulk, RISEx e TxFlow, promemoria a mano su TxFlow, lasciar perdere gli altri.
 3. **Decidere se Imperial diventa la terza campagna del piano**: serve un adapter nuovo, un blocco a parte.
