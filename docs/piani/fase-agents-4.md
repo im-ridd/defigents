@@ -164,7 +164,8 @@
      esecuzione supera il prezzo peggiore del ticket l'ordine non si riempie e si conta (`unfilled`). Nella candela:
      prima l'uscita a tempo (all'apertura), poi gli intenti, poi il funding, poi stop, liquidazione e take profit
      (stop prima del take profit; una candela che apre oltre lo stop esce all'apertura). Trailing e breakeven si
-     aggiornano con il massimo/minimo della candela e valgono **dalla candela dopo**;
+     aggiornano con il massimo/minimo della candela e valgono **dalla candela dopo**; dal 2026-12-24 il trailing si
+     sposta solo a favore anche qui, come nel live ([ADR 0044](../adr/0044-strategie-e-bot.md));
    - **funding**: per ogni ora coperta dalla candela, dimensione × apertura × tasso (il long paga se il tasso è
      positivo); le ore senza tasso si contano e il report le dice;
    - **liquidazione** isolata con la formula di Hyperliquid (mantenimento = 1 / (2 × leva massima)): si perde il

@@ -80,10 +80,7 @@ export function executeIntent(
 ): IntentOutcome {
   if (intent.kind === 'close') return marketClose(ledger, costs, intent.intent, intent.reason, fill);
   if (intent.kind === 'open') return marketOpen(ledger, costs, intent, fill);
-  const trailing = ledger.position?.trailing;
-  if (trailing === undefined || trailing === null) return { kind: 'none' };
-  trailing.distance = intent.distance;
-  return { kind: 'trailed' };
+  return { kind: ledger.trail(intent.distance) ? 'trailed' : 'none' };
 }
 
 /** Closes the whole position at market at `fill` (a time exit, the end of a backtest, a stopped bot). */

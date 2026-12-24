@@ -2,10 +2,12 @@ import {
   breakevenStop,
   compareDecimals,
   decimal,
+  DEFAULT_MANAGED_OPTIONS,
   divideDecimals,
   multiplyDecimals,
   roundDecimal,
   shiftedByBps,
+  stopMoves,
   subtractDecimals,
   addDecimals,
   trailStop,
@@ -25,6 +27,10 @@ import type { BacktestCandle, Phase } from './history.ts';
  * candles the order inside a candle is unknown, so the worst case holds: a stop or a liquidation
  * touched in a candle comes before any take profit, and a trailing or break-even stop moved by a
  * candle protects from the next one on.
+ *
+ * The trailing stop moves by the rule of the live one (`stopMoves`): only in favour, also when the
+ * distance grows, and by the same least step. Live also waits 30 seconds between two moves: here it
+ * does not.
  */
 
 /**
@@ -56,6 +62,8 @@ interface TrailingExit {
   readonly activation: DecimalString | null;
   /** Best price since it started: the highest for a long, the lowest for a short. */
   best: DecimalString | null;
+  /** Where the stop is now; missing before it starts, and in positions saved before 2026-12-24. */
+  stop?: DecimalString | undefined;
 }
 
 interface BreakevenExit {
@@ -205,6 +213,33 @@ export function openPosition(instrument: Instrument, opened: OpenedAt): SimPosit
   };
 }
 
+/** The trailing stop where its best price and its distance put it, whatever it was before. */
+function trailingTarget(trailing: TrailingExit, side: PositionSide, instrument: Instrument): DecimalString | null {
+  return trailing.best === null ? null : trailStop(instrument, trailing.best, trailing.distance, exitSideOf(side));
+}
+
+/** Moves the trailing stop to its target, if that is a move the live one would make. */
+function moveTrailing(trailing: TrailingExit, side: PositionSide, instrument: Instrument): void {
+  const target = trailingTarget(trailing, side, instrument);
+  if (target === null) return;
+  const { stop } = trailing;
+  const moves = stop === undefined || stopMoves(stop, target, exitSideOf(side), DEFAULT_MANAGED_OPTIONS.minMoveBps);
+  if (moves) trailing.stop = target;
+}
+
+/** The strategy set the trailing distance again: a tighter one moves the stop, a wider one leaves it. */
+export function setTrailDistance(
+  position: Pick<SimPosition, 'side'>,
+  trailing: TrailingExit,
+  distance: TrailDistance,
+  instrument: Instrument,
+): void {
+  // A position saved without its stop first gets the one it had.
+  moveTrailing(trailing, position.side, instrument);
+  trailing.distance = distance;
+  moveTrailing(trailing, position.side, instrument);
+}
+
 /** What decides the stop of a position. */
 export type ProtectedPosition = Pick<SimPosition, 'side' | 'stop' | 'trailing' | 'breakeven'>;
 
@@ -216,8 +251,8 @@ export function protectiveStop(
   const { side, trailing, breakeven } = position;
   const candidates: { price: DecimalString; reason: ExitReason }[] = [];
   if (position.stop !== null) candidates.push({ price: position.stop, reason: 'stop' });
-  if (trailing !== null && trailing.best !== null) {
-    const price = trailStop(instrument, trailing.best, trailing.distance, exitSideOf(side));
+  if (trailing !== null) {
+    const price = trailing.stop ?? trailingTarget(trailing, side, instrument);
     if (price !== null) candidates.push({ price, reason: 'trailing' });
   }
   if (breakeven !== null && breakeven.stop !== null) candidates.push({ price: breakeven.stop, reason: 'breakeven' });
@@ -272,6 +307,7 @@ export function afterCandle(position: SimPosition, candle: BacktestCandle, instr
     const { activation } = trailing;
     if (trailing.best !== null || activation === null || inFavour(best, activation, side)) {
       trailing.best = trailing.best === null || inFavour(best, trailing.best, side) ? best : trailing.best;
+      moveTrailing(trailing, side, instrument);
     }
   }
   if (breakeven !== null && breakeven.stop === null) {

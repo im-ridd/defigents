@@ -48,6 +48,8 @@ const savedTrailing = z.object({
     z.object({ unit: z.literal('bps'), value: z.number() }),
     z.object({ unit: z.literal('price'), value: savedPrice }),
   ]),
+  /** Missing in the positions saved before 2026-12-24. */
+  stop: savedPrice.optional(),
 });
 const savedBreakeven = z.object({ afterGainBps: z.number(), offsetBps: z.number(), stop: savedPrice.nullable() });
 

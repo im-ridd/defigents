@@ -99,7 +99,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   - **In prova, solo per l'operatore:** Trend following (4h, BTC ed ETH), Breakout e Support & resistance (1h, BTC, ETH e
     SOL, solo in paper). Bot in paper accesi al 2026-12-23: uno per strategia, su BTC. Come seguirle:
     [piano, "Le prove"](piani/fase-agents-4.md). Nessun bot live è mai partito: la prova con pochi fondi la decide
-    l'utente (possibile dal 2026-12-30).
+    l'utente (possibile dal 2026-12-30). Dal 2026-12-24 lo stop che segue il prezzo si muove in paper e nei backtest come nel
+    live, solo a favore: **i backtest salvati prima vanno rifatti dal Lab**.
   - **Rimandato, senza data:** pubblicare una strategia. Il pulsante c'è (Lab, con la passkey, dopo 7 giorni live e
     un'operazione chiusa), ma nessuna strategia è pubblicata: nella scheda Bots gli utenti vedono solo la spiegazione delle
     prove in corso.

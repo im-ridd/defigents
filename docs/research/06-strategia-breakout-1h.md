@@ -1,5 +1,8 @@
 # Una strategia più frequente: breakout su candele da 1 ora (2026-12-22)
 
+> **Nota del 2026-12-24:** i rendimenti di questa pagina usano la regola vecchia dello stop che segue il prezzo, più
+> generosa di quella del bot live. Con quella nuova sono più bassi: vedi [ADR 0044](../adr/0044-strategie-e-bot.md).
+
 ## Domanda
 Il trend following su 4h fa circa 1,5 operazioni al mese per mercato. Esiste una strategia più attiva che regga i costi
 (commissione taker 0,045% per lato, slippage, funding)?

@@ -1,5 +1,8 @@
 # Ingressi su supporti e resistenze (2026-12-22)
 
+> **Nota del 2026-12-24:** i rendimenti di questa pagina usano la regola vecchia dello stop che segue il prezzo, più
+> generosa di quella del bot live. Con quella nuova sono più bassi: vedi [ADR 0044](../adr/0044-strategie-e-bot.md).
+
 ## Domanda
 L'utente vuole un bot che entri a prezzi calcolati sui livelli del grafico, come farebbe un trader esperto. Quali
 regole sui supporti e sulle resistenze guadagnano dopo i costi?

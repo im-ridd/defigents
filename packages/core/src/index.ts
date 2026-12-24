@@ -522,6 +522,7 @@ export {
   manageExit,
   NEW_MANAGED_STATE,
   orphanedExits,
+  stopMoves,
   trailStop,
   withCarrierFills,
   type ArmedExit,

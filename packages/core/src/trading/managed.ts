@@ -166,6 +166,15 @@ function placeAgain(
   return { kind: 'place', state: { ...state, ...fields, placedAt: ctx.now, retries }, intent, replaces: null };
 }
 
+/**
+ * Whether a trailing stop goes from `from` to `to`: only in the position's favour, and by `minMoveBps`
+ * at least. The bots' simulator follows the same rule, so paper and live do not drift apart.
+ */
+export function stopMoves(from: DecimalString, to: DecimalString, side: OrderSide, minMoveBps: number): boolean {
+  const long = closesLong(side);
+  return reached(to, shiftedByBps(from, minMoveBps, long ? 1 : -1), long);
+}
+
 /** A stop at `stop`: placed when there is none, moved (if `movable`) when it gained enough. */
 function placeStop(
   exit: OrderIntent,
@@ -181,9 +190,7 @@ function placeStop(
   const { carrier } = ctx;
   if (carrier === null) return placeAgain(state, ctx, options, intent, { stop });
   if (!movable || carrier.triggerPrice === null) return wait(state);
-  const long = closesLong(exit.side);
-  const enough = shiftedByBps(carrier.triggerPrice, options.minMoveBps, long ? 1 : -1);
-  if (!reached(stop, enough, long)) return wait(state);
+  if (!stopMoves(carrier.triggerPrice, stop, exit.side, options.minMoveBps)) return wait(state);
   if (state.placedAt !== null && ctx.now.getTime() - state.placedAt.getTime() < options.minMoveIntervalMs) {
     return wait(state);
   }

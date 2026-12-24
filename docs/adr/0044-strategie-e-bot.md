@@ -103,6 +103,22 @@ passkey (un mandato nuovo, stessi parametri, prezzo di riferimento aggiornato).
   isolata perde il margine. Taratura e verifica girano separate, ognuna con tutto il budget (verifica di default:
   l'ultimo 30%). Le metriche sono rapporti in `number` (statistiche, non importi). Il catalogo sta per ora nel
   codice (`STRATEGY_CATALOG`); `strategy_runs` è scritta dal ruolo `defigents_strategist`.
+- **Nota del 2026-12-24, stop che segue il prezzo (trailing):** paper e backtest lo lasciavano allontanare quando la
+  distanza in ATR cresceva; il bot live no, e i risultati simulati erano migliori di quelli possibili. Ora la regola è
+  una sola (`stopMoves` in `core`): solo a favore, e di almeno lo 0,2%. Resta una differenza voluta: il live aspetta
+  anche 30 secondi fra due spostamenti. Le definizioni delle strategie non cambiano, quindi neanche le versioni. **I
+  backtest e le operazioni in paper di prima non si confrontano con quelli di dopo.** Rendimento medio l'anno, 2020–2026,
+  rischio medio, con il motore del progetto:
+
+  | | Prima | Dopo |
+  |---|---|---|
+  | Support & resistance (BTC, ETH, SOL) | 12,1% | 8,7% |
+  | Breakout (BTC, ETH, SOL) | 14,7% | 11,8% |
+  | Trend following (BTC, ETH) | 4,6% | 2,7% |
+
+  La perdita massima resta quasi uguale. Su 54 anni-mercato la regola nuova va peggio in 28 e meglio in 24: la media la
+  fanno pochi anni molto diversi. Lasciare che si allontani anche lo stop live è stato scartato: il vantaggio è incerto
+  e tocca la protezione dei soldi veri.
 
 ### Catalogo e versioni
 - `strategy_versions` (globale): stato (`draft`, `backtest`, `paper`, `live`, `published`, `retired`), parametri

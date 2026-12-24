@@ -73,6 +73,11 @@ describe('the stop of a paper position', () => {
     expect(positionOf({ ...LONG, trailing: null })).toMatchObject({ stop: '49000', stopFollows: false });
   });
 
+  it('is where the trailing stop was left, also when its distance has grown since', () => {
+    const trailing = { ...LONG.trailing, distance: { unit: 'price', value: '2900' }, stop: '49405' };
+    expect(positionOf({ ...LONG, trailing })).toMatchObject({ stop: '49405', stopFollows: true });
+  });
+
   it('is the lowest one above a short', () => {
     const trailing = { best: '48000', activation: null, distance: { unit: 'bps', value: 300 } };
     expect(positionOf({ ...LONG, side: 'short', stop: '51000', trailing })).toMatchObject({

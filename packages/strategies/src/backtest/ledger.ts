@@ -8,10 +8,18 @@ import {
   subtractDecimals,
   type DecimalString,
   type Instrument,
+  type TrailDistance,
 } from '@defigents/core';
 import { PLACES, takerFee, type CostModel } from './costs.ts';
 import type { Phase } from './history.ts';
-import { openPosition, type ExitReason, type OpenedAt, type PlannedExit, type SimPosition } from './position.ts';
+import {
+  openPosition,
+  setTrailDistance,
+  type ExitReason,
+  type OpenedAt,
+  type PlannedExit,
+  type SimPosition,
+} from './position.ts';
 
 /**
  * The books of one bot with simulated fills (ADR 0042, "contabilità per bot"): its cash, its open
@@ -91,6 +99,14 @@ export class BotLedger {
     const position = openPosition(this.#instrument, { ...opened, fee });
     this.#state.position = position;
     return position;
+  }
+
+  /** Sets the distance of the position's trailing stop again; false when there is none. */
+  trail(distance: TrailDistance): boolean {
+    const position = this.#state.position;
+    if (!position?.trailing) return false;
+    setTrailDistance(position, position.trailing, distance, this.#instrument);
+    return true;
   }
 
   /** Closes `size` of the position at `price` with its fee; the trade when that closed all of it. */
