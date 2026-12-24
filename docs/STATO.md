@@ -108,6 +108,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   airdrop: il worker fa un passo l'ora sui prezzi e book veri; una pagina per prova nel **Lab**, solo operatore. Niente
   fondi, chiavi o signer. 5-2 sviluppata il 2026-12-23: ogni mezz'ora le stesse coppie si provano anche con ordini limite
   simulati, e gli scambi veri dicono quanti si eseguirebbero (pagina **Funding with limit orders** del Lab).
+- **Piano punti per gli airdrop (6, [piano](piani/fase-agents-6.md), [ADR 0047](adr/0047-piano-punti.md)):** 6-1 sviluppata il
+  2026-12-24. In paper: ogni tot giorni fa il volume scelto su Pacifica o Arch con coppie opposte su un altro DEX, e si ferma
+  al costo massimo. Gira con le prove di funding (stesso passo ogni ora, stesse tabelle), senza cambiarle. Avvio e pagina nel
+  **Lab** (gruppo *Airdrop points*), solo operatore. Niente fondi, chiavi o signer.
 
 - **Riordino dell'app** ([piano](piani/riordino-app.md), confermato e finito il 2026-12-23): i soldi veri stanno in Overview,
   Wallets e Bots, le prove nel Lab. Gli indirizzi di prelievo stanno in Wallets e i bot si vedono anche sulla pagina del loro
@@ -356,7 +360,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    [ADR 0044](adr/0044-strategie-e-bot.md) accettato), sviluppo finito il 2026-12-23: le prove delle strategie vanno
    avanti per conto loro (4-10a) e la pubblicazione è rimandata senza data (4-10b). **In corso: Agents 5**, funding fra
    piattaforme ([piano](piani/fase-agents-5.md), confermato il 2026-12-23): 5-1 (bot in paper) in produzione, 5-2 (ordini
-   limite simulati) sviluppata; ora la verifica dopo circa quattro settimane di prova. Dopo, Agents 6 (task degli airdrop).
+   limite simulati) sviluppata; ora la verifica dopo circa quattro settimane di prova. **Agents 6**, piano punti per gli
+   airdrop dei perp DEX ([piano](piani/fase-agents-6.md), confermato il 2026-12-24): 6-1 (piano in paper) sviluppata; poi 6-2
+   (schede degli airdrop) e la verifica insieme a quella di Agents 5.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;

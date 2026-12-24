@@ -1,46 +1,51 @@
-import type { DecimalString, PerpBook, PerpQuoteProvider } from '@defigents/core';
+import type { DecimalString, PerpQuoteProvider } from '@defigents/core';
 import type { FundingTrialStep } from '@defigents/db';
 import type { Clock } from '@defigents/providers';
 import {
-  FUNDING_RULES,
   FundingTrial,
-  knownAverages,
   newFundingTrial,
+  newPointsPlan,
   parseFundingTrialConfig,
+  parsePointsPlanConfig,
+  planVenues,
+  PointsPlan,
   quoteKey,
+  TRIAL_VENUES,
   type FundingAverage,
   type FundingCandidate,
-  type FundingClosing,
   type FundingEvent,
-  type FundingPair,
   type FundingTrialConfig,
   type FundingTrialState,
   type FundingVenue,
-  type PairBooks,
-  type Quotes,
+  type HeldPairs,
+  type HeldPairsState,
+  type PointsPlanState,
 } from '@defigents/strategies';
 import { errorText, log } from '../log.ts';
+import { closeAll, readMarket, type Market } from './funding-market.ts';
+import { keepUpPlan } from './points-plans.ts';
 
 /**
  * The simulated funding bots (Agents 5-1, ADR 0045): every hour the funding paid, the prices and the
  * margins; once a day which pairs to leave and to open, at the prices of the venues' real books. No
- * account and no key: the money is simulated.
+ * account and no key: the money is simulated. The points plans (ADR 0047) take the same steps.
  */
 
-const HOUR = 3_600_000;
 /** Pairs tried at a review, at most: each one reads two order books. */
 const MAX_TRIES = 12;
 /** From this hour of the UTC day the pairs are reviewed even if a venue does not answer. */
 const REVIEW_ANYWAY_HOUR = 6;
 
-export interface OpenFundingTrial {
+export interface OpenRow<State> {
   readonly id: string;
   readonly config: unknown;
   /** The operator asked to close it. */
   readonly stopping: boolean;
   /** Null before its first step. */
-  readonly state: FundingTrialState | null;
+  readonly state: State | null;
 }
+export type OpenFundingTrial = OpenRow<FundingTrialState>;
+export type OpenPointsPlan = OpenRow<PointsPlanState>;
 
 /** The funding a venue paid on a coin for the hour starting at `hour`. */
 export interface PaidFunding {
@@ -51,11 +56,13 @@ export interface PaidFunding {
 }
 
 export interface FundingTrialStore {
+  /** The trials, without the points plans they share their tables with. */
   open(): Promise<OpenFundingTrial[]>;
+  openPlans(): Promise<OpenPointsPlan[]>;
   /** The mean funding by venue and coin over the hours after `since`, up to `until`. */
   averages(venues: readonly FundingVenue[], since: Date, until: Date): Promise<FundingAverage[]>;
   paid(venues: readonly FundingVenue[], coins: readonly string[], since: Date, until: Date): Promise<PaidFunding[]>;
-  /** False when the trial ended meanwhile. */
+  /** False when the trial or the plan ended meanwhile. */
   save(id: string, step: FundingTrialStep): Promise<boolean>;
 }
 
@@ -65,21 +72,14 @@ export interface FundingTrialDependencies {
   readonly clock: Clock;
 }
 
-/** What the venues said at this step, the same for every trial. */
-interface Market {
-  readonly now: number;
-  /** The last hour that ended. */
-  readonly lastHour: Date;
-  readonly quotes: Quotes;
-  readonly answered: ReadonlySet<string>;
-  readonly averages: () => Promise<ReadonlyMap<string, number>>;
-  readonly books: (pair: FundingPair) => Promise<PairBooks | undefined>;
-}
-
-/** The value of `read`, asked once. */
-function once<T>(read: () => Promise<T>): () => Promise<T> {
-  let value: Promise<T> | undefined;
-  return () => (value ??= read());
+/** A trial or a plan as a step sees it. */
+interface Stepped {
+  readonly pairs: HeldPairs;
+  readonly state: HeldPairsState;
+  readonly venues: readonly FundingVenue[];
+  readonly keepUp: () => Promise<FundingEvent[]>;
+  /** Whether it is closing for good on its own. */
+  readonly isEnding: () => boolean;
 }
 
 export class FundingTrialRunner {
@@ -90,125 +90,85 @@ export class FundingTrialRunner {
     this.#deps = deps;
   }
 
-  /** Steps every open trial, one run after the other; returns how many were saved. */
+  /** Steps every open trial and plan, one run after the other; returns how many were saved. */
   step(): Promise<number> {
     const run = this.#running.then(() => this.#stepAll());
     this.#running = run.catch(() => undefined);
     return run;
   }
 
-  /** Each trial on its own: one failing leaves the others, the job still fails at the end. */
+  /** Each one on its own: one failing leaves the others, the job still fails at the end. */
   async #stepAll(): Promise<number> {
-    const trials = await this.#deps.store.open();
-    if (trials.length === 0) return 0;
+    const { venues, store, clock } = this.#deps;
+    const trials = await store.open();
+    const plans = await store.openPlans();
+    if (trials.length + plans.length === 0) return 0;
     const failures: unknown[] = [];
-    const market = await this.#readMarket(failures);
+    // A plan whose configuration cannot be read says so in its own step.
+    const asked = new Set<string>([
+      ...(trials.length > 0 ? TRIAL_VENUES : []),
+      ...plans.flatMap((p) => planVenues(p.config)),
+    ]);
+    const sources = {
+      venues: venues.filter((v) => asked.has(v.venue)),
+      averages: store.averages.bind(store),
+      clock,
+    };
+    const market = await readMarket(sources, failures);
     let saved = 0;
-    for (const trial of trials) {
+    const attempt = async (row: OpenRow<unknown>, what: string, open: () => Stepped): Promise<void> => {
       try {
-        saved += (await this.#stepOne(trial, market)) ? 1 : 0;
+        saved += (await this.#stepOne(row, open(), market)) ? 1 : 0;
       } catch (error) {
         failures.push(error);
-        log.warn('funding trial failed', { trial: trial.id, error: errorText(error) });
+        log.warn(`${what} failed`, { id: row.id, error: errorText(error) });
       }
-    }
+    };
+    for (const row of trials) await attempt(row, 'funding trial', () => trialStep(row, market));
+    for (const row of plans) await attempt(row, 'points plan', () => planStep(row, market));
     if (failures.length > 0) throw failures[0];
     return saved;
   }
 
-  async #readMarket(failures: unknown[]): Promise<Market> {
-    const { venues, store, clock } = this.#deps;
-    const answers = await Promise.all(
-      venues.map(async (provider) => {
-        try {
-          return { venue: provider.venue, quotes: await provider.quotes() };
-        } catch (error) {
-          failures.push(error);
-          log.warn('funding venue failed', { venue: provider.venue, error: errorText(error) });
-          return undefined;
-        }
-      }),
-    );
-    const read = answers.filter((a) => a !== undefined);
-    const now = clock.now();
-    const lastHour = new Date(Math.floor(now / HOUR) * HOUR - HOUR);
-    const known = venues.map((v) => v.venue as FundingVenue);
-    return {
-      now,
-      lastHour,
-      quotes: new Map(read.flatMap((a) => a.quotes.map((q) => [quoteKey(q.venue, q.coin), q]))),
-      answered: new Set(read.map((a) => a.venue)),
-      averages: once(async () => {
-        const since = new Date(lastHour.getTime() - FUNDING_RULES.lookbackHours * HOUR);
-        return knownAverages(await store.averages(known, since, lastHour));
-      }),
-      books: this.#bookReader(),
-    };
+  async #stepOne({ id, stopping }: OpenRow<unknown>, stepped: Stepped, market: Market): Promise<boolean> {
+    const { pairs, state } = stepped;
+    await this.#payFunding(stepped, market);
+    pairs.follow(market.quotes);
+    const events = stopping ? await closeAll(pairs.everything('stopped'), pairs, market) : await stepped.keepUp();
+    const stopped = (stopping || stepped.isEnding()) && pairs.book.positions.length === 0;
+    if (stopped) events.push(pairs.finish());
+    const step = { at: new Date(market.now), state, equity: pairs.book.equity(), stopped, events };
+    return this.#deps.store.save(id, step);
   }
 
-  /** The books of a pair, each read once per step; undefined when a venue does not give its own. */
-  #bookReader(): Market['books'] {
-    const read = new Map<string, Promise<PerpBook>>();
-    const bookOf = (venue: string, coin: string): Promise<PerpBook> => {
-      const key = quoteKey(venue, coin);
-      const provider = this.#deps.venues.find((v) => v.venue === venue);
-      if (provider === undefined) throw new Error(`No funding venue ${venue}`);
-      const book = read.get(key) ?? provider.book(coin);
-      read.set(key, book);
-      return book;
-    };
-    return async ({ coin, short, long }) => {
-      try {
-        const [shortBook, longBook] = await Promise.all([bookOf(short, coin), bookOf(long, coin)]);
-        return { short: shortBook, long: longBook };
-      } catch (error) {
-        log.warn('funding order book failed', { coin, short, long, error: errorText(error) });
-        return undefined;
-      }
-    };
-  }
-
-  async #stepOne(row: OpenFundingTrial, market: Market): Promise<boolean> {
-    const config = parseFundingTrialConfig(row.config);
-    const state = row.state ?? newFundingTrial(config, market.now);
-    const trial = new FundingTrial(state, config);
-    await this.#payFunding(trial, state, config, market);
-    trial.follow(market.quotes);
-    const events = row.stopping
-      ? await closeAll(trial.everything('stopped'), trial, market)
-      : await keepUp(trial, config, market);
-    const stopped = row.stopping && trial.book.positions.length === 0;
-    if (stopped) events.push(trial.finish());
-    const step = { at: new Date(market.now), state, equity: trial.book.equity(), stopped, events };
-    return this.#deps.store.save(row.id, step);
-  }
-
-  async #payFunding(
-    trial: FundingTrial,
-    state: FundingTrialState,
-    config: FundingTrialConfig,
-    market: Market,
-  ): Promise<void> {
-    const coins = [...new Set(trial.book.positions.map((p) => p.coin))];
+  async #payFunding({ pairs, state, venues }: Stepped, market: Market): Promise<void> {
+    const coins = [...new Set(pairs.book.positions.map((p) => p.coin))];
     const since = new Date(state.fundedHour);
-    const rows = coins.length === 0 ? [] : await this.#deps.store.paid(config.venues, coins, since, market.lastHour);
+    const rows = coins.length === 0 ? [] : await this.#deps.store.paid(venues, coins, since, market.lastHour);
     const keyOf = (venue: string, coin: string, hour: number): string => `${quoteKey(venue, coin)}/${String(hour)}`;
     const rates = new Map(rows.map((r) => [keyOf(r.venue, r.coin, r.hour), r.rate]));
-    trial.payFunding((venue, coin, hour) => rates.get(keyOf(venue, coin, hour)), market.quotes, market.now);
+    pairs.payFunding((venue, coin, hour) => rates.get(keyOf(venue, coin, hour)), market.quotes, market.now);
   }
 }
 
-async function closeAll(
-  closings: readonly FundingClosing[],
-  trial: FundingTrial,
-  market: Market,
-): Promise<FundingEvent[]> {
-  const events: FundingEvent[] = [];
-  for (const closing of closings) {
-    const { coin, short, long } = closing.position;
-    events.push(trial.close(closing, await market.books({ coin, short: short.venue, long: long.venue })));
-  }
-  return events;
+function trialStep(row: OpenFundingTrial, market: Market): Stepped {
+  const config = parseFundingTrialConfig(row.config);
+  const state = row.state ?? newFundingTrial(config, market.now);
+  const pairs = new FundingTrial(state, config);
+  return { pairs, state, venues: config.venues, keepUp: () => keepUp(pairs, config, market), isEnding: () => false };
+}
+
+function planStep(row: OpenPointsPlan, market: Market): Stepped {
+  const config = parsePointsPlanConfig(row.config);
+  const state = row.state ?? newPointsPlan(config, market.now);
+  const pairs = new PointsPlan(state, config);
+  return {
+    pairs,
+    state,
+    venues: pairs.venues,
+    keepUp: () => keepUpPlan(pairs, market),
+    isEnding: () => state.ending !== null,
+  };
 }
 
 /** A running trial: its margins, the pairs that cannot be kept and, once a day, the review. */

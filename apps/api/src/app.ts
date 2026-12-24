@@ -9,7 +9,10 @@ import {
   fundingTrial,
   fundingTrialCurves,
   fundingTrialLog,
+  openPointsPlans,
+  pointsPlan,
   recentFundingTrials,
+  recentPointsPlans,
   recentStrategyRuns,
   settledLimitProbes,
   startFundingTrial,
@@ -80,6 +83,7 @@ import type { BackgroundReads } from './operator/background.ts';
 import { BackupService, DiskBackupFolder } from './operator/backup-service.ts';
 import { BacktestService, type BacktestLauncher } from './operator/backtest-service.ts';
 import { FundingTrialService, type FundingStepper } from './operator/funding-trial-service.ts';
+import { PointsPlanService } from './operator/points-plan-service.ts';
 import { StrategyResultsRepository } from './operator/strategy-results.ts';
 import { StrategyService } from './operator/strategy-service.ts';
 import { OperatorRepository } from './operator/operator-repository.ts';
@@ -495,15 +499,30 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
     ...clock,
   });
+  // Trials and points plans share their tables: only which rows each one sees differs.
+  const fundingRows = {
+    curve: (id: string) => fundingTrialCurves(deps.db, [id]),
+    log: (id: string, limit: number) => fundingTrialLog(deps.db, id, limit),
+    start: (id: string, config: unknown) => startFundingTrial(deps.db, id, config),
+    stop: (id: string) => stopFundingTrial(deps.db, id),
+  };
   const fundingTrials = new FundingTrialService({
     trials: {
+      ...fundingRows,
       recent: (limit) => recentFundingTrials(deps.db, limit),
       one: (id) => fundingTrial(deps.db, id),
-      curve: (id) => fundingTrialCurves(deps.db, [id]),
-      log: (id, limit) => fundingTrialLog(deps.db, id, limit),
-      start: (id, trialConfig) => startFundingTrial(deps.db, id, trialConfig),
-      stop: (id) => stopFundingTrial(deps.db, id),
       orders: (since) => settledLimitProbes(deps.db, since),
+    },
+    stepper: deps.fundingStepper,
+    isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
+    ...clock,
+  });
+  const pointsPlans = new PointsPlanService({
+    plans: {
+      ...fundingRows,
+      recent: (limit) => recentPointsPlans(deps.db, limit),
+      open: () => openPointsPlans(deps.db),
+      one: (id) => pointsPlan(deps.db, id),
     },
     stepper: deps.fundingStepper,
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
@@ -525,6 +544,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       backtests,
       strategies,
       fundingTrials,
+      pointsPlans,
     ),
     { prefix: '/api' },
   );

@@ -173,6 +173,7 @@ import {
   WeightBudget,
 } from '@defigents/hyperliquid';
 import {
+  ArchPerps,
   AsterFunding,
   AsterPerps,
   BinanceFundingHistory,
@@ -566,6 +567,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     lighter: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // Extended: 1000 calls a minute per IP.
     extended: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    // Arch states no limit for its public prices (ADR 0047).
+    arch: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // The Coinbase premium: four public calls an hour (Coinbase's tickers and Binance's spot prices).
     'coinbase-public': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     merkl: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
@@ -930,6 +933,7 @@ function marketSources(ctx: BuildContext, perps: PerpVenues): MarketMetricsProvi
     new LighterFunding({ http: ctx.http('lighter'), clock: ctx.clock }),
     new PerpFunding(perps.pacifica, ctx.clock),
     new PerpFunding(perps.extended, ctx.clock),
+    new PerpFunding(perps.arch, ctx.clock),
     new CoinbasePremium({ http: ctx.http('coinbase-public') }),
     new DeribitOptionsBook({ http: ctx.http('deribit', { timeoutMs: 60_000 }) }),
   ];
@@ -940,6 +944,7 @@ interface PerpVenues {
   readonly extended: PerpQuoteProvider;
   readonly lighter: PerpQuoteProvider;
   readonly aster: PerpQuoteProvider;
+  readonly arch: PerpQuoteProvider;
 }
 
 /** The perp venues other than Hyperliquid read without a key (Agents 5-1, ADR 0045). */
@@ -949,6 +954,7 @@ function perpVenues(ctx: BuildContext): PerpVenues {
     extended: new ExtendedPerps({ http: ctx.http('extended') }),
     lighter: new LighterPerps({ http: ctx.http('lighter', { timeoutMs: 30_000 }) }),
     aster: new AsterPerps({ http: ctx.http('aster', { timeoutMs: 30_000 }) }),
+    arch: new ArchPerps({ http: ctx.http('arch') }),
   };
 }
 
@@ -1372,7 +1378,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       candles: [...hyperliquidHistory.candles, new BinancePerpCandles({ http: ctx.http('binance-futures') })],
       funding: [...hyperliquidHistory.funding, new BinanceFundingHistory({ http: ctx.http('binance-futures') })],
     },
-    perpQuotes: [hyperliquidPerps, perps.pacifica, perps.extended, perps.lighter, perps.aster],
+    perpQuotes: [hyperliquidPerps, perps.pacifica, perps.extended, perps.lighter, perps.aster, perps.arch],
     smartTraderLists: smartTraderLists(ctx),
     airdrops: airdropServices(ctx),
     followedEvm: followedEvmServices(ctx),

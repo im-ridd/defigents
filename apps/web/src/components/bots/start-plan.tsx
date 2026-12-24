@@ -1,0 +1,135 @@
+'use client';
+
+import type { OperatorPointsPlansResponse } from '@defigents/api-contract';
+import { useState, type JSX, type SubmitEvent } from 'react';
+import { Alert, Button, Field } from '@/components/ui.tsx';
+import { api } from '@/lib/api.ts';
+import { formatPrice, formatUsd } from '@/lib/format.ts';
+import { venueName } from '@/lib/market.ts';
+import { percentFormat } from '@/lib/pnl.ts';
+import { planBody, planDraft, planEstimate, type PlanDraft } from '@/lib/points-plans.ts';
+import { count } from '@/lib/trials.ts';
+import { Choices } from './choices.tsx';
+import { useAction } from './use-action.ts';
+
+type Venues = OperatorPointsPlansResponse['campaigns'];
+
+/** What an order costs on the venue chosen. */
+function feeNote(venues: Venues, id: string): string {
+  const venue = venues.find((v) => v.id === id);
+  if (venue === undefined) return '';
+  const fee = Number(venue.takerFee) * 100;
+  return fee === 0 ? 'No fees.' : `Fees of ${percentFormat(3).format(fee)}% on every order.`;
+}
+
+function VenueChoice({
+  label,
+  venues,
+  value,
+  onChange,
+}: Readonly<{ label: string; venues: Venues; value: string; onChange: (id: string) => void }>): JSX.Element {
+  return (
+    <Choices
+      label={label}
+      options={venues.map(({ id }) => ({ value: id, label: venueName(id) }))}
+      value={value}
+      note={feeNote(venues, value)}
+      onChange={onChange}
+    />
+  );
+}
+
+/** What the plan comes to before it starts: only the fees are known, and whether they fit. */
+function Estimate({
+  draft,
+  data,
+}: Readonly<{ draft: PlanDraft; data: OperatorPointsPlansResponse }>): JSX.Element | null {
+  const estimate = planEstimate(draft, data);
+  if (estimate === null) return null;
+  const { rounds, volume, fees } = estimate;
+  const amount = formatUsd(String(fees));
+  if (fees > Number(draft.maxCost)) {
+    return (
+      <Alert tone="warning">
+        The fees alone come to about {amount}: with this maximum it stops before its last day, unless the funding makes
+        up for them.
+      </Alert>
+    );
+  }
+  return (
+    <p className="rounded-xl bg-zinc-900/60 p-3 text-xs text-zinc-400">
+      <span className="font-medium text-zinc-200">
+        {count(rounds, 'round')}, {formatPrice(String(volume))} of volume.
+      </span>{' '}
+      The fees take about {amount}. The prices of the order books add something to it, the funding received takes
+      something off.
+    </p>
+  );
+}
+
+/** A new paper points plan (Agents 6-1): which campaign, how much volume, how often, until when and for how much. */
+export function StartPlan({
+  data,
+  onStarted,
+}: Readonly<{ data: OperatorPointsPlansResponse; onStarted: (id: string) => void }>): JSX.Element {
+  const [draft, setDraft] = useState<PlanDraft>(() => planDraft(data));
+  const { busy, failure, act } = useAction();
+  const set = (field: keyof PlanDraft) => (value: string) => {
+    setDraft((before) => ({ ...before, [field]: value }));
+  };
+  const written = (field: keyof PlanDraft) => ({
+    value: draft[field],
+    onChange: (event: { target: { value: string } }) => {
+      set(field)(event.target.value);
+    },
+  });
+  const submit = (event: SubmitEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    act(async () => {
+      const plan = await api.startPointsPlan(planBody(draft));
+      onStarted(plan.id);
+    });
+  };
+  const { min, max } = data.volume;
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <VenueChoice label="Campaign" venues={data.campaigns} value={draft.campaign} onChange={set('campaign')} />
+      <div className="grid grid-cols-2 gap-3">
+        <Field
+          label="Volume a round (USD)"
+          inputMode="decimal"
+          autoComplete="off"
+          hint={`From ${formatPrice(String(min))} to ${formatPrice(String(max))}`}
+          {...written('volume')}
+        />
+        <Field
+          label="A round every (days)"
+          inputMode="numeric"
+          autoComplete="off"
+          hint={`From ${String(data.everyDays.min)} to ${String(data.everyDays.max)}`}
+          {...written('everyDays')}
+        />
+        <Field label="Last day" type="date" hint="Then it closes everything" {...written('until')} />
+        <Field
+          label="Maximum cost (USDC)"
+          inputMode="decimal"
+          autoComplete="off"
+          hint="It stops when it gets there"
+          {...written('maxCost')}
+        />
+      </div>
+      <VenueChoice
+        label="Opposite positions on"
+        venues={data.opposites}
+        value={draft.opposite}
+        onChange={set('opposite')}
+      />
+      <Estimate draft={draft} data={data} />
+      {data.available ? null : <Alert tone="warning">The worker is not reachable: plans cannot run here.</Alert>}
+      {failure === null ? null : <Alert tone="error">{failure}</Alert>}
+      <Button type="submit" className="w-full" busy={busy} disabled={!data.available}>
+        Start in paper
+      </Button>
+    </form>
+  );
+}

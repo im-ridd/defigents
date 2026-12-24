@@ -15,6 +15,7 @@ import type { MarketMetricsProvider, PerpQuoteProvider } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock } from '@defigents/providers';
 import { parsePreciseJson, preciseJson, recordingFetch, type RecordedExchange } from '@defigents/providers/testing';
 import {
+  ArchPerps,
   AsterFunding,
   AsterPerps,
   BINANCE_HISTORY_SAMPLE,
@@ -271,8 +272,30 @@ function trimBook(answer: Record<string, unknown>): unknown {
   return { ...answer, data: { ...data, bid: side(data.bid), ask: side(data.ask) } };
 }
 
+const ARCH_FIELDS = new Set(
+  (
+    'market symbol lots_per_unit marked mark_price bid ask funding_rate_ppm_per_hour taker_fee_ppm volume_24h split ' +
+    'max_lots age_ms valid_for_ms model'
+  ).split(' '),
+);
+
+/** Arch's answers: the markets of the coins kept, the maker's curve, the trades with only what is read. */
+function trimArch(body: unknown): unknown {
+  if (Array.isArray(body))
+    return (body as Record<string, unknown>[]).filter(keptPerp).map((m) => pickFields(m, ARCH_FIELDS));
+  const { trades, ...answer } = body as Record<string, unknown> & { readonly trades?: Record<string, unknown>[] };
+  const kept = pickFields(answer, ARCH_FIELDS);
+  return trades === undefined
+    ? kept
+    : { ...kept, trades: trades.map((t) => pickFields(t, new Set(['time_ms', 'price', 'side']))) };
+}
+
 /** A perp venue's public quotes and the book of SOL (ADR 0045). */
-async function recordPerps(file: string, create: (http: HttpClient) => PerpQuoteProvider): Promise<void> {
+async function recordPerps(
+  file: string,
+  create: (http: HttpClient) => PerpQuoteProvider,
+  trimTo: (body: unknown) => unknown = trimPerps,
+): Promise<void> {
   const recorder = recordingFetch([]);
   const http = new HttpClient(new ProviderGate(file, { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 }), {
     fetch: recorder.fetch,
@@ -286,7 +309,7 @@ async function recordPerps(file: string, create: (http: HttpClient) => PerpQuote
   console.warn(`${file}: ${String(quotes.length)} quotes, trades from ${String(from)}`);
   save(
     file,
-    recorder.exchanges.map((e) => ({ ...e, response: { ...e.response, body: trimPerps(e.response.body) } })),
+    recorder.exchanges.map((e) => ({ ...e, response: { ...e.response, body: trimTo(e.response.body) } })),
   );
 }
 
@@ -297,6 +320,7 @@ const PERP_VENUES: Readonly<Record<string, (http: HttpClient) => PerpQuoteProvid
   'aster-perps': (http) => new AsterPerps({ http }),
 };
 for (const [file, create] of Object.entries(PERP_VENUES)) if (wanted(file)) await recordPerps(file, create);
+if (wanted('arch-perps')) await recordPerps('arch-perps', (http) => new ArchPerps({ http }), trimArch);
 if (wanted('coinbase-premium')) await record('coinbase-premium', (http) => new CoinbasePremium({ http }));
 if (wanted('deribit-options')) {
   await record('deribit-options', (http) => new DeribitOptionsBook({ http }), trimOptions);

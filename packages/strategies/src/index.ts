@@ -130,6 +130,7 @@ export {
   FUNDING_THRESHOLDS,
   FUNDING_VENUES,
   FUNDING_VENUE_TERMS,
+  TRIAL_VENUES,
   fundingTrialConfigSchema,
   parseFundingTrialConfig,
   type FundingObjective,
@@ -165,11 +166,35 @@ export {
   type PostedPair,
 } from './funding/limit.ts';
 export {
-  FundingTrial,
-  newFundingTrial,
   type FundingClosing,
   type FundingEvent,
   type FundingEventKind,
-  type FundingTrialState,
+  type HeldPairs,
+  type HeldPairsState,
   type Quotes,
-} from './funding/trial.ts';
+} from './funding/held.ts';
+export { FundingTrial, newFundingTrial, type FundingTrialState } from './funding/trial.ts';
+export {
+  CAMPAIGN_VENUES,
+  checkPlanPeriod,
+  OPPOSITE_VENUES,
+  parsePointsPlanConfig,
+  PLAN_RULES,
+  planCapital,
+  planEnd,
+  planLeg,
+  planVenues,
+  POINTS_PLAN,
+  type CampaignVenue,
+  type PointsPlanConfig,
+} from './funding/plan-config.ts';
+export {
+  newPointsPlan,
+  PointsPlan,
+  type PlanEnding,
+  type PlanLook,
+  type PlanOffer,
+  type PlanPair,
+  type PlanProgress,
+  type PointsPlanState,
+} from './funding/plan.ts';

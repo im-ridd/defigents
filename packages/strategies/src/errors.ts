@@ -39,3 +39,8 @@ export class InvalidBacktestError extends DomainError {
 export class InvalidFundingTrialError extends DomainError {
   readonly code = 'INVALID_FUNDING_TRIAL';
 }
+
+/** A points plan cannot start as asked (ADR 0047). */
+export class InvalidPointsPlanError extends DomainError {
+  readonly code = 'INVALID_POINTS_PLAN';
+}

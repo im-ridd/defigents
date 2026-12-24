@@ -1,0 +1,1125 @@
+{
+  "recordedAt": "2026-12-24T11:12:54.634Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/markets"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "market": 0,
+            "symbol": "BTC-PERP",
+            "lots_per_unit": 1000000,
+            "mark_price": 48196,
+            "marked": true,
+            "bid": 48193,
+            "ask": 48200,
+            "funding_rate_ppm_per_hour": 13,
+            "taker_fee_ppm": 200,
+            "volume_24h": 3317890854036
+          },
+          {
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "mark_price": 156199,
+            "marked": true,
+            "bid": 156186,
+            "ask": 156212,
+            "funding_rate_ppm_per_hour": 13,
+            "taker_fee_ppm": 200,
+            "volume_24h": 201306652045
+          },
+          {
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "mark_price": 60416,
+            "marked": true,
+            "bid": 60404,
+            "ask": 60428,
+            "funding_rate_ppm_per_hour": 13,
+            "taker_fee_ppm": 200,
+            "volume_24h": 13990392122
+          },
+          {
+            "market": 5,
+            "symbol": "XRP-PERP",
+            "lots_per_unit": 10,
+            "mark_price": 78581,
+            "marked": true,
+            "bid": 78564,
+            "ask": 78598,
+            "funding_rate_ppm_per_hour": 13,
+            "taker_fee_ppm": 200,
+            "volume_24h": 1491125678
+          },
+          {
+            "market": 7,
+            "symbol": "HYPE-PERP",
+            "lots_per_unit": 1000,
+            "mark_price": 69488,
+            "marked": true,
+            "bid": 69476,
+            "ask": 69500,
+            "funding_rate_ppm_per_hour": -32,
+            "taker_fee_ppm": 200,
+            "volume_24h": 75705486144
+          },
+          {
+            "market": 12,
+            "symbol": "DOGE-PERP",
+            "lots_per_unit": 1,
+            "mark_price": 50054,
+            "marked": true,
+            "bid": 50040,
+            "ask": 50069,
+            "funding_rate_ppm_per_hour": 12,
+            "taker_fee_ppm": 200,
+            "volume_24h": 1706684983
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/maker-quotes/2"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "market": 2,
+          "age_ms": 0,
+          "lots_per_unit": 1000,
+          "max_lots": 5000000,
+          "valid_for_ms": 724,
+          "model": {
+            "mid": 60.415761155,
+            "buy_bps": 1.3269241178941167,
+            "sell_bps": 1.333344801222036,
+            "bps_per_100k": 0,
+            "impact_k": 0.018321950488164748
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/trades?market=2&limit=200"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "lots_per_unit": 1000,
+          "trades": [
+            {
+              "time_ms": 1798110318989,
+              "price": 60316,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798109609432,
+              "price": 60346,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798109567727,
+              "price": 60346,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798109369715,
+              "price": 60327,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798109226303,
+              "price": 60329,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798109004894,
+              "price": 60377,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798108398860,
+              "price": 60364,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798108020299,
+              "price": 60383,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798107186872,
+              "price": 60451,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798107087720,
+              "price": 60462,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798106972180,
+              "price": 60411,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798106496709,
+              "price": 60383,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798106429597,
+              "price": 60373,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798106191620,
+              "price": 60382,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798105926874,
+              "price": 60363,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798105825262,
+              "price": 60313,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798105790501,
+              "price": 60282,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798105788760,
+              "price": 60282,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798105752545,
+              "price": 60283,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798105744322,
+              "price": 60293,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798105728633,
+              "price": 60281,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798104970332,
+              "price": 60451,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798104823901,
+              "price": 60549,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798104760041,
+              "price": 60420,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798104441830,
+              "price": 60368,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798102987750,
+              "price": 60064,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798102552746,
+              "price": 60085,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798102349138,
+              "price": 60116,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798102261980,
+              "price": 60075,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798102166128,
+              "price": 60095,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798102089823,
+              "price": 60116,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798102052009,
+              "price": 60095,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798101025446,
+              "price": 60155,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798100796177,
+              "price": 60156,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798099992203,
+              "price": 59998,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798099073636,
+              "price": 59686,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798098991915,
+              "price": 59625,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798098477106,
+              "price": 59666,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798097930468,
+              "price": 59665,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798097913829,
+              "price": 59665,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798097910717,
+              "price": 59665,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798097906293,
+              "price": 59665,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798097833265,
+              "price": 59667,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798097821471,
+              "price": 59676,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798097804593,
+              "price": 59645,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798097780903,
+              "price": 59645,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798097282723,
+              "price": 59728,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798097278665,
+              "price": 59727,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798097009579,
+              "price": 59676,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798096944864,
+              "price": 59706,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798096902345,
+              "price": 59747,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798096438009,
+              "price": 59526,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798096416511,
+              "price": 59506,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798096348579,
+              "price": 59497,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798096336401,
+              "price": 59537,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798096001308,
+              "price": 59568,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798095219232,
+              "price": 59337,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798095202715,
+              "price": 59337,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798094951178,
+              "price": 59417,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798094931972,
+              "price": 59417,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798094272488,
+              "price": 59545,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798094250070,
+              "price": 59555,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798094135942,
+              "price": 59575,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798093007689,
+              "price": 59637,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798092780515,
+              "price": 59587,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798092765271,
+              "price": 59597,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798092760693,
+              "price": 59587,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798091263857,
+              "price": 59366,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798090466955,
+              "price": 59454,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798090229976,
+              "price": 59414,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798090221524,
+              "price": 59435,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798090202250,
+              "price": 59415,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798089664135,
+              "price": 59215,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798089528230,
+              "price": 59254,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798089483236,
+              "price": 59264,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798088403244,
+              "price": 59034,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798087992734,
+              "price": 59046,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798087872694,
+              "price": 59026,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798087807123,
+              "price": 59006,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798087765024,
+              "price": 59015,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798086845067,
+              "price": 59067,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798086842194,
+              "price": 59055,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798085837723,
+              "price": 59124,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798085819351,
+              "price": 59114,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798083722085,
+              "price": 58887,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798081434079,
+              "price": 58987,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798081397702,
+              "price": 58988,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798081387174,
+              "price": 58998,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798060800902,
+              "price": 58786,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798058516022,
+              "price": 59426,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798058510119,
+              "price": 59476,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798058402905,
+              "price": 59434,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798050594452,
+              "price": 59593,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798043013842,
+              "price": 58544,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798040666495,
+              "price": 58252,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798039163643,
+              "price": 57886,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798037526026,
+              "price": 58288,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798036870904,
+              "price": 58174,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798035330266,
+              "price": 58667,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798034653471,
+              "price": 58499,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798034648175,
+              "price": 58506,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798034316644,
+              "price": 58487,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798032208699,
+              "price": 58951,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798031892581,
+              "price": 58920,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798023033956,
+              "price": 58880,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798023029586,
+              "price": 58899,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798023029586,
+              "price": 58899,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798022949045,
+              "price": 58889,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798020967126,
+              "price": 59105,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798020367129,
+              "price": 58999,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798018350323,
+              "price": 58804,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798018013266,
+              "price": 58835,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798017528469,
+              "price": 59027,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798015797266,
+              "price": 59043,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798015735056,
+              "price": 58954,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798015445789,
+              "price": 59004,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798011198971,
+              "price": 58808,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798009832314,
+              "price": 58615,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798007161312,
+              "price": 58533,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798005947632,
+              "price": 58390,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798004871921,
+              "price": 58347,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798003265900,
+              "price": 58268,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798000752412,
+              "price": 58601,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798000723190,
+              "price": 58681,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798000596645,
+              "price": 58704,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1798000345934,
+              "price": 58682,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1798000340113,
+              "price": 58699,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797998782196,
+              "price": 58379,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797998627391,
+              "price": 58230,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797998325086,
+              "price": 58289,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797998291262,
+              "price": 58309,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797997781871,
+              "price": 58469,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797997762524,
+              "price": 58459,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797997109485,
+              "price": 58328,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797996280488,
+              "price": 58475,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797996172281,
+              "price": 58483,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797996148786,
+              "price": 58494,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797996066527,
+              "price": 58493,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797996054966,
+              "price": 58492,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797995984436,
+              "price": 58525,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797994276526,
+              "price": 58573,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797994233685,
+              "price": 58544,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797994226809,
+              "price": 58534,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797994195300,
+              "price": 58643,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797993346765,
+              "price": 57963,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797993346729,
+              "price": 58028,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797983077770,
+              "price": 60375,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797981701165,
+              "price": 61183,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797979979241,
+              "price": 61616,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797979952520,
+              "price": 61606,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797979907322,
+              "price": 61516,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797977709599,
+              "price": 61753,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797974806415,
+              "price": 60616,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797972495214,
+              "price": 59250,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797972488377,
+              "price": 59221,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797972024372,
+              "price": 59086,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797971571486,
+              "price": 58980,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797969197144,
+              "price": 57503,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797968792512,
+              "price": 57443,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797968503574,
+              "price": 57598,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797968454108,
+              "price": 57621,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797965479521,
+              "price": 57286,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797959310143,
+              "price": 57199,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797956355047,
+              "price": 57243,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797956048887,
+              "price": 57223,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797953561362,
+              "price": 57331,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797953513324,
+              "price": 57306,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797953247390,
+              "price": 57293,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797952442830,
+              "price": 57449,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797951883361,
+              "price": 57413,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797951758706,
+              "price": 57513,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797951713057,
+              "price": 57514,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797950336178,
+              "price": 57422,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797944607922,
+              "price": 57008,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797932348936,
+              "price": 57260,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797931196908,
+              "price": 57592,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797926524138,
+              "price": 56807,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797926505582,
+              "price": 56843,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797923944155,
+              "price": 56755,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797922957933,
+              "price": 56416,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797920614381,
+              "price": 56902,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797919185638,
+              "price": 56665,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797909925791,
+              "price": 57900,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797909789543,
+              "price": 57948,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797909502246,
+              "price": 58018,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797909492078,
+              "price": 58009,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797909440990,
+              "price": 58059,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797909218181,
+              "price": 58250,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797908829510,
+              "price": 58061,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797908795823,
+              "price": 57991,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797908737017,
+              "price": 57951,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797908644457,
+              "price": 57860,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797908605613,
+              "price": 57860,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797908536881,
+              "price": 57840,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797903987843,
+              "price": 57460,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797903987530,
+              "price": 57452,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797903987441,
+              "price": 57392,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797903987423,
+              "price": 57394,
+              "side": "buy"
+            },
+            {
+              "time_ms": 1797896064317,
+              "price": 57890,
+              "side": "sell"
+            },
+            {
+              "time_ms": 1797896063836,
+              "price": 57803,
+              "side": "buy"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

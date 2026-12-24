@@ -3,11 +3,13 @@ import {
   hourlyFunding,
   meanFunding,
   openFundingTrials,
+  openPointsPlans,
   postLimitProbe,
   saveFundingStep,
   settleLimitProbe,
   waitingLimitProbes,
   type Database,
+  type FundingTrialRow,
   type FundingTrialStep,
 } from '@defigents/db';
 import {
@@ -16,16 +18,31 @@ import {
   type FundingTrialState,
   type FundingVenue,
   type LimitOutcome,
+  type PointsPlanState,
   type PostedPair,
 } from '@defigents/strategies';
 import type { LimitProbeStore, WaitingProbe } from './jobs/limit-probes.ts';
-import type { FundingTrialStore, OpenFundingTrial, PaidFunding } from './jobs/funding-trials.ts';
+import type {
+  FundingTrialStore,
+  OpenFundingTrial,
+  OpenPointsPlan,
+  OpenRow,
+  PaidFunding,
+} from './jobs/funding-trials.ts';
 
 function venueOf(value: string): FundingVenue {
   const venue = FUNDING_VENUES.find((v) => v === value);
   if (venue === undefined) throw new Error(`Unknown funding venue: ${value}`);
   return venue;
 }
+
+const openRow = <State>(row: FundingTrialRow): OpenRow<State> => ({
+  id: row.id,
+  config: row.config,
+  stopping: row.status === 'stopping',
+  // Written only by this worker, through `save`.
+  state: row.state as State | null,
+});
 
 /** FundingTrialStore on Postgres: the `funding_trials` tables and the `funding` series of the venues. */
 export class PostgresFundingTrialStore implements FundingTrialStore {
@@ -36,14 +53,11 @@ export class PostgresFundingTrialStore implements FundingTrialStore {
   }
 
   async open(): Promise<OpenFundingTrial[]> {
-    const rows = await openFundingTrials(this.#db);
-    return rows.map((row) => ({
-      id: row.id,
-      config: row.config,
-      stopping: row.status === 'stopping',
-      // Written only by this worker, through `save`.
-      state: row.state as FundingTrialState | null,
-    }));
+    return (await openFundingTrials(this.#db)).map((row) => openRow<FundingTrialState>(row));
+  }
+
+  async openPlans(): Promise<OpenPointsPlan[]> {
+    return (await openPointsPlans(this.#db)).map((row) => openRow<PointsPlanState>(row));
   }
 
   async averages(venues: readonly FundingVenue[], since: Date, until: Date): Promise<FundingAverage[]> {

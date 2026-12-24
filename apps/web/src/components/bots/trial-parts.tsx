@@ -17,7 +17,7 @@ function TrialResult({ trial }: Readonly<{ trial: Trial }>): JSX.Element | null 
   return (
     <span className="shrink-0 text-right">
       <span className={cn('block text-lg font-semibold tabular-nums', tone(trial.result))}>
-        {signedPercent(trial.result) || '0%'}
+        {trial.figure ?? (signedPercent(trial.result) || '0%')}
       </span>
       <span className="block text-xs text-zinc-500">{trial.resultNote}</span>
     </span>

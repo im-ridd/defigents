@@ -8,7 +8,10 @@ import { InvalidFundingTrialError } from '../errors.ts';
  * minus the costs, and the points of the venues that give them.
  */
 
-export const FUNDING_VENUES = ['hyperliquid', 'pacifica', 'extended', 'lighter', 'aster'] as const;
+/** The venues a trial can choose from. */
+export const TRIAL_VENUES = ['hyperliquid', 'pacifica', 'extended', 'lighter', 'aster'] as const;
+/** Arch serves only the points plans (ADR 0047). */
+export const FUNDING_VENUES = [...TRIAL_VENUES, 'arch'] as const;
 export type FundingVenue = (typeof FUNDING_VENUES)[number];
 
 export interface FundingVenueTerms {
@@ -21,6 +24,8 @@ export interface FundingVenueTerms {
   readonly dearer?: { readonly coins: ReadonlySet<string>; readonly takerFee: DecimalString };
   /** A points programme was running at the last review (research 05, December 2026). */
   readonly points: boolean;
+  /** One maker stands behind every price: what others traded says nothing of how much it takes. */
+  readonly singleMaker?: true;
 }
 
 /** Aster's "Group B" (its fee page, 2026-12-23). */
@@ -37,6 +42,8 @@ export const FUNDING_VENUE_TERMS: Readonly<Record<FundingVenue, FundingVenueTerm
   extended: { name: 'Extended', takerFee: decimal('0.00035'), makerFee: decimal('0'), points: true },
   lighter: { name: 'Lighter', takerFee: decimal('0'), makerFee: decimal('0'), points: false },
   aster: { name: 'Aster', takerFee: decimal('0.0004'), makerFee: decimal('0'), dearer: ASTER_GROUP_B, points: true },
+  // An order that waits is filled by the same maker, at the taker's fee (its docs, 2026-12-24).
+  arch: { name: 'Arch', takerFee: decimal('0.0002'), makerFee: decimal('0.0002'), points: true, singleMaker: true },
 };
 
 /** What taking `coin` from a venue's book costs. */
@@ -87,15 +94,18 @@ export const FUNDING_THRESHOLDS: Readonly<Record<FundingObjective, { readonly en
 
 export const FUNDING_CAPITAL = { min: 200, max: 100_000 } as const;
 
+/** An amount as the operator writes it. */
+export const chosenAmount = z
+  .string()
+  .regex(/^\d{1,9}(?:\.\d{1,6})?$/)
+  .transform((text) => decimal(text));
+
 export const fundingTrialConfigSchema = z
   .object({
     objective: z.enum(FUNDING_OBJECTIVES),
     /** USDC, split in equal parts between the venues. */
-    capital: z
-      .string()
-      .regex(/^\d{1,9}(?:\.\d{1,6})?$/)
-      .transform((text) => decimal(text)),
-    venues: z.array(z.enum(FUNDING_VENUES)).min(2),
+    capital: chosenAmount,
+    venues: z.array(z.enum(TRIAL_VENUES)).min(2),
   })
   .strict();
 export type FundingTrialConfig = z.infer<typeof fundingTrialConfigSchema>;

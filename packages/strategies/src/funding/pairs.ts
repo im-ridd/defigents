@@ -62,7 +62,7 @@ export function yearlyCost(cost: number): number {
 }
 
 /** The fees of both legs, in and out, as a fraction of the position. */
-function roundTripFees({ coin, short, long }: FundingPair): number {
+export function roundTripFees({ coin, short, long }: FundingPair): number {
   return 2 * (Number(takerFeeOf(short, coin)) + Number(takerFeeOf(long, coin)));
 }
 
@@ -72,10 +72,17 @@ export function priceGap(a: string, b: string): number {
   return Math.abs(x - y) / Math.min(x, y);
 }
 
-function tradable(short: PerpQuote | undefined, long: PerpQuote | undefined): boolean {
-  if (short === undefined || long === undefined) return false;
-  const thinnest = Math.min(Number(short.volume24h), Number(long.volume24h));
-  return thinnest >= FUNDING_RULES.minVolume && priceGap(short.mark, long.mark) <= FUNDING_RULES.maxEntryGap;
+/** Traded enough to get in and out; where one maker stands behind every price, its quote says so (ADR 0047). */
+function isLiquid(venue: FundingVenue, quote: PerpQuote): boolean {
+  if (FUNDING_VENUE_TERMS[venue].singleMaker === true) return quote.spread !== undefined;
+  return Number(quote.volume24h) >= FUNDING_RULES.minVolume;
+}
+
+/** Whether a coin can be traded on both venues of a pair, at about the same price. */
+export function tradable({ coin, short, long }: FundingPair, quotes: ReadonlyMap<string, PerpQuote>): boolean {
+  const [a, b] = [quotes.get(quoteKey(short, coin)), quotes.get(quoteKey(long, coin))];
+  if (a === undefined || b === undefined) return false;
+  return isLiquid(short, a) && isLiquid(long, b) && priceGap(a.mark, b.mark) <= FUNDING_RULES.maxEntryGap;
 }
 
 const pointsLegsOf = ({ short, long }: FundingPair): number =>
@@ -103,7 +110,7 @@ export function fundingCandidates({ objective, venues, averages, quotes }: PairS
     const net = spread - yearlyCost(roundTripFees(pair));
     const pointsLegs = pointsLegsOf(pair);
     if (net < enter || (objective === 'points' && pointsLegs === 0)) return;
-    if (!tradable(quotes.get(quoteKey(pair.short, pair.coin)), quotes.get(quoteKey(pair.long, pair.coin)))) return;
+    if (!tradable(pair, quotes)) return;
     found.push({ ...pair, spread, net, pointsLegs });
   };
   for (const coin of coins) {

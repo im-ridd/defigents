@@ -1,17 +1,14 @@
 import {
-  compareDecimals,
   inPerpScope,
-  type DecimalString,
   type MarketScope,
   type PerpBook,
-  type PerpMinute,
   type PerpQuote,
   type PerpQuoteProvider,
   type PerpTape,
 } from '@defigents/core';
 import type { HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { DecimalText, MINUTE_MS, readJson, rowsOf } from './shared.ts';
+import { DecimalText, readJson, rowsOf, tapeOfTrades } from './shared.ts';
 
 export const EXTENDED_API_URL = 'https://api.starknet.extended.exchange/api/v1';
 
@@ -27,25 +24,11 @@ const Market = z.object({
 });
 const Level = z.object({ price: DecimalText, qty: DecimalText }).transform((l) => ({ price: l.price, size: l.qty }));
 const Book = z.object({ status: z.literal('OK'), data: z.object({ bid: z.array(Level), ask: z.array(Level) }) });
-const Trade = z.object({ T: z.number().int(), p: DecimalText });
+const Trade = z.object({ T: z.number().int(), p: DecimalText }).transform(({ T, p }) => ({ at: T, price: p }));
 const Trades = z.object({ status: z.literal('OK'), data: z.array(Trade) });
 /** The trades it gives, the last ones, whatever is asked. */
 const LAST_TRADES = 50;
 const USD_PERP = /^([A-Z0-9]+)-USD$/;
-
-const lower = (a: DecimalString, b: DecimalString): DecimalString => (compareDecimals(a, b) <= 0 ? a : b);
-const higher = (a: DecimalString, b: DecimalString): DecimalString => (compareDecimals(a, b) >= 0 ? a : b);
-
-/** Trades from the oldest, minute by minute. */
-function minutesOf(trades: readonly z.infer<typeof Trade>[]): PerpMinute[] {
-  const minutes = new Map<number, PerpMinute>();
-  for (const { T, p } of trades) {
-    const start = Math.floor(T / MINUTE_MS) * MINUTE_MS;
-    const { low, high } = minutes.get(start) ?? { low: p, high: p };
-    minutes.set(start, { start, low: lower(low, p), high: higher(high, p), close: p });
-  }
-  return [...minutes.values()];
-}
 
 /** Extended's perpetuals (ADR 0045): public prices and books, funding paid every hour. */
 export class ExtendedPerps implements PerpQuoteProvider {
@@ -77,12 +60,6 @@ export class ExtendedPerps implements PerpQuoteProvider {
   async tape(coin: string, from: number, minutes: number): Promise<PerpTape> {
     const url = `${EXTENDED_API_URL}/info/markets/${encodeURIComponent(coin)}-USD/trades`;
     const { data } = await readJson(this.#http, url, Trades, 'trades');
-    const trades = [...data].sort((a, b) => a.T - b.T);
-    const oldest = trades[0]?.T ?? from;
-    // A full answer may hide older trades of its first minute.
-    const since = data.length < LAST_TRADES ? from : (Math.floor(oldest / MINUTE_MS) + 1) * MINUTE_MS;
-    const start = Math.max(from, since);
-    const kept = minutesOf(trades).filter((m) => m.start >= start && m.start < from + minutes * MINUTE_MS);
-    return { from: start, minutes: kept };
+    return tapeOfTrades(data, LAST_TRADES, from, minutes);
   }
 }

@@ -18,6 +18,8 @@ export interface PerpQuote {
   readonly funding: DecimalString;
   /** USD traded over the last 24 hours. */
   readonly volume24h: DecimalString;
+  /** How far apart its best prices are, as a fraction; only from venues that say so for every market at once. */
+  readonly spread?: DecimalString;
 }
 
 /** A price of the book and the coins offered at it. */

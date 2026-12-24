@@ -122,6 +122,9 @@ import {
   fundingTrialSummary,
   operatorFundingOrdersResponse,
   operatorFundingTrialsResponse,
+  operatorPointsPlansResponse,
+  pointsPlanResponse,
+  pointsPlanSummary,
   operatorStrategiesResponse,
   strategyCatalogResponse,
   operatorStrategy,
@@ -145,6 +148,10 @@ import {
   type OperatorFundingOrdersResponse,
   type OperatorFundingTrialsResponse,
   type StartFundingTrialBody,
+  type OperatorPointsPlansResponse,
+  type PointsPlanResponse,
+  type PointsPlanSummary,
+  type StartPointsPlanBody,
   type OperatorBacktestsResponse,
   backupDownloadResponse,
   type OperatorBackupsResponse,
@@ -394,6 +401,15 @@ export const api = {
     request('POST', '/operator/funding-trials', fundingTrialSummary, body),
   stopFundingTrial: (id: string): Promise<FundingTrialSummary> =>
     request('POST', `/operator/funding-trials/${id}/stop`, fundingTrialSummary, {}),
+  /** The simulated points plans (Agents 6-1): no real money here either. */
+  pointsPlans: (): Promise<OperatorPointsPlansResponse> =>
+    request('GET', '/operator/points-plans', operatorPointsPlansResponse),
+  pointsPlan: (id: string): Promise<PointsPlanResponse> =>
+    request('GET', `/operator/points-plans/${id}`, pointsPlanResponse),
+  startPointsPlan: (body: StartPointsPlanBody): Promise<PointsPlanSummary> =>
+    request('POST', '/operator/points-plans', pointsPlanSummary, body),
+  stopPointsPlan: (id: string): Promise<PointsPlanSummary> =>
+    request('POST', `/operator/points-plans/${id}/stop`, pointsPlanSummary, {}),
   operatorStrategies: (): Promise<OperatorStrategiesResponse> =>
     request('GET', '/operator/strategies', operatorStrategiesResponse),
   /** Moves a version to its next stage; publishing needs a fresh passkey check (`withReauth`). */

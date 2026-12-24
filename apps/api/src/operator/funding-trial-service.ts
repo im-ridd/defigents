@@ -1,38 +1,33 @@
 import { randomUUID } from 'node:crypto';
 import type {
-  FundingAccountView,
-  FundingPositionView,
   FundingTrialResponse,
   FundingTrialSummary,
   OperatorFundingOrdersResponse,
   OperatorFundingTrialsResponse,
   StartFundingTrialBody,
 } from '@defigents/api-contract';
-import { fundingTrialEvent, fundingTrialStatus } from '@defigents/api-contract';
-import { decimal, multiplyDecimals, roundDecimal, sumDecimals } from '@defigents/core';
+import { decimal, sumDecimals } from '@defigents/core';
 import type { FundingEquityRow, FundingEventRow, FundingTrialRow } from '@defigents/db';
 import { fundingStepJobId, HISTORY_JOB } from '@defigents/jobs';
 import {
   FUNDING_CAPITAL,
   FUNDING_VENUE_TERMS,
-  FUNDING_VENUES,
   FundingTrial,
   InvalidFundingTrialError,
   LIMIT_RULES,
   limitSummary,
   newFundingTrial,
   parseFundingTrialConfig,
-  priceGap,
-  type FundingBook,
-  type FundingLeg,
-  type FundingPosition,
+  TRIAL_VENUES,
   type FundingTrialConfig,
   type FundingTrialState,
+  type FundingVenue,
   type LimitProbe,
 } from '@defigents/strategies';
 import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
 import type { JobQueue } from './backtest-service.ts';
+import { accountViews, curveView, eachAccount, eventViews, positionView, rowView } from './funding-views.ts';
 
 /**
  * The simulated funding bots on the operator page (Agents 5-1, ADR 0045): the API records a start or
@@ -89,6 +84,8 @@ export interface FundingTrialServiceDeps {
   readonly now?: () => Date;
 }
 
+const hasPoints = (venue: FundingVenue): boolean => FUNDING_VENUE_TERMS[venue].points;
+
 /** A trial read back: the state is the worker's own, saved as it was. */
 function trialOf(row: FundingTrialRow): { config: FundingTrialConfig; state: FundingTrialState; trial: FundingTrial } {
   const config = parseFundingTrialConfig(row.config);
@@ -98,61 +95,20 @@ function trialOf(row: FundingTrialRow): { config: FundingTrialConfig; state: Fun
 
 function summaryOf(row: FundingTrialRow): FundingTrialSummary {
   const { config, state, trial } = trialOf(row);
-  const accounts = Object.values(state.book.accounts);
-  const withPoints = FUNDING_VENUES.filter((v) => FUNDING_VENUE_TERMS[v].points);
+  const { accounts } = state.book;
+  const withPoints = TRIAL_VENUES.filter(hasPoints);
   return {
-    id: row.id,
+    ...rowView(row),
     ...config,
-    status: fundingTrialStatus.parse(row.status),
-    createdAt: row.createdAt.toISOString(),
-    steppedAt: row.steppedAt?.toISOString() ?? null,
-    stoppedAt: row.stoppedAt?.toISOString() ?? null,
     equity: trial.book.equity(),
     result: trial.result(),
-    funding: sumDecimals(accounts.map((a) => a.funding)),
-    fees: sumDecimals(accounts.map((a) => a.fees)),
+    funding: sumDecimals(eachAccount(accounts, 'funding')),
+    fees: sumDecimals(eachAccount(accounts, 'fees')),
     transferCosts: state.book.transfers.cost,
-    pointsVolume: sumDecimals([decimal('0'), ...withPoints.flatMap((v) => state.book.accounts[v]?.volume ?? [])]),
+    pointsVolume: sumDecimals([decimal('0'), ...withPoints.flatMap((v) => accounts[v]?.volume ?? [])]),
     open: state.book.positions.length,
     closed: state.book.closed.count,
   };
-}
-
-const legView = ({ venue, entry, mark, funding }: FundingLeg) => ({ venue, entry, mark, funding });
-
-function positionView(book: FundingBook, position: FundingPosition): FundingPositionView {
-  const { id, coin, size, openedAt, spread, short, long } = position;
-  return {
-    id,
-    coin,
-    size,
-    value: roundDecimal(multiplyDecimals(size, short.mark), 2),
-    openedAt: new Date(openedAt).toISOString(),
-    spread,
-    gap: priceGap(short.mark, long.mark),
-    short: legView(short),
-    long: legView(long),
-    ...book.resultOf(position),
-  };
-}
-
-function accountViews(state: FundingTrialState, book: FundingBook): FundingAccountView[] {
-  return book.venues.flatMap((venue) => {
-    const account = state.book.accounts[venue];
-    if (account === undefined) return [];
-    const { volume, positionHours, fees, funding } = account;
-    const view = {
-      venue,
-      points: FUNDING_VENUE_TERMS[venue].points,
-      equity: book.equityOn(venue),
-      margin: book.marginOn(venue) ?? null,
-      volume,
-      positionHours,
-      fees,
-      funding,
-    };
-    return [view];
-  });
 }
 
 export class FundingTrialService {
@@ -169,7 +125,7 @@ export class FundingTrialService {
     const rows = await this.#deps.trials.recent(RECENT_TRIALS);
     return {
       available: this.#deps.stepper !== undefined,
-      venues: FUNDING_VENUES.map((id) => ({ id, points: FUNDING_VENUE_TERMS[id].points })),
+      venues: TRIAL_VENUES.map((id) => ({ id, points: hasPoints(id) })),
       capital: FUNDING_CAPITAL,
       trials: rows.map(summaryOf),
     };
@@ -220,10 +176,10 @@ export class FundingTrialService {
     return {
       ...summaryOf(row),
       positions: trial.book.positions.map((p) => positionView(trial.book, p)),
-      accounts: accountViews(state, trial.book),
+      accounts: accountViews(trial.book, state.book.accounts, hasPoints),
       candidates: state.candidates,
-      curve: curve.map((p) => ({ at: p.at.toISOString(), equity: p.equity })),
-      events: events.map((e) => fundingTrialEvent.parse({ ...e, at: e.at.toISOString() })),
+      curve: curveView(curve),
+      events: eventViews(events),
     };
   }
 

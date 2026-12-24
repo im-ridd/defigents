@@ -42,8 +42,9 @@ export interface Trial {
   /** Where it runs: "Paper · BTC". */
   readonly setup: string;
   readonly verdict: Pick<EventLook, 'label' | 'tone'>;
-  /** In percent of the money it uses; null before there is one. */
+  /** In percent of the money it uses, unless `figure` says it in another way; null before there is one. */
   readonly result: number | null;
+  readonly figure?: string;
   /** What the result is measured on: "so far", "a year". */
   readonly resultNote: string;
   readonly goals: readonly Goal[];
@@ -55,7 +56,7 @@ export interface Trial {
   readonly finished: boolean;
 }
 
-const count = (value: number, word: string): string => `${String(value)} ${word}${value === 1 ? '' : 's'}`;
+export const count = (value: number, word: string): string => `${String(value)} ${word}${value === 1 ? '' : 's'}`;
 
 const whole = (value: number): string => percentFormat(0).format(value);
 

@@ -1,4 +1,5 @@
 import {
+  compareDecimals,
   decimal,
   decimalFromNumber,
   divideDecimals,
@@ -62,6 +63,34 @@ export function tapeOf(
     .sort((a, b) => a.start - b.start)
     .map(({ start, low, high, close }) => ({ start, low, high, close }));
   return { from, minutes: kept };
+}
+
+const lower = (a: DecimalString, b: DecimalString): DecimalString => (compareDecimals(a, b) <= 0 ? a : b);
+const higher = (a: DecimalString, b: DecimalString): DecimalString => (compareDecimals(a, b) >= 0 ? a : b);
+
+export interface TapeTrade {
+  /** Epoch milliseconds. */
+  readonly at: number;
+  readonly price: DecimalString;
+}
+
+/**
+ * The minutes of a venue's last trades, in any order: for the venues whose candles move without any.
+ * `most` is as many as the venue gives, so a full answer may hide older ones of its first minute.
+ */
+export function tapeOfTrades(last: readonly TapeTrade[], most: number, from: number, minutes: number): PerpTape {
+  const trades = [...last].sort((a, b) => a.at - b.at);
+  const oldest = trades[0]?.at ?? from;
+  const since = trades.length < most ? from : (Math.floor(oldest / MINUTE_MS) + 1) * MINUTE_MS;
+  const start = Math.max(from, since);
+  const kept = new Map<number, PerpMinute>();
+  for (const { at, price } of trades) {
+    const minute = Math.floor(at / MINUTE_MS) * MINUTE_MS;
+    if (minute < start || minute >= from + minutes * MINUTE_MS) continue;
+    const { low, high } = kept.get(minute) ?? { low: price, high: price };
+    kept.set(minute, { start: minute, low: lower(low, price), high: higher(high, price), close: price });
+  }
+  return { from: start, minutes: [...kept.values()] };
 }
 
 const RATE_PLACES = 12;

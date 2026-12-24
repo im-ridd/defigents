@@ -13,7 +13,12 @@ import {
   operatorBacktestsResponse,
   operatorFundingOrdersResponse,
   operatorFundingTrialsResponse,
+  operatorPointsPlansResponse,
+  pointsPlanParams,
+  pointsPlanResponse,
+  pointsPlanSummary,
   startFundingTrialBody,
+  startPointsPlanBody,
   operatorBackupsResponse,
   operatorScansResponse,
   operatorStrategiesResponse,
@@ -30,6 +35,7 @@ import type { FundingTrialService } from '../operator/funding-trial-service.ts';
 import type { BackupService } from '../operator/backup-service.ts';
 import type { OperatorRepository } from '../operator/operator-repository.ts';
 import { operatorScans } from '../operator/operator-scans.ts';
+import type { PointsPlanService } from '../operator/points-plan-service.ts';
 import { operatorSystem } from '../operator/operator-system.ts';
 import type { StrategyService } from '../operator/strategy-service.ts';
 
@@ -42,6 +48,7 @@ export function operatorRoutes(
   backtests: BacktestService,
   strategies: StrategyService,
   fundingTrials: FundingTrialService,
+  pointsPlans: PointsPlanService,
 ): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get(
@@ -138,6 +145,27 @@ export function operatorRoutes(
       '/operator/funding-orders',
       { schema: { tags: ['operator'], response: { 200: operatorFundingOrdersResponse } } },
       (request) => fundingTrials.orders(requireSession(request)),
+    );
+    // The simulated points plans (Agents 6-1): stepped with the trials.
+    app.get(
+      '/operator/points-plans',
+      { schema: { tags: ['operator'], response: { 200: operatorPointsPlansResponse } } },
+      (request) => pointsPlans.overview(requireSession(request)),
+    );
+    app.post(
+      '/operator/points-plans',
+      { schema: { tags: ['operator'], body: startPointsPlanBody, response: { 200: pointsPlanSummary } } },
+      (request) => pointsPlans.start(requireSession(request), request.body),
+    );
+    app.get(
+      '/operator/points-plans/:id',
+      { schema: { tags: ['operator'], params: pointsPlanParams, response: { 200: pointsPlanResponse } } },
+      (request) => pointsPlans.plan(requireSession(request), request.params.id),
+    );
+    app.post(
+      '/operator/points-plans/:id/stop',
+      { schema: { tags: ['operator'], params: pointsPlanParams, response: { 200: pointsPlanSummary } } },
+      (request) => pointsPlans.stop(requireSession(request), request.params.id),
     );
     // The strategies' versions and their stages (Agents 4-8).
     app.get(

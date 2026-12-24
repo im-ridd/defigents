@@ -12,7 +12,7 @@ import {
   type PerpBook,
   type PerpBookLevel,
 } from '@defigents/core';
-import { FUNDING_RULES, takerFeeOf, type FundingTrialConfig, type FundingVenue } from './config.ts';
+import { FUNDING_RULES, takerFeeOf, type FundingVenue } from './config.ts';
 import type { FundingPair } from './pairs.ts';
 
 /**
@@ -85,7 +85,14 @@ export interface PairBooks {
   readonly long: PerpBook;
 }
 
-export function newFundingBook({ capital, venues }: FundingTrialConfig): FundingBookState {
+/** The capital in equal parts between the venues. */
+export function newFundingBook({
+  capital,
+  venues,
+}: {
+  readonly capital: DecimalString;
+  readonly venues: readonly FundingVenue[];
+}): FundingBookState {
   const share = divideDecimals(capital, decimal(String(venues.length)), PLACES) ?? ZERO;
   const account = (): FundingAccount => ({
     cash: share,
@@ -129,6 +136,13 @@ export function closingPrices(books: PairBooks, size: DecimalString): PairPrices
   return short === undefined || long === undefined ? undefined : { short, long };
 }
 
+/** What going in and out of both books costs, as a fraction of the position. */
+export function crossingCost(fill: PairPrices, back: PairPrices): number {
+  const short = 1 - Number(fill.short) / Number(back.short);
+  const long = Number(fill.long) / Number(back.long) - 1;
+  return short + long;
+}
+
 const value = (position: FundingPosition, leg: FundingLeg): DecimalString => multiplyDecimals(position.size, leg.mark);
 
 /** What the price did to a leg at `price`. */
@@ -170,6 +184,11 @@ export class FundingBook {
     return sumDecimals([ZERO, ...this.#legsOn(venue).map(([position, leg]) => value(position, leg))]);
   }
 
+  /** USD traded on a venue so far. */
+  volumeOn(venue: FundingVenue): DecimalString {
+    return this.#account(venue).volume;
+  }
+
   /** What a venue can still take as margin. */
   freeOn(venue: FundingVenue): DecimalString {
     const used = divideDecimals(this.exposureOn(venue), decimal(String(FUNDING_RULES.leverage)), PLACES) ?? ZERO;
@@ -190,7 +209,22 @@ export class FundingBook {
     return { price, funding, fees, net: subtractDecimals(addDecimals(price, funding), fees) };
   }
 
-  open(pair: FundingPair & { readonly spread: number }, size: DecimalString, fill: PairPrices, at: number): void {
+  /** What closing a position at `fill` would take from its last prices: the books and the fees. */
+  exitCost(position: FundingPosition, fill: PairPrices): DecimalString {
+    const costOf = (leg: FundingLeg, price: DecimalString): DecimalString => {
+      const lost = subtractDecimals(priceResult(position, leg, leg.mark), priceResult(position, leg, price));
+      const notional = multiplyDecimals(position.size, price);
+      return addDecimals(lost, multiplyDecimals(notional, takerFeeOf(leg.venue, position.coin)));
+    };
+    return money(addDecimals(costOf(position.short, fill.short), costOf(position.long, fill.long)));
+  }
+
+  open(
+    pair: FundingPair & { readonly spread: number },
+    size: DecimalString,
+    fill: PairPrices,
+    at: number,
+  ): FundingPosition {
     const leg = (venue: FundingVenue, entry: DecimalString): FundingLeg => ({
       venue,
       entry,
@@ -198,7 +232,7 @@ export class FundingBook {
       fees: this.#trade(venue, pair.coin, multiplyDecimals(size, entry)),
       funding: ZERO,
     });
-    this.#state.positions.push({
+    const position: FundingPosition = {
       id: this.#state.nextId,
       coin: pair.coin,
       size,
@@ -206,8 +240,10 @@ export class FundingBook {
       spread: pair.spread,
       short: leg(pair.short, fill.short),
       long: leg(pair.long, fill.long),
-    });
+    };
+    this.#state.positions.push(position);
     this.#state.nextId += 1;
+    return position;
   }
 
   close(position: FundingPosition, fill: PairPrices): FundingResult {

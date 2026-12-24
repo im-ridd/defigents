@@ -55,6 +55,7 @@ export {
 } from './liquidations.ts';
 export { OKX_API_URL, OkxMarket, type OkxOptions } from './okx.ts';
 export { POLYMARKET_FED_URL, PolymarketFed, type PolymarketOptions } from './polymarket.ts';
+export { ARCH_API_URL, ArchPerps } from './arch-perps.ts';
 export { AsterPerps } from './aster-perps.ts';
 export { EXTENDED_API_URL, ExtendedPerps } from './extended-perps.ts';
 export { LIGHTER_API_URL, LighterPerps } from './lighter-perps.ts';

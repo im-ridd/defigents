@@ -57,6 +57,7 @@ export async function startApp(
     | 'venueGateway'
     | 'engineWaker'
     | 'swapQuoter'
+    | 'fundingStepper'
     | 'now'
   > = {},
 ): Promise<TestApp> {

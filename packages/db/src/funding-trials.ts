@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, sql, type SQL } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
 import {
   fundingLimitProbes,
@@ -10,7 +10,8 @@ import {
 
 /**
  * The simulated funding bots (Agents 5, ADR 0045) and the funding they are judged on. Global tables:
- * read directly, written only through the functions of `defigents_strategist`.
+ * read directly, written only through the functions of `defigents_strategist`. The points plans (ADR 0047)
+ * are kept in the same tables and told apart by the kind their configuration names; a trial names none.
  */
 type Executor = Database | Transaction;
 
@@ -56,23 +57,39 @@ export function saveFundingStep(db: Executor, id: string, step: FundingTrialStep
   return written(db, sql`app.save_funding_step(${id}::uuid, ${payload}::jsonb)`);
 }
 
-/** The trials the worker still has to step, the oldest first. */
-export function openFundingTrials(db: Executor): Promise<FundingTrialRow[]> {
-  return db
+const kind = sql<string | null>`${fundingTrials.config}->>'kind'`;
+const isTrial = isNull(kind);
+const isPlan = eq(kind, 'points-plan');
+
+const openRows = (db: Executor, ofKind: SQL): Promise<FundingTrialRow[]> =>
+  db
     .select()
     .from(fundingTrials)
-    .where(ne(fundingTrials.status, 'stopped'))
+    .where(and(ne(fundingTrials.status, 'stopped'), ofKind))
     .orderBy(asc(fundingTrials.createdAt));
-}
 
-export function recentFundingTrials(db: Executor, limit: number): Promise<FundingTrialRow[]> {
-  return db.select().from(fundingTrials).orderBy(desc(fundingTrials.createdAt)).limit(limit);
-}
+const recentRows = (db: Executor, ofKind: SQL, limit: number): Promise<FundingTrialRow[]> =>
+  db.select().from(fundingTrials).where(ofKind).orderBy(desc(fundingTrials.createdAt)).limit(limit);
 
-export async function fundingTrial(db: Executor, id: string): Promise<FundingTrialRow | undefined> {
-  const [row] = await db.select().from(fundingTrials).where(eq(fundingTrials.id, id));
+const oneRow = async (db: Executor, ofKind: SQL, id: string): Promise<FundingTrialRow | undefined> => {
+  const [row] = await db
+    .select()
+    .from(fundingTrials)
+    .where(and(eq(fundingTrials.id, id), ofKind));
   return row;
-}
+};
+
+/** The trials the worker still has to step, the oldest first. */
+export const openFundingTrials = (db: Executor): Promise<FundingTrialRow[]> => openRows(db, isTrial);
+export const recentFundingTrials = (db: Executor, limit: number): Promise<FundingTrialRow[]> =>
+  recentRows(db, isTrial, limit);
+export const fundingTrial = (db: Executor, id: string): Promise<FundingTrialRow | undefined> => oneRow(db, isTrial, id);
+
+/** The same for the points plans; started, stopped and saved with the functions of the trials. */
+export const openPointsPlans = (db: Executor): Promise<FundingTrialRow[]> => openRows(db, isPlan);
+export const recentPointsPlans = (db: Executor, limit: number): Promise<FundingTrialRow[]> =>
+  recentRows(db, isPlan, limit);
+export const pointsPlan = (db: Executor, id: string): Promise<FundingTrialRow | undefined> => oneRow(db, isPlan, id);
 
 export interface FundingEquityRow {
   readonly trialId: string;

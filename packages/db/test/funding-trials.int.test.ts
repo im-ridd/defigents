@@ -8,7 +8,11 @@ import {
   hourlyFunding,
   meanFunding,
   openFundingTrials,
+  openPointsPlans,
+  pointsPlan,
   postLimitProbe,
+  recentFundingTrials,
+  recentPointsPlans,
   saveFundingStep,
   settledLimitProbes,
   settleLimitProbe,
@@ -75,6 +79,29 @@ describe('funding trials (Agents 5)', () => {
     expect(new Set((await fundingTrialLog(db, id, 10)).map((e) => e.kind))).toEqual(
       new Set(['started', 'opened', 'stopped']),
     );
+  });
+
+  it('keeps the points plans apart from the trials, in the same tables', async () => {
+    const { db } = handle;
+    const [trial, plan] = [randomUUID(), randomUUID()];
+    const config = { kind: 'points-plan', campaign: 'arch', opposite: 'hyperliquid', volume: '2000' };
+    expect(await startFundingTrial(db, trial, CONFIG)).toBe(true);
+    expect(await startFundingTrial(db, plan, config)).toBe(true);
+    const ids = (rows: readonly { readonly id: string }[]): string[] =>
+      rows.map((r) => r.id).filter((id) => id === trial || id === plan);
+    expect(ids(await openFundingTrials(db))).toEqual([trial]);
+    expect(ids(await openPointsPlans(db))).toEqual([plan]);
+    expect(ids(await recentFundingTrials(db, 50))).toEqual([trial]);
+    expect(ids(await recentPointsPlans(db, 50))).toEqual([plan]);
+    expect(await pointsPlan(db, plan)).toMatchObject({ config, status: 'running', state: null });
+    expect(await pointsPlan(db, trial)).toBeUndefined();
+    expect(await fundingTrial(db, plan)).toBeUndefined();
+
+    // A plan ends on its own too, without being asked.
+    expect(await saveFundingStep(db, plan, step({ stopped: true }))).toBe(true);
+    expect(await pointsPlan(db, plan)).toMatchObject({ status: 'stopped' });
+    expect(ids(await openPointsPlans(db))).toEqual([]);
+    await saveFundingStep(db, trial, step({ stopped: true }));
   });
 
   it('keeps ten open at most', async () => {

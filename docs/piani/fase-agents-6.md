@@ -1,0 +1,136 @@
+# Agents 6 — piano punti per gli airdrop dei perp DEX — piano breve
+
+- **Stato:** confermato dall'utente il 2026-12-24, con Pacifica e Arch insieme nel blocco 6-1. **6-1 sviluppata lo stesso giorno**,
+  da mettere in produzione.
+- **Base:** [ADR 0047](../adr/0047-piano-punti.md) (le regole del piano), [Agents 5](fase-agents-5.md) e
+  [ADR 0045](../adr/0045-funding-fra-piattaforme.md) (prove di funding), [ADR 0038](../adr/0038-schede-curate-e-radar-degli-airdrop.md)
+  (schede), [ADR 0040](../adr/0040-sezione-agents-e-motore-delle-strategie.md) (niente volume finto).
+- **Obiettivo:** fare da soli il volume che serve per una campagna, ogni tot giorni, spendendo poco e mai oltre un massimo.
+- **Regola:** prima in paper. In paper si misura **il costo**: i punti non arrivano.
+
+## Le campagne oggi (controllate il 2026-12-24)
+Servono tre cose insieme: punti in corso, API per gli ordini, regole che ammettono un bot.
+
+| Campagna | Punti | API, regole e accesso | Nel piano |
+|---|---|---|---|
+| **Pacifica** | [10 milioni a settimana](https://pacifica.gitbook.io/docs/programs/points-program), formula segreta, nessuna fine annunciata | Premia il trading "organico", anche via API | **Sì, 6-1** |
+| **Arch** | [Season 1](https://app.arch.network/rewards) dal 2026-12-19: 250.000 a settimana, formula pubblica, nessuna fine annunciata | [API aperta ai bot](https://www.arch.network/docs/perps-api); nessun divieto trovato | **Sì, 6-1, solo in paper** |
+| **RISEx** | [Season 1](https://docs.risechain.com/docs/risex/rewards/points) fino al secondo trimestre 2027 al più tardi: 200.000 a settimana, conta anche quanto si tengono le posizioni | API sì, ma i [termini](https://rise.trade/en/terms) vietano i bot non autorizzati e serve un codice d'accesso | Candidata, 6-5 |
+| **Reya** | [Season 2](https://docs.reya.xyz/reya-token/reya-chain-points-faqs) dal 2026-09-28: volume e posizioni aperte | API sì; accesso a ondate, secondo fonti terze | Candidata, 6-5 |
+| **TxFlow** | [Season 1](https://docs.txflow.com/points/how-points-work.md) fino al primo trimestre 2027 al più tardi | API sì, ma i [termini](https://txflow.com/terms) vietano i bot senza permesso scritto | Promemoria |
+| **Bulk** | [1 milione a settimana](https://docs.bulk.trade/bulk-exchange/aura-points) | API sì, ma i [termini](https://bulk.trade/terms) vietano i bot non autorizzati; si entra su invito | No, per ora |
+| **Paradex** | [Season 3](https://docs.paradex.trade/docs/xp-referrals/xp): 4 milioni di XP a settimana | API sì; il token c'è già e nessuna conversione è promessa | No, per ora |
+
+- **Escluse dalle loro regole:** [Arcus](https://arcus.xyz/legal/protocol-terms) (niente posizioni coperte fatte per i punti),
+  [Decibel](https://decibel.trade/terms-of-service) (niente automazione per gonfiare i punti), [Lighter su Robinhood Chain](https://docs.lighter.xyz/programs/lighter-on-robinhood-chain-points.md)
+  (niente attività fatta soprattutto per i punti).
+- **Finite o ferme:** Perpl (scambi chiusi il 2026-12-17), Nado (2026-11-13), [Extended](https://docs.extended.exchange/extended-resources/points)
+  (2026-11-06), [Aster](https://airdropalert.com/airdrops/aster-dex-stage-6/) (2026-03-29, fonte terza), [Imperial](https://www.imperial.trade/points)
+  (nessuna settimana di punti attiva), Variational (finisce entro l'anno, API in accesso anticipato).
+
+**Quanto pesa il nostro volume.** 2.000 dollari a settimana su Arch valgono circa 25 punti su 250.000 (stima dalla classifica
+pubblica). Su Pacifica la nostra quota del volume è circa 100 volte più piccola. Quanto vale un punto non si sa per nessuna
+delle due. Arch pubblica anche una soglia in cifre: da 1.000 dollari a settimana il moltiplicatore cresce. Pacifica no: lì il
+volume è un **obiettivo nostro**, e la scheda lo dirà.
+
+## Come funziona il piano
+- **Si imposta:** DEX della campagna, DEX opposto, volume, ogni quanti giorni, fino a quando, costo massimo. Il capitale
+  simulato lo calcola il piano: con leva 2 e il 20% di riserva è il volume diviso 1,6.
+- **Ogni giro:** apre fino a 3 coppie, short su un DEX e long sull'altro, e le tiene fino al giro dopo; poi le chiude e apre
+  le migliori di quel momento, **su altre coin**. Chiusura e apertura fanno insieme il volume; il primo giro ne fa metà.
+- **Il volume è un obiettivo, non un obbligo:** se nessuna coppia sta nella quota di costo del giro, il piano aspetta e lo scrive.
+- **Costo** = tutto ciò che si è perso: commissioni, book, funding, prezzi e spostamenti, più quanto costerebbe chiudere
+  adesso. Al massimo, o alla data di fine, chiude tutto e si ferma. Il controllo è ogni ora: può sforare di poco.
+- **Mai** le due gambe sullo stesso DEX, la stessa coin chiusa e riaperta subito, una coppia aperta quando al giro dopo manca meno di un
+  quarto di giro, o due piani sulla stessa campagna.
+
+**Quanto costa** un giro con 2.000 dollari di volume ogni 7 giorni (1.000 per lato, 1.250 USDC di capitale), solo commissioni a
+mercato. Fra parentesi la differenza di funding annua che le copre:
+
+| DEX opposto | Campagna Pacifica | Campagna Arch |
+|---|---:|---:|
+| Hyperliquid | 1,70 $ (8,8%) | 1,30 $ (6,8%) |
+| Extended | 1,50 $ (7,8%) | 1,10 $ (5,7%) |
+| Lighter | 0,80 $ (4,2%) | 0,40 $ (2,1%) |
+
+Su Arch si aggiunge lo spread: 1,7 punti base su BTC ed ETH, fino a 10 sulle altre 17 coin usabili con Hyperliquid. Oggi il
+funding dei due è quasi uguale sulle coin principali, quindi conviene contare su **1,5–2,5 dollari a giro** non coperti.
+
+**Misurato con il codice** sui prezzi del 2026-12-24, book compresi e senza contare il funding: 1,7 dollari a giro fra Pacifica e
+Hyperliquid, 2,3 fra Arch e Hyperliquid, 1,5 fra Arch e Lighter.
+
+## Blocchi
+### Subito, in paper
+1. **6-1 — Il piano nel Lab.** ✅ Sviluppata il 2026-12-24 ([ADR 0047](../adr/0047-piano-punti.md)).
+   - Regole in `packages/strategies/src/funding` accanto a quelle delle prove, passo orario dello stesso job del worker,
+     avvio e pagina nel Lab: volume fatto e mancante, costo speso su massimo, coppie aperte, giri saltati, diario.
+   - **Il DEX della campagna si sceglie all'avvio:** Pacifica o Arch. Per Arch c'è un lettore nuovo dei suoi dati pubblici, con
+     fixture e contract test. La profondità si giudica dai prezzi del suo market maker: con il volume minimo delle prove
+     (250.000 dollari al giorno) passerebbero una o due coin.
+   - Stesse tabelle delle prove, nessuna migrazione. Niente signer, chiavi o fondi.
+   - **Le prove in corso non cambiano:** le loro regole, i loro DEX e l'elenco di quelli a punti restano com'è, e un test lo
+     dimostra. Le coppie del piano restano fuori dalla misura degli ordini limite (5-2), che altrimenti cambierebbe campione.
+2. **6-2 — Le schede degli airdrop.**
+   - Un task di trading può dire volume, ogni quanti giorni, fino a quando, e se lo chiede la campagna o è un obiettivo nostro
+     (una migrazione; aggiornati anche il modulo della scheda e la skill `airdrop-card`).
+   - Se la campagna si può automatizzare c'è **Create plan**, che apre l'avvio già compilato. Poi la scheda mostra volume e costo
+     del piano, segnati *Paper* e separati dalla spesa vera.
+   - Le altre campagne tengono i task da spuntare, con il motivo per cui non c'è il piano.
+   - Serve la **scheda di Arch** (bozza, la pubblica l'utente). Quella di **Imperial** va aggiornata: oggi risulta in corso.
+
+### Dopo la verifica
+3. **6-3 — Verifica del piano**, insieme a quella di Agents 5 (circa il 2027-01-20) e dopo almeno tre giri completi. Si guarda:
+   costo per 1.000 dollari di volume, giri saltati, quante volte è mancato margine; per Arch anche i punti che avrebbe dato, con
+   la formula pubblica. Decide l'utente se il costo vale i punti.
+4. **6-4 — Piano con fondi veri su Pacifica.** Solo dopo 5-3 (Pacifica con fondi veri) e 5-4 (motore a due gambe), con un
+   piano suo: costo massimo dentro il mandato, chiusura d'emergenza se resta una gamba sola. Qui serve il signer.
+5. **6-5 — Altre campagne con fondi veri, una alla volta.**
+   - **Arch**, solo se la controparte sarà più solida (vedi Rischi). Nel signer servono un tipo di firma nuovo e una chiave da
+     rinnovare ogni 30 giorni.
+   - **RISEx e Reya**, se l'utente ottiene l'accesso e le regole sono chiarite. **TxFlow**, se dà il permesso scritto.
+
+## Il piano in paper (6-1)
+- Si avvia da **Lab → Airdrop points → New plan**, uno per campagna. Prima di partire il modulo dice quanti giri vengono, quanto
+  volume fanno e quanto costano le sole commissioni.
+- **Le prime coppie arrivano quando il funding è noto da 72 ore** su tutti e due i DEX: per Pacifica dal 2026-12-26, per Arch circa
+  tre giorni dopo il rilascio, perché il suo funding si comincia a salvare da lì. Fino ad allora la pagina dice *Waiting*. I giri si
+  contano dall'avvio: con un giro ogni 7 giorni l'attesa sta dentro il primo.
+- Da guardare: *Cost so far* contro il massimo, *Skipped rounds*, e nel diario perché manca una coppia.
+
+## Scelte
+**Confermate con il piano** (le opzioni consigliate):
+1. Conta solo il volume sul DEX della campagna.
+2. Un giro ogni N giorni, cambiando coin.
+3. Il piano lo vede solo l'operatore; gli altri utenti vedono nella scheda cosa chiede la campagna.
+4. DEX opposto: Hyperliquid, l'unico con ordini veri già oggi.
+5. Primo piano: Pacifica, 2.000 dollari ogni 7 giorni, fino al 2027-01-31, costo massimo 15 dollari.
+6. La prova *Points* in corso resta com'è; alla verifica si legge solo il volume di Pacifica.
+7. Arch nel blocco 6-1 insieme a Pacifica, con un secondo piano.
+
+**Da fare:**
+1. **Costo massimo del piano di Arch**, all'avvio. Contro Hyperliquid sei giri costano circa 14 dollari senza contare il funding: con
+   15 può fermarsi prima della fine. Consigliato 20, oppure Lighter come DEX opposto (circa 9 dollari).
+2. **Link referral** dell'utente per Arch, se ce l'ha: serve per la scheda (6-2), non per il paper.
+3. **Accessi e permessi**, facoltativi: codice d'accesso di RISEx, accesso a Reya, permesso scritto per i bot da TxFlow.
+
+## Rischi
+- **Punti a zero:** quasi nessuna campagna dice come tratta posizioni opposte su due DEX. Pacifica esclude le attività
+  "manipolative" e tiene segreta la formula; tenere le posizioni a lungo riduce il rischio, non lo toglie.
+- **Arch è fragile:** dall'altra parte c'è un solo market maker, con circa 38.000 dollari di capitale contro 428.000 di
+  posizione netta, e il fondo assicurativo ne ha circa 800 (2026-12-24). I validatori sono gestiti da Arch.
+- **Un DEX piccolo può chiudere:** Perpl ha annunciato la chiusura il 2026-12-10 e fermato gli scambi una settimana dopo.
+- **Liquidazione di una gamba:** la simulazione chiude sotto il 15% di margine, ma non simula una liquidazione vera, né una
+  gamba eseguita e l'altra no.
+- **Valore ignoto:** Pacifica non ha annunciato un token, e nessuna fonte ufficiale dice che i punti di Arch lo diventeranno. Il
+  costo massimo è quanto si accetta di perdere.
+- **Il massimo si può superare.** Di solito di 1–2 dollari, perché il controllo è ogni ora. Di più se i prezzi dei due DEX si
+  staccano: oltre il 5% la coppia si chiude, e con 333 dollari per lato sono circa 17 dollari persi in una volta.
+
+## Non verificato
+- **Il piano nel tempo:** provato su mercati inventati e con un passo vero, mai per giorni interi su prezzi veri. È ciò che misura il
+  paper.
+- **Arch:** termini d'uso e Paesi esclusi non sono pubblicati.
+- **Reya:** Paesi esclusi non trovati; il modo di entrare viene da fonti terze.
+- **Pacifica:** letti solo documentazione, regole dei punti e Paesi esclusi (l'Italia non è nell'elenco, che però non è
+  esaustivo). I termini completi vanno letti prima della 6-4.
+- **Altri perp DEX con punti non ancora controllati:** Ethereal, GMTrade, Antarctic, PERPTools, Ondo Perps, LeverUp, Vest.
