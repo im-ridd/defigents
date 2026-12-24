@@ -1,7 +1,6 @@
 import {
   compareDecimals,
   decimal,
-  multiplyDecimals,
   roundDecimal,
   subtractDecimals,
   type DecimalString,
@@ -132,7 +131,11 @@ export class HeldPairs {
 
   /** Follows the venues' prices; a leg without one keeps its last. */
   follow(quotes: Quotes): void {
-    for (const position of this.#book.positions) {
+    this.followOnly(quotes, this.#book.positions);
+  }
+
+  protected followOnly(quotes: Quotes, positions: readonly FundingPosition[]): void {
+    for (const position of positions) {
       for (const leg of legsOf(position)) leg.mark = quotes.get(quoteKey(leg.venue, position.coin))?.mark ?? leg.mark;
     }
   }
@@ -145,9 +148,14 @@ export class HeldPairs {
     });
   }
 
-  /** Brings a venue back to the margin its positions opened with, as far as the others can spare. */
+  /** Brings a venue back to the margin its positions opened with, as far as the money elsewhere goes. */
   #fill(venue: FundingVenue): FundingEvent[] {
     const events: FundingEvent[] = [];
+    const missing = subtractDecimals(ZERO, this.#book.freeOn(venue));
+    const { aside } = this.#book;
+    const put = this.put(venue, compareDecimals(aside, missing) < 0 ? aside : missing);
+    if (put !== undefined) events.push(put);
+    if (compareDecimals(this.#book.freeOn(venue), ZERO) >= 0) return events;
     const donors = this.#book.venues
       .filter((v) => v !== venue)
       .sort((a, b) => compareDecimals(this.#book.freeOn(b), this.#book.freeOn(a)));
@@ -161,10 +169,22 @@ export class HeldPairs {
     return events;
   }
 
+  /** Puts on a venue money that was on none; undefined when it is too little to bother. */
+  protected put(to: FundingVenue, wanted: DecimalString): FundingEvent | undefined {
+    const amount = money(wanted);
+    if (compareDecimals(amount, FUNDING_RULES.worthMoving) < 0) return undefined;
+    this.#book.deposit(to, amount);
+    return {
+      kind: 'transfer',
+      message: `Put ${roundDecimal(amount, 2)} USDC on ${nameOf(to)} for margin`,
+      details: { to, amount },
+    };
+  }
+
   /** Moves margin between two venues; undefined when it is too little to be worth what it costs. */
   protected move(from: FundingVenue, to: FundingVenue, wanted: DecimalString): FundingEvent | undefined {
     const amount = money(wanted);
-    if (compareDecimals(amount, multiplyDecimals(FUNDING_RULES.transferCost, decimal('5'))) < 0) return undefined;
+    if (compareDecimals(amount, FUNDING_RULES.worthMoving) < 0) return undefined;
     this.#book.transfer(from, to, amount);
     return {
       kind: 'transfer',

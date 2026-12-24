@@ -1,7 +1,8 @@
 # Agents 6 — piano punti per gli airdrop dei perp DEX — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-24, con Pacifica e Arch insieme nel blocco 6-1. **6-1 sviluppata lo stesso giorno**,
-  da mettere in produzione.
+- **Stato:** confermato dall'utente il 2026-12-24, con Pacifica e Arch insieme nel blocco 6-1. **6-1 in produzione dallo stesso
+  giorno**, con due piani avviati dall'utente (Pacifica e Arch, tutti e due contro Lighter). **6-1b, il piano che sceglie da solo i
+  DEX**, chiesta dall'utente e sviluppata il 2026-12-24, da mettere in produzione.
 - **Base:** [ADR 0047](../adr/0047-piano-punti.md) (le regole del piano), [Agents 5](fase-agents-5.md) e
   [ADR 0045](../adr/0045-funding-fra-piattaforme.md) (prove di funding), [ADR 0038](../adr/0038-schede-curate-e-radar-degli-airdrop.md)
   (schede), [ADR 0040](../adr/0040-sezione-agents-e-motore-delle-strategie.md) (niente volume finto).
@@ -34,15 +35,22 @@ delle due. Arch pubblica anche una soglia in cifre: da 1.000 dollari a settimana
 volume è un **obiettivo nostro**, e la scheda lo dirà.
 
 ## Come funziona il piano
-- **Si imposta:** DEX della campagna, DEX opposto, volume, ogni quanti giorni, fino a quando, costo massimo. Il capitale
-  simulato lo calcola il piano: con leva 2 e il 20% di riserva è il volume diviso 1,6.
-- **Ogni giro:** apre fino a 3 coppie, short su un DEX e long sull'altro, e le tiene fino al giro dopo; poi le chiude e apre
-  le migliori di quel momento, **su altre coin**. Chiusura e apertura fanno insieme il volume; il primo giro ne fa metà.
+- **Si imposta:** le campagne (una o tutte e due), i DEX su cui possono andare le posizioni opposte, il volume a giro su ogni
+  campagna, ogni quanti giorni, fino a quando, il costo massimo in tutto. Il capitale simulato lo calcola il piano: con leva 2 e il
+  20% di riserva è il volume diviso 1,6, per ogni campagna.
+- **Sceglie da solo i DEX (6-1b).** A ogni giro confronta tutti i DEX, coin per coin: commissioni, book e funding. Prende le coppie
+  che fanno il volume richiesto al costo più basso. Può anche mettere Pacifica contro Arch: una coppia sola fa volume per tutte e
+  due, con metà del denaro.
+- **Cambia DEX solo se conviene:** il risparmio deve coprire lo spostamento del denaro (1 dollaro).
+- **Ogni giro:** apre fino a 3 posizioni per campagna, short su un DEX e long sull'altro, e le tiene fino al giro dopo; poi le chiude
+  e apre le migliori di quel momento, **su altre coin**. Chiusura e apertura fanno insieme il volume; il primo giro ne fa metà.
 - **Il volume è un obiettivo, non un obbligo:** se nessuna coppia sta nella quota di costo del giro, il piano aspetta e lo scrive.
 - **Costo** = tutto ciò che si è perso: commissioni, book, funding, prezzi e spostamenti, più quanto costerebbe chiudere
   adesso. Al massimo, o alla data di fine, chiude tutto e si ferma. Il controllo è ogni ora: può sforare di poco.
 - **Mai** le due gambe sullo stesso DEX, la stessa coin chiusa e riaperta subito, una coppia aperta quando al giro dopo manca meno di un
   quarto di giro, o due piani sulla stessa campagna.
+- **Cosa non può decidere:** se i punti valgono la spesa, perché nessuno sa quanto vale un punto; e se aggiungere un DEX nuovo, perché
+  prima vanno lette le sue regole e la sua API.
 
 **Quanto costa** un giro con 2.000 dollari di volume ogni 7 giorni (1.000 per lato, 1.250 USDC di capitale), solo commissioni a
 mercato. Fra parentesi la differenza di funding annua che le copre:
@@ -59,9 +67,22 @@ funding dei due è quasi uguale sulle coin principali, quindi conviene contare s
 **Misurato con il codice** sui prezzi del 2026-12-24, book compresi e senza contare il funding: 1,7 dollari a giro fra Pacifica e
 Hyperliquid, 2,3 fra Arch e Hyperliquid, 1,5 fra Arch e Lighter.
 
+**Le due campagne insieme**, con 2.000 dollari di volume a giro su ognuna:
+
+| Posizioni opposte | Costo di un giro | Denaro |
+|---|---:|---:|
+| Tutte su Hyperliquid | 3,4 $ | 2.500 USDC |
+| Tutte su Extended | 3,0 $ | 2.500 USDC |
+| Tutte su Lighter | 1,7 $ | 2.500 USDC |
+| Pacifica contro Arch | 1,4 $ | 1.250 USDC |
+
+**La leva** resta a 2. Con più leva serve meno denaro per lo stesso volume, ma il volume costa uguale: commissioni e book si pagano su
+quanto si scambia, non sul denaro messo. Cambia il rischio: con 2x una coin deve muoversi di circa il 40% prima che si debba
+chiudere, con 5x di circa il 9%.
+
 ## Blocchi
 ### Subito, in paper
-1. **6-1 — Il piano nel Lab.** ✅ Sviluppata il 2026-12-24 ([ADR 0047](../adr/0047-piano-punti.md)).
+1. **6-1 — Il piano nel Lab.** ✅ In produzione dal 2026-12-24 ([ADR 0047](../adr/0047-piano-punti.md)).
    - Regole in `packages/strategies/src/funding` accanto a quelle delle prove, passo orario dello stesso job del worker,
      avvio e pagina nel Lab: volume fatto e mancante, costo speso su massimo, coppie aperte, giri saltati, diario.
    - **Il DEX della campagna si sceglie all'avvio:** Pacifica o Arch. Per Arch c'è un lettore nuovo dei suoi dati pubblici, con
@@ -70,7 +91,12 @@ Hyperliquid, 2,3 fra Arch e Hyperliquid, 1,5 fra Arch e Lighter.
    - Stesse tabelle delle prove, nessuna migrazione. Niente signer, chiavi o fondi.
    - **Le prove in corso non cambiano:** le loro regole, i loro DEX e l'elenco di quelli a punti restano com'è, e un test lo
      dimostra. Le coppie del piano restano fuori dalla misura degli ordini limite (5-2), che altrimenti cambierebbe campione.
-2. **6-2 — Le schede degli airdrop.**
+2. **6-1b — Il piano sceglie da solo i DEX.** ✅ Sviluppata il 2026-12-24, da mettere in produzione.
+   - Un piano solo per tutte le campagne, contro il DEX che costa meno a ogni giro, o una campagna contro l'altra.
+   - Il modulo di avvio ha le caselle dei DEX, tutte già scelte, e dice quanto denaro serve. La pagina mostra il volume su ogni
+     campagna, il denaro usato, cosa ha confrontato e cosa ha scelto.
+   - Nessuna migrazione. Le prove di funding non cambiano, e i due piani già avviati vanno avanti finché l'utente non li ferma.
+3. **6-2 — Le schede degli airdrop.**
    - Un task di trading può dire volume, ogni quanti giorni, fino a quando, e se lo chiede la campagna o è un obiettivo nostro
      (una migrazione; aggiornati anche il modulo della scheda e la skill `airdrop-card`).
    - Se la campagna si può automatizzare c'è **Create plan**, che apre l'avvio già compilato. Poi la scheda mostra volume e costo
@@ -79,37 +105,41 @@ Hyperliquid, 2,3 fra Arch e Hyperliquid, 1,5 fra Arch e Lighter.
    - Serve la **scheda di Arch** (bozza, la pubblica l'utente). Quella di **Imperial** va aggiornata: oggi risulta in corso.
 
 ### Dopo la verifica
-3. **6-3 — Verifica del piano**, insieme a quella di Agents 5 (circa il 2027-01-20) e dopo almeno tre giri completi. Si guarda:
-   costo per 1.000 dollari di volume, giri saltati, quante volte è mancato margine; per Arch anche i punti che avrebbe dato, con
-   la formula pubblica. Decide l'utente se il costo vale i punti.
-4. **6-4 — Piano con fondi veri su Pacifica.** Solo dopo 5-3 (Pacifica con fondi veri) e 5-4 (motore a due gambe), con un
+4. **6-3 — Verifica del piano**, insieme a quella di Agents 5 (circa il 2027-01-20) e dopo almeno tre giri completi. Si guarda:
+   costo per 1.000 dollari di volume, giri saltati, quante volte è mancato margine, quante volte ha cambiato DEX; per Arch anche i
+   punti che avrebbe dato, con la formula pubblica. Decide l'utente se il costo vale i punti.
+5. **6-4 — Piano con fondi veri su Pacifica.** Solo dopo 5-3 (Pacifica con fondi veri) e 5-4 (motore a due gambe), con un
    piano suo: costo massimo dentro il mandato, chiusura d'emergenza se resta una gamba sola. Qui serve il signer.
-5. **6-5 — Altre campagne con fondi veri, una alla volta.**
+6. **6-5 — Altre campagne con fondi veri, una alla volta.**
    - **Arch**, solo se la controparte sarà più solida (vedi Rischi). Nel signer servono un tipo di firma nuovo e una chiave da
      rinnovare ogni 30 giorni.
    - **RISEx e Reya**, se l'utente ottiene l'accesso e le regole sono chiarite. **TxFlow**, se dà il permesso scritto.
 
-## Il piano in paper (6-1)
-- Si avvia da **Lab → Airdrop points → New plan**, uno per campagna. Prima di partire il modulo dice quanti giri vengono, quanto
-  volume fanno e quanto costano le sole commissioni.
-- **Le prime coppie arrivano quando il funding è noto da 72 ore** su tutti e due i DEX: per Pacifica dal 2026-12-26, per Arch circa
-  tre giorni dopo il rilascio, perché il suo funding si comincia a salvare da lì. Fino ad allora la pagina dice *Waiting*. I giri si
-  contano dall'avvio: con un giro ogni 7 giorni l'attesa sta dentro il primo.
+## Il piano in paper
+- **Per passare al piano automatico**, dopo il rilascio: fermare i due piani di oggi (*Stop this plan* nella loro pagina), aspettare che
+  risultino *Stopped*, poi **Lab → Airdrop points → New plan** e lasciare tutto scelto. Prima del 26 dicembre non si perde niente,
+  perché non hanno ancora aperto coppie.
+- Il modulo propone 2.000 dollari a giro su ogni campagna, ogni 7 giorni, fino al 2027-01-31, al massimo 30 dollari in tutto (15 per
+  campagna). Prima di partire dice quanti giri vengono, quanto volume fanno, quanto denaro serve e quanto costano le sole
+  commissioni.
+- **Le prime coppie arrivano quando il funding è noto da 72 ore** su tutti e due i DEX: per Pacifica dal 26–27 dicembre, per Arch dal
+  27–28, perché il suo funding si salva dal rilascio della 6-1. Se è pronta una campagna sola, il piano comincia da quella. Fino ad
+  allora la pagina dice *Waiting*. I giri si contano dall'avvio: con un giro ogni 7 giorni l'attesa sta dentro il primo.
 - Da guardare: *Cost so far* contro il massimo, *Skipped rounds*, e nel diario perché manca una coppia.
 
 ## Scelte
-**Confermate con il piano** (le opzioni consigliate):
-1. Conta solo il volume sul DEX della campagna.
+**Confermate:**
+1. Conta solo il volume sui DEX delle campagne.
 2. Un giro ogni N giorni, cambiando coin.
 3. Il piano lo vede solo l'operatore; gli altri utenti vedono nella scheda cosa chiede la campagna.
-4. DEX opposto: Hyperliquid, l'unico con ordini veri già oggi.
-5. Primo piano: Pacifica, 2.000 dollari ogni 7 giorni, fino al 2027-01-31, costo massimo 15 dollari.
+4. Il DEX opposto lo sceglie il bot a ogni giro (2026-12-24). Prima era fisso: Hyperliquid, l'unico con ordini veri già oggi. Con fondi
+   veri si potrà scegliere solo fra i DEX collegati.
+5. Leva fissa a 2.
 6. La prova *Points* in corso resta com'è; alla verifica si legge solo il volume di Pacifica.
-7. Arch nel blocco 6-1 insieme a Pacifica, con un secondo piano.
+7. Arch insieme a Pacifica.
 
 **Da fare:**
-1. **Costo massimo del piano di Arch**, all'avvio. Contro Hyperliquid sei giri costano circa 14 dollari senza contare il funding: con
-   15 può fermarsi prima della fine. Consigliato 20, oppure Lighter come DEX opposto (circa 9 dollari).
+1. **Fermare i due piani e avviare quello automatico**, dopo il rilascio (li ferma e li avvia l'utente).
 2. **Link referral** dell'utente per Arch, se ce l'ha: serve per la scheda (6-2), non per il paper.
 3. **Accessi e permessi**, facoltativi: codice d'accesso di RISEx, accesso a Reya, permesso scritto per i bot da TxFlow.
 
@@ -127,8 +157,9 @@ Hyperliquid, 2,3 fra Arch e Hyperliquid, 1,5 fra Arch e Lighter.
   staccano: oltre il 5% la coppia si chiude, e con 333 dollari per lato sono circa 17 dollari persi in una volta.
 
 ## Non verificato
-- **Il piano nel tempo:** provato su mercati inventati e con un passo vero, mai per giorni interi su prezzi veri. È ciò che misura il
+- **Il piano nel tempo:** provato su mercati inventati e con pochi passi su prezzi veri, mai per giorni interi. È ciò che misura il
   paper.
+- **Se scegliere il DEX a ogni giro conviene davvero:** dipende dal funding, e quello di Arch si conosce da poche ore.
 - **Arch:** termini d'uso e Paesi esclusi non sono pubblicati.
 - **Reya:** Paesi esclusi non trovati; il modo di entrare viene da fonti terze.
 - **Pacifica:** letti solo documentazione, regole dei punti e Paesi esclusi (l'Italia non è nell'elenco, che però non è

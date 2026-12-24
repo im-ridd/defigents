@@ -4,9 +4,9 @@ import { fundingAccount, fundingPosition, fundingTrialEvent, fundingTrialStatus 
 import { decimalString } from './portfolio.ts';
 
 /**
- * The simulated points plans on the operator page (Agents 6-1, ADR 0047): volume for a venue's points
- * campaign, made every few days with pairs held on two venues, with no real money. Amounts are exact
- * decimals in USDC, rates plain numbers a year (0.12 = 12%).
+ * The simulated points plans on the operator page (Agents 6, ADR 0047): volume for the points campaigns of
+ * one or more venues, made every few days with pairs held on two of them, with no real money. Amounts are
+ * exact decimals in USDC, rates plain numbers a year (0.12 = 12%).
  */
 
 const count = z.number().int().nonnegative();
@@ -14,10 +14,11 @@ const venue = z.string();
 
 export const pointsPlanSummary = z.object({
   id: uuid,
-  /** The venue whose campaign the volume is for, and the one that holds the other leg. */
-  campaign: venue,
-  opposite: venue,
-  /** USD to trade on the campaign's venue at every round. */
+  /** The venues whose campaigns the volume is for, and what was made on each. */
+  campaigns: z.array(z.object({ venue, done: decimalString })),
+  /** The venues that can hold the other legs, besides the ones of the campaigns. */
+  opposites: z.array(venue),
+  /** USD to trade on each campaign's venue at every round. */
   volume: decimalString,
   everyDays: count,
   /** The last day, in UTC. */
@@ -39,33 +40,43 @@ export const pointsPlanSummary = z.object({
   nextRoundAt: isoDate.nullable(),
   /** The rounds that passed, by how many of their pairs were opened. */
   past: z.object({ full: count, partial: count, skipped: count }),
-  /** Volume made on the campaign's venue, asked by the rounds so far, asked by the whole plan. */
-  done: decimalString,
+  /** Volume asked on each campaign's venue by the rounds so far, and by the whole plan. */
   due: decimalString,
   total: decimalString,
   /** What it cost so far, closing everything now included; negative while it is ahead. */
   spent: decimalString,
-  /** Pairs held now, opened in this round, and as many as a round has. */
+  /** Pairs held now. */
   open: count,
-  opened: count,
-  slots: count,
 });
 export type PointsPlanSummary = z.infer<typeof pointsPlanSummary>;
 
 export const pointsPlanLook = z.object({
   at: isoDate,
-  /** The most a pair could cost until the next round. */
+  /** The most a pair could cost until the next round for each campaign it makes volume for. */
   allowed: decimalString,
-  /** The pairs whose order books were read, the cheapest first; without a cost where a book was too thin. */
+  /** What it compared, the cheapest first: the pairs it chose, and the best ones of the other coins. */
   pairs: z.array(
-    z.object({ coin: z.string(), short: venue, long: venue, spread: z.number(), cost: decimalString.nullable() }),
+    z.object({
+      coin: z.string(),
+      short: venue,
+      long: venue,
+      spread: z.number(),
+      /** Null where an order book was too thin. */
+      cost: decimalString.nullable(),
+      /** Whether it costs no more than allowed, and whether it was picked. */
+      fits: z.boolean(),
+      chosen: z.boolean(),
+    }),
   ),
 });
 export type PointsPlanLook = z.infer<typeof pointsPlanLook>;
 
 export const pointsPlanResponse = pointsPlanSummary.extend({
-  /** USD of each leg of a pair. */
+  /** USD of each leg of a pair, and its leverage. */
   leg: decimalString,
+  leverage: z.number(),
+  /** The part of the capital that no pair needed yet: it is on no venue. */
+  aside: decimalString,
   /** What makes the cost so far: `closing` is what closing the open pairs now would take. */
   cost: z.object({
     fees: decimalString,
@@ -99,6 +110,9 @@ export const operatorPointsPlansResponse = z.object({
   everyDays: bounds,
   /** The part of a round a pair is held for at least: a last round shorter than this is not made. */
   shortestHold: z.number(),
+  /** Leverage of each leg, and the USDC a plan takes for each USD of a round's volume on a campaign's venue. */
+  leverage: z.number(),
+  money: z.number(),
   /** The newest first. */
   plans: z.array(pointsPlanSummary),
 });
@@ -106,10 +120,11 @@ export type OperatorPointsPlansResponse = z.infer<typeof operatorPointsPlansResp
 
 export const pointsPlanParams = z.object({ id: uuid });
 
+const chosen = z.array(z.string().max(32)).max(16);
 /** As written in the form: the plan's own rules say in words what is wrong with it. */
 export const startPointsPlanBody = z.object({
-  campaign: z.string().max(32),
-  opposite: z.string().max(32),
+  campaigns: chosen,
+  opposites: chosen,
   volume: z.string().max(32),
   everyDays: z.number(),
   until: z.string().max(32),

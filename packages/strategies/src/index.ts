@@ -179,6 +179,7 @@ export {
   checkPlanPeriod,
   OPPOSITE_VENUES,
   parsePointsPlanConfig,
+  PLAN_MONEY,
   PLAN_RULES,
   planCapital,
   planEnd,
@@ -188,13 +189,14 @@ export {
   type CampaignVenue,
   type PointsPlanConfig,
 } from './funding/plan-config.ts';
+export { pairKey } from './funding/plan-search.ts';
 export {
-  newPointsPlan,
   PointsPlan,
+  pointsPlanState,
+  type PlanChoice,
   type PlanEnding,
   type PlanLook,
-  type PlanOffer,
-  type PlanPair,
   type PlanProgress,
   type PointsPlanState,
+  type SavedPointsPlan,
 } from './funding/plan.ts';

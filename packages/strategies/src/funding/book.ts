@@ -68,6 +68,8 @@ export interface FundingResult {
 
 export interface FundingBookState {
   accounts: Partial<Record<FundingVenue, FundingAccount>>;
+  /** USDC on no venue yet, only for who puts it there when a pair needs it. */
+  aside?: DecimalString;
   positions: FundingPosition[];
   nextId: number;
   closed: { count: number; price: DecimalString; funding: DecimalString; fees: DecimalString; net: DecimalString };
@@ -85,7 +87,7 @@ export interface PairBooks {
   readonly long: PerpBook;
 }
 
-/** The capital in equal parts between the venues. */
+/** The capital in equal parts between the venues; who keeps it aside starts each of them with nothing. */
 export function newFundingBook({
   capital,
   venues,
@@ -176,12 +178,18 @@ export class FundingBook {
   }
 
   equity(): DecimalString {
-    return money(sumDecimals(this.venues.map((v) => this.equityOn(v))));
+    return money(sumDecimals([this.aside, ...this.venues.map((v) => this.equityOn(v))]));
   }
 
-  /** The value of the positions held on a venue. */
-  exposureOn(venue: FundingVenue): DecimalString {
-    return sumDecimals([ZERO, ...this.#legsOn(venue).map(([position, leg]) => value(position, leg))]);
+  /** The money on no venue. */
+  get aside(): DecimalString {
+    return this.#state.aside ?? ZERO;
+  }
+
+  /** The value of the positions held on a venue, without the ones `leaving`. */
+  exposureOn(venue: FundingVenue, leaving: readonly FundingPosition[] = []): DecimalString {
+    const staying = this.#legsOn(venue).filter(([position]) => !leaving.includes(position));
+    return sumDecimals([ZERO, ...staying.map(([position, leg]) => value(position, leg))]);
   }
 
   /** USD traded on a venue so far. */
@@ -189,9 +197,10 @@ export class FundingBook {
     return this.#account(venue).volume;
   }
 
-  /** What a venue can still take as margin. */
-  freeOn(venue: FundingVenue): DecimalString {
-    const used = divideDecimals(this.exposureOn(venue), decimal(String(FUNDING_RULES.leverage)), PLACES) ?? ZERO;
+  /** What a venue can still take as margin, once the positions `leaving` are closed at their last prices. */
+  freeOn(venue: FundingVenue, leaving?: readonly FundingPosition[]): DecimalString {
+    const exposure = this.exposureOn(venue, leaving);
+    const used = divideDecimals(exposure, decimal(String(FUNDING_RULES.leverage)), PLACES) ?? ZERO;
     return subtractDecimals(this.equityOn(venue), used);
   }
 
@@ -290,6 +299,13 @@ export class FundingBook {
     target.cash = addDecimals(target.cash, subtractDecimals(amount, transferCost));
     const { count, cost } = this.#state.transfers;
     this.#state.transfers = { count: count + 1, cost: addDecimals(cost, transferCost) };
+  }
+
+  /** Puts on a venue money that was on none: only leaving a venue costs. */
+  deposit(venue: FundingVenue, amount: DecimalString): void {
+    const account = this.#account(venue);
+    this.#state.aside = subtractDecimals(this.aside, amount);
+    account.cash = addDecimals(account.cash, amount);
   }
 
   /** Pays the fee of an order of `notional` on a venue and counts its volume; returns the fee. */

@@ -21,8 +21,8 @@ import {
 
 const DAY = 86_400_000;
 const PLAN = {
-  campaign: 'pacifica',
-  opposite: 'hyperliquid',
+  campaigns: ['pacifica', 'arch'],
+  opposites: ['hyperliquid', 'extended', 'lighter'],
   volume: '2000',
   everyDays: 7,
   until: new Date(Date.now() + 30 * DAY).toISOString().slice(0, 10),
@@ -64,7 +64,8 @@ describe('the points plans on the operator page (Agents 6-1)', () => {
     const trialsUrl = '/api/operator/funding-trials';
     const plan = bodyOf(await client.post(plansUrl, PLAN), pointsPlanSummary);
     const trial = bodyOf(await client.post(trialsUrl, TRIAL), fundingTrialSummary);
-    expect(plan).toMatchObject({ campaign: 'pacifica', status: 'running', rounds: 5, round: 1, total: '10000' });
+    expect(plan).toMatchObject({ status: 'running', rounds: 5, round: 1, total: '10000', capital: '2500' });
+    expect(plan.campaigns.map((c) => c.venue)).toEqual(['pacifica', 'arch']);
 
     const { plans } = bodyOf(await client.get(plansUrl), operatorPointsPlansResponse);
     const { trials } = bodyOf(await client.get(trialsUrl), operatorFundingTrialsResponse);
@@ -75,7 +76,14 @@ describe('the points plans on the operator page (Agents 6-1)', () => {
     expect(errorCode(await client.post(`${trialsUrl}/${plan.id}/stop`, {}))).toBe('NOT_FOUND');
 
     const page = bodyOf(await client.get(`${plansUrl}/${plan.id}`), pointsPlanResponse);
-    expect(page).toMatchObject({ positions: [], look: null, curve: [], leg: '333.333333' });
+    expect(page).toMatchObject({
+      positions: [],
+      accounts: [],
+      look: null,
+      curve: [],
+      leg: '333.333333',
+      aside: '2500',
+    });
     expect(page.events.map((e) => e.kind)).toEqual(['started']);
 
     const stopped = bodyOf(await client.post(`${plansUrl}/${plan.id}/stop`, {}), pointsPlanSummary);
@@ -85,7 +93,7 @@ describe('the points plans on the operator page (Agents 6-1)', () => {
 
   it('says in words what is wrong with one', async () => {
     const refused = async (change: object) => {
-      const response = await alice.client.post('/api/operator/points-plans', { ...PLAN, campaign: 'arch', ...change });
+      const response = await alice.client.post('/api/operator/points-plans', { ...PLAN, ...change });
       expect(response.status).toBe(400);
       return (response.body as { error: { code: string; message: string } }).error;
     };
@@ -95,10 +103,11 @@ describe('the points plans on the operator page (Agents 6-1)', () => {
     });
     expect(await refused({ until: '2026-01-01' })).toMatchObject({ message: 'The last day has already passed' });
     // The plan of the test before is still closing.
-    expect(await refused({ campaign: 'pacifica' })).toMatchObject({
-      message: 'A plan is already open for Pacifica: stop it first',
+    expect(await refused({ campaigns: ['arch'] })).toMatchObject({
+      message: 'A plan is already open for Arch: stop it first',
     });
     expect(await refused({ everyDays: 'a week' })).toMatchObject({ code: 'INVALID_INPUT' });
+    expect(await refused({ campaigns: 'arch' })).toMatchObject({ code: 'INVALID_INPUT' });
   });
 
   it('is not there for anybody else', async () => {

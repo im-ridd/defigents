@@ -84,7 +84,7 @@ describe('funding trials (Agents 5)', () => {
   it('keeps the points plans apart from the trials, in the same tables', async () => {
     const { db } = handle;
     const [trial, plan] = [randomUUID(), randomUUID()];
-    const config = { kind: 'points-plan', campaign: 'arch', opposite: 'hyperliquid', volume: '2000' };
+    const config = { kind: 'points-plan', campaigns: ['arch'], opposites: ['hyperliquid'], volume: '2000' };
     expect(await startFundingTrial(db, trial, CONFIG)).toBe(true);
     expect(await startFundingTrial(db, plan, config)).toBe(true);
     const ids = (rows: readonly { readonly id: string }[]): string[] =>

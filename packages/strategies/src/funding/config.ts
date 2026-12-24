@@ -81,8 +81,9 @@ export const FUNDING_RULES = {
   /** A venue's equity under this share of its positions is topped up, then its positions closed. */
   topUpBelow: 0.25,
   closeBelow: 0.15,
-  /** What moving funds between two venues costs, in USDC. */
+  /** What moving funds between two venues costs, in USDC, and the least it is worth paying it for. */
   transferCost: decimal('1'),
+  worthMoving: decimal('5'),
 } as const;
 
 /** Yearly difference in funding, as a fraction: after costs to enter, before costs to stay. */

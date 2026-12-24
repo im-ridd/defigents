@@ -5,82 +5,63 @@ import { useState, type JSX, type SubmitEvent } from 'react';
 import { Alert, Button, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatPrice, formatUsd } from '@/lib/format.ts';
-import { venueName } from '@/lib/market.ts';
 import { percentFormat } from '@/lib/pnl.ts';
 import { planBody, planDraft, planEstimate, type PlanDraft } from '@/lib/points-plans.ts';
 import { count } from '@/lib/trials.ts';
-import { Choices } from './choices.tsx';
 import { useAction } from './use-action.ts';
+import { VenueBoxes } from './venue-boxes.tsx';
 
-type Venues = OperatorPointsPlansResponse['campaigns'];
+/** What an order costs on each venue. */
+const withFees = (venues: OperatorPointsPlansResponse['campaigns']): { id: string; about: string }[] =>
+  venues.map(({ id, takerFee }) => {
+    const fee = Number(takerFee) * 100;
+    return { id, about: fee === 0 ? 'No fees' : `${percentFormat(3).format(fee)}% of fees` };
+  });
 
-/** What an order costs on the venue chosen. */
-function feeNote(venues: Venues, id: string): string {
-  const venue = venues.find((v) => v.id === id);
-  if (venue === undefined) return '';
-  const fee = Number(venue.takerFee) * 100;
-  return fee === 0 ? 'No fees.' : `Fees of ${percentFormat(3).format(fee)}% on every order.`;
-}
-
-function VenueChoice({
-  label,
-  venues,
-  value,
-  onChange,
-}: Readonly<{ label: string; venues: Venues; value: string; onChange: (id: string) => void }>): JSX.Element {
-  return (
-    <Choices
-      label={label}
-      options={venues.map(({ id }) => ({ value: id, label: venueName(id) }))}
-      value={value}
-      note={feeNote(venues, value)}
-      onChange={onChange}
-    />
-  );
-}
-
-/** What the plan comes to before it starts: only the fees are known, and whether they fit. */
+/** What the plan comes to before it starts: the money it needs, and the least its fees can be. */
 function Estimate({
   draft,
   data,
 }: Readonly<{ draft: PlanDraft; data: OperatorPointsPlansResponse }>): JSX.Element | null {
   const estimate = planEstimate(draft, data);
   if (estimate === null) return null;
-  const { rounds, volume, fees } = estimate;
-  const amount = formatUsd(String(fees));
-  if (fees > Number(draft.maxCost)) {
-    return (
-      <Alert tone="warning">
-        The fees alone come to about {amount}: with this maximum it stops before its last day, unless the funding makes
-        up for them.
-      </Alert>
-    );
-  }
+  const { rounds, volume, fees, money } = estimate;
+  const least = formatUsd(String(fees));
+  const each = draft.campaigns.length > 1 ? ' on each campaign' : '';
   return (
-    <p className="rounded-xl bg-zinc-900/60 p-3 text-xs text-zinc-400">
-      <span className="font-medium text-zinc-200">
-        {count(rounds, 'round')}, {formatPrice(String(volume))} of volume.
-      </span>{' '}
-      The fees take about {amount}. The prices of the order books add something to it, the funding received takes
-      something off.
-    </p>
+    <div className="space-y-2">
+      <p className="rounded-xl bg-zinc-900/60 p-3 text-xs text-zinc-400">
+        <span className="font-medium text-zinc-200">
+          {count(rounds, 'round')}, {formatPrice(String(volume))} of volume{each}.
+        </span>{' '}
+        It works with up to {formatPrice(String(money))} at {String(data.leverage)}x leverage, all simulated. The fees
+        take at least {least}; the prices of the order books add something to them, the funding received takes something
+        off.
+      </p>
+      {fees > Number(draft.maxCost) ? (
+        <Alert tone="warning">
+          The fees alone come to {least}: with this maximum it leaves out part of the volume, unless the funding makes
+          up for them.
+        </Alert>
+      ) : null}
+    </div>
   );
 }
 
-/** A new paper points plan (Agents 6-1): which campaign, how much volume, how often, until when and for how much. */
+/** A new paper points plan (Agents 6): which campaigns, how much volume, how often, until when and for how much. */
 export function StartPlan({
   data,
   onStarted,
 }: Readonly<{ data: OperatorPointsPlansResponse; onStarted: (id: string) => void }>): JSX.Element {
   const [draft, setDraft] = useState<PlanDraft>(() => planDraft(data));
   const { busy, failure, act } = useAction();
-  const set = (field: keyof PlanDraft) => (value: string) => {
-    setDraft((before) => ({ ...before, [field]: value }));
+  const set = (change: Partial<PlanDraft>): void => {
+    setDraft((before) => ({ ...before, ...change }));
   };
-  const written = (field: keyof PlanDraft) => ({
+  const written = (field: 'volume' | 'everyDays' | 'until' | 'maxCost') => ({
     value: draft[field],
     onChange: (event: { target: { value: string } }) => {
-      set(field)(event.target.value);
+      set({ [field]: event.target.value });
     },
   });
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
@@ -93,10 +74,27 @@ export function StartPlan({
   const { min, max } = data.volume;
   return (
     <form onSubmit={submit} className="space-y-4">
-      <VenueChoice label="Campaign" venues={data.campaigns} value={draft.campaign} onChange={set('campaign')} />
+      <VenueBoxes
+        legend="Campaigns"
+        venues={withFees(data.campaigns)}
+        chosen={draft.campaigns}
+        note="Each one gets its own volume. Two of them can also be the opposite side of each other."
+        onChange={(campaigns) => {
+          set({ campaigns });
+        }}
+      />
+      <VenueBoxes
+        legend="Opposite positions on"
+        venues={withFees(data.opposites)}
+        chosen={draft.opposites}
+        note="At every round it compares them, coin by coin, and uses the one that costs the least."
+        onChange={(opposites) => {
+          set({ opposites });
+        }}
+      />
       <div className="grid grid-cols-2 gap-3">
         <Field
-          label="Volume a round (USD)"
+          label={draft.campaigns.length > 1 ? 'Volume a round on each (USD)' : 'Volume a round (USD)'}
           inputMode="decimal"
           autoComplete="off"
           hint={`From ${formatPrice(String(min))} to ${formatPrice(String(max))}`}
@@ -114,16 +112,10 @@ export function StartPlan({
           label="Maximum cost (USDC)"
           inputMode="decimal"
           autoComplete="off"
-          hint="It stops when it gets there"
+          hint="In all: it stops when it gets there"
           {...written('maxCost')}
         />
       </div>
-      <VenueChoice
-        label="Opposite positions on"
-        venues={data.opposites}
-        value={draft.opposite}
-        onChange={set('opposite')}
-      />
       <Estimate draft={draft} data={data} />
       {data.available ? null : <Alert tone="warning">The worker is not reachable: plans cannot run here.</Alert>}
       {failure === null ? null : <Alert tone="error">{failure}</Alert>}

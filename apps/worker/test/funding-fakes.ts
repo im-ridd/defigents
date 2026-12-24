@@ -1,6 +1,6 @@
 import { decimal, type PerpBook, type PerpQuote, type PerpQuoteProvider } from '@defigents/core';
 import type { FundingTrialStep } from '@defigents/db';
-import type { FundingAverage, FundingTrialState, FundingVenue, PointsPlanState } from '@defigents/strategies';
+import type { FundingAverage, FundingTrialState, FundingVenue, SavedPointsPlan } from '@defigents/strategies';
 import type {
   FundingTrialStore,
   OpenFundingTrial,
@@ -66,8 +66,8 @@ export class MemoryFundingStore implements FundingTrialStore {
   yearly: Readonly<Record<string, number>> = { SOL: 0.5 };
   paidRates: PaidFunding[] = [];
 
-  add(id: string, config: unknown): void {
-    this.rows.set(id, { id, config, stopping: false, state: null });
+  add(id: string, config: unknown, state: unknown = null): void {
+    this.rows.set(id, { id, config, stopping: false, state });
   }
 
   stop(id: string): void {
@@ -89,7 +89,7 @@ export class MemoryFundingStore implements FundingTrialStore {
   }
 
   openPlans(): Promise<OpenPointsPlan[]> {
-    return Promise.resolve(this.#open(true).map((r) => ({ ...r, state: r.state as PointsPlanState | null })));
+    return Promise.resolve(this.#open(true).map((r) => ({ ...r, state: r.state as SavedPointsPlan | null })));
   }
 
   averages(venues: readonly FundingVenue[]): Promise<FundingAverage[]> {

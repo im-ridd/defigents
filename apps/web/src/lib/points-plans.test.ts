@@ -2,7 +2,7 @@ import type { OperatorPointsPlansResponse, PointsPlanSummary } from '@defigents/
 import { describe, expect, it } from 'vitest';
 import {
   costPerThousand,
-  lookedPair,
+  pairCost,
   planBody,
   planDraft,
   planEstimate,
@@ -16,8 +16,8 @@ const NOW = Date.parse('2026-12-24T16:20:00.000Z');
 
 const PLAN: PointsPlanSummary = {
   id: '22222222-2222-4222-8222-222222222222',
-  campaign: 'pacifica',
-  opposite: 'hyperliquid',
+  campaigns: [{ venue: 'pacifica', done: '3000' }],
+  opposites: ['hyperliquid'],
   volume: '2000',
   everyDays: 7,
   until: '2027-01-31',
@@ -34,14 +34,24 @@ const PLAN: PointsPlanSummary = {
   round: 2,
   nextRoundAt: '2027-01-07T16:00:00.000Z',
   past: { full: 1, partial: 0, skipped: 0 },
-  done: '3000',
   due: '3000',
   total: '12000',
   spent: '1.77',
   open: 3,
-  opened: 3,
-  slots: 3,
 };
+/** On two campaigns, with every venue to choose from. */
+const BOTH: PointsPlanSummary = {
+  ...PLAN,
+  campaigns: [
+    { venue: 'pacifica', done: '3000' },
+    { venue: 'arch', done: '2333' },
+  ],
+  opposites: ['hyperliquid', 'lighter'],
+  maxCost: '30',
+  capital: '2500',
+  open: 5,
+};
+const made = (done: string): Pick<PointsPlanSummary, 'campaigns'> => ({ campaigns: [{ venue: 'pacifica', done }] });
 
 const OVERVIEW: OperatorPointsPlansResponse = {
   available: true,
@@ -56,36 +66,44 @@ const OVERVIEW: OperatorPointsPlansResponse = {
   volume: { min: 300, max: 100_000 },
   everyDays: { min: 1, max: 30 },
   shortestHold: 0.25,
+  leverage: 2,
+  money: 0.625,
   plans: [],
 };
 
 describe('the form of a points plan', () => {
   it('starts from a weekly volume until the end of next month', () => {
     expect(planDraft(OVERVIEW, NOW)).toEqual({
-      campaign: 'pacifica',
-      opposite: 'hyperliquid',
+      campaigns: ['pacifica', 'arch'],
+      opposites: ['hyperliquid', 'lighter'],
       volume: '2000',
       everyDays: '7',
       until: '2027-01-31',
-      maxCost: '15',
+      maxCost: '30',
     });
     expect(planDraft(OVERVIEW, Date.parse('2027-01-31T10:00:00Z')).until).toBe('2027-02-28');
   });
 
-  it('proposes a campaign without a plan', () => {
-    expect(planDraft({ ...OVERVIEW, plans: [PLAN] }, NOW).campaign).toBe('arch');
-    expect(planDraft({ ...OVERVIEW, plans: [{ ...PLAN, status: 'stopped' }] }, NOW).campaign).toBe('pacifica');
-    expect(planDraft({ ...OVERVIEW, plans: [PLAN, { ...PLAN, campaign: 'arch' }] }, NOW).campaign).toBe('pacifica');
+  it('proposes the campaigns without a plan', () => {
+    const proposed = (...plans: PointsPlanSummary[]) => planDraft({ ...OVERVIEW, plans }, NOW);
+    expect(proposed(PLAN)).toMatchObject({ campaigns: ['arch'], maxCost: '15' });
+    expect(proposed({ ...PLAN, status: 'stopped' }).campaigns).toEqual(['pacifica', 'arch']);
+    // Nothing left to propose: the API says which one to stop first.
+    expect(proposed(BOTH).campaigns).toEqual(['pacifica', 'arch']);
   });
 
-  it('says how many rounds it makes and what their fees come to', () => {
+  it('says how many rounds it makes, the money they take and the least their fees come to', () => {
     const draft = planDraft(OVERVIEW, NOW);
     const estimate = planEstimate(draft, OVERVIEW, NOW);
-    expect(estimate).toMatchObject({ rounds: 6, volume: 12_000 });
-    // 0.04% on Pacifica and 0.045% on Hyperliquid.
-    expect(estimate?.fees).toBeCloseTo(10.2);
-    const cheaper = planEstimate({ ...draft, campaign: 'arch', opposite: 'lighter' }, OVERVIEW, NOW);
-    expect(cheaper?.fees).toBeCloseTo(2.4);
+    expect(estimate).toMatchObject({ rounds: 6, volume: 12_000, money: 2500 });
+    // 0.04% on Pacifica and 0.02% on Arch, one against the other.
+    expect(estimate?.fees).toBeCloseTo(7.2);
+    const alone = (opposites: string[]) =>
+      planEstimate({ ...draft, campaigns: ['pacifica'], opposites }, OVERVIEW, NOW);
+    expect(alone(['hyperliquid'])).toMatchObject({ money: 1250 });
+    expect(alone(['hyperliquid'])?.fees).toBeCloseTo(10.2);
+    expect(alone(['hyperliquid', 'lighter'])?.fees).toBeCloseTo(4.8);
+    expect(planEstimate({ ...draft, opposites: [] }, OVERVIEW, NOW)?.fees).toBeCloseTo(7.2);
   });
 
   it('counts no last round too short to hold its pairs', () => {
@@ -96,6 +114,8 @@ describe('the form of a points plan', () => {
   });
 
   it.each([
+    { campaigns: [] },
+    { campaigns: ['arch'], opposites: [] },
     { volume: '' },
     { volume: '2,000' },
     { everyDays: '0' },
@@ -108,7 +128,7 @@ describe('the form of a points plan', () => {
 
   it('is sent as numbers and amounts', () => {
     const body = planBody({ ...planDraft(OVERVIEW, NOW), volume: ' 2000 ', maxCost: '12.5 ' });
-    expect(body).toMatchObject({ campaign: 'pacifica', volume: '2000', everyDays: 7, maxCost: '12.5' });
+    expect(body).toMatchObject({ campaigns: ['pacifica', 'arch'], volume: '2000', everyDays: 7, maxCost: '12.5' });
   });
 });
 
@@ -131,6 +151,18 @@ describe('how a points plan goes', () => {
     expect(progressText(trial.goals)).toBe('1 of 3 full rounds');
   });
 
+  it('tells each campaign apart, and where the opposite positions can go', () => {
+    expect(pointsPlanOf(BOTH)).toMatchObject({
+      name: 'Points on Pacifica and Arch',
+      setup: 'Paper · $2,000 on each every 7 days, against the cheapest exchange',
+      soFar:
+        '$3,000.00 on Pacifica and $2,333.00 on Arch, of $12,000 each, for $1.77 of the $30 allowed. ' +
+        'Round 2 of 6, with 5 pairs open.',
+    });
+    expect(pointsPlanOf({ ...BOTH, opposites: [] }).setup).toContain('on each every 7 days, against each other');
+    expect(pointsPlanOf({ ...PLAN, opposites: ['hyperliquid', 'lighter'] }).setup).toContain('the cheapest exchange');
+  });
+
   it('says so when the funding covers more than the costs, and when a round was skipped', () => {
     const past = { full: 1, partial: 0, skipped: 1 };
     const trial = pointsPlanOf({ ...PLAN, spent: '-0.42', past });
@@ -149,7 +181,7 @@ describe('how a points plan goes', () => {
 
   it('waits for its first pair', () => {
     const past = { full: 0, partial: 0, skipped: 0 };
-    const waiting = pointsPlanOf({ ...PLAN, done: '0', spent: '0', round: 1, open: 0, opened: 0, past });
+    const waiting = pointsPlanOf({ ...PLAN, ...made('0'), spent: '0', round: 1, open: 0, past });
     expect(waiting).toMatchObject({ verdict: { label: 'Waiting' }, result: null });
     expect(waiting.figure).toBeUndefined();
     expect(waiting.missing).toBe(
@@ -169,28 +201,31 @@ describe('how a points plan goes', () => {
   });
 
   it('tells the volume to go from the one missed with a pair, not from prices that moved', () => {
-    expect(volumeLeft(PLAN)).toBe('of $12,000, $9K to go');
-    expect(volumeLeft({ ...PLAN, done: '2900' })).toBe('of $12,000, $9.1K to go');
-    expect(volumeLeft({ ...PLAN, done: '2333' })).toBe('of $12,000, $9K to go and $667 missed');
-    expect(volumeLeft({ ...PLAN, done: '0', due: '1000' })).toBe('of $12,000, $12K to go');
-    expect(volumeLeft({ ...PLAN, status: 'stopped' })).toBe('of $12,000, $9K not made');
-    expect(volumeLeft({ ...PLAN, status: 'stopped', done: '12010' })).toBe('of $12,000');
+    const left = (done: string, change: Partial<PointsPlanSummary> = {}) =>
+      volumeLeft({ ...PLAN, ...change }, { venue: 'pacifica', done });
+    expect(left('3000')).toBe('of $12,000, $9K to go');
+    expect(left('2900')).toBe('of $12,000, $9.1K to go');
+    expect(left('2333')).toBe('of $12,000, $9K to go and $667 missed');
+    expect(left('0', { due: '1000' })).toBe('of $12,000, $12K to go');
+    expect(left('3000', { status: 'stopped' })).toBe('of $12,000, $9K not made');
+    expect(left('12010', { status: 'stopped' })).toBe('of $12,000');
     expect(roundsShort(PLAN)).toBe('no round short of pairs');
     expect(roundsShort({ past: { full: 1, partial: 1, skipped: 0 } })).toBe('1 round short of pairs');
   });
 
   it('says what a thousand dollars of volume cost', () => {
     expect(costPerThousand(PLAN)).toBeCloseTo(0.59);
-    expect(costPerThousand({ spent: '-3', done: '3000' })).toBeCloseTo(-1);
-    expect(costPerThousand({ spent: '0', done: '0' })).toBeNull();
+    // On all its campaigns together.
+    expect(costPerThousand({ ...BOTH, spent: '5.333' })).toBeCloseTo(1);
+    expect(costPerThousand({ spent: '-3', ...made('3000') })).toBeCloseTo(-1);
+    expect(costPerThousand({ spent: '0', ...made('0') })).toBeNull();
   });
 
-  it('tells which pairs of the last look would fit', () => {
-    const pair = { coin: 'SOL', short: 'pacifica', long: 'hyperliquid', spread: 0.1 };
-    const look = { allowed: '0.83' };
-    expect(lookedPair({ ...pair, cost: '0.60' }, look)).toEqual({ text: 'Costs $0.60', fits: true });
-    expect(lookedPair({ ...pair, cost: '-0.20' }, look)).toEqual({ text: 'Earns $0.20', fits: true });
-    expect(lookedPair({ ...pair, cost: '1.64' }, look)).toEqual({ text: 'Costs $1.64', fits: false });
-    expect(lookedPair({ ...pair, cost: null }, look)).toEqual({ text: 'Too few orders', fits: false });
+  it('tells what each pair of the last look would have cost', () => {
+    expect(['0.60', '-0.20', null].map((cost) => pairCost({ cost }))).toEqual([
+      'Costs $0.60',
+      'Earns $0.20',
+      'Too few orders',
+    ]);
   });
 });

@@ -18,21 +18,24 @@ import type { FundingEquityRow, FundingEventRow, FundingTrialRow } from '@defige
 import {
   CAMPAIGN_VENUES,
   checkPlanPeriod,
+  FUNDING_RULES,
   FUNDING_VENUE_TERMS,
   InvalidPointsPlanError,
-  newPointsPlan,
   OPPOSITE_VENUES,
   parsePointsPlanConfig,
+  PLAN_MONEY,
   PLAN_RULES,
   planCapital,
   planLeg,
   planVenues,
   POINTS_PLAN,
   PointsPlan,
+  pointsPlanState,
   type FundingVenue,
   type PlanLook,
   type PointsPlanConfig,
   type PointsPlanState,
+  type SavedPointsPlan,
 } from '@defigents/strategies';
 import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
@@ -40,7 +43,7 @@ import type { FundingStepper } from './funding-trial-service.ts';
 import { accountViews, curveView, eachAccount, eventViews, positionView, rowView } from './funding-views.ts';
 
 /**
- * The simulated points plans on the operator page (Agents 6-1, ADR 0047): like the funding trials, the API
+ * The simulated points plans on the operator page (Agents 6, ADR 0047): like the funding trials, the API
  * records a start or a stop and the worker does the rest. Only the platform's own account sees them.
  */
 
@@ -72,20 +75,20 @@ export interface PointsPlanServiceDeps {
 /** A plan read back: the state is the worker's own, saved as it was. */
 function planOf(row: FundingTrialRow): { config: PointsPlanConfig; state: PointsPlanState; plan: PointsPlan } {
   const config = parsePointsPlanConfig(row.config);
-  const state = (row.state as PointsPlanState | null) ?? newPointsPlan(config, row.createdAt.getTime());
+  const state = pointsPlanState(row.state as SavedPointsPlan | null, config, row.createdAt.getTime());
   return { config, state, plan: new PointsPlan(state, config) };
 }
 
 function summaryOf(row: FundingTrialRow): PointsPlanSummary {
   const { config, state, plan } = planOf(row);
-  const { campaign, opposite, volume, everyDays, until, maxCost } = config;
-  const { nextRoundAt, volume: done, ...progress } = plan.progress();
+  const { opposites, volume, everyDays, until, maxCost } = config;
+  const { nextRoundAt, volumes, ...progress } = plan.progress();
   // One the operator stopped has no other round, whatever its days say.
   const goesOn = row.status === 'running' && nextRoundAt !== null;
   return {
     ...rowView(row),
-    campaign,
-    opposite,
+    campaigns: volumes.map((v) => ({ venue: v.venue, done: v.volume })),
+    opposites: [...opposites],
     volume,
     everyDays,
     until,
@@ -97,20 +100,25 @@ function summaryOf(row: FundingTrialRow): PointsPlanSummary {
     ...progress,
     nextRoundAt: goesOn ? new Date(nextRoundAt).toISOString() : null,
     past: state.past,
-    done,
     open: state.book.positions.length,
-    opened: state.opened,
-    slots: PLAN_RULES.slots,
   };
 }
 
 /** The costs are shares of a leg: shown in USDC. */
 function lookView({ at, allowed, pairs }: PlanLook, config: PointsPlanConfig): PointsPlanLook {
   const usdc = (share: number) => roundDecimal(multiplyDecimals(planLeg(config), decimalFromNumber(share)), 2);
+  // A pair between two campaigns makes volume for both, and can cost twice as much.
+  const legsFor = (pair: PlanLook['pairs'][number]) =>
+    config.campaigns.filter((c) => c === pair.short || c === pair.long).length;
   return {
     at: new Date(at).toISOString(),
     allowed: usdc(allowed),
-    pairs: pairs.map(({ cost, ...pair }) => ({ ...pair, cost: cost === null ? null : usdc(cost) })),
+    pairs: pairs.map((pair) => ({
+      ...pair,
+      cost: pair.cost === null ? null : usdc(pair.cost),
+      fits: pair.cost !== null && pair.cost <= allowed * legsFor(pair),
+      chosen: pair.chosen === true,
+    })),
   };
 }
 
@@ -122,6 +130,12 @@ function costOf(plan: PointsPlan, { book }: PointsPlanState): PointsPlanResponse
   const transfers = book.transfers.cost;
   const prices = subtractDecimals(sumDecimals([result, fees, transfers]), funding);
   return { fees, transfers, closing: addDecimals(plan.spent(), result), funding, prices };
+}
+
+/** The venues it used: what it trades on the ones without a campaign makes no points, whatever they give. */
+function accountsOf({ book }: PointsPlan, state: PointsPlanState, { campaigns }: PointsPlanConfig) {
+  const views = accountViews(book, state.book.accounts, (venue) => campaigns.some((c) => c === venue));
+  return views.filter(({ equity, volume }) => Number(equity) !== 0 || Number(volume) !== 0);
 }
 
 const choice = (id: FundingVenue) => ({ id, takerFee: FUNDING_VENUE_TERMS[id].takerFee });
@@ -145,6 +159,8 @@ export class PointsPlanService {
       volume: PLAN_RULES.volume,
       everyDays: PLAN_RULES.everyDays,
       shortestHold: PLAN_RULES.shortestHold,
+      leverage: FUNDING_RULES.leverage,
+      money: PLAN_MONEY,
       plans: rows.map(summaryOf),
     };
   }
@@ -156,8 +172,10 @@ export class PointsPlanService {
     const config = parsePointsPlanConfig({ kind: POINTS_PLAN, ...body });
     checkPlanPeriod(config, (now?.() ?? new Date()).getTime());
     // Two plans on one campaign would be the same volume twice, under the maximum cost of neither.
-    if ((await plans.open()).some((row) => planVenues(row.config)[0] === config.campaign)) {
-      const { name } = FUNDING_VENUE_TERMS[config.campaign];
+    const taken = new Set((await plans.open()).flatMap((row) => planVenues(row.config).campaigns));
+    const twice = config.campaigns.find((campaign) => taken.has(campaign));
+    if (twice !== undefined) {
+      const { name } = FUNDING_VENUE_TERMS[twice];
       throw new InvalidPointsPlanError(`A plan is already open for ${name}: stop it first`);
     }
     const id = this.#newId();
@@ -185,10 +203,11 @@ export class PointsPlanService {
     return {
       ...summaryOf(row),
       leg: planLeg(config),
+      leverage: FUNDING_RULES.leverage,
+      aside: plan.book.aside,
       cost: costOf(plan, state),
       positions: plan.book.positions.map((p) => positionView(plan.book, p)),
-      // What it trades on the other venue is not for a campaign, whatever that one gives.
-      accounts: accountViews(plan.book, state.book.accounts, (venue) => venue === config.campaign),
+      accounts: accountsOf(plan, state, config),
       look: state.look === null ? null : lookView(state.look, config),
       curve: curveView(curve),
       events: eventViews(events),

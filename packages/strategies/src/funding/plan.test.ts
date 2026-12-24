@@ -1,75 +1,53 @@
-import { decimal, type PerpBook, type PerpQuote } from '@defigents/core';
+import { decimal } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
-import type { PairBooks } from './book.ts';
-import type { FundingVenue } from './config.ts';
-import type { FundingEvent, Quotes } from './held.ts';
 import { quoteKey } from './pairs.ts';
-import { checkPlanPeriod, parsePointsPlanConfig, planCapital, planLeg, planReserve } from './plan-config.ts';
+import {
+  checkPlanPeriod,
+  parsePointsPlanConfig,
+  planCapital,
+  planLeg,
+  planReserve,
+  planVenues,
+} from './plan-config.ts';
+import {
+  bookAt,
+  both,
+  closeAll,
+  coinsHeldBy as heldBy,
+  FLAT,
+  kindsOf,
+  marketOf,
+  noFunding,
+  stepOn as step,
+  WIDE,
+  type InventedMarket,
+  type MarketOptions,
+} from './plan-market.test-support.ts';
+import { pairKey } from './plan-search.ts';
 import { newPointsPlan, PointsPlan, type PointsPlanState } from './plan.ts';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const START = Date.UTC(2026, 11, 24, 10, 20);
-const A_YEAR = 8760;
 const CONFIG = {
   kind: 'points-plan',
-  campaign: 'pacifica',
-  opposite: 'hyperliquid',
+  campaigns: ['pacifica'],
+  opposites: ['hyperliquid'],
   volume: '2000',
   everyDays: 7,
   until: '2027-01-31',
   maxCost: '15',
 };
+const BOTH = new Set(['pacifica', 'hyperliquid']);
 
-const bookAt = (bid: string, ask: string, size = '1000'): PerpBook => ({
-  bids: [{ price: decimal(bid), size: decimal(size) }],
-  asks: [{ price: decimal(ask), size: decimal(size) }],
-});
-const both = (book: PerpBook): PairBooks => ({ short: book, long: book });
-const FLAT = both(bookAt('100', '100'));
-
-interface TestMarket {
-  readonly averages: ReadonlyMap<string, number>;
-  readonly quotes: Quotes;
-  readonly books: ReadonlyMap<string, PairBooks>;
-}
-
-/** Coins at 100 USD on both venues: the campaign's pays each its own yearly funding, the other none. */
-function marketOf(
+/** The campaign's venue pays on each coin its own yearly funding, the other one none. */
+const against = (
   yearly: Readonly<Record<string, number>>,
-  { campaign = 'pacifica', books = {}, spread }: MarketOptions = {},
-): TestMarket {
-  const coins = Object.keys(yearly);
-  const quote = (venue: FundingVenue, coin: string): PerpQuote => ({
-    venue,
-    coin,
-    mark: decimal('100'),
-    funding: decimal('0'),
-    volume24h: decimal('5000000'),
-    ...(venue === 'arch' && spread !== undefined && { spread: decimal(spread[coin] ?? '0') }),
-  });
-  return {
-    averages: new Map(
-      coins.flatMap((coin) => [
-        [quoteKey(campaign, coin), (yearly[coin] ?? 0) / A_YEAR],
-        [quoteKey('hyperliquid', coin), 0],
-      ]),
-    ),
-    quotes: new Map(
-      coins.flatMap((coin) =>
-        ([campaign, 'hyperliquid'] as const).map((venue) => [quoteKey(venue, coin), quote(venue, coin)] as const),
-      ),
-    ),
-    books: new Map(coins.map((coin) => [coin, books[coin] ?? FLAT])),
-  };
-}
-interface MarketOptions {
-  readonly campaign?: 'pacifica' | 'arch';
-  readonly books?: Readonly<Record<string, PairBooks>>;
-  readonly spread?: Readonly<Record<string, string>>;
-}
+  options: MarketOptions = {},
+  campaign: 'pacifica' | 'arch' = 'pacifica',
+): InventedMarket => marketOf({ [campaign]: yearly, hyperliquid: noFunding(Object.keys(yearly)) }, options);
 
-const EIGHT = marketOf({ AAA: 0.4, BBB: 0.35, CCC: 0.3, DDD: 0.25, EEE: 0.2, FFF: 0.15, GGG: 0.1, HHH: 0.05 });
+const EIGHT = against({ AAA: 0.4, BBB: 0.35, CCC: 0.3, DDD: 0.25, EEE: 0.2, FFF: 0.15, GGG: 0.1, HHH: 0.05 });
 
 function planOf(change: Partial<Record<keyof typeof CONFIG, unknown>> = {}) {
   const config = parsePointsPlanConfig({ ...CONFIG, ...change });
@@ -77,23 +55,20 @@ function planOf(change: Partial<Record<keyof typeof CONFIG, unknown>> = {}) {
   return { config, state, plan: new PointsPlan(state, config) };
 }
 
-/** What the worker does at a step, without the parts that need no pair. */
-function step(plan: PointsPlan, market: TestMarket, now: number): FundingEvent[] {
-  const events = plan.turn(now);
-  const pairs = plan.isLookDue(now) ? plan.search(market.averages, market.quotes, now) : [];
-  const { chosen, events: missing } =
-    pairs.length === 0 ? { chosen: [], events: [] } : plan.choose(pairs, market.books, market.quotes, now);
-  events.push(...plan.outdated(chosen.length).map((closing) => plan.close(closing, FLAT)));
-  events.push(...plan.openAll(chosen, now), ...missing);
-  return events;
-}
-const heldBy = (plan: PointsPlan): string[] => plan.book.positions.map((p) => p.coin);
-const kindsOf = (events: readonly FundingEvent[]): string[] => events.map((e) => e.kind);
+const found = (plan: PointsPlan, { averages, quotes }: InventedMarket, now = START) =>
+  plan.search(averages, quotes, now);
 
 describe('what the operator chooses for a plan', () => {
   it.each([
-    ['a venue without a campaign', { campaign: 'aster' }, 'Choose a campaign'],
-    ['the campaign on both sides', { opposite: 'pacifica' }, 'Choose the venue of the other leg'],
+    ['no campaign', { campaigns: [] }, 'Choose at least one campaign'],
+    ['a venue without a campaign', { campaigns: ['aster'] }, 'Choose at least one campaign'],
+    ['a campaign twice', { campaigns: ['arch', 'arch'] }, 'Choose at least one campaign'],
+    [
+      'a venue that cannot hold the other legs',
+      { opposites: ['aster'] },
+      'Choose the exchanges the opposite positions',
+    ],
+    ['no venue for the other legs', { opposites: [] }, 'Choose at least one exchange for the opposite positions'],
     ['a volume too small for its legs', { volume: '200' }, 'The volume goes from 300 to 100000 USD a round'],
     ['a volume that is not one', { volume: '2,000' }, 'Write the volume as a number of USD, like 2000'],
     ['no days between two rounds', { everyDays: 0 }, 'A round comes every 1 to 30 days'],
@@ -125,24 +100,35 @@ describe('what the operator chooses for a plan', () => {
     expect(planCapital(config)).toBe('1250');
     expect(planReserve(config)).toBe('250');
     expect(planLeg(config)).toBe('333.333333');
-    expect(state.book.accounts.pacifica?.cash).toBe('625');
+    // Until a pair needs it, the money is on no venue.
+    expect(state.book).toMatchObject({ aside: '1250', accounts: { pacifica: { cash: '0' } } });
+    expect(plan.result()).toBe('0');
     // From 24 December at 10:00 to the end of 31 January: five whole weeks and a part of the sixth.
-    expect(plan.progress()).toMatchObject({ rounds: 6, round: 1, volume: '0', due: '1000', total: '12000' });
+    expect(plan.progress()).toMatchObject({ rounds: 6, round: 1, due: '1000', total: '12000' });
+    expect(plan.progress().volumes).toEqual([{ venue: 'pacifica', volume: '0' }]);
     expect(plan.progress().nextRoundAt).toBe(Date.UTC(2026, 11, 31, 10));
+  });
+
+  it('tells the venues of a saved plan, none when it cannot be read', () => {
+    const two = { ...CONFIG, campaigns: ['pacifica', 'arch'] };
+    expect(planVenues(two)).toEqual({ campaigns: ['pacifica', 'arch'], all: ['pacifica', 'arch', 'hyperliquid'] });
+    expect(planVenues({ ...CONFIG, volume: null })).toEqual({ campaigns: [], all: [] });
+    expect(planVenues(null)).toEqual({ campaigns: [], all: [] });
   });
 });
 
 describe('the pairs of a round', () => {
-  it('goes short where longs pay the most, the cheapest pair first', () => {
+  it('goes short where longs pay the most, and counts what holding a pair would cost', () => {
     const { plan } = planOf();
-    const found = plan.search(marketOf({ AAA: 0.1, BBB: -0.3, CCC: 0.02 }).averages, EIGHT.quotes, START);
-    expect(found.map((p) => [p.coin, p.short, p.long])).toEqual([
-      ['BBB', 'hyperliquid', 'pacifica'],
+    const { pairs, lacks } = found(plan, against({ AAA: 0.1, BBB: -0.3, CCC: 0.02 }));
+    expect(pairs.map((p) => [p.coin, p.short, p.long])).toEqual([
       ['AAA', 'pacifica', 'hyperliquid'],
+      ['BBB', 'hyperliquid', 'pacifica'],
       ['CCC', 'pacifica', 'hyperliquid'],
     ]);
     // Both fees, in and out, less the funding of the seven days (minus twenty minutes) to the next round.
-    expect(found[0]?.cost).toBeCloseTo(0.0017 - (0.3 * (7 - 1 / 72)) / 365, 8);
+    expect(pairs[1]?.cost).toBeCloseTo(0.0017 - (0.3 * (7 - 1 / 72)) / 365, 8);
+    expect(lacks.size).toBe(0);
   });
 
   it.each([
@@ -150,81 +136,110 @@ describe('the pairs of a round', () => {
     ['a market nobody trades', { AAA: 0.3 }, { volume24h: decimal('1000') }],
     ['prices that are not the same', { AAA: 0.3 }, { mark: decimal('103') }],
   ])('leaves out %s', (_name, yearly, change) => {
-    const { averages, quotes } = marketOf(yearly);
+    const market = against(yearly);
     const key = quoteKey('pacifica', 'AAA');
-    const pacifica = quotes.get(key);
+    const pacifica = market.quotes.get(key);
     if (pacifica === undefined) throw new Error('no quote');
+    const quotes = new Map(market.quotes).set(key, { ...pacifica, ...change });
+    const { pairs, lacks } = found(planOf().plan, { ...market, quotes });
+    expect(pairs).toEqual([]);
+    expect(lacks.get('pacifica')).toBe('none');
+  });
+
+  it('reads the order books of the five cheapest coins, and of the three most traded among the others', () => {
+    const yearly = Object.fromEntries('A B C D E F G H I J'.split(' ').map((letter, i) => [letter, 0.4 - i / 100]));
     const { plan } = planOf();
-    expect(plan.search(averages, new Map(quotes).set(key, { ...pacifica, ...change }), START)).toEqual([]);
+    const busy = against(yearly, { volume: { A: '9000000', G: '8000000', I: '7000000', J: '6000000' } });
+    expect(found(plan, busy).pairs.map((p) => p.coin)).toEqual(['A', 'B', 'C', 'D', 'E', 'G', 'I', 'J']);
   });
 
   it('judges Arch by the price its only maker quotes, not by what others traded', () => {
-    const { plan } = planOf({ campaign: 'arch' });
-    const market = marketOf(
-      { AAA: 0.1, BBB: 0.1, CCC: 0.1 },
-      { campaign: 'arch', spread: { AAA: '0.0009', BBB: '0.0002' } },
+    const { plan } = planOf({ campaigns: ['arch'] });
+    const yearly = { AAA: 0.1, BBB: 0.1, CCC: 0.1 };
+    const market = against(yearly, { spread: { AAA: '0.0009', BBB: '0.0002' } }, 'arch');
+    const quiet = [...market.quotes].map(
+      ([key, q]) => [key, q.venue === 'arch' ? { ...q, volume24h: decimal('0') } : q] as const,
     );
-    const quiet = new Map(
-      [...market.quotes].map(([key, q]) => [key, q.venue === 'arch' ? { ...q, volume24h: decimal('0') } : q]),
-    );
-    expect(plan.search(market.averages, quiet, START).map((p) => p.coin)).toEqual(['CCC', 'BBB', 'AAA']);
-    const unquoted = marketOf({ AAA: 0.1, BBB: 0.1, CCC: 0.1 }, { campaign: 'arch' }).quotes;
-    expect(plan.search(market.averages, unquoted, START)).toEqual([]);
+    const costs = found(plan, { ...market, quotes: new Map(quiet) }).pairs.map((p) => p.cost);
+    expect((costs[0] ?? 0) - (costs[2] ?? 0)).toBeCloseTo(0.0009);
+    expect((costs[1] ?? 0) - (costs[2] ?? 0)).toBeCloseTo(0.0002);
+    expect(found(plan, against(yearly, {}, 'arch')).pairs).toEqual([]);
   });
 
   it('opens the three cheapest, which make half of the volume, and counts what closing them would cost', () => {
     const { plan, state } = planOf();
     const events = step(plan, EIGHT, START);
-    expect(kindsOf(events)).toEqual(['opened', 'opened', 'opened']);
+    expect(kindsOf(events)).toEqual(['transfer', 'transfer', 'opened', 'opened', 'opened']);
     expect(heldBy(plan)).toEqual(['AAA', 'BBB', 'CCC']);
-    expect(events[0]?.message).toBe(
+    expect(events[0]?.message).toBe('Put 625 USDC on Pacifica for margin');
+    expect(events[2]?.message).toBe(
       'Opened AAA, short on Pacifica and long on Hyperliquid: about -1.99 USDC for this round, with 40.0% a year of funding',
     );
-    const { volume, due, spent } = plan.progress();
-    expect([volume, due]).toEqual(['999.99', '1000']);
+    const { volumes, due, spent } = plan.progress();
+    expect([volumes[0]?.volume, due]).toEqual(['999.99', '1000']);
     // 0.085% of fees to go in, already paid, and as much to go out.
     expect(plan.result()).toBe('-0.8499915');
     expect(Number(spent)).toBeCloseTo(1.699983);
     expect(state.look?.pairs.map((p) => p.coin)).toHaveLength(8);
-    expect(plan.isLookDue(START + DAY)).toBe(false);
+    expect(Number(state.book.aside)).toBeCloseTo(0);
+    expect(state.book.transfers).toEqual({ count: 0, cost: '0' });
+    expect(plan.isLookDue(START + DAY, BOTH)).toBe(false);
   });
 
   it('opens only what fits in what is left to spend, says so and looks again in a day', () => {
-    const wide = both(bookAt('99.9', '100.1'));
     const { plan, state } = planOf();
-    const market = marketOf({ AAA: 0.05, BBB: 0.04, CCC: 0.03 }, { books: { BBB: wide, CCC: wide } });
-    const events = step(plan, market, START);
-    expect(kindsOf(events)).toEqual(['opened', 'skipped']);
-    expect(events[1]?.message).toBe(
-      'Round 1 misses 2 of its 3 pairs: the cheapest left, BBB, would cost 1.64 USDC and 0.83 are allowed',
+    const books = { 'pacifica/BBB': WIDE, 'hyperliquid/BBB': WIDE, 'pacifica/CCC': WIDE, 'hyperliquid/CCC': WIDE };
+    const events = step(plan, against({ AAA: 0.05, BBB: 0.04, CCC: 0.03 }, { books }), START);
+    expect(kindsOf(events)).toEqual(['transfer', 'transfer', 'opened', 'skipped']);
+    expect(events[3]?.message).toBe(
+      'Round 1 misses 2 of its 3 pairs on Pacifica: the cheapest left, BBB, would cost 1.64 USDC and 0.83 are allowed',
     );
     expect(state.look?.allowed).toBeCloseTo(15 / (18 * 333.333333));
     // On the hour, whatever the minute of the step.
-    expect(plan.isLookDue(START + HOUR)).toBe(false);
-    expect(plan.isLookDue(Date.UTC(2026, 11, 25, 10, 1))).toBe(true);
+    expect(plan.isLookDue(START + HOUR, BOTH)).toBe(false);
+    expect(plan.isLookDue(Date.UTC(2026, 11, 25, 10, 1), BOTH)).toBe(true);
     // Only the missing ones, and never the same coin twice.
-    const later = marketOf({ AAA: 0.05, DDD: 0.04, EEE: 0.03, FFF: 0.02 });
-    expect(kindsOf(step(plan, later, START + DAY))).toEqual(['opened', 'opened']);
+    const later = against({ AAA: 0.05, DDD: 0.04, EEE: 0.03, FFF: 0.02 });
+    expect(kindsOf(step(plan, later, START + DAY))).toEqual(['transfer', 'transfer', 'opened', 'opened']);
     expect(heldBy(plan)).toEqual(['AAA', 'DDD', 'EEE']);
+    // Each pair came with its part of the reserve.
+    expect(state.book.transfers.count).toBe(0);
   });
 
   it('says when the order books are too thin, or there is no other coin', () => {
-    const thin = both(bookAt('100', '100', '0.5'));
     const { plan, state } = planOf();
-    const [event] = step(plan, marketOf({ AAA: 0.1 }, { books: { AAA: thin } }), START);
-    expect(event?.message).toContain('misses 3 of its 3 pairs: the other order books are too thin');
+    const thin = { 'pacifica/AAA': bookAt('100', '100', '0.5') };
+    const [event] = step(plan, against({ AAA: 0.1 }, { books: thin }), START);
+    expect(event?.message).toBe('Round 1 misses 3 of its 3 pairs on Pacifica: the other order books are too thin');
     expect(state.look?.pairs).toMatchObject([{ coin: 'AAA', cost: null }]);
     const alone = planOf().plan;
-    expect(step(alone, marketOf({ AAA: 0.1 }), START).at(-1)?.message).toContain('misses 2 of its 3 pairs: no other');
+    expect(step(alone, against({ AAA: 0.1 }), START).at(-1)?.message).toContain(
+      'misses 2 of its 3 pairs on Pacifica: no',
+    );
   });
 
   it('waits until the funding of both venues is known', () => {
     const { plan } = planOf();
-    const unknown = plan.wait(new Map([[quoteKey('hyperliquid', 'AAA'), 0]]), EIGHT.quotes, START);
-    expect(unknown).toMatchObject({ kind: 'skipped' });
-    expect(unknown.message).toContain('has to be known for 72 hours first');
-    expect(plan.wait(EIGHT.averages, EIGHT.quotes, START).message).toContain('no other coin is traded enough');
-    expect(plan.isLookDue(START + HOUR)).toBe(false);
+    const unknown = { ...EIGHT, averages: new Map([[quoteKey('hyperliquid', 'AAA'), 0]]) };
+    const events = step(plan, unknown, START);
+    expect(kindsOf(events)).toEqual(['skipped']);
+    expect(events[0]?.message).toContain('has to be known for 72 hours first');
+    expect(plan.isLookDue(START + HOUR, BOTH)).toBe(false);
+  });
+
+  it('waits for a venue that does not answer, and tries again at the next step without its prices', () => {
+    const { plan } = planOf();
+    const alone = new Set(['pacifica']);
+    expect(plan.isLookDue(START, alone)).toBe(false);
+    expect(plan.isLookDue(START + 5 * HOUR, alone)).toBe(false);
+    expect(plan.isLookDue(START + 6 * HOUR, alone)).toBe(true);
+    const later = START + 6 * HOUR;
+    const quotes = new Map([...EIGHT.quotes].filter(([, q]) => q.venue === 'pacifica'));
+    expect(plan.choose(found(plan, { ...EIGHT, quotes }, later), new Map(), quotes, later).events).toEqual([]);
+    // Its quotes without its order books are not enough either.
+    const all = found(plan, EIGHT, later);
+    expect(plan.choose(all, new Map(), EIGHT.quotes, later)).toEqual({ chosen: [], events: [] });
+    expect(plan.isLookDue(later, BOTH)).toBe(true);
   });
 });
 
@@ -238,7 +253,7 @@ describe('the rounds of a plan', () => {
     expect(second[0]?.message).toMatch(/^Closed AAA, a new round began: -0\.57 USDC/);
     expect(heldBy(plan)).toEqual(['DDD', 'EEE', 'FFF']);
     // Half a round at the start, then a whole one.
-    expect(plan.progress()).toMatchObject({ round: 2, volume: '2999.97', due: '3000' });
+    expect(plan.progress()).toMatchObject({ round: 2, volumes: [{ volume: '2999.97' }], due: '3000' });
     step(plan, EIGHT, START + 14 * DAY);
     expect(heldBy(plan)).toEqual(['AAA', 'BBB', 'CCC']);
     expect(state.past).toEqual({ full: 2, partial: 0, skipped: 0 });
@@ -247,11 +262,10 @@ describe('the rounds of a plan', () => {
   it('keeps its pairs through a round that finds none, and counts it as skipped', () => {
     const { plan, state } = planOf();
     step(plan, EIGHT, START);
-    const none = marketOf({});
-    expect(step(plan, none, START + 7 * DAY)).toEqual([]);
+    expect(step(plan, marketOf({}), START + 7 * DAY)).toEqual([]);
     expect(heldBy(plan)).toEqual(['AAA', 'BBB', 'CCC']);
     const [passed, ...next] = step(plan, EIGHT, START + 14 * DAY);
-    expect(passed?.message).toBe('Round 2 passed without a pair: its 2000 USD of volume are missing');
+    expect(passed?.message).toBe('Round 2 passed without a pair: its volume on Pacifica is missing');
     expect(kindsOf(next)).toEqual(['closed', 'closed', 'closed', 'opened', 'opened', 'opened']);
     expect(heldBy(plan)).toEqual(['DDD', 'EEE', 'FFF']);
     expect(state.past).toEqual({ full: 1, partial: 0, skipped: 1 });
@@ -260,11 +274,11 @@ describe('the rounds of a plan', () => {
   it('opens no pair that it would close soon after', () => {
     const { plan } = planOf();
     // Until a quarter of the round is left.
-    expect(plan.isLookDue(Date.UTC(2026, 11, 29, 16, 20))).toBe(true);
-    expect(plan.isLookDue(Date.UTC(2026, 11, 29, 17, 20))).toBe(false);
-    expect(plan.isLookDue(START + 7 * DAY - HOUR)).toBe(false);
+    expect(plan.isLookDue(Date.UTC(2026, 11, 29, 16, 20), BOTH)).toBe(true);
+    expect(plan.isLookDue(Date.UTC(2026, 11, 29, 17, 20), BOTH)).toBe(false);
+    expect(plan.isLookDue(START + 7 * DAY - HOUR, BOTH)).toBe(false);
     plan.turn(START + 7 * DAY);
-    expect(plan.isLookDue(START + 7 * DAY)).toBe(true);
+    expect(plan.isLookDue(START + 7 * DAY, BOTH)).toBe(true);
   });
 
   it('makes no last round too short to hold its pairs: the ones before stay to the end', () => {
@@ -283,7 +297,7 @@ describe('the rounds of a plan', () => {
 
   it('counts the rounds that passed while the worker was stopped', () => {
     const { plan, state } = planOf();
-    step(plan, marketOf({ AAA: 0.1 }), START);
+    step(plan, against({ AAA: 0.1 }), START);
     const events = plan.turn(START + 22 * DAY);
     expect(events.map((e) => e.details.round)).toEqual([2, 3]);
     expect(state.past).toEqual({ full: 0, partial: 1, skipped: 2 });
@@ -295,7 +309,7 @@ describe('the rounds of a plan', () => {
     step(plan, EIGHT, START);
     const [position] = plan.book.positions;
     if (position === undefined) throw new Error('not opened');
-    expect(plan.close({ position, reason: 'gap' }, FLAT).kind).toBe('closed');
+    expect(plan.close({ position, reason: 'gap' }, both(FLAT)).kind).toBe('closed');
     expect(step(plan, EIGHT, START + DAY)).toEqual([]);
     step(plan, EIGHT, START + 7 * DAY);
     expect(heldBy(plan)).toEqual(['DDD', 'EEE', 'FFF']);
@@ -306,23 +320,26 @@ describe('the rounds of a plan', () => {
     step(plan, EIGHT, START);
     const now = START + 7 * DAY;
     plan.turn(now);
-    const { chosen } = plan.choose(plan.search(EIGHT.averages, EIGHT.quotes, now), EIGHT.books, EIGHT.quotes, now);
-    const [stuck, ...others] = plan.outdated(chosen.length);
+    const search = found(plan, EIGHT, now);
+    const books = new Map(search.pairs.map((pair) => [pairKey(pair), both(FLAT)]));
+    const { chosen } = plan.choose(search, books, EIGHT.quotes, now);
+    const [stuck, ...others] = plan.outdated(chosen);
     if (stuck === undefined) throw new Error('nothing to close');
     expect(plan.close(stuck, undefined).kind).toBe('error');
-    for (const closing of others) plan.close(closing, FLAT);
+    closeAll(plan, others, EIGHT);
     const events = plan.openAll(chosen, now);
     expect(kindsOf(events)).toEqual(['opened', 'opened', 'skipped']);
     expect(events[2]?.message).toContain('a venue has too little margin for it');
-    expect(plan.outdated(0)).toEqual([stuck]);
+    expect(plan.outdated([])).toEqual([stuck]);
     // The third pair gets its turn the day after.
-    expect(plan.isLookDue(now + DAY)).toBe(true);
+    expect(plan.isLookDue(now + DAY, BOTH)).toBe(true);
   });
 
   it('evens out the two accounts when one is short of margin for the new pairs', () => {
     const { plan, state } = planOf();
     const { pacifica, hyperliquid } = state.book.accounts;
     if (pacifica === undefined || hyperliquid === undefined) throw new Error('no accounts');
+    state.book.aside = decimal('0');
     pacifica.cash = decimal('425');
     hyperliquid.cash = decimal('825');
     const events = step(plan, EIGHT, START);
@@ -335,17 +352,16 @@ describe('the rounds of a plan', () => {
 describe('the end of a plan', () => {
   it('stops at its maximum cost, closing included, and does not start again', () => {
     const { plan, state } = planOf({ maxCost: '2' });
-    step(plan, marketOf({ AAA: 0.4, BBB: 0.4, CCC: 0.4 }), START);
+    step(plan, against({ AAA: 0.4, BBB: 0.4, CCC: 0.4 }), START);
     expect(plan.judge(START)).toBeNull();
     // The order books got wider: closing now would cost 0.1% more on each leg.
-    const wide = both(bookAt('99.9', '100.1'));
-    plan.weigh(new Map(plan.book.positions.map((p) => [p.id, wide])));
+    plan.weigh(new Map(plan.book.positions.map((p) => [p.id, both(WIDE)])));
     expect(Number(plan.spent())).toBeCloseTo(3.699963);
     expect(plan.judge(START + HOUR)).toBe('budget');
-    plan.weigh(new Map(plan.book.positions.map((p) => [p.id, FLAT])));
+    plan.weigh(new Map(plan.book.positions.map((p) => [p.id, both(FLAT)])));
     expect(plan.judge(START + 2 * HOUR)).toBe('budget');
-    for (const closing of plan.everything('budget')) plan.close(closing, FLAT);
-    expect(plan.finish().message).toBe('Stopped at its maximum cost: -1.7 USDC for 2000 USD of volume on Pacifica');
+    closeAll(plan, plan.everything('budget'), EIGHT);
+    expect(plan.finish().message).toBe('Stopped at its maximum cost: -1.7 USDC for a volume of 2000 USD on Pacifica');
     expect(state.exits).not.toEqual({});
     expect(plan.spent()).toBe('1.699983');
   });
@@ -375,17 +391,18 @@ describe('the end of a plan', () => {
     for (const day of [0, 2, 4]) step(plan, EIGHT, START + day * DAY);
     expect(plan.judge(Date.UTC(2026, 11, 29, 23, 5))).toBeNull();
     expect(plan.judge(Date.UTC(2026, 11, 30, 0, 5))).toBe('ended');
-    for (const closing of plan.everything('ended')) {
-      expect(plan.close(closing, FLAT).message).toContain('the plan came to its end');
+    for (const { message } of closeAll(plan, plan.everything('ended'), EIGHT)) {
+      expect(message).toContain('the plan came to its end');
     }
-    expect(plan.progress()).toMatchObject({ rounds: 3, round: 3, nextRoundAt: null, volume: '5999.94', due: '6000' });
-    expect(plan.finish().message).toBe('Its last day passed: -5.1 USDC for 6000 USD of volume on Pacifica');
+    expect(plan.progress()).toMatchObject({ rounds: 3, round: 3, nextRoundAt: null, due: '6000' });
+    expect(plan.progress().volumes).toEqual([{ venue: 'pacifica', volume: '5999.94' }]);
+    expect(plan.finish().message).toBe('Its last day passed: -5.1 USDC for a volume of 6000 USD on Pacifica');
   });
 
   it('says that the operator stopped it', () => {
     const { plan } = planOf();
     step(plan, EIGHT, START);
-    const [event] = plan.everything('stopped').map((closing) => plan.close(closing, FLAT));
+    const [event] = closeAll(plan, plan.everything('stopped'), EIGHT);
     expect(event?.message).toContain('the plan was stopped');
     expect(plan.finish().message).toMatch(/^Stopped: /);
   });

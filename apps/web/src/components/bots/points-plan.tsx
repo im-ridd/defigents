@@ -8,7 +8,7 @@ import { formatDateTime, formatPrice, formatUsd } from '@/lib/format.ts';
 import { fundingEventLook } from '@/lib/funding.ts';
 import { venueName } from '@/lib/market.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
-import { costPerThousand, lookedPair, pointsPlanOf, roundsShort, volumeLeft } from '@/lib/points-plans.ts';
+import { costPerThousand, pairCost, pointsPlanOf, roundsShort, volumeLeft } from '@/lib/points-plans.ts';
 import { percent } from '@/lib/ratios.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
@@ -32,12 +32,28 @@ function roundHint({ nextRoundAt, status }: PointsPlanResponse): string {
   return status === 'stopped' ? 'over' : 'the last one';
 }
 
+/** Two or three in a row, the first one wider when they are odd: no hole at the end. */
+const FIGURES = 'grid grid-cols-2 gap-2 sm:grid-cols-3 [&>:first-child:nth-last-child(odd)]:col-span-2';
+
 function Figures({ plan }: Readonly<{ plan: PointsPlanResponse }>): JSX.Element {
   const cost = String(Math.max(0, Number(plan.spent)));
+  const used = String(Number(plan.capital) - Number(plan.aside));
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      <Stat label="Volume made" value={formatUsd(plan.done)} hint={volumeLeft(plan)} />
+    <div className={FIGURES}>
+      {plan.campaigns.map((campaign) => (
+        <Stat
+          key={campaign.venue}
+          label={`Volume on ${venueName(campaign.venue)}`}
+          value={formatUsd(campaign.done)}
+          hint={volumeLeft(plan, campaign)}
+        />
+      ))}
       <Stat label={plan.status === 'stopped' ? 'Cost' : 'Cost so far'} value={formatUsd(cost)} hint={costHint(plan)} />
+      <Stat
+        label="Money used"
+        value={formatUsd(used)}
+        hint={`of ${formatPrice(plan.capital)}, at ${String(plan.leverage)}x leverage`}
+      />
       <Stat label="Round" value={`${String(plan.round)} of ${String(plan.rounds)}`} hint={roundHint(plan)} />
       <Stat label="Skipped rounds" value={String(plan.past.skipped)} hint={roundsShort(plan)} />
     </div>
@@ -79,26 +95,30 @@ function CostCard({ plan }: Readonly<{ plan: PointsPlanResponse }>): JSX.Element
   );
 }
 
-function LastLook({ look }: Readonly<{ look: PointsPlanLook | null }>): JSX.Element {
+function LastLook({ look, shared }: Readonly<{ look: PointsPlanLook | null; shared: boolean }>): JSX.Element {
   if (look === null) return <p className="text-sm text-zinc-500">It has not looked for pairs yet.</p>;
-  const about = `${formatDateTime(look.at)}, with up to ${formatUsd(look.allowed)} allowed for each pair until the next round.`;
+  const most = `${formatUsd(look.allowed)} allowed for each pair until the next round`;
+  const about = `${formatDateTime(look.at)}, with up to ${most}${shared ? ', twice as much between two campaigns' : ''}.`;
   return (
     <>
       <p className="text-xs text-zinc-500">{about}</p>
       {look.pairs.length === 0 ? <p className="text-sm text-zinc-500">No pair to choose from.</p> : null}
       <ul className="divide-y divide-zinc-800 text-xs tabular-nums">
-        {look.pairs.map((pair) => {
-          const { text, fits } = lookedPair(pair, look);
-          return (
-            <li key={pair.coin} className="flex items-baseline justify-between gap-3 py-1.5">
-              <span className="min-w-0 text-zinc-400">
-                <span className="font-semibold text-zinc-100">{pair.coin}</span> short {venueName(pair.short)}, long{' '}
-                {venueName(pair.long)} <span className="text-zinc-500">for {percent(pair.spread)} a year</span>
-              </span>
-              <span className={cn('shrink-0', fits ? 'text-emerald-300' : 'text-zinc-500')}>{text}</span>
-            </li>
-          );
-        })}
+        {look.pairs.map((pair) => (
+          <li
+            key={`${pair.coin} ${pair.short} ${pair.long}`}
+            className="flex items-baseline justify-between gap-3 py-1.5"
+          >
+            <span className="min-w-0 text-zinc-400">
+              <span className="font-semibold text-zinc-100">{pair.coin}</span> short {venueName(pair.short)}, long{' '}
+              {venueName(pair.long)} <span className="text-zinc-500">for {percent(pair.spread)} a year</span>
+            </span>
+            <span className={cn('shrink-0', pair.fits ? 'text-emerald-300' : 'text-zinc-500')}>
+              {pair.chosen ? 'Chosen · ' : ''}
+              {pairCost(pair)}
+            </span>
+          </li>
+        ))}
       </ul>
     </>
   );
@@ -114,8 +134,8 @@ function Detail({ plan, onChanged }: Readonly<{ plan: PointsPlanResponse; onChan
       />
       <CostCard plan={plan} />
       <CapitalChart curve={plan.curve} equity={plan.equity} />
-      <Fold title="The last look for pairs" hint="What each coin would have cost, the cheapest first.">
-        <LastLook look={plan.look} />
+      <Fold title="The last look for pairs" hint="What it chose, and where the other coins cost the least.">
+        <LastLook look={plan.look} shared={plan.campaigns.length > 1} />
       </Fold>
       <Fold title="By exchange" hint="Where the money is, its margin and what it traded.">
         <VenueTable accounts={plan.accounts} />
@@ -131,8 +151,8 @@ function Detail({ plan, onChanged }: Readonly<{ plan: PointsPlanResponse; onChan
 }
 
 /**
- * A paper points plan (Agents 6-1, ADR 0047): volume for a points campaign, made every few days with
- * opposite positions on two venues, for as little as it takes and up to a maximum cost.
+ * A paper points plan (Agents 6, ADR 0047): volume for one or more points campaigns, made every few days
+ * with opposite positions on two venues, for as little as it takes and up to a maximum cost.
  */
 export function PointsPlanPage({ id }: Readonly<{ id: string }>): JSX.Element {
   const fetcher = useCallback(() => api.pointsPlan(id), [id]);
@@ -141,7 +161,7 @@ export function PointsPlanPage({ id }: Readonly<{ id: string }>): JSX.Element {
   return (
     <TrialPage
       trial={data === undefined ? undefined : pointsPlanOf(data)}
-      about="At every round it opens up to three pairs, long a coin on one exchange and short the same amount on the other, and closes the ones of the round before. A pair that costs too much is left out, even if some volume goes missing."
+      about="At every round it opens the cheapest pairs it finds, long a coin on one exchange and short the same amount on another: three positions for each campaign. Then it closes the ones of the round before. What costs too much is left out, even if some volume goes missing."
       failure={error === undefined ? null : errorMessage(error)}
     >
       {data === undefined ? null : (

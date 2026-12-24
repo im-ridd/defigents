@@ -8,87 +8,112 @@ import { formatPrice, formatUsd } from './format.ts';
 import { venueName } from './market.ts';
 import { count, roughTime, type Goal, type Trial } from './trials.ts';
 
-/** The simulated points plans of the Lab (Agents 6-1, ADR 0047): the form that starts one, and how it goes. */
+/** The simulated points plans of the Lab (Agents 6, ADR 0047): the form that starts one, and how it goes. */
 
 const DAY = 86_400_000;
 /** Rounds with all their pairs before the cost of the volume can be judged. */
 const FULL_ROUNDS = 3;
 /** Below this part of a round's volume, what is missing is only prices that moved, not a pair. */
 const BEHIND_FROM = 0.1;
+/** USDC the form allows for each campaign, to begin with. */
+const FIRST_COST = 15;
 
 /** What is written in the form. */
 export interface PlanDraft {
-  readonly campaign: string;
-  readonly opposite: string;
+  readonly campaigns: readonly string[];
+  readonly opposites: readonly string[];
   readonly volume: string;
   readonly everyDays: string;
   readonly until: string;
   readonly maxCost: string;
 }
 
-/** What the form starts from: a campaign without a plan, every week until the end of next month. */
+/** What the form starts from: the campaigns without a plan, against any venue, every week until the end of next month. */
 export function planDraft(
   { campaigns, opposites, plans }: OperatorPointsPlansResponse,
   now: number = Date.now(),
 ): PlanDraft {
-  const taken = new Set(plans.filter((p) => p.status !== 'stopped').map((p) => p.campaign));
-  const campaign = campaigns.find((c) => !taken.has(c.id)) ?? campaigns[0];
+  const open = plans.filter((p) => p.status !== 'stopped').flatMap((p) => p.campaigns.map((c) => c.venue));
+  const idsOf = (venues: typeof campaigns): string[] => venues.map((v) => v.id);
+  const free = idsOf(campaigns).filter((id) => !open.includes(id));
+  const chosen = free.length > 0 ? free : idsOf(campaigns);
   const today = new Date(now);
   // Day 0 of a month is the last one of the month before.
   const until = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 2, 0));
   return {
-    campaign: campaign?.id ?? '',
-    opposite: opposites[0]?.id ?? '',
+    campaigns: chosen,
+    opposites: idsOf(opposites),
     volume: '2000',
     everyDays: '7',
     until: until.toISOString().slice(0, 10),
-    maxCost: '15',
+    maxCost: String(FIRST_COST * chosen.length),
   };
 }
 
-export function planBody({ volume, everyDays, maxCost, ...chosen }: PlanDraft): StartPointsPlanBody {
-  return { ...chosen, volume: volume.trim(), everyDays: Number(everyDays), maxCost: maxCost.trim() };
+export function planBody(draft: PlanDraft): StartPointsPlanBody {
+  const { campaigns, opposites, volume, everyDays, until, maxCost } = draft;
+  return {
+    campaigns: [...campaigns],
+    opposites: [...opposites],
+    volume: volume.trim(),
+    everyDays: Number(everyDays),
+    until,
+    maxCost: maxCost.trim(),
+  };
 }
 
 export interface PlanEstimate {
   readonly rounds: number;
-  /** USD on the campaign's venue over the whole plan. */
+  /** USD on each campaign's venue over the whole plan. */
   readonly volume: number;
-  /** USD of fees for all of it, the only part of the cost known in advance. */
+  /** USD of fees for all of it where they are the lowest, the only part of the cost known in advance. */
   readonly fees: number;
+  /** USDC it can put to work at once. */
+  readonly money: number;
 }
 
 /** What the form comes to; null while it does not make a plan. */
 export function planEstimate(
-  { campaign, opposite, volume, everyDays, until }: PlanDraft,
-  { campaigns, opposites, shortestHold }: Pick<OperatorPointsPlansResponse, 'campaigns' | 'opposites' | 'shortestHold'>,
+  { campaigns, opposites, volume, everyDays, until }: PlanDraft,
+  data: Pick<OperatorPointsPlansResponse, 'campaigns' | 'opposites' | 'shortestHold' | 'money'>,
   now: number = Date.now(),
 ): PlanEstimate | null {
   const period = (Date.parse(until) + DAY - now) / (Number(everyDays) * DAY);
-  const rounds = Math.max(1, Math.ceil(period - shortestHold));
+  const rounds = Math.max(1, Math.ceil(period - data.shortestHold));
   const total = rounds * Number(volume);
-  if (period < shortestHold || !Number.isFinite(total) || total <= 0) return null;
-  const feeOf = (venues: typeof campaigns, id: string): number =>
-    Number(venues.find((v) => v.id === id)?.takerFee ?? 0);
-  // Every dollar on the campaign's venue has another one against it.
-  return { rounds, volume: total, fees: total * (feeOf(campaigns, campaign) + feeOf(opposites, opposite)) };
+  const venues = campaigns.length === 0 ? 0 : campaigns.length + opposites.length;
+  if (venues < 2 || period < data.shortestHold || !Number.isFinite(total) || total <= 0) return null;
+  const feesOf = (offered: typeof data.campaigns, chosen: readonly string[]): number[] =>
+    offered.filter((v) => chosen.includes(v.id)).map((v) => Number(v.takerFee));
+  // Every dollar on a campaign's venue has another one against it: on another campaign's, when there are two.
+  const other = campaigns.length > 1 ? 0 : Math.min(...feesOf(data.opposites, opposites));
+  const fees = feesOf(data.campaigns, campaigns).reduce((sum, fee) => sum + fee, other);
+  return { rounds, volume: total, fees: total * fees, money: Number(volume) * campaigns.length * data.money };
 }
 
 export const pointsPlanHref = (id: string): string => `/agents/lab/points?id=${id}`;
 
+type Campaign = PointsPlanSummary['campaigns'][number];
+
+/** USD traded on the venues of the campaigns, all together. */
+const madeBy = ({ campaigns }: Pick<PointsPlanSummary, 'campaigns'>): number =>
+  campaigns.reduce((sum, { done }) => sum + Number(done), 0);
+
+const namesOf = (venues: readonly string[]): string => venues.map(venueName).join(' and ');
+
 /** USD of volume the rounds so far asked for and did not get: no later round makes up for it. */
-function volumeMissed({ due, done, volume }: PointsPlanSummary): number {
+function volumeMissed({ due, volume }: PointsPlanSummary, { done }: Campaign): number {
   const behind = Number(due) - Number(done);
   return Number(done) > 0 && behind > Number(volume) * BEHIND_FROM ? behind : 0;
 }
 
-/** What is left of the volume asked by the whole plan, and what was missed on the way. */
-export function volumeLeft(plan: PointsPlanSummary): string {
-  const missing = Math.max(0, Number(plan.total) - Number(plan.done));
+/** What is left of the volume the whole plan asks for a campaign, and what was missed on the way. */
+export function volumeLeft(plan: PointsPlanSummary, campaign: Campaign): string {
+  const missing = Math.max(0, Number(plan.total) - Number(campaign.done));
   const short = (usd: number): string => formatUsd(String(usd), true);
   const total = `of ${formatPrice(plan.total)}`;
   if (plan.status === 'stopped') return missing === 0 ? total : `${total}, ${short(missing)} not made`;
-  const missed = volumeMissed(plan);
+  const missed = volumeMissed(plan, campaign);
   const toGo = `${total}, ${short(missing - missed)} to go`;
   return missed === 0 ? toGo : `${toGo} and ${short(missed)} missed`;
 }
@@ -99,19 +124,16 @@ export function roundsShort({ past }: Pick<PointsPlanSummary, 'past'>): string {
 }
 
 /** What 1,000 USD of volume cost, negative when the plan is ahead; null without volume. */
-export function costPerThousand({ spent, done }: Pick<PointsPlanSummary, 'spent' | 'done'>): number | null {
-  const volume = Number(done);
-  return volume === 0 ? null : (Number(spent) / volume) * 1000;
+export function costPerThousand(plan: Pick<PointsPlanSummary, 'spent' | 'campaigns'>): number | null {
+  const volume = madeBy(plan);
+  return volume === 0 ? null : (Number(plan.spent) / volume) * 1000;
 }
 
-/** What a pair would cost until the next round, against what was allowed. */
-export function lookedPair(
-  { cost }: PointsPlanLook['pairs'][number],
-  { allowed }: Pick<PointsPlanLook, 'allowed'>,
-): { readonly text: string; readonly fits: boolean } {
-  if (cost === null) return { text: 'Too few orders', fits: false };
+/** What a pair would cost until the next round. */
+export function pairCost({ cost }: Pick<PointsPlanLook['pairs'][number], 'cost'>): string {
+  if (cost === null) return 'Too few orders';
   const amount = formatUsd(String(Math.abs(Number(cost))));
-  return { text: Number(cost) > 0 ? `Costs ${amount}` : `Earns ${amount}`, fits: Number(cost) <= Number(allowed) };
+  return Number(cost) > 0 ? `Costs ${amount}` : `Earns ${amount}`;
 }
 
 const isClosing = ({ status, ending }: PointsPlanSummary): boolean => status === 'stopping' || ending !== null;
@@ -125,13 +147,23 @@ const OVER = {
 function planVerdict(plan: PointsPlanSummary, { done, of }: Goal): Trial['verdict'] {
   if (plan.status === 'stopped') return OVER[plan.ending ?? 'stopped'].verdict;
   if (isClosing(plan)) return { label: 'Stopping', tone: 'warn' };
-  if (Number(plan.done) === 0) return { label: 'Waiting', tone: 'warn' };
+  if (madeBy(plan) === 0) return { label: 'Waiting', tone: 'warn' };
   return done >= of ? { label: 'Ready to judge', tone: 'good' } : { label: 'Too early', tone: 'neutral' };
 }
 
+/** "$3,000.00 of $12,000 traded on Pacifica", or what each campaign has out of the same amount. */
+function volumeMade({ campaigns, total }: PointsPlanSummary): string {
+  const [first] = campaigns;
+  if (campaigns.length === 1 && first !== undefined) {
+    return `${formatUsd(first.done)} of ${formatPrice(total)} traded on ${venueName(first.venue)}`;
+  }
+  const each = campaigns.map(({ venue, done }) => `${formatUsd(done)} on ${venueName(venue)}`);
+  return `${each.join(' and ')}, of ${formatPrice(total)} each`;
+}
+
 function planSoFar(plan: PointsPlanSummary): string {
-  const { campaign, done, total, maxCost, round, rounds, open, past } = plan;
-  if (Number(done) === 0) return 'It has not opened a pair yet.';
+  const { maxCost, round, rounds, open, past } = plan;
+  if (madeBy(plan) === 0) return 'It has not opened a pair yet.';
   const spent = Number(plan.spent);
   const cost =
     spent > 0
@@ -139,10 +171,7 @@ function planSoFar(plan: PointsPlanSummary): string {
       : `and it is ${formatUsd(String(-spent))} ahead`;
   const held = plan.status === 'stopped' ? '' : `, with ${count(open, 'pair')} open`;
   const skipped = past.skipped === 0 ? '' : ` ${count(past.skipped, 'round')} skipped.`;
-  return (
-    `${formatUsd(done)} of ${formatPrice(total)} traded on ${venueName(campaign)}, ${cost}. ` +
-    `Round ${String(round)} of ${String(rounds)}${held}.${skipped}`
-  );
+  return `${volumeMade(plan)}, ${cost}. ` + `Round ${String(round)} of ${String(rounds)}${held}.${skipped}`;
 }
 
 function planMissing(plan: PointsPlanSummary, { done, of }: Goal): string {
@@ -150,16 +179,22 @@ function planMissing(plan: PointsPlanSummary, { done, of }: Goal): string {
   const left = of - done;
   if (left <= 0) return 'Nothing: there is enough to decide.';
   const wait = `${count(left, 'more full round')}, ${roughTime(left * plan.everyDays)}.`;
-  if (Number(plan.done) > 0) return wait;
+  if (madeBy(plan) > 0) return wait;
   return `${wait} A pair opens once 72 hours of its funding are known on both exchanges.`;
 }
 
 function planFigure(plan: PointsPlanSummary): Pick<Trial, 'result' | 'figure' | 'resultNote'> {
-  if (Number(plan.done) === 0) return { result: null, resultNote: '' };
+  if (madeBy(plan) === 0) return { result: null, resultNote: '' };
   const spent = Number(plan.spent);
   const amount = formatUsd(String(Math.abs(spent)));
   if (spent <= 0) return { result: -spent, figure: `+${amount}`, resultNote: 'ahead so far' };
   return { result: -spent, figure: `−${amount}`, resultNote: `of ${formatPrice(plan.maxCost)} at most` };
+}
+
+/** Where the opposite positions go. */
+function against({ campaigns, opposites }: PointsPlanSummary): string {
+  if (opposites.length === 0) return 'against each other';
+  return campaigns.length + opposites.length === 2 ? `against ${namesOf(opposites)}` : 'against the cheapest exchange';
 }
 
 /** A paper points plan, told like every other trial of the Lab. */
@@ -167,11 +202,12 @@ export function pointsPlanOf(plan: PointsPlanSummary): Trial {
   // The last round ends with the plan: it is never one of those that passed.
   const of = Math.min(FULL_ROUNDS, Math.max(1, plan.rounds - 1));
   const goal: Goal = { label: 'full rounds', done: Math.min(plan.past.full, of), of };
+  const each = plan.campaigns.length > 1 ? ' on each' : '';
   return {
     key: plan.id,
     href: pointsPlanHref(plan.id),
-    name: `Points on ${venueName(plan.campaign)}`,
-    setup: `Paper · ${formatPrice(plan.volume)} every ${count(plan.everyDays, 'day')}, against ${venueName(plan.opposite)}`,
+    name: `Points on ${namesOf(plan.campaigns.map((c) => c.venue))}`,
+    setup: `Paper · ${formatPrice(plan.volume)}${each} every ${count(plan.everyDays, 'day')}, ${against(plan)}`,
     verdict: planVerdict(plan, goal),
     ...planFigure(plan),
     goals: [goal],

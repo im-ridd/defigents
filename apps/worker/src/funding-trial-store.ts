@@ -18,7 +18,7 @@ import {
   type FundingTrialState,
   type FundingVenue,
   type LimitOutcome,
-  type PointsPlanState,
+  type SavedPointsPlan,
   type PostedPair,
 } from '@defigents/strategies';
 import type { LimitProbeStore, WaitingProbe } from './jobs/limit-probes.ts';
@@ -57,7 +57,7 @@ export class PostgresFundingTrialStore implements FundingTrialStore {
   }
 
   async openPlans(): Promise<OpenPointsPlan[]> {
-    return (await openPointsPlans(this.#db)).map((row) => openRow<PointsPlanState>(row));
+    return (await openPointsPlans(this.#db)).map((row) => openRow<SavedPointsPlan>(row));
   }
 
   async averages(venues: readonly FundingVenue[], since: Date, until: Date): Promise<FundingAverage[]> {

@@ -4,11 +4,11 @@ import type { Clock } from '@defigents/providers';
 import {
   FundingTrial,
   newFundingTrial,
-  newPointsPlan,
   parseFundingTrialConfig,
   parsePointsPlanConfig,
   planVenues,
   PointsPlan,
+  pointsPlanState,
   quoteKey,
   TRIAL_VENUES,
   type FundingAverage,
@@ -19,7 +19,7 @@ import {
   type FundingVenue,
   type HeldPairs,
   type HeldPairsState,
-  type PointsPlanState,
+  type SavedPointsPlan,
 } from '@defigents/strategies';
 import { errorText, log } from '../log.ts';
 import { closeAll, readMarket, type Market } from './funding-market.ts';
@@ -45,7 +45,7 @@ export interface OpenRow<State> {
   readonly state: State | null;
 }
 export type OpenFundingTrial = OpenRow<FundingTrialState>;
-export type OpenPointsPlan = OpenRow<PointsPlanState>;
+export type OpenPointsPlan = OpenRow<SavedPointsPlan>;
 
 /** The funding a venue paid on a coin for the hour starting at `hour`. */
 export interface PaidFunding {
@@ -107,7 +107,7 @@ export class FundingTrialRunner {
     // A plan whose configuration cannot be read says so in its own step.
     const asked = new Set<string>([
       ...(trials.length > 0 ? TRIAL_VENUES : []),
-      ...plans.flatMap((p) => planVenues(p.config)),
+      ...plans.flatMap((p) => planVenues(p.config).all),
     ]);
     const sources = {
       venues: venues.filter((v) => asked.has(v.venue)),
@@ -160,7 +160,7 @@ function trialStep(row: OpenFundingTrial, market: Market): Stepped {
 
 function planStep(row: OpenPointsPlan, market: Market): Stepped {
   const config = parsePointsPlanConfig(row.config);
-  const state = row.state ?? newPointsPlan(config, market.now);
+  const state = pointsPlanState(row.state, config, market.now);
   const pairs = new PointsPlan(state, config);
   return {
     pairs,
