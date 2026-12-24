@@ -20,6 +20,7 @@ import { SOLANA_MAINNET } from '@defigents/solana';
 import { z } from 'zod';
 import {
   DecimalText,
+  describeTokens,
   FACTOR_PLACES,
   percentOf,
   readSolana,
@@ -228,8 +229,7 @@ function assetsOf(portfolio: Portfolio, fetchedAt: Date): AssetInfo[] {
       t.tokenMint === null ? [] : [{ mint: t.tokenMint, symbol: t.symbol }],
     ),
   ];
-  const byAsset = new Map(tokens.map((t) => [solanaAsset(t.mint), t.symbol ?? undefined]));
-  return [...byAsset].map(([assetId, symbol]) => ({ assetId, symbol, provenance: { source: 'kamino', fetchedAt } }));
+  return describeTokens(tokens, { source: 'kamino', fetchedAt });
 }
 
 export interface KaminoPositionsOptions {

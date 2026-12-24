@@ -6,7 +6,6 @@ import {
   multiplyDecimals,
   parseUnits,
   valueOf,
-  type AssetInfo,
   type BalanceRequest,
   type ChainId,
   type DecimalString,
@@ -18,7 +17,15 @@ import {
 import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { SOLANA_MAINNET } from '@defigents/solana';
 import { z } from 'zod';
-import { baseUnits, DecimalText, FACTOR_PLACES, readSolana, solanaAsset, usdAmount } from './solana-defi.ts';
+import {
+  baseUnits,
+  DecimalText,
+  describeTokens,
+  FACTOR_PLACES,
+  readSolana,
+  solanaAsset,
+  usdAmount,
+} from './solana-defi.ts';
 
 export const JUPITER_LEND_URL = 'https://api.jup.ag/lend/v1';
 /** Loans are listed per market; the deposits of Earn are in one. */
@@ -34,7 +41,6 @@ const TokenSchema = z.object({
   logoUrl: z.string().nullish(),
   price: DecimalText.nullish(),
 });
-type Token = z.infer<typeof TokenSchema>;
 
 /** Rates in hundredths of a percent, thresholds in thousandths. */
 const Rate = z.union([RawAmount, z.string().regex(/^-\d+$/)]);
@@ -166,19 +172,10 @@ export class JupiterLendPositions implements PositionProvider {
           if (position.length > 0) tokens.push(loan.vault.supplyToken, loan.vault.borrowToken);
         }
       }
-      return { positions, assets: tokens.map((t) => this.#asset(t)) };
+      const provenance = { source: this.id, fetchedAt: new Date(this.#clock.now()) };
+      const described = tokens.map((t) => ({ ...t, mint: t.address, symbol: t.uiSymbol }));
+      return { positions, assets: describeTokens(described, provenance) };
     });
-  }
-
-  #asset(token: Token): AssetInfo {
-    return {
-      assetId: solanaAsset(token.address),
-      decimals: token.decimals,
-      symbol: token.uiSymbol ?? undefined,
-      name: token.name ?? undefined,
-      logoUrl: token.logoUrl ?? undefined,
-      provenance: { source: this.id, fetchedAt: new Date(this.#clock.now()) },
-    };
   }
 
   async #get<T>(path: string, schema: z.ZodType<T>): Promise<T> {

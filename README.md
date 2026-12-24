@@ -84,7 +84,8 @@ packages/
   adapters-airdrops/   fonti degli airdrop: canale Telegram curato, modello di linguaggio, fatti pubblici dei progetti
   adapters-alerts/     canali degli avvisi: bot Telegram
   adapters-market/     contesto di mercato pubblico: Binance Futures, Bybit, Deribit, Fear & Greed, stablecoin, Polymarket
-  adapters-portfolio/  saldi da Alchemy Portfolio, Helius DAS e Zerion; posizioni DeFi da Zerion (EVM), Kamino e Jupiter Lend (Solana)
+  adapters-portfolio/  saldi da Alchemy Portfolio, Helius DAS e Zerion; posizioni DeFi da Zerion (EVM) e dai protocolli di
+                       Solana (Kamino, Jupiter Lend, Meteora, Orca, Raydium)
   adapters-prices/     prezzi e metadati da DefiLlama, Jupiter (Solana) e CoinGecko
   adapters-smart-money/ liste smart money dei fornitori a pagamento (Nansen)
   adapters-swaps/      route degli swap di Agents: Jupiter (Solana), KyberSwap e Velora (EVM), transazioni non firmate
@@ -105,7 +106,7 @@ packages/
   providers/     registro e router dei fornitori: fallback, rate limit, quote, circuit breaker, contract test
   strategies/    strategie di Agents (ADR 0044), pure come core: indicatori incrementali verificati con TA-Lib,
                  condizioni, definizioni, passo della strategia, backtest con i costi, catalogo
-  solana/        Solana: identificativi, letture via RPC (SOL e token SPL, importi esatti oltre 2^53)
+  solana/        Solana: identificativi, letture via RPC (SOL e token SPL, importi esatti oltre 2^53), posizioni di Orca
   ton/           TON: TON e jetton via TonAPI (saldi e storico), indirizzi normalizzati in un'unica forma
   tron/          Tron: TRX (anche in stake) e token TRC-20 via TronGrid, storico ricostruito dalla chain (Tronscan per le chiamate interne)
 deploy/          produzione: script di deploy (anche quello chiamato da GitHub Actions), nginx, backup cifrati ([procedura](docs/deploy.md))

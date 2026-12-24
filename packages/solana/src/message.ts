@@ -1,6 +1,6 @@
 import { base58 } from '@scure/base';
 import { TOKEN_PROGRAMS } from './chain.ts';
-import { programAddress } from './sns.ts';
+import { programAddress } from './program.ts';
 
 /**
  * Legacy Solana messages for plain transfers (Agents 2): the instructions the signer accepts and the

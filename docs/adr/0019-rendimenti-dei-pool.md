@@ -13,7 +13,7 @@ medio, e più avanti i suggerimenti ("hai ETH: Lido 2,9%"). Zerion dà le posizi
   perdita impermanente e i token depositati in CAIP. Suite di contratto in `@defigents/providers/testing`.
 - **Fornitore: DefiLlama Yields** (`yields.llama.fi/pools`, gratis, senza chiave): una chiamata per tutti i pool
   (circa 16.000, 11 MB). Si tengono solo le reti che leggiamo e i pool sopra 1 milione di dollari di TVL (circa
-  2.000). Il worker li rilegge ogni 6 ore.
+  2.000). Il worker li rilegge ogni ora (ogni 6 ore fino al 2026-12-03, [ADR 0020](0020-ricerca-dei-rendimenti.md)).
 - **Tabella globale `yield_pools`**: sola lettura per l'app; il worker sostituisce in blocco la lettura di un
   fornitore con `app.replace_yield_pools` (SECURITY DEFINER di `defigents_refdata`).
 - **APR delle posizioni:** una riga depositata o in staking prende l'APY del pool più grande dello stesso

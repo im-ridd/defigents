@@ -14,7 +14,8 @@ import {
 } from '@defigents/core';
 import { failureReason, jsonRpc, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { SOL, SOL_DECIMALS, SOLANA_MAINNET, splToken, TOKEN_PROGRAMS } from './chain.ts';
+import { tokenHoldings } from './accounts.ts';
+import { SOL, SOL_DECIMALS, SOLANA_MAINNET, splToken } from './chain.ts';
 import { SolanaStakes } from './stake.ts';
 
 /**
@@ -22,23 +23,6 @@ import { SolanaStakes } from './stake.ts';
  * so the HttpClient must use `preciseIntegers`: they then arrive as bigint. Unsafe numbers are refused.
  */
 const BalanceSchema = z.object({ value: z.union([z.number().int().nonnegative(), z.bigint().nonnegative()]) });
-
-const TokenAccountsSchema = z.object({
-  value: z.array(
-    z.object({
-      account: z.object({
-        data: z.object({
-          parsed: z.object({
-            info: z.object({
-              mint: z.string(),
-              tokenAmount: z.object({ amount: z.string().regex(/^\d+$/), decimals: z.number().int().min(0).max(255) }),
-            }),
-          }),
-        }),
-      }),
-    }),
-  ),
-});
 
 const SignaturesSchema = z.array(z.object({ signature: z.string() }));
 
@@ -121,33 +105,15 @@ export class SolanaRpcBalances extends SolanaRpcAdapter implements BalanceProvid
   async #read(owner: string): Promise<{ balances: Balance[]; assets: AssetInfo[] }> {
     const provenance: Provenance = { source: this.id, fetchedAt: new Date(this.clock.now()) };
     const native = (await this.nativeBalance(owner)) + (await this.#stakes.lamports(owner));
-    const byMint = new Map<string, { raw: bigint; decimals: number }>();
-    for (const programId of TOKEN_PROGRAMS) {
-      const raw = await this.call('getTokenAccountsByOwner', [owner, { programId }, { encoding: 'jsonParsed' }]);
-      const parsed = TokenAccountsSchema.safeParse(raw);
-      if (!parsed.success)
-        throw new ProviderError(this.options.http.service, 'invalid-response', 'conti token non validi');
-      for (const entry of parsed.data.value) {
-        const info = entry.account.data.parsed.info;
-        // A wallet may hold several accounts of the same mint: they add up.
-        const previous = byMint.get(info.mint)?.raw ?? 0n;
-        byMint.set(info.mint, { raw: previous + BigInt(info.tokenAmount.amount), decimals: info.tokenAmount.decimals });
-      }
-    }
+    const tokens = await tokenHoldings(this.options.http, this.options.url, owner);
     const balances: Balance[] = [];
     const assets: AssetInfo[] = [];
     if (native > 0n)
       balances.push({ chainId: SOLANA_MAINNET, assetId: SOL, amount: amount(native, SOL_DECIMALS), provenance });
-    for (const [mint, holding] of byMint) {
-      if (holding.raw === 0n) continue;
+    for (const { mint, raw, decimals } of tokens) {
       const id = splToken(mint);
-      balances.push({
-        chainId: SOLANA_MAINNET,
-        assetId: id,
-        amount: amount(holding.raw, holding.decimals),
-        provenance,
-      });
-      assets.push({ assetId: id, decimals: holding.decimals, provenance });
+      balances.push({ chainId: SOLANA_MAINNET, assetId: id, amount: amount(raw, decimals), provenance });
+      assets.push({ assetId: id, decimals, provenance });
     }
     return { balances, assets };
   }

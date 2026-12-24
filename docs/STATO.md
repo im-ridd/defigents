@@ -168,7 +168,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - Guadagni nel periodo al prezzo del giorno; le ricompense di contenuto di Steem/Hive sono fuori; i pagamenti di
   cur8 sono la rendita della delega, con l'APR effettivo.
 - Posizioni: Steem/Hive Power (APR base della chain), posizioni DeFi su EVM da Zerion con APR da DefiLlama Yields e
-  health factor di Aave letto sulla chain, su Solana Kamino e Jupiter Lend dalle loro API
+  health factor di Aave letto sulla chain; su Solana i prestiti di Kamino e Jupiter Lend e i pool di Meteora, Orca e
+  Raydium, con quanto contengono, le commissioni da ritirare e se sono fuori dal loro intervallo di prezzi
   ([ADR 0046](adr/0046-posizioni-defi-su-solana.md)); in Overview il valore totale in Earn e l'APR medio
   ([ADR 0019](adr/0019-rendimenti-dei-pool.md)).
 - Suggerimenti di rendimento nella scheda Ideas, solo come informazione, per coin e a tre distanze: reti dove la
@@ -291,9 +292,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   @types/node quando le versioni nuove hanno 7 giorni.
 
 ### Limiti noti e lavori piccoli
-- **DeFi su Solana** ([ADR 0046](adr/0046-posizioni-defi-su-solana.md)): non si leggono ancora i pool di liquidità di Meteora,
-  Orca e Raydium, le ricompense da riscuotere di Kamino e gli altri prestiti (Save, Loopscale, marginfi…). Provato solo su
-  wallet pubblici: l'utente non ha posizioni lì.
+- **DeFi su Solana** ([ADR 0046](adr/0046-posizioni-defi-su-solana.md)): non si leggono le ricompense da riscuotere di Kamino,
+  gli altri prestiti (Save, Loopscale, marginfi…), i pool DAMM di Meteora, le farm e le posizioni bloccate di Raydium e gli
+  altri DEX. Il tasso dei pool di Orca e Raydium è la media del pool. Provato solo su wallet pubblici: l'utente non ha
+  posizioni lì.
 - **Patrimonio della home e DeFi:** la home somma i token nei wallet, non le posizioni di Earn. Un deposito con un token di
   ricevuta (Aave) c'è, i debiti non si tolgono; un deposito senza ricevuta (Kamino Lend, Uniswap v3) manca.
 - **Candele:** le coin senza mercato su Binance hanno dai fornitori solo prezzi, non candele vere: le candele vecchie
@@ -363,9 +365,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    - **monitoraggio e raccolta degli errori**, con avviso all'operatore.
 5. **Conti sui perp DEX** per i wallet della home dove la piattaforma li espone per indirizzo (Hyperliquid,
    Pacifica…): per i wallet di Agents c'è già il conto Hyperliquid (Agents 3).
-6. **Earn completo** per Agents: costo dei prestiti (fatto), Kamino e Jupiter Lend su Solana (fatti), poi i pool di
-   liquidità di Meteora, Orca e Raydium e altre piattaforme, perché
-   l'agente deve poter depositare, mettere in staking e ritirare.
+6. **Earn completo** per Agents: costo dei prestiti, prestiti e pool di liquidità su Solana fatti il 2026-12-23. Resta
+   la parte che agisce: l'agente deve poter depositare, mettere in staking e ritirare.
 7. Analisi "belle da avere": rendimento contro BTC/ETH (voluto), soldi fermi, rischio (volatilità, drawdown,
    correlazioni). Guida per i nuovi utenti.
 8. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal

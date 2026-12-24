@@ -1,28 +1,21 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { formatUnits, walletAddress, type Position, type PositionProvider } from '@defigents/core';
-import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type FetchFn } from '@defigents/providers';
-import { jsonResponse, ManualClock, replayFetch, type RecordedExchange } from '@defigents/providers/testing';
+import { formatUnits, walletAddress, type Position } from '@defigents/core';
+import type { FetchFn } from '@defigents/providers';
+import { jsonResponse, ManualClock, replayFetch } from '@defigents/providers/testing';
 import { SOL, SOLANA_MAINNET, splToken } from '@defigents/solana';
 import { describe, expect, it } from 'vitest';
 import { JupiterLendPositions } from './jupiter-lend.ts';
 import { KAMINO_BASE_URL, KaminoPositions } from './kamino.ts';
+import { MeteoraPositions } from './meteora.ts';
+import { OrcaPositions } from './orca.ts';
+import { RaydiumPositions } from './raydium.ts';
+import { accounts, fixture, http, read } from './test-solana.ts';
 
-const fixture = (name: string): RecordedExchange[] =>
-  JSON.parse(readFileSync(resolve(import.meta.dirname, `../fixtures/${name}.json`), 'utf8')) as RecordedExchange[];
 const loans = fixture('kamino-loans');
 const vaults = fixture('kamino-vaults');
 const lend = fixture('jupiter-lend');
 
-const http = (fetch: FetchFn) =>
-  new HttpClient(new ProviderGate('test', { ...DEFAULT_GATE_POLICY, maxAttempts: 1 }, { clock: new ManualClock() }), {
-    fetch,
-  });
 const kamino = (fetch: FetchFn) => new KaminoPositions({ http: http(fetch), clock: new ManualClock() });
 const jupiter = (fetch: FetchFn) => new JupiterLendPositions({ http: http(fetch), clock: new ManualClock() });
-/** An address of Solana's documentation; the fixtures come from other wallets, made anonymous. */
-const wallet = walletAddress('solana', 'vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg');
-const read = (provider: PositionProvider) => provider.getPositions({ wallet, chains: [SOLANA_MAINNET] });
 
 const USDC = splToken('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
 const linesOf = (position: Position | undefined) =>
@@ -118,13 +111,17 @@ describe('JupiterLendPositions', () => {
     // The closed loans of the wallet are left out.
     expect(report.positions).toHaveLength(5);
     expect(new Set(report.positions.map((p) => p.key)).size).toBe(5);
-    expect(report.assets?.find((a) => a.assetId === SOL)).toMatchObject({ decimals: 9, symbol: 'SOL' });
+    // Jupiter calls it "Wrapped SOL": registered with that name, it would change for everybody.
+    expect(report.assets?.find((a) => a.assetId === SOL)).toMatchObject({ decimals: 9, symbol: 'SOL', name: 'Solana' });
   });
 });
 
 describe.each([
   ['Kamino', kamino],
   ['Jupiter Lend', jupiter],
+  ['Meteora', (fetch: FetchFn) => new MeteoraPositions({ http: http(fetch) })],
+  ['Orca', (fetch: FetchFn) => new OrcaPositions({ accounts: accounts(fetch), http: http(fetch) })],
+  ['Raydium', (fetch: FetchFn) => new RaydiumPositions({ accounts: accounts(fetch), http: http(fetch) })],
 ])('%s, when it cannot read', (_name, create) => {
   it.each([
     ['a server error', () => Promise.resolve(jsonResponse(503, {}))],

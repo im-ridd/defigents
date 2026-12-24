@@ -6,14 +6,16 @@ import {
   roundDecimal,
   type Amount,
   type AssetId,
+  type AssetInfo,
   type BalanceRequest,
   type ChainFailure,
   type ChainId,
   type DecimalString,
   type PositionReport,
+  type Provenance,
 } from '@defigents/core';
 import { failureReason } from '@defigents/providers';
-import { SOL, SOLANA_MAINNET, splToken } from '@defigents/solana';
+import { SOL, SOL_DECIMALS, SOLANA_MAINNET, splToken } from '@defigents/solana';
 import { z } from 'zod';
 
 /** What the readers of DeFi positions on Solana share (ADR 0046). */
@@ -22,6 +24,38 @@ import { z } from 'zod';
 const WRAPPED_SOL = 'So11111111111111111111111111111111111111112';
 
 export const solanaAsset = (mint: string): AssetId => (mint === WRAPPED_SOL ? SOL : splToken(mint));
+
+/** A token as these APIs describe it. */
+export interface TokenDescription {
+  readonly mint: string;
+  readonly symbol?: string | null | undefined;
+  readonly name?: string | null | undefined;
+  readonly decimals?: number | undefined;
+  readonly logoUrl?: string | null | undefined;
+}
+
+/** SOL is SOL also where a protocol calls it wrapped. */
+export const tokenSymbol = (token: Pick<TokenDescription, 'mint' | 'symbol'>): string | undefined =>
+  token.mint === WRAPPED_SOL ? 'SOL' : (token.symbol ?? undefined);
+
+/** Tokens to register with their names: a wallet may hold none of them outside the protocol. */
+export function describeTokens(tokens: readonly TokenDescription[], provenance: Provenance): AssetInfo[] {
+  const byMint = new Map(tokens.map((token) => [token.mint, token]));
+  return [...byMint.values()].map((token) => {
+    if (token.mint === WRAPPED_SOL) {
+      return { assetId: SOL, symbol: 'SOL', name: 'Solana', decimals: SOL_DECIMALS, provenance };
+    }
+    const { mint, symbol, name, decimals, logoUrl } = token;
+    return {
+      assetId: splToken(mint),
+      symbol: symbol ?? undefined,
+      name: name ?? undefined,
+      decimals,
+      logoUrl: logoUrl ?? undefined,
+      provenance,
+    };
+  });
+}
 
 /** A decimal number written as text, as these APIs send amounts, prices and rates. */
 export const DecimalText = z

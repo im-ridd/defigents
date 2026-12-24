@@ -59,7 +59,16 @@ const VALIDATOR_WORDING: Wording = {
   yieldLabel: 'Staking yield',
   note: 'The chain’s rate before the validator’s commission (usually 5–10% of the rewards).',
 };
+/** Solana's DEXs: the rate is the pace of one day, and says nothing of the prices. */
+const POOL_WORDING: Wording = {
+  ...DEFAULT_WORDING,
+  yieldLabel: 'Yearly return from fees',
+  note: 'At the pace of the last 24 hours. What the two tokens gain or lose in price is not counted.',
+};
 const WORDING: Readonly<Record<string, Wording>> = {
+  'orca-dex': POOL_WORDING,
+  'raydium-amm': POOL_WORDING,
+  'meteora-dlmm': POOL_WORDING,
   'steem-power': POWER_WORDING,
   'hive-power': POWER_WORDING,
   'cosmos-staking': VALIDATOR_WORDING,
@@ -86,12 +95,25 @@ const WORDING: Readonly<Record<string, Wording>> = {
   },
 };
 
+function lineLabel(role: PositionRoleView, position: PositionView, wording: Wording): string {
+  if (role === 'staked') return wording.staked;
+  // In a pool they are fees, with or without rewards.
+  if (role === 'unclaimed' && position.kind === 'liquidity') return 'To collect';
+  return ROLE_LABEL[role];
+}
+
+/** Nothing earned is not good news: a pool position out of its price range, for one. */
+function returnTone(rate: number): string {
+  if (rate === 0) return 'text-zinc-400';
+  return rate < 0 ? 'text-red-300' : 'text-emerald-300';
+}
+
 /** A line's rate: what it earns, or on a loan what it costs. */
 function LineRate({ role, apy }: Readonly<{ role: PositionRoleView; apy: string }>): JSX.Element {
   return role === 'borrowed' ? (
     <span className="ml-2 text-xs text-amber-300">costs {formatPercent(apy)}</span>
   ) : (
-    <span className="ml-2 text-xs text-emerald-300">{formatPercent(apy)}</span>
+    <span className={`ml-2 text-xs ${returnTone(Number(apy))}`}>{formatPercent(apy)}</span>
   );
 }
 
@@ -109,12 +131,13 @@ function YearlyReturn({
     ) : null;
   }
   const note = loan ? LOAN_NOTE : wording.note;
-  const tone = Number(position.apy) < 0 ? 'text-red-300' : 'text-emerald-300';
   return (
     <>
       <div className="flex items-baseline justify-between gap-4">
         <dt className="text-zinc-400">{loan ? 'Yearly return after the loan' : wording.yieldLabel}</dt>
-        <dd className={`text-right font-medium tabular-nums ${tone}`}>{formatPercent(position.apy)} APR</dd>
+        <dd className={`text-right font-medium tabular-nums ${returnTone(Number(position.apy))}`}>
+          {formatPercent(position.apy)} APR
+        </dd>
       </div>
       {note === null ? null : <p className="text-xs text-zinc-500">{note}</p>}
     </>
@@ -146,7 +169,7 @@ export function PositionCard({
       <dl className="space-y-2 text-sm">
         {position.lines.map((line, i) => (
           <div key={`${line.role}-${line.assetId}-${String(i)}`} className="flex items-baseline justify-between gap-4">
-            <dt className="text-zinc-400">{line.role === 'staked' ? wording.staked : ROLE_LABEL[line.role]}</dt>
+            <dt className="text-zinc-400">{lineLabel(line.role, position, wording)}</dt>
             <dd className="text-right tabular-nums text-zinc-100">
               {shown(line)}
               {line.valueUsd === null ? null : (

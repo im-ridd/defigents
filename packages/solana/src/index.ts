@@ -9,6 +9,13 @@ export {
   TOKEN_PROGRAMS,
 } from './chain.ts';
 export { SolanaRpcActivity, SolanaRpcBalances, type SolanaRpcOptions } from './rpc-adapters.ts';
+export {
+  nftPositionAddress,
+  SolanaAccounts,
+  type NftPosition,
+  type SolanaAccountsOptions,
+  type TokenHolding,
+} from './accounts.ts';
 export { isValidSolanaAddress } from './address.ts';
 export { SnsResolver, snsDomainAccount, type SnsResolverOptions } from './sns.ts';
 export {
@@ -38,3 +45,4 @@ export {
   type Instruction,
 } from './message.ts';
 export { SolanaTransfers, type SolanaTransfersOptions } from './transfers.ts';
+export { WHIRLPOOL_PROGRAM, whirlpoolPositions, type PoolToken, type WhirlpoolPosition } from './whirlpools.ts';

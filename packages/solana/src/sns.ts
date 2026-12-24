@@ -1,9 +1,8 @@
-import { createHash } from 'node:crypto';
 import type { NameResolver } from '@defigents/core';
 import { jsonRpc, ProviderError, type HttpClient } from '@defigents/providers';
-import { ed25519 } from '@noble/curves/ed25519';
 import { base58, base64 } from '@scure/base';
 import { z } from 'zod';
+import { programAddress, sha256 } from './program.ts';
 
 /** Solana Name Service program and the account of the `.sol` top-level domain. */
 export const SNS_PROGRAM = 'namesLPneVptA9Z5rqUDD9tMTWEJwofgaYwp8cawRkX';
@@ -16,32 +15,6 @@ const KEY_BYTES = 32;
 const AccountInfoSchema = z.object({
   value: z.object({ data: z.tuple([z.string(), z.literal('base64')]) }).nullable(),
 });
-
-const sha256 = (...parts: Uint8Array[]): Uint8Array => {
-  const hash = createHash('sha256');
-  for (const part of parts) hash.update(part);
-  return new Uint8Array(hash.digest());
-};
-
-function onCurve(bytes: Uint8Array): boolean {
-  try {
-    ed25519.ExtendedPoint.fromHex(bytes);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Program derived address (Solana's `findProgramAddress`): the first bump, from 255, that is off the curve. */
-export function programAddress(seeds: readonly Uint8Array[], program: string): string {
-  const programBytes = base58.decode(program);
-  const marker = new TextEncoder().encode('ProgramDerivedAddress');
-  for (let bump = 255; bump >= 0; bump--) {
-    const candidate = sha256(...seeds, Uint8Array.of(bump), programBytes, marker);
-    if (!onCurve(candidate)) return base58.encode(candidate);
-  }
-  throw new Error('no program address found');
-}
 
 /** Account that holds a `.sol` domain (one level: `bonfida.sol`, not `sub.bonfida.sol`). */
 export function snsDomainAccount(domain: string): string {

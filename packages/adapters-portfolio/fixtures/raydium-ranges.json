@@ -1,0 +1,168 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.mainnet-beta.solana.com",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "getTokenAccountsByOwner",
+        "params": [
+          "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg",
+          {
+            "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+          },
+          {
+            "encoding": "jsonParsed"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "result": {
+          "value": []
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.mainnet-beta.solana.com",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "getTokenAccountsByOwner",
+        "params": [
+          "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg",
+          {
+            "programId": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+          },
+          {
+            "encoding": "jsonParsed"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "result": {
+          "value": [
+            {
+              "account": {
+                "data": {
+                  "parsed": {
+                    "info": {
+                      "mint": "11111111111111111111111111111112",
+                      "tokenAmount": {
+                        "amount": "1",
+                        "decimals": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "url": "https://api.mainnet-beta.solana.com",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "getMultipleAccounts",
+        "params": [
+          ["opsy4NZ42iLvnC6KfX7iYpk4H3k7paXcadLcKUnwLRF"],
+          {
+            "encoding": "base64"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "result": {
+          "value": [
+            {
+              "owner": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK",
+              "data": [
+                "Rm+WfuYPGXX8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAArMZNgv6LOy5LEsKRgQJoPBCgDP2ATALiz/Pmc82Auh7+L///XnP//bALr8mAAAAAAAAAAAAAAANNb8xE7q5sRAAAAAAAAAAA5/E4avO0wAQAAAAAAAAAA70cBAAAAAADNEQAAAAAAAGRWtZLruAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF4EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+                "base64"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://dynamic-ipfs.raydium.io/clmm/position?id=opsy4NZ42iLvnC6KfX7iYpk4H3k7paXcadLcKUnwLRF"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "poolInfo": {
+          "id": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+          "mintAmountA": 66855.538942893,
+          "mintAmountB": 1302018.245193,
+          "mintA": {
+            "address": "So11111111111111111111111111111111111111112",
+            "symbol": "WSOL",
+            "name": "Wrapped SOL",
+            "decimals": 9,
+            "logoURI": "https://img-v1.raydium.io/icon/So11111111111111111111111111111111111111112.png"
+          },
+          "mintB": {
+            "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "symbol": "USDC",
+            "name": "USD Coin",
+            "decimals": 6,
+            "logoURI": "https://img-v1.raydium.io/icon/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v.png"
+          },
+          "day": {
+            "feeApr": 44.31,
+            "rewardApr": [0]
+          },
+          "config": {
+            "protocolFeeRate": 120000,
+            "fundFeeRate": 40000
+          },
+          "rewardDefaultInfos": [
+            {
+              "mint": {
+                "address": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+                "symbol": "RAY",
+                "name": "Raydium",
+                "decimals": 6,
+                "logoURI": "https://img-v1.raydium.io/icon/4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R.png"
+              }
+            }
+          ]
+        },
+        "positionInfo": {
+          "amountA": 231.84856708,
+          "amountB": 7161.183105,
+          "unclaimedFee": {
+            "amountA": 1.021205043,
+            "amountB": 59.880069,
+            "usdFeeValue": 120.31516609396505,
+            "reward": [0],
+            "usdRewardValue": 0,
+            "usdValue": 120.31516609396505
+          }
+        }
+      }
+    }
+  }
+]

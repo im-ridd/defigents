@@ -25,21 +25,43 @@ prestiti: Jupiter Lend (circa 900 milioni di dollari) e Kamino (circa 870).
   risponde si sostituiscono le posizioni degli altri e le sue restano quelle di prima. Chi non li dichiara, se fallisce,
   lascia ferma tutta la rete, come prima.
 - **I token delle posizioni si registrano** con il loro simbolo: un wallet può non averne nessuno fuori dal protocollo, e
-  senza questo non avrebbero né nome né prezzo.
+  senza questo non avrebbero né nome né prezzo. SOL avvolto resta "SOL": Jupiter Lend lo chiama "Wrapped SOL", e il nome
+  sarebbe cambiato per tutti.
 - **Fixture senza indirizzi veri:** registrate su wallet pubblici trovati sulla chain, con indirizzi e prestiti sostituiti.
+
+### Secondo passo: i pool di liquidità (2026-12-23)
+- **Meteora (DLMM):** la sua API pubblica dà ogni posizione aperta con quanto contiene, commissioni e premi da ritirare e
+  se è dentro il suo intervallo di prezzi. Il tasso è quello delle posizioni del wallet, non la media del pool.
+- **Orca:** non ha un'API per le posizioni di un wallet. Si leggono dalla chain gli account della posizione, del pool e dei
+  due estremi dell'intervallo, e si calcolano importi, commissioni e premi (`whirlpools.ts` e
+  `concentrated-liquidity.ts` in `packages/solana`). Confrontato con le librerie ufficiali di Orca su 133 posizioni vere di
+  wallet pubblici: nessuna differenza. L'API di Orca aggiunge nomi e tassi dei pool; se non risponde, le posizioni si
+  vedono senza.
+- **Raydium:** le posizioni con un intervallo si trovano dagli NFT del wallet e si leggono dall'indirizzo che Raydium usa
+  per descrivere quegli NFT; le quote dei pool senza intervallo sono token del wallet, riconosciuti dalla sua API.
+- **Una posizione per pool.** Più posizioni nello stesso pool si sommano. Chi è fuori dal suo intervallo non guadagna
+  niente: quella parte ha il tasso a zero, e il titolo dice quante sono ("4 of 5 out of range").
+- **Il tasso** è il ritmo delle ultime 24 ore per un anno, tolta la parte che si tiene il protocollo. Per Orca e Raydium è
+  la media del pool: un intervallo stretto guadagna di più, finché il prezzo resta dentro. Quello che i due token
+  guadagnano o perdono di prezzo non è contato, e la scheda lo dice.
 
 ## Alternative scartate
 - **API Portfolio di Jupiter** (molti protocolli in una chiamata): senza chiave risponde 404 e la sua pagina di
   documentazione rimanda alla pagina iniziale.
-- **Leggere gli account sulla chain:** esatto e senza terzi, ma ogni protocollo ha i suoi formati e tassi di cambio. Da
-  riconsiderare quando Agents depositerà davvero: lì gli importi vanno verificati sulla chain.
+- **Leggere tutto dagli account sulla chain:** esatto e senza terzi, ma ogni protocollo ha i suoi formati e tassi di
+  cambio. Si fa solo per Orca, che non lascia altra strada. Da riconsiderare quando Agents depositerà davvero: lì gli
+  importi vanno verificati sulla chain.
+- **Le librerie ufficiali di Orca:** portano nel worker un client Solana intero e codice WebAssembly per poche formule. Sono
+  servite solo per il confronto, fuori dal repository.
 
 ## Conseguenze
-- A ogni snapshot l'indirizzo di ogni wallet Solana va anche a Kamino e a Jupiter, come già a Helius: quattro chiamate per
-  wallet.
-- Kamino e Jupiter possono cambiare le loro API senza preavviso: una risposta non riconosciuta lascia le posizioni di prima e
-  finisce nei log.
-- Il secondo passo sono i pool di liquidità (Meteora, Orca, Raydium).
+- A ogni snapshot l'indirizzo di ogni wallet Solana va anche a Kamino, Jupiter e Meteora, come già a Helius. Raydium riceve
+  i token del wallet e le sue posizioni, non l'indirizzo; Orca solo i pool in cui il wallet è entrato. Un wallet senza
+  posizioni costa quattro chiamate per i prestiti e circa sei per i pool, di cui di solito al massimo quattro a Helius.
+- Queste API possono cambiare senza preavviso: una risposta non riconosciuta lascia le posizioni di prima e finisce nei log.
+- **Non si leggono:** i pool DAMM di Meteora (circa 45 milioni di dollari, contro i 109 dei DLMM), le quote messe nelle
+  vecchie farm di Raydium (14 pool, il più grande da 135.000 dollari) e le sue posizioni bloccate, i gruppi di posizioni di
+  Orca, gli altri DEX. I premi di Orca sono fermi all'ultima operazione fatta nel pool.
 
 ## Quando rivederla
 - Se l'utente apre posizioni vere su Solana (da confrontare), se una delle API chiude o chiede una chiave, o quando Agents

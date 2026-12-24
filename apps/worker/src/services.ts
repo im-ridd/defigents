@@ -3,6 +3,9 @@ import {
   HeliusDasBalances,
   JupiterLendPositions,
   KaminoPositions,
+  MeteoraPositions,
+  OrcaPositions,
+  RaydiumPositions,
   ZerionBalances,
   ZerionPositions,
 } from '@defigents/adapters-portfolio';
@@ -246,6 +249,7 @@ import {
   SOLANA_MAINNET,
   SOLANA_PUBLIC_RPC,
   SnsResolver,
+  SolanaAccounts,
   SolanaHistory,
   SolanaPositions,
   SolanaStakingYields,
@@ -581,6 +585,10 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     velora: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100 },
     // Kamino's public API (ADR 0046): no key and no stated limit, one call per wallet and snapshot.
     kamino: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
+    // Solana's DEXs (ADR 0046), no key: Meteora allows 30 calls a second, Orca and Raydium state no limit.
+    meteora: { ...DEFAULT_GATE_POLICY, minIntervalMs: 100 },
+    orca: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
+    raydium: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     jupiter: { ...DEFAULT_GATE_POLICY, minIntervalMs: config.keys.jupiter ? 1100 : 2100 },
     // Gemini's free tier: about 10 requests a minute; the day's budget stays well under its daily cap.
     gemini: { ...DEFAULT_GATE_POLICY, minIntervalMs: 6500, quota: { perDay: 500 } },
@@ -658,6 +666,13 @@ function solanaAdapters(ctx: BuildContext): FamilyAdapters {
   // Stake accounts (ADR 0026) from the first RPC: counted in the SOL balance and shown in Earn.
   const first = rpc[0];
   const stakes = first ? new SolanaStakes(ctx.http(first.service, { rpc: true, precise: true }), first.url) : undefined;
+  const accounts = first
+    ? new SolanaAccounts({
+        http: ctx.http(first.service, { rpc: true, precise: true }),
+        url: first.url,
+        clock: ctx.clock,
+      })
+    : undefined;
   if (key) {
     const http = ctx.http('helius', { rpc: true, precise: true });
     balances.push(new HeliusDasBalances({ apiKey: key, http, clock: ctx.clock, stakes }));
@@ -670,6 +685,14 @@ function solanaAdapters(ctx: BuildContext): FamilyAdapters {
       // DeFi on Solana (ADR 0046): Zerion does not read it, the protocols' own APIs do.
       new KaminoPositions({ http: ctx.http('kamino'), clock: ctx.clock }),
       new JupiterLendPositions({ http: ctx.http('jupiter'), apiKey: ctx.config.keys.jupiter, clock: ctx.clock }),
+      new MeteoraPositions({ http: ctx.http('meteora'), clock: ctx.clock }),
+      // Orca and Raydium have no list of what a wallet has: it is found on the chain.
+      ...(accounts
+        ? [
+            new OrcaPositions({ accounts, http: ctx.http('orca'), clock: ctx.clock }),
+            new RaydiumPositions({ accounts, http: ctx.http('raydium'), clock: ctx.clock }),
+          ]
+        : []),
     ],
     // The staking rate from the chain's figures, on the public RPC (an hourly read of every validator).
     yields: [
