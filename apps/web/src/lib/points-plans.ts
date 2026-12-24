@@ -3,6 +3,7 @@ import type {
   PointsPlanLook,
   PointsPlanSummary,
   StartPointsPlanBody,
+  TradingGoal,
 } from '@defigents/api-contract';
 import { formatPrice, formatUsd } from './format.ts';
 import { venueName } from './market.ts';
@@ -47,6 +48,25 @@ export function planDraft(
     everyDays: '7',
     until: until.toISOString().slice(0, 10),
     maxCost: String(FIRST_COST * chosen.length),
+  };
+}
+
+/** The form filled in from the trading task of a campaign's card (Agents 6-2). */
+export function goalDraft(
+  data: OperatorPointsPlansResponse,
+  { volumeUsd, everyDays, until }: TradingGoal,
+  campaign: string,
+  now: number = Date.now(),
+): PlanDraft {
+  const usual = planDraft(data, now);
+  const ahead = until !== null && Date.parse(until) + DAY > now;
+  return {
+    ...usual,
+    campaigns: [campaign],
+    volume: volumeUsd,
+    everyDays: String(everyDays),
+    until: ahead ? until : usual.until,
+    maxCost: String(FIRST_COST),
   };
 }
 

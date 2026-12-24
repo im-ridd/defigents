@@ -1,0 +1,2 @@
+ALTER TABLE "airdrop_tasks" ADD COLUMN "trading" jsonb;--> statement-breakpoint
+ALTER TABLE "airdrop_tasks" ADD CONSTRAINT "airdrop_tasks_trading" CHECK ("airdrop_tasks"."trading" IS NULL OR ("airdrop_tasks"."kind" = 'trading' AND jsonb_typeof("airdrop_tasks"."trading") = 'object'));

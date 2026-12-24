@@ -109,11 +109,14 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   airdrop: il worker fa un passo l'ora sui prezzi e book veri; una pagina per prova nel **Lab**, solo operatore. Niente
   fondi, chiavi o signer. 5-2 sviluppata il 2026-12-23: ogni mezz'ora le stesse coppie si provano anche con ordini limite
   simulati, e gli scambi veri dicono quanti si eseguirebbero (pagina **Funding with limit orders** del Lab).
-- **Piano punti per gli airdrop (6, [piano](piani/fase-agents-6.md), [ADR 0047](adr/0047-piano-punti.md)):** 6-1 in
-  produzione dal 2026-12-24, con due piani avviati. In paper: ogni tot giorni fa il volume scelto su Pacifica e Arch con coppie
-  opposte su un altro DEX, e si ferma al costo massimo. Gira con le prove di funding (stesso passo ogni ora, stesse tabelle), senza
-  cambiarle. Avvio e pagina nel **Lab** (gruppo *Airdrop points*), solo operatore. Niente fondi, chiavi o signer. 6-1b sviluppata lo
-  stesso giorno: un piano solo per tutte le campagne, che a ogni giro sceglie da sé i DEX più convenienti.
+- **Piano punti per gli airdrop (6, [piano](piani/fase-agents-6.md), [ADR 0047](adr/0047-piano-punti.md)):** 6-1 e 6-1b in
+  produzione dal 2026-12-24. L'utente ha fermato i due piani di prova e avviato **quello automatico**, uno solo per Pacifica e
+  Arch, che a ogni giro sceglie da sé i DEX più convenienti; prime coppie attese il 26–27 dicembre. In paper: ogni tot giorni fa
+  il volume scelto su Pacifica e Arch con coppie opposte su un altro DEX, e si ferma al costo massimo. Gira con le prove di
+  funding (stesso passo ogni ora, stesse tabelle), senza cambiarle. Avvio e pagina nel **Lab** (gruppo *Airdrop points*), solo
+  operatore. Niente fondi, chiavi o signer. 6-2 sviluppata lo stesso giorno: nelle schede degli airdrop il task di trading dice
+  volume, ogni quanti giorni e scadenza, con **Create plan** o il motivo per cui il piano non c'è. Quali DEX vietano i bot:
+  [ricerca 11](research/11-regole-sui-bot-dei-perp-dex.md).
 - **Funding fra monete (7, [piano](piani/fase-agents-7.md), [ADR 0048](adr/0048-funding-fra-monete.md)):** scelta dall'utente
   il 2026-12-24, è l'unica delle 26 idee della [ricerca 10](research/10-nuove-strategie.md) che passa. 7-1 sviluppata lo stesso
   giorno. In paper: ogni lunedì compra le monete con il funding più basso e vende allo scoperto quelle con il più alto, sui prezzi
@@ -371,8 +374,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    avanti per conto loro (4-10a) e la pubblicazione è rimandata senza data (4-10b). **In corso: Agents 5**, funding fra
    piattaforme ([piano](piani/fase-agents-5.md), confermato il 2026-12-23): 5-1 (bot in paper) in produzione, 5-2 (ordini
    limite simulati) sviluppata; ora la verifica dopo circa quattro settimane di prova. **Agents 6**, piano punti per gli
-   airdrop dei perp DEX ([piano](piani/fase-agents-6.md), confermato il 2026-12-24): 6-1 (piano in paper) in produzione, 6-1b
-   (il piano sceglie da solo i DEX) sviluppata; poi 6-2 (schede degli airdrop) e la verifica insieme a quella di Agents 5.
+   airdrop dei perp DEX ([piano](piani/fase-agents-6.md), confermato il 2026-12-24): 6-1 e 6-1b (piano in paper che
+   sceglie da solo i DEX) in produzione, piano automatico avviato; 6-2 (schede degli airdrop) sviluppata; poi la verifica insieme a
+   quella di Agents 5.
    **Agents 7**, funding fra monete ([piano](piani/fase-agents-7.md), scelto il 2026-12-24): 7-1 (prova in paper) sviluppata; la
    avvia l'utente, poi le verifiche a 13 e 26 settimane.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea

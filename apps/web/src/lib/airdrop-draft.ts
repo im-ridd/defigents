@@ -10,11 +10,46 @@ import {
   type AirdropStatus,
   type AirdropVenue,
   type LinkKind,
+  type PlanCampaign,
   type ProposedProject,
   type TaskKind,
   type TaskRepeat,
+  type TradingGoal,
 } from '@defigents/api-contract';
 import { parseUsd, splitList } from './airdrops.ts';
+
+/** The volume of a trading task, as typed (Agents 6-2); without an amount the task has none. */
+export interface GoalDraft {
+  readonly volume: string;
+  readonly everyDays: string;
+  /** A day, or empty while no end is announced. */
+  readonly until: string;
+  readonly askedBy: TradingGoal['askedBy'];
+  /** The campaign a points plan can make it for; empty when there is no plan. */
+  readonly campaign: PlanCampaign | '';
+  /** Why there is no plan. */
+  readonly noPlan: string;
+}
+
+export const EMPTY_GOAL: GoalDraft = {
+  volume: '',
+  everyDays: '7',
+  until: '',
+  askedBy: 'campaign',
+  campaign: '',
+  noPlan: '',
+};
+
+export interface TaskDraft {
+  readonly id?: string;
+  readonly title: string;
+  readonly url: string;
+  readonly repeat: TaskRepeat;
+  readonly kind: TaskKind;
+  readonly trading: GoalDraft;
+}
+
+export const EMPTY_TASK: TaskDraft = { title: '', url: '', repeat: 'once', kind: 'other', trading: EMPTY_GOAL };
 
 /** A card being written by the curator: every field as typed. */
 export interface CardDraft {
@@ -58,7 +93,7 @@ export interface CardDraft {
   referral: { url: string; code: string; benefit: string };
   links: { label: string; url: string; kind: LinkKind }[];
   deadlines: { what: string; date: string }[];
-  tasks: { id?: string; title: string; url: string; repeat: TaskRepeat; kind: TaskKind }[];
+  tasks: TaskDraft[];
 }
 
 /** At most this many risks on a card. */
@@ -95,6 +130,18 @@ export const EMPTY_DRAFT: CardDraft = {
   tasks: [],
 };
 
+const goalOf = (goal: TradingGoal | null): GoalDraft =>
+  goal === null
+    ? EMPTY_GOAL
+    : {
+        volume: goal.volumeUsd,
+        everyDays: String(goal.everyDays),
+        until: goal.until ?? '',
+        askedBy: goal.askedBy,
+        campaign: goal.campaign ?? '',
+        noPlan: goal.noPlan ?? '',
+      };
+
 /** The draft of a card already saved. */
 export function draftOf(card: AirdropCardResponse): CardDraft {
   return {
@@ -129,7 +176,14 @@ export function draftOf(card: AirdropCardResponse): CardDraft {
     },
     links: card.links.map((l) => ({ ...l })),
     deadlines: card.deadlines.map((d) => ({ ...d })),
-    tasks: card.taskList.map((t) => ({ id: t.id, title: t.title, url: t.url ?? '', repeat: t.repeat, kind: t.kind })),
+    tasks: card.taskList.map((t) => ({
+      id: t.id,
+      title: t.title,
+      url: t.url ?? '',
+      repeat: t.repeat,
+      kind: t.kind,
+      trading: goalOf(t.trading),
+    })),
   };
 }
 
@@ -210,6 +264,34 @@ export function contractsOf(text: string): string[] | null {
   return out;
 }
 
+const hasGoal = ({ kind, trading }: TaskDraft): boolean => kind === 'trading' && trading.volume.trim() !== '';
+
+/** What is wrong with the volume of a task, if anything. */
+function goalMistake(task: TaskDraft): string | null {
+  if (!hasGoal(task)) return null;
+  const { volume, everyDays, campaign, noPlan } = task.trading;
+  const usd = parseUsd(volume);
+  if (usd === null || Number(usd) <= 0) return `${task.title}: write the volume like 2000 or 2.5K.`;
+  const days = Number(everyDays);
+  if (!Number.isInteger(days) || days < 1 || days > 30) return `${task.title}: from 1 to 30 days between two rounds.`;
+  if (campaign === '' && noPlan.trim() === '') return `${task.title}: say why a plan cannot make its volume.`;
+  return null;
+}
+
+/** The volume of a task to save, already checked. */
+function goalBody(task: TaskDraft): TradingGoal | null {
+  if (!hasGoal(task)) return null;
+  const { volume, everyDays, until, askedBy, campaign, noPlan } = task.trading;
+  return {
+    volumeUsd: parseUsd(volume) ?? volume,
+    everyDays: Number(everyDays),
+    until: until === '' ? null : until,
+    askedBy,
+    campaign: campaign === '' ? null : campaign,
+    noPlan: campaign === '' ? noPlan.trim() : null,
+  };
+}
+
 /** The card to save, or what is wrong with the draft. Rows left empty are dropped. */
 export function bodyOf(draft: CardDraft): DraftCheck {
   if (draft.name.trim() === '') return refused('The card needs a name.');
@@ -222,6 +304,11 @@ export function bodyOf(draft: CardDraft): DraftCheck {
   const contracts = contractsOf(draft.contracts);
   if (contracts === null) return refused('Contracts: one EVM contract (0x…) or Solana program per line.');
   if (linesOf(draft.risks).length > MAX_RISKS) return refused(`Risks: at most ${String(MAX_RISKS)} lines.`);
+  const goalError = draft.tasks
+    .filter((t) => t.title.trim() !== '')
+    .map(goalMistake)
+    .find((e) => e !== null);
+  if (goalError !== undefined) return refused(goalError);
   return { error: null, body: cardBody(draft, raisedUsd, ids, contracts) };
 }
 
@@ -257,6 +344,7 @@ function cardBody(draft: CardDraft, raisedUsd: string | null, ids: Ids, contract
         url: orNull(t.url),
         repeat: t.repeat,
         kind: t.kind,
+        trading: goalBody(t),
       })),
   };
 }
@@ -338,9 +426,6 @@ export function withProposal(draft: CardDraft, project: ProposedProject): CardDr
       ...draft.deadlines,
       ...missing(draft.deadlines, project.deadlines, (d) => `${d.date} ${lower(d.what)}`),
     ],
-    tasks: [
-      ...draft.tasks,
-      ...newTasks.map((title) => ({ title, url: '', repeat: 'once' as const, kind: 'other' as const })),
-    ],
+    tasks: [...draft.tasks, ...newTasks.map((title) => ({ ...EMPTY_TASK, title }))],
   };
 }

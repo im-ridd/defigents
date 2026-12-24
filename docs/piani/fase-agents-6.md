@@ -1,8 +1,8 @@
 # Agents 6 — piano punti per gli airdrop dei perp DEX — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-24, con Pacifica e Arch insieme nel blocco 6-1. **6-1 in produzione dallo stesso
-  giorno**, con due piani avviati dall'utente (Pacifica e Arch, tutti e due contro Lighter). **6-1b, il piano che sceglie da solo i
-  DEX**, chiesta dall'utente e sviluppata il 2026-12-24, da mettere in produzione.
+- **Stato:** confermato dall'utente il 2026-12-24, con Pacifica e Arch insieme nel blocco 6-1. **6-1 e 6-1b in produzione dallo
+  stesso giorno.** L'utente ha fermato i due piani della 6-1 e avviato quello automatico (Pacifica e Arch, 2.000 dollari ogni 7
+  giorni su ognuna fino al 2027-01-31, al massimo 30 USDC, tutti e tre i DEX opposti). **6-2 sviluppata il 2026-12-24.**
 - **Base:** [ADR 0047](../adr/0047-piano-punti.md) (le regole del piano), [Agents 5](fase-agents-5.md) e
   [ADR 0045](../adr/0045-funding-fra-piattaforme.md) (prove di funding), [ADR 0038](../adr/0038-schede-curate-e-radar-degli-airdrop.md)
   (schede), [ADR 0040](../adr/0040-sezione-agents-e-motore-delle-strategie.md) (niente volume finto).
@@ -14,20 +14,23 @@ Servono tre cose insieme: punti in corso, API per gli ordini, regole che ammetto
 
 | Campagna | Punti | API, regole e accesso | Nel piano |
 |---|---|---|---|
-| **Pacifica** | [10 milioni a settimana](https://pacifica.gitbook.io/docs/programs/points-program), formula segreta, nessuna fine annunciata | Premia il trading "organico", anche via API | **Sì, 6-1** |
+| **Pacifica** | [10 milioni a settimana](https://pacifica.gitbook.io/docs/programs/points-program), formula segreta, nessuna fine annunciata | Premia il trading "organico", anche via API; i [termini](https://app.pacifica.fi/term) non vietano i bot | **Sì, 6-1** |
 | **Arch** | [Season 1](https://app.arch.network/rewards) dal 2026-12-19: 250.000 a settimana, formula pubblica, nessuna fine annunciata | [API aperta ai bot](https://www.arch.network/docs/perps-api); nessun divieto trovato | **Sì, 6-1, solo in paper** |
+| **Imperial** | [Season 1](https://docs.imperial.trade/imperial/points-and-referrals) dal 2026-05-20: 15.000 a settimana per il trading, nessuna fine annunciata | API sì; i [termini](https://docs.imperial.trade/legal/terms-of-service.md) ammettono i bot per iscritto | Candidata, da confermare |
 | **RISEx** | [Season 1](https://docs.risechain.com/docs/risex/rewards/points) fino al secondo trimestre 2027 al più tardi: 200.000 a settimana, conta anche quanto si tengono le posizioni | API sì, ma i [termini](https://rise.trade/en/terms) vietano i bot non autorizzati e serve un codice d'accesso | Candidata, 6-5 |
 | **Reya** | [Season 2](https://docs.reya.xyz/reya-token/reya-chain-points-faqs) dal 2026-09-28: volume e posizioni aperte | API sì; accesso a ondate, secondo fonti terze | Candidata, 6-5 |
 | **TxFlow** | [Season 1](https://docs.txflow.com/points/how-points-work.md) fino al primo trimestre 2027 al più tardi | API sì, ma i [termini](https://txflow.com/terms) vietano i bot senza permesso scritto | Promemoria |
 | **Bulk** | [1 milione a settimana](https://docs.bulk.trade/bulk-exchange/aura-points) | API sì, ma i [termini](https://bulk.trade/terms) vietano i bot non autorizzati; si entra su invito | No, per ora |
 | **Paradex** | [Season 3](https://docs.paradex.trade/docs/xp-referrals/xp): 4 milioni di XP a settimana | API sì; il token c'è già e nessuna conversione è promessa | No, per ora |
 
-- **Escluse dalle loro regole:** [Arcus](https://arcus.xyz/legal/protocol-terms) (niente posizioni coperte fatte per i punti),
-  [Decibel](https://decibel.trade/terms-of-service) (niente automazione per gonfiare i punti), [Lighter su Robinhood Chain](https://docs.lighter.xyz/programs/lighter-on-robinhood-chain-points.md)
-  (niente attività fatta soprattutto per i punti).
+- **Escluse dalle loro regole**, con le frasi esatte nella [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md): Arcus (niente
+  posizioni coperte fatte per i punti), Decibel (niente automazione per gonfiare i punti), Lighter su Robinhood Chain (niente bot né
+  attività fatta soprattutto per i punti), PERPTools, Ondo Perps, Antarctic e Meridian (niente bot).
+- **Guardate e lasciate fuori:** GMTrade (nessun divieto, ma i punti pagano solo le commissioni spese), LeverUp (il token c'è già),
+  Vest (nessun programma a punti trovato), Ethereal (chiuso, ora è Meridian).
 - **Finite o ferme:** Perpl (scambi chiusi il 2026-12-17), Nado (2026-11-13), [Extended](https://docs.extended.exchange/extended-resources/points)
-  (2026-11-06), [Aster](https://airdropalert.com/airdrops/aster-dex-stage-6/) (2026-03-29, fonte terza), [Imperial](https://www.imperial.trade/points)
-  (nessuna settimana di punti attiva), Variational (finisce entro l'anno, API in accesso anticipato).
+  (2026-11-06), [Aster](https://airdropalert.com/airdrops/aster-dex-stage-6/) (2026-03-29, fonte terza), Variational (finisce
+  entro l'anno, API in accesso anticipato).
 
 **Quanto pesa il nostro volume.** 2.000 dollari a settimana su Arch valgono circa 25 punti su 250.000 (stima dalla classifica
 pubblica). Su Pacifica la nostra quota del volume è circa 100 volte più piccola. Quanto vale un punto non si sa per nessuna
@@ -91,18 +94,23 @@ chiudere, con 5x di circa il 9%.
    - Stesse tabelle delle prove, nessuna migrazione. Niente signer, chiavi o fondi.
    - **Le prove in corso non cambiano:** le loro regole, i loro DEX e l'elenco di quelli a punti restano com'è, e un test lo
      dimostra. Le coppie del piano restano fuori dalla misura degli ordini limite (5-2), che altrimenti cambierebbe campione.
-2. **6-1b — Il piano sceglie da solo i DEX.** ✅ Sviluppata il 2026-12-24, da mettere in produzione.
+2. **6-1b — Il piano sceglie da solo i DEX.** ✅ In produzione dal 2026-12-24.
    - Un piano solo per tutte le campagne, contro il DEX che costa meno a ogni giro, o una campagna contro l'altra.
    - Il modulo di avvio ha le caselle dei DEX, tutte già scelte, e dice quanto denaro serve. La pagina mostra il volume su ogni
      campagna, il denaro usato, cosa ha confrontato e cosa ha scelto.
-   - Nessuna migrazione. Le prove di funding non cambiano, e i due piani già avviati vanno avanti finché l'utente non li ferma.
-3. **6-2 — Le schede degli airdrop.**
+   - Nessuna migrazione. Le prove di funding non cambiano, e i due piani della 6-1 li ha fermati l'utente.
+3. **6-2 — Le schede degli airdrop.** ✅ Sviluppata il 2026-12-24, da mettere in produzione.
    - Un task di trading può dire volume, ogni quanti giorni, fino a quando, e se lo chiede la campagna o è un obiettivo nostro
      (una migrazione; aggiornati anche il modulo della scheda e la skill `airdrop-card`).
    - Se la campagna si può automatizzare c'è **Create plan**, che apre l'avvio già compilato. Poi la scheda mostra volume e costo
      del piano, segnati *Paper* e separati dalla spesa vera.
    - Le altre campagne tengono i task da spuntare, con il motivo per cui non c'è il piano.
-   - Serve la **scheda di Arch** (bozza, la pubblica l'utente). Quella di **Imperial** va aggiornata: oggi risulta in corso.
+   - **Create plan** apre il modulo di avvio direttamente nella scheda, solo per l'operatore. Se un piano fa già volume per quella
+     campagna, al suo posto ci sono volume, costo e il link al piano.
+   - Scheda di **Arch**: bozza senza referral, la pubblica l'utente. Quella di **Imperial** è giusto che risulti in corso: la settimana
+     di punti è aperta (il "nessuna settimana attiva" letto prima era la pagina non ancora caricata). Le correzioni sono proposte
+     all'utente, perché è già pubblicata e un caricamento sarebbe subito visibile a tutti.
+   - **Dove il bot è vietato** non si aggira: proposta nella [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md), da confermare.
 
 ### Dopo la verifica
 4. **6-3 — Verifica del piano**, insieme a quella di Agents 5 (circa il 2027-01-20) e dopo almeno tre giri completi. Si guarda:
@@ -116,9 +124,8 @@ chiudere, con 5x di circa il 9%.
    - **RISEx e Reya**, se l'utente ottiene l'accesso e le regole sono chiarite. **TxFlow**, se dà il permesso scritto.
 
 ## Il piano in paper
-- **Per passare al piano automatico**, dopo il rilascio: fermare i due piani di oggi (*Stop this plan* nella loro pagina), aspettare che
-  risultino *Stopped*, poi **Lab → Airdrop points → New plan** e lasciare tutto scelto. Prima del 26 dicembre non si perde niente,
-  perché non hanno ancora aperto coppie.
+- **Il piano automatico è avviato** dal 2026-12-24. I due di prima li ha fermati l'utente prima che aprissero coppie. Un altro si avvia
+  da **Lab → Airdrop points → New plan**, o da **Create plan** nella scheda della campagna.
 - Il modulo propone 2.000 dollari a giro su ogni campagna, ogni 7 giorni, fino al 2027-01-31, al massimo 30 dollari in tutto (15 per
   campagna). Prima di partire dice quanti giri vengono, quanto volume fanno, quanto denaro serve e quanto costano le sole
   commissioni.
@@ -139,9 +146,12 @@ chiudere, con 5x di circa il 9%.
 7. Arch insieme a Pacifica.
 
 **Da fare:**
-1. **Fermare i due piani e avviare quello automatico**, dopo il rilascio (li ferma e li avvia l'utente).
-2. **Link referral** dell'utente per Arch, se ce l'ha: serve per la scheda (6-2), non per il paper.
-3. **Accessi e permessi**, facoltativi: codice d'accesso di RISEx, accesso a Reya, permesso scritto per i bot da TxFlow.
+1. **Pubblicare la scheda di Arch** e decidere le correzioni di quella di Imperial (l'utente). Il link referral di Arch si aggiunge
+   quando c'è.
+2. **Decidere cosa fare dove il bot è vietato** ([proposta](../research/11-regole-sui-bot-dei-perp-dex.md)): chiedere il permesso a
+   Bulk, RISEx e TxFlow, promemoria a mano su TxFlow, lasciar perdere gli altri.
+3. **Decidere se Imperial diventa la terza campagna del piano**: serve un adapter nuovo, un blocco a parte.
+4. **Accessi**, facoltativi: codice d'accesso di RISEx, accesso a Reya.
 
 ## Rischi
 - **Punti a zero:** quasi nessuna campagna dice come tratta posizioni opposte su due DEX. Pacifica esclude le attività
@@ -161,7 +171,6 @@ chiudere, con 5x di circa il 9%.
   paper.
 - **Se scegliere il DEX a ogni giro conviene davvero:** dipende dal funding, e quello di Arch si conosce da poche ore.
 - **Arch:** termini d'uso e Paesi esclusi non sono pubblicati.
-- **Reya:** Paesi esclusi non trovati; il modo di entrare viene da fonti terze.
-- **Pacifica:** letti solo documentazione, regole dei punti e Paesi esclusi (l'Italia non è nell'elenco, che però non è
-  esaustivo). I termini completi vanno letti prima della 6-4.
-- **Altri perp DEX con punti non ancora controllati:** Ethereal, GMTrade, Antarctic, PERPTools, Ondo Perps, LeverUp, Vest.
+- **Reya:** termini d'uso e Paesi esclusi non trovati; il modo di entrare viene da fonti terze.
+- **Pacifica:** i termini vietano wash trading e scambi coordinati, e non dicono come trattano posizioni opposte su un altro DEX.
+  Vanno riletti prima della 6-4.

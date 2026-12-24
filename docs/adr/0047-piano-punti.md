@@ -140,6 +140,16 @@ più:
 - **Mettere e spostare il denaro è più lento e meno uguale per tutti di così:** ogni DEX ha i suoi costi di deposito e i suoi tempi di
   prelievo, e qui valgono sempre zero e 1 dollaro, subito.
 
+## Le schede degli airdrop (6-2)
+- **Il volume sta nel task di trading** (colonna `trading` di `airdrop_tasks`): dollari, ogni quanti giorni, ultimo giorno se c'è, chi lo
+  chiede (la campagna o noi) e **o** la campagna di un piano **o** il motivo per cui il piano non c'è. Mai tutti e due.
+- **L'elenco delle campagne è anche nel contratto dell'API** (`planCampaign`), che non dipende dalle strategie: un test controlla che
+  sia uguale a `CAMPAIGN_VENUES`.
+- **Create plan** apre lo stesso modulo del Lab, già compilato, e lo vede solo l'operatore. Gli altri vedono cosa chiede la campagna.
+  Avviare il piano resta un gesto dell'utente.
+- **Una campagna entra nell'elenco solo se le sue regole ammettono un bot**
+  ([ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md)).
+
 ## Conseguenze
 - Un'API pubblica in più da tenere d'occhio: Arch non dichiara limiti, e la si chiama al massimo ogni 0,3 secondi.
 - Il funding di Arch si registra dal rilascio: il suo piano apre le prime coppie circa tre giorni dopo.

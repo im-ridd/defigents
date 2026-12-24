@@ -371,7 +371,7 @@ function Project({ id }: Readonly<{ id: string }>): JSX.Element {
               <Deadlines card={card} now={now} />
             </div>
           ) : null}
-          <TaskList tenantId={tenant.id} card={card} canEdit={canEdit} onSaved={reload} />
+          <TaskList tenantId={tenant.id} card={card} canEdit={canEdit} operator={me.operator} onSaved={reload} />
           <OurTake card={card} />
           <FarmLog card={card} />
         </div>

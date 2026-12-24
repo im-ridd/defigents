@@ -51,9 +51,15 @@ function Estimate({
 /** A new paper points plan (Agents 6): which campaigns, how much volume, how often, until when and for how much. */
 export function StartPlan({
   data,
+  initial,
   onStarted,
-}: Readonly<{ data: OperatorPointsPlansResponse; onStarted: (id: string) => void }>): JSX.Element {
-  const [draft, setDraft] = useState<PlanDraft>(() => planDraft(data));
+}: Readonly<{
+  data: OperatorPointsPlansResponse;
+  /** What the form starts from; by default every campaign without a plan. */
+  initial?: PlanDraft;
+  onStarted: (id: string) => void;
+}>): JSX.Element {
+  const [draft, setDraft] = useState<PlanDraft>(() => initial ?? planDraft(data));
   const { busy, failure, act } = useAction();
   const set = (change: Partial<PlanDraft>): void => {
     setDraft((before) => ({ ...before, ...change }));

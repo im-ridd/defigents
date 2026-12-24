@@ -7,6 +7,7 @@ import { REPEAT_LABELS, TASK_KIND_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { trackingBody } from './tracking.tsx';
+import { Goal } from './trading-goal.tsx';
 
 /**
  * What there is to do. Checking a task saves it at once (and starts tracking the card); a daily task
@@ -16,11 +17,14 @@ export function TaskList({
   tenantId,
   card,
   canEdit,
+  operator,
   onSaved,
 }: Readonly<{
   tenantId: string;
   card: AirdropCardResponse;
   canEdit: boolean;
+  /** The platform's own account: the only one with points plans. */
+  operator: boolean;
   onSaved: () => Promise<void>;
 }>): JSX.Element {
   const [busy, setBusy] = useState<string | null>(null);
@@ -58,7 +62,7 @@ export function TaskList({
               }}
               className="mt-0.5 size-4 shrink-0 accent-emerald-500"
             />
-            <span className="min-w-0 flex-1 text-sm">
+            <div className="min-w-0 flex-1 text-sm">
               <span className={cn('break-words', task.done ? 'text-zinc-500 line-through' : 'text-zinc-100')}>
                 {task.url ? (
                   <a href={task.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
@@ -68,7 +72,8 @@ export function TaskList({
                   task.title
                 )}
               </span>
-            </span>
+              {task.trading === null ? null : <Goal goal={task.trading} operator={operator} />}
+            </div>
             <span className="flex shrink-0 flex-wrap justify-end gap-1">
               {task.kind === 'other' ? null : <Badge>{TASK_KIND_LABELS[task.kind]}</Badge>}
               {task.repeat === 'once' ? null : <Badge>{REPEAT_LABELS[task.repeat]}</Badge>}

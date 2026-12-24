@@ -9,6 +9,7 @@ import type {
   AirdropPointSource,
   AirdropVenue,
   LinkKind,
+  PlanCampaign,
   PostKind,
   AirdropSummary,
   TaskKind,
@@ -36,6 +37,12 @@ export const POST_KIND_LABELS: Readonly<Record<PostKind, string>> = {
 
 /** A proposal of the inbox, opened for review. */
 export const reviewHref = (id: string): string => `/airdrops/review?id=${id}`;
+
+/** The campaigns a points plan can make volume for (Agents 6-2). */
+export const CAMPAIGN_LABELS: Readonly<Record<PlanCampaign, string>> = {
+  pacifica: 'Pacifica',
+  arch: 'Arch',
+};
 
 /** The order of the list: what needs doing now first. */
 export const STATUS_ORDER: readonly AirdropStatus[] = ['claim', 'snapshot', 'farming', 'ended'];

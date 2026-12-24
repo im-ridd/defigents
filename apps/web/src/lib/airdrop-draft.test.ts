@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { bodyOf, contractsOf, EMPTY_DRAFT, linkLabel, providerIdOf, withProposal } from './airdrop-draft.ts';
+import {
+  bodyOf,
+  contractsOf,
+  EMPTY_DRAFT,
+  EMPTY_GOAL,
+  EMPTY_TASK,
+  linkLabel,
+  providerIdOf,
+  withProposal,
+  type GoalDraft,
+} from './airdrop-draft.ts';
 
 describe('airdrop draft', () => {
   it('turns what was typed into a card, dropping empty rows', () => {
@@ -19,8 +29,8 @@ describe('airdrop draft', () => {
         { what: '', date: '2026-12-21' },
       ],
       tasks: [
-        { id: 'a', title: 'Trade', url: '', repeat: 'weekly', kind: 'trading' },
-        { title: ' ', url: '', repeat: 'once', kind: 'other' },
+        { ...EMPTY_TASK, id: 'a', title: 'Trade', repeat: 'weekly', kind: 'trading' },
+        { ...EMPTY_TASK, title: ' ' },
       ],
     });
     expect(body.error).toBeNull();
@@ -52,8 +62,43 @@ describe('airdrop draft', () => {
       reviewedAt: null,
       published: false,
       referral: null,
-      tasks: [{ id: 'a', title: 'Trade', url: null, repeat: 'weekly', kind: 'trading' }],
+      tasks: [{ id: 'a', title: 'Trade', url: null, repeat: 'weekly', kind: 'trading', trading: null }],
     });
+  });
+
+  it('writes the volume of a trading task with the plan that can make it, or why there is none', () => {
+    const saved = (goal: Partial<GoalDraft>, kind: 'trading' | 'social' = 'trading') =>
+      bodyOf({
+        ...EMPTY_DRAFT,
+        name: 'X',
+        tasks: [{ ...EMPTY_TASK, title: 'Trade', kind, trading: { ...EMPTY_GOAL, ...goal } }],
+      });
+    const goalOf = (...typed: Parameters<typeof saved>) => saved(...typed).body?.tasks[0]?.trading;
+    const arch = { volume: '$2,000', until: '2027-01-31', askedBy: 'us', campaign: 'arch' } as const;
+    const plan = {
+      volumeUsd: '2000',
+      everyDays: 7,
+      until: '2027-01-31',
+      askedBy: 'us',
+      campaign: 'arch',
+      noPlan: null,
+    };
+    expect(goalOf(arch)).toEqual(plan);
+    // A reason left from before does not stay beside a plan.
+    expect(goalOf({ ...arch, noPlan: 'Bots are banned.' })).toEqual(plan);
+    expect(goalOf({ volume: '1k', noPlan: ' Bots are banned. ' })).toMatchObject({
+      volumeUsd: '1000',
+      until: null,
+      askedBy: 'campaign',
+      campaign: null,
+      noPlan: 'Bots are banned.',
+    });
+    expect(goalOf({ volume: '' })).toBeNull();
+    expect(goalOf(arch, 'social')).toBeNull();
+    expect(saved({ volume: '1000' }).error).toBe('Trade: say why a plan cannot make its volume.');
+    expect(saved({ ...arch, volume: 'a lot' }).error).toMatch(/^Trade: write the volume/);
+    expect(saved({ ...arch, volume: '0' }).error).toMatch(/^Trade: write the volume/);
+    expect(saved({ ...arch, everyDays: '31' }).error).toMatch(/^Trade: from 1 to 30 days/);
   });
 
   it('writes our judgement: risks one per line, key facts with their source, drafts until published', () => {
@@ -165,8 +210,8 @@ describe('withProposal', () => {
         { label: 'app.example.com', url: 'https://app.example.com', kind: 'other' },
       ],
       tasks: [
-        { title: 'Trade weekly', url: '', repeat: 'once', kind: 'other' },
-        { title: 'Bridge funds', url: '', repeat: 'once', kind: 'other' },
+        { ...EMPTY_TASK, title: 'Trade weekly' },
+        { ...EMPTY_TASK, title: 'Bridge funds' },
       ],
     });
   });
@@ -180,7 +225,7 @@ describe('withProposal', () => {
       raised: '7000000',
       why: 'Kept.',
       links: [{ label: 'App', url: 'https://app.example.com', kind: 'app' as const }],
-      tasks: [{ id: 't1', title: 'trade weekly', url: '', repeat: 'weekly' as const, kind: 'trading' as const }],
+      tasks: [{ ...EMPTY_TASK, id: 't1', title: 'trade weekly', repeat: 'weekly' as const }],
     };
     const draft = withProposal(card, proposed);
     expect(draft).toMatchObject({

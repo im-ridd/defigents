@@ -175,7 +175,7 @@ export function cardRecord(body: AirdropCardBody): CardRecord {
       ? { url: body.referral.url, code: body.referral.code ?? null, benefit: body.referral.benefit ?? null }
       : null,
     published: body.published ?? null,
-    tasks: body.tasks.map((task) => ({ ...task, kind: task.kind ?? 'other' })),
+    tasks: body.tasks.map((task) => ({ ...task, kind: task.kind ?? 'other', trading: task.trading ?? null })),
   };
 }
 
@@ -283,6 +283,7 @@ export class AirdropService {
         url: t.url,
         repeat: t.repeat,
         kind: t.kind,
+        trading: t.trading,
         done: isTaskDone(t.repeat, doneAt(t.id), now),
       })),
       updates: read.updates.map((u) => ({ ...u, postedAt: u.postedAt.toISOString() })),

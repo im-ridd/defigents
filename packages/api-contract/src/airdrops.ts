@@ -299,12 +299,44 @@ export const airdropsResponse = z.object({
 });
 export type AirdropsResponse = z.infer<typeof airdropsResponse>;
 
+/** The campaigns a points plan can make the volume of (ADR 0047), as in `CAMPAIGN_VENUES` of the strategies. */
+export const planCampaign = z.enum(['pacifica', 'arch']);
+export type PlanCampaign = z.infer<typeof planCampaign>;
+
+/**
+ * The volume a trading task takes (Agents 6-2): how much, how often and until when, and either the campaign
+ * a points plan can make it for or why there is no plan.
+ */
+export const tradingGoal = z
+  .object({
+    /** USD at every round, a positive exact decimal. */
+    volumeUsd: z
+      .string()
+      .trim()
+      .regex(/^\d{1,12}(?:\.\d{1,2})?$/)
+      .refine((value) => Number(value) > 0, { message: 'More than zero' }),
+    /** Days between two rounds. */
+    everyDays: z.number().int().min(1).max(30),
+    /** The last day; null while the campaign has no announced end. */
+    until: z.iso.date().nullable(),
+    /** Whether the campaign asks for this volume, or it is a target of ours. */
+    askedBy: z.enum(['campaign', 'us']),
+    campaign: planCampaign.nullable(),
+    noPlan: shortText(200).nullable(),
+  })
+  .refine((goal) => (goal.campaign === null) !== (goal.noPlan === null), {
+    message: 'Either the campaign of a plan or why there is none',
+  });
+export type TradingGoal = z.infer<typeof tradingGoal>;
+
 export const airdropTaskView = z.object({
   id: uuid,
   title: z.string(),
   url: z.string().nullable(),
   repeat: taskRepeat,
   kind: taskKind,
+  /** The volume it takes; null when it is not about volume, or nobody wrote it. */
+  trading: tradingGoal.nullable(),
   /** Done by the workspace: ever for a one-off task, today or this week for a repeating one. */
   done: z.boolean(),
 });
@@ -442,14 +474,20 @@ export type AirdropPointsBody = z.input<typeof airdropPointsBody>;
 // Curation: the platform's own account only (ADR 0031); anyone else finds nothing.
 // ---------------------------------------------------------------------------------------------
 
-export const airdropTaskBody = z.object({
-  /** The id of one of the card's tasks to keep it (and what workspaces checked); none for a new one. */
-  id: uuid.optional(),
-  title: shortText(200),
-  url: httpsUrl.nullable(),
-  repeat: taskRepeat,
-  kind: taskKind.default('other'),
-});
+export const airdropTaskBody = z
+  .object({
+    /** The id of one of the card's tasks to keep it (and what workspaces checked); none for a new one. */
+    id: uuid.optional(),
+    title: shortText(200),
+    url: httpsUrl.nullable(),
+    repeat: taskRepeat,
+    kind: taskKind.default('other'),
+    trading: tradingGoal.nullable().default(null),
+  })
+  .refine((task) => task.trading === null || task.kind === 'trading', {
+    message: 'Only a trading task has a volume',
+    path: ['trading'],
+  });
 export type AirdropTaskBody = z.input<typeof airdropTaskBody>;
 
 export const airdropCardBody = z.object({

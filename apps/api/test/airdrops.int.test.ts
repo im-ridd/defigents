@@ -224,6 +224,35 @@ describe('airdrops (ADR 0037)', () => {
     expect(errorCode(await bob.put(`/api/operator/airdrops/${id}`, card('Pacifica')))).toBe('NOT_FOUND');
   });
 
+  it('keeps the volume a trading task takes, changes it and takes it away', async () => {
+    const trading = {
+      volumeUsd: '1000',
+      everyDays: 7,
+      until: null,
+      askedBy: 'campaign',
+      campaign: null,
+      noPlan: 'Bots are banned.',
+    } as const;
+    const trade = { title: 'Trade weekly', url: null, repeat: 'weekly', kind: 'trading' } as const;
+    const join = { title: 'Join Discord', url: null, repeat: 'once' } as const;
+    const made = await create(alice.client, card('Volumes', { tasks: [{ ...trade, trading }, join] }));
+    const goals = async () => (await read(bob, bobTenant, made)).taskList.map((task) => task.trading);
+    expect(await goals()).toEqual([trading, null]);
+
+    const taskId = (await read(bob, bobTenant, made)).taskList[0]?.id;
+    const save = (change: object | null) =>
+      alice.client.put(
+        `/api/operator/airdrops/${made}`,
+        card('Volumes', { tasks: [{ ...trade, id: taskId, ...change }] }),
+      );
+    const plan = { ...trading, until: '2027-01-31', askedBy: 'us', campaign: 'arch', noPlan: null };
+    expect((await save({ trading: plan })).status).toBe(200);
+    expect(await goals()).toEqual([plan]);
+    expect((await save({ trading: { ...plan, noPlan: 'Both' } })).status).toBe(400);
+    expect((await save(null)).status).toBe(200);
+    expect(await goals()).toEqual([null]);
+  });
+
   it('keeps a timeline of updates, newest first, curated by the platform account', async () => {
     const add = (client: TestClient, text: string, postedAt: string) =>
       client.post(`/api/operator/airdrops/${id}/updates`, { text, postedAt, sourceUrl: null });

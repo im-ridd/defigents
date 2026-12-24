@@ -9,13 +9,16 @@ import type {
   AirdropStatus,
   AirdropVenue,
   LinkKind,
+  PlanCampaign,
   TaskKind,
   TaskRepeat,
+  TradingGoal,
 } from '@defigents/api-contract';
 import { useState, type JSX, type ReactNode } from 'react';
 import { Alert, Button, Card, Field } from '@/components/ui.tsx';
-import type { CardDraft } from '@/lib/airdrop-draft.ts';
+import { EMPTY_TASK, type CardDraft, type GoalDraft } from '@/lib/airdrop-draft.ts';
 import {
+  CAMPAIGN_LABELS,
   CATEGORY_LABELS,
   COST_LABELS,
   LINK_KIND_LABELS,
@@ -105,6 +108,8 @@ const TASK_KINDS = entries<TaskKind>(TASK_KIND_LABELS);
 const LINK_KINDS = entries<LinkKind>(LINK_KIND_LABELS);
 const REQUIREMENTS = entries<AirdropRequirement>(REQUIREMENT_LABELS);
 const VENUES: Option<AirdropVenue | ''>[] = [{ value: '', label: 'None' }, ...entries(VENUE_LABELS)];
+const PLANS: Option<PlanCampaign | ''>[] = [{ value: '', label: 'No plan' }, ...entries(CAMPAIGN_LABELS)];
+const ASKED_BY = entries<TradingGoal['askedBy']>({ campaign: 'The campaign asks for it', us: 'Our own target' });
 const POINT_SOURCES: Option<AirdropPointSource | ''>[] = [
   { value: '', label: 'None' },
   ...entries(POINT_SOURCE_LABELS),
@@ -536,12 +541,48 @@ function Deadlines({ draft, set }: Section): JSX.Element {
   );
 }
 
+/** The volume of a trading task (Agents 6-2), under its row: left empty, the task is only to check. */
+function GoalFields({ goal, set }: Readonly<{ goal: GoalDraft; set: (goal: GoalDraft) => void }>): JSX.Element {
+  const typed = (field: 'volume' | 'everyDays' | 'until' | 'noPlan') => ({
+    value: goal[field],
+    onChange: (event: { target: { value: string } }) => {
+      set({ ...goal, [field]: event.target.value });
+    },
+  });
+  return (
+    <div className="grid gap-2 rounded-lg bg-zinc-950/40 p-2 sm:col-span-full sm:grid-cols-3">
+      <Field label="Volume (USD)" placeholder="None" inputMode="decimal" {...typed('volume')} />
+      <Field label="Every (days)" inputMode="numeric" {...typed('everyDays')} />
+      <Field label="Last day" type="date" {...typed('until')} />
+      <Select
+        label="Who asks for it"
+        value={goal.askedBy}
+        options={ASKED_BY}
+        onChange={(askedBy) => {
+          set({ ...goal, askedBy });
+        }}
+      />
+      <Select
+        label="Points plan"
+        value={goal.campaign}
+        options={PLANS}
+        onChange={(campaign) => {
+          set({ ...goal, campaign });
+        }}
+      />
+      {goal.campaign === '' ? (
+        <Field label="Why there is no plan" placeholder="its terms ban bots." maxLength={200} {...typed('noPlan')} />
+      ) : null}
+    </div>
+  );
+}
+
 function Tasks({ draft, set }: Section): JSX.Element {
   return (
     <Rows
       title="Tasks"
       rows={draft.tasks}
-      empty={{ title: '', url: '', repeat: 'once', kind: 'other' }}
+      empty={EMPTY_TASK}
       columns="sm:grid-cols-[2fr_2fr_1fr_1fr]"
       onChange={(tasks) => {
         set({ tasks });
@@ -579,6 +620,14 @@ function Tasks({ draft, set }: Section): JSX.Element {
               setRow({ ...row, kind });
             }}
           />
+          {row.kind === 'trading' ? (
+            <GoalFields
+              goal={row.trading}
+              set={(trading) => {
+                setRow({ ...row, trading });
+              }}
+            />
+          ) : null}
         </>
       )}
     />

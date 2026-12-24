@@ -191,6 +191,8 @@ export const airdropTasks = pgTable(
     repeat: text('repeat').notNull().default('once'),
     /** How it is done: on chain, on the project's site, on social media… (A8). */
     kind: text('kind').notNull().default('other'),
+    /** The volume a trading task takes, how often, until when, and whether a points plan can make it (Agents 6-2). */
+    trading: jsonb('trading'),
   },
   (t) => [
     index('airdrop_tasks_project').on(t.projectId, t.position),
@@ -200,6 +202,10 @@ export const airdropTasks = pgTable(
     check(
       'airdrop_tasks_kind',
       sql`${t.kind} IN ('onchain', 'account', 'social', 'quest', 'testnet', 'node', 'deposit', 'trading', 'referral', 'other')`,
+    ),
+    check(
+      'airdrop_tasks_trading',
+      sql`${t.trading} IS NULL OR (${t.kind} = 'trading' AND jsonb_typeof(${t.trading}) = 'object')`,
     ),
   ],
 );

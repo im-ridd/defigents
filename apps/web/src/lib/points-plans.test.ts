@@ -2,6 +2,7 @@ import type { OperatorPointsPlansResponse, PointsPlanSummary } from '@defigents/
 import { describe, expect, it } from 'vitest';
 import {
   costPerThousand,
+  goalDraft,
   pairCost,
   planBody,
   planDraft,
@@ -90,6 +91,29 @@ describe('the form of a points plan', () => {
     expect(proposed({ ...PLAN, status: 'stopped' }).campaigns).toEqual(['pacifica', 'arch']);
     // Nothing left to propose: the API says which one to stop first.
     expect(proposed(BOTH).campaigns).toEqual(['pacifica', 'arch']);
+  });
+
+  it('is filled in from the trading task of a card', () => {
+    const goal = {
+      volumeUsd: '3000',
+      everyDays: 14,
+      until: '2027-03-31',
+      askedBy: 'us',
+      campaign: 'arch',
+      noPlan: null,
+    } as const;
+    expect(goalDraft(OVERVIEW, goal, 'arch', NOW)).toEqual({
+      campaigns: ['arch'],
+      opposites: ['hyperliquid', 'lighter'],
+      volume: '3000',
+      everyDays: '14',
+      until: '2027-03-31',
+      maxCost: '15',
+    });
+    // No end announced, or one that passed: the usual one.
+    expect(goalDraft(OVERVIEW, { ...goal, until: null }, 'arch', NOW).until).toBe('2027-01-31');
+    expect(goalDraft(OVERVIEW, { ...goal, until: '2026-12-23' }, 'arch', NOW).until).toBe('2027-01-31');
+    expect(goalDraft(OVERVIEW, { ...goal, until: '2026-12-24' }, 'arch', NOW).until).toBe('2026-12-24');
   });
 
   it('says how many rounds it makes, the money they take and the least their fees come to', () => {

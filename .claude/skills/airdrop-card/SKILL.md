@@ -93,7 +93,9 @@ quello di `cardImport` ([card-import.ts](../../../apps/api/src/airdrops/card-imp
     "sourceUrl": "<primo post del canale>",
     "defillama": "<slug o null>", "coingecko": null,
     "contracts": [], "venue": null, "pointsSource": null,
-    "tasks": [{ "title": "...", "url": null, "repeat": "weekly", "kind": "trading" }]
+    "tasks": [{ "title": "...", "url": null, "repeat": "weekly", "kind": "trading",
+      "trading": { "volumeUsd": "1000", "everyDays": 7, "until": null, "askedBy": "campaign",
+                   "campaign": null, "noPlan": "its terms ban bots without written permission." } }]
   },
   "logo": { "mime": "image/webp", "data": "<base64>" },
   "updates": [{ "postedAt": "2026-10-12T00:00:00Z", "text": "Una riga di cronologia", "sourceUrl": "https://..." }]
@@ -110,6 +112,12 @@ Regole dei campi:
   solito è "check the week's points ... and note them in My farming", **tranne** quando i punti si leggono da soli
   (`pointsSource`). I titoli dei task esistenti non si cambiano
   senza motivo: il caricamento tiene ciò che i workspace hanno spuntato solo sui task con lo stesso titolo.
+- `tasks[].trading` (solo sui task `trading`, `null` altrove): il volume da fare in dollari, ogni quanti giorni (1–30) e l'ultimo
+  giorno (`null` se la campagna non ha una fine annunciata). `askedBy`: `campaign` se la soglia è nelle regole della campagna, `us`
+  se è un obiettivo nostro. Poi **uno solo** dei due: `campaign` (oggi `pacifica` o `arch`) quando un piano punti può fare quel
+  volume, e la pagina offre **Create plan**; oppure `noPlan`, il motivo in inglese per cui si fa a mano, che la pagina mostra dopo
+  "By hand:". Prima si leggono i termini del DEX: se vietano i bot niente piano, e si aggiunge la frase esatta con il link alla
+  [ricerca 11](../../../docs/research/11-regole-sui-bot-dei-perp-dex.md).
 - `links[].kind`: website, app, docs, x, discord, telegram, source, other. Prima quelli ufficiali, poi le fonti
   (documentazione citata e post del canale).
 - `keyFacts`: **circa 6**, quelli che servono a farmare (punti a settimana, cosa conta, quando si chiude la

@@ -15,6 +15,7 @@ import type {
   TaskKind,
   TaskRepeat,
   TrackingState,
+  TradingGoal,
 } from '@defigents/api-contract';
 import {
   databaseError,
@@ -102,6 +103,7 @@ export interface TaskRow {
   readonly url: string | null;
   readonly repeat: TaskRepeat;
   readonly kind: TaskKind;
+  readonly trading: TradingGoal | null;
 }
 
 export interface UpdateRow {
@@ -273,6 +275,7 @@ export interface CardRecord {
     url: string | null;
     repeat: TaskRepeat;
     kind: TaskKind;
+    trading: TradingGoal | null;
   }[];
 }
 
@@ -316,6 +319,7 @@ const taskColumns = {
   url: airdropTasks.url,
   repeat: airdropTasks.repeat,
   kind: airdropTasks.kind,
+  trading: airdropTasks.trading,
 };
 
 const trackingColumns = {
@@ -354,10 +358,13 @@ const asProject = (
   requirements: row.requirements as AirdropRequirement[],
   links: row.links as StoredLink[],
 });
-const asTask = (row: Omit<TaskRow, 'repeat' | 'kind'> & { repeat: string; kind: string }): TaskRow => ({
+const asTask = (
+  row: Omit<TaskRow, 'repeat' | 'kind' | 'trading'> & { repeat: string; kind: string; trading: unknown },
+): TaskRow => ({
   ...row,
   repeat: row.repeat as TaskRepeat,
   kind: row.kind as TaskKind,
+  trading: row.trading as TradingGoal | null,
 });
 const asTracking = (row: Omit<TrackingRow, 'state'> & { state: string }): TrackingRow => ({
   ...row,
