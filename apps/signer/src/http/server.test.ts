@@ -90,8 +90,15 @@ describe('signer HTTP API', () => {
 
     const again = await call('/wallets/import', { ...REF, secret: ABANDON });
     expect(errorCode(again.json)).toBe('KEY_EXISTS');
-    const joined = logs.join('\n');
-    for (const secret of [phrase, PASSPHRASE, ABANDON, ...words.slice(0, 3)]) expect(joined).not.toContain(secret);
+    // The whole log, line by line: looking for the words in it finds some by chance ("all" is in "/wallets").
+    const request = { event: 'request', method: 'POST', status: 200, ms: 0 };
+    expect(logs.map((line) => ({ ...(JSON.parse(line) as object), ms: 0 }))).toEqual([
+      { ...request, path: '/platform/initialize' },
+      { ...request, path: '/wallets/create' },
+      { ...request, path: '/wallets/confirm' },
+      { ...request, path: '/wallets/export' },
+      { ...request, path: '/wallets/import', status: 409, code: 'KEY_EXISTS' },
+    ]);
   });
 
   it('refuses malformed requests', async () => {

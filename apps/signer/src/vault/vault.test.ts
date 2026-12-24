@@ -104,7 +104,9 @@ describe('managed wallets', () => {
     expect(words).toHaveLength(24);
     expect(created.addresses.evm).toMatch(/^0x[0-9a-fA-F]{40}$/u);
     expect(created.addresses.solana).toMatch(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/u);
-    expect(JSON.stringify([...store.keys.values()])).not.toContain(words[0]);
+    // Its values, and the words too long to be there by chance: "all" is in "walletId", and in some sealed text.
+    const stored = [...store.keys.values()].flatMap((row) => Object.values({ ...row })).join(' ');
+    expect(words.filter((word) => word.length > 5 && stored.includes(word))).toEqual([]);
 
     const answers = created.confirmPositions.map((position) => ({ position, word: words[position - 1] ?? '' }));
     expect(await vault.confirmWallet(REF_1, answers)).toBe(true);
