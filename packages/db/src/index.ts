@@ -160,15 +160,18 @@ export {
 export { claimEngineLeases, releaseEngineLeases, type LeasedWallet } from './engine.ts';
 export { raiseSwapAlert } from './swaps.ts';
 export {
+  coinBasket,
   fundingTrial,
   fundingTrialCurves,
   fundingTrialLog,
   hourlyFunding,
   meanFunding,
+  openCoinBaskets,
   openFundingTrials,
   openPointsPlans,
   pointsPlan,
   postLimitProbe,
+  recentCoinBaskets,
   recentFundingTrials,
   recentPointsPlans,
   saveFundingStep,

@@ -52,6 +52,7 @@ const LOOKS: Readonly<Record<string, EventLook>> = {
   stopped: { label: 'Stopped', tone: 'neutral' },
   opened: { label: 'Opened', tone: 'good' },
   closed: { label: 'Closed', tone: 'neutral' },
+  reviewed: { label: 'Weekly ranking', tone: 'good' },
   transfer: { label: 'Moved margin', tone: 'warn' },
   skipped: { label: 'Left out', tone: 'neutral' },
   error: { label: 'Problem', tone: 'bad' },

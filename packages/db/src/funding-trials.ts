@@ -11,7 +11,8 @@ import {
 /**
  * The simulated funding bots (Agents 5, ADR 0045) and the funding they are judged on. Global tables:
  * read directly, written only through the functions of `defigents_strategist`. The points plans (ADR 0047)
- * are kept in the same tables and told apart by the kind their configuration names; a trial names none.
+ * and the baskets of coins (ADR 0048) are kept in the same tables and told apart by the kind their
+ * configuration names; a trial names none.
  */
 type Executor = Database | Transaction;
 
@@ -60,6 +61,7 @@ export function saveFundingStep(db: Executor, id: string, step: FundingTrialStep
 const kind = sql<string | null>`${fundingTrials.config}->>'kind'`;
 const isTrial = isNull(kind);
 const isPlan = eq(kind, 'points-plan');
+const isBasket = eq(kind, 'coin-basket');
 
 const openRows = (db: Executor, ofKind: SQL): Promise<FundingTrialRow[]> =>
   db
@@ -90,6 +92,12 @@ export const openPointsPlans = (db: Executor): Promise<FundingTrialRow[]> => ope
 export const recentPointsPlans = (db: Executor, limit: number): Promise<FundingTrialRow[]> =>
   recentRows(db, isPlan, limit);
 export const pointsPlan = (db: Executor, id: string): Promise<FundingTrialRow | undefined> => oneRow(db, isPlan, id);
+
+/** And for the baskets of coins. */
+export const openCoinBaskets = (db: Executor): Promise<FundingTrialRow[]> => openRows(db, isBasket);
+export const recentCoinBaskets = (db: Executor, limit: number): Promise<FundingTrialRow[]> =>
+  recentRows(db, isBasket, limit);
+export const coinBasket = (db: Executor, id: string): Promise<FundingTrialRow | undefined> => oneRow(db, isBasket, id);
 
 export interface FundingEquityRow {
   readonly trialId: string;

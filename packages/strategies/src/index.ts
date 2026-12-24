@@ -200,3 +200,46 @@ export {
   type PointsPlanState,
   type SavedPointsPlan,
 } from './funding/plan.ts';
+export {
+  BASKET_CAPITAL,
+  BASKET_RULES,
+  COIN_BASKET,
+  firstReviewOf,
+  isBasketCoin,
+  mondayOf,
+  parseCoinBasketConfig,
+  type CoinBasketConfig,
+} from './basket/config.ts';
+export {
+  byVolume,
+  candleDays,
+  profileOf,
+  rankCoins,
+  signalHours,
+  signalOf,
+  type BasketSide,
+  type CoinProfile,
+  type FundingSignal,
+  type RankedCoin,
+  type ScoredCoin,
+} from './basket/ranking.ts';
+export {
+  BasketAccount,
+  resultOfPosition,
+  valueOfPosition,
+  type BasketAccountState,
+  type BasketPosition,
+  type BasketResult,
+} from './basket/account.ts';
+export {
+  CoinBasket,
+  newCoinBasket,
+  stopPriceOf,
+  type BasketEvent,
+  type BasketEventKind,
+  type BasketQuotes,
+  type BasketRate,
+  type BasketReading,
+  type BasketTarget,
+  type CoinBasketState,
+} from './basket/basket.ts';

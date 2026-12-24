@@ -2,6 +2,7 @@ import { decimal } from '@defigents/core';
 import {
   hourlyFunding,
   meanFunding,
+  openCoinBaskets,
   openFundingTrials,
   openPointsPlans,
   postLimitProbe,
@@ -14,6 +15,7 @@ import {
 } from '@defigents/db';
 import {
   FUNDING_VENUES,
+  type CoinBasketState,
   type FundingAverage,
   type FundingTrialState,
   type FundingVenue,
@@ -21,6 +23,7 @@ import {
   type SavedPointsPlan,
   type PostedPair,
 } from '@defigents/strategies';
+import type { CoinBasketStore, OpenCoinBasket } from './jobs/coin-baskets.ts';
 import type { LimitProbeStore, WaitingProbe } from './jobs/limit-probes.ts';
 import type {
   FundingTrialStore,
@@ -78,6 +81,23 @@ export class PostgresFundingTrialStore implements FundingTrialStore {
       hour: r.hour.getTime(),
       rate: decimal(r.rate),
     }));
+  }
+
+  save(id: string, step: FundingTrialStep): Promise<boolean> {
+    return saveFundingStep(this.#db, id, step);
+  }
+}
+
+/** CoinBasketStore on Postgres: the tables of the funding trials. */
+export class PostgresCoinBasketStore implements CoinBasketStore {
+  readonly #db: Database;
+
+  constructor(db: Database) {
+    this.#db = db;
+  }
+
+  async openBaskets(): Promise<OpenCoinBasket[]> {
+    return (await openCoinBaskets(this.#db)).map((row) => openRow<CoinBasketState>(row));
   }
 
   save(id: string, step: FundingTrialStep): Promise<boolean> {

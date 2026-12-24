@@ -87,7 +87,7 @@ export type FundingCandidateView = z.infer<typeof fundingCandidate>;
 export const fundingTrialEvent = z.object({
   id: uuid,
   at: isoDate,
-  kind: z.enum(['started', 'stopped', 'opened', 'closed', 'transfer', 'skipped', 'error']),
+  kind: z.enum(['started', 'stopped', 'opened', 'closed', 'reviewed', 'transfer', 'skipped', 'error']),
   message: z.string(),
 });
 export type FundingTrialEvent = z.infer<typeof fundingTrialEvent>;

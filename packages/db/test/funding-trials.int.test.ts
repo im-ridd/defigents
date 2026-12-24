@@ -2,15 +2,18 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
 import {
+  coinBasket,
   fundingTrial,
   fundingTrialCurves,
   fundingTrialLog,
   hourlyFunding,
   meanFunding,
+  openCoinBaskets,
   openFundingTrials,
   openPointsPlans,
   pointsPlan,
   postLimitProbe,
+  recentCoinBaskets,
   recentFundingTrials,
   recentPointsPlans,
   saveFundingStep,
@@ -102,6 +105,32 @@ describe('funding trials (Agents 5)', () => {
     expect(await pointsPlan(db, plan)).toMatchObject({ status: 'stopped' });
     expect(ids(await openPointsPlans(db))).toEqual([]);
     await saveFundingStep(db, trial, step({ stopped: true }));
+  });
+
+  it('keeps the baskets of coins apart from both, and the reviews in their log', async () => {
+    const { db } = handle;
+    const [trial, plan, basket] = [randomUUID(), randomUUID(), randomUUID()];
+    const config = { kind: 'coin-basket', capital: '1000' };
+    await startFundingTrial(db, trial, CONFIG);
+    await startFundingTrial(db, plan, { kind: 'points-plan' });
+    expect(await startFundingTrial(db, basket, config)).toBe(true);
+    const own: string[] = [trial, plan, basket];
+    const ids = (rows: readonly { readonly id: string }[]): string[] =>
+      rows.map((r) => r.id).filter((id) => own.includes(id));
+    expect(ids(await openCoinBaskets(db))).toEqual([basket]);
+    expect(ids(await recentCoinBaskets(db, 50))).toEqual([basket]);
+    expect(ids(await openFundingTrials(db))).toEqual([trial]);
+    expect(ids(await openPointsPlans(db))).toEqual([plan]);
+    expect(await coinBasket(db, basket)).toMatchObject({ config, status: 'running', state: null });
+    expect(await coinBasket(db, plan)).toBeUndefined();
+
+    const reviewed = { kind: 'reviewed', message: 'Ranked 30 coins', details: { ranking: [{ coin: 'SOL' }] } };
+    expect(await saveFundingStep(db, basket, step({ events: [reviewed] }))).toBe(true);
+    expect((await fundingTrialLog(db, basket, 10)).map((e) => e.kind)).toEqual(
+      expect.arrayContaining(['started', 'reviewed']),
+    );
+    for (const id of own) await saveFundingStep(db, id, step({ stopped: true }));
+    expect(ids(await openCoinBaskets(db))).toEqual([]);
   });
 
   it('keeps ten open at most', async () => {

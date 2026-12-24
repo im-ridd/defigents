@@ -125,6 +125,9 @@ import {
   operatorPointsPlansResponse,
   pointsPlanResponse,
   pointsPlanSummary,
+  coinBasketResponse,
+  coinBasketSummary,
+  operatorCoinBasketsResponse,
   operatorStrategiesResponse,
   strategyCatalogResponse,
   operatorStrategy,
@@ -152,6 +155,10 @@ import {
   type PointsPlanResponse,
   type PointsPlanSummary,
   type StartPointsPlanBody,
+  type CoinBasketResponse,
+  type CoinBasketSummary,
+  type OperatorCoinBasketsResponse,
+  type StartCoinBasketBody,
   type OperatorBacktestsResponse,
   backupDownloadResponse,
   type OperatorBackupsResponse,
@@ -410,6 +417,15 @@ export const api = {
     request('POST', '/operator/points-plans', pointsPlanSummary, body),
   stopPointsPlan: (id: string): Promise<PointsPlanSummary> =>
     request('POST', `/operator/points-plans/${id}/stop`, pointsPlanSummary, {}),
+  /** The simulated baskets of coins (Agents 7): the same. */
+  coinBaskets: (): Promise<OperatorCoinBasketsResponse> =>
+    request('GET', '/operator/coin-baskets', operatorCoinBasketsResponse),
+  coinBasket: (id: string): Promise<CoinBasketResponse> =>
+    request('GET', `/operator/coin-baskets/${id}`, coinBasketResponse),
+  startCoinBasket: (body: StartCoinBasketBody): Promise<CoinBasketSummary> =>
+    request('POST', '/operator/coin-baskets', coinBasketSummary, body),
+  stopCoinBasket: (id: string): Promise<CoinBasketSummary> =>
+    request('POST', `/operator/coin-baskets/${id}/stop`, coinBasketSummary, {}),
   operatorStrategies: (): Promise<OperatorStrategiesResponse> =>
     request('GET', '/operator/strategies', operatorStrategiesResponse),
   /** Moves a version to its next stage; publishing needs a fresh passkey check (`withReauth`). */

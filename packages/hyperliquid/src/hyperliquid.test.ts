@@ -66,6 +66,17 @@ describePerpQuoteContract('HyperliquidPerps', {
   tapeFrom: 1_798_042_320_000,
 });
 
+it('quotes the coins counted by the thousand only for who asks for every market', async () => {
+  const fetch = replayFetch(read('hyperliquid-perps.json') as RecordedExchange[]);
+  const coinsOf = async (perps: HyperliquidPerps): Promise<string[]> => (await perps.quotes()).map((q) => q.coin);
+  const [single, every] = [
+    await coinsOf(new HyperliquidPerps({ api: api(fetch) })),
+    await coinsOf(new HyperliquidPerps({ api: api(fetch), everyMarket: true })),
+  ];
+  expect(single).not.toContain('kPEPE');
+  expect(every.filter((coin) => !single.includes(coin))).toEqual(['kPEPE', 'kSHIB']);
+});
+
 function rawFill(time: number, coin = 'BTC'): Record<string, unknown> {
   return {
     coin,

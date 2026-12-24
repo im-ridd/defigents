@@ -14,7 +14,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
-import { FundingTrialService, QueueFundingStepper, type FundingTrials } from './funding-trial-service.ts';
+import { BASKET_STEP, FundingTrialService, QueueFundingStepper, type FundingTrials } from './funding-trial-service.ts';
 
 const OPERATOR = 'operator-user';
 const NOW = new Date('2026-12-23T16:20:00Z');
@@ -191,5 +191,9 @@ describe('the funding trials of the operator', () => {
       {},
       { jobId: `funding-trial-stop-${ID}`, removeOnComplete: true, removeOnFail: true },
     ]);
+    // The baskets of coins have a job of their own.
+    await new QueueFundingStepper(queue, BASKET_STEP).step(ID, 'start');
+    expect(added[1]?.slice(0, 1)).toEqual(['step-coin-baskets']);
+    expect(added[1]?.[2]).toMatchObject({ jobId: `coin-basket-start-${ID}` });
   });
 });

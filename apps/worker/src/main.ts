@@ -52,9 +52,10 @@ import { refreshCampaigns, refreshProtocols, refreshYields } from './jobs/yields
 import { PostgresCandleStore } from './candle-store.ts';
 import { PostgresBacktestStore } from './backtest-store.ts';
 import { runStrategyBacktest } from './jobs/backtest.ts';
+import { CoinBasketRunner } from './jobs/coin-baskets.ts';
 import { FundingTrialRunner } from './jobs/funding-trials.ts';
 import { LimitProbeRunner } from './jobs/limit-probes.ts';
-import { PostgresFundingTrialStore, PostgresLimitProbeStore } from './funding-trial-store.ts';
+import { PostgresCoinBasketStore, PostgresFundingTrialStore, PostgresLimitProbeStore } from './funding-trial-store.ts';
 import { PostgresPriceHistoryStore } from './price-history-store.ts';
 import { createLookupProcessor } from './jobs/lookup-jobs.ts';
 import { createAgentsProcessor } from './jobs/transfer-jobs.ts';
@@ -102,6 +103,11 @@ const FUNDING_HISTORY_INTERVAL_MS = 3_600_000;
 const FUNDING_TRIALS_INTERVAL_MS = 3_600_000;
 /** How often limit orders are simulated on their pairs (Agents 5-2): a little more than the orders wait. */
 const LIMIT_PROBES_INTERVAL_MS = 30 * 60_000;
+/**
+ * When the simulated baskets of coins take a step (Agents 7): a few minutes past every hour, once the
+ * exchanges have published what they paid at the end of the last one.
+ */
+const COIN_BASKETS_SCHEDULE = '4 * * * *';
 /** How often the facts about DeFi protocols are read again (block 3e-2): they change slowly. */
 const PROTOCOLS_INTERVAL_MS = 24 * 3_600_000;
 
@@ -302,6 +308,11 @@ async function main(): Promise<void> {
     { name: HISTORY_JOB.probeLimitOrders, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
   await historyQueue.upsertJobScheduler(
+    HISTORY_JOB.stepCoinBaskets,
+    { pattern: COIN_BASKETS_SCHEDULE },
+    { name: HISTORY_JOB.stepCoinBaskets, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
+  await historyQueue.upsertJobScheduler(
     HISTORY_JOB.refreshCampaigns,
     { every: YIELDS_INTERVAL_MS },
     { name: HISTORY_JOB.refreshCampaigns, opts: { removeOnComplete: true, removeOnFail: 50 } },
@@ -342,6 +353,11 @@ async function main(): Promise<void> {
     clock: systemClock,
     newId: randomUUID,
   });
+  const coinBaskets = new CoinBasketRunner({
+    sources: services.coinBaskets,
+    store: new PostgresCoinBasketStore(database.db),
+    clock: systemClock,
+  });
   const backfill = {
     store: new PostgresPriceHistoryStore(database.db),
     providers: services.priceHistory,
@@ -368,6 +384,7 @@ async function main(): Promise<void> {
       },
       [HISTORY_JOB.stepFundingTrials]: () => fundingTrials.step(),
       [HISTORY_JOB.probeLimitOrders]: () => limitProbes.step(),
+      [HISTORY_JOB.stepCoinBaskets]: () => coinBaskets.step(),
       [HISTORY_JOB.refreshCampaigns]: () =>
         refreshCampaigns({
           providers: services.campaigns,

@@ -6,11 +6,13 @@ import { SectionShown } from '@/components/section-shown.ts';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, Fold, SectionTitle } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
+import { coinBasketHref, coinBasketOf } from '@/lib/coin-baskets.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { pointsPlanHref, pointsPlanOf } from '@/lib/points-plans.ts';
 import { fundingTrialHref, fundingTrialOf, ordersTrial, strategyTrial, type Trial } from '@/lib/trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
+import { StartBasket } from './start-basket.tsx';
 import { StartFunding } from './start-funding.tsx';
 import { StartPlan } from './start-plan.tsx';
 import { TrialList } from './trial-parts.tsx';
@@ -52,7 +54,7 @@ const running = (trials: readonly Trial[] | null): readonly Trial[] | null =>
 
 /**
  * The Lab tab of Agents: everything the platform's own account is trying out before any real money (ADR 0044,
- * 0045, 0047), in one list told in one way. Each trial opens its page, with its bots and its figures.
+ * 0045, 0047, 0048), in one list told in one way. Each trial opens its page, with its bots and its figures.
  */
 export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
   const router = useRouter();
@@ -62,7 +64,8 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
   const funding = useApiData(api.fundingTrials, cacheKey('funding-trials'));
   const orders = useApiData(api.fundingOrders, cacheKey('funding-orders'));
   const plans = useApiData(api.pointsPlans, cacheKey('points-plans'));
-  const [starting, setStarting] = useState<'trial' | 'plan' | null>(null);
+  const baskets = useApiData(api.coinBaskets, cacheKey('coin-baskets'));
+  const [starting, setStarting] = useState<'trial' | 'plan' | 'basket' | null>(null);
   const close = useCallback(() => {
     setStarting(null);
   }, []);
@@ -71,12 +74,14 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
   const reloadFunding = funding.reload;
   const reloadOrders = orders.reload;
   const reloadPlans = plans.reload;
+  const reloadBaskets = baskets.reload;
   const reload = useCallback(
-    () => Promise.all([reloadBots(), reloadStrategies(), reloadFunding(), reloadOrders(), reloadPlans()]),
-    [reloadBots, reloadStrategies, reloadFunding, reloadOrders, reloadPlans],
+    () =>
+      Promise.all([reloadBots(), reloadStrategies(), reloadFunding(), reloadOrders(), reloadPlans(), reloadBaskets()]),
+    [reloadBots, reloadStrategies, reloadFunding, reloadOrders, reloadPlans, reloadBaskets],
   );
   usePoll(reload, POLL_MS, useContext(SectionShown));
-  const failure = [bots, strategies, funding, orders, plans].find((d) => d.error !== undefined)?.error;
+  const failure = [bots, strategies, funding, orders, plans, baskets].find((d) => d.error !== undefined)?.error;
   const botList = bots.data?.bots;
   const strategyTrials =
     strategies.data === undefined || botList === undefined
@@ -90,7 +95,10 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
           ...(funding.data.trials.length > 0 ? [ordersTrial(orders.data)] : []),
         ];
   const planTrials = plans.data === undefined ? null : plans.data.plans.map(pointsPlanOf);
-  const finished = [strategyTrials, fundingTrials, planTrials].flatMap((t) => t ?? []).filter((t) => t.finished);
+  const basketTrials = baskets.data === undefined ? null : baskets.data.baskets.map(coinBasketOf);
+  const finished = [strategyTrials, fundingTrials, basketTrials, planTrials]
+    .flatMap((t) => t ?? [])
+    .filter((t) => t.finished);
   return (
     <div className="space-y-6">
       <p className="text-sm text-zinc-400">
@@ -114,6 +122,23 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
               setStarting('trial');
             }}
           />
+        }
+      />
+      <Group
+        title="Funding between coins"
+        hint="Long the coins with the lowest funding and short the ones with the highest, changed every Monday, simulated."
+        trials={running(basketTrials)}
+        action={
+          // The rules are fixed: a second one at the same time would hold the same coins.
+          running(basketTrials)?.length === 0 ? (
+            <StartButton
+              label="New trial"
+              disabled={false}
+              onClick={() => {
+                setStarting('basket');
+              }}
+            />
+          ) : null
         }
       />
       <Group
@@ -141,6 +166,16 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
             data={funding.data}
             onStarted={(id) => {
               router.push(fundingTrialHref(id));
+            }}
+          />
+        )}
+      </Sheet>
+      <Sheet open={starting === 'basket' && baskets.data !== undefined} title="New trial between coins" onClose={close}>
+        {baskets.data === undefined ? null : (
+          <StartBasket
+            data={baskets.data}
+            onStarted={(id) => {
+              router.push(coinBasketHref(id));
             }}
           />
         )}

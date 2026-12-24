@@ -113,6 +113,11 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   opposte su un altro DEX, e si ferma al costo massimo. Gira con le prove di funding (stesso passo ogni ora, stesse tabelle), senza
   cambiarle. Avvio e pagina nel **Lab** (gruppo *Airdrop points*), solo operatore. Niente fondi, chiavi o signer. 6-1b sviluppata lo
   stesso giorno: un piano solo per tutte le campagne, che a ogni giro sceglie da sé i DEX più convenienti.
+- **Funding fra monete (7, [piano](piani/fase-agents-7.md), [ADR 0048](adr/0048-funding-fra-monete.md)):** scelta dall'utente
+  il 2026-12-24, è l'unica delle 26 idee della [ricerca 10](research/10-nuove-strategie.md) che passa. 7-1 sviluppata lo stesso
+  giorno. In paper: ogni lunedì compra le monete con il funding più basso e vende allo scoperto quelle con il più alto, sui prezzi
+  e book veri di Hyperliquid. Ha un job suo ogni ora e usa le tabelle delle prove di funding, senza cambiarle. Avvio e pagina nel
+  **Lab** (gruppo *Funding between coins*), solo operatore. Niente fondi, chiavi o signer.
 
 - **Riordino dell'app** ([piano](piani/riordino-app.md), confermato e finito il 2026-12-23): i soldi veri stanno in Overview,
   Wallets e Bots, le prove nel Lab. Gli indirizzi di prelievo stanno in Wallets e i bot si vedono anche sulla pagina del loro
@@ -293,6 +298,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   Nansen hanno fatto peggio di trader presi a caso ([ricerca 03](research/03-smart-money.md)). Secondo giro verso il
   2027-01-02 (`npm run smart-money-forward` in `spikes/providers`). Restano la classifica da rivedere, il copy
   simulato e la prima lettura dei risultati dei segnali di mercato ([piano](piani/fase-smart-money-2.md)).
+- **Funding fra monete (Agents 7):** se la prova parte lunedì 28 dicembre 2026, le verifiche sono verso il 2027-03-29 (confronto con
+  lo script della ricerca) e il 2027-06-28 (tenerla o lasciar perdere). Prima, solo se scende oltre il 20%
+  ([piano](piani/fase-agents-7.md)).
 - Togliere l'override di `ws` quando viem dipende da ws 8.23 o più recente; togliere gli override di vite e
   @types/node quando le versioni nuove hanno 7 giorni.
 
@@ -364,6 +372,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    limite simulati) sviluppata; ora la verifica dopo circa quattro settimane di prova. **Agents 6**, piano punti per gli
    airdrop dei perp DEX ([piano](piani/fase-agents-6.md), confermato il 2026-12-24): 6-1 (piano in paper) in produzione, 6-1b
    (il piano sceglie da solo i DEX) sviluppata; poi 6-2 (schede degli airdrop) e la verifica insieme a quella di Agents 5.
+   **Agents 7**, funding fra monete ([piano](piani/fase-agents-7.md), scelto il 2026-12-24): 7-1 (prova in paper) sviluppata; la
+   avvia l'utente, poi le verifiche a 13 e 26 settimane.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;

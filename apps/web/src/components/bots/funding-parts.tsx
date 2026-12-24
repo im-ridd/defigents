@@ -59,14 +59,14 @@ export function OpenPairs({
   );
 }
 
-/** The simulated money hour by hour, once there are two hours of it. */
+/** The simulated money over time, once there are two hours of it. */
 export function CapitalChart({
   curve,
   equity,
 }: Readonly<{ curve: readonly { at: string; equity: string }[]; equity: string }>): JSX.Element | null {
   if (curve.length < 2) return null;
   return (
-    <Card title="Capital" description={`${formatUsd(equity)} now, hour by hour.`}>
+    <Card title="Capital" description={`${formatUsd(equity)} now.`}>
       <ValueChart points={curve.map((p) => ({ ts: p.at, value: p.equity }))} busy={false} />
     </Card>
   );
@@ -139,7 +139,7 @@ export function StopPaper({
       >
         <div className="space-y-4">
           <p className="text-sm text-zinc-300">
-            It stops for good. Its open pairs close at the prices of the venues’ order books, in simulation.
+            It stops for good. Its open positions close at the prices of the venues’ order books, in simulation.
           </p>
           {failure === null ? null : <Alert tone="error">{failure}</Alert>}
           <Button

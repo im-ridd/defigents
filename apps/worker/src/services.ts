@@ -281,6 +281,7 @@ import {
 } from '@defigents/tron';
 import { TELEGRAM_ANSWERED_STATUSES, TelegramBot } from '@defigents/adapters-alerts';
 import type { WorkerConfig } from './config.ts';
+import type { BasketSources } from './jobs/basket-market.ts';
 import type { FollowedEvmServices } from './jobs/followed-evm-jobs.ts';
 import type { LookupServices } from './jobs/lookup-jobs.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
@@ -425,6 +426,8 @@ export interface WorkerServices extends PortfolioServices {
   };
   /** The perp venues of the simulated funding bots (Agents 5-1, ADR 0045): public prices and books. */
   readonly perpQuotes: readonly PerpQuoteProvider[];
+  /** What the simulated baskets of coins read (Agents 7, ADR 0048): Hyperliquid, ranked by Binance's funding. */
+  readonly coinBaskets: BasketSources;
   /** Transaction history, in order of preference (ADR 0017). */
   readonly history: readonly HistoryProvider[];
   /** Past daily prices, in order of preference (block 4d). */
@@ -875,6 +878,7 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<
   market: MarketMetricsProvider;
   history: WorkerServices['marketHistory'];
   perps: PerpQuoteProvider;
+  basket: Omit<BasketSources, 'signal'>;
 } {
   const api = new HyperliquidApi({
     info: ctx.http('hyperliquid'),
@@ -900,6 +904,8 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<
   // Read only here (markets and marks for manual orders): the engine sends the orders.
   const venue = (network: 'mainnet' | 'testnet', reads: HyperliquidApi): HyperliquidVenue =>
     new HyperliquidVenue({ id: `hyperliquid-venue-${network}`, network, api: reads, exchange: exchange(network) });
+  const candles = new HyperliquidCandles({ id: 'hyperliquid-history', network: 'mainnet', api });
+  const funding = new HyperliquidFundingHistory({ id: 'hyperliquid-funding', api });
   return {
     perpAccounts: new HyperliquidAccounts({ id: 'hyperliquid', api, clock: ctx.clock }),
     traderLeaderboard: new HyperliquidLeaderboard({ id: 'hyperliquid-leaderboard', api }),
@@ -911,11 +917,9 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<
       new HyperliquidCandles({ id: 'hyperliquid-candles-mainnet', network: 'mainnet', api }),
       new HyperliquidCandles({ id: 'hyperliquid-candles-testnet', network: 'testnet', api: testnet }),
     ],
-    history: {
-      candles: [new HyperliquidCandles({ id: 'hyperliquid-history', network: 'mainnet', api })],
-      funding: [new HyperliquidFundingHistory({ id: 'hyperliquid-funding', api })],
-    },
+    history: { candles: [candles], funding: [funding] },
     perps: new HyperliquidPerps({ api }),
+    basket: { perps: new HyperliquidPerps({ api, everyMarket: true }), candles, paid: funding },
   };
 }
 
@@ -1367,9 +1371,11 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     market: hyperliquidMarket,
     history: hyperliquidHistory,
     perps: hyperliquidPerps,
+    basket: hyperliquidBasket,
     ...hyperliquid
   } = hyperliquidAdapters(ctx);
   const perps = perpVenues(ctx);
+  const binanceFunding = new BinanceFundingHistory({ http: ctx.http('binance-futures') });
   const transfers = transferProviders(ctx);
   const llamaYields = new DefiLlamaYields({
     http: ctx.http('defillama-yields', { timeoutMs: 60_000 }),
@@ -1387,9 +1393,10 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     // The venue's own history first; Binance's perps for the years before it (ADR 0044).
     marketHistory: {
       candles: [...hyperliquidHistory.candles, new BinancePerpCandles({ http: ctx.http('binance-futures') })],
-      funding: [...hyperliquidHistory.funding, new BinanceFundingHistory({ http: ctx.http('binance-futures') })],
+      funding: [...hyperliquidHistory.funding, binanceFunding],
     },
     perpQuotes: [hyperliquidPerps, perps.pacifica, perps.extended, perps.lighter, perps.aster, perps.arch],
+    coinBaskets: { ...hyperliquidBasket, signal: binanceFunding },
     smartTraderLists: smartTraderLists(ctx),
     airdrops: airdropServices(ctx),
     followedEvm: followedEvmServices(ctx),

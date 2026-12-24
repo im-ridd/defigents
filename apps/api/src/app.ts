@@ -6,11 +6,14 @@ import swagger from '@fastify/swagger';
 import {
   latestRunCurves,
   latestStrategyRuns,
+  coinBasket,
   fundingTrial,
   fundingTrialCurves,
   fundingTrialLog,
+  openCoinBaskets,
   openPointsPlans,
   pointsPlan,
+  recentCoinBaskets,
   recentFundingTrials,
   recentPointsPlans,
   recentStrategyRuns,
@@ -82,6 +85,7 @@ import { analyticsRoutes } from './routes/analytics-routes.ts';
 import type { BackgroundReads } from './operator/background.ts';
 import { BackupService, DiskBackupFolder } from './operator/backup-service.ts';
 import { BacktestService, type BacktestLauncher } from './operator/backtest-service.ts';
+import { CoinBasketService } from './operator/coin-basket-service.ts';
 import { FundingTrialService, type FundingStepper } from './operator/funding-trial-service.ts';
 import { PointsPlanService } from './operator/points-plan-service.ts';
 import { StrategyResultsRepository } from './operator/strategy-results.ts';
@@ -140,6 +144,8 @@ export interface AppDeps {
   backtestLauncher?: BacktestLauncher;
   /** Has the worker step the simulated funding bots now (Agents 5-1); absent without Valkey. */
   fundingStepper?: FundingStepper;
+  /** The same for the simulated baskets of coins (Agents 7). */
+  basketStepper?: FundingStepper;
   /** Asks the worker to read a newly followed address now (ADR 0032); absent = next round. */
   followKickoff?: () => Promise<void>;
   /** Asks the worker to read the pending airdrop posts now (A2); absent = next round. */
@@ -499,7 +505,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
     ...clock,
   });
-  // Trials and points plans share their tables: only which rows each one sees differs.
+  // Trials, points plans and baskets of coins share their tables: only which rows each one sees differs.
   const fundingRows = {
     curve: (id: string) => fundingTrialCurves(deps.db, [id]),
     log: (id: string, limit: number) => fundingTrialLog(deps.db, id, limit),
@@ -528,6 +534,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
     ...clock,
   });
+  const coinBaskets = new CoinBasketService({
+    baskets: {
+      ...fundingRows,
+      recent: (limit) => recentCoinBaskets(deps.db, limit),
+      open: () => openCoinBaskets(deps.db),
+      one: (id) => coinBasket(deps.db, id),
+    },
+    stepper: deps.basketStepper,
+    isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
+    ...clock,
+  });
   registerSessionResolution(app, auth);
 
   await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
@@ -536,16 +553,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(portfolioRoutes(portfolio, activity), { prefix: '/api' });
   await app.register(analyticsRoutes(analytics), { prefix: '/api' });
   await app.register(
-    operatorRoutes(
-      new OperatorRepository(deps.db),
-      deps.background,
-      process.env.APP_VERSION ?? 'dev',
+    operatorRoutes({
+      repository: new OperatorRepository(deps.db),
+      background: deps.background,
+      apiVersion: process.env.APP_VERSION ?? 'dev',
       backups,
       backtests,
       strategies,
       fundingTrials,
       pointsPlans,
-    ),
+      coinBaskets,
+    }),
     { prefix: '/api' },
   );
   await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });

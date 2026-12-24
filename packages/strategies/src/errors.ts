@@ -44,3 +44,8 @@ export class InvalidFundingTrialError extends DomainError {
 export class InvalidPointsPlanError extends DomainError {
   readonly code = 'INVALID_POINTS_PLAN';
 }
+
+/** A basket of coins cannot start as asked (ADR 0048). */
+export class InvalidCoinBasketError extends DomainError {
+  readonly code = 'INVALID_COIN_BASKET';
+}

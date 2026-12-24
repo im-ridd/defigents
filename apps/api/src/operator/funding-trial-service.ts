@@ -8,7 +8,7 @@ import type {
 } from '@defigents/api-contract';
 import { decimal, sumDecimals } from '@defigents/core';
 import type { FundingEquityRow, FundingEventRow, FundingTrialRow } from '@defigents/db';
-import { fundingStepJobId, HISTORY_JOB } from '@defigents/jobs';
+import { basketStepJobId, fundingStepJobId, HISTORY_JOB } from '@defigents/jobs';
 import {
   FUNDING_CAPITAL,
   FUNDING_VENUE_TERMS,
@@ -46,19 +46,27 @@ export interface FundingStepper {
   step(trialId: string, after: 'start' | 'stop'): Promise<void>;
 }
 
+/** The worker's job that steps a kind of simulated bots. */
+interface StepJob {
+  readonly name: string;
+  readonly idOf: (trialId: string, after: 'start' | 'stop') => string;
+}
+/** The one of the trials and of the points plans, and the one of the baskets of coins. */
+const FUNDING_STEP: StepJob = { name: HISTORY_JOB.stepFundingTrials, idOf: fundingStepJobId };
+export const BASKET_STEP: StepJob = { name: HISTORY_JOB.stepCoinBaskets, idOf: basketStepJobId };
+
 export class QueueFundingStepper implements FundingStepper {
   readonly #queue: JobQueue;
+  readonly #job: StepJob;
 
-  constructor(queue: JobQueue) {
+  constructor(queue: JobQueue, job = FUNDING_STEP) {
     this.#queue = queue;
+    this.#job = job;
   }
 
   async step(trialId: string, after: 'start' | 'stop'): Promise<void> {
-    await this.#queue.add(
-      HISTORY_JOB.stepFundingTrials,
-      {},
-      { jobId: fundingStepJobId(trialId, after), removeOnComplete: true, removeOnFail: true },
-    );
+    const { name, idOf } = this.#job;
+    await this.#queue.add(name, {}, { jobId: idOf(trialId, after), removeOnComplete: true, removeOnFail: true });
   }
 }
 

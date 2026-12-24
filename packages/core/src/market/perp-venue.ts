@@ -10,7 +10,10 @@ import type { MarketScope } from './model.ts';
 /** A perp open for trading now. */
 export interface PerpQuote {
   readonly venue: string;
-  /** The coin under Hyperliquid's name; only markets counted in single coins (`BTC`, never `kPEPE`). */
+  /**
+   * The coin under Hyperliquid's name; only markets counted in single coins (`BTC`, never `kPEPE`), as the
+   * venues count the others each in its own way, unless the reader was made for one venue alone.
+   */
   readonly coin: string;
   /** USD, the price positions are valued at. */
   readonly mark: DecimalString;

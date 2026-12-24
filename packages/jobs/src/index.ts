@@ -139,6 +139,8 @@ export const HISTORY_JOB = {
   runBacktest: 'run-backtest',
   /** A step of the simulated funding bots: every hour, and at once after a start or a stop (Agents 5-1). */
   stepFundingTrials: 'step-funding-trials',
+  /** A step of the simulated baskets of coins: every hour, and at once after a start or a stop (Agents 7). */
+  stepCoinBaskets: 'step-coin-baskets',
   /** Limit orders simulated on the pairs of the funding bots (Agents 5-2). */
   probeLimitOrders: 'probe-limit-orders',
 } as const;
@@ -146,6 +148,10 @@ export const HISTORY_JOB = {
 /** The step asked after a trial's start or stop: one each, so none is dropped behind a running one. */
 export function fundingStepJobId(trialId: string, after: 'start' | 'stop'): string {
   return `funding-trial-${after}-${trialId}`;
+}
+
+export function basketStepJobId(basketId: string, after: 'start' | 'stop'): string {
+  return `coin-basket-${after}-${basketId}`;
 }
 
 const isoTime = z.iso.datetime({ offset: true });

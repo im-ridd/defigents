@@ -7,16 +7,21 @@ import {
   backupDownloadBody,
   backupDownloadResponse,
   backupFileParams,
+  coinBasketParams,
+  coinBasketResponse,
+  coinBasketSummary,
   fundingTrialParams,
   fundingTrialResponse,
   fundingTrialSummary,
   operatorBacktestsResponse,
+  operatorCoinBasketsResponse,
   operatorFundingOrdersResponse,
   operatorFundingTrialsResponse,
   operatorPointsPlansResponse,
   pointsPlanParams,
   pointsPlanResponse,
   pointsPlanSummary,
+  startCoinBasketBody,
   startFundingTrialBody,
   startPointsPlanBody,
   operatorBackupsResponse,
@@ -31,6 +36,7 @@ import { NotFoundError } from '../errors.ts';
 import { requireSession } from '../http/session.ts';
 import type { BackgroundReads } from '../operator/background.ts';
 import type { BacktestService } from '../operator/backtest-service.ts';
+import type { CoinBasketService } from '../operator/coin-basket-service.ts';
 import type { FundingTrialService } from '../operator/funding-trial-service.ts';
 import type { BackupService } from '../operator/backup-service.ts';
 import type { OperatorRepository } from '../operator/operator-repository.ts';
@@ -39,17 +45,31 @@ import type { PointsPlanService } from '../operator/points-plan-service.ts';
 import { operatorSystem } from '../operator/operator-system.ts';
 import type { StrategyService } from '../operator/strategy-service.ts';
 
+export interface OperatorServices {
+  readonly repository: OperatorRepository;
+  /** Undefined without Valkey (development). */
+  readonly background: BackgroundReads | undefined;
+  readonly apiVersion: string;
+  readonly backups: BackupService;
+  readonly backtests: BacktestService;
+  readonly strategies: StrategyService;
+  readonly fundingTrials: FundingTrialService;
+  readonly pointsPlans: PointsPlanService;
+  readonly coinBaskets: CoinBasketService;
+}
+
 /** The operator page (ADR 0031): for the platform's own account; any other account finds nothing. */
-export function operatorRoutes(
-  repository: OperatorRepository,
-  background: BackgroundReads | undefined,
-  apiVersion: string,
-  backups: BackupService,
-  backtests: BacktestService,
-  strategies: StrategyService,
-  fundingTrials: FundingTrialService,
-  pointsPlans: PointsPlanService,
-): FastifyPluginCallbackZod {
+export function operatorRoutes({
+  repository,
+  background,
+  apiVersion,
+  backups,
+  backtests,
+  strategies,
+  fundingTrials,
+  pointsPlans,
+  coinBaskets,
+}: OperatorServices): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get(
       '/operator/scans',
@@ -166,6 +186,27 @@ export function operatorRoutes(
       '/operator/points-plans/:id/stop',
       { schema: { tags: ['operator'], params: pointsPlanParams, response: { 200: pointsPlanSummary } } },
       (request) => pointsPlans.stop(requireSession(request), request.params.id),
+    );
+    // The simulated baskets of coins (Agents 7): on their own job of the worker.
+    app.get(
+      '/operator/coin-baskets',
+      { schema: { tags: ['operator'], response: { 200: operatorCoinBasketsResponse } } },
+      (request) => coinBaskets.overview(requireSession(request)),
+    );
+    app.post(
+      '/operator/coin-baskets',
+      { schema: { tags: ['operator'], body: startCoinBasketBody, response: { 200: coinBasketSummary } } },
+      (request) => coinBaskets.start(requireSession(request), request.body),
+    );
+    app.get(
+      '/operator/coin-baskets/:id',
+      { schema: { tags: ['operator'], params: coinBasketParams, response: { 200: coinBasketResponse } } },
+      (request) => coinBaskets.basket(requireSession(request), request.params.id),
+    );
+    app.post(
+      '/operator/coin-baskets/:id/stop',
+      { schema: { tags: ['operator'], params: coinBasketParams, response: { 200: coinBasketSummary } } },
+      (request) => coinBaskets.stop(requireSession(request), request.params.id),
     );
     // The strategies' versions and their stages (Agents 4-8).
     app.get(
