@@ -1,6 +1,6 @@
 'use client';
 
-import type { BotDetailResponse, BotView } from '@defigents/api-contract';
+import type { BotDetailResponse, BotPositionView, BotView } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, type JSX } from 'react';
 import { OrdersList } from '@/components/agents/trade.tsx';
@@ -36,6 +36,11 @@ function mandateLine(bot: BotView): string | null {
   );
 }
 
+function stopHint({ stop, stopFollows }: BotPositionView): string {
+  if (stop === null) return 'Not known right now';
+  return stopFollows ? 'Follows the price, closes when touched' : 'Closes at once when touched';
+}
+
 function PositionTiles({ bot }: Readonly<{ bot: BotView }>): JSX.Element | null {
   const { position } = bot;
   if (position === null) return null;
@@ -48,11 +53,7 @@ function PositionTiles({ bot }: Readonly<{ bot: BotView }>): JSX.Element | null 
         hint={`${position.size} ${bot.params.market} · ${String(position.leverage)}x`}
       />
       <Stat label="Open result" value={<Result value={position.unrealized} />} hint="Before closing costs" />
-      <Stat
-        label="Stop"
-        value={position.stop === null ? '—' : formatPrice(position.stop)}
-        hint="Closes at once when touched"
-      />
+      <Stat label="Stop" value={position.stop === null ? '—' : formatPrice(position.stop)} hint={stopHint(position)} />
       <Stat
         label="Exit"
         value={exit === null ? 'On a signal' : formatPrice(exit)}

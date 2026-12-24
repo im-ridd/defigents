@@ -54,6 +54,7 @@ const LONG: BotView = {
     entryPrice: '99000',
     leverage: 3,
     stop: '96500',
+    stopFollows: false,
     unrealized: '10',
     openedAt: '2026-12-20T11:30:00.000Z',
   },

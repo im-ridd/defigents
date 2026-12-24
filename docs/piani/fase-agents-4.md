@@ -366,6 +366,8 @@
    - **stop:** un pannello al posto delle due conferme del browser, dove "Annulla" alla seconda fermava comunque il bot
      lasciando la posizione aperta. Si sceglie se chiudere o lasciare la posizione; "Keep it running" non fa niente;
    - la pagina di un bot live mostra anche i suoi ordini e lo stop più vicino della posizione.
+    Dal 2026-12-24 anche in paper lo stop mostrato è quello che scatta per primo (iniziale, trailing o a pareggio),
+    calcolato con la stessa funzione del motore (`protectiveStop`), e la pagina dice quando segue il prezzo.
    Il piano di partenza:
    - Catalogo delle strategie pubblicate: cosa fanno in parole, mercato, rischio, risultati (backtest di verifica,
      paper, live dell'operatore) con la curva del capitale.

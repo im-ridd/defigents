@@ -9,15 +9,7 @@ import {
   type StrategyCatalogResponse,
   type VenueCandleView,
 } from '@defigents/api-contract';
-import {
-  compareDecimals,
-  decimal,
-  HYPERLIQUID,
-  perpAssetId,
-  type BotAlert,
-  type BotStage,
-  type DecimalString,
-} from '@defigents/core';
+import { compareDecimals, decimal, HYPERLIQUID, perpAssetId, type BotAlert, type BotStage } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import {
   botLeverage,
@@ -33,7 +25,7 @@ import { z } from 'zod';
 import type { SessionContext } from '../auth/session.ts';
 import { BotStateError, ForbiddenError, NotFoundError } from '../errors.ts';
 import type { AgentsAccess } from './agents-access.ts';
-import { botView } from './bot-view.ts';
+import { botView, type ListedMarket } from './bot-view.ts';
 import {
   MAX_PAPER_BOTS,
   type BotChange,
@@ -69,8 +61,8 @@ const ORDERS_SHOWN = 50;
 /** The venue as a live bot needs it: the wallet ready to trade and the market now (Agents 4-7). */
 export interface BotVenue {
   botMarket(ctx: TenantContext, walletId: string, market: string): Promise<BotMarket>;
-  /** The price now of every market it lists. */
-  prices(): Promise<ReadonlyMap<string, DecimalString>>;
+  /** Every market it lists, with its price now. */
+  listed(): Promise<ReadonlyMap<string, ListedMarket>>;
   /** A market's latest candles, for a bot's chart. */
   chart(market: string, timeframe: Timeframe): Promise<VenueCandleView[]>;
 }
@@ -137,11 +129,16 @@ function botAlert(bot: BotView, stage: BotStage, reason: string | null, wallet =
 }
 
 /** A bot as the pages show it, with what became of its strategy's version. */
-function shown(row: BotRow, price: DecimalString | null, entries: readonly CatalogEntry[], operator: boolean): BotView {
+function shown(
+  row: BotRow,
+  market: ListedMarket | undefined,
+  entries: readonly CatalogEntry[],
+  operator: boolean,
+): BotView {
   const mode = row.mode === 'live' ? 'live' : 'paper';
   return botView(
     row,
-    price,
+    market,
     versionStanding(entries, { strategy: row.strategy, version: row.version, mode }, operator),
   );
 }
@@ -156,9 +153,9 @@ export class BotService {
   async overview(session: SessionContext, tenantId: string): Promise<BotsResponse> {
     await this.#deps.access.member(session, tenantId);
     const ctx: TenantContext = { tenantId, userId: session.userId };
-    const [rows, prices, wallets, platform, entries] = await Promise.all([
+    const [rows, markets, wallets, platform, entries] = await Promise.all([
       this.#deps.repository.list(ctx),
-      this.#prices(),
+      this.#markets(),
       this.#deps.repository.wallets(ctx),
       this.#platform(session, tenantId),
       this.#deps.catalog.entries(),
@@ -170,7 +167,7 @@ export class BotService {
         name: w.name,
         free: { paper: w.paper < MAX_PAPER_BOTS, live: w.live === 0 },
       })),
-      bots: rows.map((row) => shown(row, prices.get(row.market) ?? null, entries, platform)),
+      bots: rows.map((row) => shown(row, markets.get(row.market), entries, platform)),
       maxOrderNotional: MAX_ORDER_NOTIONAL,
     };
   }
@@ -233,9 +230,9 @@ export class BotService {
   async detail(session: SessionContext, tenantId: string, botId: string): Promise<BotDetailResponse> {
     await this.#deps.access.member(session, tenantId);
     const ctx: TenantContext = { tenantId, userId: session.userId };
-    const [row, prices, curve, trades, events, orders, entries, platform] = await Promise.all([
+    const [row, markets, curve, trades, events, orders, entries, platform] = await Promise.all([
       this.#row(ctx, botId),
-      this.#prices(),
+      this.#markets(),
       this.#deps.repository.curve(ctx, botId),
       this.#deps.repository.trades(ctx, botId, TRADES_SHOWN),
       this.#deps.repository.events(ctx, botId, EVENTS_SHOWN),
@@ -244,7 +241,7 @@ export class BotService {
       this.#platform(session, tenantId),
     ]);
     return {
-      bot: shown(row, prices.get(row.market) ?? null, entries, platform),
+      bot: shown(row, markets.get(row.market), entries, platform),
       curve: curve.map((p) => ({ at: p.at.toISOString(), equity: decimal(p.equity) })),
       trades: trades.map((t) => ({
         side: t.side === 'short' ? 'short' : 'long',
@@ -403,7 +400,7 @@ export class BotService {
       this.#deps.catalog.entries(),
       ctx.userId === undefined ? false : this.#platform({ userId: ctx.userId }, ctx.tenantId),
     ]);
-    return shown(row, null, entries, platform);
+    return shown(row, undefined, entries, platform);
   }
 
   /** Refuses a new bot the version's stage does not allow in this workspace and mode. */
@@ -421,8 +418,8 @@ export class BotService {
   }
 
   /** The bots are shown without prices when the venue does not answer. */
-  #prices(): Promise<ReadonlyMap<string, DecimalString>> {
-    return this.#deps.venue.prices().catch(() => new Map<string, DecimalString>());
+  #markets(): Promise<ReadonlyMap<string, ListedMarket>> {
+    return this.#deps.venue.listed().catch(() => new Map<string, ListedMarket>());
   }
 
   async #platform(session: Pick<SessionContext, 'userId'>, tenantId: string): Promise<boolean> {

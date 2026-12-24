@@ -55,6 +55,7 @@ import {
 } from '../errors.ts';
 import type { AgentsAccess } from './agents-access.ts';
 import type { AgentsRepository, ManagedWalletRow } from './agents-repository.ts';
+import type { ListedMarket } from './bot-view.ts';
 import type { Signer } from './signer-client.ts';
 import { historyFills, historyFunding, historyResponse, namedOrders } from './trade-history.ts';
 import { flattenView, tradeOrderView, type NewTradeOrder, type TradingRepository } from './trading-repository.ts';
@@ -236,10 +237,12 @@ export class TradingService {
     };
   }
 
-  /** The price now of every market the venue lists: the bots' pages follow them. */
-  async prices(): Promise<ReadonlyMap<string, DecimalString>> {
+  /** Every market the venue lists, with its price now: the bots' pages follow them. */
+  async listed(): Promise<ReadonlyMap<string, ListedMarket>> {
     const { markets } = await this.#readMarkets();
-    return new Map(markets.flatMap((m) => (m.mark === null ? [] : [[m.asset, decimal(m.mark)] as const])));
+    return new Map(
+      markets.map((m) => [m.asset, { instrument: instrumentOf(m), price: m.mark === null ? null : decimal(m.mark) }]),
+    );
   }
 
   /** The latest candles a bot decides on, for its chart. */

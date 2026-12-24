@@ -33,7 +33,10 @@ export const botPositionView = z.object({
   size: decimalString,
   entryPrice: decimalString,
   leverage: z.number().int().positive(),
+  /** The stop that closes it first now; null when it is not known. */
   stop: decimalString.nullable(),
+  /** That stop follows the best price (a trailing stop), instead of staying where it is. */
+  stopFollows: z.boolean(),
   /** What it would make at the price now, before the costs of closing; null without a price. */
   unrealized: decimalString.nullable(),
   openedAt: isoDate,

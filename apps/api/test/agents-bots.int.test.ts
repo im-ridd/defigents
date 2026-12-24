@@ -96,6 +96,8 @@ async function engineWrites(botId: string): Promise<void> {
               entryPrice: '100000',
               leverage: 3,
               stop: '97000',
+              trailing: { best: '101000', activation: null, distance: { unit: 'price', value: '3000' } },
+              breakeven: null,
               openedAt: hour(12).getTime(),
             },
           },
@@ -334,7 +336,8 @@ describe('bots in paper (Agents 4-6)', () => {
       equity: '1012.5',
       result: '12.5',
       trades: 1,
-      position: { side: 'long', size: '0.01', entryPrice: '100000', leverage: 3, stop: '97000', unrealized: '0' },
+      // The trailing stop, 3000 behind the best price, is closer than the first one at 97000.
+      position: { side: 'long', size: '0.01', entryPrice: '100000', leverage: 3, stop: '98000', stopFollows: true },
       timeframe: '4h',
       price: '100000',
       // The memory written above is not one the strategy can read: the bot shows without a plan.
@@ -581,6 +584,10 @@ describe('live bots (Agents 4-7)', () => {
       ...over,
     });
     const stopAt = (triggerPrice: string) => ({ kind: 'trigger', trigger: 'stop', triggerPrice, worstPrice: '1' });
+    const trailing = { kind: 'trailing', distance: { unit: 'price', value: '3000' }, activationPrice: null };
+    const trailingId = randomUUID();
+    const position = async () =>
+      ((await alice.client.get(`${bots()}/${bot.id}`)).body as BotDetailResponse).bot.position;
     await withTenant(t.database.db, { tenantId: tenant }, async (tx) => {
       await tx.insert(schema.tradePositions).values({
         tenantId: tenant,
@@ -601,12 +608,20 @@ describe('live bots (Agents 4-7)', () => {
       ]);
     });
     const detail = (await alice.client.get(`${bots()}/${bot.id}`)).body as BotDetailResponse;
-    expect(detail.bot.position).toMatchObject({ side: 'long', entryPrice: '99000', stop: '98000' });
+    expect(detail.bot.position).toMatchObject({ side: 'long', entryPrice: '99000', stop: '98000', stopFollows: false });
     expect(detail.orders.map((o) => [o.triggerPrice, o.status, o.origin])).toEqual([
       ['98500', 'cancelled', 'bot'],
       ['98000', 'open', 'bot'],
       ['97000', 'open', 'bot'],
     ]);
+    // The trailing exit's own stop is on the venue, closer than the others: it is the one that follows the price.
+    await withTenant(t.database.db, { tenantId: tenant }, async (tx) => {
+      await tx
+        .insert(schema.tradeOrders)
+        .values(order({ id: trailingId, orderType: trailing, execution: 'synthetic', createdAt: new Date() }));
+      await tx.insert(schema.tradeOrders).values(order({ orderType: stopAt('98200'), managedBy: trailingId }));
+    });
+    expect(await position()).toMatchObject({ stop: '98200', stopFollows: true });
     await withTenant(t.database.db, { tenantId: tenant }, async (tx) => {
       await tx.delete(schema.tradePositions).where(eq(schema.tradePositions.walletId, live.id));
       await tx.update(schema.tradeOrders).set({ status: 'cancelled' }).where(eq(schema.tradeOrders.walletId, live.id));

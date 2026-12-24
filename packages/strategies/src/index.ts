@@ -50,7 +50,7 @@ export {
   type PhaseMetrics,
   type TradeStats,
 } from './backtest/metrics.ts';
-export { liquidationPrice, type ExitReason } from './backtest/position.ts';
+export { liquidationPrice, protectiveStop, type ExitReason, type ProtectedPosition } from './backtest/position.ts';
 export {
   runBacktest,
   splitPeriod,

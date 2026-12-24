@@ -205,9 +205,12 @@ export function openPosition(instrument: Instrument, opened: OpenedAt): SimPosit
   };
 }
 
+/** What decides the stop of a position. */
+export type ProtectedPosition = Pick<SimPosition, 'side' | 'stop' | 'trailing' | 'breakeven'>;
+
 /** The stop that protects the position now: the tightest of the native, trailing and break-even ones. */
 export function protectiveStop(
-  position: SimPosition,
+  position: ProtectedPosition,
   instrument: Instrument,
 ): { readonly price: DecimalString; readonly reason: ExitReason } | null {
   const { side, trailing, breakeven } = position;

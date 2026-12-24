@@ -14,12 +14,15 @@ import {
   negateDecimal,
   subtractDecimals,
   type DecimalString,
+  type Instrument,
 } from '@defigents/core';
 import {
   catalogStrategy,
+  protectiveStop,
   strategyPlan,
   type CompiledStrategy,
   type PlannedEntry,
+  type ProtectedPosition,
   type StrategyState,
 } from '@defigents/strategies';
 import { z } from 'zod';
@@ -29,6 +32,25 @@ import type { VersionStanding } from './strategy-catalog.ts';
 
 /** Bots as the pages show them (Agents 4-6, 4-7): built from their rows and the memory the engine saved. */
 
+/** A market of the venue: its rules, and its price now (null when it has none). */
+export interface ListedMarket {
+  readonly instrument: Instrument;
+  readonly price: DecimalString | null;
+}
+
+const savedPrice = z.string().transform((text) => decimal(text));
+
+/** The exits that move a paper position's stop: only what decides where the stop is now. */
+const savedTrailing = z.object({
+  best: savedPrice.nullable(),
+  activation: savedPrice.nullable(),
+  distance: z.discriminatedUnion('unit', [
+    z.object({ unit: z.literal('bps'), value: z.number() }),
+    z.object({ unit: z.literal('price'), value: savedPrice }),
+  ]),
+});
+const savedBreakeven = z.object({ afterGainBps: z.number(), offsetBps: z.number(), stop: savedPrice.nullable() });
+
 /** The position in the paper books the engine saved (its own JSON, read for what is shown). */
 const savedPosition = z.object({
   book: z.object({
@@ -36,10 +58,12 @@ const savedPosition = z.object({
       position: z
         .object({
           side: z.enum(['long', 'short']),
-          size: z.string(),
-          entryPrice: z.string(),
+          size: savedPrice,
+          entryPrice: savedPrice,
           leverage: z.number().int().positive(),
-          stop: z.string().nullable(),
+          stop: savedPrice.nullable(),
+          trailing: savedTrailing.nullable(),
+          breakeven: savedBreakeven.nullable(),
           openedAt: z.number(),
         })
         .nullable(),
@@ -51,30 +75,46 @@ const savedPosition = z.object({
 const savedOpenSeen = z.object({ openSeen: z.number().nullable() });
 
 type OpenPosition = Omit<BotPositionView, 'unrealized'>;
+type CurrentStop = Pick<BotPositionView, 'stop' | 'stopFollows'>;
 
-function paperPosition(state: unknown): OpenPosition | null {
+const UNKNOWN_STOP: CurrentStop = { stop: null, stopFollows: false };
+
+/**
+ * The stop a paper position meets first, worked out as the engine does (`protectiveStop`). Its price
+ * depends on the market's rules: without them it is not known, and the first stop alone would mislead.
+ */
+function paperStop(position: ProtectedPosition, instrument: Instrument | undefined): CurrentStop {
+  const now = instrument === undefined ? null : protectiveStop(position, instrument);
+  return now === null ? UNKNOWN_STOP : { stop: now.price, stopFollows: now.reason === 'trailing' };
+}
+
+function paperPosition(state: unknown, instrument: Instrument | undefined): OpenPosition | null {
   const parsed = savedPosition.safeParse(state);
   const position = parsed.success ? parsed.data.book.ledger.position : null;
   if (position === null) return null;
   return {
     side: position.side,
-    size: decimal(position.size),
-    entryPrice: decimal(position.entryPrice),
+    size: position.size,
+    entryPrice: position.entryPrice,
     leverage: position.leverage,
-    stop: position.stop === null ? null : decimal(position.stop),
+    ...paperStop(position, instrument),
     openedAt: new Date(position.openedAt).toISOString(),
   };
 }
 
-/** The stop a live position meets first: the highest under a long, the lowest over a short. */
-function nearestStop({ exits }: BotRow, long: boolean): DecimalString | null {
-  return exits.reduce<DecimalString | null>((nearest, row) => {
-    const { type, triggerPrice } = tradeOrderView(row);
+/**
+ * The stop a live position meets first: the highest under a long, the lowest over a short. It follows
+ * the price when a trailing exit placed it.
+ */
+function nearestStop({ exits }: BotRow, long: boolean): CurrentStop {
+  const orders = exits.map(tradeOrderView);
+  const trailing = new Set(orders.filter((o) => o.type === 'trailing').map((o) => o.id));
+  return orders.reduce<CurrentStop>((nearest, { type, triggerPrice, managedBy }) => {
     if (type !== 'stop' || triggerPrice === null) return nearest;
     const price = decimal(triggerPrice);
-    if (nearest === null) return price;
-    return compareDecimals(price, nearest) > 0 === long ? price : nearest;
-  }, null);
+    const closer = nearest.stop === null || compareDecimals(price, decimal(nearest.stop)) > 0 === long;
+    return closer ? { stop: price, stopFollows: managedBy !== null && trailing.has(managedBy) } : nearest;
+  }, UNKNOWN_STOP);
 }
 
 /** A live bot's position: the venue's, on its market. */
@@ -91,7 +131,7 @@ function livePosition(row: BotRow): OpenPosition | null {
     size: long ? size : negateDecimal(size),
     entryPrice: decimal(entryPrice),
     leverage: held.leverage ?? row.mandate?.maxLeverage ?? 1,
-    stop: nearestStop(row, long),
+    ...nearestStop(row, long),
     openedAt: openedAt.toISOString(),
   };
 }
@@ -168,8 +208,9 @@ function todayResult(row: BotRow, equity: DecimalString | null, budget: string):
   return equity === null ? null : subtractDecimals(equity, decimal(row.dayStart ?? budget));
 }
 
-/** A bot as the page shows it; `price` is its market's now, null when it is not known. */
-export function botView(row: BotRow, price: DecimalString | null, standing: VersionStanding): BotView {
+/** A bot as the page shows it; `market` is undefined when the venue does not answer or no longer lists it. */
+export function botView(row: BotRow, market: ListedMarket | undefined, standing: VersionStanding): BotView {
+  const price = market?.price ?? null;
   const params = botParamsView.parse(row.params);
   const live = row.mode === 'live';
   const strategy = strategyOf(row);
@@ -191,7 +232,7 @@ export function botView(row: BotRow, price: DecimalString | null, standing: Vers
     equity,
     result: equity === null ? null : subtractDecimals(equity, decimal(params.budget)),
     today: todayResult(row, equity, params.budget),
-    position: withResult(live ? livePosition(row) : paperPosition(row.state), price),
+    position: withResult(live ? livePosition(row) : paperPosition(row.state, market?.instrument), price),
     timeframe: strategy?.definition.timeframe ?? '',
     price,
     plan: planView(row, strategy, price, params.sides),
