@@ -1,0 +1,7 @@
+{
+  "name": "@defigents/spike-strategies",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway spike (research 10): 26 published trading ideas, tested on public data after costs.",
+  "engines": { "node": ">=24" }
+}

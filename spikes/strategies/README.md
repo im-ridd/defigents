@@ -1,0 +1,68 @@
+# Spike: nuove strategie per Agents (ricerca 10)
+
+Prototipo usa e getta, solo dati pubblici e nessuna chiave. Risultati in
+[docs/research/10-nuove-strategie.md](../../docs/research/10-nuove-strategie.md): 26 idee in due giri, A–E e F–Z. I dati
+scaricati e i risultati stanno in `output/` (fuori da git, circa 500 MB); ogni script che scarica riprende da dove era
+rimasto. I comandi si lanciano da questa cartella.
+
+## Dati
+1. `node src/fetch-majors.ts`: BTC, ETH e SOL a 5 minuti dal 2020, funding e prezzi spot dal 2017.
+2. `node src/fetch-daily.ts`: candele giornaliere e funding di tutti i perp USDT di Binance, compresi quelli tolti dal
+   listino (circa 15 minuti). `node src/check-panel.ts` cerca buchi e cambi di valore.
+3. `node src/fetch-hyperliquid.ts`: candele di tutti i perp di Hyperliquid, compresi i 58 tolti dal listino, e il loro
+   funding: fino al 2026-04-03 dal file di statistiche di Hyperliquid, dopo dall'API (circa mezz'ora, per i suoi limiti).
+4. `node src/fetch-minutes.ts BTC` (anche ETH e SOL): candele da un minuto nei soli giorni laterali, per la griglia.
+5. `node src/fetch-hourly.ts`: candele orarie delle 291 monete state fra le più scambiate all'inizio di un mese.
+6. `node src/fetch-context.ts small`, `interest`, `unlocks`: MVRV, stablecoin, flussi degli ETF e volatilità; open interest a
+   5 minuti di BTC, ETH e SOL; calendari degli sblocchi di oggi.
+7. `python -I src/archived_unlocks.py <cartella>`: i calendari degli sblocchi com'erano pubblici a quel tempo, dalle copie di
+   Internet Archive (una alla volta e con pause: rifiuta chi va veloce).
+8. `node src/fetch-options.ts`: le opzioni su BTC scambiate su Deribit, che ha solo gli ultimi due anni.
+
+## Controlli dei simulatori
+- `node src/validate.ts BTC` (o ETH): la strategia Trend following riscritta sul conto di questo spike (`book.ts`) contro il
+  motore di `packages/strategies`.
+- `python -I src/check_carry.py output`: la candidata A riscritta da zero in un altro linguaggio.
+- `node src/check-grid.ts`: la griglia su due percorsi fatti a mano e su un prezzo casuale, dove non deve guadagnare.
+- `node src/check-market.ts`: il conto su un mercato solo (`market.ts`) su dieci percorsi fatti a mano.
+- `python -I src/check_ladder.py BTC` (anche ETH e SOL): il DCA riscritto da zero in Python.
+- `node src/check-lab.ts`: le regole vere della prova nel Lab (`packages/strategies/src/basket`, ADR 0048) contro il
+  simulatore di A, lunedì per lunedì e giorno per giorno.
+
+Per la verifica di Agents 7 (13 settimane) servono i dati nuovi: spostare la data di fine in `panel.ts`, `fetch-daily.ts` e
+`fetch-hyperliquid.ts`, togliere da `output/` le cartelle `daily/` e `hyperliquid/daily/` e `funding-december.json`, poi
+riscaricare e rilanciare `check-lab.ts` e `run-paper.ts hyperliquid`.
+
+## Primo giro
+- `node src/existing.ts <strategia> <coin>`: le strategie già nel Lab con il motore vero, un anno alla volta.
+- A, funding fra monete:
+  - `node src/run-carry.ts main` e `neighbours`: la versione principale e le vicine, sui dati di Binance;
+  - `node src/run-carry-risk.ts stops`, `small`, `placebo`: stop per moneta, capitali piccoli, classifiche a caso;
+  - `node src/run-hyperliquid.ts carry` e `weekdays`: prezzi, volumi e funding di Hyperliquid;
+  - `node src/run-paper.ts binance` e `hyperliquid`: la versione proposta per il paper;
+  - `node src/run-carry-checks.ts ties`, `market`, `weights`, `ranking`, `venues`, `phases`: le domande più piccole.
+- B, trend su un paniere: `node src/run-trend.ts main`, `neighbours`, `single`.
+- C, rimbalzo sugli indici: `node src/run-ibs.ts`.
+- D, short delle nuove quotazioni: `node src/run-listings.ts`; `node src/run-hyperliquid.ts listings`.
+- E, griglia: `node src/run-grid.ts main`, `neighbours`, `minutes`.
+
+## Secondo giro
+Ogni prova passa da `idea.ts`, che controlla le sette condizioni e salva `output/second-<lettera>.json`.
+- `node src/run-adaptive.ts` (F); `node src/run-cross.ts G` (anche K e Z); `node src/run-hedged.ts H` (anche I, Q e X).
+- `node src/run-pairs.ts scores`, poi `main`, `twice`, `leverage`, `fifty`, `fixed` e `without`, poi `judge` (J). I pezzi
+  restano in `output/pairs/`: per rifarli vanno tolti.
+- `node src/run-single.ts L` (anche M, N e O); dopo L, `node src/run-residual.ts` aggiunge la sua quarta vicina.
+- `node src/run-options.ts P` (anche V); `node src/run-context.ts R` (anche S, T, U e W: S vuole circa 600 MB di memoria).
+- `node src/run-learning.ts BTC` (anche ETH e SOL, qualche minuto l'una), poi `judge` (Y).
+
+Controlli decisi dopo i risultati:
+- `node src/run-second-checks.ts`: W e la media del prezzo, P e la stessa esposizione tenuta ferma, ogni idea con gli otto bot.
+- `node src/run-ladder-coins.ts`: P sulle dieci monete più scambiate di ogni gennaio.
+- `node src/run-second-robust.ts momentum`, `together`: G sui prezzi di Hyperliquid; tutte le idee insieme.
+- `node src/run-unlock-checks.ts known`, `control`, `stop`, `seven`, `hyperliquid`: X con i calendari di allora, contro monete
+  della stessa età, con uno stop, su Hyperliquid.
+- `node src/check-options.ts`: V ai prezzi veri delle opzioni e dal 2021.
+
+## Confronti (dopo le prove)
+- `node src/combine.ts paper-binance paper-hyperliquid`: ogni candidata con le strategie che ci sono già.
+- `node src/tables.ts` e `node src/second-tables.ts`: le tabelle del documento, per anno e per fase di mercato.
