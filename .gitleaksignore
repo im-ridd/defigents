@@ -145,3 +145,7 @@ cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/
 94c1cb709d7a25f24a3f711b08440c93f703004e:packages/adapters-portfolio/fixtures/meteora.json:generic-api-key:24
 94c1cb709d7a25f24a3f711b08440c93f703004e:packages/adapters-portfolio/fixtures/meteora.json:generic-api-key:32
 94c1cb709d7a25f24a3f711b08440c93f703004e:packages/adapters-portfolio/fixtures/meteora.json:generic-api-key:33
+
+# Tether's public contract on Kaia in the CoinGecko fixture, flagged by the 'klay-token' network name
+# (checked 2026-12-24: it is in CoinGecko's public list of contracts). Not a secret.
+835c2292ed18433c58d2c37684c887384c0b6e5c:packages/adapters-prices/fixtures/coingecko.json:generic-api-key:278
