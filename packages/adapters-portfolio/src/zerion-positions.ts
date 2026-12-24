@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   amount,
   assetId,
@@ -11,19 +12,28 @@ import {
   type PositionRole,
   type BalanceRequest,
 } from '@defigents/core';
-import { evmChainByEvmId, findEvmChain, isNativeAlias, type EvmChain } from '@defigents/evm';
-import { failureReason, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
+import { findEvmChain, isNativeAlias, type EvmChain } from '@defigents/evm';
+import {
+  failureReason,
+  MemoryReadingStore,
+  ProviderError,
+  systemClock,
+  type Clock,
+  type ReadingStore,
+} from '@defigents/providers';
 import { z } from 'zod';
 import { toBigInt } from './util.ts';
-import { ZERION_BASE_URL } from './zerion.ts';
+import { ZerionApi, type ZerionOptions } from './zerion-api.ts';
 
-/** Positions change slowly and the free tier allows ~300 calls a day: one reading per wallet this often. */
+/**
+ * One reading per wallet this often. Zerion counts these calls apart from the others: a quarter of
+ * the plan (developers.zerion.io/rate-limits), so 75 a day on the demo plan, enough for 18 wallets.
+ */
 const REFRESH_MS = 6 * 3_600_000;
-const MAX_PAGES = 5;
-
-const ChainsSchema = z.object({
-  data: z.array(z.object({ id: z.string(), attributes: z.object({ external_id: z.string().nullish() }) })),
-});
+/** Once Zerion refuses, no wallet asks for this long: the allowance used up is the account's. */
+const REFUSED_MS = 3_600_000;
+/** Deposits, loans and rewards in protocols, spam left out. */
+const IN_PROTOCOLS = { 'filter[positions]': 'only_complex', 'filter[trash]': 'only_non_trash' };
 
 const ComplexSchema = z.object({
   attributes: z.object({
@@ -39,10 +49,7 @@ const ComplexSchema = z.object({
   relationships: z.object({ chain: z.object({ data: z.object({ id: z.string() }) }) }),
 });
 type Complex = z.infer<typeof ComplexSchema>;
-const PageSchema = z.object({
-  data: z.array(ComplexSchema),
-  links: z.object({ next: z.string().nullish() }).nullish(),
-});
+const ReadingSchema = z.array(ComplexSchema);
 
 /** Zerion's position types as roles: what the wallet put in, owes, or can claim. */
 const ROLE: Readonly<Record<string, PositionRole>> = {
@@ -66,27 +73,28 @@ const slug = (text: string): string =>
     .replaceAll(/[^a-z0-9]+/g, '-')
     .replaceAll(/^-|-$/g, '');
 
-export interface ZerionPositionsOptions {
-  readonly apiKey: string;
-  readonly http: HttpClient;
-  readonly clock?: Clock | undefined;
-}
+/** Where a wallet's reading is kept: by a digest, so that the store holds no list of addresses. */
+const readingKey = (address: string): string =>
+  `zerion:positions:${createHash('sha256').update(address).digest('hex')}`;
 
 /**
  * DeFi positions of an EVM wallet from Zerion (Fase 3, block 3c): deposits, loans, staking,
  * liquidity and rewards to claim, grouped per protocol position, with exact quantities. One call
- * for every chain, at most every 6 hours per wallet (in-memory, per process).
+ * for every chain, at most every 6 hours per wallet, also across restarts: the reading is kept.
  */
 export class ZerionPositions implements PositionProvider {
   readonly id = 'zerion-positions';
-  readonly #options: ZerionPositionsOptions;
+  readonly #service: string;
   readonly #clock: Clock;
-  readonly #cache = new Map<string, { at: number; positions: Position[] }>();
-  #chains: Promise<Map<string, EvmChain>> | undefined;
+  readonly #readings: ReadingStore;
+  readonly #api: ZerionApi;
+  #refusedUntil = 0;
 
-  constructor(options: ZerionPositionsOptions) {
-    this.#options = options;
+  constructor(options: ZerionOptions) {
+    this.#service = options.http.service;
     this.#clock = options.clock ?? systemClock;
+    this.#readings = options.readings ?? new MemoryReadingStore(this.#clock);
+    this.#api = new ZerionApi({ ...options, readings: this.#readings });
   }
 
   supportsChain(chain: ChainId): boolean {
@@ -112,58 +120,27 @@ export class ZerionPositions implements PositionProvider {
   }
 
   async #read(address: string): Promise<Position[]> {
-    const now = this.#clock.now();
-    const cached = this.#cache.get(address);
-    if (cached && now - cached.at < REFRESH_MS) return cached.positions;
-    const chains = await this.#chainMap();
-    const positions = group(await this.#complex(address), chains);
-    this.#cache.set(address, { at: now, positions });
-    return positions;
+    const chains = await this.#api.chains();
+    const key = readingKey(address);
+    const kept = ReadingSchema.safeParse(await this.#readings.get(key));
+    if (kept.success) return group(kept.data, chains);
+    const rows = await this.#ask(address);
+    await this.#readings.keep(key, rows, REFRESH_MS);
+    return group(rows, chains);
   }
 
-  #headers(): Record<string, string> {
-    const credentials = Buffer.from(this.#options.apiKey + ':').toString('base64');
-    return { authorization: `Basic ${credentials}` };
-  }
-
-  #chainMap(): Promise<Map<string, EvmChain>> {
-    this.#chains ??= this.#loadChains().catch((error: unknown) => {
-      this.#chains = undefined;
+  async #ask(address: string): Promise<Complex[]> {
+    if (this.#clock.now() < this.#refusedUntil) {
+      throw new ProviderError(this.#service, 'rate-limited', 'positions refused, not asked again yet');
+    }
+    try {
+      return await this.#api.rows(address, IN_PROTOCOLS, ComplexSchema);
+    } catch (error) {
+      if (error instanceof ProviderError && error.kind === 'rate-limited') {
+        this.#refusedUntil = this.#clock.now() + REFUSED_MS;
+      }
       throw error;
-    });
-    return this.#chains;
-  }
-
-  async #loadChains(): Promise<Map<string, EvmChain>> {
-    const parsed = ChainsSchema.safeParse(
-      await this.#options.http.json({ url: `${ZERION_BASE_URL}/chains/`, headers: this.#headers() }),
-    );
-    if (!parsed.success) throw new ProviderError(this.#options.http.service, 'invalid-response', 'chain list');
-    const map = new Map<string, EvmChain>();
-    for (const item of parsed.data.data) {
-      const evmId = item.attributes.external_id ? Number.parseInt(item.attributes.external_id, 16) : Number.NaN;
-      const chain = Number.isSafeInteger(evmId) ? evmChainByEvmId(evmId) : undefined;
-      if (chain) map.set(item.id, chain);
     }
-    return map;
-  }
-
-  async #complex(address: string): Promise<Complex[]> {
-    const query = new URLSearchParams({
-      'filter[positions]': 'only_complex',
-      'filter[trash]': 'only_non_trash',
-      currency: 'usd',
-    });
-    let url: string | undefined = `${ZERION_BASE_URL}/wallets/${address}/positions/?${query.toString()}`;
-    const pages: Complex[][] = [];
-    while (url !== undefined) {
-      if (pages.length >= MAX_PAGES) throw new ProviderError(this.#options.http.service, 'rejected', 'too many pages');
-      const parsed = PageSchema.safeParse(await this.#options.http.json({ url, headers: this.#headers() }));
-      if (!parsed.success) throw new ProviderError(this.#options.http.service, 'invalid-response', 'positions');
-      pages.push(parsed.data.data);
-      url = parsed.data.links?.next ?? undefined;
-    }
-    return pages.flat();
   }
 }
 

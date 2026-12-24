@@ -36,6 +36,7 @@ export {
   type QuotaUsage,
 } from './quota.ts';
 export { IntervalRateLimiter } from './rate-limiter.ts';
+export { MemoryReadingStore, type ReadingStore } from './reading-store.ts';
 export { StreamSocket, type SocketFactory, type SocketLike, type StreamSocketOptions } from './socket.ts';
 export { ProviderRegistry, type RegistryConfig } from './registry.ts';
 export {

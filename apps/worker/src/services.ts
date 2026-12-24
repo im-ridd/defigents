@@ -8,6 +8,7 @@ import {
   RaydiumPositions,
   ZerionBalances,
   ZerionPositions,
+  type ZerionOptions,
 } from '@defigents/adapters-portfolio';
 import {
   BinanceCandles,
@@ -241,6 +242,7 @@ import {
   type GateStatus,
   type GatePolicy,
   type QuotaStore,
+  type ReadingStore,
   type RegistryConfig,
 } from '@defigents/providers';
 import {
@@ -353,6 +355,8 @@ export const KNOWN_TOKENS_PER_CHAIN = 300;
 
 export interface ServiceDependencies {
   readonly quotaStore: QuotaStore;
+  /** Readings that a restart must not ask for again (Zerion's positions, ADR 0005). */
+  readonly readings: ReadingStore;
   /** Non-spam ERC-20 tokens known on a chain: what the RPC fallback reads. */
   readonly knownTokens: (chain: ChainId) => Promise<readonly AssetId[]>;
   readonly clock?: Clock | undefined;
@@ -376,6 +380,7 @@ interface HttpOptions {
 interface BuildContext {
   readonly config: WorkerConfig;
   readonly clock: Clock;
+  readonly readings: ReadingStore;
   readonly http: (service: string, options?: HttpOptions) => HttpClient;
   readonly tokenHints: (wallet: WalletAddress, chain: ChainId) => Promise<readonly AssetId[]>;
   /** Current USD price of an asset from the price router (Steem/Hive Power is priced from its native coin). */
@@ -594,6 +599,11 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
   };
 }
 
+/** Zerion's balances and positions share its budget and the readings kept from it. */
+function zerionOptions(ctx: BuildContext, apiKey: string): ZerionOptions {
+  return { apiKey, http: ctx.http('zerion'), clock: ctx.clock, readings: ctx.readings };
+}
+
 function evmAdapters(ctx: BuildContext): FamilyAdapters {
   const { keys } = ctx.config;
   const rpc: { id: string; service: string; url: RpcUrlResolver }[] = [];
@@ -610,7 +620,7 @@ function evmAdapters(ctx: BuildContext): FamilyAdapters {
     balances.push(new AlchemyPortfolioBalances({ apiKey: keys.alchemy, http: ctx.http('alchemy'), clock: ctx.clock }));
   }
   if (keys.zerion) {
-    balances.push(new ZerionBalances({ apiKey: keys.zerion, http: ctx.http('zerion'), clock: ctx.clock }));
+    balances.push(new ZerionBalances(zerionOptions(ctx, keys.zerion)));
   }
   return { balances, activity: rpc.map((r) => new EvmRpcActivity(options(r))) };
 }
@@ -1192,7 +1202,7 @@ function historyAdapters(ctx: BuildContext): HistoryProvider[] {
 function evmPositions(ctx: BuildContext): PositionProvider[] {
   const { zerion, alchemy } = ctx.config.keys;
   if (!zerion) return [];
-  const inner = new ZerionPositions({ apiKey: zerion, http: ctx.http('zerion'), clock: ctx.clock });
+  const inner = new ZerionPositions(zerionOptions(ctx, zerion));
   if (!alchemy) return [inner];
   return [new AaveHealth({ inner, http: ctx.http('alchemy', { rpc: true }), url: alchemyRpcUrl(alchemy) })];
 }
@@ -1318,6 +1328,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   const ctx: BuildContext = {
     config,
     clock,
+    readings: deps.readings,
     nativePrice,
     http: (service, options = {}) =>
       new HttpClient(gates.gate(service), {

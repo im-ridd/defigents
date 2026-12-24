@@ -230,8 +230,9 @@ export function findEvmChain(chain: ChainId): EvmChain | undefined {
   return BY_ID.get(chain);
 }
 
+/** The chain with an EIP-155 id; undefined for a number that is none (Zerion has listed a network with id 0). */
 export function evmChainByEvmId(evmId: number): EvmChain | undefined {
-  return BY_ID.get(evmChainId(evmId));
+  return Number.isSafeInteger(evmId) && evmId > 0 ? BY_ID.get(evmChainId(evmId)) : undefined;
 }
 
 /** True when a provider's token address actually means the native coin of `chain`. */

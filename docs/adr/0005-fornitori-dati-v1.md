@@ -60,3 +60,18 @@ e che si chiedeva a ogni giro. `CoinGeckoPrices` ora chiede in un altro modo:
 
 Circa 25 chiamate al giorno, qualunque sia il numero dei token. I wallet degli altri restano senza CoinGecko.
 CoinGecko scala solo le risposte riuscite, il nostro contatore ogni tentativo: il 24 dicembre la chiave rispondeva ancora.
+
+## Nota sul budget di Zerion (2026-12-24)
+Il 24 dicembre, dalle 13:26 UTC, Zerion rifiutava le posizioni DeFi (HTTP 429) e continuava a dare i saldi. Nella sua
+[documentazione](https://developers.zerion.io/rate-limits) le letture delle posizioni (`only_complex`) hanno una quota
+a parte, un quarto del piano: circa 75 al giorno sui 300 del piano demo. I dati di produzione tornano: una lettura ogni
+6 ore per ognuno dei 13 wallet EVM, rifatta a ogni riavvio del worker (cinque messe online quel giorno), arriva a 75
+intorno alle 13 UTC. Un wallet rifiutato riprovava poi tre volte a ogni snapshot e consumava anche il nostro tetto del
+giorno: il 23 dicembre dalle 20:23 UTC mancavano per questo anche i saldi letti da Zerion. Da qui:
+- la lettura di un wallet (6 ore) e l'elenco delle reti (un giorno) restano su Valkey (`readings:`): un riavvio non costa
+  più niente, e 13 wallet fanno 52 letture al giorno. La chiave è un digest: lì non c'è nessun indirizzo;
+- dopo un rifiuto nessun wallet chiede le posizioni per un'ora; in app restano quelle dell'ultima lettura;
+- i saldi di Sonic e Blast, che Alchemy non dà, vengono sempre da Zerion: 48 letture al giorno per i due wallet di
+  Agents, che cercano i fondi su tutte le reti a ogni snapshot. Sono nella quota normale, non in quella delle posizioni.
+
+Oltre i 18 wallet EVM 75 letture non bastano più: allora serve il piano Developer.

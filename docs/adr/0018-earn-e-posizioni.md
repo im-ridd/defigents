@@ -24,12 +24,13 @@ e Hive Power con le deleghe; poi Aave e la DeFi su EVM, blocco 3c).
   1.000), ricevuti, ricompense da riscuotere, power down in corso. Mostrati in SP/HP al rapporto di oggi.
 
 - **Posizioni DeFi su EVM (blocco 3c):** `ZerionPositions` legge le posizioni complesse del wallet su tutte le reti
-  in una chiamata, al massimo ogni 6 ore per wallet (quota gratuita di circa 300 chiamate al giorno), con le
-  quantità esatte. Le righe di Zerion della stessa posizione diventano una posizione con un ruolo per riga
-  (`supplied`, `borrowed`, `staked`, `unclaimed`). Per Aave v3 `AaveHealth` aggiunge la salute letta sulla chain
-  (`Pool.getUserAccountData`: health factor, garanzie e debito in USD), con gli indirizzi del Pool di 12 reti
-  verificati uno per uno. Gli adapter on-chain completi per protocollo (importi dalla chain) arriveranno quando
-  l'utente avrà posizioni da confrontare: oggi ne ha solo due da pochi centesimi.
+  in una chiamata, al massimo ogni 6 ore per wallet anche se il worker riparte (quota gratuita di circa 75 letture al
+  giorno, [ADR 0005](0005-fornitori-dati-v1.md)), con le quantità esatte. Le righe di Zerion della stessa posizione
+  diventano una posizione con un ruolo per riga (`supplied`, `borrowed`, `staked`, `unclaimed`). Per Aave v3
+  `AaveHealth` aggiunge la salute letta sulla chain (`Pool.getUserAccountData`: health factor, garanzie e debito in
+  USD), con gli indirizzi del Pool di 12 reti verificati uno per uno. Gli adapter on-chain completi per protocollo
+  (importi dalla chain) arriveranno quando l'utente avrà posizioni da confrontare: oggi ne ha solo due da pochi
+  centesimi.
 
 - **Cosa è un guadagno (blocco 3d, richiesta dell'utente del 2026-12-02):** in Earn contano staking, deleghe pagate,
   interessi e produzione di blocchi. Le ricompense di contenuto di Steem/Hive (autore, curatore, beneficiario)

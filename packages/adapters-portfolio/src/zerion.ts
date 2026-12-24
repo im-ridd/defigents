@@ -10,19 +10,15 @@ import {
   type ChainId,
   type Provenance,
 } from '@defigents/core';
-import { evmChainByEvmId, findEvmChain, isNativeAlias, type EvmChain } from '@defigents/evm';
+import { findEvmChain, isNativeAlias, type EvmChain } from '@defigents/evm';
 import { isSolanaNativeAlias, SOL, SOLANA_MAINNET, splToken } from '@defigents/solana';
-import { failureReason, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
+import { failureReason, systemClock, type Clock } from '@defigents/providers';
 import { z } from 'zod';
 import { toBigInt } from './util.ts';
+import { ZerionApi, type ZerionOptions } from './zerion-api.ts';
 
-export const ZERION_BASE_URL = 'https://api.zerion.io/v1';
-/** Each page costs one call of a small daily budget (~300 on the free tier). */
-const MAX_PAGES = 5;
-
-const ChainsSchema = z.object({
-  data: z.array(z.object({ id: z.string(), attributes: z.object({ external_id: z.string().nullish() }) })),
-});
+/** The tokens held in the wallet itself, spam included: it comes with its flag. */
+const HELD = { 'filter[positions]': 'only_simple', 'filter[trash]': 'no_filter' };
 
 const PositionSchema = z.object({
   attributes: z.object({
@@ -39,11 +35,6 @@ const PositionSchema = z.object({
       .nullish(),
   }),
   relationships: z.object({ chain: z.object({ data: z.object({ id: z.string() }) }) }),
-});
-
-const PositionsSchema = z.object({
-  data: z.array(PositionSchema),
-  links: z.object({ next: z.string().nullish() }).nullish(),
 });
 
 type Position = z.infer<typeof PositionSchema>;
@@ -79,24 +70,17 @@ const SOLANA_TARGET: ZerionChain = {
   token: splToken,
 };
 
-export interface ZerionOptions {
-  readonly apiKey: string;
-  readonly http: HttpClient;
-  readonly clock?: Clock | undefined;
-}
-
 /**
  * EVM and Solana balances from Zerion's wallet positions (backup of Alchemy and Helius, ADR 0005).
  * One call returns every chain of the wallet's family; Zerion also flags spam tokens.
  */
 export class ZerionBalances implements BalanceProvider {
   readonly id = 'zerion';
-  readonly #options: ZerionOptions;
+  readonly #api: ZerionApi;
   readonly #clock: Clock;
-  #chains: Promise<Map<string, ZerionChain>> | undefined;
 
   constructor(options: ZerionOptions) {
-    this.#options = options;
+    this.#api = new ZerionApi(options);
     this.#clock = options.clock ?? systemClock;
   }
 
@@ -106,11 +90,11 @@ export class ZerionBalances implements BalanceProvider {
 
   async getBalances(request: BalanceRequest): Promise<BalanceReport> {
     if (request.wallet.namespace !== 'eip155' && request.wallet.namespace !== 'solana') {
-      return this.#allFailed(request.chains, `${this.id}: wallet non supportato`);
+      return this.#allFailed(request.chains, `${this.id}: wallet not supported`);
     }
     try {
-      const chains = await this.#chainMap();
-      const positions = await this.#positions(request.wallet.address);
+      const chains = await this.#chains();
+      const positions = await this.#api.rows(request.wallet.address, HELD, PositionSchema);
       return this.#report(request.wallet.namespace, request.chains, chains, positions);
     } catch (error) {
       return this.#allFailed(request.chains, failureReason(error));
@@ -121,53 +105,10 @@ export class ZerionBalances implements BalanceProvider {
     return { balances: [], assets: [], covered: [], failed: chains.map((chainId) => ({ chainId, reason })) };
   }
 
-  #headers(): Record<string, string> {
-    const credentials = Buffer.from(this.#options.apiKey + ':').toString('base64');
-    return { authorization: `Basic ${credentials}` };
-  }
-
-  /** Zerion chain id -> catalog chain, through the EIP-155 id Zerion publishes (cached per process). */
-  #chainMap(): Promise<Map<string, ZerionChain>> {
-    this.#chains ??= this.#loadChainMap().catch((error: unknown) => {
-      this.#chains = undefined;
-      throw error;
-    });
-    return this.#chains;
-  }
-
-  async #loadChainMap(): Promise<Map<string, ZerionChain>> {
-    const raw = await this.#options.http.json({ url: `${ZERION_BASE_URL}/chains/`, headers: this.#headers() });
-    const parsed = ChainsSchema.safeParse(raw);
-    if (!parsed.success)
-      throw new ProviderError(this.#options.http.service, 'invalid-response', 'elenco chain non valido');
-    const map = new Map<string, ZerionChain>([['solana', SOLANA_TARGET]]);
-    for (const item of parsed.data.data) {
-      const evmId = item.attributes.external_id ? Number.parseInt(item.attributes.external_id, 16) : Number.NaN;
-      const chain = Number.isSafeInteger(evmId) ? evmChainByEvmId(evmId) : undefined;
-      if (chain) map.set(item.id, evmTarget(chain));
-    }
-    return map;
-  }
-
-  async #positions(address: string): Promise<Position[]> {
-    const query = new URLSearchParams({
-      'filter[positions]': 'only_simple',
-      'filter[trash]': 'no_filter',
-      currency: 'usd',
-    });
-    let url: string | undefined = `${ZERION_BASE_URL}/wallets/${address}/positions/?${query.toString()}`;
-    const positions: Position[][] = [];
-    while (url !== undefined) {
-      if (positions.length >= MAX_PAGES) {
-        throw new ProviderError(this.#options.http.service, 'rejected', 'troppe pagine di posizioni');
-      }
-      const parsed = PositionsSchema.safeParse(await this.#options.http.json({ url, headers: this.#headers() }));
-      if (!parsed.success)
-        throw new ProviderError(this.#options.http.service, 'invalid-response', 'posizioni non valide');
-      positions.push(parsed.data.data);
-      url = parsed.data.links?.next ?? undefined;
-    }
-    return positions.flat();
+  async #chains(): Promise<Map<string, ZerionChain>> {
+    const chains = new Map<string, ZerionChain>([['solana', SOLANA_TARGET]]);
+    for (const [name, chain] of await this.#api.chains()) chains.set(name, evmTarget(chain));
+    return chains;
   }
 
   #report(
@@ -199,7 +140,7 @@ export class ZerionBalances implements BalanceProvider {
       covered: requested.filter((c) => wanted.has(c)),
       failed: requested
         .filter((c) => !wanted.has(c))
-        .map((chainId) => ({ chainId, reason: `${this.id}: chain non supportata da Zerion` })),
+        .map((chainId) => ({ chainId, reason: `${this.id}: network not supported by Zerion` })),
     };
   }
 

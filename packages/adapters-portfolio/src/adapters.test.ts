@@ -190,6 +190,19 @@ describe('ZerionBalances', () => {
     expect(new Set(report.balances.map((b) => b.assetId)).size).toBe(report.balances.length);
   });
 
+  it('leaves out the networks it does not know, also one listed with id 0', async () => {
+    const recorded = fixture('zerion.json');
+    const listed = (external_id: string) => ({ id: `listed-${external_id}`, attributes: { external_id } });
+    const odd = recorded.map((e) => {
+      if (!e.request.url.endsWith('/chains/')) return e;
+      const { data } = e.response.body as { data: unknown[] };
+      return { ...e, response: { ...e.response, body: { data: [listed('0x0'), listed(''), ...data] } } };
+    });
+    const read = (exchanges: RecordedExchange[]) =>
+      zerion(replayFetch(exchanges), new ManualClock()).getBalances({ wallet: PUBLIC_WALLET, chains: CHAINS });
+    expect(await read(odd)).toEqual(await read(recorded));
+  });
+
   it('never sends non-EVM wallets to the API', async () => {
     const report = await zerion(() => Promise.reject(new Error('no call expected')), new ManualClock()).getBalances({
       wallet: walletAddress('steem', 'steemit'),

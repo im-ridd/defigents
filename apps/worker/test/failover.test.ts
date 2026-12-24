@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { evmChainId, walletAddress } from '@defigents/core';
-import { MemoryQuotaStore, type FetchFn } from '@defigents/providers';
+import { MemoryQuotaStore, MemoryReadingStore, type FetchFn } from '@defigents/providers';
 import {
   jsonResponse,
   ManualClock,
@@ -80,6 +80,7 @@ describe('provider failover', () => {
     const { fetch, alchemyCalls } = alchemyDown();
     const services = buildServices(CONFIG, {
       quotaStore: new MemoryQuotaStore(clock),
+      readings: new MemoryReadingStore(clock),
       knownTokens: () => Promise.resolve([]),
       clock,
       fetch,
@@ -97,6 +98,7 @@ describe('provider failover', () => {
     const { fetch, alchemyCalls } = alchemyDown();
     const services = buildServices(CONFIG, {
       quotaStore: new MemoryQuotaStore(clock),
+      readings: new MemoryReadingStore(clock),
       knownTokens: () => Promise.resolve([]),
       clock,
       fetch,
@@ -125,7 +127,13 @@ describe('Solana failover', () => {
     };
     const services = buildServices(
       { ...CONFIG, keys: { ...CONFIG.keys, zerion: undefined, helius: 'test-key' } },
-      { quotaStore: new MemoryQuotaStore(clock), knownTokens: () => Promise.resolve([]), clock, fetch },
+      {
+        quotaStore: new MemoryQuotaStore(clock),
+        readings: new MemoryReadingStore(clock),
+        knownTokens: () => Promise.resolve([]),
+        clock,
+        fetch,
+      },
     );
     const wallet = walletAddress('solana', '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM');
     const report = await services.balances.getBalances(wallet, [SOLANA_MAINNET]);
@@ -133,6 +141,35 @@ describe('Solana failover', () => {
     expect(report.failed).toEqual([]);
     expect(report.sources).toEqual({ [SOLANA_MAINNET]: 'solana-rpc' });
     expect(report.balances.length).toBeGreaterThan(1);
+  });
+});
+
+describe('A restart of the worker', () => {
+  it('does not read again the DeFi positions kept from before', async () => {
+    const clock = new ManualClock();
+    const readings = new MemoryReadingStore(clock);
+    const recorded = replayFetch(fixture('adapters-portfolio', 'zerion-positions.json'));
+    let calls = 0;
+    const start = () =>
+      buildServices(
+        { ...CONFIG, keys: { ...CONFIG.keys, alchemy: undefined } },
+        {
+          quotaStore: new MemoryQuotaStore(clock),
+          readings,
+          knownTokens: () => Promise.resolve([]),
+          clock,
+          fetch: (url, init) => {
+            calls += 1;
+            return recorded(url, init);
+          },
+        },
+      );
+    const before = await start().positions?.getPositions(PUBLIC_WALLET, CHAINS);
+    expect(before?.positions.length).toBeGreaterThan(0);
+    // The list of networks and the wallet.
+    expect(calls).toBe(2);
+    expect(await start().positions?.getPositions(PUBLIC_WALLET, CHAINS)).toEqual(before);
+    expect(calls).toBe(2);
   });
 });
 
@@ -147,6 +184,7 @@ describe('Tron snapshot', () => {
     };
     const services = buildServices(CONFIG, {
       quotaStore: new MemoryQuotaStore(clock),
+      readings: new MemoryReadingStore(clock),
       knownTokens: () => Promise.resolve([]),
       clock,
       fetch,
