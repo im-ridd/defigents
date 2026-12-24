@@ -11,6 +11,7 @@ import { positionRouter } from './position-router.ts';
 
 const SOLANA = chainId('solana', '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp');
 const BASE = chainId('eip155', '8453');
+const COSMOS = chainId('cosmos', 'cosmoshub-4');
 const wallet = walletAddress('solana', 'vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg');
 
 const position = (chain: ChainId, protocol: string): Position => ({
@@ -46,6 +47,13 @@ describe('positionRouter', () => {
     expect(report.positions.map((p) => p.protocol)).toEqual(['stake', 'kamino', 'zerion']);
     expect(report.covered).toEqual([SOLANA, BASE]);
     expect(report.unread).toEqual([]);
+  });
+
+  it('reads a whole chain from its first provider only: another node gives the same positions again', async () => {
+    const node = (id: string): PositionProvider => ({ ...provider('cosmos-staking', COSMOS, true), id });
+    const report = await route([node('first'), node('second'), provider('loans', COSMOS, true, ['loans'])], [COSMOS]);
+    expect(report.positions.map((p) => p.key)).toEqual(['cosmos-staking', 'loans']);
+    expect(report.covered).toEqual([COSMOS]);
   });
 
   it('names the protocols of the provider that failed, when another read the chain', async () => {

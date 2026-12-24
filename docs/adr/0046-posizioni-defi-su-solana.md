@@ -22,8 +22,10 @@ prestiti: Jupiter Lend (circa 900 milioni di dollari) e Kamino (circa 870).
   soli (JLP, SOL in staking); Jupiter Lend non lo dà, e lì un prestito con quelle garanzie sembra peggiore del vero: la
   scheda lo dice.
 - **Più lettori per la stessa rete.** Prima leggeva solo il primo. Ogni lettore dichiara i suoi protocolli: se uno non
-  risponde si sostituiscono le posizioni degli altri e le sue restano quelle di prima. Chi non li dichiara, se fallisce,
-  lascia ferma tutta la rete, come prima.
+  risponde si sostituiscono le posizioni degli altri e le sue restano quelle di prima. Chi non li dichiara legge tutta la
+  rete: se ce n'è più di uno (i due nodi di Cosmos Hub e di Cronos POS) si usa solo il primo, e se fallisce lascia ferma
+  tutta la rete, come prima. *Corretto il 2026-12-24:* online per qualche ora li leggeva entrambi, e la posizione doppia
+  impediva di salvare lo staking di Cosmos Hub.
 - **I token delle posizioni si registrano** con il loro simbolo: un wallet può non averne nessuno fuori dal protocollo, e
   senza questo non avrebbero né nome né prezzo. SOL avvolto resta "SOL": Jupiter Lend lo chiama "Wrapped SOL", e il nome
   sarebbe cambiato per tutti.

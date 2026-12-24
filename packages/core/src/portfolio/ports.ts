@@ -43,7 +43,8 @@ export interface BalanceProvider extends ChainScopedProvider {
 export interface PositionProvider extends ChainScopedProvider {
   /**
    * The protocols it reads, for a chain read by several providers: when it fails, only the stored
-   * positions of these are left as they were.
+   * positions of these are left as they were. A provider that names none reads the whole chain, and
+   * only the first of those is asked.
    */
   readonly protocols?: readonly string[] | undefined;
   getPositions(request: BalanceRequest): Promise<PositionReport>;
