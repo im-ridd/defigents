@@ -375,8 +375,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    piattaforme ([piano](piani/fase-agents-5.md), confermato il 2026-12-23): 5-1 (bot in paper) in produzione, 5-2 (ordini
    limite simulati) sviluppata; ora la verifica dopo circa quattro settimane di prova. **Agents 6**, piano punti per gli
    airdrop dei perp DEX ([piano](piani/fase-agents-6.md), confermato il 2026-12-24): 6-1 e 6-1b (piano in paper che
-   sceglie da solo i DEX) in produzione, piano automatico avviato; 6-2 (schede degli airdrop) in produzione; poi la verifica insieme a
-   quella di Agents 5.
+   sceglie da solo i DEX) in produzione, piano automatico avviato; 6-2 (schede degli airdrop) in produzione; ora 6-2b,
+   Imperial come terza campagna (voluta dall'utente, piano da confermare); poi la verifica insieme a quella di Agents 5. Ai DEX che
+   vietano i bot non si chiede il permesso: si usano gli altri.
    **Agents 7**, funding fra monete ([piano](piani/fase-agents-7.md), scelto il 2026-12-24): 7-1 (prova in paper) sviluppata; la
    avvia l'utente, poi le verifiche a 13 e 26 settimane.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea

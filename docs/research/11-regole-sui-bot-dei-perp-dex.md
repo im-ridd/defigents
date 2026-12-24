@@ -44,25 +44,15 @@ aggiungere un DEX al piano punti ([ADR 0047](../adr/0047-piano-punti.md)) e prim
 
 **Ethereal** è chiuso: dal 2026-07-28 si possono solo chiudere posizioni, ed è diventato Meridian.
 
-## Cosa fare dove il bot è vietato (proposta, da confermare)
-
-| DEX | Proposta | Perché |
-|---|---|---|
-| **Bulk, RISEx, TxFlow** | Chiedere il permesso | I loro termini lo prevedono: vietano i bot "non autorizzati" o "senza permesso scritto" |
-| **TxFlow**, se dice no o non risponde | L'app calcola le operazioni e le ricorda, l'utente le fa a mano | Si entra senza invito e la scheda c'è già. La sua pagina dei punti avverte però che l'attività fatta solo per i punti ne riceve meno o nessuno |
-| **PERPTools, Ondo Perps, Antarctic, Meridian, Decibel, Lighter su Robinhood Chain, Arcus** | Lasciar perdere | Nessuna via prevista per un permesso, oppure è vietata l'attività stessa e non solo il bot |
-
-Finché non c'è una risposta scritta, un DEX non entra nel piano. Il promemoria a mano è un blocco di codice a parte, da pianificare.
-La prossima campagna da aggiungere al piano è piuttosto **Imperial**, che i bot li ammette e ha un'[API](https://docs.imperial.trade/developers/api.md).
-
-### Testo per chiedere il permesso (lo manda l'utente)
-> Hi, I'd like to trade on [TxFlow / RISEx / Bulk] through your API with my own small trading program, from a single account with my
-> own funds. Your terms require your authorization for automated trading. The program opens a few perp positions a week and holds
-> them for days, sometimes hedged on another exchange. It never trades with itself. Do you allow this, and does that volume count for
-> points? If so, could you confirm it in writing and tell me about any limits I should respect? Thank you.
+## Cosa fare dove il bot è vietato (deciso dall'utente il 2026-12-24)
+- **Non si chiede il permesso a nessuno:** si usano i DEX che ammettono i bot o non li vietano.
+- **Bulk, RISEx, PERPTools, Ondo Perps, Antarctic, Meridian, Decibel, Lighter su Robinhood Chain e Arcus:** si lasciano perdere.
+- **TxFlow:** la scheda resta, con i task da fare a mano. Niente piano e niente promemoria.
+- **Imperial** diventa la terza campagna del piano: blocco 6-2b di [Agents 6](../piani/fase-agents-6.md).
 
 ## Non verificato
 - **Reya e Arch:** termini d'uso non trovati. L'assenza di un divieto scritto non è un permesso.
 - **Antarctic:** le regole dei punti rimandano a "Risk Control Rules" non pubblicate.
 - **Meridian:** la pagina dei punti esiste nell'app, ma le sue regole non sono scritte in pubblico.
+- **Imperial:** i termini escludono i residenti di "Prohibited Jurisdictions", ma nelle pagine lette l'elenco non c'è.
 - **Paradex e gli altri DEX del piano** non sono stati riletti in questa ricerca.

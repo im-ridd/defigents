@@ -16,10 +16,10 @@ Servono tre cose insieme: punti in corso, API per gli ordini, regole che ammetto
 |---|---|---|---|
 | **Pacifica** | [10 milioni a settimana](https://pacifica.gitbook.io/docs/programs/points-program), formula segreta, nessuna fine annunciata | Premia il trading "organico", anche via API; i [termini](https://app.pacifica.fi/term) non vietano i bot | **Sì, 6-1** |
 | **Arch** | [Season 1](https://app.arch.network/rewards) dal 2026-12-19: 250.000 a settimana, formula pubblica, nessuna fine annunciata | [API aperta ai bot](https://www.arch.network/docs/perps-api); nessun divieto trovato | **Sì, 6-1, solo in paper** |
-| **Imperial** | [Season 1](https://docs.imperial.trade/imperial/points-and-referrals) dal 2026-05-20: 15.000 a settimana per il trading, nessuna fine annunciata | API sì; i [termini](https://docs.imperial.trade/legal/terms-of-service.md) ammettono i bot per iscritto | Candidata, da confermare |
-| **RISEx** | [Season 1](https://docs.risechain.com/docs/risex/rewards/points) fino al secondo trimestre 2027 al più tardi: 200.000 a settimana, conta anche quanto si tengono le posizioni | API sì, ma i [termini](https://rise.trade/en/terms) vietano i bot non autorizzati e serve un codice d'accesso | Candidata, 6-5 |
+| **Imperial** | [Season 1](https://docs.imperial.trade/imperial/points-and-referrals) dal 2026-05-20: 15.000 a settimana per il trading, nessuna fine annunciata | API sì; i [termini](https://docs.imperial.trade/legal/terms-of-service.md) ammettono i bot per iscritto | **Sì, 6-2b** (piano da confermare) |
+| **RISEx** | [Season 1](https://docs.risechain.com/docs/risex/rewards/points) fino al secondo trimestre 2027 al più tardi: 200.000 a settimana, conta anche quanto si tengono le posizioni | API sì, ma i [termini](https://rise.trade/en/terms) vietano i bot non autorizzati e serve un codice d'accesso | No |
 | **Reya** | [Season 2](https://docs.reya.xyz/reya-token/reya-chain-points-faqs) dal 2026-09-28: volume e posizioni aperte | API sì; accesso a ondate, secondo fonti terze | Candidata, 6-5 |
-| **TxFlow** | [Season 1](https://docs.txflow.com/points/how-points-work.md) fino al primo trimestre 2027 al più tardi | API sì, ma i [termini](https://txflow.com/terms) vietano i bot senza permesso scritto | Promemoria |
+| **TxFlow** | [Season 1](https://docs.txflow.com/points/how-points-work.md) fino al primo trimestre 2027 al più tardi | API sì, ma i [termini](https://txflow.com/terms) vietano i bot senza permesso scritto | No: task a mano nella scheda |
 | **Bulk** | [1 milione a settimana](https://docs.bulk.trade/bulk-exchange/aura-points) | API sì, ma i [termini](https://bulk.trade/terms) vietano i bot non autorizzati; si entra su invito | No, per ora |
 | **Paradex** | [Season 3](https://docs.paradex.trade/docs/xp-referrals/xp): 4 milioni di XP a settimana | API sì; il token c'è già e nessuna conversione è promessa | No, per ora |
 
@@ -110,18 +110,35 @@ chiudere, con 5x di circa il 9%.
    - Scheda di **Arch**: bozza senza referral, la pubblica l'utente. Quella di **Imperial** è giusto che risulti in corso: la settimana
      di punti è aperta (il "nessuna settimana attiva" letto prima era la pagina non ancora caricata). Corretta il 2026-12-24
      con l'ok dell'utente (priorità media, bot ammessi, volume nei task), insieme al volume nei task di Pacifica e TxFlow.
-   - **Dove il bot è vietato** non si aggira: proposta nella [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md), da confermare.
+   - **Dove il bot è vietato** non si aggira e non si chiede il permesso: si usano gli altri DEX (deciso dall'utente il 2026-12-24,
+     [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md)).
+4. **6-2b — Imperial, terza campagna del piano.** ⏳ Voluta dall'utente il 2026-12-24; questo piano è da confermare.
+   - **Lettore nuovo** dei dati pubblici di Imperial (mercati, funding, book), senza chiave, con fixture e contract test. Nessuna
+     migrazione, niente signer o fondi.
+   - **Quali coin:** 94 mercati su 342 sono aperti e hanno un funding; 82 hanno una controparte liquida su Hyperliquid o Lighter.
+     Imperial prende i prezzi dai book di quei due, quindi la liquidità si giudica dal volume del mercato di riferimento (65 coin
+     sopra i 250.000 dollari al giorno): con il volume suo ne passerebbero 7.
+   - **Costo** di un giro da 2.000 dollari, solo commissioni: 0,20 $ contro Lighter, 0,90 contro Extended, 1,10 contro Hyperliquid.
+     Lo spread, per ordini da 333 dollari, è 2,8 punti base in mediana e sotto 1 sulle coin principali.
+   - **Le tre campagne in un piano solo:** 3.750 USDC simulati, massimo proposto 45 dollari. Le regole del piano non cambiano; i
+     test coprono tre campagne insieme e che prove e piani già avviati diano lo stesso risultato di prima.
+   - **Scheda:** il task da 1.000 dollari a settimana prende **Create plan**; quello da 100 dollari al giorno resta a mano, perché
+     il piano tiene le coppie per giorni. Si aggiorna in produzione dopo l'ok dell'utente.
+   - **Il funding di Imperial si salva dal rilascio:** le prime coppie arrivano circa tre giorni dopo.
+   - **Il piano in corso non si tocca:** per avere le tre campagne insieme l'utente lo ferma e ne avvia uno nuovo.
+   - **Quanto vale:** nella settimana in corso 2.000 dollari di volume valgono in media 0,24 punti su 13.200, circa 1 su 55.000 (su
+     Arch 1 su 10.000).
 
 ### Dopo la verifica
-4. **6-3 — Verifica del piano**, insieme a quella di Agents 5 (circa il 2027-01-20) e dopo almeno tre giri completi. Si guarda:
+5. **6-3 — Verifica del piano**, insieme a quella di Agents 5 (circa il 2027-01-20) e dopo almeno tre giri completi. Si guarda:
    costo per 1.000 dollari di volume, giri saltati, quante volte è mancato margine, quante volte ha cambiato DEX; per Arch anche i
    punti che avrebbe dato, con la formula pubblica. Decide l'utente se il costo vale i punti.
-5. **6-4 — Piano con fondi veri su Pacifica.** Solo dopo 5-3 (Pacifica con fondi veri) e 5-4 (motore a due gambe), con un
+6. **6-4 — Piano con fondi veri su Pacifica.** Solo dopo 5-3 (Pacifica con fondi veri) e 5-4 (motore a due gambe), con un
    piano suo: costo massimo dentro il mandato, chiusura d'emergenza se resta una gamba sola. Qui serve il signer.
-6. **6-5 — Altre campagne con fondi veri, una alla volta.**
+7. **6-5 — Altre campagne con fondi veri, una alla volta.**
    - **Arch**, solo se la controparte sarà più solida (vedi Rischi). Nel signer servono un tipo di firma nuovo e una chiave da
      rinnovare ogni 30 giorni.
-   - **RISEx e Reya**, se l'utente ottiene l'accesso e le regole sono chiarite. **TxFlow**, se dà il permesso scritto.
+   - **Imperial**, dopo aver chiarito i Paesi esclusi. **Reya**, se l'utente ottiene l'accesso e le regole sono chiarite.
 
 ## Il piano in paper
 - **Il piano automatico è avviato** dal 2026-12-24. I due di prima li ha fermati l'utente prima che aprissero coppie. Un altro si avvia
@@ -144,13 +161,12 @@ chiudere, con 5x di circa il 9%.
 5. Leva fissa a 2.
 6. La prova *Points* in corso resta com'è; alla verifica si legge solo il volume di Pacifica.
 7. Arch insieme a Pacifica.
+8. Nessun permesso chiesto ai DEX che vietano i bot; Imperial nel piano automatico (2026-12-24).
 
 **Da fare:**
 1. **Pubblicare la scheda di Arch** (l'utente). Il link referral si aggiunge quando c'è.
-2. **Decidere cosa fare dove il bot è vietato** ([proposta](../research/11-regole-sui-bot-dei-perp-dex.md)): chiedere il permesso a
-   Bulk, RISEx e TxFlow, promemoria a mano su TxFlow, lasciar perdere gli altri.
-3. **Decidere se Imperial diventa la terza campagna del piano**: serve un adapter nuovo, un blocco a parte.
-4. **Accessi**, facoltativi: codice d'accesso di RISEx, accesso a Reya.
+2. **Confermare il piano della 6-2b** (Imperial).
+3. **Accesso a Reya**, facoltativo.
 
 ## Rischi
 - **Punti a zero:** quasi nessuna campagna dice come tratta posizioni opposte su due DEX. Pacifica esclude le attività
@@ -166,6 +182,7 @@ chiudere, con 5x di circa il 9%.
   staccano: oltre il 5% la coppia si chiude, e con 333 dollari per lato sono circa 17 dollari persi in una volta.
 
 ## Non verificato
+- **Imperial:** i termini escludono i residenti di alcuni Paesi, ma nelle pagine lette l'elenco non c'è. Vietano anche il wash trading.
 - **Il piano nel tempo:** provato su mercati inventati e con pochi passi su prezzi veri, mai per giorni interi. È ciò che misura il
   paper.
 - **Se scegliere il DEX a ogni giro conviene davvero:** dipende dal funding, e quello di Arch si conosce da poche ore.
