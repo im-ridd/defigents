@@ -13,6 +13,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import type { WorkerConfig } from '../src/config.ts';
 import { heliusRpcUrl, SOLANA_MAINNET, SOLANA_PUBLIC_RPC } from '@defigents/solana';
+import { TRON_MAINNET } from '@defigents/tron';
 import { buildServices } from '../src/services.ts';
 
 /**
@@ -132,5 +133,30 @@ describe('Solana failover', () => {
     expect(report.failed).toEqual([]);
     expect(report.sources).toEqual({ [SOLANA_MAINNET]: 'solana-rpc' });
     expect(report.balances.length).toBeGreaterThan(1);
+  });
+});
+
+describe('Tron snapshot', () => {
+  it('reads the account once, for the balances and for the staking position', async () => {
+    const clock = new ManualClock();
+    const recorded = replayFetch(fixture('tron', 'trongrid-staker.json'));
+    let accountReads = 0;
+    const fetch: FetchFn = (url, init) => {
+      if (url.includes('/v1/accounts/')) accountReads += 1;
+      return recorded(url, init);
+    };
+    const services = buildServices(CONFIG, {
+      quotaStore: new MemoryQuotaStore(clock),
+      knownTokens: () => Promise.resolve([]),
+      clock,
+      fetch,
+    });
+    const wallet = walletAddress('tron', 'TT2T17KZhoDu47i2E4FWxfG79zdkEWkU9N');
+    const balances = await services.balances.getBalances(wallet, [TRON_MAINNET]);
+    const staking = await services.positions?.getPositions(wallet, [TRON_MAINNET]);
+    expect(balances.covered).toEqual([TRON_MAINNET]);
+    expect(staking?.positions).toHaveLength(1);
+    // Twice in the same second, TronGrid would refuse every call for 30 seconds.
+    expect(accountReads).toBe(1);
   });
 });

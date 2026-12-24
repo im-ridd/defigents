@@ -15,11 +15,12 @@ export const TRX_LOGO = 'https://coin-images.coingecko.com/coins/images/1094/lar
 export const TRONGRID_API = 'https://api.trongrid.io';
 
 /**
- * Gate timing for TronGrid (measured on 2026-11-30): without a key it allows 300 credits/s, then
- * suspends the client for 5 s with HTTP 429 and no Retry-After. So: calls spaced out, and the first
- * retry only after the suspension is over.
+ * Gate timing for TronGrid (measured with a key on 2026-12-24): each second of the clock has 500
+ * credits, and an account costs more than half of them. Past those it answers HTTP 429 without
+ * Retry-After and refuses every call for 30 s (without a key: 300 credits and 5 s). So: calls spaced
+ * out, and one retry, once the suspension is over.
  */
-export const TRONGRID_GATE = { minIntervalMs: 400, baseDelayMs: 6000, maxDelayMs: 15_000 } as const;
+export const TRONGRID_GATE = { minIntervalMs: 400, baseDelayMs: 31_000, maxDelayMs: 31_000 } as const;
 
 export function trc20Token(contract: string): AssetId {
   return assetId(TRON_MAINNET, 'trc20', contract);

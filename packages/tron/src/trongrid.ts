@@ -69,7 +69,7 @@ export function ownedSun(account: Account): bigint {
   );
 }
 
-export interface TronGridOptions {
+export interface TronGridAccess {
   /** Optional: TronGrid works without a key at a lower rate limit. */
   readonly apiKey?: string | undefined;
   /** Must be created with `preciseIntegers: true`. */
@@ -77,14 +77,58 @@ export interface TronGridOptions {
   readonly clock?: Clock | undefined;
 }
 
+const keyHeader = ({ apiKey }: TronGridAccess): Record<string, string> =>
+  apiKey ? { 'TRON-PRO-API-KEY': apiKey } : {};
+
+/** A snapshot reads an account for its balances and, right after, for its staking position. */
+const SAME_ACCOUNT_MS = 10_000;
+
+/**
+ * Accounts from TronGrid. Two in the same second are more than it allows (see TRONGRID_GATE), so
+ * the last one read is given again for a few seconds to the adapters that share this reader.
+ */
+export class TronGridAccounts {
+  readonly #access: TronGridAccess;
+  readonly #clock: Clock;
+  #last: { readonly address: string; readonly at: number; readonly account: Account | undefined } | undefined;
+
+  constructor(access: TronGridAccess) {
+    this.#access = access;
+    this.#clock = access.clock ?? systemClock;
+  }
+
+  /** The account, or `undefined` when it was never activated on chain. */
+  async read(address: string): Promise<Account | undefined> {
+    const last = this.#last;
+    if (last?.address === address && this.#clock.now() - last.at < SAME_ACCOUNT_MS) return last.account;
+    const { http } = this.#access;
+    const raw = await http.json({
+      url: `${TRONGRID_API}/v1/accounts/${encodeURIComponent(address)}`,
+      headers: keyHeader(this.#access),
+    });
+    const parsed = AccountsSchema.safeParse(raw);
+    if (!parsed.success) throw new ProviderError(http.service, 'invalid-response', 'invalid account');
+    const account = parsed.data.data[0];
+    this.#last = { address, at: this.#clock.now(), account };
+    return account;
+  }
+}
+
+export interface TronGridOptions extends TronGridAccess {
+  /** One for all the adapters of a process; without it each adapter asks on its own. */
+  readonly accounts?: TronGridAccounts | undefined;
+}
+
 abstract class TronGridAdapter {
   readonly id = 'trongrid';
   protected readonly options: TronGridOptions;
   protected readonly clock: Clock;
+  protected readonly accounts: TronGridAccounts;
 
   constructor(options: TronGridOptions) {
     this.options = options;
     this.clock = options.clock ?? systemClock;
+    this.accounts = options.accounts ?? new TronGridAccounts(options);
   }
 
   supportsChain(chain: ChainId): boolean {
@@ -92,7 +136,7 @@ abstract class TronGridAdapter {
   }
 
   protected headers(): Record<string, string> {
-    return this.options.apiKey ? { 'TRON-PRO-API-KEY': this.options.apiKey } : {};
+    return keyHeader(this.options);
   }
 
   protected scope(request: { wallet: { namespace: string }; chains: readonly ChainId[] }): {
@@ -101,19 +145,8 @@ abstract class TronGridAdapter {
   } {
     const failed = request.chains
       .filter((c) => c !== TRON_MAINNET || request.wallet.namespace !== 'tron')
-      .map((chainId) => ({ chainId, reason: `${this.id}: chain o wallet non supportati` }));
+      .map((chainId) => ({ chainId, reason: `${this.id}: chain or wallet not supported` }));
     return { read: failed.length < request.chains.length, failed };
-  }
-
-  /** The account, or `undefined` when it was never activated on chain. */
-  protected async account(address: string): Promise<Account | undefined> {
-    const raw = await this.options.http.json({
-      url: `${TRONGRID_API}/v1/accounts/${encodeURIComponent(address)}`,
-      headers: this.headers(),
-    });
-    const parsed = AccountsSchema.safeParse(raw);
-    if (!parsed.success) throw new ProviderError(this.options.http.service, 'invalid-response', 'account non valido');
-    return parsed.data.data[0];
   }
 }
 
@@ -129,7 +162,7 @@ export class TronGridBalances extends TronGridAdapter implements BalanceProvider
       const result = await this.#read(request.wallet.address);
       if (result.missingDecimals > 0) {
         // Storing a partial snapshot would show the missing tokens as sold: keep the previous one.
-        const reason = `${this.id}: decimali ancora da leggere per ${result.missingDecimals} token`;
+        const reason = `${this.id}: decimals still to read for ${result.missingDecimals} tokens`;
         return { balances: [], assets: [], covered: [], failed: [...failed, { chainId: TRON_MAINNET, reason }] };
       }
       return { balances: result.balances, assets: result.assets, covered: [TRON_MAINNET], failed };
@@ -144,7 +177,7 @@ export class TronGridBalances extends TronGridAdapter implements BalanceProvider
   }
 
   async #read(address: string): Promise<{ balances: Balance[]; assets: AssetInfo[]; missingDecimals: number }> {
-    const account = await this.account(address);
+    const account = await this.accounts.read(address);
     const out = { balances: [] as Balance[], assets: [] as AssetInfo[], missingDecimals: 0 };
     if (!account) return out;
     const provenance: Provenance = { source: this.id, fetchedAt: new Date(this.clock.now()) };
@@ -194,7 +227,7 @@ export class TronGridActivity extends TronGridAdapter implements ChainActivityPr
     const { read, failed } = this.scope(request);
     if (!read) return { active: [], checked: [], failed };
     try {
-      const account = await this.account(request.wallet.address);
+      const account = await this.accounts.read(request.wallet.address);
       return { active: account ? [TRON_MAINNET] : [], checked: [TRON_MAINNET], failed };
     } catch (error) {
       return { active: [], checked: [], failed: [...failed, { chainId: TRON_MAINNET, reason: failureReason(error) }] };
@@ -239,7 +272,7 @@ export class TronGridPositions extends TronGridAdapter implements PositionProvid
   }
 
   async #staking(address: string): Promise<Position | undefined> {
-    const account = await this.account(address);
+    const account = await this.accounts.read(address);
     if (!account) return undefined;
     const staked =
       sum((account.frozenV2 ?? []).map((f) => f.amount)) +

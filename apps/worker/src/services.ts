@@ -268,6 +268,7 @@ import {
 import {
   TRON_MAINNET,
   TRONGRID_GATE,
+  TronGridAccounts,
   TronGridActivity,
   TronGridBalances,
   TronGridHistory,
@@ -1029,15 +1030,16 @@ function followedEvmServices(ctx: BuildContext): FollowedEvmServices | undefined
 }
 
 function tronAdapters(ctx: BuildContext): FamilyAdapters {
-  const options = { apiKey: ctx.config.keys.trongrid, http: ctx.http('trongrid', { precise: true }), clock: ctx.clock };
+  const access = { apiKey: ctx.config.keys.trongrid, http: ctx.http('trongrid', { precise: true }), clock: ctx.clock };
+  const options = { ...access, accounts: new TronGridAccounts(access) };
   const { tronscan } = ctx.config.keys;
   const internal = tronscan ? new TronscanInternalCalls({ apiKey: tronscan, http: ctx.http('tronscan') }) : undefined;
   return {
     balances: [new TronGridBalances(options)],
     activity: [new TronGridActivity(options)],
-    history: [new TronGridHistory({ ...options, internal })],
+    history: [new TronGridHistory({ ...access, internal })],
     positions: [new TronGridPositions(options)],
-    yields: [new TronStakingYields({ ...options, nativePrice: ctx.nativePrice })],
+    yields: [new TronStakingYields({ ...access, nativePrice: ctx.nativePrice })],
   };
 }
 

@@ -1,6 +1,7 @@
 export { trc20Token, TRON_MAINNET, TRONGRID_API, TRONGRID_GATE, TRX, TRX_DECIMALS, TRX_LOGO } from './chain.ts';
 export {
   ownedSun,
+  TronGridAccounts,
   TronGridActivity,
   TronGridBalances,
   TronGridPositions,

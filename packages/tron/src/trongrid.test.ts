@@ -14,7 +14,14 @@ import {
 import { describe, expect, it } from 'vitest';
 import { TRON_MAINNET, TRONGRID_GATE, trc20Token, TRX } from './chain.ts';
 import { BLACK_HOLE, STAKER } from './test-wallets.ts';
-import { ownedSun, TronGridActivity, TronGridBalances, TronGridPositions, witnessName } from './trongrid.ts';
+import {
+  ownedSun,
+  TronGridAccounts,
+  TronGridActivity,
+  TronGridBalances,
+  TronGridPositions,
+  witnessName,
+} from './trongrid.ts';
 
 function fixture(name: string): RecordedExchange[] {
   return parsePreciseJson(
@@ -30,7 +37,8 @@ const http = (fetch: FetchFn, clock: Clock): HttpClient =>
 
 const wallet = walletAddress('tron', BLACK_HOLE);
 const recorded = fixture('trongrid-black-hole.json');
-const RATE_LIMIT = { Error: 'request credit rate exceeded the allowed_credit(300 credits/s)' };
+/** What it answers past the credits of a second (read with a key on 2026-12-24). */
+const SUSPENDED = { Error: 'The user exceeds the frequency limit(500), and the query server is suspended for 30 s' };
 
 describeBalanceProviderContract('TronGridBalances', {
   create: (fetch, clock) => new TronGridBalances({ http: http(fetch, clock), clock }),
@@ -87,7 +95,7 @@ describe('TronGridBalances', () => {
       chains: [TRON_MAINNET],
     });
     expect(report.covered).toEqual([]);
-    expect(report.failed[0]?.reason).toMatch(/decimali ancora da leggere per 1 token/);
+    expect(report.failed[0]?.reason).toMatch(/decimals still to read for 1 tokens/);
   });
 
   it('knows the decimals of USDT without a contract call', async () => {
@@ -106,22 +114,71 @@ describe('TronGridBalances', () => {
       expect.objectContaining({ assetId: trc20Token(usdt), amount: { raw: 2_500_000n, decimals: 6 } }),
     ]);
   });
+});
 
-  it('waits out the 5-second suspension instead of giving up at once', async () => {
+/**
+ * TronGrid as measured with a key on 2026-12-24: 500 credits each second of the clock, an account
+ * costs more than half of them, and past those it refuses every call for 30 seconds.
+ */
+function metered(clock: Clock, answer: FetchFn): { fetch: FetchFn; refused: string[] } {
+  const refused: string[] = [];
+  let second = 0;
+  let spent = 0;
+  let suspendedUntil = 0;
+  const fetch: FetchFn = (url, init) => {
+    const now = clock.now();
+    const current = Math.floor(now / 1000);
+    spent = (current === second ? spent : 0) + (url.includes('/v1/accounts/') ? 260 : 50);
+    second = current;
+    if (spent > 500 && now >= suspendedUntil) suspendedUntil = now + 30_000;
+    if (now >= suspendedUntil) return answer(url, init);
+    refused.push(url);
+    return Promise.resolve(jsonResponse(429, SUSPENDED));
+  };
+  return { fetch, refused };
+}
+
+describe('TronGrid within its credits', () => {
+  it('reads the balances and the staking position of a wallet in one second, never refused', async () => {
+    const clock = new ManualClock();
+    const { fetch, refused } = metered(clock, replayFetch(fixture('trongrid-staker.json')));
+    const access = { http: http(fetch, clock), clock };
+    const options = { ...access, accounts: new TronGridAccounts(access) };
+    const request = { wallet: walletAddress('tron', STAKER), chains: [TRON_MAINNET] };
+    const balances = await new TronGridBalances(options).getBalances(request);
+    const staking = await new TronGridPositions(options).getPositions(request);
+    expect(balances.covered).toEqual([TRON_MAINNET]);
+    expect(staking.positions).toHaveLength(1);
+    expect(refused).toEqual([]);
+  });
+
+  it('gives an account again for a few seconds only', async () => {
     const clock = new ManualClock();
     let calls = 0;
     const fetch: FetchFn = () => {
       calls += 1;
-      return Promise.resolve(
-        calls === 1 ? jsonResponse(429, RATE_LIMIT) : jsonResponse(200, { data: [], success: true }),
-      );
+      return Promise.resolve(jsonResponse(200, { data: [{ balance: calls }] }));
     };
+    const accounts = new TronGridAccounts({ http: http(fetch, clock), clock });
+    expect(await accounts.read(STAKER)).toEqual({ balance: 1 });
+    expect(await accounts.read(STAKER)).toEqual({ balance: 1 });
+    expect(await accounts.read(BLACK_HOLE)).toEqual({ balance: 2 });
+    clock.advance(10_000);
+    expect(await accounts.read(BLACK_HOLE)).toEqual({ balance: 3 });
+  });
+
+  it('asks again once the 30-second suspension is over', async () => {
+    const clock = new ManualClock();
+    const suspendedUntil = clock.now() + 30_000;
+    const fetch: FetchFn = () =>
+      Promise.resolve(
+        clock.now() < suspendedUntil ? jsonResponse(429, SUSPENDED) : jsonResponse(200, { data: [], success: true }),
+      );
     const report = await new TronGridActivity({ http: http(fetch, clock), clock }).getActivity({
       wallet,
       chains: [TRON_MAINNET],
     });
     expect(report.checked).toEqual([TRON_MAINNET]);
-    expect(clock.sleeps).toContain(6000);
   });
 });
 

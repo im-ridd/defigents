@@ -37,7 +37,9 @@ Il piano chiedeva, "senza urgenza e in quest'ordine", Bitcoin (anche con xpub/zp
   - Restano in memoria per tutta la vita del processo; quelli di USDT, USDC e WTRX sono già noti.
   - Al massimo 50 letture nuove per giro: un wallet pieno di token spam completa la lista in più giri.
   - Finché mancano decimali, **la chain risulta fallita e non coperta**. Uno snapshot parziale mostrerebbe i token mancanti come venduti.
-- **TronGrid funziona senza chiave** (`TRONGRID_API_KEY` facoltativa). Oltre 300 crediti al secondo sospende il client per 5 secondi con un 429 senza `Retry-After`: il gate attende quindi 6 secondi prima di riprovare.
+- **TronGrid funziona senza chiave** (`TRONGRID_API_KEY` facoltativa), ma conta i crediti spesi in ogni secondo dell'orologio: 500 con la chiave (misurato il 2026-12-24), 300 senza. Oltre, risponde 429 senza `Retry-After` e rifiuta ogni chiamata per 30 secondi (5 senza chiave).
+  - Leggere un conto costa più di metà di quei crediti: quello appena letto per i saldi vale per 10 secondi anche per la posizione in staking, invece di chiederlo due volte di fila.
+  - Il gate riprova una volta sola, dopo 31 secondi. Prima riprovava dopo 6 e 18 secondi, sempre dentro la sospensione, e più di metà delle letture orarie dello staking andava persa.
 
 ### Prezzi
 - BTC e TRX per coin id (`bitcoin`, `tron`); i TRC-20 sulla piattaforma `tron`, sia in DefiLlama sia in CoinGecko. Gli id sono verificati con fixture registrate dal vivo.
