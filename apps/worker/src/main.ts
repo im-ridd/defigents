@@ -71,7 +71,6 @@ import { PostgresVenueValueStore } from './venue-value-store.ts';
 import { recordVenueValue } from './jobs/venue-values.ts';
 import { buildServices, KNOWN_TOKENS_PER_CHAIN } from './services.ts';
 import { ValkeyQuotaStore } from './valkey-quota-store.ts';
-import { ValkeyRecallStore } from './valkey-recall-store.ts';
 import { quotaAlerts } from './alerts/operator-watch.ts';
 import { PostgresChatAccounts } from './alerts/telegram-store.ts';
 import { startTelegramLoops } from './alerts/telegram-loop.ts';
@@ -146,7 +145,6 @@ async function main(): Promise<void> {
   const store = new PostgresPortfolioStore(database.db);
   const services = buildServices(config, {
     quotaStore: new ValkeyQuotaStore(redis),
-    recallStore: new ValkeyRecallStore(redis),
     knownTokens: (chain) => store.knownTokens(chain, KNOWN_TOKENS_PER_CHAIN),
   });
   // Exchange accounts (Fase 8a, ADR 0027): read with their own keys, which only this worker opens.

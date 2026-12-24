@@ -1,15 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { assetId, decimal, evmChainId, nativeAssetId } from '@defigents/core';
-import {
-  DEFAULT_GATE_POLICY,
-  HttpClient,
-  MemoryRecallStore,
-  ProviderGate,
-  type Clock,
-  type FetchFn,
-  type RecallStore,
-} from '@defigents/providers';
+import { assetId, decimal, evmChainId, nativeAssetId, type AssetId } from '@defigents/core';
+import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
 import {
   constantFetch,
   describePriceProviderContract,
@@ -51,8 +43,36 @@ const llama = (fetch: FetchFn, clock: Clock): DefiLlamaPrices =>
   new DefiLlamaPrices({ http: http('defillama', fetch, clock), clock });
 const jupiter = (fetch: FetchFn, clock: Clock): JupiterPrices =>
   new JupiterPrices({ http: http('jupiter', fetch, clock), clock });
-const gecko = (fetch: FetchFn, clock: Clock, recall?: RecallStore): CoinGeckoPrices =>
-  new CoinGeckoPrices({ apiKey: TEST_API_KEY, http: http('coingecko', fetch, clock), clock, recall });
+const gecko = (fetch: FetchFn, clock: Clock): CoinGeckoPrices =>
+  new CoinGeckoPrices({ apiKey: TEST_API_KEY, http: http('coingecko', fetch, clock), clock });
+
+/**
+ * A CoinGecko of a few coins, each a token of Ethereum at 2 dollars, that notes what it is asked.
+ * Its list writes the addresses in capitals, and its prices can leave a coin out.
+ */
+function smallGecko(
+  size: number,
+  leftOut?: string,
+): { fetch: FetchFn; asked: string[]; token: (n: number) => AssetId } {
+  const address = (n: number): string => (n + 10).toString(16).padStart(40, '0');
+  const asked: string[] = [];
+  const answer = (path: string, ids: readonly string[]): unknown => {
+    if (path === 'asset_platforms') return [{ id: 'ethereum', chain_identifier: 1, native_coin_id: 'ethereum' }];
+    if (path === 'coins/markets') return ids.filter((id) => id !== leftOut).map((id) => ({ id, current_price: 2 }));
+    return Array.from({ length: size }, (_, n) => ({
+      id: `coin-${String(n)}`,
+      platforms: { ethereum: `0x${address(n).toUpperCase()}` },
+    }));
+  };
+  const fetch: FetchFn = (url) => {
+    const { pathname, searchParams } = new URL(url);
+    const path = pathname.replace('/api/v3/', '');
+    const ids = searchParams.get('ids');
+    asked.push(ids === null ? path : `${path} ${ids}`);
+    return Promise.resolve(Response.json(answer(path, ids?.split(',') ?? [])));
+  };
+  return { fetch, asked, token: (n) => assetId(evmChainId(1), 'erc20', `0x${address(n)}`) };
+}
 
 describePriceProviderContract('DefiLlamaPrices', {
   create: llama,
@@ -190,51 +210,91 @@ describe('CoinGeckoPrices', () => {
       assets: PRICE_ASSETS,
     });
     const usdc = report.assets.find((a) => a.assetId === USDC_BASE);
-    expect(usdc).toMatchObject({ symbol: 'USDC', decimals: 6 });
+    expect(usdc).toMatchObject({ symbol: 'USDC', name: 'USDC' });
     expect(usdc?.logoUrl).toMatch(/^https:\/\//);
     expect(report.assets.find((a) => a.assetId === ETH_ARBITRUM)?.logoUrl).toMatch(/^https:\/\//);
   });
 
-  it('does not ask again for a week about a token CoinGecko does not know', async () => {
-    const replay = replayFetch(fixture('coingecko.json'));
-    const contracts: string[] = [];
-    const fetch: FetchFn = (url, init) => {
-      if (url.includes('/contract/')) {
-        contracts.push(url);
-        return Promise.resolve(new Response('{"error":"coin not found"}', { status: 404 }));
-      }
-      return replay(url, init);
-    };
+  it('reads all the coins in one call and gives that reading again for almost an hour', async () => {
+    const small = smallGecko(3);
     const clock = new ManualClock();
-    const provider = gecko(fetch, clock);
-    await provider.getPrices({ assets: [UNKNOWN_TOKEN] });
-    await provider.getPrices({ assets: [UNKNOWN_TOKEN] });
-    expect(contracts).toHaveLength(1);
-    clock.advance(8 * 86_400_000);
-    await provider.getPrices({ assets: [UNKNOWN_TOKEN] });
-    expect(contracts).toHaveLength(2);
+    const provider = gecko(small.fetch, clock);
+    const assets = [small.token(0), small.token(1), small.token(2), UNKNOWN_TOKEN];
+    const first = await provider.getPrices({ assets });
+    expect(first.prices.map((p) => p.assetId)).toEqual(assets.slice(0, 3));
+    expect(small.asked).toEqual(['asset_platforms', 'coins/list', 'coins/markets coin-0,coin-1,coin-2']);
+    clock.advance(45 * 60_000);
+    expect(await provider.getPrices({ assets })).toEqual(first);
+    expect(small.asked).toHaveLength(3);
+    clock.advance(15 * 60_000);
+    const [next] = (await provider.getPrices({ assets })).prices;
+    expect(next?.provenance.fetchedAt.getTime()).toBeGreaterThanOrEqual(clock.now());
+    expect(small.asked.slice(3)).toEqual(['coins/markets coin-0,coin-1,coin-2']);
   });
 
-  it('asks again about a token it priced only after six hours, even from a new process', async () => {
-    const usdc = assetId(evmChainId(1), 'erc20', '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48');
-    const replay = replayFetch(fixture('coingecko.json'));
-    let contracts = 0;
-    const fetch: FetchFn = (url, init) => {
-      if (url.includes('/contract/')) contracts += 1;
-      return replay(url, init);
-    };
+  it('never asks about a token CoinGecko does not list', async () => {
+    const small = smallGecko(1);
+    const report = await gecko(small.fetch, new ManualClock()).getPrices({ assets: [UNKNOWN_TOKEN] });
+    expect(report).toEqual({ prices: [], assets: [] });
+    expect(small.asked).toEqual(['asset_platforms', 'coins/list']);
+  });
+
+  it('reads a new token together with the others, so that they fall due together', async () => {
+    const small = smallGecko(2);
     const clock = new ManualClock();
-    const recall = new MemoryRecallStore(clock);
-    const first = await gecko(fetch, clock, recall).getPrices({ assets: [usdc] });
-    expect(first.prices.map((p) => p.assetId)).toEqual([usdc]);
-    // A restart: a new adapter on the same store (Valkey in the worker) does not ask again.
-    const restarted = gecko(fetch, clock, recall);
-    clock.advance(5 * 3_600_000);
-    expect((await restarted.getPrices({ assets: [usdc] })).prices).toEqual([]);
-    expect(contracts).toBe(1);
-    clock.advance(3_600_000 + 1);
-    expect((await restarted.getPrices({ assets: [usdc] })).prices.map((p) => p.assetId)).toEqual([usdc]);
-    expect(contracts).toBe(2);
+    const provider = gecko(small.fetch, clock);
+    await provider.getPrices({ assets: [small.token(0)] });
+    clock.advance(30 * 60_000);
+    const both = { assets: [small.token(0), small.token(1)] };
+    await provider.getPrices(both);
+    expect(small.asked.at(-1)).toBe('coins/markets coin-0,coin-1');
+    // An hour after the first token was read alone, the reading of both still holds.
+    clock.advance(30 * 60_000);
+    expect((await provider.getPrices(both)).prices).toHaveLength(2);
+    expect(small.asked).toHaveLength(4);
+  });
+
+  it('does not ask again before time about a coin left out of the answer', async () => {
+    const small = smallGecko(2, 'coin-1');
+    const clock = new ManualClock();
+    const provider = gecko(small.fetch, clock);
+    const both = { assets: [small.token(0), small.token(1)] };
+    expect((await provider.getPrices(both)).prices.map((p) => p.assetId)).toEqual([small.token(0)]);
+    clock.advance(15 * 60_000);
+    expect((await provider.getPrices(both)).prices).toHaveLength(1);
+    expect(small.asked).toHaveLength(3);
+  });
+
+  it('splits the coins that would make too long an address for one call', async () => {
+    const small = smallGecko(150);
+    const assets = Array.from({ length: 150 }, (_, i) => small.token(i));
+    const report = await gecko(small.fetch, new ManualClock()).getPrices({ assets });
+    expect(report.prices).toHaveLength(150);
+    expect(small.asked.slice(2).map((call) => call.split(',').length)).toEqual([100, 50]);
+  });
+
+  it('reads the list of coins again once a day', async () => {
+    const small = smallGecko(1);
+    const clock = new ManualClock();
+    const provider = gecko(small.fetch, clock);
+    const lists = (): number => small.asked.filter((call) => call === 'coins/list').length;
+    await provider.getPrices({ assets: [small.token(0)] });
+    clock.advance(23 * 3_600_000);
+    await provider.getPrices({ assets: [small.token(0)] });
+    expect(lists()).toBe(1);
+    clock.advance(3_600_000);
+    await provider.getPrices({ assets: [small.token(0)] });
+    expect(lists()).toBe(2);
+  });
+
+  it('refuses an empty list of coins and asks for it again at the next round', async () => {
+    const small = smallGecko(1);
+    let empty = true;
+    const fetch: FetchFn = (url, init) => (empty ? constantFetch(200, [])(url, init) : small.fetch(url, init));
+    const provider = gecko(fetch, new ManualClock());
+    await expect(provider.getPrices({ assets: [small.token(0)] })).rejects.toThrow('empty coin directory');
+    empty = false;
+    expect((await provider.getPrices({ assets: [small.token(0)] })).prices).toHaveLength(1);
   });
 });
 

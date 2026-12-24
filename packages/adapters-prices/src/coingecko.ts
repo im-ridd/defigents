@@ -16,111 +16,118 @@ import {
   type Provenance,
 } from '@defigents/core';
 import { findEvmChain } from '@defigents/evm';
-import {
-  MemoryRecallStore,
-  ProviderError,
-  systemClock,
-  type Clock,
-  type HttpClient,
-  type RecallStore,
-} from '@defigents/providers';
+import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
 import { COINGECKO_COIN_IDS, NON_EVM_CHAINS, TOKEN_PLATFORMS } from './non-evm.ts';
 
 export const COINGECKO_DEMO_BASE_URL = 'https://api.coingecko.com/api/v3';
-/** A token CoinGecko does not know (or does not price) is asked again after this long: new listings are rare. */
-const UNKNOWN_TOKEN_MS = 7 * 86_400_000;
+/** CoinGecko's networks and the contracts of its coins are read again once a day. */
+const DIRECTORY_MS = 86_400_000;
 /**
- * A token CoinGecko priced is asked again after this long. The tokens that reach CoinGecko are the
- * ones DefiLlama does not price: at every round (15 minutes) they took ~950 calls a day, three times
- * the free month (production, 2026-12-05). Meanwhile the app shows their last price.
+ * Meanwhile a coin's last reading is given again: with a price round every 15 minutes, one in four
+ * asks. Demo gives 10k calls a month, and only the coins DefiLlama does not price get here.
  */
-const PRICED_TOKEN_MS = 6 * 3_600_000;
-/** Small budget (30 calls/min, 10k/month on Demo): tokens are asked one by one, so cap a run. */
-const MAX_TOKENS_PER_RUN = 25;
+const READING_MS = 55 * 60_000;
+/** The 100 longest coin ids make a URL CoinGecko takes, 250 of them do not (tried on 2026-12-23). */
 const MAX_IDS_PER_REQUEST = 100;
 
-const PlatformsSchema = z.array(
-  z.object({ id: z.string(), chain_identifier: z.number().nullish(), native_coin_id: z.string().nullish() }),
-);
-
-const MarketsSchema = z.array(z.unknown());
-const MarketSchema = z.object({
+const ListSchema = z.array(z.unknown());
+const PlatformSchema = z.object({
+  id: z.string(),
+  chain_identifier: z.number().nullish(),
+  native_coin_id: z.string().nullish(),
+});
+const ListedCoinSchema = z.object({
+  id: z.string(),
+  platforms: z.record(z.string(), z.string().nullish()).nullish(),
+});
+const MarketCoinSchema = z.object({
   id: z.string(),
   symbol: z.string().nullish(),
   name: z.string().nullish(),
   image: z.string().nullish(),
   current_price: z.number().nonnegative().nullish(),
 });
+type MarketCoin = z.infer<typeof MarketCoinSchema>;
 
-const ContractSchema = z.object({
-  symbol: z.string().nullish(),
-  name: z.string().nullish(),
-  image: z.object({ large: z.string().nullish(), small: z.string().nullish() }).nullish(),
-  detail_platforms: z.record(z.string(), z.object({ decimal_place: z.number().nullish() }).nullish()).nullish(),
-  market_data: z.object({ current_price: z.object({ usd: z.number().nonnegative().nullish() }).nullish() }).nullish(),
-});
-
-interface Platform {
-  id: string;
-  nativeCoinId: string | undefined;
-}
-
-type Target = { kind: 'coin'; id: string } | { kind: 'token'; platform: string; address: string };
-
-/** How CoinGecko knows an asset: by coin id (natives, Steem/Hive) or by platform and contract. */
-function classify(asset: AssetId, platforms: ReadonlyMap<number, Platform>): Target | undefined {
-  const coin = COINGECKO_COIN_IDS[asset];
-  if (coin !== undefined) return { kind: 'coin', id: coin };
-  const parts = parseAssetId(asset);
-  const nonEvm = TOKEN_PLATFORMS[parts.chainId];
-  if (nonEvm) {
-    return parts.assetNamespace === nonEvm.namespace
-      ? {
-          kind: 'token',
-          platform: nonEvm.coingecko,
-          address: nonEvm.coingeckoAddress?.(parts.assetReference) ?? parts.assetReference,
-        }
-      : undefined;
-  }
-  const evm = findEvmChain(parts.chainId);
-  const platform = evm ? platforms.get(evm.evmId) : undefined;
-  if (!platform) return undefined;
-  if (parts.assetNamespace === 'slip44' && platform.nativeCoinId) return { kind: 'coin', id: platform.nativeCoinId };
-  return parts.assetNamespace === 'erc20'
-    ? { kind: 'token', platform: platform.id, address: parts.assetReference }
-    : undefined;
-}
-
-export interface CoinGeckoOptions {
+interface CoinGeckoAccess {
   readonly apiKey: string;
   readonly http: HttpClient;
-  readonly clock?: Clock | undefined;
-  /** Tokens not to ask again yet; on Valkey in the worker, so restarts do not ask them again. */
-  readonly recall?: RecallStore | undefined;
 }
 
-interface TokenTarget {
-  readonly asset: AssetId;
-  readonly platform: string;
-  readonly address: string;
+/** The items of a list endpoint, each on its own: a malformed one is skipped, the others are kept. */
+async function readList<T>(access: CoinGeckoAccess, path: string, schema: z.ZodType<T>, what: string): Promise<T[]> {
+  const raw = await access.http.json({
+    url: `${COINGECKO_DEMO_BASE_URL}/${path}`,
+    headers: { 'x-cg-demo-api-key': access.apiKey },
+  });
+  const list = ListSchema.safeParse(raw);
+  if (!list.success) throw new ProviderError(access.http.service, 'invalid-response', `invalid ${what}`);
+  return list.data.flatMap((item) => {
+    const parsed = schema.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+interface Platform {
+  readonly id: string;
+  readonly nativeCoinId: string | undefined;
+}
+
+/** What CoinGecko covers: its networks by EIP-155 id and its coins by contract (`contractKey`). */
+interface Directory {
+  readonly platforms: ReadonlyMap<number, Platform>;
+  readonly coins: ReadonlyMap<string, string>;
+}
+
+/** EVM addresses in lowercase (CoinGecko lists some with a checksum); the others are case-sensitive. */
+function contractKey(platform: string, address: string): string {
+  return `${platform}/${address.startsWith('0x') ? address.toLowerCase() : address}`;
+}
+
+/** CoinGecko's coin for an asset, by id (natives, Steem and Hive) or by a token's contract. */
+function coinOf(asset: AssetId, directory: Directory): string | undefined {
+  const known = COINGECKO_COIN_IDS[asset];
+  if (known !== undefined) return known;
+  const { chainId, assetNamespace, assetReference } = parseAssetId(asset);
+  const nonEvm = TOKEN_PLATFORMS[chainId];
+  if (nonEvm) {
+    if (assetNamespace !== nonEvm.namespace) return undefined;
+    const address = nonEvm.coingeckoAddress?.(assetReference) ?? assetReference;
+    return directory.coins.get(contractKey(nonEvm.coingecko, address));
+  }
+  const evm = findEvmChain(chainId);
+  const platform = evm ? directory.platforms.get(evm.evmId) : undefined;
+  if (!platform) return undefined;
+  if (assetNamespace === 'slip44') return platform.nativeCoinId;
+  return assetNamespace === 'erc20' ? directory.coins.get(contractKey(platform.id, assetReference)) : undefined;
+}
+
+/** A coin as last read; without `coin` when CoinGecko left it out of the answer. */
+interface Reading {
+  readonly at: number;
+  readonly coin: MarketCoin | undefined;
+}
+
+export interface CoinGeckoOptions extends CoinGeckoAccess {
+  readonly clock?: Clock | undefined;
 }
 
 /**
  * CoinGecko Demo: backup for prices and source of descriptive metadata (names, logos), ADR 0005.
- * Platforms are mapped through their EIP-155 id (`/asset_platforms`, cached per process).
+ * Its month counts calls, not coins: all the coins are read together, and a token is matched to its
+ * coin on CoinGecko's own list of contracts, so one that is not listed never costs a call.
  */
 export class CoinGeckoPrices implements PriceProvider {
   readonly id = 'coingecko';
   readonly #options: CoinGeckoOptions;
   readonly #clock: Clock;
-  readonly #recall: RecallStore;
-  #platforms: Promise<Map<number, Platform>> | undefined;
+  readonly #readings = new Map<string, Reading>();
+  #directory: { readonly at: number; readonly value: Promise<Directory> } | undefined;
 
   constructor(options: CoinGeckoOptions) {
     this.#options = options;
     this.#clock = options.clock ?? systemClock;
-    this.#recall = options.recall ?? new MemoryRecallStore(this.#clock);
   }
 
   supportsChain(chain: ChainId): boolean {
@@ -128,139 +135,93 @@ export class CoinGeckoPrices implements PriceProvider {
   }
 
   async getPrices(request: PriceRequest): Promise<PriceReport> {
-    const platforms = await this.#platformMap();
-    const report: { prices: Price[]; assets: AssetInfo[] } = { prices: [], assets: [] };
-    const natives = new Map<string, AssetId[]>();
-    const tokens: TokenTarget[] = [];
+    const directory = await this.#currentDirectory();
+    const assets = new Map<string, AssetId[]>();
     for (const asset of new Set(request.assets)) {
-      const target = classify(asset, platforms);
-      if (target?.kind === 'coin') natives.set(target.id, [...(natives.get(target.id) ?? []), asset]);
-      if (target?.kind === 'token') tokens.push({ asset, platform: target.platform, address: target.address });
+      const coin = coinOf(asset, directory);
+      if (coin !== undefined) assets.set(coin, [...(assets.get(coin) ?? []), asset]);
     }
-    await this.#readNatives(natives, report);
-    const held = await this.#recall.held(tokens.map(recallKey));
-    const asked = tokens.filter((t) => !held.has(recallKey(t)));
-    await this.#readTokens(asked.slice(0, MAX_TOKENS_PER_RUN), report);
-    return report;
+    await this.#refresh([...assets.keys()]);
+    return this.#report(assets);
   }
 
-  #headers(): Record<string, string> {
-    return { 'x-cg-demo-api-key': this.#options.apiKey };
-  }
-
-  #provenance(): Provenance {
-    return { source: this.id, fetchedAt: new Date(this.#clock.now()) };
-  }
-
-  #invalid(what: string): ProviderError {
-    return new ProviderError(this.#options.http.service, 'invalid-response', `invalid ${what}`);
-  }
-
-  #platformMap(): Promise<Map<number, Platform>> {
-    this.#platforms ??= this.#loadPlatforms().catch((error: unknown) => {
-      this.#platforms = undefined;
-      throw error;
-    });
-    return this.#platforms;
-  }
-
-  async #loadPlatforms(): Promise<Map<number, Platform>> {
-    const raw = await this.#options.http.json({
-      url: `${COINGECKO_DEMO_BASE_URL}/asset_platforms`,
-      headers: this.#headers(),
-    });
-    const parsed = PlatformsSchema.safeParse(raw);
-    if (!parsed.success) throw this.#invalid('platform list');
-    const map = new Map<number, Platform>();
-    for (const p of parsed.data) {
-      if (typeof p.chain_identifier === 'number') {
-        map.set(p.chain_identifier, { id: p.id, nativeCoinId: p.native_coin_id ?? undefined });
-      }
-    }
-    return map;
-  }
-
-  /** Native coins in batches through `/coins/markets` (price, name and logo in one call). */
-  async #readNatives(natives: Map<string, AssetId[]>, report: { prices: Price[]; assets: AssetInfo[] }): Promise<void> {
-    const ids = [...natives.keys()];
-    for (let i = 0; i < ids.length; i += MAX_IDS_PER_REQUEST) {
-      const query = new URLSearchParams({ vs_currency: 'usd', ids: ids.slice(i, i + MAX_IDS_PER_REQUEST).join(',') });
-      const raw = await this.#options.http.json({
-        url: `${COINGECKO_DEMO_BASE_URL}/coins/markets?${query.toString()}`,
-        headers: this.#headers(),
+  #currentDirectory(): Promise<Directory> {
+    const now = this.#clock.now();
+    if (this.#directory === undefined || now - this.#directory.at >= DIRECTORY_MS) {
+      const value = this.#loadDirectory().catch((error: unknown) => {
+        this.#directory = undefined;
+        throw error;
       });
-      const parsed = MarketsSchema.safeParse(raw);
-      if (!parsed.success) throw this.#invalid('market data');
-      const provenance = this.#provenance();
-      // Each coin on its own: a malformed one is skipped, the others are kept.
-      const coins = parsed.data.flatMap((item) => MarketSchema.safeParse(item).data ?? []);
-      for (const coin of coins) {
-        for (const asset of natives.get(coin.id) ?? []) {
-          if (coin.current_price !== null && coin.current_price !== undefined) {
-            report.prices.push({ assetId: asset, usd: decimalFromNumber(coin.current_price), provenance });
-          }
-          report.assets.push({
-            assetId: asset,
-            symbol: coin.symbol?.toUpperCase(),
-            name: coin.name ?? undefined,
-            logoUrl: coin.image ?? undefined,
-            provenance,
-          });
-        }
+      this.#directory = { at: now, value };
+    }
+    return this.#directory.value;
+  }
+
+  async #loadDirectory(): Promise<Directory> {
+    const platforms = new Map<number, Platform>();
+    for (const p of await readList(this.#options, 'asset_platforms', PlatformSchema, 'platform list')) {
+      if (typeof p.chain_identifier !== 'number') continue;
+      platforms.set(p.chain_identifier, { id: p.id, nativeCoinId: p.native_coin_id ?? undefined });
+    }
+    const coins = new Map<string, string>();
+    for (const coin of await readList(
+      this.#options,
+      'coins/list?include_platform=true',
+      ListedCoinSchema,
+      'coin list',
+    )) {
+      for (const [platform, address] of Object.entries(coin.platforms ?? {})) {
+        if (address) coins.set(contractKey(platform, address), coin.id);
       }
+    }
+    // Kept for a day: an answer nothing was understood of must not leave every token without a price.
+    if (platforms.size === 0 || coins.size === 0) {
+      throw new ProviderError(this.#options.http.service, 'invalid-response', 'empty coin directory');
+    }
+    return { platforms, coins };
+  }
+
+  /** Reads all the coins again as soon as one is due, so that they fall due together the next time. */
+  async #refresh(ids: readonly string[]): Promise<void> {
+    const now = this.#clock.now();
+    const fresh = (id: string): boolean => {
+      const reading = this.#readings.get(id);
+      return reading !== undefined && now - reading.at < READING_MS;
+    };
+    if (ids.every(fresh)) return;
+    for (let i = 0; i < ids.length; i += MAX_IDS_PER_REQUEST) {
+      const batch = ids.slice(i, i + MAX_IDS_PER_REQUEST);
+      const query = new URLSearchParams({ vs_currency: 'usd', ids: batch.join(',') });
+      const path = `coins/markets?${query.toString()}`;
+      const coins = await readList(this.#options, path, MarketCoinSchema, 'market data');
+      const byId = new Map(coins.map((c) => [c.id, c]));
+      const at = this.#clock.now();
+      // A coin left out of the answer was read too: otherwise every round would ask again.
+      for (const id of batch) this.#readings.set(id, { at, coin: byId.get(id) });
     }
   }
 
-  /**
-   * Tokens one by one (`/coins/{platform}/contract/{address}`). A token CoinGecko does not know (404)
-   * is skipped; any other failure stops the run and keeps what was already read.
-   */
-  async #readTokens(tokens: readonly TokenTarget[], report: { prices: Price[]; assets: AssetInfo[] }): Promise<void> {
-    const query = 'localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false';
-    for (const token of tokens) {
-      let raw: unknown;
-      try {
-        raw = await this.#options.http.json({
-          url: `${COINGECKO_DEMO_BASE_URL}/coins/${token.platform}/contract/${token.address}?${query}`,
-          headers: this.#headers(),
+  #report(assets: ReadonlyMap<string, readonly AssetId[]>): PriceReport {
+    const prices: Price[] = [];
+    const described: AssetInfo[] = [];
+    for (const [id, held] of assets) {
+      const reading = this.#readings.get(id);
+      if (reading?.coin === undefined) continue;
+      const { symbol, name, image, current_price: usd } = reading.coin;
+      const provenance: Provenance = { source: this.id, fetchedAt: new Date(reading.at) };
+      for (const assetId of held) {
+        if (usd !== null && usd !== undefined) prices.push({ assetId, usd: decimalFromNumber(usd), provenance });
+        described.push({
+          assetId,
+          symbol: symbol?.toUpperCase(),
+          name: name ?? undefined,
+          logoUrl: image ?? undefined,
+          provenance,
         });
-      } catch (error) {
-        if (error instanceof ProviderError && error.kind === 'rejected') {
-          await this.#recall.hold(recallKey(token), this.#clock.now() + UNKNOWN_TOKEN_MS);
-          continue;
-        }
-        if (report.prices.length === 0 && report.assets.length === 0) throw error;
-        return;
       }
-      const priced = this.#addToken(token, raw, report);
-      await this.#recall.hold(recallKey(token), this.#clock.now() + (priced ? PRICED_TOKEN_MS : UNKNOWN_TOKEN_MS));
     }
+    return { prices, assets: described };
   }
-
-  /** Adds what CoinGecko said about a token; returns whether it gave a price. */
-  #addToken(token: TokenTarget, raw: unknown, report: { prices: Price[]; assets: AssetInfo[] }): boolean {
-    const parsed = ContractSchema.safeParse(raw);
-    // A malformed token answer only loses that token.
-    if (!parsed.success) return false;
-    const coin = parsed.data;
-    const provenance = this.#provenance();
-    const usd = coin.market_data?.current_price?.usd;
-    const priced = usd !== null && usd !== undefined;
-    if (priced) report.prices.push({ assetId: token.asset, usd: decimalFromNumber(usd), provenance });
-    report.assets.push({
-      assetId: token.asset,
-      decimals: coin.detail_platforms?.[token.platform]?.decimal_place ?? undefined,
-      symbol: coin.symbol?.toUpperCase(),
-      name: coin.name ?? undefined,
-      logoUrl: coin.image?.large ?? coin.image?.small ?? undefined,
-      provenance,
-    });
-    return priced;
-  }
-}
-
-function recallKey(token: TokenTarget): string {
-  return `coingecko:${token.platform}/${token.address}`;
 }
 
 /** Tickers per `/coins/markets` request: CoinGecko accepts a long list of symbols. */
@@ -274,11 +235,11 @@ const MAX_SYMBOLS_PER_REQUEST = 50;
  */
 export class CoinGeckoTickers implements CoinDescriber {
   readonly id = 'coingecko-tickers';
-  readonly #options: CoinGeckoOptions;
+  readonly #access: CoinGeckoAccess;
   readonly #unknown = new Set<string>();
 
-  constructor(options: CoinGeckoOptions) {
-    this.#options = options;
+  constructor(access: CoinGeckoAccess) {
+    this.#access = access;
   }
 
   async describe(coins: readonly TickerCoin[]): Promise<TickerCoinInfo[]> {
@@ -288,14 +249,7 @@ export class CoinGeckoTickers implements CoinDescriber {
     for (let i = 0; i < symbols.length; i += MAX_SYMBOLS_PER_REQUEST) {
       const batch = symbols.slice(i, i + MAX_SYMBOLS_PER_REQUEST);
       const query = new URLSearchParams({ vs_currency: 'usd', symbols: batch.join(','), include_tokens: 'top' });
-      const raw = await this.#options.http.json({
-        url: `${COINGECKO_DEMO_BASE_URL}/coins/markets?${query.toString()}`,
-        headers: { 'x-cg-demo-api-key': this.#options.apiKey },
-      });
-      const parsed = MarketsSchema.safeParse(raw);
-      if (!parsed.success)
-        throw new ProviderError(this.#options.http.service, 'invalid-response', 'invalid market data');
-      const found = parsed.data.flatMap((item) => MarketSchema.safeParse(item).data ?? []);
+      const found = await readList(this.#access, `coins/markets?${query.toString()}`, MarketCoinSchema, 'market data');
       for (const symbol of batch) {
         const coin = wanted.get(symbol);
         const match = found.find((m) => m.symbol?.toLowerCase() === symbol && samePrice(m.current_price, coin?.usd));

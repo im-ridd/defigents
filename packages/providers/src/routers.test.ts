@@ -12,7 +12,6 @@ import {
 } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import { ProviderConfigError, ProviderError } from './errors.ts';
-import { MemoryRecallStore } from './recall.ts';
 import { ProviderRegistry } from './registry.ts';
 import { BalanceRouter, PriceRouter } from './routers.ts';
 import { ManualClock } from './testing/fixtures.ts';
@@ -182,16 +181,5 @@ describe('PriceRouter', () => {
     expect((await router.getPrices([RARE])).missing).toEqual([RARE]);
     await router.getPrices([RARE]);
     expect(calls).toBe(2);
-  });
-});
-
-describe('MemoryRecallStore', () => {
-  it('remembers a key until its moment', async () => {
-    const clock = new ManualClock();
-    const recall = new MemoryRecallStore(clock);
-    await recall.hold('a', clock.now() + 1000);
-    expect(await recall.held(['a', 'b'])).toEqual(new Set(['a']));
-    clock.advance(1000);
-    expect(await recall.held(['a', 'b'])).toEqual(new Set());
   });
 });

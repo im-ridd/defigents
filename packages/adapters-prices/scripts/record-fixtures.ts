@@ -38,27 +38,24 @@ const geckoReport = await new CoinGeckoPrices({
 console.warn(`coingecko: prezzi ${geckoReport.prices.length}, metadati ${geckoReport.assets.length}`);
 
 type Json = Record<string, unknown>;
+const MARKET_FIELDS = new Set(['id', 'symbol', 'name', 'image', 'current_price']);
 const known = new Set(EVM_CHAINS.map((c) => c.evmId));
+const asked = new Set(gecko.exchanges.flatMap((e) => new URL(e.request.url).searchParams.get('ids')?.split(',') ?? []));
+
+/** Our networks, the coins the adapter asked for (the list has 20,000) and the fields it reads of them. */
+function reduceRows(url: string, rows: readonly Json[]): Json[] {
+  if (url.includes('/asset_platforms')) return rows.filter((p) => known.has(p.chain_identifier as number));
+  if (url.includes('/coins/list')) return rows.filter((c) => asked.has(c.id as string));
+  return rows.map((coin) => Object.fromEntries(Object.entries(coin).filter(([field]) => MARKET_FIELDS.has(field))));
+}
+
 function reduce(exchange: RecordedExchange): RecordedExchange {
-  const body = exchange.response.body;
-  if (exchange.request.url.includes('/asset_platforms') && Array.isArray(body)) {
-    const kept = (body as Json[]).filter((p) => known.has(p.chain_identifier as number));
-    return { ...exchange, response: { ...exchange.response, body: kept } };
-  }
-  if (exchange.request.url.includes('/contract/') && exchange.response.status === 200) {
-    const coin = body as Json;
-    const market = coin.market_data as Json | undefined;
-    const usd = (market?.current_price as Json | undefined)?.usd;
-    const slim = {
-      symbol: coin.symbol,
-      name: coin.name,
-      image: coin.image,
-      detail_platforms: coin.detail_platforms,
-      market_data: { current_price: { usd } },
-    };
-    return { ...exchange, response: { ...exchange.response, body: slim } };
-  }
-  return exchange;
+  const { body } = exchange.response;
+  if (!Array.isArray(body)) return exchange;
+  return {
+    ...exchange,
+    response: { ...exchange.response, body: reduceRows(exchange.request.url, body as Json[]) },
+  };
 }
 save('coingecko.json', gecko.exchanges.map(reduce));
 

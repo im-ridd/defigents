@@ -15,7 +15,7 @@ describe('worker config', () => {
       snapshotIntervalMs: 3_600_000,
       pricesIntervalMs: 900_000,
       discoveryIntervalMs: 86_400_000,
-      zerionCallsPerDay: 250,
+      zerionCallsPerDay: 300,
       keys: { alchemy: undefined },
     });
   });

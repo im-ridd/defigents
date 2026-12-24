@@ -232,7 +232,6 @@ import {
   GateRegistry,
   HttpClient,
   isJsonRpcRateLimit,
-  MemoryRecallStore,
   PriceRouter,
   ProviderRegistry,
   systemClock,
@@ -241,7 +240,6 @@ import {
   type GateStatus,
   type GatePolicy,
   type QuotaStore,
-  type RecallStore,
   type RegistryConfig,
 } from '@defigents/providers';
 import {
@@ -353,8 +351,6 @@ export const KNOWN_TOKENS_PER_CHAIN = 300;
 
 export interface ServiceDependencies {
   readonly quotaStore: QuotaStore;
-  /** Answers not worth asking again for a while (CoinGecko's tokens); in memory if not given. */
-  readonly recallStore?: RecallStore | undefined;
   /** Non-spam ERC-20 tokens known on a chain: what the RPC fallback reads. */
   readonly knownTokens: (chain: ChainId) => Promise<readonly AssetId[]>;
   readonly clock?: Clock | undefined;
@@ -378,7 +374,6 @@ interface HttpOptions {
 interface BuildContext {
   readonly config: WorkerConfig;
   readonly clock: Clock;
-  readonly recall: RecallStore;
   readonly http: (service: string, options?: HttpOptions) => HttpClient;
   readonly tokenHints: (wallet: WalletAddress, chain: ChainId) => Promise<readonly AssetId[]>;
   /** Current USD price of an asset from the price router (Steem/Hive Power is priced from its native coin). */
@@ -1232,9 +1227,7 @@ function priceAdapters(ctx: BuildContext, families: readonly FamilyAdapters[]): 
   ];
   const key = ctx.config.keys.coingecko;
   if (key) {
-    adapters.push(
-      new CoinGeckoPrices({ apiKey: key, http: ctx.http('coingecko'), clock: ctx.clock, recall: ctx.recall }),
-    );
+    adapters.push(new CoinGeckoPrices({ apiKey: key, http: ctx.http('coingecko'), clock: ctx.clock }));
   }
   return adapters;
 }
@@ -1317,7 +1310,6 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   const ctx: BuildContext = {
     config,
     clock,
-    recall: deps.recallStore ?? new MemoryRecallStore(clock),
     nativePrice,
     http: (service, options = {}) =>
       new HttpClient(gates.gate(service), {

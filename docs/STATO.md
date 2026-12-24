@@ -1,4 +1,4 @@
-# Stato del progetto (2026-12-23)
+# Stato del progetto (2026-12-24)
 
 Riepilogo di cosa c'è e di cosa resta, per riprendere il lavoro (anche in una nuova sessione). Le decisioni
 motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani/), le convenzioni in
@@ -298,6 +298,11 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   posizioni lì.
 - **Patrimonio della home e DeFi:** la home somma i token nei wallet, non le posizioni di Earn. Un deposito con un token di
   ricevuta (Aave) c'è, i debiti non si tolgono; un deposito senza ricevuta (Kamino Lend, Uniswap v3) manca.
+- **Quote dei fornitori** (cause misurate in produzione il 2026-12-23): CoinGecko legge tutte le coin insieme, circa 25
+  chiamate al giorno invece di 440 ([ADR 0005](adr/0005-fornitori-dati-v1.md)). Restano: Zerion (piano demo, 300 al
+  giorno), che a ogni riavvio del worker rilegge le posizioni e ogni ora legge per i wallet di Agents due reti dove non
+  c'è mai stato niente; il tetto di Alchemy, che conta 50 unità per chiamata quando una pagina di saldi ne costa 360;
+  l'avviso di Nansen, che scatta sull'uso previsto.
 - **Candele:** le coin senza mercato su Binance hanno dai fornitori solo prezzi, non candele vere: le candele vecchie
   di quelle coin non hanno massimi e minimi.
 - **Costo dei prestiti:** dal 2026-12-23 le posizioni con debito mostrano il costo del prestito e il rendimento netto

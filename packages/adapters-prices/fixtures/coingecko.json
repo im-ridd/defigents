@@ -32,18 +32,6 @@
           }
         },
         {
-          "id": "xdai",
-          "chain_identifier": 100,
-          "name": "Gnosis Chain",
-          "shortname": "",
-          "native_coin_id": "xdai",
-          "image": {
-            "thumb": "https://coin-images.coingecko.com/asset_platforms/images/11062/thumb/Aatar_green_white.png?1706606458",
-            "small": "https://coin-images.coingecko.com/asset_platforms/images/11062/small/Aatar_green_white.png?1706606458",
-            "large": "https://coin-images.coingecko.com/asset_platforms/images/11062/large/Aatar_green_white.png?1706606458"
-          }
-        },
-        {
           "id": "unichain",
           "chain_identifier": 130,
           "name": "Unichain",
@@ -164,6 +152,18 @@
           }
         },
         {
+          "id": "cronos",
+          "chain_identifier": 25,
+          "name": "Cronos",
+          "shortname": "CRO",
+          "native_coin_id": "crypto-com-chain",
+          "image": {
+            "thumb": "https://coin-images.coingecko.com/asset_platforms/images/46/thumb/cronos.jpeg?1706606792",
+            "small": "https://coin-images.coingecko.com/asset_platforms/images/46/small/cronos.jpeg?1706606792",
+            "large": "https://coin-images.coingecko.com/asset_platforms/images/46/large/cronos.jpeg?1706606792"
+          }
+        },
+        {
           "id": "linea",
           "chain_identifier": 59144,
           "name": "Linea",
@@ -205,7 +205,154 @@
   {
     "request": {
       "method": "GET",
-      "url": "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=ethereum%2Cbinancecoin%2Csolana%2Csteem%2Csteem-dollars%2Chive%2Chive_dollar%2Cbitcoin%2Ctron%2Cthe-open-network"
+      "url": "https://api.coingecko.com/api/v3/coins/list?include_platform=true"
+    },
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "id": "arbitrum-bridged-weth-arbitrum-one",
+          "symbol": "weth",
+          "name": "Arbitrum Bridged WETH (Arbitrum One)",
+          "platforms": {
+            "arbitrum-one": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+          }
+        },
+        {
+          "id": "binancecoin",
+          "symbol": "bnb",
+          "name": "BNB",
+          "platforms": {
+            "ethereum": "0xb8c77482e45f1f44de1745f52c74426c631bdd52"
+          }
+        },
+        {
+          "id": "bitcoin",
+          "symbol": "btc",
+          "name": "Bitcoin",
+          "platforms": {}
+        },
+        {
+          "id": "ethereum",
+          "symbol": "eth",
+          "name": "Ethereum",
+          "platforms": {}
+        },
+        {
+          "id": "hive",
+          "symbol": "hive",
+          "name": "Hive",
+          "platforms": {}
+        },
+        {
+          "id": "hive_dollar",
+          "symbol": "hbd",
+          "name": "Hive Dollar",
+          "platforms": {}
+        },
+        {
+          "id": "solana",
+          "symbol": "sol",
+          "name": "Solana",
+          "platforms": {}
+        },
+        {
+          "id": "steem",
+          "symbol": "steem",
+          "name": "Steem",
+          "platforms": {}
+        },
+        {
+          "id": "steem-dollars",
+          "symbol": "sbd",
+          "name": "Steem Dollars",
+          "platforms": {}
+        },
+        {
+          "id": "tether",
+          "symbol": "usdt",
+          "name": "Tether",
+          "platforms": {
+            "ethereum": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+            "celo": "0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e",
+            "klay-token": "0xd077a400968890eacc75cdc901f0356c943e4fdb",
+            "solana": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+            "the-open-network": "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs",
+            "tron": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+            "avalanche": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+            "aptos": "0x357b0b74bc833e95a115ad22604854d6b0fca151cecd94111770e5d6ffc9dc2b",
+            "kava": "0x919c1c267bc06a7039e03fcc2ef738525769109c",
+            "tezos": "KT1XnTn74bUtxHfDtBmm2bGZAQfhPbvKWR8o",
+            "near-protocol": "usdt.tether-token.near"
+          }
+        },
+        {
+          "id": "the-open-network",
+          "symbol": "gram",
+          "name": "Gram (prev. Toncoin)",
+          "platforms": {
+            "the-open-network": "EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c",
+            "ethereum": "0x582d872a1b094fc48f5de31d3b73f2d9be47def1",
+            "binance-smart-chain": "0x76a797a59ba2c17726896976b7b3747bfd1d220f"
+          }
+        },
+        {
+          "id": "tron",
+          "symbol": "trx",
+          "name": "TRON",
+          "platforms": {}
+        },
+        {
+          "id": "usd-coin",
+          "symbol": "usdc",
+          "name": "USDC",
+          "platforms": {
+            "ethereum": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "starknet": "0x033068f6539f8e6e6b131e6b2b814e6c34a5224bc66947c47dab9dfee93b35fb",
+            "plasma": "0x2d661c89d812261039af9764eceaaee884f5f67f",
+            "xrp": "5553444300000000000000000000000000000000.rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+            "arc": "0x3600000000000000000000000000000000000000",
+            "sonic": "0x29219dd400f2bf60e5a23d13be72b486d4038894",
+            "algorand": "31566704",
+            "hedera-hashgraph": "0.0.456858",
+            "pharos": "0xc879c018db60520f4355c26ed1a6d572cdac1815",
+            "avalanche": "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e",
+            "hyperliquid": "0x6d1e7cde53ba9467b783cb7c530ce054",
+            "injective": "0xa00c59ff5a080d2b954d0c75e46e22a0c371235a",
+            "elysium-kinetiq": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
+            "xdc-network": "0xfa2958cb79b0491cc627c1557f441ef849ca8eb1",
+            "sei-v2": "0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392",
+            "optimistic-ethereum": "0x0b2c639c533813f4aa9d7837caf62653d097ff85",
+            "arbitrum-one": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+            "monad": "0x754704bc059f8c67012fed69bc8a327a5aafb603",
+            "zksync": "0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4",
+            "cronos": "0x3d7f2c478aafdb65542bcb44bceec05849999d2d",
+            "x-layer": "0xb6ceceab302e2e4948951ee7843fc24e92933061",
+            "morph-l2": "0xcfb1186f4e93d60e60a8bdd997427d1f33bc372b",
+            "polkadot": "1337",
+            "canton-network": "usdc-admin::1220c1db488129c2daccd3c272d176a80a5b4b06e0079d6c0f2c4068bbba53019b75",
+            "polygon-pos": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
+            "base": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+            "aptos": "0xbae207659db88bea0cbead6da0ed00aac12edcdda169e591cd41c94180b46f3b",
+            "plume-network": "0x222365ef19f7947e5484218551b56bb3965aa7af",
+            "stellar": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "sui": "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC",
+            "solana": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "ink": "0x2d270e6886d130d724215a266106e6832161eaed",
+            "unichain": "0x078d782b760474a361dda0af3839290b0ef57ad6",
+            "hyperevm": "0xb88339cb7199b77e23db6e890353e22632ba630f",
+            "world-chain": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
+            "near-protocol": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+            "celo": "0xceba9300f2b948710d2653dd7b07f33a8b32118c"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "url": "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=ethereum%2Cbinancecoin%2Cusd-coin%2Carbitrum-bridged-weth-arbitrum-one%2Csolana%2Csteem%2Csteem-dollars%2Chive%2Chive_dollar%2Cbitcoin%2Ctron%2Ctether%2Cthe-open-network"
     },
     "response": {
       "status": 200,
@@ -215,1298 +362,93 @@
           "symbol": "btc",
           "name": "Bitcoin",
           "image": "https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png?1696501400",
-          "current_price": 59653,
-          "market_cap": 1200115928966,
-          "market_cap_rank": 1,
-          "fully_diluted_valuation": 1200115928966,
-          "total_volume": 25559566098,
-          "high_24h": 60870,
-          "low_24h": 58466,
-          "price_change_24h": 1269.89,
-          "price_change_percentage_24h": 2.17509,
-          "market_cap_change_24h": 25564704280,
-          "market_cap_change_percentage_24h": 2.17655,
-          "circulating_supply": 20117925,
-          "total_supply": 20117925,
-          "max_supply": 21000000,
-          "ath": 126080,
-          "ath_change_percentage": -52.68618,
-          "ath_date": "2025-10-06T10:57:42.000Z",
-          "atl": 67.81,
-          "atl_change_percentage": 87872.4036,
-          "atl_date": "2013-07-05T16:00:00.000Z",
-          "roi": null,
-          "last_updated": "2026-11-30T10:54:53.000Z"
+          "current_price": 46919
         },
         {
           "id": "ethereum",
           "symbol": "eth",
           "name": "Ethereum",
           "image": "https://coin-images.coingecko.com/coins/images/279/large/ethereum.png?1696501628",
-          "current_price": 1663.33,
-          "market_cap": 203376345614,
-          "market_cap_rank": 2,
-          "fully_diluted_valuation": 203376345614,
-          "total_volume": 8953181696,
-          "high_24h": 1687.71,
-          "low_24h": 1614.24,
-          "price_change_24h": 52.14,
-          "price_change_percentage_24h": 3.23606,
-          "market_cap_change_24h": 6388403852,
-          "market_cap_change_percentage_24h": 3.24304,
-          "circulating_supply": 122265557.40508547,
-          "total_supply": 122265557.40508547,
-          "max_supply": null,
-          "ath": 4946.05,
-          "ath_change_percentage": -66.37057,
-          "ath_date": "2025-08-24T11:21:03.000Z",
-          "atl": 0.432979,
-          "atl_change_percentage": 384059.09439,
-          "atl_date": "2015-10-19T16:00:00.000Z",
-          "roi": {
-            "times": 43.309089628863546,
-            "currency": "btc",
-            "percentage": 4330.908962886355
-          },
-          "last_updated": "2026-11-30T10:54:53.000Z"
+          "current_price": 1514.74
+        },
+        {
+          "id": "tether",
+          "symbol": "usdt",
+          "name": "Tether",
+          "image": "https://coin-images.coingecko.com/coins/images/325/large/Tether.png?1696501661",
+          "current_price": 0.99905
+        },
+        {
+          "id": "usd-coin",
+          "symbol": "usdc",
+          "name": "USDC",
+          "image": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602",
+          "current_price": 0.999625
         },
         {
           "id": "binancecoin",
           "symbol": "bnb",
           "name": "BNB",
           "image": "https://coin-images.coingecko.com/coins/images/825/large/bnb-icon2_2x.png?1696501970",
-          "current_price": 553.21,
-          "market_cap": 72759448597,
-          "market_cap_rank": 4,
-          "fully_diluted_valuation": 72759444657,
-          "total_volume": 616666654,
-          "high_24h": 561.11,
-          "low_24h": 542.17,
-          "price_change_24h": 12.25,
-          "price_change_percentage_24h": 2.2646,
-          "market_cap_change_24h": 1618004888,
-          "market_cap_change_percentage_24h": 2.27435,
-          "circulating_supply": 131509694.31,
-          "total_supply": 131509687.19,
-          "max_supply": 200000000,
-          "ath": 1369.99,
-          "ath_change_percentage": -59.61946,
-          "ath_date": "2025-10-13T00:41:24.000Z",
-          "atl": 0.0398177,
-          "atl_change_percentage": 1389256.98225,
-          "atl_date": "2017-10-18T16:00:00.000Z",
-          "roi": null,
-          "last_updated": "2026-11-30T10:54:53.000Z"
+          "current_price": 452.86
         },
         {
           "id": "solana",
           "symbol": "sol",
           "name": "Solana",
           "image": "https://coin-images.coingecko.com/coins/images/4128/large/solana.png?1718769756",
-          "current_price": 71.69,
-          "market_cap": 42477526431,
-          "market_cap_rank": 7,
-          "fully_diluted_valuation": 45769938461,
-          "total_volume": 2193958079,
-          "high_24h": 72.63,
-          "low_24h": 69.37,
-          "price_change_24h": 2.39,
-          "price_change_percentage_24h": 3.45122,
-          "market_cap_change_24h": 1421973043,
-          "market_cap_change_percentage_24h": 3.46353,
-          "circulating_supply": 592540614.5673778,
-          "total_supply": 638468144.0604395,
-          "max_supply": null,
-          "ath": 293.31,
-          "ath_change_percentage": -75.56004,
-          "ath_date": "2025-01-19T03:15:27.000Z",
-          "atl": 0.500801,
-          "atl_change_percentage": 14214.12612,
-          "atl_date": "2020-05-11T11:35:23.000Z",
-          "roi": null,
-          "last_updated": "2026-11-30T10:54:53.000Z"
+          "current_price": 58.75
         },
         {
           "id": "tron",
           "symbol": "trx",
           "name": "TRON",
           "image": "https://coin-images.coingecko.com/coins/images/1094/large/photo_2026-04-13_09-59-16.png?1776048311",
-          "current_price": 0.297592,
-          "market_cap": 28290519013,
-          "market_cap_rank": 9,
-          "fully_diluted_valuation": 28290606623,
-          "total_volume": 310605325,
-          "high_24h": 0.299933,
-          "low_24h": 0.29663,
-          "price_change_24h": -0.00035670610499744,
-          "price_change_percentage_24h": -0.11972,
-          "market_cap_change_24h": -33698118.36899567,
-          "market_cap_change_percentage_24h": -0.11897,
-          "circulating_supply": 95066196295.65385,
-          "total_supply": 95066490694.42496,
-          "max_supply": null,
-          "ath": 0.431288,
-          "ath_change_percentage": -30.99934,
-          "ath_date": "2024-12-03T16:10:40.000Z",
-          "atl": 0.00180434,
-          "atl_change_percentage": 16393.09768,
-          "atl_date": "2017-11-11T16:00:00.000Z",
-          "roi": {
-            "times": 175.85388089843906,
-            "currency": "usd",
-            "percentage": 17585.388089843906
-          },
-          "last_updated": "2026-11-30T10:54:53.000Z"
+          "current_price": 0.284334
         },
         {
           "id": "the-open-network",
           "symbol": "gram",
           "name": "Gram (prev. Toncoin)",
           "image": "https://coin-images.coingecko.com/coins/images/17980/large/Gram_Circular_Badge.png?1781524778",
-          "current_price": 0.971775,
-          "market_cap": 2818756088,
-          "market_cap_rank": 29,
-          "fully_diluted_valuation": 5142681860,
-          "total_volume": 34721558,
-          "high_24h": 0.986815,
-          "low_24h": 0.933716,
-          "price_change_24h": 0.03765896,
-          "price_change_percentage_24h": 4.03151,
-          "market_cap_change_24h": 109378443,
-          "market_cap_change_percentage_24h": 4.03703,
-          "circulating_supply": 2901023441.5948253,
-          "total_supply": 5292774599.498571,
-          "max_supply": null,
-          "ath": 8.25,
-          "ath_change_percentage": -88.22606,
-          "ath_date": "2024-06-14T16:36:51.000Z",
-          "atl": 0.519364,
-          "atl_change_percentage": 87.10865,
-          "atl_date": "2021-09-20T16:33:11.000Z",
-          "roi": null,
-          "last_updated": "2026-11-30T10:54:53.000Z"
+          "current_price": 0.722413
+        },
+        {
+          "id": "arbitrum-bridged-weth-arbitrum-one",
+          "symbol": "weth",
+          "name": "Arbitrum Bridged WETH (Arbitrum One)",
+          "image": "https://coin-images.coingecko.com/coins/images/39713/large/WETH.PNG?1723731496",
+          "current_price": 1515.11
         },
         {
           "id": "steem",
           "symbol": "steem",
           "name": "Steem",
           "image": "https://coin-images.coingecko.com/coins/images/398/large/steem.png?1696501691",
-          "current_price": 0.04347067,
-          "market_cap": 24533685,
-          "market_cap_rank": 649,
-          "fully_diluted_valuation": 24534225,
-          "total_volume": 2371304,
-          "high_24h": 0.04387879,
-          "low_24h": 0.04198459,
-          "price_change_24h": 0.00157698,
-          "price_change_percentage_24h": 3.76425,
-          "market_cap_change_24h": 893257,
-          "market_cap_change_percentage_24h": 3.77851,
-          "circulating_supply": 564376305.979,
-          "total_supply": 564388747.289,
-          "max_supply": null,
-          "ath": 8.19,
-          "ath_change_percentage": -99.46932,
-          "ath_date": "2018-01-02T16:00:00.000Z",
-          "atl": 0.03415218,
-          "atl_change_percentage": 27.28523,
-          "atl_date": "2026-08-18T03:15:00.000Z",
-          "roi": null,
-          "last_updated": "2026-11-30T10:54:53.000Z"
+          "current_price": 0.03916226
         },
         {
           "id": "hive",
           "symbol": "hive",
           "name": "Hive",
           "image": "https://coin-images.coingecko.com/coins/images/10840/large/logo_transparent_4x.png?1696510797",
-          "current_price": 0.03402242,
-          "market_cap": 18717116,
-          "market_cap_rank": 772,
-          "fully_diluted_valuation": 38052229,
-          "total_volume": 208384,
-          "high_24h": 0.03447459,
-          "low_24h": 0.03294615,
-          "price_change_24h": 0.00069189,
-          "price_change_percentage_24h": 2.07584,
-          "market_cap_change_24h": 380643,
-          "market_cap_change_percentage_24h": 2.07588,
-          "circulating_supply": 550140465,
-          "total_supply": 1118445313,
-          "max_supply": null,
-          "ath": 3.41,
-          "ath_change_percentage": -99.00163,
-          "ath_date": "2021-11-25T17:46:11.000Z",
-          "atl": 0.03254201,
-          "atl_change_percentage": 4.54922,
-          "atl_date": "2026-11-21T06:16:00.000Z",
-          "roi": null,
-          "last_updated": "2026-11-30T10:54:53.000Z"
+          "current_price": 0.02836557
         },
         {
           "id": "steem-dollars",
           "symbol": "sbd",
           "name": "Steem Dollars",
           "image": "https://coin-images.coingecko.com/coins/images/652/large/steem_dollars.png?1696501846",
-          "current_price": 0.440114,
-          "market_cap": 4377503,
-          "market_cap_rank": 1619,
-          "fully_diluted_valuation": 4377503,
-          "total_volume": 1441366,
-          "high_24h": 0.4468,
-          "low_24h": 0.438621,
-          "price_change_24h": 0.00107052,
-          "price_change_percentage_24h": 0.24383,
-          "market_cap_change_24h": 74148,
-          "market_cap_change_percentage_24h": 1.72303,
-          "circulating_supply": 9801650.14,
-          "total_supply": 9801650.14,
-          "max_supply": null,
-          "ath": 19.02,
-          "ath_change_percentage": -97.68601,
-          "ath_date": "2021-05-19T17:55:02.000Z",
-          "atl": 0.23394,
-          "atl_change_percentage": 88.13101,
-          "atl_date": "2020-10-18T12:36:48.000Z",
-          "roi": null,
-          "last_updated": "2026-11-30T10:54:53.000Z"
+          "current_price": 0.389423
         },
         {
           "id": "hive_dollar",
           "symbol": "hbd",
           "name": "Hive Dollar",
           "image": "https://coin-images.coingecko.com/coins/images/10855/large/w_q7vezk_400x400.jpg?1696510810",
-          "current_price": 1.048,
-          "market_cap": 0,
-          "market_cap_rank": null,
-          "fully_diluted_valuation": 34576207,
-          "total_volume": 48432,
-          "high_24h": 1.12,
-          "low_24h": 0.994297,
-          "price_change_24h": 0.01104774,
-          "price_change_percentage_24h": 1.06584,
-          "market_cap_change_24h": null,
-          "market_cap_change_percentage_24h": null,
-          "circulating_supply": 0,
-          "total_supply": 33005960.574,
-          "max_supply": null,
-          "ath": 4.43,
-          "ath_change_percentage": -76.34934,
-          "ath_date": "2026-10-17T04:18:50.000Z",
-          "atl": 0.424305,
-          "atl_change_percentage": 146.89174,
-          "atl_date": "2020-04-06T00:34:42.000Z",
-          "roi": null,
-          "last_updated": "2026-11-30T10:54:53.000Z"
+          "current_price": 0.731102
         }
       ]
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "url": "https://api.coingecko.com/api/v3/coins/ethereum/contract/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false"
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "symbol": "usdc",
-        "name": "USDC",
-        "image": {
-          "thumb": "https://coin-images.coingecko.com/coins/images/6319/thumb/USDC.png?1769615602",
-          "small": "https://coin-images.coingecko.com/coins/images/6319/small/USDC.png?1769615602",
-          "large": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602"
-        },
-        "detail_platforms": {
-          "ethereum": {
-            "decimal_place": 6,
-            "contract_address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-            "geckoterminal_url": "https://www.geckoterminal.com/eth/tokens/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
-          },
-          "monad": {
-            "decimal_place": 6,
-            "contract_address": "0x754704bc059f8c67012fed69bc8a327a5aafb603",
-            "geckoterminal_url": "https://www.geckoterminal.com/monad/tokens/0x754704bc059f8c67012fed69bc8a327a5aafb603"
-          },
-          "sui": {
-            "decimal_place": 6,
-            "contract_address": "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC",
-            "geckoterminal_url": "https://www.geckoterminal.com/sui-network/tokens/0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC"
-          },
-          "sonic": {
-            "decimal_place": 6,
-            "contract_address": "0x29219dd400f2bf60e5a23d13be72b486d4038894",
-            "geckoterminal_url": "https://www.geckoterminal.com/sonic/tokens/0x29219dd400f2bf60e5a23d13be72b486d4038894"
-          },
-          "arc": {
-            "decimal_place": 6,
-            "contract_address": "0x3600000000000000000000000000000000000000",
-            "geckoterminal_url": "https://www.geckoterminal.com/arc/tokens/0x3600000000000000000000000000000000000000"
-          },
-          "hedera-hashgraph": {
-            "decimal_place": 6,
-            "contract_address": "0.0.456858",
-            "geckoterminal_url": "https://www.geckoterminal.com/hedera-hashgraph/tokens/0.0.456858"
-          },
-          "ink": {
-            "decimal_place": 6,
-            "contract_address": "0x2d270e6886d130d724215a266106e6832161eaed",
-            "geckoterminal_url": "https://www.geckoterminal.com/ink/tokens/0x2d270e6886d130d724215a266106e6832161eaed"
-          },
-          "unichain": {
-            "decimal_place": 6,
-            "contract_address": "0x078d782b760474a361dda0af3839290b0ef57ad6",
-            "geckoterminal_url": "https://www.geckoterminal.com/unichain/tokens/0x078d782b760474a361dda0af3839290b0ef57ad6"
-          },
-          "xdc-network": {
-            "decimal_place": 6,
-            "contract_address": "0xfa2958cb79b0491cc627c1557f441ef849ca8eb1",
-            "geckoterminal_url": "https://www.geckoterminal.com/xdc/tokens/0xfa2958cb79b0491cc627c1557f441ef849ca8eb1"
-          },
-          "hyperevm": {
-            "decimal_place": 6,
-            "contract_address": "0xb88339cb7199b77e23db6e890353e22632ba630f",
-            "geckoterminal_url": "https://www.geckoterminal.com/hyperevm/tokens/0xb88339cb7199b77e23db6e890353e22632ba630f"
-          },
-          "plume-network": {
-            "decimal_place": 6,
-            "contract_address": "0x222365ef19f7947e5484218551b56bb3965aa7af",
-            "geckoterminal_url": "https://www.geckoterminal.com/plume-network/tokens/0x222365ef19f7947e5484218551b56bb3965aa7af"
-          },
-          "sei-v2": {
-            "decimal_place": 6,
-            "contract_address": "0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392",
-            "geckoterminal_url": "https://www.geckoterminal.com/sei-evm/tokens/0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392"
-          },
-          "near-protocol": {
-            "decimal_place": 6,
-            "contract_address": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
-            "geckoterminal_url": "https://www.geckoterminal.com/near/tokens/17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1"
-          },
-          "base": {
-            "decimal_place": 6,
-            "contract_address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
-            "geckoterminal_url": "https://www.geckoterminal.com/base/tokens/0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
-          },
-          "pharos": {
-            "decimal_place": 6,
-            "contract_address": "0xc879c018db60520f4355c26ed1a6d572cdac1815",
-            "geckoterminal_url": "https://www.geckoterminal.com/pharos/tokens/0xc879c018db60520f4355c26ed1a6d572cdac1815"
-          },
-          "polkadot": {
-            "decimal_place": 6,
-            "contract_address": "1337"
-          },
-          "celo": {
-            "decimal_place": 6,
-            "contract_address": "0xceba9300f2b948710d2653dd7b07f33a8b32118c",
-            "geckoterminal_url": "https://www.geckoterminal.com/celo/tokens/0xceba9300f2b948710d2653dd7b07f33a8b32118c"
-          },
-          "cronos": {
-            "decimal_place": 6,
-            "contract_address": "0x3d7f2c478aafdb65542bcb44bceec05849999d2d",
-            "geckoterminal_url": "https://www.geckoterminal.com/cro/tokens/0x3d7f2c478aafdb65542bcb44bceec05849999d2d"
-          },
-          "world-chain": {
-            "decimal_place": 6,
-            "contract_address": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
-            "geckoterminal_url": "https://www.geckoterminal.com/world-chain/tokens/0x79a02482a880bce3f13e09da970dc34db4cd24d1"
-          },
-          "polygon-pos": {
-            "decimal_place": 6,
-            "contract_address": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
-            "geckoterminal_url": "https://www.geckoterminal.com/polygon_pos/tokens/0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"
-          },
-          "arbitrum-one": {
-            "decimal_place": 6,
-            "contract_address": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
-            "geckoterminal_url": "https://www.geckoterminal.com/arbitrum/tokens/0xaf88d065e77c8cc2239327c5edb3a432268e5831"
-          },
-          "solana": {
-            "decimal_place": 6,
-            "contract_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-            "geckoterminal_url": "https://www.geckoterminal.com/solana/tokens/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
-          },
-          "starknet": {
-            "decimal_place": 6,
-            "contract_address": "0x033068f6539f8e6e6b131e6b2b814e6c34a5224bc66947c47dab9dfee93b35fb",
-            "geckoterminal_url": "https://www.geckoterminal.com/starknet-alpha/tokens/0x033068f6539f8e6e6b131e6b2b814e6c34a5224bc66947c47dab9dfee93b35fb"
-          },
-          "optimistic-ethereum": {
-            "decimal_place": 6,
-            "contract_address": "0x0b2c639c533813f4aa9d7837caf62653d097ff85",
-            "geckoterminal_url": "https://www.geckoterminal.com/optimism/tokens/0x0b2c639c533813f4aa9d7837caf62653d097ff85"
-          },
-          "aptos": {
-            "decimal_place": 6,
-            "contract_address": "0xbae207659db88bea0cbead6da0ed00aac12edcdda169e591cd41c94180b46f3b",
-            "geckoterminal_url": "https://www.geckoterminal.com/aptos/tokens/0xbae207659db88bea0cbead6da0ed00aac12edcdda169e591cd41c94180b46f3b"
-          },
-          "avalanche": {
-            "decimal_place": 6,
-            "contract_address": "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e",
-            "geckoterminal_url": "https://www.geckoterminal.com/avax/tokens/0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e"
-          },
-          "algorand": {
-            "decimal_place": 5,
-            "contract_address": "31566704"
-          },
-          "stellar": {
-            "decimal_place": 7,
-            "contract_address": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-            "geckoterminal_url": "https://www.geckoterminal.com/stellar/tokens/CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
-          },
-          "morph-l2": {
-            "decimal_place": 6,
-            "contract_address": "0xcfb1186f4e93d60e60a8bdd997427d1f33bc372b",
-            "geckoterminal_url": "https://www.geckoterminal.com/morph-l2/tokens/0xcfb1186f4e93d60e60a8bdd997427d1f33bc372b"
-          },
-          "x-layer": {
-            "decimal_place": 6,
-            "contract_address": "0xb6ceceab302e2e4948951ee7843fc24e92933061",
-            "geckoterminal_url": "https://www.geckoterminal.com/x-layer/tokens/0xb6ceceab302e2e4948951ee7843fc24e92933061"
-          },
-          "hyperliquid": {
-            "decimal_place": 8,
-            "contract_address": "0x6d1e7cde53ba9467b783cb7c530ce054"
-          },
-          "plasma": {
-            "decimal_place": 6,
-            "contract_address": "0x2d661c89d812261039af9764eceaaee884f5f67f",
-            "geckoterminal_url": "https://www.geckoterminal.com/plasma/tokens/0x2d661c89d812261039af9764eceaaee884f5f67f"
-          },
-          "zksync": {
-            "decimal_place": 6,
-            "contract_address": "0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4",
-            "geckoterminal_url": "https://www.geckoterminal.com/zksync/tokens/0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4"
-          },
-          "injective": {
-            "decimal_place": 6,
-            "contract_address": "0xa00c59ff5a080d2b954d0c75e46e22a0c371235a",
-            "geckoterminal_url": "https://www.geckoterminal.com/injective/tokens/0xa00c59ff5a080d2b954d0c75e46e22a0c371235a"
-          },
-          "xrp": {
-            "decimal_place": 0,
-            "contract_address": "5553444300000000000000000000000000000000.rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
-            "geckoterminal_url": "https://www.geckoterminal.com/xrpl/tokens/5553444300000000000000000000000000000000.rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE"
-          },
-          "elysium-kinetiq": {
-            "decimal_place": 6,
-            "contract_address": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
-            "geckoterminal_url": "https://www.geckoterminal.com/elysium/tokens/0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65"
-          }
-        },
-        "market_data": {
-          "current_price": {
-            "usd": 0.999572
-          }
-        }
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "url": "https://api.coingecko.com/api/v3/coins/arbitrum-one/contract/0xaf88d065e77c8cc2239327c5edb3a432268e5831?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false"
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "symbol": "usdc",
-        "name": "USDC",
-        "image": {
-          "thumb": "https://coin-images.coingecko.com/coins/images/6319/thumb/USDC.png?1769615602",
-          "small": "https://coin-images.coingecko.com/coins/images/6319/small/USDC.png?1769615602",
-          "large": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602"
-        },
-        "detail_platforms": {
-          "ethereum": {
-            "decimal_place": 6,
-            "contract_address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-            "geckoterminal_url": "https://www.geckoterminal.com/eth/tokens/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
-          },
-          "monad": {
-            "decimal_place": 6,
-            "contract_address": "0x754704bc059f8c67012fed69bc8a327a5aafb603",
-            "geckoterminal_url": "https://www.geckoterminal.com/monad/tokens/0x754704bc059f8c67012fed69bc8a327a5aafb603"
-          },
-          "sui": {
-            "decimal_place": 6,
-            "contract_address": "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC",
-            "geckoterminal_url": "https://www.geckoterminal.com/sui-network/tokens/0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC"
-          },
-          "sonic": {
-            "decimal_place": 6,
-            "contract_address": "0x29219dd400f2bf60e5a23d13be72b486d4038894",
-            "geckoterminal_url": "https://www.geckoterminal.com/sonic/tokens/0x29219dd400f2bf60e5a23d13be72b486d4038894"
-          },
-          "arc": {
-            "decimal_place": 6,
-            "contract_address": "0x3600000000000000000000000000000000000000",
-            "geckoterminal_url": "https://www.geckoterminal.com/arc/tokens/0x3600000000000000000000000000000000000000"
-          },
-          "hedera-hashgraph": {
-            "decimal_place": 6,
-            "contract_address": "0.0.456858",
-            "geckoterminal_url": "https://www.geckoterminal.com/hedera-hashgraph/tokens/0.0.456858"
-          },
-          "ink": {
-            "decimal_place": 6,
-            "contract_address": "0x2d270e6886d130d724215a266106e6832161eaed",
-            "geckoterminal_url": "https://www.geckoterminal.com/ink/tokens/0x2d270e6886d130d724215a266106e6832161eaed"
-          },
-          "unichain": {
-            "decimal_place": 6,
-            "contract_address": "0x078d782b760474a361dda0af3839290b0ef57ad6",
-            "geckoterminal_url": "https://www.geckoterminal.com/unichain/tokens/0x078d782b760474a361dda0af3839290b0ef57ad6"
-          },
-          "xdc-network": {
-            "decimal_place": 6,
-            "contract_address": "0xfa2958cb79b0491cc627c1557f441ef849ca8eb1",
-            "geckoterminal_url": "https://www.geckoterminal.com/xdc/tokens/0xfa2958cb79b0491cc627c1557f441ef849ca8eb1"
-          },
-          "hyperevm": {
-            "decimal_place": 6,
-            "contract_address": "0xb88339cb7199b77e23db6e890353e22632ba630f",
-            "geckoterminal_url": "https://www.geckoterminal.com/hyperevm/tokens/0xb88339cb7199b77e23db6e890353e22632ba630f"
-          },
-          "plume-network": {
-            "decimal_place": 6,
-            "contract_address": "0x222365ef19f7947e5484218551b56bb3965aa7af",
-            "geckoterminal_url": "https://www.geckoterminal.com/plume-network/tokens/0x222365ef19f7947e5484218551b56bb3965aa7af"
-          },
-          "sei-v2": {
-            "decimal_place": 6,
-            "contract_address": "0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392",
-            "geckoterminal_url": "https://www.geckoterminal.com/sei-evm/tokens/0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392"
-          },
-          "near-protocol": {
-            "decimal_place": 6,
-            "contract_address": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
-            "geckoterminal_url": "https://www.geckoterminal.com/near/tokens/17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1"
-          },
-          "base": {
-            "decimal_place": 6,
-            "contract_address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
-            "geckoterminal_url": "https://www.geckoterminal.com/base/tokens/0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
-          },
-          "pharos": {
-            "decimal_place": 6,
-            "contract_address": "0xc879c018db60520f4355c26ed1a6d572cdac1815",
-            "geckoterminal_url": "https://www.geckoterminal.com/pharos/tokens/0xc879c018db60520f4355c26ed1a6d572cdac1815"
-          },
-          "polkadot": {
-            "decimal_place": 6,
-            "contract_address": "1337"
-          },
-          "celo": {
-            "decimal_place": 6,
-            "contract_address": "0xceba9300f2b948710d2653dd7b07f33a8b32118c",
-            "geckoterminal_url": "https://www.geckoterminal.com/celo/tokens/0xceba9300f2b948710d2653dd7b07f33a8b32118c"
-          },
-          "cronos": {
-            "decimal_place": 6,
-            "contract_address": "0x3d7f2c478aafdb65542bcb44bceec05849999d2d",
-            "geckoterminal_url": "https://www.geckoterminal.com/cro/tokens/0x3d7f2c478aafdb65542bcb44bceec05849999d2d"
-          },
-          "world-chain": {
-            "decimal_place": 6,
-            "contract_address": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
-            "geckoterminal_url": "https://www.geckoterminal.com/world-chain/tokens/0x79a02482a880bce3f13e09da970dc34db4cd24d1"
-          },
-          "polygon-pos": {
-            "decimal_place": 6,
-            "contract_address": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
-            "geckoterminal_url": "https://www.geckoterminal.com/polygon_pos/tokens/0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"
-          },
-          "arbitrum-one": {
-            "decimal_place": 6,
-            "contract_address": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
-            "geckoterminal_url": "https://www.geckoterminal.com/arbitrum/tokens/0xaf88d065e77c8cc2239327c5edb3a432268e5831"
-          },
-          "solana": {
-            "decimal_place": 6,
-            "contract_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-            "geckoterminal_url": "https://www.geckoterminal.com/solana/tokens/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
-          },
-          "starknet": {
-            "decimal_place": 6,
-            "contract_address": "0x033068f6539f8e6e6b131e6b2b814e6c34a5224bc66947c47dab9dfee93b35fb",
-            "geckoterminal_url": "https://www.geckoterminal.com/starknet-alpha/tokens/0x033068f6539f8e6e6b131e6b2b814e6c34a5224bc66947c47dab9dfee93b35fb"
-          },
-          "optimistic-ethereum": {
-            "decimal_place": 6,
-            "contract_address": "0x0b2c639c533813f4aa9d7837caf62653d097ff85",
-            "geckoterminal_url": "https://www.geckoterminal.com/optimism/tokens/0x0b2c639c533813f4aa9d7837caf62653d097ff85"
-          },
-          "aptos": {
-            "decimal_place": 6,
-            "contract_address": "0xbae207659db88bea0cbead6da0ed00aac12edcdda169e591cd41c94180b46f3b",
-            "geckoterminal_url": "https://www.geckoterminal.com/aptos/tokens/0xbae207659db88bea0cbead6da0ed00aac12edcdda169e591cd41c94180b46f3b"
-          },
-          "avalanche": {
-            "decimal_place": 6,
-            "contract_address": "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e",
-            "geckoterminal_url": "https://www.geckoterminal.com/avax/tokens/0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e"
-          },
-          "algorand": {
-            "decimal_place": 5,
-            "contract_address": "31566704"
-          },
-          "stellar": {
-            "decimal_place": 7,
-            "contract_address": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-            "geckoterminal_url": "https://www.geckoterminal.com/stellar/tokens/CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
-          },
-          "morph-l2": {
-            "decimal_place": 6,
-            "contract_address": "0xcfb1186f4e93d60e60a8bdd997427d1f33bc372b",
-            "geckoterminal_url": "https://www.geckoterminal.com/morph-l2/tokens/0xcfb1186f4e93d60e60a8bdd997427d1f33bc372b"
-          },
-          "x-layer": {
-            "decimal_place": 6,
-            "contract_address": "0xb6ceceab302e2e4948951ee7843fc24e92933061",
-            "geckoterminal_url": "https://www.geckoterminal.com/x-layer/tokens/0xb6ceceab302e2e4948951ee7843fc24e92933061"
-          },
-          "hyperliquid": {
-            "decimal_place": 8,
-            "contract_address": "0x6d1e7cde53ba9467b783cb7c530ce054"
-          },
-          "plasma": {
-            "decimal_place": 6,
-            "contract_address": "0x2d661c89d812261039af9764eceaaee884f5f67f",
-            "geckoterminal_url": "https://www.geckoterminal.com/plasma/tokens/0x2d661c89d812261039af9764eceaaee884f5f67f"
-          },
-          "zksync": {
-            "decimal_place": 6,
-            "contract_address": "0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4",
-            "geckoterminal_url": "https://www.geckoterminal.com/zksync/tokens/0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4"
-          },
-          "injective": {
-            "decimal_place": 6,
-            "contract_address": "0xa00c59ff5a080d2b954d0c75e46e22a0c371235a",
-            "geckoterminal_url": "https://www.geckoterminal.com/injective/tokens/0xa00c59ff5a080d2b954d0c75e46e22a0c371235a"
-          },
-          "xrp": {
-            "decimal_place": 0,
-            "contract_address": "5553444300000000000000000000000000000000.rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
-            "geckoterminal_url": "https://www.geckoterminal.com/xrpl/tokens/5553444300000000000000000000000000000000.rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE"
-          },
-          "elysium-kinetiq": {
-            "decimal_place": 6,
-            "contract_address": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
-            "geckoterminal_url": "https://www.geckoterminal.com/elysium/tokens/0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65"
-          }
-        },
-        "market_data": {
-          "current_price": {
-            "usd": 0.999572
-          }
-        }
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "url": "https://api.coingecko.com/api/v3/coins/arbitrum-one/contract/0x82af49447d8a07e3bd95bd0d56f35241523fbab1?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false"
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "symbol": "weth",
-        "name": "Arbitrum Bridged WETH (Arbitrum One)",
-        "image": {
-          "thumb": "https://coin-images.coingecko.com/coins/images/39713/thumb/WETH.PNG?1723731496",
-          "small": "https://coin-images.coingecko.com/coins/images/39713/small/WETH.PNG?1723731496",
-          "large": "https://coin-images.coingecko.com/coins/images/39713/large/WETH.PNG?1723731496"
-        },
-        "detail_platforms": {
-          "arbitrum-one": {
-            "decimal_place": 18,
-            "contract_address": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
-            "geckoterminal_url": "https://www.geckoterminal.com/arbitrum/tokens/0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
-          }
-        },
-        "market_data": {
-          "current_price": {
-            "usd": 1661.82
-          }
-        }
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "url": "https://api.coingecko.com/api/v3/coins/base/contract/0x833589fcd6edb6e08f4c7c32d4f71b54bda02913?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false"
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "symbol": "usdc",
-        "name": "USDC",
-        "image": {
-          "thumb": "https://coin-images.coingecko.com/coins/images/6319/thumb/USDC.png?1769615602",
-          "small": "https://coin-images.coingecko.com/coins/images/6319/small/USDC.png?1769615602",
-          "large": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602"
-        },
-        "detail_platforms": {
-          "ethereum": {
-            "decimal_place": 6,
-            "contract_address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-            "geckoterminal_url": "https://www.geckoterminal.com/eth/tokens/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
-          },
-          "monad": {
-            "decimal_place": 6,
-            "contract_address": "0x754704bc059f8c67012fed69bc8a327a5aafb603",
-            "geckoterminal_url": "https://www.geckoterminal.com/monad/tokens/0x754704bc059f8c67012fed69bc8a327a5aafb603"
-          },
-          "sui": {
-            "decimal_place": 6,
-            "contract_address": "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC",
-            "geckoterminal_url": "https://www.geckoterminal.com/sui-network/tokens/0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC"
-          },
-          "sonic": {
-            "decimal_place": 6,
-            "contract_address": "0x29219dd400f2bf60e5a23d13be72b486d4038894",
-            "geckoterminal_url": "https://www.geckoterminal.com/sonic/tokens/0x29219dd400f2bf60e5a23d13be72b486d4038894"
-          },
-          "arc": {
-            "decimal_place": 6,
-            "contract_address": "0x3600000000000000000000000000000000000000",
-            "geckoterminal_url": "https://www.geckoterminal.com/arc/tokens/0x3600000000000000000000000000000000000000"
-          },
-          "hedera-hashgraph": {
-            "decimal_place": 6,
-            "contract_address": "0.0.456858",
-            "geckoterminal_url": "https://www.geckoterminal.com/hedera-hashgraph/tokens/0.0.456858"
-          },
-          "ink": {
-            "decimal_place": 6,
-            "contract_address": "0x2d270e6886d130d724215a266106e6832161eaed",
-            "geckoterminal_url": "https://www.geckoterminal.com/ink/tokens/0x2d270e6886d130d724215a266106e6832161eaed"
-          },
-          "unichain": {
-            "decimal_place": 6,
-            "contract_address": "0x078d782b760474a361dda0af3839290b0ef57ad6",
-            "geckoterminal_url": "https://www.geckoterminal.com/unichain/tokens/0x078d782b760474a361dda0af3839290b0ef57ad6"
-          },
-          "xdc-network": {
-            "decimal_place": 6,
-            "contract_address": "0xfa2958cb79b0491cc627c1557f441ef849ca8eb1",
-            "geckoterminal_url": "https://www.geckoterminal.com/xdc/tokens/0xfa2958cb79b0491cc627c1557f441ef849ca8eb1"
-          },
-          "hyperevm": {
-            "decimal_place": 6,
-            "contract_address": "0xb88339cb7199b77e23db6e890353e22632ba630f",
-            "geckoterminal_url": "https://www.geckoterminal.com/hyperevm/tokens/0xb88339cb7199b77e23db6e890353e22632ba630f"
-          },
-          "plume-network": {
-            "decimal_place": 6,
-            "contract_address": "0x222365ef19f7947e5484218551b56bb3965aa7af",
-            "geckoterminal_url": "https://www.geckoterminal.com/plume-network/tokens/0x222365ef19f7947e5484218551b56bb3965aa7af"
-          },
-          "sei-v2": {
-            "decimal_place": 6,
-            "contract_address": "0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392",
-            "geckoterminal_url": "https://www.geckoterminal.com/sei-evm/tokens/0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392"
-          },
-          "near-protocol": {
-            "decimal_place": 6,
-            "contract_address": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
-            "geckoterminal_url": "https://www.geckoterminal.com/near/tokens/17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1"
-          },
-          "base": {
-            "decimal_place": 6,
-            "contract_address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
-            "geckoterminal_url": "https://www.geckoterminal.com/base/tokens/0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
-          },
-          "pharos": {
-            "decimal_place": 6,
-            "contract_address": "0xc879c018db60520f4355c26ed1a6d572cdac1815",
-            "geckoterminal_url": "https://www.geckoterminal.com/pharos/tokens/0xc879c018db60520f4355c26ed1a6d572cdac1815"
-          },
-          "polkadot": {
-            "decimal_place": 6,
-            "contract_address": "1337"
-          },
-          "celo": {
-            "decimal_place": 6,
-            "contract_address": "0xceba9300f2b948710d2653dd7b07f33a8b32118c",
-            "geckoterminal_url": "https://www.geckoterminal.com/celo/tokens/0xceba9300f2b948710d2653dd7b07f33a8b32118c"
-          },
-          "cronos": {
-            "decimal_place": 6,
-            "contract_address": "0x3d7f2c478aafdb65542bcb44bceec05849999d2d",
-            "geckoterminal_url": "https://www.geckoterminal.com/cro/tokens/0x3d7f2c478aafdb65542bcb44bceec05849999d2d"
-          },
-          "world-chain": {
-            "decimal_place": 6,
-            "contract_address": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
-            "geckoterminal_url": "https://www.geckoterminal.com/world-chain/tokens/0x79a02482a880bce3f13e09da970dc34db4cd24d1"
-          },
-          "polygon-pos": {
-            "decimal_place": 6,
-            "contract_address": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
-            "geckoterminal_url": "https://www.geckoterminal.com/polygon_pos/tokens/0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"
-          },
-          "arbitrum-one": {
-            "decimal_place": 6,
-            "contract_address": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
-            "geckoterminal_url": "https://www.geckoterminal.com/arbitrum/tokens/0xaf88d065e77c8cc2239327c5edb3a432268e5831"
-          },
-          "solana": {
-            "decimal_place": 6,
-            "contract_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-            "geckoterminal_url": "https://www.geckoterminal.com/solana/tokens/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
-          },
-          "starknet": {
-            "decimal_place": 6,
-            "contract_address": "0x033068f6539f8e6e6b131e6b2b814e6c34a5224bc66947c47dab9dfee93b35fb",
-            "geckoterminal_url": "https://www.geckoterminal.com/starknet-alpha/tokens/0x033068f6539f8e6e6b131e6b2b814e6c34a5224bc66947c47dab9dfee93b35fb"
-          },
-          "optimistic-ethereum": {
-            "decimal_place": 6,
-            "contract_address": "0x0b2c639c533813f4aa9d7837caf62653d097ff85",
-            "geckoterminal_url": "https://www.geckoterminal.com/optimism/tokens/0x0b2c639c533813f4aa9d7837caf62653d097ff85"
-          },
-          "aptos": {
-            "decimal_place": 6,
-            "contract_address": "0xbae207659db88bea0cbead6da0ed00aac12edcdda169e591cd41c94180b46f3b",
-            "geckoterminal_url": "https://www.geckoterminal.com/aptos/tokens/0xbae207659db88bea0cbead6da0ed00aac12edcdda169e591cd41c94180b46f3b"
-          },
-          "avalanche": {
-            "decimal_place": 6,
-            "contract_address": "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e",
-            "geckoterminal_url": "https://www.geckoterminal.com/avax/tokens/0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e"
-          },
-          "algorand": {
-            "decimal_place": 5,
-            "contract_address": "31566704"
-          },
-          "stellar": {
-            "decimal_place": 7,
-            "contract_address": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-            "geckoterminal_url": "https://www.geckoterminal.com/stellar/tokens/CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
-          },
-          "morph-l2": {
-            "decimal_place": 6,
-            "contract_address": "0xcfb1186f4e93d60e60a8bdd997427d1f33bc372b",
-            "geckoterminal_url": "https://www.geckoterminal.com/morph-l2/tokens/0xcfb1186f4e93d60e60a8bdd997427d1f33bc372b"
-          },
-          "x-layer": {
-            "decimal_place": 6,
-            "contract_address": "0xb6ceceab302e2e4948951ee7843fc24e92933061",
-            "geckoterminal_url": "https://www.geckoterminal.com/x-layer/tokens/0xb6ceceab302e2e4948951ee7843fc24e92933061"
-          },
-          "hyperliquid": {
-            "decimal_place": 8,
-            "contract_address": "0x6d1e7cde53ba9467b783cb7c530ce054"
-          },
-          "plasma": {
-            "decimal_place": 6,
-            "contract_address": "0x2d661c89d812261039af9764eceaaee884f5f67f",
-            "geckoterminal_url": "https://www.geckoterminal.com/plasma/tokens/0x2d661c89d812261039af9764eceaaee884f5f67f"
-          },
-          "zksync": {
-            "decimal_place": 6,
-            "contract_address": "0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4",
-            "geckoterminal_url": "https://www.geckoterminal.com/zksync/tokens/0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4"
-          },
-          "injective": {
-            "decimal_place": 6,
-            "contract_address": "0xa00c59ff5a080d2b954d0c75e46e22a0c371235a",
-            "geckoterminal_url": "https://www.geckoterminal.com/injective/tokens/0xa00c59ff5a080d2b954d0c75e46e22a0c371235a"
-          },
-          "xrp": {
-            "decimal_place": 0,
-            "contract_address": "5553444300000000000000000000000000000000.rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
-            "geckoterminal_url": "https://www.geckoterminal.com/xrpl/tokens/5553444300000000000000000000000000000000.rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE"
-          },
-          "elysium-kinetiq": {
-            "decimal_place": 6,
-            "contract_address": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
-            "geckoterminal_url": "https://www.geckoterminal.com/elysium/tokens/0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65"
-          }
-        },
-        "market_data": {
-          "current_price": {
-            "usd": 0.999572
-          }
-        }
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "url": "https://api.coingecko.com/api/v3/coins/solana/contract/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false"
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "symbol": "usdc",
-        "name": "USDC",
-        "image": {
-          "thumb": "https://coin-images.coingecko.com/coins/images/6319/thumb/USDC.png?1769615602",
-          "small": "https://coin-images.coingecko.com/coins/images/6319/small/USDC.png?1769615602",
-          "large": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602"
-        },
-        "detail_platforms": {
-          "ethereum": {
-            "decimal_place": 6,
-            "contract_address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-            "geckoterminal_url": "https://www.geckoterminal.com/eth/tokens/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
-          },
-          "monad": {
-            "decimal_place": 6,
-            "contract_address": "0x754704bc059f8c67012fed69bc8a327a5aafb603",
-            "geckoterminal_url": "https://www.geckoterminal.com/monad/tokens/0x754704bc059f8c67012fed69bc8a327a5aafb603"
-          },
-          "sui": {
-            "decimal_place": 6,
-            "contract_address": "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC",
-            "geckoterminal_url": "https://www.geckoterminal.com/sui-network/tokens/0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC"
-          },
-          "sonic": {
-            "decimal_place": 6,
-            "contract_address": "0x29219dd400f2bf60e5a23d13be72b486d4038894",
-            "geckoterminal_url": "https://www.geckoterminal.com/sonic/tokens/0x29219dd400f2bf60e5a23d13be72b486d4038894"
-          },
-          "arc": {
-            "decimal_place": 6,
-            "contract_address": "0x3600000000000000000000000000000000000000",
-            "geckoterminal_url": "https://www.geckoterminal.com/arc/tokens/0x3600000000000000000000000000000000000000"
-          },
-          "hedera-hashgraph": {
-            "decimal_place": 6,
-            "contract_address": "0.0.456858",
-            "geckoterminal_url": "https://www.geckoterminal.com/hedera-hashgraph/tokens/0.0.456858"
-          },
-          "ink": {
-            "decimal_place": 6,
-            "contract_address": "0x2d270e6886d130d724215a266106e6832161eaed",
-            "geckoterminal_url": "https://www.geckoterminal.com/ink/tokens/0x2d270e6886d130d724215a266106e6832161eaed"
-          },
-          "unichain": {
-            "decimal_place": 6,
-            "contract_address": "0x078d782b760474a361dda0af3839290b0ef57ad6",
-            "geckoterminal_url": "https://www.geckoterminal.com/unichain/tokens/0x078d782b760474a361dda0af3839290b0ef57ad6"
-          },
-          "xdc-network": {
-            "decimal_place": 6,
-            "contract_address": "0xfa2958cb79b0491cc627c1557f441ef849ca8eb1",
-            "geckoterminal_url": "https://www.geckoterminal.com/xdc/tokens/0xfa2958cb79b0491cc627c1557f441ef849ca8eb1"
-          },
-          "hyperevm": {
-            "decimal_place": 6,
-            "contract_address": "0xb88339cb7199b77e23db6e890353e22632ba630f",
-            "geckoterminal_url": "https://www.geckoterminal.com/hyperevm/tokens/0xb88339cb7199b77e23db6e890353e22632ba630f"
-          },
-          "plume-network": {
-            "decimal_place": 6,
-            "contract_address": "0x222365ef19f7947e5484218551b56bb3965aa7af",
-            "geckoterminal_url": "https://www.geckoterminal.com/plume-network/tokens/0x222365ef19f7947e5484218551b56bb3965aa7af"
-          },
-          "sei-v2": {
-            "decimal_place": 6,
-            "contract_address": "0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392",
-            "geckoterminal_url": "https://www.geckoterminal.com/sei-evm/tokens/0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392"
-          },
-          "near-protocol": {
-            "decimal_place": 6,
-            "contract_address": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
-            "geckoterminal_url": "https://www.geckoterminal.com/near/tokens/17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1"
-          },
-          "base": {
-            "decimal_place": 6,
-            "contract_address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
-            "geckoterminal_url": "https://www.geckoterminal.com/base/tokens/0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
-          },
-          "pharos": {
-            "decimal_place": 6,
-            "contract_address": "0xc879c018db60520f4355c26ed1a6d572cdac1815",
-            "geckoterminal_url": "https://www.geckoterminal.com/pharos/tokens/0xc879c018db60520f4355c26ed1a6d572cdac1815"
-          },
-          "polkadot": {
-            "decimal_place": 6,
-            "contract_address": "1337"
-          },
-          "celo": {
-            "decimal_place": 6,
-            "contract_address": "0xceba9300f2b948710d2653dd7b07f33a8b32118c",
-            "geckoterminal_url": "https://www.geckoterminal.com/celo/tokens/0xceba9300f2b948710d2653dd7b07f33a8b32118c"
-          },
-          "cronos": {
-            "decimal_place": 6,
-            "contract_address": "0x3d7f2c478aafdb65542bcb44bceec05849999d2d",
-            "geckoterminal_url": "https://www.geckoterminal.com/cro/tokens/0x3d7f2c478aafdb65542bcb44bceec05849999d2d"
-          },
-          "world-chain": {
-            "decimal_place": 6,
-            "contract_address": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
-            "geckoterminal_url": "https://www.geckoterminal.com/world-chain/tokens/0x79a02482a880bce3f13e09da970dc34db4cd24d1"
-          },
-          "polygon-pos": {
-            "decimal_place": 6,
-            "contract_address": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
-            "geckoterminal_url": "https://www.geckoterminal.com/polygon_pos/tokens/0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"
-          },
-          "arbitrum-one": {
-            "decimal_place": 6,
-            "contract_address": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
-            "geckoterminal_url": "https://www.geckoterminal.com/arbitrum/tokens/0xaf88d065e77c8cc2239327c5edb3a432268e5831"
-          },
-          "solana": {
-            "decimal_place": 6,
-            "contract_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-            "geckoterminal_url": "https://www.geckoterminal.com/solana/tokens/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
-          },
-          "starknet": {
-            "decimal_place": 6,
-            "contract_address": "0x033068f6539f8e6e6b131e6b2b814e6c34a5224bc66947c47dab9dfee93b35fb",
-            "geckoterminal_url": "https://www.geckoterminal.com/starknet-alpha/tokens/0x033068f6539f8e6e6b131e6b2b814e6c34a5224bc66947c47dab9dfee93b35fb"
-          },
-          "optimistic-ethereum": {
-            "decimal_place": 6,
-            "contract_address": "0x0b2c639c533813f4aa9d7837caf62653d097ff85",
-            "geckoterminal_url": "https://www.geckoterminal.com/optimism/tokens/0x0b2c639c533813f4aa9d7837caf62653d097ff85"
-          },
-          "aptos": {
-            "decimal_place": 6,
-            "contract_address": "0xbae207659db88bea0cbead6da0ed00aac12edcdda169e591cd41c94180b46f3b",
-            "geckoterminal_url": "https://www.geckoterminal.com/aptos/tokens/0xbae207659db88bea0cbead6da0ed00aac12edcdda169e591cd41c94180b46f3b"
-          },
-          "avalanche": {
-            "decimal_place": 6,
-            "contract_address": "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e",
-            "geckoterminal_url": "https://www.geckoterminal.com/avax/tokens/0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e"
-          },
-          "algorand": {
-            "decimal_place": 5,
-            "contract_address": "31566704"
-          },
-          "stellar": {
-            "decimal_place": 7,
-            "contract_address": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-            "geckoterminal_url": "https://www.geckoterminal.com/stellar/tokens/CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
-          },
-          "morph-l2": {
-            "decimal_place": 6,
-            "contract_address": "0xcfb1186f4e93d60e60a8bdd997427d1f33bc372b",
-            "geckoterminal_url": "https://www.geckoterminal.com/morph-l2/tokens/0xcfb1186f4e93d60e60a8bdd997427d1f33bc372b"
-          },
-          "x-layer": {
-            "decimal_place": 6,
-            "contract_address": "0xb6ceceab302e2e4948951ee7843fc24e92933061",
-            "geckoterminal_url": "https://www.geckoterminal.com/x-layer/tokens/0xb6ceceab302e2e4948951ee7843fc24e92933061"
-          },
-          "hyperliquid": {
-            "decimal_place": 8,
-            "contract_address": "0x6d1e7cde53ba9467b783cb7c530ce054"
-          },
-          "plasma": {
-            "decimal_place": 6,
-            "contract_address": "0x2d661c89d812261039af9764eceaaee884f5f67f",
-            "geckoterminal_url": "https://www.geckoterminal.com/plasma/tokens/0x2d661c89d812261039af9764eceaaee884f5f67f"
-          },
-          "zksync": {
-            "decimal_place": 6,
-            "contract_address": "0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4",
-            "geckoterminal_url": "https://www.geckoterminal.com/zksync/tokens/0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4"
-          },
-          "injective": {
-            "decimal_place": 6,
-            "contract_address": "0xa00c59ff5a080d2b954d0c75e46e22a0c371235a",
-            "geckoterminal_url": "https://www.geckoterminal.com/injective/tokens/0xa00c59ff5a080d2b954d0c75e46e22a0c371235a"
-          },
-          "xrp": {
-            "decimal_place": 0,
-            "contract_address": "5553444300000000000000000000000000000000.rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
-            "geckoterminal_url": "https://www.geckoterminal.com/xrpl/tokens/5553444300000000000000000000000000000000.rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE"
-          },
-          "elysium-kinetiq": {
-            "decimal_place": 6,
-            "contract_address": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
-            "geckoterminal_url": "https://www.geckoterminal.com/elysium/tokens/0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65"
-          }
-        },
-        "market_data": {
-          "current_price": {
-            "usd": 0.999572
-          }
-        }
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "url": "https://api.coingecko.com/api/v3/coins/tron/contract/TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false"
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "symbol": "usdt",
-        "name": "Tether",
-        "image": {
-          "thumb": "https://coin-images.coingecko.com/coins/images/325/thumb/Tether.png?1696501661",
-          "small": "https://coin-images.coingecko.com/coins/images/325/small/Tether.png?1696501661",
-          "large": "https://coin-images.coingecko.com/coins/images/325/large/Tether.png?1696501661"
-        },
-        "detail_platforms": {
-          "ethereum": {
-            "decimal_place": 6,
-            "contract_address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
-            "geckoterminal_url": "https://www.geckoterminal.com/eth/tokens/0xdac17f958d2ee523a2206206994597c13d831ec7"
-          },
-          "klay-token": {
-            "decimal_place": 6,
-            "contract_address": "0xd077a400968890eacc75cdc901f0356c943e4fdb",
-            "geckoterminal_url": "https://www.geckoterminal.com/kaia/tokens/0xd077a400968890eacc75cdc901f0356c943e4fdb"
-          },
-          "tezos": {
-            "decimal_place": null,
-            "contract_address": "KT1XnTn74bUtxHfDtBmm2bGZAQfhPbvKWR8o"
-          },
-          "tron": {
-            "decimal_place": 6,
-            "contract_address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
-            "geckoterminal_url": "https://www.geckoterminal.com/tron/tokens/TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
-          },
-          "solana": {
-            "decimal_place": 6,
-            "contract_address": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
-            "geckoterminal_url": "https://www.geckoterminal.com/solana/tokens/Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
-          },
-          "near-protocol": {
-            "decimal_place": 6,
-            "contract_address": "usdt.tether-token.near",
-            "geckoterminal_url": "https://www.geckoterminal.com/near/tokens/usdt.tether-token.near"
-          },
-          "kava": {
-            "decimal_place": 6,
-            "contract_address": "0x919c1c267bc06a7039e03fcc2ef738525769109c",
-            "geckoterminal_url": "https://www.geckoterminal.com/kava/tokens/0x919c1c267bc06a7039e03fcc2ef738525769109c"
-          },
-          "celo": {
-            "decimal_place": 6,
-            "contract_address": "0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e",
-            "geckoterminal_url": "https://www.geckoterminal.com/celo/tokens/0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e"
-          },
-          "the-open-network": {
-            "decimal_place": 6,
-            "contract_address": "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs",
-            "geckoterminal_url": "https://www.geckoterminal.com/ton/tokens/EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs"
-          },
-          "aptos": {
-            "decimal_place": 6,
-            "contract_address": "0x357b0b74bc833e95a115ad22604854d6b0fca151cecd94111770e5d6ffc9dc2b",
-            "geckoterminal_url": "https://www.geckoterminal.com/aptos/tokens/0x357b0b74bc833e95a115ad22604854d6b0fca151cecd94111770e5d6ffc9dc2b"
-          },
-          "avalanche": {
-            "decimal_place": 6,
-            "contract_address": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
-            "geckoterminal_url": "https://www.geckoterminal.com/avax/tokens/0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7"
-          }
-        },
-        "market_data": {
-          "current_price": {
-            "usd": 0.999195
-          }
-        }
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "url": "https://api.coingecko.com/api/v3/coins/the-open-network/contract/EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false"
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "symbol": "usdt",
-        "name": "Tether",
-        "image": {
-          "thumb": "https://coin-images.coingecko.com/coins/images/325/thumb/Tether.png?1696501661",
-          "small": "https://coin-images.coingecko.com/coins/images/325/small/Tether.png?1696501661",
-          "large": "https://coin-images.coingecko.com/coins/images/325/large/Tether.png?1696501661"
-        },
-        "detail_platforms": {
-          "ethereum": {
-            "decimal_place": 6,
-            "contract_address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
-            "geckoterminal_url": "https://www.geckoterminal.com/eth/tokens/0xdac17f958d2ee523a2206206994597c13d831ec7"
-          },
-          "klay-token": {
-            "decimal_place": 6,
-            "contract_address": "0xd077a400968890eacc75cdc901f0356c943e4fdb",
-            "geckoterminal_url": "https://www.geckoterminal.com/kaia/tokens/0xd077a400968890eacc75cdc901f0356c943e4fdb"
-          },
-          "tezos": {
-            "decimal_place": null,
-            "contract_address": "KT1XnTn74bUtxHfDtBmm2bGZAQfhPbvKWR8o"
-          },
-          "tron": {
-            "decimal_place": 6,
-            "contract_address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
-            "geckoterminal_url": "https://www.geckoterminal.com/tron/tokens/TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
-          },
-          "solana": {
-            "decimal_place": 6,
-            "contract_address": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
-            "geckoterminal_url": "https://www.geckoterminal.com/solana/tokens/Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
-          },
-          "near-protocol": {
-            "decimal_place": 6,
-            "contract_address": "usdt.tether-token.near",
-            "geckoterminal_url": "https://www.geckoterminal.com/near/tokens/usdt.tether-token.near"
-          },
-          "kava": {
-            "decimal_place": 6,
-            "contract_address": "0x919c1c267bc06a7039e03fcc2ef738525769109c",
-            "geckoterminal_url": "https://www.geckoterminal.com/kava/tokens/0x919c1c267bc06a7039e03fcc2ef738525769109c"
-          },
-          "celo": {
-            "decimal_place": 6,
-            "contract_address": "0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e",
-            "geckoterminal_url": "https://www.geckoterminal.com/celo/tokens/0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e"
-          },
-          "the-open-network": {
-            "decimal_place": 6,
-            "contract_address": "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs",
-            "geckoterminal_url": "https://www.geckoterminal.com/ton/tokens/EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs"
-          },
-          "aptos": {
-            "decimal_place": 6,
-            "contract_address": "0x357b0b74bc833e95a115ad22604854d6b0fca151cecd94111770e5d6ffc9dc2b",
-            "geckoterminal_url": "https://www.geckoterminal.com/aptos/tokens/0x357b0b74bc833e95a115ad22604854d6b0fca151cecd94111770e5d6ffc9dc2b"
-          },
-          "avalanche": {
-            "decimal_place": 6,
-            "contract_address": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
-            "geckoterminal_url": "https://www.geckoterminal.com/avax/tokens/0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7"
-          }
-        },
-        "market_data": {
-          "current_price": {
-            "usd": 0.999195
-          }
-        }
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "url": "https://api.coingecko.com/api/v3/coins/ethereum/contract/0x000000000000000000000000000000000000dead?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false"
-    },
-    "response": {
-      "status": 404,
-      "body": {
-        "error": "coin not found"
-      }
     }
   }
 ]
