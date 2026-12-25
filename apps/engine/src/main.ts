@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
-import { HYPERLIQUID_VENUE, type AssetId } from '@defigents/core';
+import { HYPERLIQUID_VENUE, PACIFICA_VENUE, type AssetId } from '@defigents/core';
 import { claimEngineLeases, createDatabase, releaseEngineLeases } from '@defigents/db';
 import { AGENTS_QUEUE, ENGINE_ORDERS_CHANNEL, engineWakeSchema } from '@defigents/jobs';
 import { costModelSchema, HYPERLIQUID_BASE_COSTS } from '@defigents/strategies';
@@ -12,6 +12,7 @@ import { WalletBots, type BotDeps } from './bots/wallet-bots.ts';
 import { ConfigError, EngineOffError, loadConfig, type EngineConfig } from './config.ts';
 import { hyperliquidBotData, hyperliquidParts } from './hyperliquid.ts';
 import { errorText, log } from './log.ts';
+import { pacificaParts } from './pacifica.ts';
 import { PostgresEngineStore } from './postgres-store.ts';
 import { PostgresSwapStore } from './postgres-swap-store.ts';
 import { WalletRunner, type WalletWork } from './runner.ts';
@@ -118,17 +119,11 @@ async function main(): Promise<void> {
   const store = new PostgresEngineStore(database.db);
   const signer = new HttpEngineSigner(config.signer);
   const { venue, stream, api } = hyperliquidParts(config);
-  const hyperliquid = new VenueDesk({
-    info: HYPERLIQUID_VENUE,
-    venue,
-    stream,
-    store,
-    signer,
-    limits: config.manualLimits,
-    now: () => new Date(),
-  });
+  const shared = { store, signer, limits: config.manualLimits, now: () => new Date() };
+  const hyperliquid = new VenueDesk({ ...shared, info: HYPERLIQUID_VENUE, venue, stream });
+  const pacifica = new VenueDesk({ ...shared, info: PACIFICA_VENUE, ...pacificaParts(config.network) });
   /** Every venue the engine serves. */
-  const desks: readonly VenueDesk[] = [hyperliquid];
+  const desks: readonly VenueDesk[] = [hyperliquid, pacifica];
   const { instruments, prices } = hyperliquid.deps;
   const botData = hyperliquidBotData(config, api, database.db);
   const botDeps: BotDeps = {

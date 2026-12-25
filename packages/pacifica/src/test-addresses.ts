@@ -5,6 +5,11 @@
  */
 export const PUBLIC_ACCOUNT = 'CYaM6djsbfQCL9d7zqwqKuThktWaHCzDTD7KnWgs6Est';
 export const NO_ACCOUNT = '11111111111111111111111111111111';
+/**
+ * Another account of the public leaderboard: it sends orders with ids of its own, takes profits and
+ * stops with them, and had stops that triggered. For the engine's readings (Agents 8-4).
+ */
+export const TRADING_ACCOUNT = '8poDMAhP6fnQPuJ7g1qZ6xJcK7d83pzo2iMoAmQgzyS2';
 
 /**
  * A withdrawal nobody signed, for an address without an account: the signature is made up, so the

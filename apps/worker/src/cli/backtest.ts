@@ -15,10 +15,9 @@ import {
   HyperliquidApi,
   HyperliquidExchange,
   HyperliquidVenue,
-  WeightBudget,
 } from '@defigents/hyperliquid';
 import { backtestRequestSchema } from '@defigents/jobs';
-import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate } from '@defigents/providers';
+import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, WeightBudget } from '@defigents/providers';
 import { z } from 'zod';
 import { PostgresBacktestStore } from '../backtest-store.ts';
 import { runStrategyBacktest, type BacktestStore } from '../jobs/backtest.ts';

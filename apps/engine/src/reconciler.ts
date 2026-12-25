@@ -3,6 +3,8 @@ import {
   compareDecimals,
   decimal,
   eventsOfLookup,
+  isFinalStatus,
+  NEVER_ARRIVED,
   OrderStateError,
   orphanedExits,
   reconcile,
@@ -10,6 +12,9 @@ import {
   type FundingPayment,
   type Order,
   type OrderEvent,
+  type OurOrders,
+  type ReconcileInput,
+  type Reconciliation,
   type VenueAccountState,
   type VenueFillRecord,
 } from '@defigents/core';
@@ -20,7 +25,8 @@ import type { StoredOrder, TradeEvent, WalletRef } from './store.ts';
  * Reconciliation of one wallet with the venue (ADR 0042): the venue is the truth. Its open orders
  * and fills move our orders on; orders it does not list are looked up by their id; its positions
  * replace ours; funding is read while something is held. Orders or trades that are not ours pause
- * the wallet and alert its members: someone else has its keys.
+ * the wallet and alert its members: someone else has its keys. So does an order nobody can say
+ * anything about, on a venue whose lookup is not proven yet (ADR 0051).
  */
 
 const ZERO = decimal('0');
@@ -31,21 +37,28 @@ const FIRST_LOOK_BACK_MS = 24 * 3_600_000;
 const FUNDING_EVERY_MS = 10 * 60_000;
 /** Lookups by id cost weight: the rest wait for the next reconciliation. */
 const MAX_LOOKUPS = 10;
+/** Where the lookup is not proven yet, an order not found is given this much longer to appear. */
+const UNPROVEN_GRACE_MS = 60_000;
+/** Where the engine ends the exits itself, their position must have been gone for this long: a reading may be late. */
+const GONE_FOR_MS = 10_000;
 
 /** Statuses of an order on the venue: resting, or waiting for its trigger. */
 const ON_VENUE = new Set(['open', 'partially_filled']);
 
 /**
  * Exits that were live before this reconciliation read the account: managed exits armed, and stops
- * or take profits standing on their own. Those sent with their entry are the venue's to cancel.
+ * or take profits standing on their own. Those sent with their entry are the venue's to cancel, or
+ * the engine's once the entry is over where the venue does not (`VenueFeatures.endsExits`).
  */
-function armedExits(live: readonly StoredOrder[]): ArmedExit[] {
+function armedExits(live: readonly StoredOrder[], venueEndsThem: boolean): ArmedExit[] {
+  const liveIds = new Set(live.map((o) => o.order.id));
   return live
     .filter((o) => {
       const { order } = o;
       if (!order.intent.reduceOnly || o.cancelRequested) return false;
       if (order.execution === 'synthetic') return order.status === 'open';
-      return o.parentId === null && ON_VENUE.has(order.status);
+      const onItsOwn = o.parentId === null || (!venueEndsThem && !liveIds.has(o.parentId));
+      return onItsOwn && ON_VENUE.has(order.status);
     })
     .map((o) => ({ id: o.order.id, market: o.order.intent.market, side: o.order.intent.side }));
 }
@@ -103,9 +116,26 @@ function foreignEvents(orders: readonly { venueOrderId: string; market: string }
   ];
 }
 
+/** Our orders with the venue ids just learned. */
+function withIdsOf(ours: OurOrders, orders: Iterable<Order>): OurOrders {
+  const byVenueId = new Map(ours.byVenueId);
+  for (const { id, venueOrderId } of orders) if (venueOrderId !== null) byVenueId.set(venueOrderId, id);
+  return { ids: ours.ids, byVenueId };
+}
+
+/** What the lookups found out. */
+interface LookedUp {
+  /** A stop triggered and goes on under another id: what was left out may be its. */
+  readonly renumbered: boolean;
+  /** Sent, never answered and not found. */
+  readonly lost: readonly Order[];
+}
+
 export class Reconciler {
   readonly #deps: TraderDeps;
   readonly #ref: WalletRef;
+  /** Since when each exit has been without a position to close. */
+  #orphans: ReadonlyMap<string, number> = new Map();
   #fundingReadAt = Number.NEGATIVE_INFINITY;
 
   constructor(deps: TraderDeps, ref: WalletRef) {
@@ -147,13 +177,8 @@ export class Reconciler {
       return id === undefined || liveIds.has(id) ? [] : [id];
     });
     const earlier = await store.ordersByIds(this.#ref, [...new Set(named)]);
-    const orders = [...live, ...earlier].map((o) => o.order);
-    const result = reconcile({ now, orders, ours, open, fills });
-
-    const conflicts: TradeEvent[] = [];
-    const updated = new Map(orders.map((o) => [o.id, applyAll(o, result.events.get(o.id) ?? [], conflicts)]));
-    await this.#lookUp(trader.account, result.lookups, updated, conflicts);
-    const changed = [...updated.values()].filter((o) => orders.find((before) => before.id === o.id) !== o);
+    const read = { now, ours, open, fills, stableIds: venue.features.stableIds };
+    const { result, changed, conflicts } = await this.#compare(trader.account, [...live, ...earlier], read);
 
     await store.saveReconciliation(this.#ref, scope, {
       orders: changed,
@@ -172,7 +197,45 @@ export class Reconciler {
       });
     }
     const released = changed.some((o) => live.some((w) => w.managedBy === o.id && w.order.status === 'pending'));
-    return (await this.#endOrphans(live, orphanedExits(armedExits(live), account.positions), now)) || released;
+    return (await this.#endOrphans(live, this.#orphaned(live, account, now), now)) || released;
+  }
+
+  /**
+   * What the venue's answers mean for our orders: compared once, then again with what the lookups
+   * found, when a stop triggered and goes on under another id.
+   */
+  async #compare(
+    address: string,
+    stored: readonly StoredOrder[],
+    read: Omit<ReconcileInput, 'orders'>,
+  ): Promise<{ result: Reconciliation; changed: readonly Order[]; conflicts: readonly TradeEvent[] }> {
+    const before = new Map(stored.map((o) => [o.order.id, o.order]));
+    const updated = new Map(before);
+    const conflicts: TradeEvent[] = [];
+    const compared = (ours: OurOrders): Reconciliation => {
+      const result = reconcile({ ...read, ours, orders: [...updated.values()] });
+      for (const [id, events] of result.events) {
+        const order = updated.get(id);
+        if (order) updated.set(id, applyAll(order, events, conflicts));
+      }
+      return result;
+    };
+    let result = compared(read.ours);
+    const { renumbered, lost } = await this.#lookUp(address, result.lookups, updated, conflicts);
+    if (renumbered) result = compared(withIdsOf(read.ours, updated.values()));
+    // Told before they are written as over: after that nobody would look for them again.
+    await this.#tellLost(lost, stored);
+    return { result, changed: [...updated.values()].filter((o) => before.get(o.id) !== o), conflicts };
+  }
+
+  /** The exits whose position is gone; where the venue's readings may be late, only once it stays so. */
+  #orphaned(live: readonly StoredOrder[], account: VenueAccountState, now: Date): readonly string[] {
+    const { endsExits } = this.#deps.venue.features;
+    const ids = orphanedExits(armedExits(live, endsExits), account.positions);
+    if (endsExits) return ids;
+    const at = now.getTime();
+    this.#orphans = new Map(ids.map((id) => [id, this.#orphans.get(id) ?? at]));
+    return ids.filter((id) => at - (this.#orphans.get(id) ?? at) >= GONE_FOR_MS);
   }
 
   /**
@@ -202,12 +265,44 @@ export class Reconciler {
   }
 
   /** Orders the venue no longer lists, one by one by their id: closed, or never arrived. */
-  async #lookUp(address: string, ids: readonly string[], updated: Map<string, Order>, conflicts: TradeEvent[]) {
+  async #lookUp(
+    address: string,
+    ids: readonly string[],
+    updated: Map<string, Order>,
+    conflicts: TradeEvent[],
+  ): Promise<LookedUp> {
+    const { venue } = this.#deps;
+    const graceMs = venue.features.provenLookup ? 0 : UNPROVEN_GRACE_MS;
+    const lost: Order[] = [];
+    let renumbered = false;
     for (const id of ids.slice(0, MAX_LOOKUPS)) {
       const order = updated.get(id);
-      if (!order) continue;
-      const view = await this.#deps.venue.orderById(address, id);
-      updated.set(id, applyAll(order, eventsOfLookup(order, view, this.#deps.now()), conflicts));
+      // Its last fill has just been read: nothing more to know.
+      if (!order || isFinalStatus(order.status)) continue;
+      const events = eventsOfLookup(order, await venue.findOrder(address, order), this.#deps.now(), graceMs);
+      const after = applyAll(order, events, conflicts);
+      updated.set(id, after);
+      renumbered ||= events.some((e) => e.type === 'renumbered');
+      if (after.status === 'expired' && after.reason === NEVER_ARRIVED) lost.push(order);
+    }
+    return { renumbered, lost };
+  }
+
+  /**
+   * "Not found" is taken at its word only where the lookup is proven. Elsewhere the order may be on
+   * the venue all the same: the wallet stops until someone has looked. An exit the venue answered
+   * for (`submitted` with its entry) can only be gone with it.
+   */
+  async #tellLost(lost: readonly Order[], stored: readonly StoredOrder[]): Promise<void> {
+    const { store, venue, info, instruments } = this.#deps;
+    if (venue.features.provenLookup) return;
+    const lostIds = new Set(lost.map((o) => o.id));
+    for (const order of lost) {
+      const parentId = stored.find((o) => o.order.id === order.id)?.parentId ?? null;
+      if (parentId !== null && (lostIds.has(parentId) || order.status !== 'unknown')) continue;
+      const { market } = order.intent;
+      const symbol = (await instruments.get(market))?.symbol ?? market;
+      await store.unansweredOrder(this.#ref, scopeOf(this.#deps), { order, symbol, venueName: info.name });
     }
   }
 

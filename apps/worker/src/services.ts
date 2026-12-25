@@ -173,7 +173,6 @@ import {
   HyperliquidPerps,
   HyperliquidVenue,
   HyperliquidVenueAccounts,
-  WeightBudget,
 } from '@defigents/hyperliquid';
 import {
   PACIFICA_READ_STATUSES,
@@ -241,20 +240,21 @@ import {
 import {
   ActivityRouter,
   BalanceRouter,
+  type Clock,
   DEFAULT_GATE_POLICY,
+  type FetchFn,
+  type GatePolicy,
   GateRegistry,
+  type GateStatus,
   HttpClient,
   isJsonRpcRateLimit,
   PriceRouter,
   ProviderRegistry,
-  systemClock,
-  type Clock,
-  type FetchFn,
-  type GateStatus,
-  type GatePolicy,
   type QuotaStore,
   type ReadingStore,
   type RegistryConfig,
+  systemClock,
+  WeightBudget,
 } from '@defigents/providers';
 import {
   heliusRpcUrl,

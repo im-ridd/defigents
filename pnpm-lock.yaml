@@ -131,6 +131,9 @@ importers:
       '@defigents/jobs':
         specifier: workspace:*
         version: link:../../packages/jobs
+      '@defigents/pacifica':
+        specifier: workspace:*
+        version: link:../../packages/pacifica
       '@defigents/providers':
         specifier: workspace:*
         version: link:../../packages/providers

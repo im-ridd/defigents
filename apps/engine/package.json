@@ -16,6 +16,7 @@
     "@defigents/db": "workspace:*",
     "@defigents/hyperliquid": "workspace:*",
     "@defigents/jobs": "workspace:*",
+    "@defigents/pacifica": "workspace:*",
     "@defigents/providers": "workspace:*",
     "@defigents/strategies": "workspace:*",
     "bullmq": "6.7.8",

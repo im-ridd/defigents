@@ -8,11 +8,19 @@ import {
   perpAssetId,
   VenueRefusedError,
   type Instrument,
+  type OrderToFind,
   type OrderType,
   type SignedVenueAction,
   type VenueOrderRequest,
 } from '@defigents/core';
-import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
+import {
+  type Clock,
+  DEFAULT_GATE_POLICY,
+  type FetchFn,
+  HttpClient,
+  ProviderGate,
+  WeightBudget,
+} from '@defigents/providers';
 import {
   describeMarketStreamContract,
   describeVenueAdapterContract,
@@ -27,7 +35,7 @@ import { HyperliquidExchange } from './exchange.ts';
 import { HyperliquidMarketStream } from './stream.ts';
 import { HLP_STRATEGY, SPIKE_ACCOUNT, SPIKE_AGENT } from './test-addresses.ts';
 import { HyperliquidVenue } from './venue.ts';
-import { HYPERLIQUID_WEIGHT_PER_MINUTE, WeightBudget } from './weight.ts';
+import { HYPERLIQUID_WEIGHT_PER_MINUTE } from './weight.ts';
 
 const fixture = parsePreciseJson(
   readFileSync(resolve(import.meta.dirname, '../fixtures/hyperliquid-engine.json'), 'utf8'),
@@ -106,6 +114,8 @@ function request(orderId: string, side: 'buy' | 'sell', type: OrderType, reduceO
   } satisfies VenueOrderRequest;
 }
 
+const toFind = (id: string): OrderToFind => ({ id, intent: entry.intent, venueOrderId: null, sendBy: null });
+
 const trigger = (kind: 'take-profit' | 'stop', at: string, worst: string): OrderType => ({
   kind: 'trigger',
   trigger: kind,
@@ -120,10 +130,12 @@ describe('HyperliquidVenue actions (built, never signed)', () => {
   const quiet = venue(() => Promise.reject(new Error('no call expected')));
 
   it('writes an entry with its take profit and stop as one grouped action for the trading key', () => {
-    const action = quiet.orderAction([entry, takeProfit, stop], recordedAt);
+    const [action, ...others] = quiet.orderActions([entry, takeProfit, stop], recordedAt);
+    expect(others).toEqual([]);
+    expect(action?.orderIds).toEqual([ENTRY, TAKE_PROFIT, STOP]);
     expect(action).toMatchObject({ venue: HYPERLIQUID, network: 'mainnet', purpose: 'venue-order', key: 'trading' });
-    expect(action.expiresAt?.getTime()).toBe(recordedAt.getTime() + 20_000);
-    expect(action.action).toEqual({
+    expect(action?.expiresAt?.getTime()).toBe(recordedAt.getTime() + 20_000);
+    expect(action?.action).toEqual({
       type: 'order',
       grouping: 'normalTpsl',
       orders: [
@@ -149,7 +161,7 @@ describe('HyperliquidVenue actions (built, never signed)', () => {
       ],
     });
     const limit = request(ENTRY, 'buy', { kind: 'limit', price: decimal('90000'), timeInForce: 'post-only' });
-    expect(quiet.orderAction([limit], recordedAt).action).toMatchObject({
+    expect(quiet.orderActions([limit], recordedAt)[0]?.action).toMatchObject({
       grouping: 'na',
       orders: [{ p: '90000', t: { limit: { tif: 'Alo' } } }],
     });
@@ -162,30 +174,42 @@ describe('HyperliquidVenue actions (built, never signed)', () => {
       { kind: 'trailing', distance: { unit: 'bps', value: 100 }, activationPrice: null },
       true,
     );
-    expect(() => quiet.orderAction([trailing], recordedAt)).toThrow(VenueRefusedError);
-    expect(() => quiet.orderAction([takeProfit, entry], recordedAt)).toThrow(/after their entry/);
+    expect(() => quiet.orderActions([trailing], recordedAt)).toThrow(VenueRefusedError);
+    expect(() => quiet.orderActions([takeProfit, entry], recordedAt)).toThrow(/after their entry/);
     const opening = request(TAKE_PROFIT, 'sell', trigger('take-profit', '108000', '107000'), false, ENTRY);
-    expect(() => quiet.orderAction([entry, opening], recordedAt)).toThrow(/reduce-only triggers/);
+    expect(() => quiet.orderActions([entry, opening], recordedAt)).toThrow(/reduce-only triggers/);
     const eth = { ...entry, instrument: { ...instrument, market: perpAssetId(HYPERLIQUID, 'ETH') } };
-    expect(() => quiet.orderAction([eth], recordedAt)).toThrow(/do not match/);
+    expect(() => quiet.orderActions([eth], recordedAt)).toThrow(/do not match/);
   });
 
   it('cancels by our client id', () => {
-    const action = quiet.cancelAction([{ instrument, orderId: ENTRY }], recordedAt);
+    const [action] = quiet.cancelActions([{ instrument, orderId: ENTRY, kind: 'limit' }], recordedAt);
     expect(action).toMatchObject({ purpose: 'venue-cancel', key: 'trading' });
-    expect(action.action).toEqual({ type: 'cancelByCloid', cancels: [{ asset: 0, cloid: clientIdOf(ENTRY) }] });
+    expect(action?.action).toEqual({ type: 'cancelByCloid', cancels: [{ asset: 0, cloid: clientIdOf(ENTRY) }] });
   });
 });
 
 describe('HyperliquidVenue answers', () => {
-  const unsigned = venue(() => Promise.reject(new Error('no call'))).orderAction([entry, takeProfit, stop], recordedAt);
+  const [unsigned] = venue(() => Promise.reject(new Error('no call'))).orderActions(
+    [entry, takeProfit, stop],
+    recordedAt,
+  );
+  if (!unsigned) throw new Error('no action');
+  const expiresAfter = unsigned.expiresAt?.getTime() ?? null;
   const signature = `0x${'1'.repeat(64)}${'2'.repeat(64)}1c`;
-  const signed: SignedVenueAction = { unsigned, action: unsigned.action, nonce: 1, signature, signer: '0xabc' };
+  const signed: SignedVenueAction = {
+    unsigned,
+    action: unsigned.action,
+    nonce: 1,
+    signature,
+    signer: '0xabc',
+    expiresAfter,
+  };
   const posted = {
     action: unsigned.action,
     nonce: 1,
     signature: { r: `0x${'1'.repeat(64)}`, s: `0x${'2'.repeat(64)}`, v: 28 },
-    expiresAfter: unsigned.expiresAt?.getTime(),
+    expiresAfter,
   };
   const answer = (body: unknown): FetchFn =>
     replayFetch([{ request: { method: 'POST', url: EXCHANGE, body: posted }, response: { status: 200, body } }]);
@@ -205,7 +229,7 @@ describe('HyperliquidVenue answers', () => {
           },
         },
       }),
-    ).submit(signed);
+    ).submit('0xabc', signed);
     expect(outcomes).toEqual([
       { status: 'filled', venueOrderId: '77' },
       { status: 'waiting' },
@@ -215,10 +239,13 @@ describe('HyperliquidVenue answers', () => {
 
   it('tells a refused action from an unreadable answer', async () => {
     await expect(
-      venue(answer({ status: 'err', response: 'User or API Wallet 0x1 does not exist.' })).submit(signed),
+      venue(answer({ status: 'err', response: 'User or API Wallet 0x1 does not exist.' })).submit('0xabc', signed),
     ).rejects.toBeInstanceOf(VenueRefusedError);
     await expect(
-      venue(answer({ status: 'ok', response: { type: 'order', data: { statuses: [{ odd: 1 }] } } })).submit(signed),
+      venue(answer({ status: 'ok', response: { type: 'order', data: { statuses: [{ odd: 1 }] } } })).submit(
+        '0xabc',
+        signed,
+      ),
     ).rejects.toThrow(/invalid-response|exchange status/);
   });
 
@@ -234,22 +261,22 @@ describe('HyperliquidVenue answers', () => {
       status: 'order',
       order: { order: { oid: 9, coin: 'BTC', cloid: clientIdOf(ENTRY) }, status, statusTimestamp: 1 },
     });
-    expect(await venue(lookup({ status: 'unknownOid' })).orderById('0xABC', ENTRY)).toBeNull();
-    expect(await venue(lookup(order('filled'))).orderById('0xabc', ENTRY)).toEqual({
+    expect(await venue(lookup({ status: 'unknownOid' })).findOrder('0xABC', toFind(ENTRY))).toBeNull();
+    expect(await venue(lookup(order('filled'))).findOrder('0xabc', toFind(ENTRY))).toEqual({
       venueOrderId: '9',
       status: 'filled',
       reason: null,
     });
-    expect(await venue(lookup(order('triggered'))).orderById('0xabc', ENTRY)).toMatchObject({ status: 'open' });
-    expect(await venue(lookup(order('canceled'))).orderById('0xabc', ENTRY)).toMatchObject({
+    expect(await venue(lookup(order('triggered'))).findOrder('0xabc', toFind(ENTRY))).toMatchObject({ status: 'open' });
+    expect(await venue(lookup(order('canceled'))).findOrder('0xabc', toFind(ENTRY))).toMatchObject({
       status: 'cancelled',
       reason: null,
     });
-    expect(await venue(lookup(order('marginCanceled'))).orderById('0xabc', ENTRY)).toMatchObject({
+    expect(await venue(lookup(order('marginCanceled'))).findOrder('0xabc', toFind(ENTRY))).toMatchObject({
       status: 'cancelled',
       reason: 'marginCanceled',
     });
-    expect(await venue(lookup(order('minTradeNtlRejected'))).orderById('0xabc', ENTRY)).toMatchObject({
+    expect(await venue(lookup(order('minTradeNtlRejected'))).findOrder('0xabc', toFind(ENTRY))).toMatchObject({
       status: 'rejected',
     });
   });
@@ -294,12 +321,14 @@ function signedOf(exchange: RecordedExchange): SignedVenueAction {
       purpose: 'venue-order',
       key: 'trading',
       action: posted.action,
+      orderIds: [],
       expiresAt: posted.expiresAfter === undefined ? null : new Date(posted.expiresAfter),
     },
     action: posted.action,
     nonce: posted.nonce,
     signature: `0x${r.slice(2)}${s.slice(2)}${v.toString(16)}`,
     signer: SPIKE_AGENT,
+    expiresAfter: posted.expiresAfter ?? null,
   };
 }
 
@@ -327,7 +356,7 @@ describeVenueAdapterContract('HyperliquidVenue', {
   },
   refused: { signed: signedOf(execution.refused), fetch: replayFetch([execution.refused]) },
   account: { address: SPIKE_ACCOUNT, since: new Date(execution.since), fetch: spikeReads },
-  lookup: { fetch: spikeReads, known: execution.known, unknown: execution.unknown },
+  lookup: { fetch: spikeReads, known: toFind(execution.known), unknown: toFind(execution.unknown) },
 });
 
 describe('HyperliquidVenue on the mainnet (the spike run)', () => {
@@ -335,7 +364,7 @@ describe('HyperliquidVenue on the mainnet (the spike run)', () => {
 
   it('keeps the client id on a take profit attached to its entry, and reads its cancel by it', async () => {
     // Cancelled by the venue when the position closed: reduce-only orders left without a position go.
-    expect(await spike.orderById(SPIKE_ACCOUNT, execution.known)).toMatchObject({
+    expect(await spike.findOrder(SPIKE_ACCOUNT, toFind(execution.known))).toMatchObject({
       status: 'cancelled',
       reason: 'reduceOnlyCanceled',
     });
@@ -349,8 +378,8 @@ describe('HyperliquidVenue on the mainnet (the spike run)', () => {
   });
 
   it('refuses an expired action as a whole', async () => {
-    await expect(venue(replayFetch([execution.refused])).submit(signedOf(execution.refused))).rejects.toThrow(
-      /already expired/,
-    );
+    await expect(
+      venue(replayFetch([execution.refused])).submit(SPIKE_ACCOUNT, signedOf(execution.refused)),
+    ).rejects.toThrow(/already expired/);
   });
 });

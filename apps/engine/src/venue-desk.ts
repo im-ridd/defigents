@@ -1,4 +1,10 @@
-import type { MarketStream, TradingVenue, VenueAdapter } from '@defigents/core';
+import {
+  compareDecimals,
+  type MarketStream,
+  type RiskLimits,
+  type TradingVenue,
+  type VenueAdapter,
+} from '@defigents/core';
 import type { TraderDeps } from './deps.ts';
 import { ExitManager } from './exits.ts';
 import { Flattener } from './flatten.ts';
@@ -33,6 +39,12 @@ export interface DeskBots {
   run(): Promise<boolean>;
 }
 
+/** The platform's limits, with the venue's own cap on orders that open risk where it is lower. */
+function limitsOn({ openingCap }: TradingVenue, limits: RiskLimits): RiskLimits {
+  if (openingCap === null || compareDecimals(openingCap, limits.maxOrderNotional) >= 0) return limits;
+  return { ...limits, maxOrderNotional: openingCap };
+}
+
 export class VenueDesk {
   readonly deps: TraderDeps;
   readonly #stream: MarketStream;
@@ -51,7 +63,7 @@ export class VenueDesk {
         this.#onBack();
       },
     });
-    this.deps = { store, venue, info, signer, instruments, prices, limits, now };
+    this.deps = { store, venue, info, signer, instruments, prices, limits: limitsOn(info, limits), now };
     this.#stream = stream;
     this.#retryMs = options.retryMs ?? RETRY_MS;
   }

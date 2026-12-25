@@ -40,6 +40,18 @@ describe('renderAlert', () => {
     );
   });
 
+  it('tells of an order nobody answered for, and what to look at before going on', () => {
+    const text = renderAlert({
+      kind: 'agents.trading.unanswered',
+      data: { wallet: 'Perp', venue: 'Pacifica', market: 'BTC', side: 'buy', size: '0.0002' },
+    });
+    expect(text).toBe(
+      '<b>🚨 Wallet Perp was paused: an order had no answer</b>\n' +
+        'Pacifica never answered to: buy 0.0002 BTC, and does not list it. ' +
+        "Look at the wallet's orders and positions on Pacifica before you resume it.",
+    );
+  });
+
   it('tells of a new order, so one nobody placed is noticed', () => {
     const text = renderAlert({
       kind: 'agents.trading.order',

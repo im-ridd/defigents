@@ -53,6 +53,21 @@ export interface ForeignTradingAlert {
 }
 
 /**
+ * An order went out, no answer came and the venue does not list it, where such a lookup is not known
+ * to be complete yet (ADR 0051): the order may still be there, so the engine paused the wallet.
+ */
+export interface UnansweredOrderAlert {
+  readonly kind: 'agents.trading.unanswered';
+  readonly data: {
+    readonly wallet: string;
+    readonly venue: string;
+    readonly market: string;
+    readonly side: 'buy' | 'sell';
+    readonly size: string;
+  };
+}
+
+/**
  * An order placed on a managed wallet, with the one-time mandate that lets the signer sign it (ADR
  * 0042): told to every member, so an order nobody placed is noticed at once.
  */
@@ -208,6 +223,7 @@ export type Alert =
   | TransferFinishedAlert
   | PauseChangedAlert
   | ForeignTradingAlert
+  | UnansweredOrderAlert
   | TradingOrderAlert
   | TradingFlattenAlert
   | LiquidationAlert
@@ -223,6 +239,7 @@ export const ALERT_KINDS: readonly AlertKind[] = [
   'agents.transfer.finished',
   'agents.pause.changed',
   'agents.trading.foreign',
+  'agents.trading.unanswered',
   'agents.trading.order',
   'agents.trading.flatten',
   'agents.trading.liquidation',
@@ -385,6 +402,14 @@ function lines(alert: Alert): readonly string[] {
       return [
         `<b>🚨 Wallet ${e(wallet)} was paused: someone else trades with it</b>`,
         `On ${e(venue)}: ${orders} orders and ${trades} trades the app did not place. Check where its keys are.`,
+      ];
+    }
+    case 'agents.trading.unanswered': {
+      const { wallet, venue, market, side, size } = alert.data;
+      return [
+        `<b>🚨 Wallet ${e(wallet)} was paused: an order had no answer</b>`,
+        `${e(venue)} never answered to: ${side} ${e(size)} ${e(market)}, and does not list it. ` +
+          `Look at the wallet's orders and positions on ${e(venue)} before you resume it.`,
       ];
     }
     case 'agents.trading.order': {

@@ -1,9 +1,15 @@
-import { DEFAULT_GATE_POLICY, HttpClient, ProviderError, ProviderGate, type FetchFn } from '@defigents/providers';
+import {
+  DEFAULT_GATE_POLICY,
+  type FetchFn,
+  HttpClient,
+  ProviderError,
+  ProviderGate,
+  WeightBudget,
+} from '@defigents/providers';
 import { ManualClock, replayFetch } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import { HyperliquidApi } from './api.ts';
 import { HyperliquidExchange } from './exchange.ts';
-import { WeightBudget } from './weight.ts';
 
 const signed = {
   action: { type: 'withdraw3', amount: '25.5' },

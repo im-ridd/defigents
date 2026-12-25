@@ -1,0 +1,2 @@
+ALTER TABLE "trade_events" DROP CONSTRAINT "trade_events_kind";--> statement-breakpoint
+ALTER TABLE "trade_events" ADD CONSTRAINT "trade_events_kind" CHECK ("trade_events"."kind" IN ('foreign-order', 'foreign-fill', 'order-corrected', 'order-conflict', 'order-unanswered', 'risk-refused', 'signer-refused'));

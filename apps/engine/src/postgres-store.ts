@@ -29,6 +29,7 @@ import type {
   SendTimes,
   StoredOrder,
   TradeEvent,
+  UnansweredOrder,
   VenueScope,
   WalletRef,
 } from './store.ts';
@@ -206,6 +207,18 @@ async function walletName(tx: Transaction, ref: WalletRef): Promise<string> {
     .from(managedWallets)
     .where(eq(managedWallets.id, ref.walletId));
   return wallet?.name ?? 'Managed wallet';
+}
+
+/** Pauses the wallet; false when it was paused already. */
+async function pauseWallet(tx: Transaction, ref: WalletRef): Promise<boolean> {
+  const { managedWallets } = schema;
+  const now = new Date();
+  const paused = await tx
+    .update(managedWallets)
+    .set({ pausedAt: now, updatedAt: now })
+    .where(and(eq(managedWallets.id, ref.walletId), isNull(managedWallets.pausedAt)))
+    .returning({ id: managedWallets.id });
+  return paused.length > 0;
 }
 
 function guardOf(row: typeof guards.$inferSelect | undefined): LiquidationGuard {
@@ -468,39 +481,50 @@ export class PostgresEngineStore implements EngineStore {
   }
 
   async foreignActivity(ref: WalletRef, scope: VenueScope, activity: ForeignActivity): Promise<void> {
-    const { managedWallets } = schema;
     await withTenant(this.#db, ref, async (tx) => {
       const added = await insertEvents(tx, ref, scope, activity.events);
       if (added === 0) return;
-      const now = new Date();
-      const [paused] = await tx
-        .update(managedWallets)
-        .set({ pausedAt: now, updatedAt: now })
-        .where(and(eq(managedWallets.id, ref.walletId), isNull(managedWallets.pausedAt)))
-        .returning({ name: managedWallets.name });
+      const { orders: placed, trades } = activity;
       await recordAudit(tx, ref, {
         action: 'agents.wallet.foreign-trading',
         target: ref.walletId,
-        data: {
-          venue: scope.venue,
-          network: scope.network,
-          orders: activity.orders,
-          trades: activity.trades,
-          paused: paused !== undefined,
-        },
+        data: { ...scope, orders: placed, trades, paused: await pauseWallet(tx, ref) },
       });
       await raiseAlert(
         tx,
         {
           kind: 'agents.trading.foreign',
-          data: {
-            wallet: await walletName(tx, ref),
-            venue: activity.venueName,
-            orders: activity.orders,
-            trades: activity.trades,
-          },
+          data: { wallet: await walletName(tx, ref), venue: activity.venueName, orders: placed, trades },
         },
         { dedupKey: `foreign-trading:${ref.walletId}:${scope.venue}`, cooldownSeconds: FOREIGN_ALERT_COOLDOWN_S },
+      );
+    });
+  }
+
+  async unansweredOrder(ref: WalletRef, scope: VenueScope, unanswered: UnansweredOrder): Promise<void> {
+    const { order, symbol, venueName } = unanswered;
+    const { market, side, size } = order.intent;
+    const event: TradeEvent = {
+      kind: 'order-unanswered',
+      orderId: order.id,
+      details: { market, side, size, sendBy: order.sendBy?.toISOString() ?? null },
+      once: order.id,
+    };
+    await withTenant(this.#db, ref, async (tx) => {
+      const added = await insertEvents(tx, ref, scope, [event]);
+      if (added === 0) return;
+      await recordAudit(tx, ref, {
+        action: 'agents.wallet.unanswered-order',
+        target: ref.walletId,
+        data: { ...scope, orderId: order.id, market, side, size, paused: await pauseWallet(tx, ref) },
+      });
+      await raiseAlert(
+        tx,
+        {
+          kind: 'agents.trading.unanswered',
+          data: { wallet: await walletName(tx, ref), venue: venueName, market: symbol, side, size },
+        },
+        { dedupKey: `unanswered-order:${order.id}`, cooldownSeconds: FOREIGN_ALERT_COOLDOWN_S },
       );
     });
   }

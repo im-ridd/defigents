@@ -14,6 +14,7 @@ import {
   type ChainId,
   type Instrument,
   type MarketTick,
+  type OrderToFind,
   type MarketStream,
   type SignedVenueAction,
   type SubmitOutcome,
@@ -86,6 +87,9 @@ const FEATURES: VenueFeatures = {
   subAccounts: false,
   tradingKeys: true,
   testnet: true,
+  stableIds: true,
+  endsExits: true,
+  provenLookup: true,
 };
 
 class TestVenue implements VenueAdapter {
@@ -132,18 +136,24 @@ class TestVenue implements VenueAdapter {
     }));
   }
 
-  #action(purpose: UnsignedVenueAction['purpose'], action: Json, now: Date): UnsignedVenueAction {
+  #action(
+    purpose: UnsignedVenueAction['purpose'],
+    action: Json,
+    orderIds: readonly string[],
+    now: Date,
+  ): UnsignedVenueAction {
     return {
       venue: this.venue,
       network: this.network,
       purpose,
       key: 'trading',
       action,
+      orderIds,
       expiresAt: new Date(now.getTime() + 10_000),
     };
   }
 
-  orderAction(orders: readonly VenueOrderRequest[], now: Date): UnsignedVenueAction {
+  orderActions(orders: readonly VenueOrderRequest[], now: Date): readonly UnsignedVenueAction[] {
     for (const { intent } of orders) {
       if (chooseExecution(intent.type, intent.reduceOnly, this.features) !== 'native') {
         throw new VenueRefusedError('unsupported', `${intent.type.kind} is not held by the venue`);
@@ -154,19 +164,28 @@ class TestVenue implements VenueAdapter {
       cloid: clientIdOf(o.orderId),
       size: o.intent.size,
     }));
-    return this.#action('venue-order', { type: 'order', orders: written }, now);
+    const ids = orders.map((o) => o.orderId);
+    return [this.#action('venue-order', { type: 'order', orders: written }, ids, now)];
   }
 
-  cancelAction(cancels: readonly VenueCancelRequest[], now: Date): UnsignedVenueAction {
-    const written = cancels.map((c) => ({ coin: c.instrument.symbol, cloid: clientIdOf(c.orderId) }));
-    return this.#action('venue-cancel', { type: 'cancelByCloid', cancels: written }, now);
+  /** One order at a time, as some venues want. */
+  cancelActions(cancels: readonly VenueCancelRequest[], now: Date): readonly UnsignedVenueAction[] {
+    return cancels.map((c) => {
+      const action = { type: 'cancelByCloid', coin: c.instrument.symbol, cloid: clientIdOf(c.orderId) };
+      return this.#action('venue-cancel', action, [c.orderId], now);
+    });
   }
 
-  leverageAction(instrument: Instrument, leverage: number, cross: boolean, now: Date): UnsignedVenueAction {
-    return this.#action('venue-order', { type: 'leverage', coin: instrument.symbol, leverage, cross }, now);
+  leverageActions(
+    _account: string,
+    { instrument: market, leverage, cross }: { instrument: Instrument; leverage: number; cross: boolean },
+    now: Date,
+  ): Promise<readonly UnsignedVenueAction[]> {
+    const action = { type: 'leverage', coin: market.symbol, leverage, cross };
+    return Promise.resolve([this.#action('venue-order', action, [], now)]);
   }
 
-  async submit(signed: SignedVenueAction): Promise<readonly SubmitOutcome[]> {
+  async submit(_account: string, signed: SignedVenueAction): Promise<readonly SubmitOutcome[]> {
     const answer = await this.#http.json({
       url: EXCHANGE,
       method: 'POST',
@@ -181,8 +200,8 @@ class TestVenue implements VenueAdapter {
     });
   }
 
-  async orderById(account: string, orderId: string) {
-    const answer = await this.#info({ type: 'orderStatus', user: account, cloid: clientIdOf(orderId) });
+  async findOrder(account: string, order: OrderToFind) {
+    const answer = await this.#info({ type: 'orderStatus', user: account, cloid: clientIdOf(order.id) });
     if (text(answer, 'status') === 'unknownOid') return null;
     return { venueOrderId: text(answer, 'oid'), status: 'open' as const, reason: null };
   }
@@ -281,17 +300,24 @@ const orders = [
   ),
 ];
 
+const toFind = (id: string): OrderToFind => {
+  const { intent } = order(id, { kind: 'limit', price: decimal('90000'), timeInForce: 'gtc' });
+  return { id, intent, venueOrderId: null, sendBy: null };
+};
+
 const signed = (action: UnsignedVenueAction, signature: string): SignedVenueAction => ({
   unsigned: action,
   action: action.action,
   nonce: recordedAt.getTime(),
   signature,
   signer: ACCOUNT,
+  expiresAfter: action.expiresAt?.getTime() ?? null,
 });
-const placing = new TestVenue(() => Promise.reject(new Error('no call')), new ManualClock()).orderAction(
+const [placing] = new TestVenue(() => Promise.reject(new Error('no call')), new ManualClock()).orderActions(
   orders,
   recordedAt,
 );
+if (!placing) throw new Error('no action');
 const exchange = (signature: string, answer: unknown): RecordedExchange => ({
   request: { method: 'POST', url: EXCHANGE, body: { action: placing.action, nonce: recordedAt.getTime(), signature } },
   response: { status: 200, body: answer },
@@ -409,8 +435,8 @@ describeVenueAdapterContract('in-memory test venue', {
       info({ type: 'orderStatus', user: ACCOUNT, cloid: clientIdOf(KNOWN) }, { status: 'order', oid: '11' }),
       info({ type: 'orderStatus', user: ACCOUNT, cloid: clientIdOf(NEVER_SEEN) }, { status: 'unknownOid' }),
     ]),
-    known: KNOWN,
-    unknown: NEVER_SEEN,
+    known: toFind(KNOWN),
+    unknown: toFind(NEVER_SEEN),
   },
 });
 

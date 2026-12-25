@@ -67,6 +67,10 @@ describe('parseAlert', () => {
         kind: 'agents.trading.foreign',
         data: { wallet: 'Trading', venue: 'Hyperliquid', orders: 1, trades: 0 },
       },
+      'agents.trading.unanswered': {
+        kind: 'agents.trading.unanswered',
+        data: { wallet: 'Trading', venue: 'Pacifica', market: 'BTC', side: 'buy', size: '0.0002' },
+      },
       'agents.trading.flatten': {
         kind: 'agents.trading.flatten',
         data: { wallet: 'Trading', venue: 'Hyperliquid', outcome: 'failed', closed: 1, reason: 'timeout' },

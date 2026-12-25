@@ -6,7 +6,7 @@ import {
   type MarketStream,
   type MarketTick,
 } from '@defigents/core';
-import { StreamSocket, systemClock, type Clock, type SocketFactory } from '@defigents/providers';
+import { followPrices, systemClock, type Clock, type SocketFactory } from '@defigents/providers';
 import { z } from 'zod';
 import { assetOf, isPerpCoin } from './adapters.ts';
 import type { HyperliquidNetwork } from './api.ts';
@@ -40,14 +40,6 @@ export interface HyperliquidMarketStreamOptions {
   readonly onEvent?: ((event: 'open' | 'close' | 'error', details: Record<string, unknown>) => void) | undefined;
 }
 
-function parse(text: string): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return undefined;
-  }
-}
-
 export class HyperliquidMarketStream implements MarketStream {
   readonly id: string;
   readonly venue: ChainId = HYPERLIQUID;
@@ -60,8 +52,8 @@ export class HyperliquidMarketStream implements MarketStream {
     this.#clock = options.clock ?? systemClock;
   }
 
-  #ticks(text: string, wanted: ReadonlySet<string>): MarketTick[] {
-    const parsed = MidsSchema.safeParse(parse(text));
+  #ticks(message: unknown, wanted: ReadonlySet<string>): MarketTick[] {
+    const parsed = MidsSchema.safeParse(message);
     if (!parsed.success) return [];
     const at = new Date(this.#clock.now());
     return Object.entries(parsed.data.data.mids).flatMap(([coin, price]): MarketTick[] => {
@@ -72,37 +64,20 @@ export class HyperliquidMarketStream implements MarketStream {
   }
 
   listen(listener: MarketListener): () => void {
-    let wanted: ReadonlySet<string> = new Set();
-    let up = false;
-    const now = (): Date => new Date(this.#clock.now());
-    const socket = new StreamSocket({
-      service: this.id,
-      url: HYPERLIQUID_WS_URLS[this.#options.network],
-      connect: this.#options.connect,
-      idleMs: IDLE_MS,
-      heartbeat: { text: JSON.stringify({ method: 'ping' }), everyMs: PING_EVERY_MS },
-      onOpen: (send) => {
-        wanted = new Set(listener.markets());
-        send(JSON.stringify({ method: 'subscribe', subscription: { type: 'allMids' } }));
-        up = true;
-        listener.connection('up', now());
+    const { network, connect, onEvent } = this.#options;
+    return followPrices(
+      {
+        service: this.id,
+        url: HYPERLIQUID_WS_URLS[network],
+        subscribe: { method: 'subscribe', subscription: { type: 'allMids' } },
+        ping: { message: { method: 'ping' }, everyMs: PING_EVERY_MS },
+        idleMs: IDLE_MS,
+        ticksOf: (message, wanted) => this.#ticks(message, wanted),
+        clock: this.#clock,
+        connect,
+        onEvent,
       },
-      onMessage: (text) => {
-        const ticks = this.#ticks(text, wanted);
-        if (ticks.length > 0) listener.ticks(ticks);
-      },
-      onEvent: (event, details) => {
-        this.#options.onEvent?.(event, details);
-        if (event === 'close' && up) {
-          up = false;
-          listener.connection('down', now());
-        }
-      },
-    });
-    socket.start();
-    return () => {
-      up = false;
-      socket.stop();
-    };
+      listener,
+    );
   }
 }

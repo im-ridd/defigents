@@ -1,7 +1,7 @@
 import { VenueRefusedError, type VenueNetwork } from '@defigents/core';
 import { ProviderError, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { PACIFICA_API_URLS } from './api.ts';
+import { PACIFICA_API_URLS } from './reader.ts';
 
 /**
  * Posting what the signer signed to Pacifica (Agents 8-3, ADR 0050). This adapter never signs: the
@@ -14,6 +14,8 @@ export const PACIFICA_REFUSAL_STATUSES = [400, 403, 404, 409, 422] as const;
 export interface SignedPacificaAction {
   /** The wallet that owns the account. */
   readonly account: string;
+  /** The trading key that signed, when it was not the wallet itself. */
+  readonly agentWallet?: string | undefined;
   readonly type: string;
   readonly data: Readonly<Record<string, unknown>>;
   /** Milliseconds, as signed. */
@@ -23,8 +25,15 @@ export interface SignedPacificaAction {
   readonly signature: string;
 }
 
-/** Where each operation is posted. Orders are not here yet (Agents 8-4). */
+/** Where each operation is posted. */
 const PATHS: ReadonlyMap<string, string> = new Map([
+  ['create_order', '/orders/create'],
+  ['create_stop_order', '/orders/stop/create'],
+  ['set_position_tpsl', '/positions/tpsl'],
+  ['cancel_order', '/orders/cancel'],
+  ['cancel_stop_order', '/orders/stop/cancel'],
+  ['update_leverage', '/account/leverage'],
+  ['update_margin_mode', '/account/margin'],
   ['bind_agent_wallet', '/agent/bind'],
   ['revoke_agent_wallet', '/agent/revoke'],
   ['add_agent_whitelisted_ip', '/agent/ip_whitelist/add'],
@@ -33,8 +42,10 @@ const PATHS: ReadonlyMap<string, string> = new Map([
   ['withdraw', '/account/withdraw'],
 ]);
 
-const Accepted = z.object({ success: z.literal(true), data: z.unknown() });
-const Refused = z.object({ success: z.literal(false), error: z.string().min(1) });
+const Refused = z.object({ success: z.literal(false).optional(), error: z.string().min(1) });
+/** As the venue answers, and as its documentation writes the answers of orders: the data without a wrapper. */
+const Accepted = z.object({ success: z.literal(true), data: z.unknown().optional() });
+const Placed = z.object({ order_id: z.number().int().positive() });
 
 /** Some refusals quote the address the request came from: it is the server's, never shown to a user. */
 const ADDRESSES = /\b\d{1,3}(?:\.\d{1,3}){3}\b|\b[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}\b/giu;
@@ -63,7 +74,7 @@ export class PacificaExchange {
   }
 
   /**
-   * The venue's data for an accepted action. A refusal is a `VenueRefusedError`; anything else that
+   * The venue's data for an accepted action (nothing for some). A refusal is a `VenueRefusedError`; anything else that
    * throws leaves the outcome unknown.
    */
   async submit(signed: SignedPacificaAction): Promise<unknown> {
@@ -72,15 +83,17 @@ export class PacificaExchange {
     const body = {
       ...signed.data,
       account: signed.account,
+      ...(signed.agentWallet === undefined ? {} : { agent_wallet: signed.agentWallet }),
       signature: signed.signature,
       timestamp: signed.timestamp,
       expiry_window: signed.expiryWindow,
     };
     const raw = await this.#http.json({ url: `${this.#url}${path}`, method: 'POST', body });
-    const accepted = Accepted.safeParse(raw);
-    if (accepted.success) return accepted.data.data;
     const refused = Refused.safeParse(raw);
     if (refused.success) throw new VenueRefusedError('rejected', reasonOf(refused.data.error));
+    const accepted = Accepted.safeParse(raw);
+    if (accepted.success) return accepted.data.data;
+    if (Placed.safeParse(raw).success) return raw;
     throw new ProviderError(this.#http.service, 'invalid-response', 'invalid answer to a signed action');
   }
 }

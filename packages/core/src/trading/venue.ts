@@ -3,7 +3,7 @@ import type { DecimalString } from '../decimal.ts';
 import type { AssetId, ChainId } from '../ids/caip.ts';
 import type { Provider } from '../portfolio/ports.ts';
 import type { Instrument, OrderSide } from './instrument.ts';
-import type { OrderIntent, TradeFill, VenueFeatures, VenueOrderView } from './order.ts';
+import type { Order, OrderIntent, OrderKind, TradeFill, VenueFeatures, VenueOrderView } from './order.ts';
 import type { SwapCall } from './swap.ts';
 
 /**
@@ -26,6 +26,8 @@ export interface UnsignedVenueAction {
   readonly purpose: VenuePurpose;
   readonly key: VenueKey;
   readonly action: Readonly<Record<string, unknown>>;
+  /** Our orders it places or cancels, in the order the venue answers for them; empty for a setting. */
+  readonly orderIds: readonly string[];
   /** The venue refuses it after this; null when it has no such field. */
   readonly expiresAt: Date | null;
 }
@@ -44,6 +46,8 @@ export interface SignedVenueAction {
   readonly signature: string;
   /** The address that signed, when the venue wants it sent along. */
   readonly signer: string;
+  /** The expiry as signed, in milliseconds; null when the action has none. */
+  readonly expiresAfter: number | null;
 }
 
 export interface VenueOrderRequest {
@@ -61,7 +65,12 @@ export interface VenueOrderRequest {
 export interface VenueCancelRequest {
   readonly instrument: Instrument;
   readonly orderId: string;
+  /** Some venues cancel triggers and plain orders in different ways. */
+  readonly kind: OrderKind;
 }
+
+/** One of our orders as far as we know it, to find it on the venue. */
+export type OrderToFind = Pick<Order, 'id' | 'intent' | 'venueOrderId' | 'sendBy'>;
 
 /**
  * The venue's answer for one item of a sent action, in the order sent: an order resting or filled; a
@@ -82,6 +91,8 @@ export interface OpenVenueOrder extends VenueOrderView {
   readonly remaining: DecimalString;
   readonly price: DecimalString;
   readonly reduceOnly: boolean;
+  /** When the venue took it, where it says so. */
+  readonly placedAt?: Date | undefined;
 }
 
 /** `trade` for an order's fill; a liquidation or an auto-deleveraging is the venue's own doing. */
@@ -128,24 +139,31 @@ export interface VenueAdapter extends Provider {
   readonly features: VenueFeatures;
   instruments(): Promise<readonly Instrument[]>;
   /**
-   * The action that places these orders, without calling anyone. An order the venue cannot hold
-   * natively (`chooseExecution`), or take profits and stops not shaped as children of the first
-   * order, are a `VenueRefusedError` with `unsupported`.
+   * The actions that place these orders, without calling anyone: one for all of them, or one each
+   * where the venue takes a single order at a time (an entry always goes with its exits). An order
+   * the venue cannot hold natively (`chooseExecution`), or take profits and stops not shaped as
+   * children of the first order, are a `VenueRefusedError` with `unsupported`.
    */
-  orderAction(orders: readonly VenueOrderRequest[], now: Date): UnsignedVenueAction;
-  cancelAction(cancels: readonly VenueCancelRequest[], now: Date): UnsignedVenueAction;
+  orderActions(orders: readonly VenueOrderRequest[], now: Date): readonly UnsignedVenueAction[];
+  cancelActions(cancels: readonly VenueCancelRequest[], now: Date): readonly UnsignedVenueAction[];
   /**
-   * The action that sets a market's leverage, isolated unless `cross`, before an order that opens
-   * risk there; signed like an order (inside the order's mandate).
+   * The actions that set a market's leverage, isolated unless `cross`, before an order that opens
+   * risk there; signed like an order (inside the order's mandate). None when the account already has
+   * them, on a venue that lets it be read.
    */
-  leverageAction(instrument: Instrument, leverage: number, cross: boolean, now: Date): UnsignedVenueAction;
+  leverageActions(
+    account: string,
+    market: { readonly instrument: Instrument; readonly leverage: number; readonly cross: boolean },
+    now: Date,
+  ): Promise<readonly UnsignedVenueAction[]>;
   /**
-   * Sends a signed action. A refusal of the whole action is a `VenueRefusedError`; an outage or a
-   * timeout is any other error, and then the outcome is unknown: look the orders up by client id.
+   * Sends an action signed for the account. A refusal of the whole action is a `VenueRefusedError`;
+   * an outage or a timeout is any other error, and then the outcome is unknown: look the orders up
+   * by client id.
    */
-  submit(signed: SignedVenueAction): Promise<readonly SubmitOutcome[]>;
-  /** One of our orders by its id; null when the venue does not know it. */
-  orderById(account: string, orderId: string): Promise<VenueOrderView | null>;
+  submit(account: string, signed: SignedVenueAction): Promise<readonly SubmitOutcome[]>;
+  /** What became of one of our orders; null when the venue does not know it. */
+  findOrder(account: string, order: OrderToFind): Promise<VenueOrderView | null>;
   openOrders(account: string): Promise<readonly OpenVenueOrder[]>;
   /** Fills at or after `since`, oldest first. */
   fills(account: string, since: Date): Promise<readonly VenueFillRecord[]>;

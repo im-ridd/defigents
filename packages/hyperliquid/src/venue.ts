@@ -13,6 +13,7 @@ import {
   type Instrument,
   type MarketTick,
   type OpenVenueOrder,
+  type OrderToFind,
   type OrderType,
   type SignedVenueAction,
   type SubmitOutcome,
@@ -51,6 +52,9 @@ export const HYPERLIQUID_FEATURES: VenueFeatures = {
   subAccounts: true,
   tradingKeys: true,
   testnet: true,
+  stableIds: true,
+  endsExits: true,
+  provenLookup: true,
 };
 
 /** The venue refuses an order worth less than 10 USDC. */
@@ -325,44 +329,58 @@ export class HyperliquidVenue implements VenueAdapter {
     });
   }
 
-  #action(purpose: UnsignedVenueAction['purpose'], action: Record<string, unknown>, now: Date): UnsignedVenueAction {
+  #action(
+    purpose: UnsignedVenueAction['purpose'],
+    action: Record<string, unknown>,
+    orderIds: readonly string[],
+    now: Date,
+  ): UnsignedVenueAction {
     const expiresAt = new Date(now.getTime() + SEND_WINDOW_MS);
-    return { venue: this.venue, network: this.network, purpose, key: 'trading', action, expiresAt };
+    return { venue: this.venue, network: this.network, purpose, key: 'trading', action, orderIds, expiresAt };
   }
 
-  orderAction(orders: readonly VenueOrderRequest[], now: Date): UnsignedVenueAction {
+  /** One action for all of them, whatever they are. */
+  orderActions(orders: readonly VenueOrderRequest[], now: Date): readonly UnsignedVenueAction[] {
     if (orders.length === 0) throw unsupported('no order to place');
-    const grouping = groupingOf(orders);
-    return this.#action('venue-order', { type: 'order', orders: orders.map(wireOrder), grouping }, now);
+    const action = { type: 'order', orders: orders.map(wireOrder), grouping: groupingOf(orders) };
+    const ids = orders.map((o) => o.orderId);
+    return [this.#action('venue-order', action, ids, now)];
   }
 
-  cancelAction(cancels: readonly VenueCancelRequest[], now: Date): UnsignedVenueAction {
+  cancelActions(cancels: readonly VenueCancelRequest[], now: Date): readonly UnsignedVenueAction[] {
     if (cancels.length === 0) throw unsupported('no order to cancel');
     const written = cancels.map((c) => ({ asset: assetIndex(c.instrument), cloid: clientIdOf(c.orderId) }));
-    return this.#action('venue-cancel', { type: 'cancelByCloid', cancels: written }, now);
+    const ids = cancels.map((c) => c.orderId);
+    return [this.#action('venue-cancel', { type: 'cancelByCloid', cancels: written }, ids, now)];
   }
 
-  leverageAction(instrument: Instrument, leverage: number, cross: boolean, now: Date): UnsignedVenueAction {
+  /** Always sent, without reading what is set: changing nothing costs nothing here. */
+  leverageActions(
+    _account: string,
+    market: { readonly instrument: Instrument; readonly leverage: number; readonly cross: boolean },
+    now: Date,
+  ): Promise<readonly UnsignedVenueAction[]> {
+    const { instrument, leverage, cross } = market;
     if (!Number.isInteger(leverage) || leverage < 1 || leverage > instrument.maxLeverage) {
-      throw unsupported(`leverage ${leverage} is not allowed on ${instrument.symbol}`);
+      return Promise.reject(unsupported(`leverage ${leverage} is not allowed on ${instrument.symbol}`));
     }
     const action = { type: 'updateLeverage', asset: assetIndex(instrument), isCross: cross, leverage };
-    return this.#action('venue-order', action, now);
+    return Promise.resolve([this.#action('venue-order', action, [], now)]);
   }
 
-  async submit(signed: SignedVenueAction): Promise<readonly SubmitOutcome[]> {
+  async submit(_account: string, signed: SignedVenueAction): Promise<readonly SubmitOutcome[]> {
     const answer = await this.#exchange.submit({
       action: signed.action,
       nonce: signed.nonce,
       signature: signatureParts(signed.signature),
-      expiresAfter: signed.unsigned.expiresAt?.getTime() ?? null,
+      expiresAfter: signed.expiresAfter,
     });
     if (answer.status === 'err') throw new VenueRefusedError(refusalOf(answer.message), answer.message);
     return outcomesOf(answer.response, this.#exchange.service);
   }
 
-  async orderById(account: string, orderId: string): Promise<VenueOrderView | null> {
-    return viewOf(await this.#api.orderStatus(account.toLowerCase(), clientIdOf(orderId)));
+  async findOrder(account: string, order: OrderToFind): Promise<VenueOrderView | null> {
+    return viewOf(await this.#api.orderStatus(account.toLowerCase(), clientIdOf(order.id)));
   }
 
   async openOrders(account: string): Promise<readonly OpenVenueOrder[]> {

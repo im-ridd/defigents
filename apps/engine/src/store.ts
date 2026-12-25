@@ -89,7 +89,13 @@ export interface SendTimes {
 }
 
 export type TradeEventKind =
-  'foreign-order' | 'foreign-fill' | 'order-corrected' | 'order-conflict' | 'risk-refused' | 'signer-refused';
+  | 'foreign-order'
+  | 'foreign-fill'
+  | 'order-corrected'
+  | 'order-conflict'
+  | 'order-unanswered'
+  | 'risk-refused'
+  | 'signer-refused';
 
 export interface TradeEvent {
   readonly kind: TradeEventKind;
@@ -119,6 +125,14 @@ export interface ForeignActivity {
   readonly events: readonly TradeEvent[];
   readonly orders: number;
   readonly trades: number;
+  readonly venueName: string;
+}
+
+/** An order sent that nobody can say anything about: the venue neither answered nor lists it. */
+export interface UnansweredOrder {
+  readonly order: Order;
+  /** The market's name for people: `BTC`. */
+  readonly symbol: string;
   readonly venueName: string;
 }
 
@@ -189,6 +203,11 @@ export interface EngineStore {
    * members, in one transaction. Nothing is told twice for the same orders and trades.
    */
   foreignActivity(ref: WalletRef, scope: VenueScope, activity: ForeignActivity): Promise<void>;
+  /**
+   * An order may be on the venue without us knowing: records it, pauses the wallet and alerts the
+   * members, in one transaction and once per order.
+   */
+  unansweredOrder(ref: WalletRef, scope: VenueScope, unanswered: UnansweredOrder): Promise<void>;
   /** The open flatten of the wallet on this venue, if any. */
   openFlatten(ref: WalletRef, scope: VenueScope): Promise<FlattenRequest | undefined>;
   saveFlattenProgress(

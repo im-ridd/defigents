@@ -63,13 +63,35 @@ export interface SwapSigner {
 }
 
 const hex64 = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
-const signedSchema = z.object({
+const signedFields = {
   action: z.record(z.string(), z.unknown()),
   nonce: z.number().int().positive(),
-  signature: z.object({ r: hex64, s: hex64, v: z.number().int().min(27).max(28) }),
   expiresAfter: z.number().int().positive().nullable(),
-  signer: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
+};
+/** An EVM-style venue (Hyperliquid): the parts of a secp256k1 signature, and an address with no case. */
+const evmSchema = z
+  .object({
+    ...signedFields,
+    signature: z.object({ r: hex64, s: hex64, v: z.number().int().min(27).max(28) }),
+    signer: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
+  })
+  .transform(({ signature: { r, s, v }, signer, ...rest }) => ({
+    ...rest,
+    signature: `0x${r.slice(2)}${s.slice(2)}${v.toString(16)}`,
+    signer: signer.toLowerCase(),
+  }));
+/** An ed25519 venue (Pacifica): base58 for both, where the case counts. */
+const ed25519Schema = z.object({
+  ...signedFields,
+  signature: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,88}$/),
+  signer: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/),
 });
+const signedSchema = z.union([evmSchema, ed25519Schema]);
+/**
+ * Pacifica's expiry counts from the nonce, which moves on by a little when several actions are
+ * signed in the same instant: it may be this much later than asked, never earlier.
+ */
+const EXPIRY_SLACK_MS = 5000;
 const signedTransactionSchema = z.object({ signed: z.string().min(1).max(262_144), hash: z.string().min(1).max(200) });
 const errorSchema = z.object({ error: z.object({ code: z.string(), message: z.string().optional() }) });
 
@@ -140,17 +162,16 @@ export class HttpEngineSigner implements EngineSigner, SwapSigner {
     const payload = await this.#post(path, { ...ref, action: unsigned.action, expiresAfter });
     const parsed = signedSchema.safeParse(payload);
     if (!parsed.success) throw new SignerUnavailableError(`unexpected answer from the signer on ${path}`);
-    const signed = parsed.data;
-    if (signed.expiresAfter !== expiresAfter) throw new SignerUnavailableError('the signer changed the expiry');
-    const { r, s, v } = signed.signature;
-    return {
-      unsigned,
-      action: signed.action,
-      nonce: signed.nonce,
-      signature: `0x${r.slice(2)}${s.slice(2)}${v.toString(16)}`,
-      signer: signed.signer.toLowerCase(),
-    };
+    if (!sameExpiry(expiresAfter, parsed.data)) throw new SignerUnavailableError('the signer changed the expiry');
+    return { unsigned, ...parsed.data };
   }
+}
+
+function sameExpiry(asked: number | null, signed: Pick<SignedVenueAction, 'expiresAfter' | 'signature'>): boolean {
+  const { expiresAfter, signature } = signed;
+  if (expiresAfter === asked) return true;
+  if (expiresAfter === null || asked === null || signature.startsWith('0x')) return false;
+  return expiresAfter > asked && expiresAfter - asked <= EXPIRY_SLACK_MS;
 }
 
 function errorOf(status: number, payload: unknown): Error {

@@ -192,6 +192,26 @@ describe('PostgresEngineStore', () => {
     // The alert goes to the workspace's members: this one has none, so the call only has to succeed.
   });
 
+  it('pauses the wallet and records once an order nobody can find', async () => {
+    await withTenant(handle.db, ref, (tx) => tx.update(schema.managedWallets).set({ pausedAt: null }));
+    const id = await insertOrder({ status: 'unknown', sendBy: T0 });
+    const [stored] = await store.ordersByIds(ref, [id]);
+    if (!stored) throw new Error('order not found');
+    const unanswered = { order: stored.order, symbol: 'BTC', venueName: 'Pacifica' };
+    await store.unansweredOrder(ref, SCOPE, unanswered);
+    await store.unansweredOrder(ref, SCOPE, unanswered);
+
+    expect((await store.wallet(ref))?.paused).toBe(true);
+    const [events, audit] = await withTenant(handle.db, ref, async (tx) => [
+      await tx.select().from(schema.tradeEvents).where(eq(schema.tradeEvents.kind, 'order-unanswered')),
+      await tx.select().from(schema.auditLog).where(eq(schema.auditLog.action, 'agents.wallet.unanswered-order')),
+    ]);
+    expect(events).toMatchObject([
+      { orderId: id, details: { market: BTC, side: 'buy', size: '0.001', sendBy: T0.toISOString() } },
+    ]);
+    expect(audit).toMatchObject([{ target: ref.walletId, data: { orderId: id, paused: true } }]);
+  });
+
   it('keeps a new order of core in the same shape it reads back', () => {
     // A guard on the test data: `marketBuy` is what the API writes as `market` with these values.
     expect(newOrder('x', marketBuy('0.001', '101000'), 'native', T0).intent.type).toEqual({

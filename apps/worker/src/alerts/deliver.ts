@@ -52,6 +52,16 @@ const AlertSchema = z.discriminatedUnion('kind', [
     }),
   }),
   z.object({
+    kind: z.literal('agents.trading.unanswered'),
+    data: z.object({
+      wallet: Text,
+      venue: Text,
+      market: Text,
+      side: z.enum(['buy', 'sell']),
+      size: Text,
+    }),
+  }),
+  z.object({
     kind: z.literal('agents.trading.flatten'),
     data: z.object({
       wallet: Text,

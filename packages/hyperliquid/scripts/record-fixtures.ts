@@ -20,8 +20,8 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { HYPERLIQUID, orderIdOf, perpAssetId, traderAddress } from '@defigents/core';
-import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate } from '@defigents/providers';
+import { decimal, HYPERLIQUID, orderIdOf, perpAssetId, traderAddress } from '@defigents/core';
+import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, WeightBudget } from '@defigents/providers';
 import { preciseJson, recordingFetch, type RecordedExchange } from '@defigents/providers/testing';
 import {
   HYPERLIQUID_WEIGHT_PER_MINUTE,
@@ -37,7 +37,6 @@ import {
   HyperliquidVenue,
   HyperliquidVaults,
   HyperliquidVenueAccounts,
-  WeightBudget,
 } from '../src/index.ts';
 import { HLP_STRATEGY, SPIKE_ACCOUNT, UNSIGNED_WITHDRAWAL } from '../src/test-addresses.ts';
 
@@ -279,7 +278,21 @@ async function recordExecution(runFile: string | undefined): Promise<void> {
   const fills = await venue.fills(SPIKE_ACCOUNT, since);
   const funding = await venue.funding(SPIKE_ACCOUNT, since);
   const account = await venue.account(SPIKE_ACCOUNT);
-  const views = [await venue.orderById(SPIKE_ACCOUNT, known), await venue.orderById(SPIKE_ACCOUNT, unknown)];
+  const intent = {
+    venue: HYPERLIQUID,
+    market: perpAssetId(HYPERLIQUID, 'BTC'),
+    side: 'buy',
+    reduceOnly: false,
+  } as const;
+  const type = { kind: 'market', worstPrice: decimal('1') } as const;
+  const lookUp = (id: string) =>
+    venue.findOrder(SPIKE_ACCOUNT, {
+      id,
+      intent: { ...intent, type, size: decimal('1'), bot: null },
+      venueOrderId: null,
+      sendBy: null,
+    });
+  const views = [await lookUp(known), await lookUp(unknown)];
   console.warn(
     `execution: ${open.length} open, ${fills.length} fills, ${funding.length} funding, equity ${account.equity}, ` +
       `lookups ${views.map((v) => v?.status ?? 'none').join(', ')}`,

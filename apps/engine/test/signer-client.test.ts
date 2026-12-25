@@ -1,3 +1,4 @@
+import { HYPERLIQUID, PACIFICA, type UnsignedVenueAction } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import { HttpEngineSigner, SignerRefusedError, SignerUnavailableError } from '../src/signer-client.ts';
 import { REF } from './fakes.ts';
@@ -17,6 +18,59 @@ function signerAnswering(status: number, body: unknown, seen: { url?: string; bo
   };
   return new HttpEngineSigner({ url: 'http://signer.test', token: 't'.repeat(32), fetch: fetcher });
 }
+
+const EXPIRES = new Date('2026-12-25T10:00:20Z');
+
+function venueAction(venue: UnsignedVenueAction['venue']): UnsignedVenueAction {
+  return {
+    venue,
+    network: 'mainnet',
+    purpose: 'venue-order',
+    key: 'trading',
+    action: { type: 'order' },
+    orderIds: ['order-1'],
+    expiresAt: EXPIRES,
+  };
+}
+
+describe('HttpEngineSigner orders', () => {
+  const evm = {
+    action: { type: 'order', signed: true },
+    nonce: 1,
+    signature: { r: `0x${'a'.repeat(64)}`, s: `0x${'b'.repeat(64)}`, v: 27 },
+    signer: `0x${'C'.repeat(40)}`,
+    expiresAfter: EXPIRES.getTime(),
+  };
+  const solana = {
+    ...evm,
+    signature: '5'.repeat(87),
+    signer: 'SysvarC1ock11111111111111111111111111111111',
+  };
+  const sign = (venue: UnsignedVenueAction['venue'], answer: unknown) =>
+    signerAnswering(200, answer).signOrder({ ...REF, venue, network: 'mainnet' }, null, venueAction(venue));
+
+  it('reads the signatures of both kinds of venue', async () => {
+    expect(await sign(HYPERLIQUID, evm)).toMatchObject({
+      signature: `0x${'a'.repeat(64)}${'b'.repeat(64)}1b`,
+      signer: `0x${'c'.repeat(40)}`,
+      expiresAfter: EXPIRES.getTime(),
+    });
+    expect(await sign(PACIFICA, solana)).toMatchObject({ signature: solana.signature, signer: solana.signer });
+  });
+
+  it('takes an expiry a little later on Pacifica only, never earlier', async () => {
+    const at = (ms: number) => ({ expiresAfter: EXPIRES.getTime() + ms });
+    expect(await sign(PACIFICA, { ...solana, ...at(3) })).toMatchObject(at(3));
+    for (const answer of [
+      { ...solana, ...at(-1) },
+      { ...solana, ...at(5001) },
+      { ...solana, expiresAfter: null },
+      { ...evm, ...at(3) },
+    ]) {
+      await expect(sign(PACIFICA, answer)).rejects.toBeInstanceOf(SignerUnavailableError);
+    }
+  });
+});
 
 describe('HttpEngineSigner swaps (Agents 3-8b)', () => {
   it('passes the transaction with its mandate and keeps the bytes and the hash', async () => {

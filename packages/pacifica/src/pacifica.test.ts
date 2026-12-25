@@ -107,7 +107,15 @@ describe('PacificaVenueAccounts', () => {
   });
 
   it('takes the leverage the account chose, the highest of the market where it chose none', async () => {
-    const price = (symbol: string) => ({ symbol, mark: '100' });
+    const price = (symbol: string) => ({ symbol, mark: '100', volume_24h: '1', timestamp: 1 });
+    const market = (symbol: string, max_leverage: number) => ({
+      symbol,
+      max_leverage,
+      tick_size: '1',
+      lot_size: '0.01',
+      min_order_size: '10',
+      instrument_type: 'perpetual',
+    });
     const position = (symbol: string) => ({
       symbol,
       side: 'bid',
@@ -121,17 +129,18 @@ describe('PacificaVenueAccounts', () => {
     });
     const fetch = replayFetch([
       reading(`/account?account=${KEY}`, {
+        balance: '40',
+        positions_count: 2,
         account_equity: '50',
         available_to_withdraw: '10',
         total_margin_used: '40',
       }),
       reading(`/positions?account=${KEY}`, [position('SOL'), position('BTC')]),
       reading('/info/prices', [price('SOL'), price('BTC')]),
-      reading(`/account/settings?account=${KEY}`, { margin_settings: [{ symbol: 'SOL', leverage: 3 }] }),
-      reading('/info', [
-        { symbol: 'SOL', max_leverage: 20 },
-        { symbol: 'BTC', max_leverage: 50 },
-      ]),
+      reading(`/account/settings?account=${KEY}`, {
+        margin_settings: [{ symbol: 'SOL', isolated: true, leverage: 3 }],
+      }),
+      reading('/info', [market('SOL', 20), market('BTC', 50)]),
     ]);
     const { positions } = await accounts(fetch).overview(KEY);
     expect(positions).toEqual([
@@ -198,8 +207,8 @@ describe('account actions', () => {
   });
 
   it('refuses to post what it does not know', async () => {
-    const order = signed('create_order', { symbol: 'SOL' });
-    await expect(accounts(recorded).submitAccountAction(order)).rejects.toMatchObject({ reason: 'unsupported' });
+    const transfer = signed('transfer_funds', { amount: '5' });
+    await expect(accounts(recorded).submitAccountAction(transfer)).rejects.toMatchObject({ reason: 'unsupported' });
     const evm = { ...WITHDRAWAL, signature: { r: '0x1', s: '0x2', v: 27 } };
     await expect(accounts(recorded).submitAccountAction(evm)).rejects.toBeInstanceOf(TypeError);
   });

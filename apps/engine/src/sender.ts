@@ -18,6 +18,7 @@ import {
   type SubmitOutcome,
   type UnsignedVenueAction,
   type VenueAccountState,
+  type VenueCancelRequest,
 } from '@defigents/core';
 import { scopeOf, tradingAccount, venueWallet, type TraderDeps, type TradingAccount } from './deps.ts';
 import { errorText, log } from './log.ts';
@@ -25,10 +26,11 @@ import { SignerRefusedError } from './signer-client.ts';
 import type { StoredOrder, TradeEvent, WalletRef } from './store.ts';
 
 /**
- * Sending a wallet's orders (ADR 0042): each entry with its take profit and stop as one action.
- * Checked first (market, pause, risk), written as `submitted` before the signer sees it, signed by
- * the signer, sent to the venue. A send without an answer leaves the orders `unknown`: the
- * reconciliation looks them up by their id, never sends them again.
+ * Sending a wallet's orders (ADR 0042): each entry with its take profit and stop as one action, the
+ * others as many as the venue takes at once (ADR 0051). Checked first (market, pause, risk), written
+ * as `submitted` before the signer sees it, signed by the signer, sent to the venue. A send without
+ * an answer leaves the orders `unknown`: the reconciliation looks them up by their id, never sends
+ * them again.
  */
 
 const ZERO = decimal('0');
@@ -182,11 +184,9 @@ export class OrderSender {
       await store.saveOrders(this.#ref, rejectAll(orders, check.reason, now));
       return false;
     }
-    const entry = group[0];
-    if (!entry) return false;
-    let unsigned: UnsignedVenueAction;
+    let actions: readonly UnsignedVenueAction[];
     try {
-      unsigned = this.#deps.venue.orderAction(
+      actions = this.#deps.venue.orderActions(
         group.map((o) => ({
           orderId: o.order.id,
           instrument: check.instrument,
@@ -200,15 +200,32 @@ export class OrderSender {
       await store.saveOrders(this.#ref, rejectAll(orders, error.message, now));
       return false;
     }
-    if (!(await this.#leverage(group, check.instrument, now))) return false;
+    if (!(await this.#leverage(trader, group, check.instrument, now))) return false;
+    // Each on its own: one refused by the venue does not stop the others.
+    let sent = false;
+    for (const unsigned of actions) {
+      const own = unsigned.orderIds.flatMap((id) => orders.find((o) => o.id === id) ?? []);
+      sent = (await this.#place(trader, group[0]?.mandateId ?? null, own, unsigned)) || sent;
+    }
+    return sent;
+  }
+
+  /** Signs and sends one action, for the orders it is about; true when it went to the venue. */
+  async #place(
+    trader: TradingAccount,
+    mandateId: string | null,
+    orders: readonly Order[],
+    unsigned: UnsignedVenueAction,
+  ): Promise<boolean> {
+    const at = this.#deps.now();
     // Written as sent before the signer sees it: from here on the order may exist on the venue.
-    const submitted = orders.map((o) => applyOrderEvent(o, { type: 'submitted', at: now, sendBy: unsigned.expiresAt }));
-    await store.saveOrders(this.#ref, submitted, { submittedAt: now });
+    const submitted = orders.map((o) => applyOrderEvent(o, { type: 'submitted', at, sendBy: unsigned.expiresAt }));
+    await this.#deps.store.saveOrders(this.#ref, submitted, { submittedAt: at });
     const action = await this.#sign(submitted, () =>
-      this.#deps.signer.signOrder(venueWallet(this.#deps, this.#ref), entry.mandateId, unsigned),
+      this.#deps.signer.signOrder(venueWallet(this.#deps, this.#ref), mandateId, unsigned),
     );
     if (!action) return false;
-    await this.#submit(submitted, action);
+    await this.#submit(trader, submitted, action);
     return true;
   }
 
@@ -221,7 +238,10 @@ export class OrderSender {
     if (group.some((o) => o.order.execution !== 'native' || o.order.intent.market !== instrument.market)) {
       return { ok: false, reason: 'orders the engine watches itself come later' };
     }
-    if (trader.paused && !entry.order.intent.reduceOnly) return { ok: false, reason: 'the wallet is paused' };
+    if (!entry.order.intent.reduceOnly) {
+      if (trader.paused) return { ok: false, reason: 'the wallet is paused' };
+      if (instrument.closeOnly !== undefined) return { ok: false, reason: instrument.closeOnly };
+    }
     const refusals = await this.#refusals(trader.account, group, instrument, now);
     if (refusals.length === 0) return { ok: true, instrument };
     const event: TradeEvent = { kind: 'risk-refused', orderId: entry.order.id, details: { refusals } };
@@ -261,24 +281,32 @@ export class OrderSender {
   }
 
   /** Sets the market's leverage before an entry that asks for it; false (group rejected) when it could not. */
-  async #leverage(group: readonly StoredOrder[], instrument: Instrument, now: Date): Promise<boolean> {
+  async #leverage(
+    trader: TradingAccount,
+    group: readonly StoredOrder[],
+    instrument: Instrument,
+    now: Date,
+  ): Promise<boolean> {
     const entry = group[0];
     if (entry === undefined || entry.leverage === null || entry.order.intent.reduceOnly) return true;
     const { venue, signer, store } = this.#deps;
     const orders = group.map((o) => o.order);
-    const unsigned = venue.leverageAction(instrument, entry.leverage, entry.crossMargin, now);
-    const action = await this.#sign(orders, () =>
-      signer.signOrder(venueWallet(this.#deps, this.#ref), entry.mandateId, unsigned),
-    );
-    if (!action) return false;
-    let reason: string;
+    const market = { instrument, leverage: entry.leverage, cross: entry.crossMargin };
+    let reason: string | undefined;
     try {
-      const [outcome] = await venue.submit(action);
-      if (outcome?.status !== 'rejected') return true;
-      reason = outcome.reason;
+      for (const unsigned of await venue.leverageActions(trader.account, market, now)) {
+        const action = await this.#sign(orders, () =>
+          signer.signOrder(venueWallet(this.#deps, this.#ref), entry.mandateId, unsigned),
+        );
+        if (!action) return false;
+        const [outcome] = await venue.submit(trader.account, action);
+        reason = outcome?.status === 'rejected' ? outcome.reason : undefined;
+        if (reason !== undefined) break;
+      }
     } catch (error) {
       reason = error instanceof Error ? error.message : String(error);
     }
+    if (reason === undefined) return true;
     // Nothing of the orders was signed yet: they never leave.
     await store.saveOrders(this.#ref, rejectAll(orders, `leverage not set: ${reason}`, this.#deps.now()));
     return false;
@@ -311,11 +339,11 @@ export class OrderSender {
     }
   }
 
-  async #submit(orders: readonly Order[], action: SignedVenueAction): Promise<void> {
+  async #submit(trader: TradingAccount, orders: readonly Order[], action: SignedVenueAction): Promise<void> {
     const { venue, store } = this.#deps;
     let outcomes: readonly SubmitOutcome[];
     try {
-      outcomes = await venue.submit(action);
+      outcomes = await venue.submit(trader.account, action);
     } catch (error) {
       const at = this.#deps.now();
       if (error instanceof VenueRefusedError) {
@@ -361,25 +389,31 @@ export class OrderSender {
   }
 
   async #cancelOnVenue(orders: readonly StoredOrder[], now: Date): Promise<boolean> {
-    const { venue, instruments, signer } = this.#deps;
     const due = orders.filter((o) => {
       const last = this.#cancelSentAt.get(o.order.id);
       return CANCELLABLE.has(o.order.status) && (last === undefined || now.getTime() - last > CANCEL_AGAIN_MS);
     });
-    const requests = [];
-    for (const o of due) {
-      const instrument = await instruments.get(o.order.intent.market);
-      if (instrument) requests.push({ instrument, orderId: o.order.id });
+    const requests: VenueCancelRequest[] = [];
+    for (const { order } of due) {
+      const instrument = await this.#deps.instruments.get(order.intent.market);
+      if (instrument) requests.push({ instrument, orderId: order.id, kind: order.intent.type.kind });
     }
     if (requests.length === 0) return false;
+    const trader = await tradingAccount(this.#deps, this.#ref);
+    if (!trader) return false;
     for (const r of requests) this.#cancelSentAt.set(r.orderId, now.getTime());
+    for (const unsigned of this.#deps.venue.cancelActions(requests, now)) await this.#sendCancel(trader, unsigned);
+    return true;
+  }
+
+  /** The reconciliation settles what happened; the cancel is sent again later if still open. */
+  async #sendCancel(trader: TradingAccount, unsigned: UnsignedVenueAction): Promise<void> {
+    const { venue, signer } = this.#deps;
     try {
-      const unsigned = venue.cancelAction(requests, now);
-      await venue.submit(await signer.signCancel(venueWallet(this.#deps, this.#ref), unsigned));
+      const action = await signer.signCancel(venueWallet(this.#deps, this.#ref), unsigned);
+      await venue.submit(trader.account, action);
     } catch (error) {
-      // The reconciliation settles what happened; the cancel is sent again later if still open.
       log.warn('cancel not sent', { walletId: this.#ref.walletId, error: errorText(error) });
     }
-    return true;
   }
 }

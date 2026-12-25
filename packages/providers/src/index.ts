@@ -36,6 +36,7 @@ export {
   type QuotaStore,
   type QuotaUsage,
 } from './quota.ts';
+export { followPrices, type PriceStreamOptions } from './price-stream.ts';
 export { IntervalRateLimiter } from './rate-limiter.ts';
 export { MemoryReadingStore, type ReadingStore } from './reading-store.ts';
 export { StreamSocket, type SocketFactory, type SocketLike, type StreamSocketOptions } from './socket.ts';
@@ -48,3 +49,4 @@ export {
   type RoutedBalanceReport,
   type RoutedPrices,
 } from './routers.ts';
+export { WeightBudget } from './weight-budget.ts';

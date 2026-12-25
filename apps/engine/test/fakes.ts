@@ -17,14 +17,17 @@ import {
   type OpenVenueOrder,
   type Order,
   type OrderIntent,
+  type OrderToFind,
   type OurOrders,
   type RiskLimits,
   type SignedVenueAction,
   type SubmitOutcome,
+  type TradingVenue,
   type UnsignedVenueAction,
   type VenueAccountState,
   type VenueAdapter,
   type VenueCancelRequest,
+  type VenueFeatures,
   type VenueFillRecord,
   type VenueOrderRequest,
   type VenueOrderView,
@@ -53,6 +56,7 @@ import type {
   SendTimes,
   StoredOrder,
   TradeEvent,
+  UnansweredOrder,
   VenueScope,
   WalletRef,
 } from '../src/store.ts';
@@ -134,6 +138,7 @@ export class MemoryStore implements EngineStore {
   readonly funding: FundingPayment[] = [];
   readonly events: TradeEvent[] = [];
   readonly foreign: ForeignActivity[] = [];
+  readonly unanswered: UnansweredOrder[] = [];
   /** Flattens by id, with how they ended. */
   readonly flattens = new Map<string, FlattenRequest & { end?: FlattenEnd }>();
   guard: LiquidationGuard = DEFAULT_LIQUIDATION_GUARD;
@@ -372,20 +377,31 @@ export class MemoryStore implements EngineStore {
   foreignActivity(ref: WalletRef, _scope: VenueScope, activity: ForeignActivity): Promise<void> {
     if (this.#insert(activity.events) > 0) {
       this.foreign.push(activity);
-      const wallet = this.wallets.get(ref.walletId);
-      if (wallet) this.wallets.set(ref.walletId, { ...wallet, paused: true });
+      this.#pause(ref);
     }
     return Promise.resolve();
   }
+
+  unansweredOrder(ref: WalletRef, _scope: VenueScope, unanswered: UnansweredOrder): Promise<void> {
+    this.unanswered.push(unanswered);
+    this.#pause(ref);
+    return Promise.resolve();
+  }
+
+  #pause(ref: WalletRef): void {
+    const wallet = this.wallets.get(ref.walletId);
+    if (wallet) this.wallets.set(ref.walletId, { ...wallet, paused: true });
+  }
 }
 
+/** Answers to an action, given what it places or cancels. */
 type SubmitHandler = (signed: SignedVenueAction) => readonly SubmitOutcome[];
 
 export class FakeVenue implements VenueAdapter {
   readonly id = 'fake-venue';
   readonly venue: ChainId = HYPERLIQUID;
   readonly network = 'mainnet' as const;
-  readonly features = HYPERLIQUID_FEATURES;
+  readonly features: VenueFeatures = HYPERLIQUID_FEATURES;
   /** The accounts asked for. */
   readonly accounts: string[] = [];
   readonly sent: SignedVenueAction[] = [];
@@ -403,34 +419,65 @@ export class FakeVenue implements VenueAdapter {
   state: VenueAccountState = { equity: d('1000'), withdrawable: d('1000'), positions: [] };
   lookups: string[] = [];
 
+  /** The one market it has. */
+  instrument: Instrument = BTC_PERP;
+
   instruments(): Promise<readonly Instrument[]> {
-    return Promise.resolve([BTC_PERP]);
+    return Promise.resolve([this.instrument]);
   }
 
-  #action(purpose: UnsignedVenueAction['purpose'], action: Record<string, unknown>, now: Date): UnsignedVenueAction {
+  #action(
+    purpose: UnsignedVenueAction['purpose'],
+    action: Record<string, unknown>,
+    orderIds: readonly string[],
+    now: Date,
+  ): UnsignedVenueAction {
     return {
-      venue: HYPERLIQUID,
+      venue: this.venue,
       network: 'mainnet',
       purpose,
       key: 'trading',
       action,
+      orderIds,
       expiresAt: new Date(now.getTime() + 20_000),
     };
   }
 
-  orderAction(orders: readonly VenueOrderRequest[], now: Date): UnsignedVenueAction {
-    return this.#action('venue-order', { type: 'order', orders: orders.map((o) => o.orderId) }, now);
+  /** How it takes orders: all at once, or one by one but for an entry with its exits. */
+  oneByOne = false;
+  /** What sets a leverage, one action each; a venue that has it already needs none. */
+  settings: readonly string[] = ['updateLeverage'];
+
+  #split<T extends { readonly orderId: string }>(items: readonly T[]): readonly T[][] {
+    return this.oneByOne ? items.map((item) => [item]) : [[...items]];
   }
 
-  cancelAction(cancels: readonly VenueCancelRequest[], now: Date): UnsignedVenueAction {
-    return this.#action('venue-cancel', { type: 'cancel', orders: cancels.map((c) => c.orderId) }, now);
+  orderActions(orders: readonly VenueOrderRequest[], now: Date): readonly UnsignedVenueAction[] {
+    const withExits = orders.some((o) => o.parentId !== undefined);
+    return (withExits ? [orders] : this.#split(orders)).map((group) => {
+      const ids = group.map((o) => o.orderId);
+      return this.#action('venue-order', { type: 'order', orders: ids }, ids, now);
+    });
   }
 
-  leverageAction(_instrument: Instrument, leverage: number, cross: boolean, now: Date): UnsignedVenueAction {
-    return this.#action('venue-order', { type: 'updateLeverage', leverage, cross }, now);
+  cancelActions(cancels: readonly VenueCancelRequest[], now: Date): readonly UnsignedVenueAction[] {
+    return this.#split(cancels).map((group) => {
+      const ids = group.map((c) => c.orderId);
+      return this.#action('venue-cancel', { type: 'cancel', orders: ids }, ids, now);
+    });
   }
 
-  submit(signed: SignedVenueAction): Promise<readonly SubmitOutcome[]> {
+  leverageActions(
+    _account: string,
+    { leverage, cross }: { readonly leverage: number; readonly cross: boolean },
+    now: Date,
+  ): Promise<readonly UnsignedVenueAction[]> {
+    return Promise.resolve(
+      this.settings.map((type) => this.#action('venue-order', { type, leverage, cross }, [], now)),
+    );
+  }
+
+  submit(_account: string, signed: SignedVenueAction): Promise<readonly SubmitOutcome[]> {
     try {
       const outcomes = this.onSubmit(signed);
       this.sent.push(signed);
@@ -441,7 +488,7 @@ export class FakeVenue implements VenueAdapter {
     }
   }
 
-  orderById(_account: string, id: string): Promise<VenueOrderView | null> {
+  findOrder(_account: string, { id }: OrderToFind): Promise<VenueOrderView | null> {
     this.lookups.push(id);
     return Promise.resolve(this.views.get(id) ?? null);
   }
@@ -459,7 +506,7 @@ export class FakeVenue implements VenueAdapter {
   }
 
   marks(): Promise<readonly MarketTick[]> {
-    return Promise.resolve([{ market: BTC, kind: 'mark', price: d('100000'), at: T0 }]);
+    return Promise.resolve([{ market: this.instrument.market, kind: 'mark', price: d('100000'), at: T0 }]);
   }
 
   account(address: string): Promise<VenueAccountState> {
@@ -490,6 +537,7 @@ export class FakeSigner implements EngineSigner {
       nonce: this.calls.length,
       signature: `0x${'1'.repeat(128)}1b`,
       signer: ADDRESS,
+      expiresAfter: unsigned.expiresAt?.getTime() ?? null,
     });
   }
 }
@@ -504,18 +552,18 @@ export interface Harness {
   readonly at: (time: Date) => void;
 }
 
-export function harness(): Harness {
+export function harness(venue = new FakeVenue(), info: TradingVenue = HYPERLIQUID_VENUE): Harness {
   const store = new MemoryStore();
-  const venue = new FakeVenue();
+  const { market } = venue.instrument;
   const signer = new FakeSigner();
   let now = T0;
   const instruments = new InstrumentBook(venue, () => now.getTime());
   const prices = new PriceBoard({ markets: () => instruments.markets(), onReconnect: () => undefined });
-  prices.ticks([{ market: BTC, kind: 'mid', price: d('100000'), at: T0 }]);
+  prices.ticks([{ market, kind: 'mid', price: d('100000'), at: T0 }]);
   const deps: TraderDeps = {
     store,
     venue,
-    info: HYPERLIQUID_VENUE,
+    info,
     signer,
     instruments,
     prices,
@@ -530,7 +578,7 @@ export function harness(): Harness {
     prices,
     at: (time) => {
       now = time;
-      prices.ticks([{ market: BTC, kind: 'mid', price: d('100000'), at: time }]);
+      prices.ticks([{ market, kind: 'mid', price: d('100000'), at: time }]);
     },
   };
 }

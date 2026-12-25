@@ -1,7 +1,6 @@
 import { decimal, type DecimalString } from '@defigents/core';
-import { ProviderError, type HttpClient } from '@defigents/providers';
+import { ProviderError, type HttpClient, type WeightBudget } from '@defigents/providers';
 import { z } from 'zod';
-import type { WeightBudget } from './weight.ts';
 
 export type HyperliquidNetwork = 'mainnet' | 'testnet';
 

@@ -46,6 +46,9 @@ export const HYPERLIQUID_FEATURES: VenueFeatures = {
   subAccounts: true,
   tradingKeys: true,
   testnet: true,
+  stableIds: true,
+  endsExits: true,
+  provenLookup: true,
 };
 
 export function limitBuy(size: string, price: string, overrides: Partial<OrderIntent> = {}): OrderIntent {

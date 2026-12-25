@@ -103,6 +103,12 @@ describe('VenueDesk', () => {
     expect(there.signer.calls).toEqual([]);
   });
 
+  it("holds the orders to the cap of a venue on trial, and to the platform's elsewhere", () => {
+    const store = new MemoryStore();
+    const caps = [new FakeVenue(), new SecondVenue()].map((v) => deskOf(store, v).desk.deps.limits.maxOrderNotional);
+    expect(caps).toEqual(['500', '20']);
+  });
+
   it('leaves alone a wallet without an account there', async () => {
     const store = new MemoryStore();
     store.wallets.set(REF.walletId, { ...REF, name: 'Swaps', evmAddress: null, solanaAddress: SOLANA, paused: false });

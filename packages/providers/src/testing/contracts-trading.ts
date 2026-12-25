@@ -7,6 +7,7 @@ import {
   type ChainId,
   type MarketStream,
   type MarketTick,
+  type OrderToFind,
   type SignedAccountAction,
   type SignedVenueAction,
   type SubmitOutcome,
@@ -16,6 +17,7 @@ import {
   type VenueAccounts,
   type VenueAdapter,
   type VenueOrderRequest,
+  type VenuePurpose,
 } from '@defigents/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Clock } from '../clock.ts';
@@ -53,6 +55,8 @@ export interface VenueAdapterContract {
   readonly orders: readonly VenueOrderRequest[];
   /** An order the venue cannot hold natively, when there is such a kind. */
   readonly unsupported?: VenueOrderRequest;
+  /** Answers what the venue reads before it sets a market's leverage; without it nothing may be read. */
+  readonly settings?: FetchFn;
   /** A signed action, as recorded on the testnet, with the venue's answer for each order. */
   readonly submitted: {
     readonly signed: SignedVenueAction;
@@ -63,19 +67,29 @@ export interface VenueAdapterContract {
   readonly refused: { readonly signed: SignedVenueAction; readonly fetch: FetchFn };
   /** An account with open orders, fills and funding since `since`, and a position. */
   readonly account: { readonly address: string; readonly since: Date; readonly fetch: FetchFn };
-  /** Lookups by our order id: one the venue has, one it never saw. */
+  /** Lookups of our orders: one the venue has, one it never saw. */
   readonly lookup: {
     readonly fetch: FetchFn;
-    readonly known: string;
-    readonly unknown: string;
+    readonly known: OrderToFind;
+    readonly unknown: OrderToFind;
   };
   /** The venue's "rate limited" answer delivered with HTTP 200, when it has one. */
   readonly rateLimitBody?: unknown;
 }
 
-function expectActionFor(adapter: VenueAdapter, action: UnsignedVenueAction, now: Date): void {
-  expect(action).toMatchObject({ venue: adapter.venue, network: adapter.network, key: 'trading' });
-  if (action.expiresAt !== null) expect(action.expiresAt.getTime()).toBeGreaterThan(now.getTime());
+/** Actions of one purpose for the trading key, that name each of these orders once and in turn. */
+function expectActionsFor(
+  adapter: VenueAdapter,
+  actions: readonly UnsignedVenueAction[],
+  wanted: { readonly purpose: VenuePurpose; readonly orderIds: readonly string[] },
+  now: Date,
+): void {
+  expect(actions.flatMap((a) => a.orderIds)).toEqual(wanted.orderIds);
+  for (const action of actions) {
+    const { venue, network } = adapter;
+    expect(action).toMatchObject({ venue, network, key: 'trading', purpose: wanted.purpose });
+    if (action.expiresAt !== null) expect(action.expiresAt.getTime()).toBeGreaterThan(now.getTime());
+  }
 }
 
 function describeVenueReads(contract: VenueAdapterContract): void {
@@ -145,9 +159,9 @@ function describeVenueReads(contract: VenueAdapterContract): void {
 
   it('finds our order by its id, and says so when it never saw one', async () => {
     const venue = adapter(contract.lookup.fetch);
-    const known = await venue.orderById(contract.account.address, contract.lookup.known);
+    const known = await venue.findOrder(contract.account.address, contract.lookup.known);
     expect(known?.venueOrderId.length).toBeGreaterThan(0);
-    expect(await venue.orderById(contract.account.address, contract.lookup.unknown)).toBeNull();
+    expect(await venue.findOrder(contract.account.address, contract.lookup.unknown)).toBeNull();
   });
 
   it.each(failureScenarios(contract.rateLimitBody).map((s) => [s.name, s] as const))(
@@ -164,26 +178,27 @@ function describeVenueReads(contract: VenueAdapterContract): void {
 function describeVenueActions(contract: VenueAdapterContract): void {
   const now = contract.recordedAt;
   const adapter = (fetch: FetchFn) => contract.create(fetch, new ManualClock(now.getTime()));
+  const { address } = contract.account;
 
-  it('builds order, cancel and leverage actions for the trading key, without calling anyone', () => {
+  it('builds order, cancel and leverage actions for the trading key, sending nothing', async () => {
     const venue = adapter(silentFetch);
     for (const request of contract.orders) {
       expect(chooseExecution(request.intent.type, request.intent.reduceOnly, venue.features)).toBe('native');
     }
-    const orders = venue.orderAction(contract.orders, now);
-    expect(orders.purpose).toBe('venue-order');
-    expectActionFor(venue, orders, now);
-    const cancels = venue.cancelAction(
-      contract.orders.map((o) => ({ instrument: o.instrument, orderId: o.orderId })),
+    const orderIds = contract.orders.map((o) => o.orderId);
+    expectActionsFor(venue, venue.orderActions(contract.orders, now), { purpose: 'venue-order', orderIds }, now);
+    const cancels = venue.cancelActions(
+      contract.orders.map((o) => ({ instrument: o.instrument, orderId: o.orderId, kind: o.intent.type.kind })),
       now,
     );
-    expect(cancels.purpose).toBe('venue-cancel');
-    expectActionFor(venue, cancels, now);
-    const first = contract.orders[0];
-    if (first) {
-      const leverage = venue.leverageAction(first.instrument, 1, false, now);
-      expect(leverage.purpose).toBe('venue-order');
-      expectActionFor(venue, leverage, now);
+    expectActionsFor(venue, cancels, { purpose: 'venue-cancel', orderIds }, now);
+    const instrument = contract.orders[0]?.instrument;
+    if (instrument) {
+      const reading = adapter(contract.settings ?? silentFetch);
+      const market = { instrument, leverage: 1, cross: false };
+      const settings = await reading.leverageActions(address, market, now);
+      expect(settings.length).toBeGreaterThan(0);
+      expectActionsFor(reading, settings, { purpose: 'venue-order', orderIds: [] }, now);
     }
   });
 
@@ -191,19 +206,19 @@ function describeVenueActions(contract: VenueAdapterContract): void {
     const { unsupported } = contract;
     if (unsupported === undefined) return;
     const venue = adapter(silentFetch);
-    expect(() => venue.orderAction([unsupported], now)).toThrow(VenueRefusedError);
+    expect(() => venue.orderActions([unsupported], now)).toThrow(VenueRefusedError);
   });
 
   it('sends a signed action and answers for each order, in turn', async () => {
-    const outcomes = await adapter(contract.submitted.fetch).submit(contract.submitted.signed);
+    const outcomes = await adapter(contract.submitted.fetch).submit(address, contract.submitted.signed);
     expect(outcomes.map((o) => o.status)).toEqual(contract.submitted.statuses);
   });
 
   it('tells a refused action from an outage', async () => {
-    const refused = await rejectionOf(() => adapter(contract.refused.fetch).submit(contract.refused.signed));
+    const refused = await rejectionOf(() => adapter(contract.refused.fetch).submit(address, contract.refused.signed));
     expect(refused).toBeInstanceOf(VenueRefusedError);
     const outage = await rejectionOf(() =>
-      adapter(failureScenarios(undefined)[1]?.fetch ?? silentFetch).submit(contract.submitted.signed),
+      adapter(failureScenarios(undefined)[1]?.fetch ?? silentFetch).submit(address, contract.submitted.signed),
     );
     // Unknown outcome: never a refusal, or the engine would think the order is not there.
     expect(outage).toBeInstanceOf(ProviderError);

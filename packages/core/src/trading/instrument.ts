@@ -49,6 +49,8 @@ export interface Instrument {
   readonly minNotional: DecimalString;
   /** Highest leverage the venue allows on this market (1 on spot). */
   readonly maxLeverage: number;
+  /** Why no position is opened here, for the user; absent where one may. Closing always works. */
+  readonly closeOnly?: string | undefined;
 }
 
 /** Hyperliquid's price rule for a market with `szDecimals` (perps 6 decimals in all, spot 8). */

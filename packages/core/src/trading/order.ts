@@ -72,6 +72,18 @@ export interface VenueFeatures {
   /** Keys that can trade but not withdraw. */
   readonly tradingKeys: boolean;
   readonly testnet: boolean;
+  /**
+   * An order keeps its ids for life. Where it does not (Pacifica), a stop that triggers ends, and
+   * goes on as another order with a new venue id and without ours.
+   */
+  readonly stableIds: boolean;
+  /** Take profits and stops sent with an entry end with its position; elsewhere the engine cancels them. */
+  readonly endsExits: boolean;
+  /**
+   * Finding an order whose send had no answer was seen working with a real one. Until then "not
+   * found" is not proof enough: the wallet is paused and its members are told.
+   */
+  readonly provenLookup: boolean;
 }
 
 /** `native`: the venue keeps it, even if our server stops; `synthetic`: the engine watches the price. */
@@ -150,6 +162,8 @@ export interface Order {
 export type OrderEvent =
   | { readonly type: 'submitted'; readonly at: Date; readonly sendBy: Date | null }
   | { readonly type: 'accepted'; readonly at: Date; readonly venueOrderId: string }
+  /** A stop that triggered goes on under another venue id (`VenueFeatures.stableIds`). */
+  | { readonly type: 'renumbered'; readonly at: Date; readonly venueOrderId: string }
   | { readonly type: 'fill'; readonly at: Date; readonly fill: TradeFill }
   | { readonly type: 'cancelled'; readonly at: Date }
   | { readonly type: 'expired'; readonly at: Date; readonly reason: string }
@@ -238,6 +252,10 @@ export function applyOrderEvent(order: Order, event: OrderEvent): Order {
       return { ...order, status: 'submitted', sendBy: event.sendBy, updatedAt: event.at };
     case 'accepted':
       return onAccepted(order, event);
+    case 'renumbered':
+      return isFinalStatus(order.status) || order.venueOrderId === event.venueOrderId
+        ? order
+        : { ...order, venueOrderId: event.venueOrderId, updatedAt: event.at };
     case 'fill':
       return onFill(order, event);
     case 'cancelled':
@@ -256,28 +274,39 @@ export interface VenueOrderView {
   readonly venueOrderId: string;
   readonly status: 'open' | 'filled' | 'cancelled' | 'rejected' | 'expired';
   readonly reason: string | null;
+  /** The venue id a stop goes on under once triggered, where that changes: its fills carry this one. */
+  readonly successorId?: string | undefined;
 }
 
+/** The reason of an order the venue does not know once it could not accept it any more. */
+export const NEVER_ARRIVED = 'never-arrived';
+
 /**
- * What a lookup by client id says about an order in `unknown`. Not found and past `sendBy` means it
- * never arrived: the order expires, and a new attempt is a new order with a new id (never a blind
- * resend). Not found before `sendBy` says nothing yet: ask again later.
+ * What a lookup by client id says about an order in `unknown`. Not found and past `sendBy` (by
+ * `graceMs`) means it never arrived: the order expires, and a new attempt is a new order with a new
+ * id (never a blind resend). Not found before then says nothing yet: ask again later.
  */
-export function eventsOfLookup(order: Order, view: VenueOrderView | null, now: Date): readonly OrderEvent[] {
+export function eventsOfLookup(
+  order: Order,
+  view: VenueOrderView | null,
+  now: Date,
+  graceMs = 0,
+): readonly OrderEvent[] {
   if (view === null) {
-    const arrived = order.sendBy === null || now.getTime() <= order.sendBy.getTime();
-    return arrived ? [] : [{ type: 'expired', at: now, reason: 'never-arrived' }];
+    const early = order.sendBy === null || now.getTime() <= order.sendBy.getTime() + graceMs;
+    return early ? [] : [{ type: 'expired', at: now, reason: NEVER_ARRIVED }];
   }
-  const accepted: OrderEvent = { type: 'accepted', at: now, venueOrderId: view.venueOrderId };
+  const known: OrderEvent[] = [{ type: 'accepted', at: now, venueOrderId: view.venueOrderId }];
+  if (view.successorId !== undefined) known.push({ type: 'renumbered', at: now, venueOrderId: view.successorId });
   switch (view.status) {
     case 'open':
     case 'filled':
       // Filled comes from the fills, read on their own.
-      return [accepted];
+      return known;
     case 'cancelled':
-      return [accepted, { type: 'cancelled', at: now }];
+      return [...known, { type: 'cancelled', at: now }];
     case 'expired':
-      return [accepted, { type: 'expired', at: now, reason: view.reason ?? 'expired' }];
+      return [...known, { type: 'expired', at: now, reason: view.reason ?? 'expired' }];
     case 'rejected':
       return [{ type: 'rejected', at: now, reason: view.reason ?? 'rejected' }];
   }

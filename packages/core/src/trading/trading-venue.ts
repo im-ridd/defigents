@@ -1,3 +1,4 @@
+import { decimal, type DecimalString } from '../decimal.ts';
 import type { ChainId } from '../ids/caip.ts';
 import { HYPERLIQUID } from '../smart-money/model.ts';
 import { HYPERLIQUID_DEPOSITS } from './hyperliquid.ts';
@@ -22,6 +23,11 @@ export interface TradingVenue {
   readonly name: string;
   /** Which of the wallet's addresses is its account there. */
   readonly accountFamily: AccountFamily;
+  /**
+   * The most an order that opens risk may be worth there, in USDC, under the platform's own cap:
+   * for a venue still on trial (Agents 8). Null when only the platform's cap holds.
+   */
+  readonly openingCap: DecimalString | null;
 }
 
 export const HYPERLIQUID_VENUE: TradingVenue = {
@@ -29,6 +35,7 @@ export const HYPERLIQUID_VENUE: TradingVenue = {
   slug: 'hyperliquid',
   name: 'Hyperliquid',
   accountFamily: 'eip155',
+  openingCap: null,
 };
 
 export const PACIFICA_VENUE: TradingVenue = {
@@ -36,6 +43,8 @@ export const PACIFICA_VENUE: TradingVenue = {
   slug: 'pacifica',
   name: 'Pacifica',
   accountFamily: 'solana',
+  // Until an order whose send had no answer is seen to be found again (`VenueFeatures.provenLookup`).
+  openingCap: decimal('20'),
 };
 
 export const TRADING_VENUES: readonly TradingVenue[] = [HYPERLIQUID_VENUE, PACIFICA_VENUE];

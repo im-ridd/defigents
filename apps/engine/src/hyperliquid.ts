@@ -6,9 +6,8 @@ import {
   HyperliquidFundingHistory,
   HyperliquidMarketStream,
   HyperliquidVenue,
-  WeightBudget,
 } from '@defigents/hyperliquid';
-import { DEFAULT_GATE_POLICY, GateRegistry, HttpClient, systemClock } from '@defigents/providers';
+import { DEFAULT_GATE_POLICY, GateRegistry, HttpClient, systemClock, WeightBudget } from '@defigents/providers';
 import { BotMarketData } from './bots/market-data.ts';
 import { PostgresCandleHistory } from './bots/postgres-candle-history.ts';
 import type { EngineConfig } from './config.ts';

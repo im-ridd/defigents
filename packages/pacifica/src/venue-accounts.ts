@@ -1,5 +1,4 @@
 import {
-  compareDecimals,
   decimal,
   multiplyDecimals,
   negateDecimal,
@@ -18,7 +17,7 @@ import {
 } from '@defigents/core';
 import { ProviderError } from '@defigents/providers';
 import { z } from 'zod';
-import type { PacificaApi, RawPosition } from './api.ts';
+import { liquidationPriceOf, type PacificaApi, type RawPosition } from './api.ts';
 import type { PacificaExchange } from './exchange.ts';
 
 export interface PacificaVenueAccountsOptions {
@@ -58,11 +57,6 @@ interface PositionFacts {
   readonly highest: ReadonlyMap<string, number>;
 }
 
-/** Zero or less: the account would survive any price (its margin covers the whole position). */
-function liquidationPrice(price: DecimalString | null): DecimalString | null {
-  return price !== null && compareDecimals(price, ZERO) > 0 ? price : null;
-}
-
 function positionView(raw: RawPosition, mark: DecimalString, leverage: number | null): VenuePositionView {
   const long = raw.side === 'bid';
   const gain = multiplyDecimals(subtractDecimals(mark, raw.entry_price), raw.amount);
@@ -74,7 +68,7 @@ function positionView(raw: RawPosition, mark: DecimalString, leverage: number | 
     value: multiplyDecimals(raw.amount, mark),
     unrealizedPnl: long ? gain : negateDecimal(gain),
     leverage,
-    liquidationPrice: liquidationPrice(raw.liquidation_price),
+    liquidationPrice: liquidationPriceOf(raw),
   };
 }
 
@@ -144,12 +138,16 @@ export class PacificaVenueAccounts implements VenueAccounts {
   }
 
   async #facts(account: string): Promise<PositionFacts> {
-    const [marks, leverages, highest] = await Promise.all([
-      this.#api.marks(),
-      this.#api.leverages(account),
-      this.#api.highestLeverages(),
+    const [prices, settings, markets] = await Promise.all([
+      this.#api.prices(),
+      this.#api.settings(account),
+      this.#api.markets(),
     ]);
-    return { marks, leverages, highest };
+    return {
+      marks: new Map(prices.map((p) => [p.symbol, p.mark])),
+      leverages: new Map([...settings].map(([symbol, s]) => [symbol, s.leverage])),
+      highest: new Map(markets.map((m) => [m.symbol, m.max_leverage])),
+    };
   }
 
   #views(positions: readonly RawPosition[], facts: PositionFacts): VenuePositionView[] {

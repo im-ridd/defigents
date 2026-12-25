@@ -442,7 +442,8 @@ export const venueAccountValues = pgTable(
 
 /**
  * What the engine noticed and did not just apply (ADR 0042: every difference stays recorded): an
- * order or a fill that is not ours, an order the venue saw differently, a risk refusal.
+ * order or a fill that is not ours, an order the venue saw differently or never answered for, a risk
+ * refusal.
  */
 export const tradeEvents = pgTable(
   'trade_events',
@@ -466,7 +467,7 @@ export const tradeEvents = pgTable(
     index('trade_events_wallet_idx').on(t.tenantId, t.walletId, t.at),
     check(
       'trade_events_kind',
-      sql`${t.kind} IN ('foreign-order', 'foreign-fill', 'order-corrected', 'order-conflict', 'risk-refused', 'signer-refused')`,
+      sql`${t.kind} IN ('foreign-order', 'foreign-fill', 'order-corrected', 'order-conflict', 'order-unanswered', 'risk-refused', 'signer-refused')`,
     ),
   ],
 );

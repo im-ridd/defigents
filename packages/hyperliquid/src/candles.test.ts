@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { HYPERLIQUID, PACIFICA, perpAssetId } from '@defigents/core';
-import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
+import {
+  type Clock,
+  DEFAULT_GATE_POLICY,
+  type FetchFn,
+  HttpClient,
+  ProviderGate,
+  WeightBudget,
+} from '@defigents/providers';
 import {
   describeMarketCandlesContract,
   describeVenueCandlesContract,
@@ -13,7 +20,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { HyperliquidApi } from './api.ts';
 import { HyperliquidCandles } from './candles.ts';
-import { HYPERLIQUID_WEIGHT_PER_MINUTE, WeightBudget } from './weight.ts';
+import { HYPERLIQUID_WEIGHT_PER_MINUTE } from './weight.ts';
 
 const fixture = parsePreciseJson(
   readFileSync(resolve(import.meta.dirname, '../fixtures/hyperliquid-candles.json'), 'utf8'),

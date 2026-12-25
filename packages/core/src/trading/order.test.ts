@@ -119,6 +119,20 @@ describe('lookups after a timeout', () => {
     expect(run(unknown(), ...events)).toMatchObject({ status: 'expired', reason: 'never-arrived' });
   });
 
+  it('gives a lookup that is not proven yet some more time', () => {
+    expect(eventsOfLookup(unknown(), null, later, 3_600_000)).toEqual([]);
+  });
+
+  it('follows a stop that triggered under its new id', () => {
+    const open = run(submitted(), { type: 'accepted', at, venueOrderId: '5' });
+    const view = { venueOrderId: '5', status: 'filled', reason: null, successorId: '6' } as const;
+    const after = run(open, ...eventsOfLookup(open, view, at));
+    expect(after).toMatchObject({ status: 'open', venueOrderId: '6' });
+    expect(run(after, ...eventsOfLookup(after, view, at))).toEqual(after);
+    const ended = run(open, ...eventsOfLookup(open, { ...view, status: 'cancelled' }, at));
+    expect(ended).toMatchObject({ status: 'cancelled', venueOrderId: '6' });
+  });
+
   it('follows what the venue says it has', () => {
     const view = (status: 'open' | 'cancelled' | 'rejected') => ({ venueOrderId: '5', status, reason: null });
     expect(run(unknown(), ...eventsOfLookup(unknown(), view('open'), at)).status).toBe('open');

@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
+import {
+  type Clock,
+  DEFAULT_GATE_POLICY,
+  type FetchFn,
+  HttpClient,
+  ProviderGate,
+  WeightBudget,
+} from '@defigents/providers';
 import {
   describeVenueAccountsContract,
   ManualClock,
@@ -13,7 +20,7 @@ import { HyperliquidApi } from './api.ts';
 import { HyperliquidExchange } from './exchange.ts';
 import { HLP_STRATEGY, UNSIGNED_WITHDRAWAL } from './test-addresses.ts';
 import { HyperliquidVenueAccounts } from './venue-accounts.ts';
-import { HYPERLIQUID_WEIGHT_PER_MINUTE, WeightBudget } from './weight.ts';
+import { HYPERLIQUID_WEIGHT_PER_MINUTE } from './weight.ts';
 
 function exchangesOf(file: string): RecordedExchange[] {
   const fixture = parsePreciseJson(readFileSync(resolve(import.meta.dirname, '../fixtures', file), 'utf8')) as {

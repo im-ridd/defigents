@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { HYPERLIQUID, perpAssetId, traderAddress } from '@defigents/core';
-import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type Clock, type FetchFn } from '@defigents/providers';
+import {
+  type Clock,
+  DEFAULT_GATE_POLICY,
+  type FetchFn,
+  HttpClient,
+  ProviderGate,
+  WeightBudget,
+} from '@defigents/providers';
 import {
   describeMarketMetricsContract,
   describePerpAccountReaderContract,
@@ -20,7 +27,7 @@ import { HyperliquidMarket, MARKET_COINS } from './market.ts';
 import { HyperliquidPerps } from './perp-quotes.ts';
 import { FILLS_PER_PAGE, HyperliquidApi, MAX_FILLS } from './api.ts';
 import { HLP_STRATEGY } from './test-addresses.ts';
-import { HYPERLIQUID_WEIGHT_PER_MINUTE, WeightBudget } from './weight.ts';
+import { HYPERLIQUID_WEIGHT_PER_MINUTE } from './weight.ts';
 
 function read(name: string): unknown {
   return parsePreciseJson(readFileSync(resolve(import.meta.dirname, '../fixtures', name), 'utf8'));
@@ -193,27 +200,6 @@ describe('HyperliquidVaults', () => {
         apr: '0.1235',
       },
     ]);
-  });
-});
-
-describe('WeightBudget', () => {
-  it('waits for the oldest weight to leave the minute when the budget is full', async () => {
-    const clock = new ManualClock(0);
-    const budget = new WeightBudget(100, clock);
-    await budget.reserve(60);
-    budget.charge(30);
-    expect(budget.usedInLastMinute()).toBe(90);
-    await budget.reserve(20);
-    expect(clock.sleeps).toEqual([60_000]);
-    expect(budget.usedInLastMinute()).toBe(20);
-  });
-
-  it('never asks for more than the whole budget', async () => {
-    const clock = new ManualClock(0);
-    const budget = new WeightBudget(50, clock);
-    await budget.reserve(500);
-    expect(budget.usedInLastMinute()).toBe(50);
-    expect(clock.sleeps).toEqual([]);
   });
 });
 

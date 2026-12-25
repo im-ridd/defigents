@@ -52,6 +52,7 @@ describe('reconciliation', () => {
     const waiting = order(A, submitted);
     const known = order(B, submitted, accepted('20'));
     const result = reconcile({
+      stableIds: true,
       now: at,
       orders: [waiting, known],
       ours: ours(waiting, known),
@@ -70,6 +71,7 @@ describe('reconciliation', () => {
     const first = venueFill('10', A);
     const second = venueFill('20', undefined);
     const result = reconcile({
+      stableIds: true,
       now: at,
       orders: [byClient, byVenue],
       ours: ours(byClient, byVenue),
@@ -91,6 +93,7 @@ describe('reconciliation', () => {
     const pending = order(A);
     const synthetic = { ...order('44444444-4444-4444-8444-444444444444', submitted), execution: 'synthetic' as const };
     const result = reconcile({
+      stableIds: true,
       now: at,
       orders: [gone, unknown, pending, synthetic],
       ours: ours(gone, unknown, pending, synthetic),
@@ -103,6 +106,7 @@ describe('reconciliation', () => {
   it('tells orders and trades of someone else, but not the venue’s liquidations', () => {
     const mine = order(A, submitted, accepted('10'));
     const result = reconcile({
+      stableIds: true,
       now: at,
       orders: [mine],
       ours: ours(mine),
@@ -117,9 +121,59 @@ describe('reconciliation', () => {
   it('counts a late fill of a final order, read once', () => {
     const cancelled = order(A, submitted, accepted('10'), { type: 'cancelled', at });
     const late = venueFill('10', A);
-    const result = reconcile({ now: at, orders: [cancelled], ours: ours(cancelled), open: [], fills: [late] });
+    const result = reconcile({
+      stableIds: true,
+      now: at,
+      orders: [cancelled],
+      ours: ours(cancelled),
+      open: [],
+      fills: [late],
+    });
     const after = (result.events.get(A) ?? []).reduce(applyOrderEvent, cancelled);
     expect(after).toMatchObject({ status: 'cancelled', filled: '0.001' });
     expect((result.events.get(A) ?? []).reduce(applyOrderEvent, after)).toEqual(after);
+  });
+
+  describe('where a stop that triggers goes on under another id', () => {
+    const stopIntent = {
+      ...limitBuy('0.002', '97000'),
+      side: 'sell' as const,
+      reduceOnly: true,
+      type: { kind: 'trigger', trigger: 'stop', triggerPrice: d('95000'), worstPrice: d('94000') } as const,
+    };
+    const stop = [submitted, accepted('20')].reduce(applyOrderEvent, newOrder(B, stopIntent, 'native', at));
+    const read = (secondsAgo: number, stableIds: boolean) => {
+      const seen = new Date(at.getTime() - secondsAgo * 1000);
+      return reconcile({
+        stableIds,
+        now: at,
+        orders: [stop],
+        ours: ours(stop),
+        open: [
+          venueOpen('20', B),
+          { ...venueOpen('21', undefined), side: 'sell', reduceOnly: true, placedAt: seen },
+          // The other way, or able to open: nothing a stop of ours could have become.
+          { ...venueOpen('22', undefined), reduceOnly: true, placedAt: seen },
+          { ...venueOpen('23', undefined), side: 'sell', placedAt: seen },
+        ],
+        fills: [{ ...venueFill('21', undefined), side: 'sell', at: seen }],
+      });
+    };
+
+    it('looks the stop up first, and leaves the unknown order and its trade out for a while', () => {
+      const result = read(5, false);
+      expect(result.lookups).toEqual([B]);
+      expect(result.foreignOrders.map((o) => o.venueOrderId)).toEqual(['22', '23']);
+      expect(result.foreignFills).toEqual([]);
+      expect(result.fills).toEqual([]);
+    });
+
+    it('calls them foreign once a stop would have been settled, or where ids do not change', () => {
+      for (const result of [read(60, false), read(5, true)]) {
+        expect(result.lookups).toEqual([]);
+        expect(result.foreignOrders.map((o) => o.venueOrderId)).toEqual(['21', '22', '23']);
+        expect(result.foreignFills.map((f) => f.venueOrderId)).toEqual(['21']);
+      }
+    });
   });
 });

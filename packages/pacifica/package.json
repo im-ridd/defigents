@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Pacifica, a perp exchange on Solana: the accounts of managed wallets, the actions the signer signed for them and the deposit call (Agents 8-3, ADR 0050).",
+  "description": "Pacifica, a perp exchange on Solana: the accounts of managed wallets, their orders and prices, the actions the signer signed for them and the deposit call (Agents 8, ADR 0050 and 0051).",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "record-fixtures": "node scripts/record-fixtures.ts"
+    "record-fixtures": "node scripts/record-fixtures.ts",
+    "record-engine-fixtures": "node scripts/record-engine-fixtures.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",
