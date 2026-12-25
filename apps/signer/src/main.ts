@@ -21,7 +21,8 @@ function start(): void {
     throw error;
   }
   const store = createPgKeyStore(config.databaseUrl);
-  const vault = createVault({ store, venues: { network: config.network, caps: config.caps } });
+  const { network, caps, tradingKeyIps } = config;
+  const vault = createVault({ store, venues: { network, caps, tradingKeyIps } });
   const server = createSignerServer({
     vault,
     apiToken: config.apiToken,
@@ -39,7 +40,8 @@ function start(): void {
   process.on('SIGINT', shutdown);
 
   server.listen(config.port, config.host, () => {
-    log('started', { host: config.host, port: config.port, state: 'locked', network: config.network });
+    const tradingAddresses = tradingKeyIps.length;
+    log('started', { host: config.host, port: config.port, state: 'locked', network, tradingAddresses });
   });
 }
 

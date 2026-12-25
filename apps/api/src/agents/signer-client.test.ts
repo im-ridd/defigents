@@ -118,10 +118,15 @@ describe('HttpSigner', () => {
       url: 'http://localhost:3002/sign/venue-withdraw',
       body: { ...venueRef, amount: '25.5' },
     });
-    const agentAddress = `0x${'a'.repeat(40)}`;
-    expect(await signerWith(fakeFetch(200, { ...signed, agentAddress })).approveVenueAgent(venueRef)).toMatchObject({
-      agentAddress,
+    const approval = { agentAddress: `0x${'a'.repeat(40)}`, pending: false, actions: [signed] };
+    expect(await signerWith(fakeFetch(200, approval)).approveVenueAgent(venueRef)).toMatchObject({
+      agentAddress: approval.agentAddress,
+      pending: false,
+      actions: [{ action: signed.action, nonce: signed.nonce, signature: signed.signature }],
     });
+    await expect(
+      signerWith(fakeFetch(200, { ...approval, actions: [] })).approveVenueAgent(venueRef),
+    ).rejects.toBeInstanceOf(SignerRequestError);
     expect(await signerWith(fakeFetch(200, { address: null })).venueTradingAddress(venueRef)).toBeNull();
     await expect(
       signerWith(fakeFetch(200, { ...signed, signature: { r: '0x1', s: '0x2', v: 27 } })).signVenueWithdraw(
@@ -129,6 +134,25 @@ describe('HttpSigner', () => {
         '1',
       ),
     ).rejects.toBeInstanceOf(SignerRequestError);
+  });
+
+  it('reads a Pacifica approval, and confirms the key once the venue took it', async () => {
+    const venueRef = { ...REF, venue: 'venue:pacifica', network: 'mainnet' as const };
+    const agentAddress = 'HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk';
+    const step = {
+      action: { type: 'bind_agent_wallet', data: { agent_wallet: agentAddress } },
+      nonce: 1_798_200_000_001,
+      signature: '3'.repeat(88),
+      expiresAfter: 1_798_200_030_001,
+    };
+    const approval = { agentAddress, pending: true, actions: [step] };
+    expect(await signerWith(fakeFetch(200, approval)).approveVenueAgent(venueRef)).toEqual(approval);
+    const seen: Seen[] = [];
+    await signerWith(fakeFetch(200, { ok: true }, seen)).confirmVenueAgent(venueRef, agentAddress);
+    expect(seen[0]).toMatchObject({
+      url: 'http://localhost:3002/venues/agent-confirm',
+      body: { ...venueRef, address: agentAddress },
+    });
   });
 
   it.each([

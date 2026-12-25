@@ -1,4 +1,4 @@
-import { tradingVenue, type TradingVenueSlug } from '@defigents/api-contract';
+import { tradingVenue, type AccountVenueSlug, type TradingVenueSlug } from '@defigents/api-contract';
 import { TRADING_VENUES, venueAccount, type TradingVenue } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import { NotFoundError, WalletPausedError, WalletStateError } from '../errors.ts';
@@ -13,16 +13,22 @@ import type { AgentsRepository, ManagedWalletRow } from './agents-repository.ts'
 export interface VenueWalletPath {
   readonly tenantId: string;
   readonly walletId: string;
+  readonly venue: AccountVenueSlug;
+}
+
+/** The same on a venue that takes orders. */
+export interface TradingWalletPath extends VenueWalletPath {
   readonly venue: TradingVenueSlug;
 }
 
-export function servedVenue(slug: TradingVenueSlug): TradingVenue {
+export function servedVenue(slug: AccountVenueSlug): TradingVenue {
   const found = TRADING_VENUES.find((v) => v.slug === slug);
   if (!found) throw new NotFoundError('This venue is not served');
   return found;
 }
 
-export const SERVED_VENUES: readonly TradingVenue[] = tradingVenue.options.map(servedVenue);
+/** The venues orders go to: the ones a wallet or everything may have to be closed on. */
+export const ORDER_VENUES: readonly TradingVenue[] = tradingVenue.options.map(servedVenue);
 
 /** A venue's name for people, from its CAIP-2 id. */
 export function venueName(venue: string): string {

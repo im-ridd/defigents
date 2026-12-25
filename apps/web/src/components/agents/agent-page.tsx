@@ -7,13 +7,11 @@ import type {
   ManagedWalletView,
   MeasuresView,
   PortfolioResponse,
-  TradeHistoryResponse,
-  VenueAccountResponse,
   WalletSummary,
 } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+import { useCallback, useState, type JSX, type ReactNode } from 'react';
 import { ActivityList } from '@/components/activity-list.tsx';
 import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { Sheet } from '@/components/sheet.tsx';
@@ -29,12 +27,9 @@ import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { inCurrency, signed, tone } from '@/lib/pnl.ts';
 import { useChoicePreference } from '@/lib/preferences.ts';
-import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useReloadSoon } from '@/lib/use-poll.ts';
-import { useVenueApi, type VenueApi } from '@/lib/venue-api.ts';
-import { hasAccount, PERP_VENUES, type PerpVenue } from '@/lib/venues.ts';
-import { perpNote, perpProfitUsd, perpValue, walletTotal } from '@/lib/wallet-value.ts';
-import { PerpSection } from './perp-section.tsx';
+import { walletTotal } from '@/lib/wallet-value.ts';
 import { WalletBots } from '@/components/bots/wallet-bots.tsx';
 import { AgentsLog } from './log.tsx';
 import {
@@ -54,6 +49,7 @@ import { SendSheet } from './send.tsx';
 import { SwapSheet } from './swap.tsx';
 import { SwapsList } from './swaps-list.tsx';
 import { DayChange } from './values.tsx';
+import { PerpAccounts, useWalletPerps, type WalletPerps } from './wallet-perps.tsx';
 import { DeleteWallet, EditWallet, ExportWallet } from './wallet-sheets.tsx';
 
 type Tab = 'holdings' | 'activity' | 'sends' | 'swaps';
@@ -86,8 +82,8 @@ function profitOf(pnl: Readonly<{ unrealized: MeasuresView; realized: MeasuresVi
 }
 
 /**
- * The wallet's profit: on chain, plus the perp account's once read (3-10f); a perp account that
- * cannot be read leaves the profit on chain.
+ * The wallet's profit: on chain, plus the perp accounts' once read (3-10f); perp accounts that
+ * cannot be read leave the profit on chain.
  */
 function walletProfit(
   spot: number | null | undefined,
@@ -99,7 +95,7 @@ function walletProfit(
   return spot + money.convert(String(perpUsd));
 }
 
-/** One of the wallet's two accounts in the hero: tapping it shows its section. */
+/** One of the wallet's two sides in the hero: tapping it shows its section. */
 function AccountTile({
   label,
   value,
@@ -143,26 +139,23 @@ function AccountTile({
   );
 }
 
-/** The two accounts side by side, Spot and Perp: the one picked is the section shown under them. */
+/** The two sides of the wallet next to each other, Spot and Perp: the one picked is the section shown under them. */
 function AccountTiles({
   portfolio,
-  venueName,
-  perp,
+  perps,
   section,
   money,
   onPick,
 }: Readonly<{
   portfolio: PortfolioResponse | undefined;
-  venueName: string;
-  perp: ApiData<VenueAccountResponse>;
+  perps: WalletPerps;
   section: Section;
   money: Money;
   onPick: (section: Section) => void;
 }>): JSX.Element {
   const networks = portfolio ? heldNetworks(portfolio).length : 0;
-  const note = perp.data
-    ? perpNote(perp.data)
-    : { text: perp.error === undefined ? 'Reading…' : 'Not read', pnl: null };
+  const { value, text, pnl } = perps.summary;
+  const only = perps.accounts.length === 1 ? perps.accounts[0] : undefined;
   return (
     <div className="grid grid-cols-2 gap-2">
       <AccountTile
@@ -177,10 +170,10 @@ function AccountTiles({
         }}
       />
       <AccountTile
-        label={`Perp · ${venueName}`}
-        value={perp.data ? String(perpValue(perp.data)) : null}
-        note={note.text}
-        pnl={note.pnl}
+        label={only ? `Perp · ${only.venue.name}` : 'Perp'}
+        value={typeof value === 'number' ? String(value) : null}
+        note={text}
+        pnl={pnl}
         selected={section === 'perp'}
         money={money}
         onPick={() => {
@@ -207,8 +200,8 @@ function MenuButton({ onOpen }: Readonly<{ onOpen: () => void }>): JSX.Element {
 }
 
 /**
- * Name, goal, the wallet's whole value (on chain and on the perp account), the day's change and the
- * profit, over a glow in the wallet's colours; under them its two accounts, which pick the section.
+ * Name, goal, the wallet's whole value (on chain and on the perp accounts), the day's change and the
+ * profit, over a glow in the wallet's colours; under them its two sides, which pick the section.
  * The wallet's menu (pause, edit, export, delete) sits at its top right (3-10h).
  */
 function Hero({
@@ -222,11 +215,11 @@ function Hero({
 }: Readonly<{
   wallet: ManagedWalletView;
   portfolio: PortfolioResponse | undefined;
-  /** In dollars: on chain plus the perp account; null while either is read. */
+  /** In dollars: on chain plus the perp accounts; null while any is read. */
   total: string | null;
   profit: number | null | undefined;
   money: Money;
-  /** The account tiles, for a wallet with a perp account. */
+  /** The tiles of its two sides, for a wallet with a perp account. */
   tiles: ReactNode;
   /** Opens the wallet's menu; absent for members who cannot manage it. */
   onMenu: (() => void) | undefined;
@@ -487,14 +480,6 @@ function ManageSheet({
   );
 }
 
-/** The perp account's value for the total: null without one, undefined while it is read. */
-function perpTotal(account: ApiData<VenueAccountResponse> | null): number | null | undefined {
-  if (account === null) return null;
-  if (account.data) return perpValue(account.data);
-  // Not readable: the total shows the wallet on chain rather than nothing.
-  return account.error === undefined ? undefined : null;
-}
-
 /** Why Send or Swap is off, or nothing when it can be used. */
 function actionBlock(
   wallet: ManagedWalletView,
@@ -702,50 +687,13 @@ function SpotSection({
   );
 }
 
-/** The venue whose account the page shows: the only one so far. */
-const VENUE: PerpVenue = PERP_VENUES.hyperliquid;
-
-const noAccount = (): Promise<never> => Promise.reject(new Error('No account on this venue'));
-
-/** The perp account of a wallet, read for the hero and the perp section (null without an address there). */
-function usePerpAccount(calls: VenueApi, hasPerp: boolean): ApiData<VenueAccountResponse> | null {
-  const account = useApiData(hasPerp ? calls.account : noAccount, hasPerp ? calls.key('account') : undefined);
-  return hasPerp ? account : null;
-}
-
-/** The closed positions of the perp account, shared with its History tab (null without one). */
-function usePerpHistory(calls: VenueApi, hasPerp: boolean): ApiData<TradeHistoryResponse> | null {
-  const history = useApiData(hasPerp ? calls.history : noAccount, hasPerp ? calls.key('history') : undefined);
-  return hasPerp ? history : null;
-}
-
-/** The open positions, as one key: it changes when one opens, closes or changes size. */
-function positionsKey(account: ApiData<VenueAccountResponse> | null): string | undefined {
-  return account?.data?.positions.map((p) => `${p.market}:${p.size}`).join('|');
-}
-
-/** Reads the closed positions again when the open ones change: one may have just closed. */
-function useHistoryAfterCloses(
-  account: ApiData<VenueAccountResponse> | null,
-  history: ApiData<TradeHistoryResponse> | null,
-): void {
-  const key = positionsKey(account);
-  const seen = useRef(key);
-  const reload = history?.reload;
-  useEffect(() => {
-    const before = seen.current;
-    if (key === undefined || key === before) return;
-    seen.current = key;
-    if (before !== undefined) reload?.().catch(() => undefined);
-  }, [key, reload]);
-}
-
 /**
  * The page of one managed wallet (Agents): its whole value, the day's change and its profit, and
- * its two accounts (3-10d), Spot and Perp, which pick the section under them, and the wallet's menu
- * (pause, edit, export, delete). Spot: Send, Receive and Swap, then in tabs what it holds, its transactions on
- * chain, what was sent and swapped from here. Perp: its account on the venue. The section chosen is
- * kept, both stay mounted once opened; then the bots that use the wallet, and its value over time.
+ * its two sides (3-10d), Spot and Perp, which pick the section under them, and the wallet's menu
+ * (pause, edit, export, delete). Spot: Send, Receive and Swap, then in tabs what it holds, its
+ * transactions on chain, what was sent and swapped from here. Perp: its accounts on the venues, one
+ * at a time. The section chosen is kept, both stay mounted once opened; then the bots that use the
+ * wallet, and its value over time.
  */
 export function AgentWallet({
   tenantId,
@@ -766,12 +714,9 @@ export function AgentWallet({
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('holdings');
   const [chosen, setSection] = useChoicePreference<Section>('agents-wallet-section', SECTION_KEYS, 'spot');
-  const calls = useVenueApi(tenantId, wallet.id, VENUE.slug);
-  const hasPerp = hasAccount(VENUE, wallet);
-  const perpAccount = usePerpAccount(calls, hasPerp);
-  const perpHistory = usePerpHistory(calls, hasPerp);
-  // A wallet without an address of the venue's kind has no account there: only its spot side.
-  const section: Section = perpAccount === null ? 'spot' : chosen;
+  const perps = useWalletPerps(tenantId, wallet);
+  // A wallet without an address of a venue's kind has no account there: only its spot side.
+  const section: Section = perps === null ? 'spot' : chosen;
   const sections = useVisited(section, SECTION_KEYS);
   const [open, setOpen] = useState<Open>('none');
   const [error, setError] = useState<string | null>(null);
@@ -807,9 +752,11 @@ export function AgentWallet({
         setError(errorMessage(failure));
       });
   };
-  useHistoryAfterCloses(perpAccount, perpHistory);
-  const perpProfit = perpAccount === null || perpHistory === null ? null : perpProfitUsd(perpHistory, perpAccount);
-  const profit = walletProfit(pnl.data ? profitOf(pnl.data.total, money) : undefined, perpProfit, money);
+  const profit = walletProfit(
+    pnl.data ? profitOf(pnl.data.total, money) : undefined,
+    perps === null ? null : perps.profit,
+    money,
+  );
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <Link href="/agents?tab=wallets" className="inline-flex text-sm text-zinc-400 hover:text-zinc-100">
@@ -824,15 +771,14 @@ export function AgentWallet({
       <Hero
         wallet={wallet}
         portfolio={portfolio.data}
-        total={walletTotal(portfolio.data?.totalUsd, perpTotal(perpAccount))}
+        total={walletTotal(portfolio.data?.totalUsd, perps === null ? null : perps.summary.value)}
         profit={profit}
         money={money}
         tiles={
-          perpAccount === null ? null : (
+          perps === null ? null : (
             <AccountTiles
               portfolio={portfolio.data}
-              venueName={VENUE.name}
-              perp={perpAccount}
+              perps={perps}
               section={section}
               money={money}
               onPick={setSection}
@@ -863,14 +809,14 @@ export function AgentWallet({
           />
         </div>
       </KeptSection>
-      {perpAccount === null ? null : (
+      {perps === null ? null : (
         <KeptSection shown={section === 'perp'} visited={sections.has('perp')}>
-          <PerpSection
+          <PerpAccounts
             tenantId={tenantId}
-            venue={VENUE}
             wallet={wallet}
             status={status}
-            account={perpAccount}
+            accounts={perps.accounts}
+            money={money}
             live={section === 'perp'}
             holdings={portfolio.data?.assets}
             onMoved={() => {

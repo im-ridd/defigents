@@ -70,7 +70,7 @@ import { PostgresRewardStore } from './reward-store.ts';
 import { PostgresPointsStore } from './points-store.ts';
 import { PostgresVenueStore } from './venue-store.ts';
 import { PostgresVenueValueStore } from './venue-value-store.ts';
-import { recordVenueValue } from './jobs/venue-values.ts';
+import { recordVenueValues } from './jobs/venue-values.ts';
 import { buildServices, KNOWN_TOKENS_PER_CHAIN } from './services.ts';
 import { ValkeyQuotaStore } from './valkey-quota-store.ts';
 import { ValkeyReadingStore } from './valkey-reading-store.ts';
@@ -112,19 +112,16 @@ const COIN_BASKETS_SCHEDULE = '4 * * * *';
 /** How often the facts about DeFi protocols are read again (block 3e-2): they change slowly. */
 const PROTOCOLS_INTERVAL_MS = 24 * 3_600_000;
 
-/** The managed wallets' venue account on the network in use (Agents 3-10f), valued at each snapshot. */
+/** The managed wallets' venue accounts on the network in use (Agents 3-10f, 8-3), valued at each snapshot. */
 function venueValuesOf(
   accounts: readonly VenueAccounts[],
   network: VenueNetwork,
   store: PostgresVenueValueStore,
 ): NonNullable<PortfolioServices['venueValues']> {
-  const account = accounts.find((a) => a.network === network);
-  if (!account) throw new Error(`no venue account adapter on ${network}`);
-  const deps = { accounts: account, store, clock: systemClock };
-  return {
-    record: ({ tenantId, managedWalletId, address }) =>
-      recordVenueValue({ tenantId, managedWalletId, venue: account.venue, network }, address, deps),
-  };
+  const served = accounts.filter((a) => a.network === network);
+  if (served.length === 0) throw new Error(`no venue account adapter on ${network}`);
+  const deps = { store, clock: systemClock };
+  return { record: (wallet) => recordVenueValues(wallet, served, deps) };
 }
 
 /** The strategies' market history in the database (Agents 4-4): candles and the `funding` series. */
@@ -231,6 +228,7 @@ async function main(): Promise<void> {
       venueAccounts: services.venueAccounts,
       venues: services.venues,
       venueCandles: services.venueCandles,
+      venueDeposits: services.venueDeposits,
       swaps: { routes: services.swapRoutes, calls: services.calls, now: () => new Date() },
       store: new PostgresOperationStore(database.db),
       schedule: async (data, delay) => {

@@ -1,8 +1,8 @@
-import { tradingVenue } from '@defigents/api-contract';
+import { accountVenue, tradingVenue } from '@defigents/api-contract';
 import { HYPERLIQUID_VENUE, PACIFICA_VENUE } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import type { ManagedWalletRow } from './agents-repository.ts';
-import { servedVenue, SERVED_VENUES, venueName, venueWallet } from './trading-venues.ts';
+import { ORDER_VENUES, servedVenue, venueName, venueWallet } from './trading-venues.ts';
 
 const ctx = { tenantId: 'tenant', userId: 'user' };
 
@@ -24,8 +24,14 @@ function agents(row: ManagedWalletRow | undefined, pausedAt: Date | null = null)
 
 describe('the venues the API serves', () => {
   it('knows every venue the contract names in the paths', () => {
-    expect(SERVED_VENUES.map((v) => v.slug)).toEqual(tradingVenue.options);
+    expect(accountVenue.options.map((slug) => servedVenue(slug).slug)).toEqual(accountVenue.options);
     expect(servedVenue('hyperliquid')).toBe(HYPERLIQUID_VENUE);
+    expect(servedVenue('pacifica')).toBe(PACIFICA_VENUE);
+  });
+
+  it('sends orders only where the contract takes them', () => {
+    expect(ORDER_VENUES.map((v) => v.slug)).toEqual(tradingVenue.options);
+    expect(ORDER_VENUES).not.toContain(PACIFICA_VENUE);
   });
 
   it('names a venue from its id', () => {

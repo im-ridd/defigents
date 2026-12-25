@@ -8,6 +8,7 @@ import {
   type BroadcastTransferResult,
   type PrepareTransferData,
   type PrepareTransferResult,
+  type PrepareVenueDepositData,
 } from '@defigents/jobs';
 import type { Queue, QueueEvents } from 'bullmq';
 import { TransfersUnavailableError } from '../errors.ts';
@@ -19,6 +20,8 @@ import { TransfersUnavailableError } from '../errors.ts';
 export interface TransferNetwork {
   /** Throws `TransfersUnavailableError` when the worker does not answer. */
   prepare(data: PrepareTransferData): Promise<PrepareTransferResult>;
+  /** The same for a deposit that is a call to a venue's program (Agents 8-3). */
+  prepareDeposit(data: PrepareVenueDepositData): Promise<PrepareTransferResult>;
   /** `undefined` when the outcome is unknown (no answer in time): the bytes may have gone out. */
   broadcast(data: BroadcastTransferData): Promise<BroadcastTransferResult | undefined>;
   /** Starts following a sent operation until it is final. */
@@ -50,9 +53,17 @@ export class QueueTransferNetwork implements TransferNetwork {
     return askWorker(this.#queue, this.#events, job, data);
   }
 
-  async prepare(data: PrepareTransferData): Promise<PrepareTransferResult> {
+  prepare(data: PrepareTransferData): Promise<PrepareTransferResult> {
+    return this.#prepared(AGENTS_JOB.prepareTransfer, data);
+  }
+
+  prepareDeposit(data: PrepareVenueDepositData): Promise<PrepareTransferResult> {
+    return this.#prepared(AGENTS_JOB.prepareVenueDeposit, data);
+  }
+
+  async #prepared(job: string, data: object): Promise<PrepareTransferResult> {
     try {
-      return prepareTransferResult.parse(await this.#ask(AGENTS_JOB.prepareTransfer, data));
+      return prepareTransferResult.parse(await this.#ask(job, data));
     } catch (error) {
       throw new TransfersUnavailableError(undefined, { cause: error });
     }
@@ -78,6 +89,7 @@ export class QueueTransferNetwork implements TransferNetwork {
 /** Without Valkey (tests, quick local runs) no chain can be reached. */
 export const noTransferNetwork: TransferNetwork = {
   prepare: () => Promise.reject(new TransfersUnavailableError()),
+  prepareDeposit: () => Promise.reject(new TransfersUnavailableError()),
   broadcast: () => Promise.resolve(undefined),
   track: () => Promise.resolve(),
 };

@@ -10,6 +10,7 @@ import type {
   SignerImportedWallet,
   SignerState,
   SignTransferRequest,
+  VenueApproval,
   VenueRef,
   WalletRef,
 } from '../../src/agents/signer-client.ts';
@@ -140,8 +141,10 @@ export class FakeSigner implements Signer {
     });
   }
 
-  /** Trading keys made, per wallet (the last one is active). */
+  /** Trading keys made, per wallet (the last one is active); Pacifica's under `<wallet>/venue:pacifica`. */
   readonly tradingKeys = new Map<string, string[]>();
+  /** Keys the venue has not accepted yet: they are no trading address. */
+  readonly pendingKeys = new Set<string>();
   /** Venue actions signed, in order. */
   readonly venueActions: {
     kind: 'agent' | 'withdraw' | 'class-transfer' | 'deposit';
@@ -164,18 +167,45 @@ export class FakeSigner implements Signer {
 
   venueTradingAddress(ref: VenueRef): Promise<string | null> {
     this.#check('venueTradingAddress', false);
-    return Promise.resolve(this.tradingKeys.get(this.#key(ref))?.at(-1) ?? null);
+    const key = this.tradingKeys.get(this.#venueKey(ref))?.at(-1) ?? null;
+    return Promise.resolve(key !== null && this.pendingKeys.has(key) ? null : key);
   }
 
-  approveVenueAgent(ref: VenueRef): Promise<SignedVenueAction & { agentAddress: string }> {
+  #venueKey(ref: VenueRef): string {
+    return ref.venue === 'venue:pacifica' ? `${this.#key(ref)}/${ref.venue}` : this.#key(ref);
+  }
+
+  approveVenueAgent(ref: VenueRef): Promise<VenueApproval> {
     this.#check('approveVenueAgent', true);
     if (this.paused.has(this.#key(ref))) throw new WalletPausedError();
-    const keys = this.tradingKeys.get(this.#key(ref)) ?? [];
-    const seed = `${this.#key(ref)}/${String(keys.length)}`;
-    const agentAddress = `0x${createHash('sha256').update(seed).digest('hex').slice(0, 40)}`;
-    this.tradingKeys.set(this.#key(ref), [...keys, agentAddress]);
+    const id = this.#venueKey(ref);
+    const keys = this.tradingKeys.get(id) ?? [];
+    const digest = createHash('sha256')
+      .update(`${id}/${String(keys.length)}`)
+      .digest('hex');
+    const pending = ref.venue === 'venue:pacifica';
+    const agentAddress = pending ? digest.replaceAll('0', 'a').slice(0, 44) : `0x${digest.slice(0, 40)}`;
+    this.tradingKeys.set(id, [...keys, agentAddress]);
     this.venueActions.push({ kind: 'agent', ref, detail: agentAddress });
-    return Promise.resolve({ ...this.#signedAction({ type: 'approveAgent', agentAddress }), agentAddress });
+    if (!pending) {
+      const approval = this.#signedAction({ type: 'approveAgent', agentAddress });
+      return Promise.resolve({ agentAddress, pending, actions: [approval] });
+    }
+    this.pendingKeys.add(agentAddress);
+    const steps = ['bind_agent_wallet', 'list_agent_ip_whitelist'];
+    const actions = steps.map((type) => ({
+      ...this.#signedAction({ type, data: { agent_wallet: agentAddress } }),
+      signature: '1'.repeat(64),
+      expiresAfter: this.#nonce + 30_000,
+    }));
+    return Promise.resolve({ agentAddress, pending, actions });
+  }
+
+  confirmVenueAgent(ref: VenueRef, address: string): Promise<void> {
+    this.#check('confirmVenueAgent', false);
+    if (this.tradingKeys.get(this.#venueKey(ref))?.at(-1) !== address) throw new NotFoundError('no such key');
+    this.pendingKeys.delete(address);
+    return Promise.resolve();
   }
 
   signVenueWithdraw(ref: VenueRef, amount: string): Promise<SignedVenueAction> {

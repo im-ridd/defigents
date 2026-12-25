@@ -291,19 +291,20 @@ export function createPgKeyStore(connectionString: string): PgKeyStore {
       return rows[0];
     },
 
-    async replaceVenueKey(ref, key) {
+    async replaceVenueKey(ref, key, state) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
         await client.query(
           `UPDATE venue_keys SET state = 'replaced', replaced_at = now()
-           WHERE tenant_id = $1 AND managed_wallet_id = $2 AND venue = $3 AND network = $4 AND state = 'active'`,
+           WHERE tenant_id = $1 AND managed_wallet_id = $2 AND venue = $3 AND network = $4
+             AND state IN ('active', 'pending')`,
           [ref.tenantId, ref.walletId, ref.venue, ref.network],
         );
         await client.query(
-          `INSERT INTO venue_keys (tenant_id, managed_wallet_id, venue, network, address, dek, secret)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [ref.tenantId, ref.walletId, ref.venue, ref.network, key.address, key.dek, key.secret],
+          `INSERT INTO venue_keys (tenant_id, managed_wallet_id, venue, network, address, dek, secret, state)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [ref.tenantId, ref.walletId, ref.venue, ref.network, key.address, key.dek, key.secret, state],
         );
         await client.query('COMMIT');
       } catch (error) {
@@ -314,6 +315,26 @@ export function createPgKeyStore(connectionString: string): PgKeyStore {
       } finally {
         client.release();
       }
+    },
+
+    async confirmVenueKey(ref, address) {
+      const { rowCount } = await pool.query(
+        `UPDATE venue_keys SET state = 'active'
+         WHERE tenant_id = $1 AND managed_wallet_id = $2 AND venue = $3 AND network = $4 AND address = $5
+           AND state IN ('active', 'pending')`,
+        [ref.tenantId, ref.walletId, ref.venue, ref.network, address],
+      );
+      return rowCount === 1;
+    },
+
+    async venueKeyAddresses(ref, limit) {
+      const { rows } = await pool.query<{ address: string }>(
+        `SELECT address FROM venue_keys
+         WHERE tenant_id = $1 AND managed_wallet_id = $2 AND venue = $3 AND network = $4
+         ORDER BY created_at DESC LIMIT $5`,
+        [ref.tenantId, ref.walletId, ref.venue, ref.network, limit],
+      );
+      return rows.map((r) => r.address);
     },
 
     async readMandate(id) {

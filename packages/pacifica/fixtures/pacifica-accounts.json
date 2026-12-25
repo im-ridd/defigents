@@ -1,0 +1,1272 @@
+{
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.pacifica.fi/api/v1/account?account=CYaM6djsbfQCL9d7zqwqKuThktWaHCzDTD7KnWgs6Est"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "data": {
+            "balance": "22499.842516",
+            "fee_level": 0,
+            "maker_fee": "0.00015",
+            "taker_fee": "0.0004",
+            "account_equity": "20355.617881",
+            "cross_account_equity": "20355.617881",
+            "spot_market_value": "0",
+            "spot_collateral": "0",
+            "available_to_spend": "20000.737077",
+            "available_to_withdraw": "19515.999167",
+            "pending_balance": "0",
+            "daily_withdraw_amount_usd": "0",
+            "effective_daily_deposit_limit_usd": "500000",
+            "effective_daily_withdraw_limit_usd": "500000",
+            "pending_interest": "0",
+            "total_margin_used": "354.880804",
+            "cross_mmr": "177.168963",
+            "positions_count": 4,
+            "orders_count": 63,
+            "stop_orders_count": 0,
+            "spot_balances": [],
+            "updated_at": 1798204017217
+          },
+          "error": null,
+          "code": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.pacifica.fi/api/v1/positions?account=CYaM6djsbfQCL9d7zqwqKuThktWaHCzDTD7KnWgs6Est"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "data": [
+            {
+              "id": "3feb398e-9a98-4a50-8dbd-6cdda76e143b",
+              "symbol": "ETH",
+              "side": "bid",
+              "amount": "0.415",
+              "entry_price": "1683.821131",
+              "margin": "0",
+              "funding": "-51.031777",
+              "isolated": false,
+              "liquidation_price": "-47921.810042",
+              "realized_pnl": null,
+              "created_at": 1779346091510,
+              "updated_at": 1798203605743,
+              "li": 19426554350
+            },
+            {
+              "id": "5735f5ef-707c-412c-a2ba-a5072c400387",
+              "symbol": "HYPE",
+              "side": "ask",
+              "amount": "80.5",
+              "entry_price": "48.41126",
+              "margin": "0",
+              "funding": "249.683401",
+              "isolated": false,
+              "liquidation_price": "314.371196",
+              "realized_pnl": null,
+              "created_at": 1773062118077,
+              "updated_at": 1798203606816,
+              "li": 19426555031
+            },
+            {
+              "id": "cd37b433-1dae-4d81-8612-e4b3f3b30889",
+              "symbol": "SOL",
+              "side": "bid",
+              "amount": "10.24",
+              "entry_price": "68.476769",
+              "margin": "0",
+              "funding": "-47.22881",
+              "isolated": false,
+              "liquidation_price": "-1974.880341",
+              "realized_pnl": null,
+              "created_at": 1779475557910,
+              "updated_at": 1798203612785,
+              "li": 19426557254
+            },
+            {
+              "id": "bfc88c86-fbff-4a8d-a8ae-df359f266660",
+              "symbol": "BTC",
+              "side": "bid",
+              "amount": "0.0303",
+              "entry_price": "61536.414883",
+              "margin": "0",
+              "funding": "-68.827529",
+              "isolated": false,
+              "liquidation_price": "-628029.895546",
+              "realized_pnl": null,
+              "created_at": 1779359165411,
+              "updated_at": 1798203603936,
+              "li": 19426551302
+            }
+          ],
+          "error": null,
+          "code": null,
+          "last_order_id": 19426557254
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.pacifica.fi/api/v1/info/prices"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "data": [
+            {
+              "symbol": "LINK",
+              "funding": "0.0000125",
+              "next_funding": "0.0000125",
+              "oracle": "7.928282",
+              "mark": "7.925",
+              "mid": "7.9265",
+              "yesterday_price": "7.9",
+              "open_interest": "6296.6",
+              "volume_24h": "38661.0768",
+              "timestamp": 1798204017712
+            },
+            {
+              "symbol": "SKHYNIX",
+              "funding": "0",
+              "next_funding": "-0.00003617",
+              "oracle": "875.471212",
+              "mark": "875",
+              "mid": "874.95",
+              "yesterday_price": "884.6",
+              "open_interest": "334.3846",
+              "volume_24h": "139993.47466",
+              "timestamp": 1798204017712
+            },
+            {
+              "symbol": "EURUSD",
+              "funding": "0",
+              "next_funding": "0",
+              "oracle": "1.070677",
+              "mark": "1.070677",
+              "mid": "1.06985",
+              "yesterday_price": "1.0691",
+              "open_interest": "46444.8",
+              "volume_24h": "19036.46422",
+              "timestamp": 1798204017712
+            },
+            {
+              "symbol": "DOGE",
+              "funding": "0.0000125",
+              "next_funding": "0.0000125",
+              "oracle": "0.050607",
+              "mark": "0.0506",
+              "mid": "0.05061",
+              "yesterday_price": "0.05025",
+              "open_interest": "2261224",
+              "volume_24h": "9891.14906",
+              "timestamp": 1798204017712
+            },
+            {
+              "symbol": "PAXG",
+              "funding": "0.0000125",
+              "next_funding": "0.0000125",
+              "oracle": "3613.291845",
+              "mark": "3613.291845",
+              "mid": "3614.15",
+              "yesterday_price": "3620.8",
+              "open_interest": "185.232",
+              "volume_24h": "107096.455",
+              "timestamp": 1798204017712
+            },
+            {
+              "symbol": "DRAM",
+              "funding": "0",
+              "next_funding": "0",
+              "oracle": "40.31746",
+              "mark": "40.304",
+              "mid": "40.309",
+              "yesterday_price": "40.597",
+              "open_interest": "4091.04",
+              "volume_24h": "26370.22422",
+              "timestamp": 1798204017712
+            },
+            {
+              "symbol": "SUI",
+              "funding": "0.0000125",
+              "next_funding": "0.0000125",
+              "oracle": "0.593633",
+              "mark": "0.5936",
+              "mid": "0.59355",
+              "yesterday_price": "0.5804",
+              "open_interest": "81411.8",
+              "volume_24h": "4656.4768",
+              "timestamp": 1798204017712
+            },
+            {
+              "symbol": "CRV",
+              "funding": "0.0000125",
+              "next_funding": "0.0000125",
+              "oracle": "0.139513",
+              "mark": "0.139513",
+              "mid": "0.1394",
+              "yesterday_price": "0.136",
+              "open_interest": "265408",
+              "volume_24h": "1023.87038",
+              "timestamp": 1798204017712
+            },
+            {
+              "symbol": "kBONK",
+              "funding": "0.0000125",
+              "next_funding": "0.0000125",
+              "oracle": "0.002013",
+              "mark": "0.002013",
+              "mid": "0.002014",
+              "yesterday_price": "0.001953",
+              "open_interest": "18591122",
+              "volume_24h": "1480.732986",
+              "timestamp": 1798204017712
+            },
+            {
+              "symbol": "LTC",
+              "funding": "0.0000125",
+              "next_funding": "0.0000125",
+              "oracle": "42.344527",
+              "mark": "42.33",
+              "mid": "42.325",
+              "yesterday_price": "42.1",
+              "open_interest": "4209.47",
+              "volume_24h": "8066.8872",
+              "timestamp": 1798204017712
+            },
+            {
+              "symbol": "HYPE",
+              "funding": "0.00000768",
+              "next_funding": "0.00000857",
+              "oracle": "69.389158",
+              "mark": "69.363653",
+              "mid": "69.3685",
+              "yesterday_price": "69.184",
+              "open_interest": "115171.34",
+              "volume_24h": "10239453.83268",
+              "timestamp": 1798204017712
+            },
+            {
+              "symbol": "ETH",
+              "funding": "0.0000022",
+              "next_funding": "-0.00001026",
+              "oracle": "1596.078497",
+              "mark": "1595.033172",
+              "mid": "1595.05",
+              "yesterday_price": "1570.3",
+              "open_interest": "12186.5798",
+              "volume_24h": "141161695.39412",
+              "timestamp": 1798204017712
+            },
+            {
+              "symbol": "BTC",
+              "funding": "0.00000982",
+              "next_funding": "-0.00000548",
+              "oracle": "49897.304097",
+              "mark": "49881",
+              "mid": "49881.5",
+              "yesterday_price": "48623",
+              "open_interest": "388.26841",
+              "volume_24h": "303334048.3709",
+              "timestamp": 1798204017712
+            },
+            {
+              "symbol": "SOL",
+              "funding": "0.0000125",
+              "next_funding": "0.00000228",
+              "oracle": "61.911197",
+              "mark": "61.88",
+              "mid": "61.885",
+              "yesterday_price": "60.54",
+              "open_interest": "167038.42",
+              "volume_24h": "19732649.5232",
+              "timestamp": 1798204017712
+            }
+          ],
+          "error": null,
+          "code": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.pacifica.fi/api/v1/account/settings?account=CYaM6djsbfQCL9d7zqwqKuThktWaHCzDTD7KnWgs6Est"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "data": {
+            "auto_lend_disabled": null,
+            "privacy_mode": "none",
+            "margin_settings": [
+              {
+                "symbol": "LIT",
+                "isolated": false,
+                "leverage": 3,
+                "created_at": 1767147726464,
+                "updated_at": 1767147726464
+              }
+            ],
+            "spot_settings": []
+          },
+          "error": null,
+          "code": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.pacifica.fi/api/v1/info"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "data": [
+            {
+              "symbol": "SOL",
+              "tick_size": "0.01",
+              "min_tick": "0",
+              "max_tick": "1000000",
+              "lot_size": "0.01",
+              "max_leverage": 20,
+              "isolated_only": false,
+              "min_order_size": "10",
+              "max_order_size": "1000000",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.00000237",
+              "created_at": 1748881333944,
+              "instrument_type": "perpetual",
+              "base_asset": "SOL",
+              "execution_modes": ["orderbook"]
+            },
+            {
+              "symbol": "ETH",
+              "tick_size": "0.1",
+              "min_tick": "0",
+              "max_tick": "1000000",
+              "lot_size": "0.0001",
+              "max_leverage": 50,
+              "isolated_only": false,
+              "min_order_size": "10",
+              "max_order_size": "5000000",
+              "funding_rate": "0.0000022",
+              "next_funding_rate": "-0.00001037",
+              "created_at": 1748881333944,
+              "instrument_type": "perpetual",
+              "base_asset": "ETH",
+              "execution_modes": ["orderbook"]
+            },
+            {
+              "symbol": "BTC",
+              "tick_size": "1",
+              "min_tick": "0",
+              "max_tick": "1000000",
+              "lot_size": "0.00001",
+              "max_leverage": 50,
+              "isolated_only": false,
+              "min_order_size": "10",
+              "max_order_size": "5000000",
+              "funding_rate": "0.00000982",
+              "next_funding_rate": "-0.0000055",
+              "created_at": 1748881333944,
+              "instrument_type": "perpetual",
+              "base_asset": "BTC",
+              "execution_modes": ["orderbook"]
+            },
+            {
+              "symbol": "PUMP",
+              "tick_size": "0.000001",
+              "min_tick": "0",
+              "max_tick": "1000000",
+              "lot_size": "1",
+              "max_leverage": 10,
+              "isolated_only": false,
+              "min_order_size": "10",
+              "max_order_size": "1000000",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1752514956730,
+              "instrument_type": "perpetual",
+              "base_asset": "PUMP",
+              "execution_modes": ["orderbook"]
+            },
+            {
+              "symbol": "XRP",
+              "tick_size": "0.0001",
+              "min_tick": "0",
+              "max_tick": "1000000",
+              "lot_size": "0.01",
+              "max_leverage": 20,
+              "isolated_only": false,
+              "min_order_size": "10",
+              "max_order_size": "1000000",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1752885334917,
+              "instrument_type": "perpetual",
+              "base_asset": "XRP",
+              "execution_modes": ["orderbook"]
+            },
+            {
+              "symbol": "HYPE",
+              "tick_size": "0.001",
+              "min_tick": "0",
+              "max_tick": "1000000",
+              "lot_size": "0.01",
+              "max_leverage": 20,
+              "isolated_only": false,
+              "min_order_size": "10",
+              "max_order_size": "1000000",
+              "funding_rate": "0.00000768",
+              "next_funding_rate": "0.00000837",
+              "created_at": 1752885340917,
+              "instrument_type": "perpetual",
+              "base_asset": "HYPE",
+              "execution_modes": ["orderbook"]
+            },
+            {
+              "symbol": "DOGE",
+              "tick_size": "0.00001",
+              "min_tick": "0",
+              "max_tick": "1000000",
+              "lot_size": "1",
+              "max_leverage": 20,
+              "isolated_only": false,
+              "min_order_size": "10",
+              "max_order_size": "1000000",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1753251581504,
+              "instrument_type": "perpetual",
+              "base_asset": "DOGE",
+              "execution_modes": ["orderbook"]
+            },
+            {
+              "symbol": "FARTCOIN",
+              "tick_size": "0.00001",
+              "min_tick": "0",
+              "max_tick": "100000000",
+              "lot_size": "0.1",
+              "max_leverage": 10,
+              "isolated_only": false,
+              "min_order_size": "10",
+              "max_order_size": "1000000",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1753406028976,
+              "instrument_type": "perpetual",
+              "base_asset": "FARTCOIN",
+              "execution_modes": ["orderbook"]
+            },
+            {
+              "symbol": "ENA",
+              "tick_size": "0.00001",
+              "min_tick": "0",
+              "max_tick": "10000000",
+              "lot_size": "1",
+              "max_leverage": 10,
+              "isolated_only": false,
+              "min_order_size": "10",
+              "max_order_size": "1000000",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.00001005",
+              "created_at": 1753584068277,
+              "instrument_type": "perpetual",
+              "base_asset": "ENA",
+              "execution_modes": ["orderbook"]
+            },
+            {
+              "symbol": "BNB",
+              "tick_size": "0.01",
+              "min_tick": "0",
+              "max_tick": "10000000",
+              "lot_size": "0.001",
+              "max_leverage": 20,
+              "isolated_only": false,
+              "min_order_size": "10",
+              "max_order_size": "1000000",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1753836121598,
+              "instrument_type": "perpetual",
+              "base_asset": "BNB",
+              "execution_modes": ["orderbook"]
+            }
+          ],
+          "error": null,
+          "code": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.pacifica.fi/api/v1/portfolio?account=CYaM6djsbfQCL9d7zqwqKuThktWaHCzDTD7KnWgs6Est&time_range=30d"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "data": [
+            {
+              "account_equity": "21390.553383",
+              "pnl": "1390.553383",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795633920000
+            },
+            {
+              "account_equity": "21427.851281",
+              "pnl": "1427.851281",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795659840000
+            },
+            {
+              "account_equity": "21481.341181",
+              "pnl": "1481.341181",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795685760000
+            },
+            {
+              "account_equity": "21341.572362",
+              "pnl": "1341.572362",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795711680000
+            },
+            {
+              "account_equity": "21094.548951",
+              "pnl": "1094.548951",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795737600000
+            },
+            {
+              "account_equity": "21087.192958",
+              "pnl": "1087.192958",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795763520000
+            },
+            {
+              "account_equity": "21172.191899",
+              "pnl": "1172.191899",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795789440000
+            },
+            {
+              "account_equity": "21152.898135",
+              "pnl": "1152.898135",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795815360000
+            },
+            {
+              "account_equity": "21255.847292",
+              "pnl": "1255.847292",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795841280000
+            },
+            {
+              "account_equity": "21273.969529",
+              "pnl": "1273.969529",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795867200000
+            },
+            {
+              "account_equity": "21264.466229",
+              "pnl": "1264.466229",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795893120000
+            },
+            {
+              "account_equity": "21295.484763",
+              "pnl": "1295.484763",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795919040000
+            },
+            {
+              "account_equity": "21080.405461",
+              "pnl": "1080.405461",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795944960000
+            },
+            {
+              "account_equity": "21092.751939",
+              "pnl": "1092.751939",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795970880000
+            },
+            {
+              "account_equity": "20943.547259",
+              "pnl": "943.547259",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1795996800000
+            },
+            {
+              "account_equity": "21137.575004",
+              "pnl": "1137.575004",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796022720000
+            },
+            {
+              "account_equity": "21069.290715",
+              "pnl": "1069.290715",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796048640000
+            },
+            {
+              "account_equity": "20797.452872",
+              "pnl": "797.452872",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796074560000
+            },
+            {
+              "account_equity": "20736.187258",
+              "pnl": "736.187258",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796100480000
+            },
+            {
+              "account_equity": "20838.340244",
+              "pnl": "838.340244",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796126400000
+            },
+            {
+              "account_equity": "20931.247939",
+              "pnl": "931.247939",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796152320000
+            },
+            {
+              "account_equity": "20975.706311",
+              "pnl": "975.706311",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796178240000
+            },
+            {
+              "account_equity": "20988.642143",
+              "pnl": "988.642143",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796204160000
+            },
+            {
+              "account_equity": "21099.428096",
+              "pnl": "1099.428096",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796230080000
+            },
+            {
+              "account_equity": "21185.800842",
+              "pnl": "1185.800842",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796256000000
+            },
+            {
+              "account_equity": "21036.013825",
+              "pnl": "1036.013825",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796281920000
+            },
+            {
+              "account_equity": "20885.654801",
+              "pnl": "885.654801",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796307840000
+            },
+            {
+              "account_equity": "20959.551719",
+              "pnl": "959.551719",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796333760000
+            },
+            {
+              "account_equity": "20962.486393",
+              "pnl": "962.486393",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796359680000
+            },
+            {
+              "account_equity": "20868.514782",
+              "pnl": "868.514782",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796385600000
+            },
+            {
+              "account_equity": "20906.196678",
+              "pnl": "906.196678",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796411520000
+            },
+            {
+              "account_equity": "20946.272788",
+              "pnl": "946.272788",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796437440000
+            },
+            {
+              "account_equity": "20898.652396",
+              "pnl": "898.652396",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796463360000
+            },
+            {
+              "account_equity": "20817.711688",
+              "pnl": "817.711688",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796489280000
+            },
+            {
+              "account_equity": "20874.587853",
+              "pnl": "874.587853",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796515200000
+            },
+            {
+              "account_equity": "20735.554227",
+              "pnl": "735.554227",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796541120000
+            },
+            {
+              "account_equity": "20713.084699",
+              "pnl": "713.084699",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796567040000
+            },
+            {
+              "account_equity": "20807.087185",
+              "pnl": "807.087185",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796592960000
+            },
+            {
+              "account_equity": "20871.155462",
+              "pnl": "871.155462",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796618880000
+            },
+            {
+              "account_equity": "21082.272412",
+              "pnl": "1082.272412",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796644800000
+            },
+            {
+              "account_equity": "21050.865803",
+              "pnl": "1050.865803",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796670720000
+            },
+            {
+              "account_equity": "21017.179829",
+              "pnl": "1017.179829",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796696640000
+            },
+            {
+              "account_equity": "21026.510628",
+              "pnl": "1026.510628",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796722560000
+            },
+            {
+              "account_equity": "20942.71682",
+              "pnl": "942.71682",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796748480000
+            },
+            {
+              "account_equity": "21001.644737",
+              "pnl": "1001.644737",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796774400000
+            },
+            {
+              "account_equity": "20747.889588",
+              "pnl": "747.889588",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796800320000
+            },
+            {
+              "account_equity": "20834.0496",
+              "pnl": "834.0496",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796826240000
+            },
+            {
+              "account_equity": "20751.490765",
+              "pnl": "751.490765",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796852160000
+            },
+            {
+              "account_equity": "20706.184269",
+              "pnl": "706.184269",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796878080000
+            },
+            {
+              "account_equity": "20833.18555",
+              "pnl": "833.18555",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796904000000
+            },
+            {
+              "account_equity": "20932.641243",
+              "pnl": "932.641243",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796929920000
+            },
+            {
+              "account_equity": "20971.807551",
+              "pnl": "971.807551",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796955840000
+            },
+            {
+              "account_equity": "21008.435853",
+              "pnl": "1008.435853",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1796981760000
+            },
+            {
+              "account_equity": "20908.734672",
+              "pnl": "908.734672",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797007680000
+            },
+            {
+              "account_equity": "20922.930565",
+              "pnl": "922.930565",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797033600000
+            },
+            {
+              "account_equity": "20927.299756",
+              "pnl": "927.299756",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797059520000
+            },
+            {
+              "account_equity": "20974.35225",
+              "pnl": "974.35225",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797085440000
+            },
+            {
+              "account_equity": "20881.207901",
+              "pnl": "881.207901",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797111360000
+            },
+            {
+              "account_equity": "20870.625327",
+              "pnl": "870.625327",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797137280000
+            },
+            {
+              "account_equity": "20831.136287",
+              "pnl": "831.136287",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797163200000
+            },
+            {
+              "account_equity": "20871.849238",
+              "pnl": "871.849238",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797189120000
+            },
+            {
+              "account_equity": "20822.900634",
+              "pnl": "822.900634",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797215040000
+            },
+            {
+              "account_equity": "20708.679339",
+              "pnl": "708.679339",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797240960000
+            },
+            {
+              "account_equity": "20742.785659",
+              "pnl": "742.785659",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797266880000
+            },
+            {
+              "account_equity": "20739.364615",
+              "pnl": "739.364615",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797292800000
+            },
+            {
+              "account_equity": "20691.004955",
+              "pnl": "691.004955",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797318720000
+            },
+            {
+              "account_equity": "20523.048409",
+              "pnl": "523.048409",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797344640000
+            },
+            {
+              "account_equity": "20550.225708",
+              "pnl": "550.225708",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797370560000
+            },
+            {
+              "account_equity": "20425.781708",
+              "pnl": "425.781708",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797396480000
+            },
+            {
+              "account_equity": "20454.164145",
+              "pnl": "454.164145",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797422400000
+            },
+            {
+              "account_equity": "20287.926434",
+              "pnl": "287.926434",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797448320000
+            },
+            {
+              "account_equity": "20421.149588",
+              "pnl": "421.149588",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797474240000
+            },
+            {
+              "account_equity": "20416.724956",
+              "pnl": "416.724956",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797500160000
+            },
+            {
+              "account_equity": "20608.708332",
+              "pnl": "608.708332",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797526080000
+            },
+            {
+              "account_equity": "20511.274528",
+              "pnl": "511.274528",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797552000000
+            },
+            {
+              "account_equity": "20516.638849",
+              "pnl": "516.638849",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797577920000
+            },
+            {
+              "account_equity": "20435.437929",
+              "pnl": "435.437929",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797603840000
+            },
+            {
+              "account_equity": "20486.645239",
+              "pnl": "486.645239",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797629760000
+            },
+            {
+              "account_equity": "20478.651031",
+              "pnl": "478.651031",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797655680000
+            },
+            {
+              "account_equity": "20492.239446",
+              "pnl": "492.239446",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797681600000
+            },
+            {
+              "account_equity": "20431.459774",
+              "pnl": "431.459774",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797707520000
+            },
+            {
+              "account_equity": "20457.432383",
+              "pnl": "457.432383",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797733440000
+            },
+            {
+              "account_equity": "20482.484665",
+              "pnl": "482.484665",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797759360000
+            },
+            {
+              "account_equity": "20398.663417",
+              "pnl": "398.663417",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797785280000
+            },
+            {
+              "account_equity": "20390.702255",
+              "pnl": "390.702255",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797811200000
+            },
+            {
+              "account_equity": "20409.976244",
+              "pnl": "409.976244",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797837120000
+            },
+            {
+              "account_equity": "20450.446908",
+              "pnl": "450.446908",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797863040000
+            },
+            {
+              "account_equity": "20486.870977",
+              "pnl": "486.870977",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797888960000
+            },
+            {
+              "account_equity": "20390.843006",
+              "pnl": "390.843006",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797914880000
+            },
+            {
+              "account_equity": "20502.541013",
+              "pnl": "502.541013",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797940800000
+            },
+            {
+              "account_equity": "20432.820968",
+              "pnl": "432.820968",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797966720000
+            },
+            {
+              "account_equity": "20452.905006",
+              "pnl": "452.905006",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1797992640000
+            },
+            {
+              "account_equity": "20388.229678",
+              "pnl": "388.229678",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1798018560000
+            },
+            {
+              "account_equity": "20307.903495",
+              "pnl": "307.903495",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1798044480000
+            },
+            {
+              "account_equity": "20252.12611",
+              "pnl": "252.12611",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1798070400000
+            },
+            {
+              "account_equity": "20305.222778",
+              "pnl": "305.222778",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1798096320000
+            },
+            {
+              "account_equity": "20291.475288",
+              "pnl": "291.475288",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1798122240000
+            },
+            {
+              "account_equity": "20238.847191",
+              "pnl": "238.847191",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1798148160000
+            },
+            {
+              "account_equity": "20332.925357",
+              "pnl": "332.925357",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1798174080000
+            },
+            {
+              "account_equity": "20336.343588",
+              "pnl": "336.343588",
+              "print_order_equity": "0",
+              "spot_equity": "0",
+              "timestamp": 1798200000000
+            }
+          ],
+          "error": null,
+          "code": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.pacifica.fi/api/v1/account?account=11111111111111111111111111111111"
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "success": false,
+          "data": null,
+          "error": "Account not found",
+          "code": 404,
+          "error_id": "unspecified"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.pacifica.fi/api/v1/account/withdraw",
+        "body": {
+          "amount": "1",
+          "account": "11111111111111111111111111111111",
+          "signature": "1111111111111111111111111111111111111111111111111111111111111111",
+          "timestamp": 1798200000000,
+          "expiry_window": 30000
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "success": false,
+          "data": null,
+          "error": "Invalid message: signature expired; timestamp + expiry_window is before current time.",
+          "code": 400,
+          "error_id": "signature_expired"
+        }
+      }
+    }
+  ]
+}

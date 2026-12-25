@@ -23,6 +23,7 @@ describe('signer configuration', () => {
       port: 3002,
       network: 'mainnet',
       caps: DEFAULT_CAPS,
+      tradingKeyIps: [],
     });
   });
 
@@ -57,6 +58,17 @@ describe('signer configuration', () => {
     );
     expect(() => loadConfig({ ...base, SIGNER_ENGINE_TOKEN: base.SIGNER_API_TOKEN })).toThrow(/SIGNER_ENGINE_TOKEN/u);
     expect(() => loadConfig({ ...base, SIGNER_MAX_ORDER_NOTIONAL: '-1' })).toThrow(/SIGNER_MAX_ORDER_NOTIONAL/u);
+  });
+
+  it('reads the addresses the trading keys may work from, and refuses what is not an address', () => {
+    const addresses = (SIGNER_TRADING_KEY_IPS: string) => loadConfig({ ...base, SIGNER_TRADING_KEY_IPS }).tradingKeyIps;
+    expect(addresses('')).toEqual([]);
+    expect(addresses('203.0.113.7, 2001:db8::1')).toEqual(['203.0.113.7', '2001:db8::1']);
+    expect(() => addresses('203.0.113.7,example.com')).toThrow(/SIGNER_TRADING_KEY_IPS/u);
+    expect(() => addresses('203.0.113.0/24')).toThrow(/SIGNER_TRADING_KEY_IPS/u);
+    expect(() => addresses(Array.from({ length: 11 }, (_, i) => `203.0.113.${String(i)}`).join(','))).toThrow(
+      /SIGNER_TRADING_KEY_IPS/u,
+    );
   });
 
   it('names what is missing without printing values', () => {

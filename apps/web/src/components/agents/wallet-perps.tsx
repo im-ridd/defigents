@@ -1,0 +1,171 @@
+'use client';
+
+import type {
+  AccountVenueSlug,
+  AgentsStatusResponse,
+  ManagedWalletView,
+  PortfolioResponse,
+  TradeHistoryResponse,
+  VenueAccountResponse,
+} from '@defigents/api-contract';
+import { useEffect, useRef, type JSX } from 'react';
+import { WIDE } from '@/components/bots/choices.tsx';
+import { KeptSection, useVisited } from '@/components/swipe-sections.tsx';
+import { Toggle } from '@/components/ui.tsx';
+import type { Money } from '@/lib/money.tsx';
+import { useChoicePreference } from '@/lib/preferences.ts';
+import { useApiData, type ApiData } from '@/lib/use-api-data.ts';
+import { useVenueApi } from '@/lib/venue-api.ts';
+import { hasAccount, PERP_VENUES, type PerpVenue } from '@/lib/venues.ts';
+import { perpProfits, perpProfitUsd, perpSummary, perpValue, type PerpSummary } from '@/lib/wallet-value.ts';
+import { PerpSection } from './perp-section.tsx';
+import { VenueAccountSection } from './venue-account-section.tsx';
+
+/** A wallet's account on one venue, as the page reads it. */
+interface PerpAccount {
+  readonly venue: PerpVenue;
+  readonly account: ApiData<VenueAccountResponse>;
+  /** Its profit in dollars: undefined while it is read, null when nothing tells it. */
+  readonly profit: number | null | undefined;
+}
+
+/** The perp side of a wallet: its accounts, and what they make together. */
+export interface WalletPerps {
+  /** Never empty. */
+  readonly accounts: readonly PerpAccount[];
+  readonly summary: PerpSummary;
+  readonly profit: number | null | undefined;
+}
+
+const nothing = (): Promise<never> => Promise.reject(new Error('Nothing to read on this venue'));
+
+/** The open positions, as one key: it changes when one opens, closes or changes size. */
+function positionsKey(account: ApiData<VenueAccountResponse>): string | undefined {
+  return account.data?.positions.map((p) => `${p.market}:${p.size}`).join('|');
+}
+
+/** Reads the closed positions again when the open ones change: one may have just closed. */
+function useHistoryAfterCloses(
+  account: ApiData<VenueAccountResponse>,
+  history: ApiData<TradeHistoryResponse>,
+  active: boolean,
+): void {
+  const key = positionsKey(account);
+  const seen = useRef(key);
+  const { reload } = history;
+  useEffect(() => {
+    const before = seen.current;
+    if (key === undefined || key === before) return;
+    seen.current = key;
+    if (active && before !== undefined) reload().catch(() => undefined);
+  }, [key, reload, active]);
+}
+
+/**
+ * The account of a wallet on a venue, null without an address there. Its closed positions, shared
+ * with the History tab, are read only where the orders go through this app.
+ */
+function usePerpAccount(tenantId: string, wallet: ManagedWalletView, venue: PerpVenue): PerpAccount | null {
+  const calls = useVenueApi(tenantId, wallet.id, venue.slug);
+  const held = hasAccount(venue, wallet);
+  const traded = held && venue.orders;
+  const account = useApiData(held ? calls.account : nothing, held ? calls.key('account') : undefined);
+  const history = useApiData(traded ? calls.history : nothing, traded ? calls.key('history') : undefined);
+  useHistoryAfterCloses(account, history, traded);
+  return held ? { venue, account, profit: traded ? perpProfitUsd(history, account) : null } : null;
+}
+
+/** The wallet's accounts on every venue; null for a wallet without an address on any. */
+export function useWalletPerps(tenantId: string, wallet: ManagedWalletView): WalletPerps | null {
+  const hyperliquid = usePerpAccount(tenantId, wallet, PERP_VENUES.hyperliquid);
+  const pacifica = usePerpAccount(tenantId, wallet, PERP_VENUES.pacifica);
+  const accounts = [hyperliquid, pacifica].filter((a) => a !== null);
+  if (accounts.length === 0) return null;
+  return {
+    accounts,
+    summary: perpSummary(accounts.map((a) => ({ venue: a.venue.name, account: a.account }))),
+    profit: perpProfits(accounts.map((a) => a.profit)),
+  };
+}
+
+const VENUE_KEYS: readonly AccountVenueSlug[] = Object.values(PERP_VENUES).map((v) => v.slug);
+
+/** The exchange whose account shows, each with what the wallet holds there; nothing to pick with one. */
+function VenuePicker({
+  accounts,
+  value,
+  money,
+  onChange,
+}: Readonly<{
+  accounts: readonly PerpAccount[];
+  value: AccountVenueSlug;
+  money: Money;
+  onChange: (venue: AccountVenueSlug) => void;
+}>): JSX.Element | null {
+  if (accounts.length < 2) return null;
+  const worth = ({ data }: ApiData<VenueAccountResponse>): string =>
+    data ? ` · ${money.format(String(perpValue(data)))}` : '';
+  return (
+    <Toggle
+      label="Exchange"
+      options={accounts.map((a) => ({ value: a.venue.slug, label: `${a.venue.name}${worth(a.account)}` }))}
+      value={value}
+      onChange={onChange}
+      className={WIDE}
+    />
+  );
+}
+
+/**
+ * The perp section of a managed wallet's page: its account on the exchange picked (Agents 8-3), the
+ * choice kept for the next visit. Each account stays mounted once opened; only the one in view is
+ * read again and again.
+ */
+export function PerpAccounts({
+  tenantId,
+  wallet,
+  status,
+  accounts,
+  money,
+  live,
+  holdings,
+  onMoved,
+}: Readonly<{
+  tenantId: string;
+  wallet: ManagedWalletView;
+  status: AgentsStatusResponse;
+  accounts: readonly PerpAccount[];
+  money: Money;
+  /** The perp section shows. */
+  live: boolean;
+  /** What the wallet holds on chain (its portfolio): a deposit is checked against it. */
+  holdings: PortfolioResponse['assets'] | undefined;
+  /** A deposit or a withdrawal was recorded. */
+  onMoved: () => void;
+}>): JSX.Element {
+  const [chosen, setChosen] = useChoicePreference<AccountVenueSlug>('agents-perp-venue', VENUE_KEYS, 'hyperliquid');
+  const shown = (accounts.find((a) => a.venue.slug === chosen) ?? accounts[0])?.venue.slug ?? chosen;
+  const visited = useVisited(shown, VENUE_KEYS);
+  return (
+    <div className="space-y-5">
+      <VenuePicker accounts={accounts} value={shown} money={money} onChange={setChosen} />
+      {accounts.map(({ venue, account }) => {
+        const Section = venue.orders ? PerpSection : VenueAccountSection;
+        return (
+          <KeptSection key={venue.slug} shown={shown === venue.slug} visited={visited.has(venue.slug)}>
+            <Section
+              tenantId={tenantId}
+              venue={venue}
+              wallet={wallet}
+              status={status}
+              account={account}
+              live={live && shown === venue.slug}
+              holdings={holdings}
+              onMoved={onMoved}
+            />
+          </KeptSection>
+        );
+      })}
+    </div>
+  );
+}

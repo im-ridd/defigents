@@ -1,0 +1,139 @@
+import type { ManagedSecret, SigningKeys } from '../keys/index.ts';
+import type { KeyStore, VenueKeyState, VenueRef, WalletRef } from '../vault/key-store.ts';
+import type { KeyedQueue } from '../vault/serial.ts';
+import type { CancelAction, OrderAction } from './hyperliquid/actions.ts';
+import type { Packable } from './hyperliquid/msgpack.ts';
+import type { HyperliquidSignature } from './hyperliquid/signing.ts';
+import type { PacificaCancel, PacificaOrder } from './pacifica/actions.ts';
+import type { PlatformCaps } from './policy.ts';
+
+/** What the signer signs on venues (ADR 0042, 0050), whatever the venue. */
+
+export type VenueNetwork = 'mainnet' | 'testnet';
+
+export interface VenueRequest extends WalletRef {
+  venue: string;
+  network: VenueNetwork;
+}
+
+/** An order action as its venue writes it; each venue's signer checks it is one of its own. */
+export type VenueOrderAction = OrderAction | PacificaOrder;
+export type VenueCancelAction = CancelAction | PacificaCancel;
+
+export interface OrderTerms {
+  /** The mandate that covers the orders opening risk; null when every order only reduces. */
+  mandateId: string | null;
+  action: VenueOrderAction;
+  /** Milliseconds: the venue refuses the action after it (null: no expiry, or the venue's shortest). */
+  expiresAfter: number | null;
+}
+
+export interface CancelTerms {
+  action: VenueCancelAction;
+  expiresAfter: number | null;
+}
+
+export type OrderRequest = VenueRequest & OrderTerms;
+export type CancelRequest = VenueRequest & CancelTerms;
+
+export interface WithdrawRequest extends VenueRequest {
+  /** USDC, as a decimal string. */
+  amount: string;
+}
+
+/** USDC between the spot and the perp balances of the same account. */
+export interface ClassTransferRequest extends VenueRequest {
+  /** USDC, as a decimal string. */
+  amount: string;
+  toPerp: boolean;
+}
+
+export interface DepositRequest extends VenueRequest {
+  /** The unsigned transaction: `0x02…` hex on Arbitrum (Hyperliquid), a base64 message on Solana (Pacifica). */
+  transaction: string;
+}
+
+export interface AgentConfirmation extends VenueRequest {
+  /** The trading key the venue accepted. */
+  address: string;
+}
+
+/** A signed action, ready to be posted to the venue by who asked for it. */
+export interface SignedVenueAction {
+  action: Packable;
+  nonce: number;
+  /** `r`, `s`, `v` on Hyperliquid; base58 on Pacifica. */
+  signature: HyperliquidSignature | string;
+  expiresAfter: number | null;
+  /** The address that signed: the trading key, or the wallet itself. */
+  signer: string;
+}
+
+/** A new trading key and what makes the venue accept it: the actions are posted in this order. */
+export interface TradingApproval {
+  agentAddress: string;
+  /** The key signs no order until the venue took every action and `confirmAgent` said so. */
+  pending: boolean;
+  actions: SignedVenueAction[];
+}
+
+export interface SignedDeposit {
+  signed: string;
+  hash: string;
+  amount: string;
+}
+
+export interface TradingKey {
+  address: string;
+  /** The key's 32 private bytes: secp256k1 on Hyperliquid, an ed25519 seed on Pacifica. */
+  privateKey: Uint8Array;
+}
+
+/** A single key of a venue's kind: a trading key is never a phrase. */
+export type TradingSecret = Exclude<ManagedSecret, { kind: 'mnemonic' }>;
+
+export interface VenueSettings {
+  /** The only network this signer signs for: mainnet in production, testnet in development. */
+  network: VenueNetwork;
+  caps: PlatformCaps;
+  /** The addresses Pacifica's trading keys work from: this server's (empty: none is made). */
+  tradingKeyIps: readonly string[];
+}
+
+export interface VenueDeps {
+  store: KeyStore;
+  settings: VenueSettings;
+  now(): Date;
+  /** One queue per wallet shared with swaps, so the caps count every signature in turn. */
+  perWallet: KeyedQueue;
+  signingKeys(ref: WalletRef): Promise<SigningKeys>;
+  /** The active trading key, opened and kept in memory until the signer locks. */
+  tradingKey(ref: VenueRef): Promise<TradingKey>;
+  /** Seals and stores a new trading key: the one before it is never used again. */
+  storeTradingKey(ref: VenueRef, secret: TradingSecret, address: string, state: VenueKeyState): Promise<void>;
+}
+
+/** One venue's own signing; the wallet, the venue and the network are already checked. */
+export interface VenueScheme {
+  order(ref: VenueRef, terms: OrderTerms): Promise<SignedVenueAction>;
+  cancel(ref: VenueRef, terms: CancelTerms): Promise<SignedVenueAction>;
+  approveAgent(ref: VenueRef): Promise<TradingApproval>;
+  withdraw(ref: VenueRef, amount: string): Promise<SignedVenueAction>;
+  classTransfer(ref: VenueRef, amount: string, toPerp: boolean): Promise<SignedVenueAction>;
+  deposit(ref: VenueRef, transaction: string): Promise<SignedDeposit>;
+}
+
+export interface VenueSigner {
+  order(request: OrderRequest): Promise<SignedVenueAction>;
+  cancel(request: CancelRequest): Promise<SignedVenueAction>;
+  /** Makes a new trading key and signs what the venue needs to accept it, with the wallet's own key. */
+  approveAgent(request: VenueRequest): Promise<TradingApproval>;
+  /** The venue accepted a pending trading key: from now on it signs orders. */
+  confirmAgent(request: AgentConfirmation): Promise<void>;
+  /** The active trading key's address (null: none yet). An address is public: read while locked too. */
+  tradingAddress(request: VenueRequest): Promise<{ address: string | null }>;
+  withdraw(request: WithdrawRequest): Promise<SignedVenueAction>;
+  /** Moves USDC between spot and perp: the funds stay in the wallet's own account. */
+  classTransfer(request: ClassTransferRequest): Promise<SignedVenueAction>;
+  deposit(request: DepositRequest): Promise<SignedDeposit>;
+}

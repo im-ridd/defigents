@@ -1,4 +1,4 @@
-import { TransferRefusedError } from '@defigents/core';
+import { TransferRefusedError, type VenueSignature } from '@defigents/core';
 import { z } from 'zod';
 import {
   DestinationNotAllowedError,
@@ -78,8 +78,17 @@ export interface VenueRef extends WalletRef {
 export interface SignedVenueAction {
   action: Record<string, unknown>;
   nonce: number;
-  signature: { r: string; s: string; v: number };
+  /** `r`, `s`, `v` on Hyperliquid; base58 on Pacifica. */
+  signature: VenueSignature;
   expiresAfter: number | null;
+}
+
+/** A new trading key and what makes the venue accept it, to post in this order. */
+export interface VenueApproval {
+  agentAddress: string;
+  /** The key signs nothing until `confirmVenueAgent`: only once the venue took every action. */
+  pending: boolean;
+  actions: SignedVenueAction[];
 }
 
 export interface SignedVenueDeposit {
@@ -104,12 +113,14 @@ export interface Signer {
   /** The active trading key's address on the venue; null when there is none yet. */
   venueTradingAddress(ref: VenueRef): Promise<string | null>;
   /** Makes a new trading key and signs its approval with the wallet's own key. */
-  approveVenueAgent(ref: VenueRef): Promise<SignedVenueAction & { agentAddress: string }>;
+  approveVenueAgent(ref: VenueRef): Promise<VenueApproval>;
+  /** The venue accepted a pending trading key: from now on it signs orders. */
+  confirmVenueAgent(ref: VenueRef, address: string): Promise<void>;
   /** A withdrawal of `amount` USDC (a decimal) to the wallet itself. */
   signVenueWithdraw(ref: VenueRef, amount: string): Promise<SignedVenueAction>;
   /** `amount` USDC (a decimal) between the spot and the perp balances of the same account. */
   signVenueClassTransfer(ref: VenueRef, amount: string, toPerp: boolean): Promise<SignedVenueAction>;
-  /** A USDC transfer on Arbitrum to the venue's bridge, built by the worker. */
+  /** USDC to the venue's bridge (Hyperliquid) or program (Pacifica), built by the worker. */
   signVenueDeposit(ref: VenueRef, transaction: string): Promise<SignedVenueDeposit>;
 }
 
@@ -130,6 +141,7 @@ export const noSigner: Signer = {
   signTransfer: () => Promise.reject(notConfigured()),
   venueTradingAddress: () => Promise.reject(notConfigured()),
   approveVenueAgent: () => Promise.reject(notConfigured()),
+  confirmVenueAgent: () => Promise.reject(notConfigured()),
   signVenueWithdraw: () => Promise.reject(notConfigured()),
   signVenueClassTransfer: () => Promise.reject(notConfigured()),
   signVenueDeposit: () => Promise.reject(notConfigured()),
@@ -154,10 +166,14 @@ const hex64 = z.string().regex(/^0x[0-9a-f]{64}$/);
 const signedVenueAction = z.object({
   action: z.record(z.string(), z.unknown()),
   nonce: z.number().int().positive(),
-  signature: z.object({ r: hex64, s: hex64, v: z.number().int().min(27).max(28) }),
+  signature: z.union([
+    z.object({ r: hex64, s: hex64, v: z.number().int().min(27).max(28) }),
+    z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,88}$/),
+  ]),
   expiresAfter: z.number().int().positive().nullable(),
 });
-const evmAddress = z.string().regex(/^0x[0-9a-f]{40}$/);
+/** A trading key's address: EVM in lowercase, or Solana's base58. */
+const keyAddress = z.string().regex(/^(?:0x[0-9a-f]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/);
 
 /** Platform operations derive Argon2id keys (about a second each) and may re-seal every wallet key. */
 const PLATFORM_TIMEOUT_MS = 60_000;
@@ -328,13 +344,22 @@ export class HttpSigner implements Signer {
       '/venues/agent-address',
       ref,
       STATUS_TIMEOUT_MS,
-      z.object({ address: evmAddress.nullable() }),
+      z.object({ address: keyAddress.nullable() }),
     );
     return answer.address;
   }
 
-  approveVenueAgent(ref: VenueRef): Promise<SignedVenueAction & { agentAddress: string }> {
-    return this.#call('/venues/agent', ref, WALLET_TIMEOUT_MS, signedVenueAction.extend({ agentAddress: evmAddress }));
+  approveVenueAgent(ref: VenueRef): Promise<VenueApproval> {
+    return this.#call(
+      '/venues/agent',
+      ref,
+      WALLET_TIMEOUT_MS,
+      z.object({ agentAddress: keyAddress, pending: z.boolean(), actions: z.array(signedVenueAction).min(1).max(30) }),
+    );
+  }
+
+  async confirmVenueAgent(ref: VenueRef, address: string): Promise<void> {
+    await this.#call('/venues/agent-confirm', { ...ref, address }, WALLET_TIMEOUT_MS, okAnswer);
   }
 
   signVenueWithdraw(ref: VenueRef, amount: string): Promise<SignedVenueAction> {

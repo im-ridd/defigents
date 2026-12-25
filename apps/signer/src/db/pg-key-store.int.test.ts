@@ -105,6 +105,27 @@ describe('the signer key store on PostgreSQL', () => {
     expect((await store.signingContext(ref, 'eip155')).wallet).toBe('paused');
   });
 
+  it('keeps a trading key waiting until it is confirmed, and lists the earlier ones newest first', async () => {
+    const ref = await newWallet();
+    const venue = { ...ref, venue: 'venue:pacifica', network: 'mainnet' as const };
+    const key = (address: string) => ({ address, dek: 'd', secret: 's' });
+    const [first, second] = [`first-${ref.walletId}`, `second-${ref.walletId}`];
+    await store.replaceVenueKey(venue, key(first), 'pending');
+    expect(await store.readVenueKey(venue)).toBeUndefined();
+    expect(await store.confirmVenueKey(venue, second)).toBe(false);
+    expect(await store.confirmVenueKey(venue, first)).toBe(true);
+    expect(await store.confirmVenueKey(venue, first)).toBe(true);
+    expect(await store.readVenueKey(venue)).toEqual(key(first));
+    await store.replaceVenueKey(venue, key(second), 'pending');
+    expect(await store.readVenueKey(venue)).toBeUndefined();
+    expect(await store.confirmVenueKey(venue, first)).toBe(false);
+    expect(await store.venueKeyAddresses(venue, 5)).toEqual([second, first]);
+    expect(await store.venueKeyAddresses(venue, 1)).toEqual([second]);
+    expect(await store.venueKeyAddresses({ ...venue, venue: 'venue:hyperliquid' }, 5)).toEqual([]);
+    // Not sealed for real: a change of passphrase in the next tests could not open them.
+    await owner.query('DELETE FROM venue_keys WHERE managed_wallet_id = $1', [ref.walletId]);
+  });
+
   it('signs on a venue through the signer role: trading keys, mandates, usage and nonces', async () => {
     const ref = await newWallet();
     await owner.query(
@@ -124,7 +145,7 @@ describe('the signer key store on PostgreSQL', () => {
     );
     expect(keys.map((k) => k.state).sort((a, b) => a.localeCompare(b))).toEqual(['active', 'replaced']);
     expect(keys.find((k) => k.state === 'active')?.address).toBe(second.agentAddress);
-    expect(second.nonce).toBeGreaterThan(first.nonce);
+    expect(second.actions[0]?.nonce).toBeGreaterThan(first.actions[0]?.nonce ?? Number.NaN);
 
     const { rows: mandates } = await owner.query<{ id: string }>(
       `INSERT INTO trade_mandates (tenant_id, managed_wallet_id, venue, network, markets, sides,

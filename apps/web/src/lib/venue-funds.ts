@@ -2,6 +2,7 @@ import type { PortfolioResponse, VenueAccountResponse, VenueClassTransferBody } 
 import { feeCoin } from './agents-send.ts';
 import { formatUsd } from './format.ts';
 import { feeCoinHeld, fundsProblem, unitsOf } from './funds.ts';
+import type { PerpVenue } from './venues.ts';
 
 /** Which way USDC moves inside a venue's account (Agents 3-7c). */
 export type TransferDirection = VenueClassTransferBody['direction'];
@@ -56,9 +57,16 @@ export function depositProblem(
   });
 }
 
-/** Why a withdrawal asks for too much: only the free margin leaves the account. */
-export function withdrawProblem(units: bigint, account: Pick<VenueAccountResponse, 'withdrawable'>): string | null {
-  return units > unitsOf(account.withdrawable, USDC_DECIMALS)
-    ? `More than is free to withdraw: ${formatUsd(account.withdrawable)}`
+/** Why a withdrawal cannot be asked: only the free margin leaves the account, and the venue's fee comes off it. */
+export function withdrawProblem(
+  units: bigint,
+  account: Pick<VenueAccountResponse, 'withdrawable'>,
+  venue: Pick<PerpVenue, 'name' | 'withdrawalFee'>,
+): string | null {
+  if (units > unitsOf(account.withdrawable, USDC_DECIMALS)) {
+    return `More than is free to withdraw: ${formatUsd(account.withdrawable)}`;
+  }
+  return units <= unitsOf(venue.withdrawalFee, USDC_DECIMALS)
+    ? `${venue.name} keeps ${venue.withdrawalFee} USDC of a withdrawal: nothing would reach the wallet`
     : null;
 }

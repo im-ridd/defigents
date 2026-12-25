@@ -1,5 +1,4 @@
 import { notionalUnits, parseUnits } from './decimal.ts';
-import type { OrderLine } from './hyperliquid/actions.ts';
 
 /**
  * What the signer allows on venues (ADR 0042), as pure functions: the signer's own copy of the
@@ -8,10 +7,19 @@ import type { OrderLine } from './hyperliquid/actions.ts';
  * the wallet is paused.
  */
 
+/** One order as the policy reads it: the venue's market id, exact price and size (units of 10^-18). */
+export interface OrderLine {
+  market: string;
+  side: 'buy' | 'sell';
+  price: bigint;
+  size: bigint;
+  reduceOnly: boolean;
+}
+
 export interface MandateMarket {
   /** CAIP-19 of the market, for the app; the signer matches `venueRef`. */
   asset: string;
-  /** The venue's own id of the market, as its actions write it (Hyperliquid: the asset index). */
+  /** The venue's own id of the market, as its actions write it (Hyperliquid: the asset index; Pacifica: the symbol). */
   venueRef: string;
   maxBuyPrice: string | null;
   minSellPrice: string | null;

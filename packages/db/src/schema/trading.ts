@@ -122,10 +122,11 @@ export const venueKeys = pgTable(
     walletId: uuid('managed_wallet_id').notNull(),
     venue: text('venue').notNull(),
     network: text('network').notNull(),
-    /** Lowercase address of the key. */
+    /** Address of the key: lowercase hex, or base58 for the venues on Solana. */
     address: text('address').notNull(),
     dek: text('dek').notNull(),
     secret: text('secret').notNull(),
+    /** `pending`: made, but the venue has not accepted it yet; the signer does not trade with it. */
     state: text('state').notNull().default('active'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     replacedAt: timestamp('replaced_at', { withTimezone: true }),
@@ -140,8 +141,11 @@ export const venueKeys = pgTable(
     uniqueIndex('venue_keys_active_idx')
       .on(t.tenantId, t.walletId, t.venue, t.network)
       .where(sql`${t.state} = 'active'`),
+    uniqueIndex('venue_keys_pending_idx')
+      .on(t.tenantId, t.walletId, t.venue, t.network)
+      .where(sql`${t.state} = 'pending'`),
     check('venue_keys_network', sql`${t.network} IN ('mainnet', 'testnet')`),
-    check('venue_keys_state', sql`${t.state} IN ('active', 'replaced')`),
+    check('venue_keys_state', sql`${t.state} IN ('pending', 'active', 'replaced')`),
   ],
 );
 

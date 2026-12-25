@@ -6,6 +6,7 @@ import { ABANDON, LIGHT_KDF, PASSPHRASE, TENANT_A, WALLET_1 } from '../../test/f
 import { createMemoryStore, type MemoryStore } from '../../test/memory-store.ts';
 import type { LogFields } from '../log.ts';
 import { createVault } from '../vault/vault.ts';
+import { DEFAULT_CAPS } from '../venues/caps.ts';
 import { createSignerServer } from './server.ts';
 
 // Low-entropy stand-ins: the signer only checks it is the same string.
@@ -23,7 +24,12 @@ beforeEach(async () => {
   store.addWallet(REF);
   logs = [];
   server = createSignerServer({
-    vault: createVault({ store, kdf: LIGHT_KDF }),
+    vault: createVault({
+      store,
+      kdf: LIGHT_KDF,
+      // An address reserved for documentation (RFC 5737).
+      venues: { network: 'mainnet', caps: DEFAULT_CAPS, tradingKeyIps: ['203.0.113.7'] },
+    }),
     apiToken: TOKEN,
     engineToken: ENGINE,
     log: (event: string, fields?: LogFields) => logs.push(JSON.stringify({ event, ...fields })),
@@ -161,6 +167,7 @@ describe('signer HTTP API', () => {
     const walletOnly = [
       '/wallets/export',
       '/venues/agent',
+      '/venues/agent-confirm',
       '/sign/venue-withdraw',
       '/sign/venue-class-transfer',
       '/sign/transfer',
@@ -196,6 +203,32 @@ describe('signer HTTP API', () => {
     const extra = { ...order, action: { ...order.action, vaultAddress: '0x0' } };
     expect(errorCode((await call('/sign/venue-order', extra, ENGINE)).json)).toBe('INVALID_REQUEST');
     expect(logs.some((line) => line.includes('"code":"MANDATE_REFUSED"'))).toBe(true);
+  });
+
+  it('activates a Pacifica key only once the API confirms the venue took it', async () => {
+    await call('/platform/initialize', { passphrase: PASSPHRASE });
+    await call('/wallets/import', { ...REF, secret: ABANDON });
+    store.signing.states.set(`${TENANT_A}:${WALLET_1}`, 'ready');
+    const venue = { ...REF, venue: 'venue:pacifica', network: 'mainnet' };
+    const action = { type: 'cancel_order', data: { symbol: 'SOL', order_id: 7 } };
+    const cancel = { ...venue, action, expiresAfter: null };
+
+    const approval = await call('/venues/agent', venue);
+    expect(approval.status).toBe(200);
+    const { agentAddress } = approval.json as { agentAddress: string };
+    expect(approval.json).toMatchObject({ pending: true });
+    const early = await call('/sign/venue-cancel', cancel, ENGINE);
+    expect([early.status, errorCode(early.json)]).toEqual([409, 'NO_TRADING_KEY']);
+
+    expect((await call('/venues/agent-confirm', { ...venue, address: agentAddress })).json).toEqual({ ok: true });
+    const signed = await call('/sign/venue-cancel', cancel, ENGINE);
+    expect(signed.json).toMatchObject({ action });
+    const otherVenue = { ...cancel, action: { type: 'scheduleCancel' } };
+    expect(errorCode((await call('/sign/venue-cancel', otherVenue, ENGINE)).json)).toBe('ACTION_REFUSED');
+    const transfer = { ...venue, mandateId: null, expiresAfter: null, action: { type: 'transfer_funds', data: {} } };
+    expect(errorCode((await call('/sign/venue-order', transfer, ENGINE)).json)).toBe('INVALID_REQUEST');
+    // The server's address is nobody's business, the logs' included.
+    expect(logs.some((line) => line.includes('203.0.113.7'))).toBe(false);
   });
 
   it('lets the engine ask for swaps and approvals, and reads them before any mandate', async () => {

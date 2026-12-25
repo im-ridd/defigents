@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { cancelActionSchema, orderActionSchema } from '../venues/hyperliquid/actions.ts';
+import { pacificaCancelSchema, pacificaOrderSchema } from '../venues/pacifica/actions.ts';
 import type { Vault } from '../vault/vault.ts';
 
 /**
@@ -67,6 +68,9 @@ const venueRef = walletRef.extend({
   network: z.enum(['mainnet', 'testnet']),
 });
 const expiresAfter = z.number().int().positive().nullable();
+/** One of the venues' own actions; the venue's signer then checks it is that venue's. */
+const venueOrder = z.union([orderActionSchema, pacificaOrderSchema]);
+const venueCancel = z.union([cancelActionSchema, pacificaCancelSchema]);
 
 export const ROUTES: readonly Route[] = [
   route('GET', '/status', z.undefined(), async (vault) => ({ state: await vault.state() })),
@@ -119,18 +123,27 @@ export const ROUTES: readonly Route[] = [
     TRADING,
   ),
   route('POST', '/venues/agent', venueRef, (vault, body) => vault.venues.approveAgent(body)),
+  route(
+    'POST',
+    '/venues/agent-confirm',
+    venueRef.extend({ address: z.string().min(32).max(64) }),
+    async (vault, body) => {
+      await vault.venues.confirmAgent(body);
+      return ok;
+    },
+  ),
   route('POST', '/venues/agent-address', venueRef, (vault, body) => vault.venues.tradingAddress(body)),
   route(
     'POST',
     '/sign/venue-order',
-    venueRef.extend({ mandateId: uuid.nullable(), action: orderActionSchema, expiresAfter }),
+    venueRef.extend({ mandateId: uuid.nullable(), action: venueOrder, expiresAfter }),
     (vault, body) => vault.venues.order(body),
     TRADING,
   ),
   route(
     'POST',
     '/sign/venue-cancel',
-    venueRef.extend({ action: cancelActionSchema, expiresAfter }),
+    venueRef.extend({ action: venueCancel, expiresAfter }),
     (vault, body) => vault.venues.cancel(body),
     TRADING,
   ),
@@ -146,10 +159,11 @@ export const ROUTES: readonly Route[] = [
   route(
     'POST',
     '/sign/venue-deposit',
+    // Hex on Arbitrum, base64 on Solana: the venue's signer reads its own.
     venueRef.extend({
       transaction: z
         .string()
-        .regex(/^0x[0-9a-fA-F]+$/u)
+        .regex(/^[0-9a-zA-Z+/]+={0,2}$/u)
         .max(4096),
     }),
     (vault, body) => vault.venues.deposit(body),

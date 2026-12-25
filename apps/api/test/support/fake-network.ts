@@ -4,6 +4,7 @@ import type {
   BroadcastTransferResult,
   PrepareTransferData,
   PrepareTransferResult,
+  PrepareVenueDepositData,
   ReadVenueAccountData,
   ReadVenueAccountResult,
   ReadVenueCandlesData,
@@ -50,6 +51,17 @@ export class FakeTransferNetwork implements TransferNetwork {
     return Promise.resolve({ status: 'ready', amount, fee: '21', maxFee: '42', transaction });
   }
 
+  readonly deposits: PrepareVenueDepositData[] = [];
+
+  /** A deposit through a venue's program: the "transaction" names the venue it pays. */
+  prepareDeposit(data: PrepareVenueDepositData): Promise<PrepareTransferResult> {
+    this.deposits.push(data);
+    if (this.prepareAnswer === 'down') return Promise.reject(new TransfersUnavailableError());
+    if (this.prepareAnswer) return Promise.resolve(this.prepareAnswer);
+    const transaction = JSON.stringify({ to: data.venue, token: null, amount: data.amount });
+    return Promise.resolve({ status: 'ready', amount: data.amount, fee: '21', maxFee: '42', transaction });
+  }
+
   broadcast(data: BroadcastTransferData): Promise<BroadcastTransferResult | undefined> {
     this.broadcasts.push(data);
     if (this.broadcastAnswer === 'unknown') return Promise.resolve(undefined);
@@ -63,14 +75,17 @@ export class FakeTransferNetwork implements TransferNetwork {
 }
 
 /**
- * Hyperliquid as the API reaches it through the worker, in memory: an account per address, and the
- * signed actions posted. An approved trading key shows up among the account's API wallets.
+ * The venues as the API reaches them through the worker, in memory: an account per address, and the
+ * signed actions posted. An approved trading key shows up among the account's API wallets, but on
+ * Pacifica, which tells them only to the account itself.
  */
 export class FakeVenueGateway implements VenueGateway {
   readonly submitted: SubmitVenueActionData[] = [];
   readonly reads: ReadVenueAccountData[] = [];
   /** Overrides the answer to `submit` (`unknown`: no answer in time). */
   submitAnswer: SubmitVenueActionResult | 'unknown' | undefined;
+  /** The type of action the venue refuses; the others go through. */
+  refusedType: string | undefined;
   /** The account read is down. */
   down = false;
   readonly #agents = new Map<string, { address: string; validUntil: number | null }>();
@@ -151,8 +166,12 @@ export class FakeVenueGateway implements VenueGateway {
       marginUsed: '50.5',
       spotQuote: this.spotQuote,
       positions: this.positions,
-      tradingKeys: agent ? [{ name: 'defigents', ...agent }] : [],
+      tradingKeys: data.venue === 'venue:pacifica' ? null : this.#listed(agent),
     });
+  }
+
+  #listed(agent: { address: string; validUntil: number | null } | undefined) {
+    return agent ? [{ name: 'defigents', ...agent }] : [];
   }
 
   /** The approval of a trading key lands on the account it was signed for. */
@@ -163,6 +182,9 @@ export class FakeVenueGateway implements VenueGateway {
   submit(data: SubmitVenueActionData): Promise<SubmitVenueActionResult | undefined> {
     this.submitted.push(data);
     if (this.submitAnswer === 'unknown') return Promise.resolve(undefined);
+    if (this.refusedType !== undefined && data.action.type === this.refusedType) {
+      return Promise.resolve({ status: 'refused', message: 'the venue refused this step' });
+    }
     return Promise.resolve(this.submitAnswer ?? { status: 'accepted' });
   }
 }

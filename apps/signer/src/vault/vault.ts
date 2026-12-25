@@ -6,7 +6,7 @@ import {
   NotInitializedError,
   SignerLockedError,
 } from '../errors.ts';
-import { evmAddressFromPrivateKey } from '../keys/derivation.ts';
+import { evmAddressFromPrivateKey, solanaAddressFromSeed } from '../keys/derivation.ts';
 import {
   addressesOf,
   confirmationMatches,
@@ -40,9 +40,10 @@ import {
 import { signTransfer, type SignedTransfer, type TransferRequest } from '../signing/transfer.ts';
 import { createSwapSigner, type SwapSigner } from '../swaps/swap-signer.ts';
 import { DEFAULT_CAPS } from '../venues/caps.ts';
-import { createVenueSigner, type TradingKey, type VenueSettings, type VenueSigner } from '../venues/venue-signer.ts';
+import type { TradingKey, TradingSecret, VenueSettings, VenueSigner } from '../venues/types.ts';
+import { createVenueSigner } from '../venues/venue-signer.ts';
 import { createAttemptLimiter, type AttemptLimiter } from './attempts.ts';
-import type { KeyStore, PlatformRecord, SealedPlace, VenueRef, WalletRef } from './key-store.ts';
+import type { KeyStore, PlatformRecord, SealedPlace, VenueKeyState, VenueRef, WalletRef } from './key-store.ts';
 import { createKeyedQueue, createSerialQueue } from './serial.ts';
 
 export type SignerState = 'uninitialized' | 'locked' | 'unlocked';
@@ -90,7 +91,7 @@ export interface VaultOptions {
   /** Argon2id parameters for new platform keys (tests use lighter ones). */
   kdf?: KdfParams;
   limiter?: AttemptLimiter;
-  /** Venues: the network signed for and the platform's caps (default: mainnet, default caps). */
+  /** Venues: the network signed for, the platform's caps and where trading keys may work from. */
   venues?: VenueSettings;
   /** The clock of venue signatures (tests move it). */
   now?: () => Date;
@@ -106,6 +107,21 @@ const placeOf = (place: SealedPlace): string =>
 
 const venueKeyId = (ref: VenueRef): string => `${ref.tenantId}:${ref.walletId}:${ref.venue}:${ref.network}`;
 
+/** A trading key's address and private bytes, as its venue writes them; undefined for a phrase. */
+function tradingKeyOf(secret: ManagedSecret): TradingKey | undefined {
+  switch (secret.kind) {
+    case 'evm-key':
+      return {
+        address: evmAddressFromPrivateKey(secret.privateKey).toLowerCase(),
+        privateKey: Uint8Array.from(secret.privateKey),
+      };
+    case 'solana-key':
+      return { address: solanaAddressFromSeed(secret.seed), privateKey: Uint8Array.from(secret.seed) };
+    case 'mnemonic':
+      return undefined;
+  }
+}
+
 /**
  * The signer's key holder (ADR 0039, 0041). In memory while unlocked: the platform key (KEK) and the
  * signing keys of the wallets that signed since (section "Speed" of ADR 0039), all wiped on lock.
@@ -118,7 +134,7 @@ export function createVault(options: VaultOptions): Vault {
   const serial = createSerialQueue();
   let kek: Uint8Array | undefined;
   const ready = new Map<string, SigningKeys>();
-  const venueSettings = options.venues ?? { network: 'mainnet', caps: DEFAULT_CAPS };
+  const venueSettings = options.venues ?? { network: 'mainnet', caps: DEFAULT_CAPS, tradingKeyIps: [] };
   const now = options.now ?? (() => new Date());
   /** One queue per wallet for everything that counts against the caps: orders and swaps in turn. */
   const perWallet = createKeyedQueue();
@@ -215,13 +231,17 @@ export function createVault(options: VaultOptions): Vault {
     let secret: ManagedSecret | undefined;
     try {
       secret = decodeSecret(bytes);
-      if (secret.kind !== 'evm-key') throw new NoTradingKeyError('the stored trading key is not readable');
-      if (evmAddressFromPrivateKey(secret.privateKey).toLowerCase() !== stored.address) {
+      const opened = tradingKeyOf(secret);
+      if (!opened) throw new NoTradingKeyError('the stored trading key is not readable');
+      if (opened.address !== stored.address) {
+        wipe(opened.privateKey);
         throw new NoTradingKeyError('the stored trading key does not match its address');
       }
       // Locked meanwhile: nothing may stay in memory.
-      if (!kek) throw new SignerLockedError('the signer is locked');
-      const opened = { address: stored.address, privateKey: Uint8Array.from(secret.privateKey) };
+      if (!kek) {
+        wipe(opened.privateKey);
+        throw new SignerLockedError('the signer is locked');
+      }
       trading.set(id, opened);
       return opened;
     } finally {
@@ -230,12 +250,17 @@ export function createVault(options: VaultOptions): Vault {
     }
   };
 
-  /** Seals a new trading key and makes it the active one; the old one is forgotten here too. */
-  const storeTradingKey = async (ref: VenueRef, privateKey: Uint8Array, address: string): Promise<void> => {
+  /** Seals a new trading key, active or waiting for the venue; the old one is forgotten here too. */
+  const storeTradingKey = async (
+    ref: VenueRef,
+    secret: TradingSecret,
+    address: string,
+    state: VenueKeyState,
+  ): Promise<void> => {
     const place = venueKeyPlace(ref.tenantId, ref.walletId, ref.venue, ref.network, address);
-    const plaintext = encodeSecret({ kind: 'evm-key', privateKey });
+    const plaintext = encodeSecret(secret);
     try {
-      await store.replaceVenueKey(ref, { address, ...sealWalletSecret(requireKek(), place, plaintext) });
+      await store.replaceVenueKey(ref, { address, ...sealWalletSecret(requireKek(), place, plaintext) }, state);
     } finally {
       wipe(plaintext);
     }

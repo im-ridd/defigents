@@ -1,6 +1,7 @@
 import {
   VenueRefusedError,
   type AssetId,
+  type VenueAccountOverview,
   type VenueAccounts,
   type VenueAdapter,
   type VenueCandles,
@@ -42,6 +43,10 @@ export async function submitVenueAction(
   }
 }
 
+function keysResult(keys: VenueAccountOverview['tradingKeys']): ReadVenueAccountResult['tradingKeys'] {
+  return keys?.map((k) => ({ name: k.name, address: k.address, validUntil: k.validUntil?.getTime() ?? null })) ?? null;
+}
+
 export async function readVenueAccount(
   accounts: readonly VenueAccounts[],
   data: unknown,
@@ -63,11 +68,7 @@ export async function readVenueAccount(
       leverage: p.leverage === null ? null : String(p.leverage),
       liquidationPrice: p.liquidationPrice,
     })),
-    tradingKeys: overview.tradingKeys.map((k) => ({
-      name: k.name,
-      address: k.address,
-      validUntil: k.validUntil?.getTime() ?? null,
-    })),
+    tradingKeys: keysResult(overview.tradingKeys),
   };
 }
 

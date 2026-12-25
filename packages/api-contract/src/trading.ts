@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { venueNetwork, venueWalletParams } from './agents.ts';
+import { tradingWalletParams, venueNetwork } from './agents.ts';
 import { isoDate, uuid } from './common.ts';
 import { decimalString } from './portfolio.ts';
 
@@ -130,7 +130,7 @@ export type ClosePositionBody = z.infer<typeof closePositionBody>;
 export const protectPositionBody = z.object({ market, ...exitFields });
 export type ProtectPositionBody = z.infer<typeof protectPositionBody>;
 
-export const tradeOrderParams = venueWalletParams.extend({ orderId: uuid });
+export const tradeOrderParams = tradingWalletParams.extend({ orderId: uuid });
 
 export const tradeOrderStatus = z.enum([
   'pending',

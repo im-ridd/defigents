@@ -475,7 +475,8 @@ export {
   type HistoryFunding,
   type OpenTrip,
 } from './trading/closed-positions.ts';
-export { HYPERLIQUID_DEPOSITS, type VenueDepositRoute } from './trading/hyperliquid.ts';
+export { HYPERLIQUID_DEPOSITS } from './trading/hyperliquid.ts';
+export { PACIFICA_DEPOSITS } from './trading/pacifica.ts';
 export {
   HYPERLIQUID_VENUE,
   PACIFICA_VENUE,
@@ -635,6 +636,8 @@ export {
   type VenueAccountState,
   type VenueAdapter,
   type VenueCancelRequest,
+  type VenueDepositCalls,
+  type VenueDepositRoute,
   type FillKind,
   type FundingPayment,
   type VenueFillRecord,
@@ -645,6 +648,7 @@ export {
   type VenuePositionView,
   type VenuePurpose,
   type VenueRefusal,
+  type VenueSignature,
   type VenueTradingKey,
 } from './trading/venue.ts';
 export {

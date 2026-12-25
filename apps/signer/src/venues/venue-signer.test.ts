@@ -21,7 +21,7 @@ import type { Packable } from './hyperliquid/msgpack.ts';
 import { HYPERLIQUID, HYPERLIQUID_NETWORKS } from './hyperliquid/network.ts';
 import { l1Digest, userSignedDigest, type HyperliquidSignature } from './hyperliquid/signing.ts';
 import type { MandateRecord } from './policy.ts';
-import type { OrderRequest, SignedVenueAction } from './venue-signer.ts';
+import type { OrderRequest, SignedVenueAction } from './types.ts';
 
 const REF = { tenantId: TENANT_A, walletId: WALLET_1 };
 const VENUE = { ...REF, venue: HYPERLIQUID, network: 'testnet' as const };
@@ -96,8 +96,9 @@ function recover(digest: Uint8Array, signature: HyperliquidSignature): string {
   return `0x${toHex(keccak_256(point.toRawBytes(false).subarray(1)).subarray(12))}`;
 }
 
+const signatureOf = (signed: SignedVenueAction): HyperliquidSignature => signed.signature as HyperliquidSignature;
 const l1Signer = (signed: SignedVenueAction): string =>
-  recover(l1Digest(signed.action, signed.nonce, signed.expiresAfter, 'testnet'), signed.signature);
+  recover(l1Digest(signed.action, signed.nonce, signed.expiresAfter, 'testnet'), signatureOf(signed));
 
 async function approve(): Promise<string> {
   const { agentAddress } = await vault.venues.approveAgent(VENUE);
@@ -117,6 +118,7 @@ beforeEach(async () => {
     venues: {
       network: 'testnet',
       caps: { maxOrderNotional: units('400'), maxDailyNotional: units('1000'), maxOpeningPerMinute: 3 },
+      tradingKeyIps: [],
     },
     now: () => now,
   });
@@ -127,28 +129,30 @@ beforeEach(async () => {
 describe('trading keys', () => {
   it('makes a trading key in the signer and has the wallet sign its approval', async () => {
     await expect(order([{}])).rejects.toBeInstanceOf(NoTradingKeyError);
-    const approval = await vault.venues.approveAgent(VENUE);
+    const { agentAddress, pending, actions } = await vault.venues.approveAgent(VENUE);
     const testnet = HYPERLIQUID_NETWORKS.testnet;
+    const approval = actions[0]!;
+    expect([pending, actions.length]).toEqual([false, 1]);
     expect(approval.action).toEqual({
       type: 'approveAgent',
       signatureChainId: '0x66eee',
       hyperliquidChain: 'Testnet',
-      agentAddress: approval.agentAddress,
+      agentAddress,
       agentName: 'defigents',
       nonce: approval.nonce,
     });
     const digest = userSignedDigest('approveAgent', testnet.signatureChainId, {
       hyperliquidChain: 'Testnet',
-      agentAddress: approval.agentAddress,
+      agentAddress,
       agentName: 'defigents',
       nonce: BigInt(approval.nonce),
     });
-    expect(recover(digest, approval.signature)).toBe(OWN);
+    expect(recover(digest, signatureOf(approval))).toBe(OWN);
     expect(approval.signer).toBe(OWN);
     expect(store.venueKeys).toHaveLength(1);
 
     const signed = await order([{}]);
-    expect(l1Signer(signed)).toBe(approval.agentAddress);
+    expect(l1Signer(signed)).toBe(agentAddress);
   });
 
   it('replaces the key on renewal and never uses the old address again', async () => {
@@ -303,7 +307,8 @@ describe('orders', () => {
 
   it('signs only for the network and venue it is configured for, with a short expiry', async () => {
     await expect(order([{}], { network: 'mainnet' })).rejects.toBeInstanceOf(ActionRefusedError);
-    await expect(order([{}], { venue: 'venue:pacifica' })).rejects.toBeInstanceOf(ActionRefusedError);
+    await expect(order([{}], { venue: 'venue:lighter' })).rejects.toBeInstanceOf(ActionRefusedError);
+    await expect(order([{}], { venue: 'venue:pacifica' })).rejects.toThrow(/not an order action of Pacifica/u);
     await expect(order([{}], { expiresAfter: now.getTime() })).rejects.toBeInstanceOf(ActionRefusedError);
     await expect(order([{}], { expiresAfter: now.getTime() + 86_400_001 })).rejects.toBeInstanceOf(ActionRefusedError);
   });
@@ -374,7 +379,7 @@ describe('withdrawals and deposits', () => {
       time: BigInt(signed.nonce),
     };
     const digest = userSignedDigest('withdraw3', HYPERLIQUID_NETWORKS.testnet.signatureChainId, fields);
-    expect(recover(digest, signed.signature)).toBe(OWN);
+    expect(recover(digest, signatureOf(signed))).toBe(OWN);
     await expect(vault.venues.withdraw({ ...VENUE, amount: '0' })).rejects.toBeInstanceOf(ActionRefusedError);
     await expect(vault.venues.withdraw({ ...VENUE, amount: '1e3' })).rejects.toBeInstanceOf(ActionRefusedError);
   });
@@ -397,7 +402,7 @@ describe('withdrawals and deposits', () => {
       toPerp: true,
       nonce: BigInt(signed.nonce),
     });
-    expect(recover(digest, signed.signature)).toBe(OWN);
+    expect(recover(digest, signatureOf(signed))).toBe(OWN);
     const back = await vault.venues.classTransfer({ ...VENUE, amount: '3', toPerp: false });
     expect(back.action).toMatchObject({ amount: '3', toPerp: false });
     expect(back.nonce).toBeGreaterThan(signed.nonce);

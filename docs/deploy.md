@@ -59,6 +59,10 @@ Apri il link entro 30 minuti, dal PC o dal telefono, e crea la passkey. Le passk
 I dati restano nei volumi Docker; `/opt/defigents/.env` non si tocca (deve contenere `WEB_ORIGIN=https://<dominio>`: senza, il deploy si ferma prima di toccare i servizi), salvo i segreti aggiunti dopo il primo
 deploy, che `deploy/lib.sh` genera da solo se mancano (`SIGNER_DB_PASSWORD`, `SIGNER_API_TOKEN`), senza stamparli.
 
+**Indirizzo del server per Pacifica (ADR 0050).** Il deploy scrive una volta `SIGNER_TRADING_KEY_IPS` con l'indirizzo IPv4 pubblico da
+cui escono i contenitori, senza stamparlo. Le chiavi per gli ordini su Pacifica valgono solo da lì. Se il server cambia indirizzo:
+correggere la riga, rifare il deploy, sbloccare il signer, e premere di nuovo *Enable* sulla pagina di ogni wallet che usa Pacifica.
+
 **Avvisi su Telegram (ADR 0043).** Facoltativi. L'operatore crea il bot con @BotFather (`/newbot`) e aggiunge a
 `/opt/defigents/.env` `TELEGRAM_BOT_TOKEN` (lo legge solo il worker) e `TELEGRAM_BOT_USERNAME` (il nome del bot
 senza @, per l'API); poi `c up -d api worker` (la funzione `c` è nella sezione sotto) o il deploy successivo. Ognuno collega la propria

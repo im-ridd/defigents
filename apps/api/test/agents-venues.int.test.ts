@@ -85,6 +85,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   venue.submitAnswer = undefined;
+  venue.refusedType = undefined;
   venue.down = false;
   signer.reachable = true;
 });
@@ -123,6 +124,7 @@ describe('the Hyperliquid account of a managed wallet (Agents 3-5)', () => {
     expect(venue.submitted.at(-1)).toMatchObject({
       venue: 'venue:hyperliquid',
       network: 'mainnet',
+      account: account(),
       action: { type: 'approveAgent', agentAddress: key },
     });
     // Until the venue lists the key, trading is not on.
@@ -209,6 +211,100 @@ describe('the Hyperliquid account of a managed wallet (Agents 3-5)', () => {
     expect(signer.venueActions.at(-1)).toMatchObject({ kind: 'deposit', detail: BRIDGE });
     expect(network.tracked).toContain(deposit.id);
     expect(await auditActions()).toContain('agents.venue.deposit.sent');
+  });
+});
+
+describe('the Pacifica account of a managed wallet (Agents 8-3)', () => {
+  const PROGRAM = 'PCFA5iYgmqK6MqPhWNKg7Yv7auX7VZ4Cx7T1eJyrAMH';
+  const SOLANA = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
+  const SOLANA_USDC = `${SOLANA}/token:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`;
+  const pacifica = (): string => `${agents()}/wallets/${wallet.id}/venues/pacifica`;
+  const read = async (): Promise<VenueAccountResponse> => {
+    const response = await alice.client.get(pacifica());
+    expectStatus(response, 200);
+    return response.body as VenueAccountResponse;
+  };
+  const newestKey = (): string => signer.tradingKeys.get(`${tenant}/${wallet.id}/venue:pacifica`)?.at(-1) ?? '';
+
+  it('is at the Solana address of the wallet, with where deposits go', async () => {
+    expect(await read()).toMatchObject({
+      venue: 'venue:pacifica',
+      network: 'mainnet',
+      account: wallet.solanaAddress,
+      trading: 'not-enabled',
+      deposit: { chain: SOLANA, asset: SOLANA_USDC, bridge: PROGRAM, minimum: '10000000', decimals: 6 },
+    });
+  });
+
+  it('enables trading only once the venue took every step, the address limit included', async () => {
+    const before = venue.submitted.length;
+    venue.refusedType = 'list_agent_ip_whitelist';
+    const refused = await alice.client.post(`${pacifica()}/trading`, {});
+    expect(errorCode(refused)).toBe('VENUE_REFUSED');
+    expect(venue.submitted.slice(before).map((s) => s.action.type)).toEqual([
+      'bind_agent_wallet',
+      'list_agent_ip_whitelist',
+    ]);
+    expect(signer.pendingKeys.has(newestKey())).toBe(true);
+    expect((await read()).trading).toBe('not-enabled');
+
+    venue.refusedType = undefined;
+    expectStatus(await alice.client.post(`${pacifica()}/trading`, {}), 200);
+    expect(venue.submitted.at(-1)).toMatchObject({ venue: 'venue:pacifica', account: wallet.solanaAddress });
+    expect(signer.pendingKeys.has(newestKey())).toBe(false);
+    expect(await read()).toMatchObject({ trading: 'enabled', tradingKeyExpiresAt: null });
+  });
+
+  it('stops at a step without an answer, and leaves the key waiting', async () => {
+    const before = venue.submitted.length;
+    venue.submitAnswer = 'unknown';
+    expect(errorCode(await alice.client.post(`${pacifica()}/trading`, {}))).toBe('VENUE_UNAVAILABLE');
+    expect(venue.submitted.length - before).toBe(1);
+    expect((await read()).trading).toBe('not-enabled');
+  });
+
+  it("deposits through the venue's program on Solana, from 10 USDC", async () => {
+    const small = await alice.client.post(`${pacifica()}/deposits`, { amount: '9999999' });
+    expect(errorCode(small)).toBe('TRANSFER_REFUSED');
+    const plain = network.prepared.length;
+    const response = await alice.client.post(`${pacifica()}/deposits`, { amount: '15000000' });
+    expectStatus(response, 201);
+    expect(response.body).toMatchObject({
+      kind: 'venue-deposit',
+      chain: SOLANA,
+      asset: SOLANA_USDC,
+      amount: '15000000',
+      destination: PROGRAM,
+      status: 'sent',
+    });
+    expect(network.deposits.at(-1)).toEqual({
+      venue: 'venue:pacifica',
+      network: 'mainnet',
+      account: wallet.solanaAddress,
+      amount: '15000000',
+    });
+    expect(network.prepared).toHaveLength(plain);
+    expect(signer.venueActions.at(-1)).toMatchObject({ kind: 'deposit', ref: { venue: 'venue:pacifica' } });
+  });
+
+  it('withdraws to the wallet itself on Solana', async () => {
+    const response = await alice.client.post(`${pacifica()}/withdrawals`, { amount: '5000000' });
+    expectStatus(response, 201);
+    expect(response.body).toMatchObject({
+      kind: 'venue-withdraw',
+      chain: SOLANA,
+      asset: SOLANA_USDC,
+      destination: wallet.solanaAddress,
+      status: 'confirmed',
+    });
+  });
+
+  it('takes no orders yet, nor moves between spot and perp', async () => {
+    expect(errorCode(await alice.client.get(`${pacifica()}/markets`))).toBe('INVALID_INPUT');
+    expect(errorCode(await alice.client.get(`${pacifica()}/orders`))).toBe('INVALID_INPUT');
+    expect(errorCode(await alice.client.post(`${pacifica()}/orders`, {}))).toBe('INVALID_INPUT');
+    const move = { amount: '1000000', direction: 'to-perp' };
+    expect(errorCode(await alice.client.post(`${pacifica()}/class-transfers`, move))).toBe('INVALID_INPUT');
   });
 });
 

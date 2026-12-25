@@ -62,13 +62,21 @@ export type ManagedWalletsResponse = z.infer<typeof managedWalletsResponse>;
 
 export const managedWalletParams = tenantParams.extend({ walletId: uuid });
 
-/** The perp venues a managed wallet trades on, as the paths name them (ADR 0049). */
-export const tradingVenue = z.enum(['hyperliquid']);
+/** The perp venues a managed wallet has an account on, as the paths name them (ADR 0049, 0050). */
+export const accountVenue = z.enum(['hyperliquid', 'pacifica']);
+export type AccountVenueSlug = z.infer<typeof accountVenue>;
+
+/** The ones it sends orders to: Pacifica's come with Agents 8-4. */
+export const tradingVenue = accountVenue.extract(['hyperliquid']);
 export type TradingVenueSlug = z.infer<typeof tradingVenue>;
 
 /** A managed wallet's account on a venue. */
-export const venueWalletParams = managedWalletParams.extend({ venue: tradingVenue });
+export const venueWalletParams = managedWalletParams.extend({ venue: accountVenue });
 export type VenueWalletParams = z.infer<typeof venueWalletParams>;
+
+/** The same where only the venues with orders answer. */
+export const tradingWalletParams = managedWalletParams.extend({ venue: tradingVenue });
+export type TradingWalletParams = z.infer<typeof tradingWalletParams>;
 
 export const createManagedWalletBody = z.object({ name: walletName, goal: walletGoal });
 export type CreateManagedWalletBody = z.infer<typeof createManagedWalletBody>;
@@ -197,7 +205,7 @@ export type TransferQuoteResponse = z.infer<typeof transferQuoteResponse>;
 export const agentOperationStatus = z.enum(['preparing', 'sent', 'confirmed', 'failed', 'dropped']);
 export type AgentOperationStatus = z.infer<typeof agentOperationStatus>;
 
-/** `venue-deposit` is a transfer to the venue's bridge; `venue-withdraw` comes back from the venue. */
+/** `venue-deposit` moves USDC to the venue's bridge or program; `venue-withdraw` comes back from the venue. */
 export const agentOperationKind = z.enum(['transfer', 'venue-deposit', 'venue-withdraw']);
 export type AgentOperationKind = z.infer<typeof agentOperationKind>;
 
@@ -243,8 +251,8 @@ export const venuePositionView = z.object({
 export type VenuePositionView = z.infer<typeof venuePositionView>;
 
 /**
- * Trading by the signer's key: `enabled` when the venue lists it as an API wallet of the account,
- * `unknown` when the signer cannot be asked.
+ * Trading by the signer's key: `enabled` when the venue lists it as an API wallet of the account (or,
+ * where the venue keeps that list private, when it accepted it); `unknown` when the signer cannot be asked.
  */
 export const venueTradingState = z.enum(['enabled', 'not-enabled', 'unknown']);
 export type VenueTradingState = z.infer<typeof venueTradingState>;
@@ -253,18 +261,18 @@ export type VenueTradingState = z.infer<typeof venueTradingState>;
 export const venueAccountResponse = z.object({
   venue: z.string(),
   network: venueNetwork,
-  /** The wallet's address that is its account on the venue (EVM on Hyperliquid). */
+  /** The wallet's address that is its account on the venue (EVM on Hyperliquid, Solana on Pacifica). */
   account: z.string(),
   equity: decimalString,
   withdrawable: decimalString,
   marginUsed: decimalString,
-  /** USDC on the venue's spot side. */
+  /** USDC on the venue's spot side; zero where the account is one balance (Pacifica). */
   spotUsdc: decimalString,
   positions: z.array(venuePositionView),
   trading: venueTradingState,
   /** When the venue stops honouring the trading key; null without an expiry or when not enabled. */
   tradingKeyExpiresAt: isoDate.nullable(),
-  /** How to deposit: USDC on Arbitrum to the venue's bridge. Null on the testnet (use its faucet). */
+  /** How to deposit: USDC on `chain` to the venue's bridge or program. Null on the testnet (use its faucet). */
   deposit: z
     .object({
       chain: z.string(),

@@ -1,6 +1,7 @@
 import {
   decimal,
   HYPERLIQUID,
+  PACIFICA,
   perpAssetId,
   VenueRefusedError,
   type SignedAccountAction,
@@ -15,6 +16,7 @@ import { readVenueAccount, readVenueCandles, readVenueMarkets, submitVenueAction
 
 const ACCOUNT = '0x00000000000000000000000000000000000000aa';
 const signed = {
+  account: ACCOUNT,
   action: { type: 'withdraw3', amount: '10' },
   nonce: 1_797_336_000_000,
   signature: { r: `0x${'1'.repeat(64)}`, s: `0x${'2'.repeat(64)}`, v: 27 },
@@ -100,6 +102,28 @@ describe('venue account jobs', () => {
     });
     expect(answer.tradingKeys).toEqual([
       { name: 'defigents', address: `0x${'b'.repeat(40)}`, validUntil: 1_800_000_000_000 },
+    ]);
+  });
+
+  it('serves a venue on Solana: its addresses, its signatures, and trading keys it does not tell', async () => {
+    const sent: SignedAccountAction[] = [];
+    const hyperliquid = venue('mainnet', () => Promise.reject(new Error('wrong venue')));
+    const pacifica: VenueAccounts = {
+      ...venue('mainnet', (action) => {
+        sent.push(action);
+        return Promise.resolve();
+      }),
+      venue: PACIFICA,
+      overview: async (address) => ({ ...(await hyperliquid.overview(address)), tradingKeys: null }),
+    };
+    const at = { venue: PACIFICA, network: 'mainnet', account: 'SysvarC1ock11111111111111111111111111111111' };
+    const answer = await readVenueAccount([hyperliquid, pacifica], at);
+    expect(answer.tradingKeys).toBeNull();
+    const action = { action: { type: 'withdraw', data: { amount: '5' } }, signature: '2'.repeat(87) };
+    const post = { ...at, ...action, nonce: 1_798_200_000_000, expiresAfter: 1_798_200_030_000 };
+    expect(await submitVenueAction([hyperliquid, pacifica], post)).toEqual({ status: 'accepted' });
+    expect(sent).toEqual([
+      { account: at.account, ...action, nonce: 1_798_200_000_000, expiresAfter: 1_798_200_030_000 },
     ]);
   });
 });

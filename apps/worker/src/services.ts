@@ -67,6 +67,7 @@ import type {
   VenueAccounts,
   VenueAdapter,
   VenueCandles,
+  VenueDepositCalls,
   VaultListProvider,
 } from '@defigents/core';
 import { CEX_NAMESPACE, cexChainId, evmChainId, exchangeOfAddress } from '@defigents/core';
@@ -174,6 +175,14 @@ import {
   HyperliquidVenueAccounts,
   WeightBudget,
 } from '@defigents/hyperliquid';
+import {
+  PACIFICA_READ_STATUSES,
+  PACIFICA_REFUSAL_STATUSES,
+  PacificaApi,
+  PacificaDeposits,
+  PacificaExchange,
+  PacificaVenueAccounts,
+} from '@defigents/pacifica';
 import {
   ArchPerps,
   AsterFunding,
@@ -414,6 +423,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly swapRoutes: readonly SwapRouteProvider[];
   /** Accounts of managed wallets on venues (Agents 3-5), one per venue and network. */
   readonly venueAccounts: readonly VenueAccounts[];
+  /** Venues whose deposits are a call to their own program (Agents 8-3). */
+  readonly venueDeposits: readonly VenueDepositCalls[];
   /** Venues' markets for manual orders (Agents 3-6b); orders themselves go through the engine. */
   readonly venues: readonly VenueAdapter[];
   /** Venues' candles for the trade ticket's chart (Agents 3-10c). */
@@ -552,6 +563,10 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'defillama-project-facts': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     // Pacifica: 100 credits a minute per IP, about ten a call (measured 2026-12-10).
     pacifica: { ...DEFAULT_GATE_POLICY, minIntervalMs: 7000 },
+    // The managed wallets' accounts there (Agents 8-3): about a credit a reading, so they need not wait
+    // for the jobs above. A signed action is posted once: without an answer it may have been taken.
+    'pacifica-accounts': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    'pacifica-exchange': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300, maxAttempts: 1 },
     // Imperial's site asks its leaderboard every minute: one call every 2 s is far below that.
     imperial: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2000 },
     // One call per pool, about a hundred an hour.
@@ -924,6 +939,24 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<
     perps: new HyperliquidPerps({ api }),
     basket: { perps: new HyperliquidPerps({ api, everyMarket: true }), candles, paid: funding },
   };
+}
+
+/**
+ * The managed wallets' accounts on Pacifica (Agents 8-3). The testnet is another host, and only
+ * development uses it: it shares the gates.
+ */
+function pacificaAccounts(ctx: BuildContext): VenueAccounts[] {
+  const reads = ctx.http('pacifica-accounts', { answered: PACIFICA_READ_STATUSES });
+  const posts = ctx.http('pacifica-exchange', { answered: PACIFICA_REFUSAL_STATUSES, timeoutMs: 15_000 });
+  return (['mainnet', 'testnet'] as const).map(
+    (network) =>
+      new PacificaVenueAccounts({
+        id: `pacifica-accounts-${network}`,
+        network,
+        api: new PacificaApi({ http: reads, network }),
+        exchange: new PacificaExchange({ http: posts, network }),
+      }),
+  );
 }
 
 /**
@@ -1390,6 +1423,8 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   return {
     providerStatus: () => gates.statuses(),
     ...hyperliquid,
+    venueAccounts: [...hyperliquid.venueAccounts, ...pacificaAccounts(ctx)],
+    venueDeposits: [new PacificaDeposits()],
     market: {
       fast: [hyperliquidMarket],
       hourly: marketSources(ctx, perps),

@@ -1,13 +1,19 @@
 import { z } from 'zod';
 import { parseUnits } from './venues/decimal.ts';
-import type { HyperliquidNetwork } from './venues/hyperliquid/signing.ts';
 import { DEFAULT_CAPS } from './venues/caps.ts';
 import type { PlatformCaps } from './venues/policy.ts';
+import type { VenueNetwork } from './venues/types.ts';
 
 const positiveDecimal = z.string().refine((text) => (parseUnits(text) ?? 0n) > 0n, 'a positive decimal');
 /** An empty variable (as `.env.example` leaves it) counts as unset. */
 const unsetIfEmpty = <S extends z.ZodType>(schema: S) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+
+/** `203.0.113.7,203.0.113.8`: Pacifica takes at most ten addresses per key. */
+const addressList = z
+  .string()
+  .transform((text) => text.split(',').map((address) => address.trim()))
+  .pipe(z.array(z.union([z.ipv4(), z.ipv6()])).max(10));
 
 /**
  * The signer's environment: its own database role, the tokens its callers present, the venue network
@@ -27,6 +33,8 @@ const configSchema = z.object({
   SIGNER_MAX_ORDER_NOTIONAL: unsetIfEmpty(positiveDecimal),
   SIGNER_MAX_DAILY_NOTIONAL: unsetIfEmpty(positiveDecimal),
   SIGNER_MAX_ORDERS_PER_MINUTE: unsetIfEmpty(z.coerce.number().int().min(1).max(600)),
+  /** The public addresses this server's containers leave from: Pacifica's trading keys work only from there. */
+  SIGNER_TRADING_KEY_IPS: unsetIfEmpty(addressList),
   NODE_ENV: z.string().optional(),
 });
 
@@ -36,8 +44,9 @@ export interface SignerConfig {
   engineToken: string | undefined;
   host: string;
   port: number;
-  network: HyperliquidNetwork;
+  network: VenueNetwork;
   caps: PlatformCaps;
+  tradingKeyIps: readonly string[];
 }
 
 export class ConfigError extends Error {}
@@ -72,5 +81,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): SignerConfig {
       maxDailyNotional: units(e.SIGNER_MAX_DAILY_NOTIONAL, DEFAULT_CAPS.maxDailyNotional),
       maxOpeningPerMinute: e.SIGNER_MAX_ORDERS_PER_MINUTE ?? DEFAULT_CAPS.maxOpeningPerMinute,
     },
+    tradingKeyIps: e.SIGNER_TRADING_KEY_IPS ?? [],
   };
 }

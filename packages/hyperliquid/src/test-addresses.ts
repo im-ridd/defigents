@@ -9,6 +9,7 @@ export const HLP_STRATEGY = '0x010461c14e146ac35fe42271bdc1134ee31c703a';
  * ("Unable to recover signer"). Recorded once to have the venue's own refusal in the fixtures.
  */
 export const UNSIGNED_WITHDRAWAL = {
+  account: HLP_STRATEGY,
   action: {
     type: 'withdraw3',
     signatureChainId: '0x66eee',

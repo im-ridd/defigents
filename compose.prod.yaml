@@ -204,6 +204,8 @@ services:
       SIGNER_API_TOKEN: ${SIGNER_API_TOKEN:?missing in /opt/defigents/.env}
       # The engine's token (ADR 0042): orders and cancels only.
       SIGNER_ENGINE_TOKEN: ${SIGNER_ENGINE_TOKEN:?missing in /opt/defigents/.env}
+      # This server's public address (ADR 0050), written by the deploy: Pacifica's trading keys work only from it.
+      SIGNER_TRADING_KEY_IPS: ${SIGNER_TRADING_KEY_IPS:-}
       SIGNER_HOST: 0.0.0.0
       SIGNER_PORT: '3002'
     healthcheck:

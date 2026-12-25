@@ -1,0 +1,19 @@
+/**
+ * Public accounts used by the fixtures: one from the venue's public leaderboard (privacy mode off),
+ * the same the airdrop adapters recorded, with open positions; and Solana's System Program, which
+ * has no account on the venue. Never a user's wallet.
+ */
+export const PUBLIC_ACCOUNT = 'CYaM6djsbfQCL9d7zqwqKuThktWaHCzDTD7KnWgs6Est';
+export const NO_ACCOUNT = '11111111111111111111111111111111';
+
+/**
+ * A withdrawal nobody signed, for an address without an account: the signature is made up, so the
+ * venue refuses it. Posted once to have the venue's own refusal in the fixtures.
+ */
+export const UNSIGNED_WITHDRAWAL = {
+  account: NO_ACCOUNT,
+  action: { type: 'withdraw', data: { amount: '1' } },
+  nonce: 1_798_200_000_000,
+  signature: '1'.repeat(64),
+  expiresAfter: 1_798_200_030_000,
+};

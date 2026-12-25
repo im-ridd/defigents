@@ -224,13 +224,13 @@ export interface VenueAccountsContract {
   readonly account: { readonly address: string; readonly fetch: FetchFn };
   /** A signed account action the venue accepted, and its answer. */
   readonly accepted: { readonly signed: SignedAccountAction; readonly fetch: FetchFn };
-  /** One it refused as a whole (an invalid signature, say), as recorded on the testnet. */
+  /** One it refused as a whole (an invalid signature, say), as recorded. */
   readonly refused: { readonly signed: SignedAccountAction; readonly fetch: FetchFn };
   readonly rateLimitBody?: unknown;
 }
 
 /**
- * The account side of a venue (Agents 3-5): exact amounts and lowercase addresses, a refusal told
+ * The account side of a venue (Agents 3-5): exact amounts and comparable addresses, a refusal told
  * apart from an outage (then a withdrawal may have gone out, and nobody may say it did not).
  */
 export function describeVenueAccountsContract(name: string, contract: VenueAccountsContract): void {
@@ -248,7 +248,9 @@ export function describeVenueAccountsContract(name: string, contract: VenueAccou
         expect(isPositive(position.size)).toBe(true);
         expect(position.unrealizedPnl).toMatch(DECIMAL);
       }
-      for (const key of overview.tradingKeys) expect(key.address).toBe(key.address.toLowerCase());
+      for (const key of overview.tradingKeys ?? []) {
+        expect(key.address).toBe(key.address.startsWith('0x') ? key.address.toLowerCase() : key.address);
+      }
     });
 
     it("reads the account's value over time, oldest first, with exact amounts", async () => {

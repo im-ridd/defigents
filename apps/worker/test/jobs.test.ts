@@ -283,8 +283,8 @@ describe('snapshotWallet', () => {
     const asked: string[] = [];
     let fail = false;
     const venueValues = {
-      record: (wallet: { tenantId: string; managedWalletId: string; address: string }) => {
-        asked.push(`${wallet.managedWalletId} ${wallet.address}`);
+      record: (wallet: { managedWalletId: string; namespace: string; address: string }) => {
+        asked.push(`${wallet.managedWalletId} ${wallet.namespace} ${wallet.address}`);
         return fail ? Promise.reject(new Error('venue down')) : Promise.resolve('recorded');
       },
     };
@@ -300,7 +300,7 @@ describe('snapshotWallet', () => {
       everHeld: true,
     };
     await snapshotWallet(REF, deps);
-    expect(asked).toEqual([`mw-1 ${WALLET.address}`]);
+    expect(asked).toEqual([`mw-1 eip155 ${WALLET.address}`]);
     fail = true;
     const before = store.snapshots.length;
     expect((await snapshotWallet(REF, deps)).status).toBe('done');

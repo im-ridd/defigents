@@ -1,7 +1,7 @@
 import type { VenuePositionView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import { steadyMinHeight } from './use-steady-height.ts';
-import { perpNote, perpProfitUsd, perpValue, walletTotal, withVenues } from './wallet-value.ts';
+import { perpProfits, perpProfitUsd, perpSummary, perpValue, walletTotal, withVenues } from './wallet-value.ts';
 
 const position: VenuePositionView = {
   market: 'venue:hyperliquid/perp:BTC',
@@ -26,13 +26,41 @@ describe('wallet value', () => {
     expect(walletTotal(undefined, 42.5)).toBeNull();
   });
 
-  it('says what the perp account holds', () => {
-    const base = { equity: '40', spotUsdc: '0', positions: [], trading: 'enabled' as const };
-    expect(perpNote({ ...base, positions: [position] })).toEqual({ text: '1 position', pnl: 0.42 });
-    expect(perpNote({ ...base, positions: [position, position] }).text).toBe('2 positions');
-    expect(perpNote(base)).toEqual({ text: 'No positions', pnl: null });
-    expect(perpNote({ ...base, trading: 'not-enabled' }).text).toBe('Trading off');
-    expect(perpNote({ ...base, equity: '0' }).text).toBe('Not funded yet');
+  const base = { equity: '40', spotUsdc: '0', positions: [], trading: 'enabled' as const };
+  const on = (venue: string, data?: Parameters<typeof perpSummary>[0][number]['account']['data'], error?: unknown) => ({
+    venue,
+    account: { data, error },
+  });
+
+  it('says what a perp account holds', () => {
+    const one = (over: object) => perpSummary([on('Hyperliquid', { ...base, ...over })]);
+    expect(one({ positions: [position] })).toEqual({ value: 40, text: '1 position', pnl: 0.42 });
+    expect(one({ positions: [position, position] }).text).toBe('2 positions');
+    expect(one({})).toEqual({ value: 40, text: 'No positions', pnl: null });
+    expect(one({ trading: 'not-enabled' }).text).toBe('Trading off');
+    expect(one({ equity: '0' }).text).toBe('Not funded yet');
+  });
+
+  it('adds up the accounts on several venues', () => {
+    const hyperliquid = on('Hyperliquid', { ...base, positions: [position] });
+    const pacifica = on('Pacifica', { ...base, equity: '15', trading: 'not-enabled', positions: [position] });
+    expect(perpSummary([hyperliquid, pacifica])).toEqual({ value: 55, text: '2 positions', pnl: 0.84 });
+    const unfunded = on('Pacifica', { ...base, equity: '0', trading: 'not-enabled' });
+    expect(perpSummary([on('Hyperliquid', base), unfunded]).text).toBe('No positions');
+  });
+
+  it('waits for an account being read and names one that cannot be', () => {
+    const hyperliquid = on('Hyperliquid', { ...base, positions: [position] });
+    expect(perpSummary([hyperliquid, on('Pacifica')])).toEqual({ value: undefined, text: 'Reading…', pnl: null });
+    const down = on('Pacifica', undefined, new Error('down'));
+    expect(perpSummary([hyperliquid, down])).toEqual({ value: 40, text: 'Pacifica not read', pnl: null });
+    expect(perpSummary([down])).toEqual({ value: null, text: 'Not read', pnl: null });
+  });
+
+  it('adds up the profits that are known', () => {
+    expect(perpProfits([1.5, null, -0.5])).toBe(1);
+    expect(perpProfits([null])).toBeNull();
+    expect(perpProfits([1.5, undefined])).toBeUndefined();
   });
 });
 

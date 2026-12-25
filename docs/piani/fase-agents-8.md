@@ -1,7 +1,7 @@
 # Agents 8 — Pacifica con ordini veri — piano breve
 
 - **Stato:** confermato il 2026-12-25 con le sei scelte qui sotto. Fatta la 8-1, senza la prova con i fondi. **8-2 in
-  produzione dal 2026-12-25** (d9ed400a). Poi la 8-3.
+  produzione dal 2026-12-25** (d9ed400a). **8-3 sviluppata lo stesso giorno**, in attesa del deploy e della prova dell'utente.
 - **Base:** [ADR 0042](../adr/0042-esecuzione-di-agents.md) (motore, signer, mandati), [ricerca 05](../research/05-esecuzione.md)
   (Pacifica come seconda piattaforma), [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md) (regole sui bot).
 - **Obiettivo:** aprire e chiudere posizioni su Pacifica dalla pagina di un wallet gestito, a mano e con i bot, con le stesse
@@ -76,6 +76,14 @@ un'operazione). Una correzione dopo il deploy chiede un secondo sblocco.
 - **Dopo il deploy l'operatore sblocca il signer.** Tutte le modifiche al signer stanno in questo blocco, così di norma succede una
   volta sola.
 - **Finito quando** l'utente ha depositato 15–20 USDC e prelevato una parte.
+- **Sviluppata il 2026-12-25** ([ADR 0050](../adr/0050-conto-pacifica-nel-signer.md)). Due cose diverse dal previsto:
+  - Pacifica non accende il limite sull'indirizzo prima del collegamento. Quindi la chiave nasce "in attesa" e il signer la usa solo dopo
+    che il limite è stato acceso e riletto.
+  - Un conto Pacifica senza depositi può già attivare il trading: l'ordine fra *Enable* e *Deposit* è libero.
+- **Deploy:** senza posizioni aperte, con la migrazione 0149. Il signer riparte bloccato. Il deploy scrive da solo l'indirizzo del VPS
+  nella configurazione.
+- **Prova dell'utente:** nel wallet servono 15–20 USDC su Solana e un po' di SOL. Poi, nella sezione Perp, si sceglie Pacifica:
+  *Enable*, *Deposit*, e dopo l'accredito *Withdraw* di una parte (Pacifica trattiene 1 USDC).
 
 ### 8-4 — Ordini a mano
 - **8-4a, motore:** ordini, riconciliazione, uscite gestite (trailing, stop a pareggio, chiusura a un'ora), *Flatten*, guardia della

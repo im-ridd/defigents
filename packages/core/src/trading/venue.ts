@@ -4,6 +4,7 @@ import type { AssetId, ChainId } from '../ids/caip.ts';
 import type { Provider } from '../portfolio/ports.ts';
 import type { Instrument, OrderSide } from './instrument.ts';
 import type { OrderIntent, TradeFill, VenueFeatures, VenueOrderView } from './order.ts';
+import type { SwapCall } from './swap.ts';
 
 /**
  * An order-book venue (ADR 0042): its markets, the actions to sign for orders and cancels, sending
@@ -168,15 +169,19 @@ export class VenueRefusedError extends DomainError {
   }
 }
 
+/** A signature as its venue wants it: `r`, `s`, `v` (Hyperliquid) or base58 (Pacifica). */
+export type VenueSignature = { readonly r: string; readonly s: string; readonly v: number } | string;
+
 /**
  * An account action the signer signed (Agents 3-5): a trading key's approval or a withdrawal to the
  * wallet itself. Sent as signed; the adapter never builds or changes it.
  */
 export interface SignedAccountAction {
+  /** The wallet's account on the venue: some venues want it named next to the action (Pacifica). */
+  readonly account: string;
   readonly action: Readonly<Record<string, unknown>>;
   readonly nonce: number;
-  /** EVM-style signature parts, as the venue wants them. */
-  readonly signature: { readonly r: string; readonly s: string; readonly v: number };
+  readonly signature: VenueSignature;
   /** Milliseconds; null when the action has no expiry. */
   readonly expiresAfter: number | null;
 }
@@ -184,7 +189,7 @@ export interface SignedAccountAction {
 /** A key the venue lets trade for the account (Hyperliquid: an API wallet). */
 export interface VenueTradingKey {
   readonly name: string;
-  /** Lowercase. */
+  /** Lowercase where the case does not count. */
   readonly address: string;
   /** Null when the venue gives no expiry. */
   readonly validUntil: Date | null;
@@ -212,7 +217,8 @@ export interface VenueAccountOverview {
   /** Quote currency held outside the margin account (Hyperliquid: spot USDC). */
   readonly spotQuote: DecimalString;
   readonly positions: readonly VenuePositionView[];
-  readonly tradingKeys: readonly VenueTradingKey[];
+  /** Null where the venue tells them only to the account itself (Pacifica). */
+  readonly tradingKeys: readonly VenueTradingKey[] | null;
 }
 
 /** What an account was worth at one moment, in the quote currency: margin, open profit and spot. */
@@ -236,6 +242,29 @@ export interface VenueAccounts extends Provider {
    * reason); an outage or a timeout is any other error, and then the outcome is unknown.
    */
   submitAccountAction(signed: SignedAccountAction): Promise<void>;
+}
+
+/** How USDC reaches an account on a venue, and comes back from it. */
+export interface VenueDepositRoute {
+  /** A plain transfer to `bridge`, or a call to the venue's program at `bridge` (`VenueDepositCalls`). */
+  readonly method: 'transfer' | 'program';
+  readonly chain: ChainId;
+  readonly asset: AssetId;
+  readonly bridge: string;
+  /** In base units of the asset: less than this the venue keeps, or does not credit. */
+  readonly minimum: bigint;
+  readonly decimals: number;
+}
+
+/**
+ * A venue whose deposits are a call to its own program (`VenueDepositRoute.method`), not a transfer
+ * to an address. The call is only data: the chain's adapter makes the transaction, the signer checks it.
+ */
+export interface VenueDepositCalls {
+  readonly venue: ChainId;
+  readonly network: VenueNetwork;
+  /** `amount` in base units of the route's asset, from `account` to the venue's account of the same address. */
+  depositCall(account: string, amount: bigint): SwapCall;
 }
 
 /** A market's price as it streams in: the mid of the book, or the venue's mark. */

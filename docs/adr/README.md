@@ -54,5 +54,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0047](0047-piano-punti.md) | Piano punti: il volume per una o più campagne airdrop (Pacifica, Arch), fatto ogni tot giorni con coppie opposte sui DEX che costano meno, scelti dal bot, entro un costo massimo; prima in paper, sulle tabelle delle prove di funding | Accettato |
 | [0048](0048-funding-fra-monete.md) | Funding fra monete: ogni lunedì long le monete con il funding più basso su Binance e short quelle con il più alto, in paper su Hyperliquid con le regole congelate della ricerca 10, un job suo nel worker, sulle tabelle delle prove di funding | Accettato |
 | [0049](0049-motore-e-api-per-piu-dex.md) | Più DEX nella stessa app: un banco per DEX nel motore (adapter, prezzi, limiti), un lavoratore per ogni coppia wallet-DEX, il DEX nell'indirizzo dell'API; Hyperliquid resta identico | Accettato |
+| [0050](0050-conto-pacifica-nel-signer.md) | Pacifica nel signer: un pezzo per DEX, chiave per gli ordini attiva solo dopo che il limite sull'indirizzo del server è acceso e riletto, nessun invio ad altri conti, deposito controllato pezzo per pezzo | Proposto |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

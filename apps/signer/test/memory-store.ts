@@ -9,6 +9,7 @@ import type {
   StoredKey,
   StoredMandate,
   StoredVenueKey,
+  VenueKeyState,
   VenueRef,
   WalletRef,
 } from '../src/vault/key-store.ts';
@@ -22,8 +23,8 @@ export interface MemoryStore extends KeyStore {
     states: Map<string, SigningContext['wallet']>;
     book: { tenantId: string; family: SigningFamily; address: string }[];
   };
-  /** Trading keys, active and replaced, in the order they were made. */
-  venueKeys: (StoredVenueKey & VenueRef & { state: 'active' | 'replaced' })[];
+  /** Trading keys, whatever became of them, in the order they were made. */
+  venueKeys: (StoredVenueKey & VenueRef & { state: VenueKeyState | 'replaced' })[];
   mandates: Map<string, StoredMandate>;
   signatures: SignatureRecord[];
   /** Newest prices by asset id, as the worker keeps them. */
@@ -62,12 +63,25 @@ export function createMemoryStore(): MemoryStore {
         ),
       ),
     readVenueKey: (ref) => Promise.resolve(venueKeys.find((k) => k.state === 'active' && sameVenue(k, ref))),
-    replaceVenueKey(ref, key) {
+    replaceVenueKey(ref, key, state) {
       if (!wallets.has(id(ref))) return Promise.reject(new WalletNotFoundError('no such wallet'));
-      for (const k of venueKeys) if (k.state === 'active' && sameVenue(k, ref)) k.state = 'replaced';
-      venueKeys.push({ ...ref, ...key, state: 'active' });
+      for (const k of venueKeys) if (sameVenue(k, ref)) k.state = 'replaced';
+      venueKeys.push({ ...ref, ...key, state });
       return Promise.resolve();
     },
+    confirmVenueKey(ref, address) {
+      const key = venueKeys.find((k) => sameVenue(k, ref) && k.address === address && k.state !== 'replaced');
+      if (key) key.state = 'active';
+      return Promise.resolve(key !== undefined);
+    },
+    venueKeyAddresses: (ref, limit) =>
+      Promise.resolve(
+        venueKeys
+          .filter((k) => sameVenue(k, ref))
+          .map((k) => k.address)
+          .reverse()
+          .slice(0, limit),
+      ),
     readMandate: (mandateId) => Promise.resolve(mandates.get(mandateId)),
     signedSoFar(ref, mandateId, now) {
       const own = signatures.filter((s) => s.ref.tenantId === ref.tenantId && s.ref.walletId === ref.walletId);

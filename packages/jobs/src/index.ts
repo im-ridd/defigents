@@ -331,6 +331,8 @@ export const AGENTS_JOB = {
   trackTransfer: 'track-transfer',
   /** Agents 3-5: an account action the signer signed, posted to the venue. */
   submitVenueAction: 'submit-venue-action',
+  /** Agents 8-3: a deposit to a venue that takes them through its own program, built and simulated. */
+  prepareVenueDeposit: 'prepare-venue-deposit',
   /** Agents 3-5: a managed wallet's account on a venue, read now. */
   readVenueAccount: 'read-venue-account',
   /** Agents 3-6b: a venue's markets and their marks, to price a manual order. */
@@ -413,17 +415,24 @@ const venueTarget = z.object({
   venue: z.string().min(3).max(64),
   network: z.enum(['mainnet', 'testnet']),
 });
-const evmAccount = z.string().regex(/^0x[0-9a-f]{40}$/);
-
-/** As the signer returned it; the worker posts it unchanged. */
-export const submitVenueActionData = venueTarget.extend({
-  action: z.record(z.string(), z.unknown()),
-  nonce: z.number().int().positive(),
-  signature: z.object({
+/** A wallet's account on a venue: its EVM address in lowercase, or its Solana one. */
+const venueAccount = z.string().regex(/^(?:0x[0-9a-f]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/);
+/** `r`, `s`, `v` (Hyperliquid) or 64 bytes in base58 (Pacifica). */
+const venueSignature = z.union([
+  z.object({
     r: z.string().regex(/^0x[0-9a-f]{64}$/),
     s: z.string().regex(/^0x[0-9a-f]{64}$/),
     v: z.number().int().min(27).max(28),
   }),
+  z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,88}$/),
+]);
+
+/** As the signer returned it; the worker posts it unchanged. */
+export const submitVenueActionData = venueTarget.extend({
+  account: venueAccount,
+  action: z.record(z.string(), z.unknown()),
+  nonce: z.number().int().positive(),
+  signature: venueSignature,
   expiresAfter: z.number().int().positive().nullable(),
 });
 export type SubmitVenueActionData = z.infer<typeof submitVenueActionData>;
@@ -435,7 +444,7 @@ export const submitVenueActionResult = z.discriminatedUnion('status', [
 ]);
 export type SubmitVenueActionResult = z.infer<typeof submitVenueActionResult>;
 
-export const readVenueAccountData = venueTarget.extend({ account: evmAccount });
+export const readVenueAccountData = venueTarget.extend({ account: venueAccount });
 export type ReadVenueAccountData = z.infer<typeof readVenueAccountData>;
 
 export const readVenueAccountResult = z.object({
@@ -444,11 +453,19 @@ export const readVenueAccountResult = z.object({
   marginUsed: exactDecimal,
   spotQuote: exactDecimal,
   positions: z.array(perpPositionResult),
-  tradingKeys: z.array(
-    z.object({ name: z.string().max(200), address: evmAccount, validUntil: z.number().int().nullable() }),
-  ),
+  /** Null where the venue tells them only to the account itself. */
+  tradingKeys: z
+    .array(z.object({ name: z.string().max(200), address: venueAccount, validUntil: z.number().int().nullable() }))
+    .nullable(),
 });
 export type ReadVenueAccountResult = z.infer<typeof readVenueAccountResult>;
+
+/**
+ * A deposit that is a call to the venue's program (Agents 8-3), built and simulated like a transfer:
+ * answered with `prepareTransferResult`.
+ */
+export const prepareVenueDepositData = venueTarget.extend({ account: venueAccount, amount: baseUnits });
+export type PrepareVenueDepositData = z.infer<typeof prepareVenueDepositData>;
 
 export const readVenueMarketsData = venueTarget;
 export type ReadVenueMarketsData = z.infer<typeof readVenueMarketsData>;

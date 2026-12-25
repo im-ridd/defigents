@@ -138,6 +138,7 @@ beforeEach(async () => {
     venues: {
       network: 'mainnet',
       caps: { maxOrderNotional: units('400'), maxDailyNotional: units('1000'), maxOpeningPerMinute: 5 },
+      tradingKeyIps: [],
     },
     now: () => now,
   });

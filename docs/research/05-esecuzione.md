@@ -267,6 +267,16 @@ numero dei crediti rimasti oscilla fra una risposta e l'altra: serve un margine.
 **Non provato:** ritrovare un ordine rimasto senza risposta e il doppio invio dello stesso id (serve un conto con fondi); l'invio di SOL a
 un altro conto, perché il nome dell'operazione nella documentazione non corrisponde alla firma attesa.
 
+**Aggiunte del blocco 8-3** (stesso giorno, ancora senza fondi; prova in `spikes/execution/src/perp/pacifica-limit-first.mjs`):
+- Il limite sugli indirizzi **non si può accendere prima** di collegare la chiave: per questo la chiave nasce "in attesa" nel signer
+  ([ADR 0050](../adr/0050-conto-pacifica-nel-signer.md)).
+- Una firma scaduta riceve 400 "signature expired"; un conto senza depositi 404, che per noi vuol dire saldo zero.
+- Il valore del conto è saldo più guadagno delle posizioni ai prezzi correnti, senza il funding non ancora pagato (ricalcolato su un
+  conto pubblico).
+- La leva di partenza è la massima del mercato: `/account/settings` elenca solo i mercati cambiati.
+- Le risposte di rifiuto possono contenere l'indirizzo di chi chiama: l'adapter lo toglie prima dei log.
+- Deposito: chiamata al programma su Solana, da 10 USDC, circa 0,000005 SOL di rete. Prelievo: da 1 USDC, ne costa 1.
+
 ## Effetti sul piano e sull'ADR 0042
 - **Trailing:** su Hyperliquid diventa nativo (`trailingStop`, verificato, ma senza cloid). Il trailing sintetico del motore serve per gli swap e per le piattaforme che non lo hanno. Nella 3-7 resta lo stop nativo come rete di sicurezza.
 - **`venue-deposit` su Hyperliquid:** è un invio di USDC al Bridge2, con un minimo di 5 USDC controllato dal signer.

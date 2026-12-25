@@ -1,13 +1,13 @@
 import {
   assetId,
   parseAssetId,
-  TransferRefusedError,
   type ChainId,
   type TransferProvider,
   type TransferStatus,
   type VenueAccounts,
   type VenueAdapter,
   type VenueCandles,
+  type VenueDepositCalls,
 } from '@defigents/core';
 import {
   AGENTS_JOB,
@@ -20,7 +20,9 @@ import {
   type TrackTransferData,
 } from '@defigents/jobs';
 import type { Job } from 'bullmq';
+import { firstAnswer } from './chain-answer.ts';
 import { chainTransactionStatus, prepareSwap, quoteSwap, type SwapJobDeps } from './swap-jobs.ts';
+import { prepareVenueDeposit } from './venue-deposit-jobs.ts';
 import { readVenueAccount, readVenueCandles, readVenueMarkets, submitVenueAction } from './venue-account-jobs.ts';
 
 /**
@@ -63,6 +65,8 @@ export interface AgentsJobDeps extends TransferJobDeps {
   readonly venues: readonly VenueAdapter[];
   /** Venues' candles (Agents 3-10c), one adapter per venue and network. */
   readonly venueCandles: readonly VenueCandles[];
+  /** Venues that take deposits through their own program (Agents 8-3). */
+  readonly venueDeposits: readonly VenueDepositCalls[];
   /** Swap routes and the chains' calls (Agents 3-8). */
   readonly swaps: Omit<SwapJobDeps, 'transfers'>;
 }
@@ -75,33 +79,6 @@ const MAX_ROUNDS = 120;
 
 export function trackDelay(round: number): number {
   return Math.min(MAX_DELAY_MS, FIRST_DELAY_MS * 2 ** Math.min(round, 10));
-}
-
-/**
- * Asks the providers of the chain in order: a refusal is the answer (the chain said no), an outage
- * passes to the next one; when all are down the last outage propagates (the API then says so).
- */
-async function firstAnswer<T>(
-  providers: readonly TransferProvider[],
-  chain: string,
-  run: (provider: TransferProvider) => Promise<T>,
-): Promise<T | { status: 'refused'; reason: TransferRefusedError['reason']; message: string }> {
-  const serving = providers.filter((p) => p.supportsChain(chain as ChainId));
-  if (serving.length === 0) {
-    return { status: 'refused', reason: 'unsupported', message: 'Transfers are not available on this chain' };
-  }
-  let outage: unknown;
-  for (const provider of serving) {
-    try {
-      return await run(provider);
-    } catch (error) {
-      if (error instanceof TransferRefusedError) {
-        return { status: 'refused', reason: error.reason, message: error.message.slice(0, 300) };
-      }
-      outage = error;
-    }
-  }
-  throw outage;
 }
 
 export async function prepareTransfer(
@@ -173,6 +150,8 @@ export function createAgentsProcessor(deps: AgentsJobDeps): (job: Job) => Promis
         return broadcastTransfer(deps.providers, job.data);
       case AGENTS_JOB.trackTransfer:
         return trackTransfer(deps, job.data);
+      case AGENTS_JOB.prepareVenueDeposit:
+        return prepareVenueDeposit({ deposits: deps.venueDeposits, calls: deps.swaps.calls }, job.data);
       case AGENTS_JOB.submitVenueAction:
         return submitVenueAction(deps.venueAccounts, job.data);
       case AGENTS_JOB.readVenueAccount:

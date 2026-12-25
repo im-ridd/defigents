@@ -49,11 +49,13 @@ export interface TransferServiceDeps {
   readonly now?: () => Date;
 }
 
-/** What is being sent, and who signs it: a plain transfer, or a deposit to a venue's bridge. */
+/** What is being sent, who builds it and who signs it: a plain transfer, or a deposit to a venue. */
 interface Flow {
   readonly kind: Exclude<AgentOperationKind, 'venue-withdraw'>;
   /** Audit actions: `<audit>.sent` and `<audit>.refused`. */
   readonly audit: string;
+  /** How the worker builds it; a plain transfer unless said otherwise. */
+  readonly prepare?: () => Promise<PrepareTransferResult>;
   sign(ctx: TenantContext, target: Target, transaction: string): Promise<SignedTransfer>;
 }
 
@@ -202,9 +204,10 @@ export class TransferService {
   }
 
   /**
-   * A deposit to a venue (Agents 3-5): USDC to the venue's bridge, which credits the wallet's account
-   * there (Hyperliquid's is on Arbitrum). The bridge is no destination of the book: the signer checks it
-   * against its own copy of the address, and signs nothing else on this route.
+   * A deposit to a venue (Agents 3-5, 8-3): USDC to the venue's bridge (Hyperliquid's is on Arbitrum)
+   * or through its program (Pacifica's is on Solana), which credits the wallet's account there. Neither
+   * is a destination of the book: the signer checks the transaction against its own copy of the
+   * addresses, and signs nothing else on this route.
    */
   async deposit(session: SessionContext, at: VenueWalletPath, amount: string): Promise<AgentOperationView> {
     const { tenantId, walletId } = at;
@@ -225,12 +228,14 @@ export class TransferService {
       to: route.bridge,
     };
     const ref: VenueRef = { tenantId, walletId, venue: venue.venue, network };
+    const viaProgram = () => this.#deps.network.prepareDeposit({ venue: venue.venue, network, account: from, amount });
     const flow: Flow = {
       kind: 'venue-deposit',
       audit: 'agents.venue.deposit',
+      ...(route.method === 'program' ? { prepare: viaProgram } : {}),
       sign: async (_ctx, signTarget, transaction) => {
         const signed = await this.#deps.signer.signVenueDeposit(ref, transaction);
-        // The signer refuses anything but USDC to the bridge: what it paid is the target.
+        // The signer refuses anything but USDC to the venue: what it paid is the target.
         return { ...signed, recipient: signTarget.to, token: signTarget.token ?? null };
       },
     };
@@ -273,7 +278,7 @@ export class TransferService {
     flow: Flow,
     progress: { mayHaveLeft: boolean },
   ): Promise<OperationRow> {
-    const prepared = ready(await this.#prepare(target, amount));
+    const prepared = ready(await (flow.prepare ? flow.prepare() : this.#prepare(target, amount)));
     const signed = await flow.sign(ctx, target, prepared.transaction);
     this.#check(target, prepared.amount, signed);
     const { operations, network } = this.#deps;

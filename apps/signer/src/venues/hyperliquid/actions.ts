@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ActionRefusedError } from '../../errors.ts';
 import { parseUnits, wireDecimal } from '../decimal.ts';
+import type { OrderLine } from '../policy.ts';
 import type { Packable } from './msgpack.ts';
 
 /**
@@ -68,15 +69,6 @@ export const cancelActionSchema = z.discriminatedUnion('type', [
 export type OrderAction = z.infer<typeof orderActionSchema>;
 export type CancelAction = z.infer<typeof cancelActionSchema>;
 type OrderWire = z.infer<typeof orderWire>;
-
-/** One order as the policy reads it: the venue's market id, exact price and size. */
-export interface OrderLine {
-  market: string;
-  side: 'buy' | 'sell';
-  price: bigint;
-  size: bigint;
-  reduceOnly: boolean;
-}
 
 const wire = (text: string): string => wireDecimal(text) ?? '0';
 const units = (text: string): bigint => parseUnits(text) ?? 0n;

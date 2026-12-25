@@ -2,6 +2,7 @@ import {
   addDecimals,
   compareDecimals,
   decimal,
+  TRADING_VENUES,
   type ChainId,
   type VenueAccounts,
   type VenueNetwork,
@@ -28,6 +29,15 @@ export interface VenueValueStore {
   hasVenueValues(target: VenueValueTarget): Promise<boolean>;
   /** Adds the past points it does not have yet and sets the current hour's reading (replacing an earlier one). */
   saveVenueValues(target: VenueValueTarget, past: readonly VenueValuePoint[], current: VenueValuePoint): Promise<void>;
+}
+
+/** A managed wallet's address on one family of chains, as the snapshots read it. */
+export interface VenueValueWallet {
+  readonly tenantId: string;
+  readonly managedWalletId: string;
+  /** `eip155`, `solana`… */
+  readonly namespace: string;
+  readonly address: string;
 }
 
 export interface VenueValueDependencies {
@@ -61,4 +71,22 @@ export async function recordVenueValue(
   const before = past.filter((p) => p.at.getTime() < hour && compareDecimals(p.value, ZERO) >= 0);
   await deps.store.saveVenueValues(target, before, current);
   return known ? 'recorded' : 'backfilled';
+}
+
+/** Whether the venue keeps its accounts at addresses of this family. */
+function keepsAccountsOn(venue: ChainId, namespace: string): boolean {
+  return TRADING_VENUES.some((v) => v.venue === venue && v.accountFamily === namespace);
+}
+
+/** Records every venue account the wallet has at this address, on the network in use. */
+export async function recordVenueValues(
+  wallet: VenueValueWallet,
+  accounts: readonly VenueAccounts[],
+  deps: Omit<VenueValueDependencies, 'accounts'>,
+): Promise<void> {
+  const { tenantId, managedWalletId, namespace, address } = wallet;
+  for (const account of accounts.filter((a) => keepsAccountsOn(a.venue, namespace))) {
+    const target = { tenantId, managedWalletId, venue: account.venue, network: account.network };
+    await recordVenueValue(target, address, { ...deps, accounts: account });
+  }
 }

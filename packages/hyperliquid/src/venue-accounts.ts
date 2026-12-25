@@ -102,7 +102,9 @@ export class HyperliquidVenueAccounts implements VenueAccounts {
   }
 
   async submitAccountAction(signed: SignedAccountAction): Promise<void> {
-    const answer = await this.#exchange.submit(signed);
+    const { action, nonce, signature, expiresAfter } = signed;
+    if (typeof signature === 'string') throw new TypeError('Hyperliquid takes r, s and v, not a base58 signature');
+    const answer = await this.#exchange.submit({ action, nonce, signature, expiresAfter });
     if (answer.status === 'err') throw new VenueRefusedError('rejected', answer.message);
   }
 }

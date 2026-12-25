@@ -1,8 +1,9 @@
 import type { ChainId } from '../ids/caip.ts';
 import { HYPERLIQUID } from '../smart-money/model.ts';
-import { HYPERLIQUID_DEPOSITS, type VenueDepositRoute } from './hyperliquid.ts';
+import { HYPERLIQUID_DEPOSITS } from './hyperliquid.ts';
 import { PACIFICA } from './instrument.ts';
-import type { VenueNetwork } from './venue.ts';
+import { PACIFICA_DEPOSITS } from './pacifica.ts';
+import type { VenueDepositRoute, VenueNetwork } from './venue.ts';
 
 /**
  * The perp venues managed wallets trade on (ADR 0049): what tells one from another outside its
@@ -53,8 +54,9 @@ export function venueAccount(venue: TradingVenue, wallet: WalletAddresses): stri
   return wallet.evmAddress?.toLowerCase() ?? null;
 }
 
-const DEPOSITS: ReadonlyMap<ChainId, Readonly<Record<VenueNetwork, VenueDepositRoute>>> = new Map([
+const DEPOSITS: ReadonlyMap<ChainId, Readonly<Partial<Record<VenueNetwork, VenueDepositRoute>>>> = new Map([
   [HYPERLIQUID, HYPERLIQUID_DEPOSITS],
+  [PACIFICA, PACIFICA_DEPOSITS],
 ]);
 
 /** How USDC reaches an account on the venue; undefined where the app has no way to deposit yet. */

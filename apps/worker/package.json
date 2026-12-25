@@ -30,6 +30,7 @@
     "@defigents/hyperliquid": "workspace:*",
     "@defigents/jobs": "workspace:*",
     "@defigents/kaspa": "workspace:*",
+    "@defigents/pacifica": "workspace:*",
     "@defigents/providers": "workspace:*",
     "@defigents/secrets": "workspace:*",
     "@defigents/solana": "workspace:*",

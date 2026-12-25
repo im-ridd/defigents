@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HYPERLIQUID_DEPOSITS } from './hyperliquid.ts';
+import { PACIFICA_DEPOSITS } from './pacifica.ts';
 import { HYPERLIQUID_VENUE, PACIFICA_VENUE, TRADING_VENUES, venueAccount, venueDepositRoute } from './trading-venue.ts';
 
 const EVM = '0xAbC0000000000000000000000000000000000001';
@@ -26,6 +27,7 @@ describe('trading venues', () => {
 
   it('gives the way to deposit only where there is one', () => {
     expect(venueDepositRoute(HYPERLIQUID_VENUE.venue, 'mainnet')).toBe(HYPERLIQUID_DEPOSITS.mainnet);
-    expect(venueDepositRoute(PACIFICA_VENUE.venue, 'mainnet')).toBeUndefined();
+    expect(venueDepositRoute(PACIFICA_VENUE.venue, 'mainnet')).toBe(PACIFICA_DEPOSITS.mainnet);
+    expect(venueDepositRoute(PACIFICA_VENUE.venue, 'testnet')).toBeUndefined();
   });
 });

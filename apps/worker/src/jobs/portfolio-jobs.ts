@@ -17,6 +17,7 @@ import {
 import type { Clock, RoutedBalanceReport } from '@defigents/providers';
 import { errorText, log } from '../log.ts';
 import type { ChainHoldings, PortfolioStore, WalletRecord, WalletRef } from '../store.ts';
+import type { VenueValueWallet } from './venue-values.ts';
 
 /** The capability routers the jobs use (built in services.ts). */
 export interface PortfolioServices {
@@ -36,7 +37,7 @@ export interface PortfolioServices {
   /** Exchange accounts (Fase 8a): read with the account's own key, not through the routers. */
   exchanges?: { read(ref: WalletRef): Promise<{ report: RoutedBalanceReport; positions: Position[] }> };
   /** The venue account of a managed wallet (Agents 3-10f): its value counts in the wallet's. */
-  venueValues?: { record(wallet: { tenantId: string; managedWalletId: string; address: string }): Promise<unknown> };
+  venueValues?: { record(wallet: VenueValueWallet): Promise<unknown> };
 }
 
 export interface JobDependencies {
@@ -139,16 +140,17 @@ async function snapshotPositions(
 }
 
 /**
- * The value of a managed EVM wallet's venue account (Agents 3-10f). A failure is logged: it never
- * fails the balance snapshot.
+ * The value of a managed wallet's venue accounts (Agents 3-10f): the ones at the address just read. A
+ * failure is logged: it never fails the balance snapshot.
  */
 async function snapshotVenueValue(record: WalletRecord, deps: JobDependencies): Promise<void> {
   const venueValues = deps.services.venueValues;
-  if (!venueValues || record.managedWalletId === undefined || record.wallet.namespace !== 'eip155') return;
+  if (!venueValues || record.managedWalletId === undefined) return;
   try {
     await venueValues.record({
       tenantId: record.ref.tenantId,
       managedWalletId: record.managedWalletId,
+      namespace: record.wallet.namespace,
       address: record.wallet.address,
     });
   } catch (error) {

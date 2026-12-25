@@ -44,10 +44,13 @@ export interface VenueRef extends WalletRef {
   network: 'mainnet' | 'testnet';
 }
 
-/** A trading key as stored: its lowercase address, its sealed data key and its sealed secret. */
+/** A trading key as stored: its address (lowercase on EVM venues), its sealed data key and its sealed secret. */
 export interface StoredVenueKey extends StoredKey {
   address: string;
 }
+
+/** `pending`: made here, not yet confirmed by the venue (ADR 0050); only an `active` key signs orders. */
+export type VenueKeyState = 'active' | 'pending';
 
 export type VenuePurpose =
   | 'venue-order'
@@ -97,8 +100,12 @@ export interface KeyStore {
   signingContext(ref: WalletRef, family: SigningFamily): Promise<SigningContext>;
   /** The wallet's active trading key on the venue, if any. */
   readVenueKey(ref: VenueRef): Promise<StoredVenueKey | undefined>;
-  /** Stores a new trading key; the active one, if any, becomes `replaced` (never used again). */
-  replaceVenueKey(ref: VenueRef, key: StoredVenueKey): Promise<void>;
+  /** Stores a new trading key; the active and the pending one, if any, become `replaced` (never used again). */
+  replaceVenueKey(ref: VenueRef, key: StoredVenueKey, state: VenueKeyState): Promise<void>;
+  /** The pending key with this address becomes active; false when it is neither pending nor active. */
+  confirmVenueKey(ref: VenueRef, address: string): Promise<boolean>;
+  /** The addresses of the wallet's last trading keys on the venue, whatever became of them, newest first. */
+  venueKeyAddresses(ref: VenueRef, limit: number): Promise<string[]>;
   readMandate(id: string): Promise<StoredMandate | undefined>;
   /** What was signed in the mandate (null: none), and for the wallet over 24 hours and a minute. */
   signedSoFar(ref: WalletRef, mandateId: string | null, now: Date): Promise<SignedSoFar>;

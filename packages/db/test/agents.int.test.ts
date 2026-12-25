@@ -587,6 +587,13 @@ describe('mandates and the trading tables (Agents 3)', () => {
       /venue_keys_active_idx/,
       '23505',
     );
+    const waiting = { ...venue, dek: 'd', secret: 's', state: 'pending' };
+    await signer.db.insert(venueKeys).values({ ...waiting, address: evm() });
+    await expectDbRefusal(
+      signer.db.insert(venueKeys).values({ ...waiting, address: evm() }),
+      /venue_keys_pending_idx/,
+      '23505',
+    );
     await withTenant(app.db, alice, (tx) => tx.delete(managedWallets).where(eq(managedWallets.id, walletId)));
     expect(await signer.db.select().from(venueKeys).where(eq(venueKeys.walletId, walletId))).toEqual([]);
     expect(await signer.db.select().from(venueSignatures).where(eq(venueSignatures.walletId, walletId))).toEqual([]);

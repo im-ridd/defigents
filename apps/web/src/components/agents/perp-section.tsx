@@ -15,29 +15,26 @@ import type {
   VenuePositionView,
 } from '@defigents/api-contract';
 import { useEffect, useRef, useState, type JSX } from 'react';
-import { Sheet } from '@/components/sheet.tsx';
 import { KeptSection, SwipeTabs, useVisited } from '@/components/swipe-sections.tsx';
-import { Alert, Badge, Button, cn, Field } from '@/components/ui.tsx';
-import { feeCoin, fromBaseUnits, toBaseUnits } from '@/lib/agents-send.ts';
-import { formatDate, formatUsd } from '@/lib/format.ts';
+import { Alert, cn } from '@/components/ui.tsx';
 import { alertPercent } from '@/lib/emergency.ts';
-import { depositProblem, idleSpot, withdrawProblem, type TransferDirection } from '@/lib/venue-funds.ts';
+import type { TransferDirection } from '@/lib/venue-funds.ts';
 import { errorMessage, withReauth, withReauthIfAsked } from '@/lib/passkeys.ts';
 import { groupOrders, isLive } from '@/lib/trade.ts';
 import { useApiData, type ApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { useVenueApi, type VenueApi } from '@/lib/venue-api.ts';
 import type { PerpVenue } from '@/lib/venues.ts';
-import { ActionButton, DepositIcon, GLASS, TradeIcon, TransferIcon, WithdrawIcon } from './look.tsx';
+import { GLASS } from './look.tsx';
 import { ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
 import { ProtectSheet } from './exits.tsx';
+import { AccountFigures, blockOf, PerpActions, VenueTitle, type Move } from './perp-account.tsx';
 import { PerpHistory } from './perp-history.tsx';
 import { PositionCard, type PositionActions } from './position-card.tsx';
 import { OrdersList, TradeSheet, type LoadCandles } from './trade.tsx';
+import { FundsGuide, MoveSheet, useAccountMoves, type FundsMove } from './venue-moves.tsx';
 import { TransferSheet } from './venue-transfer.tsx';
 
-/** USDC on the venues and on the chains it comes from. */
-const USDC_DECIMALS = 6;
 /** How often live orders are read again while the engine works on them. */
 const ORDERS_POLL_MS = 4000;
 /**
@@ -47,174 +44,6 @@ const ORDERS_POLL_MS = 4000;
 const LIVE_POLL_MS = 5000;
 /** And the orders, also when none is live: a take profit or a stop may have filled meanwhile. */
 const ORDERS_LIVE_POLL_MS = 15_000;
-
-type Move = 'deposit' | 'withdraw' | 'transfer';
-
-/** Why an action on the account is off, or nothing when it can be used. */
-function blockOf(
-  move: Move | 'trading' | 'reduce',
-  wallet: ManagedWalletView,
-  status: AgentsStatusResponse,
-): string | undefined {
-  if (!status.canManage) return 'Only owners and admins can do this';
-  if (status.signer !== 'ready') return 'The signer is not ready';
-  // A withdrawal only brings the funds back to the wallet, a move between spot and perp keeps them in
-  // the account, a close or a cancel only lowers the risk: they go through while paused.
-  const paused = status.pausedAt !== null || wallet.pausedAt !== null;
-  if (move !== 'withdraw' && move !== 'transfer' && move !== 'reduce' && paused) return 'Paused: resume it first';
-  return undefined;
-}
-
-function TradingBadge({ account }: Readonly<{ account: VenueAccountResponse }>): JSX.Element {
-  if (account.trading === 'enabled') {
-    const until = account.tradingKeyExpiresAt;
-    return (
-      <span
-        title={
-          until
-            ? `The trading key is valid until ${formatDate(until)}. It can place orders, never withdraw.`
-            : 'The trading key can place orders, never withdraw.'
-        }
-      >
-        <Badge tone="good">Trading on</Badge>
-      </span>
-    );
-  }
-  if (account.trading === 'unknown') return <Badge>Trading unknown</Badge>;
-  return <Badge>Trading off</Badge>;
-}
-
-function Figure({ label, value }: Readonly<{ label: string; value: string }>): JSX.Element {
-  return (
-    <div className="min-w-0">
-      <p className="text-xs text-zinc-400">{label}</p>
-      <p className="mt-0.5 text-sm font-medium text-zinc-100 tabular-nums">{value}</p>
-    </div>
-  );
-}
-
-/** Why the wallet or the account cannot pay this move (3-10g), or null. */
-function moveProblem(
-  move: Move,
-  units: bigint,
-  venue: PerpVenue,
-  account: VenueAccountResponse,
-  holdings: PortfolioResponse['assets'] | undefined,
-): string | null {
-  if (move === 'withdraw') return withdrawProblem(units, account);
-  return account.deposit ? depositProblem(units, account.deposit, venue.chainName, holdings) : null;
-}
-
-/** One amount of USDC to move, with the venue's rules written next to it. */
-function MoveSheet({
-  move,
-  venue,
-  account,
-  walletName,
-  holdings,
-  onClose,
-  onMove,
-}: Readonly<{
-  move: Move;
-  venue: PerpVenue;
-  account: VenueAccountResponse;
-  walletName: string;
-  /** What the wallet holds on chain: a deposit needs its USDC there, and the coin of the fees. */
-  holdings: PortfolioResponse['assets'] | undefined;
-  onClose: () => void;
-  onMove: (units: string) => Promise<void>;
-}>): JSX.Element {
-  const [typed, setTyped] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const units = toBaseUnits(typed, USDC_DECIMALS);
-  const minimum = move === 'deposit' && account.deposit ? BigInt(account.deposit.minimum) : 1n;
-  const tooSmall = units !== null && BigInt(units) < minimum;
-  const smallest = fromBaseUnits(minimum.toString(), USDC_DECIMALS);
-  const short = units === null ? null : moveProblem(move, BigInt(units), venue, account, holdings);
-  const submit = (): void => {
-    if (units === null) return;
-    setBusy(true);
-    setError(null);
-    onMove(units)
-      .catch((failure: unknown) => {
-        setError(errorMessage(failure));
-      })
-      .finally(() => {
-        setBusy(false);
-      });
-  };
-  const deposit = move === 'deposit';
-  return (
-    <Sheet open onClose={onClose} title={deposit ? `Deposit to ${venue.name}` : `Withdraw from ${venue.name}`}>
-      <div className="space-y-4">
-        <Field
-          label="Amount (USDC)"
-          inputMode="decimal"
-          autoComplete="off"
-          value={typed}
-          onChange={(event) => {
-            setTyped(event.target.value);
-          }}
-          hint={
-            deposit
-              ? `USDC on ${venue.chainName} from ${walletName}, at least ${smallest}: the venue's bridge keeps smaller deposits.`
-              : `Up to ${formatUsd(account.withdrawable)}, back to ${walletName} on ${venue.chainName}. The venue keeps ${venue.withdrawalFee} USDC.`
-          }
-        />
-        {deposit && tooSmall ? (
-          <Alert tone="warning">
-            {venue.name} loses deposits under {smallest} USDC.
-          </Alert>
-        ) : null}
-        {short === null ? null : <Alert tone="warning">{short}</Alert>}
-        {error ? <Alert tone="error">{error}</Alert> : null}
-        <Button className="w-full" busy={busy} disabled={units === null || tooSmall || short !== null} onClick={submit}>
-          {deposit ? 'Deposit' : 'Withdraw'}
-        </Button>
-        <p className="text-center text-xs text-zinc-500">You confirm with your passkey.</p>
-      </div>
-    </Sheet>
-  );
-}
-
-/** What the account needs before it can trade: USDC on the venue, brought from its chain. */
-function FundsGuide({
-  venue,
-  account,
-  walletName,
-}: Readonly<{ venue: PerpVenue; account: VenueAccountResponse; walletName: string }>): JSX.Element | null {
-  if (idleSpot(account)) {
-    return (
-      <Alert tone="info">
-        {formatUsd(account.spotUsdc)} of USDC is on the spot balance: orders use the perp balance only. Move it with
-        &quot;Spot ↔ Perp&quot;.
-      </Alert>
-    );
-  }
-  if (Number(account.equity) > 0) return null;
-  if (account.network === 'testnet') {
-    return (
-      <Alert tone="info">
-        Testnet: fake USDC. Fund this account from the{' '}
-        <a href={venue.faucet} target="_blank" rel="noreferrer" className="underline">
-          faucet
-        </a>{' '}
-        (it asks for an address that used the mainnet).
-      </Alert>
-    );
-  }
-  return (
-    <Alert tone="info">
-      To trade, this account needs USDC. Deposit it from {walletName} on {venue.chainName}: the wallet needs the USDC
-      there and a little {feeCoin(venue.chain).symbol} on {venue.chainName} to pay the deposit&apos;s network fee.
-      Trading on {venue.name} itself costs no gas.
-      {account.trading === 'enabled'
-        ? ''
-        : ` Deposit first: ${venue.name} enables trading only on an account that holds funds.`}
-    </Alert>
-  );
-}
 
 function Positions({
   account,
@@ -268,99 +97,6 @@ function FlattenButton({
     <span title="Cancels every order and closes every position at the market. The wallet stays as it is.">
       <ConfirmButton label="Flatten" confirm="Close everything?" onConfirm={emergency.onFlatten} />
     </span>
-  );
-}
-
-interface AccountActions {
-  busy: boolean;
-  onEnable: () => void;
-  onTrade: () => void;
-  onOpen: (open: Exclude<Open, null>) => void;
-}
-
-/**
- * The perp section's round buttons, under the hero: Trade (or Enable trading first), Deposit,
- * Withdraw, and Spot ↔ Perp to move USDC between the account's two balances. The liquidation guard
- * is set from its line in the card; pausing, editing, exporting and deleting are the wallet's own,
- * under the hero's menu.
- */
-function PerpActions({
-  account,
-  wallet,
-  status,
-  actions,
-}: Readonly<{
-  account: VenueAccountResponse | undefined;
-  wallet: ManagedWalletView;
-  status: AgentsStatusResponse;
-  actions: AccountActions;
-}>): JSX.Element {
-  const tradingBlock = account ? blockOf('trading', wallet, status) : 'Reading the account…';
-  const depositBlock = account?.deposit ? blockOf('deposit', wallet, status) : 'Deposits are not open here';
-  const withdrawBlock = account ? blockOf('withdraw', wallet, status) : 'Reading the account…';
-  const transferBlock = account ? blockOf('transfer', wallet, status) : 'Reading the account…';
-  const nothingToMove = account !== undefined && !idleSpot(account) && Number(account.withdrawable) <= 0;
-  const enabled = account?.trading === 'enabled';
-  return (
-    <div className="flex justify-center gap-4 sm:gap-6">
-      {enabled || account === undefined ? (
-        <ActionButton
-          label="Trade"
-          icon={<TradeIcon />}
-          primary
-          disabled={tradingBlock !== undefined}
-          title={tradingBlock}
-          onClick={actions.onTrade}
-        />
-      ) : (
-        <ActionButton
-          label={actions.busy ? 'Enabling…' : 'Enable'}
-          icon={<TradeIcon />}
-          primary
-          disabled={tradingBlock !== undefined || actions.busy}
-          title={tradingBlock ?? 'Enable trading: the signer gets a key that can trade, never withdraw'}
-          onClick={actions.onEnable}
-        />
-      )}
-      <ActionButton
-        label="Deposit"
-        icon={<DepositIcon />}
-        disabled={depositBlock !== undefined}
-        title={depositBlock}
-        onClick={() => {
-          actions.onOpen('deposit');
-        }}
-      />
-      <ActionButton
-        label="Withdraw"
-        icon={<WithdrawIcon />}
-        disabled={withdrawBlock !== undefined || Number(account?.withdrawable ?? 0) <= 0}
-        title={withdrawBlock ?? (Number(account?.withdrawable ?? 0) <= 0 ? 'Nothing free to withdraw' : undefined)}
-        onClick={() => {
-          actions.onOpen('withdraw');
-        }}
-      />
-      <ActionButton
-        label="Spot ↔ Perp"
-        icon={<TransferIcon />}
-        disabled={transferBlock !== undefined || nothingToMove}
-        title={transferBlock ?? (nothingToMove ? 'Nothing to move' : 'Move USDC between the spot and perp balances')}
-        onClick={() => {
-          actions.onOpen('transfer');
-        }}
-      />
-    </div>
-  );
-}
-
-/** The account in figures under the card's title: what is free, in use, and on the spot balance. */
-function AccountFigures({ account }: Readonly<{ account: VenueAccountResponse }>): JSX.Element {
-  return (
-    <div className="grid grid-cols-3 gap-3">
-      <Figure label="Free" value={formatUsd(account.withdrawable)} />
-      <Figure label="Margin used" value={formatUsd(account.marginUsed)} />
-      <Figure label="Spot USDC" value={formatUsd(account.spotUsdc)} />
-    </div>
   );
 }
 
@@ -471,7 +207,7 @@ function useOrders(
 type Open = Move | 'trade' | 'guard' | null;
 
 interface SheetHandlers {
-  move: (kind: Exclude<Move, 'transfer'>, units: string) => Promise<void>;
+  move: (kind: FundsMove, units: string) => Promise<void>;
   transfer: (direction: TransferDirection, units: string) => Promise<void>;
   place: (body: PlaceOrderBody) => Promise<void>;
   saveGuard: (body: LiquidationGuardBody) => Promise<void>;
@@ -582,17 +318,13 @@ function PerpCard({
   return (
     <section className={cn(GLASS, 'space-y-4 p-4 sm:p-6')}>
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-50">
-          {venue.name}
-          {data?.network === 'testnet' ? <Badge tone="warn">Testnet</Badge> : null}
-          {data ? <TradingBadge account={data} /> : null}
-        </h2>
+        <VenueTitle venue={venue} account={data} />
         {data && canReduce && trading ? <FlattenButton account={data} emergency={emergency} /> : null}
       </div>
       {account.error === undefined ? null : <Alert tone="error">{errorMessage(account.error)}</Alert>}
       {error ? <Alert tone="error">{error}</Alert> : null}
       <FlattenNotice flatten={emergency.flatten} />
-      {data ? <AccountFigures account={data} /> : null}
+      {data ? <AccountFigures venue={venue} account={data} /> : null}
       {trading ? <GuardLine guard={emergency.guard} onEdit={emergency.onEditGuard} /> : null}
       {data ? <FundsGuide venue={venue} account={data} walletName={walletName} /> : null}
       <PerpTabs
@@ -611,13 +343,13 @@ function PerpCard({
 
 /**
  * The perp section of a managed wallet's page (Agents 3-5 to 3-7, laid out again in 3-10d), for its
- * account on one venue: its round buttons (Trade, Deposit, Withdraw, Spot ↔ Perp; 3-10h), then a card with the account's
- * figures, the guard, Flatten, and its positions and orders in tabs. While it shows, the account and
- * the marks are read again every 5 seconds, so prices, PnL and the positions follow the market
- * (3-10i). Enabling trading, depositing, withdrawing and placing an order ask for the passkey;
- * closing or protecting a position, cancelling an order, Flatten and moving USDC between spot and
- * perp do not. Deposits and withdrawals show up among the wallet's sends. The account itself is read
- * by the page, which shows its value in the hero.
+ * account on a venue that takes orders from here: its round buttons (Trade, Deposit, Withdraw,
+ * Spot ↔ Perp; 3-10h), then a card with the account's figures, the guard, Flatten, and its positions
+ * and orders in tabs. While it shows, the account and the marks are read again every 5 seconds, so
+ * prices, PnL and the positions follow the market (3-10i). Enabling trading, depositing, withdrawing
+ * and placing an order ask for the passkey; closing or protecting a position, cancelling an order,
+ * Flatten and moving USDC between spot and perp do not. Deposits and withdrawals show up among the
+ * wallet's sends. The account itself is read by the page, which shows its value in the hero.
  */
 export function PerpSection({
   tenantId,
@@ -652,29 +384,19 @@ export function PerpSection({
   const [open, setOpen] = useState<Open>(null);
   /** The market of the position whose exits are being set. */
   const [protecting, setProtecting] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const enable = (): void => {
-    setBusy(true);
-    setError(null);
-    withReauth(calls.enableTrading)
-      .then(() => reload())
-      .catch((failure: unknown) => {
-        setError(errorMessage(failure));
-      })
-      .finally(() => {
-        setBusy(false);
-      });
-  };
+  const { enabling, enable, move } = useAccountMoves({
+    calls,
+    reload,
+    onError: setError,
+    onMoved: () => {
+      setOpen(null);
+      onMoved();
+    },
+  });
   const transfer = async (direction: TransferDirection, units: string): Promise<void> => {
     await calls.move({ amount: units, direction });
     setOpen(null);
-    await reload();
-  };
-  const move = async (kind: Exclude<Move, 'transfer'>, units: string): Promise<void> => {
-    await withReauth(() => (kind === 'deposit' ? calls.deposit(units) : calls.withdraw(units)));
-    setOpen(null);
-    onMoved();
     await reload();
   };
   const place = async (body: PlaceOrderBody): Promise<void> => {
@@ -738,10 +460,11 @@ export function PerpSection({
   return (
     <div className="space-y-5">
       <PerpActions
+        venue={venue}
         account={data}
         wallet={wallet}
         status={status}
-        actions={{ busy, onEnable: enable, onTrade: openTrade, onOpen: setOpen }}
+        actions={{ busy: enabling, onEnable: enable, onTrade: openTrade, onOpen: setOpen }}
       />
       <PerpCard
         venue={venue}

@@ -1,6 +1,7 @@
 import type { VenueAccountResponse } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import { depositProblem, idleSpot, transferLimit, truncateDecimals, withdrawProblem } from './venue-funds.ts';
+import { PERP_VENUES } from './venues.ts';
 
 const account = (spotUsdc: string, withdrawable: string): VenueAccountResponse => ({
   venue: 'venue:hyperliquid',
@@ -54,7 +55,39 @@ describe('venue funds', () => {
       'No ETH on Arbitrum to pay the network fee',
     );
     expect(depositProblem(5_000_000n, deposit, 'Arbitrum', undefined)).toBeNull();
-    expect(withdrawProblem(4_500_000n, account('0', '4.5000009'))).toBeNull();
-    expect(withdrawProblem(4_500_001n, account('0', '4.5'))).toBe('More than is free to withdraw: $4.50');
+    const venue = PERP_VENUES.hyperliquid;
+    expect(withdrawProblem(4_500_000n, account('0', '4.5000009'), venue)).toBeNull();
+    expect(withdrawProblem(4_500_001n, account('0', '4.5'), venue)).toBe('More than is free to withdraw: $4.50');
+  });
+
+  it("refuses a withdrawal the venue's fee would eat whole", () => {
+    const venue = PERP_VENUES.pacifica;
+    expect(withdrawProblem(1_000_000n, account('0', '15'), venue)).toBe(
+      'Pacifica keeps 1 USDC of a withdrawal: nothing would reach the wallet',
+    );
+    expect(withdrawProblem(1_000_001n, account('0', '15'), venue)).toBeNull();
+  });
+
+  it('checks a deposit to Pacifica against the USDC and the SOL on Solana', () => {
+    const chain = PERP_VENUES.pacifica.chain;
+    const usdc = `${chain}/token:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`;
+    const deposit = {
+      chain,
+      asset: usdc,
+      bridge: 'PCFA5iYgmqK6MqPhWNKg7Yv7auX7VZ4Cx7T1eJyrAMH',
+      minimum: '10000000',
+      decimals: 6,
+    };
+    const holdings = [
+      { assetId: usdc, chainId: chain, amount: '15' },
+      { assetId: `${chain}/slip44:501`, chainId: chain, amount: '0.02' },
+    ];
+    expect(depositProblem(15_000_000n, deposit, 'Solana', holdings)).toBeNull();
+    expect(depositProblem(15_000_001n, deposit, 'Solana', holdings)).toBe(
+      'More than the wallet holds: 15 USDC on Solana',
+    );
+    expect(depositProblem(15_000_000n, deposit, 'Solana', holdings.slice(0, 1))).toBe(
+      'No SOL on Solana to pay the network fee',
+    );
   });
 });

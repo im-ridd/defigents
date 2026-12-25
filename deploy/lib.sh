@@ -29,15 +29,38 @@ check_public_site() {
   fi
 }
 
+# Whether the settings file has a value for a name.
+has_setting() { grep -q "^$1=." "$ENV_FILE"; }
+
+# Writes a setting that has no value yet. Never prints it.
+write_setting() {
+  sed -i "/^$1=\$/d" "$ENV_FILE"
+  [[ -z $(tail -c1 "$ENV_FILE") ]] || echo >>"$ENV_FILE"
+  printf '%s=%s\n' "$1" "$2" >>"$ENV_FILE"
+}
+
 # Secrets added after the first deploy: generated once on the VPS, never printed, never overwritten.
 ensure_generated_secret() {
   local name=$1 bytes=$2
-  if ! grep -q "^${name}=." "$ENV_FILE"; then
-    sed -i "/^${name}=\$/d" "$ENV_FILE"
-    [[ -z $(tail -c1 "$ENV_FILE") ]] || echo >>"$ENV_FILE"
-    printf '%s=%s\n' "$name" "$(openssl rand -hex "$bytes")" >>"$ENV_FILE"
+  if ! has_setting "$name"; then
+    write_setting "$name" "$(openssl rand -hex "$bytes")"
     echo "Generated $name in $ENV_FILE."
   fi
+}
+
+# Where the trading keys made for Pacifica may work from (ADR 0050): this server's public address, the
+# one its containers leave through. Never printed; an address written by hand is never overwritten.
+PRIVATE_IPV4='^(10|127|169\.254|192\.168|172\.(1[6-9]|2[0-9]|3[01])|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))\.'
+ensure_trading_key_address() {
+  if has_setting SIGNER_TRADING_KEY_IPS; then return; fi
+  local address
+  address=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1 || true)
+  if [[ -z $address || $address =~ $PRIVATE_IPV4 ]]; then
+    echo "::warning::This server's public address was not found: set SIGNER_TRADING_KEY_IPS in $ENV_FILE, or trading on Pacifica cannot be enabled"
+    return
+  fi
+  write_setting SIGNER_TRADING_KEY_IPS "$address"
+  echo "Set SIGNER_TRADING_KEY_IPS in $ENV_FILE."
 }
 
 # The nightly database backup (ADR 0013): the folder the API mounts, and the cron line once the
@@ -66,6 +89,7 @@ migrate_and_start() {
   ensure_generated_secret SIGNER_API_TOKEN 32
   # The engine's own token at the signer (ADR 0042), different from the API's.
   ensure_generated_secret SIGNER_ENGINE_TOKEN 32
+  ensure_trading_key_address
 
   ensure_backup_schedule
 

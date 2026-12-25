@@ -1,7 +1,7 @@
-import { decimal, HYPERLIQUID, type VenueAccounts, type VenueValuePoint } from '@defigents/core';
+import { decimal, HYPERLIQUID, PACIFICA, type VenueAccounts, type VenueValuePoint } from '@defigents/core';
 import { ManualClock } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
-import { recordVenueValue, type VenueValueStore, type VenueValueTarget } from './venue-values.ts';
+import { recordVenueValue, recordVenueValues, type VenueValueStore, type VenueValueTarget } from './venue-values.ts';
 
 const ACCOUNT = '0x00000000000000000000000000000000000000aa';
 const TARGET: VenueValueTarget = {
@@ -96,5 +96,27 @@ describe('venue account values (Agents 3-10f)', () => {
     });
     expect(outcome).toBe('recorded');
     expect(store.rows.get(Math.floor(NOW / HOUR) * HOUR)).toBe('0');
+  });
+
+  it("values the venues whose accounts are at the address just read: Solana's is Pacifica (Agents 8-3)", async () => {
+    const saved: string[] = [];
+    const store: VenueValueStore = {
+      hasVenueValues: () => Promise.resolve(true),
+      saveVenueValues: (target, _past, current) => {
+        saved.push(`${target.venue} ${current.value}`);
+        return Promise.resolve();
+      },
+    };
+    const venues = [account('70', '12', []), { ...account('15', '0', []), venue: PACIFICA }];
+    const read = (namespace: string): Promise<void> =>
+      recordVenueValues(
+        { tenantId: TARGET.tenantId, managedWalletId: TARGET.managedWalletId, namespace, address: 'any' },
+        venues,
+        { store, clock: new ManualClock(NOW) },
+      );
+    await read('eip155');
+    await read('solana');
+    await read('bip122');
+    expect(saved).toEqual([`${HYPERLIQUID} 82`, `${PACIFICA} 15`]);
   });
 });

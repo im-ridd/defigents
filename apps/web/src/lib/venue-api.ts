@@ -10,6 +10,7 @@ import {
   venueAccountResponse,
   venueCandlesResponse,
   venueMarketsResponse,
+  type AccountVenueSlug,
   type AgentOperationView,
   type ClosePositionBody,
   type FlattenResponse,
@@ -20,7 +21,6 @@ import {
   type ProtectPositionBody,
   type TradeHistoryResponse,
   type TradeOrdersResponse,
-  type TradingVenueSlug,
   type VenueAccountResponse,
   type VenueCandlesRange,
   type VenueCandlesResponse,
@@ -31,7 +31,11 @@ import { useMemo } from 'react';
 import { ok, request } from './api.ts';
 import { cacheKey } from './use-api-data.ts';
 
-/** What a managed wallet can ask of its account on a venue (Agents 3, ADR 0049). */
+/**
+ * What a managed wallet can ask of its account on a venue (Agents 3, ADR 0049). Everything but the
+ * account, its trading key and its deposits and withdrawals needs a venue with orders
+ * (`PerpVenue.orders`): the API refuses it elsewhere.
+ */
 export interface VenueApi {
   /** The cache key of one of its reads, the same for every component that shows it. */
   key: (read: 'account' | 'markets' | 'orders' | 'history' | 'guard') => string;
@@ -39,7 +43,7 @@ export interface VenueApi {
   account: () => Promise<VenueAccountResponse>;
   /** A new trading key, approved on the venue: needs a fresh passkey check (`withReauth`). */
   enableTrading: () => Promise<unknown>;
-  /** USDC base units to the venue's bridge (`withReauth`). */
+  /** USDC base units to the venue's bridge or program (`withReauth`). */
   deposit: (amount: string) => Promise<AgentOperationView>;
   /** USDC base units back to the wallet (`withReauth`). */
   withdraw: (amount: string) => Promise<AgentOperationView>;
@@ -66,7 +70,7 @@ export interface VenueApi {
   setGuard: (body: LiquidationGuardBody) => Promise<LiquidationGuardResponse>;
 }
 
-export function venueApi(tenantId: string, walletId: string, venue: TradingVenueSlug): VenueApi {
+export function venueApi(tenantId: string, walletId: string, venue: AccountVenueSlug): VenueApi {
   const base = `/tenants/${tenantId}/agents/wallets/${walletId}/venues/${venue}`;
   return {
     key: (read) => cacheKey(`venue-${read}`, venue, tenantId, walletId),
@@ -91,6 +95,6 @@ export function venueApi(tenantId: string, walletId: string, venue: TradingVenue
 }
 
 /** The same calls for as long as the wallet and the venue stay the same: `useApiData` can take them. */
-export function useVenueApi(tenantId: string, walletId: string, venue: TradingVenueSlug): VenueApi {
+export function useVenueApi(tenantId: string, walletId: string, venue: AccountVenueSlug): VenueApi {
   return useMemo(() => venueApi(tenantId, walletId, venue), [tenantId, walletId, venue]);
 }

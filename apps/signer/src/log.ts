@@ -16,6 +16,8 @@ export interface LogFields {
   port?: number;
   /** The venue network signed for. */
   network?: string;
+  /** How many addresses the trading keys may work from; never which. */
+  tradingAddresses?: number;
 }
 
 export type Logger = (event: string, fields?: LogFields) => void;

@@ -21,7 +21,7 @@ import type { AgentsAccess } from './agents-access.ts';
 import type { AgentsRepository } from './agents-repository.ts';
 import type { OperationsRepository } from './operations-repository.ts';
 import type { SignedVenueAction, Signer, VenueRef } from './signer-client.ts';
-import { servedVenue, venueWallet, type VenueWalletPath } from './trading-venues.ts';
+import { servedVenue, venueWallet, type TradingWalletPath, type VenueWalletPath } from './trading-venues.ts';
 import { operationView } from './transfers.ts';
 import type { VenueGateway } from './venue-gateway.ts';
 
@@ -68,6 +68,8 @@ function tradingState(
   now: Date,
 ): { trading: VenueTradingState; expiresAt: string | null } {
   if (address === undefined) return { trading: 'unknown', expiresAt: null };
+  // The venue keeps its list private: the signer's key is active only once the venue accepted it.
+  if (read.tradingKeys === null) return { trading: address === null ? 'not-enabled' : 'enabled', expiresAt: null };
   const key = read.tradingKeys.find(
     (k) => k.address === address && (k.validUntil === null || k.validUntil > now.getTime()),
   );
@@ -78,8 +80,8 @@ function tradingState(
 /**
  * A managed wallet's account on a venue (Agents 3-5, ADR 0042, 0049). Reading it is for every member;
  * enabling trading and withdrawing ask for a fresh passkey. The signer makes and keeps the trading
- * key and signs; the worker posts; the API orchestrates and records. Deposits are transfers to the
- * venue's bridge (`TransferService.deposit`).
+ * key and signs; the worker posts; the API orchestrates and records. Deposits go to the venue's
+ * bridge or program (`TransferService.deposit`).
  */
 export class VenueAccountService {
   readonly #deps: VenueAccountServiceDeps;
@@ -127,23 +129,28 @@ export class VenueAccountService {
 
   /**
    * Makes a new trading key in the signer and approves it on the venue with the wallet's own key.
-   * Asked again, it replaces the key: the venue keeps one API wallet per name.
+   * Asked again, it replaces the key. Where the approval takes more than one step (Pacifica: the
+   * link, then the limit to this server's address), the key trades only once the last one went well.
    */
   async enableTrading(session: SessionContext, at: VenueWalletPath): Promise<void> {
     const { walletId } = at;
     const venue = servedVenue(at.venue);
     const ctx = await this.#deps.access.manager(session, at.tenantId, true);
-    await venueWallet(this.#deps.agents, ctx, walletId, venue, { unpaused: {} });
-    const signed = await this.#deps.signer.approveVenueAgent(this.#ref(ctx, walletId, venue));
-    const result = await this.#deps.gateway.submit(this.#submission(venue, signed));
-    if (result === undefined) throw unknownOutcome(venue);
-    if (result.status === 'refused') {
-      throw new VenueRefusedError('rejected', `${venue.name} refused the trading key: ${result.message}`);
+    const { account } = await venueWallet(this.#deps.agents, ctx, walletId, venue, { unpaused: {} });
+    const ref = this.#ref(ctx, walletId, venue);
+    const approval = await this.#deps.signer.approveVenueAgent(ref);
+    for (const signed of approval.actions) {
+      const result = await this.#deps.gateway.submit(this.#submission(venue, account, signed));
+      if (result === undefined) throw unknownOutcome(venue);
+      if (result.status === 'refused') {
+        throw new VenueRefusedError('rejected', `${venue.name} refused the trading key: ${result.message}`);
+      }
     }
+    if (approval.pending) await this.#deps.signer.confirmVenueAgent(ref, approval.agentAddress);
     await this.#deps.agents.audit(ctx, {
       action: 'agents.venue.trading-enabled',
       target: walletId,
-      data: { venue: venue.venue, network: this.#deps.network, agentAddress: signed.agentAddress },
+      data: { venue: venue.venue, network: this.#deps.network, agentAddress: approval.agentAddress },
     });
   }
 
@@ -183,7 +190,7 @@ export class VenueAccountService {
       if (error instanceof Error) await fail(error);
       throw error;
     }
-    const result = await this.#deps.gateway.submit(this.#submission(venue, signed));
+    const result = await this.#deps.gateway.submit(this.#submission(venue, wallet.account, signed));
     if (result?.status === 'refused') {
       const refused = new VenueRefusedError('rejected', `${venue.name} refused the withdrawal: ${result.message}`);
       await fail(refused);
@@ -212,16 +219,16 @@ export class VenueAccountService {
    * the account lands on spot, orders use perp. Nothing leaves the account, so no passkey, and it
    * works while paused. The venue refuses an amount over what the side has free.
    */
-  async classTransfer(session: SessionContext, at: VenueWalletPath, body: VenueClassTransferBody): Promise<void> {
+  async classTransfer(session: SessionContext, at: TradingWalletPath, body: VenueClassTransferBody): Promise<void> {
     const { walletId } = at;
     const venue = servedVenue(at.venue);
     const ctx = await this.#deps.access.manager(session, at.tenantId, false);
-    await venueWallet(this.#deps.agents, ctx, walletId, venue);
+    const { account } = await venueWallet(this.#deps.agents, ctx, walletId, venue);
     const route = usdcRoute(venue, this.#deps.network);
     const decimals = formatUnits(amount(BigInt(body.amount), route.decimals));
     const toPerp = body.direction === 'to-perp';
     const signed = await this.#deps.signer.signVenueClassTransfer(this.#ref(ctx, walletId, venue), decimals, toPerp);
-    const result = await this.#deps.gateway.submit(this.#submission(venue, signed));
+    const result = await this.#deps.gateway.submit(this.#submission(venue, account, signed));
     if (result === undefined) throw unknownOutcome(venue);
     if (result.status === 'refused') {
       throw new VenueRefusedError('rejected', `${venue.name} refused the transfer: ${result.message}`);
@@ -246,10 +253,11 @@ export class VenueAccountService {
     return { tenantId: ctx.tenantId, walletId, venue: venue.venue, network: this.#deps.network };
   }
 
-  #submission(venue: TradingVenue, signed: SignedVenueAction): SubmitVenueActionData {
+  #submission(venue: TradingVenue, account: string, signed: SignedVenueAction): SubmitVenueActionData {
     return {
       venue: venue.venue,
       network: this.#deps.network,
+      account,
       action: signed.action,
       nonce: signed.nonce,
       signature: signed.signature,
