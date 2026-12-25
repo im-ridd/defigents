@@ -1,5 +1,5 @@
 import { errorText, log } from './log.ts';
-import type { WalletRunner } from './runner.ts';
+import type { WalletRunner, WalletTask } from './runner.ts';
 import type { WalletRef } from './store.ts';
 
 /**
@@ -17,7 +17,8 @@ export interface LeaseStore {
 export interface SupervisorOptions {
   readonly holder: string;
   readonly leases: LeaseStore;
-  readonly runnerOf: (ref: WalletRef, leaseValid: () => boolean) => WalletRunner;
+  /** The wallet's work: a runner per venue, and one for its swaps. */
+  readonly runnersOf: (ref: WalletRef, leaseValid: () => boolean) => readonly WalletRunner[];
   readonly now?: () => number;
   readonly ttlSeconds?: number;
   readonly claimEveryMs?: number;
@@ -39,7 +40,7 @@ export class Supervisor {
   readonly #options: SupervisorOptions;
   readonly #now: () => number;
   readonly #ttlMs: number;
-  readonly #runners = new Map<string, WalletRunner>();
+  readonly #served = new Map<string, { readonly ref: WalletRef; readonly runners: readonly WalletRunner[] }>();
   readonly #timers: NodeJS.Timeout[] = [];
   /** When the last claim that succeeded started: every lease held runs from then. */
   #claimedAt = Number.NEGATIVE_INFINITY;
@@ -54,11 +55,11 @@ export class Supervisor {
 
   /** Wallets served now. */
   wallets(): readonly WalletRef[] {
-    return [...this.#runners.values()].map((r) => r.ref);
+    return [...this.#served.values()].map((s) => s.ref);
   }
 
   leaseValid(walletId: string): boolean {
-    return !this.#stopped && this.#runners.has(walletId) && this.#now() < this.#claimedAt + this.#ttlMs - SAFETY_MS;
+    return !this.#stopped && this.#served.has(walletId) && this.#now() < this.#claimedAt + this.#ttlMs - SAFETY_MS;
   }
 
   async start(): Promise<void> {
@@ -69,10 +70,10 @@ export class Supervisor {
     };
     every(this.#options.claimEveryMs ?? CLAIM_EVERY_MS, () => void this.claim());
     every(this.#options.pollMs ?? POLL_MS, () => {
-      for (const runner of this.#runners.values()) runner.request('send');
+      this.#request('send');
     });
     every(this.#options.manageMs ?? MANAGE_MS, () => {
-      for (const runner of this.#runners.values()) runner.request('manage');
+      this.#request('manage');
     });
     every(this.#options.reconcileMs, () => {
       this.reconcileAll();
@@ -101,24 +102,39 @@ export class Supervisor {
     if (this.#stopped) return;
     this.#claimedAt = startedAt;
     const ids = new Set(held.map((w) => w.walletId));
-    for (const id of this.#runners.keys()) if (!ids.has(id)) this.#runners.delete(id);
+    for (const id of this.#served.keys()) if (!ids.has(id)) this.#served.delete(id);
     for (const ref of held) {
-      if (this.#runners.has(ref.walletId)) continue;
-      const runner = this.#options.runnerOf(ref, () => this.leaseValid(ref.walletId));
-      this.#runners.set(ref.walletId, runner);
-      runner.request('reconcile');
-      runner.request('send');
+      if (this.#served.has(ref.walletId)) continue;
+      const runners = this.#options.runnersOf(ref, () => this.leaseValid(ref.walletId));
+      this.#served.set(ref.walletId, { ref, runners });
+      for (const runner of runners) {
+        runner.request('reconcile');
+        runner.request('send');
+      }
     }
+  }
+
+  *#runners(): Generator<WalletRunner> {
+    for (const { runners } of this.#served.values()) yield* runners;
+  }
+
+  #request(task: WalletTask): void {
+    for (const runner of this.#runners()) runner.request(task);
   }
 
   /** An order of this wallet waits (the API's wake-up). */
   wake(walletId: string): void {
-    this.#runners.get(walletId)?.request('send');
+    for (const runner of this.#served.get(walletId)?.runners ?? []) runner.request('send');
   }
 
-  /** Every wallet reads the venue again (on the clock, and after the price stream comes back). */
+  /** Every wallet reads its venues again, on the clock. */
   reconcileAll(): void {
-    for (const runner of this.#runners.values()) runner.request('reconcile');
+    this.#request('reconcile');
+  }
+
+  /** Every wallet reads one venue again: its price stream came back. */
+  reconcileVenue(venue: string): void {
+    for (const runner of this.#runners()) if (runner.venue === venue) runner.request('reconcile');
   }
 
   /** Stops taking work, waits for the work in progress, gives the leases back. */
@@ -126,8 +142,8 @@ export class Supervisor {
     this.#stopped = true;
     for (const timer of this.#timers) clearInterval(timer);
     await this.#claiming;
-    await Promise.all([...this.#runners.values()].map((r) => r.idle()));
-    this.#runners.clear();
+    await Promise.all([...this.#runners()].map((r) => r.idle()));
+    this.#served.clear();
     await this.#options.leases.release(this.#options.holder);
   }
 }

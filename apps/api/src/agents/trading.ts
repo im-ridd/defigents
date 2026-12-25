@@ -26,7 +26,6 @@ import {
   compareDecimals,
   decimal,
   DEFAULT_TICKET_OPTIONS,
-  HYPERLIQUID,
   InvalidOrderError,
   isManagedType,
   MARKET_CANDLE_MS,
@@ -41,24 +40,19 @@ import {
   type OrderIntent,
   type Ticket,
   type TicketExit,
+  type TradingVenue,
 } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import type { ReadVenueMarketsResult, VenueMarketResult } from '@defigents/jobs';
 import type { SessionContext } from '../auth/session.ts';
-import {
-  FlattenInProgressError,
-  NotFoundError,
-  PlatformLimitError,
-  TradingNotEnabledError,
-  WalletPausedError,
-  WalletStateError,
-} from '../errors.ts';
+import { FlattenInProgressError, NotFoundError, PlatformLimitError, TradingNotEnabledError } from '../errors.ts';
 import type { AgentsAccess } from './agents-access.ts';
-import type { AgentsRepository, ManagedWalletRow } from './agents-repository.ts';
+import type { AgentsRepository } from './agents-repository.ts';
 import type { ListedMarket } from './bot-view.ts';
 import type { Signer } from './signer-client.ts';
 import { historyFills, historyFunding, historyResponse, namedOrders } from './trade-history.ts';
 import { flattenView, tradeOrderView, type NewTradeOrder, type TradingRepository } from './trading-repository.ts';
+import { servedVenue, SERVED_VENUES, venueWallet, type VenueWallet, type VenueWalletPath } from './trading-venues.ts';
 import type { VenueGateway } from './venue-gateway.ts';
 
 /** A market as a live bot starts on it (Agents 4-7). */
@@ -108,13 +102,12 @@ const CANDLE_RANGES: Readonly<Record<VenueCandlesRange, { interval: MarketCandle
 };
 /** Candles on a bot's chart: five days of hours, enough to see the levels it waits at. */
 const BOT_CHART_CANDLES = 120;
-const VENUE_NAME = 'Hyperliquid';
 /** An ended flatten stays in the orders' answer this long, so the page can say how it went. */
 const FLATTEN_SHOWN_MS = 3_600_000;
 
-function instrumentOf(market: VenueMarketResult): Instrument {
+function instrumentOf(venue: TradingVenue, market: VenueMarketResult): Instrument {
   return {
-    venue: HYPERLIQUID,
+    venue: venue.venue,
     market: market.asset as AssetId,
     symbol: market.symbol,
     venueRef: market.venueRef,
@@ -127,6 +120,10 @@ function instrumentOf(market: VenueMarketResult): Instrument {
     minNotional: decimal(market.minNotional),
     maxLeverage: market.maxLeverage,
   };
+}
+
+function notTraded(venue: TradingVenue): NotFoundError {
+  return new NotFoundError(`This market is not traded on ${venue.name}`);
 }
 
 function abs(value: DecimalString): DecimalString {
@@ -179,14 +176,15 @@ function exitOrders(exits: readonly TicketExit[], entryId: string | null): NewTr
 }
 
 /**
- * Manual orders on Hyperliquid (Agents 3-6b, ADR 0042). An order that opens risk asks for a fresh
+ * Manual orders on a venue (Agents 3-6b, ADR 0042, 0049). An order that opens risk asks for a fresh
  * passkey and carries a one-time mandate: the signer signs that order and nothing else. Closing and
  * cancelling reduce risk: no passkey, allowed while paused. The engine sends; this writes.
  */
 export class TradingService {
   readonly #deps: TradingServiceDeps;
   readonly #now: () => Date;
-  #markets: { at: number; result: ReadVenueMarketsResult } | undefined;
+  /** The markets of each venue, as last read. */
+  readonly #markets = new Map<string, { at: number; result: ReadVenueMarketsResult }>();
   readonly #candles = new Map<string, { at: number; candles: VenueCandleView[] }>();
 
   constructor(deps: TradingServiceDeps) {
@@ -194,12 +192,11 @@ export class TradingService {
     this.#now = deps.now ?? (() => new Date());
   }
 
-  async markets(session: SessionContext, tenantId: string, walletId: string): Promise<VenueMarketsResponse> {
-    await this.#deps.access.member(session, tenantId);
-    await this.#wallet({ tenantId, userId: session.userId }, walletId);
-    const { markets } = await this.#readMarkets();
+  async markets(session: SessionContext, at: VenueWalletPath): Promise<VenueMarketsResponse> {
+    const { venue } = await this.#read(session, at);
+    const { markets } = await this.#readMarkets(venue);
     return {
-      venue: HYPERLIQUID,
+      venue: venue.venue,
       network: this.#deps.network,
       markets: markets.map((m) => ({
         market: m.asset,
@@ -217,40 +214,41 @@ export class TradingService {
   }
 
   /** A listed market's candles for the ticket's chart, shared by everyone for half a minute. */
-  async candles(
-    session: SessionContext,
-    tenantId: string,
-    walletId: string,
-    query: VenueCandlesQuery,
-  ): Promise<VenueCandlesResponse> {
-    await this.#deps.access.member(session, tenantId);
-    await this.#wallet({ tenantId, userId: session.userId }, walletId);
-    const { markets } = await this.#readMarkets();
-    if (!markets.some((m) => m.asset === query.market)) {
-      throw new NotFoundError('This market is not traded on Hyperliquid');
-    }
+  async candles(session: SessionContext, at: VenueWalletPath, query: VenueCandlesQuery): Promise<VenueCandlesResponse> {
+    const { venue } = await this.#read(session, at);
+    const { markets } = await this.#readMarkets(venue);
+    if (!markets.some((m) => m.asset === query.market)) throw notTraded(venue);
     const { interval, spanMs } = CANDLE_RANGES[query.range];
     return {
       market: query.market,
       range: query.range,
-      candles: await this.#readCandles(query.market, interval, spanMs),
+      candles: await this.#readCandles(venue, query.market, interval, spanMs),
     };
   }
 
   /** Every market the venue lists, with its price now: the bots' pages follow them. */
-  async listed(): Promise<ReadonlyMap<string, ListedMarket>> {
-    const { markets } = await this.#readMarkets();
+  async listed(venue: TradingVenue): Promise<ReadonlyMap<string, ListedMarket>> {
+    const { markets } = await this.#readMarkets(venue);
     return new Map(
-      markets.map((m) => [m.asset, { instrument: instrumentOf(m), price: m.mark === null ? null : decimal(m.mark) }]),
+      markets.map((m) => [
+        m.asset,
+        { instrument: instrumentOf(venue, m), price: m.mark === null ? null : decimal(m.mark) },
+      ]),
     );
   }
 
   /** The latest candles a bot decides on, for its chart. */
-  chart(market: string, timeframe: MarketCandleInterval): Promise<VenueCandleView[]> {
-    return this.#readCandles(market, timeframe, BOT_CHART_CANDLES * MARKET_CANDLE_MS[timeframe]);
+  chart(venue: TradingVenue, market: string, timeframe: MarketCandleInterval): Promise<VenueCandleView[]> {
+    return this.#readCandles(venue, market, timeframe, BOT_CHART_CANDLES * MARKET_CANDLE_MS[timeframe]);
   }
 
-  async #readCandles(market: string, interval: MarketCandleInterval, spanMs: number): Promise<VenueCandleView[]> {
+  async #readCandles(
+    venue: TradingVenue,
+    market: string,
+    interval: MarketCandleInterval,
+    spanMs: number,
+  ): Promise<VenueCandleView[]> {
+    // The market's id names its venue: one key for each.
     const key = `${market} ${interval} ${String(spanMs)}`;
     const now = this.#now().getTime();
     const cached = this.#candles.get(key);
@@ -258,7 +256,7 @@ export class TradingService {
     const stepMs = MARKET_CANDLE_MS[interval];
     const to = Math.floor(now / stepMs) * stepMs;
     const read = await this.#deps.gateway.candles({
-      venue: HYPERLIQUID,
+      venue: venue.venue,
       network: this.#deps.network,
       market,
       interval,
@@ -276,21 +274,18 @@ export class TradingService {
     return candles;
   }
 
-  async orders(session: SessionContext, tenantId: string, walletId: string): Promise<TradeOrdersResponse> {
-    await this.#deps.access.member(session, tenantId);
-    const ctx = { tenantId, userId: session.userId };
-    await this.#wallet(ctx, walletId);
-    const orders = await this.#deps.repository.orders(ctx, walletId);
-    const flatten = await this.#latestFlatten(ctx, walletId, this.#later(-FLATTEN_SHOWN_MS));
+  async orders(session: SessionContext, at: VenueWalletPath): Promise<TradeOrdersResponse> {
+    const { ctx, venue } = await this.#read(session, at);
+    const orders = await this.#deps.repository.orders(ctx, at.walletId, venue.venue, this.#deps.network);
+    const flatten = await this.#latestFlatten(ctx, at.walletId, venue, this.#later(-FLATTEN_SHOWN_MS));
     return { orders: orders.map(tradeOrderView), flatten: flatten ? flattenView(flatten) : null };
   }
 
-  /** The wallet's closed positions on Hyperliquid, rebuilt from its fills (3-10e). */
-  async history(session: SessionContext, tenantId: string, walletId: string): Promise<TradeHistoryResponse> {
-    await this.#deps.access.member(session, tenantId);
-    const ctx = { tenantId, userId: session.userId };
-    await this.#wallet(ctx, walletId);
-    const { fills, funding } = await this.#deps.repository.history(ctx, walletId, HYPERLIQUID, this.#deps.network);
+  /** The wallet's closed positions on the venue, rebuilt from its fills (3-10e). */
+  async history(session: SessionContext, at: VenueWalletPath): Promise<TradeHistoryResponse> {
+    const { ctx, venue } = await this.#read(session, at);
+    const { walletId } = at;
+    const { fills, funding } = await this.#deps.repository.history(ctx, walletId, venue.venue, this.#deps.network);
     const closed = closedPositions(historyFills(fills), historyFunding(funding));
     const named = await this.#deps.repository.ordersByIds(ctx, walletId, namedOrders(closed));
     // The exits the engine keeps (trailing, break-even, closing time) manage the order that closed.
@@ -301,19 +296,12 @@ export class TradingService {
     return historyResponse(closed, orders);
   }
 
-  async place(
-    session: SessionContext,
-    tenantId: string,
-    walletId: string,
-    body: PlaceOrderBody,
-  ): Promise<PlacedOrderResponse> {
-    const ctx = await this.#deps.access.manager(session, tenantId, true);
-    const wallet = await this.#wallet(ctx, walletId, { unpaused: true });
-    await this.#requireTrading(ctx, walletId);
-    if ((await this.#latestFlatten(ctx, walletId, this.#now()))?.status === 'open') {
-      throw new FlattenInProgressError('This wallet is being flattened: wait until it is flat');
-    }
-    const { instrument, mark } = await this.#market(body.market);
+  async place(session: SessionContext, at: VenueWalletPath, body: PlaceOrderBody): Promise<PlacedOrderResponse> {
+    const { walletId } = at;
+    const venue = servedVenue(at.venue);
+    const ctx = await this.#deps.access.manager(session, at.tenantId, true);
+    const wallet = await this.#readyToTrade(ctx, walletId, venue);
+    const { instrument, mark } = await this.#market(venue, body.market);
     const leverage = Math.min(body.leverage, instrument.maxLeverage, MAX_LEVERAGE);
     const ticket = buildTicket(instrument, mark, {
       side: body.side,
@@ -362,8 +350,8 @@ export class TradingService {
       alert: {
         kind: 'agents.trading.order',
         data: {
-          wallet: wallet.name,
-          venue: VENUE_NAME,
+          wallet: wallet.row.name,
+          venue: venue.name,
           market: instrument.symbol,
           side: ticket.entry.side,
           size: ticket.entry.size,
@@ -376,16 +364,13 @@ export class TradingService {
   }
 
   /** Closes the position on a market, whole or a share of it, with a reduce-only market order. */
-  async close(
-    session: SessionContext,
-    tenantId: string,
-    walletId: string,
-    body: ClosePositionBody,
-  ): Promise<PlacedOrderResponse> {
-    const ctx = await this.#deps.access.manager(session, tenantId, false);
-    const wallet = await this.#wallet(ctx, walletId);
-    const position = await this.#position(wallet.evmAddress, body.market);
-    const { instrument, mark } = await this.#market(body.market);
+  async close(session: SessionContext, at: VenueWalletPath, body: ClosePositionBody): Promise<PlacedOrderResponse> {
+    const { walletId } = at;
+    const venue = servedVenue(at.venue);
+    const ctx = await this.#deps.access.manager(session, at.tenantId, false);
+    const wallet = await this.#wallet(ctx, walletId, venue);
+    const position = await this.#position(venue, wallet.account, body.market);
+    const { instrument, mark } = await this.#market(venue, body.market);
     const open = { side: position.side, size: abs(decimal(position.size)) };
     const ticket = closeTicket(instrument, mark, open, body.percent);
     const id = randomUUID();
@@ -426,17 +411,14 @@ export class TradingService {
    * Exits added to a position already open: a stop, take profits, the exits the engine keeps. They
    * only reduce it: no passkey, allowed while paused.
    */
-  async protect(
-    session: SessionContext,
-    tenantId: string,
-    walletId: string,
-    body: ProtectPositionBody,
-  ): Promise<PlacedOrderResponse> {
-    const ctx = await this.#deps.access.manager(session, tenantId, false);
-    const wallet = await this.#wallet(ctx, walletId);
-    await this.#requireTrading(ctx, walletId);
-    const position = await this.#position(wallet.evmAddress, body.market);
-    const { instrument, mark } = await this.#market(body.market);
+  async protect(session: SessionContext, at: VenueWalletPath, body: ProtectPositionBody): Promise<PlacedOrderResponse> {
+    const { walletId } = at;
+    const venue = servedVenue(at.venue);
+    const ctx = await this.#deps.access.manager(session, at.tenantId, false);
+    const wallet = await this.#wallet(ctx, walletId, venue);
+    await this.#requireTrading(ctx, walletId, venue);
+    const position = await this.#position(venue, wallet.account, body.market);
+    const { instrument, mark } = await this.#market(venue, body.market);
     const exits = protectPosition(
       instrument,
       mark,
@@ -461,9 +443,10 @@ export class TradingService {
     return { orders: rows.map(tradeOrderView) };
   }
 
-  async cancel(session: SessionContext, tenantId: string, walletId: string, orderId: string): Promise<void> {
-    const ctx = await this.#deps.access.manager(session, tenantId, false);
-    await this.#wallet(ctx, walletId);
+  async cancel(session: SessionContext, at: VenueWalletPath, orderId: string): Promise<void> {
+    const { walletId } = at;
+    const ctx = await this.#deps.access.manager(session, at.tenantId, false);
+    await this.#wallet(ctx, walletId, servedVenue(at.venue));
     const rows = await this.#deps.repository.requestCancel(ctx, walletId, orderId, {
       action: 'agents.trading.cancel',
       target: walletId,
@@ -474,25 +457,27 @@ export class TradingService {
   }
 
   /**
-   * Flatten (3-7b): the engine cancels every order of the wallet and closes every position at the
-   * market until the account is flat. It only reduces risk: no passkey, allowed while paused, and the
+   * Flatten (3-7b): the engine cancels every order of the wallet on the venue and closes every
+   * position at the market until the account is flat. It only reduces risk: no passkey, allowed while paused, and the
    * wallet is not paused by it.
    */
-  async flatten(session: SessionContext, tenantId: string, walletId: string): Promise<FlattenResponse> {
-    const ctx = await this.#deps.access.manager(session, tenantId, false);
-    await this.#wallet(ctx, walletId);
+  async flatten(session: SessionContext, at: VenueWalletPath): Promise<FlattenResponse> {
+    const { walletId } = at;
+    const venue = servedVenue(at.venue);
+    const ctx = await this.#deps.access.manager(session, at.tenantId, false);
+    await this.#wallet(ctx, walletId, venue);
     const [open] = await this.#deps.repository.flatten(ctx, {
       walletId,
-      venue: HYPERLIQUID,
+      venue,
       network: this.#deps.network,
-      audit: { action: 'agents.trading.flatten', target: walletId, data: { venue: HYPERLIQUID } },
+      audit: { action: 'agents.trading.flatten', target: walletId, data: { venue: venue.venue } },
     });
     if (!open) throw new NotFoundError('Wallet not found');
     await this.#wake(ctx, walletId);
     return { flatten: flattenView(open) };
   }
 
-  /** Flatten all (3-7b): pauses Agents, then flattens every active wallet. No passkey. */
+  /** Flatten all (3-7b): pauses Agents, then flattens every active wallet on every venue. No passkey. */
   async flattenAll(session: SessionContext, tenantId: string): Promise<FlattenAllResponse> {
     const ctx = await this.#deps.access.manager(session, tenantId, false);
     const activation = await this.#deps.agents.activation(ctx);
@@ -501,21 +486,24 @@ export class TradingService {
         { action: 'agents.paused', data: { reason: 'flatten-all' } },
       ]);
     }
-    const open = await this.#deps.repository.flatten(ctx, {
-      walletId: null,
-      venue: HYPERLIQUID,
-      network: this.#deps.network,
-      audit: { action: 'agents.flatten-all', data: { venue: HYPERLIQUID } },
-    });
-    for (const flatten of open) await this.#wake(ctx, flatten.walletId);
-    return { wallets: open.length };
+    const wallets = new Set<string>();
+    for (const venue of SERVED_VENUES) {
+      const open = await this.#deps.repository.flatten(ctx, {
+        walletId: null,
+        venue,
+        network: this.#deps.network,
+        audit: { action: 'agents.flatten-all', data: { venue: venue.venue } },
+      });
+      for (const flatten of open) wallets.add(flatten.walletId);
+    }
+    for (const walletId of wallets) await this.#wake(ctx, walletId);
+    return { wallets: wallets.size };
   }
 
-  async guard(session: SessionContext, tenantId: string, walletId: string): Promise<LiquidationGuardResponse> {
-    await this.#deps.access.member(session, tenantId);
-    const ctx = { tenantId, userId: session.userId };
-    await this.#wallet(ctx, walletId);
-    const stored = await this.#deps.repository.guard(ctx, walletId);
+  /** The guard's thresholds: one set per wallet, the same on every venue. */
+  async guard(session: SessionContext, at: VenueWalletPath): Promise<LiquidationGuardResponse> {
+    const { ctx } = await this.#read(session, at);
+    const stored = await this.#deps.repository.guard(ctx, at.walletId);
     return { ...stored.guard, defaults: stored.defaults };
   }
 
@@ -525,12 +513,12 @@ export class TradingService {
    */
   async setGuard(
     session: SessionContext,
-    tenantId: string,
-    walletId: string,
+    at: VenueWalletPath,
     body: LiquidationGuardBody,
   ): Promise<LiquidationGuardResponse> {
-    const ctx = await this.#deps.access.manager(session, tenantId, false);
-    await this.#wallet(ctx, walletId);
+    const { walletId } = at;
+    const ctx = await this.#deps.access.manager(session, at.tenantId, false);
+    await this.#wallet(ctx, walletId, servedVenue(at.venue));
     checkGuard(body);
     const before = await this.#deps.repository.guard(ctx, walletId);
     if (loosensGuard(before.guard, body)) this.#deps.access.reauth(session);
@@ -547,21 +535,17 @@ export class TradingService {
    * wallet active and not paused, trading enabled, no flatten under way; the market with its price
    * now, the funds on the venue and whether the wallet holds a position on it.
    */
-  async botMarket(ctx: TenantContext, walletId: string, market: string): Promise<BotMarket> {
-    const wallet = await this.#wallet(ctx, walletId, { unpaused: true });
-    await this.#requireTrading(ctx, walletId);
-    if ((await this.#latestFlatten(ctx, walletId, this.#now()))?.status === 'open') {
-      throw new FlattenInProgressError('This wallet is being flattened: wait until it is flat');
-    }
+  async botMarket(ctx: TenantContext, walletId: string, venue: TradingVenue, market: string): Promise<BotMarket> {
+    const wallet = await this.#readyToTrade(ctx, walletId, venue);
     // The mandate's band is centred on this price: read now, not from the cache.
-    const { instrument, mark } = await this.#market(market, true);
+    const { instrument, mark } = await this.#market(venue, market, true);
     const account = await this.#deps.gateway.account({
-      venue: HYPERLIQUID,
+      venue: venue.venue,
       network: this.#deps.network,
-      account: wallet.evmAddress,
+      account: wallet.account,
     });
     return {
-      walletName: wallet.name,
+      walletName: wallet.row.name,
       network: this.#deps.network,
       instrument,
       mark,
@@ -570,12 +554,31 @@ export class TradingService {
     };
   }
 
-  async #latestFlatten(ctx: TenantContext, walletId: string, since: Date) {
-    return this.#deps.repository.latestFlatten(ctx, walletId, HYPERLIQUID, this.#deps.network, since);
+  /** Every member may read: the venue of the path and the wallet with its account there. */
+  async #read(session: SessionContext, at: VenueWalletPath): Promise<{ ctx: TenantContext; venue: TradingVenue }> {
+    await this.#deps.access.member(session, at.tenantId);
+    const ctx = { tenantId: at.tenantId, userId: session.userId };
+    const venue = servedVenue(at.venue);
+    await this.#wallet(ctx, at.walletId, venue);
+    return { ctx, venue };
   }
 
-  async #position(account: string, market: string) {
-    const overview = await this.#deps.gateway.account({ venue: HYPERLIQUID, network: this.#deps.network, account });
+  /** A wallet that may open risk on the venue: not paused, trading enabled, no flatten under way. */
+  async #readyToTrade(ctx: TenantContext, walletId: string, venue: TradingVenue): Promise<VenueWallet> {
+    const wallet = await this.#wallet(ctx, walletId, venue, true);
+    await this.#requireTrading(ctx, walletId, venue);
+    if ((await this.#latestFlatten(ctx, walletId, venue, this.#now()))?.status === 'open') {
+      throw new FlattenInProgressError('This wallet is being flattened: wait until it is flat');
+    }
+    return wallet;
+  }
+
+  async #latestFlatten(ctx: TenantContext, walletId: string, venue: TradingVenue, since: Date) {
+    return this.#deps.repository.latestFlatten(ctx, walletId, venue.venue, this.#deps.network, since);
+  }
+
+  async #position(venue: TradingVenue, account: string, market: string) {
+    const overview = await this.#deps.gateway.account({ venue: venue.venue, network: this.#deps.network, account });
     const position = overview.positions.find((p) => p.asset === market);
     if (!position) throw new NotFoundError('There is no position on this market');
     return position;
@@ -599,46 +602,39 @@ export class TradingService {
     }
   }
 
-  async #readMarkets(fresh = false): Promise<ReadVenueMarketsResult> {
+  async #readMarkets(venue: TradingVenue, fresh = false): Promise<ReadVenueMarketsResult> {
     const now = this.#now().getTime();
-    if (!fresh && this.#markets && now - this.#markets.at < MARKETS_CACHE_MS) return this.#markets.result;
-    const result = await this.#deps.gateway.markets({ venue: HYPERLIQUID, network: this.#deps.network });
-    this.#markets = { at: now, result };
+    const cached = this.#markets.get(venue.venue);
+    if (!fresh && cached && now - cached.at < MARKETS_CACHE_MS) return cached.result;
+    const result = await this.#deps.gateway.markets({ venue: venue.venue, network: this.#deps.network });
+    this.#markets.set(venue.venue, { at: now, result });
     return result;
   }
 
-  async #market(asset: string, fresh = false): Promise<{ instrument: Instrument; mark: DecimalString }> {
-    const found = (await this.#readMarkets(fresh)).markets.find((m) => m.asset === asset);
-    if (!found) throw new NotFoundError('This market is not traded on Hyperliquid');
+  async #market(
+    venue: TradingVenue,
+    asset: string,
+    fresh = false,
+  ): Promise<{ instrument: Instrument; mark: DecimalString }> {
+    const found = (await this.#readMarkets(venue, fresh)).markets.find((m) => m.asset === asset);
+    if (!found) throw notTraded(venue);
     if (found.mark === null) throw new InvalidOrderError('This market has no price right now');
-    return { instrument: instrumentOf(found), mark: decimal(found.mark) };
+    return { instrument: instrumentOf(venue, found), mark: decimal(found.mark) };
   }
 
   /** The signer holds a trading key for the wallet: Enable trading was done. */
-  async #requireTrading(ctx: TenantContext, walletId: string): Promise<void> {
+  async #requireTrading(ctx: TenantContext, walletId: string, venue: TradingVenue): Promise<void> {
     const address = await this.#deps.signer.venueTradingAddress({
       tenantId: ctx.tenantId,
       walletId,
-      venue: HYPERLIQUID,
+      venue: venue.venue,
       network: this.#deps.network,
     });
-    if (address === null) throw new TradingNotEnabledError('Enable trading on Hyperliquid first');
+    if (address === null) throw new TradingNotEnabledError(`Enable trading on ${venue.name} first`);
   }
 
-  async #wallet(
-    ctx: TenantContext,
-    walletId: string,
-    options: { unpaused?: boolean } = {},
-  ): Promise<ManagedWalletRow & { evmAddress: string }> {
-    const row = await this.#deps.agents.wallet(ctx, walletId);
-    if (!row) throw new NotFoundError('Wallet not found');
-    if (row.state !== 'active') throw new WalletStateError('This wallet is not active yet');
-    if (!row.evmAddress) throw new WalletStateError('This wallet has no EVM address');
-    if (options.unpaused) {
-      const activation = await this.#deps.agents.activation(ctx);
-      if (row.pausedAt || activation?.pausedAt)
-        throw new WalletPausedError('This wallet is paused: resume it to trade');
-    }
-    return { ...row, evmAddress: row.evmAddress.toLowerCase() };
+  #wallet(ctx: TenantContext, walletId: string, venue: TradingVenue, unpaused = false): Promise<VenueWallet> {
+    const options = unpaused ? { unpaused: { message: 'This wallet is paused: resume it to trade' } } : {};
+    return venueWallet(this.#deps.agents, ctx, walletId, venue, options);
   }
 }

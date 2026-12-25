@@ -32,9 +32,9 @@ export interface VenueScope {
 export interface EngineWallet extends WalletRef {
   /** The name the user gave it, for alerts. */
   readonly name: string;
-  /** Lowercase EVM address: the venue account. */
-  readonly address: string;
-  /** Its Solana address, for swaps there (Agents 3-8b); null when it has none. */
+  /** Lowercase; null when it has none. */
+  readonly evmAddress: string | null;
+  /** Base58, as it is; null when it has none. */
   readonly solanaAddress: string | null;
   readonly paused: boolean;
 }
@@ -156,7 +156,7 @@ export interface GuardView {
 export type LiquidationNotice = Omit<LiquidationAlert['data'], 'wallet'>;
 
 export interface EngineStore {
-  /** Undefined when the wallet is gone or cannot trade (pending, no EVM address). */
+  /** Undefined when the wallet is gone or cannot trade (pending, no address). */
   wallet(ref: WalletRef): Promise<EngineWallet | undefined>;
   /** Orders not final yet, oldest first. */
   liveOrders(ref: WalletRef, scope: VenueScope): Promise<StoredOrder[]>;
@@ -169,8 +169,8 @@ export interface EngineStore {
     venueOrderIds: readonly string[],
   ): Promise<OurOrders>;
   cursors(ref: WalletRef, scope: VenueScope): Promise<Cursors>;
-  /** Orders sent in the minute before `now` (the risk engine's rate). */
-  sentSince(ref: WalletRef, scope: VenueScope, since: Date): Promise<number>;
+  /** Orders sent since then, on any venue: the platform's rate is the wallet's, as the signer counts it. */
+  sentSince(ref: WalletRef, since: Date): Promise<number>;
   /** New states of orders; the times are set on those that just left or were answered. */
   saveOrders(ref: WalletRef, orders: readonly Order[], times?: SendTimes): Promise<void>;
   /** Orders the engine places itself, as `pending`: the sender sends them. */

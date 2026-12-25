@@ -23,6 +23,7 @@ import {
   updateManagedWalletBody,
   venueAccountResponse,
   venueClassTransferBody,
+  venueWalletParams,
   venueAmountBody,
   withdrawalAddressesResponse,
   withdrawalAddressParams,
@@ -211,54 +212,46 @@ export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallba
         return reply.code(201).send(operation);
       },
     );
-    // The wallet's account on Hyperliquid (Agents 3-5).
-    const hyperliquid = `${wallet}/venues/hyperliquid`;
+    // The wallet's account on a venue (Agents 3-5, ADR 0049).
+    const venue = `${wallet}/venues/:venue`;
     app.get(
-      hyperliquid,
-      { schema: { tags, params: managedWalletParams, response: { 200: venueAccountResponse } } },
-      (request) => venueAccounts.account(requireSession(request), request.params.tenantId, request.params.walletId),
+      venue,
+      { schema: { tags, params: venueWalletParams, response: { 200: venueAccountResponse } } },
+      (request) => venueAccounts.account(requireSession(request), request.params),
     );
     app.post(
-      `${hyperliquid}/trading`,
-      { schema: { tags, params: managedWalletParams, response: { 200: ok } } },
+      `${venue}/trading`,
+      { schema: { tags, params: venueWalletParams, response: { 200: ok } } },
       async (request) => {
-        await venueAccounts.enableTrading(requireSession(request), request.params.tenantId, request.params.walletId);
+        await venueAccounts.enableTrading(requireSession(request), request.params);
         return { ok: true as const };
       },
     );
     app.post(
-      `${hyperliquid}/withdrawals`,
-      { schema: { tags, params: managedWalletParams, body: venueAmountBody, response: { 201: agentOperationView } } },
+      `${venue}/withdrawals`,
+      { schema: { tags, params: venueWalletParams, body: venueAmountBody, response: { 201: agentOperationView } } },
       async (request, reply) => {
-        const { tenantId, walletId } = request.params;
-        const operation = await venueAccounts.withdraw(
-          requireSession(request),
-          tenantId,
-          walletId,
-          request.body.amount,
-        );
+        const operation = await venueAccounts.withdraw(requireSession(request), request.params, request.body.amount);
         return reply.code(201).send(operation);
       },
     );
     app.post(
-      `${hyperliquid}/class-transfers`,
-      { schema: { tags, params: managedWalletParams, body: venueClassTransferBody, response: { 200: ok } } },
+      `${venue}/class-transfers`,
+      { schema: { tags, params: venueWalletParams, body: venueClassTransferBody, response: { 200: ok } } },
       async (request) => {
-        const { tenantId, walletId } = request.params;
-        await venueAccounts.classTransfer(requireSession(request), tenantId, walletId, request.body);
+        await venueAccounts.classTransfer(requireSession(request), request.params, request.body);
         return { ok: true as const };
       },
     );
     app.post(
-      `${hyperliquid}/deposits`,
-      { schema: { tags, params: managedWalletParams, body: venueAmountBody, response: { 201: agentOperationView } } },
+      `${venue}/deposits`,
+      { schema: { tags, params: venueWalletParams, body: venueAmountBody, response: { 201: agentOperationView } } },
       async (request, reply) => {
-        const { tenantId, walletId } = request.params;
-        const operation = await transfers.deposit(requireSession(request), tenantId, walletId, request.body.amount);
+        const operation = await transfers.deposit(requireSession(request), request.params, request.body.amount);
         return reply.code(201).send(operation);
       },
     );
-    registerTradingRoutes(app, trading, hyperliquid, tags);
+    registerTradingRoutes(app, trading, venue, tags);
     registerBotRoutes(app, bots, base, tags);
     registerSwapRoutes(app, swaps, { base, wallet }, tags);
     app.get(

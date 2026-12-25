@@ -1,14 +1,14 @@
 'use client';
 
 import type { ClosedPositionView, TradeHistoryResponse } from '@defigents/api-contract';
-import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import { Alert, Badge, cn, ShowMore } from '@/components/ui.tsx';
-import { api } from '@/lib/api.ts';
 import { formatAmount, formatDateTime, formatPrice, formatUsd, formatUsdFine } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { CAUSE_LABELS, closedRoe, heldFor } from '@/lib/perp-history.ts';
 import { coinOf } from '@/lib/trade.ts';
-import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { useApiData } from '@/lib/use-api-data.ts';
+import type { VenueApi } from '@/lib/venue-api.ts';
 
 /** Closed positions shown before "Show more". */
 const FIRST_SHOWN = 10;
@@ -94,12 +94,10 @@ function ClosedCard({ position }: Readonly<{ position: ClosedPositionView }>): J
  * again when the open positions change: a close shows up here a moment later.
  */
 export function PerpHistory({
-  tenantId,
-  walletId,
+  calls,
   openPositions,
-}: Readonly<{ tenantId: string; walletId: string; openPositions: number | undefined }>): JSX.Element {
-  const load = useCallback(() => api.hyperliquidHistory(tenantId, walletId), [tenantId, walletId]);
-  const history = useApiData(load, cacheKey('hyperliquid-history', tenantId, walletId));
+}: Readonly<{ calls: VenueApi; openPositions: number | undefined }>): JSX.Element {
+  const history = useApiData(calls.history, calls.key('history'));
   const [all, setAll] = useState(false);
   const reload = history.reload;
   const seen = useRef(openPositions);

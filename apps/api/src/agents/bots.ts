@@ -9,7 +9,15 @@ import {
   type StrategyCatalogResponse,
   type VenueCandleView,
 } from '@defigents/api-contract';
-import { compareDecimals, decimal, HYPERLIQUID, perpAssetId, type BotAlert, type BotStage } from '@defigents/core';
+import {
+  compareDecimals,
+  decimal,
+  HYPERLIQUID_VENUE,
+  perpAssetId,
+  type BotAlert,
+  type BotStage,
+  type TradingVenue,
+} from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import {
   botLeverage,
@@ -58,13 +66,16 @@ const TRADES_SHOWN = 100;
 const EVENTS_SHOWN = 100;
 const ORDERS_SHOWN = 50;
 
+/** The venue bots trade on: the only one so far. */
+const BOT_VENUE = HYPERLIQUID_VENUE;
+
 /** The venue as a live bot needs it: the wallet ready to trade and the market now (Agents 4-7). */
 export interface BotVenue {
-  botMarket(ctx: TenantContext, walletId: string, market: string): Promise<BotMarket>;
+  botMarket(ctx: TenantContext, walletId: string, venue: TradingVenue, market: string): Promise<BotMarket>;
   /** Every market it lists, with its price now. */
-  listed(): Promise<ReadonlyMap<string, ListedMarket>>;
+  listed(venue: TradingVenue): Promise<ReadonlyMap<string, ListedMarket>>;
   /** A market's latest candles, for a bot's chart. */
-  chart(market: string, timeframe: Timeframe): Promise<VenueCandleView[]>;
+  chart(venue: TradingVenue, market: string, timeframe: Timeframe): Promise<VenueCandleView[]>;
 }
 
 export interface BotServiceDeps {
@@ -204,7 +215,7 @@ export class BotService {
       walletId: body.walletId,
       strategy: definition.id,
       version: definition.version,
-      market: perpAssetId(HYPERLIQUID, params.market),
+      market: perpAssetId(BOT_VENUE.venue, params.market),
       params,
       mode: body.mode,
       started,
@@ -267,7 +278,7 @@ export class BotService {
     await this.#deps.access.member(session, tenantId);
     const row = await this.#row({ tenantId, userId: session.userId }, botId);
     const { timeframe } = catalogStrategy(row.strategy, row.version).definition;
-    return { timeframe, candles: await this.#deps.venue.chart(row.market, timeframe) };
+    return { timeframe, candles: await this.#deps.venue.chart(BOT_VENUE, row.market, timeframe) };
   }
 
   /**
@@ -355,12 +366,15 @@ export class BotService {
     params: BotParams,
     starting: boolean,
   ): Promise<LiveMandate> {
-    const venue = await this.#deps.venue.botMarket(ctx, walletId, perpAssetId(HYPERLIQUID, params.market));
+    const market = perpAssetId(BOT_VENUE.venue, params.market);
+    const venue = await this.#deps.venue.botMarket(ctx, walletId, BOT_VENUE, market);
     if (starting && venue.held) {
       throw new BotStateError(`This wallet holds a position on ${params.market}: close it before a bot trades it`);
     }
     if (starting && compareDecimals(venue.funds, params.budget) < 0) {
-      throw new BotStateError(`This wallet holds ${venue.funds} USDC on Hyperliquid: the budget may not exceed it`);
+      throw new BotStateError(
+        `This wallet holds ${venue.funds} USDC on ${BOT_VENUE.name}: the budget may not exceed it`,
+      );
     }
     const mandate = botMandate({
       id: randomUUID(),
@@ -419,7 +433,7 @@ export class BotService {
 
   /** The bots are shown without prices when the venue does not answer. */
   #markets(): Promise<ReadonlyMap<string, ListedMarket>> {
-    return this.#deps.venue.listed().catch(() => new Map<string, ListedMarket>());
+    return this.#deps.venue.listed(BOT_VENUE).catch(() => new Map<string, ListedMarket>());
   }
 
   async #platform(session: Pick<SessionContext, 'userId'>, tenantId: string): Promise<boolean> {

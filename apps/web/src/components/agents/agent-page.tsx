@@ -31,8 +31,10 @@ import { inCurrency, signed, tone } from '@/lib/pnl.ts';
 import { useChoicePreference } from '@/lib/preferences.ts';
 import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
 import { useReloadSoon } from '@/lib/use-poll.ts';
+import { useVenueApi, type VenueApi } from '@/lib/venue-api.ts';
+import { hasAccount, PERP_VENUES, type PerpVenue } from '@/lib/venues.ts';
 import { perpNote, perpProfitUsd, perpValue, walletTotal } from '@/lib/wallet-value.ts';
-import { PerpSection } from './hyperliquid.tsx';
+import { PerpSection } from './perp-section.tsx';
 import { WalletBots } from '@/components/bots/wallet-bots.tsx';
 import { AgentsLog } from './log.tsx';
 import {
@@ -144,12 +146,14 @@ function AccountTile({
 /** The two accounts side by side, Spot and Perp: the one picked is the section shown under them. */
 function AccountTiles({
   portfolio,
+  venueName,
   perp,
   section,
   money,
   onPick,
 }: Readonly<{
   portfolio: PortfolioResponse | undefined;
+  venueName: string;
   perp: ApiData<VenueAccountResponse>;
   section: Section;
   money: Money;
@@ -173,7 +177,7 @@ function AccountTiles({
         }}
       />
       <AccountTile
-        label="Perp · Hyperliquid"
+        label={`Perp · ${venueName}`}
         value={perp.data ? String(perpValue(perp.data)) : null}
         note={note.text}
         pnl={note.pnl}
@@ -698,25 +702,20 @@ function SpotSection({
   );
 }
 
-/** The perp account of a wallet with an EVM address, read for the hero and the perp section. */
-function usePerpAccount(tenantId: string, wallet: ManagedWalletView): ApiData<VenueAccountResponse> | null {
-  const hasPerp = wallet.evmAddress !== null;
-  const load = useCallback(
-    () => (hasPerp ? api.hyperliquidAccount(tenantId, wallet.id) : Promise.reject(new Error('No EVM address'))),
-    [tenantId, wallet.id, hasPerp],
-  );
-  const account = useApiData(load, hasPerp ? cacheKey('hyperliquid', tenantId, wallet.id) : undefined);
+/** The venue whose account the page shows: the only one so far. */
+const VENUE: PerpVenue = PERP_VENUES.hyperliquid;
+
+const noAccount = (): Promise<never> => Promise.reject(new Error('No account on this venue'));
+
+/** The perp account of a wallet, read for the hero and the perp section (null without an address there). */
+function usePerpAccount(calls: VenueApi, hasPerp: boolean): ApiData<VenueAccountResponse> | null {
+  const account = useApiData(hasPerp ? calls.account : noAccount, hasPerp ? calls.key('account') : undefined);
   return hasPerp ? account : null;
 }
 
 /** The closed positions of the perp account, shared with its History tab (null without one). */
-function usePerpHistory(tenantId: string, wallet: ManagedWalletView): ApiData<TradeHistoryResponse> | null {
-  const hasPerp = wallet.evmAddress !== null;
-  const load = useCallback(
-    () => (hasPerp ? api.hyperliquidHistory(tenantId, wallet.id) : Promise.reject(new Error('No EVM address'))),
-    [tenantId, wallet.id, hasPerp],
-  );
-  const history = useApiData(load, hasPerp ? cacheKey('hyperliquid-history', tenantId, wallet.id) : undefined);
+function usePerpHistory(calls: VenueApi, hasPerp: boolean): ApiData<TradeHistoryResponse> | null {
+  const history = useApiData(hasPerp ? calls.history : noAccount, hasPerp ? calls.key('history') : undefined);
   return hasPerp ? history : null;
 }
 
@@ -745,7 +744,7 @@ function useHistoryAfterCloses(
  * The page of one managed wallet (Agents): its whole value, the day's change and its profit, and
  * its two accounts (3-10d), Spot and Perp, which pick the section under them, and the wallet's menu
  * (pause, edit, export, delete). Spot: Send, Receive and Swap, then in tabs what it holds, its transactions on
- * chain, what was sent and swapped from here. Perp: its Hyperliquid account. The section chosen is
+ * chain, what was sent and swapped from here. Perp: its account on the venue. The section chosen is
  * kept, both stay mounted once opened; then the bots that use the wallet, and its value over time.
  */
 export function AgentWallet({
@@ -767,9 +766,11 @@ export function AgentWallet({
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('holdings');
   const [chosen, setSection] = useChoicePreference<Section>('agents-wallet-section', SECTION_KEYS, 'spot');
-  const perpAccount = usePerpAccount(tenantId, wallet);
-  const perpHistory = usePerpHistory(tenantId, wallet);
-  // A wallet without an EVM address has no Hyperliquid account: only its spot side.
+  const calls = useVenueApi(tenantId, wallet.id, VENUE.slug);
+  const hasPerp = hasAccount(VENUE, wallet);
+  const perpAccount = usePerpAccount(calls, hasPerp);
+  const perpHistory = usePerpHistory(calls, hasPerp);
+  // A wallet without an address of the venue's kind has no account there: only its spot side.
   const section: Section = perpAccount === null ? 'spot' : chosen;
   const sections = useVisited(section, SECTION_KEYS);
   const [open, setOpen] = useState<Open>('none');
@@ -830,6 +831,7 @@ export function AgentWallet({
           perpAccount === null ? null : (
             <AccountTiles
               portfolio={portfolio.data}
+              venueName={VENUE.name}
               perp={perpAccount}
               section={section}
               money={money}
@@ -865,6 +867,7 @@ export function AgentWallet({
         <KeptSection shown={section === 'perp'} visited={sections.has('perp')}>
           <PerpSection
             tenantId={tenantId}
+            venue={VENUE}
             wallet={wallet}
             status={status}
             account={perpAccount}

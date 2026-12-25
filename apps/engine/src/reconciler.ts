@@ -13,8 +13,8 @@ import {
   type VenueAccountState,
   type VenueFillRecord,
 } from '@defigents/core';
-import { scopeOf, type TraderDeps } from './deps.ts';
-import type { EngineWallet, StoredOrder, TradeEvent, WalletRef } from './store.ts';
+import { scopeOf, tradingAccount, type TraderDeps } from './deps.ts';
+import type { StoredOrder, TradeEvent, WalletRef } from './store.ts';
 
 /**
  * Reconciliation of one wallet with the venue (ADR 0042): the venue is the truth. Its open orders
@@ -120,19 +120,19 @@ export class Reconciler {
   async run(): Promise<boolean> {
     const { store, venue } = this.#deps;
     const scope = scopeOf(this.#deps);
-    const wallet = await store.wallet(this.#ref);
-    if (!wallet) return false;
+    const trader = await tradingAccount(this.#deps, this.#ref);
+    if (!trader) return false;
     // Read before the account: an exit armed now was armed when the account was read.
     const live = await store.liveOrders(this.#ref, scope);
     const cursors = await store.cursors(this.#ref, scope);
-    const account = await venue.account(wallet.address);
+    const account = await venue.account(trader.account);
     if (isIdle(account, live, cursors.positions)) return false;
 
     const now = this.#deps.now();
     const sent = earliest(...live.map((o) => o.submittedAt));
     const from = earliest(cursors.lastFillAt, sent) ?? new Date(now.getTime() - FIRST_LOOK_BACK_MS);
-    const open = await venue.openOrders(wallet.address);
-    const fills = await venue.fills(wallet.address, new Date(from.getTime() - FILLS_OVERLAP_MS));
+    const open = await venue.openOrders(trader.account);
+    const fills = await venue.fills(trader.account, new Date(from.getTime() - FILLS_OVERLAP_MS));
     const ours = await store.knownOrders(
       this.#ref,
       scope,
@@ -152,14 +152,14 @@ export class Reconciler {
 
     const conflicts: TradeEvent[] = [];
     const updated = new Map(orders.map((o) => [o.id, applyAll(o, result.events.get(o.id) ?? [], conflicts)]));
-    await this.#lookUp(wallet, result.lookups, updated, conflicts);
+    await this.#lookUp(trader.account, result.lookups, updated, conflicts);
     const changed = [...updated.values()].filter((o) => orders.find((before) => before.id === o.id) !== o);
 
     await store.saveReconciliation(this.#ref, scope, {
       orders: changed,
       fills: result.fills,
       positions: account.positions,
-      funding: await this.#funding(wallet, account, cursors.positions, cursors.lastFundingAt, now),
+      funding: await this.#funding(trader.account, account, cursors.positions, cursors.lastFundingAt, now),
       events: conflicts,
     });
     const foreign = foreignEvents(result.foreignOrders, result.foreignFills);
@@ -168,7 +168,7 @@ export class Reconciler {
         events: foreign,
         orders: result.foreignOrders.length,
         trades: result.foreignFills.length,
-        venueName: this.#deps.venueName,
+        venueName: this.#deps.info.name,
       });
     }
     const released = changed.some((o) => live.some((w) => w.managedBy === o.id && w.order.status === 'pending'));
@@ -202,18 +202,18 @@ export class Reconciler {
   }
 
   /** Orders the venue no longer lists, one by one by their id: closed, or never arrived. */
-  async #lookUp(wallet: EngineWallet, ids: readonly string[], updated: Map<string, Order>, conflicts: TradeEvent[]) {
+  async #lookUp(address: string, ids: readonly string[], updated: Map<string, Order>, conflicts: TradeEvent[]) {
     for (const id of ids.slice(0, MAX_LOOKUPS)) {
       const order = updated.get(id);
       if (!order) continue;
-      const view = await this.#deps.venue.orderById(wallet.address, id);
+      const view = await this.#deps.venue.orderById(address, id);
       updated.set(id, applyAll(order, eventsOfLookup(order, view, this.#deps.now()), conflicts));
     }
   }
 
   /** Funding payments since the last stored, while a position is or was held; every ten minutes. */
   async #funding(
-    wallet: EngineWallet,
+    address: string,
     account: VenueAccountState,
     storedPositions: number,
     lastAt: Date | undefined,
@@ -222,7 +222,7 @@ export class Reconciler {
     if (account.positions.length === 0 && storedPositions === 0) return [];
     if (now.getTime() - this.#fundingReadAt < FUNDING_EVERY_MS) return [];
     const since = lastAt ? new Date(lastAt.getTime() + 1) : new Date(now.getTime() - FIRST_LOOK_BACK_MS);
-    const payments = await this.#deps.venue.funding(wallet.address, since);
+    const payments = await this.#deps.venue.funding(address, since);
     this.#fundingReadAt = now.getTime();
     return payments;
   }

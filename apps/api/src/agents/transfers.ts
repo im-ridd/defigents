@@ -7,13 +7,16 @@ import type {
   TransferQuoteResponse,
 } from '@defigents/api-contract';
 import {
-  HYPERLIQUID,
-  HYPERLIQUID_DEPOSITS,
+  amount as unitsOf,
+  formatUnits,
   InvalidIdentifierError,
   parseAssetId,
   parseChainId,
   TransferRefusedError,
+  venueDepositRoute,
   walletAddress,
+  type TradingVenue,
+  type VenueDepositRoute,
 } from '@defigents/core';
 import type { PrepareTransferResult } from '@defigents/jobs';
 import type { TenantContext } from '@defigents/db';
@@ -29,6 +32,7 @@ import type { AgentsAccess } from './agents-access.ts';
 import type { AgentsRepository, ManagedWalletRow } from './agents-repository.ts';
 import type { OperationRow, OperationsRepository } from './operations-repository.ts';
 import type { SignedTransfer, Signer, SignTransferRequest, VenueRef } from './signer-client.ts';
+import { servedVenue, type VenueWalletPath } from './trading-venues.ts';
 import type { TransferNetwork } from './transfer-network.ts';
 
 /** A request that died mid-way leaves its wallet held this long at most. */
@@ -88,6 +92,13 @@ function familyOf(chain: string): 'eip155' | 'solana' {
   return parseChainId(chain).namespace === 'eip155' ? 'eip155' : 'solana';
 }
 
+const FAMILY_NAME = { eip155: 'EVM', solana: 'Solana' } as const;
+
+/** The wallet's address on the networks of a family, as chains compare it. */
+function addressOf(wallet: ManagedWalletRow, family: 'eip155' | 'solana'): string | null {
+  return family === 'eip155' ? (wallet.evmAddress?.toLowerCase() ?? null) : wallet.solanaAddress;
+}
+
 /** The token of an asset of the chain; anything not of that chain is refused. */
 function tokenOf(chain: string, asset: string): string | undefined {
   try {
@@ -106,10 +117,27 @@ function destinationOf(family: 'eip155' | 'solana', address: string): string {
     return walletAddress(family, address).address;
   } catch (error) {
     if (error instanceof InvalidIdentifierError) {
-      throw new InvalidWalletError(`Not a valid ${family === 'eip155' ? 'EVM' : 'Solana'} address`);
+      throw new InvalidWalletError(`Not a valid ${FAMILY_NAME[family]} address`);
     }
     throw error;
   }
+}
+
+/** How USDC reaches the venue, once the amount is one it credits. */
+function depositRoute(venue: TradingVenue, network: 'mainnet' | 'testnet', units: string): VenueDepositRoute {
+  if (network !== 'mainnet') {
+    throw new TransferRefusedError('unsupported', `On the testnet, fund the account from the faucet of ${venue.name}`);
+  }
+  const route = venueDepositRoute(venue.venue, network);
+  if (!route) throw new TransferRefusedError('unsupported', `Deposits to ${venue.name} are not available yet`);
+  if (BigInt(units) < route.minimum) {
+    const minimum = formatUnits(unitsOf(route.minimum, route.decimals));
+    throw new TransferRefusedError(
+      'rejected',
+      `${venue.name} loses deposits under ${minimum} USDC: send at least ${minimum}`,
+    );
+  }
+  return route;
 }
 
 function ready(result: PrepareTransferResult): Extract<PrepareTransferResult, { status: 'ready' }> {
@@ -174,37 +202,29 @@ export class TransferService {
   }
 
   /**
-   * A deposit to Hyperliquid (Agents 3-5): USDC on Arbitrum to the venue's bridge, which credits the
-   * wallet's account on the venue. The bridge is no destination of the book: the signer checks it
+   * A deposit to a venue (Agents 3-5): USDC to the venue's bridge, which credits the wallet's account
+   * there (Hyperliquid's is on Arbitrum). The bridge is no destination of the book: the signer checks it
    * against its own copy of the address, and signs nothing else on this route.
    */
-  async deposit(
-    session: SessionContext,
-    tenantId: string,
-    walletId: string,
-    amount: string,
-  ): Promise<AgentOperationView> {
+  async deposit(session: SessionContext, at: VenueWalletPath, amount: string): Promise<AgentOperationView> {
+    const { tenantId, walletId } = at;
+    const venue = servedVenue(at.venue);
     const ctx = await this.#deps.access.manager(session, tenantId, true);
     const network = this.#deps.venueNetwork ?? 'mainnet';
-    if (network !== 'mainnet') {
-      throw new TransferRefusedError('unsupported', 'On the testnet, fund the account from the faucet of Hyperliquid');
-    }
-    const route = HYPERLIQUID_DEPOSITS[network];
-    if (BigInt(amount) < route.minimum) {
-      throw new TransferRefusedError('rejected', 'Hyperliquid loses deposits under 5 USDC: send at least 5');
-    }
-    const wallet = await this.#activeWallet(ctx, walletId);
-    if (!wallet.evmAddress) throw new WalletStateError('This wallet has no EVM address');
+    const route = depositRoute(venue, network, amount);
+    const family = familyOf(route.chain);
+    const from = addressOf(await this.#activeWallet(ctx, walletId), family);
+    if (!from) throw new WalletStateError(`This wallet has no ${FAMILY_NAME[family]} address`);
     const target: Target = {
       walletId,
-      family: 'eip155',
+      family,
       chain: route.chain,
       asset: route.asset,
       token: tokenOf(route.chain, route.asset),
-      from: wallet.evmAddress.toLowerCase(),
+      from,
       to: route.bridge,
     };
-    const ref: VenueRef = { tenantId, walletId, venue: HYPERLIQUID, network };
+    const ref: VenueRef = { tenantId, walletId, venue: venue.venue, network };
     const flow: Flow = {
       kind: 'venue-deposit',
       audit: 'agents.venue.deposit',
@@ -337,7 +357,7 @@ export class TransferService {
   async #target(ctx: TenantContext, walletId: string, body: TransferBody): Promise<Target> {
     const wallet = await this.#activeWallet(ctx, walletId);
     const family = familyOf(body.chain);
-    const from = family === 'eip155' ? wallet.evmAddress?.toLowerCase() : wallet.solanaAddress;
+    const from = addressOf(wallet, family);
     if (!from) throw new WalletStateError('This wallet has no address on this network');
     const to = destinationOf(family, body.destination);
     const allowed = await this.#deps.operations.allowedDestinations(ctx, family, walletId);

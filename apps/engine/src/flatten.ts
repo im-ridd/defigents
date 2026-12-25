@@ -10,7 +10,7 @@ import {
   type OrderIntent,
   type VenuePositionRecord,
 } from '@defigents/core';
-import { scopeOf, type TraderDeps } from './deps.ts';
+import { scopeOf, tradingAccount, type TraderDeps } from './deps.ts';
 import type { EngineOrder, FlattenRequest, StoredOrder, WalletRef } from './store.ts';
 
 /**
@@ -65,15 +65,15 @@ export class Flattener {
     const scope = scopeOf(this.#deps);
     const flatten = await store.openFlatten(this.#ref, scope);
     if (!flatten) return false;
-    const wallet = await store.wallet(this.#ref);
-    if (!wallet) return false;
+    const trader = await tradingAccount(this.#deps, this.#ref);
+    if (!trader) return false;
     const now = this.#deps.now();
     const live = await store.liveOrders(this.#ref, scope);
     // Everything that is not a close of this flatten ends: entries, exits, the guard's reductions.
     const others = live.filter((o) => o.origin !== 'flatten');
     const toCancel = others.filter((o) => !o.cancelRequested).map((o) => o.order.id);
     await store.requestCancels(this.#ref, toCancel);
-    const account = await venue.account(wallet.address);
+    const account = await venue.account(trader.account);
     const open = await closable(this.#deps, account.positions);
     const positions = Math.max(flatten.positions, open.length);
     const closing = live.filter((o) => o.origin === 'flatten');
@@ -167,7 +167,7 @@ export class Flattener {
       reason,
       closes,
       positions,
-      venueName: this.#deps.venueName,
+      venueName: this.#deps.info.name,
     });
     this.#placed.clear();
   }

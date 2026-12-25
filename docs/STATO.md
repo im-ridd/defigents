@@ -381,6 +381,10 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    vietano i bot non si chiede il permesso: si usano gli altri.
    **Agents 7**, funding fra monete ([piano](piani/fase-agents-7.md), scelto il 2026-12-24): 7-1 (prova in paper) sviluppata; la
    avvia l'utente, poi le verifiche a 13 e 26 settimane.
+   **Agents 8**, Pacifica con ordini veri, a mano e con i bot ([piano](piani/fase-agents-8.md), confermato il 2026-12-25): fatto il
+   controllo senza fondi (8-1, nessun blocco visto dal VPS); sviluppata la 8-2, l'app con più DEX (Hyperliquid identico,
+   [ADR 0049](adr/0049-motore-e-api-per-piu-dex.md)), da mettere in produzione. Poi la 8-3, signer e conto
+   Pacifica. Sostituisce la 5-3 di Agents 5.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;

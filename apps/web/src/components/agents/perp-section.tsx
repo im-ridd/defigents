@@ -14,19 +14,20 @@ import type {
   VenueMarketView,
   VenuePositionView,
 } from '@defigents/api-contract';
-import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { KeptSection, SwipeTabs, useVisited } from '@/components/swipe-sections.tsx';
 import { Alert, Badge, Button, cn, Field } from '@/components/ui.tsx';
-import { toBaseUnits } from '@/lib/agents-send.ts';
-import { api } from '@/lib/api.ts';
+import { feeCoin, fromBaseUnits, toBaseUnits } from '@/lib/agents-send.ts';
 import { formatDate, formatUsd } from '@/lib/format.ts';
 import { alertPercent } from '@/lib/emergency.ts';
 import { depositProblem, idleSpot, withdrawProblem, type TransferDirection } from '@/lib/venue-funds.ts';
 import { errorMessage, withReauth, withReauthIfAsked } from '@/lib/passkeys.ts';
 import { groupOrders, isLive } from '@/lib/trade.ts';
-import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
+import { useApiData, type ApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
+import { useVenueApi, type VenueApi } from '@/lib/venue-api.ts';
+import type { PerpVenue } from '@/lib/venues.ts';
 import { ActionButton, DepositIcon, GLASS, TradeIcon, TransferIcon, WithdrawIcon } from './look.tsx';
 import { ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
 import { ProtectSheet } from './exits.tsx';
@@ -35,9 +36,8 @@ import { PositionCard, type PositionActions } from './position-card.tsx';
 import { OrdersList, TradeSheet, type LoadCandles } from './trade.tsx';
 import { TransferSheet } from './venue-transfer.tsx';
 
-/** USDC on Hyperliquid and on Arbitrum. */
+/** USDC on the venues and on the chains it comes from. */
 const USDC_DECIMALS = 6;
-const FAUCET = 'https://app.hyperliquid-testnet.xyz/drip';
 /** How often live orders are read again while the engine works on them. */
 const ORDERS_POLL_MS = 4000;
 /**
@@ -97,16 +97,18 @@ function Figure({ label, value }: Readonly<{ label: string; value: string }>): J
 function moveProblem(
   move: Move,
   units: bigint,
+  venue: PerpVenue,
   account: VenueAccountResponse,
   holdings: PortfolioResponse['assets'] | undefined,
 ): string | null {
   if (move === 'withdraw') return withdrawProblem(units, account);
-  return account.deposit ? depositProblem(units, account.deposit, holdings) : null;
+  return account.deposit ? depositProblem(units, account.deposit, venue.chainName, holdings) : null;
 }
 
 /** One amount of USDC to move, with the venue's rules written next to it. */
 function MoveSheet({
   move,
+  venue,
   account,
   walletName,
   holdings,
@@ -114,9 +116,10 @@ function MoveSheet({
   onMove,
 }: Readonly<{
   move: Move;
+  venue: PerpVenue;
   account: VenueAccountResponse;
   walletName: string;
-  /** What the wallet holds on chain: a deposit needs its USDC and ETH on Arbitrum. */
+  /** What the wallet holds on chain: a deposit needs its USDC there, and the coin of the fees. */
   holdings: PortfolioResponse['assets'] | undefined;
   onClose: () => void;
   onMove: (units: string) => Promise<void>;
@@ -127,7 +130,8 @@ function MoveSheet({
   const units = toBaseUnits(typed, USDC_DECIMALS);
   const minimum = move === 'deposit' && account.deposit ? BigInt(account.deposit.minimum) : 1n;
   const tooSmall = units !== null && BigInt(units) < minimum;
-  const short = units === null ? null : moveProblem(move, BigInt(units), account, holdings);
+  const smallest = fromBaseUnits(minimum.toString(), USDC_DECIMALS);
+  const short = units === null ? null : moveProblem(move, BigInt(units), venue, account, holdings);
   const submit = (): void => {
     if (units === null) return;
     setBusy(true);
@@ -142,7 +146,7 @@ function MoveSheet({
   };
   const deposit = move === 'deposit';
   return (
-    <Sheet open onClose={onClose} title={deposit ? 'Deposit to Hyperliquid' : 'Withdraw from Hyperliquid'}>
+    <Sheet open onClose={onClose} title={deposit ? `Deposit to ${venue.name}` : `Withdraw from ${venue.name}`}>
       <div className="space-y-4">
         <Field
           label="Amount (USDC)"
@@ -154,11 +158,15 @@ function MoveSheet({
           }}
           hint={
             deposit
-              ? `USDC on Arbitrum from ${walletName}, at least 5: the venue's bridge keeps smaller deposits.`
-              : `Up to ${formatUsd(account.withdrawable)}, back to ${walletName} on Arbitrum. The venue keeps 1 USDC.`
+              ? `USDC on ${venue.chainName} from ${walletName}, at least ${smallest}: the venue's bridge keeps smaller deposits.`
+              : `Up to ${formatUsd(account.withdrawable)}, back to ${walletName} on ${venue.chainName}. The venue keeps ${venue.withdrawalFee} USDC.`
           }
         />
-        {tooSmall ? <Alert tone="warning">Hyperliquid loses deposits under 5 USDC.</Alert> : null}
+        {deposit && tooSmall ? (
+          <Alert tone="warning">
+            {venue.name} loses deposits under {smallest} USDC.
+          </Alert>
+        ) : null}
         {short === null ? null : <Alert tone="warning">{short}</Alert>}
         {error ? <Alert tone="error">{error}</Alert> : null}
         <Button className="w-full" busy={busy} disabled={units === null || tooSmall || short !== null} onClick={submit}>
@@ -170,11 +178,12 @@ function MoveSheet({
   );
 }
 
-/** What the account needs before it can trade: USDC on Hyperliquid, brought from Arbitrum. */
+/** What the account needs before it can trade: USDC on the venue, brought from its chain. */
 function FundsGuide({
+  venue,
   account,
   walletName,
-}: Readonly<{ account: VenueAccountResponse; walletName: string }>): JSX.Element | null {
+}: Readonly<{ venue: PerpVenue; account: VenueAccountResponse; walletName: string }>): JSX.Element | null {
   if (idleSpot(account)) {
     return (
       <Alert tone="info">
@@ -188,7 +197,7 @@ function FundsGuide({
     return (
       <Alert tone="info">
         Testnet: fake USDC. Fund this account from the{' '}
-        <a href={FAUCET} target="_blank" rel="noreferrer" className="underline">
+        <a href={venue.faucet} target="_blank" rel="noreferrer" className="underline">
           faucet
         </a>{' '}
         (it asks for an address that used the mainnet).
@@ -197,11 +206,12 @@ function FundsGuide({
   }
   return (
     <Alert tone="info">
-      To trade, this account needs USDC. Deposit it from {walletName} on Arbitrum: the wallet needs the USDC there and a
-      little ETH on Arbitrum to pay the deposit&apos;s network fee. Trading on Hyperliquid itself costs no gas.
+      To trade, this account needs USDC. Deposit it from {walletName} on {venue.chainName}: the wallet needs the USDC
+      there and a little {feeCoin(venue.chain).symbol} on {venue.chainName} to pay the deposit&apos;s network fee.
+      Trading on {venue.name} itself costs no gas.
       {account.trading === 'enabled'
         ? ''
-        : ' Deposit first: Hyperliquid enables trading only on an account that holds funds.'}
+        : ` Deposit first: ${venue.name} enables trading only on an account that holds funds.`}
     </Alert>
   );
 }
@@ -373,8 +383,7 @@ function perpTabs(account: VenueAccountResponse | undefined, live: number): { va
 
 /** Positions, orders and closed positions in tabs that follow the finger; each tab kept once opened. */
 function PerpTabs({
-  tenantId,
-  walletId,
+  calls,
   account,
   marks,
   orders,
@@ -383,8 +392,7 @@ function PerpTabs({
   canCancel,
   onCancel,
 }: Readonly<{
-  tenantId: string;
-  walletId: string;
+  calls: VenueApi;
   account: VenueAccountResponse | undefined;
   marks: ReadonlyMap<string, string | null>;
   orders: readonly TradeOrderView[] | undefined;
@@ -415,7 +423,7 @@ function PerpTabs({
         {orders ? <OrdersList orders={orders} canCancel={canCancel} onCancel={onCancel} /> : loading}
       </KeptSection>
       <KeptSection shown={tab === 'history'} visited={visited.has('history')}>
-        <PerpHistory tenantId={tenantId} walletId={walletId} openPositions={account?.positions.length} />
+        <PerpHistory calls={calls} openPositions={account?.positions.length} />
       </KeptSection>
     </SwipeTabs>
   );
@@ -430,8 +438,7 @@ function marksOf(markets: readonly VenueMarketView[] | undefined): ReadonlyMap<s
  * the account is read again too (a fill moves the positions).
  */
 function useOrders(
-  tenantId: string,
-  walletId: string,
+  calls: VenueApi,
   onSettled: () => Promise<void>,
 ): {
   orders: readonly TradeOrderView[] | undefined;
@@ -439,8 +446,7 @@ function useOrders(
   live: number;
   reload: () => Promise<void>;
 } {
-  const load = useCallback(() => api.hyperliquidOrders(tenantId, walletId), [tenantId, walletId]);
-  const data = useApiData(load, cacheKey('hyperliquid-orders', tenantId, walletId));
+  const data = useApiData(calls.orders, calls.key('orders'));
   const reload = data.reload;
   const flatten = data.data?.flatten;
   // A flatten under way counts as work: its closes come a moment after the cancels.
@@ -475,6 +481,7 @@ interface SheetHandlers {
 
 /** The card's sheets: one open at a time. */
 function CardSheets({
+  venue,
   open,
   account,
   walletName,
@@ -485,6 +492,7 @@ function CardSheets({
   onClose,
   handlers,
 }: Readonly<{
+  venue: PerpVenue;
   open: Open;
   account: VenueAccountResponse | undefined;
   holdings: PortfolioResponse['assets'] | undefined;
@@ -498,6 +506,7 @@ function CardSheets({
   if (protectedPosition) {
     return (
       <ProtectSheet
+        venueName={venue.name}
         position={protectedPosition}
         market={markets.data?.markets.find((m) => m.market === protectedPosition.market)}
         onClose={onClose}
@@ -509,6 +518,7 @@ function CardSheets({
     return (
       <MoveSheet
         move={open}
+        venue={venue}
         account={account}
         walletName={walletName}
         holdings={holdings}
@@ -518,13 +528,16 @@ function CardSheets({
     );
   }
   if (account && open === 'transfer') {
-    return <TransferSheet account={account} onClose={onClose} onTransfer={handlers.transfer} />;
+    return <TransferSheet venueName={venue.name} account={account} onClose={onClose} onTransfer={handlers.transfer} />;
   }
-  if (open === 'guard' && guard) return <GuardSheet guard={guard} onClose={onClose} onSave={handlers.saveGuard} />;
+  if (open === 'guard' && guard) {
+    return <GuardSheet venueName={venue.name} guard={guard} onClose={onClose} onSave={handlers.saveGuard} />;
+  }
   if (open !== 'trade') return null;
   if (markets.data) {
     return (
       <TradeSheet
+        venueName={venue.name}
         markets={markets.data}
         free={account?.withdrawable ?? null}
         positions={account?.positions ?? []}
@@ -539,8 +552,8 @@ function CardSheets({
 
 /** The card of the perp section: the account's figures, the guard, Flatten, then positions and orders. */
 function PerpCard({
-  tenantId,
-  walletId,
+  venue,
+  calls,
   account,
   walletName,
   error,
@@ -551,8 +564,8 @@ function PerpCard({
   positionActions,
   onCancel,
 }: Readonly<{
-  tenantId: string;
-  walletId: string;
+  venue: PerpVenue;
+  calls: VenueApi;
   account: ApiData<VenueAccountResponse>;
   walletName: string;
   error: string | null;
@@ -570,7 +583,7 @@ function PerpCard({
     <section className={cn(GLASS, 'space-y-4 p-4 sm:p-6')}>
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-50">
-          Hyperliquid
+          {venue.name}
           {data?.network === 'testnet' ? <Badge tone="warn">Testnet</Badge> : null}
           {data ? <TradingBadge account={data} /> : null}
         </h2>
@@ -581,10 +594,9 @@ function PerpCard({
       <FlattenNotice flatten={emergency.flatten} />
       {data ? <AccountFigures account={data} /> : null}
       {trading ? <GuardLine guard={emergency.guard} onEdit={emergency.onEditGuard} /> : null}
-      {data ? <FundsGuide account={data} walletName={walletName} /> : null}
+      {data ? <FundsGuide venue={venue} account={data} walletName={walletName} /> : null}
       <PerpTabs
-        tenantId={tenantId}
-        walletId={walletId}
+        calls={calls}
         account={data}
         marks={marks}
         orders={orders}
@@ -598,8 +610,8 @@ function PerpCard({
 }
 
 /**
- * The perp section of a managed wallet's page (Agents 3-5 to 3-7, laid out again in 3-10d): its
- * round buttons (Trade, Deposit, Withdraw, Spot ↔ Perp; 3-10h), then a card with the account's
+ * The perp section of a managed wallet's page (Agents 3-5 to 3-7, laid out again in 3-10d), for its
+ * account on one venue: its round buttons (Trade, Deposit, Withdraw, Spot ↔ Perp; 3-10h), then a card with the account's
  * figures, the guard, Flatten, and its positions and orders in tabs. While it shows, the account and
  * the marks are read again every 5 seconds, so prices, PnL and the positions follow the market
  * (3-10i). Enabling trading, depositing, withdrawing and placing an order ask for the passkey;
@@ -609,6 +621,7 @@ function PerpCard({
  */
 export function PerpSection({
   tenantId,
+  venue,
   wallet,
   status,
   account,
@@ -617,6 +630,7 @@ export function PerpSection({
   onMoved,
 }: Readonly<{
   tenantId: string;
+  venue: PerpVenue;
   wallet: ManagedWalletView;
   status: AgentsStatusResponse;
   account: ApiData<VenueAccountResponse>;
@@ -627,15 +641,14 @@ export function PerpSection({
   /** A deposit or a withdrawal was recorded. */
   onMoved: () => void;
 }>): JSX.Element {
-  const loadMarkets = useCallback(() => api.hyperliquidMarkets(tenantId, wallet.id), [tenantId, wallet.id]);
-  const markets = useApiData(loadMarkets, cacheKey('hyperliquid-markets', tenantId, wallet.id));
+  const calls = useVenueApi(tenantId, wallet.id, venue.slug);
+  const markets = useApiData(calls.markets, calls.key('markets'));
   const reload = account.reload;
-  const orders = useOrders(tenantId, wallet.id, reload);
+  const orders = useOrders(calls, reload);
   usePoll(reload, LIVE_POLL_MS, live);
   usePoll(markets.reload, LIVE_POLL_MS, live);
   usePoll(orders.reload, ORDERS_LIVE_POLL_MS, live);
-  const loadGuard = useCallback(() => api.hyperliquidGuard(tenantId, wallet.id), [tenantId, wallet.id]);
-  const guard = useApiData(loadGuard, cacheKey('hyperliquid-guard', tenantId, wallet.id));
+  const guard = useApiData(calls.guard, calls.key('guard'));
   const [open, setOpen] = useState<Open>(null);
   /** The market of the position whose exits are being set. */
   const [protecting, setProtecting] = useState<string | null>(null);
@@ -644,7 +657,7 @@ export function PerpSection({
   const enable = (): void => {
     setBusy(true);
     setError(null);
-    withReauth(() => api.enableHyperliquidTrading(tenantId, wallet.id))
+    withReauth(calls.enableTrading)
       .then(() => reload())
       .catch((failure: unknown) => {
         setError(errorMessage(failure));
@@ -654,36 +667,32 @@ export function PerpSection({
       });
   };
   const transfer = async (direction: TransferDirection, units: string): Promise<void> => {
-    await api.moveOnHyperliquid(tenantId, wallet.id, { amount: units, direction });
+    await calls.move({ amount: units, direction });
     setOpen(null);
     await reload();
   };
   const move = async (kind: Exclude<Move, 'transfer'>, units: string): Promise<void> => {
-    const call =
-      kind === 'deposit'
-        ? () => api.depositToHyperliquid(tenantId, wallet.id, units)
-        : () => api.withdrawFromHyperliquid(tenantId, wallet.id, units);
-    await withReauth(call);
+    await withReauth(() => (kind === 'deposit' ? calls.deposit(units) : calls.withdraw(units)));
     setOpen(null);
     onMoved();
     await reload();
   };
   const place = async (body: PlaceOrderBody): Promise<void> => {
-    await withReauth(() => api.placeHyperliquidOrder(tenantId, wallet.id, body));
+    await withReauth(() => calls.place(body));
     setOpen(null);
     await orders.reload();
   };
   const closePosition = async (market: string, percent: number): Promise<void> => {
     setError(null);
     try {
-      await api.closeHyperliquidPosition(tenantId, wallet.id, { market, percent });
+      await calls.close({ market, percent });
       await orders.reload();
     } catch (failure) {
       setError(errorMessage(failure));
     }
   };
   const protect = async (body: ProtectPositionBody): Promise<void> => {
-    await api.protectHyperliquidPosition(tenantId, wallet.id, body);
+    await calls.protect(body);
     setProtecting(null);
     await orders.reload();
   };
@@ -692,27 +701,23 @@ export function PerpSection({
     void markets.reload();
   };
   const cancel = async (orderId: string): Promise<void> => {
-    await api.cancelHyperliquidOrder(tenantId, wallet.id, orderId);
+    await calls.cancel(orderId);
     await orders.reload();
   };
   const flatten = async (): Promise<void> => {
     setError(null);
     try {
-      await api.flattenHyperliquid(tenantId, wallet.id);
+      await calls.flatten();
       await orders.reload();
     } catch (failure) {
       setError(errorMessage(failure));
     }
   };
   const saveGuard = async (body: LiquidationGuardBody): Promise<void> => {
-    await withReauthIfAsked(() => api.setHyperliquidGuard(tenantId, wallet.id, body));
+    await withReauthIfAsked(() => calls.setGuard(body));
     setOpen(null);
     await guard.reload();
   };
-  const candles = useCallback<LoadCandles>(
-    (market, range) => api.hyperliquidCandles(tenantId, wallet.id, market, range),
-    [tenantId, wallet.id],
-  );
   const openTrade = (): void => {
     setOpen('trade');
     void markets.reload();
@@ -739,8 +744,8 @@ export function PerpSection({
         actions={{ busy, onEnable: enable, onTrade: openTrade, onOpen: setOpen }}
       />
       <PerpCard
-        tenantId={tenantId}
-        walletId={wallet.id}
+        venue={venue}
+        calls={calls}
         account={account}
         walletName={wallet.name}
         error={error}
@@ -752,6 +757,7 @@ export function PerpSection({
         onCancel={cancel}
       />
       <CardSheets
+        venue={venue}
         open={open}
         account={data}
         walletName={wallet.name}
@@ -763,7 +769,7 @@ export function PerpSection({
           setOpen(null);
           setProtecting(null);
         }}
-        handlers={{ move, transfer, place, saveGuard, protect, candles }}
+        handlers={{ move, transfer, place, saveGuard, protect, candles: calls.candles }}
       />
     </div>
   );

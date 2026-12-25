@@ -9,7 +9,7 @@ import {
   significantDigits,
 } from '../decimal-math.ts';
 import { chainId, type AssetId, type ChainId } from '../ids/caip.ts';
-import { HYPERLIQUID, VENUE_NAMESPACE } from '../smart-money/model.ts';
+import { VENUE_NAMESPACE } from '../smart-money/model.ts';
 
 /**
  * What a venue trades and how an order must be written there (ADR 0042): the size step, the price
@@ -20,9 +20,6 @@ import { HYPERLIQUID, VENUE_NAMESPACE } from '../smart-money/model.ts';
 const ZERO = decimal('0');
 
 export const PACIFICA: ChainId = chainId(VENUE_NAMESPACE, 'pacifica');
-
-/** The order-book venues Agents trades on: Hyperliquid first, Pacifica second (spike 3-2). */
-export const TRADING_VENUES: readonly ChainId[] = [HYPERLIQUID, PACIFICA];
 
 export type InstrumentKind = 'perp' | 'spot';
 

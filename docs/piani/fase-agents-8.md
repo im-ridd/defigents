@@ -1,0 +1,123 @@
+# Agents 8 — Pacifica con ordini veri — piano breve
+
+- **Stato:** confermato il 2026-12-25 con le sei scelte qui sotto. Fatta la 8-1, senza la prova con i fondi. **8-2 sviluppata
+  il 2026-12-25**, da mettere in produzione con l'ok dell'utente. Poi la 8-3.
+- **Base:** [ADR 0042](../adr/0042-esecuzione-di-agents.md) (motore, signer, mandati), [ricerca 05](../research/05-esecuzione.md)
+  (Pacifica come seconda piattaforma), [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md) (regole sui bot).
+- **Obiettivo:** aprire e chiudere posizioni su Pacifica dalla pagina di un wallet gestito, a mano e con i bot, con le stesse
+  protezioni di Hyperliquid. Il lavoro per avere più DEX si fa una volta sola: Lighter e gli altri lo riusano.
+- **Cosa sostituisce:** il blocco 5-3 di [Agents 5](fase-agents-5.md), che aspettava la verifica del 2027-01-20. Serve anche a mano,
+  quindi non aspetta più.
+- **Fuori da questa fase:** bot su due DEX insieme (5-4) e piano punti con fondi veri (6-4), che aspettano ancora quella verifica;
+  spot, vault e sotto-conti di Pacifica; Lighter, con un piano suo.
+
+## Cosa cambia rispetto a Hyperliquid
+Dalla documentazione e dall'SDK ufficiale di Pacifica, letti il 2026-12-25.
+
+| | Hyperliquid | Pacifica | Cosa comporta |
+|---|---|---|---|
+| Conto | Indirizzo EVM | Indirizzo Solana | Oggi il motore serve solo wallet con un indirizzo EVM |
+| Deposito | USDC su Arbitrum, da 5 | USDC su Solana, da 10, con un programma suo | Nuovo controllo nel signer; serve un po' di SOL per la rete |
+| Prelievo | Verso il wallet | Verso il wallet, da 1 USDC, costa 1 USDC | L'API non chiede una destinazione |
+| Ordine a mercato | Limite con prezzo peggiore | Solo una percentuale di scarto | Mandiamo un ordine limite immediato: il signer deve vedere un prezzo |
+| Margine | Isolato, scelto con la leva | Incrociato, se non si cambia prima | Si imposta isolato prima del primo ordine su ogni moneta |
+| Leva con posizione aperta | Si cambia | Si può solo alzare | L'app lo dice prima |
+| Ordine senza risposta | Si cerca con il nostro id | Si cerca negli ordini aperti e nello storico | Ricerca diversa, stessa regola: mai un secondo invio |
+| Letture | 1.200 punti al minuto | 100 crediti al minuto (125 nei documenti), 300 con una chiave gratuita | Prezzi e ordini in streaming; il worker usa già parte dei crediti |
+
+**Mercati:** il 2026-12-25 sono 81, ma solo 10 superano i 250.000 dollari di scambi in 24 ore (giorno di festa). BTC, ETH, SOL, HYPE e
+ZEC sono i più trattati.
+
+## Blocchi
+
+### 8-1 — Controllo senza fondi (fatto il 2026-12-25)
+Con chiavi usa e getta e conti vuoti, dal PC e dal VPS. Dettagli nella
+[ricerca 05](../research/05-esecuzione.md#pacifica-controllo-senza-fondi-2026-12-25).
+- **VPS: nessun blocco visto.** Un ordine firmato arriva fino al controllo del conto, come dal PC, e lo streaming si apre. La conferma
+  finale è il primo ordine su un conto con fondi.
+- **Chiave per gli ordini: può fare più del previsto.** Su prelievi e invii a un altro conto riceve la stessa risposta della chiave del
+  conto, quindi non c'è un divieto visibile.
+- **Il limite sugli indirizzi funziona:** la chiave viene rifiutata fuori dal VPS, e non può togliersi il limite né collegare altre
+  chiavi.
+
+**Niente prova separata con i fondi** (deciso dall'utente il 2026-12-25): le verifiche che restano si fanno nell'app, con il primo
+deposito della 8-3 e il primo ordine della 8-4. Al suo posto valgono tre regole:
+1. **La chiave per gli ordini si tratta come se potesse spostare tutto ciò che sta su Pacifica.** Resta nel signer, che non firma invii
+   ad altri conti, e vale solo dall'indirizzo del VPS.
+2. **Un ordine senza risposta non si rimanda mai.** Se non si ritrova né fra gli ordini aperti né nello storico, il motore si ferma su
+   quel wallet e avvisa l'utente.
+3. **Ordini fino a 20 USDC e nessun bot** su Pacifica, finché la ricerca di un ordine senza risposta non è verificata con un ordine vero.
+
+Il prezzo di questa scelta: il signer si scrive sulla documentazione, già trovata sbagliata in due punti (crediti al minuto e nome di
+un'operazione). Una correzione dopo il deploy chiede un secondo sblocco.
+
+### 8-2 — L'app con più DEX, senza cambiare Hyperliquid
+- **Motore:** un conto, un flusso di prezzi e limiti di lettura per ogni DEX; un wallet può operare su più DEX. Il motore prende in
+  carico anche i wallet solo Solana, che così hanno anche gli swap.
+- **API e web:** il DEX diventa un parametro, al posto di "Hyperliquid" scritto nel codice.
+- **Finito quando** su Hyperliquid tutto è identico: stessi test, stesse azioni da firmare a parità di ordini, stesse schermate. Nessuna
+  modifica al signer.
+- **Fatto il 2026-12-25** ([ADR 0049](../adr/0049-motore-e-api-per-piu-dex.md)), con questi confronti fra prima e dopo:
+  - le azioni che il motore chiede di firmare: identiche;
+  - la pagina del wallet, 28 schermate con dati finti (operazioni, versamenti, prelievi, errori, conto vuoto, testnet): stesso
+    contenuto, e stesse 17 richieste all'API;
+  - i test dell'API su ordini, conti, bot, invii e swap: passano senza modifiche.
+- **Cosa cambia comunque:** se Hyperliquid non risponde quando il motore parte, il motore resta acceso e riprova ogni 30 secondi (prima
+  si spegneva e ripartiva). I wallet solo Solana entrano nel motore. Un avviso già dato nell'ora prima del deploy può ripetersi una volta.
+- **Deploy:** senza posizioni aperte, con la migrazione 0148.
+
+### 8-3 — Signer e conto Pacifica
+- **Il signer impara Pacifica:** ordini, stop, cancellazioni, leva, margine, chiave per gli ordini, deposito e prelievo. Riscrive lui il
+  messaggio da ciò che ha controllato, come per Hyperliquid, e non firma nient'altro.
+- **La chiave per gli ordini** resta nel signer e vale solo dall'indirizzo del VPS (che sta nella configurazione, non nel repository).
+  Il limite si accende subito dopo averla collegata, prima del primo ordine.
+- **Pagina del wallet:** scelta del DEX nella sezione Perp, saldo, *Enable trading*, *Deposit*, *Withdraw*. Il valore del wallet e il
+  suo grafico contano anche Pacifica.
+- **Dopo il deploy l'operatore sblocca il signer.** Tutte le modifiche al signer stanno in questo blocco, così di norma succede una
+  volta sola.
+- **Finito quando** l'utente ha depositato 15–20 USDC e prelevato una parte.
+
+### 8-4 — Ordini a mano
+- **8-4a, motore:** ordini, riconciliazione, uscite gestite (trailing, stop a pareggio, chiusura a un'ora), *Flatten*, guardia della
+  liquidazione, pausa se qualcun altro opera sul conto, avvisi Telegram con il nome del DEX.
+- **8-4b, interfaccia:** *Trade*, posizioni, ordini, storico, *Protect*, *Close* e grafico del prezzo di Pacifica. *Flatten all* chiude
+  su tutti i DEX.
+- **Sempre uno stop sulla piattaforma** per ogni posizione, come oggi: protegge anche a motore fermo.
+- **Finito quando** l'utente ha aperto una posizione da circa 15 USDC con stop e take profit, spostato lo stop e chiuso tutto, e la
+  ricerca di un ordine senza risposta è verificata su quell'ordine: solo allora si toglie il limite di 20 USDC.
+
+### 8-5 — Bot su Pacifica
+- All'avvio di un bot si sceglie il DEX. Vale per i bot su una moneta sola, in paper e live.
+- **I segnali restano sulle candele di Hyperliquid**, le stesse dei backtest. Ordini, stop e costi usano prezzi e commissioni di
+  Pacifica. Il bot non entra se i due prezzi distano più dell'1%.
+- **Si comincia dopo il primo bot live su Hyperliquid** (possibile dal 2026-12-30): finora nessun bot ha mandato un ordine vero, e due
+  novità insieme rendono difficile capire un errore.
+- **Finito quando** un bot in paper gira su Pacifica; il live lo avvia l'utente.
+
+Ogni blocco si chiude con i controlli del progetto verdi, un commit e, con l'ok dell'utente, il deploy.
+
+## Scelte confermate (2026-12-25)
+1. **Fondi:** nessuna prova separata; 15–20 USDC e un po' di SOL con il primo deposito dall'app (8-3).
+2. **Quale conto:** quello del wallet di Agents, separato dal conto Pacifica che l'utente usa già. I punti andrebbero quindi a un conto
+   nuovo. Importare il wallet di oggi terrebbe i punti insieme, ma affiderebbe la sua chiave all'app, e il motore si metterebbe in pausa
+   a ogni ordine fatto dal sito.
+3. **Quali monete:** solo crypto con almeno 250.000 dollari di scambi al giorno per aprire. Chiudere si può sempre.
+4. **Tetti:** quelli di oggi (500 USDC per ordine, 2.000 al giorno, 20 ordini al minuto), **sommati fra i DEX** dello stesso wallet. Il
+   signer li conta già così.
+5. **Margine isolato** di partenza, come su Hyperliquid.
+6. **Bot dopo il primo live su Hyperliquid**, con i segnali di Hyperliquid.
+
+## Rischi
+- **I fondi stanno su Pacifica**, che è ancora in "closed beta": può fermarsi o limitare i prelievi. Tenerci solo ciò che serve.
+- **Il margine non si divide:** i soldi su Hyperliquid non proteggono una posizione su Pacifica.
+- **Mercati sottili:** fuori dalle prime cinque monete uno stop può chiudere lontano dal suo prezzo.
+- **Punti:** la formula è segreta e vieta scambi con se stessi e attività manipolative. Un solo conto, solo posizioni vere.
+- **Hyperliquid può risentirne:** la 8-2 tocca il motore che oggi muove soldi veri. Va in produzione da sola, senza posizioni aperte.
+
+## Non verificato
+- Se la chiave per gli ordini può davvero mandare fondi a terzi (si dà per scontato di sì), e se un ordine senza risposta si ritrova
+  (8-4).
+- Se stop e take profit agganciati all'ordine tengono il nostro id, e quanti ne accetta una posizione.
+- Quanto dura un prelievo: la documentazione non lo dice.
+- La testnet esiste, ma non è scritto come avere fondi finti. Si usa la mainnet con pochi dollari, come per Hyperliquid.
+- I [termini](https://app.pacifica.fi/term) (11 giugno 2026) non nominano l'Italia fra i Paesi esclusi. Non è un parere legale.

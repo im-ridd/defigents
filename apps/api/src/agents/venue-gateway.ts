@@ -15,6 +15,7 @@ import {
 } from '@defigents/jobs';
 import type { Queue, QueueEvents } from 'bullmq';
 import { VenueUnavailableError } from '../errors.ts';
+import { venueName } from './trading-venues.ts';
 import { askWorker } from './transfer-network.ts';
 
 /**
@@ -32,6 +33,10 @@ export interface VenueGateway {
   candles(data: ReadVenueCandlesData): Promise<ReadVenueCandlesResult>;
 }
 
+function unreachable(venue: string, cause?: unknown): VenueUnavailableError {
+  return new VenueUnavailableError(`${venueName(venue)} cannot be reached right now: try again later`, { cause });
+}
+
 export class QueueVenueGateway implements VenueGateway {
   readonly #queue: Queue;
   readonly #events: QueueEvents;
@@ -47,7 +52,7 @@ export class QueueVenueGateway implements VenueGateway {
         await askWorker(this.#queue, this.#events, AGENTS_JOB.readVenueAccount, data),
       );
     } catch (error) {
-      throw new VenueUnavailableError(undefined, { cause: error });
+      throw unreachable(data.venue, error);
     }
   }
 
@@ -57,7 +62,7 @@ export class QueueVenueGateway implements VenueGateway {
         await askWorker(this.#queue, this.#events, AGENTS_JOB.readVenueMarkets, data),
       );
     } catch (error) {
-      throw new VenueUnavailableError(undefined, { cause: error });
+      throw unreachable(data.venue, error);
     }
   }
 
@@ -67,7 +72,7 @@ export class QueueVenueGateway implements VenueGateway {
         await askWorker(this.#queue, this.#events, AGENTS_JOB.readVenueCandles, data),
       );
     } catch (error) {
-      throw new VenueUnavailableError(undefined, { cause: error });
+      throw unreachable(data.venue, error);
     }
   }
 
@@ -84,8 +89,8 @@ export class QueueVenueGateway implements VenueGateway {
 
 /** Without Valkey (tests, quick local runs) no venue can be reached. */
 export const noVenueGateway: VenueGateway = {
-  account: () => Promise.reject(new VenueUnavailableError()),
+  account: ({ venue }) => Promise.reject(unreachable(venue)),
   submit: () => Promise.resolve(undefined),
-  markets: () => Promise.reject(new VenueUnavailableError()),
-  candles: () => Promise.reject(new VenueUnavailableError()),
+  markets: ({ venue }) => Promise.reject(unreachable(venue)),
+  candles: ({ venue }) => Promise.reject(unreachable(venue)),
 };

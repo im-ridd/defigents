@@ -1,5 +1,5 @@
 import { schema, type TenantContext, type Transaction } from '@defigents/db';
-import { and, eq, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, like, ne, or, sql } from 'drizzle-orm';
 import { BotActiveError } from '../errors.ts';
 
 const { bots, botEvents, botState, managedWallets } = schema;
@@ -12,9 +12,11 @@ const { bots, botEvents, botState, managedWallets } = schema;
 
 export const NOT_STOPPED = ne(bots.status, 'stopped');
 
-/** Where manual orders pause the live bots: some wallets, maybe one market, maybe some bots. */
+/** Where manual orders pause the live bots: some wallets, maybe one venue or market, maybe some bots. */
 export interface LiveBotScope {
   readonly walletIds: readonly string[];
+  /** The bots that trade on this venue. */
+  readonly venue?: string;
   readonly market?: string;
   readonly botIds?: readonly string[];
 }
@@ -76,6 +78,7 @@ export async function pauseLiveBots(
         inArray(bots.walletId, [...scope.walletIds]),
         eq(bots.mode, 'live'),
         eq(bots.status, 'running'),
+        ...(scope.venue === undefined ? [] : [like(bots.market, `${scope.venue}/%`)]),
         ...(scope.market === undefined ? [] : [eq(bots.market, scope.market)]),
         ...(scope.botIds === undefined ? [] : [inArray(bots.id, [...scope.botIds])]),
       ),

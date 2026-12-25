@@ -45,7 +45,7 @@ const {
 
 const LIVE: readonly OrderStatus[] = ['pending', 'submitted', 'open', 'partially_filled', 'unknown'];
 const STATUSES: ReadonlySet<string> = new Set(ORDER_STATUSES);
-/** One alert per wallet an hour at most, however many reconciliations see the same thing. */
+/** One alert per wallet and venue an hour at most, however many reconciliations see the same thing. */
 const FOREIGN_ALERT_COOLDOWN_S = 3600;
 /** A position near liquidation is told again at most every half hour... */
 const NEAR_ALERT_COOLDOWN_S = 1800;
@@ -109,7 +109,7 @@ function inScope(ref: WalletRef, scope: VenueScope) {
   return and(eq(orders.walletId, ref.walletId), eq(orders.venue, scope.venue), eq(orders.network, scope.network));
 }
 
-/** Events with a `once` key are recorded only the first time; returns how many were new. */
+/** Events with a `once` key are recorded only the first time on a venue; returns how many were new. */
 async function insertEvents(
   tx: Transaction,
   ref: WalletRef,
@@ -125,6 +125,8 @@ async function insertEvents(
         .where(
           and(
             eq(events.walletId, ref.walletId),
+            eq(events.venue, scope.venue),
+            eq(events.network, scope.network),
             eq(events.kind, event.kind),
             sql`${events.details} ->> 'once' = ${event.once}`,
           ),
@@ -239,7 +241,7 @@ export class PostgresEngineStore implements EngineStore {
       tx
         .select({
           name: managedWallets.name,
-          address: managedWallets.evmAddress,
+          evmAddress: managedWallets.evmAddress,
           solanaAddress: managedWallets.solanaAddress,
           state: managedWallets.state,
           walletPausedAt: managedWallets.pausedAt,
@@ -249,9 +251,10 @@ export class PostgresEngineStore implements EngineStore {
         .leftJoin(agentsActivations, eq(agentsActivations.tenantId, managedWallets.tenantId))
         .where(eq(managedWallets.id, ref.walletId)),
     );
-    if (row?.state !== 'active' || row.address === null) return undefined;
+    if (row?.state !== 'active' || (row.evmAddress === null && row.solanaAddress === null)) return undefined;
     const paused = row.walletPausedAt !== null || (row.allPausedAt ?? null) !== null;
-    return { ...ref, name: row.name, address: row.address.toLowerCase(), solanaAddress: row.solanaAddress, paused };
+    const { name, solanaAddress } = row;
+    return { ...ref, name, evmAddress: row.evmAddress?.toLowerCase() ?? null, solanaAddress, paused };
   }
 
   async liveOrders(ref: WalletRef, scope: VenueScope): Promise<StoredOrder[]> {
@@ -320,12 +323,12 @@ export class PostgresEngineStore implements EngineStore {
     });
   }
 
-  async sentSince(ref: WalletRef, scope: VenueScope, since: Date): Promise<number> {
+  async sentSince(ref: WalletRef, since: Date): Promise<number> {
     const [row] = await withTenant(this.#db, ref, (tx) =>
       tx
         .select({ n: count() })
         .from(orders)
-        .where(and(inScope(ref, scope), gte(orders.submittedAt, since))),
+        .where(and(eq(orders.walletId, ref.walletId), gte(orders.submittedAt, since))),
     );
     return row?.n ?? 0;
   }
@@ -497,7 +500,7 @@ export class PostgresEngineStore implements EngineStore {
             trades: activity.trades,
           },
         },
-        { dedupKey: `foreign-trading:${ref.walletId}`, cooldownSeconds: FOREIGN_ALERT_COOLDOWN_S },
+        { dedupKey: `foreign-trading:${ref.walletId}:${scope.venue}`, cooldownSeconds: FOREIGN_ALERT_COOLDOWN_S },
       );
     });
   }
@@ -619,7 +622,10 @@ export class PostgresEngineStore implements EngineStore {
       await raiseAlert(
         tx,
         { kind: 'agents.trading.liquidation', data: { ...notice, wallet: await walletName(tx, ref) } },
-        { dedupKey: `liquidation-near:${ref.walletId}:${notice.market}`, cooldownSeconds: NEAR_ALERT_COOLDOWN_S },
+        {
+          dedupKey: `liquidation-near:${ref.walletId}:${notice.venue}:${notice.market}`,
+          cooldownSeconds: NEAR_ALERT_COOLDOWN_S,
+        },
       );
     });
   }

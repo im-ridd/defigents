@@ -102,7 +102,8 @@ export class FakeVenueGateway implements VenueGateway {
   ];
 
   markets(data: ReadVenueMarketsData): Promise<ReadVenueMarketsResult> {
-    if (this.down) return Promise.reject(new VenueUnavailableError());
+    if (this.down)
+      return Promise.reject(new VenueUnavailableError('Hyperliquid cannot be reached right now: try again later'));
     this.marketReads.push(data);
     return Promise.resolve({ markets: this.listed });
   }
@@ -110,7 +111,8 @@ export class FakeVenueGateway implements VenueGateway {
   readonly candleReads: ReadVenueCandlesData[] = [];
 
   candles(data: ReadVenueCandlesData): Promise<ReadVenueCandlesResult> {
-    if (this.down) return Promise.reject(new VenueUnavailableError());
+    if (this.down)
+      return Promise.reject(new VenueUnavailableError('Hyperliquid cannot be reached right now: try again later'));
     this.candleReads.push(data);
     const step = (data.to - data.from) / 2;
     return Promise.resolve({
@@ -140,7 +142,8 @@ export class FakeVenueGateway implements VenueGateway {
 
   account(data: ReadVenueAccountData): Promise<ReadVenueAccountResult> {
     this.reads.push(data);
-    if (this.down) return Promise.reject(new VenueUnavailableError());
+    if (this.down)
+      return Promise.reject(new VenueUnavailableError('Hyperliquid cannot be reached right now: try again later'));
     const agent = this.#agents.get(data.account);
     return Promise.resolve({
       equity: this.equity,

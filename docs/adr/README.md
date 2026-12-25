@@ -53,5 +53,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0046](0046-posizioni-defi-su-solana.md) | Posizioni DeFi su Solana dalle API pubbliche dei protocolli (Kamino, Jupiter Lend), con i tassi e la salute del loro mercato; più lettori per la stessa rete, un guasto lascia stare solo i suoi protocolli | Accettato |
 | [0047](0047-piano-punti.md) | Piano punti: il volume per una o più campagne airdrop (Pacifica, Arch), fatto ogni tot giorni con coppie opposte sui DEX che costano meno, scelti dal bot, entro un costo massimo; prima in paper, sulle tabelle delle prove di funding | Accettato |
 | [0048](0048-funding-fra-monete.md) | Funding fra monete: ogni lunedì long le monete con il funding più basso su Binance e short quelle con il più alto, in paper su Hyperliquid con le regole congelate della ricerca 10, un job suo nel worker, sulle tabelle delle prove di funding | Accettato |
+| [0049](0049-motore-e-api-per-piu-dex.md) | Più DEX nella stessa app: un banco per DEX nel motore (adapter, prezzi, limiti), un lavoratore per ogni coppia wallet-DEX, il DEX nell'indirizzo dell'API; Hyperliquid resta identico | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

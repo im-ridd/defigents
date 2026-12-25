@@ -12,15 +12,7 @@ import {
   swapOrdersResponse,
   swapQuoteResponse,
   swapTokensResponse,
-  venueAccountResponse,
-  venueCandlesResponse,
-  venueMarketsResponse,
-  placedOrderResponse,
-  tradeHistoryResponse,
-  tradeOrdersResponse,
   flattenAllResponse,
-  flattenResponse,
-  liquidationGuardResponse,
   withdrawalAddressesResponse,
   withdrawalAddressView,
   type AddWithdrawalAddressBody,
@@ -29,9 +21,6 @@ import {
   type AgentsStatusResponse,
   type ChangeSignerPassphraseBody,
   type FlattenAllResponse,
-  type FlattenResponse,
-  type LiquidationGuardBody,
-  type LiquidationGuardResponse,
   type ConfirmManagedWalletBody,
   type CreatedManagedWalletResponse,
   type CreateManagedWalletBody,
@@ -49,17 +38,6 @@ import {
   type SwapTokensResponse,
   type TransferQuoteResponse,
   type UpdateManagedWalletBody,
-  type VenueAccountResponse,
-  type VenueClassTransferBody,
-  type VenueCandlesRange,
-  type VenueCandlesResponse,
-  type VenueMarketsResponse,
-  type PlacedOrderResponse,
-  type ClosePositionBody,
-  type PlaceOrderBody,
-  type ProtectPositionBody,
-  type TradeHistoryResponse,
-  type TradeOrdersResponse,
   type WithdrawalAddressesResponse,
   type WithdrawalAddressView,
   airdropAlertsResponse,
@@ -260,9 +238,9 @@ export class ApiError extends Error {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-const ok = z.object({ ok: z.literal(true) });
+export const ok = z.object({ ok: z.literal(true) });
 
-async function request<T extends z.ZodType>(
+export async function request<T extends z.ZodType>(
   method: Method,
   path: string,
   schema: T,
@@ -579,90 +557,6 @@ export const api = {
   /** A send from a managed wallet: needs a fresh passkey check (`withReauth`). */
   sendTransfer: (tenantId: string, walletId: string, body: TransferBody): Promise<AgentOperationView> =>
     request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/transfers`, agentOperationView, body),
-  /** The wallet's account on Hyperliquid (Agents 3-5), read now through the worker. */
-  hyperliquidAccount: (tenantId: string, walletId: string): Promise<VenueAccountResponse> =>
-    request('GET', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid`, venueAccountResponse),
-  /** A new trading key, approved on the venue: needs a fresh passkey check (`withReauth`). */
-  enableHyperliquidTrading: (tenantId: string, walletId: string): Promise<unknown> =>
-    request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/trading`, ok),
-  /** USDC base units to the venue's bridge on Arbitrum (`withReauth`). */
-  depositToHyperliquid: (tenantId: string, walletId: string, amount: string): Promise<AgentOperationView> =>
-    request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/deposits`, agentOperationView, {
-      amount,
-    }),
-  /** USDC base units back to the wallet on Arbitrum (`withReauth`). */
-  withdrawFromHyperliquid: (tenantId: string, walletId: string, amount: string): Promise<AgentOperationView> =>
-    request(
-      'POST',
-      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/withdrawals`,
-      agentOperationView,
-      { amount },
-    ),
-  /** USDC between spot and perp in the same Hyperliquid account (Agents 3-7c): no passkey. */
-  moveOnHyperliquid: (tenantId: string, walletId: string, body: VenueClassTransferBody): Promise<unknown> =>
-    request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/class-transfers`, ok, body),
-  /** The markets to trade on Hyperliquid, with their rules and marks (Agents 3-6b). */
-  hyperliquidMarkets: (tenantId: string, walletId: string): Promise<VenueMarketsResponse> =>
-    request('GET', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/markets`, venueMarketsResponse),
-  /** A market's candles for the trade ticket's chart (3-10c). */
-  hyperliquidCandles: (
-    tenantId: string,
-    walletId: string,
-    market: string,
-    range: VenueCandlesRange,
-  ): Promise<VenueCandlesResponse> =>
-    request(
-      'GET',
-      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/candles?${new URLSearchParams({ market, range }).toString()}`,
-      venueCandlesResponse,
-    ),
-  hyperliquidOrders: (tenantId: string, walletId: string): Promise<TradeOrdersResponse> =>
-    request('GET', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/orders`, tradeOrdersResponse),
-  /** Its closed positions on Hyperliquid, rebuilt from the fills (3-10e). */
-  hyperliquidHistory: (tenantId: string, walletId: string): Promise<TradeHistoryResponse> =>
-    request('GET', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/history`, tradeHistoryResponse),
-  /** A new order, with its take profit and stop: needs a fresh passkey check (`withReauth`). */
-  placeHyperliquidOrder: (tenantId: string, walletId: string, body: PlaceOrderBody): Promise<PlacedOrderResponse> =>
-    request(
-      'POST',
-      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/orders`,
-      placedOrderResponse,
-      body,
-    ),
-  /** Closes a position at the market, whole or a share of it: it only reduces risk, no passkey. */
-  closeHyperliquidPosition: (
-    tenantId: string,
-    walletId: string,
-    body: ClosePositionBody,
-  ): Promise<PlacedOrderResponse> =>
-    request(
-      'POST',
-      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/positions/close`,
-      placedOrderResponse,
-      body,
-    ),
-  /** Exits added to a position already open (Agents 3-7a): no passkey, they only reduce it. */
-  protectHyperliquidPosition: (
-    tenantId: string,
-    walletId: string,
-    body: ProtectPositionBody,
-  ): Promise<PlacedOrderResponse> =>
-    request(
-      'POST',
-      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/positions/protect`,
-      placedOrderResponse,
-      body,
-    ),
-  cancelHyperliquidOrder: (tenantId: string, walletId: string, orderId: string): Promise<unknown> =>
-    request(
-      'POST',
-      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/orders/${orderId}/cancel`,
-      ok,
-      {},
-    ),
-  /** Cancels every order of the wallet and closes every position at the market (Agents 3-7b): no passkey. */
-  flattenHyperliquid: (tenantId: string, walletId: string): Promise<FlattenResponse> =>
-    request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/flatten`, flattenResponse, {}),
   /** Pauses Agents and flattens every wallet: no passkey. */
   flattenAll: (tenantId: string): Promise<FlattenAllResponse> =>
     request('POST', `/tenants/${tenantId}/agents/flatten`, flattenAllResponse, {}),
@@ -689,24 +583,6 @@ export const api = {
   /** A new mandate for a live bot, with the passkey. */
   renewBot: (tenantId: string, botId: string): Promise<BotView> =>
     request('POST', `/tenants/${tenantId}/agents/bots/${botId}/renew`, botView, {}),
-  hyperliquidGuard: (tenantId: string, walletId: string): Promise<LiquidationGuardResponse> =>
-    request(
-      'GET',
-      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/guard`,
-      liquidationGuardResponse,
-    ),
-  /** Protecting less (off, later, smaller) needs a fresh passkey check; protecting more does not. */
-  setHyperliquidGuard: (
-    tenantId: string,
-    walletId: string,
-    body: LiquidationGuardBody,
-  ): Promise<LiquidationGuardResponse> =>
-    request(
-      'PUT',
-      `/tenants/${tenantId}/agents/wallets/${walletId}/venues/hyperliquid/guard`,
-      liquidationGuardResponse,
-      body,
-    ),
   /** What can be bought on each chain a route serves (Agents 3-8c). */
   swapTokens: (tenantId: string): Promise<SwapTokensResponse> =>
     request('GET', `/tenants/${tenantId}/agents/swaps/tokens`, swapTokensResponse),

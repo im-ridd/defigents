@@ -8,7 +8,7 @@ import { flattenNotice, guardDraft, guardOf, guardSummary, type GuardDraft } fro
 import { errorMessage } from '@/lib/passkeys.ts';
 
 /**
- * Emergencies on Hyperliquid (Agents 3-7b): Flatten (cancel every order, close every position at the
+ * Emergencies on a venue (Agents 3-7b): Flatten (cancel every order, close every position at the
  * market) and the liquidation guard (an alert, then automatic reductions). Neither asks for the
  * passkey, except a guard change that protects less.
  */
@@ -107,10 +107,12 @@ function PercentField({
 
 /** The guard's thresholds; saving one that protects less asks for the passkey. */
 export function GuardSheet({
+  venueName,
   guard,
   onClose,
   onSave,
 }: Readonly<{
+  venueName: string;
   guard: LiquidationGuardBody;
   onClose: () => void;
   onSave: (guard: LiquidationGuardBody) => Promise<void>;
@@ -139,7 +141,7 @@ export function GuardSheet({
     <Sheet open onClose={onClose} title="Liquidation guard">
       <div className="space-y-4">
         <p className="text-sm text-zinc-400">
-          The engine watches every position of this wallet on Hyperliquid. Near the liquidation price it alerts you on
+          The engine watches every position of this wallet on {venueName}. Near the liquidation price it alerts you on
           Telegram, then closes part of the position with a reduce-only market order.
         </p>
         <label className="flex items-center gap-2 text-sm text-zinc-200">

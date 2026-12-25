@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { managedWalletParams, venueNetwork } from './agents.ts';
+import { venueNetwork, venueWalletParams } from './agents.ts';
 import { isoDate, uuid } from './common.ts';
 import { decimalString } from './portfolio.ts';
 
 /**
- * Manual trading on Hyperliquid (Agents 3-6b, ADR 0042): the markets to choose from, orders placed
+ * Manual trading on a venue (Agents 3-6b, ADR 0042, 0049): the markets to choose from, orders placed
  * with the passkey (each with its one-time mandate), cancels and closes (no passkey: they reduce
  * risk), and the orders the engine is carrying out.
  */
@@ -130,7 +130,7 @@ export type ClosePositionBody = z.infer<typeof closePositionBody>;
 export const protectPositionBody = z.object({ market, ...exitFields });
 export type ProtectPositionBody = z.infer<typeof protectPositionBody>;
 
-export const tradeOrderParams = managedWalletParams.extend({ orderId: uuid });
+export const tradeOrderParams = venueWalletParams.extend({ orderId: uuid });
 
 export const tradeOrderStatus = z.enum([
   'pending',

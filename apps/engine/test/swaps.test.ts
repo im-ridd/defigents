@@ -207,7 +207,7 @@ describe('swaps of a managed wallet (Agents 3-8b)', () => {
     store = new MemorySwaps();
     network = new FakeNetwork();
     signer = new FakeSwapSigner();
-    wallet = { ...REF, name: 'Trading', address: ADDRESS, solanaAddress: SOL_ADDRESS, paused: false };
+    wallet = { ...REF, name: 'Trading', evmAddress: ADDRESS, solanaAddress: SOL_ADDRESS, paused: false };
     now = T0;
     lease = true;
     const wallets = { wallet: () => Promise.resolve(wallet) };
@@ -399,7 +399,7 @@ describe('synthetic swap orders (Agents 3-9)', () => {
     network = new FakeNetwork();
     signer = new FakeSwapSigner();
     prices = new FakePrices();
-    wallet = { ...REF, name: 'Trading', address: ADDRESS, solanaAddress: SOL_ADDRESS, paused: false };
+    wallet = { ...REF, name: 'Trading', evmAddress: ADDRESS, solanaAddress: SOL_ADDRESS, paused: false };
     now = T0;
     const wallets = { wallet: () => Promise.resolve(wallet) };
     executor = new SwapExecutor({ store, wallets, signer, network, prices, now: () => now }, REF, () => true);

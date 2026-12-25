@@ -2,9 +2,10 @@ import { errorText, log } from './log.ts';
 import type { WalletRef } from './store.ts';
 
 /**
- * One wallet's work, one task at a time (ADR 0042): sends and reconciliations of the same wallet
- * never overlap, so the engine never reads an order while it is sending it. Requests that come while
- * busy are merged: ten wake-ups during a send make one more round, not ten.
+ * One wallet's work on one venue, one task at a time (ADR 0042): its sends and reconciliations never
+ * overlap, so the engine never reads an order while it is sending it. Requests that come while busy
+ * are merged: ten wake-ups during a send make one more round, not ten. A wallet has a runner per
+ * venue (ADR 0049): one venue that answers late does not hold up the others.
  */
 
 export type WalletTask = 'send' | 'manage' | 'reconcile';
@@ -21,16 +22,25 @@ export interface WalletWork {
   reconcile(): Promise<boolean>;
 }
 
+/** Whose work it is, for the log: the wallet, and the venue when there is one. */
+export interface WorkPlace {
+  readonly walletId: string;
+  readonly venue?: string | undefined;
+}
+
 export class WalletRunner {
   readonly ref: WalletRef;
+  /** The venue it works on (its slug); undefined for work on no venue, like swaps. */
+  readonly venue: string | undefined;
   readonly #work: WalletWork;
   /** False once the lease may have expired: from then on nothing more is sent. */
   readonly #leaseValid: () => boolean;
   readonly #wanted = new Set<WalletTask>();
   #running: Promise<void> | undefined;
 
-  constructor(ref: WalletRef, work: WalletWork, leaseValid: () => boolean) {
+  constructor(ref: WalletRef, work: WalletWork, leaseValid: () => boolean, venue?: string) {
     this.ref = ref;
+    this.venue = venue;
     this.#work = work;
     this.#leaseValid = leaseValid;
   }
@@ -66,7 +76,7 @@ export class WalletRunner {
           this.#wanted.add('send');
         }
       } catch (error) {
-        log.warn(`${task} failed`, { walletId: this.ref.walletId, error: errorText(error) });
+        log.warn(`${task} failed`, { walletId: this.ref.walletId, venue: this.venue, error: errorText(error) });
       }
     }
   }
@@ -77,7 +87,7 @@ export class WalletRunner {
  * the others (the liquidation guard keeps working when a managed exit fails). True when any did.
  */
 export async function eachOf(
-  walletId: string,
+  at: WorkPlace,
   task: WalletTask,
   parts: readonly (() => Promise<boolean>)[],
 ): Promise<boolean> {
@@ -86,7 +96,7 @@ export async function eachOf(
     try {
       any = (await part()) || any;
     } catch (error) {
-      log.warn(`${task} failed`, { walletId, error: errorText(error) });
+      log.warn(`${task} failed`, { ...at, error: errorText(error) });
     }
   }
   return any;

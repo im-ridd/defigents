@@ -19,10 +19,10 @@ import {
   type UnsignedVenueAction,
   type VenueAccountState,
 } from '@defigents/core';
-import { scopeOf, venueWallet, type TraderDeps } from './deps.ts';
+import { scopeOf, tradingAccount, venueWallet, type TraderDeps, type TradingAccount } from './deps.ts';
 import { errorText, log } from './log.ts';
 import { SignerRefusedError } from './signer-client.ts';
-import type { EngineWallet, StoredOrder, TradeEvent, WalletRef } from './store.ts';
+import type { StoredOrder, TradeEvent, WalletRef } from './store.ts';
 
 /**
  * Sending a wallet's orders (ADR 0042): each entry with its take profit and stop as one action.
@@ -118,8 +118,8 @@ export class OrderSender {
   /** Sends every pending order of the wallet; true when something went to the venue. */
   async sendPending(): Promise<boolean> {
     const { store } = this.#deps;
-    const wallet = await store.wallet(this.#ref);
-    if (!wallet) return false;
+    const trader = await tradingAccount(this.#deps, this.#ref);
+    if (!trader) return false;
     const live = await store.liveOrders(this.#ref, scopeOf(this.#deps));
     // Managed exits never go to the venue themselves: their stops and closes do.
     // Those asked to be cancelled are not sent: the cancel round ends them here.
@@ -139,7 +139,7 @@ export class OrderSender {
       ...gone,
     ]);
     let sent = false;
-    for (const group of [...groups, ...readyGroups(ready)]) sent = (await this.#send(wallet, group)) || sent;
+    for (const group of [...groups, ...readyGroups(ready)]) sent = (await this.#send(trader, group)) || sent;
     return sent;
   }
 
@@ -173,11 +173,11 @@ export class OrderSender {
     return { ready, gone };
   }
 
-  async #send(wallet: EngineWallet, group: readonly StoredOrder[]): Promise<boolean> {
+  async #send(trader: TradingAccount, group: readonly StoredOrder[]): Promise<boolean> {
     const { store } = this.#deps;
     const now = this.#deps.now();
     const orders = group.map((o) => o.order);
-    const check = await this.#check(wallet, group, now);
+    const check = await this.#check(trader, group, now);
     if (!check.ok) {
       await store.saveOrders(this.#ref, rejectAll(orders, check.reason, now));
       return false;
@@ -213,7 +213,7 @@ export class OrderSender {
   }
 
   /** Market, execution, pause and the risk engine; a refusal is recorded, not thrown. */
-  async #check(wallet: EngineWallet, group: readonly StoredOrder[], now: Date): Promise<Check> {
+  async #check(trader: TradingAccount, group: readonly StoredOrder[], now: Date): Promise<Check> {
     const entry = group[0];
     if (!entry) return { ok: false, reason: 'empty group' };
     const instrument = await this.#deps.instruments.get(entry.order.intent.market);
@@ -221,8 +221,8 @@ export class OrderSender {
     if (group.some((o) => o.order.execution !== 'native' || o.order.intent.market !== instrument.market)) {
       return { ok: false, reason: 'orders the engine watches itself come later' };
     }
-    if (wallet.paused && !entry.order.intent.reduceOnly) return { ok: false, reason: 'the wallet is paused' };
-    const refusals = await this.#refusals(wallet, group, instrument, now);
+    if (trader.paused && !entry.order.intent.reduceOnly) return { ok: false, reason: 'the wallet is paused' };
+    const refusals = await this.#refusals(trader.account, group, instrument, now);
     if (refusals.length === 0) return { ok: true, instrument };
     const event: TradeEvent = { kind: 'risk-refused', orderId: entry.order.id, details: { refusals } };
     await this.#deps.store.recordEvents(this.#ref, scopeOf(this.#deps), [event]);
@@ -230,13 +230,13 @@ export class OrderSender {
   }
 
   async #refusals(
-    wallet: EngineWallet,
+    address: string,
     group: readonly StoredOrder[],
     instrument: Instrument,
     now: Date,
   ): Promise<RiskRefusal[]> {
     const { venue, prices, store, limits } = this.#deps;
-    const account = await venue.account(wallet.address);
+    const account = await venue.account(address);
     const market = instrument.market;
     const held = account.positions.find((p) => p.market === market)?.size ?? ZERO;
     const context = {
@@ -248,7 +248,7 @@ export class OrderSender {
       equity: account.equity,
       resultToday: ZERO,
       resultTotal: ZERO,
-      ordersLastMinute: await store.sentSince(this.#ref, scopeOf(this.#deps), new Date(now.getTime() - MINUTE_MS)),
+      ordersLastMinute: await store.sentSince(this.#ref, new Date(now.getTime() - MINUTE_MS)),
       liquidationAfter: null,
     };
     const [entry, ...exits] = group.map((o) => o.order.intent);

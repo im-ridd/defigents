@@ -3,7 +3,7 @@ import { feeCoin } from './agents-send.ts';
 import { formatUsd } from './format.ts';
 import { feeCoinHeld, fundsProblem, unitsOf } from './funds.ts';
 
-/** Which way USDC moves inside a Hyperliquid account (Agents 3-7c). */
+/** Which way USDC moves inside a venue's account (Agents 3-7c). */
 export type TransferDirection = VenueClassTransferBody['direction'];
 
 /** A decimal cut (never rounded up) to `decimals` places, without trailing zeros: `19.98000000` → `19.98`. */
@@ -33,12 +33,13 @@ type Holdings = readonly Pick<PortfolioResponse['assets'][number], 'assetId' | '
 const USDC_DECIMALS = 6;
 
 /**
- * Why a deposit cannot leave the wallet (3-10g): the USDC on Arbitrum and the ETH for the fee, from
- * the last scan; null when it can, or while the holdings are unknown.
+ * Why a deposit cannot leave the wallet (3-10g): the USDC on the venue's chain and the coin for the
+ * fee, from the last scan; null when it can, or while the holdings are unknown.
  */
 export function depositProblem(
   units: bigint,
   deposit: NonNullable<VenueAccountResponse['deposit']>,
+  chainName: string,
   holdings: Holdings | undefined,
 ): string | null {
   if (holdings === undefined) return null;
@@ -50,7 +51,7 @@ export function depositProblem(
     symbol: 'USDC',
     decimals: deposit.decimals,
     held: usdc?.amount ?? '0',
-    chainName: 'Arbitrum',
+    chainName,
     fee: { symbol: feeCoin(deposit.chain).symbol, held: feeCoinHeld(deposit.chain, coins) },
   });
 }

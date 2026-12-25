@@ -86,7 +86,13 @@ describe('OrderSender', () => {
 
   it('lets only reduce-only orders through while the wallet is paused', async () => {
     const h = harness();
-    h.store.wallets.set(REF.walletId, { ...REF, name: 'Trading', address: ADDRESS, solanaAddress: null, paused: true });
+    h.store.wallets.set(REF.walletId, {
+      ...REF,
+      name: 'Trading',
+      evmAddress: ADDRESS,
+      solanaAddress: null,
+      paused: true,
+    });
     h.venue.state = {
       ...h.venue.state,
       positions: [{ market: BTC, size: d('0.002'), entryPrice: d('99000'), liquidationPrice: null, leverage: 5 }],
@@ -417,10 +423,10 @@ describe('Supervisor', () => {
           return Promise.resolve(1);
         },
       },
-      runnerOf: (ref, valid) => {
+      runnersOf: (ref, valid) => {
         const record = { valid, tasks: [] as string[] };
         runners.push(record);
-        return Object.assign(
+        const runner = Object.assign(
           new WalletRunner(
             ref,
             {
@@ -434,6 +440,7 @@ describe('Supervisor', () => {
             request: (task: string) => record.tasks.push(task),
           },
         );
+        return [runner];
       },
       now: () => now,
       reconcileMs: 60_000,

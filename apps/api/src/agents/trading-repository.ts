@@ -5,6 +5,7 @@ import {
   type LiquidationGuard,
   type OrderIntent,
   type OrderMandate,
+  type TradingVenue,
   type TradingOrderAlert,
 } from '@defigents/core';
 import {
@@ -36,7 +37,7 @@ export type FundingRow = typeof tradeFunding.$inferSelect;
 /** What a flatten request is about: one wallet, or every active one of the workspace (Flatten all). */
 export interface FlattenAsk {
   readonly walletId: string | null;
-  readonly venue: string;
+  readonly venue: TradingVenue;
   readonly network: 'mainnet' | 'testnet';
   readonly audit: AuditEvent;
 }
@@ -265,10 +266,15 @@ export class TradingRepository {
   }
 
   /**
-   * The wallet's orders, newest first. The stops the engine replaced while following the price are
-   * left out: one trailing stop moves many times.
+   * The wallet's orders on a venue, newest first. The stops the engine replaced while following the
+   * price are left out: one trailing stop moves many times.
    */
-  async orders(ctx: TenantContext, walletId: string): Promise<OrderRow[]> {
+  async orders(
+    ctx: TenantContext,
+    walletId: string,
+    venue: string,
+    network: 'mainnet' | 'testnet',
+  ): Promise<OrderRow[]> {
     return withTenant(this.#db, ctx, (tx) =>
       tx
         .select()
@@ -276,6 +282,8 @@ export class TradingRepository {
         .where(
           and(
             eq(tradeOrders.walletId, walletId),
+            eq(tradeOrders.venue, venue),
+            eq(tradeOrders.network, network),
             not(
               and(
                 isNotNull(tradeOrders.triggeredAt),
@@ -333,10 +341,13 @@ export class TradingRepository {
   }
 
   /**
-   * Asks the engine to flatten one wallet, or every active one (Flatten all), with the audit in the
-   * same transaction. A wallet already being flattened keeps its open request. The open requests.
+   * Asks the engine to flatten one wallet on a venue, or every active one with an account there
+   * (Flatten all), with the audit in the same transaction. A wallet already being flattened keeps its
+   * open request. The open requests.
    */
   async flatten(ctx: TenantContext, ask: FlattenAsk): Promise<FlattenRow[]> {
+    const { venue, accountFamily } = ask.venue;
+    const address = accountFamily === 'solana' ? managedWallets.solanaAddress : managedWallets.evmAddress;
     return withTenant(this.#db, ctx, async (tx) => {
       const wallets = await tx
         .select({ id: managedWallets.id })
@@ -344,7 +355,7 @@ export class TradingRepository {
         .where(
           and(
             eq(managedWallets.state, 'active'),
-            isNotNull(managedWallets.evmAddress),
+            isNotNull(address),
             ...(ask.walletId === null ? [] : [eq(managedWallets.id, ask.walletId)]),
           ),
         );
@@ -356,7 +367,7 @@ export class TradingRepository {
           ids.map((walletId) => ({
             tenantId: ctx.tenantId,
             walletId,
-            venue: ask.venue,
+            venue,
             network: ask.network,
             scope: ask.walletId === null ? 'all' : 'wallet',
             requestedBy: ctx.userId ?? null,
@@ -365,14 +376,14 @@ export class TradingRepository {
         .onConflictDoNothing();
       await recordAudit(tx, ctx, ask.audit);
       // The engine pauses them too, but a flatten may end before it looks: here at once (Agents 4-7).
-      await pauseLiveBots(tx, ctx, { walletIds: ids }, PAUSED_BY_FLATTEN);
+      await pauseLiveBots(tx, ctx, { walletIds: ids, venue }, PAUSED_BY_FLATTEN);
       return tx
         .select()
         .from(tradeFlattens)
         .where(
           and(
             inArray(tradeFlattens.walletId, ids),
-            eq(tradeFlattens.venue, ask.venue),
+            eq(tradeFlattens.venue, venue),
             eq(tradeFlattens.network, ask.network),
             eq(tradeFlattens.status, 'open'),
           ),

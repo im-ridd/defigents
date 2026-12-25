@@ -353,7 +353,7 @@ function TicketChart({
 }>): JSX.Element {
   const [range, setRange] = useState<VenueCandlesRange>('1d');
   const load = useCallback(() => loadCandles(market, range), [loadCandles, market, range]);
-  const candles = useApiData(load, cacheKey('hyperliquid-candles', market, range));
+  const candles = useApiData(load, cacheKey('venue-candles', market, range));
   // The candles come with the market asked: the mark of another market must not close them.
   const shown = candles.data?.market === market ? withLiveClose(candles.data.candles, mark) : candles.data?.candles;
   return (
@@ -387,11 +387,12 @@ function positiveOrNull(value: string | null): number | null {
 }
 
 /**
- * A new order on Hyperliquid: an entry at the market or at a limit, with its exits (take profits in
+ * A new order on a venue: an entry at the market or at a limit, with its exits (take profits in
  * steps and a stop held by the venue, the exits the engine keeps). The engine sends it a moment
  * after the passkey confirms it.
  */
 export function TradeSheet({
+  venueName,
   markets,
   free,
   positions,
@@ -399,6 +400,7 @@ export function TradeSheet({
   onClose,
   onPlace,
 }: Readonly<{
+  venueName: string;
   markets: VenueMarketsResponse;
   loadCandles: LoadCandles;
   /** The account's free margin (withdrawable), in USDC; null while unknown. */
@@ -429,7 +431,7 @@ export function TradeSheet({
   if (!market) {
     return (
       <Sheet open onClose={onClose} title="Trade">
-        <Alert tone="warning">Hyperliquid lists no market right now.</Alert>
+        <Alert tone="warning">{venueName} lists no market right now.</Alert>
       </Sheet>
     );
   }
@@ -457,7 +459,7 @@ export function TradeSheet({
   };
   const typed = form.amount.trim() !== '';
   return (
-    <Sheet open onClose={onClose} title="Trade on Hyperliquid">
+    <Sheet open onClose={onClose} title={`Trade on ${venueName}`}>
       <div className="space-y-4">
         <MarketSelect
           markets={markets.markets}
@@ -507,6 +509,7 @@ export function TradeSheet({
           }}
         />
         <ExitFields
+          venueName={venueName}
           draft={form.exits}
           onChange={(change) => {
             setForm((previous) => ({ ...previous, exits: { ...previous.exits, ...change } }));

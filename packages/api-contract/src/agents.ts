@@ -62,6 +62,14 @@ export type ManagedWalletsResponse = z.infer<typeof managedWalletsResponse>;
 
 export const managedWalletParams = tenantParams.extend({ walletId: uuid });
 
+/** The perp venues a managed wallet trades on, as the paths name them (ADR 0049). */
+export const tradingVenue = z.enum(['hyperliquid']);
+export type TradingVenueSlug = z.infer<typeof tradingVenue>;
+
+/** A managed wallet's account on a venue. */
+export const venueWalletParams = managedWalletParams.extend({ venue: tradingVenue });
+export type VenueWalletParams = z.infer<typeof venueWalletParams>;
+
 export const createManagedWalletBody = z.object({ name: walletName, goal: walletGoal });
 export type CreateManagedWalletBody = z.infer<typeof createManagedWalletBody>;
 
@@ -241,11 +249,11 @@ export type VenuePositionView = z.infer<typeof venuePositionView>;
 export const venueTradingState = z.enum(['enabled', 'not-enabled', 'unknown']);
 export type VenueTradingState = z.infer<typeof venueTradingState>;
 
-/** A managed wallet's account on Hyperliquid (Agents 3-5); amounts in USDC. */
+/** A managed wallet's account on a venue (Agents 3-5); amounts in USDC. */
 export const venueAccountResponse = z.object({
   venue: z.string(),
   network: venueNetwork,
-  /** The wallet's EVM address: the account on the venue. */
+  /** The wallet's address that is its account on the venue (EVM on Hyperliquid). */
   account: z.string(),
   equity: decimalString,
   withdrawable: decimalString,

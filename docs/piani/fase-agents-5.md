@@ -22,7 +22,7 @@
    - Corretti due difetti della 5-1: la commissione di Aster su MEME (0,1%, non 0,04%) e i mercati RFQ di Extended.
 3. **Verifica dopo circa quattro settimane di 5-1.** Si continua solo se il netto supera chiaramente un deposito di USDC
    (3,6–5,2% il 2026-12-23) o, per i punti, se il costo per volume è accettabile per l'utente.
-4. **5-3 — Pacifica con fondi veri.** Il signer ha già ed25519.
+4. **5-3 — Pacifica con fondi veri.** Spostata in [Agents 8](fase-agents-8.md) il 2026-12-25: serve anche per gli ordini a mano.
 5. **5-4 — Motore a due gambe.** Apertura e chiusura insieme, margine ribilanciato, chiusura d'emergenza.
 6. **5-5 — Altre piattaforme, una alla volta.** Prima Lighter, che chiede la sua libreria di firma nel signer.
 

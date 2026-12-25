@@ -439,7 +439,6 @@ export {
   PACIFICA,
   roundPrice,
   roundSize,
-  TRADING_VENUES,
   type Instrument,
   type InstrumentKind,
   type OrderSide,
@@ -477,6 +476,16 @@ export {
   type OpenTrip,
 } from './trading/closed-positions.ts';
 export { HYPERLIQUID_DEPOSITS, type VenueDepositRoute } from './trading/hyperliquid.ts';
+export {
+  HYPERLIQUID_VENUE,
+  PACIFICA_VENUE,
+  TRADING_VENUES,
+  venueAccount,
+  venueDepositRoute,
+  type AccountFamily,
+  type TradingVenue,
+  type WalletAddresses,
+} from './trading/trading-venue.ts';
 export {
   applyFill,
   applyFunding,

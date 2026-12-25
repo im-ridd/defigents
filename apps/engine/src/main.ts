@@ -1,89 +1,32 @@
 import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
-import { claimEngineLeases, createDatabase, releaseEngineLeases, type Database } from '@defigents/db';
-import type { AssetId } from '@defigents/core';
-import {
-  HyperliquidApi,
-  HyperliquidCandles,
-  HyperliquidExchange,
-  HyperliquidFundingHistory,
-  HyperliquidMarketStream,
-  HyperliquidVenue,
-  WeightBudget,
-} from '@defigents/hyperliquid';
+import { HYPERLIQUID_VENUE, type AssetId } from '@defigents/core';
+import { claimEngineLeases, createDatabase, releaseEngineLeases } from '@defigents/db';
 import { AGENTS_QUEUE, ENGINE_ORDERS_CHANNEL, engineWakeSchema } from '@defigents/jobs';
-import { DEFAULT_GATE_POLICY, GateRegistry, HttpClient, systemClock } from '@defigents/providers';
 import { costModelSchema, HYPERLIQUID_BASE_COSTS } from '@defigents/strategies';
 import { Queue, QueueEvents } from 'bullmq';
 import { Redis } from 'ioredis';
-import { BotMarketData } from './bots/market-data.ts';
+import type { BotMarketData } from './bots/market-data.ts';
 import { PostgresBotStore } from './bots/postgres-bot-store.ts';
-import { PostgresCandleHistory } from './bots/postgres-candle-history.ts';
 import { WalletBots, type BotDeps } from './bots/wallet-bots.ts';
 import { ConfigError, EngineOffError, loadConfig, type EngineConfig } from './config.ts';
-import type { TraderDeps } from './deps.ts';
-import { ExitManager } from './exits.ts';
-import { Flattener } from './flatten.ts';
-import { LiquidationGuardian } from './guard.ts';
+import { hyperliquidBotData, hyperliquidParts } from './hyperliquid.ts';
 import { errorText, log } from './log.ts';
-import { InstrumentBook, PriceBoard } from './market.ts';
 import { PostgresEngineStore } from './postgres-store.ts';
 import { PostgresSwapStore } from './postgres-swap-store.ts';
-import { Reconciler } from './reconciler.ts';
-import { eachOf, WalletRunner } from './runner.ts';
-import { OrderSender } from './sender.ts';
+import { WalletRunner, type WalletWork } from './runner.ts';
 import { HttpEngineSigner } from './signer-client.ts';
 import { Supervisor } from './supervisor.ts';
 import { QueueSwapNetwork } from './swap-network.ts';
 import { SwapPrices, type SwapPriceDeps } from './swap-prices.ts';
 import { SwapExecutor, type SwapDeps } from './swaps.ts';
+import { VenueDesk } from './venue-desk.ts';
 
 /**
  * The execution engine (ADR 0042): sends the orders of the managed wallets it holds a lease on,
- * through the signer, and keeps them in step with Hyperliquid. One process; a second one started
- * by mistake finds every wallet taken and waits.
+ * through the signer, and keeps them in step with the venues, each served by its own desk (ADR
+ * 0049). One process; a second one started by mistake finds every wallet taken and waits.
  */
-
-function venueOf(config: EngineConfig): { readonly venue: HyperliquidVenue; readonly api: HyperliquidApi } {
-  const gates = new GateRegistry({
-    // The weight budget paces the reads; a few quick retries for a hiccup.
-    hyperliquid: { ...DEFAULT_GATE_POLICY, minIntervalMs: 50 },
-    // Never retried: a send without an answer is looked up by its id, never sent again blind.
-    'hyperliquid-exchange': {
-      ...DEFAULT_GATE_POLICY,
-      minIntervalMs: 0,
-      maxAttempts: 1,
-      breaker: { failureThreshold: 20, cooldownMs: 30_000 },
-    },
-  });
-  const http = (service: string, timeoutMs?: number) => new HttpClient(gates.gate(service), { timeoutMs });
-  const network = config.network;
-  const api = new HyperliquidApi({
-    info: http('hyperliquid'),
-    stats: http('hyperliquid-stats', 120_000),
-    budget: new WeightBudget(config.hyperliquidWeightPerMinute, systemClock),
-    network,
-  });
-  const exchange = new HyperliquidExchange({ http: http('hyperliquid-exchange', 15_000), network });
-  return { venue: new HyperliquidVenue({ id: `hyperliquid-venue-${network}`, network, api, exchange }), api };
-}
-
-/** The bots' market data: the stored history, then the venue's candles and funding (Agents 4-6). */
-function botDataOf(config: EngineConfig, api: HyperliquidApi, database: Database): BotMarketData {
-  const network = config.network;
-  return new BotMarketData({
-    history: new PostgresCandleHistory(database),
-    venue: new HyperliquidCandles({ id: `hyperliquid-candles-${network}`, network, api }),
-    funding: new HyperliquidFundingHistory({ id: `hyperliquid-funding-${network}`, api }),
-    now: Date.now,
-    onError: (what, error) => {
-      log.warn('bot market data', { what, error: errorText(error) });
-    },
-    onMissing: ({ market, interval, count, first }) => {
-      log.warn('bot candles missing', { market, interval, count, first: first.toISOString() });
-    },
-  });
-}
 
 /** Reads the candles that close, every second: a read happens only when a followed candle is due. */
 function pollEverySecond(data: BotMarketData): () => void {
@@ -144,6 +87,19 @@ function swapsOf(url: string, base: Omit<SwapDeps, 'network' | 'prices'>, mark: 
   return { deps, close };
 }
 
+/** Swaps run beside the venues and are not waited for: a route takes seconds. */
+function swapWork(swapper: SwapExecutor): WalletWork {
+  const nothing = (): Promise<boolean> => Promise.resolve(false);
+  return {
+    send: () => {
+      swapper.kick();
+      return nothing();
+    },
+    manage: nothing,
+    reconcile: nothing,
+  };
+}
+
 async function main(): Promise<void> {
   let config: EngineConfig;
   try {
@@ -158,29 +114,23 @@ async function main(): Promise<void> {
     maxConnections: 3,
     applicationName: 'defigents-engine',
   });
-  const { venue, api } = venueOf(config);
-  const instruments = new InstrumentBook(venue);
-  await instruments.refresh();
   const holder = `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
-  // Filled in below: the price board and the supervisor need each other.
-  const supervisor: { current?: Supervisor } = {};
-  const prices = new PriceBoard({
-    markets: () => instruments.markets(),
-    onReconnect: () => supervisor.current?.reconcileAll(),
-  });
   const store = new PostgresEngineStore(database.db);
   const signer = new HttpEngineSigner(config.signer);
-  const deps: TraderDeps = {
-    store,
+  const { venue, stream, api } = hyperliquidParts(config);
+  const hyperliquid = new VenueDesk({
+    info: HYPERLIQUID_VENUE,
     venue,
-    venueName: 'Hyperliquid',
+    stream,
+    store,
     signer,
-    instruments,
-    prices,
     limits: config.manualLimits,
     now: () => new Date(),
-  };
-  const botData = botDataOf(config, api, database.db);
+  });
+  /** Every venue the engine serves. */
+  const desks: readonly VenueDesk[] = [hyperliquid];
+  const { instruments, prices } = hyperliquid.deps;
+  const botData = hyperliquidBotData(config, api, database.db);
   const botDeps: BotDeps = {
     store: new PostgresBotStore(database.db),
     data: botData,
@@ -211,43 +161,26 @@ async function main(): Promise<void> {
       claim: (who, ttl) => claimEngineLeases(database.db, who, ttl),
       release: (who) => releaseEngineLeases(database.db, who),
     },
-    runnerOf: (ref, leaseValid) => {
-      const sender = new OrderSender(deps, ref);
-      const reconciler = new Reconciler(deps, ref);
-      const exits = new ExitManager(deps, ref);
-      const flattener = new Flattener(deps, ref);
-      const guard = new LiquidationGuardian(deps, ref);
-      const bots = new WalletBots(botDeps, ref);
-      const swapper = swaps ? new SwapExecutor(swaps.deps, ref, leaseValid) : undefined;
-      if (swapper) swapExecutors.set(ref.walletId, swapper);
-      const work = {
-        // A flatten places its closes and asks its cancels first: they leave in the same round.
-        // Swaps run beside it and are not waited for: a route takes seconds.
-        send: () => {
-          swapper?.kick();
-          bots.reloadSoon();
-          return eachOf(ref.walletId, 'send', [
-            () => flattener.run(),
-            () => sender.sendCancels(),
-            () => sender.sendPending(),
-          ]);
-        },
-        manage: () => eachOf(ref.walletId, 'manage', [() => guard.run(), () => exits.run(), () => bots.run()]),
-        reconcile: () => reconciler.run(),
-      };
-      return new WalletRunner(ref, work, leaseValid);
+    runnersOf: (ref, leaseValid) => {
+      const runners = desks.map((desk) => {
+        // Bots decide on Hyperliquid's candles and trade there only.
+        const bots = desk === hyperliquid ? new WalletBots(botDeps, ref) : undefined;
+        return new WalletRunner(ref, desk.workOf(ref, bots), leaseValid, desk.deps.info.slug);
+      });
+      if (!swaps) return runners;
+      const swapper = new SwapExecutor(swaps.deps, ref, leaseValid);
+      swapExecutors.set(ref.walletId, swapper);
+      return [...runners, new WalletRunner(ref, swapWork(swapper), leaseValid)];
     },
     reconcileMs: config.reconcileMs,
   });
-  supervisor.current = running;
-  const stream = new HyperliquidMarketStream({
-    id: `hyperliquid-stream-${config.network}`,
-    network: config.network,
-    onEvent: (event, details) => {
-      if (event !== 'open') log.warn(`price stream ${event}`, details);
-    },
-  });
-  const stopStream = stream.listen(prices);
+  await Promise.all(
+    desks.map((desk) =>
+      desk.open(() => {
+        running.reconcileVenue(desk.deps.info.slug);
+      }),
+    ),
+  );
   const redis =
     config.valkeyUrl === undefined
       ? undefined
@@ -256,11 +189,16 @@ async function main(): Promise<void> {
         });
   await running.start();
   const stopCandles = pollEverySecond(botData);
-  log.info('engine started', { network: config.network, holder, wallets: running.wallets().length });
+  log.info('engine started', {
+    network: config.network,
+    holder,
+    venues: desks.filter((desk) => desk.ready).map((desk) => desk.deps.info.slug),
+    wallets: running.wallets().length,
+  });
 
   const shutdown = async (signal: string): Promise<void> => {
     log.info('engine stopping', { signal });
-    stopStream();
+    for (const desk of desks) desk.close();
     stopCandles();
     await running.stop();
     await Promise.all([...swapExecutors.values()].map((e) => e.idle()));

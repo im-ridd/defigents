@@ -22,7 +22,11 @@ let bob: Workspace;
 let counter = 0;
 const evm = (): string => `0x${(0xe0000 + ++counter).toString(16).padStart(40, '0')}`;
 
-async function addManagedWallet(ws: Workspace, state: 'pending' | 'active' = 'active'): Promise<string> {
+async function addManagedWallet(
+  ws: Workspace,
+  state: 'pending' | 'active' = 'active',
+  addresses: { evmAddress?: string | null; solanaAddress?: string | null } = {},
+): Promise<string> {
   return withTenant(app.db, ws, async (tx) => {
     const [row] = await tx
       .insert(managedWallets)
@@ -34,6 +38,7 @@ async function addManagedWallet(ws: Workspace, state: 'pending' | 'active' = 'ac
         state,
         evmAddress: state === 'active' ? evm() : null,
         confirmedAt: state === 'active' ? new Date() : null,
+        ...addresses,
       })
       .returning({ id: managedWallets.id });
     if (!row) throw new Error('wallet not inserted');
@@ -267,6 +272,15 @@ describe('emergencies (Agents 3-7b)', () => {
 });
 
 describe('engine leases (Agents 3-6a)', () => {
+  it('take a wallet with a Solana address alone too, never one without any (Agents 8-2)', async () => {
+    // Solana's clock sysvar: nobody's wallet.
+    const solanaAddress = 'SysvarC1ock11111111111111111111111111111111';
+    const solana = await addManagedWallet(alice, 'active', { evmAddress: null, solanaAddress });
+    const holder = `engine-${randomUUID()}`;
+    expect((await claimEngineLeases(app.db, holder, 60)).map((c) => c.walletId)).toContain(solana);
+    await releaseEngineLeases(app.db, holder);
+  });
+
   it('give each active managed wallet to one engine at a time, ids only', async () => {
     const mine = [await addManagedWallet(alice), await addManagedWallet(bob)];
     const pending = await addManagedWallet(alice, 'pending');

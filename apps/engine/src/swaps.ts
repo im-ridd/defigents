@@ -67,7 +67,7 @@ function expiryReason(swap: StoredSwap): string {
 /** The wallet's address on the swap's chain; null when it has none there. */
 export function addressOn(wallet: EngineWallet, chain: string): string | null {
   if (chain.startsWith('solana:')) return wallet.solanaAddress;
-  if (chain.startsWith('eip155:')) return wallet.address;
+  if (chain.startsWith('eip155:')) return wallet.evmAddress;
   return null;
 }
 

@@ -295,9 +295,6 @@ export class PlatformLimitError extends DomainError {
 /** The venue cannot be reached, or did not answer in time: the action may or may not have arrived. */
 export class VenueUnavailableError extends DomainError {
   readonly code = 'VENUE_UNAVAILABLE';
-  constructor(message = 'Hyperliquid cannot be reached right now: try again later', options?: ErrorOptions) {
-    super(message, options);
-  }
 }
 
 /** A flatten of the wallet is under way (3-7b): nothing new opens until it is flat. */

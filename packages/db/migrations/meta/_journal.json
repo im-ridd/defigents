@@ -1037,6 +1037,13 @@
       "when": 1798135968601,
       "tag": "0147_airdrop_task_trading_save",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1798195529263,
+      "tag": "0148_engine_solana_wallets",
+      "breakpoints": true
     }
   ]
 }

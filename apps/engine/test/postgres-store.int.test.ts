@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { applyOrderEvent, DEFAULT_LIQUIDATION_GUARD, HYPERLIQUID, newOrder } from '@defigents/core';
+import { applyOrderEvent, DEFAULT_LIQUIDATION_GUARD, HYPERLIQUID, newOrder, PACIFICA } from '@defigents/core';
 import {
   claimEngineLeases,
   createDatabase,
@@ -78,7 +78,7 @@ describe('PostgresEngineStore', () => {
     expect(await store.wallet(ref)).toEqual({
       ...ref,
       name: 'Trading',
-      address: ADDRESS.toLowerCase(),
+      evmAddress: ADDRESS.toLowerCase(),
       solanaAddress: null,
       paused: false,
     });
@@ -108,7 +108,11 @@ describe('PostgresEngineStore', () => {
       applyOrderEvent(o.order, { type: 'submitted', at: T0, sendBy: new Date(T0.getTime() + 20_000) }),
     );
     await store.saveOrders(ref, sent, { submittedAt: T0 });
-    expect(await store.sentSince(ref, SCOPE, new Date(T0.getTime() - 1))).toBe(2);
+    expect(await store.sentSince(ref, new Date(T0.getTime() - 1))).toBe(2);
+    // The platform's rate is the wallet's: orders sent on another venue count too.
+    await insertOrder({ venue: PACIFICA, status: 'filled', submittedAt: T0 });
+    expect(await store.sentSince(ref, new Date(T0.getTime() - 1))).toBe(3);
+    expect(await store.liveOrders(ref, { ...SCOPE, venue: PACIFICA })).toEqual([]);
     const [first] = await store.ordersByIds(ref, [entry]);
     expect(first).toMatchObject({ submittedAt: T0, order: { status: 'submitted' } });
   });
@@ -179,6 +183,12 @@ describe('PostgresEngineStore', () => {
       tx.select().from(schema.auditLog).where(eq(schema.auditLog.action, 'agents.wallet.foreign-trading')),
     );
     expect(audit).toHaveLength(1);
+    // Venue ids are the venue's own: the same number on another venue is something new.
+    await store.foreignActivity(ref, { ...SCOPE, venue: PACIFICA }, { ...activity, venueName: 'Pacifica' });
+    const seen = await withTenant(handle.db, ref, (tx) =>
+      tx.select().from(schema.tradeEvents).where(eq(schema.tradeEvents.kind, 'foreign-order')),
+    );
+    expect(seen.map((e) => e.venue).sort((a, b) => a.localeCompare(b))).toEqual([HYPERLIQUID, PACIFICA]);
     // The alert goes to the workspace's members: this one has none, so the call only has to succeed.
   });
 

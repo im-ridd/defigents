@@ -14,6 +14,7 @@ import { explorerTxUrl } from '@/lib/explorers.ts';
 import { formatDateTime, shortAddress } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { venueOnChain } from '@/lib/venues.ts';
 
 /** Shown before asking for the others. */
 const LATEST = 5;
@@ -35,15 +36,16 @@ function amountText(operation: AgentOperationView, assets: AssetInfo): string {
   return `${fromBaseUnits(operation.amount, info.decimals)} ${symbol}`;
 }
 
-/** Who sent and who received: a venue's deposit goes to Hyperliquid, its withdrawal comes from it. */
+/** Who sent and who received: a deposit goes to a venue, a withdrawal comes from it. */
 function endsOf(
   operation: AgentOperationView,
   wallets: readonly ManagedWalletView[],
   book: readonly WithdrawalAddressView[],
 ): { from: string; to: string | undefined } {
   const wallet = wallets.find((w) => w.id === operation.walletId)?.name ?? 'Deleted wallet';
-  if (operation.kind === 'venue-deposit') return { from: wallet, to: 'Hyperliquid' };
-  if (operation.kind === 'venue-withdraw') return { from: 'Hyperliquid', to: wallet };
+  const venue = venueOnChain(operation.chain)?.name ?? 'Venue';
+  if (operation.kind === 'venue-deposit') return { from: wallet, to: venue };
+  if (operation.kind === 'venue-withdraw') return { from: venue, to: wallet };
   return { from: wallet, to: destinationLabel(operation.destination, wallets, book) };
 }
 

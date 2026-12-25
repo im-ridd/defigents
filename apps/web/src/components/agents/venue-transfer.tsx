@@ -17,14 +17,16 @@ const DIRECTIONS: readonly { value: TransferDirection; label: string }[] = [
 ];
 
 /**
- * USDC between the spot and the perp balances of the Hyperliquid account (Agents 3-7c). Nothing
+ * USDC between the spot and the perp balances of the venue's account (Agents 3-7c). Nothing
  * leaves the account, so no passkey, and it works while paused.
  */
 export function TransferSheet({
+  venueName,
   account,
   onClose,
   onTransfer,
 }: Readonly<{
+  venueName: string;
   account: VenueAccountResponse;
   onClose: () => void;
   onTransfer: (direction: TransferDirection, units: string) => Promise<void>;
@@ -88,7 +90,7 @@ export function TransferSheet({
         <Button className="w-full" busy={busy} disabled={units === null || over} onClick={submit}>
           Move
         </Button>
-        <p className="text-center text-xs text-zinc-500">The USDC stays in this Hyperliquid account.</p>
+        <p className="text-center text-xs text-zinc-500">The USDC stays in this {venueName} account.</p>
       </div>
     </Sheet>
   );

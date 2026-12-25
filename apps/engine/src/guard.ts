@@ -7,7 +7,7 @@ import {
   type GuardStep,
   type VenuePositionRecord,
 } from '@defigents/core';
-import { scopeOf, type TraderDeps } from './deps.ts';
+import { scopeOf, tradingAccount, type TraderDeps } from './deps.ts';
 import type { GuardView, LiquidationNotice, WalletRef } from './store.ts';
 
 /**
@@ -59,9 +59,9 @@ export class LiquidationGuardian {
     const warning = plan.some((p) => p.step.kind === 'near');
     if (!acting && !(warning && now.getTime() - this.#readAt >= WARN_READ_MS)) return false;
     // Confirm on the account as the venue holds it now.
-    const wallet = await this.#deps.store.wallet(this.#ref);
-    if (!wallet) return false;
-    const account = await this.#deps.venue.account(wallet.address);
+    const trader = await tradingAccount(this.#deps, this.#ref);
+    if (!trader) return false;
+    const account = await this.#deps.venue.account(trader.account);
     this.#readAt = now.getTime();
     plan = await this.#plan(view, account.positions, now);
     let reduced = false;
@@ -94,7 +94,7 @@ export class LiquidationGuardian {
   async #act({ position, step, symbol }: Planned, now: Date): Promise<boolean> {
     if (step.kind === 'clear') return false;
     const notice: LiquidationNotice = {
-      venue: this.#deps.venueName,
+      venue: this.#deps.info.name,
       market: symbol,
       side: position.size.startsWith('-') ? 'short' : 'long',
       distance: (step.distanceBps / 100).toFixed(1),

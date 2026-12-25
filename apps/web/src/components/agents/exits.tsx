@@ -10,7 +10,7 @@ import { coinOf, EMPTY_EXITS, exitsOf, hasExits, type ExitDraft, type StepDraft 
 
 /**
  * The exits of an order or of an open position (Agents 3-7a): take profits in steps and a stop,
- * held by Hyperliquid, and the exits the engine keeps itself (trailing, break-even, a closing time).
+ * held by the venue, and the exits the engine keeps itself (trailing, break-even, a closing time).
  */
 
 const MAX_STEPS = 4;
@@ -23,6 +23,8 @@ function newStepId(): string {
 const CHECKBOX = 'accent-emerald-400';
 
 type Patch = (change: Partial<ExitDraft>) => void;
+
+type ExitProps = Readonly<{ venueName: string; draft: ExitDraft; onChange: Patch }>;
 
 function StepRow({
   step,
@@ -188,7 +190,7 @@ function TrailingFields({ draft, onChange }: Readonly<{ draft: ExitDraft; onChan
   );
 }
 
-function ManagedFields({ draft, onChange }: Readonly<{ draft: ExitDraft; onChange: Patch }>): JSX.Element {
+function ManagedFields({ venueName, draft, onChange }: ExitProps): JSX.Element {
   const { breakeven, closeAt } = draft;
   return (
     <details
@@ -241,7 +243,7 @@ function ManagedFields({ draft, onChange }: Readonly<{ draft: ExitDraft; onChang
           </div>
         ) : null}
         <p className="text-xs text-zinc-500">
-          The engine keeps these: it places a real stop or close on Hyperliquid and moves it. A moved stop goes on
+          The engine keeps these: it places a real stop or close on {venueName} and moves it. A moved stop goes on
           before the old one is cancelled, so the last one stays there even if our server stops.
         </p>
       </div>
@@ -250,7 +252,7 @@ function ManagedFields({ draft, onChange }: Readonly<{ draft: ExitDraft; onChang
 }
 
 /** Take profits, a stop, and the exits the engine keeps. */
-export function ExitFields({ draft, onChange }: Readonly<{ draft: ExitDraft; onChange: Patch }>): JSX.Element {
+export function ExitFields({ venueName, draft, onChange }: ExitProps): JSX.Element {
   return (
     <div className="space-y-3">
       <TakeProfits steps={draft.takeProfits} onChange={onChange} />
@@ -264,7 +266,7 @@ export function ExitFields({ draft, onChange }: Readonly<{ draft: ExitDraft; onC
           onChange({ stopLoss: event.target.value });
         }}
       />
-      <ManagedFields draft={draft} onChange={onChange} />
+      <ManagedFields venueName={venueName} draft={draft} onChange={onChange} />
     </div>
   );
 }
@@ -274,11 +276,13 @@ export function ExitFields({ draft, onChange }: Readonly<{ draft: ExitDraft; onC
  * paused.
  */
 export function ProtectSheet({
+  venueName,
   position,
   market,
   onClose,
   onProtect,
 }: Readonly<{
+  venueName: string;
   position: VenuePositionView;
   market: VenueMarketView | undefined;
   onClose: () => void;
@@ -316,6 +320,7 @@ export function ProtectSheet({
           {mark === null ? '' : ` · now ${formatUsd(mark)}`}
         </p>
         <ExitFields
+          venueName={venueName}
           draft={draft}
           onChange={(change) => {
             setDraft((previous) => ({ ...previous, ...change }));

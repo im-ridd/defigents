@@ -2,12 +2,14 @@ import {
   decimal,
   DEFAULT_LIQUIDATION_GUARD,
   HYPERLIQUID,
+  HYPERLIQUID_VENUE,
   hyperliquidPriceRule,
   lotOfDecimals,
   newOrder,
   perpAssetId,
   type FundingPayment,
   type AssetId,
+  type ChainId,
   type Instrument,
   type LiquidationGuard,
   type ManagedState,
@@ -123,7 +125,7 @@ export function orderId(): string {
 
 export class MemoryStore implements EngineStore {
   wallets = new Map<string, EngineWallet>([
-    [REF.walletId, { ...REF, name: 'Trading', address: ADDRESS, solanaAddress: null, paused: false }],
+    [REF.walletId, { ...REF, name: 'Trading', evmAddress: ADDRESS, solanaAddress: null, paused: false }],
   ]);
   readonly orders = new Map<string, StoredOrder>();
   readonly fills: VenueFillRecord[] = [];
@@ -202,9 +204,10 @@ export class MemoryStore implements EngineStore {
     return Promise.resolve(this.wallets.get(ref.walletId));
   }
 
-  liveOrders(): Promise<StoredOrder[]> {
+  liveOrders(_ref: WalletRef, scope: VenueScope): Promise<StoredOrder[]> {
     const live = ['pending', 'submitted', 'open', 'partially_filled', 'unknown'];
-    return Promise.resolve([...this.orders.values()].filter((o) => live.includes(o.order.status)));
+    const here = [...this.orders.values()].filter((o) => o.order.intent.venue === scope.venue);
+    return Promise.resolve(here.filter((o) => live.includes(o.order.status)));
   }
 
   ordersByIds(_ref: WalletRef, list: readonly string[]): Promise<StoredOrder[]> {
@@ -238,7 +241,7 @@ export class MemoryStore implements EngineStore {
     });
   }
 
-  sentSince(_ref: WalletRef, _scope: VenueScope, since: Date): Promise<number> {
+  sentSince(_ref: WalletRef, since: Date): Promise<number> {
     const sent = [...this.orders.values()].filter((o) => o.submittedAt !== null && o.submittedAt >= since);
     return Promise.resolve(sent.length);
   }
@@ -380,9 +383,11 @@ type SubmitHandler = (signed: SignedVenueAction) => readonly SubmitOutcome[];
 
 export class FakeVenue implements VenueAdapter {
   readonly id = 'fake-venue';
-  readonly venue = HYPERLIQUID;
+  readonly venue: ChainId = HYPERLIQUID;
   readonly network = 'mainnet' as const;
   readonly features = HYPERLIQUID_FEATURES;
+  /** The accounts asked for. */
+  readonly accounts: string[] = [];
   readonly sent: SignedVenueAction[] = [];
   onSubmit: SubmitHandler = (signed) => {
     const orders = (signed.action.orders ?? []) as string[];
@@ -457,7 +462,8 @@ export class FakeVenue implements VenueAdapter {
     return Promise.resolve([{ market: BTC, kind: 'mark', price: d('100000'), at: T0 }]);
   }
 
-  account(): Promise<VenueAccountState> {
+  account(address: string): Promise<VenueAccountState> {
+    this.accounts.push(address);
     return Promise.resolve(this.state);
   }
 }
@@ -509,7 +515,7 @@ export function harness(): Harness {
   const deps: TraderDeps = {
     store,
     venue,
-    venueName: 'Hyperliquid',
+    info: HYPERLIQUID_VENUE,
     signer,
     instruments,
     prices,

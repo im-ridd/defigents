@@ -3,7 +3,6 @@ import {
   flattenResponse,
   liquidationGuardBody,
   liquidationGuardResponse,
-  managedWalletParams,
   placedOrderResponse,
   placeOrderBody,
   protectPositionBody,
@@ -13,6 +12,7 @@ import {
   venueCandlesQuery,
   venueCandlesResponse,
   venueMarketsResponse,
+  venueWalletParams,
 } from '@defigents/api-contract';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -23,108 +23,102 @@ import { requireSession } from '../http/session.ts';
 const ok = z.object({ ok: z.literal(true) });
 
 /**
- * Manual trading on Hyperliquid (Agents 3-6b, 3-7a, 3-7b): the API writes orders, flattens and the
+ * Manual trading on a venue (Agents 3-6b, 3-7a, 3-7b, ADR 0049): the API writes orders, flattens and the
  * guard's thresholds; the engine carries them out. The history of closed positions is read (3-10e).
  */
 export function registerTradingRoutes(
   app: FastifyInstance,
   trading: TradingService,
-  hyperliquid: string,
+  venue: string,
   tags: string[],
 ): void {
   const typed = app.withTypeProvider<ZodTypeProvider>();
   typed.get(
-    `${hyperliquid}/markets`,
-    { schema: { tags, params: managedWalletParams, response: { 200: venueMarketsResponse } } },
-    (request) => trading.markets(requireSession(request), request.params.tenantId, request.params.walletId),
+    `${venue}/markets`,
+    { schema: { tags, params: venueWalletParams, response: { 200: venueMarketsResponse } } },
+    (request) => trading.markets(requireSession(request), request.params),
   );
   typed.get(
-    `${hyperliquid}/candles`,
+    `${venue}/candles`,
     {
       schema: {
         tags,
-        params: managedWalletParams,
+        params: venueWalletParams,
         querystring: venueCandlesQuery,
         response: { 200: venueCandlesResponse },
       },
     },
-    (request) =>
-      trading.candles(requireSession(request), request.params.tenantId, request.params.walletId, request.query),
+    (request) => trading.candles(requireSession(request), request.params, request.query),
   );
   typed.get(
-    `${hyperliquid}/orders`,
-    { schema: { tags, params: managedWalletParams, response: { 200: tradeOrdersResponse } } },
-    (request) => trading.orders(requireSession(request), request.params.tenantId, request.params.walletId),
+    `${venue}/orders`,
+    { schema: { tags, params: venueWalletParams, response: { 200: tradeOrdersResponse } } },
+    (request) => trading.orders(requireSession(request), request.params),
   );
   typed.get(
-    `${hyperliquid}/history`,
-    { schema: { tags, params: managedWalletParams, response: { 200: tradeHistoryResponse } } },
-    (request) => trading.history(requireSession(request), request.params.tenantId, request.params.walletId),
+    `${venue}/history`,
+    { schema: { tags, params: venueWalletParams, response: { 200: tradeHistoryResponse } } },
+    (request) => trading.history(requireSession(request), request.params),
   );
   typed.post(
-    `${hyperliquid}/orders`,
-    { schema: { tags, params: managedWalletParams, body: placeOrderBody, response: { 201: placedOrderResponse } } },
+    `${venue}/orders`,
+    { schema: { tags, params: venueWalletParams, body: placeOrderBody, response: { 201: placedOrderResponse } } },
     async (request, reply) => {
-      const { tenantId, walletId } = request.params;
-      const placed = await trading.place(requireSession(request), tenantId, walletId, request.body);
+      const placed = await trading.place(requireSession(request), request.params, request.body);
       return reply.code(201).send(placed);
     },
   );
   typed.post(
-    `${hyperliquid}/positions/close`,
+    `${venue}/positions/close`,
     {
-      schema: { tags, params: managedWalletParams, body: closePositionBody, response: { 201: placedOrderResponse } },
+      schema: { tags, params: venueWalletParams, body: closePositionBody, response: { 201: placedOrderResponse } },
     },
     async (request, reply) => {
-      const { tenantId, walletId } = request.params;
-      const placed = await trading.close(requireSession(request), tenantId, walletId, request.body);
+      const placed = await trading.close(requireSession(request), request.params, request.body);
       return reply.code(201).send(placed);
     },
   );
   typed.post(
-    `${hyperliquid}/positions/protect`,
+    `${venue}/positions/protect`,
     {
-      schema: { tags, params: managedWalletParams, body: protectPositionBody, response: { 201: placedOrderResponse } },
+      schema: { tags, params: venueWalletParams, body: protectPositionBody, response: { 201: placedOrderResponse } },
     },
     async (request, reply) => {
-      const { tenantId, walletId } = request.params;
-      const placed = await trading.protect(requireSession(request), tenantId, walletId, request.body);
+      const placed = await trading.protect(requireSession(request), request.params, request.body);
       return reply.code(201).send(placed);
     },
   );
   typed.post(
-    `${hyperliquid}/orders/:orderId/cancel`,
+    `${venue}/orders/:orderId/cancel`,
     { schema: { tags, params: tradeOrderParams, response: { 200: ok } } },
     async (request) => {
-      const { tenantId, walletId, orderId } = request.params;
-      await trading.cancel(requireSession(request), tenantId, walletId, orderId);
+      const { orderId, ...at } = request.params;
+      await trading.cancel(requireSession(request), at, orderId);
       return { ok: true as const };
     },
   );
   typed.post(
-    `${hyperliquid}/flatten`,
-    { schema: { tags, params: managedWalletParams, response: { 201: flattenResponse } } },
+    `${venue}/flatten`,
+    { schema: { tags, params: venueWalletParams, response: { 201: flattenResponse } } },
     async (request, reply) => {
-      const { tenantId, walletId } = request.params;
-      return reply.code(201).send(await trading.flatten(requireSession(request), tenantId, walletId));
+      return reply.code(201).send(await trading.flatten(requireSession(request), request.params));
     },
   );
   typed.get(
-    `${hyperliquid}/guard`,
-    { schema: { tags, params: managedWalletParams, response: { 200: liquidationGuardResponse } } },
-    (request) => trading.guard(requireSession(request), request.params.tenantId, request.params.walletId),
+    `${venue}/guard`,
+    { schema: { tags, params: venueWalletParams, response: { 200: liquidationGuardResponse } } },
+    (request) => trading.guard(requireSession(request), request.params),
   );
   typed.put(
-    `${hyperliquid}/guard`,
+    `${venue}/guard`,
     {
       schema: {
         tags,
-        params: managedWalletParams,
+        params: venueWalletParams,
         body: liquidationGuardBody,
         response: { 200: liquidationGuardResponse },
       },
     },
-    (request) =>
-      trading.setGuard(requireSession(request), request.params.tenantId, request.params.walletId, request.body),
+    (request) => trading.setGuard(requireSession(request), request.params, request.body),
   );
 }

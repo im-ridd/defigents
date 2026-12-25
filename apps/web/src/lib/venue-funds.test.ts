@@ -46,10 +46,14 @@ describe('venue funds', () => {
       { assetId: usdc.toUpperCase().replace('EIP155', 'eip155'), chainId: chain, amount: '20' },
       { assetId: `${chain}/slip44:60`, chainId: chain, amount: '0.001' },
     ];
-    expect(depositProblem(20_000_000n, deposit, holdings)).toBeNull();
-    expect(depositProblem(20_000_001n, deposit, holdings)).toBe('More than the wallet holds: 20 USDC on Arbitrum');
-    expect(depositProblem(5_000_000n, deposit, holdings.slice(0, 1))).toBe('No ETH on Arbitrum to pay the network fee');
-    expect(depositProblem(5_000_000n, deposit, undefined)).toBeNull();
+    expect(depositProblem(20_000_000n, deposit, 'Arbitrum', holdings)).toBeNull();
+    expect(depositProblem(20_000_001n, deposit, 'Arbitrum', holdings)).toBe(
+      'More than the wallet holds: 20 USDC on Arbitrum',
+    );
+    expect(depositProblem(5_000_000n, deposit, 'Arbitrum', holdings.slice(0, 1))).toBe(
+      'No ETH on Arbitrum to pay the network fee',
+    );
+    expect(depositProblem(5_000_000n, deposit, 'Arbitrum', undefined)).toBeNull();
     expect(withdrawProblem(4_500_000n, account('0', '4.5000009'))).toBeNull();
     expect(withdrawProblem(4_500_001n, account('0', '4.5'))).toBe('More than is free to withdraw: $4.50');
   });

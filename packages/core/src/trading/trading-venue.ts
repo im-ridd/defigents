@@ -1,0 +1,63 @@
+import type { ChainId } from '../ids/caip.ts';
+import { HYPERLIQUID } from '../smart-money/model.ts';
+import { HYPERLIQUID_DEPOSITS, type VenueDepositRoute } from './hyperliquid.ts';
+import { PACIFICA } from './instrument.ts';
+import type { VenueNetwork } from './venue.ts';
+
+/**
+ * The perp venues managed wallets trade on (ADR 0049): what tells one from another outside its
+ * adapter. A wallet has one account per venue, at its EVM or at its Solana address. Which of these
+ * a service serves is that service's own choice (the engine's desks, the API's contract).
+ */
+
+/** The two addresses a managed wallet may have. */
+export type AccountFamily = 'eip155' | 'solana';
+
+export interface TradingVenue {
+  readonly venue: ChainId;
+  /** Its name in the API's paths. */
+  readonly slug: string;
+  /** Its name for people: alerts, errors. */
+  readonly name: string;
+  /** Which of the wallet's addresses is its account there. */
+  readonly accountFamily: AccountFamily;
+}
+
+export const HYPERLIQUID_VENUE: TradingVenue = {
+  venue: HYPERLIQUID,
+  slug: 'hyperliquid',
+  name: 'Hyperliquid',
+  accountFamily: 'eip155',
+};
+
+export const PACIFICA_VENUE: TradingVenue = {
+  venue: PACIFICA,
+  slug: 'pacifica',
+  name: 'Pacifica',
+  accountFamily: 'solana',
+};
+
+export const TRADING_VENUES: readonly TradingVenue[] = [HYPERLIQUID_VENUE, PACIFICA_VENUE];
+
+export interface WalletAddresses {
+  readonly evmAddress: string | null;
+  readonly solanaAddress: string | null;
+}
+
+/**
+ * The wallet's account on a venue; null when it has no address of that family. EVM addresses are
+ * compared in lowercase; Solana's are base58, where the case counts, and stay as they are.
+ */
+export function venueAccount(venue: TradingVenue, wallet: WalletAddresses): string | null {
+  if (venue.accountFamily === 'solana') return wallet.solanaAddress;
+  return wallet.evmAddress?.toLowerCase() ?? null;
+}
+
+const DEPOSITS: ReadonlyMap<ChainId, Readonly<Record<VenueNetwork, VenueDepositRoute>>> = new Map([
+  [HYPERLIQUID, HYPERLIQUID_DEPOSITS],
+]);
+
+/** How USDC reaches an account on the venue; undefined where the app has no way to deposit yet. */
+export function venueDepositRoute(venue: ChainId, network: VenueNetwork): VenueDepositRoute | undefined {
+  return DEPOSITS.get(venue)?.[network];
+}

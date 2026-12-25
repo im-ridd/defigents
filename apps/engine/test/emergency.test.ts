@@ -30,8 +30,7 @@ function held(h: Harness, size: string, liquidationPrice: string | null = null):
 function sendRound(h: Harness): () => Promise<boolean> {
   const flattener = new Flattener(h.deps, REF);
   const sender = new OrderSender(h.deps, REF);
-  return () =>
-    eachOf(REF.walletId, 'send', [() => flattener.run(), () => sender.sendCancels(), () => sender.sendPending()]);
+  return () => eachOf(REF, 'send', [() => flattener.run(), () => sender.sendCancels(), () => sender.sendPending()]);
 }
 
 /** The venue fills a market order completely, and the position goes. */
@@ -241,7 +240,7 @@ describe('Liquidation guard', () => {
     const guard = new LiquidationGuardian(h.deps, REF);
     const exits = new ExitManager(h.deps, REF);
     const broken = (): Promise<boolean> => Promise.reject(new Error('exit failed'));
-    expect(await eachOf(REF.walletId, 'manage', [broken, () => guard.run(), () => exits.run()])).toBe(true);
+    expect(await eachOf(REF, 'manage', [broken, () => guard.run(), () => exits.run()])).toBe(true);
     expect(h.store.byOrigin('guard')).toHaveLength(1);
   });
 });

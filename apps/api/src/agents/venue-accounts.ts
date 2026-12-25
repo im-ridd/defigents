@@ -4,15 +4,24 @@ import type {
   VenueClassTransferBody,
   VenueTradingState,
 } from '@defigents/api-contract';
-import { amount, formatUnits, HYPERLIQUID, HYPERLIQUID_DEPOSITS, VenueRefusedError } from '@defigents/core';
+import {
+  amount,
+  formatUnits,
+  TransferRefusedError,
+  venueDepositRoute,
+  VenueRefusedError,
+  type TradingVenue,
+  type VenueDepositRoute,
+} from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import type { ReadVenueAccountResult, SubmitVenueActionData } from '@defigents/jobs';
 import type { SessionContext } from '../auth/session.ts';
-import { NotFoundError, VenueUnavailableError, WalletPausedError, WalletStateError } from '../errors.ts';
+import { VenueUnavailableError } from '../errors.ts';
 import type { AgentsAccess } from './agents-access.ts';
-import type { AgentsRepository, ManagedWalletRow } from './agents-repository.ts';
+import type { AgentsRepository } from './agents-repository.ts';
 import type { OperationsRepository } from './operations-repository.ts';
 import type { SignedVenueAction, Signer, VenueRef } from './signer-client.ts';
+import { servedVenue, venueWallet, type VenueWalletPath } from './trading-venues.ts';
 import { operationView } from './transfers.ts';
 import type { VenueGateway } from './venue-gateway.ts';
 
@@ -27,12 +36,30 @@ export interface VenueAccountServiceDeps {
   readonly now?: () => Date;
 }
 
-const UNKNOWN_OUTCOME = 'Hyperliquid did not answer in time: look at the account in a minute before trying again';
+function unknownOutcome(venue: TradingVenue): VenueUnavailableError {
+  return new VenueUnavailableError(
+    `${venue.name} did not answer in time: look at the account in a minute before trying again`,
+  );
+}
 
-/** The active wallet with its EVM address: the account on the venue. */
-interface VenueWallet {
-  readonly row: ManagedWalletRow;
-  readonly account: string;
+/** How USDC goes in and out of the venue's accounts. */
+function usdcRoute(venue: TradingVenue, network: 'mainnet' | 'testnet'): VenueDepositRoute {
+  const route = venueDepositRoute(venue.venue, network);
+  if (!route) throw new TransferRefusedError('unsupported', `Moving USDC on ${venue.name} is not available yet`);
+  return route;
+}
+
+/** What the account takes in and how, for the app; nothing on the testnet, which has a faucet. */
+function depositView(venue: TradingVenue, network: 'mainnet' | 'testnet'): VenueAccountResponse['deposit'] {
+  const route = network === 'mainnet' ? venueDepositRoute(venue.venue, network) : undefined;
+  if (!route) return null;
+  return {
+    chain: route.chain,
+    asset: route.asset,
+    bridge: route.bridge,
+    minimum: route.minimum.toString(),
+    decimals: route.decimals,
+  };
 }
 
 function tradingState(
@@ -49,7 +76,7 @@ function tradingState(
 }
 
 /**
- * The Hyperliquid account of a managed wallet (Agents 3-5, ADR 0042). Reading it is for every member;
+ * A managed wallet's account on a venue (Agents 3-5, ADR 0042, 0049). Reading it is for every member;
  * enabling trading and withdrawing ask for a fresh passkey. The signer makes and keeps the trading
  * key and signs; the worker posts; the API orchestrates and records. Deposits are transfers to the
  * venue's bridge (`TransferService.deposit`).
@@ -63,19 +90,19 @@ export class VenueAccountService {
     this.#now = deps.now ?? (() => new Date());
   }
 
-  async account(session: SessionContext, tenantId: string, walletId: string): Promise<VenueAccountResponse> {
-    await this.#deps.access.member(session, tenantId);
-    const ctx = { tenantId, userId: session.userId };
-    const wallet = await this.#wallet(ctx, walletId);
+  async account(session: SessionContext, at: VenueWalletPath): Promise<VenueAccountResponse> {
+    await this.#deps.access.member(session, at.tenantId);
+    const ctx = { tenantId: at.tenantId, userId: session.userId };
+    const venue = servedVenue(at.venue);
+    const wallet = await venueWallet(this.#deps.agents, ctx, at.walletId, venue);
     const { network } = this.#deps;
     const [read, address] = await Promise.all([
-      this.#deps.gateway.account({ venue: HYPERLIQUID, network, account: wallet.account }),
-      this.#tradingAddress(ctx, walletId),
+      this.#deps.gateway.account({ venue: venue.venue, network, account: wallet.account }),
+      this.#tradingAddress(ctx, at.walletId, venue),
     ]);
     const { trading, expiresAt } = tradingState(address, read, this.#now());
-    const route = HYPERLIQUID_DEPOSITS[network];
     return {
-      venue: HYPERLIQUID,
+      venue: venue.venue,
       network,
       account: wallet.account,
       equity: read.equity,
@@ -94,16 +121,7 @@ export class VenueAccountService {
       })),
       trading,
       tradingKeyExpiresAt: expiresAt,
-      deposit:
-        network === 'mainnet'
-          ? {
-              chain: route.chain,
-              asset: route.asset,
-              bridge: route.bridge,
-              minimum: route.minimum.toString(),
-              decimals: route.decimals,
-            }
-          : null,
+      deposit: depositView(venue, network),
     };
   }
 
@@ -111,35 +129,34 @@ export class VenueAccountService {
    * Makes a new trading key in the signer and approves it on the venue with the wallet's own key.
    * Asked again, it replaces the key: the venue keeps one API wallet per name.
    */
-  async enableTrading(session: SessionContext, tenantId: string, walletId: string): Promise<void> {
-    const ctx = await this.#deps.access.manager(session, tenantId, true);
-    await this.#wallet(ctx, walletId, { unpaused: true });
-    const signed = await this.#deps.signer.approveVenueAgent(this.#ref(ctx, walletId));
-    const result = await this.#deps.gateway.submit(this.#submission(signed));
-    if (result === undefined) throw new VenueUnavailableError(UNKNOWN_OUTCOME);
+  async enableTrading(session: SessionContext, at: VenueWalletPath): Promise<void> {
+    const { walletId } = at;
+    const venue = servedVenue(at.venue);
+    const ctx = await this.#deps.access.manager(session, at.tenantId, true);
+    await venueWallet(this.#deps.agents, ctx, walletId, venue, { unpaused: {} });
+    const signed = await this.#deps.signer.approveVenueAgent(this.#ref(ctx, walletId, venue));
+    const result = await this.#deps.gateway.submit(this.#submission(venue, signed));
+    if (result === undefined) throw unknownOutcome(venue);
     if (result.status === 'refused') {
-      throw new VenueRefusedError('rejected', `Hyperliquid refused the trading key: ${result.message}`);
+      throw new VenueRefusedError('rejected', `${venue.name} refused the trading key: ${result.message}`);
     }
     await this.#deps.agents.audit(ctx, {
       action: 'agents.venue.trading-enabled',
       target: walletId,
-      data: { venue: HYPERLIQUID, network: this.#deps.network, agentAddress: signed.agentAddress },
+      data: { venue: venue.venue, network: this.#deps.network, agentAddress: signed.agentAddress },
     });
   }
 
   /**
-   * Withdraws USDC from the venue to the wallet itself, on Arbitrum. Allowed while paused: the funds
-   * can only come back to the wallet. The venue keeps a fee of 1 USDC.
+   * Withdraws USDC from the venue to the wallet itself, on the network deposits come from. Allowed
+   * while paused: the funds can only come back to the wallet. The venue keeps its fee.
    */
-  async withdraw(
-    session: SessionContext,
-    tenantId: string,
-    walletId: string,
-    units: string,
-  ): Promise<AgentOperationView> {
-    const ctx = await this.#deps.access.manager(session, tenantId, true);
-    const wallet = await this.#wallet(ctx, walletId);
-    const route = HYPERLIQUID_DEPOSITS[this.#deps.network];
+  async withdraw(session: SessionContext, at: VenueWalletPath, units: string): Promise<AgentOperationView> {
+    const { walletId } = at;
+    const venue = servedVenue(at.venue);
+    const ctx = await this.#deps.access.manager(session, at.tenantId, true);
+    const wallet = await venueWallet(this.#deps.agents, ctx, walletId, venue);
+    const route = usdcRoute(venue, this.#deps.network);
     const value = BigInt(units);
     const { operations } = this.#deps;
     const row = await operations.start(ctx, {
@@ -153,22 +170,22 @@ export class VenueAccountService {
       operations
         .failed(ctx, row.id, 'code' in error ? error.message : 'Interrupted before it was sent', {
           action: 'agents.venue.withdraw.refused',
-          data: { walletId, venue: HYPERLIQUID, amount: units, reason: error.message },
+          data: { walletId, venue: venue.venue, amount: units, reason: error.message },
         })
         .catch(() => undefined);
     let signed: SignedVenueAction;
     try {
       signed = await this.#deps.signer.signVenueWithdraw(
-        this.#ref(ctx, walletId),
+        this.#ref(ctx, walletId, venue),
         formatUnits(amount(value, route.decimals)),
       );
     } catch (error) {
       if (error instanceof Error) await fail(error);
       throw error;
     }
-    const result = await this.#deps.gateway.submit(this.#submission(signed));
+    const result = await this.#deps.gateway.submit(this.#submission(venue, signed));
     if (result?.status === 'refused') {
-      const refused = new VenueRefusedError('rejected', `Hyperliquid refused the withdrawal: ${result.message}`);
+      const refused = new VenueRefusedError('rejected', `${venue.name} refused the withdrawal: ${result.message}`);
       await fail(refused);
       throw refused;
     }
@@ -178,7 +195,13 @@ export class VenueAccountService {
       { status: result ? 'confirmed' : 'sent', amount: value },
       {
         action: 'agents.venue.withdraw.sent',
-        data: { walletId, venue: HYPERLIQUID, network: this.#deps.network, amount: units, destination: wallet.account },
+        data: {
+          walletId,
+          venue: venue.venue,
+          network: this.#deps.network,
+          amount: units,
+          destination: wallet.account,
+        },
       },
     );
     return operationView(done);
@@ -189,63 +212,48 @@ export class VenueAccountService {
    * the account lands on spot, orders use perp. Nothing leaves the account, so no passkey, and it
    * works while paused. The venue refuses an amount over what the side has free.
    */
-  async classTransfer(
-    session: SessionContext,
-    tenantId: string,
-    walletId: string,
-    body: VenueClassTransferBody,
-  ): Promise<void> {
-    const ctx = await this.#deps.access.manager(session, tenantId, false);
-    await this.#wallet(ctx, walletId);
-    const route = HYPERLIQUID_DEPOSITS[this.#deps.network];
+  async classTransfer(session: SessionContext, at: VenueWalletPath, body: VenueClassTransferBody): Promise<void> {
+    const { walletId } = at;
+    const venue = servedVenue(at.venue);
+    const ctx = await this.#deps.access.manager(session, at.tenantId, false);
+    await venueWallet(this.#deps.agents, ctx, walletId, venue);
+    const route = usdcRoute(venue, this.#deps.network);
     const decimals = formatUnits(amount(BigInt(body.amount), route.decimals));
     const toPerp = body.direction === 'to-perp';
-    const signed = await this.#deps.signer.signVenueClassTransfer(this.#ref(ctx, walletId), decimals, toPerp);
-    const result = await this.#deps.gateway.submit(this.#submission(signed));
-    if (result === undefined) throw new VenueUnavailableError(UNKNOWN_OUTCOME);
+    const signed = await this.#deps.signer.signVenueClassTransfer(this.#ref(ctx, walletId, venue), decimals, toPerp);
+    const result = await this.#deps.gateway.submit(this.#submission(venue, signed));
+    if (result === undefined) throw unknownOutcome(venue);
     if (result.status === 'refused') {
-      throw new VenueRefusedError('rejected', `Hyperliquid refused the transfer: ${result.message}`);
+      throw new VenueRefusedError('rejected', `${venue.name} refused the transfer: ${result.message}`);
     }
     await this.#deps.agents.audit(ctx, {
       action: 'agents.venue.class-transfer',
       target: walletId,
-      data: { venue: HYPERLIQUID, network: this.#deps.network, amount: body.amount, direction: body.direction },
+      data: { venue: venue.venue, network: this.#deps.network, amount: body.amount, direction: body.direction },
     });
   }
 
   /** An unreachable signer does not hide the account: only whether trading is on stays unknown. */
-  async #tradingAddress(ctx: TenantContext, walletId: string): Promise<string | null | undefined> {
+  async #tradingAddress(ctx: TenantContext, walletId: string, venue: TradingVenue): Promise<string | null | undefined> {
     try {
-      return await this.#deps.signer.venueTradingAddress(this.#ref(ctx, walletId));
+      return await this.#deps.signer.venueTradingAddress(this.#ref(ctx, walletId, venue));
     } catch {
       return undefined;
     }
   }
 
-  #ref(ctx: TenantContext, walletId: string): VenueRef {
-    return { tenantId: ctx.tenantId, walletId, venue: HYPERLIQUID, network: this.#deps.network };
+  #ref(ctx: TenantContext, walletId: string, venue: TradingVenue): VenueRef {
+    return { tenantId: ctx.tenantId, walletId, venue: venue.venue, network: this.#deps.network };
   }
 
-  #submission(signed: SignedVenueAction): SubmitVenueActionData {
+  #submission(venue: TradingVenue, signed: SignedVenueAction): SubmitVenueActionData {
     return {
-      venue: HYPERLIQUID,
+      venue: venue.venue,
       network: this.#deps.network,
       action: signed.action,
       nonce: signed.nonce,
       signature: signed.signature,
       expiresAfter: signed.expiresAfter,
     };
-  }
-
-  async #wallet(ctx: TenantContext, walletId: string, options: { unpaused?: boolean } = {}): Promise<VenueWallet> {
-    const row = await this.#deps.agents.wallet(ctx, walletId);
-    if (!row) throw new NotFoundError('Wallet not found');
-    if (row.state !== 'active') throw new WalletStateError('This wallet is not active yet');
-    if (!row.evmAddress) throw new WalletStateError('This wallet has no EVM address');
-    if (options.unpaused) {
-      const activation = await this.#deps.agents.activation(ctx);
-      if (row.pausedAt || activation?.pausedAt) throw new WalletPausedError();
-    }
-    return { row, account: row.evmAddress.toLowerCase() };
   }
 }
