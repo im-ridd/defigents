@@ -1,7 +1,7 @@
 # Agents 8 — Pacifica con ordini veri — piano breve
 
-- **Stato:** confermato il 2026-12-25 con le sei scelte qui sotto. Fatta la 8-1, senza la prova con i fondi. **8-2 sviluppata
-  il 2026-12-25**, da mettere in produzione con l'ok dell'utente. Poi la 8-3.
+- **Stato:** confermato il 2026-12-25 con le sei scelte qui sotto. Fatta la 8-1, senza la prova con i fondi. **8-2 in
+  produzione dal 2026-12-25** (d9ed400a). Poi la 8-3.
 - **Base:** [ADR 0042](../adr/0042-esecuzione-di-agents.md) (motore, signer, mandati), [ricerca 05](../research/05-esecuzione.md)
   (Pacifica come seconda piattaforma), [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md) (regole sui bot).
 - **Obiettivo:** aprire e chiudere posizioni su Pacifica dalla pagina di un wallet gestito, a mano e con i bot, con le stesse
