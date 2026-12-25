@@ -128,6 +128,8 @@ di produzione e sulle risposte di Pacifica:
 - **Tetto di 20 USDC tolto**, si torna a 500: con `provenLookup` vera per Pacifica.
 - **Guardia della liquidazione proporzionale alla leva:** avvisa quando il prezzo ha percorso metà della distanza iniziale, riduce a tre
   quarti. A 10x: avviso al 4,5% invece che all'apertura. Vale su tutti e due i DEX e cambia la scelta del 2026-12-16.
+- **Ultimo funding di una posizione chiusa:** oggi si legge solo alla posizione successiva, quindi lo storico può mostrare un guadagno
+  leggermente diverso (nella prova 0,0002 USDC). Una lettura in più dopo la chiusura. Riguarda tutti e due i DEX.
 
 ### 8-4d — Apertura e gestione come sui DEX (proposto il 2026-12-25)
 Per Hyperliquid e Pacifica insieme, senza modifiche al signer.
