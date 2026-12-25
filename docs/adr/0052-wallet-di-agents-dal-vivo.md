@@ -1,6 +1,6 @@
 # 0052 — Wallet di Agents dal vivo: un controllo leggero mentre la pagina è aperta
 
-- **Stato:** Proposto. Sviluppato il 2026-12-25; diventa accettato con il via dell'utente al deploy.
+- **Stato:** Accettato il 2026-12-25, con il via dell'utente al deploy.
 - **Data:** 2026-12-25
 - **Base:** [ADR 0002](0002-capacita-e-registro-fornitori.md) (capacità) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md)
   (snapshot, reti dormienti) · [ADR 0039](0039-wallet-gestiti-e-custodia-delle-chiavi.md) (wallet gestiti)
