@@ -33,8 +33,21 @@
      le quattro schede per meccanismo scelte il 2026-12-02.
    - **Ideas:** le idee per le coin tenute (le prime tre coin, le altre a richiesta) e sotto la ricerca dei pool, prima in Explore.
 
+## Il Lab, seconda versione
+✅ Sviluppata il 2026-12-25, dopo il sì dell'utente allo schema ("sistemare meglio la pagina per essere più comprensibile").
+- **In alto quattro riquadri:** quante prove girano, se una aspetta l'utente (*For you*), il prossimo passo di una prova e la prima
+  risposta attesa.
+- **Tre gruppi per scopo:** *Trading*, *Funding*, *Airdrop points*. Prima c'era un gruppo per meccanismo.
+- **Ogni scheda:** cosa fa in una frase, il risultato in dollari e in percentuale, il giorno previsto della risposta. Prima
+  vengono quelle che aspettano l'utente, poi quelle con la risposta più vicina.
+- **Nomi nuovi, solo nell'interfaccia:** *Funding for income* → **Same coin, two exchanges**; *Funding for points* → **Same coin, for
+  points**; *Funding between coins* → **Crowded coins**; *Funding with limit orders* → **Same coin, limit orders**.
+- **Un solo pulsante New trial**, con la scelta del tipo di prova. Un bot di una strategia si avvia ancora dalla pagina della strategia.
+- **La pagina di una prova:** risultato e grafico, *Where it is*, *How it works* con un esempio, poi i dettagli.
+- **La data è una stima:** per le strategie viene dal ritmo delle operazioni nel backtest; senza, si vede quanto manca.
+
 ## Quando una prova si può giudicare
-Le soglie stanno in `apps/web/src/lib/trials.ts`; servono a chi legge e non fermano né avviano niente.
+Le soglie stanno in `apps/web/src/lib` (`strategy-trials.ts`, `funding-trials.ts`, `coin-baskets.ts`, `points-plans.ts`); servono a chi legge e non fermano né avviano niente.
 - **Strategie:** almeno 30 giorni **e** 10 operazioni chiuse, contando solo i bot in funzione adesso. È più severo del
   passaggio a `live`, che chiede 7 giorni di paper (ADR 0044): quel limite dice quando si *può* provare con fondi veri, questo
   quando i numeri dicono qualcosa.

@@ -2,17 +2,25 @@ import type { BasketCoinView, CoinBasketSummary } from '@defigents/api-contract'
 import { formatAmount, formatDateTime, formatUsd } from './format.ts';
 import { percentOf, signedPercent } from './pnl.ts';
 import { percent } from './ratios.ts';
-import { count, roughTime, type Goal, type Trial } from './trials.ts';
+import { count, DAY, moneyResult, READY, roughTime, type Goal, type Trial, type TrialGuide } from './trials.ts';
 
 /** The simulated baskets of coins of the Lab (Agents 7, ADR 0048): how one goes, and when it can be judged. */
 
-const WEEK = 7 * 86_400_000;
+const WEEK = 7 * DAY;
 const WEEKS_A_YEAR = 365 / 7;
 
 /** How long it runs, and what it is given up for: results its simulation on 2020-2026 almost never had. */
 export const BASKET_JUDGE = { weeks: 26, leastResult: -12, worstFall: 0.2 } as const;
 /** What 1,000 USD of orders cost in that simulation, fees and prices of the order books together. */
 export const SIMULATED_COST = 0.85;
+
+export const BASKET_NAME = 'Crowded coins';
+export const BASKET_GUIDE: TrialGuide = {
+  what: 'Sells short the coins most crowded with buyers and buys the least crowded ones. It changes them every Monday.',
+  how: 'Every Monday it ranks the most traded coins by the funding of the week, which is what buyers paid to keep their positions. It buys the third that paid the least and sells short the third that paid the most, for the same money: it earns the funding of the crowded coins, and gains when they do worse than the others.',
+  example:
+    'With $1,000, $400 is split among the coins bought and $400 among the ones sold short. If every price falls 10%, one side loses about $40 and the other makes about $40. What stays is the funding, and how the two groups of coins did against each other.',
+};
 
 export const coinBasketHref = (id: string): string => `/agents/lab/coins?id=${id}`;
 
@@ -97,19 +105,42 @@ function basketMissing(basket: CoinBasketSummary, { done, of }: Goal): string {
   return tradingSince === null && nextReviewAt !== null ? `${wait} ${firstOrders(nextReviewAt)}` : wait;
 }
 
+/** Days until its half year is over, or null when there is nothing to wait for. */
+function daysLeft({ status, tradingSince, nextReviewAt }: CoinBasketSummary, now: number): number | null {
+  const from = tradingSince ?? nextReviewAt;
+  return status !== 'running' || from === null ? null : (Date.parse(from) - now) / DAY + BASKET_JUDGE.weeks * 7;
+}
+
+/** The Monday it trades next. */
+function nextMonday({ status, tradingSince, nextReviewAt }: CoinBasketSummary): Trial['next'] {
+  if (status !== 'running' || nextReviewAt === null) return null;
+  return {
+    at: Date.parse(nextReviewAt),
+    what: tradingSince === null ? 'opens its first positions' : 'changes its coins',
+  };
+}
+
 /** A paper basket of coins, told like every other trial of the Lab. */
-export function coinBasketOf(basket: CoinBasketSummary): Trial {
+export function coinBasketOf(basket: CoinBasketSummary, now: number = Date.now()): Trial {
   const weeks = weeksOf(basket);
   const goal: Goal = { label: 'weeks', done: Math.min(weeks, BASKET_JUDGE.weeks), of: BASKET_JUDGE.weeks };
+  const running = basket.status === 'running';
+  const ready = running && (weeks >= BASKET_JUDGE.weeks || fellTooMuch(basket));
+  const wait = daysLeft(basket, now);
   return {
     key: basket.id,
     href: coinBasketHref(basket.id),
-    name: 'Funding between coins',
+    group: 'funding',
+    name: BASKET_NAME,
+    guide: BASKET_GUIDE,
     setup: `Paper · ${formatAmount(basket.capital)} USDC on Hyperliquid`,
     verdict: basketVerdict(basket, weeks),
-    result: basket.tradingSince === null ? null : resultOf(basket),
-    resultNote: 'so far',
-    goals: [goal],
+    realFunds: false,
+    result: basket.tradingSince === null ? null : moneyResult(Number(basket.result), Number(basket.capital)),
+    goals: running ? [goal] : [],
+    needsYou: ready ? READY : null,
+    answerAt: ready || wait === null ? null : now + wait * DAY,
+    next: nextMonday(basket),
     question: 'Do the coins with the lowest funding do better than the ones with the highest, after costs?',
     soFar: basketSoFar(basket, weeks),
     missing: basketMissing(basket, goal),

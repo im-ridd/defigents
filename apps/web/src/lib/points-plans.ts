@@ -7,11 +7,10 @@ import type {
 } from '@defigents/api-contract';
 import { formatPrice, formatUsd } from './format.ts';
 import { venueName } from './market.ts';
-import { count, roughTime, type Goal, type Trial } from './trials.ts';
+import { count, DAY, READY, roughTime, type Goal, type Trial, type TrialGuide } from './trials.ts';
 
 /** The simulated points plans of the Lab (Agents 6, ADR 0047): the form that starts one, and how it goes. */
 
-const DAY = 86_400_000;
 /** Rounds with all their pairs before the cost of the volume can be judged. */
 const FULL_ROUNDS = 3;
 /** Below this part of a round's volume, what is missing is only prices that moved, not a pair. */
@@ -207,12 +206,12 @@ function planMissing(plan: PointsPlanSummary, { done, of }: Goal): string {
   return `${wait} A pair opens once 72 hours of its funding are known on both exchanges.`;
 }
 
-function planFigure(plan: PointsPlanSummary): Pick<Trial, 'result' | 'figure' | 'resultNote'> {
-  if (madeBy(plan) === 0) return { result: null, resultNote: '' };
+function planResult(plan: PointsPlanSummary): Trial['result'] {
+  if (madeBy(plan) === 0) return null;
   const spent = Number(plan.spent);
   const amount = formatUsd(String(Math.abs(spent)));
-  if (spent <= 0) return { result: -spent, figure: `+${amount}`, resultNote: 'ahead so far' };
-  return { result: -spent, figure: `−${amount}`, resultNote: `of ${formatPrice(plan.maxCost)} at most` };
+  if (spent <= 0) return { value: -spent, text: `+${amount}`, note: 'ahead so far' };
+  return { value: -spent, text: `−${amount}`, note: `spent of ${formatPrice(plan.maxCost)} at most` };
 }
 
 /** Where the opposite positions go. */
@@ -221,20 +220,48 @@ function against({ campaigns, opposites }: PointsPlanSummary): string {
   return campaigns.length + opposites.length === 2 ? `against ${namesOf(opposites)}` : 'against the cheapest exchange';
 }
 
+const PLAN_HOW =
+  'At every round it opens the cheapest pairs it finds, long a coin on one exchange and short the same amount on another: three positions for each campaign. Then it closes the ones of the round before. What costs too much is left out, even if some volume goes missing.';
+const PLAN_EXAMPLE =
+  'For $2,000 of volume on an exchange it opens three pairs of about $333 a side. Opening them makes $1,000 of volume there, closing them at the next round makes the other $1,000. The two sides cancel the price: what is spent is fees, more or less the funding.';
+
+function guideOf({ volume, everyDays, campaigns }: PointsPlanSummary): TrialGuide {
+  const each = campaigns.length > 1 ? ' on each exchange' : '';
+  return {
+    what: `Trades ${formatPrice(volume)}${each} every ${count(everyDays, 'day')} for its points, as cheaply as it can: opposite positions cancel the price.`,
+    how: PLAN_HOW,
+    example: PLAN_EXAMPLE,
+  };
+}
+
+/** When the last round it needs is over: a round counts once the next one starts. */
+function answerOf({ nextRoundAt, everyDays }: PointsPlanSummary, { done, of }: Goal): number | null {
+  return nextRoundAt === null ? null : Date.parse(nextRoundAt) + (of - done - 1) * everyDays * DAY;
+}
+
 /** A paper points plan, told like every other trial of the Lab. */
 export function pointsPlanOf(plan: PointsPlanSummary): Trial {
   // The last round ends with the plan: it is never one of those that passed.
   const of = Math.min(FULL_ROUNDS, Math.max(1, plan.rounds - 1));
   const goal: Goal = { label: 'full rounds', done: Math.min(plan.past.full, of), of };
   const each = plan.campaigns.length > 1 ? ' on each' : '';
+  const running = plan.status === 'running' && !isClosing(plan);
+  const ready = running && goal.done >= goal.of;
+  const { nextRoundAt } = plan;
   return {
     key: plan.id,
     href: pointsPlanHref(plan.id),
+    group: 'points',
     name: `Points on ${namesOf(plan.campaigns.map((c) => c.venue))}`,
+    guide: guideOf(plan),
     setup: `Paper · ${formatPrice(plan.volume)}${each} every ${count(plan.everyDays, 'day')}, ${against(plan)}`,
     verdict: planVerdict(plan, goal),
-    ...planFigure(plan),
-    goals: [goal],
+    realFunds: false,
+    result: planResult(plan),
+    goals: running ? [goal] : [],
+    needsYou: ready ? READY : null,
+    answerAt: running && !ready ? answerOf(plan, goal) : null,
+    next: running && nextRoundAt !== null ? { at: Date.parse(nextRoundAt), what: 'starts its next round' } : null,
     question: 'What does volume for a points campaign really cost, and can it be made at every round?',
     soFar: planSoFar(plan),
     missing: planMissing(plan, goal),

@@ -10,7 +10,7 @@ import { venueName } from '@/lib/market.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { signedPercent } from '@/lib/pnl.ts';
 import { percent } from '@/lib/ratios.ts';
-import { fundingTrialOf } from '@/lib/trials.ts';
+import { fundingTrialOf } from '@/lib/funding-trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { BotLog } from './bot-log.tsx';
@@ -40,7 +40,11 @@ function Figures({ trial }: Readonly<{ trial: FundingTrialSummary }>): JSX.Eleme
       />
       <Stat label="Funding" value={<Result value={trial.funding} />} hint="received minus paid" />
       <Stat label="Costs" value={formatUsd(String(costs))} hint="fees and transfers" />
-      <Stat label="Points volume" value={formatUsd(trial.pointsVolume, true)} hint={pointsText(trial)} />
+      {trial.objective === 'points' ? (
+        <Stat label="Points volume" value={formatUsd(trial.pointsVolume, true)} hint={pointsText(trial)} />
+      ) : (
+        <Stat label="Pairs open" value={String(trial.open)} hint={`${String(trial.closed)} closed so far`} />
+      )}
     </div>
   );
 }
@@ -64,11 +68,20 @@ function Candidates({ list }: Readonly<{ list: readonly FundingCandidateView[] }
   );
 }
 
-function Detail({ trial, onChanged }: Readonly<{ trial: FundingTrialResponse; onChanged: () => void }>): JSX.Element {
+/** What it made, once it has opened a pair. */
+function Progress({ trial }: Readonly<{ trial: FundingTrialResponse }>): JSX.Element | null {
+  if (trial.open + trial.closed === 0) return null;
   return (
     <>
       <Figures trial={trial} />
       <CapitalChart curve={trial.curve} equity={trial.equity} />
+    </>
+  );
+}
+
+function Details({ trial, onChanged }: Readonly<{ trial: FundingTrialResponse; onChanged: () => void }>): JSX.Element {
+  return (
+    <>
       <OpenPairs positions={trial.positions} description="Reviewed once a day, after midnight UTC." />
       <Fold title="By exchange" hint="Where the money is, its margin and what it traded.">
         <VenueTable accounts={trial.accounts} />
@@ -101,17 +114,19 @@ export function FundingTrialPage({ id }: Readonly<{ id: string }>): JSX.Element 
   return (
     <TrialPage
       trial={data === undefined ? undefined : fundingTrialOf(data)}
-      about="Short a coin where longs pay the most and long the same amount where they pay the least: the price cancels out and the difference in funding stays."
       failure={error === undefined ? null : errorMessage(error)}
+      details={
+        data === undefined ? null : (
+          <Details
+            trial={data}
+            onChanged={() => {
+              reload().catch(() => undefined);
+            }}
+          />
+        )
+      }
     >
-      {data === undefined ? null : (
-        <Detail
-          trial={data}
-          onChanged={() => {
-            reload().catch(() => undefined);
-          }}
-        />
-      )}
+      {data === undefined ? null : <Progress trial={data} />}
     </TrialPage>
   );
 }

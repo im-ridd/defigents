@@ -2,7 +2,7 @@ import type { BotStatus, BotView } from '@defigents/api-contract';
 import type { JSX } from 'react';
 import { Badge, cn } from '@/components/ui.tsx';
 import { waitingEntries, type WaitingEntry } from '@/lib/bots.ts';
-import { formatPrice, formatUsd } from '@/lib/format.ts';
+import { formatPrice, signedUsd } from '@/lib/format.ts';
 import { percentOf, signedPercent, tone } from '@/lib/pnl.ts';
 
 const STATUS: Readonly<Record<BotStatus, { label: string; tone: 'good' | 'warn' | 'neutral' }>> = {
@@ -21,13 +21,6 @@ export function BotBadges({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
       {bot.retired && bot.status !== 'stopped' ? <Badge tone="warn">Retired version</Badge> : null}
     </>
   );
-}
-
-export function signedUsd(value: number): string {
-  let sign = '';
-  if (value > 0) sign = '+';
-  else if (value < 0) sign = '−';
-  return `${sign}${formatUsd(String(Math.abs(value)))}`;
 }
 
 /** A result in USDC, green ahead and red behind; a dash before the first one. */

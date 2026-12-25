@@ -6,13 +6,14 @@ import { useCallback, useState, type JSX } from 'react';
 import { Alert, Button, Card, SectionTitle, Stat, Toggle } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { modeTotals } from '@/lib/bots.ts';
+import { signedUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { startChoice, strategyKey, type StartChoice } from '@/lib/strategies.ts';
 import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
 import { BotCard } from './bot-card.tsx';
 import { CatalogCard } from './catalog-card.tsx';
-import { Result, signedUsd } from './parts.tsx';
+import { Result } from './parts.tsx';
 import { StartSheet } from './start-form.tsx';
 
 const TOTALS_LABEL: Readonly<Record<BotMode, string>> = { live: 'Live, today', paper: 'Paper, today' };

@@ -16,7 +16,7 @@
 2. **5-2 — Ordini limite simulati.** ✅ Sviluppata il 2026-12-23. Quanti si eseguirebbero davvero sui book: è la
    differenza fra il 10% e il 13–16% dello studio.
    - Ogni mezz'ora fino a 6 coppie delle prove si provano anche con ordini limite; gli scambi veri dicono cosa si esegue.
-   - Pagina **Funding with limit orders** del Lab: costo a mercato e con ordini limite, quante coppie si eseguono da
+   - Pagina **Same coin, limit orders** del Lab: costo a mercato e con ordini limite, quante coppie si eseguono da
      tutte e due le parti, quanto aggiungerebbero all'anno, ordini eseguiti per piattaforma.
    - Le prove in corso restano a mercato. Passare agli ordini limite si decide alla verifica, con questi numeri.
    - Corretti due difetti della 5-1: la commissione di Aster su MEME (0,1%, non 0,04%) e i mercati RFQ di Extended.
@@ -27,7 +27,7 @@
 6. **5-5 — Altre piattaforme, una alla volta.** Prima Lighter, che chiede la sua libreria di firma nel signer.
 
 ## La prova (5-1)
-- Si avvia da **Lab → Funding between exchanges → New trial**. Consigliate due prove da 1.000 USDC simulati: una *Income* e una *Points*.
+- Si avvia da **Lab → New trial**. Consigliate due prove da 1.000 USDC simulati: **Same coin, two exchanges** (reddito) e **Same coin, for points**.
 - **Pacifica ed Extended entrano dopo tre giorni:** il loro funding si comincia a salvare con il deploy e una piattaforma si
   giudica con almeno 72 ore. Fino ad allora le coppie sono fra Hyperliquid, Lighter e Aster.
 - Il tasso annuo compare dopo tre giorni; per giudicare servono settimane.

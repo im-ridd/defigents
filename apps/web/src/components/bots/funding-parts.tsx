@@ -5,10 +5,10 @@ import { useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Badge, Button, Card, cn } from '@/components/ui.tsx';
 import { ValueChart } from '@/components/value-chart.tsx';
-import { formatAgo, formatPrice, formatUsd } from '@/lib/format.ts';
+import { formatAgo, formatPrice, formatUsd, signedUsd } from '@/lib/format.ts';
 import { venueName } from '@/lib/market.ts';
 import { percent } from '@/lib/ratios.ts';
-import { Result, signedUsd } from './parts.tsx';
+import { Result } from './parts.tsx';
 import { useAction } from './use-action.ts';
 
 /** What the pages of the simulated funding bots share, trials (ADR 0045) and points plans (ADR 0047). */

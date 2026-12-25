@@ -133,16 +133,14 @@ function LastLook({ look, shared }: Readonly<{ look: PointsPlanLook | null; shar
   );
 }
 
-function Detail({ plan, onChanged }: Readonly<{ plan: PointsPlanResponse; onChanged: () => void }>): JSX.Element {
+function Details({ plan, onChanged }: Readonly<{ plan: PointsPlanResponse; onChanged: () => void }>): JSX.Element {
   return (
     <>
-      <Figures plan={plan} />
       <OpenPairs
         positions={plan.positions}
         description={`About ${formatUsd(plan.leg)} a side, held until the next round opens its own.`}
       />
       <CostCard plan={plan} />
-      <CapitalChart curve={plan.curve} equity={plan.equity} />
       <Fold title="The last look for pairs" hint="What it chose, and where the other coins cost the least.">
         <LastLook look={plan.look} shared={plan.campaigns.length > 1} />
       </Fold>
@@ -170,16 +168,23 @@ export function PointsPlanPage({ id }: Readonly<{ id: string }>): JSX.Element {
   return (
     <TrialPage
       trial={data === undefined ? undefined : pointsPlanOf(data)}
-      about="At every round it opens the cheapest pairs it finds, long a coin on one exchange and short the same amount on another: three positions for each campaign. Then it closes the ones of the round before. What costs too much is left out, even if some volume goes missing."
       failure={error === undefined ? null : errorMessage(error)}
+      details={
+        data === undefined ? null : (
+          <Details
+            plan={data}
+            onChanged={() => {
+              reload().catch(() => undefined);
+            }}
+          />
+        )
+      }
     >
       {data === undefined ? null : (
-        <Detail
-          plan={data}
-          onChanged={() => {
-            reload().catch(() => undefined);
-          }}
-        />
+        <>
+          <Figures plan={data} />
+          <CapitalChart curve={data.curve} equity={data.equity} />
+        </>
       )}
     </TrialPage>
   );

@@ -7,17 +7,6 @@ const DAY = 86_400_000;
 /** Before this many days a yearly figure would only be noise. */
 const YEARLY_FROM_DAYS = 3;
 
-export const OBJECTIVES: Readonly<Record<FundingObjective, { label: string; note: string }>> = {
-  income: {
-    label: 'Income',
-    note: 'Opens only the pairs that pay at least 10% a year after costs.',
-  },
-  points: {
-    label: 'Points',
-    note: 'One side at least on a venue with a points program, at no expected loss after costs.',
-  },
-};
-
 /** The venues to start from: the ones that paid the most in the study, or the ones with points and a deep one. */
 export const SUGGESTED_VENUES: Readonly<Record<FundingObjective, readonly string[]>> = {
   income: ['hyperliquid', 'pacifica', 'extended', 'lighter'],

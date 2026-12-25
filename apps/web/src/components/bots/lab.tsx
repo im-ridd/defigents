@@ -1,63 +1,46 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useCallback, useContext, useState, type JSX, type ReactNode } from 'react';
+import Link from 'next/link';
+import { useCallback, useContext, useState, type JSX } from 'react';
 import { SectionShown } from '@/components/section-shown.ts';
-import { Sheet } from '@/components/sheet.tsx';
-import { Alert, Button, Fold, SectionTitle } from '@/components/ui.tsx';
+import { Alert, Button, Fold, SectionTitle, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { coinBasketHref, coinBasketOf } from '@/lib/coin-baskets.ts';
+import { coinBasketOf } from '@/lib/coin-baskets.ts';
+import { formatDay } from '@/lib/format.ts';
+import { fundingTrialOf, ordersTrial } from '@/lib/funding-trials.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
-import { pointsPlanHref, pointsPlanOf } from '@/lib/points-plans.ts';
-import { fundingTrialHref, fundingTrialOf, ordersTrial, strategyTrial, type Trial } from '@/lib/trials.ts';
+import { pointsPlanOf } from '@/lib/points-plans.ts';
+import { strategyTrial } from '@/lib/strategy-trials.ts';
+import { count, labSummary, trialsOf, type Trial, type TrialGroup } from '@/lib/trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
-import { StartBasket } from './start-basket.tsx';
-import { StartFunding } from './start-funding.tsx';
-import { StartPlan } from './start-plan.tsx';
-import { TrialList } from './trial-parts.tsx';
+import { NewTrial, type TrialForms } from './new-trial.tsx';
+import { FinishedTrials, TrialCards } from './trial-parts.tsx';
 
 const POLL_MS = 30_000;
 
-function Group({
-  title,
-  hint,
-  trials,
-  action,
-}: Readonly<{ title: string; hint: string; trials: readonly Trial[] | null; action?: ReactNode }>): JSX.Element {
-  let list = <p className="text-sm text-zinc-500">Loading…</p>;
-  if (trials !== null) {
-    list = trials.length > 0 ? <TrialList trials={trials} /> : <p className="text-sm text-zinc-500">None now.</p>;
-  }
-  return (
-    <section>
-      <SectionTitle title={title} hint={hint} actions={action} />
-      {list}
-    </section>
-  );
+const GROUPS: readonly { group: TrialGroup; title: string; hint: string }[] = [
+  { group: 'trading', title: 'Trading', hint: 'Bots that buy and sell by a rule, to gain from the price.' },
+  {
+    group: 'funding',
+    title: 'Funding',
+    hint: 'Earning what traders pay each other to keep a position open, whatever the price does.',
+  },
+  { group: 'points', title: 'Airdrop points', hint: 'Trading to earn points for an airdrop, at the least cost.' },
+];
+
+interface LabData {
+  /** Of what was read so far. */
+  readonly trials: readonly Trial[];
+  /** Something was not read yet, and may still come. */
+  readonly loading: boolean;
+  readonly failure: unknown;
+  /** Null until all that a new trial needs is there. */
+  readonly forms: TrialForms | null;
 }
 
-function StartButton({
-  label,
-  disabled,
-  onClick,
-}: Readonly<{ label: string; disabled: boolean; onClick: () => void }>): JSX.Element {
-  return (
-    <Button variant="secondary" className="px-3 py-1.5 text-xs" disabled={disabled} onClick={onClick}>
-      {label}
-    </Button>
-  );
-}
-
-const running = (trials: readonly Trial[] | null): readonly Trial[] | null =>
-  trials?.filter((t) => !t.finished) ?? null;
-
-/**
- * The Lab tab of Agents: everything the platform's own account is trying out before any real money (ADR 0044,
- * 0045, 0047, 0048), in one list told in one way. Each trial opens its page, with its bots and its figures.
- */
-export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
-  const router = useRouter();
+/** Everything the platform's own account has on trial, read again every half minute while it shows. */
+function useLab(tenantId: string): LabData {
   const loadBots = useCallback(() => api.bots(tenantId), [tenantId]);
   const bots = useApiData(loadBots, cacheKey('bots', tenantId));
   const strategies = useApiData(api.operatorStrategies, cacheKey('operator-strategies'));
@@ -65,10 +48,6 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
   const orders = useApiData(api.fundingOrders, cacheKey('funding-orders'));
   const plans = useApiData(api.pointsPlans, cacheKey('points-plans'));
   const baskets = useApiData(api.coinBaskets, cacheKey('coin-baskets'));
-  const [starting, setStarting] = useState<'trial' | 'plan' | 'basket' | null>(null);
-  const close = useCallback(() => {
-    setStarting(null);
-  }, []);
   const reloadBots = bots.reload;
   const reloadStrategies = strategies.reload;
   const reloadFunding = funding.reload;
@@ -81,115 +60,123 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
     [reloadBots, reloadStrategies, reloadFunding, reloadOrders, reloadPlans, reloadBaskets],
   );
   usePoll(reload, POLL_MS, useContext(SectionShown));
-  const failure = [bots, strategies, funding, orders, plans, baskets].find((d) => d.error !== undefined)?.error;
-  const botList = bots.data?.bots;
-  const strategyTrials =
-    strategies.data === undefined || botList === undefined
-      ? null
-      : strategies.data.strategies.map((s) => strategyTrial(s, botList));
-  const fundingTrials =
-    funding.data === undefined || orders.data === undefined
-      ? null
-      : [
-          ...funding.data.trials.map(fundingTrialOf),
-          ...(funding.data.trials.length > 0 ? [ordersTrial(orders.data)] : []),
-        ];
-  const planTrials = plans.data === undefined ? null : plans.data.plans.map(pointsPlanOf);
-  const basketTrials = baskets.data === undefined ? null : baskets.data.baskets.map(coinBasketOf);
-  const finished = [strategyTrials, fundingTrials, basketTrials, planTrials]
-    .flatMap((t) => t ?? [])
-    .filter((t) => t.finished);
+  const sources = [bots, strategies, funding, orders, plans, baskets];
+  const ownBots = bots.data?.bots;
+  const fundingTrials = funding.data?.trials ?? [];
+  return {
+    trials: [
+      ...(ownBots === undefined ? [] : (strategies.data?.strategies ?? []).map((s) => strategyTrial(s, ownBots))),
+      ...fundingTrials.map((t) => fundingTrialOf(t)),
+      // They are tried on the pairs of the funding trials.
+      ...(orders.data === undefined || fundingTrials.length === 0 ? [] : [ordersTrial(orders.data)]),
+      ...(baskets.data?.baskets ?? []).map((b) => coinBasketOf(b)),
+      ...(plans.data?.plans ?? []).map((p) => pointsPlanOf(p)),
+    ],
+    loading: sources.some((s) => s.data === undefined && s.error === undefined),
+    failure: sources.find((s) => s.error !== undefined)?.error,
+    forms:
+      funding.data === undefined || baskets.data === undefined || plans.data === undefined
+        ? null
+        : { funding: funding.data, baskets: baskets.data, plans: plans.data },
+  };
+}
+
+const dayOf = (at: number): string => formatDay(new Date(at).toISOString());
+
+/** What needs the operator, by name: each one opens its page. */
+function ForYou({ trials }: Readonly<{ trials: readonly Trial[] }>): JSX.Element {
+  return (
+    <>
+      {trials.map((t) => (
+        <Link key={t.key} href={t.href} className="block text-amber-300 hover:underline">
+          {t.name}: {t.needsYou}
+        </Link>
+      ))}
+    </>
+  );
+}
+
+/** How many trials run, whether one needs the operator, and what comes next. */
+function Summary({ trials }: Readonly<{ trials: readonly Trial[] }>): JSX.Element {
+  const { running, realFunds, needsYou, next, answer } = labSummary(trials);
+  return (
+    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <Stat
+        label="Running"
+        value={count(running, 'trial')}
+        hint={realFunds === 0 ? 'All with simulated money' : `${String(realFunds)} with real funds`}
+      />
+      <Stat
+        label="For you"
+        value={needsYou.length === 0 ? 'Nothing' : String(needsYou.length)}
+        hint={needsYou.length === 0 ? 'No trial needs a decision' : <ForYou trials={needsYou} />}
+      />
+      <Stat label="Next step" value={next === null ? '—' : dayOf(next.at)} hint={next?.text ?? 'No date yet'} />
+      <Stat
+        label="First answer"
+        value={answer === null ? '—' : dayOf(answer.at)}
+        hint={answer === null ? 'No date yet' : `More or less, from “${answer.name}”`}
+      />
+    </div>
+  );
+}
+
+function Group({
+  title,
+  hint,
+  trials,
+  loading,
+}: Readonly<{ title: string; hint: string; trials: readonly Trial[]; loading: boolean }>): JSX.Element {
+  return (
+    <section>
+      <SectionTitle title={title} hint={hint} />
+      {trials.length > 0 ? (
+        <TrialCards trials={trials} />
+      ) : (
+        <p className="text-sm text-zinc-500">{loading ? 'Loading…' : 'None now.'}</p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The Lab tab of Agents: everything the platform's own account is trying out before any real money (ADR 0044,
+ * 0045, 0047, 0048), by what it is for and told in one way. Each trial opens its page.
+ */
+export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
+  const { trials, loading, failure, forms } = useLab(tenantId);
+  const [starting, setStarting] = useState(false);
+  const close = useCallback(() => {
+    setStarting(false);
+  }, []);
+  const finished = trials.filter((t) => t.finished);
   return (
     <div className="space-y-6">
-      <p className="text-sm text-zinc-400">
-        What we are trying out before using real money, and how far each trial is from an answer. Only you see it.
-      </p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm text-zinc-400">
+          Ideas on trial before using real money, and when each one gives an answer. Only you see them.
+        </p>
+        <Button
+          className="shrink-0 px-3 py-1.5"
+          disabled={forms === null}
+          onClick={() => {
+            setStarting(true);
+          }}
+        >
+          New trial
+        </Button>
+      </div>
       {failure === undefined ? null : <Alert tone="error">{errorMessage(failure)}</Alert>}
-      <Group
-        title="Strategies"
-        hint="Bots that buy and sell by a rule, on the real market with simulated money."
-        trials={running(strategyTrials)}
-      />
-      <Group
-        title="Funding between exchanges"
-        hint="Two opposite positions that cancel the price and keep the difference in funding, simulated."
-        trials={running(fundingTrials)}
-        action={
-          <StartButton
-            label="New trial"
-            disabled={funding.data === undefined}
-            onClick={() => {
-              setStarting('trial');
-            }}
-          />
-        }
-      />
-      <Group
-        title="Funding between coins"
-        hint="Long the coins with the lowest funding and short the ones with the highest, changed every Monday, simulated."
-        trials={running(basketTrials)}
-        action={
-          // The rules are fixed: a second one at the same time would hold the same coins.
-          running(basketTrials)?.length === 0 ? (
-            <StartButton
-              label="New trial"
-              disabled={false}
-              onClick={() => {
-                setStarting('basket');
-              }}
-            />
-          ) : null
-        }
-      />
-      <Group
-        title="Airdrop points"
-        hint="Volume for an exchange’s points campaign, made with opposite positions at the least cost, simulated."
-        trials={running(planTrials)}
-        action={
-          <StartButton
-            label="New plan"
-            disabled={plans.data === undefined}
-            onClick={() => {
-              setStarting('plan');
-            }}
-          />
-        }
-      />
+      {loading ? null : <Summary trials={trials} />}
+      {GROUPS.map(({ group, title, hint }) => (
+        <Group key={group} title={title} hint={hint} trials={trialsOf(trials, group)} loading={loading} />
+      ))}
       {finished.length === 0 ? null : (
         <Fold title={`Finished (${String(finished.length)})`}>
-          <TrialList trials={finished} />
+          <FinishedTrials trials={finished} />
         </Fold>
       )}
-      <Sheet open={starting === 'trial' && funding.data !== undefined} title="New funding trial" onClose={close}>
-        {funding.data === undefined ? null : (
-          <StartFunding
-            data={funding.data}
-            onStarted={(id) => {
-              router.push(fundingTrialHref(id));
-            }}
-          />
-        )}
-      </Sheet>
-      <Sheet open={starting === 'basket' && baskets.data !== undefined} title="New trial between coins" onClose={close}>
-        {baskets.data === undefined ? null : (
-          <StartBasket
-            data={baskets.data}
-            onStarted={(id) => {
-              router.push(coinBasketHref(id));
-            }}
-          />
-        )}
-      </Sheet>
-      <Sheet open={starting === 'plan' && plans.data !== undefined} title="New points plan" onClose={close}>
-        {plans.data === undefined ? null : (
-          <StartPlan
-            data={plans.data}
-            onStarted={(id) => {
-              router.push(pointsPlanHref(id));
-            }}
-          />
-        )}
-      </Sheet>
+      {starting && forms !== null ? <NewTrial forms={forms} onClose={close} /> : null}
     </div>
   );
 }

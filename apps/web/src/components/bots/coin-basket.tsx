@@ -13,7 +13,7 @@ import {
   SIMULATED_COST,
   yearlyFunding,
 } from '@/lib/coin-baskets.ts';
-import { formatDateTime, formatPrice, formatUsd } from '@/lib/format.ts';
+import { formatDateTime, formatPrice, formatUsd, signedUsd } from '@/lib/format.ts';
 import { fundingEventLook } from '@/lib/funding.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { percent } from '@/lib/ratios.ts';
@@ -22,7 +22,7 @@ import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { BotLog } from './bot-log.tsx';
 import { CapitalChart, StopPaper } from './funding-parts.tsx';
-import { Result, signedUsd } from './parts.tsx';
+import { Result } from './parts.tsx';
 import { TrialPage } from './trial-parts.tsx';
 
 const POLL_MS = 20_000;
@@ -153,24 +153,28 @@ function Ranking({ basket }: Readonly<{ basket: CoinBasketResponse }>): JSX.Elem
   );
 }
 
-/** What it holds and what it made, from its first orders on. */
-function Progress({ basket }: Readonly<{ basket: CoinBasketResponse }>): JSX.Element {
+/** What it made, from its first orders on. */
+function Progress({ basket }: Readonly<{ basket: CoinBasketResponse }>): JSX.Element | null {
+  if (basket.tradingSince === null) return null;
   return (
     <>
       <Figures basket={basket} />
       <CapitalChart curve={basket.curve} equity={basket.equity} />
-      <Held basket={basket} />
-      <Fold title="The last ranking" hint="The most traded coins, from the lowest funding to the highest.">
-        <Ranking basket={basket} />
-      </Fold>
     </>
   );
 }
 
-function Detail({ basket, onChanged }: Readonly<{ basket: CoinBasketResponse; onChanged: () => void }>): JSX.Element {
+function Details({ basket, onChanged }: Readonly<{ basket: CoinBasketResponse; onChanged: () => void }>): JSX.Element {
   return (
     <>
-      {basket.tradingSince === null ? null : <Progress basket={basket} />}
+      {basket.tradingSince === null ? null : (
+        <>
+          <Held basket={basket} />
+          <Fold title="The last ranking" hint="The most traded coins, from the lowest funding to the highest.">
+            <Ranking basket={basket} />
+          </Fold>
+        </>
+      )}
       <Fold title="What it did">
         <BotLog events={basket.events} look={fundingEventLook} />
       </Fold>
@@ -192,17 +196,19 @@ export function CoinBasketPage({ id }: Readonly<{ id: string }>): JSX.Element {
   return (
     <TrialPage
       trial={data === undefined ? undefined : coinBasketOf(data)}
-      about="Every Monday it ranks the most traded coins by what longs paid to hold them in the week. It goes long the third that paid the least and short the third that paid the most, for the same money: it earns the funding of the crowded coins, and gains when they do worse than the others."
       failure={error === undefined ? null : errorMessage(error)}
+      details={
+        data === undefined ? null : (
+          <Details
+            basket={data}
+            onChanged={() => {
+              reload().catch(() => undefined);
+            }}
+          />
+        )
+      }
     >
-      {data === undefined ? null : (
-        <Detail
-          basket={data}
-          onChanged={() => {
-            reload().catch(() => undefined);
-          }}
-        />
-      )}
+      {data === undefined ? null : <Progress basket={data} />}
     </TrialPage>
   );
 }

@@ -4,8 +4,8 @@ import type { BotView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, cn } from '@/components/ui.tsx';
+import { signedUsd } from '@/lib/format.ts';
 import { useAction } from './use-action.ts';
-import { signedUsd } from './parts.tsx';
 
 function Choice({
   title,

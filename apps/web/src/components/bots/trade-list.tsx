@@ -1,7 +1,7 @@
 import type { BotTradeView } from '@defigents/api-contract';
 import type { JSX } from 'react';
-import { formatAmount, formatDay, formatPrice, formatUsd } from '@/lib/format.ts';
-import { Result, signedUsd } from './parts.tsx';
+import { formatAmount, formatDay, formatPrice, formatUsd, signedUsd } from '@/lib/format.ts';
+import { Result } from './parts.tsx';
 
 /** The positions a bot closed, the latest first. */
 export function TradeList({

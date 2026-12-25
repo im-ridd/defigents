@@ -4,12 +4,12 @@ import type { OperatorFundingOrdersResponse } from '@defigents/api-contract';
 import type { JSX } from 'react';
 import { Card, cn, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { formatAmount, formatUsd } from '@/lib/format.ts';
+import { formatUsd } from '@/lib/format.ts';
 import { venueName } from '@/lib/market.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { signedPercent } from '@/lib/pnl.ts';
 import { percent } from '@/lib/ratios.ts';
-import { ordersTrial } from '@/lib/trials.ts';
+import { ordersTrial } from '@/lib/funding-trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { TrialPage } from './trial-parts.tsx';
@@ -76,14 +76,9 @@ function Measured({
 export function LimitOrdersPage(): JSX.Element {
   const { data, error, reload } = useApiData(api.fundingOrders, cacheKey('funding-orders'));
   usePoll(reload, POLL_MS, true);
-  const how =
-    data === undefined
-      ? undefined
-      : `The funding trials trade at the market. Every half hour their pairs are also tried with limit orders of ${formatAmount(data.notional)} USDC a side at the best price, for up to ${String(data.waitMinutes)} minutes; once one side fills, the other has ${String(data.hedgeMinutes)} more. The exchanges’ real trades tell what fills.`;
   return (
     <TrialPage
       trial={data === undefined ? undefined : ordersTrial(data)}
-      about={how}
       failure={error === undefined ? null : errorMessage(error)}
     >
       {data?.summary ? (

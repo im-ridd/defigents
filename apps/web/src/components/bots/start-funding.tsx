@@ -5,19 +5,22 @@ import { useState, type JSX, type SubmitEvent } from 'react';
 import { Alert, Button, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAmount } from '@/lib/format.ts';
-import { OBJECTIVES, SUGGESTED_VENUES } from '@/lib/funding.ts';
-import { Choices } from './choices.tsx';
+import { SUGGESTED_VENUES } from '@/lib/funding.ts';
 import { useAction } from './use-action.ts';
 import { VenueBoxes } from './venue-boxes.tsx';
 
-/** A new paper trial of the funding between venues (Agents 5-1): what for, how much and where. */
+/** A new paper trial of the funding between venues (Agents 5-1): how much and where. */
 export function StartFunding({
+  objective,
   data,
   onStarted,
-}: Readonly<{ data: OperatorFundingTrialsResponse; onStarted: (id: string) => void }>): JSX.Element {
-  const [objective, setObjective] = useState<FundingObjective>('income');
+}: Readonly<{
+  objective: FundingObjective;
+  data: OperatorFundingTrialsResponse;
+  onStarted: (id: string) => void;
+}>): JSX.Element {
   const [capital, setCapital] = useState('1000');
-  const [venues, setVenues] = useState<readonly string[]>(SUGGESTED_VENUES.income);
+  const [venues, setVenues] = useState<readonly string[]>(SUGGESTED_VENUES[objective]);
   const { busy, failure, act } = useAction();
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -29,16 +32,6 @@ export function StartFunding({
   const { min, max } = data.capital;
   return (
     <form onSubmit={submit} className="space-y-4">
-      <Choices
-        label="Objective"
-        options={(['income', 'points'] as const).map((value) => ({ value, label: OBJECTIVES[value].label }))}
-        value={objective}
-        note={OBJECTIVES[objective].note}
-        onChange={(next) => {
-          setObjective(next);
-          setVenues(SUGGESTED_VENUES[next]);
-        }}
-      />
       <Field
         label="Capital (USDC)"
         inputMode="decimal"
@@ -50,10 +43,10 @@ export function StartFunding({
         }}
       />
       <VenueBoxes
-        legend="Venues"
+        legend="Exchanges"
         venues={data.venues.map(({ id, points }) => ({ id, about: points ? 'Gives points' : 'No points' }))}
         chosen={venues}
-        note="The capital is split in equal parts: money on a venue is margin only there."
+        note="The capital is split in equal parts: money on an exchange is margin only there."
         onChange={setVenues}
       />
       {data.available ? null : <Alert tone="warning">The worker is not reachable: trials cannot run here.</Alert>}

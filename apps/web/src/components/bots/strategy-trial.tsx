@@ -31,7 +31,7 @@ import {
   type StartChoice,
   type TrackStep,
 } from '@/lib/strategies.ts';
-import { botsOf, strategyTrial } from '@/lib/trials.ts';
+import { botsOf, strategyTrial } from '@/lib/strategy-trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { StrategyRuns } from './backtests.tsx';
@@ -233,24 +233,13 @@ function Bots({ bots, onStart }: Readonly<{ bots: readonly BotView[]; onStart: (
   );
 }
 
-function Detail({
+function Details({
   strategy,
-  bots,
-  onStart,
   onChanged,
-}: Readonly<{
-  strategy: OperatorStrategy;
-  bots: readonly BotView[];
-  onStart: (() => void) | null;
-  onChanged: () => void;
-}>): JSX.Element {
+}: Readonly<{ strategy: OperatorStrategy; onChanged: () => void }>): JSX.Element {
   const { results, next, id, version } = strategy;
   return (
     <>
-      {strategy.changed ? (
-        <Alert tone="error">Its definition changed since it was put on trial: these results are of another one.</Alert>
-      ) : null}
-      <Bots bots={bots} onStart={onStart} />
       <Fold title="Backtests" hint="How it did on past prices, and a new run.">
         <Backtests runs={results.backtests} />
         <StrategyRuns id={id} version={version} />
@@ -311,22 +300,27 @@ export function StrategyTrialPage({
   return (
     <TrialPage
       trial={ready ? strategyTrial(strategy, own) : undefined}
-      about={strategy === undefined ? null : `${strategy.summary} It decides on ${strategy.timeframe} candles.`}
       failure={error === undefined ? missing : errorMessage(error)}
+      details={ready ? <Details strategy={strategy} onChanged={changed} /> : null}
     >
       {ready ? (
-        <Detail
-          strategy={strategy}
-          bots={own}
-          onStart={
-            startable(bots.data, key)
-              ? () => {
-                  setStarting({ strategy: key });
-                }
-              : null
-          }
-          onChanged={changed}
-        />
+        <>
+          {strategy.changed ? (
+            <Alert tone="error">
+              Its definition changed since it was put on trial: these results are of another one.
+            </Alert>
+          ) : null}
+          <Bots
+            bots={own}
+            onStart={
+              startable(bots.data, key)
+                ? () => {
+                    setStarting({ strategy: key });
+                  }
+                : null
+            }
+          />
+        </>
       ) : null}
       <StartSheet
         open={starting !== null}

@@ -108,7 +108,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   in produzione dal 2026-12-23, due prove avviate. Prova in paper su Hyperliquid, Pacifica, Extended, Lighter e Aster, per reddito o per punti
   airdrop: il worker fa un passo l'ora sui prezzi e book veri; una pagina per prova nel **Lab**, solo operatore. Niente
   fondi, chiavi o signer. 5-2 sviluppata il 2026-12-23: ogni mezz'ora le stesse coppie si provano anche con ordini limite
-  simulati, e gli scambi veri dicono quanti si eseguirebbero (pagina **Funding with limit orders** del Lab).
+  simulati, e gli scambi veri dicono quanti si eseguirebbero (pagina **Same coin, limit orders** del Lab).
 - **Piano punti per gli airdrop (6, [piano](piani/fase-agents-6.md), [ADR 0047](adr/0047-piano-punti.md)):** 6-1 e 6-1b in
   produzione dal 2026-12-24. Dal 2026-12-25 gira **un piano solo per Pacifica, Arch e
   Imperial**, avviato dall'utente, che a ogni giro sceglie da sé i DEX più convenienti; prime coppie attese dal 27 dicembre. In paper: ogni tot giorni fa
@@ -121,11 +121,12 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   il 2026-12-24, è l'unica delle 26 idee della [ricerca 10](research/10-nuove-strategie.md) che passa. 7-1 sviluppata lo stesso
   giorno. In paper: ogni lunedì compra le monete con il funding più basso e vende allo scoperto quelle con il più alto, sui prezzi
   e book veri di Hyperliquid. Ha un job suo ogni ora e usa le tabelle delle prove di funding, senza cambiarle. Avvio e pagina nel
-  **Lab** (gruppo *Funding between coins*), solo operatore. Niente fondi, chiavi o signer.
+  **Lab** (**Crowded coins**, gruppo *Funding*), solo operatore. Niente fondi, chiavi o signer.
 
 - **Riordino dell'app** ([piano](piani/riordino-app.md), confermato e finito il 2026-12-23): i soldi veri stanno in Overview,
   Wallets e Bots, le prove nel Lab. Gli indirizzi di prelievo stanno in Wallets e i bot si vedono anche sulla pagina del loro
-  wallet; nel menu dell'account il registro è dentro Security e Telegram ha una pagina sua; Earn ha tre schede.
+  wallet; nel menu dell'account il registro è dentro Security e Telegram ha una pagina sua; Earn ha tre schede. **Lab più chiaro** (2026-12-25): riassunto in alto, tre gruppi per scopo, nomi e
+  spiegazioni semplici, giorno previsto di ogni risposta, un solo **New trial**.
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,

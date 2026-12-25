@@ -144,7 +144,7 @@ chiudere, con 5x di circa il 9%.
 ## Il piano in paper
 - **Il piano con le tre campagne è avviato** dal 2026-12-25 alle 02:24 UTC: Pacifica, Arch e Imperial, 2.000 dollari ogni 7 giorni su
   ognuna fino al 2027-01-31, al massimo 45 USDC. Quelli di prima li ha fermati l'utente senza che aprissero coppie. Un altro si avvia
-  da **Lab → Airdrop points → New plan**, o da **Create plan** nella scheda della campagna.
+  da **Lab → New trial → Points plan**, o da **Create plan** nella scheda della campagna.
 - Il modulo propone 2.000 dollari a giro su ogni campagna, ogni 7 giorni, fino al 2027-01-31, al massimo 30 dollari in tutto (15 per
   campagna). Prima di partire dice quanti giri vengono, quanto volume fanno, quanto denaro serve e quanto costano le sole
   commissioni.

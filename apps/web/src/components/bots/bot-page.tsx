@@ -8,7 +8,7 @@ import { Alert, Card, Stat } from '@/components/ui.tsx';
 import { ValueChart } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { exitPrice } from '@/lib/bots.ts';
-import { formatAgo, formatAmount, formatDateTime, formatPrice, formatUsd } from '@/lib/format.ts';
+import { formatAgo, formatAmount, formatDateTime, formatPrice, formatUsd, signedUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { LAB_HREF } from '@/lib/trials.ts';
 import { strategyTrialHref } from '@/lib/strategies.ts';
@@ -17,7 +17,7 @@ import { usePoll } from '@/lib/use-poll.ts';
 import { BotActions, MandateNotice } from './bot-actions.tsx';
 import { BotChart } from './bot-chart.tsx';
 import { BotLog } from './bot-log.tsx';
-import { BotBadges, Result, resultPercent, sharePercent, signedUsd, WaitingFor } from './parts.tsx';
+import { BotBadges, Result, resultPercent, sharePercent, WaitingFor } from './parts.tsx';
 import { TradeList } from './trade-list.tsx';
 import { VersionNotice } from './version-notice.tsx';
 

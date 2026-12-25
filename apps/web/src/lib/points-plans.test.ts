@@ -176,12 +176,13 @@ describe('how a points plan goes', () => {
       name: 'Points on Pacifica',
       setup: 'Paper · $2,000 every 7 days, against Hyperliquid',
       verdict: { label: 'Too early' },
-      figure: '−$1.77',
-      resultNote: 'of $15 at most',
+      result: { value: -1.77, text: '−$1.77', note: 'spent of $15 at most' },
+      // The second and the third round: the one going on ends on 7 January.
+      answerAt: Date.parse('2027-01-14T16:00:00.000Z'),
+      next: { at: Date.parse('2027-01-07T16:00:00.000Z'), what: 'starts its next round' },
       missing: '2 more full rounds, about 2 weeks.',
       finished: false,
     });
-    expect(trial.result).toBeCloseTo(-1.77);
     expect(trial.soFar).toBe(
       '$3,000.00 of $12,000 traded on Pacifica, for $1.77 of the $15 allowed. Round 2 of 6, with 3 pairs open.',
     );
@@ -203,7 +204,7 @@ describe('how a points plan goes', () => {
   it('says so when the funding covers more than the costs, and when a round was skipped', () => {
     const past = { full: 1, partial: 0, skipped: 1 };
     const trial = pointsPlanOf({ ...PLAN, spent: '-0.42', past });
-    expect(trial).toMatchObject({ figure: '+$0.42', resultNote: 'ahead so far' });
+    expect(trial).toMatchObject({ result: { text: '+$0.42', note: 'ahead so far' } });
     expect(trial.soFar).toContain('and it is $0.42 ahead.');
     expect(trial.soFar).toContain('1 round skipped.');
   });
@@ -211,7 +212,11 @@ describe('how a points plan goes', () => {
   it('is judged after three full rounds, or after as many as a short plan has', () => {
     const past = { full: 3, partial: 1, skipped: 0 };
     expect(pointsPlanOf({ ...PLAN, past }).verdict.label).toBe('Ready to judge');
-    expect(pointsPlanOf({ ...PLAN, past }).missing).toBe('Nothing: there is enough to decide.');
+    expect(pointsPlanOf({ ...PLAN, past })).toMatchObject({
+      missing: 'Nothing: there is enough to decide.',
+      needsYou: 'Ready to decide',
+      answerAt: null,
+    });
     expect(pointsPlanOf({ ...PLAN, rounds: 2 }).verdict.label).toBe('Ready to judge');
     expect(progressText(pointsPlanOf({ ...PLAN, rounds: 1 }).goals)).toBe('1 of 1 full rounds');
   });
@@ -220,7 +225,6 @@ describe('how a points plan goes', () => {
     const past = { full: 0, partial: 0, skipped: 0 };
     const waiting = pointsPlanOf({ ...PLAN, ...made('0'), spent: '0', round: 1, open: 0, past });
     expect(waiting).toMatchObject({ verdict: { label: 'Waiting' }, result: null });
-    expect(waiting.figure).toBeUndefined();
     expect(waiting.missing).toBe(
       '3 more full rounds, about 3 weeks. A pair opens once 72 hours of its funding are known on both exchanges.',
     );

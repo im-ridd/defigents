@@ -107,6 +107,14 @@ export function formatUsd(value: string | null, compact = false): string {
   return formatMoney('usd', Number(value), compact ? 'compact' : 'full');
 }
 
+/** A result in dollars with its sign: "+$3.20", "−$1.77", "$0.00". */
+export function signedUsd(value: number): string {
+  let sign = '';
+  if (value > 0) sign = '+';
+  else if (value < 0) sign = '−';
+  return `${sign}${formatUsd(String(Math.abs(value)))}`;
+}
+
 /** A dollar amount that may be tiny (the change of a $0.07 price): cents above a dollar, 3 digits below. */
 export function formatUsdFine(value: string): string {
   return formatMoney('usd', Number(value), 'fine');

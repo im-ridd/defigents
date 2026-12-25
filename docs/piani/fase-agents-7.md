@@ -17,7 +17,7 @@
 - **Uno stop per moneta:** se una va del 50% contro, si chiude e resta fuori fino al lunedì dopo.
 
 ## Come si avvia
-- **Lab → Funding between coins → New trial**. Si sceglie solo il capitale: 1.000 USDC simulati è già scritto, si può andare da 500 a
+- **Lab → New trial → Crowded coins**. Si sceglie solo il capitale: 1.000 USDC simulati è già scritto, si può andare da 500 a
   5.000.
 - **Le prime posizioni:** avviata di lunedì (UTC) parte subito, negli altri giorni aspetta il lunedì dopo. Per cominciare dal 28
   dicembre 2026 va avviata entro l'una di notte di martedì 29, ora italiana.
