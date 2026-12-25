@@ -16,6 +16,8 @@ export interface PerpQuoteContract {
   readonly coin: string;
   /** The first of the 60 minutes recorded of its trades. */
   readonly tapeFrom: number;
+  /** The venue publishes no trades: its tape says that none is known. */
+  readonly withoutTape?: true;
 }
 
 /** Each side from its best price outwards, with something offered at every price. */
@@ -64,6 +66,10 @@ export function describePerpQuoteContract(name: string, contract: PerpQuoteContr
     it('gives the minutes it traded in, in order, and since when they are all there', async () => {
       const source = provider();
       const { from, minutes } = await source.tape(contract.coin, contract.tapeFrom, TAPE_MINUTES);
+      if (contract.withoutTape === true) {
+        expect({ from, minutes }).toEqual({ from: contract.tapeFrom + TAPE_MINUTES * 60_000, minutes: [] });
+        return;
+      }
       expect(from).toBeGreaterThanOrEqual(contract.tapeFrom);
       expect(minutes.length).toBeGreaterThan(0);
       const starts = minutes.map((m) => m.start);

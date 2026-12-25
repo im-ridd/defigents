@@ -18,8 +18,8 @@ import { chosenAmount, FUNDING_RULES, type FundingVenue } from './config.ts';
 const DAY = 86_400_000;
 const ZERO = decimal('0');
 
-/** The campaigns with points going on, orders through an API and no rule against a bot (2026-12-24). */
-export const CAMPAIGN_VENUES = ['pacifica', 'arch'] as const;
+/** The campaigns with points going on, orders through an API and no rule against a bot (2026-12-25). */
+export const CAMPAIGN_VENUES = ['pacifica', 'arch', 'imperial'] as const;
 export type CampaignVenue = (typeof CAMPAIGN_VENUES)[number];
 /** Where the other legs can go besides another campaign's venue. */
 export const OPPOSITE_VENUES = ['hyperliquid', 'extended', 'lighter'] as const;

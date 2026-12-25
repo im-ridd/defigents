@@ -58,6 +58,7 @@ export { POLYMARKET_FED_URL, PolymarketFed, type PolymarketOptions } from './pol
 export { ARCH_API_URL, ArchPerps } from './arch-perps.ts';
 export { AsterPerps } from './aster-perps.ts';
 export { EXTENDED_API_URL, ExtendedPerps } from './extended-perps.ts';
+export { IMPERIAL_API_URL, ImperialPerps } from './imperial-perps.ts';
 export { LIGHTER_API_URL, LighterPerps } from './lighter-perps.ts';
 export { PACIFICA_API_URL, PacificaPerps } from './pacifica-perps.ts';
 export { PerpFunding } from './perp-funding.ts';

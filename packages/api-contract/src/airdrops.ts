@@ -300,7 +300,7 @@ export const airdropsResponse = z.object({
 export type AirdropsResponse = z.infer<typeof airdropsResponse>;
 
 /** The campaigns a points plan can make the volume of (ADR 0047), as in `CAMPAIGN_VENUES` of the strategies. */
-export const planCampaign = z.enum(['pacifica', 'arch']);
+export const planCampaign = z.enum(['pacifica', 'arch', 'imperial']);
 export type PlanCampaign = z.infer<typeof planCampaign>;
 
 /**

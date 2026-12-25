@@ -16,7 +16,7 @@ Servono tre cose insieme: punti in corso, API per gli ordini, regole che ammetto
 |---|---|---|---|
 | **Pacifica** | [10 milioni a settimana](https://pacifica.gitbook.io/docs/programs/points-program), formula segreta, nessuna fine annunciata | Premia il trading "organico", anche via API; i [termini](https://app.pacifica.fi/term) non vietano i bot | **Sì, 6-1** |
 | **Arch** | [Season 1](https://app.arch.network/rewards) dal 2026-12-19: 250.000 a settimana, formula pubblica, nessuna fine annunciata | [API aperta ai bot](https://www.arch.network/docs/perps-api); nessun divieto trovato | **Sì, 6-1, solo in paper** |
-| **Imperial** | [Season 1](https://docs.imperial.trade/imperial/points-and-referrals) dal 2026-05-20: 15.000 a settimana per il trading, nessuna fine annunciata | API sì; i [termini](https://docs.imperial.trade/legal/terms-of-service.md) ammettono i bot per iscritto | **Sì, 6-2b** (piano da confermare) |
+| **Imperial** | [Season 1](https://docs.imperial.trade/imperial/points-and-referrals) dal 2026-05-20: 15.000 a settimana per il trading, nessuna fine annunciata | API sì; i [termini](https://docs.imperial.trade/legal/terms-of-service.md) ammettono i bot per iscritto | **Sì, 6-2b, solo in paper** |
 | **RISEx** | [Season 1](https://docs.risechain.com/docs/risex/rewards/points) fino al secondo trimestre 2027 al più tardi: 200.000 a settimana, conta anche quanto si tengono le posizioni | API sì, ma i [termini](https://rise.trade/en/terms) vietano i bot non autorizzati e serve un codice d'accesso | No |
 | **Reya** | [Season 2](https://docs.reya.xyz/reya-token/reya-chain-points-faqs) dal 2026-09-28: volume e posizioni aperte | API sì; accesso a ondate, secondo fonti terze | Candidata, 6-5 |
 | **TxFlow** | [Season 1](https://docs.txflow.com/points/how-points-work.md) fino al primo trimestre 2027 al più tardi | API sì, ma i [termini](https://txflow.com/terms) vietano i bot senza permesso scritto | No: task a mano nella scheda |
@@ -112,22 +112,22 @@ chiudere, con 5x di circa il 9%.
      con l'ok dell'utente (priorità media, bot ammessi, volume nei task), insieme al volume nei task di Pacifica e TxFlow.
    - **Dove il bot è vietato** non si aggira e non si chiede il permesso: si usano gli altri DEX (deciso dall'utente il 2026-12-24,
      [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md)).
-4. **6-2b — Imperial, terza campagna del piano.** ⏳ Voluta dall'utente il 2026-12-24; questo piano è da confermare.
+4. **6-2b — Imperial, terza campagna del piano.** 🧪 Sviluppata il 2026-12-25, da mettere online.
    - **Lettore nuovo** dei dati pubblici di Imperial (mercati, funding, book), senza chiave, con fixture e contract test. Nessuna
      migrazione, niente signer o fondi.
-   - **Quali coin:** 94 mercati su 342 sono aperti e hanno un funding; 82 hanno una controparte liquida su Hyperliquid o Lighter.
-     Imperial prende i prezzi dai book di quei due, quindi la liquidità si giudica dal volume del mercato di riferimento (65 coin
-     sopra i 250.000 dollari al giorno): con il volume suo ne passerebbero 7.
-   - **Costo** di un giro da 2.000 dollari, solo commissioni: 0,20 $ contro Lighter, 0,90 contro Extended, 1,10 contro Hyperliquid.
-     Lo spread, per ordini da 333 dollari, è 2,8 punti base in mediana e sotto 1 sulle coin principali.
-   - **Le tre campagne in un piano solo:** 3.750 USDC simulati, massimo proposto 45 dollari. Le regole del piano non cambiano; i
-     test coprono tre campagne insieme e che prove e piani già avviati diano lo stesso risultato di prima.
-   - **Scheda:** il task da 1.000 dollari a settimana prende **Create plan**; quello da 100 dollari al giorno resta a mano, perché
-     il piano tiene le coppie per giorni. Si aggiorna in produzione dopo l'ok dell'utente.
+   - **Quali coin:** quelle con il mercato aperto e un funding, di Imperial o del mercato da cui prende i prezzi. La liquidità si
+     giudica dal volume di quel mercato: ne restano circa 90.
+   - **Costo** di un giro da 2.000 dollari, book compresi e funding escluso: 0,3 $ contro Lighter, 0,9 contro Extended, 1,2 contro
+     Hyperliquid. Le tre campagne insieme: 1,6 $.
+   - **Tre campagne in un piano solo:** 3.750 USDC simulati, massimo proposto 45 dollari. La scelta delle coppie ora non lascia
+     indietro la terza quando si coprono solo fra loro.
+   - **Scheda:** il task da 1.000 dollari a settimana prende **Create plan**, che ne propone 1.100 per non mancare la soglia di pochi
+     centesimi; quello da 100 dollari al giorno resta a mano. Si aggiorna in produzione dopo il rilascio e l'ok dell'utente.
    - **Il funding di Imperial si salva dal rilascio:** le prime coppie arrivano circa tre giorni dopo.
    - **Il piano in corso non si tocca:** per avere le tre campagne insieme l'utente lo ferma e ne avvia uno nuovo.
-   - **Quanto vale:** nella settimana in corso 2.000 dollari di volume valgono in media 0,24 punti su 13.200, circa 1 su 55.000 (su
-     Arch 1 su 10.000).
+   - **La prima settimana fa metà volume** (solo aperture): la serie settimanale di Imperial comincia dalla seconda.
+   - **Quanto vale:** nella settimana del 24 dicembre 2.000 dollari di volume valgono in media 0,24 punti su 13.200, circa 1 su
+     55.000 (su Arch 1 su 10.000).
 
 ### Dopo la verifica
 5. **6-3 — Verifica del piano**, insieme a quella di Agents 5 (circa il 2027-01-20) e dopo almeno tre giri completi. Si guarda:
@@ -161,11 +161,12 @@ chiudere, con 5x di circa il 9%.
 5. Leva fissa a 2.
 6. La prova *Points* in corso resta com'è; alla verifica si legge solo il volume di Pacifica.
 7. Arch insieme a Pacifica.
-8. Nessun permesso chiesto ai DEX che vietano i bot; Imperial nel piano automatico (2026-12-24).
+8. Nessun permesso chiesto ai DEX che vietano i bot; Imperial nel piano automatico (2026-12-24; piano della 6-2b
+   confermato il 2026-12-25).
 
 **Da fare:**
 1. **Pubblicare la scheda di Arch** (l'utente). Il link referral si aggiunge quando c'è.
-2. **Confermare il piano della 6-2b** (Imperial).
+2. **Mettere online la 6-2b** (Imperial) e aggiornare la sua scheda.
 3. **Accesso a Reya**, facoltativo.
 
 ## Rischi

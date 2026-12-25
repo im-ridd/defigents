@@ -69,6 +69,21 @@ function inTurn<T extends PricedPair>(pairs: readonly T[], missing: Wanted<T>['m
   return taken;
 }
 
+/**
+ * Takes first the pairs whose campaigns miss the most legs: with three of them, two could fill each other up
+ * and leave the third without anyone to pair with.
+ */
+function evenly<T extends PricedPair>(pairs: readonly T[], missing: Wanted<T>['missing']): T[] {
+  const taken: T[] = [];
+  for (;;) {
+    const left = stillMissing(missing, taken);
+    const missedBy = (pair: T): number => pair.campaigns.reduce((sum, c) => sum + (left.get(c) ?? 0), 0);
+    const [first, ...others] = pairs.filter((p) => isWanted(p, left) && !taken.some((t) => clashes(t, p)));
+    if (first === undefined) return taken;
+    taken.push(others.reduce((best, p) => (missedBy(p) > missedBy(best) ? p : best), first));
+  }
+}
+
 /** The pairs of `offers` that make the most of the missing volume, and among those ways the cheapest one. */
 export function cheapestPairs<T extends PricedPair>(offers: readonly T[], wanted: Wanted<T>): readonly T[] {
   const { missing, allowed, opposites, moving } = wanted;
@@ -84,9 +99,8 @@ export function cheapestPairs<T extends PricedPair>(offers: readonly T[], wanted
   const waysWith = (opposite: FundingVenue | undefined): (readonly T[])[] => {
     const others = fit.filter((o) => o.campaigns.length === 1 && [o.short, o.long].some((v) => v === opposite));
     // A shared pair serves two campaigns, but its coin may be cheaper for each of them alone.
-    return Array.from({ length: shared.length + 1 }, (_, count) =>
-      affordable(inTurn([...shared.slice(0, count), ...others], missing)),
-    );
+    const some = Array.from({ length: shared.length + 1 }, (_, count) => shared.slice(0, count));
+    return [...some, evenly(shared, missing)].map((first) => affordable(inTurn([...first, ...others], missing)));
   };
   return [undefined, ...opposites].flatMap(waysWith).reduce<readonly T[]>((best, way) => {
     const more = legsIn(way) - legsIn(best);

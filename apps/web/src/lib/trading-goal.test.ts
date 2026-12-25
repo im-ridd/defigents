@@ -58,6 +58,8 @@ describe('the volume of a trading task', () => {
 
   it('tells its own volume and the cost of the whole plan', () => {
     expect(planProgress(PLAN, 'arch')).toBe('$1,000.00 of $12,000 traded on Arch, $1.77 spent in all with Pacifica');
+    const three = { ...PLAN, campaigns: [...PLAN.campaigns, { venue: 'imperial', done: '0' }] };
+    expect(planProgress(three, 'arch')).toContain('spent in all with Pacifica and Imperial');
     const alone = { ...PLAN, campaigns: [{ venue: 'arch', done: '1000' }], spent: '-0.5' };
     expect(planProgress(alone, 'arch')).toBe('$1,000.00 of $12,000 traded on Arch, $0.50 ahead');
   });

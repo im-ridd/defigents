@@ -48,7 +48,7 @@ aggiungere un DEX al piano punti ([ADR 0047](../adr/0047-piano-punti.md)) e prim
 - **Non si chiede il permesso a nessuno:** si usano i DEX che ammettono i bot o non li vietano.
 - **Bulk, RISEx, PERPTools, Ondo Perps, Antarctic, Meridian, Decibel, Lighter su Robinhood Chain e Arcus:** si lasciano perdere.
 - **TxFlow:** la scheda resta, con i task da fare a mano. Niente piano e niente promemoria.
-- **Imperial** diventa la terza campagna del piano: blocco 6-2b di [Agents 6](../piani/fase-agents-6.md).
+- **Imperial** è la terza campagna del piano: blocco 6-2b di [Agents 6](../piani/fase-agents-6.md).
 
 ## Non verificato
 - **Reya e Arch:** termini d'uso non trovati. L'assenza di un divieto scritto non è un permesso.

@@ -54,6 +54,7 @@ const VENUE_NAMES: Readonly<Record<string, string>> = {
   pacifica: 'Pacifica',
   extended: 'Extended',
   arch: 'Arch',
+  imperial: 'Imperial',
 };
 
 export function venueName(venue: string): string {

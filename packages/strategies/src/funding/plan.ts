@@ -177,7 +177,8 @@ const NOTHING: PlanChoice = { chosen: [], events: [] };
 const hourOf = (at: number): number => Math.floor(at / HOUR) * HOUR;
 const times = (amount: DecimalString, count: number): DecimalString => multiplyDecimals(amount, decimal(String(count)));
 const half = (amount: DecimalString): DecimalString => divideDecimals(amount, decimal('2'), 6) ?? ZERO;
-const namesOf = (venues: readonly FundingVenue[]): string => venues.map(nameOf).join(' and ');
+const inWords = new Intl.ListFormat('en-US');
+const namesOf = (venues: readonly FundingVenue[]): string => inWords.format(venues.map(nameOf));
 
 export class PointsPlan extends HeldPairs {
   readonly #state: PointsPlanState;
@@ -467,7 +468,7 @@ export class PointsPlan extends HeldPairs {
     const made = volumes.map(({ venue, volume }) => `${roundDecimal(volume, 0)} USD on ${nameOf(venue)}`);
     return {
       kind: 'stopped',
-      message: `${how}: ${signed(result)} USDC for a volume of ${made.join(' and ')}`,
+      message: `${how}: ${signed(result)} USDC for a volume of ${inWords.format(made)}`,
       details: { result, volumes },
     };
   }

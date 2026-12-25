@@ -1,0 +1,310 @@
+{
+  "recordedAt": "2026-12-25T01:53:44.937Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.imperial.trade/api/v1/armada/markets"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "symbol": "ETH",
+            "markPrice": 1568.55,
+            "dailyQuoteTokenVolume": 391605753.896651,
+            "volume24hUsd": 217533.67181,
+            "openInterest": 11.849382841206573,
+            "fundingRate1hPct": 0.0012,
+            "imperialFundingRate1hPct": 0.00118512,
+            "reduceOnly": false
+          },
+          {
+            "symbol": "BTC",
+            "markPrice": 49536.7,
+            "dailyQuoteTokenVolume": 1496124356.6006389,
+            "volume24hUsd": 7225246.409144,
+            "openInterest": 9.536014632593652,
+            "fundingRate1hPct": 0.0012,
+            "imperialFundingRate1hPct": 0.00121896,
+            "reduceOnly": false
+          },
+          {
+            "symbol": "SOL",
+            "markPrice": 61.431,
+            "dailyQuoteTokenVolume": 34906678.786362,
+            "volume24hUsd": 1917873.851067,
+            "openInterest": 5471.22081312984,
+            "fundingRate1hPct": 0.0012,
+            "imperialFundingRate1hPct": 0.0012409200000000002,
+            "reduceOnly": false
+          },
+          {
+            "symbol": "DOGE",
+            "markPrice": 0.050227,
+            "dailyQuoteTokenVolume": 1372595.745133,
+            "volume24hUsd": 49205.850633,
+            "openInterest": 3155,
+            "fundingRate1hPct": 0.0012,
+            "imperialFundingRate1hPct": 0.00103968,
+            "reduceOnly": false
+          },
+          {
+            "symbol": "1000PEPE",
+            "markPrice": 0.003883,
+            "dailyQuoteTokenVolume": 842548.947193,
+            "volume24hUsd": 136.035975,
+            "openInterest": 263447.0687266326,
+            "fundingRate1hPct": -0.0005,
+            "imperialFundingRate1hPct": -0.00069372,
+            "reduceOnly": false
+          },
+          {
+            "symbol": "XRP",
+            "markPrice": 0.815378,
+            "dailyQuoteTokenVolume": 7782662.817482,
+            "volume24hUsd": 26736.415145,
+            "openInterest": 1416.0000003291543,
+            "fundingRate1hPct": 0.0012,
+            "imperialFundingRate1hPct": 0.0011991600000000001,
+            "reduceOnly": false
+          },
+          {
+            "symbol": "DOT",
+            "markPrice": 0.55872,
+            "dailyQuoteTokenVolume": 119690.473018,
+            "volume24hUsd": 1372.444015,
+            "openInterest": 0,
+            "fundingRate1hPct": -0.0027,
+            "imperialFundingRate1hPct": null,
+            "reduceOnly": false
+          },
+          {
+            "symbol": "HYPE",
+            "markPrice": 70.3163,
+            "dailyQuoteTokenVolume": 45166371.949863,
+            "volume24hUsd": 468913.806559,
+            "openInterest": 396.3190287839702,
+            "fundingRate1hPct": 0.0012,
+            "imperialFundingRate1hPct": 0.00117108,
+            "reduceOnly": false
+          },
+          {
+            "symbol": "WLFI",
+            "markPrice": 0.00696,
+            "dailyQuoteTokenVolume": 347781.044296,
+            "volume24hUsd": 0,
+            "openInterest": 0,
+            "fundingRate1hPct": 0.0012,
+            "imperialFundingRate1hPct": null,
+            "reduceOnly": false
+          },
+          {
+            "symbol": "1000TOSHI",
+            "markPrice": 0.1188,
+            "dailyQuoteTokenVolume": 0,
+            "volume24hUsd": 0,
+            "openInterest": 0,
+            "fundingRate1hPct": null,
+            "imperialFundingRate1hPct": null,
+            "reduceOnly": true
+          },
+          {
+            "symbol": "INIT",
+            "markPrice": 0.229615,
+            "dailyQuoteTokenVolume": null,
+            "volume24hUsd": 0,
+            "openInterest": 0,
+            "fundingRate1hPct": null,
+            "imperialFundingRate1hPct": null,
+            "reduceOnly": true
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.imperial.trade/api/v1/armada/orderbook?asset=SOL&depth=100"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "venueReachable": true,
+          "halt": {
+            "market": "SOL",
+            "halted": false,
+            "haltedSinceMs": null,
+            "planned": false,
+            "warehoused": false,
+            "failover": false
+          },
+          "bids": [
+            {
+              "price": 61.43,
+              "size": 19.9
+            },
+            {
+              "price": 61.429,
+              "size": 4.069
+            },
+            {
+              "price": 61.428,
+              "size": 102.048
+            },
+            {
+              "price": 61.427,
+              "size": 748.903
+            },
+            {
+              "price": 61.426,
+              "size": 26.256
+            },
+            {
+              "price": 61.425,
+              "size": 12.21
+            },
+            {
+              "price": 61.424,
+              "size": 224.893
+            },
+            {
+              "price": 61.422,
+              "size": 32.715
+            },
+            {
+              "price": 61.421,
+              "size": 270.987
+            },
+            {
+              "price": 61.42,
+              "size": 363.931
+            },
+            {
+              "price": 61.419,
+              "size": 57.853
+            },
+            {
+              "price": 61.418,
+              "size": 451.395
+            },
+            {
+              "price": 61.417,
+              "size": 63.25
+            },
+            {
+              "price": 61.416,
+              "size": 1245.355
+            },
+            {
+              "price": 61.415,
+              "size": 24.466
+            },
+            {
+              "price": 61.414,
+              "size": 25.128
+            },
+            {
+              "price": 61.413,
+              "size": 23.692
+            },
+            {
+              "price": 61.412,
+              "size": 1126.971
+            },
+            {
+              "price": 61.411,
+              "size": 187.837
+            },
+            {
+              "price": 61.41,
+              "size": 131.143
+            }
+          ],
+          "asks": [
+            {
+              "price": 61.434,
+              "size": 184.949
+            },
+            {
+              "price": 61.436,
+              "size": 27.888
+            },
+            {
+              "price": 61.437,
+              "size": 12.764
+            },
+            {
+              "price": 61.438,
+              "size": 70.27
+            },
+            {
+              "price": 61.439,
+              "size": 46.554
+            },
+            {
+              "price": 61.44,
+              "size": 12.763
+            },
+            {
+              "price": 61.441,
+              "size": 221.531
+            },
+            {
+              "price": 61.442,
+              "size": 18.371
+            },
+            {
+              "price": 61.443,
+              "size": 166.563
+            },
+            {
+              "price": 61.444,
+              "size": 314.569
+            },
+            {
+              "price": 61.445,
+              "size": 549.658
+            },
+            {
+              "price": 61.446,
+              "size": 47.997
+            },
+            {
+              "price": 61.447,
+              "size": 842.854
+            },
+            {
+              "price": 61.448,
+              "size": 1385.727
+            },
+            {
+              "price": 61.449,
+              "size": 27.768
+            },
+            {
+              "price": 61.45,
+              "size": 641.868
+            },
+            {
+              "price": 61.452,
+              "size": 473.738
+            },
+            {
+              "price": 61.453,
+              "size": 15.463
+            },
+            {
+              "price": 61.454,
+              "size": 253.855
+            },
+            {
+              "price": 61.455,
+              "size": 360.228
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

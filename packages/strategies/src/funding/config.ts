@@ -10,8 +10,8 @@ import { InvalidFundingTrialError } from '../errors.ts';
 
 /** The venues a trial can choose from. */
 export const TRIAL_VENUES = ['hyperliquid', 'pacifica', 'extended', 'lighter', 'aster'] as const;
-/** Arch serves only the points plans (ADR 0047). */
-export const FUNDING_VENUES = [...TRIAL_VENUES, 'arch'] as const;
+/** Arch and Imperial serve only the points plans (ADR 0047). */
+export const FUNDING_VENUES = [...TRIAL_VENUES, 'arch', 'imperial'] as const;
 export type FundingVenue = (typeof FUNDING_VENUES)[number];
 
 export interface FundingVenueTerms {
@@ -44,6 +44,8 @@ export const FUNDING_VENUE_TERMS: Readonly<Record<FundingVenue, FundingVenueTerm
   aster: { name: 'Aster', takerFee: decimal('0.0004'), makerFee: decimal('0'), dearer: ASTER_GROUP_B, points: true },
   // An order that waits is filled by the same maker, at the taker's fee (its docs, 2026-12-24).
   arch: { name: 'Arch', takerFee: decimal('0.0002'), makerFee: decimal('0.0002'), points: true, singleMaker: true },
+  // One fee for every order (its docs, 2026-12-24).
+  imperial: { name: 'Imperial', takerFee: decimal('0.0001'), makerFee: decimal('0.0001'), points: true },
 };
 
 /** What taking `coin` from a venue's book costs. */

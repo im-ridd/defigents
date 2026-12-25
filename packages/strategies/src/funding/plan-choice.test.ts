@@ -4,7 +4,7 @@ import type { FundingVenue } from './config.ts';
 import { cheapestPairs, costOfMoves, marginMoves, type PricedPair, type Wanted } from './plan-choice.ts';
 import type { CampaignVenue } from './plan-config.ts';
 
-const CAMPAIGNS: readonly string[] = ['pacifica', 'arch'];
+const CAMPAIGNS: readonly string[] = ['pacifica', 'arch', 'imperial'];
 
 /** Like "BTC pacifica/lighter": short on the first venue, long on the second. */
 function pair(name: string, cost: number): PricedPair {
@@ -46,6 +46,28 @@ describe('the pairs a plan chooses', () => {
       'DDD pacifica/arch': 0.5,
     };
     expect(chosen(offers)).toEqual(['CCC pacifica/arch', 'AAA pacifica/lighter', 'BBB arch/lighter']);
+  });
+
+  it('leaves no campaign out when three of them only have each other', () => {
+    const offers = Object.fromEntries(
+      ['AAA', 'BBB', 'CCC', 'DDD', 'EEE'].flatMap((coin) => [
+        [`${coin} pacifica/arch`, 0.1],
+        [`${coin} pacifica/imperial`, 0.2],
+        [`${coin} arch/imperial`, 0.3],
+      ]),
+    );
+    const missing = new Map<CampaignVenue, number>([
+      ['pacifica', 2],
+      ['arch', 2],
+      ['imperial', 2],
+    ]);
+    const pairs = chosen(offers, { missing, opposites: [] });
+    // The two cheapest pairs would fill Pacifica and Arch, and leave Imperial without anyone.
+    expect(pairs).toHaveLength(3);
+    expect(new Set(pairs.map((name) => name.split(' ')[1]))).toEqual(
+      new Set(['pacifica/arch', 'pacifica/imperial', 'arch/imperial']),
+    );
+    expect(new Set(pairs.map((name) => name.split(' ')[0])).size).toBe(3);
   });
 
   it('leaves a shared pair whose coin is worth more to each campaign alone', () => {

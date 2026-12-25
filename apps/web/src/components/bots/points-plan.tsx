@@ -32,30 +32,39 @@ function roundHint({ nextRoundAt, status }: PointsPlanResponse): string {
   return status === 'stopped' ? 'over' : 'the last one';
 }
 
-/** Two or three in a row, the first one wider when they are odd: no hole at the end. */
-const FIGURES = 'grid grid-cols-2 gap-2 sm:grid-cols-3 [&>:first-child:nth-last-child(odd)]:col-span-2';
+/** The campaigns share a row, however many; two in a row on phones, the first one wider when they are odd. */
+const VOLUMES =
+  'grid grid-cols-2 gap-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none max-sm:[&>:first-child:nth-last-child(odd)]:col-span-2';
 
 function Figures({ plan }: Readonly<{ plan: PointsPlanResponse }>): JSX.Element {
   const cost = String(Math.max(0, Number(plan.spent)));
   const used = String(Number(plan.capital) - Number(plan.aside));
   return (
-    <div className={FIGURES}>
-      {plan.campaigns.map((campaign) => (
+    <div className="space-y-2">
+      <div className={VOLUMES}>
+        {plan.campaigns.map((campaign) => (
+          <Stat
+            key={campaign.venue}
+            label={`Volume on ${venueName(campaign.venue)}`}
+            value={formatUsd(campaign.done)}
+            hint={volumeLeft(plan, campaign)}
+          />
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat
-          key={campaign.venue}
-          label={`Volume on ${venueName(campaign.venue)}`}
-          value={formatUsd(campaign.done)}
-          hint={volumeLeft(plan, campaign)}
+          label={plan.status === 'stopped' ? 'Cost' : 'Cost so far'}
+          value={formatUsd(cost)}
+          hint={costHint(plan)}
         />
-      ))}
-      <Stat label={plan.status === 'stopped' ? 'Cost' : 'Cost so far'} value={formatUsd(cost)} hint={costHint(plan)} />
-      <Stat
-        label="Money used"
-        value={formatUsd(used)}
-        hint={`of ${formatPrice(plan.capital)}, at ${String(plan.leverage)}x leverage`}
-      />
-      <Stat label="Round" value={`${String(plan.round)} of ${String(plan.rounds)}`} hint={roundHint(plan)} />
-      <Stat label="Skipped rounds" value={String(plan.past.skipped)} hint={roundsShort(plan)} />
+        <Stat
+          label="Money used"
+          value={formatUsd(used)}
+          hint={`of ${formatPrice(plan.capital)}, at ${String(plan.leverage)}x leverage`}
+        />
+        <Stat label="Round" value={`${String(plan.round)} of ${String(plan.rounds)}`} hint={roundHint(plan)} />
+        <Stat label="Skipped rounds" value={String(plan.past.skipped)} hint={roundsShort(plan)} />
+      </div>
     </div>
   );
 }

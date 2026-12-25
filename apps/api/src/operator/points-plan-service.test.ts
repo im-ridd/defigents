@@ -258,6 +258,7 @@ describe('the points plans of the operator', () => {
     expect(overview.campaigns).toEqual([
       { id: 'pacifica', takerFee: '0.0004' },
       { id: 'arch', takerFee: '0.0002' },
+      { id: 'imperial', takerFee: '0.0001' },
     ]);
     expect(overview.opposites.map((v) => v.id)).toEqual(['hyperliquid', 'extended', 'lighter']);
     expect(overview).toMatchObject({ leverage: 2, money: 0.625 });

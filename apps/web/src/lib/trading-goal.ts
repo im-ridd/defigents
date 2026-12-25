@@ -6,6 +6,8 @@ import { count } from './trials.ts';
 
 /** The volume a trading task of a card takes (Agents 6-2), and the points plan that makes it. */
 
+const inWords = new Intl.ListFormat('en-US');
+
 /** "$2,000 of volume every 7 days, until Jan 31, 2027". */
 export function goalText({ volumeUsd, everyDays, until }: TradingGoal): string {
   const often = everyDays === 1 ? 'every day' : `every ${count(everyDays, 'day')}`;
@@ -27,5 +29,5 @@ export function planProgress({ campaigns, total, spent }: PointsPlanSummary, cam
   const cost = Number(spent);
   const paid = cost < 0 ? `${formatUsd(String(-cost))} ahead` : `${formatUsd(spent)} spent`;
   const others = campaigns.filter(({ venue }) => venue !== campaign).map(({ venue }) => venueName(venue));
-  return others.length === 0 ? `${made}, ${paid}` : `${made}, ${paid} in all with ${others.join(' and ')}`;
+  return others.length === 0 ? `${made}, ${paid}` : `${made}, ${paid} in all with ${inWords.format(others)}`;
 }

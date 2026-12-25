@@ -1,6 +1,6 @@
 import { decimal } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
-import { parsePointsPlanConfig } from './plan-config.ts';
+import { parsePointsPlanConfig, planCapital } from './plan-config.ts';
 import {
   closeAll,
   heldBy,
@@ -164,6 +164,57 @@ describe('a plan for more than one campaign', () => {
     expect(plan.finish().message).toBe('Stopped: -1.2 USDC for a volume of 2000 USD on Pacifica and 2000 USD on Arch');
     const [passed] = planOf().plan.turn(START + 7 * DAY);
     expect(passed?.message).toBe('Round 1 passed without a pair: its volume on Pacifica and Arch is missing');
+  });
+});
+
+describe('three campaigns in one plan', () => {
+  const THREE = { campaigns: ['pacifica', 'arch', 'imperial'], maxCost: '45' };
+  const market = (options?: MarketOptions) => {
+    const two = everywhere({}, options);
+    const third = marketOf({ imperial: noFunding(COINS) }, options);
+    return {
+      averages: new Map([...two.averages, ...third.averages]),
+      quotes: new Map([...two.quotes, ...third.quotes]),
+      booksOf: two.booksOf,
+    };
+  };
+
+  it('makes the volume of each, at the cost of their fees', () => {
+    const { plan, state, config } = planOf(THREE);
+    expect(planCapital(config)).toBe('3750');
+    step(plan, market(), START);
+    expect(state.opened).toEqual({ pacifica: 3, arch: 3, imperial: 3 });
+    expect(volumesOf(plan)).toEqual(THREE.campaigns.map((venue) => [venue, '1000']));
+    expect(venuesHeld(plan)).toContain('imperial/lighter');
+    // 0.04%, 0.02% and 0.01% of three legs each, going in and out.
+    expect(Number(plan.spent())).toBeCloseTo(3 * 333.33 * (0.0008 + 0.0004 + 0.0002), 2);
+  });
+
+  it('holds eight of the nine legs with each other when there is no other venue', () => {
+    const { plan, state } = planOf({ ...THREE, opposites: [] });
+    const events = step(plan, market(), START);
+    expect(plan.book.positions).toHaveLength(4);
+    expect(Object.values(state.opened).reduce((sum, n) => sum + n, 0)).toBe(8);
+    expect(events.at(-1)?.message).toContain('misses 1 of its 3 pairs');
+  });
+
+  it('starts with the two whose funding is known, and adds the third as soon as it is', () => {
+    const { plan, state } = planOf(THREE);
+    const all = market();
+    const early = { ...all, averages: new Map([...all.averages].filter(([key]) => !key.startsWith('imperial/'))) };
+    step(plan, early, START);
+    expect(state.opened).toEqual({ pacifica: 3, arch: 3 });
+    const before = heldBy(plan);
+    step(plan, all, START + DAY);
+    expect(state.opened).toEqual({ pacifica: 3, arch: 3, imperial: 3 });
+    expect(heldBy(plan).slice(0, 6)).toEqual(before);
+  });
+
+  it('names them all when it stops', () => {
+    const { plan } = planOf(THREE);
+    step(plan, market(), START);
+    closeAll(plan, plan.everything('stopped'), market());
+    expect(plan.finish().message).toContain('2000 USD on Pacifica, 2000 USD on Arch, and 2000 USD on Imperial');
   });
 });
 

@@ -116,7 +116,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   funding (stesso passo ogni ora, stesse tabelle), senza cambiarle. Avvio e pagina nel **Lab** (gruppo *Airdrop points*), solo
   operatore. Niente fondi, chiavi o signer. 6-2 in produzione dallo stesso giorno: nelle schede degli airdrop il task di trading dice
   volume, ogni quanti giorni e scadenza, con **Create plan** o il motivo per cui il piano non c'è. Quali DEX vietano i bot:
-  [ricerca 11](research/11-regole-sui-bot-dei-perp-dex.md).
+  [ricerca 11](research/11-regole-sui-bot-dei-perp-dex.md). 6-2b sviluppata il 2026-12-25: Imperial è la terza campagna.
 - **Funding fra monete (7, [piano](piani/fase-agents-7.md), [ADR 0048](adr/0048-funding-fra-monete.md)):** scelta dall'utente
   il 2026-12-24, è l'unica delle 26 idee della [ricerca 10](research/10-nuove-strategie.md) che passa. 7-1 sviluppata lo stesso
   giorno. In paper: ogni lunedì compra le monete con il funding più basso e vende allo scoperto quelle con il più alto, sui prezzi
@@ -375,8 +375,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    piattaforme ([piano](piani/fase-agents-5.md), confermato il 2026-12-23): 5-1 (bot in paper) in produzione, 5-2 (ordini
    limite simulati) sviluppata; ora la verifica dopo circa quattro settimane di prova. **Agents 6**, piano punti per gli
    airdrop dei perp DEX ([piano](piani/fase-agents-6.md), confermato il 2026-12-24): 6-1 e 6-1b (piano in paper che
-   sceglie da solo i DEX) in produzione, piano automatico avviato; 6-2 (schede degli airdrop) in produzione; ora 6-2b,
-   Imperial come terza campagna (voluta dall'utente, piano da confermare); poi la verifica insieme a quella di Agents 5. Ai DEX che
+   sceglie da solo i DEX) in produzione, piano automatico avviato; 6-2 (schede degli airdrop) in produzione; 6-2b
+   (Imperial come terza campagna) sviluppata il 2026-12-25, da mettere online; poi la verifica insieme a quella di Agents 5. Ai DEX che
    vietano i bot non si chiede il permesso: si usano gli altri.
    **Agents 7**, funding fra monete ([piano](piani/fase-agents-7.md), scelto il 2026-12-24): 7-1 (prova in paper) sviluppata; la
    avvia l'utente, poi le verifiche a 13 e 26 settimane.

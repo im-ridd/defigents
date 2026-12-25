@@ -17,7 +17,7 @@ const PLAN = {
   until: '2026-12-26',
   maxCost: '20',
 };
-/** Every campaign, against every venue that can hold the other legs. */
+/** Two campaigns, against every venue that can hold the other legs. */
 const TWO = { campaigns: ['pacifica', 'arch'], opposites: ['hyperliquid', 'extended', 'lighter'] };
 const TRIAL = {
   objective: 'points',
@@ -37,6 +37,7 @@ function setup() {
     lighter: new FakeVenue('lighter'),
     aster: new FakeVenue('aster'),
     arch: new FakeVenue('arch'),
+    imperial: new FakeVenue('imperial'),
   };
   for (const venue of Object.values(venues)) venue.coins = Object.keys(COINS);
   const runner = new FundingTrialRunner({ venues: Object.values(venues), store, clock });
@@ -156,11 +157,11 @@ describe('the steps of the points plans', () => {
     await runner.step();
     const read = (): Record<string, number> =>
       Object.fromEntries(Object.values(venues).map((v) => [v.venue, v.quotesRead]));
-    expect(read()).toEqual({ hyperliquid: 1, arch: 1, pacifica: 0, extended: 0, lighter: 0, aster: 0 });
+    expect(read()).toEqual({ hyperliquid: 1, arch: 1, pacifica: 0, extended: 0, lighter: 0, aster: 0, imperial: 0 });
     store.rows.clear();
     store.add('trial', TRIAL);
     await runner.step();
-    expect(read()).toEqual({ hyperliquid: 2, arch: 1, pacifica: 1, extended: 1, lighter: 1, aster: 1 });
+    expect(read()).toEqual({ hyperliquid: 2, arch: 1, pacifica: 1, extended: 1, lighter: 1, aster: 1, imperial: 0 });
   });
 
   it('makes the volume of two campaigns with each other when that costs less, reading each order book once', async () => {
@@ -173,7 +174,7 @@ describe('the steps of the points plans', () => {
     expect(positions).toHaveLength(3);
     // Six coins, each on seven couples of venues.
     const read = Object.fromEntries(Object.values(venues).map((v) => [v.venue, v.booksRead]));
-    expect(read).toEqual({ pacifica: 6, arch: 6, hyperliquid: 6, extended: 6, lighter: 6, aster: 0 });
+    expect(read).toEqual({ pacifica: 6, arch: 6, hyperliquid: 6, extended: 6, lighter: 6, aster: 0, imperial: 0 });
   });
 
   it('keeps up its pairs while a venue it does not use is silent, and waits for it to look for others', async () => {
@@ -251,7 +252,7 @@ describe('the steps of the points plans', () => {
       store.add('trial', TRIAL);
       if (withPlans) {
         store.add('pacifica', { ...PLAN, until: '2026-12-31' });
-        store.add('automatic', { ...PLAN, ...TWO, until: '2026-12-31' });
+        store.add('automatic', { ...PLAN, ...TWO, campaigns: ['arch', 'imperial'], until: '2026-12-31' });
       }
       const hour = Date.UTC(2026, 11, 24, 17);
       const rate = '0.0002' as (typeof store.paidRates)[number]['rate'];
@@ -262,6 +263,7 @@ describe('the steps of the points plans', () => {
         venues.extended.mark = i % 11 === 6 ? '94' : '100';
         venues.lighter.down = i % 13 === 5;
         venues.arch.down = i % 7 === 3;
+        venues.imperial.down = i % 17 === 8;
         venues.aster.away = (i % 5) / 10_000;
         store.yearly = i % 20 < 10 ? COINS : { AAA: -0.4, BBB: 0.01, DDD: 0.9, EEE: 0.3 };
         await runner.step().catch(() => undefined);

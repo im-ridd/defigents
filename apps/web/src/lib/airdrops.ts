@@ -42,6 +42,7 @@ export const reviewHref = (id: string): string => `/airdrops/review?id=${id}`;
 export const CAMPAIGN_LABELS: Readonly<Record<PlanCampaign, string>> = {
   pacifica: 'Pacifica',
   arch: 'Arch',
+  imperial: 'Imperial',
 };
 
 /** The order of the list: what needs doing now first. */

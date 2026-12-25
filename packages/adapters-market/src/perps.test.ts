@@ -12,7 +12,15 @@ import {
   type RecordedExchange,
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
-import { ArchPerps, AsterPerps, ExtendedPerps, LighterPerps, PacificaPerps, PerpFunding } from './index.ts';
+import {
+  ArchPerps,
+  AsterPerps,
+  ExtendedPerps,
+  ImperialPerps,
+  LighterPerps,
+  PacificaPerps,
+  PerpFunding,
+} from './index.ts';
 
 const fixture = (file: string): readonly RecordedExchange[] =>
   (
@@ -49,6 +57,71 @@ describePerpQuoteContract('arch-perps', {
   fixtures: fixture('arch-perps'),
   coin: 'SOL',
   tapeFrom: ARCH_TAPE_FROM,
+});
+
+describePerpQuoteContract('imperial-perps', {
+  create: (fetch, clock) => new ImperialPerps({ http: http(fetch, clock) }),
+  fixtures: fixture('imperial-perps'),
+  coin: 'SOL',
+  tapeFrom: ARCH_TAPE_FROM,
+  withoutTape: true,
+});
+
+describe("Imperial, which fills at others' prices", () => {
+  const clock = new ManualClock();
+  const answering = (body: unknown): ImperialPerps =>
+    new ImperialPerps({ http: http(() => Promise.resolve(jsonResponse(200, body)), clock) });
+  const market = {
+    symbol: 'SOL',
+    markPrice: 61.391,
+    imperialFundingRate1hPct: 0.00125,
+    fundingRate1hPct: 0.0012,
+    dailyQuoteTokenVolume: 34_404_641.5,
+    volume24hUsd: 1000,
+    reduceOnly: false,
+  };
+  const book = { bids: [{ price: 61.3, size: 2 }], asks: [{ price: 61.4, size: 3 }], venueReachable: true };
+
+  it('turns percents into rates, and quotes the volume of the market behind it', async () => {
+    expect(await answering([market]).quotes()).toEqual([
+      { venue: 'imperial', coin: 'SOL', mark: '61.391', funding: '0.0000125', volume24h: '34404641.5' },
+    ]);
+  });
+
+  it('goes on with the rate it follows while nobody holds a position there', async () => {
+    const [quote] = await answering([{ ...market, imperialFundingRate1hPct: null }]).quotes();
+    expect(quote?.funding).toBe('0.000012');
+  });
+
+  it('counts no volume where it does not know it', async () => {
+    const [quote] = await answering([{ ...market, dailyQuoteTokenVolume: null }]).quotes();
+    expect(quote?.volume24h).toBe('0');
+  });
+
+  it.each([
+    ['only open to close positions', { reduceOnly: true }],
+    ['without a price', { markPrice: null }],
+    ['without any funding rate', { imperialFundingRate1hPct: null, fundingRate1hPct: null }],
+  ])('leaves out a market %s', async (_name, change) => {
+    const quotes = await answering([
+      { ...market, symbol: 'ETH' },
+      { ...market, ...change },
+    ]).quotes();
+    expect(quotes.map((q) => q.coin)).toEqual(['ETH']);
+  });
+
+  it('does not answer with an empty list, as right after it restarts', async () => {
+    await expect(answering([]).quotes()).rejects.toMatchObject({ kind: 'invalid-response' });
+  });
+
+  it.each([
+    ['is halted', { halt: { halted: true } }],
+    ['has no live prices', { venueReachable: false }],
+  ])('has no book for a market that %s', async (_name, change) => {
+    const open = { ...book, halt: { halted: false } };
+    expect((await answering(open).book('SOL')).asks).toEqual([{ price: '61.4', size: '3' }]);
+    await expect(answering({ ...open, ...change }).book('SOL')).rejects.toMatchObject({ kind: 'rejected' });
+  });
 });
 
 describe('Arch, where one maker stands behind every price', () => {

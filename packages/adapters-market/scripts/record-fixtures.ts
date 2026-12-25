@@ -39,6 +39,7 @@ import {
   FearGreedIndex,
   GATE_CONTRACTS_URL,
   GateMarket,
+  ImperialPerps,
   LighterFunding,
   LighterPerps,
   OKX_API_URL,
@@ -290,6 +291,26 @@ function trimArch(body: unknown): unknown {
     : { ...kept, trades: trades.map((t) => pickFields(t, new Set(['time_ms', 'price', 'side']))) };
 }
 
+const IMPERIAL_FIELDS = new Set(
+  (
+    'symbol reduceOnly markPrice imperialFundingRate1hPct fundingRate1hPct dailyQuoteTokenVolume volume24hUsd openInterest price size ' +
+    'venueReachable halt'
+  ).split(' '),
+);
+
+/** Imperial's answers: the markets kept, with one nobody holds and one only to close; a book of 20 prices a side. */
+function trimImperial(body: unknown): unknown {
+  const cut = (row: Record<string, unknown>): Record<string, unknown> => pickFields(row, IMPERIAL_FIELDS);
+  if (Array.isArray(body)) {
+    const rows = body as Record<string, unknown>[];
+    const unheld = rows.find((r) => r.imperialFundingRate1hPct === null && r.reduceOnly === false);
+    const closing = rows.find((r) => r.reduceOnly === true);
+    return rows.filter((r) => keptPerp(r) || r === unheld || r === closing).map(cut);
+  }
+  const { bids, asks, ...answer } = body as Record<'bids' | 'asks', Record<string, unknown>[]>;
+  return { ...cut(answer), bids: bids.slice(0, 20).map(cut), asks: asks.slice(0, 20).map(cut) };
+}
+
 /** A perp venue's public quotes and the book of SOL (ADR 0045). */
 async function recordPerps(
   file: string,
@@ -321,6 +342,9 @@ const PERP_VENUES: Readonly<Record<string, (http: HttpClient) => PerpQuoteProvid
 };
 for (const [file, create] of Object.entries(PERP_VENUES)) if (wanted(file)) await recordPerps(file, create);
 if (wanted('arch-perps')) await recordPerps('arch-perps', (http) => new ArchPerps({ http }), trimArch);
+if (wanted('imperial-perps')) {
+  await recordPerps('imperial-perps', (http) => new ImperialPerps({ http }), trimImperial);
+}
 if (wanted('coinbase-premium')) await record('coinbase-premium', (http) => new CoinbasePremium({ http }));
 if (wanted('deribit-options')) {
   await record('deribit-options', (http) => new DeribitOptionsBook({ http }), trimOptions);

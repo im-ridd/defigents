@@ -110,6 +110,8 @@ describe('the form of a points plan', () => {
       until: '2027-03-31',
       maxCost: '15',
     });
+    // What a campaign asks for is a minimum: a little more, not to miss it by a few cents.
+    expect(goalDraft(OVERVIEW, { ...goal, askedBy: 'campaign' }, 'arch', NOW).volume).toBe('3300');
     // No end announced, or one that passed: the usual one.
     expect(goalDraft(OVERVIEW, { ...goal, until: null }, 'arch', NOW).until).toBe('2027-01-31');
     expect(goalDraft(OVERVIEW, { ...goal, until: '2026-12-23' }, 'arch', NOW).until).toBe('2027-01-31');
@@ -128,6 +130,17 @@ describe('the form of a points plan', () => {
     expect(alone(['hyperliquid'])?.fees).toBeCloseTo(10.2);
     expect(alone(['hyperliquid', 'lighter'])?.fees).toBeCloseTo(4.8);
     expect(planEstimate({ ...draft, opposites: [] }, OVERVIEW, NOW)?.fees).toBeCloseTo(7.2);
+  });
+
+  it('takes a third campaign with its own money and maximum cost', () => {
+    const three = { ...OVERVIEW, campaigns: [...OVERVIEW.campaigns, { id: 'imperial', takerFee: '0.0001' }] };
+    const draft = planDraft(three, NOW);
+    expect(draft).toMatchObject({ campaigns: ['pacifica', 'arch', 'imperial'], maxCost: '45' });
+    const estimate = planEstimate(draft, three, NOW);
+    expect(estimate).toMatchObject({ money: 3750 });
+    expect(estimate?.fees).toBeCloseTo(8.4);
+    // The two in the plan that is open already are not proposed again.
+    expect(planDraft({ ...three, plans: [BOTH] }, NOW)).toMatchObject({ campaigns: ['imperial'], maxCost: '15' });
   });
 
   it('counts no last round too short to hold its pairs', () => {

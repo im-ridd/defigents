@@ -3,7 +3,7 @@
 - **Stato:** Accettato (piano confermato dall'utente il 2026-12-24, con Pacifica e Arch insieme). **Aggiornato lo stesso giorno**, su
   richiesta dell'utente: un piano serve anche più campagne e sceglie da solo i DEX. Prima la campagna e il DEX opposto erano uno
   solo, scelti all'avvio. Vale per il piano in paper (6-1 e 6-1b); le schede (6-2) e i fondi veri (6-4) avranno le loro
-  decisioni quando ci si arriva.
+  decisioni quando ci si arriva. **Aggiornato il 2026-12-25** (6-2b): Imperial è la terza campagna.
 - **Data:** 2026-12-24
 - **Base:** [ADR 0045](0045-funding-fra-piattaforme.md) (prove di funding) ·
   [ADR 0040](0040-sezione-agents-e-motore-delle-strategie.md) (niente volume finto) ·
@@ -23,7 +23,7 @@ viene come viene. Qui comanda il volume, e si misura quanto costa.
   `packages/strategies/src/funding`; il passo è ogni ora, nello stesso job del worker. Niente fondi, chiavi o signer.
 - **Le stesse tabelle** (`funding_trials` e le sue due), con `kind: "points-plan"` nella configurazione: nessuna migrazione. Chi
   legge le prove non vede i piani, e viceversa. Al massimo dieci aperti in tutto, fra prove e piani.
-- **Si imposta:** le campagne (Pacifica, Arch o tutte e due), i DEX su cui possono andare le gambe opposte (Hyperliquid, Extended,
+- **Si imposta:** le campagne (Pacifica, Arch, Imperial: una o più), i DEX su cui possono andare le gambe opposte (Hyperliquid, Extended,
   Lighter), il volume a giro su ogni campagna, ogni quanti giorni, l'ultimo giorno, il costo massimo in tutto. Una campagna sta in
   un piano solo. Il resto viene dal volume:
 
@@ -76,6 +76,15 @@ viene come viene. Qui comanda il volume, e si misura quanto costa.
     ammessa se il maker la quota in quel momento, e il costo lo dicono i suoi prezzi;
   - 0,02% di commissione anche con ordini limite, perché li esegue lo stesso maker;
   - serve solo ai piani: fra i DEX delle prove (`TRIAL_VENUES`) non c'è.
+- **Imperial** (`ImperialPerps`, settimo adapter, dal 2026-12-25), con 0,01% di commissione su ogni ordine:
+  - esegue ogni ordine al prezzo migliore fra i book di Lighter e Hyperliquid messi insieme: il suo book è quello, e il volume che
+    si legge è quello del mercato da cui prende i prezzi. Con il volume suo passerebbero 7 coin invece di circa 90;
+  - ha un funding suo solo sui mercati dove qualcuno tiene una posizione. Negli altri si usa quello del mercato di riferimento, che
+    Imperial segue (differenza al più 0,3 punti l'anno): se no una coppia si chiuderebbe per sbaglio quando l'ultimo utente esce;
+  - non pubblica gli scambi: non serve, perché le coppie dei piani restano fuori dalla misura degli ordini limite;
+  - come Arch, serve solo ai piani.
+- **Tre campagne che si coprono solo fra loro:** se le due più economiche si riempissero a vicenda, la terza resterebbe senza nessuno.
+  Fra i modi confrontati ce n'è quindi uno che parte dalle campagne a cui manca di più. Con due campagne non cambia niente.
 - **Le prove in corso non cambiano:** stesse regole, stessi cinque DEX, stesso elenco di quelli a punti. Extended e Aster restano
   segnati anche se i loro programmi sono finiti: toglierli cambierebbe la prova che gira. Le coppie dei piani restano fuori dalla
   misura degli ordini limite (5-2).
@@ -115,6 +124,16 @@ funding:
 Il funding cambia l'ordine: con quello delle prime ore registrate su Arch vincono le coppie contro Lighter. È il motivo per cui la
 scelta si rifà a ogni giro.
 
+**Imperial (6-2b, 2026-12-25):**
+- **La scelta delle coppie** confrontata con la migliore possibile, su 240 mercati inventati: il volume è sempre il massimo, e il
+  costo supera il minimo di 6–8 centesimi in media, 24 al più. Senza DEX opposti, prima della modifica, tre campagne perdevano volume
+  in 27 casi su 60.
+- **70 piani** a tre campagne con impostazioni a caso, ora per ora fino alla fine: volume completo, mai più di tre gambe per campagna,
+  mai la stessa coin due volte sullo stesso DEX.
+- **Un passo vero** sui prezzi del 2026-12-25 con tutti e sei i DEX: tre gambe su ogni campagna. Costo di un giro da 2.000 dollari su
+  Imperial, book compresi e funding escluso: 0,3 $ contro Lighter, 0,9 contro Extended, 1,2 contro Hyperliquid. Le tre campagne
+  insieme: 1,6 $.
+
 ## Alternative scartate
 - **Un terzo obiettivo delle prove:** toccherebbe le regole di quelle che girano, e la loro revisione giornaliera non c'entra con i
   giri.
@@ -136,6 +155,8 @@ più:
   coppia si chiude, e con 333 dollari per lato sono circa 17 dollari persi in una volta.
 - **Il book di Arch è una curva letta a gradini:** un ordine fra un gradino e l'altro paga un po' più del vero.
 - **Un mercato tolto da un DEX** si chiude agli ultimi prezzi letti.
+- **Imperial può rifiutare gli ordini su azioni e materie prime** quando la borsa vera è chiusa. La simulazione non lo sa: il book c'è
+  comunque.
 - **I punti non sono stimati:** si vede solo quanto costa il volume.
 - **Mettere e spostare il denaro è più lento e meno uguale per tutti di così:** ogni DEX ha i suoi costi di deposito e i suoi tempi di
   prelievo, e qui valgono sempre zero e 1 dollaro, subito.
@@ -146,7 +167,8 @@ più:
 - **L'elenco delle campagne è anche nel contratto dell'API** (`planCampaign`), che non dipende dalle strategie: un test controlla che
   sia uguale a `CAMPAIGN_VENUES`.
 - **Create plan** apre lo stesso modulo del Lab, già compilato, e lo vede solo l'operatore. Gli altri vedono cosa chiede la campagna.
-  Avviare il piano resta un gesto dell'utente.
+  Avviare il piano resta un gesto dell'utente. Se il volume lo chiede la campagna propone il 10% in più: quella cifra è un minimo, e
+  il piano fa qualche centesimo in meno perché arrotonda le quantità per difetto.
 - **Una campagna entra nell'elenco solo se le sue regole ammettono un bot**
   ([ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md)).
 
@@ -155,7 +177,7 @@ più:
 - Il funding di Arch si registra dal rilascio: il suo piano apre le prime coppie circa tre giorni dopo.
 - Campagne e commissioni stanno nel codice (`CAMPAIGN_VENUES`, `FUNDING_VENUE_TERMS`): si aggiornano a mano. Un DEX in più si
   aggiunge a un elenco, e il piano lo confronta con gli altri.
-- Una ricerca legge i book di 16 coin al più su cinque DEX. Pacifica in produzione risponde a una chiamata ogni 7 secondi: dura un paio
+- Una ricerca legge i book di 8 coin al più per campagna, su sei DEX. Pacifica in produzione risponde a una chiamata ogni 7 secondi: dura un paio
   di minuti, una volta al giorno e solo finché mancano coppie.
 - Avviare o fermare un piano fa fare subito un passo anche alle prove, come già succede fra di loro: stesse regole, un punto in più
   nella curva.

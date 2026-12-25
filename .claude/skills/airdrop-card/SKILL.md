@@ -114,7 +114,7 @@ Regole dei campi:
   senza motivo: il caricamento tiene ciò che i workspace hanno spuntato solo sui task con lo stesso titolo.
 - `tasks[].trading` (solo sui task `trading`, `null` altrove): il volume da fare in dollari, ogni quanti giorni (1–30) e l'ultimo
   giorno (`null` se la campagna non ha una fine annunciata). `askedBy`: `campaign` se la soglia è nelle regole della campagna, `us`
-  se è un obiettivo nostro. Poi **uno solo** dei due: `campaign` (oggi `pacifica` o `arch`) quando un piano punti può fare quel
+  se è un obiettivo nostro. Poi **uno solo** dei due: `campaign` (oggi `pacifica`, `arch` o `imperial`) quando un piano punti può fare quel
   volume, e la pagina offre **Create plan**; oppure `noPlan`, il motivo in inglese per cui si fa a mano, che la pagina mostra dopo
   "By hand:". Prima si leggono i termini del DEX: se vietano i bot niente piano, e si aggiunge la frase esatta con il link alla
   [ricerca 11](../../../docs/research/11-regole-sui-bot-dei-perp-dex.md).

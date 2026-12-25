@@ -51,10 +51,13 @@ export function planDraft(
   };
 }
 
+/** A campaign counts from its figure up, and a plan makes a little less than it is asked: coins are rounded down. */
+const ABOVE_THE_FIGURE = 1.1;
+
 /** The form filled in from the trading task of a campaign's card (Agents 6-2). */
 export function goalDraft(
   data: OperatorPointsPlansResponse,
-  { volumeUsd, everyDays, until }: TradingGoal,
+  { volumeUsd, everyDays, until, askedBy }: TradingGoal,
   campaign: string,
   now: number = Date.now(),
 ): PlanDraft {
@@ -63,7 +66,7 @@ export function goalDraft(
   return {
     ...usual,
     campaigns: [campaign],
-    volume: volumeUsd,
+    volume: askedBy === 'campaign' ? String(Math.round(Number(volumeUsd) * ABOVE_THE_FIGURE)) : volumeUsd,
     everyDays: String(everyDays),
     until: ahead ? until : usual.until,
     maxCost: String(FIRST_COST),
@@ -119,7 +122,8 @@ type Campaign = PointsPlanSummary['campaigns'][number];
 const madeBy = ({ campaigns }: Pick<PointsPlanSummary, 'campaigns'>): number =>
   campaigns.reduce((sum, { done }) => sum + Number(done), 0);
 
-const namesOf = (venues: readonly string[]): string => venues.map(venueName).join(' and ');
+const inWords = new Intl.ListFormat('en-US');
+const namesOf = (venues: readonly string[]): string => inWords.format(venues.map(venueName));
 
 /** USD of volume the rounds so far asked for and did not get: no later round makes up for it. */
 function volumeMissed({ due, volume }: PointsPlanSummary, { done }: Campaign): number {
@@ -178,7 +182,7 @@ function volumeMade({ campaigns, total }: PointsPlanSummary): string {
     return `${formatUsd(first.done)} of ${formatPrice(total)} traded on ${venueName(first.venue)}`;
   }
   const each = campaigns.map(({ venue, done }) => `${formatUsd(done)} on ${venueName(venue)}`);
-  return `${each.join(' and ')}, of ${formatPrice(total)} each`;
+  return `${inWords.format(each)}, of ${formatPrice(total)} each`;
 }
 
 function planSoFar(plan: PointsPlanSummary): string {
