@@ -38,7 +38,8 @@ class SecondVenue extends FakeVenue {
 function deskOf(store: MemoryStore, venue: FakeVenue) {
   const stream = new FakeStream(venue);
   const signer = new FakeSigner();
-  const info = venue.venue === PACIFICA ? PACIFICA_VENUE : HYPERLIQUID_VENUE;
+  // The second one is still on trial: its orders are kept small.
+  const info = venue.venue === PACIFICA ? { ...PACIFICA_VENUE, openingCap: d('20') } : HYPERLIQUID_VENUE;
   const desk = new VenueDesk({ info, venue, stream, store, signer, limits: LIMITS, now: () => T0, retryMs: 1000 });
   return { desk, stream, signer };
 }

@@ -30,9 +30,10 @@ export const PACIFICA_FEATURES: VenueFeatures = {
   testnet: true,
   // A stop that triggers ends, and a market order with an id of its own takes its place.
   stableIds: false,
-  // Not seen yet that the exits sent with an entry go when its position is closed by hand.
+  // Its stops go with their position, but not surely a take profit of ours, which is a limit order.
   endsExits: false,
-  provenLookup: false,
+  // Seen on 2026-12-25 with real orders of every kind sent from here.
+  provenLookup: true,
 };
 
 export interface PacificaAction {
@@ -81,15 +82,27 @@ function exitOf(orderId: string, type: Trigger, amount?: DecimalString): Record<
   };
 }
 
-/** An exit on its own, for a part of the position or for all of it. */
-function standaloneExit({ orderId, intent, instrument }: VenueOrderRequest, type: Trigger): PacificaAction {
+/** A take profit sent on its own: the venue knows it as a plain order. */
+const isTakeProfit = (type: OrderType): boolean => type.kind === 'trigger' && type.trigger === 'take-profit';
+
+/**
+ * An exit on its own, for a part of the position or for all of it. The venue makes a plain stop only
+ * as a stop loss, and a take profit set on the position (`set_position_tpsl`) loses our client id: it
+ * could be neither found nor cancelled. So it is a limit order at its price that can only close.
+ */
+function standaloneExit(request: VenueOrderRequest, type: Trigger): PacificaAction {
+  const { orderId, intent, instrument } = request;
   if (!intent.reduceOnly) throw unsupported('a take profit or a stop only closes a position');
-  const at = { symbol: instrument.symbol, side: sideOf(intent.side) };
-  const exit = exitOf(orderId, type, intent.size);
-  // The venue makes a plain stop only as a stop loss: a take profit is set on the position.
-  return type.trigger === 'stop'
-    ? { type: 'create_stop_order', data: { ...at, reduce_only: true, stop_order: exit } }
-    : { type: 'set_position_tpsl', data: { ...at, take_profit: exit } };
+  if (isTakeProfit(type)) return placed(request, { kind: 'limit', price: type.triggerPrice, timeInForce: 'gtc' }, []);
+  return {
+    type: 'create_stop_order',
+    data: {
+      symbol: instrument.symbol,
+      side: sideOf(intent.side),
+      reduce_only: true,
+      stop_order: exitOf(orderId, type, intent.size),
+    },
+  };
 }
 
 /** A take profit and a stop as fields of their entry: they close all of it, and one of each at most. */
@@ -147,14 +160,18 @@ export function orderActionsOf(orders: readonly VenueOrderRequest[]): OrderActio
   return orders.map((order) => ({ action: actionOf(order, []), orderIds: [order.orderId] }));
 }
 
+/** The venue keeps the exits that wait for their price apart; a take profit on its own is not one of them. */
+const isStopOrder = ({ type, withEntry }: VenueCancelRequest): boolean =>
+  type.kind === 'trigger' && (withEntry || !isTakeProfit(type));
+
 /** One order each, by our id; exits that wait for their price have a cancel of their own. */
 export function cancelActionsOf(cancels: readonly VenueCancelRequest[]): OrderAction[] {
   if (cancels.length === 0) throw unsupported('no order to cancel');
-  return cancels.map(({ instrument, orderId, kind }) => ({
+  return cancels.map((cancel) => ({
     action: {
-      type: kind === 'trigger' ? 'cancel_stop_order' : 'cancel_order',
-      data: { symbol: instrument.symbol, client_order_id: orderId },
+      type: isStopOrder(cancel) ? 'cancel_stop_order' : 'cancel_order',
+      data: { symbol: cancel.instrument.symbol, client_order_id: cancel.orderId },
     },
-    orderIds: [orderId],
+    orderIds: [cancel.orderId],
   }));
 }

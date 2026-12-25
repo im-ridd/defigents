@@ -3,6 +3,7 @@ import {
   checkGuard,
   closingIntent,
   DEFAULT_LIQUIDATION_GUARD,
+  guardFor,
   guardStep,
   InvalidGuardError,
   liquidationDistanceBps,
@@ -18,11 +19,16 @@ import { BTC, BTC_PERP, d } from './trading-fixtures.test-support.ts';
 const T0 = new Date('2026-12-16T10:00:00Z');
 const later = (ms: number): Date => new Date(T0.getTime() + ms);
 
-function position(size: string, liquidationPrice: string | null): VenuePositionRecord {
+/** Opened more than 20% away from its liquidation, unless said otherwise: the thresholds hold as chosen. */
+function position(
+  size: string,
+  liquidationPrice: string | null,
+  entryPrice: string | null = size.startsWith('-') ? '80000' : '120000',
+): VenuePositionRecord {
   return {
     market: BTC,
     size: d(size),
-    entryPrice: d('100000'),
+    entryPrice: entryPrice === null ? null : d(entryPrice),
     liquidationPrice: liquidationPrice === null ? null : d(liquidationPrice),
     leverage: 10,
   };
@@ -56,6 +62,37 @@ describe('liquidationDistanceBps', () => {
   });
 });
 
+describe('guardFor', () => {
+  const guard = DEFAULT_LIQUIDATION_GUARD;
+  const thresholds = (size: string, entry: string | null, liquidation: string): number[] => {
+    const { alertBps, reduceBps } = guardFor(guard, position(size, liquidation, entry));
+    return [alertBps, reduceBps];
+  };
+
+  it('keeps the thresholds where the position starts far enough', () => {
+    expect(thresholds('0.01', '100000', '67000')).toEqual([1000, 500]);
+    expect(thresholds('0.01', '100000', '80000')).toEqual([1000, 500]);
+  });
+
+  it('comes closer with the leverage: half the starting distance, then a quarter', () => {
+    // The first real long on Pacifica: 10x, 9.09% away when it opened.
+    expect(thresholds('0.0004', '49373', '44884.545455')).toEqual([454, 227]);
+    // About 20x, on both sides.
+    expect(thresholds('0.01', '100000', '95960')).toEqual([202, 101]);
+    expect(thresholds('-0.01', '100000', '104000')).toEqual([200, 100]);
+  });
+
+  it('keeps them where there is nothing to compare with', () => {
+    expect(thresholds('0.01', null, '95000')).toEqual([1000, 500]);
+    expect(thresholds('0.01', '100000', '101000')).toEqual([1000, 500]);
+  });
+
+  it('never widens what the user chose', () => {
+    const tight = { ...guard, alertBps: 300, reduceBps: 100 };
+    expect(guardFor(tight, position('0.01', '90000', '100000'))).toEqual(tight);
+  });
+});
+
 describe('guardStep', () => {
   const guard = DEFAULT_LIQUIDATION_GUARD;
 
@@ -70,6 +107,13 @@ describe('guardStep', () => {
 
   it('warns inside the alert distance', () => {
     expect(guardStep(guard, context('100000', position('0.01', '92000')))).toEqual({ kind: 'near', distanceBps: 800 });
+  });
+
+  it('leaves a new position at high leverage alone, and acts once most of its distance is gone', () => {
+    const held = position('0.01', '96000', '100000');
+    expect(guardStep(guard, context('100000', held))).toEqual({ kind: 'clear' });
+    expect(guardStep(guard, context('97900', held))).toMatchObject({ kind: 'near', distanceBps: 194 });
+    expect(guardStep(guard, context('96900', held))).toMatchObject({ kind: 'reduce', distanceBps: 92 });
   });
 
   it('reduces a quarter of a long with a reduce-only sell inside the reduce distance', () => {

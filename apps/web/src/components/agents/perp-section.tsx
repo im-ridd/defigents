@@ -44,13 +44,13 @@ function Positions({
   account,
   marks,
   orders,
-  alertAt,
+  guard,
   actions,
 }: Readonly<{
   account: VenueAccountResponse;
   marks: ReadonlyMap<string, string | null>;
   orders: readonly TradeOrderView[];
-  alertAt: number;
+  guard: LiquidationGuardBody | undefined;
   actions: PositionActions | undefined;
 }>): JSX.Element {
   if (account.positions.length === 0) return <p className="text-sm text-zinc-500">No open positions.</p>;
@@ -62,7 +62,7 @@ function Positions({
           position={p}
           mark={marks.get(p.market) ?? null}
           orders={orders}
-          alertAt={alertAt}
+          alertAt={alertPercent(guard, p)}
           actions={actions}
         />
       ))}
@@ -143,7 +143,7 @@ function PerpTabs({
             account={account}
             marks={marks}
             orders={orders ?? []}
-            alertAt={alertPercent(emergency.guard)}
+            guard={emergency.guard}
             actions={positionActions}
           />
         ) : (

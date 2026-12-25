@@ -8,8 +8,11 @@ import { BTC, d, harness, marketBuy, REF, stopSell, T0, type Harness } from './f
 
 const later = (ms: number): Date => new Date(T0.getTime() + ms);
 
-/** The venue holds this position, and the last reconciliation stored it. */
-function held(h: Harness, size: string, liquidationPrice: string | null = null): void {
+/**
+ * The venue holds this position, and the last reconciliation stored it. Its entry is far from its
+ * liquidation, unless said otherwise: the guard's thresholds hold as chosen.
+ */
+function held(h: Harness, size: string, liquidationPrice: string | null = null, entryPrice = '120000'): void {
   const positions =
     size === '0'
       ? []
@@ -17,7 +20,7 @@ function held(h: Harness, size: string, liquidationPrice: string | null = null):
           {
             market: BTC,
             size: d(size),
-            entryPrice: d('100000'),
+            entryPrice: d(entryPrice),
             liquidationPrice: liquidationPrice === null ? null : d(liquidationPrice),
             leverage: 10,
           },
@@ -166,6 +169,14 @@ describe('Liquidation guard', () => {
     held(h, '0.01', '80000');
     expect(await new LiquidationGuardian(h.deps, REF).run()).toBe(false);
     expect(h.store.notices).toEqual([]);
+  });
+
+  it('leaves a position that just opened at high leverage alone', async () => {
+    const h = harness();
+    held(h, '0.01', '96000', '100000');
+    expect(await new LiquidationGuardian(h.deps, REF).run()).toBe(false);
+    expect(h.store.notices).toEqual([]);
+    expect(h.store.byOrigin('guard')).toEqual([]);
   });
 
   it('warns within 10%, without an order', async () => {

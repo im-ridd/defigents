@@ -394,9 +394,10 @@ export class OrderSender {
       return CANCELLABLE.has(o.order.status) && (last === undefined || now.getTime() - last > CANCEL_AGAIN_MS);
     });
     const requests: VenueCancelRequest[] = [];
-    for (const { order } of due) {
+    for (const { order, parentId } of due) {
       const instrument = await this.#deps.instruments.get(order.intent.market);
-      if (instrument) requests.push({ instrument, orderId: order.id, kind: order.intent.type.kind });
+      if (!instrument) continue;
+      requests.push({ instrument, orderId: order.id, type: order.intent.type, withEntry: parentId !== null });
     }
     if (requests.length === 0) return false;
     const trader = await tradingAccount(this.#deps, this.#ref);

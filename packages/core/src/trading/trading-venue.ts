@@ -1,4 +1,5 @@
-import { decimal, type DecimalString } from '../decimal.ts';
+import type { DecimalString } from '../decimal.ts';
+import { compareDecimals } from '../decimal-math.ts';
 import type { ChainId } from '../ids/caip.ts';
 import { HYPERLIQUID } from '../smart-money/model.ts';
 import { HYPERLIQUID_DEPOSITS } from './hyperliquid.ts';
@@ -43,11 +44,16 @@ export const PACIFICA_VENUE: TradingVenue = {
   slug: 'pacifica',
   name: 'Pacifica',
   accountFamily: 'solana',
-  // Until an order whose send had no answer is seen to be found again (`VenueFeatures.provenLookup`).
-  openingCap: decimal('20'),
+  // It was 20 USDC until the first real orders were found again by our id (2026-12-25, ADR 0051).
+  openingCap: null,
 };
 
 export const TRADING_VENUES: readonly TradingVenue[] = [HYPERLIQUID_VENUE, PACIFICA_VENUE];
+
+/** The most an order that opens risk may be worth on the venue: the platform's cap, or its own where it is lower. */
+export function openingLimit({ openingCap }: TradingVenue, platform: DecimalString): DecimalString {
+  return openingCap !== null && compareDecimals(openingCap, platform) < 0 ? openingCap : platform;
+}
 
 export interface WalletAddresses {
   readonly evmAddress: string | null;

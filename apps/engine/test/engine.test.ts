@@ -322,6 +322,27 @@ describe('Reconciler', () => {
 
     expect(h.store.funding).toHaveLength(1);
   });
+
+  it('reads it once more when the position closes: a payment may have come since', async () => {
+    const h = harness();
+    const payment = { market: BTC, amount: d('-0.01'), rate: d('0.0000125'), size: d('0.001') };
+    const held = { market: BTC, size: d('0.001'), entryPrice: d('100000'), liquidationPrice: null, leverage: 5 };
+    h.venue.state = { ...h.venue.state, positions: [held] };
+    const reconciler = new Reconciler(h.deps, REF);
+    await reconciler.run();
+    expect(h.store.funding).toEqual([]);
+
+    h.at(later(30_000));
+    h.venue.state = { ...h.venue.state, positions: [] };
+    h.venue.fundingList = [{ ...payment, at: later(20_000) }];
+    await reconciler.run();
+    expect(h.store.funding).toHaveLength(1);
+
+    // Closed for good: nothing more is asked.
+    h.venue.fundingList = [{ ...payment, at: later(40_000) }];
+    await reconciler.run();
+    expect(h.store.funding).toHaveLength(1);
+  });
 });
 
 describe('cancels', () => {

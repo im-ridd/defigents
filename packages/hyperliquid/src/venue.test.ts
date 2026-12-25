@@ -183,7 +183,10 @@ describe('HyperliquidVenue actions (built, never signed)', () => {
   });
 
   it('cancels by our client id', () => {
-    const [action] = quiet.cancelActions([{ instrument, orderId: ENTRY, kind: 'limit' }], recordedAt);
+    const [action] = quiet.cancelActions(
+      [{ instrument, orderId: ENTRY, type: entry.intent.type, withEntry: false }],
+      recordedAt,
+    );
     expect(action).toMatchObject({ purpose: 'venue-cancel', key: 'trading' });
     expect(action?.action).toEqual({ type: 'cancelByCloid', cancels: [{ asset: 0, cloid: clientIdOf(ENTRY) }] });
   });

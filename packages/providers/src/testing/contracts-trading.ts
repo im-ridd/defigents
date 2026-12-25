@@ -188,7 +188,12 @@ function describeVenueActions(contract: VenueAdapterContract): void {
     const orderIds = contract.orders.map((o) => o.orderId);
     expectActionsFor(venue, venue.orderActions(contract.orders, now), { purpose: 'venue-order', orderIds }, now);
     const cancels = venue.cancelActions(
-      contract.orders.map((o) => ({ instrument: o.instrument, orderId: o.orderId, kind: o.intent.type.kind })),
+      contract.orders.map((o) => ({
+        instrument: o.instrument,
+        orderId: o.orderId,
+        type: o.intent.type,
+        withEntry: o.parentId !== undefined,
+      })),
       now,
     );
     expectActionsFor(venue, cancels, { purpose: 'venue-cancel', orderIds }, now);

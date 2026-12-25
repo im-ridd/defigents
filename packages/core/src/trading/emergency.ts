@@ -23,9 +23,12 @@ import type { VenuePositionRecord } from './venue.ts';
 /** A wallet's liquidation guard: on by default, its thresholds editable per wallet. */
 export interface LiquidationGuard {
   readonly enabled: boolean;
-  /** Alert when the mark is this close to the liquidation price (basis points of the mark: 1000 = 10%). */
+  /**
+   * Alert when the mark is this close to the liquidation price (basis points of the mark: 1000 =
+   * 10%), or closer where the position starts nearer than twice this (`guardFor`).
+   */
   readonly alertBps: number;
-  /** Reduce the position when it is this close. */
+  /** Reduce the position when it is this close, or closer in the same way. */
   readonly reduceBps: number;
   /** Share of the position each reduction closes, in whole percent. */
   readonly reducePercent: number;
@@ -104,6 +107,22 @@ export function liquidationDistanceBps(position: VenuePositionRecord, mark: Deci
   if (compareDecimals(gap, ZERO) <= 0) return 0;
   const points = divideDecimals(multiplyDecimals(gap, BPS), mark, 0);
   return points === undefined ? null : Number(points);
+}
+
+/**
+ * The guard's thresholds for one position: those chosen, but at most half (alert) and a quarter
+ * (reduce) of the distance the position had at its entry. With high leverage it starts closer to
+ * its liquidation than the thresholds themselves: 9% away at 10x, 4% at 20x.
+ */
+export function guardFor(guard: LiquidationGuard, position: VenuePositionRecord): LiquidationGuard {
+  const start = position.entryPrice === null ? null : liquidationDistanceBps(position, position.entryPrice);
+  // Nothing to compare with: no entry, or a liquidation price already past it.
+  if (start === null || start === 0) return guard;
+  return {
+    ...guard,
+    alertBps: Math.min(guard.alertBps, Math.floor(start / 2)),
+    reduceBps: Math.min(guard.reduceBps, Math.floor(start / 4)),
+  };
 }
 
 /**
@@ -203,9 +222,10 @@ export function guardStep(
     return { kind: 'clear' };
   }
   const distanceBps = liquidationDistanceBps(ctx.position, mark.price);
-  if (distanceBps === null || distanceBps > guard.alertBps) return { kind: 'clear' };
+  const { alertBps, reduceBps } = guardFor(guard, ctx.position);
+  if (distanceBps === null || distanceBps > alertBps) return { kind: 'clear' };
   const near = { kind: 'near', distanceBps } as const;
-  if (distanceBps > guard.reduceBps || ctx.reducing) return near;
+  if (distanceBps > reduceBps || ctx.reducing) return near;
   const last = ctx.lastReduceAt;
   if (last !== null && ctx.now.getTime() - last.getTime() < options.minReduceIntervalMs) return near;
   const size = reductionSize(ctx.instrument, ctx.position.size, guard.reducePercent, mark.price);

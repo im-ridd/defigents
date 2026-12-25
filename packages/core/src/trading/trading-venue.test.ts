@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { HYPERLIQUID_DEPOSITS } from './hyperliquid.ts';
 import { PACIFICA_DEPOSITS } from './pacifica.ts';
-import { HYPERLIQUID_VENUE, PACIFICA_VENUE, TRADING_VENUES, venueAccount, venueDepositRoute } from './trading-venue.ts';
+import { decimal } from '../decimal.ts';
+import {
+  HYPERLIQUID_VENUE,
+  openingLimit,
+  PACIFICA_VENUE,
+  TRADING_VENUES,
+  venueAccount,
+  venueDepositRoute,
+} from './trading-venue.ts';
 
 const EVM = '0xAbC0000000000000000000000000000000000001';
 /** Solana's clock sysvar: nobody's wallet. */
@@ -11,6 +19,13 @@ describe('trading venues', () => {
   it('has one entry per venue, each with its own path', () => {
     expect(new Set(TRADING_VENUES.map((v) => v.venue)).size).toBe(TRADING_VENUES.length);
     expect(new Set(TRADING_VENUES.map((v) => v.slug)).size).toBe(TRADING_VENUES.length);
+  });
+
+  it('caps the orders that open at the platform, or lower on a venue still on trial', () => {
+    const platform = decimal('500');
+    expect(TRADING_VENUES.map((v) => openingLimit(v, platform))).toEqual(['500', '500']);
+    expect(openingLimit({ ...PACIFICA_VENUE, openingCap: decimal('20') }, platform)).toBe('20');
+    expect(openingLimit({ ...PACIFICA_VENUE, openingCap: decimal('900') }, platform)).toBe('500');
   });
 
   it('finds the account of a wallet at the address the venue uses', () => {

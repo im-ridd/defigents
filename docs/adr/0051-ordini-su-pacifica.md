@@ -1,6 +1,7 @@
 # 0051 — Ordini su Pacifica: stop che cambiano id, ordini senza risposta, letture contate
 
-- **Stato:** Accettato il 2026-12-25, con il via dell'utente al deploy della 8-4.
+- **Stato:** Accettato il 2026-12-25, con il via dell'utente al deploy della 8-4. Aggiornato lo stesso giorno dopo i primi ordini veri
+  (8-4c, in fondo).
 - **Data:** 2026-12-25
 - **Base:** [ADR 0042](0042-esecuzione-di-agents.md) (motore, riconciliazione) · [ADR 0049](0049-motore-e-api-per-piu-dex.md) (più
   DEX) · [ADR 0050](0050-conto-pacifica-nel-signer.md) (signer e conto) · [ricerca 05](../research/05-esecuzione.md)
@@ -66,10 +67,26 @@ Il motore è nato su Hyperliquid e dava per scontate quattro cose che su Pacific
   secondo.
 - Le azioni dell'adapter passano dal controllo del signer e ne escono uguali.
 - Su Hyperliquid le azioni da firmare e le richieste sono le stesse di prima.
-- **Non verificato fino al primo ordine vero:** la ricerca di un ordine senza risposta; se stop e take profit agganciati all'ingresso
-  spariscono con una chiusura a mano; se un secondo take profit sulla stessa posizione si aggiunge al primo o lo sostituisce.
+- **Non verificato prima del primo ordine vero:** la ricerca di un ordine senza risposta; se stop e take profit agganciati all'ingresso
+  spariscono con una chiusura a mano; se un secondo take profit sulla stessa posizione si aggiunge al primo o lo sostituisce. Le
+  risposte sono qui sotto.
+
+## Aggiornamento dopo i primi ordini veri (2026-12-25, 8-4c)
+Un long BTC da circa 20 USDC, con uscite messe all'apertura e dopo, poi chiuso a mano. Che cosa si è visto e che cosa cambia:
+
+- **La ricerca con il nostro id funziona** su ingresso, chiusura, stop e uscite agganciate all'ingresso. `provenLookup` diventa vera
+  anche per Pacifica e il tetto di 20 USDC si toglie. `openingCap` resta come possibilità per un DEX nuovo.
+- **`set_position_tpsl` perde il nostro id.** Un take profit messo su una posizione aperta non si poteva né ritrovare né cancellare, e
+  il motore metteva in pausa il wallet. Ora è un ordine limite che può solo chiudere, al prezzo scelto: tiene l'id e costa lo 0,015%
+  invece dello 0,04%. In cambio può chiudere solo in parte, se il prezzo tocca appena quel livello. La cancellazione deve quindi sapere
+  se il take profit era partito con l'ingresso (`VenueCancelRequest.withEntry`): i due casi hanno operazioni diverse.
+- **Con una chiusura a mano Pacifica toglie da sola stop e take profit agganciati.** `endsExits` resta falsa, perché non è verificato
+  per un take profit scritto come ordine limite: il motore toglie quello che rimane.
+- **Un secondo stop si aggiunge al primo.**
+- **La guardia della liquidazione tiene conto della leva**, su tutti i DEX. A 10x una posizione nasce al 9% dalla liquidazione, a 20x al
+  4%: le soglie fisse (10% e 5%) scattavano appena aperta. Le soglie scelte dall'utente ora sono un massimo: l'avviso arriva al più tardi
+  a metà della distanza iniziale, la riduzione a tre quarti (`guardFor`). Con leva fino a circa 5x non cambia niente.
 
 ## Quando rivederla
-- Dopo il primo ordine vero: se la ricerca lo ritrova, `provenLookup` diventa vera e il tetto di 20 USDC si toglie.
 - Se Pacifica lega lo stop al suo ordine con un campo: si toglie l'abbinamento per ora e importo.
 - Se le letture superano i crediti: chiave API o streaming del conto.

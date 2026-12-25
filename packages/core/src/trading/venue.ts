@@ -3,7 +3,7 @@ import type { DecimalString } from '../decimal.ts';
 import type { AssetId, ChainId } from '../ids/caip.ts';
 import type { Provider } from '../portfolio/ports.ts';
 import type { Instrument, OrderSide } from './instrument.ts';
-import type { Order, OrderIntent, OrderKind, TradeFill, VenueFeatures, VenueOrderView } from './order.ts';
+import type { Order, OrderIntent, OrderType, TradeFill, VenueFeatures, VenueOrderView } from './order.ts';
 import type { SwapCall } from './swap.ts';
 
 /**
@@ -65,8 +65,10 @@ export interface VenueOrderRequest {
 export interface VenueCancelRequest {
   readonly instrument: Instrument;
   readonly orderId: string;
-  /** Some venues cancel triggers and plain orders in different ways. */
-  readonly kind: OrderKind;
+  /** Some venues keep triggers, take profits and plain orders apart, and cancel each in its way. */
+  readonly type: OrderType;
+  /** It was sent in its entry's action (`VenueOrderRequest.parentId`). */
+  readonly withEntry: boolean;
 }
 
 /** One of our orders as far as we know it, to find it on the venue. */

@@ -626,11 +626,11 @@ describe('manual trading on Pacifica (Agents 8-4)', () => {
     expectStatus(await alice.client.post(`${pacifica()}/trading`, {}), 200);
   });
 
-  it('lists its markets, with the lower cap and those that are only closed', async () => {
+  it('lists its markets, with the cap of the platform and those that are only closed', async () => {
     const response = await alice.client.get(`${pacifica()}/markets`);
     expectStatus(response, 200);
     const markets = response.body as VenueMarketsResponse;
-    expect(markets).toMatchObject({ venue: 'venue:pacifica', maxOrderNotional: '20', maxLeverage: 20 });
+    expect(markets).toMatchObject({ venue: 'venue:pacifica', maxOrderNotional: '500', maxLeverage: 20 });
     expect(markets.markets.map((m) => [m.symbol, m.closeOnly])).toEqual([
       ['SOL', null],
       ['NVDA', 'Only coins are traded on Pacifica from here'],
@@ -661,10 +661,10 @@ describe('manual trading on Pacifica (Agents 8-4)', () => {
     expect(waker.woken.at(-1)).toEqual({ tenantId: tenant, walletId: wallet.id });
   });
 
-  it('refuses more than 20 USDC, and to open where a market is only closed', async () => {
-    const large = await alice.client.post(`${pacifica()}/orders`, { ...order, size: '0.2' });
+  it('refuses more than the cap of the platform, and to open where a market is only closed', async () => {
+    const large = await alice.client.post(`${pacifica()}/orders`, { ...order, size: '6' });
     expect(errorCode(large)).toBe('PLATFORM_LIMIT');
-    expect(JSON.stringify(large.body)).toContain('at most 20 USDC');
+    expect(JSON.stringify(large.body)).toContain('at most 500 USDC');
     const stock = await alice.client.post(`${pacifica()}/orders`, {
       ...order,
       market: 'venue:pacifica/perp:NVDA',

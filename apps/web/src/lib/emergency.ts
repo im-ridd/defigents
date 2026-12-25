@@ -1,5 +1,5 @@
-import type { FlattenView, LiquidationGuardBody, TradeOrderView } from '@defigents/api-contract';
-import { bpsOf } from './trade.ts';
+import type { FlattenView, LiquidationGuardBody, TradeOrderView, VenuePositionView } from '@defigents/api-contract';
+import { bpsOf, liquidationDistance } from './trade.ts';
 import { formatTime } from './format.ts';
 
 /**
@@ -17,7 +17,8 @@ export function guardSummary(guard: LiquidationGuardBody): string {
   if (!guard.enabled) return 'Off: no alert and no automatic reduction near liquidation.';
   return (
     `Alert at ${percentOf(guard.alertBps)} from the liquidation price, ` +
-    `then close ${String(guard.reducePercent)}% of the position at ${percentOf(guard.reduceBps)}, at most every 2 minutes.`
+    `then close ${String(guard.reducePercent)}% of the position at ${percentOf(guard.reduceBps)}, at most every 2 minutes. ` +
+    'With high leverage it waits for half of the starting distance to be gone, then three quarters.'
   );
 }
 
@@ -56,9 +57,14 @@ export function guardOf(draft: GuardDraft): { guard: LiquidationGuardBody } | { 
 /** The guard of the API when it is not loaded yet: what the engine uses without a saved one. */
 export const DEFAULT_GUARD: LiquidationGuardBody = { enabled: true, alertBps: 1000, reduceBps: 500, reducePercent: 25 };
 
-/** Distance (in percent) under which a position shows as near liquidation. */
-export function alertPercent(guard: LiquidationGuardBody | undefined): number {
-  return (guard ?? DEFAULT_GUARD).alertBps / 100;
+/**
+ * Distance (in percent) under which a position shows as near liquidation: the guard's alert, but at
+ * most half of the distance at the entry, as the engine counts it (`guardFor`).
+ */
+export function alertPercent(guard: LiquidationGuardBody | undefined, position: VenuePositionView): number {
+  const chosen = (guard ?? DEFAULT_GUARD).alertBps / 100;
+  const start = liquidationDistance(position, position.entryPrice);
+  return start === null || start <= 0 ? chosen : Math.min(chosen, start / 2);
 }
 
 /** How a flatten reads on the page: under way, done, or what is left to do. */

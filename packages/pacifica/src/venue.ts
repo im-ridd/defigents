@@ -82,7 +82,6 @@ const PLACES_ONE: ReadonlySet<string> = new Set(['create_order', 'create_stop_or
 
 /** The answer for each order of an accepted action: exits get their id later, with the open orders. */
 function outcomesOf(type: string, answer: unknown, orders: number): SubmitOutcome[] {
-  if (type === 'set_position_tpsl') return [{ status: 'waiting' }];
   if (!PLACES_ONE.has(type)) return [{ status: 'done' }];
   const placed = Placed.safeParse(answer);
   const first: SubmitOutcome = placed.success

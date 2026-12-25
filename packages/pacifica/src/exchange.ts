@@ -29,7 +29,6 @@ export interface SignedPacificaAction {
 const PATHS: ReadonlyMap<string, string> = new Map([
   ['create_order', '/orders/create'],
   ['create_stop_order', '/orders/stop/create'],
-  ['set_position_tpsl', '/positions/tpsl'],
   ['cancel_order', '/orders/cancel'],
   ['cancel_stop_order', '/orders/stop/cancel'],
   ['update_leverage', '/account/leverage'],

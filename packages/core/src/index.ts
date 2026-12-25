@@ -483,6 +483,7 @@ export { HYPERLIQUID_DEPOSITS } from './trading/hyperliquid.ts';
 export { PACIFICA_DEPOSITS } from './trading/pacifica.ts';
 export {
   HYPERLIQUID_VENUE,
+  openingLimit,
   PACIFICA_VENUE,
   TRADING_VENUES,
   venueAccount,
@@ -551,6 +552,7 @@ export {
   closingIntent,
   DEFAULT_GUARD_OPTIONS,
   DEFAULT_LIQUIDATION_GUARD,
+  guardFor,
   guardStep,
   InvalidGuardError,
   LIQUIDATION_GUARD_BOUNDS,

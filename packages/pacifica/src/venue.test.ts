@@ -85,6 +85,7 @@ const BTC = perpAssetId(PACIFICA, 'BTC');
 const ENTRY = '0190a1b2-c3d4-4e5f-8a9b-0c1d2e3f4a5b';
 const TAKE_PROFIT = '0190a1b2-c3d4-4e5f-8a9b-0c1d2e3f4a5c';
 const STOP = '0190a1b2-c3d4-4e5f-8a9b-0c1d2e3f4a5d';
+const LATER_PROFIT = '0190a1b2-c3d4-4e5f-8a9b-0c1d2e3f4a5e';
 /** Solana's clock sysvar, standing in for a trading key. */
 const KEY = 'SysvarC1ock11111111111111111111111111111111';
 
@@ -182,17 +183,17 @@ describe('PacificaVenue actions (built, never signed)', () => {
           },
         },
       },
+      // Set on the position it would lose our id: it waits in the book instead, and can only close.
       {
-        type: 'set_position_tpsl',
+        type: 'create_order',
         data: {
           symbol: 'BTC',
           side: 'ask',
-          take_profit: {
-            stop_price: '108000',
-            client_order_id: TAKE_PROFIT,
-            trigger_price_type: 'mark_price',
-            amount: '0.0001',
-          },
+          price: '108000',
+          amount: '0.0001',
+          tif: 'GTC',
+          reduce_only: true,
+          client_order_id: TAKE_PROFIT,
         },
       },
     ]);
@@ -206,6 +207,7 @@ describe('PacificaVenue actions (built, never signed)', () => {
     ['two stops with an entry', [entry, stop, request(TAKE_PROFIT, 'sell', stopAt, withEntry)], /one stop/],
     ['a stop for half the entry', [entry, request(STOP, 'sell', stopAt, { ...withEntry, size: '0.0001' })], /all of/],
     ['a stop that could open', [request(STOP, 'sell', stopAt)], /only closes/],
+    ['a take profit that could open', [request(STOP, 'sell', takeProfitAt)], /only closes/],
     ['another market', [{ ...entry, instrument: { ...instrument, market: 'x' as never } }], /do not match/],
     ['another venue', [{ ...entry, instrument: { ...instrument, venue: 'x' as never } }], /not a Pacifica/],
   ])('refuses %s', (_label, orders, reason) => {
@@ -216,14 +218,21 @@ describe('PacificaVenue actions (built, never signed)', () => {
   it('cancels one order at a time by our id, waiting exits in their own way', () => {
     const actions = quiet.cancelActions(
       [
-        { instrument, orderId: ENTRY, kind: 'limit' },
-        { instrument, orderId: STOP, kind: 'trigger' },
+        { instrument, orderId: ENTRY, type: market, withEntry: false },
+        { instrument, orderId: STOP, type: stopAt, withEntry: false },
+        // Sent with its entry it is a waiting exit, on its own an order of the book.
+        { instrument, orderId: TAKE_PROFIT, type: takeProfitAt, withEntry: true },
+        { instrument, orderId: LATER_PROFIT, type: takeProfitAt, withEntry: false },
       ],
       recordedAt,
     );
+    const attached = { type: 'cancel_stop_order', data: { symbol: 'BTC', client_order_id: TAKE_PROFIT } };
+    const inTheBook = { type: 'cancel_order', data: { symbol: 'BTC', client_order_id: LATER_PROFIT } };
     expect(actions.map((a) => [a.purpose, a.orderIds, a.action])).toEqual([
       ['venue-cancel', [ENTRY], { type: 'cancel_order', data: { symbol: 'BTC', client_order_id: ENTRY } }],
       ['venue-cancel', [STOP], { type: 'cancel_stop_order', data: { symbol: 'BTC', client_order_id: STOP } }],
+      ['venue-cancel', [TAKE_PROFIT], attached],
+      ['venue-cancel', [LATER_PROFIT], inTheBook],
     ]);
   });
 
@@ -525,7 +534,9 @@ describe('PacificaVenue lookups', () => {
 });
 
 describe('PacificaVenue sends', () => {
-  const cancel = signedAs(quiet.cancelActions([{ instrument, orderId: ENTRY, kind: 'limit' }], recordedAt)[0]);
+  const cancel = signedAs(
+    quiet.cancelActions([{ instrument, orderId: ENTRY, type: market, withEntry: false }], recordedAt)[0],
+  );
   const alone = { reduceOnly: true };
   const plainStop = signedAs(quiet.orderActions([request(STOP, 'sell', stopAt, alone)], recordedAt)[0]);
   const profit = signedAs(quiet.orderActions([request(TAKE_PROFIT, 'sell', takeProfitAt, alone)], recordedAt)[0]);
@@ -540,8 +551,7 @@ describe('PacificaVenue sends', () => {
       { order_id: 7 },
       [{ status: 'open', venueOrderId: '7' }],
     ],
-    // It tells no id: the order is found among the open ones by ours.
-    ['a take profit', profit, '/positions/tpsl', { success: true }, [{ status: 'waiting' }]],
+    ['a take profit', profit, '/orders/create', accepted, [{ status: 'open', venueOrderId: '12345' }]],
     [
       'an order, taken without its id',
       signedEntry,
@@ -619,7 +629,9 @@ describe('PacificaVenue and its credits', () => {
     await paced.openOrders(TRADING_ACCOUNT);
     await paced.funding(TRADING_ACCOUNT, new Date(fixture.fundingSince));
     expect(budget.usedInLastMinute()).toBe(11);
-    const cancel = signedAs(paced.cancelActions([{ instrument, orderId: ENTRY, kind: 'limit' }], recordedAt)[0]);
+    const cancel = signedAs(
+      paced.cancelActions([{ instrument, orderId: ENTRY, type: market, withEntry: false }], recordedAt)[0],
+    );
     const sends = venue(answering(cancel, '/orders/cancel', 200, { success: true }), clock, budget);
     await sends.submit(TRADING_ACCOUNT, cancel);
     expect(budget.usedInLastMinute()).toBe(11);

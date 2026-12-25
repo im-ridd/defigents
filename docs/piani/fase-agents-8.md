@@ -121,15 +121,17 @@ di produzione e sulle risposte di Pacifica:
 - **Guardia della liquidazione troppo presto:** avvisa a meno del 10% dal prezzo di liquidazione, e a leva 10x la posizione nasce già al
   9,1%. A 20x nasce circa al 4%, sotto la soglia del 5%: la guardia ne chiuderebbe subito un quarto.
 
-### 8-4c — Correzioni dopo la prima prova (proposto il 2026-12-25)
+### 8-4c — Correzioni dopo la prima prova (sviluppata il 2026-12-25)
 - **Take profit di *Protect* su Pacifica:** diventa un ordine limite che può solo chiudere, al prezzo scelto. Tiene il nostro id, si
   ritrova e si cancella. Costa anche meno (0,015% invece di 0,04%). In cambio, se il prezzo tocca appena quel livello può chiudere solo in
   parte.
 - **Tetto di 20 USDC tolto**, si torna a 500: con `provenLookup` vera per Pacifica.
 - **Guardia della liquidazione proporzionale alla leva:** avvisa quando il prezzo ha percorso metà della distanza iniziale, riduce a tre
-  quarti. A 10x: avviso al 4,5% invece che all'apertura. Vale su tutti e due i DEX e cambia la scelta del 2026-12-16.
+  quarti. A 10x: avviso al 4,5% invece che all'apertura. Vale su tutti e due i DEX e cambia la scelta del 2026-12-16. Le soglie scelte
+  (10% e 5% di partenza) restano come massimo, quindi con leva fino a circa 5x non cambia niente.
 - **Ultimo funding di una posizione chiusa:** oggi si legge solo alla posizione successiva, quindi lo storico può mostrare un guadagno
   leggermente diverso (nella prova 0,0002 USDC). Una lettura in più dopo la chiusura. Riguarda tutti e due i DEX.
+- **Deploy:** senza ordini attivi su Pacifica. Un take profit messo da *Protect* con la versione di prima non si potrebbe togliere dall'app.
 
 ### 8-4d — Apertura e gestione come sui DEX (proposto il 2026-12-25)
 Per Hyperliquid e Pacifica insieme, senza modifiche al signer.

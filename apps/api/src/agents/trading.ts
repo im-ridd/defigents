@@ -30,6 +30,7 @@ import {
   isManagedType,
   MARKET_CANDLE_MS,
   loosensGuard,
+  openingLimit,
   protectPosition,
   ticketMandate,
   type AssetId,
@@ -123,11 +124,6 @@ function instrumentOf(venue: TradingVenue, market: VenueMarketResult): Instrumen
   };
 }
 
-/** The most an order that opens risk may be worth on the venue: its own cap where it is lower than the platform's. */
-function openingCap({ openingCap: cap }: TradingVenue): DecimalString {
-  return cap !== null && compareDecimals(cap, MAX_ORDER_NOTIONAL) < 0 ? cap : MAX_ORDER_NOTIONAL;
-}
-
 function notTraded(venue: TradingVenue): NotFoundError {
   return new NotFoundError(`This market is not traded on ${venue.name}`);
 }
@@ -214,7 +210,7 @@ export class TradingService {
         closeOnly: m.closeOnly ?? null,
         mark: m.mark,
       })),
-      maxOrderNotional: openingCap(venue),
+      maxOrderNotional: openingLimit(venue, MAX_ORDER_NOTIONAL),
       maxLeverage: MAX_LEVERAGE,
       slippageBps: DEFAULT_TICKET_OPTIONS.slippageBps,
     };
@@ -605,7 +601,7 @@ export class TradingService {
     if (compareDecimals(ticket.notional, instrument.minNotional) < 0) {
       throw new InvalidOrderError(`An order must be worth at least ${instrument.minNotional} USDC`);
     }
-    const cap = openingCap(venue);
+    const cap = openingLimit(venue, MAX_ORDER_NOTIONAL);
     if (compareDecimals(ticket.notional, cap) > 0) {
       throw new PlatformLimitError(`An order may be worth at most ${cap} USDC for now`);
     }

@@ -18,8 +18,8 @@ import { OrderSender } from '../src/sender.ts';
 import { BTC_PERP, d, FakeVenue, harness, marketBuy, orderId, REF, stopSell, T0, type Harness } from './fakes.ts';
 
 /**
- * The engine on a venue like Pacifica (ADR 0051): one order per action, stops that go on under
- * another id when they trigger, exits the venue does not end, a lookup nobody has proven yet.
+ * The engine on a venue like Pacifica on its first day (ADR 0051): one order per action, stops that go
+ * on under another id when they trigger, exits the venue does not end, a lookup nobody has proven yet.
  */
 
 const SOLANA = 'SysvarC1ock11111111111111111111111111111111';
@@ -30,7 +30,7 @@ const HELD = { market: MARKET, size: d('0.001'), entryPrice: d('100000'), liquid
 
 class PacificaLike extends FakeVenue {
   override readonly venue: ChainId = PACIFICA;
-  override readonly features: VenueFeatures = PACIFICA_FEATURES;
+  override readonly features: VenueFeatures = { ...PACIFICA_FEATURES, provenLookup: false };
   override oneByOne = true;
   override instrument: Instrument = { ...BTC_PERP, venue: PACIFICA, market: MARKET };
 }

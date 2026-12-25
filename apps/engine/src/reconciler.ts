@@ -306,7 +306,10 @@ export class Reconciler {
     }
   }
 
-  /** Funding payments since the last stored, while a position is or was held; every ten minutes. */
+  /**
+   * Funding payments since the last stored, while a position is held, every ten minutes; and once
+   * more when the last one closes: a payment may have come in between.
+   */
   async #funding(
     address: string,
     account: VenueAccountState,
@@ -315,7 +318,8 @@ export class Reconciler {
     now: Date,
   ): Promise<readonly FundingPayment[]> {
     if (account.positions.length === 0 && storedPositions === 0) return [];
-    if (now.getTime() - this.#fundingReadAt < FUNDING_EVERY_MS) return [];
+    const closed = account.positions.length === 0;
+    if (!closed && now.getTime() - this.#fundingReadAt < FUNDING_EVERY_MS) return [];
     const since = lastAt ? new Date(lastAt.getTime() + 1) : new Date(now.getTime() - FIRST_LOOK_BACK_MS);
     const payments = await this.#deps.venue.funding(address, since);
     this.#fundingReadAt = now.getTime();
