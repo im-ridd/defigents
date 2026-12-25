@@ -1,8 +1,8 @@
 # Agents 6 — piano punti per gli airdrop dei perp DEX — piano breve
 
 - **Stato:** confermato dall'utente il 2026-12-24, con Pacifica e Arch insieme nel blocco 6-1. **6-1 e 6-1b in produzione dallo
-  stesso giorno.** L'utente ha fermato i due piani della 6-1 e avviato quello automatico (Pacifica e Arch, 2.000 dollari ogni 7
-  giorni su ognuna fino al 2027-01-31, al massimo 30 USDC, tutti e tre i DEX opposti). **6-2 in produzione dal 2026-12-24.**
+  stesso giorno.** **6-2 in produzione dal 2026-12-24, 6-2b dal
+  2026-12-25**, con un piano solo per Pacifica, Arch e Imperial.
 - **Base:** [ADR 0047](../adr/0047-piano-punti.md) (le regole del piano), [Agents 5](fase-agents-5.md) e
   [ADR 0045](../adr/0045-funding-fra-piattaforme.md) (prove di funding), [ADR 0038](../adr/0038-schede-curate-e-radar-degli-airdrop.md)
   (schede), [ADR 0040](../adr/0040-sezione-agents-e-motore-delle-strategie.md) (niente volume finto).
@@ -116,7 +116,8 @@ chiudere, con 5x di circa il 9%.
    - **Lettore nuovo** dei dati pubblici di Imperial (mercati, funding, book), senza chiave, con fixture e contract test. Nessuna
      migrazione, niente signer o fondi.
    - **Quali coin:** quelle con il mercato aperto e un funding, di Imperial o del mercato da cui prende i prezzi. La liquidità si
-     giudica dal volume di quel mercato: ne restano circa 90.
+     giudica dal volume di quel mercato: ne restano circa 90, ma il piano sceglie fra quelle di cui l'app salva il funding, le circa
+     40 più scambiate: su Imperial sono 37 (su Arch e Pacifica 30).
    - **Costo** di un giro da 2.000 dollari, book compresi e funding escluso: 0,3 $ contro Lighter, 0,9 contro Extended, 1,2 contro
      Hyperliquid. Le tre campagne insieme: 1,6 $.
    - **Tre campagne in un piano solo:** 3.750 USDC simulati, massimo proposto 45 dollari. La scelta delle coppie ora non lascia
@@ -141,14 +142,15 @@ chiudere, con 5x di circa il 9%.
    - **Imperial**, dopo aver chiarito i Paesi esclusi. **Reya**, se l'utente ottiene l'accesso e le regole sono chiarite.
 
 ## Il piano in paper
-- **Il piano automatico è avviato** dal 2026-12-24. I due di prima li ha fermati l'utente prima che aprissero coppie. Un altro si avvia
+- **Il piano con le tre campagne è avviato** dal 2026-12-25 alle 02:24 UTC: Pacifica, Arch e Imperial, 2.000 dollari ogni 7 giorni su
+  ognuna fino al 2027-01-31, al massimo 45 USDC. Quelli di prima li ha fermati l'utente senza che aprissero coppie. Un altro si avvia
   da **Lab → Airdrop points → New plan**, o da **Create plan** nella scheda della campagna.
 - Il modulo propone 2.000 dollari a giro su ogni campagna, ogni 7 giorni, fino al 2027-01-31, al massimo 30 dollari in tutto (15 per
   campagna). Prima di partire dice quanti giri vengono, quanto volume fanno, quanto denaro serve e quanto costano le sole
   commissioni.
-- **Le prime coppie arrivano quando il funding è noto da 72 ore** su tutti e due i DEX: per Pacifica dal 26–27 dicembre, per Arch dal
-  27–28, perché il suo funding si salva dal rilascio della 6-1. Se è pronta una campagna sola, il piano comincia da quella. Fino ad
-  allora la pagina dice *Waiting*. I giri si contano dall'avvio: con un giro ogni 7 giorni l'attesa sta dentro il primo.
+- **Le prime coppie arrivano quando il funding è noto da 72 ore** su tutti e due i DEX, e il piano riprova una volta al giorno, poco
+  dopo le 02 UTC: Pacifica il 27 dicembre, Arch il 28, Imperial il 28 o il 29. Fino ad allora la pagina dice *Waiting*. I giri si
+  contano dall'avvio: l'attesa sta dentro il primo.
 - Da guardare: *Cost so far* contro il massimo, *Skipped rounds*, e nel diario perché manca una coppia.
 
 ## Scelte
@@ -166,8 +168,7 @@ chiudere, con 5x di circa il 9%.
 
 **Da fare:**
 1. **Pubblicare la scheda di Arch** (l'utente). Il link referral si aggiunge quando c'è.
-2. **Avviare un piano con le tre campagne** (l'utente), al posto di quello in corso su Pacifica e Arch.
-3. **Accesso a Reya**, facoltativo.
+2. **Accesso a Reya**, facoltativo.
 
 ## Rischi
 - **Punti a zero:** quasi nessuna campagna dice come tratta posizioni opposte su due DEX. Pacifica esclude le attività

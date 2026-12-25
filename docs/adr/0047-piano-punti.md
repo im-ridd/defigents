@@ -78,7 +78,8 @@ viene come viene. Qui comanda il volume, e si misura quanto costa.
   - serve solo ai piani: fra i DEX delle prove (`TRIAL_VENUES`) non c'è.
 - **Imperial** (`ImperialPerps`, settimo adapter, dal 2026-12-25), con 0,01% di commissione su ogni ordine:
   - esegue ogni ordine al prezzo migliore fra i book di Lighter e Hyperliquid messi insieme: il suo book è quello, e il volume che
-    si legge è quello del mercato da cui prende i prezzi. Con il volume suo passerebbero 7 coin invece di circa 90;
+    si legge è quello del mercato da cui prende i prezzi. Con il volume suo passerebbero 7 coin invece di circa 90 (ma
+    il piano sceglie solo fra quelle di cui l'app salva il funding, le circa 40 più scambiate: 37 su Imperial);
   - ha un funding suo solo sui mercati dove qualcuno tiene una posizione. Negli altri si usa quello del mercato di riferimento, che
     Imperial segue (differenza al più 0,3 punti l'anno): se no una coppia si chiuderebbe per sbaglio quando l'ultimo utente esce;
   - non pubblica gli scambi: non serve, perché le coppie dei piani restano fuori dalla misura degli ordini limite;

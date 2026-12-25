@@ -110,9 +110,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   fondi, chiavi o signer. 5-2 sviluppata il 2026-12-23: ogni mezz'ora le stesse coppie si provano anche con ordini limite
   simulati, e gli scambi veri dicono quanti si eseguirebbero (pagina **Funding with limit orders** del Lab).
 - **Piano punti per gli airdrop (6, [piano](piani/fase-agents-6.md), [ADR 0047](adr/0047-piano-punti.md)):** 6-1 e 6-1b in
-  produzione dal 2026-12-24. L'utente ha fermato i due piani di prova e avviato **quello automatico**, uno solo per Pacifica e
-  Arch, che a ogni giro sceglie da sé i DEX più convenienti; prime coppie attese il 26–27 dicembre. In paper: ogni tot giorni fa
-  il volume scelto su Pacifica e Arch con coppie opposte su un altro DEX, e si ferma al costo massimo. Gira con le prove di
+  produzione dal 2026-12-24. Dal 2026-12-25 gira **un piano solo per Pacifica, Arch e
+  Imperial**, avviato dall'utente, che a ogni giro sceglie da sé i DEX più convenienti; prime coppie attese dal 27 dicembre. In paper: ogni tot giorni fa
+  il volume scelto su ogni campagna con coppie opposte su un altro DEX, e si ferma al costo massimo. Gira con le prove di
   funding (stesso passo ogni ora, stesse tabelle), senza cambiarle. Avvio e pagina nel **Lab** (gruppo *Airdrop points*), solo
   operatore. Niente fondi, chiavi o signer. 6-2 in produzione dallo stesso giorno: nelle schede degli airdrop il task di trading dice
   volume, ogni quanti giorni e scadenza, con **Create plan** o il motivo per cui il piano non c'è. Quali DEX vietano i bot:
