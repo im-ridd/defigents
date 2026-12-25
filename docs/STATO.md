@@ -61,7 +61,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   In Agents: valore totale con la variazione di 24 ore, valore per wallet, link al portafoglio di
   ogni rete; nel selettore e in "Wallets and exchanges" un gruppo a parte, in sola lettura (si rinominano ed eliminano da
   Agents). Il riquadro Agents della home è stato tolto il 2026-12-17.
-- **Wallet dal vivo ([ADR 0052](adr/0052-wallet-di-agents-dal-vivo.md), sviluppato il 2026-12-25, da mettere in produzione):**
+- **Wallet dal vivo ([ADR 0052](adr/0052-wallet-di-agents-dal-vivo.md), in produzione dal 2026-12-25, da provare con un deposito vero):**
   mentre la pagina di un wallet è aperta il worker confronta ogni 10 secondi le sue reti con i saldi salvati e rilegge subito
   quelle cambiate; prezzi ogni minuto. Etichetta "Live" (o "Updated hourly" se le reti non rispondono) e avviso di quello che
   arriva, anche dentro "Receive".
