@@ -149,3 +149,10 @@ cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/
 # Tether's public contract on Kaia in the CoinGecko fixture, flagged by the 'klay-token' network name
 # (checked 2026-12-24: it is in CoinGecko's public list of contracts). Not a secret.
 835c2292ed18433c58d2c37684c887384c0b6e5c:packages/adapters-prices/fixtures/coingecko.json:generic-api-key:278
+
+# Public address of USDC on Solana, read as a key because of the word "token" next to it (checked 2026-12-25: all
+# four lines hold only that mint). Not a secret.
+23d466a85f15789a668740728b26fefcab758564:apps/api/test/agents-venues.int.test.ts:generic-api-key:220
+23d466a85f15789a668740728b26fefcab758564:apps/web/src/lib/venue-funds.test.ts:generic-api-key:73
+23d466a85f15789a668740728b26fefcab758564:packages/core/src/trading/pacifica.ts:generic-api-key:14
+23d466a85f15789a668740728b26fefcab758564:packages/pacifica/src/pacifica.test.ts:generic-api-key:234
