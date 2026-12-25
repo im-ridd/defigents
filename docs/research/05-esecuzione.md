@@ -277,12 +277,16 @@ un altro conto, perché il nome dell'operazione nella documentazione non corrisp
 - Le risposte di rifiuto possono contenere l'indirizzo di chi chiama: l'adapter lo toglie prima dei log.
 - Deposito: chiamata al programma su Solana, da 10 USDC, circa 0,000005 SOL di rete. Prelievo: da 1 USDC, ne costa 1.
 
-**Aggiunte del blocco 8-4** (stesso giorno, da documentazione, SDK e letture di conti pubblici sulla mainnet; nessun ordine vero):
+**Aggiunte del blocco 8-4** (stesso giorno, da documentazione, SDK, letture di conti pubblici e, dove scritto, dalla prima prova con fondi):
 - **Il nostro id è un UUID**, lo stesso dell'ordine nel nostro database.
 - **Uno stop che scatta finisce** (`stop_triggered`) e al suo posto nasce un ordine a mercato con un altro numero e senza il nostro id.
   Nelle risposte registrate i due distano al massimo 2 millesimi di secondo.
-- Stop e take profit agganciati all'ingresso compaiono subito fra gli ordini aperti. **Da verificare con un ordine vero:** se spariscono
-  con una chiusura a mano, e se un secondo stop sulla stessa posizione si aggiunge al primo.
+- Stop e take profit agganciati all'ingresso compaiono subito fra gli ordini aperti. Con una chiusura a mano
+  Pacifica li toglie tutti nello stesso istante, insieme agli altri stop (visto con un ordine vero il 2026-12-25).
+- **Più uscite sulla stessa posizione:** uno stop messo con `create_stop_order` si aggiunge e tiene il nostro id. Un take profit messo con
+  `set_position_tpsl` toglie quello agganciato all'ingresso, si aggiunge agli altri con una quantità, e **perde il nostro id**: nelle
+  risposte `client_order_id` è vuoto e la cancellazione con il nostro id riceve `UnusedClientOrderId`.
+- **Le uscite agganciate valgono per tutta la posizione:** la loro quantità nelle risposte è 0.
 - **Costo delle letture** (intestazione `q=1000`, in decimi di credito): conto, posizioni e ordini aperti 1; prezzi 1–2; storico di
   ordini e vendite circa 10; candele 12. La lettura delle posizioni può essere in ritardo, lo dice la documentazione.
 - **Candele:** `/kline`, al massimo 4.000 per richiesta, con intervalli da 15 minuti a 1 giorno. Un mercato che non esiste dà un elenco

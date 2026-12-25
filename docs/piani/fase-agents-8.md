@@ -108,6 +108,40 @@ un'operazione). Una correzione dopo il deploy chiede un secondo sblocco.
   spostare lo stop con *Protect* e chiudere con *Close*. Si guarda nei dati di produzione se l'ordine si ritrova con il nostro id, se
   stop e take profit spariscono da soli e se il secondo stop si aggiunge al primo o lo sostituisce.
 
+**Prima prova dell'utente (2026-12-25, 19:47–20:00 ora dell'Europa centrale).** Deposito di 10 USDC, un long BTC da circa 20 USDC a leva
+10x con stop e take profit, un altro stop, un trailing stop e due take profit da *Protect*, poi chiusura a mano. Controllo fatto sui dati
+di produzione e sulle risposte di Pacifica:
+- **Funziona:** ingresso, stop e take profit dell'ingresso, stop e trailing da *Protect*, chiusura. Il saldo torna esatto.
+- **La ricerca di un ordine senza risposta è verificata:** cercati solo con il nostro id, si ritrovano 6 ordini su 8.
+- **Difetto:** i due take profit messi da *Protect* erano attivi su Pacifica, ma l'app li ha dati per persi. L'operazione
+  `set_position_tpsl` accetta il nostro id e poi non lo conserva. Risultato: due avvisi "ordine senza risposta", wallet in pausa due
+  volte, e nessun modo di toglierli dall'app.
+- **Stop e take profit con una posizione chiusa a mano:** li toglie Pacifica, nello stesso istante.
+- **Un secondo stop si aggiunge al primo.** Un take profit messo dopo toglie invece quello agganciato all'ingresso.
+- **Guardia della liquidazione troppo presto:** avvisa a meno del 10% dal prezzo di liquidazione, e a leva 10x la posizione nasce già al
+  9,1%. A 20x nasce circa al 4%, sotto la soglia del 5%: la guardia ne chiuderebbe subito un quarto.
+
+### 8-4c — Correzioni dopo la prima prova (proposto il 2026-12-25)
+- **Take profit di *Protect* su Pacifica:** diventa un ordine limite che può solo chiudere, al prezzo scelto. Tiene il nostro id, si
+  ritrova e si cancella. Costa anche meno (0,015% invece di 0,04%). In cambio, se il prezzo tocca appena quel livello può chiudere solo in
+  parte.
+- **Tetto di 20 USDC tolto**, si torna a 500: con `provenLookup` vera per Pacifica.
+- **Guardia della liquidazione proporzionale alla leva:** avvisa quando il prezzo ha percorso metà della distanza iniziale, riduce a tre
+  quarti. A 10x: avviso al 4,5% invece che all'apertura. Vale su tutti e due i DEX e cambia la scelta del 2026-12-16.
+
+### 8-4d — Apertura e gestione come sui DEX (proposto il 2026-12-25)
+Per Hyperliquid e Pacifica insieme, senza modifiche al signer.
+- **Apertura:** *Market* e *Limit* come due schede grandi in cima (oggi *Limit* è un pulsante piccolo e l'utente non l'ha visto). Prezzo
+  limite già compilato con quello attuale. Dimensione anche con i pulsanti 25, 50, 75 e 100%.
+- **Stop e take profit:** stessa riga per tutti e due, con prezzo o percentuale, **parte della posizione**, monete corrispondenti e
+  guadagno o perdita stimati. Fino a quattro per tipo.
+- **Posizione:** *Protect* diventa *TP / SL*. Mostra quelli attivi, con modifica e rimozione, e aggiunge i nuovi. Avvisa se una parte
+  della posizione resta senza stop.
+- **Chiusura:** a mercato oppure a un prezzo limite, tutta o in parte.
+- **Ordini in attesa:** si cambia il prezzo senza cancellare e rifare. Uno stop nuovo si mette prima di togliere il vecchio.
+- **Vincolo dei DEX:** ogni ordine vale almeno 10 USDC, quindi una posizione da 20 si divide al massimo in due.
+- **Fuori:** margine incrociato, ordini di ingresso a scatto, TWAP, libro degli ordini. Si aggiungono se servono.
+
 ### 8-5 — Bot su Pacifica
 - **Prima serve una chiave API gratuita di Pacifica** (300 crediti al minuto invece di 100): oggi motore, pagine e bot in paper si
   dividono i crediti dello stesso indirizzo, e con un bot che opera non bastano.
