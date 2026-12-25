@@ -159,8 +159,9 @@ export function createHistoryProcessor(
     // Jobs that are not a history step (past prices, yields, a backtest): their result is a count.
     const chore = chores[job.name];
     if (chore) {
+      const startedAt = Date.now();
       const count = await chore(job);
-      log.info('periodic job done', { job: job.name, count });
+      log.info('periodic job done', { job: job.name, count, ms: Date.now() - startedAt });
       return count;
     }
     if (job.name === HISTORY_JOB.plan) {

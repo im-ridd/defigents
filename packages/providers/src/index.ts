@@ -1,5 +1,6 @@
 export { CircuitBreaker, type BreakerPolicy, type BreakerState } from './circuit-breaker.ts';
 export { systemClock, type Clock } from './clock.ts';
+export { mapConcurrent } from './concurrency.ts';
 export {
   asProviderError,
   failureReason,

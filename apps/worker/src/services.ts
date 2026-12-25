@@ -11,6 +11,7 @@ import {
   type ZerionOptions,
 } from '@defigents/adapters-portfolio';
 import {
+  BINANCE_GATE,
   BinanceCandles,
   CoinGeckoPrices,
   CoinGeckoTickers,
@@ -555,8 +556,7 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     imperial: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2000 },
     // One call per pool, about a hundred an hour.
     'defillama-pool-links': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
-    // Binance's public market data allows far more (6000 weight a minute); a few calls a run suffice.
-    binance: { ...DEFAULT_GATE_POLICY, minIntervalMs: 250 },
+    binance: { ...DEFAULT_GATE_POLICY, ...BINANCE_GATE },
     // Binance's futures statistics: 1000 calls every 5 minutes per IP; 20 an hour are used.
     'binance-futures': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // Deribit, alternative.me, DefiLlama's stablecoins and Polymarket: public, a few calls an hour.

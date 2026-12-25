@@ -39,6 +39,7 @@ import {
 } from '@defigents/jobs';
 import { PostgresHistoryStore } from './history-store.ts';
 import { createHistoryProcessor, planHistoryFor } from './jobs/history-jobs.ts';
+import { oneAtATime } from './jobs/one-at-a-time.ts';
 import { backfillPrices } from './jobs/price-backfill.ts';
 import { refreshCandles } from './jobs/candles.ts';
 import { refreshPoolLinks } from './jobs/pool-links.ts';
@@ -375,7 +376,7 @@ async function main(): Promise<void> {
           save: (source, pools) => replaceYieldPools(database.db, source, pools),
         }),
       [HISTORY_JOB.refreshCandles]: () => refreshCandles(candles),
-      [HISTORY_JOB.refreshLiveCandles]: () => refreshCandles(liveCandles),
+      [HISTORY_JOB.refreshLiveCandles]: oneAtATime(HISTORY_JOB.refreshLiveCandles, () => refreshCandles(liveCandles)),
       [HISTORY_JOB.refreshMarketCandles]: () => refreshMarketCandles(marketHistory),
       [HISTORY_JOB.refreshFundingHistory]: () => refreshFundingHistory(marketHistory),
       [HISTORY_JOB.runBacktest]: async (job) => {

@@ -6,8 +6,10 @@ import {
   type CandleRequest,
   type DecimalString,
 } from '@defigents/core';
+import { BINANCE_GATE, BinanceCandles } from '@defigents/adapters-prices';
 import type { CandleRecord } from '@defigents/db';
-import { describe, expect, it } from 'vitest';
+import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate } from '@defigents/providers';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CandleStore, PricedChartAsset } from '../candle-store.ts';
 import { believable, plan, refreshCandles } from './candles.ts';
 
@@ -144,6 +146,62 @@ describe('refreshCandles', () => {
     await refreshCandles({ store, providers: [exchange.provider, broken.provider, feed.provider], now: () => NOW });
     expect(saved.map((s) => s.source)).toEqual(['feed', 'feed']);
     expect(broken.requests).toHaveLength(2);
+  });
+});
+
+describe('the every-minute round on Binance', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** An answer from the server takes about this long (measured 2026-12-25). */
+  const ANSWER_MS = 250;
+  const TICKERS = Array.from({ length: 150 }, (_, i) => `COIN${String(i)}`);
+
+  /** Binance behind the gate the worker uses, answering after a while; every call's time is kept. */
+  function slowBinance() {
+    const calls: number[] = [];
+    const http = new HttpClient(new ProviderGate('binance', { ...DEFAULT_GATE_POLICY, ...BINANCE_GATE }), {
+      fetch: async (url) => {
+        calls.push(Date.now());
+        await new Promise((resolve) => {
+          setTimeout(resolve, ANSWER_MS);
+        });
+        const body = url.includes('/ticker/price')
+          ? TICKERS.map((t) => ({ symbol: `${t}USDT`, price: '2' }))
+          : [[Date.now(), '2', '2', '2', '2', '1']];
+        return new Response(JSON.stringify(body), { status: 200 });
+      },
+    });
+    return { provider: new BinanceCandles({ http }), calls };
+  }
+
+  const markets = () =>
+    memoryStore(
+      TICKERS.map((t, i) => priced(`eip155:1/erc20:0x${i.toString(16).padStart(40, '0')}` as AssetId, t, '2')),
+      new Map(TICKERS.map((_, i) => [`eip155:1/erc20:0x${i.toString(16).padStart(40, '0')}` as AssetId, NOW])),
+    ).store;
+
+  it.each([
+    { when: 'alone', rounds: 1, within: 20_000 },
+    { when: 'while the full refresh reads the same markets', rounds: 2, within: 35_000 },
+  ])('ends well within its minute with 150 markets, $when', async ({ rounds, within }) => {
+    const { provider: binance, calls } = slowBinance();
+    const ends = Array.from({ length: rounds }, async () => {
+      const saved = await refreshCandles({ store: markets(), providers: [binance], live: true });
+      return { saved, ms: Date.now() - NOW.getTime() };
+    });
+    await vi.runAllTimersAsync();
+    for (const { saved, ms } of await Promise.all(ends)) {
+      expect(saved).toBe(300);
+      expect(ms).toBeLessThan(within);
+    }
+    // Two weight a call: never more than half of the 6000 a minute that Binance allows.
+    const busiest = Math.max(...calls.map((from) => calls.filter((t) => t >= from && t < from + 60_000).length));
+    expect(busiest * 2).toBeLessThan(3000);
   });
 });
 

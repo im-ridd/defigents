@@ -18,6 +18,6 @@ export {
 } from './defillama-yields.ts';
 export { DEFILLAMA_POOL_DETAILS_URL, DefiLlamaPoolLinks } from './defillama-pool-links.ts';
 export { DEFILLAMA_HACKS_URL, DEFILLAMA_PROTOCOLS_URL, DefiLlamaProtocols } from './defillama-protocols.ts';
-export { BINANCE_KLINES_URL, BinanceCandles, type BinanceCandlesOptions } from './binance-candles.ts';
+export { BINANCE_GATE, BINANCE_KLINES_URL, BinanceCandles, type BinanceCandlesOptions } from './binance-candles.ts';
 export { DefiLlamaCandles, type DefiLlamaCandlesOptions } from './defillama-candles.ts';
 export { MERKL_OPPORTUNITIES_URL, MerklCampaigns, type MerklCampaignsOptions } from './merkl-campaigns.ts';

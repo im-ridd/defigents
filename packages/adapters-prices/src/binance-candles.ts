@@ -10,12 +10,28 @@ import {
   type CandleRequest,
   type ChartAsset,
 } from '@defigents/core';
-import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
+import { mapConcurrent, ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
 
 export const BINANCE_KLINES_URL = 'https://api.binance.com/api/v3/klines';
 /** Last price of every market (weight 4): which tickers Binance lists. */
 export const BINANCE_PRICES_URL = 'https://api.binance.com/api/v3/ticker/price';
+
+/**
+ * Markets read together: an answer takes about 250 ms from the server (measured 2026-12-25), so one
+ * after the other the two reads of 113 markets lasted a minute, whatever the spacing of the calls.
+ */
+const READS_AT_ONCE = 6;
+
+/**
+ * How Binance is called: at most 20 calls a second, 2400 of the 6000 weight a minute it allows per
+ * IP (2 a read of candles). Reads in flight fail together, so a brief fault counts several
+ * failures: the pause starts after two rounds of them, not at the first.
+ */
+export const BINANCE_GATE = {
+  minIntervalMs: 50,
+  breaker: { failureThreshold: 2 * READS_AT_ONCE, cooldownMs: 60_000 },
+} as const;
 
 /**
  * Markets in USDT of the listed coins (`core` coins), checked live on 2026-12-03. TON is listed
@@ -157,13 +173,11 @@ export class BinanceCandles implements CandleProvider {
       const market = await this.#marketOf(asset);
       if (market !== undefined) byMarket.set(market, [...(byMarket.get(market) ?? []), asset.asset]);
     }
-    const out = new Map<AssetId, readonly Candle[]>();
-    for (const [market, assets] of byMarket) {
+    const read = await mapConcurrent([...byMarket], READS_AT_ONCE, async ([market, assets]) => {
       const candles = await this.#read(market, request.interval, request.from, request.count);
-      if (candles.length === 0) continue;
-      for (const asset of assets) out.set(asset, candles);
-    }
-    return out;
+      return candles.length === 0 ? [] : assets.map((asset) => [asset, candles] as const);
+    });
+    return new Map(read.flat());
   }
 
   async #read(market: string, interval: CandleInterval, from: Date, count: number): Promise<Candle[]> {

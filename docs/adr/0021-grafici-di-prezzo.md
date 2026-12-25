@@ -80,6 +80,15 @@ Prove fatte il 2026-12-03:
     solo i mercati con una candela recente; lo storico completo passa prima per le coin principali, 30 per giro;
   - **variazione 24h dai fornitori:** il prezzo di 24 ore fa è l'apertura della candela oraria di quel momento
     (Binance, l'exchange o DefiLlama); le nostre letture solo per gli asset senza candele.
+- Aggiunta del 2026-12-25 (il giro di ogni minuto era al limite del suo minuto: 226 letture per 113 mercati, una dopo
+  l'altra, a circa 250 ms di risposta dal server):
+  - **sei letture insieme**, al massimo 20 al secondo: 2.400 dei 6.000 punti di peso al minuto che Binance concede per
+    IP (una lettura di candele ne costa 2). Accorciare solo la pausa fra le chiamate non bastava: il tempo se ne andava
+    nell'attesa delle risposte;
+  - **un giro alla volta**: se il precedente è ancora in corso il nuovo si salta e libera il posto nella coda, che
+    serve anche allo storico dei wallet e alle prove del Lab;
+  - la candela giornaliera si legge ancora ogni minuto: i grafici da 90 giorni in su mostrano come prezzo la sua
+    chiusura.
 
 ## Quando rivederla
 - Se Binance non fosse raggiungibile dal server o limitasse le richieste: un'altra borsa come primo adapter.
