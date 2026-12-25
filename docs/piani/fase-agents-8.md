@@ -3,7 +3,8 @@
 - **Stato:** confermato il 2026-12-25 con le sei scelte qui sotto. Fatta la 8-1, senza la prova con i fondi. **8-2 in
   produzione dal 2026-12-25** (d9ed400a). **8-3 in produzione dallo stesso
   giorno** (23d466a8), in attesa della prova dell'utente. **8-4 in produzione dal
-  2026-12-25** (cf57b757), provata lo stesso giorno con ordini veri. **8-4c e 8-4d sviluppate**, in attesa dell'ok al deploy.
+  2026-12-25** (cf57b757), provata lo stesso giorno con ordini veri. **8-4c e 8-4d in
+  produzione dallo stesso giorno** (05550c54), in attesa della prova dell'utente con ordini veri.
 - **Base:** [ADR 0042](../adr/0042-esecuzione-di-agents.md) (motore, signer, mandati), [ricerca 05](../research/05-esecuzione.md)
   (Pacifica come seconda piattaforma), [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md) (regole sui bot).
 - **Obiettivo:** aprire e chiudere posizioni su Pacifica dalla pagina di un wallet gestito, a mano e con i bot, con le stesse
@@ -121,7 +122,7 @@ di produzione e sulle risposte di Pacifica:
 - **Guardia della liquidazione troppo presto:** avvisa a meno del 10% dal prezzo di liquidazione, e a leva 10x la posizione nasce già al
   9,1%. A 20x nasce circa al 4%, sotto la soglia del 5%: la guardia ne chiuderebbe subito un quarto.
 
-### 8-4c — Correzioni dopo la prima prova (sviluppata il 2026-12-25)
+### 8-4c — Correzioni dopo la prima prova (in produzione dal 2026-12-25)
 - **Take profit di *Protect* su Pacifica:** diventa un ordine limite che può solo chiudere, al prezzo scelto. Tiene il nostro id, si
   ritrova e si cancella. Costa anche meno (0,015% invece di 0,04%). In cambio, se il prezzo tocca appena quel livello può chiudere solo in
   parte.
@@ -133,7 +134,7 @@ di produzione e sulle risposte di Pacifica:
   leggermente diverso (nella prova 0,0002 USDC). Una lettura in più dopo la chiusura. Riguarda tutti e due i DEX.
 - **Deploy:** senza ordini attivi su Pacifica. Un take profit messo da *Protect* con la versione di prima non si potrebbe togliere dall'app.
 
-### 8-4d — Apertura e gestione come sui DEX (sviluppata il 2026-12-25)
+### 8-4d — Apertura e gestione come sui DEX (in produzione dal 2026-12-25)
 Per Hyperliquid e Pacifica insieme, senza modifiche al signer ([ADR 0053](../adr/0053-ordini-in-attesa-a-un-altro-prezzo.md)). Confermata
 dall'utente il 2026-12-25; il pulsante *Limit* resta dov'è.
 - **Apertura:** dimensione anche con i pulsanti 25, 50, 75% e *Max*. Prezzo limite già compilato con quello attuale. Cambiando moneta si

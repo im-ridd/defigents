@@ -57,6 +57,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0050](0050-conto-pacifica-nel-signer.md) | Pacifica nel signer: un pezzo per DEX, chiave per gli ordini attiva solo dopo che il limite sull'indirizzo del server è acceso e riletto, nessun invio ad altri conti, deposito controllato pezzo per pezzo | Accettato |
 | [0051](0051-ordini-su-pacifica.md) | Ordini su Pacifica: ogni adapter dichiara come si comporta il suo DEX, gli stop scattati si seguono sotto il nuovo numero, un ordine senza risposta ferma il wallet e avvisa, tetto di 20 USDC finché la ricerca non è verificata | Accettato |
 | [0052](0052-wallet-di-agents-dal-vivo.md) | Wallet di Agents dal vivo: mentre la pagina è aperta un controllo leggero ogni 10 secondi confronta le reti con i saldi salvati e rilegge solo quelle cambiate; freccia ↻ solo per l'operatore | Accettato |
-| [0053](0053-ordini-in-attesa-a-un-altro-prezzo.md) | Ordini in attesa a un altro prezzo: spostare vuol dire sostituire, uno stop si mette prima di togliere il vecchio, gli altri ordini dopo; stop e take profit in parti, con l'ultimo stop che copre tutto fin dall'ingresso | Proposto |
+| [0053](0053-ordini-in-attesa-a-un-altro-prezzo.md) | Ordini in attesa a un altro prezzo: spostare vuol dire sostituire, uno stop si mette prima di togliere il vecchio, gli altri ordini dopo; stop e take profit in parti, con l'ultimo stop che copre tutto fin dall'ingresso | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

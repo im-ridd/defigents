@@ -1,6 +1,6 @@
 # 0053 — Ordini in attesa a un altro prezzo, stop e take profit in parti
 
-- **Stato:** Proposto il 2026-12-25; accettato con il via dell'utente al deploy della 8-4d.
+- **Stato:** Accettato il 2026-12-25, con il via dell'utente al deploy della 8-4d.
 - **Data:** 2026-12-25
 - **Base:** [ADR 0042](0042-esecuzione-di-agents.md) (motore, un ordine è scritto prima di partire) ·
   [ADR 0051](0051-ordini-su-pacifica.md) (Pacifica) · [piano Agents 8](../piani/fase-agents-8.md), blocco 8-4d
